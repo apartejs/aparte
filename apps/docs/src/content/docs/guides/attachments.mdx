@@ -146,9 +146,12 @@ new AparteClient({
 or retrieves what it needs from them itself. `fileInjectFilter` is called for each file the mode
 lets through — every file, in `'all'` — and `false` keeps that one out: the example keeps out
 `.env`, `.pem` and `.key` files, and yours can test whatever your users might attach by mistake.
-The files go with that one request: on the next turns, a retry included, the history carries the
-message's text, not its files, so keep what the model needs in your app — an upload, a retrieval
-step. Whether the model reads an image depends on the [provider](/providers/) and the model.
+The files go with the request that sends them, and again with a retry or an edit of that
+message: the client reads them back from the message's attachments (the file it keeps, or a
+`blob:` or `data:` address — never a web address). On the turns after it, the history carries
+the message's text, not its files, and a message with no text stands as the names of its files,
+so keep what the model needs in your app — an upload, a retrieval step. Whether the model reads
+an image depends on the [provider](/providers/) and the model.
 
 ## With your own loop
 

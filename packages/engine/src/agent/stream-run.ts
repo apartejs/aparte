@@ -200,7 +200,7 @@ export interface StreamRunOptions {
     /**
      * The person's message this run answers, as it was sent this turn: the text typed on a
      * send (with the files the client inlined, as parts), the retried message on a retry, the
-     * new text on an edit. `messageId` is that message's id in the chat, when the chat has it.
+     * new text on an edit — both with the message's files, inlined the same way. `messageId` is that message's id in the chat, when the chat has it.
      * Left out on the resume of a pause saved in a conversation, which answers no new message.
      * Opaque to the loop, like `conversationId`.
      *
@@ -216,8 +216,9 @@ export interface StreamRunOptions {
      * picked. Opaque to the loop, like `providerId`: a runner that sends the turn
      * elsewhere and uploads files itself needs them (n8n's Chat Trigger takes them as
      * a form). A provider never sees them — it reads what the client inlined into
-     * `baseRequest`, per its `rawFileInject` option. Set on a send only, never on a
-     * retry or an edit, which do not carry files again.
+     * `baseRequest`, per its `rawFileInject` option. Set on a send, and on a retry or an
+     * edit of a message that has files: the client reads them back from the message's
+     * attachments and sends them again, as the send did.
      */
     files?: readonly File[];
 }

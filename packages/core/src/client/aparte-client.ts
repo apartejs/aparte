@@ -7,7 +7,7 @@ import { registerDefaultRenderers, declineDefaultRenderers } from '../renderers/
 import { createStreamAdapter, readableToAsyncIterable } from './stream-adapter.js';
 import { historyFromCheckpoint } from '../context/checkpoint.js';
 import { carriesNonTextParts, estimateRequestTokens, toolsForCurrentModel } from '../context/measure.js';
-import { historySummaryOf, isInFlight, isOpenDeferred, mergeAdjacentMessages, messageWireText, segmentsToWireText, summaryMessage, wireMessages, wireTurns } from './wire-history.js';
+import { historySummaryOf, isInFlight, isOpenDeferred, mergeAdjacentMessages, messageWireText, segmentsToWireText, summaryMessage, attachedNote, userContent, wireMessages, wireTurns } from './wire-history.js';
 import { isModelReply } from '../utils/is-model-reply.js';
 import { dispatchLifecycleEvent } from './lifecycle-events.js';
 import { chatIdOf } from '../interop/chat-events.js';
@@ -16,7 +16,7 @@ import type { AparteSegment, AparteStreamEvent, AparteMessage, AparteErrorSegmen
 import type { AparteAIProvider } from '../types/model-provider.js';
 import type { AparteToolCall, AparteTool, AparteApprovalRuling, AparteToolRun, AparteTurnContext } from '../types/tools.js';
 import type { AparteRequestMeta } from '../types/chat.js';
-import type { AparteDeferredCall, AparteMessageToken } from '../types/models.js';
+import type { AparteAttachment, AparteDeferredCall, AparteMessageToken } from '../types/models.js';
 import { AparteChatRequest, AparteChatMessage, AparteContentPart, AparteUsage, AparteFinishReason } from '../types/chat.js';
 import { AparteError, AparteErrorCode } from '../types/errors.js';
 import { filesToAttachments } from '../utils/files-to-attachments.js';
@@ -337,6 +337,19 @@ export interface AparteClientOptions {
  * warning gets muted, and the developer only needs to hear it once per attachment.
  */
 const warnedUninlinedFiles = new Set<string>();
+
+/** Attachments a retry or an edit could not read back — warned once per name, as above. */
+const warnedUnreadAttachments = new Set<string>();
+
+/** A message as a retry or an edit sends it again (`AparteClient._resend`). */
+interface Resent {
+    /** Every file read back from the message's attachments. */
+    files: File[];
+    /** Those inlined, as a send inlines them; absent when none is. */
+    parts?: AparteContentPart[];
+    /** The parts by the message's id, for `wireMessages`. */
+    byId?: ReadonlyMap<string, readonly AparteContentPart[]>;
+}
 
 /**
  * The instance configs a started client answers for, with how many clients do. A client on
@@ -1289,7 +1302,18 @@ export class AparteClient {
 
         const authConfig = providerId ? await this._resolveAuth(providerId) : undefined;
 
-        const chatMessages = this._messagesToChatMessages(historyMessages);
+        // The message this turn answers: the one retried, or the one the retried reply answered.
+        // It goes again as it was sent, its files with it.
+        const asked = [...historyMessages].reverse().find((m) => m.role === 'user');
+        let resent: Resent;
+        try {
+            resent = await this._resend(asked);
+        } catch (error: unknown) {
+            this._handleLifecycleError(targetElement, newMessageId, AparteError.from(error, AparteErrorCode.UNKNOWN_ERROR));
+            return;
+        }
+
+        const chatMessages = this._messagesToChatMessages(historyMessages, resent.byId);
 
         const systemMessages = this._systemMessages();
 
@@ -1298,8 +1322,6 @@ export class AparteClient {
         // sent only by a provider that decodes greedily without one. (`request.seed`
         // stays untouched: it is the caller's reproducibility knob, and writing one
         // here would defeat it.)
-        // The message this turn answers: the one retried, or the one the retried reply answered.
-        const asked = [...historyMessages].reverse().find((m) => m.role === 'user');
         await this._streamTurn(
             targetElement, newMessageId, provider,
             [...systemMessages, ...mergeAdjacentMessages(chatMessages)], config.defaultModel || '',
@@ -1307,10 +1329,11 @@ export class AparteClient {
                 ...(provider.retryTemperature !== undefined ? { temperature: provider.retryTemperature } : {}),
                 ...this._turnMeta(asked),
                 ...(conversationId ? { conversationId } : {}),
-                ...(asked ? { userMessage: { content: messageWireText(asked), messageId: asked.id } } : {}),
+                ...(asked ? { userMessage: { content: userContent(messageWireText(asked), resent.parts), messageId: asked.id } } : {}),
+                ...(resent.files.length > 0 ? { files: resent.files } : {}),
                 rebuild: async () => [
                     ...this._systemMessages(),
-                    ...mergeAdjacentMessages(this._messagesToChatMessages(this._current(targetElement, historyMessages))),
+                    ...mergeAdjacentMessages(this._messagesToChatMessages(this._current(targetElement, historyMessages), resent.byId)),
                 ],
             },
         );
@@ -1385,7 +1408,7 @@ export class AparteClient {
 
         // 4. Build new history up to and including the edited user message
         const historyMessages = editIdx >= 0 ? allMessages.slice(0, editIdx + 1) : allMessages;
-        const chatMessages = this._messagesToChatMessages(historyMessages);
+        const edited = editIdx >= 0 ? allMessages[editIdx] : undefined;
 
         const systemMessages = this._systemMessages();
 
@@ -1405,19 +1428,30 @@ export class AparteClient {
             timestamp: Date.now()
         });
 
+        // The edited message goes with the files it still holds: an edit rewords the text.
+        let resent: Resent;
+        try {
+            resent = await this._resend(edited);
+        } catch (error: unknown) {
+            this._handleLifecycleError(targetElement, newMessageId, AparteError.from(error, AparteErrorCode.UNKNOWN_ERROR));
+            return;
+        }
+        const chatMessages = this._messagesToChatMessages(historyMessages, resent.byId);
+
         await this._streamTurn(
             targetElement, newMessageId, provider,
             [...systemMessages, ...mergeAdjacentMessages(chatMessages)], config.defaultModel || '',
             authConfig, {
-                ...this._turnMeta(editIdx >= 0 ? allMessages[editIdx] : undefined),
+                ...this._turnMeta(edited),
                 ...(conversationId ? { conversationId } : {}),
                 userMessage: {
-                    content: editIdx >= 0 ? messageWireText(allMessages[editIdx]!) : String(newContent),
+                    content: edited ? userContent(messageWireText(edited), resent.parts) : String(newContent),
                     messageId,
                 },
+                ...(resent.files.length > 0 ? { files: resent.files } : {}),
                 rebuild: async () => [
                     ...this._systemMessages(),
-                    ...mergeAdjacentMessages(this._messagesToChatMessages(this._current(targetElement, historyMessages))),
+                    ...mergeAdjacentMessages(this._messagesToChatMessages(this._current(targetElement, historyMessages), resent.byId)),
                 ],
             },
         );
@@ -1572,9 +1606,56 @@ export class AparteClient {
      * some providers reject outright and the rest read as an empty reply worth
      * imitating.
      */
-    private _messagesToChatMessages(messages: AparteMessage[]): import('../types/chat.js').AparteChatMessage[] {
+    private _messagesToChatMessages(
+        messages: AparteMessage[],
+        resent?: ReadonlyMap<string, readonly AparteContentPart[]>,
+    ): import('../types/chat.js').AparteChatMessage[] {
         const { summary, messages: kept } = historyFromCheckpoint(messages);
-        return [...this._summaryMessage(summary), ...wireMessages(kept)];
+        return [...this._summaryMessage(summary), ...wireMessages(kept, resent)];
+    }
+
+    /**
+     * A message as a retry or an edit sends it again: its files read back from its
+     * attachments, then inlined as a send inlines them (`rawFileInject`,
+     * `fileInjectFilter`). `files` is every file read back, as a send hands its runner
+     * every file picked.
+     */
+    private async _resend(message: AparteMessage | undefined): Promise<Resent> {
+        const files = await this._filesOf(message);
+        const inject = this._selectFilesToInject(files);
+        const parts = inject.length > 0 ? await this._filesToContentParts(inject) : [];
+        if (!message || parts.length === 0) return { files };
+        return { files, parts, byId: new Map([[message.id, parts]]) };
+    }
+
+    /**
+     * The files a message was sent with, as files again. Each is read from its attachment's
+     * `blob` (the `File` a send keeps there), else from a `blob:` or `data:` address — what a
+     * storage adapter rebuilds on reload. An address on the web is not fetched: a retry
+     * makes no request the send did not make. A file that cannot be read back is left out,
+     * and the console says so once per name.
+     */
+    private async _filesOf(message: AparteMessage | undefined): Promise<File[]> {
+        const read = async (attachment: AparteAttachment): Promise<File | undefined> => {
+            const { blob, name, type, url } = attachment;
+            if (blob) return blob instanceof File ? blob : new File([blob], name, { type: type || blob.type });
+            // The bytes, not the Blob `fetch` resolves: a File built from a Blob of another
+            // realm (a test's, a frame's) holds its "[object Blob]" text instead.
+            const bytes = /^(blob|data):/i.test(url ?? '')
+                ? await fetch(url).then((r) => r.arrayBuffer()).catch(() => undefined)
+                : undefined;
+            if (bytes) return new File([bytes], name, { type });
+            if (!warnedUnreadAttachments.has(name)) {
+                warnedUnreadAttachments.add(name);
+                console.warn(
+                    `[aparte] ${name} is not sent again with this retry or edit: the message keeps neither `
+                    + 'its file (`blob`) nor a blob: or data: address to read it from.',
+                );
+            }
+            return undefined;
+        };
+        const files = await Promise.all((message?.attachments ?? []).map(read));
+        return files.filter((file): file is File => file !== undefined);
     }
 
     /**
@@ -1798,6 +1879,9 @@ export class AparteClient {
         // Read once: the files are not read again when a compaction asks for the request to
         // be built again.
         let fileParts: AparteContentPart[] | undefined;
+        // What the model reads of the message: its text, else — files the request does not
+        // carry (a PDF, `rawFileInject: 'none'`) — their names, as the history shows it after.
+        let said: string = content;
         const rawFiles: File[] = Array.isArray(event.detail?.files) ? event.detail.files : [];
         try {
             authConfig = providerId ? await this._resolveAuth(providerId) : undefined;
@@ -1805,7 +1889,8 @@ export class AparteClient {
             const filesToInject = this._selectFilesToInject(rawFiles);
             const contentParts = filesToInject.length > 0 ? await this._filesToContentParts(filesToInject) : [];
             fileParts = contentParts.length > 0 ? contentParts : undefined;
-            messages = this._buildMessages(content, targetElement, fileParts, sentId);
+            if (!content && !fileParts && rawFiles.length > 0) said = attachedNote(rawFiles);
+            messages = this._buildMessages(said, targetElement, fileParts, sentId);
         } catch (error: unknown) {
             this._handleLifecycleError(targetElement, messageId, AparteError.from(error, AparteErrorCode.UNKNOWN_ERROR));
             return;
@@ -1816,11 +1901,11 @@ export class AparteClient {
             messages, modelId || config.defaultModel || '',
             authConfig,
             {
-                rebuild: async () => this._buildMessages(content, targetElement, fileParts, sentId),
+                rebuild: async () => this._buildMessages(said, targetElement, fileParts, sentId),
                 ...(rawFiles.length > 0 ? { files: rawFiles } : {}),
                 ...this._turnMeta(event.detail),
                 ...(conversationId ? { conversationId } : {}),
-                userMessage: { content: this._userContent(content, fileParts), ...(sentId ? { messageId: sentId } : {}) },
+                userMessage: { content: userContent(content, fileParts), ...(sentId ? { messageId: sentId } : {}) },
             },
         );
     }
@@ -1828,7 +1913,7 @@ export class AparteClient {
     /**
      * Build the initial messages array, prepending system prompts and conversation history.
      */
-    private _buildMessages(userContent: string, target?: AparteChatTargetElement, parts?: AparteContentPart[], sentId?: string): AparteChatMessage[] {
+    private _buildMessages(text: string, target?: AparteChatTargetElement, parts?: AparteContentPart[], sentId?: string): AparteChatMessage[] {
         // 1. The app's system prompt, then the tools' own — see `_systemMessages`.
         const messages: AparteChatMessage[] = this._systemMessages();
 
@@ -1841,15 +1926,10 @@ export class AparteClient {
             messages.push(...historyOption(viewportMessages));
         }
 
-        messages.push({ role: 'user', content: this._userContent(userContent, parts) });
+        messages.push({ role: 'user', content: userContent(text, parts) });
         // Applied once, to the final array: the history may end on a user turn (a failed
         // one, a compaction summary) that the new message now sits right after.
         return mergeAdjacentMessages(messages);
-    }
-
-    /** The message being sent, as the request carries it: the text, then the files inlined as parts. */
-    private _userContent(text: string, parts?: AparteContentPart[]): AparteChatMessage['content'] {
-        return parts && parts.length > 0 ? [{ type: 'text' as const, text }, ...parts] : text;
     }
 
     private _toHistoryMessages(path: AparteMessage[], sentId?: string): AparteChatMessage[] {

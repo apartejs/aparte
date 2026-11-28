@@ -4,6 +4,21 @@ Every `@aparte/*` package is released together at one version. Per-package detai
 lives in each package's own `CHANGELOG.md`; this file is the aggregate, generated
 by `scripts/gen-root-changelog.mjs` (run as part of `pnpm version-packages`).
 
+## 1.17.1
+
+Every `@aparte/*` package ships at this version (they are released in lockstep).
+
+### Patch Changes
+
+- [b0d6949](https://github.com/apartejs/aparte/commit/b0d6949): Retry and Edit now send the message's files again, as the send did: a picture sent with no text no longer goes out empty, and a picture sent with text no longer goes out as the text alone.
+
+  The send inlined the person's files as parts; a retry and an edit rebuilt the message from its text alone. A picture sent with no text was then neither in the history nor in `userMessage`, so the retry of a reply that failed before its first word asked nothing at all, and a runner whose agent keeps its own memory (n8n, a Laravel agent) had nothing to make up for it with. The client now reads the files back from the message's attachments — the `File` a send keeps on `blob`, else a `blob:` or `data:` url, which is what a storage adapter rebuilds on reload — inlines them by the same `rawFileInject` and `fileInjectFilter`, and hands them to the runner as `files`, as a send does. An `https:` url is not fetched: that file does not go, and the console says so once per name. (apartejs/aparte#297)
+
+  Two more changes come with it. On the turns after a picture sent alone, the history no longer drops that message: it stands as the names of its files (`[Attached: cat.png]`), so the answer after it still follows a question. And a message that is only files goes as its parts, without an empty text part beside them, which some APIs refuse.
+  <sub>`@aparte/core`</sub>
+
+<sub>Version-only bumps (no changes of their own): `@aparte/engine`, `@aparte/runner-ag-ui`, `@aparte/runner-n8n`, `@aparte/provider-ai-sdk`, `@aparte/provider-openai-compat`, `@aparte/provider-scenario`, `@aparte/provider-transformers`, `@aparte/plugin-approval`, `@aparte/plugin-artifacts`, `@aparte/plugin-ask-user`, `@aparte/plugin-cards`, `@aparte/plugin-chartjs`, `@aparte/plugin-compaction`, `@aparte/plugin-diff`, `@aparte/plugin-echarts`, `@aparte/plugin-katex`, `@aparte/plugin-marked`, `@aparte/plugin-mermaid`, `@aparte/plugin-model-selector`, `@aparte/plugin-shiki`, `@aparte/plugin-storage-idb`, `@aparte/plugin-streaming-markdown`, `@aparte/plugin-subagents`, `@aparte/plugin-titler`, `@aparte/plugin-triggers`, `@aparte/angular`, `@aparte/react`, `@aparte/svelte`, `@aparte/vue`, `@aparte/locales`, `@aparte/docs-mcp`.</sub>
+
 ## 1.17.0
 
 Every `@aparte/*` package ships at this version (they are released in lockstep).

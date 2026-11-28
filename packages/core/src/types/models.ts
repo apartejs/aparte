@@ -59,6 +59,9 @@ export interface AparteAttachment {
      * persistence adapter can save it to its attachments table. Stripped from
      * the serialised message row — the adapter reconstructs `url` via
      * `URL.createObjectURL(blob)` on hydration. Not serialised to JSON.
+     *
+     * A retry or an edit reads the file back from here to send it again, else from a
+     * `blob:` or `data:` `url`; an `https:` url is not fetched, and the file does not go.
      */
     blob?: Blob;
 }

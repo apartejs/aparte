@@ -1,5 +1,14 @@
 # @aparte-workspace/ssr-angular
 
+## 0.0.49
+
+### Patch Changes
+
+- Updated dependencies [b0d6949]
+  - @aparte/core@1.17.1
+  - @aparte/provider-scenario@1.17.1
+  - @aparte/angular@1.17.1
+
 ## 0.0.48
 
 ### Patch Changes

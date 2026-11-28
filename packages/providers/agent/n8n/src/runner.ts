@@ -166,8 +166,8 @@ function imageFile(image: string, mimeType: string | undefined, index: number): 
 
 /**
  * What the Chat Trigger receives as `files`: the files the person picked, whatever their
- * type, when the client hands them over (`files` on a send) — else the images inlined in
- * the message, for a caller that only has those.
+ * type, when the client hands them over (`files` on a send, a retry or an edit) — else the
+ * images inlined in the message, for a caller that only has those.
  */
 function filesOf(opts: AparteStreamRunOptions, message: AparteChatMessage | undefined): { blob: Blob; name: string }[] {
     if (opts.files && opts.files.length > 0) return opts.files.map((file) => ({ blob: file, name: file.name }));

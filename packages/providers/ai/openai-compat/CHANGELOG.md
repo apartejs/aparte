@@ -1,5 +1,7 @@
 # @aparte/provider-openai-compat
 
+## 1.17.1
+
 ## 1.17.0
 
 ### Patch Changes

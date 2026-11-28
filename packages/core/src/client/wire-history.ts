@@ -10,7 +10,7 @@
  * with no `tool` message after it: a refusal sends its reason, a crash its error line,
  * and a call that never finished — stopped, still pending — a fixed sentence saying so.
  */
-import type { AparteChatMessage, AparteContentPart, AparteErrorSegment, AparteMessage, AparteSegment, AparteToolCallSegment } from '../types/index.js';
+import type { AparteAttachment, AparteChatMessage, AparteContentPart, AparteErrorSegment, AparteMessage, AparteSegment, AparteToolCallSegment } from '../types/index.js';
 import { AparteErrorCode } from '../types/errors.js';
 import { isModelReply } from '../utils/is-model-reply.js';
 
@@ -373,6 +373,10 @@ export function withoutAbandonedTurns(messages: readonly AparteMessage[]): Apart
  * them (`wireTurns`); every other message keeps its one text, compaction preamble
  * included.
  *
+ * Files are not sent again from the history, but for the message a retry or an edit sends
+ * again (`resent`). A user message with no text and files stands as their names
+ * (`attachedNote`), not as nothing.
+ *
  * `messageWireText` (not `m.content`): assistant replies stream their text into
  * `segments`, leaving `content` as '', so without flattening every reply would be
  * empty here and the drop below would swallow the whole transcript.
@@ -380,7 +384,14 @@ export function withoutAbandonedTurns(messages: readonly AparteMessage[]): Apart
  * Pure, so the client that SENDS this history and the measure that ESTIMATES it
  * (`estimateWireTokens`) read the same serialisation and cannot drift.
  */
-export function wireMessages(messages: AparteMessage[]): AparteChatMessage[] {
+export function wireMessages(
+    messages: AparteMessage[],
+    /**
+     * The parts to send with these user messages, by id: the files a retry or an edit read
+     * back for the message it sends again. Every other message goes as its text.
+     */
+    resent?: ReadonlyMap<string, readonly AparteContentPart[]>,
+): AparteChatMessage[] {
     // A notice ("Marie joined") is shown, never said to the model.
     return withoutAbandonedTurns(messages.filter((m) => m.kind === undefined))
         .filter((m) => {
@@ -395,6 +406,30 @@ export function wireMessages(messages: AparteMessage[]): AparteChatMessage[] {
                 return wireTurns(m, segmentsToWireText).map(named);
             }
             const content = messageWireText(m);
+            if (m.role === 'user') {
+                const parts = resent?.get(m.id);
+                if (parts?.length) return [named({ role: 'user', content: userContent(content, parts) })];
+                if (!content && m.attachments?.length) return [named({ role: 'user', content: attachedNote(m.attachments) })];
+            }
             return content ? [named({ role: m.role as 'user' | 'assistant', content })] : [];
         });
+}
+
+/**
+ * A person's message as a request carries it: the text, then the files inlined as parts.
+ * A message that is only files goes as its parts, without an empty text part beside them:
+ * some APIs refuse an empty text block (Anthropic's among them).
+ */
+export function userContent(text: string, parts?: readonly AparteContentPart[]): AparteChatMessage['content'] {
+    if (!parts || parts.length === 0) return text;
+    return text ? [{ type: 'text', text }, ...parts] : [...parts];
+}
+
+/**
+ * What a message with no text stands as when its files are not sent again: the names of
+ * its files. Without it the message vanished from the history, and the model read an
+ * answer that followed no question.
+ */
+export function attachedNote(attachments: readonly Pick<AparteAttachment, 'name'>[]): string {
+    return `[Attached: ${attachments.map((a) => a.name).join(', ')}]`;
 }
