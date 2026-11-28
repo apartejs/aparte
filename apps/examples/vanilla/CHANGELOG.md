@@ -1,5 +1,23 @@
 # @aparte-workspace/playground-vanilla
 
+## 0.0.90
+
+### Patch Changes
+
+- Updated dependencies [b0d6949]
+  - @aparte/core@1.17.1
+  - @aparte/plugin-approval@1.17.1
+  - @aparte/plugin-artifacts@1.17.1
+  - @aparte/plugin-ask-user@1.17.1
+  - @aparte/plugin-compaction@1.17.1
+  - @aparte/plugin-marked@1.17.1
+  - @aparte/plugin-model-selector@1.17.1
+  - @aparte/plugin-shiki@1.17.1
+  - @aparte/plugin-subagents@1.17.1
+  - @aparte/provider-openai-compat@1.17.1
+  - @aparte/provider-scenario@1.17.1
+  - @aparte/engine@1.17.1
+
 ## 0.0.89
 
 ### Patch Changes
