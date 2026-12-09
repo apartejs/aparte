@@ -53,4 +53,25 @@ describe('a failing provider is said once', () => {
         await config.highlightCode('a', 'ts');
         expect(error).toHaveBeenCalledTimes(2);
     });
+
+    it('says the failure of a provider set in place of one that failed the same way', async () => {
+        const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const config = new AparteConfig();
+        config.setHighlightProvider(() => { throw new Error('engine missing'); });
+        await config.highlightCode('a', 'ts');
+        config.setHighlightProvider(() => { throw new Error('engine missing'); });
+        await config.highlightCode('a', 'ts');
+        expect(error).toHaveBeenCalledTimes(2);
+    });
+
+    it('still says a new failure after many distinct ones', async () => {
+        const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const config = new AparteConfig();
+        config.setHighlightProvider((_code, lang) => { throw new Error(lang === 'real' ? 'engine gone' : `Unknown language: ${lang}`); });
+        for (let i = 0; i < 40; i++) await config.highlightCode('x', `lang${i}`);
+        error.mockClear();
+        await config.highlightCode('x', 'real');
+        expect(error).toHaveBeenCalledTimes(1);
+        expect(String(error.mock.calls[0]![1])).toContain('engine gone');
+    });
 });

@@ -649,6 +649,7 @@ export class AparteConfig {
      */
     setMarkdownProvider(fn: AparteMarkdownProvider): void {
         this._markdownProvider = fn;
+        this._reportedFailures.clear();
         bumpRenderingVersion(this);
         this._notify();
     }
@@ -666,6 +667,7 @@ export class AparteConfig {
      */
     setStreamingMarkdownProvider(fn: AparteStreamingMarkdownProvider): void {
         this._streamingMarkdownProvider = fn;
+        this._reportedFailures.clear();
         bumpRenderingVersion(this);
         this._notify();
     }
@@ -685,6 +687,7 @@ export class AparteConfig {
      */
     setHighlightProvider(fn: AparteHighlightProvider): void {
         this._highlightProvider = fn;
+        this._reportedFailures.clear();
         bumpRenderingVersion(this);
         this._notify();
     }
@@ -1789,12 +1792,15 @@ export class AparteConfig {
      * A provider that cannot work at all (a highlighter whose engine never loads) fails on
      * every block the same way. Said per block, as a warning, its one cause scrolled out of
      * sight under copies of itself and read as noise, while no code was coloured anywhere.
-     * An error, once: a different failure is still said, up to a bound, since a provider
-     * whose message quotes what it was given would otherwise fill the set.
+     * An error, once: a different failure is still said. The set keeps the last 32, since a
+     * provider whose message quotes what it was given would otherwise grow it without end; an
+     * older one forgotten is said again, which costs one more line. Setting a provider forgets
+     * them all: its failures are its own.
      */
     private _reportProviderFailure(what: string, error: unknown): void {
         const key = `${what}: ${error instanceof Error ? error.message : String(error)}`;
-        if (this._reportedFailures.has(key) || this._reportedFailures.size >= 32) return;
+        if (this._reportedFailures.has(key)) return;
+        if (this._reportedFailures.size >= 32) this._reportedFailures.delete(this._reportedFailures.values().next().value as string);
         this._reportedFailures.add(key);
         console.error(`[AparteConfig] ${what} failed, using fallback (said once per error):`, error);
     }
