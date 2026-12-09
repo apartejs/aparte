@@ -276,7 +276,7 @@ export function setupQuoteSelection(options: { format?: (text: string) => string
     const onMouseDown = (event: MouseEvent): void => {
         // Pressing the button, or the bar action, must not clear the selection it quotes.
         const target = event.target as Element | null;
-        if (button?.contains(target) || target?.closest?.(`[data-action="custom:${ACTION_ID}"]`)) event.preventDefault();
+        if (button?.contains(target) || target?.closest?.(`[data-action="custom:${ACTION_ID}"]`)) event.preventDefault(); // safe-attr: a selector holding a module constant
     };
     const onKeyDown = (event: KeyboardEvent): void => {
         if (event.key !== 'Escape' || !button?.isConnected) return;
