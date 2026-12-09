@@ -458,6 +458,25 @@ first <kbd>Escape</kbd>, a select closes, a question or an approval in the compo
 keys. In a [launcher](/components/launcher/), the first <kbd>Escape</kbd> stops the reply and the
 next one closes the chat. From a script, `composer.cancel()` stops it the same way.
 
+Where editing is on, <kbd>↑</kbd> in an empty composer opens your last message for editing, as in
+ChatGPT or Slack: it follows the Edit button, so it does nothing in a chat that does not offer
+Edit. <kbd>Escape</kbd> in the message being edited gives the focus back to the composer.
+`edit-last-key="off"` turns it off:
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+
+aparteGlobalConfig.setBubbleActions({ retry: true, edit: true });   // ↑ edits your last message
+```
+
+```html
+<aparte-chat edit-last-key="off"></aparte-chat>
+```
+
+On the framework components the prop is `editLastKey`. The key counts only with nothing written
+and nothing attached as a token, pressed alone, while no reply is being written; a message written
+by someone else in the conversation is not yours, so it is passed over.
+
 ## API
 
 ### `<aparte-composer>`

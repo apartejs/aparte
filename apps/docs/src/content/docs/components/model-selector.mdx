@@ -196,6 +196,29 @@ export async function confirmSwitch(
 }
 ```
 
+### Regenerate a reply with another model
+
+`setupRegenerateWith()` puts a "Regenerate with…" button beside Regenerate on the AI's replies. It
+opens a menu of the models this selector lists, and the model chosen writes the reply again, as a
+new version beside the first. The chat's own model does not change: the next message goes to the
+model selected as before. The button follows Regenerate, so it shows only where `retry` is on, and
+it is disabled while a reply is being written.
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+import { setupRegenerateWith } from '@aparte/plugin-model-selector';
+
+aparteGlobalConfig.setBubbleActions({ retry: true });
+const stop = setupRegenerateWith();   // stop() takes the button back
+```
+
+The menu sends `aparte-retry` with the `providerId` and `modelId` chosen. `AparteClient` runs that
+turn on them and records the model on the new reply. An app that runs its own loop has to honour
+the two fields itself, and a page whose turns go to an agent that picks its own model (an AG-UI
+agent, an n8n workflow) should not turn the button on: the reply would come from the same model
+under another name. Its words follow the chat's language; `extendLocale({ regenerateWith: '…' })`
+changes them (`regenerateWithLoading` and `regenerateWithEmpty` are the menu's two notes).
+
 ## API
 
 <SelectorApi />

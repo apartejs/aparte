@@ -4,7 +4,7 @@
         "css": 0
     },
     "@aparte/core": {
-        "js": 305152,
+        "js": 324352,
         "css": 26624
     },
     "@aparte/docs-mcp": {
@@ -64,7 +64,7 @@
         "css": 0
     },
     "@aparte/plugin-model-selector": {
-        "js": 9984,
+        "js": 13568,
         "css": 0
     },
     "@aparte/plugin-shiki": {
