@@ -1,5 +1,14 @@
 # @aparte-workspace/docs
 
+## 0.0.92
+
+### Patch Changes
+
+- Updated dependencies [ab94da4]
+  - @aparte/core@1.18.0
+  - @aparte/locales@1.18.0
+  - @aparte/plugin-shiki@1.18.0
+
 ## 0.0.91
 
 ### Patch Changes

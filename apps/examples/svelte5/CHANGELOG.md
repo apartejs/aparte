@@ -1,5 +1,24 @@
 # @aparte-workspace/example-svelte5
 
+## 0.0.88
+
+### Patch Changes
+
+- Updated dependencies [ab94da4]
+  - @aparte/core@1.18.0
+  - @aparte/provider-openai-compat@1.18.0
+  - @aparte/plugin-approval@1.18.0
+  - @aparte/plugin-artifacts@1.18.0
+  - @aparte/plugin-ask-user@1.18.0
+  - @aparte/plugin-compaction@1.18.0
+  - @aparte/plugin-marked@1.18.0
+  - @aparte/plugin-model-selector@1.18.0
+  - @aparte/plugin-shiki@1.18.0
+  - @aparte/plugin-subagents@1.18.0
+  - @aparte/provider-scenario@1.18.0
+  - @aparte/svelte@1.18.0
+  - @aparte/engine@1.18.0
+
 ## 0.0.87
 
 ### Patch Changes

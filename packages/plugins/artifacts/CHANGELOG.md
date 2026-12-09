@@ -1,5 +1,7 @@
 # @aparte/plugin-artifacts
 
+## 1.18.0
+
 ## 1.17.2
 
 ### Patch Changes
