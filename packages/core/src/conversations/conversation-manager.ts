@@ -43,6 +43,16 @@ export interface ConversationManagerOptions {
      * date you order by, or the groups and the order disagree.
      */
     orderBy?: 'updated' | 'created' | ((a: AparteConversation, b: AparteConversation) => number);
+    /**
+     * How often, in milliseconds, a reply that is still being written is saved — and it is
+     * also saved when the page is hidden or closes, marked `interrupted: 'page'`, so a reload
+     * keeps what had arrived. Default: `5000`. A write that changes nothing is skipped. `false`
+     * saves a reply only when it ends, as before 1.18: what a reload lost mid-reply was lost.
+     *
+     * A store that writes asynchronously (IndexedDB, a server) may not finish a write started
+     * as the page closes; the periodic save is what such a store can rely on.
+     */
+    saveWhileStreaming?: number | false;
 }
 
 /**
@@ -223,8 +233,13 @@ export class AparteConversationManager {
         return this._adapter;
     }
 
+    /** `ConversationManagerOptions.saveWhileStreaming`, as the conversation controller reads it. */
+    readonly saveWhileStreaming: number | false;
+
     constructor(adapter: AparteStorageAdapter, options?: ConversationManagerOptions) {
         this._adapter = adapter;
+        const every = options?.saveWhileStreaming ?? 5000;
+        this.saveWhileStreaming = typeof every === 'number' && every > 0 ? every : false;
         this._retention = options?.retention ?? null;
         this._titleProvider = options?.titleProvider ?? null;
         const order = options?.orderBy ?? 'updated';
