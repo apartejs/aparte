@@ -372,6 +372,12 @@ async function run(): Promise<SiteSetup> {
     aparteGlobalConfig.setHostHandlers({ attachmentPreview: true });
     // Quoting part of a reply: core alone carries it into the message, so a chat site turns it on.
     setupQuoteSelection();
+    // Regenerating a reply with another model: where the page has models to choose from (a local
+    // server, as for the selector) and the turn runs on the model asked for, which an AG-UI agent
+    // or an n8n workflow does not. It follows Regenerate, so it is offered where retry is.
+    if (!scenarioMode && !agUiUrl && !n8nUrl) {
+        void import('@aparte/plugin-model-selector').then(({ setupRegenerateWith }) => setupRegenerateWith());
+    }
 
     // 5. Drive the turn with @aparte/engine's headless loop instead of core's inline
     //    one. This is the `streamRunner` seam; core works identically without it —
