@@ -81,7 +81,8 @@ describe('AparteBackendTransport', () => {
     });
 
     it('reads as before a server that announces nothing, or something else', async () => {
-        for (const headers of [{}, { [APARTE_STREAM_END_HEADER]: 'resumable' }]) {
+        const answers: Record<string, string>[] = [{}, { [APARTE_STREAM_END_HEADER]: 'resumable' }];
+        for (const headers of answers) {
             respond(headers);
             const stream = await new AparteBackendTransport({ endpoint: '/api/chat' }).chat(provider, request, undefined, { providerId: 'p' });
             expect((await collect(stream as ReadableStream<AparteStreamEvent>)).at(-1)).toEqual({ type: 'done' });
