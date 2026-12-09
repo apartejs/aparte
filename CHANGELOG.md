@@ -4,6 +4,43 @@ Every `@aparte/*` package is released together at one version. Per-package detai
 lives in each package's own `CHANGELOG.md`; this file is the aggregate, generated
 by `scripts/gen-root-changelog.mjs` (run as part of `pnpm version-packages`).
 
+## 1.17.2
+
+Every `@aparte/*` package ships at this version (they are released in lockstep).
+
+### Patch Changes
+
+- [8153c32](https://github.com/apartejs/aparte/commit/8153c32): A failed tool call now keeps the facts its runner sends with the error: `tool-failed` takes an optional `structuredResult`, and the segment keeps it as `structuredResult`, as a resolved call does.
+
+  A tool display can then say why a call failed in the reader's language, from a code rather than from the sentence written for the model, which breaks the day it is reworded: `note: (segment) => segment.status === 'failed' ? reasons[segment.structuredResult.why] : ''`. A server loop of your own sends the facts on its `tool-failed` line; the tool display guide has the recipe under "Say why a call failed". A runner that sends none changes nothing.
+
+  The engine's docs no longer say that a `tool-failed` always ends the run. In aparté's own loop it does, since the handler threw; an agent running its own loop (an AG-UI agent, a server of yours) may report an error its model read and go on.
+
+  `createAparteAgentHandler` keeps them on the server with the error it already masks: a tool that relays another runner's failure sends the page `The tool failed.` and no facts, since those are the error's own words.
+  <sub>`@aparte/core`, `@aparte/engine`</sub>
+
+- [556cafd](https://github.com/apartejs/aparte/commit/556cafd): A Markdown or highlight provider that keeps failing the same way is now logged once, as an error, instead of a warning for every block.
+
+  A highlighter that cannot start fails on every code block: the cause scrolled away under its own copies, read as noise, while nothing was coloured. The fallback is still drawn each time; a different failure is still logged, and so is the first failure of a provider you set again.
+  <sub>`@aparte/core`</sub>
+
+- [e109e99](https://github.com/apartejs/aparte/commit/e109e99): A TanStack AI tool error that arrives over AG-UI as content parts now keeps them on its row, as a result does: they reach the segment as `structuredResult`, for a tool display that says why the call failed.
+  <sub>`@aparte/runner-ag-ui`</sub>
+
+- [5e8579f](https://github.com/apartejs/aparte/commit/5e8579f): The "not created" stub of a `create_artifact` call that failed names what the model asked for, even when the failure carries facts of its own.
+
+  A failed call can now carry the facts of its error in `structuredResult`; the stub read that field whatever the status, so it would have shown the error's facts as the artifact's type and title.
+  <sub>`@aparte/plugin-artifacts`</sub>
+
+- [2c1a570](https://github.com/apartejs/aparte/commit/2c1a570): `setupShikiProvider` now runs shiki on its JavaScript regex engine: your build carries no WebAssembly chunk, and code is coloured on a page whose CSP has no `'wasm-unsafe-eval'`.
+
+  The convenience entry was built on `shiki`'s own bundle, whose Oniguruma engine is a WebAssembly module a bundler emits as a chunk of base64 code (622 kB) whatever engine runs. A strict CSP refuses it, and security software can flag it as an obfuscated script and remove it; either way no code block was coloured, with a fallback warning per block. Every pattern of the 235 bundled grammars compiles on the JavaScript engine and colours as Oniguruma does in a runtime with the RegExp `v` flag (Chrome 112, Firefox 116, Safari 17), all 235 compared on one sample, each alone and all in one highlighter; an older one loses the few patterns it cannot express in six grammars, not the block. The engine is asked for ES2024 rather than the ES2025 its own `auto` picks on a current V8, where eight grammars split a token differently once a few dozen other languages have been coloured. A one-import build, unminified, goes from 302 files and 10.8 MB to 301 files and 10.1 MB.
+
+  A grammar shiki knows whose file will not load (blocked, not served) now says so once in the console, where it rendered as plain text without a word. A language shiki does not know still renders as plain text, quietly.
+  <sub>`@aparte/plugin-shiki`</sub>
+
+<sub>Version-only bumps (no changes of their own): `@aparte/runner-n8n`, `@aparte/provider-ai-sdk`, `@aparte/provider-openai-compat`, `@aparte/provider-scenario`, `@aparte/provider-transformers`, `@aparte/plugin-approval`, `@aparte/plugin-ask-user`, `@aparte/plugin-cards`, `@aparte/plugin-chartjs`, `@aparte/plugin-compaction`, `@aparte/plugin-diff`, `@aparte/plugin-echarts`, `@aparte/plugin-katex`, `@aparte/plugin-marked`, `@aparte/plugin-mermaid`, `@aparte/plugin-model-selector`, `@aparte/plugin-storage-idb`, `@aparte/plugin-streaming-markdown`, `@aparte/plugin-subagents`, `@aparte/plugin-titler`, `@aparte/plugin-triggers`, `@aparte/angular`, `@aparte/react`, `@aparte/svelte`, `@aparte/vue`, `@aparte/locales`, `@aparte/docs-mcp`.</sub>
+
 ## 1.17.1
 
 Every `@aparte/*` package ships at this version (they are released in lockstep).
