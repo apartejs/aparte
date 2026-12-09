@@ -153,6 +153,8 @@ export const ru: AparteLocale = {
     edit: "Изменить сообщение",
     editConfirm: "Отправить",
     editCancel: "Отмена",
+    quoteSelection: "Цитировать",
+    quoteAdded: "Цитата добавлена в сообщение",
     feedbackPositive: "Хороший ответ",
     feedbackNegative: "Плохой ответ",
     previousResponse: "Предыдущий ответ",

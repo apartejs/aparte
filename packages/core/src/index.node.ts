@@ -205,6 +205,7 @@ export type { AparteSuggestion, AparteSuggestionEventDetail } from './components
 // From its own file, not the components barrel: it registers a code language on a config and
 // touches no DOM at import, so a server can set it up beside the rest of its config.
 export { setupSuggestionBlocks, SUGGESTIONS_BLOCK_LANGUAGE } from './components/suggestions/suggestion-blocks.js';
+export { setupQuoteSelection } from './components/viewport/quote-selection.js';
 export type { AparteContextLevel, AparteContextThresholdEventDetail } from './components/index.js';
 
 // ── Renderers (produce HTML strings; DOM-free at import) ────────────────────

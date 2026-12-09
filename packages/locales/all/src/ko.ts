@@ -153,6 +153,8 @@ export const ko: AparteLocale = {
     edit: "메시지 편집",
     editConfirm: "보내기",
     editCancel: "취소",
+    quoteSelection: "인용",
+    quoteAdded: "메시지에 인용을 추가했습니다",
     feedbackPositive: "좋은 응답",
     feedbackNegative: "나쁜 응답",
     previousResponse: "이전 응답",

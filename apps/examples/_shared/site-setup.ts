@@ -17,6 +17,7 @@ import {
     AparteDirectTransport,
     contentToText,
     createAgentStreamRunner,
+    setupQuoteSelection,
 } from '@aparte/core';
 import type { AparteToolCallSegment } from '@aparte/core';
 import { arrowUpIcon, plusIcon, searchIcon, globeIcon } from '@aparte/core/icons';
@@ -369,6 +370,8 @@ async function run(): Promise<SiteSetup> {
         aparteGlobalConfig.setBubbleActions({ feedback: true, feedbackReasons: ['Not accurate', 'Too long', 'Off topic'] });
     }
     aparteGlobalConfig.setHostHandlers({ attachmentPreview: true });
+    // Quoting part of a reply: core alone carries it into the message, so a chat site turns it on.
+    setupQuoteSelection();
 
     // 5. Drive the turn with @aparte/engine's headless loop instead of core's inline
     //    one. This is the `streamRunner` seam; core works identically without it —

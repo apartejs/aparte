@@ -128,6 +128,13 @@ export const menuIcon = `<svg class="aparte-icon" viewBox="0 0 24 24" fill="none
 /** A warning (triangle) */
 export const alertTriangleIcon = `<svg class="aparte-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.7 4.3 2.9 18a1.5 1.5 0 0 0 1.3 2.3h15.6a1.5 1.5 0 0 0 1.3-2.3L13.3 4.3a1.5 1.5 0 0 0-2.6 0Z"/><path d="M12 9.5V14M12 17.2v.1"/></svg>`;
 
+/**
+ * Quote — a bar beside lines, the shape of a quoted passage. Drawn for `setupQuoteSelection()`,
+ * which asks the icon provider for `quote` first; kept out of the record below, so a build that
+ * never quotes does not carry it.
+ */
+export const quoteIcon = `<svg class="aparte-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5v14"/><path d="M10 7h9"/><path d="M10 12h9"/><path d="M10 17h6"/></svg>`;
+
 export const APARTE_ICON_GLYPHS = {
     copy: copyIcon,
     check: checkIcon,

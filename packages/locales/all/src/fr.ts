@@ -153,6 +153,8 @@ export const fr: AparteLocale = {
     edit: "Modifier le message",
     editConfirm: "Envoyer",
     editCancel: "Annuler",
+    quoteSelection: "Citer",
+    quoteAdded: "Citation ajoutée à votre message",
     feedbackPositive: "Bonne réponse",
     feedbackNegative: "Mauvaise réponse",
     previousResponse: "Réponse précédente",

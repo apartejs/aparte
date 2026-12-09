@@ -134,6 +134,7 @@ describe('@aparte/core public API', () => {
             "runWithConfig",
             "segmentDuration",
             "segmentTiming",
+            "setupQuoteSelection",
             "setupSuggestionBlocks",
             "showToast",
             "startSubAgent",

@@ -153,6 +153,8 @@ export const ptBR: AparteLocale = {
     edit: "Editar mensagem",
     editConfirm: "Enviar",
     editCancel: "Cancelar",
+    quoteSelection: "Citar",
+    quoteAdded: "Citação adicionada à sua mensagem",
     feedbackPositive: "Boa resposta",
     feedbackNegative: "Resposta ruim",
     previousResponse: "Resposta anterior",

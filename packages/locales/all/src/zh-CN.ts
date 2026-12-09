@@ -153,6 +153,8 @@ export const zhCN: AparteLocale = {
     edit: "编辑消息",
     editConfirm: "发送",
     editCancel: "取消",
+    quoteSelection: "引用",
+    quoteAdded: "已将引用添加到消息中",
     feedbackPositive: "好的回复",
     feedbackNegative: "不好的回复",
     previousResponse: "上一条回复",

@@ -90,6 +90,10 @@ export type AparteLocale = {
     edit: string;
     editConfirm: string;
     editCancel: string;
+    /** The button and the bubble action `setupQuoteSelection()` adds, which quote a reply into the composer (default: "Quote"). */
+    quoteSelection?: string;
+    /** What a screen reader hears once a quote is in the composer (default: "Quote added to your message"). */
+    quoteAdded?: string;
     feedbackPositive: string;
     feedbackNegative: string;
     previousResponse: string;
@@ -812,6 +816,8 @@ export const APARTE_DEFAULT_LOCALE: AparteLocale = {
     edit: "Edit message",
     editConfirm: "Send",
     editCancel: "Cancel",
+    quoteSelection: "Quote",
+    quoteAdded: "Quote added to your message",
     feedbackPositive: "Good response",
     feedbackNegative: "Bad response",
     previousResponse: "Previous response",

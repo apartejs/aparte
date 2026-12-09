@@ -153,6 +153,8 @@ export const ja: AparteLocale = {
     edit: "メッセージを編集",
     editConfirm: "送信",
     editCancel: "キャンセル",
+    quoteSelection: "引用",
+    quoteAdded: "メッセージに引用を追加しました",
     feedbackPositive: "良い回答",
     feedbackNegative: "悪い回答",
     previousResponse: "前の回答",
