@@ -190,8 +190,11 @@ export function setupRegenerateWith(options: { config?: AparteConfig } = {}): ()
     const sync = (): void => {
         const label = regenerateIsOn(config) ? regenerateWord(config, 'regenerateWith') : null;
         if (label === registeredLabel) return;
-        if (registeredLabel !== null) config.unregisterAction(ACTION_ID);
+        // Recorded BEFORE the registry is touched: each change notifies the config, which calls
+        // this again, and that call must find nothing left to do.
+        const previous = registeredLabel;
         registeredLabel = label;
+        if (previous !== null) config.unregisterAction(ACTION_ID);
         if (label === null) return;
         config.registerAction({
             id: ACTION_ID,

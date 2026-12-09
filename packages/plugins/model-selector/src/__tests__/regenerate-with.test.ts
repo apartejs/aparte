@@ -73,10 +73,35 @@ describe('the Regenerate with… action', () => {
         expect(action(reply)).toBeNull();
     });
 
-    it('speaks the chat\'s language', async () => {
+    it('speaks the chat\'s language, registered once however often the words change', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
         const { reply } = await ready();
         aparteGlobalConfig.setLocale({ ...APARTE_DEFAULT_LOCALE, tag: 'fr-FR' });
         expect(action(reply)?.getAttribute('aria-label')).toBe('Régénérer avec…');
+        aparteGlobalConfig.setLocale({ ...APARTE_DEFAULT_LOCALE, tag: 'de-DE' });
+        expect(action(reply)?.getAttribute('aria-label')).toBe('Neu generieren mit…');
+        expect(warn.mock.calls.flat().join(' ')).not.toContain('already registered');
+        expect(aparteGlobalConfig.getActions('bubble').filter((a) => a.id === 'regenerate-with')).toHaveLength(1);
+        warn.mockRestore();
+    });
+
+    it('takes the app\'s own word first, and English for a language the table does not have', async () => {
+        const { reply } = await ready();
+        aparteGlobalConfig.setLocale({ ...APARTE_DEFAULT_LOCALE, tag: 'nl-NL' });
+        expect(action(reply)?.getAttribute('aria-label')).toBe('Regenerate with…');
+        aparteGlobalConfig.extendLocale({ regenerateWith: 'Opnieuw met…' });
+        expect(action(reply)?.getAttribute('aria-label')).toBe('Opnieuw met…');
+    });
+
+    it('follows an explicit list for replies: there when it names retry, absent when it does not', async () => {
+        await import('@aparte/core');
+        aparteGlobalConfig.registerAIProvider(provider('openai', ['gpt-a']));
+        aparteGlobalConfig.setBubbleActions({ assistant: ['copy', 'retry'] });
+        stop = setupRegenerateWith();
+        const { reply } = mount();
+        expect(action(reply)).not.toBeNull();
+        aparteGlobalConfig.setBubbleActions({ assistant: ['copy'] });
+        expect(action(reply)).toBeNull();
     });
 
     it('is disabled while a reply is being written', async () => {
@@ -147,6 +172,91 @@ describe('the menu', () => {
         expect(menu()).toBeNull();
         expect(document.activeElement).toBe(action(reply));
         answer([{ id: 'late', name: 'Late' }]);
+    });
+
+    it('closes when the action is pressed again', async () => {
+        const { reply } = await ready();
+        action(reply)!.click();
+        await vi.waitFor(() => expect(items()).toHaveLength(3));
+        expect(action(reply)!.getAttribute('aria-expanded')).toBe('true');
+        action(reply)!.click();
+        expect(menu()).toBeNull();
+        expect(action(reply)!.hasAttribute('aria-expanded')).toBe(false);
+    });
+
+    it('jumps to the ends with Home and End, and closes when Tab leaves it', async () => {
+        const { reply } = await ready();
+        action(reply)!.click();
+        await vi.waitFor(() => expect(items()).toHaveLength(3));
+        const press = (key: string) => document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+        press('End');
+        expect(document.activeElement).toBe(items()[2]);
+        press('Home');
+        expect(document.activeElement).toBe(items()[0]);
+        press('Tab');
+        expect(menu()).toBeNull();
+    });
+
+    it('closes when the page scrolls or the window resizes, not when the menu itself scrolls', async () => {
+        const { reply } = await ready();
+        action(reply)!.click();
+        await vi.waitFor(() => expect(items()).toHaveLength(3));
+        menu()!.dispatchEvent(new Event('scroll'));
+        expect(menu()).not.toBeNull();
+        document.dispatchEvent(new Event('scroll'));
+        expect(menu()).toBeNull();
+        action(reply)!.click();
+        await vi.waitFor(() => expect(menu()).not.toBeNull());
+        window.dispatchEvent(new Event('resize'));
+        expect(menu()).toBeNull();
+    });
+
+    it('reads the list again once the providers change, and only then', async () => {
+        const { reply } = await ready();
+        action(reply)!.click();
+        await vi.waitFor(() => expect(items()).toHaveLength(3));
+        action(reply)!.click();
+        aparteGlobalConfig.registerAIProvider(provider('mistral', ['small']));
+        action(reply)!.click();
+        await vi.waitFor(() => expect(items().map((i) => i.textContent)).toEqual(['GPT-A', 'GPT-B', 'CLAUDE-A', 'SMALL']));
+    });
+
+    it('closes one reply\'s menu when another reply\'s opens', async () => {
+        const { chat, reply } = await ready();
+        const second = document.createElement('aparte-chat-bubble') as HTMLElement & { setContent(c: string): void };
+        second.setAttribute('data-role', 'assistant');
+        second.setAttribute('message-id', 'a2');
+        chat.appendChild(second);
+        second.setContent('Another reply');
+        action(reply)!.click();
+        await vi.waitFor(() => expect(items()).toHaveLength(3));
+        action(second)!.click();
+        expect(document.querySelectorAll('.aparte-regenerate-menu')).toHaveLength(1);
+        expect(action(reply)!.hasAttribute('aria-expanded')).toBe(false);
+        expect(action(second)!.getAttribute('aria-expanded')).toBe('true');
+    });
+
+    it('reads right to left where the transcript does', async () => {
+        const { reply } = await ready();
+        document.documentElement.style.direction = 'rtl';
+        try {
+            action(reply)!.click();
+            expect(menu()!.dir).toBe('rtl');
+        } finally {
+            document.documentElement.style.direction = '';
+        }
+    });
+
+    it('lists a model with no name by its id', async () => {
+        await import('@aparte/core');
+        aparteGlobalConfig.registerAIProvider({
+            id: 'bare', getMetadata: () => ({ id: 'bare', name: 'Bare' }), getModels: () => [{ id: 'model-x', name: '' }],
+        } as unknown as AparteAIProvider);
+        aparteGlobalConfig.setBubbleActions({ retry: true });
+        stop = setupRegenerateWith();
+        const { reply } = mount();
+        action(reply)!.click();
+        await vi.waitFor(() => expect(items().map((i) => i.textContent)).toEqual(['model-x']));
     });
 
     it('closes on a press outside it', async () => {
