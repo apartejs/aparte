@@ -137,6 +137,29 @@ describe('createAgUiRunner: the stream', () => {
         expect(r.types()[2]).toBe('text-delta');
     });
 
+    it('keeps an error\'s content parts for its row, as a result\'s, and the run goes on', async () => {
+        const parts = [{ type: 'text', text: 'Path outside the project.' }];
+        const error = { tanstack: { state: 'output-error' } };
+        const f = fakeFetch(sse(
+            started,
+            { type: 'TOOL_CALL_START', toolCallId: 'c1', toolCallName: 'list_files' },
+            { type: 'TOOL_CALL_END', toolCallId: 'c1' },
+            { type: 'TOOL_CALL_RESULT', toolCallId: 'c1', content: parts, metadata: error },
+            { type: 'TOOL_CALL_START', toolCallId: 'c2', toolCallName: 'list_files' },
+            { type: 'TOOL_CALL_END', toolCallId: 'c2' },
+            { type: 'TOOL_CALL_RESULT', toolCallId: 'c2', content: 'No such folder.', metadata: error },
+            { type: 'TEXT_MESSAGE_CHUNK', messageId: 'a', role: 'assistant', delta: 'That folder is outside the project.' },
+            finished(),
+        ));
+        const r = run(f.fetch);
+        await r.done;
+        const failed = r.events.filter((e) => e.type === 'tool-failed');
+        expect(failed[0]).toMatchObject({ toolCallId: 'c1', structuredResult: parts });
+        expect(failed[1]).toMatchObject({ toolCallId: 'c2', error: 'No such folder.' });
+        expect(failed[1]).not.toHaveProperty('structuredResult');
+        expect(r.types().at(-1)).toBe('run-done');
+    });
+
     it('reports the last step of usage reported as an array of steps (TanStack AI), as the page loop does', async () => {
         // The context gauge reads it as the size of what the model last saw: summed, a
         // two-step run read as twice the context.
