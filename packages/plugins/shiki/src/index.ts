@@ -4,6 +4,7 @@ import { createJavaScriptRegexEngine } from 'shiki/engine/javascript';
 import { bundledLanguages } from 'shiki/langs';
 import { bundledThemes } from 'shiki/themes';
 import type { BundledLanguage, BundledTheme } from 'shiki';
+import { regexTarget } from './regex-target.js';
 
 /**
  * shiki's full bundle — every grammar and theme, each loaded on demand — on the JavaScript
@@ -15,13 +16,13 @@ import type { BundledLanguage, BundledTheme } from 'shiki';
  *
  * The JavaScript engine compiles every pattern of the 235 bundled grammars and colours them as
  * Oniguruma does, in a runtime with the RegExp `v` flag (Chrome 112, Firefox 116, Safari 17,
- * Node 20). `forgiving` covers an older one: a handful of grammars (Haskell and Julia among
- * them) lose the few patterns it cannot express there, rather than the whole block.
+ * Node 20). `forgiving` covers an older one: six grammars (Haskell and Julia among them) lose
+ * the few patterns it cannot express there, rather than the whole block.
  */
 const createHighlighter = createBundledHighlighter<BundledLanguage, BundledTheme>({
     langs: bundledLanguages,
     themes: bundledThemes,
-    engine: () => createJavaScriptRegexEngine({ forgiving: true }),
+    engine: () => createJavaScriptRegexEngine({ forgiving: true, target: regexTarget() }),
 });
 
 type Highlighter = HighlighterGeneric<BundledLanguage, BundledTheme>;
@@ -54,7 +55,7 @@ export type { ShikiCoreProviderOptions, ShikiHighlighterLike, ShikiThemePair, Sh
  * seen, so you only *execute* what you render. But this entry imports shiki's map
  * of every known language to a dynamic import, so your bundler
  * **emits one chunk per grammar** — measured on a build whose only import was this
- * function: **301 files, 8.6 MB** (`emacs-lisp` alone is 780 kB). Restricting the
+ * function: **301 files, 10 MB** unminified (`emacs-lisp` alone is 780 kB). Restricting the
  * language list would not help; a static import is a static import.
  *
  * If the size of what you ship matters — an app delivered by `npx`, a desktop

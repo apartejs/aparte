@@ -35,7 +35,7 @@ else:
 
 | you import | files emitted | weight |
 | --- | --- | --- |
-| `@aparte/plugin-shiki` | 301 | 8.6 MB |
+| `@aparte/plugin-shiki` | 301 | 10 MB |
 | `@aparte/plugin-shiki/core` (3 grammars) | 1 | 560 kB |
 
 An option listing the languages would not change that — a static import is a static import (measured:
