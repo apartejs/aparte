@@ -866,7 +866,16 @@ export function parseOpenAICompatStream(
                         }
                     }
                 }
-                // The socket closed without [DONE]: same rule, the calls are flushed first.
+                // The socket closed without [DONE]. After a `finish_reason` the model had
+                // finished and only the terminator is missing: same rule as [DONE], the calls
+                // are flushed first. With neither, the connection dropped mid-answer: what
+                // arrived is part of it, and the calls, their arguments perhaps cut, are not
+                // handed on.
+                if (!finishReason) {
+                    flushSources(controller);
+                    controller.enqueue({ type: 'error', message: 'The connection closed before the reply ended.', code: AparteErrorCode.NET_ERROR });
+                    return;
+                }
                 flushToolCalls(controller, false);
                 flushSources(controller);
                 controller.enqueue({ type: 'done', usage: capturedUsage, ...(finishReason ? { finishReason } : {}) });
@@ -877,8 +886,9 @@ export function parseOpenAICompatStream(
                 // makes a deliberate Stop indistinguishable from a network failure,
                 // and the loop's error branch then replaces the streamed answer with
                 // an error bubble.
+                // Anything else stopped the read: the connection, whatever the runtime calls it.
                 if ((err as { name?: string } | undefined)?.name !== 'AbortError') {
-                    controller.enqueue({ type: 'error', message: (err as Error | undefined)?.message ?? 'Stream error' });
+                    controller.enqueue({ type: 'error', message: (err as Error | undefined)?.message ?? 'Stream error', code: AparteErrorCode.NET_ERROR });
                 }
             } finally {
                 reader?.releaseLock();

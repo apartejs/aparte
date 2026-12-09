@@ -392,11 +392,13 @@ describe('parseOpenAICompatStream', () => {
         expect(events.filter(e => e.type === 'tool_use')).toEqual([]);
     });
 
-    it('emits done when the stream ends without [DONE]', async () => {
+    // Without a finish_reason either, the close is a cut (a-socket-closed-mid-answer-is-a-cut).
+    it('emits done when the stream ends without [DONE] after a finish_reason', async () => {
         const events = await collect(parseOpenAICompatStream(sse(
             JSON.stringify({ choices: [{ delta: { content: 'x' } }] }),
+            JSON.stringify({ choices: [{ delta: {}, finish_reason: 'stop' }] }),
         )));
-        expect(events.at(-1)).toEqual({ type: 'done', usage: undefined });
+        expect(events.at(-1)).toEqual({ type: 'done', usage: undefined, finishReason: 'stop' });
     });
 
     // The two cases above were each covered; their INTERSECTION was not — and that
