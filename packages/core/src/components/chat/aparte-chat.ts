@@ -95,6 +95,9 @@ import { deferHydrationOf } from '../../interop/defer-hydration.js';
  *   field has the caret returns to the input. `chat` (the default): only after a click or a
  *   selection in the chat. `page`: from anywhere in the page. `off`: never. The four wrappers
  *   expose it as `typeToFocus`.
+ * @attr {'off'} edit-last-key - Forwarded to the composer: `off` turns off ↑ in an empty field,
+ *   which otherwise opens the person's last message for editing wherever the `edit` bubble action
+ *   is on. The four wrappers expose it as `editLastKey`.
  * @attr {string} stop-key - Forwarded to the composer: a key that stops the reply being written
  *   while the focus is in the composer, as Stop does (`stop-key="Escape"`). None by default. The
  *   four wrappers expose it as `stopKey`.
@@ -204,7 +207,7 @@ import { deferHydrationOf } from '../../interop/defer-hydration.js';
  */
 export class AparteChat extends HTMLElement {
   static get observedAttributes(): string[] {
-    return ['placeholder', 'disabled', 'submit-on-enter', 'attachments', 'type-to-focus', 'stop-key'];
+    return ['placeholder', 'disabled', 'submit-on-enter', 'attachments', 'type-to-focus', 'stop-key', 'edit-last-key'];
   }
 
   private _observer: MutationObserver | null = null;
@@ -234,6 +237,7 @@ export class AparteChat extends HTMLElement {
     this._forwardAttr('submit-on-enter');
     this._forwardAttr('type-to-focus');
     this._forwardAttr('stop-key');
+    this._forwardAttr('edit-last-key');
     this._syncEmptyWatch();
     this._syncLoadingWatch();
     this._watchForViewport();
@@ -260,7 +264,7 @@ export class AparteChat extends HTMLElement {
     }
     // Where a typed key goes, and which key stops a reply, say nothing about the files already
     // picked: mirrored as is, without the attachment reset the forwards below end with.
-    if (name === 'type-to-focus' || name === 'stop-key') {
+    if (name === 'type-to-focus' || name === 'stop-key' || name === 'edit-last-key') {
       const composer = this.querySelector('aparte-composer');
       if (newValue !== null) composer?.setAttribute(name, newValue);
       else composer?.removeAttribute(name);

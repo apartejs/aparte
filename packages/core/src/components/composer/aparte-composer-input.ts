@@ -413,6 +413,10 @@ export class AparteComposerInput extends HTMLElement {
         if (e.isComposing || e.keyCode === 229) return;
         // Taken by something over the field, an open menu that chose a row with this Enter.
         if (e.defaultPrevented) return;
+        if (e.key === 'ArrowUp') {
+            if (!e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey && this._editLastMessage()) e.preventDefault();
+            return;
+        }
         if (e.key !== 'Enter') return;
         // `submit-on-enter` (default true): Enter submits, Shift+Enter inserts
         // a newline. When false the mapping inverts — Shift+Enter submits and
@@ -451,6 +455,26 @@ export class AparteComposerInput extends HTMLElement {
             if (!this._editor?.textContent) return;
             this.ownerDocument?.execCommand('insertLineBreak');
         }
+    }
+
+    /**
+     * ↑ in an empty field opens the person's last message for editing (Slack's key; ChatGPT is
+     * reported to do the same). Only in a composer (the bubble's own editor has none), with the
+     * key pressed alone — Shift, Alt, Ctrl and Meta move the caret or extend a selection — no
+     * reply being written, and not `edit-last-key="off"`. "Last message" is the last one on the
+     * person's side that names no author: one another person wrote is theirs. The bubble
+     * decides whether editing is on, as its own edit button does.
+     */
+    private _editLastMessage(): boolean {
+        const root = this._getRoot();
+        if (!root || root.streaming || root.getAttribute('edit-last-key') === 'off') return false;
+        if (this.getValue().trim() !== '' || this.getTokens().length > 0) return false;
+        const chat = this.closest('[data-aparte-chat]');
+        if (!chat) return false;
+        const mine = [...chat.querySelectorAll<HTMLElement>('aparte-chat-bubble[data-role="user"]')]
+            .filter((b) => b.closest('[data-aparte-chat]') === chat && !b.hasAttribute('data-author-name'));
+        const last = mine.at(-1) as (HTMLElement & { startEdit?(): boolean }) | undefined;
+        return last?.startEdit?.() ?? false;
     }
 
     private _handleFocus(): void {

@@ -743,6 +743,20 @@ describe('typeToFocus', () => {
     });
 });
 
+describe('editLastKey', () => {
+    afterEach(cleanup);
+
+    it('reaches the composer as edit-last-key="off", and goes when back on', () => {
+        const composerOf = (c: HTMLElement) => c.querySelector('aparte-composer')!;
+        const { container, rerender } = render(<AparteChat messages={[]} onMessageSent={() => {}} />);
+        expect(composerOf(container).hasAttribute('edit-last-key')).toBe(false);
+        rerender(<AparteChat messages={[]} onMessageSent={() => {}} editLastKey="off" />);
+        expect(composerOf(container).getAttribute('edit-last-key')).toBe('off');
+        rerender(<AparteChat messages={[]} onMessageSent={() => {}} editLastKey="on" />);
+        expect(composerOf(container).hasAttribute('edit-last-key')).toBe(false);
+    });
+});
+
 describe('stopKey', () => {
     afterEach(cleanup);
 

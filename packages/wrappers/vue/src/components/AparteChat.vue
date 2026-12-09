@@ -24,6 +24,8 @@ interface Props {
   typeToFocus?: AparteTypeToFocus;
   /** A key that stops the reply being written while the focus is in the composer, as Stop does: `'Escape'`. None by default; a key that something inside took first (the `/` menu, a select, a question) stays theirs. */
   stopKey?: string;
+  /** ArrowUp in an empty composer opens your last message for editing wherever the `edit` bubble action is on; `'off'` turns the key off. Default `'on'`. */
+  editLastKey?: 'on' | 'off';
   /** Freeze viewport spacer recalculation for this many ms after a conv swap. */
   layoutTransitionMs?: number;
   /**
@@ -82,6 +84,7 @@ const props = withDefaults(defineProps<Props>(), {
   submitOnEnter: true,
   typeToFocus: 'chat',
   stopKey: undefined,
+  editLastKey: 'on',
   layoutTransitionMs: 0,
   centerWhenEmpty: false,
   loading: false,
@@ -345,6 +348,7 @@ defineExpose({
       :submit-on-enter="submitOnEnter ? null : 'false'"
       :type-to-focus="typeToFocus === 'chat' ? null : typeToFocus"
       :stop-key="stopKey || null"
+      :edit-last-key="editLastKey === 'off' ? 'off' : null"
     >
       <!-- Custom composer via the `composer` slot; falls back to the default
            shell (input · send, plus the attachment primitives when `attachments`

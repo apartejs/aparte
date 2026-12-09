@@ -40,6 +40,8 @@ export interface AparteChatProps extends AparteChatEventCallbacks, AparteElement
     typeToFocus?: AparteTypeToFocus;
     /** A key that stops the reply being written while the focus is in the composer, as Stop does: `'Escape'`. None by default; a key that something inside took first (the `/` menu, a select, a question) stays theirs. */
     stopKey?: string;
+    /** ArrowUp in an empty composer opens your last message for editing wherever the `edit` bubble action is on; `'off'` turns the key off. Default `'on'`. */
+    editLastKey?: 'on' | 'off';
     /** Freeze viewport spacer recalculation for this many ms after a conversation swap. */
     layoutTransitionMs?: number;
     /** The composer sits centred, with `emptyState` above it, until the first message. */

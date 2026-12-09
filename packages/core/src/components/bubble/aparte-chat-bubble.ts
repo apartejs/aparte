@@ -409,6 +409,8 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
    * the action bar's `innerHTML`, so the opener's identity is destroyed twice.
    */
   private _editReturnAction: string | null = null;
+  /** Where the focus was when `startEdit()` opened the editor from outside this bubble — the composer, for ↑. */
+  private _editReturnTo: HTMLElement | null = null;
 
   static get observedAttributes(): string[] {
     // `data-role` is the ONE channel for the message role. `role` is ARIA's
@@ -2914,6 +2916,26 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
   }
 
   /**
+   * Opens the inline editor, as the bar's edit button does, and only where that button is
+   * offered and enabled: a message of the person, the `edit` action on
+   * (`setBubbleActions`), no reply being written in the transcript, the AI on for the
+   * conversation. Returns whether the editor is open. When the focus was outside this bubble
+   * (the composer, for ↑), it goes back there when the editor closes.
+   */
+  startEdit(): boolean {
+    if (this._role !== 'user' || this._transcriptBusy) return false;
+    const config = this._cfg.getBubbleActions();
+    const offered = config.user ? config.user.includes('edit') : Boolean(config.edit);
+    if (!offered || !this._cfg.getAutoReply(openConversationOf(this) ?? undefined)) return false;
+    if (this._editing) return true;
+    const opener = document.activeElement;
+    this._editReturnTo = opener instanceof HTMLElement && opener !== document.body && !this.contains(opener) ? opener : null;
+    this._enterEditMode();
+    if (!this._editing) this._editReturnTo = null;
+    return this._editing;
+  }
+
+  /**
    * Open the inline editor for a user message. Idempotent — a second `edit`
    * click while already editing is a no-op (no stacked editors).
    *
@@ -2972,6 +2994,10 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     if (!this._editing) return;
     const newContent = this._editInput?.getValue() ?? '';
     const original = this._content;
+    // Read before the editor goes: only a focus that was in it is handed back.
+    const focusWasHere = this.contains(document.activeElement);
+    const returnToElement = this._editReturnTo;
+    this._editReturnTo = null;
 
     this._editInput?.remove();
     this._editInput = null;
@@ -3008,6 +3034,9 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
         for (const button of this._rovingButtons()) button.tabIndex = button === target ? 0 : -1;
         target.focus();
       }
+    } else if (focusWasHere && returnToElement?.isConnected) {
+      // Opened from outside (↑ in the composer): the reader goes back where they came from.
+      returnToElement.focus();
     }
 
     if (save && newContent && newContent !== original) {

@@ -22,6 +22,8 @@
   export let typeToFocus: AparteTypeToFocus = 'chat';
   /** A key that stops the reply being written while the focus is in the composer, as Stop does: `'Escape'`. None by default; a key that something inside took first (the `/` menu, a select, a question) stays theirs. */
   export let stopKey: string | undefined = undefined;
+  /** ArrowUp in an empty composer opens your last message for editing wherever the `edit` bubble action is on; `'off'` turns the key off. Default `'on'`. */
+  export let editLastKey: 'on' | 'off' = 'on';
   /** Freeze viewport spacer recalculation for this many ms after a conv swap. */
   export let layoutTransitionMs = 0;
   /**
@@ -203,6 +205,7 @@
     toggleAttr(composerRef, 'submit-on-enter', !submitOnEnter, 'false');
     toggleAttr(composerRef, 'type-to-focus', typeToFocus !== 'chat', typeToFocus);
     toggleAttr(composerRef, 'stop-key', !!stopKey, stopKey ?? '');
+    toggleAttr(composerRef, 'edit-last-key', editLastKey === 'off', 'off');
   }
 
   // A send from the composer makes the next auto-scroll, the one that brings the user's bubble
