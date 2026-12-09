@@ -337,9 +337,11 @@ export interface AparteToolCallSegment extends AparteSegmentBase {
     refusal?: { by: import('@aparte/engine').StreamRefusalOrigin; instruction?: string };
     /**
      * On an `aborted` call, why: a Stop, its handler's timeout, no handler here, a gate
-     * with nobody to ask, or its own turn limit. Absent when the run ended before it.
+     * with nobody to ask, or its own turn limit. `'page'`: it was running when the page
+     * closed or left the conversation, and the conversation was saved then — it may have
+     * run (the model is told so). Absent when the run ended before it.
      */
-    abortCause?: import('@aparte/engine').StreamAbortCause | 'turn-limit';
+    abortCause?: import('@aparte/engine').StreamAbortCause | 'turn-limit' | 'page';
     /**
      * Set while a `pending` call waits its turn in its step, until the calls before it let it
      * start: a call before it that keeps its place, any call still running when this one keeps

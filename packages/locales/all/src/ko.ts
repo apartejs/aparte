@@ -71,6 +71,7 @@ export const ko: AparteLocale = {
     toolUnavailable: "여기서는 사용할 수 없음",
     toolNoApprover: "승인할 수 있는 사람이 없었습니다",
     toolTurnLimit: "턴 한도에 도달함",
+    toolPageClosed: "실행 중 페이지가 닫혔습니다. 완료되었을 수 있습니다",
     maxTurnsReached: "무한 반복을 막기 위해 {n}턴 후 중지했습니다.",
     sourcesCount: "출처 {n}개",
     sourcesOne: "출처 1개",

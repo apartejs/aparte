@@ -85,6 +85,7 @@ function reasonOf(segment: AparteToolCallSegment): string {
             case 'no-handler': return cfg.t('toolUnavailable');
             case 'no-resolver': return cfg.t('toolNoApprover');
             case 'turn-limit': return cfg.t('toolTurnLimit');
+            case 'page': return cfg.t('toolPageClosed');
             default: return '';
         }
     }

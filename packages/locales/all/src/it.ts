@@ -71,6 +71,7 @@ export const it: AparteLocale = {
     toolUnavailable: "Non disponibile qui",
     toolNoApprover: "Nessuno poteva approvarlo",
     toolTurnLimit: "Limite di turni raggiunto",
+    toolPageClosed: "Pagina chiusa durante l'esecuzione; potrebbe essere terminata",
     maxTurnsReached: "Interrotto dopo {n} turni per evitare un ciclo infinito.",
     sourcesCount: "{n} fonti",
     sourcesOne: "1 fonte",

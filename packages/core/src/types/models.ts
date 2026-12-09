@@ -271,8 +271,9 @@ export interface AparteMessage {
     finishReason?: import('./chat.js').AparteFinishReason;
 
     /**
-     * `'page'`: the page closed, or was hidden, while this reply was being written, and what
-     * is here is what had arrived by then. The conversation controller writes it on the copy it
+     * `'page'`: the page stopped following this reply while it was being written — it closed,
+     * was hidden, or moved to another conversation — and what is here is what had arrived by
+     * then. The conversation controller writes it on the copy it
      * saves mid-stream (never on the live message), and the bubble says so under the reply. The
      * end of the turn saves the reply without it.
      */

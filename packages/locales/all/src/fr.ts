@@ -71,6 +71,7 @@ export const fr: AparteLocale = {
     toolUnavailable: "Indisponible ici",
     toolNoApprover: "Personne ne pouvait l'approuver",
     toolTurnLimit: "Limite de tours atteinte",
+    toolPageClosed: "Page fermée en cours d'exécution, l'appel a peut-être abouti",
     maxTurnsReached: "Arrêté après {n} tours pour éviter une boucle sans fin.",
     sourcesCount: "{n} sources",
     sourcesOne: "1 source",

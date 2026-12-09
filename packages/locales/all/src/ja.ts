@@ -71,6 +71,7 @@ export const ja: AparteLocale = {
     toolUnavailable: "ここでは利用できません",
     toolNoApprover: "承認できる人がいませんでした",
     toolTurnLimit: "ターン数の上限に達しました",
+    toolPageClosed: "実行中にページが閉じられました。完了している可能性があります",
     maxTurnsReached: "無限ループを避けるため、{n} ターンで停止しました。",
     sourcesCount: "{n} 件の出典",
     sourcesOne: "1 件の出典",

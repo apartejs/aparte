@@ -71,6 +71,7 @@ export const zhCN: AparteLocale = {
     toolUnavailable: "此处不可用",
     toolNoApprover: "无人可以批准",
     toolTurnLimit: "已达轮次上限",
+    toolPageClosed: "运行中页面已关闭，可能已完成",
     maxTurnsReached: "为避免无限循环，已在 {n} 轮后停止。",
     sourcesCount: "{n} 个来源",
     sourcesOne: "1 个来源",

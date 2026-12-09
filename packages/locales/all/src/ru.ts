@@ -71,6 +71,7 @@ export const ru: AparteLocale = {
     toolUnavailable: "Здесь недоступно",
     toolNoApprover: "Никто не мог это одобрить",
     toolTurnLimit: "Достигнут лимит ходов",
+    toolPageClosed: "Страница закрыта во время выполнения; вызов мог завершиться",
     maxTurnsReached: "Остановлено: достигнут предел ходов ({n}), чтобы избежать бесконечного цикла.",
     sourcesCount: "Источников: {n}",
     sourcesOne: "1 источник",

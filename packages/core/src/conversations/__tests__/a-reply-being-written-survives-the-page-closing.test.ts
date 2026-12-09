@@ -108,7 +108,7 @@ describe('a reply saved while it streams', () => {
         expect(fresh.hasAttribute('data-busy')).toBe(false);
     });
 
-    it('is not saved as streaming by a switch mid-stream either, nor marked interrupted (the turn is stopped)', async () => {
+    it('is not saved as streaming by a switch mid-stream either, and is marked interrupted: its end is not saved there', async () => {
         const { controller, startTurn, reply, replyInTree, manager } = await setup();
         await manager.createNew('Other');
         await startTurn('Half a reply');
@@ -119,7 +119,8 @@ describe('a reply saved while it streams', () => {
         await vi.waitFor(() => expect(reply()?.content).toBe('Half a reply'));
         expect(reply()!.isStreaming).toBeFalsy();
         expect(replyInTree()!.isStreaming).toBeFalsy();
-        expect(reply()!.interrupted).toBeUndefined();
+        expect(reply()!.interrupted).toBe('page');
+        expect(replyInTree()!.interrupted).toBe('page');
         controller.unbind();
     });
 
@@ -194,7 +195,7 @@ describe('a paused reply', () => {
 });
 
 describe('a tool call running when the page closes', () => {
-    it('is closed in the saved copy, saying it may have run; the live row is untouched', async () => {
+    it('is closed in the saved copy as cut by the page, and tells the model it may have run; the live row is untouched', async () => {
         const { vp, controller, startTurn, reply } = await setup();
         await startTurn('Searching.');
         const row = {
@@ -207,7 +208,10 @@ describe('a tool call running when the page closes', () => {
 
         await vi.waitFor(() => expect(reply()?.interrupted).toBe('page'));
         const closed = reply()!.segments!.find((s) => s.id === 'tool-c2') as AparteToolCallSegment;
-        expect(closed).toMatchObject({ status: 'aborted', result: INTERRUPTED_TOOL_TEXT });
+        // Why, on the segment: the row says it in the reader's language, and `result` is not
+        // the model's English sentence shown as the tool's Output.
+        expect(closed).toMatchObject({ status: 'aborted', abortCause: 'page' });
+        expect(closed.result).toBeUndefined();
         expect((vp.getMessages().find((m) => m.id === 'r1')!.segments!.find((s) => s.id === 'tool-c2') as AparteToolCallSegment).status).toBe('pending');
         // And the next turn tells the model what happened, not that it never ran.
         const turns = wireTurns(reply()!, segmentsToWireText);
@@ -230,6 +234,28 @@ describe('a tool call running when the page closes', () => {
         const turns = JSON.stringify(wireTurns(reply()!, segmentsToWireText));
         expect(turns).not.toContain(INTERRUPTED_TOOL_TEXT);
         expect(turns).toContain(STOPPED_TOOL_TEXT);
+        controller.unbind();
+    });
+
+    it('nor a call still waiting its turn behind another', async () => {
+        const { vp, controller, startTurn, reply } = await setup();
+        await startTurn('Two searches.');
+        const running = {
+            id: 'tool-c4', type: 'tool_call', status: 'pending',
+            toolCall: { id: 'c4', name: 'search', input: { q: 'a' } },
+        } as AparteToolCallSegment;
+        const queued = {
+            id: 'tool-c5', type: 'tool_call', status: 'pending', queued: true,
+            toolCall: { id: 'c5', name: 'search', input: { q: 'b' } },
+        } as AparteToolCallSegment;
+        vp.updateMessage('r1', { segments: [{ id: 's1', type: 'text', content: 'Two searches.' }, running, queued] });
+
+        window.dispatchEvent(new Event('pagehide'));
+
+        await vi.waitFor(() => expect(reply()?.interrupted).toBe('page'));
+        const saved = reply()!.segments!;
+        expect(saved.find((s) => s.id === 'tool-c4')).toMatchObject({ status: 'aborted', abortCause: 'page' });
+        expect((saved.find((s) => s.id === 'tool-c5') as AparteToolCallSegment).abortCause).toBeUndefined();
         controller.unbind();
     });
 });

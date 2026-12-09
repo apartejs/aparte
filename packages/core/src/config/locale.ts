@@ -399,6 +399,8 @@ export type AparteLocale = {
     toolNoApprover?: string;
     /** The note on a call stopped by its tool's own turn limit (default: "Turn limit reached"). */
     toolTurnLimit?: string;
+    /** The note on a call that was running when the page closed or left the conversation (default: "Page closed mid-run; it may have finished"). */
+    toolPageClosed?: string;
     /**
      * The error a turn ends on when the loop reaches `maxTurns`; `{n}` is the limit
      * (default: "Stopped after {n} turns to avoid an endless loop.").
@@ -726,6 +728,7 @@ export const APARTE_DEFAULT_LOCALE: AparteLocale = {
     toolUnavailable: "Not available here",
     toolNoApprover: "No one could approve it",
     toolTurnLimit: "Turn limit reached",
+    toolPageClosed: "Page closed mid-run; it may have finished",
     maxTurnsReached: "Stopped after {n} turns to avoid an endless loop.",
     sourcesCount: "{n} sources",
     sourcesOne: "1 source",

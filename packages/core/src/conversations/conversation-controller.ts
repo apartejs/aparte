@@ -3,7 +3,6 @@ import type { AparteComposer } from '../components/composer/aparte-composer.js';
 import type { AparteStorageAdapter } from './types.js';
 import { cssEscape } from '../utils/css-escape.js';
 import type { AparteMessage, AparteAttachment, AparteCompactDoneEventDetail, AparteToolCallSegment } from '../types/index.js';
-import { INTERRUPTED_TOOL_TEXT } from '../client/wire-history.js';
 import type { AparteConversationManager } from './conversation-manager.js';
 import type { AparteConversation, AparteConversationLoadedDetail } from './types.js';
 import type { ExportedMessageRepository } from '../runtime/message-repository.js';
@@ -115,8 +114,9 @@ export interface AparteConversationControllerOptions {
 /**
  * The copy of a message that is saved: never streaming — a reload must not come back to a turn
  * still running, whose open message would refuse the next reply's writes — and, for the reply
- * of a turn the page cut (`interrupted`), marked so, a call still running closed with words that
- * say it may have run. A call still waiting for the person's approval did not run, and is left to
+ * of a turn the page cut (`interrupted`), marked so, a call still running closed as cut by the
+ * page (`abortCause: 'page'`: the row says why, and the model reads that it may have run). A call
+ * waiting for the person's approval, or for its turn behind another, did not run: it is left to
  * the reload, which closes it as stopped. The live message is never touched.
  */
 function savedCopy(message: AparteMessage, interrupted: boolean): AparteMessage {
@@ -135,8 +135,8 @@ function savedCopy(message: AparteMessage, interrupted: boolean): AparteMessage 
         ...(copy.segments ? {
             segments: copy.segments.map((s) => {
                 const call = s as AparteToolCallSegment;
-                return s.type === 'tool_call' && call.status === 'pending'
-                    ? { ...call, status: 'aborted' as const, result: INTERRUPTED_TOOL_TEXT }
+                return s.type === 'tool_call' && call.status === 'pending' && !call.queued
+                    ? { ...call, status: 'aborted' as const, abortCause: 'page' as const }
                     : s;
             }),
         } : {}),
@@ -797,12 +797,16 @@ export class AparteConversationController {
             // The lists first, about the conversation being left: a running turn ends
             // here, whenever its aborted event comes; a paused one survives the switch
             // (see a-paused-turn-survives-a-switch), so its conversation keeps waiting.
+            // Read before the turn is let go: a running reply with something in it.
+            const cut = this._midStreamWorthSaving();
             if (this._turn?.status === 'waiting') this._turn = null;
             else this._setTurn(null);
             // Persist the current state (user message + partial assistant reply)
             // BEFORE aborting. The abort event fires asynchronously; if we
-            // persist after it, the binding may already be cleared/replaced.
-            this._persistActive();
+            // persist after it, the binding may already be cleared/replaced. The reply's
+            // end is not saved here — the abort lands once this chat shows another
+            // conversation — so a running reply is saved as interrupted, as when the page goes.
+            this._persistActive(cut);
             try {
                 window.dispatchEvent(new CustomEvent('aparte-abort', {
                     detail: { targetId: this._binding.hostId },

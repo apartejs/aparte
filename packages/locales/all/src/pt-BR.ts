@@ -71,6 +71,7 @@ export const ptBR: AparteLocale = {
     toolUnavailable: "Indisponível aqui",
     toolNoApprover: "Ninguém podia aprová-lo",
     toolTurnLimit: "Limite de turnos atingido",
+    toolPageClosed: "Página fechada durante a execução; pode ter terminado",
     maxTurnsReached: "Interrompido após {n} turnos para evitar um loop infinito.",
     sourcesCount: "{n} fontes",
     sourcesOne: "1 fonte",

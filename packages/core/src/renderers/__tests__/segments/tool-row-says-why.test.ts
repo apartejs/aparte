@@ -84,6 +84,7 @@ describe('a stopped call says why', () => {
         ['no-handler', 'Not available here'],
         ['no-resolver', 'No one could approve it'],
         ['turn-limit', 'Turn limit reached'],
+        ['page', 'Page closed mid-run; it may have finished'],
     ];
     for (const [cause, text] of cases) {
         it(`${cause} → "${text}"`, () => {
