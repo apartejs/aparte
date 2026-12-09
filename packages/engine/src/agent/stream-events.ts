@@ -427,7 +427,8 @@ export type StreamApprovalResolver = (
  * - `tool-awaiting-approval` → updateSegment('awaiting-approval') + dispatch `aparte-tool-approval-request`
  * - `tool-approved`   → updateSegment('pending')
  * - `tool-rejected`   → updateSegment('rejected', result)
- * - `tool-failed`     → updateSegment('failed', error) — the handler threw; the run then ends on that error
+ * - `tool-failed`     → updateSegment('failed', error, structuredResult) — the call ended in an error;
+ *                       here the handler threw and the run ends on it, an agent's own loop may go on
  * - `tool-resolved`   → updateSegment('resolved', result)
  * - `tool-aborted`    → updateSegment('aborted') (no-handler path, timeout/abort path, or per-tool maxTurns path)
  * - `turn-limit-exceeded` scope:'global' → addSegment(error 'MAX_TURNS_EXCEEDED');
@@ -478,8 +479,14 @@ export type StreamRunEvent =
      * speaks to a person in their own language (optional for a runner that emits its own).
      */
     | { type: 'tool-rejected'; toolCallId: string; reason: string; by?: StreamRefusalOrigin; instruction?: string; agentId?: string }
-    /** The handler threw (not an abort): the row hears of the crash before the run ends on it. */
-    | { type: 'tool-failed'; toolCallId: string; error: string; agentId?: string }
+    /**
+     * The call ended in an error, not an answer: `error` is its one line. In this loop the
+     * handler threw (not an abort), and the run ends on it; an agent running its own loop (an
+     * AG-UI agent, a server of yours) may go on after one, its model having read the error.
+     * `structuredResult` carries the facts behind it, as on `tool-resolved`, so a row can say
+     * why in the reader's language rather than repeat the sentence written for the model.
+     */
+    | { type: 'tool-failed'; toolCallId: string; error: string; structuredResult?: unknown; agentId?: string }
     | { type: 'tool-resolved'; toolCallId: string; result: string; structuredResult?: unknown; agentId?: string }
     /**
      * The call did not run to an answer. `cause` says why, for the row: `'no-handler'` and

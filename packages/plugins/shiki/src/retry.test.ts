@@ -1,23 +1,23 @@
 import { describe, it, expect, vi } from 'vitest';
 import { aparteGlobalConfig } from '@aparte/core';
 
-// Mock scoped to THIS file only: make the FIRST createHighlighter call reject
-// (a transient failure), then delegate to the real shiki for every later call.
+// Mock scoped to THIS file only: make the FIRST highlighter creation reject (a transient
+// failure — its engine, here), then delegate to the real engine for every later call.
 const state = vi.hoisted(() => ({ calls: 0 }));
-vi.mock('shiki', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('shiki')>();
+vi.mock('shiki/engine/javascript', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('shiki/engine/javascript')>();
     return {
         ...actual,
-        createHighlighter: (opts: Parameters<typeof actual.createHighlighter>[0]) => {
+        createJavaScriptRegexEngine: (...args: Parameters<typeof actual.createJavaScriptRegexEngine>) => {
             state.calls += 1;
-            if (state.calls === 1) return Promise.reject(new Error('transient createHighlighter failure'));
-            return actual.createHighlighter(opts);
+            if (state.calls === 1) throw new Error('transient highlighter failure');
+            return actual.createJavaScriptRegexEngine(...args);
         },
     };
 });
 
 describe('@aparte/plugin-shiki — resilience', () => {
-    it('recovers on a later call after a transient createHighlighter failure', async () => {
+    it('recovers on a later call after a transient creation failure', async () => {
         const { setupShikiProvider } = await import('./index.js');
 
         let captured: ((code: string, lang: string) => string | Promise<string>) | undefined;

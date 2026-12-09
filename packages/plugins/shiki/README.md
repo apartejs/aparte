@@ -24,17 +24,22 @@ startup before rendering highlighted messages.
 **Loading** is lazy either way: a grammar is fetched the first time that language appears, and an unknown
 language degrades to plain text instead of throwing.
 
-**Shipping** is not. The import above pulls in `shiki`, whose bundle maps *every* known language to a
+**No WebAssembly.** `setupShikiProvider` runs shiki on its JavaScript regex engine, not the Oniguruma
+WebAssembly module `shiki`'s own bundle carries: a page whose CSP has no `'wasm-unsafe-eval'` colours code
+all the same, and your build holds no WebAssembly chunk for security software to flag. A grammar it knows
+that will not load (its file blocked or not served) shows as plain text, and the console says so once.
+
+**Shipping** is not. The import above pulls in shiki's map of *every* known language to a
 dynamic import, so your bundler emits one file per grammar — measured on a build that imported nothing
 else:
 
 | you import | files emitted | weight |
 | --- | --- | --- |
-| `@aparte/plugin-shiki` | 302 | 11 MB |
+| `@aparte/plugin-shiki` | 301 | 10 MB |
 | `@aparte/plugin-shiki/core` (3 grammars) | 1 | 560 kB |
 
 An option listing the languages would not change that — a static import is a static import (measured:
-still 302 files). So if what you ship matters, build the highlighter yourself and hand it over:
+still 301 files). So if what you ship matters, build the highlighter yourself and hand it over:
 
 Those fine-grained entry points live in **separate packages** — add them alongside `shiki`:
 

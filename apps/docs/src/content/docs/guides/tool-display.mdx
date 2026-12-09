@@ -397,6 +397,40 @@ aparteGlobalConfig.registerToolDisplay('search_docs', {
 });
 ```
 
+## Say why a call failed
+
+A failed row shows its state word, and behind the line the error's one line: the sentence written
+for the model, in the model's language. When the runner sends facts with the error, the row can say
+why in the reader's words. A server loop of yours puts them in `structuredResult` on its
+`tool-failed` line, and a TanStack AI agent over AG-UI that answers an error in content parts hands
+those over the same way (an AG-UI agent that does not mark the result as an error reaches the row as
+a completed call). They land on the segment as `structuredResult`, beside `result`, and are saved with the
+conversation.
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+
+// The server's line: {"type":"tool-failed","toolCallId":"call_4",
+//   "error":"Path outside the project: ../..","structuredResult":{"why":"outside-project"}}
+const reasons: Record<string, string> = {
+  'outside-project': 'Outside the project',
+  'not-found': 'No such file',
+};
+
+aparteGlobalConfig.registerToolDisplay('list_files', {
+  label: 'List files',
+  summary: (segment) => String(segment.toolCall.input['path'] ?? ''),
+  note: (segment) => {
+    if (segment.status !== 'failed') return '';
+    const facts = segment.structuredResult as { why?: string } | undefined;
+    return reasons[facts?.why ?? ''] ?? '';
+  },
+});
+```
+
+In aparté's own loop (`AparteClient`, `createAparteAgentHandler`) a handler that throws ends the
+run on its error, which carries no facts: its row keeps the one line.
+
 ## Set a target in the code font
 
 A quiet line sets the target in the chat's font, since a sentence reads better there. For a tool
@@ -410,6 +444,32 @@ option is needed.
 ```
 
 `data-tool-name` is on every row and is the tool's identifier, not its label. The `[data-quiet]` in the selector gives it one more point of specificity than the line's own rule, so it wins whatever order the stylesheets load in.
+
+## Open what a call names
+
+A read or an edit names a file, and a reader may want to see it, in a pane beside the chat for
+one. Give the line an `open`: core draws an Open button at the end of it, named by `label` for a
+screen reader and as its tooltip, reached by Tab and pressed with Enter or Space, and calls
+`onOpen` when it is pressed. On a row with nothing behind its line (`details: false`), a click
+anywhere on the line opens too.
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+
+declare function openFile(path: string): void;   // your app's own code
+
+aparteGlobalConfig.setToolLineProvider((segment) => {
+  const { name, input } = segment.toolCall;
+  if (name !== 'read_file' && name !== 'edit_file') return undefined;   // the other tools keep their line
+  const path = String(input['path'] ?? '');
+  return path ? { open: { label: `Open ${path}`, onOpen: () => openFile(path) } } : undefined;
+});
+```
+
+The target itself stays text. On a row with a disclosure the line already opens the disclosure,
+and a button inside it would make one click mean two things; the Open button stands beside it.
+`setToolLineProvider` is the app's own provider, asked before any plugin's, and your
+`registerToolDisplay` still gives the label and the target.
 
 ## A line a plugin fills
 

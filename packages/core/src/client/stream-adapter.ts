@@ -565,9 +565,15 @@ export function createStreamAdapter(opts: CreateStreamAdapterOptions): AparteStr
                 break;
 
             case 'tool-failed':
-                // The handler threw: the row settles on the crash's one line, and the run
-                // ends on the same error (the message's error card follows).
-                settle(e.toolCallId, { status: 'failed', result: e.error });
+                // The call ended in an error: the row settles on its one line, with the facts
+                // behind it when the runner sent some, as a resolved call keeps them. In
+                // aparté's loop the handler threw and the run ends on the same error (the
+                // message's error card follows); an agent's own loop may go on.
+                settle(e.toolCallId, {
+                    status: 'failed',
+                    result: e.error,
+                    ...(e.structuredResult !== undefined ? { structuredResult: e.structuredResult } : {}),
+                });
                 break;
 
             case 'turn-limit-exceeded':

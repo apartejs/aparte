@@ -57,6 +57,12 @@ describe('the tool renderer draws the card from the call', () => {
         expect(fromInput.isStreaming).toBe(false);
     });
 
+    it('names what the model asked for on a call that failed with the facts of its error', () => {
+        const failed = artifactFromToolCall(call({ status: 'failed', result: 'Too large.', structuredResult: { why: 'too-large', limit: 1000 } }));
+        expect(failed.artifactType).toBe('svg');
+        expect(failed.title).toBe('Mark');
+    });
+
     it('renders the artifact card in place of the tool row, and patches it in place', () => {
         const toolRenderer = aparteGlobalConfig.getToolRenderer('create_artifact')!;
         const pending = call({ status: 'pending' });

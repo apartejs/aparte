@@ -515,7 +515,10 @@ export interface AparteToolCallView<I = unknown, R = unknown> {
     readonly status: AparteToolCallSegment['status'];
     /** The tool's answer as text, once it has one. */
     readonly result?: string;
-    /** The tool's answer as data, when it returned some. */
+    /**
+     * The tool's answer as data, when it returned some. Read it once `status` is
+     * `resolved`: a call that failed may carry the facts of its error here instead.
+     */
     readonly structuredResult?: R;
     /** Why the call was left to someone else (an approval, an external runner, a queue). */
     readonly deferred?: AparteToolCallSegment['deferred'];

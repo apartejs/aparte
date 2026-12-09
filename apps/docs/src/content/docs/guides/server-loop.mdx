@@ -461,3 +461,15 @@ so a server that leaves it out loses nothing there.
 {"type":"text-flush"}
 {"type":"run-done"}
 ```
+
+A tool of yours that fails, when your model reads the error and goes on, is a `tool-failed` line:
+`error` is the one line the row keeps behind it, and `structuredResult`, optional, the facts a tool
+display reads to say why in the reader's language ([Say why a call failed](/guides/tool-display/#say-why-a-call-failed)).
+The run goes on after it, with a `turn-start` before the next call to the model, as after any tool
+round.
+
+```json
+{"type":"tool-start","toolCallId":"call_4","name":"list_files","input":{"path":"../.."}}
+{"type":"tool-failed","toolCallId":"call_4","error":"Path outside the project: ../..","structuredResult":{"why":"outside-project"}}
+{"type":"turn-start"}
+```

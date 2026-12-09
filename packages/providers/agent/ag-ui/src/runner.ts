@@ -742,11 +742,12 @@ export function createAgUiRunner(options: AgUiRunnerOptions): AparteStreamRunner
                     const content = resultText(event['content']);
                     if (owner !== PARENT) transcripts.result(owner, typeof event['messageId'] === 'string' ? event['messageId'] : undefined, toolCallId, content);
                     const meta = event['metadata'] as { tanstack?: { state?: unknown } } | undefined;
+                    // A result in content parts keeps them for a renderer, and an error in parts
+                    // keeps them for the row that says why; the model reads their text.
+                    const parts = Array.isArray(event['content']) ? { structuredResult: event['content'] } : {};
                     if (meta?.tanstack?.state === 'output-error') {
-                        emit({ type: 'tool-failed', toolCallId, error: content, ...by(owner) });
+                        emit({ type: 'tool-failed', toolCallId, error: content, ...parts, ...by(owner) });
                     } else {
-                        // A result in content parts keeps them for a renderer; the model reads their text.
-                        const parts = Array.isArray(event['content']) ? { structuredResult: event['content'] } : {};
                         emit({ type: 'tool-resolved', toolCallId, result: content, ...parts, ...by(owner) });
                     }
                     break;

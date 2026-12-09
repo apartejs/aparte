@@ -358,6 +358,8 @@ export class AparteConfig {
     private _markdownProvider?: AparteMarkdownProvider;
     private _streamingMarkdownProvider?: AparteStreamingMarkdownProvider;
     private _highlightProvider?: AparteHighlightProvider;
+    /** The provider failures already said, by provider and message — see `_reportProviderFailure`. */
+    private _reportedFailures = new Set<string>();
     private _codeLanguageRenderers = new Map<string, AparteCodeLanguageRenderer>();
     // HTML sanitizer applied to markdown/highlight PROVIDER output (untrusted,
     // LLM-authored) before it is injected via innerHTML. Default = built-in
@@ -647,6 +649,7 @@ export class AparteConfig {
      */
     setMarkdownProvider(fn: AparteMarkdownProvider): void {
         this._markdownProvider = fn;
+        this._reportedFailures.clear();
         bumpRenderingVersion(this);
         this._notify();
     }
@@ -664,6 +667,7 @@ export class AparteConfig {
      */
     setStreamingMarkdownProvider(fn: AparteStreamingMarkdownProvider): void {
         this._streamingMarkdownProvider = fn;
+        this._reportedFailures.clear();
         bumpRenderingVersion(this);
         this._notify();
     }
@@ -683,6 +687,7 @@ export class AparteConfig {
      */
     setHighlightProvider(fn: AparteHighlightProvider): void {
         this._highlightProvider = fn;
+        this._reportedFailures.clear();
         bumpRenderingVersion(this);
         this._notify();
     }
@@ -1763,7 +1768,7 @@ export class AparteConfig {
                 // Provider output is untrusted (LLM-authored) → sanitize before it hits innerHTML.
                 return this.sanitizeHtml(this._markdownProvider(raw));
             } catch (error) {
-                console.warn('[AparteConfig] Markdown provider failed, using fallback:', error);
+                this._reportProviderFailure('Markdown provider', error);
             }
         } else if (this._streamingMarkdownProvider && typeof document !== 'undefined') {
             try {
@@ -1774,11 +1779,30 @@ export class AparteConfig {
                 // It writes DOM directly, which is why the sanitizer runs over the result.
                 return this.sanitizeHtml(target.innerHTML);
             } catch (error) {
-                console.warn('[AparteConfig] Streaming Markdown provider failed on a complete string, using fallback:', error);
+                this._reportProviderFailure('Streaming Markdown provider (on a complete string)', error);
             }
         }
         // The default renderer already HTML-escapes — no sanitization needed.
         return this._defaultMarkdownRenderer(raw);
+    }
+
+    /**
+     * Say that a provider failed and its fallback was drawn, once per distinct error.
+     *
+     * A provider that cannot work at all (a highlighter whose engine never loads) fails on
+     * every block the same way. Said per block, as a warning, its one cause scrolled out of
+     * sight under copies of itself and read as noise, while no code was coloured anywhere.
+     * An error, once: a different failure is still said. The set keeps the last 32, since a
+     * provider whose message quotes what it was given would otherwise grow it without end; an
+     * older one forgotten is said again, which costs one more line. Setting a provider forgets
+     * them all: its failures are its own.
+     */
+    private _reportProviderFailure(what: string, error: unknown): void {
+        const key = `${what}: ${error instanceof Error ? error.message : String(error)}`;
+        if (this._reportedFailures.has(key)) return;
+        if (this._reportedFailures.size >= 32) this._reportedFailures.delete(this._reportedFailures.values().next().value as string);
+        this._reportedFailures.add(key);
+        console.error(`[AparteConfig] ${what} failed, using fallback (said once per error):`, error);
     }
 
     /**
@@ -1798,7 +1822,7 @@ export class AparteConfig {
                 // Highlighter output is derived from LLM code blocks → sanitize before innerHTML.
                 return this.sanitizeHtml(html);
             } catch (error) {
-                console.warn('[AparteConfig] Highlight provider failed, using fallback:', error);
+                this._reportProviderFailure('Highlight provider', error);
                 if (options.fallback === false) throw error;
             }
         }
@@ -2673,6 +2697,7 @@ export class AparteConfig {
         this._markdownProvider = undefined;
         this._streamingMarkdownProvider = undefined;
         this._highlightProvider = undefined;
+        this._reportedFailures.clear();
         this._codeLanguageRenderers.clear();
         this._systemPromptTemplate = undefined;
         this._systemPromptVarsProvider = undefined;

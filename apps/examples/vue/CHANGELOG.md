@@ -1,5 +1,27 @@
 # @aparte-workspace/playground-vue
 
+## 0.0.91
+
+### Patch Changes
+
+- Updated dependencies [8153c32]
+- Updated dependencies [556cafd]
+- Updated dependencies [5e8579f]
+- Updated dependencies [2c1a570]
+  - @aparte/core@1.17.2
+  - @aparte/engine@1.17.2
+  - @aparte/plugin-artifacts@1.17.2
+  - @aparte/plugin-shiki@1.17.2
+  - @aparte/plugin-approval@1.17.2
+  - @aparte/plugin-ask-user@1.17.2
+  - @aparte/plugin-compaction@1.17.2
+  - @aparte/plugin-marked@1.17.2
+  - @aparte/plugin-model-selector@1.17.2
+  - @aparte/plugin-subagents@1.17.2
+  - @aparte/provider-openai-compat@1.17.2
+  - @aparte/provider-scenario@1.17.2
+  - @aparte/vue@1.17.2
+
 ## 0.0.90
 
 ### Patch Changes

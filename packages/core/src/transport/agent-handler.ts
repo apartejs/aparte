@@ -305,9 +305,11 @@ export function createAparteAgentHandler(options: AparteAgentHandlerOptions): (r
                     if (event.type === 'tool-failed') {
                         toolCrash = event.error;
                         // A server tool's error can name a path, a host, a connection
-                        // string: the page hears that it failed, the log hears why.
+                        // string: the page hears that it failed, the log hears why. The
+                        // facts sent with it are the error's too (a runner a tool relays, an
+                        // AG-UI agent's error parts): they stay with it.
                         console.error(`[aparte] tool call ${event.toolCallId} failed:`, event.error);
-                        write({ ...event, error: 'The tool failed.' });
+                        write({ ...event, error: 'The tool failed.', structuredResult: undefined });
                         return;
                     }
                     if (event.type === 'agent-end' && event.error !== undefined) {
