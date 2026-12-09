@@ -402,8 +402,9 @@ aparteGlobalConfig.registerToolDisplay('search_docs', {
 A failed row shows its state word, and behind the line the error's one line: the sentence written
 for the model, in the model's language. When the runner sends facts with the error, the row can say
 why in the reader's words. A server loop of yours puts them in `structuredResult` on its
-`tool-failed` line, and an AG-UI agent that answers an error in content parts hands those over the
-same way. They land on the segment as `structuredResult`, beside `result`, and are saved with the
+`tool-failed` line, and a TanStack AI agent over AG-UI that answers an error in content parts hands
+those over the same way (an AG-UI agent that does not mark the result as an error reaches the row as
+a completed call). They land on the segment as `structuredResult`, beside `result`, and are saved with the
 conversation.
 
 ```ts
