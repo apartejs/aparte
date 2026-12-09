@@ -102,6 +102,6 @@ describe('parseAparteEventStream (NDJSON backend wire format)', () => {
     it('emits an error event when the underlying stream errors mid-flight', async () => {
         const out = await collect(parseAparteEventStream(erroringStream(['{"type":"text","delta":"x"}\n'], 'network died')));
         expect(out[0]).toEqual({ type: 'text', delta: 'x' });
-        expect(out.at(-1)).toEqual({ type: 'error', message: 'network died' });
+        expect(out.at(-1)).toEqual({ type: 'error', message: 'network died', code: 'NET_ERROR' });
     });
 });

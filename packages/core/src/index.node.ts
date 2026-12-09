@@ -260,13 +260,13 @@ export {
 
 // ── Parsers ─────────────────────────────────────────────────────────────────
 export { AparteStreamParser, parseMarkdownToSegments, parseAparteEventStream } from './parsers/index.js';
-export type { AparteStreamParserOptions, AparteThinkingDelimiterPair, AparteParserState, AparteParserResult } from './parsers/index.js';
+export type { AparteStreamParserOptions, AparteThinkingDelimiterPair, AparteParserState, AparteParserResult, ParseAparteEventStreamOptions } from './parsers/index.js';
 
 // Transport seam — DOM-free (fetch-based), so the whole seam is SSR-safe. The
 // server-side `/api/chat` handler AND both client transports live here; a browser
 // never runs the handler, and the transports touch no DOM at import. Mirrored in
 // full so a wrapper barrel re-exporting a transport can't crash under SSR.
-export { AparteDirectTransport, AparteBackendTransport, createAparteChatHandler, createAparteAgentHandler, isFormatAdapter } from './transport/index.js';
+export { AparteDirectTransport, AparteBackendTransport, createAparteChatHandler, createAparteAgentHandler, isFormatAdapter, APARTE_STREAM_END_HEADER } from './transport/index.js';
 export type {
     AparteTransport,
     AparteTransportContext,

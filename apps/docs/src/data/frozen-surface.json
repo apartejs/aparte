@@ -1005,6 +1005,7 @@
     "removeFromGroup",
     "renameConversation",
     "responseCutOff",
+    "responseInterrupted",
     "retry",
     "roleNameAssistant",
     "roleNameUser",
