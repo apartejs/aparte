@@ -676,6 +676,9 @@ importers:
       '@aparte/plugin-shiki':
         specifier: workspace:*
         version: link:../../../packages/plugins/shiki
+      '@aparte/plugin-storage-idb':
+        specifier: workspace:*
+        version: link:../../../packages/plugins/storage-idb
       '@aparte/plugin-subagents':
         specifier: workspace:*
         version: link:../../../packages/plugins/subagents

@@ -358,6 +358,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
   /** The step the agent is on while this reply waits: live only, never part of the message. */
   private _step: string | null = null;
   private _finishReason: AparteFinishReason | null = null;
+  private _interrupted = false;
   /** The checkpoint this message carries: the separator above it is drawn from it. */
   private _contextSummary: AparteContextSummary | null = null;
   /**
@@ -1178,6 +1179,16 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
   }
 
   /**
+   * Whether the page closed on this reply while it was being written (`AparteMessage.interrupted`).
+   * The same quiet note as a cut-off reply, worded for what happened: what is here is what had
+   * arrived, and without it a shortened answer reads as a finished one.
+   */
+  setInterrupted(interrupted: 'page' | null | undefined): void {
+    this._interrupted = interrupted === 'page';
+    this._updateFinishNote();
+  }
+
+  /**
    * Who wrote the message (`AparteMessage.author`): its name in the header and in the label
    * a screen reader reads, `data-author-type` for styling, and its picture in the avatar
    * slot. `undefined` takes back what a previous author set — never a `name` written on the
@@ -1312,6 +1323,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
       this._updateWaiting();
     }
     if ('finishReason' in updates) this.setFinishReason(updates.finishReason);
+    if ('interrupted' in updates) this.setInterrupted(updates.interrupted);
     if ('author' in updates) this.setAuthor(updates.author);
     if ('kind' in updates) this.setKind(updates.kind);
     if ('note' in updates) this.setNote(updates.note);
@@ -1332,7 +1344,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
    * the other regions).
    */
   private _updateFinishNote(): void {
-    const show = this._finishReason === 'length' && !this._streaming && this._role !== 'user';
+    const show = (this._interrupted || this._finishReason === 'length') && !this._streaming && this._role !== 'user';
     let note = this.querySelector<HTMLElement>('.aparte-finish-note');
     if (!show) {
       note?.remove();
@@ -1345,7 +1357,10 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
       note.className = 'aparte-finish-note';
       region.after(note);
     }
-    note.textContent = this._cfg.getLocale().responseCutOff ?? "Cut off at the model's length limit.";
+    const locale = this._cfg.getLocale();
+    note.textContent = this._interrupted
+      ? locale.responseInterrupted ?? 'This reply was interrupted.'
+      : locale.responseCutOff ?? "Cut off at the model's length limit.";
   }
 
   /** This message was written by an older compaction, as the host said or as its `data-kind` stamp says. */

@@ -179,6 +179,16 @@ describe('what comes back from the worker', () => {
         ]);
     });
 
+    it('carries a finish reason from gen-done onto the done event — a reply stopped at its ceiling says so', async () => {
+        const stream = await TransformersProvider.chat({ modelId: 'Test/Text', messages: [{ role: 'user', content: 'hi' }] } as never) as ReadableStream<unknown>;
+        const reading = readAll(stream);
+        await flush();
+        const worker = workerHandler();
+        worker({ data: { type: 'gen-event', id: 'req-1', event: { type: 'text', delta: 'Half' } } });
+        worker({ data: { type: 'gen-done', id: 'req-1', finishReason: 'length' } });
+        expect((await reading).at(-1)).toEqual({ type: 'done', finishReason: 'length' });
+    });
+
     it('a warning from the worker reaches the console, prefixed (the worker itself says each once)', async () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
         void TransformersProvider.prepareModel('Test/Text', vi.fn()).catch(() => {});

@@ -43,6 +43,16 @@ export interface ConversationManagerOptions {
      * date you order by, or the groups and the order disagree.
      */
     orderBy?: 'updated' | 'created' | ((a: AparteConversation, b: AparteConversation) => number);
+    /**
+     * How often, in milliseconds, a reply that is still being written is saved — and it is
+     * also saved when the page is hidden or closes, marked `interrupted: 'page'`, so a reload
+     * keeps what had arrived. Default: `5000`. A write that changes nothing is skipped. `false`
+     * saves a reply only when it ends, as before 1.18: what a reload lost mid-reply was lost.
+     *
+     * A store that writes asynchronously (IndexedDB, a server) may not finish a write started
+     * as the page closes; the periodic save is what such a store can rely on.
+     */
+    saveWhileStreaming?: number | false;
 }
 
 /**
@@ -215,6 +225,13 @@ export class AparteConversationManager {
     private _fetching = new Map<string, Promise<boolean>>();
     /** One append per id at a time: the next addMessage(id) reads what the previous one wrote. */
     private _appending = new Map<string, Promise<void>>();
+    /**
+     * One write per id at a time, in the order they were made. Each save is the whole record,
+     * so the one that lands last is what a reload reads, and a store that answers out of order
+     * — a server behind HTTP — kept a save made mid-reply over the one made when it ended, or
+     * brought back a conversation it had just deleted.
+     */
+    private _writing = new Map<string, Promise<void>>();
     /** The list on its way: a conversation created meanwhile waits for it, or the list would replace it. */
     private _initPromise: Promise<void> | null = null;
 
@@ -223,8 +240,13 @@ export class AparteConversationManager {
         return this._adapter;
     }
 
+    /** `ConversationManagerOptions.saveWhileStreaming`, as the conversation controller reads it. */
+    readonly saveWhileStreaming: number | false;
+
     constructor(adapter: AparteStorageAdapter, options?: ConversationManagerOptions) {
         this._adapter = adapter;
+        const every = options?.saveWhileStreaming ?? 5000;
+        this.saveWhileStreaming = typeof every === 'number' && every > 0 ? every : false;
         this._retention = options?.retention ?? null;
         this._titleProvider = options?.titleProvider ?? null;
         const order = options?.orderBy ?? 'updated';
@@ -433,7 +455,7 @@ export class AparteConversationManager {
         if (this._initPromise) await this._initPromise.catch(() => { /* init reports it */ });
         this._conversations = [conv, ...this._conversations];
         try {
-            await this._adapter.save(conv);
+            await this._inOrder(conv.id, () => this._adapter.save(conv));
         } catch (err) {
             // The conversation exists in memory and is active: the next write saves the
             // whole record again. Failing here used to leave the controller with no
@@ -479,6 +501,17 @@ export class AparteConversationManager {
         return run;
     }
 
+    /** Runs `write` once the writes already made to `id` have landed; the caller sees its own outcome. */
+    private _inOrder(id: string, write: () => Promise<void>): Promise<void> {
+        const previous = this._writing.get(id);
+        const run = previous ? previous.then(write) : write();
+        // The queue never carries a rejection: a failed write must not block the next one.
+        const tail = run.catch(() => { /* the caller's promise reports it */ });
+        this._writing.set(id, tail);
+        void tail.then(() => { if (this._writing.get(id) === tail) this._writing.delete(id); });
+        return run;
+    }
+
     private async _append(convId: string, msg: AparteMessage): Promise<void> {
         // The messages first, when they are not in memory: appending to the `[]` the
         // list came with, then saving, wrote that one message over the stored ones.
@@ -511,7 +544,7 @@ export class AparteConversationManager {
         };
         if (isFirstUserMsg) updated.autoTitle = true;
         this._replace(updated);
-        await this._adapter.save(updated);
+        await this._inOrder(convId, () => this._adapter.save(updated));
         this._notify();
     }
 
@@ -593,7 +626,7 @@ export class AparteConversationManager {
         if (storedTree !== undefined) updated.tree = storedTree;
         if (title !== undefined) updated.title = title;
         this._replace(updated);
-        await this._adapter.save(updated);
+        await this._inOrder(convId, () => this._adapter.save(updated));
         this._notify();
     }
 
@@ -602,7 +635,7 @@ export class AparteConversationManager {
         this._conversations = this._conversations.filter(c => c.id !== id);
         this._loaded.delete(id);
         if (this._activeId === id) this._activeId = null;
-        await this._adapter.delete(id);
+        await this._inOrder(id, () => this._adapter.delete(id));
         this._notify();
     }
 
@@ -630,14 +663,14 @@ export class AparteConversationManager {
             const conv = this._find(id);
             if (!conv) return false;
             this._replace(change(conv));
-            await hook.call(this._adapter, id);
+            await this._inOrder(id, () => hook.call(this._adapter, id));
             return true;
         }
         const conv = await this._full(id);
         if (!conv) return false;
         const updated = change(conv);
         this._replace(updated);
-        await this._adapter.save(updated);
+        await this._inOrder(id, () => this._adapter.save(updated));
         return true;
     }
 

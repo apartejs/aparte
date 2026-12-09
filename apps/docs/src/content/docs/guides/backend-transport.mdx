@@ -211,6 +211,32 @@ reads that stream back into events. A transport of your own is set with
 `aparteGlobalConfig.setTransport`, like the two built in
 ([`AparteTransport`](/reference/core/transports/#apartetransport)).
 
+End every stream with a `done` line, or an `error` line when the reply failed, and say so with a
+response header:
+
+```ts
+import { APARTE_STREAM_END_HEADER } from '@aparte/core';
+
+declare const ndjson: ReadableStream<Uint8Array>;   // your NDJSON stream
+
+const response = new Response(ndjson, {
+  headers: {
+    'content-type': 'application/x-ndjson',
+    [APARTE_STREAM_END_HEADER]: 'done',                        // Aparte-Stream-End: done
+    'Access-Control-Expose-Headers': APARTE_STREAM_END_HEADER,  // for a page on another origin
+  },
+});
+```
+
+With the header, `AparteBackendTransport` reads a stream that closes with neither line as a cut,
+and the page shows a network error under the text that had arrived instead of a reply that looks
+finished. Without it a close is read as an end, as it always was. A page on another origin reads
+the header only when your CORS layer names it in `Access-Control-Expose-Headers`.
+`createAparteChatHandler` sends both; the AI SDK route above, written by hand, sends neither until
+you add them to its `Response`.
+A transport of your own that reads such a stream passes the same promise on:
+`parseAparteEventStream(body, { strictEnd: true })` (`ParseAparteEventStreamOptions`).
+
 ## Next
 
 <Cards

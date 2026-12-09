@@ -3,6 +3,7 @@ import type { AparteAIProvider } from '../types/model-provider.js';
 import { AparteErrorCode } from '../types/errors.js';
 import { isFormatAdapter } from './types.js';
 import { refuseUnsafeRequest } from './request-guard.js';
+import { APARTE_STREAM_END_HEADER } from './stream-end.js';
 
 export interface AparteChatHandlerOptions {
     /**
@@ -215,16 +216,26 @@ export function createAparteChatHandler(
 
         // Normalize the vendor stream to AparteStreamEvents server-side, re-emit as
         // NDJSON (one JSON object per line) — what parseAparteEventStream reads.
+        //
+        // Every stream it writes ends with a `done` or an `error` line, and the header says so,
+        // so the page can read a connection that drops on the way to it as the cut it is.
+        // Whether the VENDOR's stream was cut is the adapter's to say, since it knows the
+        // vendor's wire: an adapter that finished cleanly ended the reply, and gets its `done`
+        // here if it wrote none; one that reported an error gets nothing after it.
         const events = adapter.parseStream(vendor.body).getReader();
         const encoder = new TextEncoder();
+        let ended = false;
         const ndjson = new ReadableStream<Uint8Array>({
             async pull(controller) {
                 try {
                     const { done, value } = await events.read();
                     if (done) {
+                        if (!ended) controller.enqueue(encoder.encode(JSON.stringify({ type: 'done' }) + '\n'));
                         controller.close();
                         return;
                     }
+                    const type = (value as { type?: unknown } | undefined)?.type;
+                    if (type === 'done' || type === 'error') ended = true;
                     controller.enqueue(encoder.encode(JSON.stringify(relayable(value)) + '\n'));
                 } catch (err) {
                     controller.error(err);
@@ -235,7 +246,13 @@ export function createAparteChatHandler(
             },
         });
 
-        return new Response(ndjson, { headers: { 'Content-Type': 'application/x-ndjson' } });
+        return new Response(ndjson, {
+            headers: {
+                'Content-Type': 'application/x-ndjson',
+                [APARTE_STREAM_END_HEADER]: 'done',
+                'Access-Control-Expose-Headers': APARTE_STREAM_END_HEADER,
+            },
+        });
     };
 }
 

@@ -7,3 +7,4 @@ export type { AparteStreamParserOptions, AparteThinkingDelimiterPair, ApartePars
 // (@aparte/provider-ai-sdk); ollama is served via its OpenAI-compat /v1.
 // Core keeps only the Aparte-native NDJSON parser (AparteBackendTransport's wire).
 export { parseAparteEventStream } from './aparte-event-stream.js';
+export type { ParseAparteEventStreamOptions } from './aparte-event-stream.js';

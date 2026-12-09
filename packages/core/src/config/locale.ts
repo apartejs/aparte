@@ -44,6 +44,8 @@ export type AparteLocale = {
     typing: string;
     /** The quiet note under a reply the model stopped at its length limit, when the provider said so (default: "Cut off at the model's length limit.") */
     responseCutOff?: string;
+    /** The quiet note under a reply the page closed on while it was being written, saved as it stood (default: "This reply was interrupted.") */
+    responseInterrupted?: string;
     error: string;
     /**
      * What a person reads in place of an error's own message, chosen by its code; the
@@ -397,6 +399,8 @@ export type AparteLocale = {
     toolNoApprover?: string;
     /** The note on a call stopped by its tool's own turn limit (default: "Turn limit reached"). */
     toolTurnLimit?: string;
+    /** The note on a call that was running when the page closed or left the conversation (default: "Page closed mid-run; it may have finished"). */
+    toolPageClosed?: string;
     /**
      * The error a turn ends on when the loop reaches `maxTurns`; `{n}` is the limit
      * (default: "Stopped after {n} turns to avoid an endless loop.").
@@ -724,6 +728,7 @@ export const APARTE_DEFAULT_LOCALE: AparteLocale = {
     toolUnavailable: "Not available here",
     toolNoApprover: "No one could approve it",
     toolTurnLimit: "Turn limit reached",
+    toolPageClosed: "Page closed mid-run; it may have finished",
     maxTurnsReached: "Stopped after {n} turns to avoid an endless loop.",
     sourcesCount: "{n} sources",
     sourcesOne: "1 source",
@@ -784,6 +789,7 @@ export const APARTE_DEFAULT_LOCALE: AparteLocale = {
     rebuildingPreview: "Rebuilding preview…",
     typing: "Typing",
     responseCutOff: "Cut off at the model's length limit.",
+    responseInterrupted: 'This reply was interrupted.',
     error: "Error",
     errorUnreachable: "The assistant can’t be reached right now. Try again in a moment.",
     errorTimeout: "The answer took too long. Try again in a moment.",

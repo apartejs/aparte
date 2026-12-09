@@ -2,7 +2,7 @@ import type { AparteSendEventDetail } from '../types/events.js';
 import type { AparteComposer } from '../components/composer/aparte-composer.js';
 import type { AparteStorageAdapter } from './types.js';
 import { cssEscape } from '../utils/css-escape.js';
-import type { AparteMessage, AparteAttachment, AparteCompactDoneEventDetail } from '../types/index.js';
+import type { AparteMessage, AparteAttachment, AparteCompactDoneEventDetail, AparteToolCallSegment } from '../types/index.js';
 import type { AparteConversationManager } from './conversation-manager.js';
 import type { AparteConversation, AparteConversationLoadedDetail } from './types.js';
 import type { ExportedMessageRepository } from '../runtime/message-repository.js';
@@ -112,6 +112,38 @@ export interface AparteConversationControllerOptions {
 }
 
 /**
+ * The copy of a message that is saved: never streaming — a reload must not come back to a turn
+ * still running, whose open message would refuse the next reply's writes — and, for the reply
+ * of a turn the page cut (`interrupted`), marked so, a call still running closed as cut by the
+ * page (`abortCause: 'page'`: the row says why, and the model reads that it may have run). A call
+ * waiting for the person's approval, or for its turn behind another, did not run: it is left to
+ * the reload, which closes it as stopped. The live message is never touched.
+ */
+function savedCopy(message: AparteMessage, interrupted: boolean): AparteMessage {
+    let copy = message;
+    if (message.status === 'streaming' || message.status === 'pending' || message.isStreaming) {
+        const { isStreaming: _live, ...rest } = message;
+        copy = { ...rest, ...(message.status === 'streaming' || message.status === 'pending' ? { status: 'completed' as const } : {}) };
+    }
+    if (!interrupted) return copy;
+    const paused = Boolean(message.deferredCalls?.length)
+        || Boolean(message.segments?.some((s) => s.type === 'tool_call' && (s as AparteToolCallSegment).deferred));
+    if (paused) return copy;
+    return {
+        ...copy,
+        interrupted: 'page',
+        ...(copy.segments ? {
+            segments: copy.segments.map((s) => {
+                const call = s as AparteToolCallSegment;
+                return s.type === 'tool_call' && call.status === 'pending' && !call.queued
+                    ? { ...call, status: 'aborted' as const, abortCause: 'page' as const }
+                    : s;
+            }),
+        } : {}),
+    };
+}
+
+/**
  * Connects an `AparteChatBinding` to a `AparteConversationManager`.
  *
  * Responsibilities:
@@ -160,6 +192,10 @@ export class AparteConversationController {
     private _onTranscriptChange: ((e: Event) => void) | null = null;
     private _onSelectConversation: ((e: Event) => void) | null = null;
     private _onCompactDone: ((e: Event) => void) | null = null;
+    /** The page hidden or closing (`visibilitychange`, `pagehide`): the reply being written is saved. */
+    private _onPageHidden: ((e: Event) => void) | null = null;
+    /** The periodic save of a reply being written (`ConversationManagerOptions.saveWhileStreaming`). */
+    private _saveTimer: ReturnType<typeof setInterval> | null = null;
     private _unsubscribeManager: (() => void) | null = null;
     /** The manager the subscription above is on, so a replaced manager is re-subscribed. */
     private _subscribedTo: AparteConversationManager | null = null;
@@ -451,12 +487,16 @@ export class AparteConversationController {
             this._isStreaming = true;
             this._turnMessage = (e as CustomEvent<{ messageId?: string } | undefined>).detail?.messageId ?? null;
             this._setTurn('running', true);
+            this._stopSaveTimer();
+            const every = this._saveEvery();
+            if (every !== false) this._saveTimer = setInterval(() => this._saveMidStream(), every);
         };
         const ended = (e: Event): void => {
             if (!this._ofThisTurn(e)) return;
             this._isStreaming = false;
             this._setTurn(null);
             this._turnMessage = null;
+            this._stopSaveTimer();
         };
         this._onMessageDone = (e: Event) => {
             ended(e);
@@ -504,6 +544,15 @@ export class AparteConversationController {
             queueMicrotask(() => this._persistActive());
         };
         host.addEventListener('aparte-transcript-change', this._onTranscriptChange);
+
+        // The page hidden (a tab switched, a phone locked: the system may kill it there) or
+        // closing (a reload): the reply being written is saved as it stands.
+        this._onPageHidden = (e: Event) => {
+            if (e.type === 'visibilitychange' && document.visibilityState !== 'hidden') return;
+            this._saveMidStream();
+        };
+        if (typeof window !== 'undefined') window.addEventListener('pagehide', this._onPageHidden);
+        if (typeof document !== 'undefined') document.addEventListener('visibilitychange', this._onPageHidden);
 
         // App-level selection bus. Lets sidebars / nav menus drive the
         // active conversation without going through Angular @Input bindings,
@@ -569,8 +618,10 @@ export class AparteConversationController {
         // to a new route instance): _persistActive() would never be called
         // otherwise, losing the partially-written assistant message.
         // _persistActive() is a no-op when _activeId is null, so this is safe
-        // for new instances that were never given a conversation id.
-        this._persistActive();
+        // for new instances that were never given a conversation id. A reply still being
+        // written is saved as interrupted: nothing here will save its end.
+        this._stopSaveTimer();
+        this._persistActive(this._midStreamWorthSaving());
         // A turn still running when the chat goes (a route change, a remount) ends here as
         // far as the lists know: its end event will come after these listeners are gone,
         // and a sidebar that outlives the chat would shimmer "Answering" for good. One the host
@@ -628,6 +679,11 @@ export class AparteConversationController {
         if (this._onCompactDone && typeof window !== 'undefined') {
             window.removeEventListener('aparte-compact-done', this._onCompactDone);
             this._onCompactDone = null;
+        }
+        if (this._onPageHidden) {
+            if (typeof window !== 'undefined') window.removeEventListener('pagehide', this._onPageHidden);
+            if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', this._onPageHidden);
+            this._onPageHidden = null;
         }
         if (this._onSelectConversation && typeof window !== 'undefined') {
             window.removeEventListener('aparte-conversation-select', this._onSelectConversation);
@@ -741,12 +797,16 @@ export class AparteConversationController {
             // The lists first, about the conversation being left: a running turn ends
             // here, whenever its aborted event comes; a paused one survives the switch
             // (see a-paused-turn-survives-a-switch), so its conversation keeps waiting.
+            // Read before the turn is let go: a running reply with something in it.
+            const cut = this._midStreamWorthSaving();
             if (this._turn?.status === 'waiting') this._turn = null;
             else this._setTurn(null);
             // Persist the current state (user message + partial assistant reply)
             // BEFORE aborting. The abort event fires asynchronously; if we
-            // persist after it, the binding may already be cleared/replaced.
-            this._persistActive();
+            // persist after it, the binding may already be cleared/replaced. The reply's
+            // end is not saved here — the abort lands once this chat shows another
+            // conversation — so a running reply is saved as interrupted, as when the page goes.
+            this._persistActive(cut);
             try {
                 window.dispatchEvent(new CustomEvent('aparte-abort', {
                     detail: { targetId: this._binding.hostId },
@@ -976,7 +1036,11 @@ export class AparteConversationController {
         this._binding.afterRender(() => this._persistOnceSummarised(detail, waits + 1));
     }
 
-    private _persistActive(): void {
+    /**
+     * Saves the open conversation. `interrupted`: the reply being written is saved as
+     * interrupted (`AparteMessage.interrupted`) — the page is going, or the chat is.
+     */
+    private _persistActive(interrupted = false): void {
         if (!this._activeId) return;
         const manager = this._manager();
         if (!manager) return;
@@ -984,27 +1048,42 @@ export class AparteConversationController {
         // transcript then, and a persist — an abort landing after a switch, a path
         // change, a send — would write that emptiness over the stored ones.
         if (!manager.isLoaded(this._activeId)) return;
-        const msgs = this._binding.getMessages().map(m =>
-            (m.status === 'streaming' || m.status === 'pending')
-                ? { ...m, status: 'completed' as const }
-                : m
-        );
-        // Export the full branch tree when the binding supports it.
-        // Normalize streaming/pending nodes so reloading never re-enters
-        // streaming UI for content that was only partially written.
+        // Only a running turn's reply is interrupted: a paused one is saved with its pause,
+        // which comes back after a reload.
+        const cut = interrupted && this._turn?.status !== 'waiting' ? this._turnMessage : null;
+        const msgs = this._binding.getMessages().map((m) => savedCopy(m, m.id === cut));
+        // Export the full branch tree when the binding supports it, settled the same way.
         let tree = this._binding.exportTree?.();
         if (tree) {
             tree = {
                 headId: tree.headId,
-                messages: tree.messages.map(({ message, parentId }) => ({
-                    message: (message.status === 'streaming' || message.status === 'pending')
-                        ? { ...message, status: 'completed' as const }
-                        : message,
-                    parentId,
-                })),
+                messages: tree.messages.map(({ message, parentId }) => ({ message: savedCopy(message, message.id === cut), parentId })),
             };
         }
         void manager.updateMessages(this._activeId, msgs, tree);
+    }
+
+    /** `ConversationManagerOptions.saveWhileStreaming` of the manager in use (5000 when there is none yet). */
+    private _saveEvery(): number | false {
+        return this._manager()?.saveWhileStreaming ?? 5000;
+    }
+
+    private _stopSaveTimer(): void {
+        if (this._saveTimer !== null) clearInterval(this._saveTimer);
+        this._saveTimer = null;
+    }
+
+    /** Whether a reply is being written, with something in it to keep. */
+    private _midStreamWorthSaving(): boolean {
+        if (!this._isStreaming || !this._turnMessage || this._turn?.status === 'waiting') return false;
+        const reply = this._binding.getMessages().find((m) => m.id === this._turnMessage);
+        return Boolean(reply && ((reply.content ?? '').trim() || reply.segments?.length));
+    }
+
+    /** Saves the reply being written, as interrupted — unless `saveWhileStreaming` is `false`. */
+    private _saveMidStream(): void {
+        if (this._saveEvery() === false || !this._midStreamWorthSaving()) return;
+        this._persistActive(true);
     }
 
     /**

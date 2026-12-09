@@ -15,7 +15,7 @@
 // `contentToText` shipped all of core, components included, in a 426 kB runner chunk.
 import type { AparteChatMessage, AparteContentPart } from '@aparte/core';
 import type { CreateRunner, RunnerContext, RunnerGenerateInput } from './types.js';
-import { TOOL_TURNS_DROPPED, contextLength, generationOptions, interruptOn, loadOptions, stoppingCriteria, textStreamer } from './shared.js';
+import { TOOL_TURNS_DROPPED, contextLength, generationOptions, interruptOn, loadOptions, replyCeiling, stoppingCriteria, textStreamer } from './shared.js';
 
 type SimpleMessage = { role: 'user' | 'assistant' | 'system'; content: string };
 
@@ -73,11 +73,14 @@ export const createRunner: CreateRunner = async (ctx) => {
         async generate({ messages, options, emit, signal }: RunnerGenerateInput): Promise<void> {
             const { stopping, release } = interruptOn(signal, ctx.transformers);
             try {
+                const generation = generationOptions(options);
+                const ceiling = replyCeiling(pipe.tokenizer, generation.max_new_tokens);
                 await pipe(flattenForChatTemplate(messages, ctx.warn), {
-                    ...generationOptions(options),
-                    streamer: textStreamer(ctx.transformers, pipe.tokenizer, emit),
+                    ...generation,
+                    streamer: textStreamer(ctx.transformers, pipe.tokenizer, emit, ceiling.onTokens),
                     stopping_criteria: stoppingCriteria(stopping, ctx.transformers, contextSize),
                 });
+                if (ceiling.reached() && !signal.aborted) emit({ type: 'done', finishReason: 'length' });
             } finally {
                 release();
             }

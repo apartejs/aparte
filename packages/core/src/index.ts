@@ -331,6 +331,7 @@ export {
 export { AparteStreamParser, parseMarkdownToSegments } from './parsers/index.js';
 export type { AparteStreamParserOptions, AparteThinkingDelimiterPair, AparteParserState, AparteParserResult } from './parsers/index.js';
 export { parseAparteEventStream } from './parsers/index.js';
+export type { ParseAparteEventStreamOptions } from './parsers/index.js';
 
 // Export config
 export { aparteGlobalConfig, AparteConfig, APARTE_DEFAULT_BUBBLE_ACTIONS, APARTE_DEFAULT_HOST_HANDLERS, onRenderersChange } from './config/index.js';
@@ -433,7 +434,7 @@ export { createAgentStreamRunner, type AgentStreamRunnerOptions } from './client
 export type { AparteStreamRunEvent, AparteStreamRunEmitter, StreamAdapterTarget, CreateStreamAdapterOptions, AparteStreamRunner, AparteStreamRunOptions } from './client/stream-adapter.js';
 
 // Export transport seam (where chat requests go + how auth is handled)
-export { AparteDirectTransport, AparteBackendTransport, createAparteChatHandler, createAparteAgentHandler, isFormatAdapter } from './transport/index.js';
+export { AparteDirectTransport, AparteBackendTransport, createAparteChatHandler, createAparteAgentHandler, isFormatAdapter, APARTE_STREAM_END_HEADER } from './transport/index.js';
 export type { AparteTransport, AparteTransportContext, AparteFormatAdapter, AparteVendorRequest, BackendTransportOptions, DirectTransportOptions, AparteChatHandlerOptions, AparteAgentHandlerOptions, AparteAgentTool, AparteAgentRequestBody } from './transport/index.js';
 
 // Export runtime utilities

@@ -103,6 +103,13 @@ export function mergeAdjacentMessages(messages: AparteChatMessage[]): AparteChat
 /** The answer a call that never finished gives the model. */
 export const STOPPED_TOOL_TEXT = 'The tool call was stopped before it ran.';
 
+/**
+ * What a call still running when the page closed (`abortCause: 'page'`) tells the model: a call
+ * a server ran may have finished after the page went, and "stopped before it ran" would have
+ * the model run it again.
+ */
+export const INTERRUPTED_TOOL_TEXT = 'The page closed while this tool call was running; it may have run.';
+
 /** The answer a call that ran and returned nothing gives the model — not "stopped", or it tries again. */
 export const EMPTY_TOOL_TEXT = 'The tool returned no output.';
 
@@ -110,7 +117,10 @@ function answerOf(segment: AparteToolCallSegment): string {
     const result = segment.result?.trim();
     if (segment.status === 'resolved') return result || EMPTY_TOOL_TEXT;
     if (segment.status === 'failed') return result || 'The tool failed.';
-    if (segment.status === 'rejected') return result || STOPPED_TOOL_TEXT;
+    // Cut by the page while it ran: it may have run, and "stopped before it ran" would have the
+    // model run it again. Whatever it had shown by then is the person's, not its answer.
+    if (segment.status === 'aborted' && segment.abortCause === 'page') return INTERRUPTED_TOOL_TEXT;
+    if (segment.status === 'rejected' || segment.status === 'aborted') return result || STOPPED_TOOL_TEXT;
     return STOPPED_TOOL_TEXT;
 }
 

@@ -398,6 +398,45 @@ A conversation's title comes from its first message, and `autoTitle` says the ma
 editing that message then gives it a new one, while a title typed in later — `updateTitle` — is
 never replaced. [Conversation titles](/guides/titles/) makes them short and meaningful.
 
+## When a reply is cut off
+
+A reload, a closed tab, or a phone that drops the page halfway through a reply would keep the
+person's message and lose the reply. With a manager registered, the controller saves the reply
+while it is being written, every 5 seconds, and again when the page is hidden or closes. A reload
+brings it back as it stood, finished, under a quiet note: *This reply was interrupted.* A switch
+to another conversation mid-reply stops the turn, and the reply is saved the same way.
+
+```ts
+import { AparteConversationManager, type AparteStorageAdapter } from '@aparte/core';
+
+declare const adapter: AparteStorageAdapter;
+
+// Every 10 seconds instead of 5; `false` saves only when the reply ends.
+const manager = new AparteConversationManager(adapter, { saveWhileStreaming: 10_000 });
+```
+
+- **Only a change is written.** A save that finds the reply as it was last saved writes nothing,
+  so a reply waiting on a slow model costs no writes. A remote adapter still pays for one write
+  every 5 seconds while text arrives: raise the interval, or turn it off, if your store bills by
+  the write.
+- **The save as the page closes is a best effort.** It starts on `pagehide`, and a browser does
+  not wait for a page that is going away: an adapter that writes synchronously (`localStorage`,
+  `sessionStorage`) keeps it, an asynchronous one (IndexedDB, a `fetch`) may not finish it. The
+  save every 5 seconds is the one an asynchronous adapter can count on.
+- **A tool still running** is saved as stopped, with `abortCause: 'page'`: its row says the page
+  closed while it ran (`toolPageClosed`), and the next turn tells the model it may have run, so it
+  does not take it for one that never did. A call still waiting for an approval or for its turn
+  did not run, and is saved as stopped. A reply paused on an approval by your server is saved with
+  its pause and resumes as before.
+- **One write at a time.** The manager hands your adapter a conversation's writes one after the
+  other, so a store that answers out of order, such as a server behind `fetch`, still keeps the
+  latest, and a deletion is not undone by a save still on its way.
+- **Two tabs on one conversation** each save what they show, and the last write wins, as for any
+  other save.
+
+The mark is `interrupted: 'page'` on the saved message, and the end of the turn clears it. Its
+words are the locale's `responseInterrupted`.
+
 ## What comes back after a reload
 
 | On a saved message | After a reload |
@@ -406,6 +445,7 @@ never replaced. [Conversation titles](/guides/titles/) makes them short and mean
 | `messageId` and `index` on a segment | worked out again from the list |
 | timings | as saved, and never invented when absent |
 | a reply that was streaming | finished, `isStreaming: false` |
+| a reply the page closed on | as it stood, with `interrupted: 'page'` and [its note](#when-a-reply-is-cut-off) |
 | a tool call `awaiting-approval`, or `pending` in a finished reply | `aborted`, unless it carries a [server loop](/guides/server-loop/)'s `deferred.ticket` |
 | the parts core read from a Markdown reply | not saved: read again from its `content` |
 

@@ -1,5 +1,15 @@
 # @aparte-workspace/ssr-next
 
+## 0.0.51
+
+### Patch Changes
+
+- Updated dependencies [ab94da4]
+  - @aparte/core@1.18.0
+  - @aparte/plugin-approval@1.18.0
+  - @aparte/provider-scenario@1.18.0
+  - @aparte/react@1.18.0
+
 ## 0.0.50
 
 ### Patch Changes

@@ -182,8 +182,17 @@ describe('OpenRouter / OpenAI url_citation annotations', () => {
         const events = await collect(parseOpenAICompatStream(sse(
             chunk({ content: A }),
             chunk({ annotations: [citation(0, 3, 'https://a.example/1', 'One')] }),
+            chunk({}, { finish_reason: 'stop' }),
         )));
         expect(events.map(e => e.type)).toEqual(['text', 'sources', 'done']);
+    });
+
+    it('keeps the sources of the text that arrived when the socket is cut', async () => {
+        const events = await collect(parseOpenAICompatStream(sse(
+            chunk({ content: A }),
+            chunk({ annotations: [citation(0, 3, 'https://a.example/1', 'One')] }),
+        )));
+        expect(events.map(e => e.type)).toEqual(['text', 'sources', 'error']);
     });
 
     it('sends the sources before the tool calls: a refused call ends the turn without reading on', async () => {

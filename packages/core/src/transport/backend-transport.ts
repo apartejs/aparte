@@ -4,6 +4,7 @@ import type { AparteTransport, AparteTransportContext } from './types.js';
 import { vendorError, withSources } from './types.js';
 import { parseAparteEventStream } from '../parsers/index.js';
 import { jsonHeaders } from './json-headers.js';
+import { APARTE_STREAM_END_HEADER, announcesDone } from './stream-end.js';
 
 export interface BackendTransportOptions {
     /** Your backend chat endpoint, e.g. `/api/chat`. */
@@ -91,6 +92,7 @@ export class AparteBackendTransport implements AparteTransport {
         if (!response.body) {
             throw new Error('Backend returned no response body for a streaming request.');
         }
-        return parseAparteEventStream(response.body);
+        // A server that says its stream always ends with `done` has a close without it read as a cut.
+        return parseAparteEventStream(response.body, { strictEnd: announcesDone(response.headers.get(APARTE_STREAM_END_HEADER)) });
     }
 }

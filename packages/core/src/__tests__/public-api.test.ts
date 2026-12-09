@@ -29,6 +29,7 @@ describe('@aparte/core public API', () => {
             "APARTE_DEFAULT_LOCALE",
             "APARTE_DEFAULT_UI_EVENTS",
             "APARTE_HOST_ATTR",
+            "APARTE_STREAM_END_HEADER",
             "AparteBackendTransport",
             "AparteChat",
             "AparteChatBubble",
