@@ -170,7 +170,8 @@ not the sentence the model reads: a refused row shows the note and **no Output a
 its result is the sentence written for the model, a policy's reason included (a conversation
 saved by an earlier version keeps its Output). On the segment, `refusal` holds `{ by, instruction? }` (`by` is
 `'person'`, `'policy'` or `'earlier-refusal'`) and `abortCause` holds `'stopped'`, `'timeout'`,
-`'no-handler'`, `'no-resolver'` or `'turn-limit'`; `result` stays the model's sentence.
+`'no-handler'`, `'no-resolver'`, `'turn-limit'`, or `'page'` for a call that was running when the
+page closed and that a saved conversation brings back; `result` stays the model's sentence.
 
 A handler that throws marks its call failed and ends the reply on the error. A failure the model
 should read and work around is a result instead: return it as `content`. The words are locale keys,

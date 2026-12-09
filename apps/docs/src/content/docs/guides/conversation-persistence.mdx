@@ -403,7 +403,8 @@ never replaced. [Conversation titles](/guides/titles/) makes them short and mean
 A reload, a closed tab, or a phone that drops the page halfway through a reply would keep the
 person's message and lose the reply. With a manager registered, the controller saves the reply
 while it is being written, every 5 seconds, and again when the page is hidden or closes. A reload
-brings it back as it stood, finished, under a quiet note: *This reply was interrupted.*
+brings it back as it stood, finished, under a quiet note: *This reply was interrupted.* A switch
+to another conversation mid-reply stops the turn, and the reply is saved the same way.
 
 ```ts
 import { AparteConversationManager, type AparteStorageAdapter } from '@aparte/core';
@@ -422,9 +423,14 @@ const manager = new AparteConversationManager(adapter, { saveWhileStreaming: 10_
   not wait for a page that is going away: an adapter that writes synchronously (`localStorage`,
   `sessionStorage`) keeps it, an asynchronous one (IndexedDB, a `fetch`) may not finish it. The
   save every 5 seconds is the one an asynchronous adapter can count on.
-- **A tool still running** is saved as stopped, with words that tell the model it may have run,
-  so the next turn does not take it for one that never did. A reply paused on an approval is saved
-  with its pause and resumes as before.
+- **A tool still running** is saved as stopped, with `abortCause: 'page'`: its row says the page
+  closed while it ran (`toolPageClosed`), and the next turn tells the model it may have run, so it
+  does not take it for one that never did. A call still waiting for an approval or for its turn
+  did not run, and is saved as stopped. A reply paused on an approval by your server is saved with
+  its pause and resumes as before.
+- **One write at a time.** The manager hands your adapter a conversation's writes one after the
+  other, so a store that answers out of order, such as a server behind `fetch`, still keeps the
+  latest, and a deletion is not undone by a save still on its way.
 - **Two tabs on one conversation** each save what they show, and the last write wins, as for any
   other save.
 
