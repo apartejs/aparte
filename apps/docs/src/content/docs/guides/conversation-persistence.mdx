@@ -394,6 +394,41 @@ localStorage.setItem('chat', JSON.stringify(viewport.exportTree()));   // every 
 and later `viewport.importTree(JSON.parse(localStorage.getItem('chat') ?? 'null'))`, once you have
 checked there is something to restore.
 
+## Export a conversation as Markdown
+
+There is no export button, because what a file should hold is your call: the text alone, the tool
+calls, every version of a retried answer. The messages are plain data, so a file is twenty lines.
+This one keeps what was said, the text and the code, in the order it was written:
+
+```ts
+import type { AparteChatViewport, AparteMessage } from '@aparte/core';
+
+declare const viewport: AparteChatViewport;
+
+/** A message as Markdown: its text and its code blocks; tool calls and thinking are left out. */
+function toMarkdown(message: AparteMessage): string {
+  const parts = (message.segments ?? []).flatMap((s) =>
+    s.type === 'text' ? [s.content]
+      : s.type === 'code' ? ['```' + (s.language ?? '') + '\n' + s.content + '\n```']
+        : []);
+  return parts.length > 0 ? parts.join('\n\n') : message.content ?? '';
+}
+
+const markdown = viewport.getMessages()
+  .filter((m) => m.role === 'user' || m.role === 'assistant')
+  .map((m) => `## ${m.author?.name ?? (m.role === 'user' ? 'You' : 'Assistant')}\n\n${toMarkdown(m)}`)
+  .join('\n\n');
+
+const link = document.createElement('a');
+link.href = URL.createObjectURL(new Blob([markdown], { type: 'text/markdown' }));
+link.download = 'conversation.md';
+link.click();
+setTimeout(() => URL.revokeObjectURL(link.href));
+```
+
+`getMessages()` is the path on screen: a retried answer gives the version that is showing.
+`exportTree()` holds every version, if the file should too.
+
 A conversation's title comes from its first message, and `autoTitle` says the manager chose it:
 editing that message then gives it a new one, while a title typed in later — `updateTitle` — is
 never replaced. [Conversation titles](/guides/titles/) makes them short and meaningful.

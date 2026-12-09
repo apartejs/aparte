@@ -75,6 +75,37 @@ document.addEventListener('aparte-feedback-reason', (event) => {
 });
 ```
 
+### Show a reply's details
+
+The details button sends `aparte-message-info` with the reply's `usage`, and the card is yours. The
+library's floating box and `placeFloating` make it a few lines: the card sits by the button, on the
+side that has room, and the browser's popover closes it on Escape or a click elsewhere.
+
+```ts
+import { aparteGlobalConfig, placeFloating } from '@aparte/core';
+
+aparteGlobalConfig.setBubbleActions({ info: true });
+
+const card = document.createElement('div');
+card.className = 'aparte-popover';
+card.popover = 'auto';
+card.style.cssText = 'position:fixed;inset:auto;margin:0';
+document.body.append(card);
+
+document.addEventListener('aparte-message-info', (event) => {
+  const { usage } = event.detail;
+  const button = (event.target as HTMLElement).querySelector('[data-action="info"]');
+  if (!usage || !button) return;
+  const speed = usage.durationMs ? ` · ${Math.round(usage.outputTokens / (usage.durationMs / 1000))} tokens/s` : '';
+  card.textContent = `${usage.modelId ?? ''} ${usage.inputTokens} in · ${usage.outputTokens} out${speed}`.trim();
+  card.showPopover();
+  placeFloating(button.getBoundingClientRect(), card, { side: 'above', rtl: getComputedStyle(button).direction === 'rtl' });
+});
+```
+
+`usage` is what the provider reported: `inputTokens` and `outputTokens` always, the cached tokens,
+the timing and a breakdown per call (`phases`) when it has them.
+
 ## Accessibility
 
 - Each action is a button named from the locale (`copy`, `retry`, `edit`, `feedbackPositive`,
