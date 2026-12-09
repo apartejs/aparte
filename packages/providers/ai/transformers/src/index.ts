@@ -544,7 +544,7 @@ function _handleWorkerMessage(event: MessageEvent): void {
             _releaseGenerateSlot(msg.id);
             const ctrl = _pendingGenerates.get(msg.id);
             if (!ctrl) break;
-            ctrl.enqueue({ type: 'done' as const, ...(msg.usage ? { usage: msg.usage } : {}) });
+            ctrl.enqueue({ type: 'done' as const, ...(msg.usage ? { usage: msg.usage } : {}), ...(msg.finishReason ? { finishReason: msg.finishReason } : {}) });
             ctrl.close();
             _pendingGenerates.delete(msg.id);
             break;

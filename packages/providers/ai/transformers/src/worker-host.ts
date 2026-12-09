@@ -16,7 +16,7 @@
  *   ← pipeline-ready  { modelId }                                a runner is up
  *   ← prepare-error   { id, message }
  *   ← gen-event       { id, event }                              text | thinking | tool_use
- *   ← gen-done        { id, usage? }                             the host closes; `done` is never forwarded raw
+ *   ← gen-done        { id, usage?, finishReason? }              the host closes; `done` is never forwarded raw
  *   ← gen-error       { id, message }                            emitted or thrown
  *   ← warning         { message }                                once per distinct text
  *   ← command-result  { id, result } | { id, error }
@@ -26,7 +26,7 @@
  * kept — a local model is gigabytes, and two of them resident is the failure to avoid.
  */
 
-import type { AparteChatMessage, AparteStreamEvent, AparteUsage } from '@aparte/core';
+import type { AparteChatMessage, AparteFinishReason, AparteStreamEvent, AparteUsage } from '@aparte/core';
 import type { BuiltInRunner, Device, Dtype, GenerationOptions, RunnerGenerateInput, RunnerModule, RunnerProgress, RunnerTool, TransformersModule, TransformersRunner } from './runners/types.js';
 
 interface RunnerSelection {
@@ -49,7 +49,7 @@ export type OutMessage =
     | { type: 'pipeline-ready'; modelId: string }
     | { type: 'prepare-error'; id: string; message: string }
     | { type: 'gen-event'; id: string; event: AparteStreamEvent }
-    | { type: 'gen-done'; id: string; usage?: AparteUsage }
+    | { type: 'gen-done'; id: string; usage?: AparteUsage; finishReason?: AparteFinishReason }
     | { type: 'gen-error'; id: string; message: string }
     | { type: 'warning'; message: string }
     | { type: 'command-result'; id: string; result?: unknown; error?: string };
@@ -150,6 +150,7 @@ export function createWorkerHost(deps: WorkerHostDeps): { onMessage(msg: InMessa
         const controller = generates.get(msg.id) ?? new AbortController();
         generates.set(msg.id, controller);
         let usage: AparteUsage | undefined;
+        let finishReason: AparteFinishReason | undefined;
         let closed = false;
         try {
             if (controller.signal.aborted) {
@@ -170,12 +171,12 @@ export function createWorkerHost(deps: WorkerHostDeps): { onMessage(msg: InMessa
                     if (closed) return;
                     // `done` and `error` close the stream, and closing is the host's: it
                     // releases the queue slot on the main thread through gen-done/gen-error.
-                    if (event.type === 'done') { usage = event.usage; return; }
+                    if (event.type === 'done') { usage = event.usage; finishReason = event.finishReason; return; }
                     if (event.type === 'error') { closed = true; deps.post({ type: 'gen-error', id: msg.id, message: event.message }); return; }
                     deps.post({ type: 'gen-event', id: msg.id, event });
                 },
             });
-            if (!closed) deps.post({ type: 'gen-done', id: msg.id, ...(usage ? { usage } : {}) });
+            if (!closed) deps.post({ type: 'gen-done', id: msg.id, ...(usage ? { usage } : {}), ...(finishReason ? { finishReason } : {}) });
         } catch (err) {
             if (!closed) deps.post({ type: 'gen-error', id: msg.id, message: errorText(err, 'Generation failed') });
         } finally {

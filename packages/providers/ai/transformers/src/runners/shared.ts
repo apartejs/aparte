@@ -56,14 +56,43 @@ export function interruptOn(signal: AbortSignal, transformers: TransformersModul
     return { stopping, release: () => { signal.removeEventListener('abort', onAbort); } };
 }
 
-/** A `TextStreamer` that emits each decoded token as a `text` event, prompt skipped. */
-export function textStreamer(transformers: TransformersModule, tokenizer: unknown, emit: (event: AparteStreamEvent) => void): unknown {
+/**
+ * A `TextStreamer` that emits each decoded token as a `text` event, prompt skipped. `onTokens`
+ * is handed the ids of each step, prompt skipped too ({@link replyCeiling} counts them).
+ */
+export function textStreamer(
+    transformers: TransformersModule,
+    tokenizer: unknown,
+    emit: (event: AparteStreamEvent) => void,
+    onTokens?: (tokens: bigint[]) => void,
+): unknown {
     const TextStreamer = transformers.TextStreamer as unknown as new (tokenizer: unknown, options: Record<string, unknown>) => unknown;
     return new TextStreamer(tokenizer, {
         skip_prompt: true,
         skip_special_tokens: true,
         callback_function: (text: string) => { if (text) emit({ type: 'text', delta: text }); },
+        ...(onTokens ? { token_callback_function: onTokens } : {}),
     });
+}
+
+/**
+ * Whether a reply stopped at its ceiling (`max_new_tokens`) rather than ending: the pipeline
+ * says neither, so the tokens the streamer is handed are counted. A reply that reached the
+ * ceiling on a special token (the model's own end of turn) ended; one that reached it on any
+ * other token was cut, and closes with `finishReason: 'length'` so the bubble says so.
+ */
+export function replyCeiling(tokenizer: unknown, ceiling: number): { onTokens(tokens: bigint[]): void; reached(): boolean } {
+    const ids = (tokenizer as { all_special_ids?: Array<number | bigint> } | undefined)?.all_special_ids ?? [];
+    const special = new Set(ids.map((id) => BigInt(id)));
+    let count = 0;
+    let last: bigint | undefined;
+    return {
+        onTokens(tokens) {
+            count += tokens.length;
+            last = tokens[tokens.length - 1] ?? last;
+        },
+        reached: () => count >= ceiling && last !== undefined && !special.has(last),
+    };
 }
 
 /**
@@ -92,7 +121,7 @@ export function contextLength(config: unknown): number | undefined {
  * the caller's `maxTokens`, else {@link DEFAULT_MAX_NEW_TOKENS} — always set: left out, the
  * text-generation pipeline would apply its own default of 256.
  */
-export function generationOptions(options: { maxTokens?: number; temperature?: number }): Record<string, unknown> {
+export function generationOptions(options: { maxTokens?: number; temperature?: number }): Record<string, unknown> & { max_new_tokens: number } {
     const temperature = options.temperature ?? 0;
     return {
         max_new_tokens: options.maxTokens ?? DEFAULT_MAX_NEW_TOKENS,

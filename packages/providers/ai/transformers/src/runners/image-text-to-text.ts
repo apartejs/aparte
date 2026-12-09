@@ -12,7 +12,7 @@
 
 import type { AparteChatMessage } from '@aparte/core';
 import type { CreateRunner, RunnerGenerateInput } from './types.js';
-import { TOOL_TURNS_DROPPED, UNSUPPORTED_PARTS_DROPPED, contextLength, generationOptions, interruptOn, loadOptions, stoppingCriteria, textStreamer } from './shared.js';
+import { TOOL_TURNS_DROPPED, UNSUPPORTED_PARTS_DROPPED, contextLength, generationOptions, interruptOn, loadOptions, replyCeiling, stoppingCriteria, textStreamer } from './shared.js';
 
 type HFPart = { type: 'image' } | { type: 'text'; text: string };
 type HFMessage = { role: 'user' | 'assistant' | 'system'; content: HFPart[] };
@@ -91,12 +91,15 @@ export const createRunner: CreateRunner = async (ctx) => {
                 const inputs = images.length > 0
                     ? await processor(prompt, await Promise.all(images.map((src) => tf.load_image(src))))
                     : await processor.tokenizer(prompt);
+                const generation = generationOptions(options);
+                const ceiling = replyCeiling(processor.tokenizer, generation.max_new_tokens);
                 await model.generate({
                     ...inputs,
-                    ...generationOptions(options),
-                    streamer: textStreamer(ctx.transformers, processor.tokenizer, emit),
+                    ...generation,
+                    streamer: textStreamer(ctx.transformers, processor.tokenizer, emit, ceiling.onTokens),
                     stopping_criteria: stoppingCriteria(stopping, ctx.transformers, contextSize),
                 });
+                if (ceiling.reached() && !signal.aborted) emit({ type: 'done', finishReason: 'length' });
             } finally {
                 release();
             }
