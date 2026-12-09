@@ -127,10 +127,12 @@ export function artifactBlock(tag: string = ARTIFACT_TAG): AparteStreamBlock {
 /**
  * The artifact a tool-call segment carries: its structured result once the tool ran,
  * else the model's input while the call is pending — so the card can be drawn before
- * the handler returns, which is instantaneous anyway.
+ * the handler returns, which is instantaneous anyway. A call that failed may carry the
+ * facts of its error there instead, so the stub that says it was not created names what
+ * the model asked for.
  */
 export function artifactFromToolCall(segment: AparteToolCallSegment): ArtifactSegment {
-    const structured = segment.structuredResult as Partial<ArtifactInput> | undefined;
+    const structured = segment.status === 'resolved' ? segment.structuredResult as Partial<ArtifactInput> | undefined : undefined;
     const source = structured && typeof structured === 'object' ? structured : (segment.toolCall?.input ?? {}) as Partial<ArtifactInput>;
     const art = artifactSegment(segment.id, source);
     // A call whose input is still arriving would stream; a tool call's input arrives
