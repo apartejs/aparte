@@ -164,7 +164,7 @@ object with the fields a card draws from:
 | `id`, `name` | the call's id as the model issued it, and the tool's name |
 | `input` | the arguments the model passed — typed with the view's first parameter |
 | `status` | `pending`, `awaiting-approval`, `resolved`, `rejected`, `aborted` or `failed` |
-| `result`, `structuredResult` | the tool's answer as text, and as data (the view's second parameter) |
+| `result`, `structuredResult` | the tool's answer as text, and as data (the view's second parameter); on a `failed` call, its error and the facts sent with it |
 | `deferred`, `refusal`, `abortCause` | why the call waits, who refused it and what they said, why it stopped |
 | `segment` | the whole segment, for anything else |
 
