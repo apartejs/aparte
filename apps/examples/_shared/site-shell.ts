@@ -7,6 +7,7 @@ import {
     AparteConversationManager,
     aparteGlobalConfig,
     type AparteConversationListItem,
+    type AparteStorageAdapter,
 } from '@aparte/core';
 import { moonIcon, searchIcon, sunIcon } from '@aparte/core/icons';
 import { createSampleAdapter } from './sample-adapter';
@@ -17,8 +18,8 @@ import { DEFAULT_SETTINGS, applySystemPrompt, isSettingsView, loadSettings, mode
  * registered for every <aparte-*> element on the page. Call `init()` yourself, so
  * the list can say it is on its way meanwhile.
  */
-export function createSiteManager(): AparteConversationManager {
-    const manager = new AparteConversationManager(createSampleAdapter());
+export function createSiteManager(adapter: AparteStorageAdapter = createSampleAdapter()): AparteConversationManager {
+    const manager = new AparteConversationManager(adapter);
     aparteGlobalConfig.setConversationManager(manager);
     return manager;
 }

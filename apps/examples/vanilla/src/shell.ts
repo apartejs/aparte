@@ -18,6 +18,7 @@ import {
     type AparteChatViewport,
     type AparteConversationList,
 } from '@aparte/core';
+import { createIdbStorage } from '@aparte/plugin-storage-idb';
 import {
     createSiteManager,
     documentTitleFor,
@@ -33,8 +34,10 @@ export function wireShell(): void {
     const chat = document.querySelector<HTMLElement>('aparte-chat');
     if (!list || !viewport || !chat) return;
 
-    // The manager, registered for every <aparte-*> element on the page.
-    const manager = createSiteManager();
+    // The manager, registered for every <aparte-*> element on the page. `?idb` keeps the
+    // conversations in IndexedDB, an asynchronous store, for a test that reloads mid-reply.
+    const idb = new URLSearchParams(location.search).has('idb');
+    const manager = createSiteManager(idb ? createIdbStorage({ name: 'aparte-examples' }) : undefined);
 
     // The id the controller binds to has to be the element's REAL id: giving it one
     // here, before anything else reads `chat.id`, means a later rename (the `?chats=2`
