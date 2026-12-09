@@ -90,14 +90,14 @@ export function ensureThemePairStyles(): void {
  *
  * | entry point                                  | files emitted | weight |
  * | -------------------------------------------- | ------------- | ------ |
- * | `@aparte/plugin-shiki` (shiki's full bundle) | 302           | 11 MB  |
+ * | `@aparte/plugin-shiki` (shiki's full bundle) | 301           | 8.6 MB |
  * | this one, with three grammars                | 1             | 560 kB |
  *
  * The convenience entry imports `shiki`, whose bundle maps **every** known language
  * to a dynamic import, so a bundler emits one chunk per grammar —
  * `emacs-lisp` (780 kB), `wasm`, `wolfram` and 300 others — even for an app that
  * renders twenty. No runtime option can undo that: a static import is a static
- * import (verified — restricting `langs` still emits all 302). Controlling
+ * import (verified — restricting `langs` still emits all 301). Controlling
  * distribution weight means not importing that bundle at all, which is what
  * importing THIS module instead achieves.
  *

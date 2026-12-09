@@ -1,10 +1,30 @@
 import { aparteGlobalConfig , type AparteConfig} from '@aparte/core';
-import {
-    createHighlighter,
-    type Highlighter,
-    type BundledLanguage,
-    type BundledTheme,
-} from 'shiki';
+import { createBundledHighlighter, type HighlighterGeneric } from 'shiki/core';
+import { createJavaScriptRegexEngine } from 'shiki/engine/javascript';
+import { bundledLanguages } from 'shiki/langs';
+import { bundledThemes } from 'shiki/themes';
+import type { BundledLanguage, BundledTheme } from 'shiki';
+
+/**
+ * shiki's full bundle — every grammar and theme, each loaded on demand — on the JavaScript
+ * regex engine rather than the WebAssembly one `shiki` itself is built with. Not importing
+ * `shiki` is the point: its bundle references the Oniguruma WebAssembly module, so a bundler
+ * emits it (a chunk of base64 code) whatever engine is passed at run time. A page whose CSP
+ * has no `'wasm-unsafe-eval'` refuses to run it, and security software can flag that chunk as
+ * an obfuscated script and remove it: either way no code was coloured anywhere.
+ *
+ * The JavaScript engine compiles every pattern of the 235 bundled grammars and colours them as
+ * Oniguruma does, in a runtime with the RegExp `v` flag (Chrome 112, Firefox 116, Safari 17,
+ * Node 20). `forgiving` covers an older one: a handful of grammars (Haskell and Julia among
+ * them) lose the few patterns it cannot express there, rather than the whole block.
+ */
+const createHighlighter = createBundledHighlighter<BundledLanguage, BundledTheme>({
+    langs: bundledLanguages,
+    themes: bundledThemes,
+    engine: () => createJavaScriptRegexEngine({ forgiving: true }),
+});
+
+type Highlighter = HighlighterGeneric<BundledLanguage, BundledTheme>;
 
 export interface ShikiProviderOptions {
     /**
@@ -31,10 +51,10 @@ export type { ShikiCoreProviderOptions, ShikiHighlighterLike, ShikiThemePair, Sh
  *
  * **Bundle note — runtime cost and distribution cost are not the same thing.**
  * At runtime nothing is eager: a grammar is fetched the first time a language is
- * seen, so you only *execute* what you render. But this entry imports `shiki`,
- * whose bundle maps every known language to a dynamic import, so your bundler
+ * seen, so you only *execute* what you render. But this entry imports shiki's map
+ * of every known language to a dynamic import, so your bundler
  * **emits one chunk per grammar** — measured on a build whose only import was this
- * function: **302 files, 11 MB** (`emacs-lisp` alone is 780 kB). Restricting the
+ * function: **301 files, 8.6 MB** (`emacs-lisp` alone is 780 kB). Restricting the
  * language list would not help; a static import is a static import.
  *
  * If the size of what you ship matters — an app delivered by `npx`, a desktop
@@ -52,6 +72,7 @@ export async function setupShikiProvider(options: ShikiProviderOptions = {}, con
     let highlighter: Highlighter | null = null;
     let creating: Promise<Highlighter> | null = null;
     const loadedLangs = new Set<string>();
+    const unloadable = new Set<string>();
 
     const getHighlighter = (): Promise<Highlighter> => {
         if (highlighter) return Promise.resolve(highlighter);
@@ -63,8 +84,8 @@ export async function setupShikiProvider(options: ShikiProviderOptions = {}, con
                     return h;
                 })
                 .catch((err) => {
-                    // A transient failure (network/CSP on the dynamic theme import,
-                    // wasm engine hiccup) must NOT poison the singleton: clear the
+                    // A transient failure (network/CSP on the dynamic theme import)
+                    // must NOT poison the singleton: clear the
                     // cached promise so the next code block retries creation instead
                     // of re-returning a permanently-rejected promise. Re-throw so this
                     // block still degrades to plaintext via the provider's caller.
@@ -83,8 +104,15 @@ export async function setupShikiProvider(options: ShikiProviderOptions = {}, con
             try {
                 await hl.loadLanguage(language as BundledLanguage);
                 loadedLangs.add(language);
-            } catch {
-                language = 'text'; // unknown grammar → render as plain text
+            } catch (error) {
+                // A language shiki does not know renders as plain text, as it always has. One
+                // it does know whose grammar would not load (its chunk blocked, not served) is
+                // said once: every block in it would otherwise lose its colours without a word.
+                if (Object.hasOwn(bundledLanguages, language) && !unloadable.has(language)) {
+                    unloadable.add(language);
+                    console.error(`[aparte] shiki could not load the grammar for "${language}"; its code renders as plain text:`, error);
+                }
+                language = 'text';
             }
         }
 

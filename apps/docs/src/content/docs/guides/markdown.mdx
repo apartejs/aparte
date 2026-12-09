@@ -90,7 +90,12 @@ The theme pair above follows the nearest `data-aparte-theme` around the code, so
 inside a dark page gets light code; with no attribute anywhere it follows the system, and a
 `color-scheme` the page sets changes nothing. A single theme name, such as `{ theme: 'github-dark' }`, keeps that look in both,
 and with no `theme` at all code uses `github-dark` in both. A language shiki does not know shows as
-plain text.
+plain text. So does one it knows whose grammar file will not load (blocked, or not served), and the
+console says so once.
+
+`setupShikiProvider` runs shiki on its JavaScript regex engine rather than its WebAssembly one, so a
+page whose CSP has no `'wasm-unsafe-eval'` colours code all the same, and your build carries no
+WebAssembly chunk for security software to flag.
 
 ## Ship only the grammars you need
 
