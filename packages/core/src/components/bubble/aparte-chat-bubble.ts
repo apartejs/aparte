@@ -2512,6 +2512,13 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     for (const btn of this._actionBarEl.querySelectorAll<HTMLButtonElement>('[data-action="retry"], [data-action="edit"]')) {
       btn.disabled = this._transcriptBusy || aiOff;
     }
+    // A registered action that starts a turn asks for the same rule (`whileBusy: 'disable'`).
+    for (const action of this._cfg.getActions('bubble')) {
+      if (action.whileBusy !== 'disable') continue;
+      const btn = Array.from(this._actionBarEl.querySelectorAll<HTMLButtonElement>('[data-action]'))
+        .find((b) => b.getAttribute('data-action') === `custom:${action.id}`);
+      if (btn) btn.disabled = this._transcriptBusy || aiOff;
+    }
   }
 
   private _updateBranchPicker(): void {

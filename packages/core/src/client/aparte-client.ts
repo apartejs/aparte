@@ -12,7 +12,7 @@ import { isModelReply } from '../utils/is-model-reply.js';
 import { dispatchLifecycleEvent } from './lifecycle-events.js';
 import { chatIdOf } from '../interop/chat-events.js';
 import type { AparteStreamRunner, AparteStreamRunEmitter, AparteStreamRunOptions, StreamAdapterTarget } from './stream-adapter.js';
-import type { AparteSegment, AparteStreamEvent, AparteMessage, AparteErrorSegment, AparteToolCallSegment } from '../types/index.js';
+import type { AparteSegment, AparteStreamEvent, AparteMessage, AparteErrorSegment, AparteToolCallSegment, AparteRetryEventDetail } from '../types/index.js';
 import type { AparteAIProvider } from '../types/model-provider.js';
 import type { AparteToolCall, AparteTool, AparteApprovalRuling, AparteToolRun, AparteTurnContext } from '../types/tools.js';
 import type { AparteRequestMeta } from '../types/chat.js';
@@ -1251,7 +1251,7 @@ export class AparteClient {
     }
 
     private async _handleRetry(event: CustomEvent): Promise<void> {
-        const { messageId, targetId } = event.detail ?? {};
+        const { messageId, targetId, modelId, providerId: askedProvider } = (event.detail ?? {}) as Partial<AparteRetryEventDetail>;
         // The same opening every user action gets — see _beginUserTurn.
         this._beginUserTurn();
 
@@ -1296,9 +1296,20 @@ export class AparteClient {
         const newMessageId = targetElement.addSiblingOf?.(messageId, newMsg) ?? newMsg.id;
 
         const config = this._config.getModelConfig();
-        const providerId = config.defaultProvider;
+        // A retry may name the model to answer with ("Regenerate with…"), for this turn only.
+        const providerId = askedProvider || config.defaultProvider;
         const provider = this._providerFor(providerId);
-        if (!provider) return;
+        if (!provider) {
+            // A provider the retry named and the page does not have: said on the reply, not dropped.
+            if (askedProvider) {
+                this._handleLifecycleError(targetElement, newMessageId, new AparteError(
+                    `Provider '${askedProvider}' is not registered.`,
+                    AparteErrorCode.CONFIG_MISSING_KEY,
+                    { providerId: askedProvider },
+                ));
+            }
+            return;
+        }
 
         const authConfig = providerId ? await this._resolveAuth(providerId) : undefined;
 
@@ -1324,7 +1335,7 @@ export class AparteClient {
         // here would defeat it.)
         await this._streamTurn(
             targetElement, newMessageId, provider,
-            [...systemMessages, ...mergeAdjacentMessages(chatMessages)], config.defaultModel || '',
+            [...systemMessages, ...mergeAdjacentMessages(chatMessages)], modelId || config.defaultModel || '',
             authConfig, {
                 ...(provider.retryTemperature !== undefined ? { temperature: provider.retryTemperature } : {}),
                 ...this._turnMeta(asked),
