@@ -308,11 +308,17 @@ export interface AparteToolCallSegment extends AparteSegmentBase {
     /**
      * `awaiting-approval` — paused for a human decision; `rejected` — the human (or a
      * policy) declined to run it; `aborted` — stopped, timed out, or nothing could run
-     * it; `failed` — the handler threw, and `result` carries the crash's one line.
+     * it; `failed` — it ended in an error, and `result` carries the error's one line (in
+     * aparté's own loop the handler threw; an agent running its own loop may report an
+     * error its model read and went on from).
      */
     status: 'pending' | 'resolved' | 'aborted' | 'awaiting-approval' | 'rejected' | 'failed';
     result?: string;
-    /** The handler's `structuredContent`, when it returned one — the value behind `result`'s prose. */
+    /**
+     * The value behind `result`'s prose: the handler's `structuredContent` on a resolved call,
+     * and on a failed one the facts its runner sent with the error (`tool-failed`'s
+     * `structuredResult`), so a tool display can say why in the reader's language.
+     */
     structuredResult?: unknown;
     /**
      * Set when a server loop (`createAparteAgentHandler`) suspended its run on this call:

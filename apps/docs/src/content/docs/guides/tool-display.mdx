@@ -397,6 +397,39 @@ aparteGlobalConfig.registerToolDisplay('search_docs', {
 });
 ```
 
+## Say why a call failed
+
+A failed row shows its state word, and behind the line the error's one line: the sentence written
+for the model, in the model's language. When the runner sends facts with the error, the row can say
+why in the reader's words. A server loop of yours puts them in `structuredResult` on its
+`tool-failed` line, and an AG-UI agent that answers an error in content parts hands those over the
+same way. They land on the segment as `structuredResult`, beside `result`, and are saved with the
+conversation.
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+
+// The server's line: {"type":"tool-failed","toolCallId":"call_4",
+//   "error":"Path outside the project: ../..","structuredResult":{"why":"outside-project"}}
+const reasons: Record<string, string> = {
+  'outside-project': 'Outside the project',
+  'not-found': 'No such file',
+};
+
+aparteGlobalConfig.registerToolDisplay('list_files', {
+  label: 'List files',
+  summary: (segment) => String(segment.toolCall.input['path'] ?? ''),
+  note: (segment) => {
+    if (segment.status !== 'failed') return '';
+    const facts = segment.structuredResult as { why?: string } | undefined;
+    return reasons[facts?.why ?? ''] ?? '';
+  },
+});
+```
+
+In aparté's own loop (`AparteClient`, `createAparteAgentHandler`) a handler that throws ends the
+run on its error, which carries no facts: its row keeps the one line.
+
 ## Set a target in the code font
 
 A quiet line sets the target in the chat's font, since a sentence reads better there. For a tool

@@ -85,7 +85,7 @@ turns are back to `'auto'`.
 | `tool-start` | the model calls a tool: `{ toolCallId, name, input, queued }`, `queued: true` when the call [waits its turn](#several-calls-in-one-reply) behind another of its reply |
 | `tool-running` | a queued call goes on: `{ toolCallId }`, then its approval or its result as for any call; never sent for a call that went on at once |
 | `tool-awaiting-approval`, `tool-approved`, `tool-rejected` | a call waits for a decision, and gets it; a rejection carries `reason` (the sentence the model reads), `by` and the person's `instruction` |
-| `tool-resolved`, `tool-failed`, `tool-aborted` | a call's result, its error, or its end without either; an abort carries a `cause` |
+| `tool-resolved`, `tool-failed`, `tool-aborted` | a call's result, its error, or its end without either; a result and an error can carry `structuredResult`, the facts behind their text; an abort carries a `cause` |
 | `turn-limit-exceeded` | a cap was reached: `{ scope: 'global' \| 'tool', limit }` |
 | `agent-start` | a sub-agent begins: `{ agentId, name, description, toolCallId, parentAgentId, model }`, the call that opened it and the sub-agent it runs under, when there is one, and the model it runs on |
 | `agent-end` | a sub-agent ends, once: `{ agentId, status, result, error, reason }`, `status` being `'done'`, `'failed'`, `'waiting'`, `'stopped'` or `'partial'` (cut short, with a `reason`) |
