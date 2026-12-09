@@ -444,6 +444,32 @@ option is needed.
 
 `data-tool-name` is on every row and is the tool's identifier, not its label. The `[data-quiet]` in the selector gives it one more point of specificity than the line's own rule, so it wins whatever order the stylesheets load in.
 
+## Open what a call names
+
+A read or an edit names a file, and a reader may want to see it, in a pane beside the chat for
+one. Give the line an `open`: core draws an Open button at the end of it, named by `label` for a
+screen reader and as its tooltip, reached by Tab and pressed with Enter or Space, and calls
+`onOpen` when it is pressed. On a row with nothing behind its line (`details: false`), a click
+anywhere on the line opens too.
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+
+declare function openFile(path: string): void;   // your app's own code
+
+aparteGlobalConfig.setToolLineProvider((segment) => {
+  const { name, input } = segment.toolCall;
+  if (name !== 'read_file' && name !== 'edit_file') return undefined;   // the other tools keep their line
+  const path = String(input['path'] ?? '');
+  return path ? { open: { label: `Open ${path}`, onOpen: () => openFile(path) } } : undefined;
+});
+```
+
+The target itself stays text. On a row with a disclosure the line already opens the disclosure,
+and a button inside it would make one click mean two things; the Open button stands beside it.
+`setToolLineProvider` is the app's own provider, asked before any plugin's, and your
+`registerToolDisplay` still gives the label and the target.
+
 ## A line a plugin fills
 
 A plugin that knows more about a call than its name, such as the sub-agent a `delegate` call
