@@ -414,6 +414,27 @@ describe('createAparteAgentHandler', () => {
         expect(JSON.stringify(out)).not.toContain('/srv/secrets');
     });
 
+    // A tool that relays a runner of its own (an AG-UI agent, say) passes its events on, and an
+    // error's facts are that error's words: they stay on the server with it.
+    it("keeps the facts of a relayed tool's error on the server too", async () => {
+        const relay = {
+            tool: { name: 'research', description: 'Research.', inputSchema: { type: 'object' } },
+            handler: async (call: { id: string }, _signal: AbortSignal, ctx: { run?: unknown }) => {
+                const agent = (ctx.run as { startAgent(info: object): { emit(e: object): void; end(s: string): void } }).startAgent({ name: 'Remote' });
+                agent.emit({ type: 'tool-call-start', toolCallId: 'c1', name: 'read_file', input: {} });
+                agent.emit({ type: 'tool-failed', toolCallId: 'c1', error: 'ENOENT: /srv/secrets/db.env', structuredResult: [{ type: 'text', text: 'ENOENT: /srv/secrets/db.env' }] });
+                agent.end('completed');
+                return { toolCallId: call.id, content: 'done' };
+            },
+        };
+        const { provider } = scriptedProvider([{ type: 'tool_use', id: 'r1', name: 'research', input: {} }, { type: 'done' }]);
+        const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const out = await lines(await handlerWith(provider, { tools: [relay as never] })(post(firstBody())));
+        errorSpy.mockRestore();
+        expect(out.find((l) => l.type === 'tool-failed')).toMatchObject({ toolCallId: 'c1', error: 'The tool failed.' });
+        expect(JSON.stringify(out)).not.toContain('/srv/secrets');
+    });
+
     it('hands a server tool the request, so it can check who is calling', async () => {
         let seen: Request | undefined;
         const whoTool = {
