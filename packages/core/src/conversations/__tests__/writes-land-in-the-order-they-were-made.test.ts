@@ -10,7 +10,8 @@
  */
 import { describe, it, expect } from 'vitest';
 import { AparteConversationManager } from '../conversation-manager.js';
-import type { AparteConversation, AparteMessage } from '../../types/index.js';
+import type { AparteConversation } from '../types.js';
+import type { AparteMessage } from '../../types/index.js';
 
 const reply = (content: string): AparteMessage => ({ id: 'r1', role: 'assistant', content, timestamp: 1 });
 const settle = () => new Promise((r) => setTimeout(r, 0));
