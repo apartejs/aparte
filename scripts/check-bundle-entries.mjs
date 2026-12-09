@@ -78,8 +78,9 @@ const CONTRACTS = [
     },
     {
         file: 'packages/plugins/shiki/dist/index.js',
-        allowed: ['@aparte/core', 'shiki', './core.js'],
-        why: 'the batteries-included entry: pulling shiki is the point',
+        allowed: ['@aparte/core', 'shiki/core', 'shiki/engine/javascript', 'shiki/langs', 'shiki/themes', './core.js'],
+        why: 'the batteries-included entry: pulling shiki is the point, on its JavaScript engine — '
+            + '`shiki` itself (or `shiki/wasm`) would bring the WebAssembly chunk back',
     },
     {
         file: 'packages/plugins/marked/dist/index.js',
