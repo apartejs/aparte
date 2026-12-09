@@ -44,6 +44,8 @@ export type AparteLocale = {
     typing: string;
     /** The quiet note under a reply the model stopped at its length limit, when the provider said so (default: "Cut off at the model's length limit.") */
     responseCutOff?: string;
+    /** The quiet note under a reply the page closed on while it was being written, saved as it stood (default: "This reply was interrupted.") */
+    responseInterrupted?: string;
     error: string;
     /**
      * What a person reads in place of an error's own message, chosen by its code; the
@@ -784,6 +786,7 @@ export const APARTE_DEFAULT_LOCALE: AparteLocale = {
     rebuildingPreview: "Rebuilding preview…",
     typing: "Typing",
     responseCutOff: "Cut off at the model's length limit.",
+    responseInterrupted: 'This reply was interrupted.',
     error: "Error",
     errorUnreachable: "The assistant can’t be reached right now. Try again in a moment.",
     errorTimeout: "The answer took too long. Try again in a moment.",

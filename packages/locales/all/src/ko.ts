@@ -129,6 +129,7 @@ export const ko: AparteLocale = {
     rebuildingPreview: "미리 보기를 다시 만드는 중…",
     typing: "입력 중",
     responseCutOff: "모델의 길이 한도에서 잘렸습니다.",
+    responseInterrupted: "이 답변은 중단되었습니다.",
     error: "오류",
     errorUnreachable: "지금은 어시스턴트에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.",
     errorTimeout: "응답 시간이 너무 오래 걸렸습니다. 잠시 후 다시 시도해 주세요.",

@@ -129,6 +129,7 @@ export const ja: AparteLocale = {
     rebuildingPreview: "プレビューを再構築しています…",
     typing: "入力中",
     responseCutOff: "モデルの長さの上限で途切れました。",
+    responseInterrupted: "この回答は中断されました。",
     error: "エラー",
     errorUnreachable: "ただいまアシスタントに接続できません。しばらくしてからもう一度お試しください。",
     errorTimeout: "応答に時間がかかりすぎました。しばらくしてからもう一度お試しください。",

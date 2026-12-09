@@ -129,6 +129,7 @@ export const it: AparteLocale = {
     rebuildingPreview: "Ricostruzione dell'anteprima…",
     typing: "Sta scrivendo",
     responseCutOff: "Interrotta al limite di lunghezza del modello.",
+    responseInterrupted: "Questa risposta è stata interrotta.",
     error: "Errore",
     errorUnreachable: "Al momento l'assistente non è raggiungibile. Riprova tra poco.",
     errorTimeout: "La risposta ha richiesto troppo tempo. Riprova tra poco.",

@@ -28,6 +28,7 @@ export interface SyncableBubble {
     setSiblings?: (count: number, index: number) => void;
     setUsage?: (usage: AparteUsage | null | undefined) => void;
     setFinishReason?: (reason: AparteFinishReason | null | undefined) => void;
+    setInterrupted?: (interrupted: 'page' | null | undefined) => void;
     setContextSummary?: (summary: AparteContextSummary | null | undefined, options?: { legacy?: boolean }) => void;
     setAuthor?: (author: AparteAuthor | undefined) => void;
     setKind?: (kind: AparteMessage['kind']) => void;
@@ -193,6 +194,7 @@ export function populateBubbleFromMessage(
     // Also on a message with none: a branch switch reuses the bubble, and it must not
     // keep the "cut off" note of the reply it showed before.
     bubble.setFinishReason?.(message.finishReason);
+    bubble.setInterrupted?.(message.interrupted);
 
     // Likewise with none: the separator above a message goes when its checkpoint does (a
     // Restore, a branch switch onto a path that never had one). `legacy` says the message
