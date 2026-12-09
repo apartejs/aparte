@@ -17,7 +17,7 @@ import { AparteConversationManager } from '../conversation-manager.js';
 import { AparteConversationController, type AparteChatBinding } from '../conversation-controller.js';
 import type { AparteConversation } from '../types.js';
 import type { AparteMessage, AparteToolCallSegment } from '../../types/index.js';
-import { INTERRUPTED_TOOL_TEXT, wireTurns, segmentsToWireText } from '../../client/wire-history.js';
+import { INTERRUPTED_TOOL_TEXT, STOPPED_TOOL_TEXT, wireTurns, segmentsToWireText } from '../../client/wire-history.js';
 import '../../components/viewport/aparte-chat-viewport.js';
 
 type Viewport = HTMLElement & {
@@ -212,6 +212,24 @@ describe('a tool call running when the page closes', () => {
         // And the next turn tells the model what happened, not that it never ran.
         const turns = wireTurns(reply()!, segmentsToWireText);
         expect(JSON.stringify(turns)).toContain(INTERRUPTED_TOOL_TEXT);
+        controller.unbind();
+    });
+
+    it('but a call still waiting for the person\'s approval is not said to have run', async () => {
+        const { vp, controller, startTurn, reply } = await setup();
+        await startTurn('May I delete it?');
+        const row = {
+            id: 'tool-c3', type: 'tool_call', status: 'awaiting-approval',
+            toolCall: { id: 'c3', name: 'delete_file', input: { path: 'a.txt' } },
+        } as AparteToolCallSegment;
+        vp.updateMessage('r1', { segments: [{ id: 's1', type: 'text', content: 'May I delete it?' }, row] });
+
+        window.dispatchEvent(new Event('pagehide'));
+
+        await vi.waitFor(() => expect(reply()?.interrupted).toBe('page'));
+        const turns = JSON.stringify(wireTurns(reply()!, segmentsToWireText));
+        expect(turns).not.toContain(INTERRUPTED_TOOL_TEXT);
+        expect(turns).toContain(STOPPED_TOOL_TEXT);
         controller.unbind();
     });
 });

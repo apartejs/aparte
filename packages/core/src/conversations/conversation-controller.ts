@@ -113,6 +113,37 @@ export interface AparteConversationControllerOptions {
 }
 
 /**
+ * The copy of a message that is saved: never streaming — a reload must not come back to a turn
+ * still running, whose open message would refuse the next reply's writes — and, for the reply
+ * of a turn the page cut (`interrupted`), marked so, a call still running closed with words that
+ * say it may have run. A call still waiting for the person's approval did not run, and is left to
+ * the reload, which closes it as stopped. The live message is never touched.
+ */
+function savedCopy(message: AparteMessage, interrupted: boolean): AparteMessage {
+    let copy = message;
+    if (message.status === 'streaming' || message.status === 'pending' || message.isStreaming) {
+        const { isStreaming: _live, ...rest } = message;
+        copy = { ...rest, ...(message.status === 'streaming' || message.status === 'pending' ? { status: 'completed' as const } : {}) };
+    }
+    if (!interrupted) return copy;
+    const paused = Boolean(message.deferredCalls?.length)
+        || Boolean(message.segments?.some((s) => s.type === 'tool_call' && (s as AparteToolCallSegment).deferred));
+    if (paused) return copy;
+    return {
+        ...copy,
+        interrupted: 'page',
+        ...(copy.segments ? {
+            segments: copy.segments.map((s) => {
+                const call = s as AparteToolCallSegment;
+                return s.type === 'tool_call' && call.status === 'pending'
+                    ? { ...call, status: 'aborted' as const, result: INTERRUPTED_TOOL_TEXT }
+                    : s;
+            }),
+        } : {}),
+    };
+}
+
+/**
  * Connects an `AparteChatBinding` to a `AparteConversationManager`.
  *
  * Responsibilities:
@@ -132,36 +163,6 @@ export interface AparteConversationControllerOptions {
  * stop();
  * ```
  */
-/**
- * The copy of a message that is saved: never streaming — a reload must not come back to a turn
- * still running, whose open message would refuse the next reply's writes — and, for the reply
- * of a turn the page cut (`interrupted`), marked so, its unfinished calls closed with words that
- * say they may have run. The live message is never touched.
- */
-function savedCopy(message: AparteMessage, interrupted: boolean): AparteMessage {
-    let copy = message;
-    if (message.status === 'streaming' || message.status === 'pending' || message.isStreaming) {
-        const { isStreaming: _live, ...rest } = message;
-        copy = { ...rest, ...(message.status === 'streaming' || message.status === 'pending' ? { status: 'completed' as const } : {}) };
-    }
-    if (!interrupted) return copy;
-    const paused = Boolean(message.deferredCalls?.length)
-        || Boolean(message.segments?.some((s) => s.type === 'tool_call' && (s as AparteToolCallSegment).deferred));
-    if (paused) return copy;
-    return {
-        ...copy,
-        interrupted: 'page',
-        ...(copy.segments ? {
-            segments: copy.segments.map((s) => {
-                const call = s as AparteToolCallSegment;
-                return s.type === 'tool_call' && (call.status === 'pending' || call.status === 'awaiting-approval')
-                    ? { ...call, status: 'aborted' as const, result: INTERRUPTED_TOOL_TEXT }
-                    : s;
-            }),
-        } : {}),
-    };
-}
-
 export class AparteConversationController {
     private _binding: AparteChatBinding;
     private _options: AparteConversationControllerOptions;
