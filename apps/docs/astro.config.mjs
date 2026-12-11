@@ -325,6 +325,11 @@ export default defineConfig({
             + 'range (`aparte-diff-comment`) and the app hands the comments back through `comments`. '
             + '`setupDiff({ tool, map })` shows an edit tool\'s result as a diff under its line; `diffTexts`, '
             + '`parseUnifiedDiff` and `formatUnifiedDiff` compute and read diffs with no DOM.',
+            'An interface the model composes is A2UI, read by `@aparte/plugin-a2ui` (/guides/a2ui/): '
+            + '`setupA2ui({ render, onAction })` draws each A2UI v1.0 ```a2ui block of a reply with the '
+            + 'app\'s own components (no catalog\'s look ships), `ctx.write` binds a field to the data '
+            + 'model, and a button hands the spec\'s action message to `onAction`; `readA2uiMessages` and '
+            + '`applyA2uiMessages` build the surfaces with no DOM.',
             'A tool\'s result can be drawn as a rich card with `@aparte/plugin-cards` (/guides/cards/): '
             + 'weather, items, products, places, key figures, orders, market quotes, an agent\'s plan, '
             + 'matches, media and link previews, one entry per card, each reading the tool\'s own '

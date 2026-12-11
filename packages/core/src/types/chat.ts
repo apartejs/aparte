@@ -164,6 +164,12 @@ export interface AparteRequestMeta {
      * said by it, without recognising the text.
      */
     historySummary?: string;
+    /**
+     * Set by core on a request that continues a reply cut off (`continueRequest`): the reply
+     * it carries on, so a `prepareRequest`, a backend that logs or a runner can tell it from
+     * a new turn.
+     */
+    continuation?: { messageId: string };
     /** Consumer-specific context (open channel). */
     [key: string]: unknown;
 }

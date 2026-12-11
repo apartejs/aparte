@@ -103,6 +103,18 @@ export interface OpenAICompatProviderOptions {
      * OpenAI-compatible servers refuse the field (Mistral answers 422). On in `presets.OPENAI`.
      */
     sendNames?: boolean;
+    /**
+     * Let a reply cut off at the length limit be continued: the chat shows Continue under it.
+     * How this endpoint is asked:
+     * - `'prefill'` — the reply so far goes as the last message, an assistant one, and the
+     *   model carries it on. Only for an endpoint that does so; one that does not answers that
+     *   message as a new turn, from the start.
+     * - `{ prompt }` — the reply so far, then a user message saying `prompt`: your words, in
+     *   your users' language. Works anywhere; the model starts a new message that follows on.
+     *
+     * Left out, there is no Continue.
+     */
+    continue?: 'prefill' | { prompt: string };
     /** Override the default apiKey+endpoint settings schema. */
     configSchema?: AparteAIProviderConfigSchema;
 }
@@ -407,6 +419,15 @@ export type OpenAICompatProvider =
     & AparteFormatAdapter
     & Required<Pick<AparteFormatAdapter, 'authHeaders' | 'parseText' | 'classifyError'>>;
 
+/** The `continueRequest` for a `continue` option: the reply so far, then the app's prompt if it gave one. */
+function continueWith(how: NonNullable<OpenAICompatProviderOptions['continue']>) {
+    return (request: AparteChatRequest, partial: string): AparteChatRequest | null => {
+        if (!partial.trim()) return null;
+        const asked: AparteChatMessage[] = typeof how === 'object' ? [{ role: 'user', content: how.prompt }] : [];
+        return { ...request, messages: [...request.messages, { role: 'assistant', content: partial }, ...asked] };
+    };
+}
+
 /**
  * Build an `AparteAIProvider` (full format-adapter surface) for one
  * OpenAI-compatible endpoint. Register it like any provider:
@@ -443,6 +464,8 @@ export function createOpenAICompatProvider(opts: OpenAICompatProviderOptions): O
         getModels(): AparteAIModel[] {
             return opts.models ?? [];
         },
+
+        ...(opts.continue ? { continueRequest: continueWith(opts.continue) } : {}),
 
         /**
          * Generic `GET {baseURL}/models` — part of the compat standard. Cloud

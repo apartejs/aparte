@@ -544,6 +544,17 @@ describe('typeToFocus', () => {
         wrapper.unmount();
     });
 
+    it('passes editLastKey to the composer as edit-last-key="off", and takes it back when on', async () => {
+        const wrapper = mount(AparteChat, { props: { messages: [] } });
+        const composer = wrapper.element.querySelector('aparte-composer')!;
+        expect(composer.hasAttribute('edit-last-key')).toBe(false);
+        await wrapper.setProps({ editLastKey: 'off' });
+        expect(composer.getAttribute('edit-last-key')).toBe('off');
+        await wrapper.setProps({ editLastKey: 'on' });
+        expect(composer.hasAttribute('edit-last-key')).toBe(false);
+        wrapper.unmount();
+    });
+
     it('passes stopKey to the composer as stop-key, and takes it back when unset', async () => {
         const wrapper = mount(AparteChat, { props: { messages: [] } });
         const composer = wrapper.element.querySelector('aparte-composer')!;

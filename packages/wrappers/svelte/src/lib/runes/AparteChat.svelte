@@ -22,6 +22,7 @@
     submitOnEnter = true,
     typeToFocus = 'chat',
     stopKey,
+    editLastKey = 'on',
     layoutTransitionMs = 0,
     centerWhenEmpty = false,
     loading = false,
@@ -167,6 +168,7 @@
     toggleAttr(composerRef, 'submit-on-enter', !submitOnEnter, 'false');
     toggleAttr(composerRef, 'type-to-focus', typeToFocus !== 'chat', typeToFocus);
     toggleAttr(composerRef, 'stop-key', !!stopKey, stopKey ?? '');
+    toggleAttr(composerRef, 'edit-last-key', editLastKey === 'off', 'off');
   });
 
   // A send from the composer makes the next auto-scroll, the one that brings the user's bubble

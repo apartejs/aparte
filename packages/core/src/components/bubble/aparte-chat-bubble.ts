@@ -5,6 +5,7 @@ import type {
   AparteBranchNavigateEventDetail,
   AparteLinkClickEventDetail,
   AparteRetryEventDetail,
+  AparteContinueEventDetail,
   AparteEditEventDetail,
   AparteFeedbackEventDetail,
   AparteActionEventDetail,
@@ -70,6 +71,7 @@ import { deferHydrationOf } from '../../interop/defer-hydration.js';
 import { chatIdOf, dispatchChatEvent } from '../../interop/chat-events.js';
 import { restoreContext } from '../../context/restore.js';
 import { buildCheckpointSeparator, type CheckpointKind } from './checkpoint-separator.js';
+import { continuationOf } from '../../client/wire-history.js';
 
 /**
  * Warn ONCE when a segment has no renderer — only for types core has never heard of,
@@ -242,6 +244,8 @@ let checkpointIds = 0;
  *
  * @fires {CustomEvent<AparteActionEventDetail>} aparte-action - A custom action-bar button was pressed.
  * @fires {CustomEvent<AparteRetryEventDetail>} aparte-retry - Retry was pressed; the host forks the turn.
+ * @fires {CustomEvent<AparteContinueEventDetail>} aparte-continue - Continue was pressed under a reply cut
+ *   off; the host carries it on in place.
  * @fires {CustomEvent<AparteEditEventDetail>} aparte-edit - An edit was saved.
  * @fires {CustomEvent<AparteFeedbackEventDetail>} aparte-feedback - Thumbs up or down.
  * @fires {CustomEvent<AparteFeedbackReasonEventDetail>} aparte-feedback-reason - The reason picked after a thumbs-down.
@@ -359,6 +363,8 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
   private _step: string | null = null;
   private _finishReason: AparteFinishReason | null = null;
   private _interrupted = false;
+  /** The provider that wrote this reply (`AparteMessage.model.providerId`), read to offer Continue. */
+  private _providerId: string | null = null;
   /** The checkpoint this message carries: the separator above it is drawn from it. */
   private _contextSummary: AparteContextSummary | null = null;
   /**
@@ -409,6 +415,8 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
    * the action bar's `innerHTML`, so the opener's identity is destroyed twice.
    */
   private _editReturnAction: string | null = null;
+  /** Where the focus was when `startEdit()` opened the editor from outside this bubble — the composer, for ↑. */
+  private _editReturnTo: HTMLElement | null = null;
 
   static get observedAttributes(): string[] {
     // `data-role` is the ONE channel for the message role. `role` is ARIA's
@@ -1189,6 +1197,16 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
   }
 
   /**
+   * The model that wrote this reply (`AparteMessage.model`). Read for one thing: whether the
+   * note under a reply cut off offers Continue, which its provider has to be able to honour
+   * (`continueRequest`). A reply that does not say is asked of the default provider.
+   */
+  setModel(model: AparteMessage['model'] | null | undefined): void {
+    this._providerId = model?.providerId ?? null;
+    this._updateFinishNote();
+  }
+
+  /**
    * Who wrote the message (`AparteMessage.author`): its name in the header and in the label
    * a screen reader reads, `data-author-type` for styling, and its picture in the avatar
    * slot. `undefined` takes back what a previous author set — never a `name` written on the
@@ -1324,6 +1342,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     }
     if ('finishReason' in updates) this.setFinishReason(updates.finishReason);
     if ('interrupted' in updates) this.setInterrupted(updates.interrupted);
+    if ('model' in updates) this.setModel(updates.model);
     if ('author' in updates) this.setAuthor(updates.author);
     if ('kind' in updates) this.setKind(updates.kind);
     if ('note' in updates) this.setNote(updates.note);
@@ -1358,10 +1377,44 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
       region.after(note);
     }
     const locale = this._cfg.getLocale();
-    note.textContent = this._interrupted
+    const said = this._interrupted
       ? locale.responseInterrupted ?? 'This reply was interrupted.'
       : locale.responseCutOff ?? "Cut off at the model's length limit.";
+    // Continue, where the provider that wrote the reply can carry it on, and nowhere else: a
+    // button nothing honours is not drawn. The reply itself must be one the client carries on
+    // (`continuationOf`: words written, no tool call). Only the last reply shows it (`bubble.css`).
+    const providerId = this._providerId ?? this._cfg.getModelConfig().defaultProvider;
+    const continues = this._role === 'assistant' && this._authorType() === 'ai'
+      && !!providerId && typeof this._cfg.getAIProvider(providerId)?.continueRequest === 'function'
+      && continuationOf(this._segments) !== null;
+    if (!continues) {
+      note.textContent = said;
+      return;
+    }
+    // The same button kept across redraws (a config change, a sync): the focus stays on it.
+    let button = note.querySelector<HTMLButtonElement>('[data-action="continue"]');
+    if (!button) {
+      button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'aparte-btn aparte-btn--ghost aparte-btn--sm';
+      button.setAttribute('data-action', 'continue');
+      button.addEventListener('click', this._onContinueClick);
+      note.replaceChildren(document.createElement('span'), ' ', button);
+    }
+    note.firstElementChild!.textContent = said;
+    button.textContent = locale.continueReply ?? 'Continue';
+    this._applyTranscriptBusy();
   }
+
+  private _onContinueClick = (): void => {
+    const messageId = this.getAttribute('message-id');
+    if (!messageId) return;
+    const targetId = this._resolveTargetId();
+    this.dispatchEvent(new CustomEvent<AparteContinueEventDetail>('aparte-continue', {
+      bubbles: true, composed: true,
+      detail: { messageId, ...(targetId ? { targetId } : {}) },
+    }));
+  };
 
   /** This message was written by an older compaction, as the host said or as its `data-kind` stamp says. */
   private _isLegacyCompaction(): boolean {
@@ -2503,12 +2556,21 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
   }
 
   private _applyTranscriptBusy(): void {
-    if (!this._actionBarEl) return;
-    // Regenerate and edit each start a turn: none while the AI is off for this conversation
-    // (`setAutoReply(false)`). Re-read on every config change, which rebuilds the bar.
+    // Regenerate, edit and Continue each start a turn: none while the AI is off for this
+    // conversation (`setAutoReply(false)`). Re-read on every config change, which rebuilds the bar.
     const aiOff = !this._cfg.getAutoReply(openConversationOf(this) ?? undefined);
+    const carryOn = this.querySelector<HTMLButtonElement>('.aparte-finish-note [data-action="continue"]');
+    if (carryOn) carryOn.disabled = this._transcriptBusy || aiOff;
+    if (!this._actionBarEl) return;
     for (const btn of this._actionBarEl.querySelectorAll<HTMLButtonElement>('[data-action="retry"], [data-action="edit"]')) {
       btn.disabled = this._transcriptBusy || aiOff;
+    }
+    // A registered action that starts a turn asks for the same rule (`whileBusy: 'disable'`).
+    for (const action of this._cfg.getActions('bubble')) {
+      if (action.whileBusy !== 'disable') continue;
+      const btn = Array.from(this._actionBarEl.querySelectorAll<HTMLButtonElement>('[data-action]'))
+        .find((b) => b.getAttribute('data-action') === `custom:${action.id}`);
+      if (btn) btn.disabled = this._transcriptBusy || aiOff;
     }
   }
 
@@ -2914,6 +2976,26 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
   }
 
   /**
+   * Opens the inline editor, as the bar's edit button does, and only where that button is
+   * offered and enabled: a message of the person, the `edit` action on
+   * (`setBubbleActions`), no reply being written in the transcript, the AI on for the
+   * conversation. Returns whether the editor is open. When the focus was outside this bubble
+   * (the composer, for ↑), it goes back there when the editor closes.
+   */
+  startEdit(): boolean {
+    if (this._role !== 'user' || this._transcriptBusy) return false;
+    const config = this._cfg.getBubbleActions();
+    const offered = config.user ? config.user.includes('edit') : Boolean(config.edit);
+    if (!offered || !this._cfg.getAutoReply(openConversationOf(this) ?? undefined)) return false;
+    if (this._editing) return true;
+    const opener = document.activeElement;
+    this._editReturnTo = opener instanceof HTMLElement && opener !== document.body && !this.contains(opener) ? opener : null;
+    this._enterEditMode();
+    if (!this._editing) this._editReturnTo = null;
+    return this._editing;
+  }
+
+  /**
    * Open the inline editor for a user message. Idempotent — a second `edit`
    * click while already editing is a no-op (no stacked editors).
    *
@@ -2972,6 +3054,10 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     if (!this._editing) return;
     const newContent = this._editInput?.getValue() ?? '';
     const original = this._content;
+    // Read before the editor goes: only a focus that was in it is handed back.
+    const focusWasHere = this.contains(document.activeElement);
+    const returnToElement = this._editReturnTo;
+    this._editReturnTo = null;
 
     this._editInput?.remove();
     this._editInput = null;
@@ -3008,6 +3094,9 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
         for (const button of this._rovingButtons()) button.tabIndex = button === target ? 0 : -1;
         target.focus();
       }
+    } else if (focusWasHere && returnToElement?.isConnected) {
+      // Opened from outside (↑ in the composer): the reader goes back where they came from.
+      returnToElement.focus();
     }
 
     if (save && newContent && newContent !== original) {

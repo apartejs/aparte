@@ -46,6 +46,7 @@ export type {
     AparteLinkClickEventDetail,
     ApartePathChangedEventDetail,
     AparteRetryEventDetail,
+    AparteContinueEventDetail,
     AparteEditEventDetail,
     AparteFeedbackEventDetail,
     AparteFeedbackReasonEventDetail,

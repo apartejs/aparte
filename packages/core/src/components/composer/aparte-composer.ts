@@ -180,6 +180,10 @@ export interface AparteComposerChangeEventDetail extends AparteChatScoped {
  *   chat, so the page around an embedded chat keeps its own keys. `page`: from anywhere in
  *   the page, for an app whose page is the chat. `off`: never. Read at every key rather
  *   than observed.
+ * @attr {'off'} edit-last-key - `off` turns off ↑ in an empty field, which otherwise opens the
+ *   person's last message for editing wherever the `edit` bubble action is on (Slack's key). The
+ *   key counts pressed alone, with no reply being written, once nothing inside (the `/` menu)
+ *   took it. Read at every key rather than observed.
  * @attr {string} stop-key - A key that stops the reply being written while the focus is in
  *   this composer, as Stop does: `stop-key="Escape"`. None by default. A key pressed with
  *   Ctrl, Alt, Meta or Shift is not it, and one that something inside took first (the `/`

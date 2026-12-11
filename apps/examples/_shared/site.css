@@ -174,3 +174,26 @@ aparte-chat,
     gap: 6px;
     max-inline-size: 220px;
 }
+
+/* The A2UI booking form (a2ui-booking.ts): the layout its Column and Row ask for, and a field
+   with its label above it. The card, the fields and the button are the kit's recipes. */
+.site-a2ui-column {
+    display: flex;
+    flex-direction: column;
+    gap: var(--aparte-space-3);
+}
+
+.site-a2ui-row {
+    display: flex;
+    gap: var(--aparte-space-2);
+    align-items: center;
+}
+
+.site-a2ui-field {
+    display: grid;
+    gap: var(--aparte-space-1);
+}
+
+.site-a2ui-heading {
+    font-size: var(--aparte-font-size-base);
+}

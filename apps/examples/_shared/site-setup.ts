@@ -17,6 +17,7 @@ import {
     AparteDirectTransport,
     contentToText,
     createAgentStreamRunner,
+    setupQuoteSelection,
 } from '@aparte/core';
 import type { AparteToolCallSegment } from '@aparte/core';
 import { arrowUpIcon, plusIcon, searchIcon, globeIcon } from '@aparte/core/icons';
@@ -61,6 +62,7 @@ import { applySystemPrompt, loadSettings, resolveModelSource, settingsKeyResolve
 import { DELEGATE, delegateLabel, MISSING_FILE, mountSubagentPane, REFUSAL, routeDelegation, SUBAGENT_SCENARIOS } from './sub-agents';
 import { ACTIVITY_SCENARIOS, setupActivity } from './activity';
 import { DIFF_SCENARIOS, setupDiffReview } from './diff-review';
+import { A2UI_SCENARIOS, setupA2uiBooking } from './a2ui-booking';
 import { LINK_SCENARIOS } from './links';
 import { REASONING_SCENARIOS } from './slow-reasoning';
 
@@ -118,6 +120,8 @@ async function run(): Promise<SiteSetup> {
     // Markdown provider, which recognises maths once a `math` renderer is there.
     setupKatex();
     setupMermaid();
+    // An interface the model composes, in A2UI, drawn by this site (a2ui-booking.ts).
+    setupA2uiBooking();
     // Which Markdown provider streams a reply (`?markdown=`): marked redrawing the reply
     // (the default), marked's streaming entry, or the incremental streaming-markdown with
     // marked for a finished reply — the three a site can choose, all drawing maths.
@@ -194,6 +198,8 @@ async function run(): Promise<SiteSetup> {
                 ...ACTIVITY_SCENARIOS,
                 // An edit shown as a diff, and a review of it (diff-review.ts).
                 ...DIFF_SCENARIOS,
+                // A booking form the model composes in A2UI (a2ui-booking.ts).
+                ...A2UI_SCENARIOS,
                 // A reply holding a same-site link, another site's and an in-page one (links.ts).
                 ...LINK_SCENARIOS,
                 // Reasoning at a small local model's pace (slow-reasoning.ts), before the
@@ -250,9 +256,13 @@ async function run(): Promise<SiteSetup> {
             async (call) => ({ toolCallId: call.id, content: `Cloudy, 14 °C in ${String(call.input['city'] ?? 'Lille')}.` }),
         );
     } else {
+        // A reply cut at the length limit offers Continue. Whether a local server carries on a
+        // trailing assistant message depends on the server and the model's template, so the
+        // request asks in a user message after the reply so far, in this app's words.
+        const carryOn = { continue: { prompt: 'Your reply was cut off. Continue it exactly where it stopped, without repeating anything.' } };
         aparteGlobalConfig.registerAIProvider(
-            createOpenAICompatProvider(presets.OLLAMA),
-            createOpenAICompatProvider(presets.LMSTUDIO),
+            createOpenAICompatProvider({ ...presets.OLLAMA, ...carryOn }),
+            createOpenAICompatProvider({ ...presets.LMSTUDIO, ...carryOn }),
         );
     }
 
@@ -369,6 +379,15 @@ async function run(): Promise<SiteSetup> {
         aparteGlobalConfig.setBubbleActions({ feedback: true, feedbackReasons: ['Not accurate', 'Too long', 'Off topic'] });
     }
     aparteGlobalConfig.setHostHandlers({ attachmentPreview: true });
+    // Quoting part of a reply: core alone carries it into the message, so a chat site turns it on.
+    setupQuoteSelection();
+    // Regenerating a reply with another model: where the page has models to choose from (a local
+    // server, as for the selector) and the turn runs on the model asked for, which this site's
+    // agent server, an AG-UI agent and an n8n workflow do not: each runs a model of its own, and
+    // the reply would record one that never ran. It follows Regenerate, so it is offered where retry is.
+    if (!scenarioMode && !agentUrl && !agUiUrl && !n8nUrl) {
+        void import('@aparte/plugin-model-selector').then(({ setupRegenerateWith }) => setupRegenerateWith());
+    }
 
     // 5. Drive the turn with @aparte/engine's headless loop instead of core's inline
     //    one. This is the `streamRunner` seam; core works identically without it —

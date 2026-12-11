@@ -233,6 +233,17 @@ describe('typeToFocus', () => {
         expect(composer.hasAttribute('type-to-focus')).toBe(false);
     });
 
+    it('passes editLastKey to the composer as edit-last-key="off", and takes it back when on', async () => {
+        const { container, rerender } = render(AparteChat);
+        const composer = container.querySelector('aparte-composer')!;
+        await tick();
+        expect(composer.hasAttribute('edit-last-key')).toBe(false);
+        await rerender({ editLastKey: 'off' });
+        expect(composer.getAttribute('edit-last-key')).toBe('off');
+        await rerender({ editLastKey: 'on' });
+        expect(composer.hasAttribute('edit-last-key')).toBe(false);
+    });
+
     it('passes stopKey to the composer as stop-key, and takes it back when unset', async () => {
         const { container, rerender } = render(AparteChat);
         const composer = container.querySelector('aparte-composer')!;

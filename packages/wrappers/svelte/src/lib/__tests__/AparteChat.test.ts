@@ -508,6 +508,20 @@ describe('typeToFocus', () => {
         expect(composer.hasAttribute('type-to-focus')).toBe(false);
     });
 
+    it('passes editLastKey to the composer as edit-last-key="off", and takes it back when on', async () => {
+        const { container, component } = render(AparteChat, { messages: [] });
+        const chat = component as unknown as { $set: (p: Record<string, unknown>) => void };
+        const composer = container.querySelector('aparte-composer')!;
+        await tick();
+        expect(composer.hasAttribute('edit-last-key')).toBe(false);
+        chat.$set({ editLastKey: 'off' });
+        await tick();
+        expect(composer.getAttribute('edit-last-key')).toBe('off');
+        chat.$set({ editLastKey: 'on' });
+        await tick();
+        expect(composer.hasAttribute('edit-last-key')).toBe(false);
+    });
+
     it('passes stopKey to the composer as stop-key, and takes it back when unset', async () => {
         const { container, component } = render(AparteChat, { messages: [] });
         const chat = component as unknown as { $set: (p: Record<string, unknown>) => void };

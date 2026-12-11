@@ -29,6 +29,7 @@
 import type {
     AparteSendEventDetail,
     AparteRetryEventDetail,
+    AparteContinueEventDetail,
     AparteEditEventDetail,
     AparteActionEventDetail,
     ApartePathChangedEventDetail,
@@ -98,6 +99,7 @@ interface AparteEventMap {
     'aparte-before-send': CustomEvent<AparteSendEventDetail>;
     'aparte-send': CustomEvent<AparteSendEventDetail>;
     'aparte-retry': CustomEvent<AparteRetryEventDetail>;
+    'aparte-continue': CustomEvent<AparteContinueEventDetail>;
     'aparte-edit': CustomEvent<AparteEditEventDetail>;
     'aparte-action': CustomEvent<AparteActionEventDetail>;
     'aparte-path-changed': CustomEvent<ApartePathChangedEventDetail>;

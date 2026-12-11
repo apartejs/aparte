@@ -1,7 +1,7 @@
 {
     "name": "@aparte-workspace/docs",
     "type": "module",
-    "version": "0.0.92",
+    "version": "0.0.93",
     "private": true,
     "scripts": {
         "gen:css-vars": "node scripts/gen-css-vars.mjs",
@@ -57,6 +57,8 @@
         "katex": "^0.19.1",
         "mermaid": "^11.17.2",
         "@aparte/privacy": "^1.1.0",
+        "@aparte/product-reader-en": "^1.0.0",
+        "@aparte/product-reader-fr": "^1.0.0",
         "@aparte/provider-scenario": "workspace:*",
         "@aparte/runner-n8n": "workspace:*",
         "@aparte/secrets": "^1.1.1",

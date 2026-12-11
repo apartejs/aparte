@@ -185,6 +185,12 @@ importers:
       '@aparte/privacy':
         specifier: ^1.1.0
         version: 1.1.0
+      '@aparte/product-reader-en':
+        specifier: ^1.0.0
+        version: 1.0.0
+      '@aparte/product-reader-fr':
+        specifier: ^1.0.0
+        version: 1.0.0
       '@aparte/provider-scenario':
         specifier: workspace:*
         version: link:../../packages/providers/ai/scenario
@@ -251,6 +257,9 @@ importers:
       '@aparte/engine':
         specifier: workspace:*
         version: link:../../../packages/engine
+      '@aparte/plugin-a2ui':
+        specifier: workspace:*
+        version: link:../../../packages/plugins/a2ui
       '@aparte/plugin-approval':
         specifier: workspace:*
         version: link:../../../packages/plugins/approval
@@ -979,6 +988,18 @@ importers:
         version: 6.4.3(@types/node@20.11.0)(jiti@2.7.0)(less@4.9.0)(lightningcss@1.33.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.23.0)(yaml@2.9.0)
 
   packages/locales/all:
+    devDependencies:
+      '@aparte/core':
+        specifier: workspace:*
+        version: link:../../core
+      typescript:
+        specifier: ~5.7.0
+        version: 5.7.3
+      vite:
+        specifier: ^6.0.0
+        version: 6.4.3(@types/node@20.11.0)(jiti@2.7.0)(less@4.9.0)(lightningcss@1.33.0)(sass@1.101.0)(terser@5.51.2)(tsx@4.23.0)(yaml@2.9.0)
+
+  packages/plugins/a2ui:
     devDependencies:
       '@aparte/core':
         specifier: workspace:*
@@ -1994,6 +2015,14 @@ packages:
   '@aparte/privacy@1.1.0':
     resolution: {integrity: sha512-8yo4XbXrhlE1qcsYYJeGIkSl6cYXLOlfyy+KboGtDeYbAOYkw6Z4DxMoeWdCQI+OvZVnsPBoNDASP0otb5yOOg==}
     engines: {node: '>=18'}
+
+  '@aparte/product-reader-en@1.0.0':
+    resolution: {integrity: sha512-cdOre7OECpFHo6dDLCNSapD9GEGq8JsuX4V/oaHN3sgZohwFl3rA05qNq/oRK59ax8apPt5FShQ1nCXKhQy5Zw==}
+    engines: {node: '>=20'}
+
+  '@aparte/product-reader-fr@1.0.0':
+    resolution: {integrity: sha512-OU7kAUY3jShXvP4RXOG3u45/GvuYG8hdkDM1CrcPT9GxajElD27u/4AqNMiHOdQyQuz1rWZFGSpWKSi32e1P6A==}
+    engines: {node: '>=20'}
 
   '@aparte/secrets@1.1.1':
     resolution: {integrity: sha512-cTexizpqvfy076vrWWomSlFaAkvP3r6xZPyQN6zA2PDRIAqXH5gzF+vFn3nlZW91/p8jehFy2iPZafyrh5Wx8w==}
@@ -14897,6 +14926,10 @@ snapshots:
       tinyexec: 1.3.1
 
   '@aparte/privacy@1.1.0': {}
+
+  '@aparte/product-reader-en@1.0.0': {}
+
+  '@aparte/product-reader-fr@1.0.0': {}
 
   '@aparte/secrets@1.1.1': {}
 

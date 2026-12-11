@@ -1,0 +1,25 @@
+/* =========================================
+   Quote — the button over a selection in a reply, and the pill it leaves in the composer
+   =========================================
+   Drawn only once `setupQuoteSelection()` is called. The button wears the button recipe
+   (`aparte-btn aparte-btn--surface aparte-btn--sm`); what it adds is only its own: a fixed
+   place over the selection, out of the top layer's centring, and the elevation of a floating
+   box. The pill wears the tag recipe, like every token in the composer.
+
+       <button class="aparte-btn aparte-btn--surface aparte-btn--sm aparte-quote-btn" popover="manual">…<span>Quote</span></button>
+       <span class="aparte-tag aparte-inline-token" data-kind="quote"><span class="aparte-tag__label">mild in Lille</span></span> */
+
+.aparte-quote-btn {
+  position: fixed;
+  /* A popover's own box is centred in the window by the browser's sheet: placed over the selection instead. */
+  inset: auto;
+  margin: 0;
+  z-index: var(--aparte-z-dropdown);
+  box-shadow: var(--aparte-popover-shadow);
+}
+
+/* A passage, not a name: set apart from a mention by its slant, and kept to a line. */
+.aparte-inline-token[data-kind="quote"] .aparte-tag__label {
+  max-width: 16em;
+  font-style: italic;
+}

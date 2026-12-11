@@ -12,10 +12,10 @@
  * entry and has a gate asserting it stays DOM-free; the plugins were outside that
  * gate.
  *
- * This package is a custom element and nothing else, so the DOM-free surface is
- * types only. That is the honest answer rather than a stub class: on the server
- * there is no element to define, and a fake one would let a mistake through to the
- * browser. A consumer importing the element type for a ref keeps working; a
+ * The element is the one thing here that cannot load without a DOM, so the DOM-free
+ * surface is its types, and `setupRegenerateWith`, which touches the DOM only when
+ * called. That is the honest answer rather than a stub class: on the server there is
+ * no element to define, and a fake one would let a mistake through to the browser. A consumer importing the element type for a ref keeps working; a
  * consumer importing the class on the server gets a clear error naming THIS package
  * instead of `@aparte/core`.
  */
@@ -31,3 +31,6 @@ export type {
 // `AparteVueElement<typeof modelSelectorElement>` and `AparteSvelteElement<typeof modelSelectorElement>` in Vue and
 // Svelte. Data only, generated from the manifest: it defines nothing.
 export { modelSelectorElement } from './generated/element-specs.js';
+
+// Touches the DOM only when called, so it is importable on the server like core's `setup*`.
+export { setupRegenerateWith } from './regenerate-with.js';

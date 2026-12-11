@@ -42,6 +42,7 @@ export const APARTE_DEFAULT_UI_EVENTS = [
     // <aparte-chat-bubble>
     'aparte-action',
     'aparte-retry',
+    'aparte-continue',
     'aparte-edit',
     'aparte-feedback',
     'aparte-feedback-reason',

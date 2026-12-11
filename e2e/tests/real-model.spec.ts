@@ -37,4 +37,36 @@ test.describe('real model (local server)', () => {
             .poll(async () => (await assistant.textContent())?.trim().length ?? 0, { timeout: 90_000 })
             .toBeGreaterThan(baseline + 15);
     });
+
+    test('Continue carries on a reply the server cut at its length limit', async ({ page }) => {
+        test.setTimeout(180_000);
+
+        // The first request goes out capped at a few tokens, so the SERVER stops the reply with
+        // `finish_reason: 'length'`: a real cut, not a mocked one. Every later request is sent as is.
+        let capped = false;
+        await page.route('**/chat/completions', async (route) => {
+            const body = route.request().postDataJSON() as Record<string, unknown> | null;
+            if (capped || !body) return route.continue();
+            capped = true;
+            return route.continue({ postData: JSON.stringify({ ...body, max_tokens: 48 }) });
+        });
+
+        const chat = new ChatPage(page);
+        await page.goto('/');
+        await chat.send('Write five sentences about the sea. Do not think, just write.');
+
+        const reply = chat.lastReply;
+        const content = reply.locator('.aparte-message-content');
+        const button = reply.locator('.aparte-finish-note [data-action="continue"]');
+        await expect(button).toBeVisible({ timeout: 90_000 });
+        const before = (await content.textContent())?.trim() ?? '';
+
+        await button.click();
+        // The same bubble grows past what it held, and no second reply appears beside it.
+        await expect
+            .poll(async () => (await content.textContent())?.trim().length ?? 0, { timeout: 90_000 })
+            .toBeGreaterThan(before.length + 15);
+        await expect(chat.bubbles('assistant')).toHaveCount(1);
+        expect((await content.textContent())?.trim().startsWith(before.slice(0, 20))).toBe(true);
+    });
 });

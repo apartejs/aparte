@@ -52,6 +52,8 @@ export interface AparteChatProps extends AparteChatEventProps {
     typeToFocus?: AparteTypeToFocus;
     /** A key that stops the reply being written while the focus is in the composer, as Stop does: `'Escape'`. None by default; a key that something inside took first (the `/` menu, a select, a question) stays theirs. */
     stopKey?: string;
+    /** ArrowUp in an empty composer opens your last message for editing wherever the `edit` bubble action is on; `'off'` turns the key off. Default `'on'`. */
+    editLastKey?: 'on' | 'off';
     /** Freeze viewport spacer recalculation for this many ms after a conv swap. */
     layoutTransitionMs?: number;
     /**
@@ -211,6 +213,7 @@ export const AparteChat = /* @__PURE__ */ Object.assign(/* @__PURE__ */ forwardR
         submitOnEnter = true,
         typeToFocus = 'chat',
         stopKey,
+        editLastKey = 'on',
         layoutTransitionMs = 0,
         centerWhenEmpty = false,
         loading = false,
@@ -486,6 +489,7 @@ export const AparteChat = /* @__PURE__ */ Object.assign(/* @__PURE__ */ forwardR
                 submit-on-enter={submitOnEnter ? undefined : 'false'}
                 type-to-focus={typeToFocus === 'chat' ? undefined : typeToFocus}
                 stop-key={stopKey || undefined}
+                edit-last-key={editLastKey === 'off' ? 'off' : undefined}
             >
                 {composer ?? (
                     <div className="aparte-composer-shell">

@@ -1,5 +1,14 @@
 # @aparte-workspace/ssr-sveltekit
 
+## 0.0.52
+
+### Patch Changes
+
+- Updated dependencies [20bfe95]
+  - @aparte/core@1.19.0
+  - @aparte/svelte@1.19.0
+  - @aparte/provider-scenario@1.19.0
+
 ## 0.0.51
 
 ### Patch Changes

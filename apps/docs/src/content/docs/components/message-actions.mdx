@@ -75,6 +75,65 @@ document.addEventListener('aparte-feedback-reason', (event) => {
 });
 ```
 
+### Quote part of a reply
+
+`setupQuoteSelection()` lets a person quote a reply in their next message. Select a passage of a
+reply and a "Quote" button appears over it; press it and the passage goes into the composer as a
+quote, sent to the model as Markdown (`> …`) before what the person writes. The same "Quote"
+action sits in the reply's row, for the keyboard and for touch: with nothing selected in that
+reply, it quotes the whole reply.
+
+```ts
+import { setupQuoteSelection } from '@aparte/core';
+
+const stop = setupQuoteSelection();   // stop() takes the button and the action back
+```
+
+Only the AI's replies are quoted, and only their text and code: a tool call, a thinking block or
+a message from a person in the conversation is not. A quote is cut at 4,000 characters. `format`
+changes what the model receives:
+
+```ts
+import { setupQuoteSelection } from '@aparte/core';
+
+setupQuoteSelection({ format: (text) => `<quote>${text}</quote>\n\n` });
+```
+
+The button and the action are named by `quoteSelection` ("Quote"), and a screen reader hears
+`quoteAdded` once the quote is in the composer; both are in the nine locales. <kbd>Escape</kbd>
+hides the button and leaves the selection.
+
+### Show a reply's details
+
+The details button sends `aparte-message-info` with the reply's `usage`, and the card is yours. The
+library's floating box and `placeFloating` make it a few lines: the card sits by the button, on the
+side that has room, and the browser's popover closes it on Escape or a click elsewhere.
+
+```ts
+import { aparteGlobalConfig, placeFloating } from '@aparte/core';
+
+aparteGlobalConfig.setBubbleActions({ info: true });
+
+const card = document.createElement('div');
+card.className = 'aparte-popover';
+card.popover = 'auto';
+card.style.cssText = 'position:fixed;inset:auto;margin:0';
+document.body.append(card);
+
+document.addEventListener('aparte-message-info', (event) => {
+  const { usage } = event.detail;
+  const button = (event.target as HTMLElement).querySelector('[data-action="info"]');
+  if (!usage || !button) return;
+  const speed = usage.durationMs ? ` · ${Math.round(usage.outputTokens / (usage.durationMs / 1000))} tokens/s` : '';
+  card.textContent = `${usage.modelId ?? ''} ${usage.inputTokens} in · ${usage.outputTokens} out${speed}`.trim();
+  card.showPopover();
+  placeFloating(button.getBoundingClientRect(), card, { side: 'above', rtl: getComputedStyle(button).direction === 'rtl' });
+});
+```
+
+`usage` is what the provider reported: `inputTokens` and `outputTokens` always, the cached tokens,
+the timing and a breakdown per call (`phases`) when it has them.
+
 ## Accessibility
 
 - Each action is a button named from the locale (`copy`, `retry`, `edit`, `feedbackPositive`,

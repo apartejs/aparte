@@ -147,6 +147,7 @@ function onUnlessFalse(value: unknown): boolean {
         [attr.submit-on-enter]="submitOnEnter() ? null : 'false'"
         [attr.type-to-focus]="typeToFocus() === 'chat' ? null : typeToFocus()"
         [attr.stop-key]="stopKey() || null"
+        [attr.edit-last-key]="editLastKey() === 'off' ? 'off' : null"
         (aparte-send)="onAparteSend()"
       >
         <!-- Custom composer via [slot='composer']; falls back to the default
@@ -325,6 +326,8 @@ export class AparteChatComponent extends AparteChatEvents implements AfterViewIn
     readonly typeToFocus = input<AparteTypeToFocus>('chat');
     /** A key that stops the reply being written while the focus is in the composer, as Stop does: `'Escape'`. None by default; a key that something inside took first (the `/` menu, a select, a question) stays theirs. */
     readonly stopKey = input<string | undefined>(undefined);
+    /** ArrowUp in an empty composer opens your last message for editing wherever the `edit` bubble action is on; `'off'` turns the key off. Default `'on'`. */
+    readonly editLastKey = input<'on' | 'off'>('on');
 
     /**
      * Opt in to the "centered composer when empty" layout: the composer sits

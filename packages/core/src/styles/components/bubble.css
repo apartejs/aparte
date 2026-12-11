@@ -207,10 +207,19 @@ aparte-chat-bubble[data-author-type="human"] .aparte-avatar[data-role="assistant
 /* A reply the model stopped at its length limit says so, quietly: it is a fact about the
    answer, not a failure of the app, so it is muted text, not an alert. */
 .aparte-finish-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--aparte-space-2);
   margin-top: var(--aparte-space-1);
   font-size: var(--aparte-font-size-sm);
   color: var(--aparte-text-muted);
   font-family: var(--aparte-font-family);
+}
+/* Continue carries on the last reply only (`aparte-continue` refuses any other), so an older
+   reply cut off keeps its note and no button. */
+aparte-chat-bubble:not(:last-of-type) .aparte-finish-note [data-action="continue"] {
+  display: none;
 }
 
 /* A note under a message (`AparteMessage.note`: "Read by Marie"), in the flow after the

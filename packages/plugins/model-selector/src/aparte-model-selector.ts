@@ -9,16 +9,12 @@ import {
     AparteSelect,
     type AparteOptgroup,
     type AparteAIProvider,
-    type AparteAIModel,
     type AparteModelChangeEventDetail,
     type AparteSelectChangeDetail,
     type AparteCollectCommandsEventDetail,
 } from '@aparte/core';
+import { loadModelList, type ProviderModels } from './model-list.js';
 
-interface ProviderModels {
-    provider: AparteAIProvider;
-    models: AparteAIModel[];
-}
 
 /** A number per provider object, so two providers under one id are told apart (`_providersKey`). */
 const providerSerials = new WeakMap<AparteAIProvider, number>();
@@ -418,53 +414,11 @@ export class AparteModelSelector extends HTMLElement implements AparteConfigAwar
     }
 
     private async _loadOnce(generation: number): Promise<void> {
+        // Read before the fetches: what changes while they run is the next round's.
         const providersKey = this._providersKey();
-        const providers = this._cfg.getAIProviders();
-
-        // Deduplicate providers by ID just in case
-        const uniqueProviders = Array.from(new Map(providers.map(p => [p.id, p])).values());
-
-        const config = this._cfg.getModelConfig();
-
-        // Store in a temporary list to avoid mid-render state corruption.
-        //
-        // Indexed by REGISTRATION order, not filled by completion order. The
-        // fetches run in parallel, so a `push` here ordered the dropdown — and
-        // therefore what `auto-select` picks — by whichever /models endpoint
-        // answered first. A cloud provider on a CDN beats a local server that
-        // has to wake up, so an app registering `[OLLAMA, LMSTUDIO, OPENROUTER]`
-        // could silently land on the paid one, and land on a different one on
-        // the next reload. `auto-select` documents itself as "the first model";
-        // first has to mean first, not fastest.
-        const tempList: (ProviderModels | undefined)[] = new Array(uniqueProviders.length);
-
-        // Fetch all providers in parallel
-        await Promise.all(uniqueProviders.map(async (provider, i) => {
-            try {
-                // A provider with a fixed list has no `fetchModels`: its `getModels()` IS the
-                // list, and `refreshProviderModels` answers `[]` for it.
-                const models = provider.fetchModels
-                    ? await this._cfg.refreshProviderModels(provider.id)
-                    : provider.getModels();
-
-                // Apply model filters if configured
-                const filters = config.modelFilters?.[provider.id];
-                const filteredModels = filters?.length
-                    ? models.filter(m => filters.includes(m.id))
-                    : models;
-
-                if (filteredModels.length > 0) {
-                    tempList[i] = { provider, models: filteredModels };
-                }
-            } catch (error) {
-                console.warn(`[AparteModelSelector] Failed to load models for ${provider.id}:`, error);
-            }
-        }));
-
+        const list = await loadModelList(this._cfg);
         if (generation !== this._loadGeneration) return;
-        // The holes are the providers that failed or returned nothing: dropped,
-        // which keeps the order of the survivors.
-        this._providerModels = tempList.filter((pm): pm is ProviderModels => pm !== undefined);
+        this._providerModels = list;
         this._loadedProvidersKey = providersKey;
     }
 

@@ -14,11 +14,13 @@ import { bundled, roughKb } from '../../lib/bundled-model';
 const TITLER = bundled('@aparte/titler-latin');
 const PRIVACY = bundled('@aparte/privacy');
 const SECRETS = bundled('@aparte/secrets');
+const READER = bundled('@aparte/product-reader-en', ['en']);
+const READER_MB = (READER.kb / 1000).toFixed(1);
 
 const TITLE = 'aparté — models: small, one task each, in the browser';
 const DESCRIPTION =
     'The models aparté publishes, one job in a chat each, light enough for a browser or a phone: '
-    + 'a conversation titler, a personal-data detector, a secret detector.';
+    + 'a conversation titler, a personal-data detector, a secret detector, a product-page reader.';
 /** Written from the entry in src/pages/og/[...slug].ts; change one and change the other. */
 const IMAGE_ALT =
     'A dark card with a brass edge and the aparté mascot, headed “Small models, one task each”, '
@@ -39,9 +41,10 @@ const IMAGE_ALT =
       <h1 class="thesis serif">Small models, <em>in</em> the chat.</h1>
       <p class="lede">
         A chat has jobs an LLM is the wrong tool for: naming a conversation, spotting the phone
-        number or the password in a message before it is sent. Each one is a few hundred
-        kilobytes of model, trained for that job alone, running beside the components &#8212; in
-        the browser, and on iOS, Android and the JVM &#8212; <b>no API call, nothing leaving the
+        number or the password in a message before it is sent, answering a shopper from the
+        product page. Each one is a small model, trained for that job alone &#8212; a few hundred
+        kilobytes, a few megabytes to read a page &#8212; running beside the components in the
+        browser, and for most on iOS, Android and the JVM: <b>no API call, nothing leaving the
         device</b>. They are published like the packages: MIT, with their benchmark beside them.
       </p>
     </header>
@@ -95,6 +98,22 @@ const IMAGE_ALT =
           <span class="go">Try it in your browser &#8594;</span>
         </a>
       </li>
+      <li class="model">
+        <a href="/models/product-reader/" class="model-link">
+          <p class="state">Available</p>
+          <h2 class="serif">aparte-product-reader</h2>
+          <p class="model-lede">
+            A shopper&#8217;s question answered from the product page: the sentence that says it,
+            quoted word for word, and yes or no when the model is sure.
+          </p>
+          <div class="figs">
+            <div><b>{READER_MB} MB</b><span>one file per language, English or French</span></div>
+            <div><b>78.7 %</b><span>right answers, English test set</span></div>
+            <div><b>0</b><span>network calls</span></div>
+          </div>
+          <span class="go">Try it in your browser &#8594;</span>
+        </a>
+      </li>
     </ol>
 
     <p class="md-note">
@@ -111,10 +130,11 @@ const IMAGE_ALT =
 
       /* `auto-fit`, not `auto-fill`: with one model the list had one card, and auto-fill
          kept two empty tracks beside it — a third of the page used, the rest blank. auto-fit
-         collapses the empty tracks, so one card fills the row, two share it, three make
-         thirds; the page grows with the list without being retouched. `min(300px, 100%)`
-         lets three fit the 1120px frame and one fill a phone without overflowing it. */
-      .models { list-style: none; margin: clamp(26px, 4vw, 40px) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px; }
+         collapses the empty tracks, so one card fills the row and two share it. With four
+         models, three to a row left the fourth alone under them: `min(400px, 100%)` fits two
+         to the 1120px frame (three would need 1232px), so four make two rows of two, and one
+         card still fills a phone without overflowing it. */
+      .models { list-style: none; margin: clamp(26px, 4vw, 40px) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); gap: 16px; }
       /* A column, the full height of the row: the cards of one row end level and the call to
          try sits at their foot, whatever the length of the lede above it. */
       .model-link {
@@ -130,8 +150,8 @@ const IMAGE_ALT =
       .model-lede { margin: 0 0 18px; color: var(--dim); font-size: 15.5px; line-height: 1.6; }
       .figs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
       /* From a zero basis, each tile is at least as wide as its unbroken figure and the rest is
-         shared: `~200 KB` (84px of type) takes what it needs, and the three keep one row at a
-         third of the 1120px frame. A tile only wraps when the figures themselves cannot fit. */
+         shared: `~200 KB` (84px of type) takes what it needs, and the three keep one row in a
+         card half the 1120px frame wide. A tile only wraps when the figures themselves cannot fit. */
       .figs div { flex: 1 1 0; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px 11px; }
       .figs b { display: block; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; font-size: 20px; font-weight: 500; letter-spacing: -.02em; color: var(--text); line-height: 1.15; white-space: nowrap; }
       .figs span { display: block; margin-top: 3px; color: var(--dim); font-size: 12px; }

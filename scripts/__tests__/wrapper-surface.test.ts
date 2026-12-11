@@ -121,12 +121,12 @@ describe('the wrapper data-prop and render-hook proofs', () => {
         // to know it is checked separately) but excluded from the gate's loop.
         expect(PROPS.map((p) => p.react)).toEqual([
             'id', 'messages', 'placeholder', 'disabled', 'isTyping', 'typingText',
-            'submitOnEnter', 'typeToFocus', 'stopKey', 'layoutTransitionMs', 'centerWhenEmpty',
+            'submitOnEnter', 'typeToFocus', 'stopKey', 'editLastKey', 'layoutTransitionMs', 'centerWhenEmpty',
             'loading', 'overlayComposer', 'attachments', 'elicitation', 'className',
             'style', 'conversationId', 'renderBubble', 'config',
         ]);
         expect(PROPS.find((p) => p.react === 'renderBubble')?.kind).toBe('render-hook');
-        expect(PROPS.filter((p) => p.kind === 'data')).toHaveLength(19);
+        expect(PROPS.filter((p) => p.kind === 'data')).toHaveLength(20);
     });
 
     const sources = {

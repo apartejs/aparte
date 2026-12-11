@@ -282,7 +282,7 @@ describe('the element directives', () => {
 
         <aparte-chat-bubble messageId="b1" messageRole="user" content="hi" [timestamp]="7"
             name="You" [streaming]="true" dataKind="notice"
-            (action)="seen['action'] = true" (retry)="seen['retry'] = true"
+            (action)="seen['action'] = true" (retry)="seen['retry'] = true" (continue)="seen['continue'] = true"
             (edit)="seen['edit'] = true" (feedback)="seen['feedback'] = true"
             (messageInfo)="seen['messageInfo'] = true"
             (branchNavigate)="seen['branchNavigate'] = true"
@@ -455,6 +455,7 @@ describe('the element directives, across the whole surface', () => {
         ['aparte-chat-viewport', 'aparte-transcript-change', 'transcriptChange'],
         ['aparte-chat-bubble', 'aparte-action', 'action'],
         ['aparte-chat-bubble', 'aparte-retry', 'retry'],
+        ['aparte-chat-bubble', 'aparte-continue', 'continue'],
         ['aparte-chat-bubble', 'aparte-edit', 'edit'],
         ['aparte-chat-bubble', 'aparte-feedback', 'feedback'],
         ['aparte-chat-bubble', 'aparte-message-info', 'messageInfo'],

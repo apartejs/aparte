@@ -57,6 +57,7 @@ import './styles/segment/citation.css';
 import './styles/components/elicitation.css';
 import './styles/components/conversation.css';
 import './styles/components/suggestions.css';
+import './styles/components/quote.css';
 import './styles/components/context.css';
 import './styles/components/scroll-rail.css';
 import './styles/components/launcher.css';
@@ -165,6 +166,7 @@ export type {
     AparteBranchNavigateEventDetail,
     ApartePathChangedEventDetail,
     AparteRetryEventDetail,
+    AparteContinueEventDetail,
     AparteEditEventDetail,
     AparteFeedbackEventDetail,
     AparteFeedbackReasonEventDetail,
@@ -282,6 +284,7 @@ export { AparteChatViewport } from './components/index.js';
 export { AparteComposer, AparteComposerInput, AparteComposerSend, AparteComposerCancel, AparteComposerAttachments, AparteComposerAddAttachment, AparteComposerAction, AparteComposerToolbar } from './components/index.js';
 export type { AparteComposerEventMap, AparteComposerEventType, AparteComposerState, AparteComposerChangeEventDetail, AparteComposerPanelMode, AparteQueuedMessage, AparteTypeToFocus, AparteActionClickEventDetail } from './components/index.js';
 export { AparteSuggestions, setupSuggestionBlocks, SUGGESTIONS_BLOCK_LANGUAGE } from './components/index.js';
+export { setupQuoteSelection } from './components/viewport/quote-selection.js';
 export type { AparteSuggestion, AparteSuggestionEventDetail } from './components/index.js';
 export { AparteContext } from './components/index.js';
 export type { AparteContextLevel, AparteContextThresholdEventDetail } from './components/index.js';

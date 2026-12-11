@@ -19,3 +19,6 @@ export type {
 // `AparteVueElement<typeof modelSelectorElement>` and `AparteSvelteElement<typeof modelSelectorElement>` in Vue and
 // Svelte. Data only, generated from the manifest: it defines nothing.
 export { modelSelectorElement } from './generated/element-specs.js';
+
+// "Regenerate with…": a reply of the AI written again by another model. Off until called.
+export { setupRegenerateWith } from './regenerate-with.js';

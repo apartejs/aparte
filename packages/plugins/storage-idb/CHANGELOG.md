@@ -1,5 +1,7 @@
 # @aparte/plugin-storage-idb
 
+## 1.19.0
+
 ## 1.18.0
 
 ## 1.17.2

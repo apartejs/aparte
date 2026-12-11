@@ -296,6 +296,25 @@ export function messageWireText(message: AparteMessage): string {
 }
 
 /**
+ * What a cut reply is carried on from (`aparte-continue`), or `null` where Continue cannot
+ * carry it on honestly — the one rule the bubble's button and the client both read, so the
+ * button is never drawn where the click would do nothing:
+ * - nothing written yet (the cut came while the model reasoned): there is nothing to go on from;
+ * - a tool call in it: the request would carry the reply's words without the call and its
+ *   result, and a call the page closed on may have run — carrying on could run it again.
+ *
+ * A code block it stopped in goes back open: a cut lands inside the code far more often than
+ * right after its fence. The error a failed Continue left under the reply is not part of it.
+ */
+export function continuationOf(segments: AparteMessage['segments']): string | null {
+    const written = (segments ?? []).filter((s) => s.type !== 'error');
+    if (written.some((s) => s.type === 'tool_call')) return null;
+    const text = segmentsToWireText(written);
+    if (!text.trim()) return null;
+    return written.at(-1)?.type === 'code' ? text.replace(/\n```$/, '') : text;
+}
+
+/**
  * The codes after which the same request fails again: too long for the window, refused by
  * the provider's policy, malformed. Every other code is a moment — the network, the
  * provider, a rate limit, a key — that the same request can get past.
