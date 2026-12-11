@@ -185,7 +185,10 @@ importers:
       '@aparte/privacy':
         specifier: ^1.1.0
         version: 1.1.0
-      '@aparte/product-reader':
+      '@aparte/product-reader-en':
+        specifier: ^1.0.0
+        version: 1.0.0
+      '@aparte/product-reader-fr':
         specifier: ^1.0.0
         version: 1.0.0
       '@aparte/provider-scenario':
@@ -1998,8 +2001,12 @@ packages:
     resolution: {integrity: sha512-8yo4XbXrhlE1qcsYYJeGIkSl6cYXLOlfyy+KboGtDeYbAOYkw6Z4DxMoeWdCQI+OvZVnsPBoNDASP0otb5yOOg==}
     engines: {node: '>=18'}
 
-  '@aparte/product-reader@1.0.0':
-    resolution: {integrity: sha512-60Qs0SQOgOT1FJJ/faN262VjMq4WThbD+L0xDlqX1+YsGQ4YMkGTohy2gtFtQkCTalMVPAN5/oc5qUmw7/4lZw==}
+  '@aparte/product-reader-en@1.0.0':
+    resolution: {integrity: sha512-cdOre7OECpFHo6dDLCNSapD9GEGq8JsuX4V/oaHN3sgZohwFl3rA05qNq/oRK59ax8apPt5FShQ1nCXKhQy5Zw==}
+    engines: {node: '>=20'}
+
+  '@aparte/product-reader-fr@1.0.0':
+    resolution: {integrity: sha512-OU7kAUY3jShXvP4RXOG3u45/GvuYG8hdkDM1CrcPT9GxajElD27u/4AqNMiHOdQyQuz1rWZFGSpWKSi32e1P6A==}
     engines: {node: '>=20'}
 
   '@aparte/secrets@1.1.1':
@@ -14905,7 +14912,9 @@ snapshots:
 
   '@aparte/privacy@1.1.0': {}
 
-  '@aparte/product-reader@1.0.0': {}
+  '@aparte/product-reader-en@1.0.0': {}
+
+  '@aparte/product-reader-fr@1.0.0': {}
 
   '@aparte/secrets@1.1.1': {}
 

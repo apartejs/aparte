@@ -90,12 +90,23 @@ export const SECRETS_RUNTIMES: ModelRuntime[] = [
     },
 ];
 
-/** JavaScript only, for now: the reader has no Swift or Kotlin port yet. */
+/**
+ * JavaScript only, for now: the reader has no Swift or Kotlin port yet. One package per language,
+ * each with its model bundled, as a shop installs the one of its pages.
+ */
 export const PRODUCT_READER_RUNTIMES: ModelRuntime[] = [
     {
         language: 'JavaScript',
         platforms: 'Browsers, Node 20+, workers',
-        install: 'npm install @aparte/product-reader',
-        href: 'https://www.npmjs.com/package/@aparte/product-reader',
+        installNote: 'English',
+        install: 'npm install @aparte/product-reader-en',
+        href: 'https://www.npmjs.com/package/@aparte/product-reader-en',
+    },
+    {
+        language: 'JavaScript',
+        platforms: 'Browsers, Node 20+, workers',
+        installNote: 'French',
+        install: 'npm install @aparte/product-reader-fr',
+        href: 'https://www.npmjs.com/package/@aparte/product-reader-fr',
     },
 ];

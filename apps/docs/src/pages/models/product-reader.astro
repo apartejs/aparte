@@ -1,24 +1,24 @@
 ---
 import Landing from '../../layouts/Landing.astro';
-import { MODELS } from '@aparte/product-reader';
-import { installedVersion } from '../../lib/bundled-model';
+import { bundled } from '../../lib/bundled-model';
 import { PRODUCT_READER_RUNTIMES } from '../../data/model-runtimes';
 import '../../styles/model-page.css';
 
 /*
  * The product page of aparte-product-reader, on the frame of /models/privacy/ and under the same
- * two rules: nothing typed that can be measured (the size is read from the package's own model
- * table, which scripts/gen-reader-models.mjs checks against the files the site serves; the
- * version from the installed package; the latency in the visitor's tab), and the limits said on
+ * two rules: nothing typed that can be measured (the size and the version read from the English
+ * package the site installs — the French one weighs the same —, the latency measured in the
+ * visitor's tab), and the limits said on
  * the page before the reader finds them — it reads about 3,500 characters, a whole web page
  * brings other products it may quote, and it is silent more often in French.
  *
  * The demo shows what a shop would show — the answer, quoted from the page — and where it comes
  * from, the passage marked in the page. `#demo` is the address to give. The model runs in a
- * worker, from the site's own copy of the file: see src/lib/reader-demo.ts and reader-worker.ts.
+ * worker: see src/lib/reader-demo.ts and reader-worker.ts.
  */
-const VERSION = installedVersion('@aparte/product-reader');
-const MB = (MODELS.en.bytes / 1e6).toFixed(1);
+const READER = bundled('@aparte/product-reader-en', ['en']);
+const VERSION = READER.version;
+const MB = (READER.kb / 1000).toFixed(1);
 
 /**
  * Four invented product pages, two per language, written as a page's `innerText` gives them (a
@@ -122,7 +122,7 @@ const IMAGE_ALT =
           <p class="rd-answer" aria-live="polite" data-rd-answer></p>
           <p class="lab">Where it is on the page</p>
           <p class="found" data-rd-found></p>
-          <p class="meter" aria-live="polite" data-rd-state>Loading the English model, {MB} MB&hellip;</p>
+          <p class="meter" data-rd-state>Loading the English model, {MB} MB&hellip;</p>
         </div>
       </div>
       <p class="demo-note">
@@ -160,19 +160,20 @@ const IMAGE_ALT =
         Give it the product block &#8212; the title, the description, the specifications &#8212; and
         the shopper&#8217;s question. It answers with a sentence of that block, never with one of its own.
       </p>
-      <div class="code"><pre><code><span class="kw">import</span> {'{'} loadReader {'}'} <span class="kw">from</span> <span class="st">'@aparte/product-reader'</span>;
+      <div class="code"><pre><code><span class="kw">import</span> {'{'} loadReader {'}'} <span class="kw">from</span> <span class="st">'@aparte/product-reader-en'</span>;   <span class="cm">// or -fr</span>
 
-<span class="kw">const</span> reader = <span class="kw">await</span> <span class="fn">loadReader</span>({'{'} language: <span class="st">'en'</span> {'}'});   <span class="cm">// the model, its SHA-256 checked</span>
+<span class="kw">const</span> reader = <span class="kw">await</span> <span class="fn">loadReader</span>();   <span class="cm">// the model in the package, its SHA-256 checked</span>
 <span class="kw">const</span> page = document.<span class="fn">querySelector</span>(<span class="st">'.product-details'</span>).innerText;  <span class="cm">// your shop's product block</span>
 <span class="kw">const</span> answer = reader.<span class="fn">ask</span>(page, <span class="st">'Can I tumble dry it?'</span>);
 answer.answered ? reader.<span class="fn">format</span>(answer) : <span class="kw">null</span>;   <span class="cm">// 'According to the page, no: "…do not tumble dry."'</span></code></pre></div>
       <p class="sec-note">
-        <code>npm install @aparte/product-reader</code> &#8212; <code>ask()</code> takes a few hundred
+        <code>npm install @aparte/product-reader-en</code>, or <code>-fr</code> &#8212; <code>ask()</code> takes a few hundred
         milliseconds on one core, more on a long block: in a page, run it in a Web Worker, as the demo
         above does (the package README has the worker). <code>answer.passage</code> gives the quoted
         passage&#8217;s place in the page, to highlight it, and <code>answer.verdict</code> the yes or
-        no. The model is downloaded from Hugging Face; to serve it yourself (a CSP, an intranet),
-        pass its <code>url</code>, or its bytes as <code>model</code>.
+        no. The model ships in the package: once a bundler has built your app, pass the file it
+        serves as <code>url</code> (with Vite, <code>@aparte/product-reader-en/model?url</code>), as the
+        demo does.
       </p>
     </section>
 
@@ -217,18 +218,15 @@ answer.answered ? reader.<span class="fn">format</span>(answer) : <span class="k
       <p class="st-links">
         <a href="https://huggingface.co/apartejs/aparte-product-reader" target="_blank" rel="noopener">The model card &#8594;</a>
         <a href="https://github.com/apartejs/aparte-product-reader-model" target="_blank" rel="noopener">The code &#8594;</a>
-        <a href="https://www.npmjs.com/package/@aparte/product-reader" target="_blank" rel="noopener">On npm &#8594;</a>
+        <a href="https://www.npmjs.com/package/@aparte/product-reader-en" target="_blank" rel="noopener">On npm &#8594;</a>
       </p>
     </section>
   </div>
 
   <script>
-    // The real package, the one a shop installs, in a worker. Its models are the site's own copies
-    // (scripts/gen-reader-models.mjs), so the fetch is same-origin, as the CSP requires.
-    import enModel from '../../generated/product-reader/product-reader-v1-en.bin?url';
-    import frModel from '../../generated/product-reader/product-reader-v1-fr.bin?url';
+    // The real packages, the ones a shop installs, in a worker: see src/lib/reader-worker.ts.
     import { mountReaderDemo } from '../../lib/reader-demo';
 
-    mountReaderDemo(document.getElementById('demo')!, { en: enModel, fr: frModel });
+    mountReaderDemo(document.getElementById('demo')!);
   </script>
 </Landing>

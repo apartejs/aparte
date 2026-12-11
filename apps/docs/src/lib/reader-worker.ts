@@ -4,17 +4,29 @@
  * thread it would freeze the field the visitor types in. The package README gives the same
  * advice to anyone who puts the reader in a page; this is that advice, followed.
  *
- * One reader per language, loaded on the first message in that language from the address the
- * page hands in: the site's own copy of the model (scripts/gen-reader-models.mjs), whose SHA-256
- * `loadReader` checks against the package before reading a byte of it.
+ * One reader per language, from that language's own package — the one a shop of that language
+ * installs —, imported and loaded on the first message in that language. Its model file is
+ * passed in by URL, the way the package README asks of a bundled app: the bundler copies it as an
+ * asset of this site, so the fetch is same-origin, as the CSP requires, and `loadReader` checks
+ * its SHA-256 before reading a byte of it. The `?url` imports sit here, in the worker's build, and
+ * not in the page: the worker's build also emits the file for the package's own default address,
+ * and in the same build the two are one file; split between page and worker, the site shipped
+ * each model twice.
  */
-import { loadReader, type Answer, type Language, type ProductReader } from '@aparte/product-reader';
+import type { Answer, Language, ProductReader } from '@aparte/product-reader-en';
+import enModel from '@aparte/product-reader-en/model?url';
+import frModel from '@aparte/product-reader-fr/model?url';
+
+const PACKAGES = {
+    en: () => import('@aparte/product-reader-en'),
+    fr: () => import('@aparte/product-reader-fr'),
+} satisfies Record<Language, unknown>;
+const MODELS: Record<Language, string> = { en: enModel, fr: frModel };
 
 /** `question` absent: load the language's reader and warm it up, nothing to answer. */
 export interface ReaderRequest {
     id: number;
     language: Language;
-    url: string;
     page?: string;
     question?: string;
 }
@@ -26,15 +38,17 @@ export type ReaderReply =
 
 const readers = new Map<Language, Promise<ProductReader>>();
 
-function reader(language: Language, url: string): Promise<ProductReader> {
+function reader(language: Language): Promise<ProductReader> {
     let loading = readers.get(language);
     if (!loading) {
-        loading = loadReader({ language, url }).then((loaded) => {
-            // One question before the first measured one: the first pays for setting the engine's
-            // buffers up, and the meter reports what a question costs, not what the first one did.
-            loaded.ask('A warm-up page.', 'Is it warm?');
-            return loaded;
-        });
+        loading = PACKAGES[language]()
+            .then(({ loadReader }) => loadReader({ url: MODELS[language] }))
+            .then((loaded) => {
+                // One question before the first measured one: the first pays for setting the engine's
+                // buffers up, and the meter reports what a question costs, not what the first one did.
+                loaded.ask('A warm-up page.', 'Is it warm?');
+                return loaded;
+            });
         // A failed download is not cached: the next question in that language tries again.
         loading.catch(() => readers.delete(language));
         readers.set(language, loading);
@@ -43,9 +57,9 @@ function reader(language: Language, url: string): Promise<ProductReader> {
 }
 
 self.onmessage = async ({ data }: MessageEvent<ReaderRequest>) => {
-    const { id, language, url, page, question } = data;
+    const { id, language, page, question } = data;
     try {
-        const loaded = await reader(language, url);
+        const loaded = await reader(language);
         if (question === undefined) {
             postMessage({ id, ready: true } satisfies ReaderReply);
             return;

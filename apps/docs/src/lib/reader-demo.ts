@@ -11,7 +11,7 @@
  * figure further down the page. Page and answer go in as text nodes, never as HTML: the page is
  * whatever the visitor pasted.
  */
-import type { Language } from '@aparte/product-reader';
+import type { Language } from '@aparte/product-reader-en';
 import type { ReaderReply, ReaderRequest } from './reader-worker';
 
 const NAMES: Record<Language, string> = { en: 'English', fr: 'French' };
@@ -21,7 +21,7 @@ const NAMES: Record<Language, string> = { en: 'English', fr: 'French' };
  */
 const CONTEXT = 140;
 
-export function mountReaderDemo(section: HTMLElement, urls: Record<Language, string>): void {
+export function mountReaderDemo(section: HTMLElement): void {
     const pageField = section.querySelector<HTMLTextAreaElement>('textarea')!;
     const form = section.querySelector<HTMLFormElement>('form')!;
     const questionField = form.querySelector<HTMLInputElement>('input[type="text"]')!;
@@ -42,11 +42,11 @@ export function mountReaderDemo(section: HTMLElement, urls: Record<Language, str
         pending.get(data.id)?.(data);
         pending.delete(data.id);
     };
-    const send = (request: Omit<ReaderRequest, 'id' | 'url'>): Promise<ReaderReply> => {
+    const send = (request: Omit<ReaderRequest, 'id'>): Promise<ReaderReply> => {
         const id = ++last;
         return new Promise((resolve) => {
             pending.set(id, resolve);
-            worker.postMessage({ ...request, id, url: urls[request.language] } satisfies ReaderRequest);
+            worker.postMessage({ ...request, id } satisfies ReaderRequest);
         });
     };
 
@@ -178,10 +178,13 @@ export function mountReaderDemo(section: HTMLElement, urls: Record<Language, str
     clear();
     const arrival = language();
     state.textContent = loading(arrival);
+    const loadId = last + 1;
     send({ language: arrival }).then((reply) => {
         if ('error' in reply) return failed();
         ready.add(arrival);
-        void ask();
+        // Asked only if the visitor asked nothing meanwhile: a question sent while the model was
+        // loading is already queued behind the load, and answers on its own.
+        if (last === loadId) void ask();
         if (location.hash === '#demo') questionField.focus({ preventScroll: true });
     });
 }

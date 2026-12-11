@@ -1,6 +1,5 @@
 ---
 import Landing from '../../layouts/Landing.astro';
-import { MODELS as READER_MODELS } from '@aparte/product-reader';
 import { bundled, roughKb } from '../../lib/bundled-model';
 
 /*
@@ -10,13 +9,13 @@ import { bundled, roughKb } from '../../lib/bundled-model';
  * roadmap is: this is not a how-to, it is a catalogue, and a catalogue in the docs
  * sidebar reads as a reference page and goes stale unnoticed. Each model gets a page
  * of its own under /models/; this one says why a chat library publishes models at all,
- * and lists them. The weights on the cards are `stat`ed from the files the site installs, or, for
- * the product reader, whose models are downloaded, read from the package's own table of them.
+ * and lists them. The weights on the cards are `stat`ed from the files the site installs.
  */
 const TITLER = bundled('@aparte/titler-latin');
 const PRIVACY = bundled('@aparte/privacy');
 const SECRETS = bundled('@aparte/secrets');
-const READER_MB = (READER_MODELS.en.bytes / 1e6).toFixed(1);
+const READER = bundled('@aparte/product-reader-en', ['en']);
+const READER_MB = (READER.kb / 1000).toFixed(1);
 
 const TITLE = 'aparté — models: small, one task each, in the browser';
 const DESCRIPTION =

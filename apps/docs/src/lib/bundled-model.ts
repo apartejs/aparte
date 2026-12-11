@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -49,24 +49,4 @@ export function titlerModels(): { latin: BundledModel; mini: BundledModel; efigs
         mini: bundled('@aparte/titler-latin-mini', LATIN_LANGS),
         efigsp: bundled('@aparte/titler-efigsp', ['en', 'fr', 'es', 'de', 'pt', 'it']),
     };
-}
-
-/**
- * The version of an installed model package that bundles no model file: aparte-product-reader
- * downloads its models (one per language) instead, so it has no `./model` export for `bundled()`
- * to stat, and its `package.json` is not exported either. Read from the folder its entry sits in,
- * walking up to the `package.json` that names it.
- */
-export function installedVersion(pkg: string): string {
-    let dir = dirname(require.resolve(pkg));
-    for (;;) {
-        const file = resolve(dir, 'package.json');
-        if (existsSync(file)) {
-            const json = JSON.parse(readFileSync(file, 'utf8'));
-            if (json.name === pkg) return json.version;
-        }
-        const up = dirname(dir);
-        if (up === dir) throw new Error(`installedVersion: no package.json named ${pkg} above ${require.resolve(pkg)}`);
-        dir = up;
-    }
 }
