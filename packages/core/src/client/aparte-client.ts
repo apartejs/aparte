@@ -950,6 +950,12 @@ export class AparteClient {
             ...(chatId ? { targetId: chatId } : {}),
         };
         const registeredTools = this._toolsForCurrentModel();
+        // The level the person picked, only for a model of this turn that declares it: a level
+        // picked for one model never reaches another (a switch, "Regenerate with…"). Compared,
+        // never read, so a word core has never heard of and a token budget pass as they are.
+        const reasoning = this._config.getModelConfig().reasoning;
+        const declared = reasoning !== undefined && provider.id
+            && this._config.getModel(provider.id, modelId)?.reasoning?.options.some((option) => option.value === reasoning);
         // One function for the request, because a compaction builds it twice: the messages
         // change, and everything else the turn does to a request (the interceptor, the
         // `toolChoice` rule) must be done again to them.
@@ -964,6 +970,7 @@ export class AparteClient {
                 stream: true,
                 tools: registeredTools.length ? registeredTools : undefined,
                 ...(opts?.temperature !== undefined ? { temperature: opts.temperature } : {}),
+                ...(declared ? { reasoning } : {}),
                 ...(meta ? { _meta: meta } : {}),
             };
             if (opts?.continued) {

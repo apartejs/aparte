@@ -1713,26 +1713,35 @@ export class AparteConfig {
     getCurrentModel(): AparteAIModel | undefined {
         const { defaultProvider, defaultModel } = this._modelConfig;
         if (!defaultProvider || !defaultModel) return undefined;
-        const provider = this._aiProviders.get(defaultProvider);
+        return this.getModel(defaultProvider, defaultModel);
+    }
+
+    /**
+     * A model of a registered provider, by id: the list `refreshProviderModels()` last fetched
+     * first, then the provider's own `getModels()`. `undefined` for an unknown provider or id.
+     * What a turn reads its model's declarations from (`reasoning`), whichever model it runs on.
+     */
+    getModel(providerId: string, modelId: string): AparteAIModel | undefined {
+        const provider = this._aiProviders.get(providerId);
         if (!provider) return undefined;
         // The fetched list FIRST: it is fresher, and for a provider whose list only
         // exists at runtime it is the only one there is. `getModels()` stays the
         // fallback, so a provider that declares its models statically is unchanged.
-        const fetched = this._fetchedModels.get(defaultProvider);
-        const fromFetch = fetched?.find(m => m.id === defaultModel);
+        const fetched = this._fetchedModels.get(providerId);
+        const fromFetch = fetched?.find(m => m.id === modelId);
         if (fromFetch) return fromFetch;
         const models = provider.getModels();
         if (models instanceof Promise) {
             // Contract violation kept survivable for plain-JS consumers: the
             // type is sync-only, async lists belong in fetchModels().
             console.warn(
-                `[AparteConfig] Provider "${defaultProvider}".getModels() returned a Promise — it is ignored here, ` +
+                `[AparteConfig] Provider "${providerId}".getModels() returned a Promise — it is ignored here, ` +
                 'so this model resolves to undefined and nothing can read its capabilities. ' +
                 'getModels() must return the list synchronously; implement fetchModels() for async fetching.'
             );
             return undefined;
         }
-        return models.find(m => m.id === defaultModel);
+        return models.find(m => m.id === modelId);
     }
 
     // ─────────────────────────────────────────────────────────────────────────

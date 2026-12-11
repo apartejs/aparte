@@ -122,12 +122,15 @@ export type {
     AparteAIProviderConfigField,
     AparteAIProviderConfigSchema,
     AparteModelConfig,
+    AparteModelReasoning,
+    AparteReasoningOption,
     ModelStatus,
     ModelLoadProgress
 } from './model-provider.js';
 
 export type {
     AparteChatRequest,
+    AparteReasoning,
     AparteRequestMeta,
     AparteChatResponse,
     AparteChatMessage,

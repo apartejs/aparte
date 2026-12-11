@@ -83,6 +83,14 @@ export interface AparteChatMessage {
 }
 
 /**
+ * A reasoning setting as a model's API takes it: an effort word (`'low'`, `'xhigh'`, `'max'`,
+ * a word a server defines itself) or a token budget (`8192`). Core never reads it: it compares it
+ * to the values a model declares (`AparteAIModel.reasoning`) and carries it, so a word it has never
+ * heard of passes as it is. The provider writes it where its API wants it.
+ */
+export type AparteReasoning = string | number;
+
+/**
  * The request one turn sends to a provider.
  *
  * Provider-specific options are not fields of the request: a provider reads its option off
@@ -106,6 +114,14 @@ export interface AparteChatRequest {
      * need reproducible runs.
      */
     seed?: number;
+
+    /**
+     * The reasoning level the person picked, set by core only when the model of this turn
+     * declares that value (`AparteAIModel.reasoning`): a level picked for one model never
+     * reaches another. A provider sends it only if its own model list declares it too, which is
+     * what bounds it on a server (`createAparteChatHandler`), whatever the page sent.
+     */
+    reasoning?: AparteReasoning;
 
     /**
      * Controls which tool the model must call — mirrors OpenAI tool_choice / Anthropic tool_choice.
