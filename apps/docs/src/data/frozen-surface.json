@@ -225,6 +225,13 @@
         "value"
       ]
     },
+    "aparte-reasoning-selector": {
+      "package": "@aparte/plugin-model-selector",
+      "attributes": [
+        "disabled",
+        "placeholder"
+      ]
+    },
     "aparte-scroll-rail": {
       "package": "@aparte/core",
       "attributes": [
@@ -757,7 +764,9 @@
     ],
     "@aparte/plugin-model-selector": [
       "AparteModelSelector",
+      "AparteReasoningSelector",
       "modelSelectorElement",
+      "reasoningSelectorElement",
       "setupRegenerateWith"
     ],
     "@aparte/plugin-shiki": [

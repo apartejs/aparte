@@ -19,7 +19,7 @@ import '@aparte/plugin-model-selector'; // registers <aparte-model-selector>
 ```
 
 `@aparte/core` is the only required **peer dependency**. Importing the package registers the
-`<aparte-model-selector>` element as a side effect.
+`<aparte-model-selector>` and `<aparte-reasoning-selector>` elements as a side effect.
 
 ## Typed in your framework
 
@@ -49,5 +49,32 @@ Vue and Svelte type the tag with `AparteVueElement<typeof modelSelectorElement>`
 Fires **`aparte-model-change`** (`{ providerId, modelId, previousProviderId, previousModelId }`) when the
 selection changes. It reads providers from the nearest instance config (`attachConfig`), falling back to
 `aparteGlobalConfig`.
+
+## Reasoning level
+
+`<aparte-reasoning-selector>` offers the reasoning levels the selected model declares, and is absent
+for a model that declares none. A level is whatever the model's API takes, an effort word or a token
+budget, with your label; the one picked goes into the config, and a turn sends it only to a model that
+declares it. `reasoningSelectorElement` is its spec for the framework wrappers.
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+import { createOpenAICompatProvider, presets } from '@aparte/provider-openai-compat';
+import '@aparte/plugin-model-selector';
+
+aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider({
+  ...presets.OLLAMA,
+  models: [{
+    id: 'gpt-oss:20b',
+    name: 'gpt-oss 20B',
+    reasoning: { options: [{ value: 'low', label: 'Fast' }, { value: 'high', label: 'Thorough' }], default: 'low' },
+  }],
+}));
+```
+
+```html
+<aparte-model-selector persist></aparte-model-selector>
+<aparte-reasoning-selector></aparte-reasoning-selector>
+```
 
 > ESM-only. Part of the aparté monorepo.
