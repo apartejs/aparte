@@ -205,6 +205,20 @@ export class AparteStreamParser {
     }
 
     /**
+     * Carry on from a segment already shown, as when a reply cut off is continued: the text that
+     * comes next adds to it, under its own id, instead of starting a segment after it. A text
+     * segment carries on as text; a code segment as an open block of its language, which the
+     * next fence closes. Any other segment is not text to carry on, and the parser starts afresh.
+     */
+    resume(segment: AparteSegment): void {
+        this.reset();
+        if (segment.type !== 'text' && segment.type !== 'code') return;
+        this._state.mode = segment.type;
+        if (segment.type === 'code') this._state.codeLanguage = segment.language;
+        this._state.activeSegment = { ...segment, isStreaming: true };
+    }
+
+    /**
      * Reset parser state
      */
     reset(): void {

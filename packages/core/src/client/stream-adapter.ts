@@ -185,6 +185,18 @@ export interface CreateStreamAdapterOptions {
      * const lane = createStreamAdapter({ target: createSegmentList({ messageId }), config, messageId, observe: false });
      */
     observe?: boolean;
+    /**
+     * Carry on in the message's last segment: the words that come add to the sentence (or the
+     * code block) it ends in, instead of starting a segment after it. For a reply cut off and
+     * then continued into the same message. Read from `target.getMessage(messageId)` when the
+     * adapter is built, and taken back at the first model call only: a later call of the run
+     * starts afresh, as it always does.
+     *
+     * @example
+     * // A host without AparteClient continuing a reply in place (see `continueRequest`).
+     * const emit = createStreamAdapter({ target, config, messageId, resumeLast: true });
+     */
+    resumeLast?: boolean;
 }
 
 /**
@@ -203,6 +215,15 @@ export function createStreamAdapter(opts: CreateStreamAdapterOptions): AparteStr
     let parser = new AparteStreamParser({ blocks: config.getStreamBlocks() });
     let streaming = new Set<string>();
     let thinkingId: string | null = null;
+    // The segment a continued reply carries on in: taken back now, for a run that starts no
+    // model call, and again by the first `turn-start`, whose new parser would otherwise drop it.
+    let resumeFrom = opts.resumeLast ? target.getMessage?.(messageId)?.segments?.at(-1) ?? null : null;
+    const takeBack = (): void => {
+        if (!resumeFrom) return;
+        parser.resume(resumeFrom);
+        if (parser.getState().activeSegment) streaming.add(resumeFrom.id);
+    };
+    takeBack();
     // Each call's segment as `tool-start` built it: a call this run did not start is one a
     // paused run left (see `settle`).
     const toolSegments = new Map<string, AparteToolCallSegment>();
@@ -383,6 +404,8 @@ export function createStreamAdapter(opts: CreateStreamAdapterOptions): AparteStr
                 settleThinking(false);
                 parser = new AparteStreamParser({ blocks: config.getStreamBlocks() });
                 streaming = new Set();
+                takeBack();
+                resumeFrom = null;
                 callText = '';
                 callTexts = new Map();
                 // Sources a call had no text segment to give to (it streamed only a code
