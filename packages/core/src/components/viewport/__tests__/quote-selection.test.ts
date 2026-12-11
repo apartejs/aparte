@@ -212,6 +212,42 @@ describe('the Quote bubble action', () => {
         bubble('a1').querySelector<HTMLButtonElement>('[data-action="custom:quote"]')!.click();
         expect(input.getTokens()[0]?.text).toBe('> mild\n\n');
     });
+
+    it('quotes a reply\'s code as its lines, without the code card\'s header or the page\'s indentation', () => {
+        stop = setupQuoteSelection();
+        const { input } = mount([
+            { id: 'u1', role: 'user', content: 'Show me', timestamp: 1 },
+            { id: 'a3', role: 'assistant', content: '', timestamp: 2, segments: [
+                { id: 'a3-t', type: 'text', content: 'Here it is:' } as AparteSegment,
+                { id: 'a3-c', type: 'code', language: 'typescript', filename: 'add.ts', content: 'function add(a, b) {\n  return a + b;\n}' } as AparteSegment,
+            ] },
+        ]);
+        bubble('a3').querySelector<HTMLButtonElement>('[data-action="custom:quote"]')!.click();
+        const text = input.getTokens()[0]?.text ?? '';
+        expect(text.startsWith('> Here it is:\n')).toBe(true);
+        expect(text).not.toMatch(/typescript|add\.ts/);
+        expect(text).toContain('\n> function add(a, b) {\n>   return a + b;\n> }\n\n');
+    });
+
+    it('quotes a formula by its TeX, once, not by the glyphs drawn for it', () => {
+        stop = setupQuoteSelection();
+        const { input } = mount();
+        const tex = (source: string, display: boolean): string => `<span class="katex"><span class="katex-mathml"><math${display ? ' display="block"' : ''}><semantics><mrow><msup><mi>x</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">${source}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true">x2</span></span>`;
+        bubble('a1').querySelector('.aparte-content')!.innerHTML = `<p>Area is ${tex('x^2', false)} here.</p><p>${tex('x^2', true)}</p>`;
+        bubble('a1').querySelector<HTMLButtonElement>('[data-action="custom:quote"]')!.click();
+        expect(input.getTokens()[0]?.text).toBe('> Area is $x^2$ here.\n> $$x^2$$\n\n');
+    });
+});
+
+describe('a touch that turned into a scroll', () => {
+    it('does not keep the button from showing for the next selection', () => {
+        stop = setupQuoteSelection();
+        mount();
+        document.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+        document.dispatchEvent(new Event('pointercancel', { bubbles: true }));
+        select(bubble('a1'), 'mild in Lille');
+        expect(quoteButton()).not.toBeNull();
+    });
 });
 
 describe('setupQuoteSelection()', () => {

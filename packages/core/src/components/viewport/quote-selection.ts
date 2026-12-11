@@ -25,8 +25,8 @@ const ACTION_ID = 'quote';
 const TEXT_PARTS = '.aparte-content, .aparte-segment-text, .aparte-segment-code';
 /** Parts of a reply that are not its words: a tool's row, its reasoning, its progress. */
 const NOT_THE_REPLY = '.aparte-segment-tool-call, .aparte-segment-thinking, .aparte-segment-activity';
-/** What a quote leaves out of the text it reads: controls, and text meant for a screen reader only. */
-const UNREAD = 'button, .aparte-sr-only, [aria-hidden="true"]';
+/** What a quote leaves out of the text it reads: controls, a code card's header, text meant for a screen reader only. */
+const UNREAD = 'button, .aparte-code-header, .aparte-sr-only, [aria-hidden="true"]';
 const BLOCKS = new Set(['P', 'DIV', 'LI', 'UL', 'OL', 'PRE', 'BLOCKQUOTE', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'TR', 'TABLE', 'FIGURE', 'HR']);
 
 interface ComposerInput extends HTMLElement {
@@ -60,26 +60,40 @@ function insideARowOf(el: Element, bubble: Element): boolean {
  */
 function textOf(range: Range): string {
     const out: string[] = [];
-    const walk = (node: Node, inWords: boolean): void => {
+    const atLineStart = (): boolean => out.length === 0 || (out[out.length - 1] ?? '').endsWith('\n');
+    const walk = (node: Node, inWords: boolean, inPre: boolean): void => {
         if (node.nodeType === Node.TEXT_NODE) {
-            if (inWords) out.push(node.textContent ?? '');
+            if (!inWords) return;
+            // Code keeps its spaces; elsewhere a run of them is one, as the page shows it, so the
+            // indentation of the markup that drew a reply does not become the quote's.
+            const text = inPre ? node.textContent ?? '' : (node.textContent ?? '').replace(/\s+/g, ' ');
+            out.push(atLineStart() && !inPre ? text.replace(/^ /, '') : text);
             return;
         }
         let here = inWords;
+        let pre = inPre;
         if (node instanceof Element) {
             if (node.matches(UNREAD) || node.matches(NOT_THE_REPLY)) return;
             if (node.tagName === 'BR') {
                 if (inWords) out.push('\n');
                 return;
             }
+            // A formula is quoted by its source, which is what a person can paste back: the
+            // glyphs drawn for it and the MathML a screen reader reads would each give it again.
+            if (node.localName === 'math') {
+                const source = node.querySelector('annotation[encoding="application/x-tex"]')?.textContent?.trim();
+                if (inWords && source) out.push(node.getAttribute('display') === 'block' ? `$$${source}$$` : `$${source}$`);
+                return;
+            }
             if (node.matches(TEXT_PARTS)) here = true;
+            if (node.tagName === 'PRE') pre = true;
         }
-        node.childNodes.forEach((child) => walk(child, here));
+        node.childNodes.forEach((child) => walk(child, here, pre));
         if (here && node instanceof Element && BLOCKS.has(node.tagName)) out.push('\n');
     };
     const common = range.commonAncestorContainer;
     const commonElement = common instanceof Element ? common : common.parentElement;
-    walk(range.cloneContents(), Boolean(commonElement?.closest(TEXT_PARTS)));
+    walk(range.cloneContents(), Boolean(commonElement?.closest(TEXT_PARTS)), Boolean(commonElement?.closest('pre')));
     return out.join('').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
@@ -289,6 +303,8 @@ export function setupQuoteSelection(options: { format?: (text: string) => string
     doc.addEventListener('selectionchange', onSelectionChange);
     doc.addEventListener('pointerdown', onPointerDown, true);
     doc.addEventListener('pointerup', onPointerUp, true);
+    // A touch that becomes a scroll, or a drag of the selected text, ends in pointercancel: no pointerup comes.
+    doc.addEventListener('pointercancel', onPointerUp, true);
     doc.addEventListener('mousedown', onMouseDown, true);
     doc.addEventListener('keydown', onKeyDown, true);
     window.addEventListener('scroll', onMove, true);
@@ -315,6 +331,7 @@ export function setupQuoteSelection(options: { format?: (text: string) => string
         doc.removeEventListener('selectionchange', onSelectionChange);
         doc.removeEventListener('pointerdown', onPointerDown, true);
         doc.removeEventListener('pointerup', onPointerUp, true);
+        doc.removeEventListener('pointercancel', onPointerUp, true);
         doc.removeEventListener('mousedown', onMouseDown, true);
         doc.removeEventListener('keydown', onKeyDown, true);
         window.removeEventListener('scroll', onMove, true);
