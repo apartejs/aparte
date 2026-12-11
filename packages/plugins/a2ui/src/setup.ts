@@ -116,10 +116,12 @@ function drawBlock(el: HTMLElement): void {
         code.textContent = source;
         el.replaceChildren(code);
     };
-    const surfaces = [...applyA2uiMessages(readA2uiMessages(source)).values()].filter((s) => s.components.has('root'));
-    if (!options || surfaces.length === 0) return showSource();
+    if (!options) return showSource();
     const drawn: Node[] = [];
     try {
+        // Read inside the guard as well: what a model wrote never throws out of the page's element.
+        const surfaces = [...applyA2uiMessages(readA2uiMessages(source)).values()].filter((s) => s.components.has('root'));
+        if (surfaces.length === 0) return showSource();
         for (const surface of surfaces) {
             const result = options.render(surface, contextOf(surface, options, el));
             if (typeof result === 'string') {

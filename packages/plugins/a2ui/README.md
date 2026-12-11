@@ -53,7 +53,9 @@ The functions underneath work without a DOM, for a tool renderer of your own or 
   line that does not parse, and a message whose version is not `A2UI_VERSION` (`"1.0"`), are skipped.
 - `applyA2uiMessages(messages, surfaces?)` — the surfaces they build (`A2uiSurface`, components as
   `A2uiComponent`): `createSurface`, `updateComponents`, `updateDataModel` (upsert, `null` deletes),
-  `deleteSurface`. Typed as `A2uiMessage`.
+  `deleteSurface`. Typed as `A2uiMessage`. A message whose shape is wrong is skipped. A path is read as data: it never
+  reaches the page's objects (`__proto__`, `prototype` and `constructor` lead nowhere), and a list grows by one item
+  at most.
 - `resolveA2uiValue(surface, value, scope?)`, `writeA2uiValue(surface, binding, value, scope?)`,
   `a2uiChildren(surface, component, scope?)` — what `ctx` calls.
 

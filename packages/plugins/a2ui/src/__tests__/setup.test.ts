@@ -91,6 +91,14 @@ describe('a ```a2ui block', () => {
         expect(thrown.querySelector('code')?.textContent).toBe(BLOCK);
     });
 
+    it('shows the source of a block the model wrote wrong, and the page gets no error', async () => {
+        recording();
+        const wrong = JSON.stringify({ version: '1.0', createSurface: { surfaceId: 'x', components: { root: { component: 'Text', text: 'hi' } } } });
+        const host = await draw(wrong);
+        expect(host.querySelector('.drawn')).toBeNull();
+        expect(host.querySelector('code')?.textContent).toBe(wrong);
+    });
+
     it('waits quietly while the block is still arriving', async () => {
         recording();
         const host = await draw(BLOCK.slice(0, 40), true);

@@ -89,27 +89,34 @@ export function readA2uiMessages(source: string): A2uiMessage[] {
  * a surface that does not exist does nothing; `createSurface` on an id that exists starts it again.
  */
 export function applyA2uiMessages(messages: readonly A2uiMessage[], surfaces = new Map<string, A2uiSurface>()): Map<string, A2uiSurface> {
+    // A model writes these: a message whose shape is wrong is skipped, never thrown on.
+    const idOf = (body: unknown): string | undefined =>
+        isObject(body) && typeof body['surfaceId'] === 'string' ? body['surfaceId'] : undefined;
     for (const message of messages) {
-        if (message.createSurface) {
-            const { surfaceId, catalogId, components, dataModel } = message.createSurface;
+        const { createSurface, updateComponents, updateDataModel, deleteSurface } = message as unknown as Record<string, unknown>;
+        if (createSurface !== undefined) {
+            const surfaceId = idOf(createSurface);
+            const { catalogId, components, dataModel } = (createSurface ?? {}) as Record<string, unknown>;
+            if (!surfaceId || (components !== undefined && !Array.isArray(components))) continue;
             // The data model first, as the spec says: a component drawn at once reads it.
             surfaces.set(surfaceId, {
                 id: surfaceId,
-                ...(catalogId ? { catalogId } : {}),
-                components: new Map((components ?? []).filter(isComponent).map((c) => [c.id, c])),
-                dataModel: dataModel ?? {},
+                ...(typeof catalogId === 'string' && catalogId ? { catalogId } : {}),
+                components: new Map(((components ?? []) as unknown[]).filter(isComponent).map((c) => [c.id, c])),
+                dataModel: isObject(dataModel) ? dataModel : {},
             });
-        } else if (message.updateComponents) {
-            const surface = surfaces.get(message.updateComponents.surfaceId);
-            for (const component of (surface ? message.updateComponents.components ?? [] : []).filter(isComponent)) {
-                surface!.components.set(component.id, component);
-            }
-        } else if (message.updateDataModel) {
-            const { surfaceId, path, value } = message.updateDataModel;
-            const surface = surfaces.get(surfaceId);
-            if (surface) surface.dataModel = setAt(surface.dataModel, tokens(path ?? '/'), value);
-        } else if (message.deleteSurface) {
-            surfaces.delete(message.deleteSurface.surfaceId);
+        } else if (updateComponents !== undefined) {
+            const surface = surfaces.get(idOf(updateComponents) ?? '');
+            const components = (updateComponents as Record<string, unknown>)['components'];
+            if (!surface || !Array.isArray(components)) continue;
+            for (const component of components.filter(isComponent)) surface.components.set(component.id, component);
+        } else if (updateDataModel !== undefined) {
+            const surface = surfaces.get(idOf(updateDataModel) ?? '');
+            const { path, value } = updateDataModel as Record<string, unknown>;
+            if (!surface || (path !== undefined && typeof path !== 'string')) continue;
+            surface.dataModel = setAt(surface.dataModel, tokens(path ?? '/'), value);
+        } else if (deleteSurface !== undefined) {
+            surfaces.delete(idOf(deleteSurface) ?? '');
         }
     }
     return surfaces;
@@ -132,43 +139,79 @@ function inScope(path: string, scope: string): string {
     return path ? `${base}/${path}` : base;
 }
 
+/*
+ * The data model is written by a model, so a path is read as data, never as a way into the
+ * page's objects: `__proto__`, `prototype` and `constructor` lead nowhere, an object is read
+ * by its own properties only, and an array by an index no further than one past its end — an
+ * update at `/items/4294967294` would otherwise make a list of four billion empty items, and
+ * the tab would freeze drawing it.
+ */
+const UNSAFE = new Set(['__proto__', 'prototype', 'constructor']);
+const own = Object.prototype.hasOwnProperty;
+
+/** An array index from a token: digits only, and at most `limit`. */
+function indexOf(token: string, limit: number): number | undefined {
+    if (!/^\d+$/.test(token)) return undefined;
+    const index = Number(token);
+    return index <= limit ? index : undefined;
+}
+
+/** What `container` holds under `token`, its own and nothing inherited. */
+function childOf(container: unknown, token: string): unknown {
+    if (Array.isArray(container)) {
+        const index = indexOf(token, container.length - 1);
+        return index === undefined ? undefined : container[index];
+    }
+    return isObject(container) && own.call(container, token) ? container[token] : undefined;
+}
+
 function getAt(model: unknown, path: string[]): unknown {
+    if (path.some((token) => UNSAFE.has(token))) return undefined;
     let at: unknown = model;
     for (const token of path) {
-        if (Array.isArray(at)) at = at[Number(token)];
-        else if (isObject(at)) at = at[token];
-        else return undefined;
+        at = childOf(at, token);
+        if (at === undefined) return undefined;
     }
     return at;
 }
 
 /** Upsert `value` at `path` (what is missing on the way is created), `null` deletes; returns the model. */
 function setAt(model: unknown, path: string[], value: unknown): unknown {
+    if (path.some((token) => UNSAFE.has(token))) return model;
     if (path.length === 0) return value === null ? {} : value;
     let at: unknown = model;
     if (!isObject(at) && !Array.isArray(at)) at = model = {};
     for (const token of path.slice(0, -1)) {
-        const container = at as Record<string, unknown>;
-        let next = Array.isArray(container) ? container[Number(token)] : container[token];
+        let next = childOf(at, token);
         if (!isObject(next) && !Array.isArray(next)) {
             if (value === null) return model;
             next = {};
-            if (Array.isArray(container)) container[Number(token)] = next;
-            else container[token] = next;
+            if (!put(at, token, next)) return model;
         }
         at = next;
     }
     const last = path[path.length - 1]!;
-    if (Array.isArray(at)) {
-        const index = Number(last);
-        if (value === null) at.splice(index, 1);
-        else at[index] = value;
-    } else {
-        const container = at as Record<string, unknown>;
-        if (value === null) delete container[last];
-        else container[last] = value;
+    if (value !== null) {
+        put(at, last, value);
+    } else if (Array.isArray(at)) {
+        const index = indexOf(last, at.length - 1);
+        if (index !== undefined) at.splice(index, 1);
+    } else if (own.call(at, last)) {
+        delete (at as Record<string, unknown>)[last];
     }
     return model;
+}
+
+/** Write `value` under `token`: in an array, at an index up to one past its end. Says whether it did. */
+function put(container: unknown, token: string, value: unknown): boolean {
+    if (Array.isArray(container)) {
+        const index = indexOf(token, container.length);
+        if (index === undefined) return false;
+        container[index] = value;
+        return true;
+    }
+    (container as Record<string, unknown>)[token] = value;
+    return true;
 }
 
 /**

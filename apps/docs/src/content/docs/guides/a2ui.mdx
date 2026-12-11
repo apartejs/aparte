@@ -93,7 +93,10 @@ array, a path without its leading `/` reads in the item.
 ```
 ````
 
-A block can carry `updateComponents`, `updateDataModel` and `deleteSurface` after it, applied in order. While
+A block can carry `updateComponents`, `updateDataModel` and `deleteSurface` after it, applied in order.
+The model writes all of it, so it is read as data: a message whose shape is wrong is skipped, a path
+never reaches the page's objects (`__proto__`, `prototype`, `constructor` lead nowhere), and a list
+grows by one item at most. While
 the block arrives, a quiet box holds its place; a block with nothing to draw, or a render that throws, shows
 its source.
 

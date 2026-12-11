@@ -146,3 +146,45 @@ describe('children', () => {
         expect(a2uiChildren(surface, { id: 't', component: 'Text', text: 'x' })).toEqual([]);
     });
 });
+
+describe('what a model may send', () => {
+    const update = (path: string, value: unknown): A2uiMessage => ({ version: '1.0', updateDataModel: { surfaceId: 's1', path, value } } as A2uiMessage);
+
+    it('cannot reach the page\'s objects through a path: __proto__, prototype and constructor lead nowhere', () => {
+        const surface = surfaceOf([
+            create(),
+            update('/__proto__/polluted', 'yes'),
+            update('/title/constructor/prototype/polluted', 'yes'),
+            update('/__proto__/hasOwnProperty', null),
+        ]);
+        writeA2uiValue(surface, { '@path': '/__proto__/typed' }, 'yes');
+        writeA2uiValue(surface, { '@path': 'constructor/prototype/typed' }, 'yes', '/employees/0');
+        expect(({} as Record<string, unknown>)['polluted']).toBeUndefined();
+        expect(({} as Record<string, unknown>)['typed']).toBeUndefined();
+        expect(typeof Object.prototype.hasOwnProperty).toBe('function');
+        expect(resolveA2uiValue(surface, { '@path': '/title/constructor' })).toBeUndefined();
+        expect(resolveA2uiValue(surface, { '@path': '/toString' })).toBeUndefined();
+        expect(resolveA2uiValue(surface, { '@path': '/title' })).toBe('Team');
+    });
+
+    it('cannot make a list longer than one past its end: an index far out is not written', () => {
+        const surface = surfaceOf([create(), update('/employees/4294967294', { name: 'Far' }), update('/employees/2', { name: 'Linus' })]);
+        const employees = (surface.dataModel as Record<string, unknown>)['employees'] as unknown[];
+        expect(employees).toHaveLength(3);
+        expect(employees[2]).toEqual({ name: 'Linus' });
+        expect(a2uiChildren(surface, surface.components.get('list')!)).toHaveLength(3);
+    });
+
+    it('skips a message whose shape is wrong instead of throwing: components as an object, a path that is not a string', () => {
+        const messages = [
+            { version: '1.0', createSurface: { surfaceId: 's1', components: { root: { component: 'Text' } } } },
+            create({ surfaceId: 's2' }),
+            { version: '1.0', updateComponents: { surfaceId: 's2', components: 'root' } },
+            { version: '1.0', updateDataModel: { surfaceId: 's2', path: 7, value: 'x' } },
+            { version: '1.0', createSurface: null },
+        ] as unknown as A2uiMessage[];
+        const surfaces = applyA2uiMessages(messages);
+        expect([...surfaces.keys()]).toEqual(['s2']);
+        expect((surfaces.get('s2')!.dataModel as Record<string, unknown>)['title']).toBe('Team');
+    });
+});
