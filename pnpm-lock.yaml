@@ -251,6 +251,9 @@ importers:
       '@aparte/engine':
         specifier: workspace:*
         version: link:../../../packages/engine
+      '@aparte/plugin-a2ui':
+        specifier: workspace:*
+        version: link:../../../packages/plugins/a2ui
       '@aparte/plugin-approval':
         specifier: workspace:*
         version: link:../../../packages/plugins/approval

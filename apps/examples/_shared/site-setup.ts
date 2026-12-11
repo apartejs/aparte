@@ -62,6 +62,7 @@ import { applySystemPrompt, loadSettings, resolveModelSource, settingsKeyResolve
 import { DELEGATE, delegateLabel, MISSING_FILE, mountSubagentPane, REFUSAL, routeDelegation, SUBAGENT_SCENARIOS } from './sub-agents';
 import { ACTIVITY_SCENARIOS, setupActivity } from './activity';
 import { DIFF_SCENARIOS, setupDiffReview } from './diff-review';
+import { A2UI_SCENARIOS, setupA2uiBooking } from './a2ui-booking';
 import { LINK_SCENARIOS } from './links';
 import { REASONING_SCENARIOS } from './slow-reasoning';
 
@@ -119,6 +120,8 @@ async function run(): Promise<SiteSetup> {
     // Markdown provider, which recognises maths once a `math` renderer is there.
     setupKatex();
     setupMermaid();
+    // An interface the model composes, in A2UI, drawn by this site (a2ui-booking.ts).
+    setupA2uiBooking();
     // Which Markdown provider streams a reply (`?markdown=`): marked redrawing the reply
     // (the default), marked's streaming entry, or the incremental streaming-markdown with
     // marked for a finished reply — the three a site can choose, all drawing maths.
@@ -195,6 +198,8 @@ async function run(): Promise<SiteSetup> {
                 ...ACTIVITY_SCENARIOS,
                 // An edit shown as a diff, and a review of it (diff-review.ts).
                 ...DIFF_SCENARIOS,
+                // A booking form the model composes in A2UI (a2ui-booking.ts).
+                ...A2UI_SCENARIOS,
                 // A reply holding a same-site link, another site's and an in-page one (links.ts).
                 ...LINK_SCENARIOS,
                 // Reasoning at a small local model's pace (slow-reasoning.ts), before the

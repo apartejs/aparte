@@ -395,9 +395,11 @@
 
 /* The code card is dark in both themes, at the product's near-black, whatever theme the
    highlighter carries: the plugin paints the block in the highlighter's own background
-   (an inline sheet, so this rule out-specifies it rather than following it). */
+   (an inline sheet, so this rule out-specifies it rather than following it). A block a renderer
+   has DRAWN (a chart, a card, a form) is not code: its <pre> stays clear, as core leaves it, or
+   the drawing's rounded corners show the dark behind them. */
 :root:root .aparte-code-content-wrapper .shiki,
-:root:root .aparte-code-content-wrapper pre {
+:root:root .aparte-code-content-wrapper pre:not([data-aparte-drawn]) {
   background-color: var(--aparte-code-bg);
 }
 
