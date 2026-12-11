@@ -15,7 +15,7 @@ import type { AparteStreamRunner, AparteStreamRunEmitter, AparteStreamRunOptions
 import type { AparteSegment, AparteStreamEvent, AparteMessage, AparteErrorSegment, AparteToolCallSegment, AparteRetryEventDetail, AparteContinueEventDetail } from '../types/index.js';
 import type { AparteAIProvider } from '../types/model-provider.js';
 import type { AparteToolCall, AparteTool, AparteApprovalRuling, AparteToolRun, AparteTurnContext } from '../types/tools.js';
-import type { AparteRequestMeta } from '../types/chat.js';
+import type { AparteReasoning, AparteRequestMeta } from '../types/chat.js';
 import type { AparteAttachment, AparteDeferredCall, AparteMessageToken } from '../types/models.js';
 import { AparteChatRequest, AparteChatMessage, AparteContentPart, AparteUsage, AparteFinishReason } from '../types/chat.js';
 import { AparteError, AparteErrorCode } from '../types/errors.js';
@@ -905,6 +905,11 @@ export class AparteClient {
         authConfig: string | Record<string, string> | undefined,
         opts?: {
             temperature?: number;
+            /**
+             * The level a continuation or a resumed turn goes on at: the one its reply recorded
+             * (none if it recorded none). A new turn reads the person's pick from the config.
+             */
+            reasoning?: AparteReasoning;
             /** Resume a turn a server loop paused (a reload): skip the first run. */
             resume?: NonNullable<AparteRunResult['suspended']>;
             /**
@@ -952,8 +957,9 @@ export class AparteClient {
         const registeredTools = this._toolsForCurrentModel();
         // The level the person picked, only for a model of this turn that declares it: a level
         // picked for one model never reaches another (a switch, "Regenerate with…"). Compared,
-        // never read, so a word core has never heard of and a token budget pass as they are.
-        const reasoning = this._config.getModelConfig().reasoning;
+        // never read, so a word core has never heard of and a token budget pass as they are. A
+        // reply that goes on (Continue, a resumed pause) goes on at the level it recorded.
+        const reasoning = opts?.resume || opts?.continued ? opts.reasoning : this._config.getModelConfig().reasoning;
         const declared = reasoning !== undefined && provider.id
             && this._config.getModel(provider.id, modelId)?.reasoning?.options.some((option) => option.value === reasoning);
         // One function for the request, because a compaction builds it twice: the messages
@@ -1035,6 +1041,7 @@ export class AparteClient {
                     providerId: provider.id,
                     modelId: baseRequest.modelId,
                     ...(baseRequest.temperature !== undefined ? { temperature: baseRequest.temperature } : {}),
+                    ...(baseRequest.reasoning !== undefined ? { reasoning: baseRequest.reasoning } : {}),
                 },
             });
         }
@@ -1377,6 +1384,7 @@ export class AparteClient {
             reply.model?.modelId || config.defaultModel || '',
             authConfig, {
                 continued: { partial, finishReason, interrupted },
+                ...(reply.model?.reasoning !== undefined ? { reasoning: reply.model.reasoning } : {}),
                 meta: { ...this._turnMeta(asked).meta, continuation: { messageId } },
                 ...(conversationId ? { conversationId } : {}),
                 ...(asked ? { userMessage: { content: userContent(messageWireText(asked), resent.parts), messageId: asked.id } } : {}),
@@ -2856,6 +2864,7 @@ export class AparteClient {
                     return at >= 0 ? this._resumeBase(now, at) : base;
                 },
                 ...(recorded?.temperature !== undefined ? { temperature: recorded.temperature } : {}),
+                ...(recorded?.reasoning !== undefined ? { reasoning: recorded.reasoning } : {}),
                 ...(conversationId ? { conversationId } : {}),
                 ...(agentNames.size > 0 ? { agentNames } : {}),
             });

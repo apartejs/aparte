@@ -8,7 +8,8 @@
 import { describe, it, expect } from 'vitest';
 import { AparteClient } from '../aparte-client.js';
 import { AparteConfig } from '../../config/index.js';
-import type { AparteAIModel, AparteChatRequest, AparteReasoning } from '../../types/index.js';
+import { AparteDirectTransport } from '../../transport/direct-transport.js';
+import type { AparteAIModel, AparteChatRequest, AparteMessage, AparteReasoning, AparteSegment } from '../../types/index.js';
 
 const LEVELS: AparteAIModel['reasoning'] = {
     options: [{ value: 'low', label: 'Low' }, { value: 'high', label: 'High' }, { value: 'xhigh' }],
@@ -126,14 +127,15 @@ describe('the reasoning level on the request', () => {
     });
 
     it('rides on a continuation: the provider builds it from a request that already carries the level', async () => {
+        // The continuation is handed the level its reply recorded; the pick since is another one.
         let given: AparteChatRequest | undefined;
-        const turn = turnWith([{ id: 'm', name: 'M', reasoning: LEVELS }], 'high', {
+        const turn = turnWith([{ id: 'm', name: 'M', reasoning: LEVELS }], 'low', {
             continueRequest: (request: AparteChatRequest, partial: string) => {
                 given = request;
                 return { ...request, messages: [...request.messages, { role: 'assistant', content: partial }] };
             },
         });
-        await turn.run('m', { continued: { partial: 'The capital is' } });
+        await turn.run('m', { continued: { partial: 'The capital is' }, reasoning: 'high' });
         expect(given?.reasoning).toBe('high');
         expect(turn.seen()?.reasoning).toBe('high');
     });
@@ -178,5 +180,110 @@ describe('the config announces the levels of the selected model', () => {
         answer = [{ id: 'm', name: 'M', contextWindow: 8000, reasoning: { options: [{ value: 'low' }, { value: 'high' }] } }];
         await cfg.refreshProviderModels('p');
         expect(heard).toBe(1);
+    });
+});
+
+/*
+ * A level is a setting of the turn, like its temperature: the reply records the one it ran at,
+ * and the two ways a reply goes on after the fact — Continue, and a pause resumed after a
+ * reload — go on at THAT level, not at whatever is picked by then (another level, or none
+ * after the reload, since the pick is not saved).
+ */
+describe('a reply goes on at the level it ran at', () => {
+    const HIGH_AND_LOW: AparteAIModel[] = [{ id: 'm', name: 'M', reasoning: LEVELS }];
+
+    function chatOn(initial: AparteMessage[] = []) {
+        const sent: AparteChatRequest[] = [];
+        const messages: AparteMessage[] = structuredClone(initial);
+        const cfg = new AparteConfig();
+        cfg.registerAIProvider({
+            id: 'p', getMetadata: () => ({ id: 'p', name: 'P' }),
+            getModels: () => HIGH_AND_LOW,
+            chat: async (request: AparteChatRequest) => { sent.push(request); return 'words'; },
+            continueRequest: (request: AparteChatRequest, partial: string) => ({
+                ...request, messages: [...request.messages, { role: 'assistant', content: partial }],
+            }),
+        } as never);
+        cfg.setModelConfig({ defaultProvider: 'p', defaultModel: 'm' });
+        cfg.setKeyProvider(() => '');
+        cfg.setTransport(new AparteDirectTransport({ byok: true }));
+        const last = () => messages.at(-1)!;
+        const el = Object.assign(document.createElement('div'), {
+            id: 'chat',
+            getMessages: () => messages,
+            getMessage: (id: string) => messages.find((m) => m.id === id),
+            appendMessage: (m: AparteMessage) => { messages.push({ ...m }); },
+            updateMessage: (id: string, u: Partial<AparteMessage>) => { const m = messages.find((x) => x.id === id); if (m) Object.assign(m, u); },
+            addSegment: (s: AparteSegment) => { last().segments = [...(last().segments ?? []), { ...s }]; },
+            updateSegment: (id: string, u: Partial<AparteSegment>) => {
+                last().segments = last().segments?.map((s) => (s.id === id ? ({ ...s, ...u } as AparteSegment) : s));
+            },
+            updateLastMessage: () => {}, typeName: () => {}, setUsage: () => {}, setStep: () => {},
+        });
+        const runs: AparteChatRequest[] = [];
+        const client = new AparteClient({ config: cfg, autoRegister: false, targetResolver: () => el as never });
+        const resumer = new AparteClient({
+            config: cfg, autoRegister: false, targetResolver: () => el as never,
+            streamRunner: async (opts: { baseRequest: AparteChatRequest; emitter: (e: unknown) => void }) => {
+                runs.push(opts.baseRequest);
+                opts.emitter({ type: 'run-start' });
+                opts.emitter({ type: 'run-done' });
+                return undefined;
+            },
+            approvalResolver: async () => ({ approved: true }),
+        } as never);
+        const c = client as unknown as { _beginUserTurn(): void; _handleSend(e: Event): Promise<void>; _handleContinue(e: Event): Promise<void> };
+        return {
+            cfg, sent, runs, messages, el, resumer,
+            send: async () => { c._beginUserTurn(); await c._handleSend(new CustomEvent('aparte-send', { detail: { content: 'go' } })); },
+            continueReply: (id: string) => c._handleContinue(new CustomEvent('aparte-continue', { detail: { messageId: id, targetId: 'chat' } })),
+        };
+    }
+
+    it('records the level on the reply, beside its model, and none where the model declares it not', async () => {
+        const chat = chatOn();
+        chat.cfg.setModelConfig({ reasoning: 'high' });
+        await chat.send();
+        expect(chat.messages.at(-1)!.model).toEqual({ providerId: 'p', modelId: 'm', reasoning: 'high' });
+
+        chat.cfg.setModelConfig({ reasoning: 'max' });
+        await chat.send();
+        expect(chat.messages.at(-1)!.model).toEqual({ providerId: 'p', modelId: 'm' });
+    });
+
+    const question: AparteMessage = { id: 'u1', role: 'user', content: 'Explain', timestamp: 1 };
+    const cutAt = (reasoning?: AparteReasoning): AparteMessage => ({
+        id: 'a1', role: 'assistant', content: '', timestamp: 2, status: 'completed', finishReason: 'length',
+        model: { providerId: 'p', modelId: 'm', ...(reasoning !== undefined ? { reasoning } : {}) },
+        segments: [{ id: 's1', type: 'text', content: 'First,' } as AparteSegment],
+    });
+
+    it('Continue sends the level the reply ran at, not the one picked since', async () => {
+        const chat = chatOn([question, cutAt('high')]);
+        chat.cfg.setModelConfig({ reasoning: 'low' });
+        await chat.continueReply('a1');
+        expect(chat.sent[0]?.reasoning).toBe('high');
+    });
+
+    it('Continue sends no level for a reply that ran without one, whatever is picked since', async () => {
+        const chat = chatOn([question, cutAt()]);
+        chat.cfg.setModelConfig({ reasoning: 'low' });
+        await chat.continueReply('a1');
+        expect(chat.sent[0]).toBeDefined();
+        expect(chat.sent[0]).not.toHaveProperty('reasoning');
+    });
+
+    it('a pause resumed after a reload runs at the level the reply recorded, with nothing picked', async () => {
+        const paused: AparteMessage = {
+            id: 'a1', role: 'assistant', content: '', timestamp: 2, status: 'completed',
+            model: { providerId: 'p', modelId: 'm', reasoning: 'high' },
+            segments: [{
+                id: 'tool-c1', type: 'tool_call', status: 'awaiting-approval',
+                toolCall: { id: 'c1', name: 'write', input: {} }, deferred: { reason: 'approval', ticket: 'T' },
+            } as AparteSegment],
+        };
+        const chat = chatOn([question, paused]);
+        expect(await chat.resumer.resumeDeferred(chat.el as never)).toBe(true);
+        expect(chat.runs[0]?.reasoning).toBe('high');
     });
 });
