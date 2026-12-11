@@ -1,0 +1,232 @@
+---
+import Landing from '../../layouts/Landing.astro';
+import { bundled } from '../../lib/bundled-model';
+import { PRODUCT_READER_RUNTIMES } from '../../data/model-runtimes';
+import '../../styles/model-page.css';
+
+/*
+ * The product page of aparte-product-reader, on the frame of /models/privacy/ and under the same
+ * two rules: nothing typed that can be measured (the size and the version read from the English
+ * package the site installs — the French one weighs the same —, the latency measured in the
+ * visitor's tab), and the limits said on
+ * the page before the reader finds them — it reads about 3,500 characters, a whole web page
+ * brings other products it may quote, and it is silent more often in French.
+ *
+ * The demo shows what a shop would show — the answer, quoted from the page — and where it comes
+ * from, the passage marked in the page. `#demo` is the address to give. The model runs in a
+ * worker: see src/lib/reader-demo.ts and reader-worker.ts.
+ */
+const READER = bundled('@aparte/product-reader-en', ['en']);
+const VERSION = READER.version;
+const MB = (READER.kb / 1000).toFixed(1);
+
+/**
+ * Four invented product pages, two per language, written as a page's `innerText` gives them (a
+ * list item is a line, without its bullet). Their questions show the four things the reader
+ * does: a yes, a no, a quote without a verdict, and silence when the page does not say. The
+ * answers are the model's, live; none is written here.
+ */
+const PRODUCTS = [
+    {
+        lang: 'en',
+        name: 'Nordic Wool Throw',
+        page: 'Nordic Wool Throw\n\nA soft, warm throw for the sofa or the foot of the bed, woven in a herringbone pattern.\n\nSize: 130 x 170 cm\nMaterial: 100% merino wool\nFringed edges\nWeight: 1.1 kg\n\nCare: hand wash only in cold water, do not tumble dry. Dry flat.\n\nMade in Portugal. Not suitable for children under 3 years.',
+        questions: ['Is it suitable for a baby?', 'Can I tumble dry it?', 'Where is it made?', 'What colour is it?'],
+    },
+    {
+        lang: 'en',
+        name: 'Aria Wireless Headphones',
+        page: 'Aria Wireless Headphones\n\nOver-ear headphones with active noise cancelling and a foldable frame.\n\nBattery: up to 40 hours, 30 hours with noise cancelling on\nFast charge: 10 minutes give 5 hours of playback (USB-C)\nBluetooth 5.3, connects to two devices at once\nWeight: 250 g\n\nIn the box: carrying case, USB-C cable, 3.5 mm audio cable.\n\nNot water resistant: do not use in the rain or while swimming. Two-year warranty.',
+        questions: ['Does it come with a case?', 'Can I wear them while swimming?', 'How long does the battery last?', 'How much do they cost?'],
+    },
+    {
+        lang: 'fr',
+        name: 'Plaid Nordique en laine',
+        page: "Plaid Nordique en laine\n\nUn plaid doux et chaud pour le canapé ou le pied du lit, tissé en chevrons.\n\nDimensions : 130 x 170 cm\nMatière : 100 % laine mérinos\nBords à franges\nPoids : 1,1 kg\n\nEntretien : lavage à la main uniquement, à l'eau froide, ne pas sécher en machine. Sécher à plat.\n\nFabriqué au Portugal. Ne convient pas aux enfants de moins de 3 ans.",
+        questions: ['Est-ce que je peux le laver en machine ?', 'Quelle taille fait-il ?', 'Où est-il fabriqué ?', 'De quelle couleur est-il ?'],
+    },
+    {
+        lang: 'fr',
+        name: 'Cafetière italienne Moka',
+        page: "Cafetière italienne Moka, 6 tasses\n\nCafetière italienne en aluminium pour un café serré, comme au bar.\n\nContenance : 6 tasses (300 ml)\nCompatible gaz, électrique et vitrocéramique ; ne fonctionne pas sur induction\nPoignée qui ne chauffe pas\n\nEntretien : ne pas passer au lave-vaisselle, rincer à l'eau claire.\n\nGarantie 2 ans.",
+        questions: ['Je peux la mettre au lave-vaisselle ?', 'Elle marche sur induction ?', 'Combien de tasses on peut faire ?', 'Elle est livrée avec des filtres ?'],
+    },
+];
+const FIRST = PRODUCTS[0];
+
+const TITLE = 'aparte-product-reader — answer shoppers from the product page, no API call';
+const DESCRIPTION =
+    `Answers a shopper's question by quoting the product page, and says yes or no when it is sure: `
+    + `${MB} MB per language, English and French, no API call. Try it in your browser.`;
+/** Written from the entry in src/pages/og/[...slug].ts; change one and change the other. */
+const IMAGE_ALT =
+    'A dark card with a brass edge and the aparté mascot, headed “The answer is on the page”, '
+    + 'over the line “aparte-product-reader answers a shopper’s question by quoting the product '
+    + 'page, and says yes or no when it is sure. Nothing leaves the page.”';
+---
+
+<Landing
+  title={TITLE}
+  description={DESCRIPTION}
+  canonical="https://apartejs.dev/models/product-reader/"
+  ogImage="https://apartejs.dev/og/models/product-reader.png"
+  ogImageAlt={IMAGE_ALT}
+>
+  <div class="mp">
+    <header class="mp-head">
+      <p class="eyebrow"><a href="/models/">Models</a> &mdash; <b>aparte-product-reader {VERSION}</b></p>
+      <h1 class="thesis serif">The answer is <em>on</em> the page.</h1>
+      <p class="lede">
+        aparte-product-reader answers a shopper&#8217;s question from the product page they are
+        reading. It finds the sentence that says it and quotes it word for word &#8212; a price, a
+        size or a model number is never rewritten &#8212; and says yes or no when it is sure. When
+        the page does not say, it stays silent rather than guess. <b>{MB} MB</b> per language,
+        English and French, and the page and the question never leave the browser.
+      </p>
+    </header>
+
+    <!-- ── the demo: the top of the page, and the address to give ── -->
+    <section class="demo" id="demo" aria-label="Try the model" data-size={`${MB} MB`}>
+      <div class="demo-card">
+        <div class="demo-in">
+          <div class="rd-top">
+            <label class="lab" for="rd-page">A product page</label>
+            <fieldset class="rd-lang">
+              <legend>The page&#8217;s language</legend>
+              <label><input type="radio" name="rd-lang" value="en" checked={FIRST.lang === 'en'} />English</label>
+              <label><input type="radio" name="rd-lang" value="fr" checked={FIRST.lang === 'fr'} />French</label>
+            </fieldset>
+          </div>
+          <textarea id="rd-page" class="rd-page" rows="11" spellcheck="false" autocomplete="off"
+            placeholder="Paste the product block: the title, the description, the specifications…">{FIRST.page}</textarea>
+          <div class="examples" role="group" aria-label="Or try one of these pages">
+            {PRODUCTS.map((p) => (
+              <button type="button" class="ex" data-page={p.page} data-lang={p.lang} data-questions={JSON.stringify(p.questions)}>
+                <span class="ex-lang" aria-hidden="true">{p.lang}</span>
+                <span class="ex-text">{p.name}</span>
+              </button>
+            ))}
+          </div>
+          <form class="rd-ask">
+            <label class="lab" for="rd-question">A question</label>
+            <div class="rd-ask-row">
+              <input id="rd-question" type="text" autocomplete="off" spellcheck="false" value={FIRST.questions[0]}
+                placeholder="Is it waterproof?" />
+              <button type="submit" class="btn btn-primary">Ask</button>
+            </div>
+          </form>
+          <div class="examples" role="group" aria-label="Or ask one of these" data-rd-questions></div>
+        </div>
+        <div class="demo-out">
+          <p class="lab">The answer</p>
+          <p class="rd-answer" aria-live="polite" data-rd-answer></p>
+          <p class="lab">Where it is on the page</p>
+          <p class="found" data-rd-found></p>
+          <p class="meter" data-rd-state>Loading the English model, {MB} MB&hellip;</p>
+        </div>
+      </div>
+      <p class="demo-note">
+        Everything above is the model&#8217;s, computed in this tab: the sentence is what
+        <code>format()</code> returns, the marked passage is the one it quotes, and the latency is
+        measured here. The examples are invented pages; paste your own &#8212; the product block,
+        not the whole web page.
+      </p>
+    </section>
+
+    <!-- ── the numbers ──────────────────────────────────────────────────── -->
+    <section class="band">
+      <h2 class="serif">What it <span class="paren">(</span>weighs<span class="paren">)</span></h2>
+      <div class="figures">
+        <div class="fig"><b>{MB} MB</b><span>the file, per language<em>English or French; the body in 2 bits</em></span></div>
+        <div class="fig"><b>11.7 M</b><span>parameters<em>read with WebAssembly, on one core</em></span></div>
+        <div class="fig"><b data-rd-ms>&#8230; ms</b><span>per question<em>measured above, in your tab</em></span></div>
+        <div class="fig"><b>0</b><span>network calls<em>after the file: the model runs in the page</em></span></div>
+        <div class="fig"><b>78.7 %</b><span>right answers, English<em>on our test set, inventing at most 5 %</em></span></div>
+        <div class="fig"><b>71.8 %</b><span>right answers, French<em>the same test, &#177;3.7 points</em></span></div>
+      </div>
+      <p class="sec-note">
+        Right answers: the share of the questions the page answers that get a correct answer, judged
+        by a language model, with the reader tuned to answer at most 5 % of the questions the page
+        does not answer. The test set is real product pages; the other trade-offs and the success by
+        length of text are on the
+        <a href="https://huggingface.co/apartejs/aparte-product-reader" target="_blank" rel="noopener">model card &#8594;</a>
+      </p>
+    </section>
+
+    <!-- ── use it ───────────────────────────────────────────────────────── -->
+    <section class="band">
+      <h2 class="serif">On the product <span class="paren">(</span>page<span class="paren">)</span></h2>
+      <p class="sec-sub">
+        Give it the product block &#8212; the title, the description, the specifications &#8212; and
+        the shopper&#8217;s question. It answers with a sentence of that block, never with one of its own.
+      </p>
+      <div class="code"><pre><code><span class="kw">import</span> {'{'} loadReader {'}'} <span class="kw">from</span> <span class="st">'@aparte/product-reader-en'</span>;   <span class="cm">// or -fr</span>
+
+<span class="kw">const</span> reader = <span class="kw">await</span> <span class="fn">loadReader</span>();   <span class="cm">// the model in the package, its SHA-256 checked</span>
+<span class="kw">const</span> page = document.<span class="fn">querySelector</span>(<span class="st">'.product-details'</span>).innerText;  <span class="cm">// your shop's product block</span>
+<span class="kw">const</span> answer = reader.<span class="fn">ask</span>(page, <span class="st">'Can I tumble dry it?'</span>);
+answer.answered ? reader.<span class="fn">format</span>(answer) : <span class="kw">null</span>;   <span class="cm">// 'According to the page, no: "…do not tumble dry."'</span></code></pre></div>
+      <p class="sec-note">
+        <code>npm install @aparte/product-reader-en</code>, or <code>-fr</code> &#8212; <code>ask()</code> takes a few hundred
+        milliseconds on one core, more on a long block: in a page, run it in a Web Worker, as the demo
+        above does (the package README has the worker). <code>answer.passage</code> gives the quoted
+        passage&#8217;s place in the page, to highlight it, and <code>answer.verdict</code> the yes or
+        no. The model ships in the package: once a bundler has built your app, pass the file it
+        serves as <code>url</code> (with Vite, <code>@aparte/product-reader-en/model?url</code>), as the
+        demo does.
+      </p>
+    </section>
+
+    <!-- ── where it runs ────────────────────────────────────────────────── -->
+    <section class="band" id="runtimes">
+      <h2 class="serif">Where it <span class="paren">(</span>runs<span class="paren">)</span></h2>
+      <p class="sec-sub">
+        One runtime for now, in JavaScript, with no dependency. Its tests compare it with the model
+        it was exported from, on 200 questions over invented pages published beside the model: the
+        same answers, passage for passage.
+      </p>
+      <dl class="mp-facts runtimes">
+        {PRODUCT_READER_RUNTIMES.map((runtime) => (
+          <>
+            <dt><a href={runtime.href} target="_blank" rel="noopener">{runtime.language}</a></dt>
+            <dd>
+              {runtime.platforms}
+              <span class="runtime-install">{runtime.installNote && `${runtime.installNote}: `}<code>{runtime.install}</code></span>
+            </dd>
+          </>
+        ))}
+      </dl>
+    </section>
+
+    <!-- ── what it is, and is not ───────────────────────────────────────── -->
+    <section class="band">
+      <h2 class="serif">What it <span class="paren">(</span>is<span class="paren">)</span>, and is not</h2>
+      <dl class="mp-facts">
+        <dt>A quote, not a paraphrase</dt>
+        <dd>The answer is a sentence of the page, cut short when it is long, with a short opening before it (&#8220;According to the page&#8221;). The reader writes nothing of its own: what the shopper reads, the shop wrote.</dd>
+        <dt>Yes or no, when sure</dt>
+        <dd>A verdict is said only when its probability reaches 0.9; below that, the quote comes alone. &#8220;No&#8221; is the less reliable of the two.</dd>
+        <dt>Silent rather than wrong</dt>
+        <dd>It is tuned to answer at most 5 % of the questions the page does not answer. The price is silence on some it could have answered, more often in French than in English.</dd>
+        <dt>The product block, not the page</dt>
+        <dd>It reads about 3,500 characters; the end of a longer text is not read (<code>answer.truncated</code> says so). A whole web page also brings the menu, the reviews and the related products, whose prices and sizes it may quote instead: on texts lengthened with other products, 39 % of the answers are right in English and 34 % in French.</dd>
+        <dt>English and French</dt>
+        <dd>One model per language, the only two it is trained and tested on. The scores come from our own test set, judged by a language model, not from an independent audit.</dd>
+        <dt>Open</dt>
+        <dd>MIT, code and weights.</dd>
+      </dl>
+      <p class="st-links">
+        <a href="https://huggingface.co/apartejs/aparte-product-reader" target="_blank" rel="noopener">The model card &#8594;</a>
+        <a href="https://github.com/apartejs/aparte-product-reader-model" target="_blank" rel="noopener">The code &#8594;</a>
+        <a href="https://www.npmjs.com/package/@aparte/product-reader-en" target="_blank" rel="noopener">On npm &#8594;</a>
+      </p>
+    </section>
+  </div>
+
+  <script>
+    // The real packages, the ones a shop installs, in a worker: see src/lib/reader-worker.ts.
+    import { mountReaderDemo } from '../../lib/reader-demo';
+
+    mountReaderDemo(document.getElementById('demo')!);
+  </script>
+</Landing>

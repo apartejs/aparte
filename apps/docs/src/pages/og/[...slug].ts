@@ -47,6 +47,7 @@ const pages = Object.fromEntries([
     ['models/titler', { title: 'A title for every conversation, as you type', description: 'aparte-titler picks 3 to 6 words out of the first message. 133 KB for 17 languages, a few milliseconds per title, nothing leaves the page.' }],
     ['models/privacy', { title: 'Personal data, masked before it is sent', description: 'aparte-privacy finds names, addresses, emails, phone numbers and account numbers in a message. ~200 KB, a few milliseconds, nothing leaves the page.' }],
     ['models/secrets', { title: 'A password in a message, caught before it is sent', description: 'aparte-secrets reads the context around a value, so it finds the passwords and keys a pattern scanner misses. ~200 KB, nothing leaves the page.' }],
+    ['models/product-reader', { title: 'The answer is on the page', description: 'aparte-product-reader answers a shopper’s question by quoting the product page, and says yes or no when it is sure. Nothing leaves the page.' }],
     // /templates/ and each template's page are Astro pages too; a template's card is read from
     // its own meta.ts, so a template that joins the grid gets its card with nothing to add here.
     ['templates', { title: 'Templates', description: 'Whole apps built with aparté, running live. Open one, use it, copy its code.' }],
