@@ -121,8 +121,9 @@ aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider({
 
 A level is written only when `models` declares it for the model, and that is the bound on a
 server: run behind `createAparteChatHandler`, this provider's `models` is the server's list, so a
-page that sends `'max'` to a model declared up to `'high'` sends nothing. What the option returns
-wins over `extraBody` and cannot replace a field the adapter writes. LM Studio documents no
+page that sends `'max'` to a model declared up to `'high'` sends nothing. A level the option
+returns `undefined` for is written as `reasoning_effort`. What it returns wins over `extraBody`,
+key by key at the top of the body, and cannot replace a field the adapter writes. LM Studio documents no
 reasoning field, and llama.cpp sets most of it with server flags: declare levels there only with a
 `reasoning` option your server honours.
 

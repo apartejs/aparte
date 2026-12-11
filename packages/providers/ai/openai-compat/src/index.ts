@@ -101,9 +101,10 @@ export interface OpenAICompatProviderOptions {
      * (`chat_template_kwargs`), a token budget field. The `OPENROUTER` preset writes its
      * `reasoning` object. A level is written only when `models` declares it for the model
      * (`AparteAIModel.reasoning`), which is what bounds it on a server; what this returns cannot
-     * replace a field this adapter writes, and wins over `extraBody`.
+     * replace a field this adapter writes, and wins over `extraBody`. A level it returns
+     * `undefined` for is written as `reasoning_effort`.
      */
-    reasoning?: (value: AparteReasoning) => Record<string, unknown>;
+    reasoning?: (value: AparteReasoning) => Record<string, unknown> | undefined;
     /**
      * Send who wrote a message (`AparteChatMessage.name`, from `AparteMessage.author`) as
      * the participant `name` of the user and assistant messages, so the model can tell an
@@ -463,7 +464,7 @@ export function createOpenAICompatProvider(opts: OpenAICompatProviderOptions): O
         if (level === undefined) return {};
         const model = opts.models?.find((m) => m.id === request.modelId);
         if (!model?.reasoning?.options.some((option) => option.value === level)) return {};
-        return opts.reasoning ? opts.reasoning(level) : { reasoning_effort: level };
+        return opts.reasoning?.(level) ?? { reasoning_effort: level };
     };
 
     return {

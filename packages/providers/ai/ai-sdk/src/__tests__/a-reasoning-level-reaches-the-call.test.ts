@@ -83,4 +83,13 @@ describe('the reasoning level on the AI SDK call', () => {
         expect(warn).toHaveBeenCalledTimes(1);
         expect(String(warn.mock.calls[0]![0])).toContain('reasoning');
     });
+
+    it('leaves a word the app\'s writing returns nothing for to the SDK\'s own setting', async () => {
+        // The documented writing: a budget the app's way, every word the default way.
+        const budgets = { reasoning: (value: unknown) => (typeof value === 'number' ? { providerOptions: { v: { budget: value } } } : undefined) };
+        const word = await run({ reasoning: 'high' }, budgets);
+        expect(word.reasoning).toBe('high');
+        expect(word.providerOptions).toBeUndefined();
+        expect((await run({ modelId: 'claude', reasoning: 4096 }, budgets)).providerOptions?.['v']).toEqual({ budget: 4096 });
+    });
 });

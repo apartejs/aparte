@@ -70,6 +70,18 @@ describe('the reasoning level in the body', () => {
         expect(body).not.toHaveProperty('reasoning_effort');
     });
 
+    it('writes a level the app\'s writing returns nothing for as reasoning_effort', () => {
+        const mixed: AparteAIModel = { id: 'mixed', name: 'Mixed', reasoning: { options: [{ value: 'high' }, { value: 8192 }] } };
+        const vllm = createOpenAICompatProvider({
+            ...presets.VLLM, models: [mixed],
+            reasoning: (value) => (typeof value === 'number' ? { thinking_token_budget: value } : undefined),
+        });
+        expect(bodyOf(vllm, ask({ modelId: 'mixed', reasoning: 'high' }))['reasoning_effort']).toBe('high');
+        const budget = bodyOf(vllm, ask({ modelId: 'mixed', reasoning: 8192 }));
+        expect(budget['thinking_token_budget']).toBe(8192);
+        expect(budget).not.toHaveProperty('reasoning_effort');
+    });
+
     it('never lets the writing replace a field of the request, and wins over a fixed extraBody', () => {
         const provider = createOpenAICompatProvider({
             id: 'x', baseURL: 'https://x.test/v1', models: [GPT_OSS],

@@ -89,10 +89,11 @@ export interface AiSdkProviderOptions {
     /**
      * How a reasoning level (`request.reasoning`) reaches the call. By default an effort word goes
      * to the SDK's own `reasoning` setting, which each vendor package translates; anything else
-     * (a token budget) needs this, usually as `providerOptions`. A level is handed over only when
-     * `models` declares it for the model (`AparteAIModel.reasoning`).
+     * (a token budget) needs this, usually as `providerOptions`. A level it returns `undefined`
+     * for goes the default way. A level is handed over only when `models` declares it for the
+     * model (`AparteAIModel.reasoning`).
      */
-    reasoning?: (value: AparteReasoning) => AiSdkReasoningSettings;
+    reasoning?: (value: AparteReasoning) => AiSdkReasoningSettings | undefined;
 }
 
 /** What the `reasoning` option may set on the AI SDK call. */
@@ -397,7 +398,8 @@ export function createAiSdkProvider(opts: AiSdkProviderOptions): AparteAIProvide
         if (level === undefined) return {};
         const model = opts.models?.find((m) => m.id === request.modelId);
         if (!model?.reasoning?.options.some((option) => option.value === level)) return {};
-        if (opts.reasoning) return opts.reasoning(level);
+        const written = opts.reasoning?.(level);
+        if (written) return written;
         if (typeof level === 'string') return { reasoning: level as AiSdkReasoningSettings['reasoning'] };
         if (!warnedBudget) {
             warnedBudget = true;

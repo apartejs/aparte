@@ -69,7 +69,8 @@ A model given `reasoning` in `models` offers those levels in the
 [reasoning picker](/components/model-selector/#pick-a-reasoning-level). An effort word goes to the
 SDK's own `reasoning` setting, which each vendor package translates. A token budget is not a word
 the SDK takes, so the `reasoning` option writes it, usually as `providerOptions`
-(`AiSdkReasoningSettings` is what it may return):
+(`AiSdkReasoningSettings` is what it may return). A level it returns `undefined` for goes the
+default way, so a word still reaches the SDK's setting:
 
 ```ts
 import type { LanguageModel } from 'ai';
@@ -81,8 +82,8 @@ const provider = createAiSdkProvider({
   id: 'vendor',
   languageModel: (id) => vendor(id),
   models: [{ id: 'a-thinking-model', name: 'Thinker', reasoning: { options: [{ value: 2048, label: 'Think' }, { value: 16000, label: 'Think hard' }] } }],
-  // The vendor's own budget field, under the name its @ai-sdk package documents.
-  reasoning: (budget) => ({ providerOptions: { vendor: { thinkingBudget: Number(budget) } } }),
+  // A budget in the vendor's own field, under the name its @ai-sdk package documents.
+  reasoning: (level) => (typeof level === 'number' ? { providerOptions: { vendor: { thinkingBudget: level } } } : undefined),
 });
 ```
 

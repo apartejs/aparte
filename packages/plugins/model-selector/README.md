@@ -67,7 +67,10 @@ aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider({
   models: [{
     id: 'gpt-oss:20b',
     name: 'gpt-oss 20B',
-    reasoning: { options: [{ value: 'low', label: 'Fast' }, { value: 'high', label: 'Thorough' }], default: 'low' },
+    reasoning: {
+      options: [{ value: 'low', label: 'Fast' }, { value: 'medium', label: 'Balanced' }, { value: 'high', label: 'Thorough' }],
+      default: 'medium',   // what the model runs at when no level is sent
+    },
   }],
 }));
 ```
