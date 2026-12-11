@@ -25,12 +25,15 @@ export type {
     AparteAIModel,
     AparteModelConfig,
     AparteModelChangeEventDetail,
+    AparteModelReasoning,
+    AparteReasoningOption,
+    AparteReasoning,
 } from '@aparte/core';
 
 // The element described for a framework wrapper — `createAparteElement(modelSelectorElement)` in React,
 // `AparteVueElement<typeof modelSelectorElement>` and `AparteSvelteElement<typeof modelSelectorElement>` in Vue and
 // Svelte. Data only, generated from the manifest: it defines nothing.
-export { modelSelectorElement } from './generated/element-specs.js';
+export { modelSelectorElement, reasoningSelectorElement } from './generated/element-specs.js';
 
 // Touches the DOM only when called, so it is importable on the server like core's `setup*`.
 export { setupRegenerateWith } from './regenerate-with.js';

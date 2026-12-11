@@ -50,6 +50,7 @@ import type {
     AparteStreamEvent,
     AparteUsage,
     AparteFinishReason,
+    AparteReasoning,
 } from '@aparte/core';
 import { AparteErrorCode, contentToText } from '@aparte/core';
 import { streamText, jsonSchema, tool } from 'ai';
@@ -85,7 +86,18 @@ export interface AiSdkProviderOptions {
     models?: AparteAIModel[];
     /** Override the default apiKey settings schema. */
     configSchema?: AparteAIProviderConfigSchema;
+    /**
+     * How a reasoning level (`request.reasoning`) reaches the call. By default an effort word goes
+     * to the SDK's own `reasoning` setting, which each vendor package translates; anything else
+     * (a token budget) needs this, usually as `providerOptions`. A level it returns `undefined`
+     * for goes the default way. A level is handed over only when `models` declares it for the
+     * model (`AparteAIModel.reasoning`).
+     */
+    reasoning?: (value: AparteReasoning) => AiSdkReasoningSettings | undefined;
 }
+
+/** What the `reasoning` option may set on the AI SDK call. */
+export type AiSdkReasoningSettings = Pick<Parameters<typeof streamText>[0], 'reasoning' | 'providerOptions'>;
 
 // ─── aparté ⇄ AI SDK shaping ─────────────────────────────────────────────────
 
@@ -379,6 +391,22 @@ const DEFAULT_CONFIG_SCHEMA = (opts: AiSdkProviderOptions): AparteAIProviderConf
  */
 export function createAiSdkProvider(opts: AiSdkProviderOptions): AparteAIProvider {
     const displayName = opts.name ?? opts.id;
+    let warnedBudget = false;
+    /** The call settings of the request's reasoning level: only a level `models` declares for the model. */
+    const reasoningSettings = (request: AparteChatRequest): AiSdkReasoningSettings => {
+        const level = request.reasoning;
+        if (level === undefined) return {};
+        const model = opts.models?.find((m) => m.id === request.modelId);
+        if (!model?.reasoning?.options.some((option) => option.value === level)) return {};
+        const written = opts.reasoning?.(level);
+        if (written) return written;
+        if (typeof level === 'string') return { reasoning: level as AiSdkReasoningSettings['reasoning'] };
+        if (!warnedBudget) {
+            warnedBudget = true;
+            console.warn(`[${displayName}] A reasoning budget (${level}) is not an effort word the AI SDK takes: give the provider a \`reasoning\` option that writes it, usually as providerOptions.`);
+        }
+        return {};
+    };
 
     return {
         id: opts.id,
@@ -414,6 +442,7 @@ export function createAiSdkProvider(opts: AiSdkProviderOptions): AparteAIProvide
                 temperature: request.temperature,
                 maxOutputTokens: request.maxTokens,
                 seed: request.seed,
+                ...reasoningSettings(request),
                 abortSignal: ctx?.signal,
                 ...(request.tools?.length
                     ? { tools: toToolSet(request.tools), toolChoice: toToolChoice(request.toolChoice) ?? 'auto' }

@@ -20,7 +20,7 @@ import {
     type AparteRetryEventDetail,
 } from '@aparte/core';
 import { loadModelList } from './model-list.js';
-import { regenerateWord } from './regenerate-strings.js';
+import { word } from './words.js';
 
 const ACTION_ID = 'regenerate-with';
 /** The action's button in a reply's row; the row is drawn again on a config change, so it is found, not kept. */
@@ -72,7 +72,7 @@ export function setupRegenerateWith(options: { config?: AparteConfig } = {}): ()
         const menu = doc.createElement('div');
         menu.className = 'aparte-menu aparte-regenerate-menu';
         menu.setAttribute('role', 'menu');
-        menu.setAttribute('aria-label', regenerateWord(chatConfig, 'regenerateWith'));
+        menu.setAttribute('aria-label', word(chatConfig, 'regenerateWith'));
         // Placed by the opener, out of the top layer's centring; the menu recipe draws the rest.
         menu.style.cssText = 'position:fixed;inset:auto;margin:0';
         // Focusable itself, so Escape and Tab reach it while the models are still coming.
@@ -87,7 +87,7 @@ export function setupRegenerateWith(options: { config?: AparteConfig } = {}): ()
             menu.replaceChildren(line);
             menu.setAttribute('aria-busy', String(busy));
         };
-        note(regenerateWord(chatConfig, 'regenerateWithLoading'), true);
+        note(word(chatConfig, 'regenerateWithLoading'), true);
 
         const items = (): HTMLButtonElement[] => Array.from(menu.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'));
         const place = (): void => {
@@ -159,7 +159,7 @@ export function setupRegenerateWith(options: { config?: AparteConfig } = {}): ()
         void loadModelList(config).then((entries) => {
             if (open?.menu !== menu) return;
             if (entries.length === 0) {
-                note(regenerateWord(chatConfig, 'regenerateWithEmpty'), false);
+                note(word(chatConfig, 'regenerateWithEmpty'), false);
                 return;
             }
             menu.replaceChildren();
@@ -186,7 +186,7 @@ export function setupRegenerateWith(options: { config?: AparteConfig } = {}): ()
 
     /** Registered while Regenerate is on, under the chat's words; re-registered only when those change. */
     const sync = (): void => {
-        const label = regenerateIsOn(config) ? regenerateWord(config, 'regenerateWith') : null;
+        const label = regenerateIsOn(config) ? word(config, 'regenerateWith') : null;
         if (label === registeredLabel) return;
         // Recorded BEFORE the registry is touched: each change notifies the config, which calls
         // this again, and that call must find nothing left to do.

@@ -32,6 +32,7 @@ import type {
     AparteUsage,
     AparteFinishReason,
     AparteFormatAdapter,
+    AparteReasoning,
 } from '@aparte/core';
 import { AparteErrorCode, contentToText } from '@aparte/core';
 import { createSourceCollector } from './sources.js';
@@ -94,6 +95,16 @@ export interface OpenAICompatProviderOptions {
      * `extraBody` key of the same name is ignored.
      */
     extraBody?: Record<string, unknown>;
+    /**
+     * How a reasoning level (`request.reasoning`) is written into the body, for an endpoint that
+     * does not read OpenAI's `reasoning_effort` (the default): a template switch
+     * (`chat_template_kwargs`), a token budget field. The `OPENROUTER` preset writes its
+     * `reasoning` object. A level is written only when `models` declares it for the model
+     * (`AparteAIModel.reasoning`), which is what bounds it on a server; what this returns cannot
+     * replace a field this adapter writes, and wins over `extraBody`. A level it returns
+     * `undefined` for is written as `reasoning_effort`.
+     */
+    reasoning?: (value: AparteReasoning) => Record<string, unknown> | undefined;
     /**
      * Send who wrote a message (`AparteChatMessage.name`, from `AparteMessage.author`) as
      * the participant `name` of the user and assistant messages, so the model can tell an
@@ -443,6 +454,18 @@ function continueWith(how: NonNullable<OpenAICompatProviderOptions['continue']>)
  */
 export function createOpenAICompatProvider(opts: OpenAICompatProviderOptions): OpenAICompatProvider {
     const displayName = opts.name ?? opts.id;
+    /**
+     * The body fields of the request's reasoning level, or none. Only a level this provider's own
+     * `models` declares for the model: on a server behind `createAparteChatHandler` this list is
+     * the server's, so a page that sends `'max'` to a model declared up to `'high'` sends nothing.
+     */
+    const reasoningFields = (request: AparteChatRequest): Record<string, unknown> => {
+        const level = request.reasoning;
+        if (level === undefined) return {};
+        const model = opts.models?.find((m) => m.id === request.modelId);
+        if (!model?.reasoning?.options.some((option) => option.value === level)) return {};
+        return opts.reasoning?.(level) ?? { reasoning_effort: level };
+    };
 
     return {
         id: opts.id,
@@ -498,6 +521,7 @@ export function createOpenAICompatProvider(opts: OpenAICompatProviderOptions): O
                 }
                 // A window the consumer declared on a static model beats anything read.
                 const declared = new Map((opts.models ?? []).flatMap(m => (m.contextWindow ? [[m.id, m.contextWindow] as const] : [])));
+                const levels = new Map((opts.models ?? []).flatMap(m => (m.reasoning ? [[m.id, m.reasoning] as const] : [])));
 
                 return (data.data ?? []).map(m => {
                     const contextWindow = declared.get(m.id) ?? probed?.(m.id) ?? genericWindow(m);
@@ -505,6 +529,8 @@ export function createOpenAICompatProvider(opts: OpenAICompatProviderOptions): O
                     id: m.id,
                     name: m.name || m.id,
                     ...(contextWindow !== undefined ? { contextWindow } : {}),
+                    // The levels the app declared for this id: `/models` says nothing about them.
+                    ...(levels.has(m.id) ? { reasoning: levels.get(m.id) } : {}),
                     // `function_calling` is declared because it is a property of the
                     // WIRE FORMAT, which is what this provider is: `/chat/completions`
                     // takes a `tools` array, and every server behind a compat endpoint
@@ -537,6 +563,7 @@ export function createOpenAICompatProvider(opts: OpenAICompatProviderOptions): O
         buildRequest(request: AparteChatRequest) {
             const body: Record<string, unknown> = {
                 ...Object.fromEntries(Object.entries(opts.extraBody ?? {}).filter(([key]) => !ADAPTER_FIELDS.has(key))),
+                ...Object.fromEntries(Object.entries(reasoningFields(request)).filter(([key]) => !ADAPTER_FIELDS.has(key))),
                 model: request.modelId,
                 messages: toOpenAIMessages(request.messages, opts.sendNames === true),
                 temperature: request.temperature,

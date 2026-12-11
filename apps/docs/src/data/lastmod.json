@@ -142,7 +142,7 @@
   "/providers/agent/ag-ui/": "2026-11-18",
   "/providers/agent/n8n/": "2026-11-15",
   "/providers/agent/tanstack-ai/": "2026-11-13",
-  "/providers/ai/ai-sdk/": "2026-11-08",
+  "/providers/ai/ai-sdk/": "2026-12-11",
   "/providers/ai/openai-compat/": "2026-12-11",
   "/providers/ai/scenario/": "2026-11-13",
   "/providers/ai/transformers/": "2026-10-25",

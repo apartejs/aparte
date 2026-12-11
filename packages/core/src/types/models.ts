@@ -4,6 +4,7 @@
  */
 
 import type { AparteSegment } from './segments.js';
+import type { AparteReasoning } from './chat.js';
 import type { AparteConfig } from '../config/aparte-config.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -280,11 +281,12 @@ export interface AparteMessage {
     interrupted?: 'page';
 
     /**
-     * The provider, model and temperature an assistant turn ran on, written by
-     * `AparteClient` when the turn starts. A turn a server paused is resumed on them after
-     * a reload (`resumeDeferred`), not on whatever model is selected by then.
+     * The provider, model, temperature and reasoning level an assistant turn ran on, written
+     * by `AparteClient` when the turn starts. A turn a server paused is resumed on them after
+     * a reload (`resumeDeferred`), and Continue goes on at the same level, not at whatever is
+     * selected by then. `reasoning` is there only when the model declared the level picked.
      */
-    model?: { providerId: string; modelId: string; temperature?: number };
+    model?: { providerId: string; modelId: string; temperature?: number; reasoning?: AparteReasoning };
 
     /**
      * Calls a paused server run left waiting that have no row in this reply — a

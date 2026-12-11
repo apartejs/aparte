@@ -8,7 +8,7 @@
  * @packageDocumentation
  */
 
-import { AparteChatRequest, AparteChatResponse, AparteStreamEvent, AparteStreamEventMap } from './chat.js';
+import { AparteChatRequest, AparteChatResponse, AparteReasoning, AparteStreamEvent, AparteStreamEventMap } from './chat.js';
 import type { AparteErrorCode } from './errors.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -52,6 +52,32 @@ export interface AparteAIModel {
 
     /** Optional metadata for custom properties */
     metadata?: Record<string, unknown>;
+
+    /**
+     * The reasoning levels this model takes, in the order a picker lists them
+     * (`<aparte-reasoning-selector>`). Absent, the model shows no reasoning control and no level
+     * is sent for it: declare only what the path to the model sends.
+     */
+    reasoning?: AparteModelReasoning;
+}
+
+/** One reasoning level a model takes. */
+export interface AparteReasoningOption {
+    /** What the provider sends: an effort word or a token budget, as the model's API takes it. */
+    value: AparteReasoning;
+    /** What a picker shows; the value itself when omitted. */
+    label?: string;
+}
+
+/** The reasoning levels a model declares (`AparteAIModel.reasoning`). */
+export interface AparteModelReasoning {
+    /** The levels, in the order a picker lists them. */
+    options: readonly AparteReasoningOption[];
+    /**
+     * The level the model runs at when none is sent. A picker shows it selected until the person
+     * picks one; core never sends it.
+     */
+    default?: AparteReasoning;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -363,4 +389,11 @@ export interface AparteModelConfig {
 
     /** Default model ID */
     defaultModel?: string;
+
+    /**
+     * The reasoning level picked for the next turns (`<aparte-reasoning-selector>` writes it).
+     * Sent only to a model that declares it (`AparteAIModel.reasoning`), so it may outlive a
+     * change of model without reaching one that does not take it.
+     */
+    reasoning?: AparteReasoning;
 }

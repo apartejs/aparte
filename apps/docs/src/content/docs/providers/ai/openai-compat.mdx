@@ -99,6 +99,34 @@ preset with `extraHeaders` replaces its own.
 The fields the adapter writes itself stay its own: `model`, `messages`, `temperature`,
 `max_tokens`, `stream`, `stream_options`, `seed`, `tools` and `tool_choice`.
 
+## Reasoning levels
+
+A model given `reasoning` in `models` offers those levels in the
+[reasoning picker](/components/model-selector/#pick-a-reasoning-level), and the level picked is
+written into the body as `reasoning_effort`, the field OpenAI, Ollama's OpenAI endpoint, vLLM and
+Gemini's compatibility endpoint read. The `OPENROUTER` preset writes OpenRouter's own
+`reasoning: { effort }`, or `reasoning: { max_tokens }` for a budget. For a server that reads
+something else, the `reasoning` option writes it:
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+import { createOpenAICompatProvider, presets } from '@aparte/provider-openai-compat';
+
+aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider({
+  ...presets.VLLM,
+  models: [{ id: 'Qwen/Qwen3-8B', name: 'Qwen3 8B', reasoning: { options: [{ value: 'off', label: 'Off' }, { value: 'on', label: 'Think' }] } }],
+  reasoning: (value) => ({ chat_template_kwargs: { enable_thinking: value === 'on' } }),
+}));
+```
+
+A level is written only when `models` declares it for the model, and that is the bound on a
+server: run behind `createAparteChatHandler`, this provider's `models` is the server's list, so a
+page that sends `'max'` to a model declared up to `'high'` sends nothing. A level the option
+returns `undefined` for is written as `reasoning_effort`. What it returns wins over `extraBody`,
+key by key at the top of the body, and cannot replace a field the adapter writes. LM Studio documents no
+reasoning field, and llama.cpp sets most of it with server flags: declare levels there only with a
+`reasoning` option your server honours.
+
 ## Who wrote a message
 
 ```ts
