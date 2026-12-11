@@ -89,3 +89,13 @@ export const SECRETS_RUNTIMES: ModelRuntime[] = [
         href: 'https://github.com/apartejs/aparte-secrets-kotlin',
     },
 ];
+
+/** JavaScript only, for now: the reader has no Swift or Kotlin port yet. */
+export const PRODUCT_READER_RUNTIMES: ModelRuntime[] = [
+    {
+        language: 'JavaScript',
+        platforms: 'Browsers, Node 20+, workers',
+        install: 'npm install @aparte/product-reader',
+        href: 'https://www.npmjs.com/package/@aparte/product-reader',
+    },
+];

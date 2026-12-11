@@ -185,6 +185,9 @@ importers:
       '@aparte/privacy':
         specifier: ^1.1.0
         version: 1.1.0
+      '@aparte/product-reader':
+        specifier: ^1.0.0
+        version: 1.0.0
       '@aparte/provider-scenario':
         specifier: workspace:*
         version: link:../../packages/providers/ai/scenario
@@ -1994,6 +1997,10 @@ packages:
   '@aparte/privacy@1.1.0':
     resolution: {integrity: sha512-8yo4XbXrhlE1qcsYYJeGIkSl6cYXLOlfyy+KboGtDeYbAOYkw6Z4DxMoeWdCQI+OvZVnsPBoNDASP0otb5yOOg==}
     engines: {node: '>=18'}
+
+  '@aparte/product-reader@1.0.0':
+    resolution: {integrity: sha512-60Qs0SQOgOT1FJJ/faN262VjMq4WThbD+L0xDlqX1+YsGQ4YMkGTohy2gtFtQkCTalMVPAN5/oc5qUmw7/4lZw==}
+    engines: {node: '>=20'}
 
   '@aparte/secrets@1.1.1':
     resolution: {integrity: sha512-cTexizpqvfy076vrWWomSlFaAkvP3r6xZPyQN6zA2PDRIAqXH5gzF+vFn3nlZW91/p8jehFy2iPZafyrh5Wx8w==}
@@ -14897,6 +14904,8 @@ snapshots:
       tinyexec: 1.3.1
 
   '@aparte/privacy@1.1.0': {}
+
+  '@aparte/product-reader@1.0.0': {}
 
   '@aparte/secrets@1.1.1': {}
 
