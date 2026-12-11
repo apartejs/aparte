@@ -172,6 +172,8 @@ import { deferHydrationOf } from '../../interop/defer-hydration.js';
  *   bar, one `registerAction()` placed there, was pressed; `detail.actionId` says which.
  * @fires {CustomEvent<AparteRetryEventDetail>} aparte-retry - Retry was pressed on a reply; the host
  *   forks the turn.
+ * @fires {CustomEvent<AparteContinueEventDetail>} aparte-continue - Continue was pressed under a reply
+ *   cut off; the host carries it on in place.
  * @fires {CustomEvent<AparteEditEventDetail>} aparte-edit - An edit of a message was saved; the host
  *   answers it again from there.
  * @fires {CustomEvent<AparteFeedbackEventDetail>} aparte-feedback - Thumbs up or down on a reply.

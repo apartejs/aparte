@@ -131,6 +131,7 @@ export const fr: AparteLocale = {
     typing: "Écrit...",
     responseCutOff: "Coupée à la limite de longueur du modèle.",
     responseInterrupted: "Cette réponse a été interrompue.",
+    continueReply: "Continuer",
     error: "Erreur",
     errorUnreachable: "L'assistant est injoignable pour le moment. Réessayez dans un instant.",
     errorTimeout: "La réponse a pris trop de temps. Réessayez dans un instant.",

@@ -1528,7 +1528,7 @@ export class AparteChatViewport extends HTMLElement {
                 // `contextSummary` and `compaction` draw (or take off) the separator above the
                 // message — a Restore writes them through here. `author`, `kind` and `note`
                 // are what an app writes on a message during a human takeover.
-                const renderable = ['status', 'segments', 'content', 'attachments', 'usage', 'finishReason', 'interrupted', 'contextSummary', 'compaction', 'author', 'kind', 'note'];
+                const renderable = ['status', 'segments', 'content', 'attachments', 'usage', 'finishReason', 'interrupted', 'model', 'contextSummary', 'compaction', 'author', 'kind', 'note'];
                 if (renderable.some((key) => key in updates)) {
                     bubble.updateMessage?.(payload as Partial<AparteMessage>);
                 }

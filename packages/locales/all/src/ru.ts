@@ -131,6 +131,7 @@ export const ru: AparteLocale = {
     typing: "Печатает",
     responseCutOff: "Обрезано на пределе длины модели.",
     responseInterrupted: "Этот ответ был прерван.",
+    continueReply: "Продолжить",
     error: "Ошибка",
     errorUnreachable: "Сейчас не удаётся связаться с ассистентом. Попробуйте ещё раз чуть позже.",
     errorTimeout: "Ответ занял слишком много времени. Попробуйте ещё раз чуть позже.",

@@ -131,6 +131,7 @@ export const ptBR: AparteLocale = {
     typing: "Digitando",
     responseCutOff: "Interrompida no limite de tamanho do modelo.",
     responseInterrupted: "Esta resposta foi interrompida.",
+    continueReply: "Continuar",
     error: "Erro",
     errorUnreachable: "Não foi possível falar com o assistente agora. Tente novamente em instantes.",
     errorTimeout: "A resposta demorou demais. Tente novamente em instantes.",

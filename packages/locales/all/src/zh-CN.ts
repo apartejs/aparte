@@ -131,6 +131,7 @@ export const zhCN: AparteLocale = {
     typing: "正在输入",
     responseCutOff: "已在模型的长度上限处截断。",
     responseInterrupted: "此回复已中断。",
+    continueReply: "继续",
     error: "错误",
     errorUnreachable: "暂时无法连接助手，请稍后再试。",
     errorTimeout: "响应时间过长，请稍后再试。",
