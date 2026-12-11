@@ -1,0 +1,142 @@
+---
+title: "A2UI: an interface the model composes"
+description: "Draw the A2UI v1.0 surfaces a model writes in a ```a2ui block with your own components, bind their fields to the data model, and send their buttons back, with @aparte/plugin-a2ui."
+sidebar:
+  order: 3.75
+  label: A2UI
+guide:
+  group: look
+---
+
+A [card](/guides/cards/) draws what a tool returned, in a shape your app designed. [A2UI](https://a2ui.org)
+is the other way round: the model composes the interface itself — a form, a list, a card with buttons — from a
+catalog of components, and writes it in a ```` ```a2ui ```` block of its reply. `@aparte/plugin-a2ui` reads
+A2UI v1.0 and hands each surface to **your** render: what a Text, a Button or a TextField looks like is your
+app's, so no catalog's look ships with it.
+
+## Install and draw
+
+```bash
+npm install @aparte/plugin-a2ui
+```
+
+`setupA2ui` takes a `render` that draws one surface (its options are `SetupA2uiOptions`). Start from the component with id `root`, draw each
+component as your app draws that kind of thing, and go down with `ctx.children`. This one draws six of the
+basic catalog's components with the kit's recipes:
+
+```ts
+import { setupA2ui, type A2uiComponent, type A2uiRenderContext } from '@aparte/plugin-a2ui';
+
+declare function sendToTheAgent(text: string, from: HTMLElement): void;   // your app's
+
+function draw(component: A2uiComponent, scope: string, ctx: A2uiRenderContext): Node {
+  const inside = () => ctx.children(component, scope).map((child) => draw(child.component, child.scope, ctx));
+  const make = (tag: string, className: string, ...children: Node[]) => {
+    const el = document.createElement(tag);
+    el.className = className;
+    el.append(...children);
+    return el;
+  };
+  const text = (value: unknown) => document.createTextNode(String(ctx.value(value, scope) ?? ''));
+
+  switch (component.component) {
+    case 'Card':
+      return make('div', 'aparte-card', make('div', 'aparte-card__body', ...inside()));
+    case 'Column':
+      return make('div', 'my-column', ...inside());
+    case 'Row':
+      return make('div', 'my-row', ...inside());
+    case 'Text':
+      return text(component['text']);
+    case 'TextField': {
+      const input = make('input', 'aparte-field') as HTMLInputElement;
+      input.value = String(ctx.value(component['value'], scope) ?? '');
+      // What the person types goes into the data model, where the button's context reads it.
+      input.addEventListener('input', () => ctx.write(component['value'], input.value, scope));
+      return make('label', 'my-field', text(component['label']), input);
+    }
+    case 'Button': {
+      const button = make('button', 'aparte-btn aparte-btn--solid', ...inside()) as HTMLButtonElement;
+      button.type = 'button';
+      // No `act` when nothing handles an action: the button is drawn as one that does nothing.
+      if (ctx.act) button.addEventListener('click', () => ctx.act!(component, scope));
+      else button.disabled = true;
+      return button;
+    }
+    default:
+      return document.createTextNode('');   // a component your app does not draw
+  }
+}
+
+setupA2ui({
+  render: (surface, ctx) => {
+    const root = document.createElement('div');
+    root.append(draw(surface.components.get('root')!, '', ctx));
+    return root;
+  },
+  onAction: ({ action }, { element }) => sendToTheAgent(action.userMessage ?? action.name, element),
+});
+```
+
+`render` returns an element or markup. Markup goes in the page as it is, so escape what comes from the surface
+(`escapeHtml` from `@aparte/core`), the way an element's `textContent` does for you.
+
+## What the model writes
+
+A2UI v1.0 messages, one per line: a `createSurface` holding the components by id and the data model they
+bind to. A property bound to the model reads `{ "@path": "/booking/name" }`; inside a list drawn from an
+array, a path without its leading `/` reads in the item.
+
+````md
+```a2ui
+{"version":"1.0","createSurface":{"surfaceId":"booking","components":[{"id":"root","component":"Card","child":"name"},{"id":"name","component":"TextField","label":"Name","value":{"@path":"/booking/name"}}],"dataModel":{"booking":{"name":""}}}}
+```
+````
+
+A block can carry `updateComponents`, `updateDataModel` and `deleteSurface` after it, applied in order. While
+the block arrives, a quiet box holds its place; a block with nothing to draw, or a render that throws, shows
+its source.
+
+## Buttons and fields
+
+`ctx.write` writes what the person typed into the data model, through the field's binding. A button's
+`action.event` becomes, when `ctx.act` presses it, A2UI's action message, handed to `onAction`:
+
+```json
+{ "version": "1.0", "action": { "name": "book_table", "surfaceId": "booking", "sourceComponentId": "book",
+  "timestamp": "2026-12-11T19:04:00.000Z", "context": { "name": "Jane" }, "userMessage": "Book the table" } }
+```
+
+Its `context` is read at that moment, so it carries what was typed. Send it to your agent however your app
+talks to it: as the person's next message (the example site writes `userMessage` and the context into the
+composer and submits it), or to the agent's own endpoint. `element` is the block's, for the chat it is in.
+Without `onAction` there is no `act`, and a button does nothing — draw it disabled. A `functionCall` action is
+the catalog's, done in the page, and sends nothing.
+
+## The surface model, without a page
+
+What `ctx` calls is exported, and works without a DOM — for a tool renderer of your own, or on a server:
+`readA2uiMessages(source)` reads a text (JSONL, a JSON array or one object; a message whose version is not
+`A2UI_VERSION` is skipped), `applyA2uiMessages(messages)` builds the surfaces, and `resolveA2uiValue`,
+`writeA2uiValue` and `a2uiChildren` read, write and expand them.
+
+```ts
+import { applyA2uiMessages, readA2uiMessages, resolveA2uiValue } from '@aparte/plugin-a2ui';
+
+declare const toolResult: string;
+
+for (const surface of applyA2uiMessages(readA2uiMessages(toolResult)).values()) {
+  const title = surface.components.get('title');
+  console.info(surface.id, surface.catalogId ?? 'basic catalog', resolveA2uiValue(surface, title?.['text']));
+}
+```
+
+`A2UI_BASIC_CATALOG` is the id of the basic catalog, the one a surface that names none is drawn from.
+
+## Not here, and why
+
+Each ```` ```a2ui ```` block is read on its own. A surface a later reply updates, A2UI in a tool's result, the
+AG-UI binding, and the messages a renderer sends besides actions (an error, the data model) have no producer
+in this repository yet, so none is built: an agent or an MCP server that sends them is what would start them.
+A catalog's functions (`{ "@call": "formatDate" }`) resolve to `undefined`; `@index`, the position in a list,
+is read.

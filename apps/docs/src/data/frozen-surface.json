@@ -543,6 +543,16 @@
       "ru",
       "zhCN"
     ],
+    "@aparte/plugin-a2ui": [
+      "A2UI_BASIC_CATALOG",
+      "A2UI_VERSION",
+      "a2uiChildren",
+      "applyA2uiMessages",
+      "readA2uiMessages",
+      "resolveA2uiValue",
+      "setupA2ui",
+      "writeA2uiValue"
+    ],
     "@aparte/plugin-approval": [
       "APPROVAL_MODES",
       "AparteApprovalMode",

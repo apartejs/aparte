@@ -47,7 +47,7 @@ apartejs/
 │   ├── providers/            ai/: @aparte/provider-{openai-compat, ai-sdk, transformers, scenario}
 │   │                         agent/: @aparte/runner-ag-ui (AG-UI agents, TanStack AI), runner-n8n (Chat Trigger)
 │   ├── plugins/              @aparte/plugin-{marked, streaming-markdown, shiki,
-│   │                         model-selector (light), ask-user, approval, compaction}
+│   │                         model-selector (light), ask-user, approval, compaction, a2ui}
 │   ├── tools/                @aparte/docs-mcp — the docs as an MCP server (Node, not in the lib)
 │   └── wrappers/             @aparte/{react, vue, svelte, angular}
 └── nx.json

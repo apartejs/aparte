@@ -19,6 +19,10 @@
         "js": 30464,
         "css": 0
     },
+    "@aparte/plugin-a2ui": {
+        "js": 3072,
+        "css": 0
+    },
     "@aparte/plugin-approval": {
         "js": 3840,
         "css": 0

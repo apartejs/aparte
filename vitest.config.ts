@@ -224,6 +224,8 @@ const config = defineConfig({
         // plugin-chartjs (2026-10-31): measured 100 / 94.92 / 97.40 on a stand-in Chart.js (jsdom draws nothing).
         'packages/plugins/chartjs/src/**': { lines: 99, statements: 99, functions: 97, branches: 94 },
         'packages/plugins/compaction/src/**': { lines: 97, statements: 97, functions: 97, branches: 93 },
+        // plugin-a2ui (2026-12-11): measured 98.23 / 85.71 / 95.83 when the package landed (the barrel counts 0).
+        'packages/plugins/a2ui/src/**': { lines: 97, statements: 97, functions: 95, branches: 84 },
         // plugin-diff (2026-11-14): measured 98.97 / 91.62 / 97.84 when the package landed.
         'packages/plugins/diff/src/**': { lines: 98, statements: 98, functions: 98, branches: 92 },
         // plugin-echarts (2026-10-31): measured 99.74 / 95.27 / 97.37 on a stand-in ECharts.
