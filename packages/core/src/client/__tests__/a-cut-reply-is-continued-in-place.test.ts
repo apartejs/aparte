@@ -1,0 +1,152 @@
+// @vitest-environment jsdom
+/**
+ * `aparte-continue`: a reply cut off (at the model's length limit, or by the page closing on
+ * it) is continued in place. The provider that wrote it builds the request (`continueRequest`,
+ * core writes no words of its own to the model), the request says what it is
+ * (`_meta.continuation`), and the words that come add to the reply's last segment: no new
+ * branch, and the reply keeps the model it records. Only the last reply, only a cut one, only
+ * on a provider that declares it, and never where the model runs elsewhere.
+ */
+import { describe, it, expect, afterEach, vi } from 'vitest';
+import { AparteClient } from '../aparte-client.js';
+import { AparteConfig } from '../../config/aparte-config.js';
+import { AparteDirectTransport } from '../../transport/direct-transport.js';
+import type { AparteChatRequest, AparteMessage, AparteSegment } from '../../types/index.js';
+
+const cleanups: (() => void)[] = [];
+afterEach(() => {
+    while (cleanups.length) cleanups.pop()!();
+    vi.restoreAllMocks();
+});
+
+const question: AparteMessage = { id: 'u1', role: 'user', content: 'What is the capital of France?', timestamp: 1 };
+const cut = (over: Partial<AparteMessage> = {}): AparteMessage => ({
+    id: 'a1', role: 'assistant', content: '', timestamp: 2, status: 'completed', finishReason: 'length',
+    model: { providerId: 'p', modelId: 'm-1' },
+    segments: [{ id: 's1', type: 'text', content: 'The capital of France is' } as AparteSegment],
+    ...over,
+});
+
+interface Opened { sent: AparteChatRequest[]; messages: AparteMessage[]; continueReply(id?: string): Promise<void> }
+
+function open(transcript: AparteMessage[], opts: { declares?: boolean; refuses?: boolean; runner?: boolean } = {}): Opened {
+    const sent: AparteChatRequest[] = [];
+    const messages: AparteMessage[] = transcript.map((m) => ({ ...m, segments: m.segments?.map((s) => ({ ...s })) }));
+    const cfg = new AparteConfig();
+    cfg.registerAIProvider({
+        id: 'p',
+        getMetadata: () => ({ id: 'p', name: 'P' }),
+        getModels: () => [{ id: 'm-1', name: 'M' }],
+        chat: async (request: AparteChatRequest) => { sent.push(request); return ' Paris.'; },
+        ...(opts.declares === false ? {} : {
+            continueRequest: (request: AparteChatRequest, partial: string) => (opts.refuses ? null : {
+                ...request, messages: [...request.messages, { role: 'assistant', content: partial }],
+            }),
+        }),
+    } as never);
+    cfg.setModelConfig({ defaultProvider: 'p', defaultModel: 'm-default' });
+    cfg.setKeyProvider(() => '');
+    cfg.setTransport(new AparteDirectTransport({ byok: true }));
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const byId = (id: string) => messages.find((m) => m.id === id);
+    const active = () => messages.at(-1)!;
+    const el = Object.assign(document.createElement('div'), {
+        id: 'chat',
+        getMessages: () => messages,
+        getMessage: (id: string) => byId(id),
+        appendMessage: (m: AparteMessage) => { messages.push({ ...m }); },
+        addSiblingOf: (_of: string, m: AparteMessage) => { messages.push({ ...m }); return m.id; },
+        updateMessage: (id: string, u: Partial<AparteMessage>) => { const m = byId(id); if (m) Object.assign(m, u); },
+        addSegment: (s: AparteSegment) => { active().segments = [...(active().segments ?? []), { ...s }]; },
+        updateSegment: (id: string, u: Partial<AparteSegment>) => {
+            active().segments = active().segments?.map((s) => (s.id === id ? ({ ...s, ...u } as AparteSegment) : s));
+        },
+        updateLastMessage: () => {}, typeName: () => {}, setUsage: () => {}, setStep: () => {},
+    });
+    const client = new AparteClient({
+        config: cfg, autoRegister: false, targetResolver: () => el as never,
+        ...(opts.runner ? { streamRunner: async () => undefined } : {}),
+    } as never);
+    cleanups.push(() => client.stop());
+    const handle = (client as unknown as { _handleContinue(e: Event): Promise<void> })._handleContinue.bind(client);
+    return {
+        sent, messages,
+        continueReply: (id = 'a1') => handle(new CustomEvent('aparte-continue', { detail: { messageId: id, targetId: 'chat' } })),
+    };
+}
+
+describe('continuing a reply cut off at the length limit', () => {
+    it('asks the provider that wrote it, with the reply so far after the history, and says it is a continuation', async () => {
+        const chat = open([question, cut()]);
+        await chat.continueReply();
+        expect(chat.sent).toHaveLength(1);
+        const request = chat.sent[0]!;
+        expect(request.modelId).toBe('m-1');
+        expect(request.messages.slice(-2)).toEqual([
+            { role: 'user', content: 'What is the capital of France?' },
+            { role: 'assistant', content: 'The capital of France is' },
+        ]);
+        expect(request._meta?.continuation).toEqual({ messageId: 'a1' });
+    });
+
+    it('adds the words to the reply\'s last sentence, in the same message, which keeps its model', async () => {
+        const chat = open([question, cut()]);
+        await chat.continueReply();
+        expect(chat.messages).toHaveLength(2);
+        const reply = chat.messages[1]!;
+        expect(reply.segments).toEqual([expect.objectContaining({ id: 's1', type: 'text', content: 'The capital of France is Paris.' })]);
+        expect(reply.status).toBe('completed');
+        expect(reply.finishReason).toBeUndefined();
+        expect(reply.model).toEqual({ providerId: 'p', modelId: 'm-1' });
+    });
+
+    it('sends a code block the reply stopped in as still open', async () => {
+        const chat = open([question, cut({ segments: [
+            { id: 's1', type: 'text', content: 'Here:' } as AparteSegment,
+            { id: 's2', type: 'code', language: 'ts', content: 'const a = 1;\n' } as AparteSegment,
+        ] })]);
+        await chat.continueReply();
+        expect(chat.sent[0]!.messages.at(-1)).toEqual({ role: 'assistant', content: 'Here:\n```ts\nconst a = 1;\n' });
+    });
+
+    it('continues a reply the page closed on, as one cut at the limit', async () => {
+        const chat = open([question, cut({ finishReason: undefined, interrupted: 'page' })]);
+        await chat.continueReply();
+        expect(chat.sent).toHaveLength(1);
+        expect(chat.messages[1]!.interrupted).toBeUndefined();
+    });
+});
+
+describe('what is not continued', () => {
+    it('a reply that ended, or that the person stopped', async () => {
+        const chat = open([question, cut({ finishReason: undefined })]);
+        await chat.continueReply();
+        expect(chat.sent).toHaveLength(0);
+    });
+
+    it('a reply that is not the last message', async () => {
+        const chat = open([question, cut(), { id: 'u2', role: 'user', content: 'And Spain?', timestamp: 3 }]);
+        await chat.continueReply();
+        expect(chat.sent).toHaveLength(0);
+    });
+
+    it('a reply whose provider does not say it can continue', async () => {
+        const chat = open([question, cut()], { declares: false });
+        await chat.continueReply();
+        expect(chat.sent).toHaveLength(0);
+    });
+
+    it('a reply its provider says it cannot continue: the reply stays as it was', async () => {
+        const chat = open([question, cut()], { refuses: true });
+        await chat.continueReply();
+        expect(chat.sent).toHaveLength(0);
+        expect(chat.messages[1]).toMatchObject({ status: 'completed', finishReason: 'length' });
+    });
+
+    it('a reply where the model runs elsewhere (a runner keeps its own memory)', async () => {
+        const chat = open([question, cut()], { runner: true });
+        await chat.continueReply();
+        expect(chat.sent).toHaveLength(0);
+        expect(chat.messages[1]!.finishReason).toBe('length');
+    });
+});

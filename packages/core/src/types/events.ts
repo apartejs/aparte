@@ -202,6 +202,22 @@ export interface ApartePathChangedEventDetail extends AparteChatScoped {
 }
 
 /**
+ * Detail payload for `aparte-continue`.
+ * Dispatched by the Continue button under a reply cut off at the model's length limit (or by
+ * the page closing on it). Picked up by the AparteClient, which asks the reply's provider to
+ * carry it on (`continueRequest`) and streams what comes into the same message. A host
+ * without AparteClient does the same with `createStreamAdapter({ resumeLast: true })`.
+ *
+ * @event aparte-continue
+ */
+export interface AparteContinueEventDetail {
+    /** Message id of the cut reply to carry on. */
+    messageId: string;
+    /** Optional id of the host element (aparte-chat) — used by `scopeToTargetId`. */
+    targetId?: string;
+}
+
+/**
  * Detail payload for `aparte-retry`.
  * Dispatched by the assistant bubble's "Retry" action. Picked up by the
  * AparteClient, which calls `addSiblingOf` on the target viewport and streams

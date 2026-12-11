@@ -215,6 +215,23 @@ export interface AparteAIProviderCore {
     retryTemperature?: number;
 
     /**
+     * Optional. The request that asks this provider's model to carry on a reply that was cut
+     * off (at its length limit, or by the page closing on it), from `request` — the turn's
+     * request with the history before the reply — and `partial`, the reply so far as the
+     * model wrote it (a code block it stopped in is still open). How to ask is the provider's
+     * to say: an API that accepts a last assistant message to carry on ("prefill") takes
+     * `partial` as one; another takes it followed by a user message asking to go on. The
+     * words of that message are the provider's, never core's.
+     *
+     * Declared, a cut reply shows Continue, and `AparteClient` streams what comes into the
+     * same message. Left out, there is no Continue. `null`: this reply cannot be continued.
+     *
+     * @example
+     * continueRequest: (request, partial) => ({ ...request, messages: [...request.messages, { role: 'assistant', content: partial }] })
+     */
+    continueRequest?(request: AparteChatRequest, partial: string): AparteChatRequest | null;
+
+    /**
      * Optional. Delete a locally cached/downloaded model.
      * Provider-agnostic: Transformers.js clears the Cache API, Ollama calls /api/delete, etc.
      * Backward-compatible: providers that do not implement this method are unaffected.

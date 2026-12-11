@@ -12,7 +12,7 @@ import { isModelReply } from '../utils/is-model-reply.js';
 import { dispatchLifecycleEvent } from './lifecycle-events.js';
 import { chatIdOf } from '../interop/chat-events.js';
 import type { AparteStreamRunner, AparteStreamRunEmitter, AparteStreamRunOptions, StreamAdapterTarget } from './stream-adapter.js';
-import type { AparteSegment, AparteStreamEvent, AparteMessage, AparteErrorSegment, AparteToolCallSegment, AparteRetryEventDetail } from '../types/index.js';
+import type { AparteSegment, AparteStreamEvent, AparteMessage, AparteErrorSegment, AparteToolCallSegment, AparteRetryEventDetail, AparteContinueEventDetail } from '../types/index.js';
 import type { AparteAIProvider } from '../types/model-provider.js';
 import type { AparteToolCall, AparteTool, AparteApprovalRuling, AparteToolRun, AparteTurnContext } from '../types/tools.js';
 import type { AparteRequestMeta } from '../types/chat.js';
@@ -398,6 +398,9 @@ function tokensStillIn(content: string, tokens: readonly AparteMessageToken[]): 
  * message on the path? Then an edit or a regenerate, which drop what follows it, would drop
  * what the advisor wrote.
  */
+/** A provider's `continueRequest` answered `null`: the reply it was asked to carry on stays as it is. */
+class NoContinuation extends Error {}
+
 function followedByAHuman(path: readonly AparteMessage[], messageId: string): boolean {
     const at = path.findIndex((m) => m.id === messageId);
     return at !== -1 && path.slice(at + 1).some((m) => m.kind !== undefined || (m.role === 'assistant' && !isModelReply(m)));
@@ -431,6 +434,7 @@ export class AparteClient {
     private _boundAbortHandler: (() => void) | null = null;
     private _boundLoadedHandler: ((e: Event) => void) | null = null;
     private _boundRetryHandler: ((e: Event) => void) | null = null;
+    private _boundContinueHandler: ((e: Event) => void) | null = null;
     private _boundEditHandler: ((e: Event) => void) | null = null;
     private _releaseKeyResolver: (() => void) | null = null;
     private _isAborted = false;
@@ -650,6 +654,14 @@ export class AparteClient {
             };
         }
         window.addEventListener('aparte-retry', this._boundRetryHandler);
+        if (!this._boundContinueHandler) {
+            this._boundContinueHandler = (e: Event) => {
+                const evt = e as CustomEvent;
+                if (!this._isForThisInstance(evt)) return;
+                void this._handleContinue(evt);
+            };
+        }
+        window.addEventListener('aparte-continue', this._boundContinueHandler);
 
         if (!this._boundEditHandler) {
             this._boundEditHandler = (e: Event) => {
@@ -716,6 +728,10 @@ export class AparteClient {
         if (this._boundRetryHandler) {
             window.removeEventListener('aparte-retry', this._boundRetryHandler);
             this._boundRetryHandler = null;
+        }
+        if (this._boundContinueHandler) {
+            window.removeEventListener('aparte-continue', this._boundContinueHandler);
+            this._boundContinueHandler = null;
         }
         if (this._boundEditHandler) {
             window.removeEventListener('aparte-edit', this._boundEditHandler);
@@ -915,6 +931,12 @@ export class AparteClient {
             userMessage?: AparteStreamRunOptions['userMessage'];
             /** The sub-agents a resumed pause already named, by `agentId`: its run announces them no more. */
             agentNames?: ReadonlyMap<string, string>;
+            /**
+             * Carry on the reply `messageId` already holds, which was cut off: `partial` is
+             * what it says so far, handed to the provider's `continueRequest`. The reply keeps
+             * the model it records, and what comes adds to its last segment.
+             */
+            continued?: { partial: string };
         },
     ): Promise<void> {
         // The id of the CHAT, resolved once for the whole turn — the render target is
@@ -943,6 +965,11 @@ export class AparteClient {
                 ...(opts?.temperature !== undefined ? { temperature: opts.temperature } : {}),
                 ...(meta ? { _meta: meta } : {}),
             };
+            if (opts?.continued) {
+                const continued = provider.continueRequest?.(built, opts.continued.partial);
+                if (!continued) throw new NoContinuation();
+                built = continued;
+            }
             if (this.options.requestInterceptor) {
                 built = await this.options.requestInterceptor(built, turn);
             }
@@ -960,7 +987,15 @@ export class AparteClient {
             }
             return built;
         };
-        let baseRequest = await buildRequest(messages);
+        let baseRequest: AparteChatRequest;
+        try {
+            baseRequest = await buildRequest(messages);
+        } catch (error: unknown) {
+            // The provider said it can continue, and then not this reply: it stays as it was.
+            if (!(error instanceof NoContinuation)) throw error;
+            console.warn(`[AparteClient] aparte-continue — provider '${provider.id}' cannot continue this reply.`);
+            return;
+        }
 
         // Stopped while we were resolving auth or reading attachments: the stream
         // controller did not exist yet, so `abort()` had nothing to cancel — the
@@ -975,6 +1010,10 @@ export class AparteClient {
             this._updateMessage(targetElement, messageId, { status: 'completed' });
             return;
         }
+        // A continued reply is no longer cut: its note goes, and the reply is written again.
+        if (opts?.continued) {
+            this._updateMessage(targetElement, messageId, { status: 'pending', finishReason: undefined, interrupted: undefined });
+        }
         dispatchLifecycleEvent(targetElement, 'aparte-message-start', { messageId, role: 'assistant' }, chatId);
         // A turn that starts from a saved pause starts PAUSED: it asks before any run, and
         // whoever tracks the turn (the conversation list) must hear that it waits on the
@@ -982,7 +1021,7 @@ export class AparteClient {
         if (opts?.resume) dispatchLifecycleEvent(targetElement, 'aparte-message-paused', { messageId }, chatId);
         // What this turn runs on, on the reply: a pause resumed after a reload takes the
         // same model back. A resume keeps what its reply already says.
-        if (!opts?.resume && provider.id) {
+        if (!opts?.resume && !opts?.continued && provider.id) {
             this._updateMessage(targetElement, messageId, {
                 model: {
                     providerId: provider.id,
@@ -1248,6 +1287,73 @@ export class AparteClient {
         if (!this._config.getAutoReply(conversationId)) return false;
         const chat = resolveConfig(target);
         return chat === this._config || chat.getAutoReply(conversationId);
+    }
+
+    /**
+     * Carry on a reply cut off at the model's length limit, or by the page closing on it, in
+     * place: the reply's provider builds the request (`continueRequest`) and what comes adds
+     * to the reply's last segment. Only the last message, only a reply of the model that was
+     * cut (one that ended, or that the person stopped, is complete), and only where the model
+     * runs here: a runner that keeps its own memory would keep the request for good.
+     */
+    private async _handleContinue(event: CustomEvent): Promise<void> {
+        const { messageId, targetId } = (event.detail ?? {}) as Partial<AparteContinueEventDetail>;
+        this._beginUserTurn();
+        if (!messageId) return;
+
+        const targetElement = this._resolveTarget<AparteChatTargetElement>(targetId, event);
+        if (!targetElement) {
+            console.warn('[AparteClient] aparte-continue — no target found');
+            return;
+        }
+        // Read now, before the first await — see `_handleSend`.
+        const conversationId = openConversationOf(targetElement) ?? undefined;
+        if (!this._autoReplies(targetElement, conversationId)) return;
+
+        const allMessages: AparteMessage[] = targetElement.getMessages?.() ?? [];
+        const index = allMessages.findIndex((m) => m.id === messageId);
+        const reply = allMessages[index];
+        if (!reply || index !== allMessages.length - 1 || !isModelReply(reply) || isInFlight(reply)) return;
+        if (reply.finishReason !== 'length' && reply.interrupted !== 'page') return;
+        if (this._modelRunsElsewhere) return;
+
+        const config = this._config.getModelConfig();
+        const providerId = reply.model?.providerId || config.defaultProvider;
+        const provider = this._providerFor(providerId);
+        if (!provider?.continueRequest) return;
+        const authConfig = providerId ? await this._resolveAuth(providerId) : undefined;
+
+        const historyMessages = allMessages.slice(0, index);
+        const asked = [...historyMessages].reverse().find((m) => m.role === 'user');
+        let resent: Resent;
+        try {
+            resent = await this._resend(asked);
+        } catch (error: unknown) {
+            console.warn('[AparteClient] aparte-continue — the files of the question could not be read again', error);
+            return;
+        }
+        const chatMessages = this._messagesToChatMessages(historyMessages, resent.byId);
+        // The reply as the model wrote it so far. A code block it stopped in goes back open:
+        // a cut lands inside the code far more often than right after its fence.
+        const written = messageWireText(reply);
+        const partial = reply.segments?.at(-1)?.type === 'code' ? written.replace(/\n```$/, '') : written;
+
+        await this._streamTurn(
+            targetElement, messageId, provider,
+            [...this._systemMessages(), ...mergeAdjacentMessages(chatMessages)],
+            reply.model?.modelId || config.defaultModel || '',
+            authConfig, {
+                continued: { partial },
+                meta: { ...this._turnMeta(asked), continuation: { messageId } },
+                ...(conversationId ? { conversationId } : {}),
+                ...(asked ? { userMessage: { content: userContent(messageWireText(asked), resent.parts), messageId: asked.id } } : {}),
+                ...(resent.files.length > 0 ? { files: resent.files } : {}),
+                rebuild: async () => [
+                    ...this._systemMessages(),
+                    ...mergeAdjacentMessages(this._messagesToChatMessages(this._current(targetElement, historyMessages), resent.byId)),
+                ],
+            },
+        );
     }
 
     private async _handleRetry(event: CustomEvent): Promise<void> {
@@ -2156,6 +2262,8 @@ export class AparteClient {
             messageId,
             ...(chatId ? { targetId: chatId } : {}),
             ...(conversationId ? { conversationId } : {}),
+            // A continued reply carries on in its last segment (`_handleContinue`).
+            ...(baseRequest._meta?.continuation ? { resumeLast: true } : {}),
         });
         // `prefixSegments` (`_meta`) land right after the runner's `run-start` — the
         // flip to `status: 'streaming'` — so they sit on a streaming bubble, in the

@@ -166,6 +166,7 @@ export type {
     AparteBranchNavigateEventDetail,
     ApartePathChangedEventDetail,
     AparteRetryEventDetail,
+    AparteContinueEventDetail,
     AparteEditEventDetail,
     AparteFeedbackEventDetail,
     AparteFeedbackReasonEventDetail,
