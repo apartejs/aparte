@@ -58,10 +58,11 @@ export interface SetupA2uiOptions {
     render(surface: A2uiSurface, ctx: A2uiRenderContext): HTMLElement | string;
     /**
      * What a pressed button does: the action message, to send the agent however your app talks to
-     * it — as the person's next message (`userMessage`), or to the agent's own endpoint. Left out,
-     * buttons do nothing, and the render is given no `act`.
+     * it — as the person's next message (`userMessage`), or to the agent's own endpoint. `element`
+     * is the block's, for the chat it is in. Left out, buttons do nothing, and the render is given
+     * no `act`.
      */
-    onAction?(message: A2uiActionMessage, surface: A2uiSurface): void;
+    onAction?(message: A2uiActionMessage, from: { surface: A2uiSurface; element: HTMLElement }): void;
     /** The config to register on (the global one by default). */
     config?: AparteConfig;
 }
@@ -71,7 +72,7 @@ const TAG = 'aparte-a2ui-surface';
 /** Each config's options, read by a block when it reaches the page. */
 const setups = new WeakMap<AparteConfig, SetupA2uiOptions>();
 
-function contextOf(surface: A2uiSurface, options: SetupA2uiOptions): A2uiRenderContext {
+function contextOf(surface: A2uiSurface, options: SetupA2uiOptions, element: HTMLElement): A2uiRenderContext {
     const { onAction } = options;
     return {
         value: (value, scope) => resolveA2uiValue(surface, value, scope),
@@ -99,7 +100,7 @@ function contextOf(surface: A2uiSurface, options: SetupA2uiOptions): A2uiRenderC
                         context: read,
                         ...(said === undefined || said === null ? {} : { userMessage: String(said) }),
                     },
-                }, surface);
+                }, { surface, element });
             },
         } : {}),
     };
@@ -120,7 +121,7 @@ function drawBlock(el: HTMLElement): void {
     const drawn: Node[] = [];
     try {
         for (const surface of surfaces) {
-            const result = options.render(surface, contextOf(surface, options));
+            const result = options.render(surface, contextOf(surface, options, el));
             if (typeof result === 'string') {
                 const template = document.createElement('template');
                 template.innerHTML = result;

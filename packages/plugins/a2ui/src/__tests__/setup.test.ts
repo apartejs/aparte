@@ -114,14 +114,16 @@ describe('actions', () => {
     });
 
     it('sends the spec\'s action message, its context read after what the person typed', async () => {
-        const sent: Array<{ message: A2uiActionMessage; surface: A2uiSurface }> = [];
-        const seen = recording({ onAction: (message, surface) => sent.push({ message, surface }) });
-        await draw(BLOCK);
+        const sent: Array<{ message: A2uiActionMessage; surface: A2uiSurface; element: HTMLElement }> = [];
+        const seen = recording({ onAction: (message, { surface, element }) => sent.push({ message, surface, element }) });
+        const host = await draw(BLOCK);
         const { surface, ctx } = seen[0]!;
         ctx.write(surface.components.get('email')!['value'], 'jane@example.com');
         ctx.act!(surface.components.get('send')!);
         expect(sent).toHaveLength(1);
         expect(sent[0]!.surface).toBe(surface);
+        // The block's own element, so the app sends into the chat the block is in.
+        expect(sent[0]!.element).toBe(host.querySelector('aparte-a2ui-surface'));
         expect(sent[0]!.message).toEqual({
             version: '1.0',
             action: {
