@@ -211,7 +211,45 @@ describe('the menu', () => {
         expect(menu()).toBeNull();
     });
 
-    it('reads the list again once the providers change, and only then', async () => {
+    it('still regenerates when the reply\'s row is drawn again while the menu is open', async () => {
+        const { chat, reply } = await ready();
+        const sent: AparteRetryEventDetail[] = [];
+        chat.addEventListener('aparte-retry', (e) => sent.push((e as CustomEvent<AparteRetryEventDetail>).detail));
+        const first = action(reply)!;
+        first.click();
+        await vi.waitFor(() => expect(items()).toHaveLength(3));
+        aparteGlobalConfig.extendLocale({ somethingElse: 'x' });
+        expect(first.isConnected, 'the row was drawn again').toBe(false);
+        items()[1]!.click();
+        expect(sent).toEqual([{ messageId: 'a1', targetId: 'chat-a', providerId: 'openai', modelId: 'gpt-b' }]);
+        expect(document.activeElement).toBe(action(reply));
+    });
+
+    it('lists what the providers offer when it opens: after a failed fetch, and for a provider replaced under its id', async () => {
+        await import('@aparte/core');
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        let down = true;
+        aparteGlobalConfig.registerAIProvider({
+            id: 'srv', getMetadata: () => ({ id: 'srv', name: 'Server' }), getModels: () => [],
+            fetchModels: async () => { if (down) throw new Error('down'); return [{ id: 'up', name: 'Up' }]; },
+        } as unknown as AparteAIProvider);
+        aparteGlobalConfig.setBubbleActions({ retry: true });
+        stop = setupRegenerateWith();
+        const { reply } = mount();
+        action(reply)!.click();
+        await vi.waitFor(() => expect(menu()?.textContent).toContain('No model to choose'));
+        action(reply)!.click();
+        down = false;
+        action(reply)!.click();
+        await vi.waitFor(() => expect(items().map((i) => i.textContent)).toEqual(['Up']));
+        action(reply)!.click();
+        aparteGlobalConfig.registerAIProvider(provider('srv', ['other']));
+        action(reply)!.click();
+        await vi.waitFor(() => expect(items().map((i) => i.textContent)).toEqual(['OTHER']));
+        warn.mockRestore();
+    });
+
+    it('reads the list again once the providers change', async () => {
         const { reply } = await ready();
         action(reply)!.click();
         await vi.waitFor(() => expect(items()).toHaveLength(3));

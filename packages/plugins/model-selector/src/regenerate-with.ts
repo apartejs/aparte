@@ -1,7 +1,7 @@
 /**
  * "Regenerate with…": a reply of the AI written again by another model.
  *
- * An action in the reply's bar, beside Regenerate and only where Regenerate is, opens a menu of
+ * An action at the start of the reply's row, offered only where Regenerate is, opens a menu of
  * the models `<aparte-model-selector>` lists. Choosing one sends `aparte-retry` with its
  * `providerId` and `modelId`; `AparteClient` runs the new reply on that model for that turn and
  * records it on the reply, and the chat's own model is left as it was. An app that runs its own
@@ -19,10 +19,12 @@ import {
     type AparteConfig,
     type AparteRetryEventDetail,
 } from '@aparte/core';
-import { loadModelList, type ProviderModels } from './model-list.js';
+import { loadModelList } from './model-list.js';
 import { regenerateWord } from './regenerate-strings.js';
 
 const ACTION_ID = 'regenerate-with';
+/** The action's button in a reply's row; the row is drawn again on a config change, so it is found, not kept. */
+const ACTION_BUTTON = '[data-action="custom:regenerate-with"]';
 /** Two arrows going round, the second through a chip: another model, the same turn again. */
 const REGENERATE_WITH_ICON = `<svg class="aparte-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 13.66-5.66L20 8.5"/><path d="M20 3.5v5h-5"/><path d="M4 20.5v-5h5"/><path d="M4 15.5 6.34 17.66A8 8 0 0 0 11 19.9"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>`;
 
@@ -49,33 +51,22 @@ function regenerateIsOn(config: AparteConfig): boolean {
 export function setupRegenerateWith(options: { config?: AparteConfig } = {}): () => void {
     const config = options.config ?? aparteGlobalConfig;
     let registeredLabel: string | null = null;
-    let list: Promise<ProviderModels[]> | null = null;
-    let listKey = '';
-    let open: { menu: HTMLElement; opener: HTMLElement; close: (returnFocus: boolean) => void } | null = null;
+    let open: { menu: HTMLElement; bubble: Element; close: (returnFocus: boolean) => void } | null = null;
 
-    /** The list, fetched once and again only when the providers change. */
-    const models = (): Promise<ProviderModels[]> => {
-        const key = config.getAIProviders().map((p) => p.id).join('\n');
-        if (!list || key !== listKey) {
-            listKey = key;
-            list = loadModelList(config);
-        }
-        return list;
-    };
-
-    const choose = (opener: HTMLElement, providerId: string, modelId: string): void => {
-        const bubble = opener.closest('aparte-chat-bubble');
-        const messageId = bubble?.getAttribute('message-id');
-        open?.close(true);
-        if (!bubble || !messageId) return;
-        const detail: AparteRetryEventDetail = { messageId, targetId: chatIdOf(bubble), providerId, modelId };
-        dispatchChatEvent(bubble, 'aparte-retry', detail);
-    };
-
-    const openMenu = (opener: HTMLElement): void => {
+    const openMenu = (bubble: Element, opener: HTMLElement): void => {
         open?.close(false);
-        const bubble = opener.closest('aparte-chat-bubble');
-        if (!bubble) return;
+        // Read now: the button that opened the menu is replaced whenever the reply's row is drawn
+        // again (a language switch, a model's details arriving), and the reply is what counts.
+        const messageId = bubble.getAttribute('message-id');
+        const targetId = chatIdOf(bubble);
+        /** The action's button as the row stands now. */
+        const button = (): HTMLElement | null => (opener.isConnected ? opener : bubble.querySelector<HTMLElement>(ACTION_BUTTON));
+        const choose = (providerId: string, modelId: string): void => {
+            close(true);
+            if (!messageId || !bubble.isConnected) return;
+            const detail: AparteRetryEventDetail = { messageId, targetId, providerId, modelId };
+            dispatchChatEvent(bubble, 'aparte-retry', detail);
+        };
         const chatConfig = contextConfig(bubble);
         const doc = opener.ownerDocument;
         const menu = doc.createElement('div');
@@ -99,7 +90,10 @@ export function setupRegenerateWith(options: { config?: AparteConfig } = {}): ()
         note(regenerateWord(chatConfig, 'regenerateWithLoading'), true);
 
         const items = (): HTMLButtonElement[] => Array.from(menu.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'));
-        const place = (): void => placeFloating(opener.getBoundingClientRect(), menu, { side: 'below', rtl: menu.dir === 'rtl' });
+        const place = (): void => {
+            const anchor = button();
+            if (anchor) placeFloating(anchor.getBoundingClientRect(), menu, { side: 'below', rtl: menu.dir === 'rtl' });
+        };
         const onKey = (event: KeyboardEvent): void => {
             if (event.key === 'Escape') {
                 // Taken, so a launcher around the chat does not close on the same key.
@@ -122,7 +116,7 @@ export function setupRegenerateWith(options: { config?: AparteConfig } = {}): ()
         };
         const onOutside = (event: Event): void => {
             const target = event.target as Node | null;
-            if (target && (menu.contains(target) || opener.contains(target))) return;
+            if (target && (menu.contains(target) || button()?.contains(target))) return;
             close(false);
         };
         const onScroll = (event: Event): void => {
@@ -133,11 +127,13 @@ export function setupRegenerateWith(options: { config?: AparteConfig } = {}): ()
             open = null;
             menu.remove();
             opener.removeAttribute('aria-expanded');
+            const now = button();
+            now?.removeAttribute('aria-expanded');
             menu.removeEventListener('keydown', onKey);
             doc.removeEventListener('pointerdown', onOutside, true);
             window.removeEventListener('scroll', onScroll, true);
             window.removeEventListener('resize', onResize);
-            if (returnFocus && opener.isConnected) opener.focus();
+            if (returnFocus) now?.focus();
         };
         const onResize = (): void => close(false);
 
@@ -150,7 +146,7 @@ export function setupRegenerateWith(options: { config?: AparteConfig } = {}): ()
             // Fixed, above the page: the next best thing.
         }
         opener.setAttribute('aria-expanded', 'true');
-        open = { menu, opener, close };
+        open = { menu, bubble, close };
         place();
         menu.addEventListener('keydown', onKey);
         doc.addEventListener('pointerdown', onOutside, true);
@@ -158,7 +154,9 @@ export function setupRegenerateWith(options: { config?: AparteConfig } = {}): ()
         window.addEventListener('resize', onResize);
         menu.focus();
 
-        void models().then((entries) => {
+        // Read on every opening, as the selector reads it on every load: a provider replaced under
+        // its id, or a server that was down a moment ago, is what the menu offers now.
+        void loadModelList(config).then((entries) => {
             if (open?.menu !== menu) return;
             if (entries.length === 0) {
                 note(regenerateWord(chatConfig, 'regenerateWithEmpty'), false);
@@ -177,7 +175,7 @@ export function setupRegenerateWith(options: { config?: AparteConfig } = {}): ()
                     item.className = 'aparte-menu__item';
                     item.setAttribute('role', 'menuitem');
                     item.textContent = model.name || model.id;
-                    item.addEventListener('click', () => choose(opener, provider.id, model.id));
+                    item.addEventListener('click', () => choose(provider.id, model.id));
                     menu.append(item);
                 }
             }
@@ -207,9 +205,10 @@ export function setupRegenerateWith(options: { config?: AparteConfig } = {}): ()
             whileBusy: 'disable',
             onClick: (event) => {
                 const opener = event.currentTarget as HTMLElement | null;
-                if (!opener) return;
-                if (open?.opener === opener) open.close(true);
-                else openMenu(opener);
+                const bubble = opener?.closest('aparte-chat-bubble');
+                if (!opener || !bubble) return;
+                if (open?.bubble === bubble) open.close(true);
+                else openMenu(bubble, opener);
             },
         });
     };
