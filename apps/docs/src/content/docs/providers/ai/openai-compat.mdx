@@ -126,6 +126,7 @@ not sent.
 | the usage of a reply | `stream_options.include_usage`, read back as input, output, total and cached tokens |
 | reasoning | `reasoning_content` in the stream, drawn as a [reasoning block](/components/reasoning/) |
 | a message's author, with `sendNames` | `name` on the message |
+| [Continue](/guides/conversations-branching/#continue-a-reply-that-was-cut-off) under a reply cut off, with `continue` | the reply so far as an assistant message; with `{ prompt }`, your prompt after it as a user message |
 
 The key goes as `Authorization: Bearer …`, and a key pasted with its `Bearer ` is not doubled.
 

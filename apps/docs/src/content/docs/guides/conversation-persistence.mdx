@@ -439,7 +439,9 @@ A reload, a closed tab, or a phone that drops the page halfway through a reply w
 person's message and lose the reply. With a manager registered, the controller saves the reply
 while it is being written, every 5 seconds, and again when the page is hidden or closes. A reload
 brings it back as it stood, finished, under a quiet note: *This reply was interrupted.* A switch
-to another conversation mid-reply stops the turn, and the reply is saved the same way.
+to another conversation mid-reply stops the turn, and the reply is saved the same way. Where its
+provider can carry it on, the note offers
+[Continue](/guides/conversations-branching/#continue-a-reply-that-was-cut-off).
 
 ```ts
 import { AparteConversationManager, type AparteStorageAdapter } from '@aparte/core';

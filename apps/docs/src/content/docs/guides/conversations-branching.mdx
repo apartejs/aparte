@@ -101,6 +101,66 @@ message, so the new one starts alone. In React, Vue, Svelte or Angular, the fram
 the messages: call `addSiblingOf`, `updateMessage` and `truncateResponsesAfter` on the chat's ref,
 and stream with its `injectTokenStream(id, tokens)` in place of `answerInto`.
 
+## Continue a reply that was cut off
+
+A reply the model stopped at its length limit says so under it, and so does one the page closed
+on while it was being written ([saved as it stood](/guides/conversation-persistence/#when-a-reply-is-cut-off)).
+Where the provider that wrote the reply can carry it on, that note holds **Continue**: the model
+goes on from where it stopped, in the same reply, with no second version beside it.
+
+A provider says it can by declaring `continueRequest(request, partial)`, which receives the turn's
+request and the reply so far as the model wrote it (a code block it stopped in is still open). How
+to ask is the provider's to say, so core writes no words to the model.
+`@aparte/provider-openai-compat` takes a `continue` option:
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+import { createOpenAICompatProvider, presets } from '@aparte/provider-openai-compat';
+
+aparteGlobalConfig.registerAIProvider(
+  createOpenAICompatProvider({
+    ...presets.LMSTUDIO,
+    // The reply so far, then a message in your words asking to go on.
+    continue: { prompt: 'Your reply was cut off. Continue it exactly where it stopped.' },
+  }),
+);
+```
+
+`continue: 'prefill'` sends the reply so far as the last message instead, an assistant one, for an
+endpoint that carries it on; one that does not answers it as a new turn. The provider asked is the
+one that wrote the reply (`message.model`), else the default one.
+
+Only the last reply offers Continue, and the button waits while a reply is being written or the AI
+is off. A reply the person stopped offers Regenerate, not Continue. Where a runner keeps its own
+memory (an agent behind AG-UI, an n8n workflow) there is no Continue: what asks for it would stay
+in that memory for good. `AparteClient` answers the button's `aparte-continue`; the request it
+sends carries `_meta.continuation = { messageId }`, so a `prepareRequest` or a backend that logs can
+tell it from a new turn.
+
+With your own loop, `createStreamAdapter({ resumeLast: true })` adds what comes to the reply's
+last segment instead of starting a new one:
+
+```ts
+import { aparteGlobalConfig, createStreamAdapter } from '@aparte/core';
+import type { AparteChatViewport } from '@aparte/core';
+
+declare const viewport: AparteChatViewport;
+declare function continueAnswer(messageId: string): AsyncIterable<string>;   // your model, asked to go on
+
+document.addEventListener('aparte-continue', async (event) => {
+  const { messageId } = event.detail;
+  // No longer cut: the note goes while the rest is written.
+  viewport.updateMessage(messageId, { status: 'pending', finishReason: undefined, interrupted: undefined });
+  const emit = createStreamAdapter({ target: viewport, config: aparteGlobalConfig, messageId, resumeLast: true });
+  emit({ type: 'turn-start' });
+  for await (const delta of continueAnswer(messageId)) emit({ type: 'text-delta', delta });
+  emit({ type: 'run-done' });
+});
+```
+
+The button shows only where the reply's provider declares `continueRequest`, so declare it on the
+provider you register even when your own loop builds the request.
+
 ## While a reply streams
 
 The version arrows, and retry and edit on every message, are disabled until the reply is done;
