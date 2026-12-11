@@ -105,6 +105,10 @@ export const MOCK_ASK_TWO = [
 ] as const;
 
 /** A model id carrying characters that break a naive attribute selector. */
+/** What the `cut-off` scenario writes before it stops at the length limit. */
+export const MOCK_CUT_FIRST = 'Once upon a time there was';
+/** What it writes when asked to continue: the rest of the sentence, then a normal stop. */
+export const MOCK_CUT_REST = ' a library that finished its sentences.';
 export const MOCK_HOSTILE_MODEL_ID = 'a"b]c-model';
 
 export interface MockModel {
@@ -133,6 +137,9 @@ const DEFAULT_MODELS: MockModel[] = [{ id: MOCK_MODEL_ID, name: 'Aparte E2E Mode
  * - `http-500` — vendor error status: the error segment + recovery
  * - `malformed-sse` — unparseable events: must degrade, not crash
  * - `empty-stream` — 200 with no content at all: an empty completed turn
+ * - `cut-off` — every reply stops at the length limit (`finish_reason: 'length'`), except
+ *   one asked to continue — a last user message that says "continue" after an assistant
+ *   one — which writes the rest and stops normally
  */
 export type LlmScenario =
     | 'text'
@@ -154,7 +161,8 @@ export type LlmScenario =
     | 'diagram'
     | 'diagram-broken'
     | 'citations'
-    | 'long-reply';
+    | 'long-reply'
+    | 'cut-off';
 
 export interface LlmMockOptions {
     /** Return an empty model list → nothing auto-selects, the gate stays shut. */
@@ -470,6 +478,9 @@ function bodyForScenario(scenario: LlmScenario): string {
         case 'long-reply':
             return [...LONG_REPLY_CHUNKS.map(contentEvent), finishEvent(), usageEvent(), DONE].join('');
 
+        case 'cut-off':
+            return [...MOCK_CUT_FIRST.match(/.{1,6}/gs)!.map(contentEvent), finishEvent('length'), usageEvent(), DONE].join('');
+
         case 'text':
         case 'slow':
         case 'http-500':
@@ -685,6 +696,18 @@ export async function installLlmMock(page: Page, opts: LlmMockOptions = {}): Pro
                 finishEvent(), usageEvent(), DONE,
             ].join(''), 'text/event-stream');
             return;
+        }
+
+        // `cut-off`, asked to continue: the rest of the sentence. Read in the request as a
+        // model reads it — the reply so far, then the app's own words asking to go on.
+        if (scenario === 'cut-off') {
+            const messages = (chatRequests.at(-1)?.['messages'] ?? []) as Array<{ role?: string; content?: unknown }>;
+            const asked = messages.at(-2)?.role === 'assistant' && messages.at(-1)?.role === 'user'
+                && /continue/i.test(String(messages.at(-1)?.content ?? ''));
+            if (asked) {
+                await fulfill(route, [...MOCK_CUT_REST.match(/.{1,6}/gs)!.map(contentEvent), finishEvent(), usageEvent(), DONE].join(''), 'text/event-stream');
+                return;
+            }
         }
 
         await fulfill(route, bodyForScenario(scenario), 'text/event-stream');

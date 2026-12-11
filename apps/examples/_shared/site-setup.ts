@@ -251,9 +251,13 @@ async function run(): Promise<SiteSetup> {
             async (call) => ({ toolCallId: call.id, content: `Cloudy, 14 °C in ${String(call.input['city'] ?? 'Lille')}.` }),
         );
     } else {
+        // A reply cut at the length limit offers Continue. Whether a local server carries on a
+        // trailing assistant message depends on the server and the model's template, so the
+        // request asks in a user message after the reply so far, in this app's words.
+        const carryOn = { continue: { prompt: 'Your reply was cut off. Continue it exactly where it stopped, without repeating anything.' } };
         aparteGlobalConfig.registerAIProvider(
-            createOpenAICompatProvider(presets.OLLAMA),
-            createOpenAICompatProvider(presets.LMSTUDIO),
+            createOpenAICompatProvider({ ...presets.OLLAMA, ...carryOn }),
+            createOpenAICompatProvider({ ...presets.LMSTUDIO, ...carryOn }),
         );
     }
 
