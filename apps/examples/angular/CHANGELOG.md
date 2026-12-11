@@ -1,5 +1,24 @@
 # @aparte-workspace/playground-angular
 
+## 0.0.93
+
+### Patch Changes
+
+- Updated dependencies [20bfe95]
+  - @aparte/core@1.19.0
+  - @aparte/plugin-model-selector@1.19.0
+  - @aparte/provider-openai-compat@1.19.0
+  - @aparte/angular@1.19.0
+  - @aparte/plugin-approval@1.19.0
+  - @aparte/plugin-artifacts@1.19.0
+  - @aparte/plugin-ask-user@1.19.0
+  - @aparte/plugin-compaction@1.19.0
+  - @aparte/plugin-marked@1.19.0
+  - @aparte/plugin-shiki@1.19.0
+  - @aparte/plugin-subagents@1.19.0
+  - @aparte/provider-scenario@1.19.0
+  - @aparte/engine@1.19.0
+
 ## 0.0.92
 
 ### Patch Changes

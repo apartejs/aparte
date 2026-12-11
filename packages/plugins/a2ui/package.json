@@ -1,6 +1,6 @@
 {
     "name": "@aparte/plugin-a2ui",
-    "version": "1.18.0",
+    "version": "1.19.0",
     "homepage": "https://apartejs.dev/guides/a2ui/",
     "publishConfig": {
         "access": "public"
@@ -40,7 +40,7 @@
         "test:coverage": "vitest run --coverage"
     },
     "peerDependencies": {
-        "@aparte/core": ">=1.18.0 <2.0.0"
+        "@aparte/core": ">=1.19.0 <2.0.0"
     },
     "devDependencies": {
         "@aparte/core": "workspace:*",
