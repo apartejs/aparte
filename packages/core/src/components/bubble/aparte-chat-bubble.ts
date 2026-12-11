@@ -71,6 +71,7 @@ import { deferHydrationOf } from '../../interop/defer-hydration.js';
 import { chatIdOf, dispatchChatEvent } from '../../interop/chat-events.js';
 import { restoreContext } from '../../context/restore.js';
 import { buildCheckpointSeparator, type CheckpointKind } from './checkpoint-separator.js';
+import { continuationOf } from '../../client/wire-history.js';
 
 /**
  * Warn ONCE when a segment has no renderer — only for types core has never heard of,
@@ -1380,10 +1381,12 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
       ? locale.responseInterrupted ?? 'This reply was interrupted.'
       : locale.responseCutOff ?? "Cut off at the model's length limit.";
     // Continue, where the provider that wrote the reply can carry it on, and nowhere else: a
-    // button nothing honours is not drawn. Only the last reply shows it (`bubble.css`).
+    // button nothing honours is not drawn. The reply itself must be one the client carries on
+    // (`continuationOf`: words written, no tool call). Only the last reply shows it (`bubble.css`).
     const providerId = this._providerId ?? this._cfg.getModelConfig().defaultProvider;
     const continues = this._role === 'assistant' && this._authorType() === 'ai'
-      && !!providerId && typeof this._cfg.getAIProvider(providerId)?.continueRequest === 'function';
+      && !!providerId && typeof this._cfg.getAIProvider(providerId)?.continueRequest === 'function'
+      && continuationOf(this._segments) !== null;
     if (!continues) {
       note.textContent = said;
       return;

@@ -7,7 +7,7 @@ import { registerDefaultRenderers, declineDefaultRenderers } from '../renderers/
 import { createStreamAdapter, readableToAsyncIterable } from './stream-adapter.js';
 import { historyFromCheckpoint } from '../context/checkpoint.js';
 import { carriesNonTextParts, estimateRequestTokens, toolsForCurrentModel } from '../context/measure.js';
-import { historySummaryOf, isInFlight, isOpenDeferred, mergeAdjacentMessages, messageWireText, segmentsToWireText, summaryMessage, attachedNote, userContent, wireMessages, wireTurns } from './wire-history.js';
+import { continuationOf, historySummaryOf, isInFlight, isOpenDeferred, mergeAdjacentMessages, messageWireText, segmentsToWireText, summaryMessage, attachedNote, userContent, wireMessages, wireTurns } from './wire-history.js';
 import { isModelReply } from '../utils/is-model-reply.js';
 import { dispatchLifecycleEvent } from './lifecycle-events.js';
 import { chatIdOf } from '../interop/chat-events.js';
@@ -393,13 +393,14 @@ function tokensStillIn(content: string, tokens: readonly AparteMessageToken[]): 
     return kept;
 }
 
+/** A provider's `continueRequest` answered `null`: the reply it was asked to carry on stays as it is. */
+class NoContinuation extends Error {}
+
 /**
  * Does a human message (an advisor's, on the assistant's side) or a notice come after this
  * message on the path? Then an edit or a regenerate, which drop what follows it, would drop
  * what the advisor wrote.
  */
-/** A provider's `continueRequest` answered `null`: the reply it was asked to carry on stays as it is. */
-class NoContinuation extends Error {}
 
 function followedByAHuman(path: readonly AparteMessage[], messageId: string): boolean {
     const at = path.findIndex((m) => m.id === messageId);
@@ -936,7 +937,7 @@ export class AparteClient {
              * what it says so far, handed to the provider's `continueRequest`. The reply keeps
              * the model it records, and what comes adds to its last segment.
              */
-            continued?: { partial: string };
+            continued?: { partial: string; finishReason?: AparteMessage['finishReason']; interrupted?: AparteMessage['interrupted'] };
         },
     ): Promise<void> {
         // The id of the CHAT, resolved once for the whole turn — the render target is
@@ -1241,7 +1242,13 @@ export class AparteClient {
                         endStopped();
                         return;
                     }
-                    this._handleLifecycleError(targetElement, messageId, aparteError);
+                    // A continuation that fails leaves the reply as it was, cut: still offered to
+                    // continue, still in the history, with the error said under it.
+                    this._handleLifecycleError(targetElement, messageId, aparteError, opts?.continued ? {
+                        status: 'completed',
+                        finishReason: opts.continued.finishReason,
+                        interrupted: opts.continued.interrupted,
+                    } : undefined);
                     return;
                 }
             }
@@ -1300,6 +1307,21 @@ export class AparteClient {
         const { messageId, targetId } = (event.detail ?? {}) as Partial<AparteContinueEventDetail>;
         this._beginUserTurn();
         if (!messageId) return;
+        // One at a time, from the click on: until the turn starts nothing marks the reply as in
+        // flight, and a second click there would run a second continuation into it.
+        if (this._continuing.has(messageId)) return;
+        this._continuing.add(messageId);
+        try {
+            await this._continue(messageId, targetId, event);
+        } finally {
+            this._continuing.delete(messageId);
+        }
+    }
+
+    /** Replies a continuation is starting or running into (`_handleContinue`). */
+    private readonly _continuing = new Set<string>();
+
+    private async _continue(messageId: string, targetId: string | undefined, event: CustomEvent): Promise<void> {
 
         const targetElement = this._resolveTarget<AparteChatTargetElement>(targetId, event);
         if (!targetElement) {
@@ -1321,6 +1343,8 @@ export class AparteClient {
         const providerId = reply.model?.providerId || config.defaultProvider;
         const provider = this._providerFor(providerId);
         if (!provider?.continueRequest) return;
+        const partial = continuationOf(reply.segments);
+        if (partial === null) return;
         const authConfig = providerId ? await this._resolveAuth(providerId) : undefined;
 
         const historyMessages = allMessages.slice(0, index);
@@ -1333,18 +1357,20 @@ export class AparteClient {
             return;
         }
         const chatMessages = this._messagesToChatMessages(historyMessages, resent.byId);
-        // The reply as the model wrote it so far. A code block it stopped in goes back open:
-        // a cut lands inside the code far more often than right after its fence.
-        const written = messageWireText(reply);
-        const partial = reply.segments?.at(-1)?.type === 'code' ? written.replace(/\n```$/, '') : written;
+        // The error a failed Continue left goes: the words add to the reply's last segment.
+        const { finishReason, interrupted } = reply;
+        const segments = reply.segments ?? [];
+        if (segments.some((s) => s.type === 'error')) {
+            this._updateMessage(targetElement, messageId, { segments: segments.filter((s) => s.type !== 'error') });
+        }
 
         await this._streamTurn(
             targetElement, messageId, provider,
             [...this._systemMessages(), ...mergeAdjacentMessages(chatMessages)],
             reply.model?.modelId || config.defaultModel || '',
             authConfig, {
-                continued: { partial },
-                meta: { ...this._turnMeta(asked), continuation: { messageId } },
+                continued: { partial, finishReason, interrupted },
+                meta: { ...this._turnMeta(asked).meta, continuation: { messageId } },
                 ...(conversationId ? { conversationId } : {}),
                 ...(asked ? { userMessage: { content: userContent(messageWireText(asked), resent.parts), messageId: asked.id } } : {}),
                 ...(resent.files.length > 0 ? { files: resent.files } : {}),
@@ -2262,8 +2288,11 @@ export class AparteClient {
             messageId,
             ...(chatId ? { targetId: chatId } : {}),
             ...(conversationId ? { conversationId } : {}),
-            // A continued reply carries on in its last segment (`_handleContinue`).
-            ...(baseRequest._meta?.continuation ? { resumeLast: true } : {}),
+            // A continued reply carries on in its last segment (`_handleContinue`): token for
+            // token when the request ends on the reply so far (prefilled), else at a word.
+            ...(baseRequest._meta?.continuation
+                ? { resumeLast: baseRequest.messages.at(-1)?.role === 'assistant' ? true : 'word' as const }
+                : {}),
         });
         // `prefixSegments` (`_meta`) land right after the runner's `run-start` — the
         // flip to `status: 'streaming'` — so they sit on a streaming bubble, in the
@@ -2844,7 +2873,7 @@ export class AparteClient {
     /**
      * Gracefully handles errors by updating the current message instead of duplicating it
      */
-    private _handleLifecycleError(target: AparteChatTargetElement, messageId: string, error: AparteError) {
+    private _handleLifecycleError(target: AparteChatTargetElement, messageId: string, error: AparteError, settled?: Partial<AparteMessage>) {
         // A valid AparteErrorSegment: the renderer keys off `id` + `content`, so the
         // old `code`/`data` fields were dead here (the full error — including
         // `error.data` — still reaches consumers via the `aparte-message-error` event
@@ -2898,6 +2927,7 @@ export class AparteClient {
             target.updateMessage(messageId, {
                 status: 'error',
                 segments: [...rendered, errorSegment],
+                ...settled,
             });
         } else if (target.appendMessage) {
             // FALLBACK (V1) - Still try to be smart

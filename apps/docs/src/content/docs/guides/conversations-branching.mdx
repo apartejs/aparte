@@ -127,18 +127,22 @@ aparteGlobalConfig.registerAIProvider(
 ```
 
 `continue: 'prefill'` sends the reply so far as the last message instead, an assistant one, for an
-endpoint that carries it on; one that does not answers it as a new turn. The provider asked is the
-one that wrote the reply (`message.model`), else the default one.
+endpoint that carries it on; one that does not answers it as a new turn. Prefilled, the model writes
+on token for token, and what it writes is added as it comes; asked anew, its answer starts without
+a space, so one goes between at a word ("north of" + "France."). The provider asked is the one that
+wrote the reply (`message.model`), else the default one.
 
 Only the last reply offers Continue, and the button waits while a reply is being written or the AI
-is off. A reply the person stopped offers Regenerate, not Continue. Where a runner keeps its own
+is off. A reply the person stopped offers Regenerate, not Continue, and so does one that called a
+tool (the request would carry its words without the call and its result) or that was cut before it
+wrote a word. A Continue that fails leaves the reply as it was, cut, with the error under it. Where a runner keeps its own
 memory (an agent behind AG-UI, an n8n workflow) there is no Continue: what asks for it would stay
 in that memory for good. `AparteClient` answers the button's `aparte-continue`; the request it
 sends carries `_meta.continuation = { messageId }`, so a `prepareRequest` or a backend that logs can
 tell it from a new turn.
 
 With your own loop, `createStreamAdapter({ resumeLast: true })` adds what comes to the reply's
-last segment instead of starting a new one:
+last segment instead of starting a new one (`resumeLast: 'word'` for a model asked anew):
 
 ```ts
 import { aparteGlobalConfig, createStreamAdapter } from '@aparte/core';

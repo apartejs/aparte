@@ -192,11 +192,18 @@ export interface CreateStreamAdapterOptions {
      * adapter is built, and taken back at the first model call only: a later call of the run
      * starts afresh, as it always does.
      *
+     * `true` adds what comes as it is: the model was handed the reply so far as its own
+     * (prefilled) and writes on token for token, the space before a new word included.
+     * `'word'` is for a model asked anew, whose answer starts without that space: one goes
+     * between when the reply ends on a word or a sentence's end and the answer starts on a word
+     * ("north of" + "France." reads "north of France."). Only in a text segment — code is joined
+     * as it comes.
+     *
      * @example
      * // A host without AparteClient continuing a reply in place (see `continueRequest`).
      * const emit = createStreamAdapter({ target, config, messageId, resumeLast: true });
      */
-    resumeLast?: boolean;
+    resumeLast?: boolean | 'word';
 }
 
 /**
@@ -218,8 +225,13 @@ export function createStreamAdapter(opts: CreateStreamAdapterOptions): AparteStr
     // The segment a continued reply carries on in: taken back now, for a run that starts no
     // model call, and again by the first `turn-start`, whose new parser would otherwise drop it.
     let resumeFrom = opts.resumeLast ? target.getMessage?.(messageId)?.segments?.at(-1) ?? null : null;
+    // What a new answer is joined to (`resumeLast: 'word'`), until its first words arrive.
+    let seam = opts.resumeLast === 'word' && resumeFrom?.type === 'text' ? String(resumeFrom.content ?? '') : null;
     const takeBack = (): void => {
-        if (!resumeFrom) return;
+        if (!resumeFrom) {
+            seam = null;
+            return;
+        }
         parser.resume(resumeFrom);
         if (parser.getState().activeSegment) streaming.add(resumeFrom.id);
     };
@@ -459,8 +471,13 @@ export function createStreamAdapter(opts: CreateStreamAdapterOptions): AparteStr
             case 'text-delta': {
                 // Collapse the thinking block when response text starts.
                 settleThinking(true);
-                callText += e.delta;
-                const result = parser.parse(e.delta);
+                let delta = e.delta;
+                if (seam !== null && delta) {
+                    if (/[\p{L}\p{N}.,;:!?)\]]$/u.test(seam) && /^[\p{L}\p{N}]/u.test(delta)) delta = ` ${delta}`;
+                    seam = null;
+                }
+                callText += delta;
+                const result = parser.parse(delta);
                 for (const segment of result.segments) {
                     noteText(segment);
                     if (!streaming.has(segment.id)) {

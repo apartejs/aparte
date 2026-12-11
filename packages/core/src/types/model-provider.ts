@@ -226,6 +226,12 @@ export interface AparteAIProviderCore {
      * Declared, a cut reply shows Continue, and `AparteClient` streams what comes into the
      * same message. Left out, there is no Continue. `null`: this reply cannot be continued.
      *
+     * How the words join is read from the request returned: one that ends on the reply so far
+     * (an assistant message) is carried on token for token, as the model writes it; any other
+     * asks for a new answer, which starts without a space, so one goes between at a word
+     * ("north of" + "France."). A reply that called a tool, or wrote nothing yet, is not
+     * offered Continue: the request would carry its words without the call and its result.
+     *
      * @example
      * continueRequest: (request, partial) => ({ ...request, messages: [...request.messages, { role: 'assistant', content: partial }] })
      */

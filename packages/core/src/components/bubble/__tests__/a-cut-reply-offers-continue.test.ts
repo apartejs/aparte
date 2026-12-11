@@ -9,7 +9,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import '../aparte-chat-bubble.js';
 import '../../viewport/aparte-chat-viewport.js';
 import { aparteGlobalConfig } from '../../../config/index.js';
-import type { AparteMessage, AparteContinueEventDetail } from '../../../types/index.js';
+import type { AparteMessage, AparteContinueEventDetail, AparteSegment } from '../../../types/index.js';
 
 type ViewportEl = HTMLElement & {
     setMessages(m: AparteMessage[]): void;
@@ -24,9 +24,11 @@ const provider = (id: string, continues: boolean) => ({
 });
 
 const question: AparteMessage = { id: 'u1', role: 'user', content: 'Tell me a story', timestamp: 1 };
+// As a streamed reply is: its words in segments.
 const cut = (extra: Partial<AparteMessage> = {}): AparteMessage => ({
     id: 'a1', role: 'assistant', content: 'Once upon a', timestamp: 2, status: 'completed',
-    finishReason: 'length', model: { providerId: 'writes', modelId: 'm' }, ...extra,
+    finishReason: 'length', model: { providerId: 'writes', modelId: 'm' },
+    segments: [{ id: 's1', type: 'text', content: 'Once upon a' } as AparteSegment], ...extra,
 });
 
 function mount(messages: AparteMessage[]): ViewportEl {
@@ -66,6 +68,20 @@ describe('Continue under a reply cut off', () => {
         aparteGlobalConfig.registerAIProvider(provider('writes', false) as never);
         mount([question, cut()]);
         expect(document.querySelector('.aparte-finish-note')?.textContent).toBe("Cut off at the model's length limit.");
+        expect(continueButton()).toBeNull();
+    });
+
+    it('is not offered under a reply that called a tool, nor one cut before it wrote a word: the client would refuse both', () => {
+        aparteGlobalConfig.registerAIProvider(provider('writes', true) as never);
+        mount([question, cut({ segments: [
+            { id: 's0', type: 'tool_call', toolName: 'search', toolCallId: 'c1', status: 'complete', input: {} } as unknown as AparteSegment,
+            { id: 's1', type: 'text', content: 'Once upon a' } as AparteSegment,
+        ] })]);
+        expect(document.querySelector('.aparte-finish-note')).not.toBeNull();
+        expect(continueButton()).toBeNull();
+        document.body.innerHTML = '';
+        mount([question, cut({ content: '', segments: [{ id: 's0', type: 'thinking', content: 'Let me think' } as AparteSegment] })]);
+        expect(document.querySelector('.aparte-finish-note')).not.toBeNull();
         expect(continueButton()).toBeNull();
     });
 

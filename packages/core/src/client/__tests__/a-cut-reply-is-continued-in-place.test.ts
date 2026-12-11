@@ -29,7 +29,17 @@ const cut = (over: Partial<AparteMessage> = {}): AparteMessage => ({
 
 interface Opened { sent: AparteChatRequest[]; messages: AparteMessage[]; continueReply(id?: string): Promise<void> }
 
-function open(transcript: AparteMessage[], opts: { declares?: boolean; refuses?: boolean; runner?: boolean } = {}): Opened {
+interface OpenOptions {
+    declares?: boolean;
+    refuses?: boolean;
+    runner?: boolean;
+    /** The provider asks anew (a user message after the reply so far) instead of prefilling. */
+    prompt?: boolean;
+    /** What the model answers, or how it fails. */
+    answer?: () => Promise<string>;
+}
+
+function open(transcript: AparteMessage[], opts: OpenOptions = {}): Opened {
     const sent: AparteChatRequest[] = [];
     const messages: AparteMessage[] = transcript.map((m) => ({ ...m, segments: m.segments?.map((s) => ({ ...s })) }));
     const cfg = new AparteConfig();
@@ -37,10 +47,13 @@ function open(transcript: AparteMessage[], opts: { declares?: boolean; refuses?:
         id: 'p',
         getMetadata: () => ({ id: 'p', name: 'P' }),
         getModels: () => [{ id: 'm-1', name: 'M' }],
-        chat: async (request: AparteChatRequest) => { sent.push(request); return ' Paris.'; },
+        chat: async (request: AparteChatRequest) => { sent.push(request); return opts.answer ? opts.answer() : ' Paris.'; },
         ...(opts.declares === false ? {} : {
             continueRequest: (request: AparteChatRequest, partial: string) => (opts.refuses ? null : {
-                ...request, messages: [...request.messages, { role: 'assistant', content: partial }],
+                ...request, messages: [
+                    ...request.messages, { role: 'assistant', content: partial },
+                    ...(opts.prompt ? [{ role: 'user' as const, content: 'Go on.' }] : []),
+                ],
             }),
         }),
     } as never);
@@ -109,6 +122,50 @@ describe('continuing a reply cut off at the length limit', () => {
         expect(chat.sent[0]!.messages.at(-1)).toEqual({ role: 'assistant', content: 'Here:\n```ts\nconst a = 1;\n' });
     });
 
+    it('keeps what the question asked with in the request, beside the continuation', async () => {
+        const chat = open([{ ...question, metadata: { lang: 'fr' } }, cut()]);
+        await chat.continueReply();
+        expect(chat.sent[0]!._meta).toEqual({ lang: 'fr', continuation: { messageId: 'a1' } });
+    });
+
+    it('joins a new answer to the reply at a word: a request that asks anew is not carried on token for token', async () => {
+        const chat = open([question, cut()], { prompt: true, answer: async () => 'Paris.' });
+        await chat.continueReply();
+        expect(chat.messages[1]!.segments).toEqual([expect.objectContaining({ id: 's1', content: 'The capital of France is Paris.' })]);
+    });
+
+    it('carries a prefilled reply on token for token: what the model writes is added as it is', async () => {
+        const chat = open([question, cut({ segments: [{ id: 's1', type: 'text', content: 'The capital of Fr' } as AparteSegment] })], { answer: async () => 'ance is Paris.' });
+        await chat.continueReply();
+        expect(chat.messages[1]!.segments).toEqual([expect.objectContaining({ id: 's1', content: 'The capital of France is Paris.' })]);
+    });
+
+    it('runs one continuation at a time: a second click while the first is starting does nothing', async () => {
+        let answer!: (text: string) => void;
+        const chat = open([question, cut()], { answer: () => new Promise<string>((resolve) => { answer = resolve; }) });
+        const first = chat.continueReply();
+        const second = chat.continueReply();
+        await second;
+        await vi.waitFor(() => expect(chat.sent).toHaveLength(1));
+        answer(' Paris.');
+        await first;
+        expect(chat.sent).toHaveLength(1);
+        expect(chat.messages[1]!.segments).toEqual([expect.objectContaining({ content: 'The capital of France is Paris.' })]);
+    });
+
+    it('a continuation that fails leaves the reply cut, still offered to continue and still in the history, with the error under it', async () => {
+        const chat = open([question, cut()], { answer: async () => { throw new Error('the server went away'); } });
+        await chat.continueReply();
+        const reply = chat.messages[1]!;
+        expect(reply).toMatchObject({ status: 'completed', finishReason: 'length' });
+        expect(reply.segments?.map((s) => s.type)).toEqual(['text', 'error']);
+        // Continue again: the error goes, and the words add to the sentence, not to the error.
+        const again = open(chat.messages, { answer: async () => ' Paris.' });
+        await again.continueReply();
+        expect(again.messages[1]!.segments).toEqual([expect.objectContaining({ id: 's1', content: 'The capital of France is Paris.' })]);
+        expect(again.messages[1]!.status).toBe('completed');
+    });
+
     it('continues a reply the page closed on, as one cut at the limit', async () => {
         const chat = open([question, cut({ finishReason: undefined, interrupted: 'page' })]);
         await chat.continueReply();
@@ -141,6 +198,22 @@ describe('what is not continued', () => {
         await chat.continueReply();
         expect(chat.sent).toHaveLength(0);
         expect(chat.messages[1]).toMatchObject({ status: 'completed', finishReason: 'length' });
+    });
+
+    it('a reply that called a tool: the request would carry its words without the call and its result', async () => {
+        const chat = open([question, cut({ segments: [
+            { id: 's0', type: 'tool_call', toolName: 'search', toolCallId: 'c1', status: 'complete', input: {} } as unknown as AparteSegment,
+            { id: 's1', type: 'text', content: 'The capital of France is' } as AparteSegment,
+        ] })]);
+        await chat.continueReply();
+        expect(chat.sent).toHaveLength(0);
+        expect(chat.messages[1]!.finishReason).toBe('length');
+    });
+
+    it('a reply cut before it wrote a word (it was reasoning)', async () => {
+        const chat = open([question, cut({ segments: [{ id: 's0', type: 'thinking', content: 'Let me think' } as AparteSegment] })]);
+        await chat.continueReply();
+        expect(chat.sent).toHaveLength(0);
     });
 
     it('a reply where the model runs elsewhere (a runner keeps its own memory)', async () => {
