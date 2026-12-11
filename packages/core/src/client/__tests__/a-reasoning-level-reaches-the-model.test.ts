@@ -155,3 +155,28 @@ describe('finding a model by provider and id', () => {
         expect(cfg.getModel('nobody', 'both')).toBeUndefined();
     });
 });
+
+describe('the config announces the levels of the selected model', () => {
+    it('notifies when a fetched list brings them, and not when a refresh brings the same again', async () => {
+        const cfg = new AparteConfig();
+        let answer: AparteAIModel[] = [{ id: 'm', name: 'M', contextWindow: 8000 }];
+        cfg.registerAIProvider({
+            id: 'p', getMetadata: () => ({ id: 'p', name: 'P' }),
+            getModels: () => [],
+            fetchModels: async () => answer,
+        } as never);
+        cfg.setModelConfig({ defaultProvider: 'p', defaultModel: 'm' });
+        await cfg.refreshProviderModels('p');
+        let heard = 0;
+        cfg.subscribe(() => { heard++; });
+
+        answer = [{ id: 'm', name: 'M', contextWindow: 8000, reasoning: { options: [{ value: 'low' }, { value: 'high' }] } }];
+        await cfg.refreshProviderModels('p');
+        expect(heard).toBe(1);
+        expect(cfg.getCurrentModel()?.reasoning?.options).toHaveLength(2);
+
+        answer = [{ id: 'm', name: 'M', contextWindow: 8000, reasoning: { options: [{ value: 'low' }, { value: 'high' }] } }];
+        await cfg.refreshProviderModels('p');
+        expect(heard).toBe(1);
+    });
+});

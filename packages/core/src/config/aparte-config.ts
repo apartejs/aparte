@@ -1263,14 +1263,18 @@ export class AparteConfig {
             const held = this._fetchedModels.get(providerId);
             if (models.length === 0 && held?.length) return held;
             const windowBefore = this.getCurrentModel()?.contextWindow;
+            const levelsBefore = JSON.stringify(this.getCurrentModel()?.reasoning);
             // Cached so `getCurrentModel()` can see it: a fetched list is the only
             // list a compat endpoint has, and capabilities are read off the model.
             this._fetchedModels.set(providerId, models);
             // A window that appears — a local server that had not loaded the model when the
             // list was first fetched — is something the gauge and the compaction read, so it
-            // is announced. Only then: a picker that refreshes the list each time it opens
-            // must not re-render every component on the page for nothing.
-            if (this.getCurrentModel()?.contextWindow !== windowBefore) this._notify();
+            // is announced; so are reasoning levels that appear, which a reasoning picker
+            // shows. Only then: a picker that refreshes the list each time it opens must not
+            // re-render every component on the page for nothing (the levels are compared by
+            // content, since a provider may build a new object on every fetch).
+            if (this.getCurrentModel()?.contextWindow !== windowBefore
+                || JSON.stringify(this.getCurrentModel()?.reasoning) !== levelsBefore) this._notify();
             return models;
         } catch (error) {
             console.warn(`[AparteConfig] Failed to refresh models for ${providerId}`, error);

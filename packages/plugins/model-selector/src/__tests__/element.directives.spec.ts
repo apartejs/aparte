@@ -5,9 +5,11 @@ import { TestBed } from '@angular/core/testing';
 import { registerAllComponents } from '@aparte/core';
 import type { AparteModelChangeEventDetail } from '@aparte/core';
 import '../aparte-model-selector.js';
+import '../aparte-reasoning-selector.js';
 import {
     APARTE_ELEMENT_DIRECTIVES,
     AparteModelSelectorDirective,
+    AparteReasoningSelectorDirective,
 } from '../generated/element.directives';
 
 /*
@@ -136,10 +138,11 @@ describe('the plugin\'s generated Angular directive', () => {
     });
 
     it('exports exactly the directives this package\'s manifest declares', () => {
-        // One element, one directive. If the plugin ever gains a second, the generator
-        // adds it here and this fails until the surface is acknowledged — which is the
-        // point: the count is a fact about the manifest, not a preference.
-        expect(APARTE_ELEMENT_DIRECTIVES).toHaveLength(1);
+        // One directive per element: the model picker and the reasoning picker. A third
+        // element adds a third here and this fails until the surface is acknowledged — which
+        // is the point: the count is a fact about the manifest, not a preference.
+        expect(APARTE_ELEMENT_DIRECTIVES).toHaveLength(2);
+        expect(APARTE_ELEMENT_DIRECTIVES).toContain(AparteReasoningSelectorDirective);
     });
 });
 
@@ -160,6 +163,7 @@ describe('the plugin\'s generated Angular directive', () => {
             [searchable]="true"
             (modelChange)="seen['modelChange'] = true"
         ></aparte-model-selector>
+        <aparte-reasoning-selector placeholder="r" [disabled]="true"></aparte-reasoning-selector>
     `,
 })
 class EverythingHost {
@@ -188,6 +192,12 @@ describe('the plugin\'s Angular surface, in full', () => {
 
     it.each(ATTRS)('writes [%s]', (attr, expected) => {
         expect(at().getAttribute(attr)).toBe(expected);
+    });
+
+    it('writes the reasoning picker\'s two attributes', () => {
+        const picker = fixture.nativeElement.querySelector('aparte-reasoning-selector') as HTMLElement;
+        expect(picker.getAttribute('placeholder')).toBe('r');
+        expect(picker.hasAttribute('disabled')).toBe(true);
     });
 
     /** event name, the key the host records it under — the one the manifest declares. */
