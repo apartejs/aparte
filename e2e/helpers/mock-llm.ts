@@ -104,11 +104,11 @@ export const MOCK_ASK_TWO = [
     { header: 'Theme', question: 'Which theme should it use?', options: ['Light', 'Dark'] },
 ] as const;
 
-/** A model id carrying characters that break a naive attribute selector. */
 /** What the `cut-off` scenario writes before it stops at the length limit. */
 export const MOCK_CUT_FIRST = 'Once upon a time there was';
 /** What it writes when asked to continue: the rest of the sentence, then a normal stop. */
 export const MOCK_CUT_REST = ' a library that finished its sentences.';
+/** A model id carrying characters that break a naive attribute selector. */
 export const MOCK_HOSTILE_MODEL_ID = 'a"b]c-model';
 
 export interface MockModel {

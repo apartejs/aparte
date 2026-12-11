@@ -419,6 +419,15 @@ export type OpenAICompatProvider =
     & AparteFormatAdapter
     & Required<Pick<AparteFormatAdapter, 'authHeaders' | 'parseText' | 'classifyError'>>;
 
+/** The `continueRequest` for a `continue` option: the reply so far, then the app's prompt if it gave one. */
+function continueWith(how: NonNullable<OpenAICompatProviderOptions['continue']>) {
+    return (request: AparteChatRequest, partial: string): AparteChatRequest | null => {
+        if (!partial.trim()) return null;
+        const asked: AparteChatMessage[] = typeof how === 'object' ? [{ role: 'user', content: how.prompt }] : [];
+        return { ...request, messages: [...request.messages, { role: 'assistant', content: partial }, ...asked] };
+    };
+}
+
 /**
  * Build an `AparteAIProvider` (full format-adapter surface) for one
  * OpenAI-compatible endpoint. Register it like any provider:
@@ -432,15 +441,6 @@ export type OpenAICompatProvider =
  *
  * Returns {@link OpenAICompatProvider}: the full format-adapter surface, non-optional.
  */
-/** The `continueRequest` for a `continue` option: the reply so far, then the app's prompt if it gave one. */
-function continueWith(how: NonNullable<OpenAICompatProviderOptions['continue']>) {
-    return (request: AparteChatRequest, partial: string): AparteChatRequest | null => {
-        if (!partial.trim()) return null;
-        const asked: AparteChatMessage[] = typeof how === 'object' ? [{ role: 'user', content: how.prompt }] : [];
-        return { ...request, messages: [...request.messages, { role: 'assistant', content: partial }, ...asked] };
-    };
-}
-
 export function createOpenAICompatProvider(opts: OpenAICompatProviderOptions): OpenAICompatProvider {
     const displayName = opts.name ?? opts.id;
 
