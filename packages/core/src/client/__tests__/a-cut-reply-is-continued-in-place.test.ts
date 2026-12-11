@@ -27,7 +27,7 @@ const cut = (over: Partial<AparteMessage> = {}): AparteMessage => ({
     ...over,
 });
 
-interface Opened { sent: AparteChatRequest[]; messages: AparteMessage[]; continueReply(id?: string): Promise<void> }
+interface Opened { sent: AparteChatRequest[]; messages: AparteMessage[]; client: AparteClient; continueReply(id?: string): Promise<void> }
 
 interface OpenOptions {
     declares?: boolean;
@@ -83,12 +83,20 @@ function open(transcript: AparteMessage[], opts: OpenOptions = {}): Opened {
     cleanups.push(() => client.stop());
     const handle = (client as unknown as { _handleContinue(e: Event): Promise<void> })._handleContinue.bind(client);
     return {
-        sent, messages,
+        sent, messages, client,
         continueReply: (id = 'a1') => handle(new CustomEvent('aparte-continue', { detail: { messageId: id, targetId: 'chat' } })),
     };
 }
 
 describe('continuing a reply cut off at the length limit', () => {
+    it('hears the button: a started client answers the aparte-continue the bubble sends', async () => {
+        const chat = open([question, cut()]);
+        chat.client.start();
+        window.dispatchEvent(new CustomEvent('aparte-continue', { detail: { messageId: 'a1', targetId: 'chat' } }));
+        await vi.waitFor(() => expect(chat.messages[1]!.segments).toEqual([expect.objectContaining({ content: 'The capital of France is Paris.' })]));
+        expect(chat.sent).toHaveLength(1);
+    });
+
     it('asks the provider that wrote it, with the reply so far after the history, and says it is a continuation', async () => {
         const chat = open([question, cut()]);
         await chat.continueReply();
