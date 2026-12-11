@@ -12,3 +12,5 @@ export {
     writeA2uiValue,
 } from './surface.js';
 export type { A2uiChild, A2uiComponent, A2uiMessage, A2uiSurface } from './surface.js';
+export { setupA2ui } from './setup.js';
+export type { A2uiActionMessage, A2uiRenderContext, SetupA2uiOptions } from './setup.js';
