@@ -33,6 +33,7 @@ import type {
     AparteFinishReason,
     AparteFormatAdapter,
     AparteReasoning,
+    AparteModelReasoning,
 } from '@aparte/core';
 import { AparteErrorCode, contentToText } from '@aparte/core';
 import { createSourceCollector } from './sources.js';
@@ -305,6 +306,30 @@ function genericWindow(entry: Record<string, unknown>): number | undefined {
     return undefined;
 }
 
+/** OpenRouter's effort words, lightest first: its lists run from `max` down, and a picker reads up. */
+const EFFORT_ORDER = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
+
+/**
+ * The levels a `GET /models` entry lists for its model: OpenRouter's `reasoning` object, with
+ * `supported_efforts` and `default_effort`. Lightest first; a word OpenRouter does not document
+ * keeps its place after the others. Nothing for a model whose list is empty or absent (one that
+ * reasons with no level to set).
+ */
+function genericReasoning(entry: Record<string, unknown>): AparteModelReasoning | undefined {
+    const reasoning = entry['reasoning'];
+    if (!reasoning || typeof reasoning !== 'object') return undefined;
+    const { supported_efforts: efforts, default_effort: fallback } = reasoning as { supported_efforts?: unknown; default_effort?: unknown };
+    if (!Array.isArray(efforts)) return undefined;
+    const words = [...new Set(efforts.filter((word): word is string => typeof word === 'string' && word !== ''))];
+    if (!words.length) return undefined;
+    const rank = (word: string) => (EFFORT_ORDER.includes(word) ? EFFORT_ORDER.indexOf(word) : EFFORT_ORDER.length);
+    words.sort((a, b) => rank(a) - rank(b));
+    return {
+        options: words.map((value) => ({ value })),
+        ...(typeof fallback === 'string' && words.includes(fallback) ? { default: fallback } : {}),
+    };
+}
+
 type WindowOf = (modelId: string) => number | undefined;
 
 type Json = Record<string, unknown>;
@@ -458,6 +483,8 @@ function continueWith(how: NonNullable<OpenAICompatProviderOptions['continue']>)
 export function createOpenAICompatProvider(opts: OpenAICompatProviderOptions): OpenAICompatProvider {
     const displayName = opts.name ?? opts.id;
     let warnedBudget = false;
+    /** The levels the server's own list gave, by model id: as good a bound as `models`. */
+    const listed = new Map<string, AparteModelReasoning>();
     /**
      * The body fields of the request's reasoning level, or none. Only a level this provider's own
      * `models` declares for the model: on a server behind `createAparteChatHandler` this list is
@@ -466,8 +493,8 @@ export function createOpenAICompatProvider(opts: OpenAICompatProviderOptions): O
     const reasoningFields = (request: AparteChatRequest): Record<string, unknown> => {
         const level = request.reasoning;
         if (level === undefined) return {};
-        const model = opts.models?.find((m) => m.id === request.modelId);
-        if (!model?.reasoning?.options.some((option) => option.value === level)) return {};
+        const declared = opts.models?.find((m) => m.id === request.modelId)?.reasoning ?? listed.get(request.modelId);
+        if (!declared?.options.some((option) => option.value === level)) return {};
         const written = opts.reasoning?.(level);
         if (written) return written;
         if (typeof level === 'string') return { reasoning_effort: level };
@@ -535,14 +562,18 @@ export function createOpenAICompatProvider(opts: OpenAICompatProviderOptions): O
                 const declared = new Map((opts.models ?? []).flatMap(m => (m.contextWindow ? [[m.id, m.contextWindow] as const] : [])));
                 const levels = new Map((opts.models ?? []).flatMap(m => (m.reasoning ? [[m.id, m.reasoning] as const] : [])));
 
+                listed.clear();
                 return (data.data ?? []).map(m => {
                     const contextWindow = declared.get(m.id) ?? probed?.(m.id) ?? genericWindow(m);
+                    const read = genericReasoning(m);
+                    if (read) listed.set(m.id, read);
+                    const reasoning = levels.get(m.id) ?? read;
                     return {
                     id: m.id,
                     name: m.name || m.id,
                     ...(contextWindow !== undefined ? { contextWindow } : {}),
-                    // The levels the app declared for this id: `/models` says nothing about them.
-                    ...(levels.has(m.id) ? { reasoning: levels.get(m.id) } : {}),
+                    // The levels the app declared for this id, else the ones the list gives (OpenRouter).
+                    ...(reasoning ? { reasoning } : {}),
                     // `function_calling` is declared because it is a property of the
                     // WIRE FORMAT, which is what this provider is: `/chat/completions`
                     // takes a `tools` array, and every server behind a compat endpoint

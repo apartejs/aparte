@@ -121,6 +121,42 @@ describe('the reasoning level in the body', () => {
         expect(bodyOf(provider, ask())['reasoning_effort']).toBe('low');
     });
 
+    // OpenRouter lists, for each model, the efforts it takes and the one it runs at: the picker
+    // offers exactly those, lightest first, with no list for the app to keep.
+    const ROUTED = [
+        { id: 'openai/gpt-5.6', name: 'GPT-5.6', reasoning: { supported_efforts: ['max', 'xhigh', 'high', 'medium', 'low', 'none'], default_effort: 'medium', mandatory: false } },
+        { id: 'openai/gpt-oss-safeguard-20b', name: 'Safeguard', reasoning: { mandatory: true } },
+        { id: 'mistralai/small', name: 'Small' },
+    ];
+    const listing = (data: unknown[]) => vi.fn().mockResolvedValue(new Response(
+        JSON.stringify({ data }), { status: 200, headers: { 'Content-Type': 'application/json' } },
+    ));
+
+    it('reads the levels OpenRouter lists for each model, lightest first, and sends them', async () => {
+        vi.stubGlobal('fetch', listing(ROUTED));
+        const openrouter = createOpenAICompatProvider({ ...presets.OPENROUTER });
+        const models = await openrouter.fetchModels!('sk-or-test');
+        expect(models.find((m) => m.id === 'openai/gpt-5.6')?.reasoning).toEqual({
+            options: ['none', 'low', 'medium', 'high', 'xhigh', 'max'].map((value) => ({ value })),
+            default: 'medium',
+        });
+        // Reasoning it cannot set, and no reasoning at all: no picker.
+        expect(models.find((m) => m.id === 'openai/gpt-oss-safeguard-20b')).not.toHaveProperty('reasoning');
+        expect(models.find((m) => m.id === 'mistralai/small')).not.toHaveProperty('reasoning');
+        // A level the list gives is sent with no model declared by the app; one it does not give is not.
+        expect(bodyOf(openrouter, ask({ modelId: 'openai/gpt-5.6', reasoning: 'xhigh' }))['reasoning']).toEqual({ effort: 'xhigh' });
+        expect(bodyOf(openrouter, ask({ modelId: 'openai/gpt-5.6', reasoning: 'minimal' }))).not.toHaveProperty('reasoning');
+    });
+
+    it('keeps the levels the app declared over the ones the list gives, to show and to send', async () => {
+        vi.stubGlobal('fetch', listing(ROUTED));
+        const declared: AparteAIModel = { id: 'openai/gpt-5.6', name: 'GPT-5.6', reasoning: { options: [{ value: 'low', label: 'Quick' }, { value: 'high', label: 'Deep' }] } };
+        const openrouter = createOpenAICompatProvider({ ...presets.OPENROUTER, models: [declared] });
+        const models = await openrouter.fetchModels!('sk-or-test');
+        expect(models.find((m) => m.id === 'openai/gpt-5.6')?.reasoning).toEqual(declared.reasoning);
+        expect(bodyOf(openrouter, ask({ modelId: 'openai/gpt-5.6', reasoning: 'max' }))).not.toHaveProperty('reasoning');
+    });
+
     it('reports the levels a model declares on the list it fetches, by id', async () => {
         vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(
             JSON.stringify({ data: [{ id: 'gpt-oss:20b' }, { id: 'qwen3:8b' }] }),
