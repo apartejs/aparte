@@ -313,21 +313,28 @@ const EFFORT_ORDER = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'
 /**
  * The levels a `GET /models` entry lists for its model: OpenRouter's `reasoning` object, with
  * `supported_efforts` and `default_effort`. Lightest first; a word OpenRouter does not document
- * keeps its place after the others. Nothing for a model whose list is empty or absent (one that
- * reasons with no level to set).
+ * keeps its place after the others. The default is what the model runs at with nothing sent: for
+ * one that does not reason by default (`default_enabled: false`) that is `none`, not the effort it
+ * would take once asked. A model that must reason (`mandatory`) rejects `none`, so it is not
+ * offered. Nothing for a model with no list: OpenRouter then takes any of its words, which says
+ * nothing of the ones the model honours.
  */
 function genericReasoning(entry: Record<string, unknown>): AparteModelReasoning | undefined {
     const reasoning = entry['reasoning'];
     if (!reasoning || typeof reasoning !== 'object') return undefined;
-    const { supported_efforts: efforts, default_effort: fallback } = reasoning as { supported_efforts?: unknown; default_effort?: unknown };
+    const { supported_efforts: efforts, default_effort: effort, default_enabled: enabled, mandatory } = reasoning as {
+        supported_efforts?: unknown; default_effort?: unknown; default_enabled?: unknown; mandatory?: unknown;
+    };
     if (!Array.isArray(efforts)) return undefined;
-    const words = [...new Set(efforts.filter((word): word is string => typeof word === 'string' && word !== ''))];
+    const words = [...new Set(efforts.filter((word): word is string =>
+        typeof word === 'string' && word !== '' && !(mandatory === true && word === 'none')))];
     if (!words.length) return undefined;
     const rank = (word: string) => (EFFORT_ORDER.includes(word) ? EFFORT_ORDER.indexOf(word) : EFFORT_ORDER.length);
     words.sort((a, b) => rank(a) - rank(b));
+    const runsAt = enabled === false ? 'none' : effort;
     return {
         options: words.map((value) => ({ value })),
-        ...(typeof fallback === 'string' && words.includes(fallback) ? { default: fallback } : {}),
+        ...(typeof runsAt === 'string' && words.includes(runsAt) ? { default: runsAt } : {}),
     };
 }
 
@@ -488,8 +495,9 @@ export function createOpenAICompatProvider(opts: OpenAICompatProviderOptions): O
     const listed = new Map<string, AparteModelReasoning>();
     /**
      * The body fields of the request's reasoning level, or none. Only a level this provider's own
-     * `models` declares for the model: on a server behind `createAparteChatHandler` this list is
-     * the server's, so a page that sends `'max'` to a model declared up to `'high'` sends nothing.
+     * `models` declares for the model, or the list it fetched gives: on a server behind
+     * `createAparteChatHandler` these lists are the server's, so a page that sends `'max'` to a
+     * model declared up to `'high'` sends nothing.
      */
     const reasoningFields = (request: AparteChatRequest): Record<string, unknown> => {
         const level = request.reasoning;
@@ -563,12 +571,20 @@ export function createOpenAICompatProvider(opts: OpenAICompatProviderOptions): O
                 const declared = new Map((opts.models ?? []).flatMap(m => (m.contextWindow ? [[m.id, m.contextWindow] as const] : [])));
                 const levels = new Map((opts.models ?? []).flatMap(m => (m.reasoning ? [[m.id, m.reasoning] as const] : [])));
 
-                listed.clear();
-                return (data.data ?? []).map(m => {
+                const entries = data.data ?? [];
+                const read = new Map<string, AparteModelReasoning>();
+                for (const m of entries) {
+                    const levelsOf = genericReasoning(m);
+                    if (levelsOf) read.set(m.id, levelsOf);
+                }
+                // An empty list keeps the levels read before, as the chat keeps the models it had.
+                if (entries.length) {
+                    listed.clear();
+                    for (const [id, levelsOf] of read) listed.set(id, levelsOf);
+                }
+                return entries.map(m => {
                     const contextWindow = declared.get(m.id) ?? probed?.(m.id) ?? genericWindow(m);
-                    const read = genericReasoning(m);
-                    if (read) listed.set(m.id, read);
-                    const reasoning = levels.get(m.id) ?? read;
+                    const reasoning = levels.get(m.id) ?? read.get(m.id);
                     return {
                     id: m.id,
                     name: m.name || m.id,

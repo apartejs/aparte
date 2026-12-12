@@ -120,7 +120,8 @@ Among the words, llama.cpp acts on `none` only; a budget is how you bound its th
 OpenRouter lists the levels each model takes, and the one it runs at, in `GET /models`
 (`reasoning.supported_efforts`, `default_effort`). The provider reads them with the list it
 fetches, so every model behind `presets.OPENROUTER` that takes a level offers it in the picker with
-nothing to declare, lightest first, and only those levels are sent. They show as OpenRouter writes
+nothing to declare, lightest first, and only those levels are sent. A model that does not reason
+by default shows `none` until a level is picked. They show as OpenRouter writes
 them (`xhigh`): declare the model in `models` to label them or offer fewer, since what you declare
 wins. On a server, the provider knows the listed levels once it has fetched the list
 (`await provider.fetchModels(apiKey)`); until then, only `models` bounds what it sends.
@@ -138,9 +139,10 @@ aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider({
 }));
 ```
 
-A level is written only when `models` declares it for the model, and that is the bound on a
-server: run behind `createAparteChatHandler`, this provider's `models` is the server's list, so a
-page that sends `'max'` to a model declared up to `'high'` sends nothing. The option replaces the
+A level is written only when `models` declares it for the model, or the list the provider fetched
+gives it, and that is the bound on a server: run behind `createAparteChatHandler`, this provider's
+lists are the server's, so a page that sends `'max'` to a model declared up to `'high'` sends
+nothing. The option replaces the
 preset's way, and a level it returns `undefined` for goes the default way: a word as
 `reasoning_effort`, a budget not at all. Spread over `presets.VLLM`, an option that writes only
 `'on'` and `'off'` has to write the budgets too. What it returns wins

@@ -148,6 +148,38 @@ describe('the reasoning level in the body', () => {
         expect(bodyOf(openrouter, ask({ modelId: 'openai/gpt-5.6', reasoning: 'minimal' }))).not.toHaveProperty('reasoning');
     });
 
+    it('shows what a model runs at with nothing sent: none for one that does not reason by default', async () => {
+        vi.stubGlobal('fetch', listing([
+            { id: 'off/with-none', name: 'A', reasoning: { default_enabled: false, supported_efforts: ['high', 'low', 'none'], default_effort: 'low' } },
+            { id: 'off/without-none', name: 'B', reasoning: { default_enabled: false, supported_efforts: ['high', 'low'], default_effort: 'low' } },
+            { id: 'must/reason', name: 'C', reasoning: { mandatory: true, supported_efforts: ['high', 'low', 'none'], default_effort: 'high' } },
+        ]));
+        const models = await createOpenAICompatProvider({ ...presets.OPENROUTER }).fetchModels!('sk-or-test');
+        const levels = (id: string) => models.find((m) => m.id === id)?.reasoning;
+        expect(levels('off/with-none')).toEqual({ options: [{ value: 'none' }, { value: 'low' }, { value: 'high' }], default: 'none' });
+        expect(levels('off/without-none')).toEqual({ options: [{ value: 'low' }, { value: 'high' }] });
+        // A model that must reason rejects "none": it is not offered.
+        expect(levels('must/reason')).toEqual({ options: [{ value: 'low' }, { value: 'high' }], default: 'high' });
+    });
+
+    it('reads nothing from a reasoning field of another shape', async () => {
+        vi.stubGlobal('fetch', listing([
+            { id: 'a', reasoning: true }, { id: 'b', reasoning: 'high' }, { id: 'c', reasoning: { effort: 'high' } },
+            { id: 'd', reasoning: { supported_efforts: 'high' } }, { id: 'e', reasoning: { supported_efforts: [1, null, ''] } },
+        ]));
+        const models = await createOpenAICompatProvider({ ...presets.OPENROUTER }).fetchModels!('sk-or-test');
+        expect(models.filter((m) => m.reasoning)).toEqual([]);
+    });
+
+    it('keeps the levels it read when a later list comes back empty, as the chat keeps its models', async () => {
+        vi.stubGlobal('fetch', listing(ROUTED));
+        const openrouter = createOpenAICompatProvider({ ...presets.OPENROUTER });
+        await openrouter.fetchModels!('sk-or-test');
+        vi.stubGlobal('fetch', listing([]));
+        await openrouter.fetchModels!('sk-or-test');
+        expect(bodyOf(openrouter, ask({ modelId: 'openai/gpt-5.6', reasoning: 'high' }))['reasoning']).toEqual({ effort: 'high' });
+    });
+
     it('keeps the levels the app declared over the ones the list gives, to show and to send', async () => {
         vi.stubGlobal('fetch', listing(ROUTED));
         const declared: AparteAIModel = { id: 'openai/gpt-5.6', name: 'GPT-5.6', reasoning: { options: [{ value: 'low', label: 'Quick' }, { value: 'high', label: 'Deep' }] } };
