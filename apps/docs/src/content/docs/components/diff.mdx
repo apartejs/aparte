@@ -267,8 +267,15 @@ they were stays: a file closed, the unchanged lines shown, a comment being writt
 to the same action of the hunk now in that place, else of the file's last hunk, else to the nearest
 file left.
 
-`revertHunk(text, hunk)` gives `text` back with that hunk undone, its line endings and its last
-newline as they were. To undo several hunks of one text, go from the last to the first.
+`revertHunk(text, hunk)` gives `text` back with that hunk undone, or `null` when `text` no longer
+holds the hunk's lines where the hunk says: the file was edited since, or the hunk was already
+undone. It never guesses, so a diff left in the transcript cannot write over lines the reader never
+saw. A text written with `\r\n` stays `\r\n`, and its last newline is as it was. To undo several
+hunks of one text, go from the last to the first.
+
+Set the new change before you save it, as below: a second press then reads the text the first one
+left, and the saves run one after the other. A created or deleted file has no text on one side, so
+undoing it is yours: delete the file, or write `before` back.
 
 <Tabs syncKey="framework">
 <TabItem label="Vanilla">
@@ -279,15 +286,18 @@ import { revertHunk, type AparteDiffSource } from '@aparte/plugin-diff';
 /** Show `change` with "Revert" on each hunk. `write` is yours: it saves a file where your app keeps it. */
 export function reviewChange(change: AparteDiffSource, write: (path: string, text: string) => Promise<void>): void {
   const view = document.querySelector('aparte-diff')!;
+  let saving = Promise.resolve();
   view.diff = change;
   view.hunkActions = [{ id: 'revert', label: 'Revert' }];
 
-  view.addEventListener('aparte-diff-hunk-action', async (event) => {
-    if (event.detail.action !== 'revert' || change.after === null) return;
-    const after = revertHunk(change.after, event.detail.hunk);
-    await write(change.path, after);
+  view.addEventListener('aparte-diff-hunk-action', (event) => {
+    const { path, after: text } = change;
+    if (event.detail.action !== 'revert' || text === null) return;
+    const after = revertHunk(text, event.detail.hunk);
+    if (after === null) return; // the text no longer holds this hunk
     change = { ...change, after };
     view.diff = change;
+    saving = saving.then(() => write(path, after)).catch(console.error);
   });
 }
 ```
@@ -304,13 +314,16 @@ const ACTIONS: AparteDiffHunkAction[] = [{ id: 'revert', label: 'Revert' }];
 
 export function Change({ initial, write }: { initial: AparteDiffSource; write: (path: string, text: string) => Promise<void> }) {
   const view = useRef<AparteUiHandle>(null);
+  const saving = useRef(Promise.resolve());
   const [change, setChange] = useState(initial);
 
-  useAparteEvent(view, 'aparte-diff-hunk-action', async (event) => {
-    if (event.detail.action !== 'revert' || change.after === null) return;
-    const after = revertHunk(change.after, event.detail.hunk);
-    await write(change.path, after);
+  useAparteEvent(view, 'aparte-diff-hunk-action', (event) => {
+    const { path, after: text } = change;
+    if (event.detail.action !== 'revert' || text === null) return;
+    const after = revertHunk(text, event.detail.hunk);
+    if (after === null) return; // the text no longer holds this hunk
     setChange({ ...change, after });
+    saving.current = saving.current.then(() => write(path, after)).catch(console.error);
   });
 
   return <AparteUi ref={view} name="aparte-diff" props={{ diff: change, hunkActions: ACTIONS }} />;
@@ -328,12 +341,15 @@ import { revertHunk, type AparteDiffHunkActionEventDetail, type AparteDiffSource
 const props = defineProps<{ initial: AparteDiffSource; write: (path: string, text: string) => Promise<void> }>();
 const change = ref(props.initial);
 const actions = [{ id: 'revert', label: 'Revert' }];
+let saving = Promise.resolve();
 
-async function act(detail: AparteDiffHunkActionEventDetail) {
-  if (detail.action !== 'revert' || change.value.after === null) return;
-  const after = revertHunk(change.value.after, detail.hunk);
-  await props.write(change.value.path, after);
+function act(detail: AparteDiffHunkActionEventDetail) {
+  const { path, after: text } = change.value;
+  if (detail.action !== 'revert' || text === null) return;
+  const after = revertHunk(text, detail.hunk);
+  if (after === null) return; // the text no longer holds this hunk
   change.value = { ...change.value, after };
+  saving = saving.then(() => props.write(path, after)).catch(console.error);
 }
 </script>
 
@@ -347,23 +363,24 @@ async function act(detail: AparteDiffHunkActionEventDetail) {
 
 ```svelte
 <script lang="ts">
-  import { revertHunk, type AparteDiffSource } from '@aparte/plugin-diff';
+  import { revertHunk, type AparteDiffHunkActionEventDetail, type AparteDiffSource } from '@aparte/plugin-diff';
 
   let { initial, write }: { initial: AparteDiffSource; write: (path: string, text: string) => Promise<void> } = $props();
   let change = $state(initial);
+  let saving = Promise.resolve();
   const actions = [{ id: 'revert', label: 'Revert' }];
+
+  function act(detail: AparteDiffHunkActionEventDetail) {
+    const { path, after: text } = change;
+    if (detail.action !== 'revert' || text === null) return;
+    const after = revertHunk(text, detail.hunk);
+    if (after === null) return; // the text no longer holds this hunk
+    change = { ...change, after };
+    saving = saving.then(() => write(path, after)).catch(console.error);
+  }
 </script>
 
-<aparte-diff
-  diff={change}
-  hunkActions={actions}
-  onaparte-diff-hunk-action={async (event) => {
-    if (event.detail.action !== 'revert' || change.after === null) return;
-    const after = revertHunk(change.after, event.detail.hunk);
-    await write(change.path, after);
-    change = { ...change, after };
-  }}
-></aparte-diff>
+<aparte-diff diff={change} hunkActions={actions} onaparte-diff-hunk-action={(event) => act(event.detail)}></aparte-diff>
 ```
 
 On Svelte 4, write the event as `on:aparte-diff-hunk-action={…}`.
@@ -372,25 +389,28 @@ On Svelte 4, write the event as `on:aparte-diff-hunk-action={…}`.
 <TabItem label="Angular">
 
 ```ts
-import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, input } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, input, model } from '@angular/core';
 import { revertHunk, type AparteDiffHunkActionEventDetail, type AparteDiffSource } from '@aparte/plugin-diff';
 
 @Component({
   selector: 'app-change',
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  template: `<aparte-diff [diff]="change" [hunkActions]="actions" (aparte-diff-hunk-action)="act($any($event).detail)"></aparte-diff>`,
+  template: `<aparte-diff [diff]="change()" [hunkActions]="actions" (aparte-diff-hunk-action)="act($any($event).detail)"></aparte-diff>`,
 })
 export class ChangeComponent {
-  @Input({ required: true }) change!: AparteDiffSource;
+  readonly change = model.required<AparteDiffSource>();
   readonly write = input.required<(path: string, text: string) => Promise<void>>();
   readonly actions = [{ id: 'revert', label: 'Revert' }];
+  private saving = Promise.resolve();
 
-  async act(detail: AparteDiffHunkActionEventDetail) {
-    if (detail.action !== 'revert' || this.change.after === null) return;
-    const after = revertHunk(this.change.after, detail.hunk);
-    await this.write()(this.change.path, after);
-    this.change = { ...this.change, after };
+  act(detail: AparteDiffHunkActionEventDetail) {
+    const { path, after: text } = this.change();
+    if (detail.action !== 'revert' || text === null) return;
+    const after = revertHunk(text, detail.hunk);
+    if (after === null) return; // the text no longer holds this hunk
+    this.change.set({ ...this.change(), after });
+    this.saving = this.saving.then(() => this.write()(path, after)).catch(console.error);
   }
 }
 ```

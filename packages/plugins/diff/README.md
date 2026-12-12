@@ -72,7 +72,8 @@ then one button per action — "Revert", "Keep". None by default. A press fires 
 `{ action, path, index, hunk }` (`AparteDiffHunkActionEventDetail`), the hunk as drawn; the element does nothing
 more. Change the file, then hand the new change through `diff`: what the reader did to the other files stays, and
 the focus goes to the same action of the hunk now in that place. `revertHunk(text, hunk)` undoes one hunk of a
-text, keeping its line endings and its last newline.
+text, keeping its `\r\n` and its last newline, or gives `null` when the text no longer holds that hunk (edited
+since, or already undone): it never writes over lines the reader did not see. Set the new change before you save.
 
 ```ts
 import { revertHunk, type AparteDiffSource } from '@aparte/plugin-diff';
@@ -80,14 +81,17 @@ import { revertHunk, type AparteDiffSource } from '@aparte/plugin-diff';
 /** `change` with "Revert" on each hunk; `saveFile` is yours. */
 export function reviewChange(change: AparteDiffSource, saveFile: (path: string, text: string) => Promise<void>): void {
   const view = document.querySelector('aparte-diff')!;
+  let saving = Promise.resolve();
   view.diff = change;
   view.hunkActions = [{ id: 'revert', label: 'Revert' }];
-  view.addEventListener('aparte-diff-hunk-action', async (event) => {
-    if (event.detail.action !== 'revert' || change.after === null) return;
-    const after = revertHunk(change.after, event.detail.hunk);
-    await saveFile(change.path, after);
+  view.addEventListener('aparte-diff-hunk-action', (event) => {
+    const { path, after: text } = change;
+    if (event.detail.action !== 'revert' || text === null) return;
+    const after = revertHunk(text, event.detail.hunk);
+    if (after === null) return; // the text no longer holds this hunk
     change = { ...change, after };
     view.diff = change;
+    saving = saving.then(() => saveFile(path, after)).catch(console.error);
   });
 }
 ```
