@@ -1,5 +1,35 @@
 # @aparte-workspace/example-shared
 
+## 0.0.67
+
+### Patch Changes
+
+- Updated dependencies [142e9d7]
+- Updated dependencies [142e9d7]
+- Updated dependencies [142e9d7]
+- Updated dependencies [142e9d7]
+  - @aparte/plugin-diff@1.20.0
+  - @aparte/core@1.20.0
+  - @aparte/plugin-model-selector@1.20.0
+  - @aparte/provider-openai-compat@1.20.0
+  - @aparte/plugin-a2ui@1.20.0
+  - @aparte/plugin-approval@1.20.0
+  - @aparte/plugin-artifacts@1.20.0
+  - @aparte/plugin-ask-user@1.20.0
+  - @aparte/plugin-cards@1.20.0
+  - @aparte/plugin-compaction@1.20.0
+  - @aparte/plugin-katex@1.20.0
+  - @aparte/plugin-marked@1.20.0
+  - @aparte/plugin-mermaid@1.20.0
+  - @aparte/plugin-shiki@1.20.0
+  - @aparte/plugin-streaming-markdown@1.20.0
+  - @aparte/plugin-subagents@1.20.0
+  - @aparte/plugin-triggers@1.20.0
+  - @aparte/runner-ag-ui@1.20.0
+  - @aparte/runner-n8n@1.20.0
+  - @aparte/provider-scenario@1.20.0
+  - @aparte/engine@1.20.0
+
 ## 0.0.66
 
 ### Patch Changes

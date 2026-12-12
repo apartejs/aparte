@@ -1,6 +1,6 @@
 {
   "name": "@aparte-workspace/example-angular",
-  "version": "0.0.93",
+  "version": "0.0.94",
   "private": true,
   "type": "module",
   "description": "Minimal Angular example — @aparte/angular + a real (BYOK / local) model.",

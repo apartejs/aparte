@@ -1,5 +1,7 @@
 # @aparte/plugin-streaming-markdown
 
+## 1.20.0
+
 ## 1.19.0
 
 ## 1.18.0

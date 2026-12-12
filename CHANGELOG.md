@@ -4,6 +4,51 @@ Every `@aparte/*` package is released together at one version. Per-package detai
 lives in each package's own `CHANGELOG.md`; this file is the aggregate, generated
 by `scripts/gen-root-changelog.mjs` (run as part of `pnpm version-packages`).
 
+## 1.20.0
+
+Every `@aparte/*` package ships at this version (they are released in lockstep).
+
+### Minor Changes
+
+- [142e9d7](https://github.com/apartejs/aparte/commit/142e9d7): `panelRightIcon` joins `@aparte/core/icons`: a panel with its divider on the right, for a button that shows or hides the pane on that side (the end pane of `<aparte-split>` in a left-to-right page).
+
+  It is the mirror of `panelLeftIcon` — the same frame, the divider at x = 15 instead of 9 — and is listed in `APARTE_EXTENDED_ICON_GLYPHS` as `panelRight`. Like `panelLeftIcon` it is drawn for a left-to-right page: in a right-to-left one the end pane is on the left, and `panelLeftIcon` is its picture. Like the rest of the extended set it costs nothing to a build that does not import it.
+  <sub>`@aparte/core`</sub>
+
+- [142e9d7](https://github.com/apartejs/aparte/commit/142e9d7): A model can declare the reasoning levels it takes (`AparteAIModel.reasoning`), `<aparte-reasoning-selector>` lets a person pick one, and openai-compat and ai-sdk send it; nothing changes for a model that declares none.
+
+  - **Any level the model's API takes.** A level is an effort word (`'low'`, `'xhigh'`, `'max'`, a word a server defines) or a token budget (`8192`), with the label you choose. Core never reads it: it compares it to the declared values, so a word it has never heard of passes as it is.
+  - **Sent only where it is declared.** The level picked goes into the config (`AparteModelConfig.reasoning`); a turn puts it on the request (`AparteChatRequest.reasoning`) only when that turn's model declares it, so a model that does not take a level never receives it. `AparteConfig.getModel(providerId, modelId)` finds the model a turn runs on.
+  - **`<aparte-reasoning-selector>`** (`@aparte/plugin-model-selector`) lists the selected model's levels and is absent for a model that declares none. It shows the model's `default` until a level is picked, is named by its placeholder ("Reasoning" in the chat's language by default), and follows the composer's `disabled`. The level picked is not saved across a reload.
+  - **openai-compat** writes an effort word as `reasoning_effort`, and a token budget only where the server reads one: the `OPENROUTER` preset writes `reasoning: { effort }` or `reasoning: { max_tokens }`, `LLAMACPP` a budget as `reasoning_budget_tokens`, `VLLM` as `thinking_token_budget`. Elsewhere a budget is not sent, with one warning, since `reasoning_effort` takes words. The new `reasoning` option writes a level for any other server; it replaces the preset's writer, and a level it returns `undefined` for goes the default way. A level is written only when the provider's own `models`, or the list it fetched, declares it, which bounds what a page can ask of a server behind `createAparteChatHandler`. `fetchModels` keeps the levels declared for an id, and reads the ones OpenRouter lists for each model (`reasoning.supported_efforts`, `default_effort`): `OPENROUTER`'s models get the picker with nothing to declare, lightest first, and what an app declares wins.
+  - **ai-sdk** hands an effort word to the SDK's own `reasoning` setting; the new `reasoning` option writes what the SDK does not take (a token budget, usually as `providerOptions`, typed `AiSdkReasoningSettings`), and a level it returns `undefined` for goes the default way.
+  - **The config announces levels that arrive** with a fetched list, so a picker mounted before a local server answered still appears.
+  - **A reply goes on at the level it ran at.** The level is recorded on the reply (`AparteMessage.model.reasoning`, beside its temperature), and Continue and a pause resumed after a reload send that level, not the one picked since.
+  <sub>`@aparte/core`, `@aparte/provider-ai-sdk`, `@aparte/provider-openai-compat`, `@aparte/plugin-model-selector`</sub>
+
+- [142e9d7](https://github.com/apartejs/aparte/commit/142e9d7): `<aparte-diff>` puts the app's actions at the head of each hunk: set `hunkActions` (`[{ id: 'revert', label: 'Revert' }]`) and handle `aparte-diff-hunk-action`, whose detail carries the hunk as drawn. Off by default. A change handed again now keeps what the reader did, for every app (see the last bullets).
+
+  - Each hunk gets a head before its first line: the lines it covers ("Lines 12–18"), then one button per action. A screen reader meets it as a group named by those lines, and each button by its label and those lines ("Revert Lines 12–18").
+  - A press fires `aparte-diff-hunk-action` with `{ action, path, index, hunk }` (`AparteDiffHunkActionEventDetail`), bubbling out of the chat. The element does nothing more: the app changes the file and hands the new change through `diff`, and the focus goes to the same action of the hunk now in that place, or to the file's header when none is left or the file is closed.
+  - The hunk is the one the element drew, so an app no longer computes the hunks again to know what a reader acted on.
+  - `revertHunk(text, hunk)` undoes one hunk of a text, for the "Revert" an app writes, or returns `null` when the text no longer holds the hunk's lines where the hunk says (the file was edited since, or the hunk was already undone). It never guesses, so a diff left in the transcript cannot write over lines the reader never saw. A text written with `\r\n` stays `\r\n`, and a last line gets back the newline it had.
+  - A change handed again keeps what the reader did, found by each file's path: a file closed stays closed; in the files it leaves as they were, the unchanged lines shown, the colours and a comment being written stay too. Before, any new change reset all of it; an action makes that the common case.
+  - `setupDiff` takes `hunkActions` too, for the diff under an edit tool's line. The preview in an approval question gets none: that change has not been made yet.
+  - New: `revertHunk`, and the types `AparteDiffHunkAction`, `AparteDiffHunkActionEventDetail`.
+  <sub>`@aparte/plugin-diff`</sub>
+
+### Patch Changes
+
+- [142e9d7](https://github.com/apartejs/aparte/commit/142e9d7): A storage adapter keeps an attachment's file from `attachment.blob` in `save`, and gives it back with a new URL in `loadFull`; core never calls `loadAttachments`. Nothing changes in the API: the contract now says so where an adapter is written.
+
+  - `save` receives each attachment with its file on `blob` and a `blob:` URL that dies with the page. Read `blob` before anything turns the conversation into JSON, which drops it.
+  - `loadFull` (or `loadAll`, for an adapter without it) gives each attachment its `blob` back and a URL the page can show: `URL.createObjectURL(blob)`, `data:` or `https:`.
+  - `loadAttachments` stays, for an adapter that reads its stored files on its own (`@aparte/plugin-storage-idb` does); core does not call it, which its doc comment had not said.
+  - A test now pins that `save` is handed the file itself.
+  <sub>`@aparte/core`</sub>
+
+<sub>Version-only bumps (no changes of their own): `@aparte/engine`, `@aparte/runner-ag-ui`, `@aparte/runner-n8n`, `@aparte/provider-scenario`, `@aparte/provider-transformers`, `@aparte/plugin-a2ui`, `@aparte/plugin-approval`, `@aparte/plugin-artifacts`, `@aparte/plugin-ask-user`, `@aparte/plugin-cards`, `@aparte/plugin-chartjs`, `@aparte/plugin-compaction`, `@aparte/plugin-echarts`, `@aparte/plugin-katex`, `@aparte/plugin-marked`, `@aparte/plugin-mermaid`, `@aparte/plugin-shiki`, `@aparte/plugin-storage-idb`, `@aparte/plugin-streaming-markdown`, `@aparte/plugin-subagents`, `@aparte/plugin-titler`, `@aparte/plugin-triggers`, `@aparte/angular`, `@aparte/react`, `@aparte/svelte`, `@aparte/vue`, `@aparte/locales`, `@aparte/docs-mcp`.</sub>
+
 ## 1.19.0
 
 Every `@aparte/*` package ships at this version (they are released in lockstep).
