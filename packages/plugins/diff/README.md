@@ -65,6 +65,39 @@ view.comments = review.map((c) => ({ ...c, state: 'sent' }));
 
 Cancel the event (`event.preventDefault()`) to keep the field open with its text.
 
+## Actions on a hunk
+
+With `hunkActions` (`AparteDiffHunkAction[]`), each hunk gets a head before its first line: the lines it covers,
+then one button per action — "Revert", "Keep". None by default. A press fires `aparte-diff-hunk-action` with
+`{ action, path, index, hunk }` (`AparteDiffHunkActionEventDetail`), the hunk as drawn; the element does nothing
+more. Change the file, then hand the new change through `diff`: the focus goes to the same action of the hunk now
+in that place.
+
+```ts
+import type { AparteDiffHunk } from '@aparte/plugin-diff';
+
+const view = document.querySelector('aparte-diff')!;
+view.hunkActions = [{ id: 'revert', label: 'Revert' }];
+
+/** `after` with one hunk undone: the lines it changed put back as they were. */
+function revertHunk(after: string, hunk: AparteDiffHunk): string {
+  const lines = after.split('\n');
+  const old = hunk.lines.filter((line) => line.kind !== 'add').map((line) => line.text);
+  // A hunk with new lines starts on `newStart`; one without any sits after it.
+  lines.splice(hunk.newCount > 0 ? hunk.newStart - 1 : hunk.newStart, hunk.newCount, ...old);
+  return lines.join('\n');
+}
+
+view.addEventListener('aparte-diff-hunk-action', (event) => {
+  const source = view.diff;
+  if (event.detail.action !== 'revert' || typeof source !== 'object' || source === null) return;
+  if (!('after' in source) || source.after === null) return;
+  const after = revertHunk(source.after, event.detail.hunk);
+  // Write `after` to the file, then show what is left of the change.
+  view.diff = { ...source, after };
+});
+```
+
 ## A tool's result, in the reply
 
 `setupDiff` shows an edit tool's result as a diff under the tool's line, opened. The row stays core's — the
@@ -80,7 +113,8 @@ const stop = setupDiff({
 ```
 
 `DiffSetupOptions`: `tool` (a name, a pattern, or a list), `map` (the change from the tool's result and input;
-without it the result must already be a diff), `commentable`, and `open` (`false` keeps it behind the line). The
+without it the result must already be a diff), `commentable`, `hunkActions` (on the result, not on an approval's
+preview), and `open` (`false` keeps it behind the line). The
 config comes second, the global one by default. The call returns the function that takes it off.
 
 ## The computation

@@ -251,6 +251,45 @@ export class ReviewComponent {
 Cancel the event (`event.preventDefault()`) to keep the field open with its text, when the comment
 could not be kept.
 
+## Actions on a hunk
+
+With `hunkActions` (`AparteDiffHunkAction[]`, each `{ id, label }`), each hunk gets a head before its
+first line: the lines it covers ("Lines 12–18"), then one button per action, in order — "Revert"
+or "Keep", as a coding agent's review offers. None by default: the element cannot act on a hunk
+itself.
+
+A press fires `aparte-diff-hunk-action`. Its detail (`AparteDiffHunkActionEventDetail`) holds the
+`action`'s id, the file's `path`, the hunk's `index` in its file and the `hunk` itself as drawn
+(`AparteDiffHunk`: `oldStart`, `oldCount`, `newStart`, `newCount`, `lines`), so you act on exactly
+what the reader saw, not on hunks computed again. The element does nothing more: change the file,
+then hand the new change through `diff`. The focus goes to the same action of the hunk now in that
+place, or to the file's header when none is left.
+
+```ts
+import type { AparteDiffHunk } from '@aparte/plugin-diff';
+
+const view = document.querySelector('aparte-diff')!;
+view.hunkActions = [{ id: 'revert', label: 'Revert' }];
+
+/** `after` with one hunk undone: the lines it changed put back as they were. */
+function revertHunk(after: string, hunk: AparteDiffHunk): string {
+  const lines = after.split('\n');
+  const old = hunk.lines.filter((line) => line.kind !== 'add').map((line) => line.text);
+  // A hunk with new lines starts on `newStart`; one without any sits after it.
+  lines.splice(hunk.newCount > 0 ? hunk.newStart - 1 : hunk.newStart, hunk.newCount, ...old);
+  return lines.join('\n');
+}
+
+view.addEventListener('aparte-diff-hunk-action', (event) => {
+  const source = view.diff;
+  if (event.detail.action !== 'revert' || typeof source !== 'object' || source === null) return;
+  if (!('after' in source) || source.after === null) return;
+  const after = revertHunk(source.after, event.detail.hunk);
+  // Write `after` to the file, then show what is left of the change.
+  view.diff = { ...source, after };
+});
+```
+
 ## In the reply
 
 `setupDiff` shows an edit tool's result as a diff under the tool's line, opened. The row keeps its
@@ -272,8 +311,8 @@ const stop = setupDiff({
 ```
 
 `DiffSetupOptions` holds `tool` (a name, a pattern, or a list), `map` (the change, from the tool's
-result and the call's input; without it, the result must already be a diff), `commentable` and
-`open` (`false` keeps the change closed under its line) and `preview` (the change a call would make, for its approval question). The config comes second, the page's by
+result and the call's input; without it, the result must already be a diff), `commentable`,
+`hunkActions` (on the result only, never on the preview of a call still to run) and `open` (`false` keeps the change closed under its line) and `preview` (the change a call would make, for its approval question). The config comes second, the page's by
 default. [Tool display](/guides/tool-display/#a-file-change-behind-the-line) has more on what sits
 behind a tool's line.
 
@@ -355,12 +394,13 @@ highlighter installed or replaced after the view was drawn colours it then, and 
 
 The plugin exports `diffElement`, the element's spec, and every framework binds it as it binds
 [any plugin's element](/frameworks/elements/#your-own-element-or-a-plugins): `createAparteElement(diffElement)` in React, whose props then
-include `diff` and `comments`, which are properties, and `onDiffComment`; the tag typed from the
+include `diff`, `comments` and `hunkActions`, which are properties, and `onDiffComment` and
+`onDiffHunkAction`; the tag typed from the
 spec in Vue and Svelte; `CUSTOM_ELEMENTS_SCHEMA` in Angular.
 
-A framework hands `diff` and `comments` again on every render, often as a new object or a new
-array: `review.filter((c) => c.path === file)`, an inline `{ path, before, after }`. A list of the
-same comments, or a change with the same texts, draws nothing, so the rows, the folds the reader
+A framework hands `diff`, `comments` and `hunkActions` again on every render, often as a new
+object or a new array: `review.filter((c) => c.path === file)`, an inline `{ path, before, after }`.
+A list of the same comments or the same actions, or a change with the same texts, draws nothing, so the rows, the folds the reader
 opened and the field they are writing in stay as they are. A comment changed in place and handed
 back is drawn.
 
@@ -399,7 +439,8 @@ A screen reader hears each `+` and `−` as "added" and "removed", and each file
 "3 lines added, 1 line removed". Each header is a button that says whether its file is open. With
 `commentable`, each line number is a button named for its line ("Added line 13"), described by the
 line's code and pressed while it is picked for a comment; the field is labelled with the lines it
-is about.
+is about. With `hunkActions`, each hunk's head is a group named by the lines it covers, so a
+reader hears which hunk "Revert" acts on.
 
 ## API
 
