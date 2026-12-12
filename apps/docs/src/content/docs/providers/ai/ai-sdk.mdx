@@ -72,9 +72,12 @@ in tokens for a vendor that counts in tokens. The SDK's words are `'provider-def
 `'minimal'`, `'low'`, `'medium'`, `'high'`, `'xhigh'`, and `'max'` in its latest releases; a vendor
 package sends nothing for a word it does not take, and the SDK warns.
 
-A token budget is the vendor's own field, which the SDK leaves to each package, so the `reasoning`
-option writes it as `providerOptions` (`AiSdkReasoningSettings` is what it may return). A level it
-returns `undefined` for goes the default way, so a word still reaches the SDK's setting:
+A token budget is the vendor's own field, which the SDK leaves to each package, and fewer models
+take one: Anthropic's recent models take none (Claude Opus 4.7 and later, and the 5 family), and `@ai-sdk/anthropic` turns a budget
+into adaptive thinking with a warning. Declare words for those. For a model that still reads a
+budget, the `reasoning` option writes it as `providerOptions` (`AiSdkReasoningSettings` is what it
+may return). A level it returns `undefined` for goes the default way, so a word still reaches the
+SDK's setting:
 
 ```ts
 import type { LanguageModel } from 'ai';
@@ -85,6 +88,7 @@ declare const anthropic: (id: string) => LanguageModel;   // from @ai-sdk/anthro
 const provider = createAiSdkProvider({
   id: 'anthropic',
   languageModel: (id) => anthropic(id),
+  // A Claude model that still takes a thinking budget: Claude 4.6 or earlier.
   models: [{ id: 'a-claude-model', name: 'Claude', reasoning: { options: [{ value: 'low', label: 'Quick' }, { value: 16000, label: 'Think hard' }] } }],
   // A budget in the field @ai-sdk/anthropic documents; the word goes the SDK's way.
   reasoning: (level) => (typeof level === 'number' ? { providerOptions: { anthropic: { thinking: { type: 'enabled', budgetTokens: level } } } } : undefined),

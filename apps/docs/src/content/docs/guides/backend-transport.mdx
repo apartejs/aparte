@@ -185,6 +185,11 @@ aparteGlobalConfig.registerAIProvider(createAiSdkProvider({
   id: 'anthropic',
   name: 'Anthropic',
   languageModel: () => { throw new Error('This provider runs on the server.'); },
+  // The levels the route allows, for the reasoning picker; a level is sent only if declared here.
+  models: [
+    { id: 'claude-sonnet-5-5', name: 'Claude Sonnet 5.5', reasoning: { options: [{ value: 'low' }, { value: 'medium' }, { value: 'high' }] } },
+    { id: 'claude-haiku-5-5', name: 'Claude Haiku 5.5' },
+  ],
 }));
 aparteGlobalConfig.setTransport(new AparteBackendTransport({ endpoint: '/api/chat' }));
 aparteGlobalConfig.setModelConfig({ defaultProvider: 'anthropic', defaultModel: 'claude-sonnet-5-5' });
