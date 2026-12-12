@@ -1,0 +1,152 @@
+/**
+ * An app puts actions at the head of each hunk — "Revert" or "Keep" — and hears which hunk a
+ * reader acted on.
+ *
+ * Off until the app declares them (`hunkActions`): the element cannot revert anything itself, so
+ * it offers nothing on its own. Declared, each hunk gets a head before its first line: the lines
+ * it covers, then one button per action. A click fires `aparte-diff-hunk-action` with the action,
+ * the file's path, the hunk's place in its file and the hunk as drawn, so the app acts on exactly
+ * what the reader saw. The element does nothing more: the app changes the file and hands the new
+ * change, and the focus goes to the same action of the hunk now in that place.
+ */
+import { describe, it, expect, afterEach } from 'vitest';
+import { aparteGlobalConfig } from '@aparte/core';
+import { diffTexts } from '../compute.js';
+import { parseUnifiedDiff } from '../parse.js';
+import type { AparteDiff } from '../aparte-diff.js';
+import type { AparteDiffHunkAction, AparteDiffHunkActionEventDetail } from '../types.js';
+import { click, mount } from './harness.js';
+
+afterEach(() => {
+    document.body.replaceChildren();
+    aparteGlobalConfig.reset();
+});
+
+const lines = (change: (n: number) => string | null) => `${Array.from({ length: 40 }, (_, i) => change(i + 1) ?? `const line${i + 1} = ${i + 1};`).join('\n')}\n`;
+/** Forty lines, the fifth and the thirtieth changed: two hunks, lines 2–8 and 27–33. */
+const TWO = {
+    path: 'src/two.ts',
+    before: lines(() => null),
+    after: lines((n) => (n === 5 ? 'const line5 = 500;' : n === 30 ? 'const line30 = 3000;' : null)),
+};
+const ACTIONS: AparteDiffHunkAction[] = [{ id: 'revert', label: 'Revert' }, { id: 'keep', label: 'Keep' }];
+
+function withActions(diff: Parameters<typeof mount>[0], actions = ACTIONS): AparteDiff {
+    const el = mount(diff);
+    el.hunkActions = actions;
+    return el;
+}
+
+function heads(el: Element): HTMLElement[] {
+    return [...el.querySelectorAll<HTMLElement>('.aparte-diff-hunk')];
+}
+
+/** A head as a reader meets it: the name of its group, and its buttons. */
+function read(head: HTMLElement) {
+    const labelledBy = head.getAttribute('aria-labelledby');
+    return {
+        role: head.getAttribute('role'),
+        name: labelledBy ? document.getElementById(labelledBy)?.textContent : null,
+        buttons: [...head.querySelectorAll('button')].map((b) => `${b.type}:${b.textContent}`),
+    };
+}
+
+function button(el: Element, hunk: number, label: string): HTMLButtonElement {
+    const found = [...heads(el)[hunk]!.querySelectorAll('button')].find((b) => b.textContent === label);
+    if (!found) throw new Error(`no ${label} on hunk ${hunk}`);
+    return found;
+}
+
+function heard(target: EventTarget = document): Array<{ detail: AparteDiffHunkActionEventDetail; event: Event }> {
+    const got: Array<{ detail: AparteDiffHunkActionEventDetail; event: Event }> = [];
+    target.addEventListener('aparte-diff-hunk-action', (e) => got.push({ detail: (e as CustomEvent<AparteDiffHunkActionEventDetail>).detail, event: e }));
+    return got;
+}
+
+describe('the actions on a hunk', () => {
+    it('are not offered until the app declares one', () => {
+        const el = mount(TWO);
+        expect(heads(el)).toEqual([]);
+        expect(el.querySelector('[role="group"]')).toBeNull();
+        expect(el.hunkActions).toEqual([]);
+    });
+
+    it('sit at the head of each hunk, a group named by the lines it covers', () => {
+        const el = withActions(TWO);
+        expect(heads(el).map(read)).toEqual([
+            { role: 'group', name: 'Lines 2–8', buttons: ['button:Revert', 'button:Keep'] },
+            { role: 'group', name: 'Lines 27–33', buttons: ['button:Revert', 'button:Keep'] },
+        ]);
+        // Right before the hunk's first line, whatever is folded above it.
+        const first = (head: HTMLElement) => head.nextElementSibling?.querySelector('.aparte-diff-line__num[data-side="new"]')?.textContent;
+        expect(heads(el).map(first)).toEqual(['2', '27']);
+    });
+
+    it('name a hunk of removed lines only by those lines, and a one-line hunk by its line', () => {
+        const gone = withActions({ path: 'gone.ts', before: 'a\nb\n', after: null });
+        expect(heads(gone).map((h) => read(h).name)).toEqual(['Removed lines 1–2']);
+        document.body.replaceChildren();
+        const one = withActions({ path: 'one.ts', before: 'a\n', after: 'b\n' });
+        expect(heads(one).map((h) => read(h).name)).toEqual(['Line 1']);
+    });
+
+    it('tell the app which action, which file and which hunk — the hunk as drawn', () => {
+        const el = withActions(TWO);
+        const got = heard();
+        click(button(el, 1, 'Revert'));
+        expect(got).toHaveLength(1);
+        expect(got[0]!.detail).toEqual({ action: 'revert', path: 'src/two.ts', index: 1, hunk: diffTexts(TWO.before, TWO.after).hunks[1] });
+        expect(got[0]!.event.bubbles).toBe(true);
+        // Nothing for the element to undo: the app acts, and hands the new change.
+        expect(got[0]!.event.cancelable).toBe(false);
+        expect(heads(el)).toHaveLength(2);
+    });
+
+    it('carry the hunk of a unified diff as it was parsed', () => {
+        const patch = '--- a/src/p.ts\n+++ b/src/p.ts\n@@ -1,2 +1,2 @@ export function p() {\n one\n-two\n+TWO\n@@ -10,1 +10,1 @@\n-ten\n+TEN\n';
+        const el = withActions(patch, [{ id: 'keep', label: 'Keep' }]);
+        const got = heard();
+        click(button(el, 1, 'Keep'));
+        expect(got.map((g) => g.detail)).toEqual([{ action: 'keep', path: 'src/p.ts', index: 1, hunk: parseUnifiedDiff(patch)[0]!.hunks[1] }]);
+    });
+
+    it('stay at the head of their hunk when the unchanged lines above it are shown', () => {
+        const el = withActions(TWO);
+        click(el.querySelectorAll<HTMLElement>('.aparte-diff-fold__show')[1]!);
+        const head = heads(el)[1]!;
+        expect(read(head).name).toBe('Lines 27–33');
+        expect(head.previousElementSibling?.querySelector('.aparte-diff-line__num[data-side="new"]')?.textContent).toBe('26');
+        expect(head.nextElementSibling?.querySelector('.aparte-diff-line__num[data-side="new"]')?.textContent).toBe('27');
+    });
+
+    it('follow the list the app hands: an empty one takes them off, an equal one draws nothing', () => {
+        const el = withActions(TWO);
+        const before = heads(el)[0];
+        el.hunkActions = ACTIONS.map((a) => ({ ...a }));
+        expect(heads(el)[0]).toBe(before);
+        el.hunkActions = [{ id: 'revert', label: 'Undo' }];
+        expect(heads(el).map((h) => read(h).buttons)).toEqual([['button:Undo'], ['button:Undo']]);
+        el.hunkActions = [];
+        expect(heads(el)).toEqual([]);
+    });
+
+    it('leave the focus on the same action of the hunk now in that place once the app hands the new change', () => {
+        const el = withActions(TWO);
+        el.addEventListener('aparte-diff-hunk-action', (e) => {
+            const { hunk } = (e as CustomEvent<AparteDiffHunkActionEventDetail>).detail;
+            // The app reverts the hunk in its file and hands the change again.
+            const source = el.diff as typeof TWO;
+            const kept = source.after.split('\n');
+            kept.splice(hunk.newStart - 1, hunk.newCount, ...hunk.lines.filter((l) => l.kind !== 'add').map((l) => l.text));
+            el.diff = { ...source, after: kept.join('\n') };
+        });
+        const revert = button(el, 0, 'Revert');
+        revert.focus();
+        click(revert);
+        expect(heads(el).map((h) => read(h).name)).toEqual(['Lines 27–33']);
+        expect(document.activeElement).toBe(button(el, 0, 'Revert'));
+        click(button(el, 0, 'Revert'));
+        expect(el.querySelector('.aparte-diff-empty')?.textContent).toBe('No changes');
+        expect(document.activeElement).toBe(el.querySelector('.aparte-diff-file__toggle'));
+    });
+});

@@ -11,7 +11,7 @@
  */
 import { aparteGlobalConfig, type AparteConfig, type AparteToolCall, type AparteToolCallSegment, type AparteToolDisplay, type AparteToolMatcher } from '@aparte/core';
 import { parseUnifiedDiff } from './parse.js';
-import type { AparteDiffInput } from './types.js';
+import type { AparteDiffHunkAction, AparteDiffInput } from './types.js';
 
 /** How an app shows a tool's result as a diff. */
 export interface DiffSetupOptions {
@@ -36,6 +36,12 @@ export interface DiffSetupOptions {
     preview?: false | ((input: Record<string, unknown>, call: AparteToolCall) => AparteDiffInput | null | undefined);
     /** Let the reader comment on its lines: `aparte-diff-comment` bubbles out of the chat. Off by default. */
     commentable?: boolean;
+    /**
+     * Actions at the head of each hunk of the result — `[{ id: 'revert', label: 'Revert' }]` — and
+     * `aparte-diff-hunk-action` bubbles out of the chat when one is pressed. None by default, and
+     * none on the preview of a call waiting for approval: that change has not been made yet.
+     */
+    hunkActions?: AparteDiffHunkAction[];
     /** Show the diff opened under the line (the default), or `false` for closed until the reader opens it. */
     open?: boolean;
 }
@@ -127,9 +133,10 @@ export function setupDiff(options: DiffSetupOptions, config: AparteConfig = apar
             }
             return '';
         }
-        const element = document.createElement('aparte-diff') as HTMLElement & { diff: AparteDiffInput | null };
+        const element = document.createElement('aparte-diff') as HTMLElement & { diff: AparteDiffInput | null; hunkActions: AparteDiffHunkAction[] };
         element.diff = input;
         if (options.commentable) element.setAttribute('commentable', '');
+        if (options.hunkActions?.length) element.hunkActions = options.hunkActions;
         drawnFrom.set(element, from);
         return element;
     };

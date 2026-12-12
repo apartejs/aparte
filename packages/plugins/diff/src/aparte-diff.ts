@@ -15,6 +15,9 @@ import type {
     AparteDiffComment,
     AparteDiffCommentEventDetail,
     AparteDiffFile,
+    AparteDiffHunk,
+    AparteDiffHunkAction,
+    AparteDiffHunkActionEventDetail,
     AparteDiffInput,
     AparteDiffLine,
     AparteDiffSide,
@@ -53,7 +56,7 @@ interface Shown {
     roving: string | null;
 }
 
-type Row = { type: 'line'; line: AparteDiffLine } | { type: 'gap'; gap: Gap };
+type Row = { type: 'line'; line: AparteDiffLine } | { type: 'gap'; gap: Gap } | { type: 'hunk'; index: number };
 
 /** The selection: in which file, from which line to which (row keys). */
 interface Selection {
@@ -154,8 +157,16 @@ function numberOn(line: AparteDiffLine, side: AparteDiffSide): number | undefine
     return side === 'old' ? line.oldLine : line.newLine;
 }
 
-/** The rows of a file: its hunks' lines, and the runs between them, folded or shown. */
-function rowsOf(shown: Shown): Row[] {
+/** What the view draws of a list of hunk actions. */
+function actionsKey(actions: readonly AparteDiffHunkAction[]): string {
+    return JSON.stringify(actions.map((a) => [a.id, a.label]));
+}
+
+/**
+ * The rows of a file: its hunks' lines, and the runs between them, folded or shown — and, with
+ * `heads`, a head before each hunk's first line, under whatever was shown above it.
+ */
+function rowsOf(shown: Shown, heads = false): Row[] {
     const { file, oldLines } = shown;
     const rows: Row[] = [];
     const push = (gap: Gap) => {
@@ -175,6 +186,7 @@ function rowsOf(shown: Shown): Row[] {
     let nextNew = 1;
     file.hunks.forEach((hunk, index) => {
         push({ index, from: nextOld, to: firstOld(hunk) - 1, delta: firstNew(hunk) - firstOld(hunk), section: hunk.section });
+        if (heads) rows.push({ type: 'hunk', index });
         for (const line of hunk.lines) rows.push({ type: 'line', line });
         nextOld = firstOld(hunk) + hunk.oldCount;
         nextNew = firstNew(hunk) + hunk.newCount;
@@ -204,6 +216,10 @@ function el<K extends keyof HTMLElementTagNameMap>(doc: Document, tag: K, classN
  * `aparte-diff-comment`; keeping the comments and sending them on is the app's, and the ones it
  * hands back through `comments` are shown under their lines with where each stands.
  *
+ * With `hunkActions`, each hunk gets a head before its first line — the lines it covers, then one
+ * button per action ("Revert", "Keep"). A press fires `aparte-diff-hunk-action` with the hunk as
+ * drawn; acting on it is the app's, which then hands the new change.
+ *
  * The lines are coloured by the chat's highlighter when one is installed (`@aparte/plugin-shiki`),
  * in the language the path's extension names. The code reads left to right in a right-to-left page.
  *
@@ -211,6 +227,7 @@ function el<K extends keyof HTMLElementTagNameMap>(doc: Document, tag: K, classN
  *
  * @attr {boolean} commentable - Let the reader pick a line or a range and write a comment on it. Off by default: without it nothing is clickable.
  *
+ * @fires {CustomEvent<AparteDiffHunkActionEventDetail>} aparte-diff-hunk-action - An action at the head of a hunk was pressed: `{ action, path, index, hunk }`, the hunk as drawn. Bubbles out of the chat; the app acts on it and hands the new change.
  * @fires {CustomEvent<AparteDiffCommentEventDetail>} aparte-diff-comment - A comment was written and sent: `{ path, side, startLine, endLine, text, code }`. Bubbles out of the chat; cancel it to keep the field open with its text.
  *
  * @cssprop [--aparte-diff-added-bg=var(--aparte-success-surface)] - The background of an added line.
@@ -245,6 +262,9 @@ export class AparteDiff extends ElementBase {
     private _comments: AparteDiffComment[] = [];
     /** The comments as last drawn (`commentsKey`), read when the app hands a list again. */
     private _drawnComments = '';
+    private _hunkActions: AparteDiffHunkAction[] = [];
+    /** The actions as last drawn (`actionsKey`). */
+    private _drawnActions = '[]';
     private readonly _id = `aparte-diff-${++instances}`;
     private _generation = 0;
     private _stopConfig: (() => void) | null = null;
@@ -341,6 +361,17 @@ export class AparteDiff extends ElementBase {
         if (this.isConnected && commentsKey(this._comments) !== this._drawnComments) this._render();
     }
 
+    /**
+     * The actions at the head of each hunk, in order: `{ id, label }`. None by default — the
+     * element cannot act on a hunk itself, so it offers nothing until the app says what it does.
+     */
+    get hunkActions(): AparteDiffHunkAction[] { return this._hunkActions; }
+    set hunkActions(value: AparteDiffHunkAction[]) {
+        this._hunkActions = Array.isArray(value) ? value.map((a) => ({ id: String(a.id), label: String(a.label) })) : [];
+        // A wrapper hands an equal list on every render of the app around it: that draws nothing.
+        if (this.isConnected && actionsKey(this._hunkActions) !== this._drawnActions) this._render();
+    }
+
     /** Whether a reader can comment on a line. Reflects the `commentable` attribute. */
     get commentable(): boolean { return this.hasAttribute('commentable'); }
     set commentable(value: boolean) { this.toggleAttribute('commentable', Boolean(value)); }
@@ -402,6 +433,7 @@ export class AparteDiff extends ElementBase {
         const active = doc.activeElement;
         const focus = active && this.contains(active) ? this._focusKey(active) : null;
         this._drawnComments = commentsKey(this._comments);
+        this._drawnActions = actionsKey(this._hunkActions);
         // Nothing given yet draws nothing; a change with no file in it says so.
         this._files = this._shown.map((_, i) => this._renderFile(i));
         if (this._input === null) {
@@ -473,11 +505,15 @@ export class AparteDiff extends ElementBase {
     private _fillLines(lines: HTMLElement, index: number): void {
         const shown = this._shown[index]!;
         const commentable = this.commentable;
-        const rows = rowsOf(shown);
+        const rows = rowsOf(shown, this._hunkActions.length > 0);
         const lineRows: HTMLElement[] = [];
         for (const row of rows) {
             if (row.type === 'gap') {
                 lines.append(this._gapRow(row.gap, index, Boolean(shown.oldLines)));
+                continue;
+            }
+            if (row.type === 'hunk') {
+                lines.append(this._hunkHead(shown.file.hunks[row.index]!, index, row.index));
                 continue;
             }
             const node = this._lineRow(row.line, index, commentable);
@@ -495,6 +531,29 @@ export class AparteDiff extends ElementBase {
             (roving.querySelector('.aparte-diff-line__gutter') as HTMLElement).tabIndex = 0;
         }
         this._placeComments(lines, shown, lineRows);
+    }
+
+    /** A hunk's head: the lines it covers, naming the group, then the app's actions. */
+    private _hunkHead(hunk: AparteDiffHunk, file: number, index: number): HTMLElement {
+        const doc = this.ownerDocument;
+        const head = el(doc, 'div', 'aparte-diff-hunk');
+        head.setAttribute('role', 'group');
+        // A hunk of removed lines only has none on the new side: it is named by the old ones.
+        const words = hunk.newCount > 0
+            ? this._rangeWords('new', hunk.newStart, hunk.newStart + hunk.newCount - 1)
+            : this._rangeWords('old', hunk.oldStart, hunk.oldStart + hunk.oldCount - 1);
+        const label = el(doc, 'span', 'aparte-diff-hunk__lines', words);
+        label.id = `${this._id}-f${file}-h${index}`;
+        head.setAttribute('aria-labelledby', label.id);
+        head.append(label);
+        for (const action of this._hunkActions) {
+            const button = el(doc, 'button', 'aparte-btn aparte-btn--ghost aparte-btn--sm aparte-diff-hunk__action', action.label);
+            button.type = 'button';
+            button.dataset['hunk'] = String(index);
+            button.dataset['action'] = action.id;
+            head.append(button);
+        }
+        return head;
     }
 
     private _gapRow(gap: Gap, file: number, expandable: boolean): HTMLElement {
@@ -684,6 +743,16 @@ export class AparteDiff extends ElementBase {
         const show = target.closest<HTMLElement>('.aparte-diff-fold__show');
         if (show) {
             this._expand(Number(show.dataset['file']), Number(show.dataset['gap']));
+            return;
+        }
+        const action = target.closest<HTMLElement>('.aparte-diff-hunk__action');
+        if (action) {
+            const file = this._shown[Number(action.closest<HTMLElement>('.aparte-diff-file')!.dataset['file'])]?.file;
+            const index = Number(action.dataset['hunk']);
+            const hunk = file?.hunks[index];
+            if (!file || !hunk) return;
+            const detail: AparteDiffHunkActionEventDetail = { action: action.dataset['action']!, path: file.path, index, hunk };
+            dispatchChatEvent(this, 'aparte-diff-hunk-action', detail);
             return;
         }
         const gutter = target.closest<HTMLElement>('button.aparte-diff-line__gutter');
@@ -921,6 +990,8 @@ export class AparteDiff extends ElementBase {
         if (active.closest('.aparte-diff-file__toggle')) return `toggle:${file}`;
         const show = active.closest<HTMLElement>('.aparte-diff-fold__show');
         if (show) return `gap:${file}:${show.dataset['gap']}`;
+        const action = active.closest<HTMLElement>('.aparte-diff-hunk__action');
+        if (action) return `hunk:${file}:${action.dataset['hunk']}:${action.dataset['action']}`;
         const row = active.closest<HTMLElement>('.aparte-diff-line');
         return row ? `line:${file}:${row.dataset['key']}` : null;
     }
@@ -933,6 +1004,17 @@ export class AparteDiff extends ElementBase {
         const [kind, file, rest] = key.split(':');
         const index = Number(file);
         const scope = this._files[index];
+        if (kind === 'hunk') {
+            // The hunk acted on may be gone (reverted): the same action of the hunk now in its
+            // place, else of the last one, else the file's own button.
+            const action = key.split(':').slice(3).join(':');
+            const buttons = [...scope?.querySelectorAll<HTMLButtonElement>('.aparte-diff-hunk__action') ?? []].filter((b) => b.dataset['action'] === action);
+            const at = Number(rest);
+            const target = buttons.find((b) => Number(b.dataset['hunk']) === at) ?? buttons[buttons.length - 1]
+                ?? scope?.querySelector<HTMLButtonElement>('.aparte-diff-file__toggle');
+            target?.focus();
+            return;
+        }
         const target = kind === 'toggle' ? scope?.querySelector<HTMLElement>('.aparte-diff-file__toggle')
             : kind === 'gap' ? [...scope?.querySelectorAll<HTMLElement>('.aparte-diff-fold__show') ?? []].find((b) => b.dataset['gap'] === rest)
                 : this._rowOf(index, rest ?? '')?.querySelector<HTMLElement>('.aparte-diff-line__gutter');

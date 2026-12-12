@@ -20,6 +20,8 @@ export type {
     AparteDiffFile,
     AparteDiffFileStatus,
     AparteDiffHunk,
+    AparteDiffHunkAction,
+    AparteDiffHunkActionEventDetail,
     AparteDiffInput,
     AparteDiffLine,
     AparteDiffLineKind,
