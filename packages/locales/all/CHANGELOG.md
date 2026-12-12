@@ -1,5 +1,7 @@
 # @aparte/locales
 
+## 1.20.0
+
 ## 1.19.0
 
 ### Minor Changes

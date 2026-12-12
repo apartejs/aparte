@@ -1,5 +1,17 @@
 # @aparte-workspace/example-agents-sdk
 
+## 0.0.51
+
+### Patch Changes
+
+- Updated dependencies [ede58c3]
+- Updated dependencies [ede58c3]
+- Updated dependencies [ede58c3]
+  - @aparte/core@1.20.0
+  - @aparte/plugin-cards@1.20.0
+  - @aparte/plugin-subagents@1.20.0
+  - @aparte/runner-ag-ui@1.20.0
+
 ## 0.0.50
 
 ### Patch Changes
