@@ -71,7 +71,10 @@ test('a hunk is reverted from its head', async ({ page }) => {
     const diff = page.locator('aparte-diff').last();
     const head = diff.getByRole('group', { name: 'Lines 2–5' });
     await expect(head).toBeVisible();
-    await head.getByRole('button', { name: 'Revert' }).click();
+    // From the keyboard: that is who the focus is kept for.
+    const revert = head.getByRole('button', { name: 'Revert' });
+    await revert.focus();
+    await revert.press('Enter');
     await expect(diff.locator('.aparte-diff-line')).toHaveCount(0);
     await expect(diff).toContainText('No changes');
     await expect(diff.locator('.aparte-diff-file__toggle')).toBeFocused();

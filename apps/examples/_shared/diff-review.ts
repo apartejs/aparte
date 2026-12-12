@@ -8,7 +8,7 @@
  * carries a "Revert" at its head, which undoes that hunk in what the diff shows.
  */
 import { aparteGlobalConfig } from '@aparte/core';
-import { setupDiff, type AparteDiff, type AparteDiffComment, type AparteDiffHunk } from '@aparte/plugin-diff';
+import { revertHunk, setupDiff, type AparteDiff, type AparteDiffComment } from '@aparte/plugin-diff';
 import type { Scenario } from '@aparte/provider-scenario';
 
 /** What the path is asked with: the browser suite's prompt. */
@@ -31,15 +31,6 @@ export const DIFF_SCENARIOS: Record<string, Scenario> = {
         turn: 'Thanks for the review. I will keep the version in one place, so the README cannot fall behind again.',
     },
 };
-
-/** `after` with one hunk undone: the lines it changed put back as they were. */
-function revertHunk(after: string, hunk: AparteDiffHunk): string {
-    const lines = after.split('\n');
-    const old = hunk.lines.filter((line) => line.kind !== 'add').map((line) => line.text);
-    // A hunk with new lines starts on `newStart`; one without any sits after it.
-    lines.splice(hunk.newCount > 0 ? hunk.newStart - 1 : hunk.newStart, hunk.newCount, ...old);
-    return lines.join('\n');
-}
 
 /** The edit tool, the diff under its line, comments sent to the model as a review, and a revert per hunk. */
 export function setupDiffReview(): void {

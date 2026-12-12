@@ -262,33 +262,141 @@ A press fires `aparte-diff-hunk-action`. Its detail (`AparteDiffHunkActionEventD
 `action`'s id, the file's `path`, the hunk's `index` in its file and the `hunk` itself as drawn
 (`AparteDiffHunk`: `oldStart`, `oldCount`, `newStart`, `newCount`, `lines`), so you act on exactly
 what the reader saw, not on hunks computed again. The element does nothing more: change the file,
-then hand the new change through `diff`. The focus goes to the same action of the hunk now in that
-place, or to the file's header when none is left.
+then hand the new change through `diff`. What the reader did to the files the new change leaves as
+they were stays: a file closed, the unchanged lines shown, a comment being written. The focus goes
+to the same action of the hunk now in that place, else of the file's last hunk, else to the nearest
+file left.
+
+`revertHunk(text, hunk)` gives `text` back with that hunk undone, its line endings and its last
+newline as they were. To undo several hunks of one text, go from the last to the first.
+
+<Tabs syncKey="framework">
+<TabItem label="Vanilla">
 
 ```ts
-import type { AparteDiffHunk } from '@aparte/plugin-diff';
+import { revertHunk, type AparteDiffSource } from '@aparte/plugin-diff';
 
-const view = document.querySelector('aparte-diff')!;
-view.hunkActions = [{ id: 'revert', label: 'Revert' }];
+/** Show `change` with "Revert" on each hunk. `write` is yours: it saves a file where your app keeps it. */
+export function reviewChange(change: AparteDiffSource, write: (path: string, text: string) => Promise<void>): void {
+  const view = document.querySelector('aparte-diff')!;
+  view.diff = change;
+  view.hunkActions = [{ id: 'revert', label: 'Revert' }];
 
-/** `after` with one hunk undone: the lines it changed put back as they were. */
-function revertHunk(after: string, hunk: AparteDiffHunk): string {
-  const lines = after.split('\n');
-  const old = hunk.lines.filter((line) => line.kind !== 'add').map((line) => line.text);
-  // A hunk with new lines starts on `newStart`; one without any sits after it.
-  lines.splice(hunk.newCount > 0 ? hunk.newStart - 1 : hunk.newStart, hunk.newCount, ...old);
-  return lines.join('\n');
+  view.addEventListener('aparte-diff-hunk-action', async (event) => {
+    if (event.detail.action !== 'revert' || change.after === null) return;
+    const after = revertHunk(change.after, event.detail.hunk);
+    await write(change.path, after);
+    change = { ...change, after };
+    view.diff = change;
+  });
 }
-
-view.addEventListener('aparte-diff-hunk-action', (event) => {
-  const source = view.diff;
-  if (event.detail.action !== 'revert' || typeof source !== 'object' || source === null) return;
-  if (!('after' in source) || source.after === null) return;
-  const after = revertHunk(source.after, event.detail.hunk);
-  // Write `after` to the file, then show what is left of the change.
-  view.diff = { ...source, after };
-});
 ```
+
+</TabItem>
+<TabItem label="React">
+
+```tsx
+import { useRef, useState } from 'react';
+import { AparteUi, useAparteEvent, type AparteUiHandle } from '@aparte/react';
+import { revertHunk, type AparteDiffHunkAction, type AparteDiffSource } from '@aparte/plugin-diff';
+
+const ACTIONS: AparteDiffHunkAction[] = [{ id: 'revert', label: 'Revert' }];
+
+export function Change({ initial, write }: { initial: AparteDiffSource; write: (path: string, text: string) => Promise<void> }) {
+  const view = useRef<AparteUiHandle>(null);
+  const [change, setChange] = useState(initial);
+
+  useAparteEvent(view, 'aparte-diff-hunk-action', async (event) => {
+    if (event.detail.action !== 'revert' || change.after === null) return;
+    const after = revertHunk(change.after, event.detail.hunk);
+    await write(change.path, after);
+    setChange({ ...change, after });
+  });
+
+  return <AparteUi ref={view} name="aparte-diff" props={{ diff: change, hunkActions: ACTIONS }} />;
+}
+```
+
+</TabItem>
+<TabItem label="Vue">
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue';
+import { revertHunk, type AparteDiffHunkActionEventDetail, type AparteDiffSource } from '@aparte/plugin-diff';
+
+const props = defineProps<{ initial: AparteDiffSource; write: (path: string, text: string) => Promise<void> }>();
+const change = ref(props.initial);
+const actions = [{ id: 'revert', label: 'Revert' }];
+
+async function act(detail: AparteDiffHunkActionEventDetail) {
+  if (detail.action !== 'revert' || change.value.after === null) return;
+  const after = revertHunk(change.value.after, detail.hunk);
+  await props.write(change.value.path, after);
+  change.value = { ...change.value, after };
+}
+</script>
+
+<template>
+  <aparte-diff :diff.prop="change" :hunkActions.prop="actions" @aparte-diff-hunk-action="(event) => act(event.detail)" />
+</template>
+```
+
+</TabItem>
+<TabItem label="Svelte">
+
+```svelte
+<script lang="ts">
+  import { revertHunk, type AparteDiffSource } from '@aparte/plugin-diff';
+
+  let { initial, write }: { initial: AparteDiffSource; write: (path: string, text: string) => Promise<void> } = $props();
+  let change = $state(initial);
+  const actions = [{ id: 'revert', label: 'Revert' }];
+</script>
+
+<aparte-diff
+  diff={change}
+  hunkActions={actions}
+  onaparte-diff-hunk-action={async (event) => {
+    if (event.detail.action !== 'revert' || change.after === null) return;
+    const after = revertHunk(change.after, event.detail.hunk);
+    await write(change.path, after);
+    change = { ...change, after };
+  }}
+></aparte-diff>
+```
+
+On Svelte 4, write the event as `on:aparte-diff-hunk-action={…}`.
+
+</TabItem>
+<TabItem label="Angular">
+
+```ts
+import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, input } from '@angular/core';
+import { revertHunk, type AparteDiffHunkActionEventDetail, type AparteDiffSource } from '@aparte/plugin-diff';
+
+@Component({
+  selector: 'app-change',
+  standalone: true,
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  template: `<aparte-diff [diff]="change" [hunkActions]="actions" (aparte-diff-hunk-action)="act($any($event).detail)"></aparte-diff>`,
+})
+export class ChangeComponent {
+  @Input({ required: true }) change!: AparteDiffSource;
+  readonly write = input.required<(path: string, text: string) => Promise<void>>();
+  readonly actions = [{ id: 'revert', label: 'Revert' }];
+
+  async act(detail: AparteDiffHunkActionEventDetail) {
+    if (detail.action !== 'revert' || this.change.after === null) return;
+    const after = revertHunk(this.change.after, detail.hunk);
+    await this.write()(this.change.path, after);
+    this.change = { ...this.change, after };
+  }
+}
+```
+
+</TabItem>
+</Tabs>
 
 ## In the reply
 
@@ -310,10 +418,17 @@ const stop = setupDiff({
 });
 ```
 
-`DiffSetupOptions` holds `tool` (a name, a pattern, or a list), `map` (the change, from the tool's
-result and the call's input; without it, the result must already be a diff), `commentable`,
-`hunkActions` (on the result only, never on the preview of a call still to run) and `open` (`false` keeps the change closed under its line) and `preview` (the change a call would make, for its approval question). The config comes second, the page's by
-default. [Tool display](/guides/tool-display/#a-file-change-behind-the-line) has more on what sits
+`DiffSetupOptions` holds:
+
+- `tool`: a name, a pattern, or a list;
+- `map`: the change, from the tool's result and the call's input (without it, the result must
+  already be a diff);
+- `preview`: the change a call would make, for its approval question;
+- `commentable`;
+- `hunkActions`: on the result only, never on the preview of a call still to run;
+- `open`: `false` keeps the change closed under its line.
+
+The config comes second, the page's by default. [Tool display](/guides/tool-display/#a-file-change-behind-the-line) has more on what sits
 behind a tool's line.
 
 ## In the approval question
