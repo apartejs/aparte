@@ -61,7 +61,12 @@ export const chevronUpIcon = collapseIcon;
 /** Sidebar panel: toggles a desktop sidebar. */
 export const panelLeftIcon = `<svg class="aparte-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></svg>`;
 
-/** End-side panel: toggles a pane after the conversation (the end pane of `<aparte-split>`). The mirror of {@link panelLeftIcon}. */
+/**
+ * Right-side panel: toggles the pane on the right of the conversation (the end pane of
+ * `<aparte-split>` in a left-to-right page). The mirror of {@link panelLeftIcon}, and like it
+ * drawn for that direction: in a right-to-left page the end pane is on the left, so
+ * `panelLeftIcon` is its picture there.
+ */
 export const panelRightIcon = `<svg class="aparte-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M15 3v18"/></svg>`;
 
 /** Send upward / move up */

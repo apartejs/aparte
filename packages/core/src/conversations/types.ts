@@ -113,9 +113,9 @@ export interface AparteStorageAdapter {
      * Upsert a conversation (create or update).
      *
      * An attachment arrives with its file on `attachment.blob` and a `blob:` `url` that dies
-     * with the page. Keep the file: read `blob` here, before anything serialises the
-     * conversation (`JSON.stringify`, a message to another process), which drops it. The
-     * stored message keeps no `blob:` URL; {@link loadFull} gives the attachment a new one.
+     * with the page. Keep the file: read `blob` here, before anything turns the conversation
+     * into JSON, which drops it. Store no `blob:` URL; {@link loadFull} gives the attachment a
+     * new one.
      */
     save(conv: AparteConversation): Promise<void>;
     /** Permanently delete a conversation by id (cascades related rows). */
