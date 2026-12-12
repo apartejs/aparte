@@ -61,6 +61,9 @@ export const chevronUpIcon = collapseIcon;
 /** Sidebar panel: toggles a desktop sidebar. */
 export const panelLeftIcon = `<svg class="aparte-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></svg>`;
 
+/** End-side panel: toggles a pane after the conversation (the end pane of `<aparte-split>`). The mirror of {@link panelLeftIcon}. */
+export const panelRightIcon = `<svg class="aparte-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M15 3v18"/></svg>`;
+
 /** Send upward / move up */
 export const arrowUpIcon = `<svg class="aparte-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19.5v-15M5.5 11 12 4.5l6.5 6.5"/></svg>`;
 
@@ -173,6 +176,7 @@ export const APARTE_EXTENDED_ICON_GLYPHS = {
     chevronDown: chevronDownIcon,
     chevronUp: chevronUpIcon,
     panelLeft: panelLeftIcon,
+    panelRight: panelRightIcon,
     arrowUp: arrowUpIcon,
     arrowRight: arrowRightIcon,
     externalLink: externalLinkIcon,
