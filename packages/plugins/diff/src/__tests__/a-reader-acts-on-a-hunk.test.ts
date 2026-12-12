@@ -11,11 +11,11 @@
  */
 import { describe, it, expect, afterEach } from 'vitest';
 import { aparteGlobalConfig } from '@aparte/core';
-import { diffTexts } from '../compute.js';
+import { diffTexts, revertHunk } from '../compute.js';
 import { parseUnifiedDiff } from '../parse.js';
 import type { AparteDiff } from '../aparte-diff.js';
 import type { AparteDiffHunkAction, AparteDiffHunkActionEventDetail } from '../types.js';
-import { click, mount } from './harness.js';
+import { click, FORTY, gutter, mount } from './harness.js';
 
 afterEach(() => {
     document.body.replaceChildren();
@@ -80,6 +80,9 @@ describe('the actions on a hunk', () => {
         // Right before the hunk's first line, whatever is folded above it.
         const first = (head: HTMLElement) => head.nextElementSibling?.querySelector('.aparte-diff-line__num[data-side="new"]')?.textContent;
         expect(heads(el).map(first)).toEqual(['2', '27']);
+        // Each button says which lines it acts on, so a list of the page's buttons tells the "Revert"s apart.
+        const described = [...el.querySelectorAll('.aparte-diff-hunk__action')].map((b) => document.getElementById(b.getAttribute('aria-describedby') ?? '')?.textContent);
+        expect(described).toEqual(['Lines 2–8', 'Lines 2–8', 'Lines 27–33', 'Lines 27–33']);
     });
 
     it('name a hunk of removed lines only by those lines, and a one-line hunk by its line', () => {
@@ -148,5 +151,42 @@ describe('the actions on a hunk', () => {
         click(button(el, 0, 'Revert'));
         expect(el.querySelector('.aparte-diff-empty')?.textContent).toBe('No changes');
         expect(document.activeElement).toBe(el.querySelector('.aparte-diff-file__toggle'));
+    });
+
+    it('keep what the reader did to the files the new change leaves as they were', () => {
+        const THIRD = { path: 'src/third.ts', before: 'x\n', after: 'y\n' };
+        const el = mount([TWO, FORTY, THIRD], { commentable: '' });
+        el.hunkActions = ACTIONS;
+        const file = (i: number) => el.querySelector<HTMLElement>(`.aparte-diff-file[data-file="${i}"]`)!;
+        // The reader shows the lines folded above FORTY's change, starts a comment on its line 20,
+        // and closes the third file.
+        click(file(1).querySelector('.aparte-diff-fold__show')!);
+        click(gutter(el, 'add', 20));
+        const input = el.querySelector<HTMLTextAreaElement>('form.aparte-diff-form textarea')!;
+        input.value = 'Why 2000?';
+        click(file(2).querySelector('.aparte-diff-file__toggle')!);
+        const shownRows = file(1).querySelectorAll('.aparte-diff-line').length;
+
+        // A hunk of the first file is reverted: the app hands the list again, that file changed.
+        el.diff = [{ ...TWO, after: revertHunk(TWO.after, diffTexts(TWO.before, TWO.after).hunks[0]!) }, FORTY, THIRD];
+
+        expect(file(1).querySelectorAll('.aparte-diff-line')).toHaveLength(shownRows);
+        const form = el.querySelector<HTMLFormElement>('form.aparte-diff-form');
+        expect(form?.querySelector('textarea')?.value).toBe('Why 2000?');
+        expect(form?.previousElementSibling).toBe(gutter(el, 'add', 20).closest('.aparte-diff-line'));
+        expect(file(2).querySelector('.aparte-diff-file__lines')!.hasAttribute('hidden')).toBe(true);
+    });
+
+    it('put the focus on a file still there when the one acted on leaves the change', () => {
+        const THIRD = { path: 'src/third.ts', before: 'x\n', after: 'y\n' };
+        const el = withActions([TWO, THIRD]);
+        heads(el)[2]!.querySelector('button')!.focus();
+        // The app reverted the third file's only hunk, and the change no longer lists it: the
+        // nearest action left is the last hunk's of the file before.
+        el.diff = [TWO];
+        expect(document.activeElement).toBe(button(el, 1, 'Revert'));
+        // No file left at all: the element says so, and that is where the focus is.
+        el.diff = [];
+        expect(document.activeElement).toBe(el.querySelector('.aparte-diff-empty'));
     });
 });

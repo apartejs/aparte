@@ -97,10 +97,14 @@ function isFile(value: unknown): value is AparteDiffFile {
     return typeof value === 'object' && value !== null && Array.isArray((value as AparteDiffFile).hunks);
 }
 
+/** What a file shows: the same key, the same rows. */
+function shownKey(s: Shown): string {
+    return JSON.stringify([s.file, s.oldLines, s.newLines]);
+}
+
 /** Two readings show the same change: the same files, the same lines in each. */
 function sameFiles(a: readonly Shown[], b: readonly Shown[]): boolean {
-    const key = (s: Shown): string => JSON.stringify([s.file, s.oldLines, s.newLines]);
-    return a.length === b.length && a.every((s, i) => key(s) === key(b[i]!));
+    return a.length === b.length && a.every((s, i) => shownKey(s) === shownKey(b[i]!));
 }
 
 /** What the view draws of a list of comments: an app's own fields (`id`, say) are not in it. */
@@ -303,18 +307,27 @@ export class AparteDiff extends ElementBase {
         this._input = next;
         this._shown = shown;
         this._generation++;
-        if (again) {
-            shown.forEach((file, i) => {
-                const was = before[i];
-                if (!was || was.file.path !== file.file.path) return;
-                file.collapsed = was.collapsed;
-                file.roving = was.roving;
-                if (!same) return;
-                file.expanded = was.expanded;
-                file.html = was.html;
-            });
-        }
-        if (!again || (this._selection && (!shown[this._selection.file] || (!same && !picked)))) this._dropSelection();
+        // What the reader did to a file goes with it, found by its path: whether it is closed,
+        // always; and for a file the new change leaves as it was — the other files when the app
+        // hands the change again after reverting a hunk — the lines shown, the colours, the tab
+        // stop and a comment being written. `unchanged`: each such file, old place to new.
+        const places = new Map(before.map((s, i) => [s.file.path, i] as const));
+        const unchanged = new Map<number, number>();
+        shown.forEach((file, i) => {
+            const j = places.get(file.file.path);
+            if (j === undefined) return;
+            const was = before[j]!;
+            file.collapsed = was.collapsed;
+            const kept = shownKey(was) === shownKey(file);
+            if (again || kept) file.roving = was.roving;
+            if (!kept) return;
+            file.expanded = was.expanded;
+            file.html = was.html;
+            unchanged.set(j, i);
+        });
+        const stays = !again && this._selection ? unchanged.get(this._selection.file) : undefined;
+        if (stays !== undefined) this._selection!.file = stays;
+        else if (!again || (this._selection && (!shown[this._selection.file] || (!same && !picked)))) this._dropSelection();
         if (this.isConnected) {
             this._render();
             if (picked) this._clampSelection(picked, forward);
@@ -441,7 +454,13 @@ export class AparteDiff extends ElementBase {
             return;
         }
         if (!this._shown.length) {
-            this.replaceChildren(this._message('aparte-diff-empty', 'diffEmpty'));
+            const empty = this._message('aparte-diff-empty', 'diffEmpty');
+            this.replaceChildren(empty);
+            // The focus was on something now gone: it stays in the element, on what it says now.
+            if (focus) {
+                empty.tabIndex = -1;
+                empty.focus();
+            }
             return;
         }
         this.replaceChildren(...this._files);
@@ -551,6 +570,8 @@ export class AparteDiff extends ElementBase {
             button.type = 'button';
             button.dataset['hunk'] = String(index);
             button.dataset['action'] = action.id;
+            // Named by its label, described by the lines: a list of the page's buttons tells the hunks apart.
+            button.setAttribute('aria-describedby', label.id);
             head.append(button);
         }
         return head;
@@ -991,9 +1012,33 @@ export class AparteDiff extends ElementBase {
         const show = active.closest<HTMLElement>('.aparte-diff-fold__show');
         if (show) return `gap:${file}:${show.dataset['gap']}`;
         const action = active.closest<HTMLElement>('.aparte-diff-hunk__action');
-        if (action) return `hunk:${file}:${action.dataset['hunk']}:${action.dataset['action']}`;
+        if (action) {
+            const path = this._shown[Number(file)]?.file.path ?? '';
+            return `hunk:${JSON.stringify([path, Number(file), Number(action.dataset['hunk']), action.dataset['action']])}`;
+        }
         const row = active.closest<HTMLElement>('.aparte-diff-line');
         return row ? `line:${file}:${row.dataset['key']}` : null;
+    }
+
+    /**
+     * The focus was on an action of hunk `at` in file `path`, which the new change may no longer
+     * hold (it was reverted). The same action of the hunk now in that place, else of the file's
+     * last hunk; a file gone from the change hands over to the nearest one left — the last hunk of
+     * the file before it, or the first of the file now in its place — else to a file's header.
+     */
+    private _restoreHunkFocus(path: string, file: number, at: number, action: string): void {
+        if (!this._files.length) return;
+        let index = this._shown.findIndex((s) => s.file.path === path);
+        let from: 'same' | 'before' | 'after' = 'same';
+        if (index < 0) {
+            index = Math.min(file, this._files.length - 1);
+            from = index < file ? 'before' : 'after';
+        }
+        const scope = this._files[index]!;
+        const buttons = [...scope.querySelectorAll<HTMLButtonElement>('.aparte-diff-hunk__action')].filter((b) => b.dataset['action'] === action);
+        const target = from === 'after' ? buttons[0]
+            : (from === 'same' ? buttons.find((b) => Number(b.dataset['hunk']) === at) : undefined) ?? buttons[buttons.length - 1];
+        (target ?? scope.querySelector<HTMLButtonElement>('.aparte-diff-file__toggle'))?.focus();
     }
 
     private _restoreFocus(key: string): void {
@@ -1001,20 +1046,13 @@ export class AparteDiff extends ElementBase {
             if (this._form?.node.isConnected) this._form.input.focus();
             return;
         }
+        if (key.startsWith('hunk:')) {
+            this._restoreHunkFocus(...(JSON.parse(key.slice(5)) as [string, number, number, string]));
+            return;
+        }
         const [kind, file, rest] = key.split(':');
         const index = Number(file);
         const scope = this._files[index];
-        if (kind === 'hunk') {
-            // The hunk acted on may be gone (reverted): the same action of the hunk now in its
-            // place, else of the last one, else the file's own button.
-            const action = key.split(':').slice(3).join(':');
-            const buttons = [...scope?.querySelectorAll<HTMLButtonElement>('.aparte-diff-hunk__action') ?? []].filter((b) => b.dataset['action'] === action);
-            const at = Number(rest);
-            const target = buttons.find((b) => Number(b.dataset['hunk']) === at) ?? buttons[buttons.length - 1]
-                ?? scope?.querySelector<HTMLButtonElement>('.aparte-diff-file__toggle');
-            target?.focus();
-            return;
-        }
         const target = kind === 'toggle' ? scope?.querySelector<HTMLElement>('.aparte-diff-file__toggle')
             : kind === 'gap' ? [...scope?.querySelectorAll<HTMLElement>('.aparte-diff-fold__show') ?? []].find((b) => b.dataset['gap'] === rest)
                 : this._rowOf(index, rest ?? '')?.querySelector<HTMLElement>('.aparte-diff-line__gutter');
