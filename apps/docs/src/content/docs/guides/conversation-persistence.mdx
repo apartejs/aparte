@@ -487,9 +487,11 @@ words are the locale's `responseInterrupted`.
 | the parts core read from a Markdown reply | not saved: read again from its `content` |
 
 Attachments do not survive the adapter above: `JSON.stringify` drops each attachment's `blob`, and
-its `url` dies with the page. Save each `blob` where binary data fits, such as IndexedDB, as an
-`AparteAttachmentRow` with its conversation and message ids, and when you load a conversation give
-each attachment a new `URL.createObjectURL(row.blob)`
+its `url` dies with the page. The same goes for anything that serialises the conversation on its way
+to your store, such as a message to another process: read each `blob` in `save`, before it crosses.
+Save each `blob` where binary data fits, such as IndexedDB, as an `AparteAttachmentRow` with its
+conversation and message ids, and when you load a conversation give each attachment its `blob` back
+and a new `URL.createObjectURL(row.blob)`
 ([Attachments](/guides/attachments/#release-memory-and-save-the-files)).
 [`@aparte/plugin-storage-idb`](#keep-them-in-the-browser) does exactly that.
 
