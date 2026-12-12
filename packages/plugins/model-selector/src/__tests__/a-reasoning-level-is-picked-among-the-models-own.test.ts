@@ -20,7 +20,7 @@ const BUDGETS: AparteAIModel = {
 };
 const PLAIN: AparteAIModel = { id: 'plain', name: 'Plain' };
 
-function mount(models: AparteAIModel[], selected: string, over: { fetched?: AparteAIModel[]; inComposer?: boolean } = {}) {
+function mount(models: AparteAIModel[], selected: string, over: { fetched?: AparteAIModel[]; inComposer?: boolean; placeholder?: string } = {}) {
     const cfg = new AparteConfig();
     cfg.registerAIProvider({
         id: 'p', getMetadata: () => ({ id: 'p', name: 'P' }),
@@ -33,14 +33,17 @@ function mount(models: AparteAIModel[], selected: string, over: { fetched?: Apar
     const parent = over.inComposer ? document.createElement('aparte-composer') : host;
     if (over.inComposer) host.appendChild(parent);
     const picker = document.createElement('aparte-reasoning-selector');
+    if (over.placeholder) picker.setAttribute('placeholder', over.placeholder);
     parent.appendChild(picker);
     document.body.appendChild(host);
     const select = () => picker.querySelector('aparte-select');
+    // The combobox a screen reader meets: its name is what the picker is called.
+    const name = () => picker.querySelector('[role="combobox"]')!.getAttribute('aria-label');
     const labels = () => Array.from(picker.querySelectorAll('aparte-option'), (o) => o.textContent);
     const pick = (index: number) => select()!.dispatchEvent(new CustomEvent('aparte-select-change', {
         bubbles: true, detail: { value: String(index), label: labels()[index], previousValue: select()!.getAttribute('value') ?? '' },
     }));
-    return { cfg, picker, select, labels, pick };
+    return { cfg, picker, select, labels, pick, name };
 }
 
 afterEach(() => { document.body.innerHTML = ''; });
@@ -53,10 +56,10 @@ describe('<aparte-reasoning-selector>', () => {
     });
 
     it('lists the levels of the selected model with the app\'s labels, the value itself where there is none', () => {
-        const { picker, labels, select } = mount([GPT_OSS], 'gpt-oss');
+        const { picker, labels, name } = mount([GPT_OSS], 'gpt-oss');
         expect(picker.hidden).toBe(false);
         expect(labels()).toEqual(['Low', 'Medium', 'xhigh']);
-        expect(select()!.getAttribute('aria-label')).toBe('Reasoning');
+        expect(name()).toBe('Reasoning');
     });
 
     it('shows the model\'s default until a level is picked, and the pick after', () => {
@@ -103,8 +106,17 @@ describe('<aparte-reasoning-selector>', () => {
     });
 
     it('names itself in the config\'s language', () => {
-        const { cfg, select } = mount([GPT_OSS], 'gpt-oss');
+        const { cfg, name } = mount([GPT_OSS], 'gpt-oss');
         cfg.setLocale({ ...APARTE_DEFAULT_LOCALE, tag: 'fr-FR' });
-        expect(select()!.getAttribute('aria-label')).toBe('Raisonnement');
+        expect(name()).toBe('Raisonnement');
+    });
+
+    // The app's word is the one shown while nothing is picked: the picker is called what it shows
+    // (WCAG 2.5.3), and a change of language leaves the app's word alone.
+    it('is called by the app\'s placeholder, in every language', () => {
+        const { cfg, name } = mount([BUDGETS], 'claude', { placeholder: 'Effort' });
+        expect(name()).toBe('Effort');
+        cfg.setLocale({ ...APARTE_DEFAULT_LOCALE, tag: 'fr-FR' });
+        expect(name()).toBe('Effort');
     });
 });

@@ -120,9 +120,9 @@ export class AparteReasoningSelector extends HTMLElement implements AparteConfig
             this._optionsKey = key;
         }
         const select = this._select;
-        const name = word(this._cfg, 'reasoningLevel');
-        select.setAttribute('aria-label', name);
-        select.setAttribute('placeholder', this.getAttribute('placeholder') || name);
+        // The placeholder is also the picker's name, as for the model picker: it is called what it
+        // shows while nothing is picked, and an app's own word survives a change of language.
+        select.setAttribute('placeholder', this.getAttribute('placeholder') || word(this._cfg, 'reasoningLevel'));
         // The pick if this model takes it, else what the model runs at with none sent.
         const picked = this._cfg.getModelConfig().reasoning;
         let index = options.findIndex((option) => option.value === picked);
