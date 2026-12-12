@@ -117,6 +117,16 @@ describe('setupDiff', () => {
         expect(detailsOf()(call([{ path: 'p', before: 'a', after: 'b' }], 'resolved', 'w'))).not.toBe('');
     });
 
+    it('puts the app’s actions on the hunks of a result, not on the preview of a call still to run', () => {
+        const hunkActions = [{ id: 'revert', label: 'Revert' }];
+        stops.push(setupDiff({ tool: 'edit_file', map, hunkActions }));
+        const shown = detailsOf()(call({ before: BEFORE, after: AFTER })) as AparteDiff;
+        expect(shown.hunkActions).toEqual(hunkActions);
+        const preview = aparteGlobalConfig.getToolDisplay('edit_file')!.approvalPreview!({ id: 'c', name: 'edit_file', input: { path: 'src/a.ts', before: BEFORE, after: AFTER } }) as AparteDiff;
+        expect(preview.tagName).toBe('APARTE-DIFF');
+        expect(preview.hunkActions).toEqual([]);
+    });
+
     it('shows nothing for a result that is not a change, and tells the developer once', () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
         stops.push(setupDiff({ tool: 'edit_file' }));
