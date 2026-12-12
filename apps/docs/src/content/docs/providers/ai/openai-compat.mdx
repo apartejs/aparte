@@ -109,7 +109,7 @@ level picked the way its server reads it:
 | --- | --- | --- |
 | `OPENAI`, `MISTRAL`, `ZAI`, `OLLAMA`, `LMSTUDIO`, `PERPLEXITY`, or no preset | `reasoning_effort` | not sent, with one warning: that field takes words |
 | `OPENROUTER` | `reasoning: { effort }` | `reasoning: { max_tokens }` |
-| `LLAMACPP` | `reasoning_effort` | `reasoning_budget_tokens` |
+| `LLAMACPP` | `reasoning_effort` | `reasoning_budget_tokens`, read from build b9982 |
 | `VLLM` | `reasoning_effort` | `thinking_token_budget`, read with a `--reasoning-parser` |
 
 `reasoning_effort` is read by OpenAI, Mistral, Z.ai, Ollama's OpenAI endpoint, LM Studio (from
@@ -133,7 +133,9 @@ aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider({
 A level is written only when `models` declares it for the model, and that is the bound on a
 server: run behind `createAparteChatHandler`, this provider's `models` is the server's list, so a
 page that sends `'max'` to a model declared up to `'high'` sends nothing. The option replaces the
-preset's way, and a level it returns `undefined` for goes the preset's way. What it returns wins
+preset's way, and a level it returns `undefined` for goes the default way: a word as
+`reasoning_effort`, a budget not at all. Spread over `presets.VLLM`, an option that writes only
+`'on'` and `'off'` has to write the budgets too. What it returns wins
 over `extraBody`, key by key at the top of the body, and cannot replace a field the adapter writes.
 
 ## Who wrote a message
