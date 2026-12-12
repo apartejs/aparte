@@ -6,7 +6,7 @@
  * data or as text; `setupDiff()` registers the same display there, and draws nothing without
  * a document. `scripts/check-node-import.mjs` asserts this entry imports without a DOM.
  */
-export { diffTexts } from './compute.js';
+export { diffTexts, revertHunk } from './compute.js';
 export type { DiffTextsOptions } from './compute.js';
 export { parseUnifiedDiff, formatUnifiedDiff } from './parse.js';
 export { setupDiff } from './setup.js';
