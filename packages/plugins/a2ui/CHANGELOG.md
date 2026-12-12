@@ -1,7 +1,5 @@
 # @aparte/plugin-a2ui
 
-## 1.20.0
-
 ## 1.19.0
 
 ### Minor Changes
