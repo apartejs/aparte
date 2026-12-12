@@ -105,7 +105,8 @@ export interface OpenAICompatProviderOptions {
      * budget as `reasoning_budget_tokens`, `VLLM` as `thinking_token_budget`.
      *
      * A level is written only when `models` declares it for the model (`AparteAIModel.reasoning`),
-     * which is what bounds it on a server; what this returns cannot replace a field this adapter
+     * or the list `fetchModels` read gives it (OpenRouter lists each model's levels), which is
+     * what bounds it on a server; what this returns cannot replace a field this adapter
      * writes, and wins over `extraBody`. A level it returns `undefined` for goes the default way.
      */
     reasoning?: (value: AparteReasoning) => Record<string, unknown> | undefined;

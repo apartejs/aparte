@@ -117,6 +117,14 @@ level picked the way its server reads it:
 from OpenAI's `none` to `max` to gpt-oss's `low`, `medium`, `high`: declare the ones yours does.
 Among the words, llama.cpp acts on `none` only; a budget is how you bound its thinking.
 
+OpenRouter lists the levels each model takes, and the one it runs at, in `GET /models`
+(`reasoning.supported_efforts`, `default_effort`). The provider reads them with the list it
+fetches, so every model behind `presets.OPENROUTER` that takes a level offers it in the picker with
+nothing to declare, lightest first, and only those levels are sent. They show as OpenRouter writes
+them (`xhigh`): declare the model in `models` to label them or offer fewer, since what you declare
+wins. On a server, the provider knows the listed levels once it has fetched the list
+(`await provider.fetchModels(apiKey)`); until then, only `models` bounds what it sends.
+
 For a server that reads something else, the `reasoning` option writes it:
 
 ```ts
