@@ -260,8 +260,21 @@ async function run(): Promise<SiteSetup> {
         // trailing assistant message depends on the server and the model's template, so the
         // request asks in a user message after the reply so far, in this app's words.
         const carryOn = { continue: { prompt: 'Your reply was cut off. Continue it exactly where it stopped, without repeating anything.' } };
+        // gpt-oss takes three reasoning levels, and Ollama's OpenAI endpoint reads them from
+        // `reasoning_effort`: declared, they get a picker beside the model's. LM Studio documents
+        // no such field, so nothing is declared there and its gpt-oss shows no picker.
+        const levels = {
+            options: [{ value: 'low', label: 'Low' }, { value: 'medium', label: 'Medium' }, { value: 'high', label: 'High' }],
+            default: 'medium',
+        };
         aparteGlobalConfig.registerAIProvider(
-            createOpenAICompatProvider({ ...presets.OLLAMA, ...carryOn }),
+            createOpenAICompatProvider({
+                ...presets.OLLAMA, ...carryOn,
+                models: [
+                    { id: 'gpt-oss:20b', name: 'gpt-oss 20B', reasoning: levels },
+                    { id: 'gpt-oss:120b', name: 'gpt-oss 120B', reasoning: levels },
+                ],
+            }),
             createOpenAICompatProvider({ ...presets.LMSTUDIO, ...carryOn }),
         );
     }
@@ -438,12 +451,14 @@ export function mountModelSelector(slot: HTMLElement | null, fallback?: HTMLElem
         selector.setAttribute('auto-select', '');
         selector.setAttribute('persist', '');
         selector.setAttribute('searchable', '');
-        if (slot && !(inToolbar && fallback)) { slot.replaceChildren(selector); return; }
+        // The selected model's reasoning levels, beside it: absent for a model that declares none.
+        const reasoning = document.createElement('aparte-reasoning-selector');
+        if (slot && !(inToolbar && fallback)) { slot.replaceChildren(selector, reasoning); return; }
         // At the end of the row: DOM order plus `margin-inline-start: auto`, the one
         // placement rule the toolbar has (no left/right — a logical property, so the
         // control changes sides with the reading direction).
         selector.style.marginInlineStart = 'auto';
-        fallback?.appendChild(selector);
+        fallback?.append(selector, reasoning);
     });
 }
 

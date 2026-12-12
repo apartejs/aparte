@@ -62,6 +62,9 @@ const OPENROUTER: OpenAICompatProviderOptions = {
         'HTTP-Referer': typeof window !== 'undefined' ? window.location.origin : '',
         'X-Title': 'aparté',
     },
+    // OpenRouter's own field: `reasoning: { effort }` for a word, `{ max_tokens }` for a budget
+    // (it turns one into the other for a model that takes only the other).
+    reasoning: (value) => ({ reasoning: typeof value === 'number' ? { max_tokens: value } : { effort: value } }),
 };
 
 // Perplexity's Sonar models answer from a web search and cite what they read: the sources

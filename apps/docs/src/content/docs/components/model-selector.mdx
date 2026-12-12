@@ -5,7 +5,7 @@ catalog:
   group: chat
   order: 19
   claims:
-    elements: [aparte-model-selector]
+    elements: [aparte-model-selector, aparte-reasoning-selector]
     plugin: '@aparte/plugin-model-selector'
   demos: [model-selector]
 ---
@@ -13,6 +13,7 @@ catalog:
 import Variant from '../../../components/catalog/Variant.astro';
 import { Tabs, TabItem } from '../../../components/content/tabs';
 import SelectorApi from '../../../generated/api/elements/aparte-model-selector.api.mdx';
+import ReasoningApi from '../../../generated/api/elements/aparte-reasoning-selector.api.mdx';
 
 <Variant id="model-selector" />
 
@@ -219,15 +220,67 @@ agent, an n8n workflow) should not turn the button on: the reply would come from
 under another name. Its words follow the chat's language; `extendLocale({ regenerateWith: '…' })`
 changes them (`regenerateWithLoading` and `regenerateWithEmpty` are the menu's two notes).
 
+### Pick a reasoning level
+
+A model declares the reasoning levels it takes, and `<aparte-reasoning-selector>`, placed beside
+the model picker, offers them for the model selected there. A level is whatever the model's API
+takes: an effort word (`'low'`, `'xhigh'`, `'max'`, a word a server defines itself) or a token
+budget (`8192`), with the label you want shown. Nothing in aparté knows the list of words, so a
+new one needs no update of the library.
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+import { createOpenAICompatProvider, presets } from '@aparte/provider-openai-compat';
+import '@aparte/plugin-model-selector';
+
+aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider({
+  ...presets.OLLAMA,
+  models: [{
+    id: 'gpt-oss:20b',
+    name: 'gpt-oss 20B',
+    reasoning: {
+      options: [{ value: 'low', label: 'Fast' }, { value: 'medium', label: 'Balanced' }, { value: 'high', label: 'Thorough' }],
+      default: 'medium',   // what the model runs at when no level is sent
+    },
+  }],
+}));
+```
+
+```html
+<aparte-composer-toolbar>
+  <aparte-model-selector persist></aparte-model-selector>
+  <aparte-reasoning-selector></aparte-reasoning-selector>
+</aparte-composer-toolbar>
+```
+
+The picker is absent for a model that declares no level, and until a level is picked it shows the
+`default`. The level picked goes into the config (`AparteModelConfig.reasoning`), and a turn sends
+it only to a model that declares it: switch to a model that does not take it, or regenerate a reply
+with one, and no level is sent. A reply records the level it ran at, and Continue or a pause resumed
+after a reload goes on at that level, not at the one picked since. The provider then writes it the way the model's API takes it (see
+[openai-compat](/providers/ai/openai-compat/#reasoning-levels) and
+[the AI SDK](/providers/ai/ai-sdk/#reasoning-levels)), and only if its own `models` declares it:
+behind your server, that list is the server's, so a page cannot send a level the server did not
+declare. Without a picker, `setModelConfig({ reasoning: 'high' })` sets the level in one line.
+
+Declare levels only where the path to the model sends them: a runner that hands the turn to an
+agent elsewhere (AG-UI, n8n) does not, and the transformers provider takes none.
+
 ## API
 
 <SelectorApi />
+
+### `<aparte-reasoning-selector>`
+
+<ReasoningApi />
 
 ## Accessibility
 
 - The button is named by its placeholder and the current model, and opens a list box;
   `searchable` adds a filter field.
 - Providers are option groups, so a screen reader names the provider of each model.
+- The reasoning picker is named "Reasoning" in the chat's language (`reasoningLevel` in the
+  locale changes it), and is not in the page at all for a model that declares no level.
 
 ## Related
 
