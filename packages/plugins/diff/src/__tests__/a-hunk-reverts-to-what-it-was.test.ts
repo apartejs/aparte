@@ -28,8 +28,8 @@ const PAIRS: Array<[string, string, string]> = [
     ['Windows line endings', 'a\r\nb\r\nc\r\n', 'a\r\nB\r\nc\r\nd\r\n'],
 ];
 
-function undoAll(after: string, hunks: ReturnType<typeof diffTexts>['hunks']): string {
-    return [...hunks].reverse().reduce((text, hunk) => revertHunk(text, hunk), after);
+function undoAll(after: string, hunks: ReturnType<typeof diffTexts>['hunks']): string | null {
+    return [...hunks].reverse().reduce<string | null>((text, hunk) => (text === null ? null : revertHunk(text, hunk)), after);
 }
 
 describe('revertHunk', () => {
@@ -45,6 +45,32 @@ describe('revertHunk', () => {
         const before = forty(() => null);
         const after = forty((n) => (n === 5 ? 'five' : n === 30 ? 'thirty' : null));
         expect(revertHunk(after, diffTexts(before, after).hunks[1]!)).toBe(forty((n) => (n === 5 ? 'five' : null)));
+    });
+
+    // A hunk is put back only over the lines it drew. Anything else would write over lines the
+    // reader never saw: the same hunk undone twice, or a diff left in the transcript of a file
+    // edited again since.
+    it('refuses a hunk the text no longer holds', () => {
+        const before = 'a\nb\nc\nd\ne\nf\ng\n';
+        const after = 'a\nX\nY\nb\nc\nd\ne\nf\ng\n';
+        const [hunk] = diffTexts(before, after).hunks;
+        const once = revertHunk(after, hunk!);
+        expect(once).toBe(before);
+        expect(revertHunk(once!, hunk!)).toBeNull();
+
+        const edited = forty((n) => (n === 20 ? 'twenty' : null));
+        const [earlier] = diffTexts(forty(() => null), edited).hunks;
+        expect(revertHunk(`import x\nimport y\n${edited}`, earlier!)).toBeNull();
+        expect(revertHunk('a\n', earlier!)).toBeNull();
+    });
+
+    it('reads a hunk by its lines, not by the counts of its header', () => {
+        // The blank line of context the header counts was trimmed off the patch.
+        const [trimmed] = parseUnifiedDiff('--- a/x\n+++ b/x\n@@ -1,3 +1,3 @@\n a\n-b\n+B');
+        expect(revertHunk('a\nB\n\nd\n', trimmed!.hunks[0]!)).toBe('a\nb\n\nd\n');
+        // The header counts a third line the patch does not carry; the file's third line is `c`.
+        const [short] = parseUnifiedDiff('--- a/x\n+++ b/x\n@@ -1,3 +1,3 @@\n a\n-b\n+B\n');
+        expect(revertHunk('a\nB\nc\nd\n', short!.hunks[0]!)).toBeNull();
     });
 
     it('reads a hunk of a unified diff', () => {

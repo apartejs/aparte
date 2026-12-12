@@ -66,11 +66,12 @@ export function setupDiffReview(): void {
         view.comments = [...view.comments, comment];
     });
     // "Revert" undoes the hunk in what the diff shows. A real app reverts it in the file, then hands
-    // the change again the same way.
+    // the change again the same way. `null`: the text no longer holds that hunk, nothing to undo.
     document.addEventListener('aparte-diff-hunk-action', (event) => {
         const view = event.target as AparteDiff;
         const source = view.diff;
         if (event.detail.action !== 'revert' || typeof source !== 'object' || source === null || !('after' in source) || source.after === null) return;
-        view.diff = { ...source, after: revertHunk(source.after, event.detail.hunk) };
+        const after = revertHunk(source.after, event.detail.hunk);
+        if (after !== null) view.diff = { ...source, after };
     });
 }
