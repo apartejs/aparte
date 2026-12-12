@@ -80,9 +80,12 @@ describe('the actions on a hunk', () => {
         // Right before the hunk's first line, whatever is folded above it.
         const first = (head: HTMLElement) => head.nextElementSibling?.querySelector('.aparte-diff-line__num[data-side="new"]')?.textContent;
         expect(heads(el).map(first)).toEqual(['2', '27']);
-        // Each button says which lines it acts on, so a list of the page's buttons tells the "Revert"s apart.
-        const described = [...el.querySelectorAll('.aparte-diff-hunk__action')].map((b) => document.getElementById(b.getAttribute('aria-describedby') ?? '')?.textContent);
-        expect(described).toEqual(['Lines 2–8', 'Lines 2–8', 'Lines 27–33', 'Lines 27–33']);
+        // Each button's name says which lines it acts on, so a list of the page's buttons, which
+        // gives names only, tells the "Revert"s apart.
+        const names = [...el.querySelectorAll('.aparte-diff-hunk__action')].map((b) => (b.getAttribute('aria-labelledby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent).join(' '));
+        expect(names).toEqual(['Revert Lines 2–8', 'Keep Lines 2–8', 'Revert Lines 27–33', 'Keep Lines 27–33']);
+        // The words follow the page's language, whichever way it writes.
+        expect(heads(el).map((h) => h.getAttribute('dir'))).toEqual(['auto', 'auto']);
     });
 
     it('name a hunk of removed lines only by those lines, and a one-line hunk by its line', () => {
@@ -188,5 +191,28 @@ describe('the actions on a hunk', () => {
         // No file left at all: the element says so, and that is where the focus is.
         el.diff = [];
         expect(document.activeElement).toBe(el.querySelector('.aparte-diff-empty'));
+    });
+
+    it('keep the focus on the file acted on when a file before it leaves the change', () => {
+        const THIRD = { path: 'src/third.ts', before: 'x\n', after: 'y\n' };
+        const el = mount([TWO, FORTY, THIRD]);
+        el.hunkActions = ACTIONS;
+        const forty = el.querySelector<HTMLElement>('.aparte-diff-file[data-file="1"]')!;
+        forty.querySelector<HTMLButtonElement>('.aparte-diff-hunk__action')!.focus();
+        el.diff = [FORTY, THIRD];
+        const now = el.querySelector<HTMLElement>('.aparte-diff-file[data-file="0"]')!;
+        expect(now.dataset['path']).toBe(FORTY.path);
+        expect(document.activeElement).toBe(now.querySelector('.aparte-diff-hunk__action'));
+    });
+
+    it('put the focus on the header of a closed file rather than on a hidden action', () => {
+        const THIRD = { path: 'src/third.ts', before: 'x\n', after: 'y\n' };
+        const el = withActions([TWO, THIRD]);
+        const first = el.querySelector<HTMLElement>('.aparte-diff-file[data-file="0"]')!;
+        click(first.querySelector('.aparte-diff-file__toggle')!);
+        // The first file is closed; the reader acts on the second, which then leaves the change.
+        el.querySelector<HTMLButtonElement>('.aparte-diff-file[data-path="src/third.ts"] .aparte-diff-hunk__action')!.focus();
+        el.diff = [TWO];
+        expect(document.activeElement).toBe(el.querySelector('.aparte-diff-file__toggle'));
     });
 });

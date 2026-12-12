@@ -557,6 +557,7 @@ export class AparteDiff extends ElementBase {
         const doc = this.ownerDocument;
         const head = el(doc, 'div', 'aparte-diff-hunk');
         head.setAttribute('role', 'group');
+        head.setAttribute('dir', 'auto');
         // A hunk of removed lines only has none on the new side: it is named by the old ones.
         const words = hunk.newCount > 0
             ? this._rangeWords('new', hunk.newStart, hunk.newStart + hunk.newCount - 1)
@@ -565,15 +566,17 @@ export class AparteDiff extends ElementBase {
         label.id = `${this._id}-f${file}-h${index}`;
         head.setAttribute('aria-labelledby', label.id);
         head.append(label);
-        for (const action of this._hunkActions) {
+        this._hunkActions.forEach((action, i) => {
             const button = el(doc, 'button', 'aparte-btn aparte-btn--ghost aparte-btn--sm aparte-diff-hunk__action', action.label);
             button.type = 'button';
             button.dataset['hunk'] = String(index);
             button.dataset['action'] = action.id;
-            // Named by its label, described by the lines: a list of the page's buttons tells the hunks apart.
-            button.setAttribute('aria-describedby', label.id);
+            // Named by its label, then the lines ("Revert Lines 2–8"): a list of the page's
+            // buttons gives names only, and the name is what tells one hunk's "Revert" from another's.
+            button.id = `${label.id}-a${i}`;
+            button.setAttribute('aria-labelledby', `${button.id} ${label.id}`);
             head.append(button);
-        }
+        });
         return head;
     }
 
@@ -1013,7 +1016,8 @@ export class AparteDiff extends ElementBase {
         if (show) return `gap:${file}:${show.dataset['gap']}`;
         const action = active.closest<HTMLElement>('.aparte-diff-hunk__action');
         if (action) {
-            const path = this._shown[Number(file)]?.file.path ?? '';
+            // The path drawn on the file, not the list's: the new list is already in place.
+            const path = active.closest<HTMLElement>('.aparte-diff-file')?.dataset['path'] ?? '';
             return `hunk:${JSON.stringify([path, Number(file), Number(action.dataset['hunk']), action.dataset['action']])}`;
         }
         const row = active.closest<HTMLElement>('.aparte-diff-line');
@@ -1035,7 +1039,9 @@ export class AparteDiff extends ElementBase {
             from = index < file ? 'before' : 'after';
         }
         const scope = this._files[index]!;
-        const buttons = [...scope.querySelectorAll<HTMLButtonElement>('.aparte-diff-hunk__action')].filter((b) => b.dataset['action'] === action);
+        // A closed file's actions are hidden, and a hidden button takes no focus: its header does.
+        const buttons = this._shown[index]!.collapsed ? []
+            : [...scope.querySelectorAll<HTMLButtonElement>('.aparte-diff-hunk__action')].filter((b) => b.dataset['action'] === action);
         const target = from === 'after' ? buttons[0]
             : (from === 'same' ? buttons.find((b) => Number(b.dataset['hunk']) === at) : undefined) ?? buttons[buttons.length - 1];
         (target ?? scope.querySelector<HTMLButtonElement>('.aparte-diff-file__toggle'))?.focus();
