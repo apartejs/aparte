@@ -100,7 +100,7 @@
         "css": 0
     },
     "@aparte/provider-openai-compat": {
-        "js": 9984,
+        "js": 10752,
         "css": 0
     },
     "@aparte/provider-scenario": {
