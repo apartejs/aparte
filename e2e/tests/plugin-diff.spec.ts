@@ -58,6 +58,26 @@ test('an edit shows as a diff with line numbers, and a comment on a line is sent
     expect(errors).toEqual([]);
 });
 
+// The app put "Revert" at the head of each hunk: the README's one hunk, named by the lines it
+// covers. Pressed, the app undoes it and hands the change again — nothing is left to show, and the
+// focus is not lost to the page.
+test('a hunk is reverted from its head', async ({ page }) => {
+    const errors = collectPageErrors(page);
+    const chat = new ChatPage(page);
+    await page.goto('/?scenario');
+    await chat.send(PROMPT);
+    await expect(chat.lastReply).toContainText('Done: the README names 1.6 now.');
+
+    const diff = page.locator('aparte-diff').last();
+    const head = diff.getByRole('group', { name: 'Lines 2–5' });
+    await expect(head).toBeVisible();
+    await head.getByRole('button', { name: 'Revert' }).click();
+    await expect(diff.locator('.aparte-diff-line')).toHaveCount(0);
+    await expect(diff).toContainText('No changes');
+    await expect(diff.locator('.aparte-diff-file__toggle')).toBeFocused();
+    expect(errors).toEqual([]);
+});
+
 // Three digits fill a number's column, so nothing but the gutter's own spacing sets the old
 // number from the new one: one character's worth, and `118 118` reads as one number.
 const FAR_DOWN = `--- a/src/parse.ts
