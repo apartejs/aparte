@@ -116,10 +116,11 @@ export interface AparteChatRequest {
     seed?: number;
 
     /**
-     * The reasoning level the person picked, set by core only when the model of this turn
-     * declares that value (`AparteAIModel.reasoning`): a level picked for one model never
-     * reaches another. A provider sends it only if its own model list declares it too, which is
-     * what bounds it on a server (`createAparteChatHandler`), whatever the page sent.
+     * The reasoning level of this turn, set by core only when the model of this turn declares
+     * that value (`AparteAIModel.reasoning`), so a model that does not take it never receives it:
+     * the level picked for a new turn, the one the reply recorded for a reply that goes on
+     * (Continue, a resumed pause). A provider sends it only if its own model list declares it too,
+     * which is what bounds it on a server (`createAparteChatHandler`), whatever the page sent.
      */
     reasoning?: AparteReasoning;
 

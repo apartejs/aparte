@@ -124,12 +124,15 @@ import { fullStreamToAparteEvents, toModelMessages, toToolChoice, toToolSet } fr
 declare function getSession(req: Request): Promise<{ userId: string } | null>;   // your session lookup
 
 const MODELS = ['claude-sonnet-5-5', 'claude-haiku-5-5'];
+const LEVELS = ['low', 'medium', 'high'] as const;
 
 export async function POST(req: Request): Promise<Response> {
   if (!(await getSession(req))) return new Response('Unauthorized', { status: 401 });
 
   const { request } = (await req.json()) as { request: AparteChatRequest };
   if (!MODELS.includes(request.modelId)) return new Response('Unknown model', { status: 400 });
+  // The level a page's picker sent, only among the ones this server allows.
+  const reasoning = LEVELS.find((level) => level === request.reasoning);
 
   const result = streamText({
     model: createAnthropic({ apiKey: process.env['ANTHROPIC_API_KEY'] })(request.modelId),
@@ -138,6 +141,7 @@ export async function POST(req: Request): Promise<Response> {
     maxOutputTokens: request.maxTokens,
     seed: request.seed,
     abortSignal: req.signal,
+    ...(reasoning ? { reasoning } : {}),
     ...(request.tools?.length
       ? { tools: toToolSet(request.tools), toolChoice: toToolChoice(request.toolChoice) ?? 'auto' }
       : {}),

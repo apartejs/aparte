@@ -75,7 +75,7 @@ export interface AparteModelReasoning {
     options: readonly AparteReasoningOption[];
     /**
      * The level the model runs at when none is sent. A picker shows it selected until the person
-     * picks one; core never sends it.
+     * picks a level, and until then no level is sent; picked, it is sent like any other.
      */
     default?: AparteReasoning;
 }

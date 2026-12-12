@@ -955,8 +955,8 @@ export class AparteClient {
             ...(chatId ? { targetId: chatId } : {}),
         };
         const registeredTools = this._toolsForCurrentModel();
-        // The level the person picked, only for a model of this turn that declares it: a level
-        // picked for one model never reaches another (a switch, "Regenerate with…"). Compared,
+        // The level the person picked, only for a model of this turn that declares it: a model
+        // that does not take it never receives it (a switch, "Regenerate with…"). Compared,
         // never read, so a word core has never heard of and a token budget pass as they are. A
         // reply that goes on (Continue, a resumed pause) goes on at the level it recorded.
         const reasoning = opts?.resume || opts?.continued ? opts.reasoning : this._config.getModelConfig().reasoning;
