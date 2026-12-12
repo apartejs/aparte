@@ -97,12 +97,15 @@ export interface OpenAICompatProviderOptions {
     extraBody?: Record<string, unknown>;
     /**
      * How a reasoning level (`request.reasoning`) is written into the body, for an endpoint that
-     * does not read OpenAI's `reasoning_effort` (the default): a template switch
-     * (`chat_template_kwargs`), a token budget field. The `OPENROUTER` preset writes its
-     * `reasoning` object. A level is written only when `models` declares it for the model
-     * (`AparteAIModel.reasoning`), which is what bounds it on a server; what this returns cannot
-     * replace a field this adapter writes, and wins over `extraBody`. A level it returns
-     * `undefined` for is written as `reasoning_effort`.
+     * does not read it the default way: a template switch (`chat_template_kwargs`), a field of its
+     * own. By default an effort word is written as `reasoning_effort`, and a token budget is not
+     * sent at all (with a warning), since that field takes words. The presets of servers that read
+     * a level otherwise carry their writer: `OPENROUTER` its `reasoning` object, `LLAMACPP` a
+     * budget as `reasoning_budget_tokens`, `VLLM` as `thinking_token_budget`.
+     *
+     * A level is written only when `models` declares it for the model (`AparteAIModel.reasoning`),
+     * which is what bounds it on a server; what this returns cannot replace a field this adapter
+     * writes, and wins over `extraBody`. A level it returns `undefined` for goes the default way.
      */
     reasoning?: (value: AparteReasoning) => Record<string, unknown> | undefined;
     /**
@@ -454,6 +457,7 @@ function continueWith(how: NonNullable<OpenAICompatProviderOptions['continue']>)
  */
 export function createOpenAICompatProvider(opts: OpenAICompatProviderOptions): OpenAICompatProvider {
     const displayName = opts.name ?? opts.id;
+    let warnedBudget = false;
     /**
      * The body fields of the request's reasoning level, or none. Only a level this provider's own
      * `models` declares for the model: on a server behind `createAparteChatHandler` this list is
@@ -464,7 +468,15 @@ export function createOpenAICompatProvider(opts: OpenAICompatProviderOptions): O
         if (level === undefined) return {};
         const model = opts.models?.find((m) => m.id === request.modelId);
         if (!model?.reasoning?.options.some((option) => option.value === level)) return {};
-        return opts.reasoning?.(level) ?? { reasoning_effort: level };
+        const written = opts.reasoning?.(level);
+        if (written) return written;
+        if (typeof level === 'string') return { reasoning_effort: level };
+        // `reasoning_effort` takes words: OpenAI, Ollama, Mistral and the rest refuse a number.
+        if (!warnedBudget) {
+            warnedBudget = true;
+            console.warn(`[${displayName}] A reasoning budget (${level}) is not a word reasoning_effort takes, so it is not sent: give the provider a \`reasoning\` option that writes it the way your server reads it.`);
+        }
+        return {};
     };
 
     return {

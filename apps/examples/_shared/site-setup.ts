@@ -261,8 +261,8 @@ async function run(): Promise<SiteSetup> {
         // request asks in a user message after the reply so far, in this app's words.
         const carryOn = { continue: { prompt: 'Your reply was cut off. Continue it exactly where it stopped, without repeating anything.' } };
         // gpt-oss takes three reasoning levels, and Ollama's OpenAI endpoint reads them from
-        // `reasoning_effort`: declared, they get a picker beside the model's. LM Studio documents
-        // no such field, so nothing is declared there and its gpt-oss shows no picker.
+        // `reasoning_effort`: declared, they get a picker beside the model's. They are declared
+        // on Ollama only, so LM Studio's gpt-oss shows what a model with no levels does: no picker.
         const levels = {
             options: [{ value: 'low', label: 'Low' }, { value: 'medium', label: 'Medium' }, { value: 'high', label: 'High' }],
             default: 'medium',

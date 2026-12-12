@@ -8,7 +8,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import type { AparteAIModel, AparteChatRequest } from '@aparte/core';
 import { createOpenAICompatProvider, presets } from '../index';
 
-afterEach(() => { vi.unstubAllGlobals(); });
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 const GPT_OSS: AparteAIModel = {
     id: 'gpt-oss:20b', name: 'gpt-oss 20B',
@@ -57,6 +57,32 @@ describe('the reasoning level in the body', () => {
         expect(word['reasoning']).toEqual({ effort: 'xhigh' });
         expect(word).not.toHaveProperty('reasoning_effort');
         expect(bodyOf(openrouter, ask({ modelId: 'anthropic/claude', reasoning: 4096 }))['reasoning']).toEqual({ max_tokens: 4096 });
+    });
+
+    // A budget goes only where the API reads one. reasoning_effort takes words, and OpenAI, Ollama,
+    // Mistral and the rest refuse a number there: it is not sent at all, and the developer is told.
+    it('sends no token budget to a server that reads only effort words, and says so once', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const both: AparteAIModel = { id: 'gpt-oss:20b', name: 'gpt-oss', reasoning: { options: [{ value: 'high' }, { value: 8192 }] } };
+        const ollama = createOpenAICompatProvider({ ...presets.OLLAMA, models: [both] });
+        expect(bodyOf(ollama, ask({ reasoning: 8192 }))).not.toHaveProperty('reasoning_effort');
+        bodyOf(ollama, ask({ reasoning: 8192 }));
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(bodyOf(ollama, ask({ reasoning: 'high' }))['reasoning_effort']).toBe('high');
+    });
+
+    it('writes a token budget the way llama.cpp and vLLM read it, and a word as reasoning_effort', () => {
+        const models: AparteAIModel[] = [{ id: 'qwen3', name: 'Qwen3', reasoning: { options: [{ value: 'none' }, { value: 4096 }] } }];
+        const llamacpp = createOpenAICompatProvider({ ...presets.LLAMACPP, models });
+        const onLlama = bodyOf(llamacpp, ask({ modelId: 'qwen3', reasoning: 4096 }));
+        expect(onLlama['reasoning_budget_tokens']).toBe(4096);
+        expect(onLlama).not.toHaveProperty('reasoning_effort');
+        expect(bodyOf(llamacpp, ask({ modelId: 'qwen3', reasoning: 'none' }))['reasoning_effort']).toBe('none');
+        const vllm = createOpenAICompatProvider({ ...presets.VLLM, models });
+        const onVllm = bodyOf(vllm, ask({ modelId: 'qwen3', reasoning: 4096 }));
+        expect(onVllm['thinking_token_budget']).toBe(4096);
+        expect(onVllm).not.toHaveProperty('reasoning_effort');
+        expect(bodyOf(vllm, ask({ modelId: 'qwen3', reasoning: 'none' }))['reasoning_effort']).toBe('none');
     });
 
     it('takes the app\'s own writing for a server that reads something else', () => {
