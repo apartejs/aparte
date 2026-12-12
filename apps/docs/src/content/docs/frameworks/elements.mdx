@@ -353,7 +353,7 @@ the way core's directives do — `true` as a presence attribute, `false` removin
 
 Core types its own elements; every other element is typed by whoever owns it. A plugin exports an
 `AparteElementSpec` for each of its elements, generated from its manifest — `approvalModeElement`
-(`@aparte/plugin-approval`), `modelSelectorElement`, `triggersElement`, `diffElement`,
+(`@aparte/plugin-approval`), `modelSelectorElement`, `reasoningSelectorElement`, `triggersElement`, `diffElement`,
 `subagentViewElement`, `askUserElement`, and `artifactPanelElement` from
 `@aparte/plugin-artifacts/panel` — and every wrapper binds a spec the same way, a third party's as
 well as ours. A spec is data and defines nothing: import the package that defines the element too.
