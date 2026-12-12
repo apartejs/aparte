@@ -37,3 +37,13 @@ describe('the built-in glyph set', () => {
         expect(open).not.toMatch(/\sheight=/);
     });
 });
+
+describe('the panel glyphs of the extended set', () => {
+    it('draws the end-side panel as the mirror of the start-side one: same frame, divider at 24 − 9', async () => {
+        const { panelLeftIcon, panelRightIcon } = await import('../extended.js') as Record<string, string | undefined>;
+        expect(panelRightIcon).toBeDefined();
+        expect(APARTE_EXTENDED_ICON_GLYPHS).toHaveProperty('panelRight', panelRightIcon);
+        expect(panelLeftIcon).toContain('<path d="M9 3v18"/>');
+        expect(panelRightIcon).toBe(panelLeftIcon!.replace('<path d="M9 3v18"/>', '<path d="M15 3v18"/>'));
+    });
+});
