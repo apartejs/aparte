@@ -205,6 +205,7 @@ button.aparte-diff-line__gutter:focus-visible {
 /* ── Between the lines ───────────────────────────────────────────────────── */
 
 .aparte-diff-fold,
+.aparte-diff-hunk,
 .aparte-diff-eof,
 .aparte-diff-file__lines > .aparte-diff-empty,
 .aparte-diff-file__lines > .aparte-diff-binary {
@@ -224,6 +225,33 @@ button.aparte-diff-line__gutter:focus-visible {
 }
 
 .aparte-diff-fold__show {
+    flex: none;
+}
+
+/* A hunk's head, when the app put actions on the hunks: the lines it covers, then the buttons at
+   the end. The same band as a fold, so a fold above it and the head read as one. */
+.aparte-diff-hunk {
+    display: flex;
+    align-items: center;
+    gap: var(--aparte-space-1);
+    min-inline-size: 0;
+    padding: var(--aparte-space-1) var(--aparte-space-2);
+    background: var(--aparte-surface-2);
+    color: var(--aparte-text-muted);
+    font-family: var(--aparte-font-family);
+    font-size: var(--aparte-font-size-sm);
+}
+
+.aparte-diff-hunk__lines {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    padding-inline: var(--aparte-space-2);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.aparte-diff-hunk__action {
     flex: none;
 }
 

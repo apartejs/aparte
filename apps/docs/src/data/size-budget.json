@@ -48,7 +48,7 @@
         "css": 0
     },
     "@aparte/plugin-diff": {
-        "js": 22272,
+        "js": 23808,
         "css": 0
     },
     "@aparte/plugin-echarts": {
@@ -68,7 +68,7 @@
         "css": 0
     },
     "@aparte/plugin-model-selector": {
-        "js": 13568,
+        "js": 14838,
         "css": 0
     },
     "@aparte/plugin-shiki": {
@@ -100,7 +100,7 @@
         "css": 0
     },
     "@aparte/provider-openai-compat": {
-        "js": 9984,
+        "js": 10752,
         "css": 0
     },
     "@aparte/provider-scenario": {

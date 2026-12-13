@@ -65,6 +65,37 @@ view.comments = review.map((c) => ({ ...c, state: 'sent' }));
 
 Cancel the event (`event.preventDefault()`) to keep the field open with its text.
 
+## Actions on a hunk
+
+With `hunkActions` (`AparteDiffHunkAction[]`), each hunk gets a head before its first line: the lines it covers,
+then one button per action — "Revert", "Keep". None by default. A press fires `aparte-diff-hunk-action` with
+`{ action, path, index, hunk }` (`AparteDiffHunkActionEventDetail`), the hunk as drawn; the element does nothing
+more. Change the file, then hand the new change through `diff`: what the reader did to the other files stays, and
+the focus goes to the same action of the hunk now in that place. `revertHunk(text, hunk)` undoes one hunk of a
+text, keeping its `\r\n` and its last newline, or gives `null` when the text no longer holds that hunk (edited
+since, or already undone): it never writes over lines the reader did not see. Set the new change before you save.
+
+```ts
+import { revertHunk, type AparteDiffSource } from '@aparte/plugin-diff';
+
+/** `change` with "Revert" on each hunk; `saveFile` is yours. */
+export function reviewChange(change: AparteDiffSource, saveFile: (path: string, text: string) => Promise<void>): void {
+  const view = document.querySelector('aparte-diff')!;
+  let saving = Promise.resolve();
+  view.diff = change;
+  view.hunkActions = [{ id: 'revert', label: 'Revert' }];
+  view.addEventListener('aparte-diff-hunk-action', (event) => {
+    const { path, after: text } = change;
+    if (event.detail.action !== 'revert' || text === null) return;
+    const after = revertHunk(text, event.detail.hunk);
+    if (after === null) return; // the text no longer holds this hunk
+    change = { ...change, after };
+    view.diff = change;
+    saving = saving.then(() => saveFile(path, after)).catch(console.error);
+  });
+}
+```
+
 ## A tool's result, in the reply
 
 `setupDiff` shows an edit tool's result as a diff under the tool's line, opened. The row stays core's — the
@@ -80,7 +111,8 @@ const stop = setupDiff({
 ```
 
 `DiffSetupOptions`: `tool` (a name, a pattern, or a list), `map` (the change from the tool's result and input;
-without it the result must already be a diff), `commentable`, and `open` (`false` keeps it behind the line). The
+without it the result must already be a diff), `commentable`, `hunkActions` (on the result, not on an approval's
+preview), and `open` (`false` keeps it behind the line). The
 config comes second, the global one by default. The call returns the function that takes it off.
 
 ## The computation

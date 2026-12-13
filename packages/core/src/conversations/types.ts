@@ -109,7 +109,14 @@ export interface AparteAttachmentRow {
 export interface AparteStorageAdapter {
     /** Return all stored conversations (full payload), ordered by updatedAt desc. */
     loadAll(): Promise<AparteConversation[]>;
-    /** Upsert a conversation (create or update). */
+    /**
+     * Upsert a conversation (create or update).
+     *
+     * An attachment arrives with its file on `attachment.blob` and a `blob:` `url` that dies
+     * with the page. Keep the file: read `blob` here, before anything turns the conversation
+     * into JSON, which drops it. Store no `blob:` URL; {@link loadFull} gives the attachment a
+     * new one.
+     */
     save(conv: AparteConversation): Promise<void>;
     /** Permanently delete a conversation by id (cascades related rows). */
     delete(id: string): Promise<void>;
@@ -130,7 +137,12 @@ export interface AparteStorageAdapter {
      * this — callers should fall back to `loadAll()` mapping to meta.
      */
     loadMeta?(): Promise<AparteConversationMeta[]>;
-    /** Lazy-load a single conversation's full payload by id. */
+    /**
+     * Lazy-load a single conversation's full payload by id. Give each attachment its file back
+     * on `blob` and a URL this page can show (`URL.createObjectURL(blob)`, a `data:` or an
+     * `https:` URL): the bubble draws it from `url`, and a retry sends the file from `blob`.
+     * An adapter without `loadFull` does the same in {@link loadAll}.
+     */
     loadFull?(id: string): Promise<AparteConversation | null>;
     /** Pin/unpin (`pinnedAt`-aware sidebar sort). */
     pin?(id: string): Promise<void>;
@@ -140,7 +152,12 @@ export interface AparteStorageAdapter {
 
     // ── Lazy-loaded blobs ──────────────────────────────────────────────────
 
-    /** Persisted attachment blobs for a single message. */
+    /**
+     * The stored files of one message. Core never calls it: an attachment comes back through
+     * {@link loadFull} (or {@link loadAll}), with its file and a new URL. It is here for an
+     * adapter that keeps files apart and wants to read them on its own (`@aparte/plugin-storage-idb`
+     * does).
+     */
     loadAttachments?(msgId: string): Promise<AparteAttachmentRow[]>;
 }
 

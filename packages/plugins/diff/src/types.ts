@@ -103,11 +103,38 @@ export interface AparteDiffCommentEventDetail extends AparteChatScoped {
     code: string;
 }
 
+/** An action the app puts at the head of each hunk: a button showing `label`, named `id` in the event. */
+export interface AparteDiffHunkAction {
+    /** Yours: what `aparte-diff-hunk-action` names as `action`. */
+    id: string;
+    /** What the button shows. */
+    label: string;
+}
+
+/**
+ * A reader pressed one of the actions the app put on the hunks of `<aparte-diff>`
+ * (`hunkActions`). Bubbles out of the chat. The element does nothing more: the app acts — reverts
+ * the hunk in its file, say — and hands the new change through `diff`.
+ *
+ * @event aparte-diff-hunk-action
+ */
+export interface AparteDiffHunkActionEventDetail extends AparteChatScoped {
+    /** The action's `id`. */
+    action: string;
+    /** The file the hunk is in. */
+    path: string;
+    /** The hunk's place in its file, from 0. */
+    index: number;
+    /** The hunk as drawn: its first lines on each side, their counts, and its lines. */
+    hunk: AparteDiffHunk;
+}
+
 // Typed where it is dispatched: `addEventListener('aparte-diff-comment', (e) => e.detail.text)`
 // with no cast, on an element, the document or the window (it bubbles out of the chat). The
 // type names the plugin's comment, so it cannot live in core's event map.
 interface DiffEventMap {
     'aparte-diff-comment': CustomEvent<AparteDiffCommentEventDetail>;
+    'aparte-diff-hunk-action': CustomEvent<AparteDiffHunkActionEventDetail>;
 }
 declare global {
     interface HTMLElementEventMap extends DiffEventMap {}

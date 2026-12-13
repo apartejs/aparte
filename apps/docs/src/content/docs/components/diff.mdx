@@ -251,6 +251,173 @@ export class ReviewComponent {
 Cancel the event (`event.preventDefault()`) to keep the field open with its text, when the comment
 could not be kept.
 
+## Actions on a hunk
+
+With `hunkActions` (`AparteDiffHunkAction[]`, each `{ id, label }`), each hunk gets a head before its
+first line: the lines it covers ("Lines 12–18"), then one button per action, in order — "Revert"
+or "Keep", as a coding agent's review offers. None by default: the element cannot act on a hunk
+itself.
+
+A press fires `aparte-diff-hunk-action`. Its detail (`AparteDiffHunkActionEventDetail`) holds the
+`action`'s id, the file's `path`, the hunk's `index` in its file and the `hunk` itself as drawn
+(`AparteDiffHunk`: `oldStart`, `oldCount`, `newStart`, `newCount`, `lines`), so you act on exactly
+what the reader saw, not on hunks computed again. The element does nothing more: change the file,
+then hand the new change through `diff`. What the reader did to the files the new change leaves as
+they were stays: a file closed, the unchanged lines shown, a comment being written. The focus goes
+to the same action of the hunk now in that place, else of the file's last hunk, else to the nearest
+file left.
+
+`revertHunk(text, hunk)` gives `text` back with that hunk undone, or `null` when `text` no longer
+holds the hunk's lines where the hunk says: the file was edited since, or the hunk was already
+undone. It never guesses, so a diff left in the transcript cannot write over lines the reader never
+saw. A text written with `\r\n` stays `\r\n`, and its last newline is as it was. To undo several
+hunks of one text, go from the last to the first.
+
+Set the new change before you save it, as below: a second press then reads the text the first one
+left, and the saves run one after the other. A created or deleted file has no text on one side, so
+undoing it is yours: delete the file, or write `before` back.
+
+<Tabs syncKey="framework">
+<TabItem label="Vanilla">
+
+```ts
+import { revertHunk, type AparteDiffSource } from '@aparte/plugin-diff';
+
+/** Show `change` with "Revert" on each hunk. `write` is yours: it saves a file where your app keeps it. */
+export function reviewChange(change: AparteDiffSource, write: (path: string, text: string) => Promise<void>): void {
+  const view = document.querySelector('aparte-diff')!;
+  let saving = Promise.resolve();
+  view.diff = change;
+  view.hunkActions = [{ id: 'revert', label: 'Revert' }];
+
+  view.addEventListener('aparte-diff-hunk-action', (event) => {
+    const { path, after: text } = change;
+    if (event.detail.action !== 'revert' || text === null) return;
+    const after = revertHunk(text, event.detail.hunk);
+    if (after === null) return; // the text no longer holds this hunk
+    change = { ...change, after };
+    view.diff = change;
+    saving = saving.then(() => write(path, after)).catch(console.error);
+  });
+}
+```
+
+</TabItem>
+<TabItem label="React">
+
+```tsx
+import { useRef, useState } from 'react';
+import { AparteUi, useAparteEvent, type AparteUiHandle } from '@aparte/react';
+import { revertHunk, type AparteDiffHunkAction, type AparteDiffSource } from '@aparte/plugin-diff';
+
+const ACTIONS: AparteDiffHunkAction[] = [{ id: 'revert', label: 'Revert' }];
+
+export function Change({ initial, write }: { initial: AparteDiffSource; write: (path: string, text: string) => Promise<void> }) {
+  const view = useRef<AparteUiHandle>(null);
+  const saving = useRef(Promise.resolve());
+  const [change, setChange] = useState(initial);
+
+  useAparteEvent(view, 'aparte-diff-hunk-action', (event) => {
+    const { path, after: text } = change;
+    if (event.detail.action !== 'revert' || text === null) return;
+    const after = revertHunk(text, event.detail.hunk);
+    if (after === null) return; // the text no longer holds this hunk
+    setChange({ ...change, after });
+    saving.current = saving.current.then(() => write(path, after)).catch(console.error);
+  });
+
+  return <AparteUi ref={view} name="aparte-diff" props={{ diff: change, hunkActions: ACTIONS }} />;
+}
+```
+
+</TabItem>
+<TabItem label="Vue">
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue';
+import { revertHunk, type AparteDiffHunkActionEventDetail, type AparteDiffSource } from '@aparte/plugin-diff';
+
+const props = defineProps<{ initial: AparteDiffSource; write: (path: string, text: string) => Promise<void> }>();
+const change = ref(props.initial);
+const actions = [{ id: 'revert', label: 'Revert' }];
+let saving = Promise.resolve();
+
+function act(detail: AparteDiffHunkActionEventDetail) {
+  const { path, after: text } = change.value;
+  if (detail.action !== 'revert' || text === null) return;
+  const after = revertHunk(text, detail.hunk);
+  if (after === null) return; // the text no longer holds this hunk
+  change.value = { ...change.value, after };
+  saving = saving.then(() => props.write(path, after)).catch(console.error);
+}
+</script>
+
+<template>
+  <aparte-diff :diff.prop="change" :hunkActions.prop="actions" @aparte-diff-hunk-action="(event) => act(event.detail)" />
+</template>
+```
+
+</TabItem>
+<TabItem label="Svelte">
+
+```svelte
+<script lang="ts">
+  import { revertHunk, type AparteDiffHunkActionEventDetail, type AparteDiffSource } from '@aparte/plugin-diff';
+
+  let { initial, write }: { initial: AparteDiffSource; write: (path: string, text: string) => Promise<void> } = $props();
+  let change = $state(initial);
+  let saving = Promise.resolve();
+  const actions = [{ id: 'revert', label: 'Revert' }];
+
+  function act(detail: AparteDiffHunkActionEventDetail) {
+    const { path, after: text } = change;
+    if (detail.action !== 'revert' || text === null) return;
+    const after = revertHunk(text, detail.hunk);
+    if (after === null) return; // the text no longer holds this hunk
+    change = { ...change, after };
+    saving = saving.then(() => write(path, after)).catch(console.error);
+  }
+</script>
+
+<aparte-diff diff={change} hunkActions={actions} onaparte-diff-hunk-action={(event) => act(event.detail)}></aparte-diff>
+```
+
+On Svelte 4, write the event as `on:aparte-diff-hunk-action={…}`.
+
+</TabItem>
+<TabItem label="Angular">
+
+```ts
+import { Component, CUSTOM_ELEMENTS_SCHEMA, input, model } from '@angular/core';
+import { revertHunk, type AparteDiffHunkActionEventDetail, type AparteDiffSource } from '@aparte/plugin-diff';
+
+@Component({
+  selector: 'app-change',
+  standalone: true,
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  template: `<aparte-diff [diff]="change()" [hunkActions]="actions" (aparte-diff-hunk-action)="act($any($event).detail)"></aparte-diff>`,
+})
+export class ChangeComponent {
+  readonly change = model.required<AparteDiffSource>();
+  readonly write = input.required<(path: string, text: string) => Promise<void>>();
+  readonly actions = [{ id: 'revert', label: 'Revert' }];
+  private saving = Promise.resolve();
+
+  act(detail: AparteDiffHunkActionEventDetail) {
+    const { path, after: text } = this.change();
+    if (detail.action !== 'revert' || text === null) return;
+    const after = revertHunk(text, detail.hunk);
+    if (after === null) return; // the text no longer holds this hunk
+    this.change.set({ ...this.change(), after });
+    this.saving = this.saving.then(() => this.write()(path, after)).catch(console.error);
+  }
+}
+```
+
+</TabItem>
+</Tabs>
+
 ## In the reply
 
 `setupDiff` shows an edit tool's result as a diff under the tool's line, opened. The row keeps its
@@ -271,10 +438,17 @@ const stop = setupDiff({
 });
 ```
 
-`DiffSetupOptions` holds `tool` (a name, a pattern, or a list), `map` (the change, from the tool's
-result and the call's input; without it, the result must already be a diff), `commentable` and
-`open` (`false` keeps the change closed under its line) and `preview` (the change a call would make, for its approval question). The config comes second, the page's by
-default. [Tool display](/guides/tool-display/#a-file-change-behind-the-line) has more on what sits
+`DiffSetupOptions` holds:
+
+- `tool`: a name, a pattern, or a list;
+- `map`: the change, from the tool's result and the call's input (without it, the result must
+  already be a diff);
+- `preview`: the change a call would make, for its approval question;
+- `commentable`;
+- `hunkActions`: on the result only, never on the preview of a call still to run;
+- `open`: `false` keeps the change closed under its line.
+
+The config comes second, the page's by default. [Tool display](/guides/tool-display/#a-file-change-behind-the-line) has more on what sits
 behind a tool's line.
 
 ## In the approval question
@@ -355,12 +529,13 @@ highlighter installed or replaced after the view was drawn colours it then, and 
 
 The plugin exports `diffElement`, the element's spec, and every framework binds it as it binds
 [any plugin's element](/frameworks/elements/#your-own-element-or-a-plugins): `createAparteElement(diffElement)` in React, whose props then
-include `diff` and `comments`, which are properties, and `onDiffComment`; the tag typed from the
+include `diff`, `comments` and `hunkActions`, which are properties, and `onDiffComment` and
+`onDiffHunkAction`; the tag typed from the
 spec in Vue and Svelte; `CUSTOM_ELEMENTS_SCHEMA` in Angular.
 
-A framework hands `diff` and `comments` again on every render, often as a new object or a new
-array: `review.filter((c) => c.path === file)`, an inline `{ path, before, after }`. A list of the
-same comments, or a change with the same texts, draws nothing, so the rows, the folds the reader
+A framework hands `diff`, `comments` and `hunkActions` again on every render, often as a new
+object or a new array: `review.filter((c) => c.path === file)`, an inline `{ path, before, after }`.
+A list of the same comments or the same actions, or a change with the same texts, draws nothing, so the rows, the folds the reader
 opened and the field they are writing in stay as they are. A comment changed in place and handed
 back is drawn.
 
@@ -399,7 +574,9 @@ A screen reader hears each `+` and `−` as "added" and "removed", and each file
 "3 lines added, 1 line removed". Each header is a button that says whether its file is open. With
 `commentable`, each line number is a button named for its line ("Added line 13"), described by the
 line's code and pressed while it is picked for a comment; the field is labelled with the lines it
-is about.
+is about. With `hunkActions`, each hunk's head is a group named by the lines it covers, and each
+action is named by its label and those lines ("Revert Lines 12–18"), so a list of the page's
+buttons tells one hunk's "Revert" from another's.
 
 ## API
 

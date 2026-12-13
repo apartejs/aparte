@@ -186,6 +186,7 @@ const ARROW_UP_EDIT = /arrow-up-edit\.spec\.ts/;
 const QUOTE = /quote-selection\.spec\.ts/;
 const REGENERATE_WITH = /regenerate-with\.spec\.ts/;
 const CONTINUE = /continue\.spec\.ts/;
+const REASONING = /reasoning-level\.spec\.ts/;
 // The scroll button's rendered geometry (sticky vs the spacer). Both transcript
 // modes matter: vanilla is core mode (absolute button), react is framework-managed
 // (sticky inside the scrolling host) - where it floated `padding + spacer` too high.
@@ -385,8 +386,8 @@ const suiteFor = (k: AppKey): RegExp[] =>
     // dark-derivation assertion can go back to being exact (`toBe`, not `toContain`)
     // — see theming.spec.ts's own per-project branch (RA-14).
     k === 'vanilla-dist' ? [DEMO, THEMING, HIDDEN_ATTRIBUTE] :
-    k === 'vanilla' ? [SMOKE, TESTING_GUIDE, REAL, AXE, RTL, LAYOUT, SHELL_LAYOUT, LAUNCHER, TRANSCRIPT_KEYS, MULTICHAT, PENDING, TOOLBAR, TYPE_TO_FOCUS, ARROW_UP_EDIT, QUOTE, REGENERATE_WITH, CONTINUE, SETTINGS, ELICITATION, SEGMENT_META, THEMING, SCROLL_RAIL, CHAT_SITE, AGENT_LOOP, PLUGIN_CARDS, SUBAGENTS, THREAD_STILL, SUBAGENT_TRANSCRIPT, NESTED_ROWS, CONVERSATION_MOVE, TOAST, ACTIVITY, PLUGIN_DIFF, PLUGIN_A2UI, LINKS, HANDOFF, REPLY_RELOAD, ...DEEP] :
-    k === 'react' ? [SMOKE, TESTING_GUIDE, REAL, AXE, CONTROLLED, TOOLBAR, TYPE_TO_FOCUS, ARROW_UP_EDIT, QUOTE, REGENERATE_WITH, CONTINUE, INSTANCE_CONFIG, SETTINGS, CHAT_SITE, AGENT_LOOP, FRAMEWORK_TOOL_UI, PLUGIN_CARDS, SUBAGENTS, THREAD_STILL, SUBAGENT_TRANSCRIPT, PLUGIN_DIFF, PLUGIN_A2UI, LINKS, HANDOFF, ...DEEP] :
+    k === 'vanilla' ? [SMOKE, TESTING_GUIDE, REAL, AXE, RTL, LAYOUT, SHELL_LAYOUT, LAUNCHER, TRANSCRIPT_KEYS, MULTICHAT, PENDING, TOOLBAR, TYPE_TO_FOCUS, ARROW_UP_EDIT, QUOTE, REGENERATE_WITH, CONTINUE, REASONING, SETTINGS, ELICITATION, SEGMENT_META, THEMING, SCROLL_RAIL, CHAT_SITE, AGENT_LOOP, PLUGIN_CARDS, SUBAGENTS, THREAD_STILL, SUBAGENT_TRANSCRIPT, NESTED_ROWS, CONVERSATION_MOVE, TOAST, ACTIVITY, PLUGIN_DIFF, PLUGIN_A2UI, LINKS, HANDOFF, REPLY_RELOAD, ...DEEP] :
+    k === 'react' ? [SMOKE, TESTING_GUIDE, REAL, AXE, CONTROLLED, TOOLBAR, TYPE_TO_FOCUS, ARROW_UP_EDIT, QUOTE, REGENERATE_WITH, CONTINUE, REASONING, INSTANCE_CONFIG, SETTINGS, CHAT_SITE, AGENT_LOOP, FRAMEWORK_TOOL_UI, PLUGIN_CARDS, SUBAGENTS, THREAD_STILL, SUBAGENT_TRANSCRIPT, PLUGIN_DIFF, PLUGIN_A2UI, LINKS, HANDOFF, ...DEEP] :
     // svelte5 runs the chat from `@aparte/svelte/runes` — a second component, not the
     // Svelte 4 one compiled by a newer major — so besides the boundary it runs the three
     // deep suites whose path goes through what that component owns: the turn's lifecycle

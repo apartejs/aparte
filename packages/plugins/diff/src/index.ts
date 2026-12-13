@@ -11,7 +11,7 @@
 export { AparteDiff } from './aparte-diff.js';
 export { setupDiff } from './setup.js';
 export type { DiffSetupOptions } from './setup.js';
-export { diffTexts } from './compute.js';
+export { diffTexts, revertHunk } from './compute.js';
 export type { DiffTextsOptions } from './compute.js';
 export { parseUnifiedDiff, formatUnifiedDiff } from './parse.js';
 export type {
@@ -20,6 +20,8 @@ export type {
     AparteDiffFile,
     AparteDiffFileStatus,
     AparteDiffHunk,
+    AparteDiffHunkAction,
+    AparteDiffHunkActionEventDetail,
     AparteDiffInput,
     AparteDiffLine,
     AparteDiffLineKind,

@@ -32,6 +32,8 @@ import type {
     AparteUsage,
     AparteFinishReason,
     AparteFormatAdapter,
+    AparteReasoning,
+    AparteModelReasoning,
 } from '@aparte/core';
 import { AparteErrorCode, contentToText } from '@aparte/core';
 import { createSourceCollector } from './sources.js';
@@ -94,6 +96,20 @@ export interface OpenAICompatProviderOptions {
      * `extraBody` key of the same name is ignored.
      */
     extraBody?: Record<string, unknown>;
+    /**
+     * How a reasoning level (`request.reasoning`) is written into the body, for an endpoint that
+     * does not read it the default way: a template switch (`chat_template_kwargs`), a field of its
+     * own. By default an effort word is written as `reasoning_effort`, and a token budget is not
+     * sent at all (with a warning), since that field takes words. The presets of servers that read
+     * a level otherwise carry their writer: `OPENROUTER` its `reasoning` object, `LLAMACPP` a
+     * budget as `reasoning_budget_tokens`, `VLLM` as `thinking_token_budget`.
+     *
+     * A level is written only when `models` declares it for the model (`AparteAIModel.reasoning`),
+     * or the list `fetchModels` read gives it (OpenRouter lists each model's levels), which is
+     * what bounds it on a server; what this returns cannot replace a field this adapter
+     * writes, and wins over `extraBody`. A level it returns `undefined` for goes the default way.
+     */
+    reasoning?: (value: AparteReasoning) => Record<string, unknown> | undefined;
     /**
      * Send who wrote a message (`AparteChatMessage.name`, from `AparteMessage.author`) as
      * the participant `name` of the user and assistant messages, so the model can tell an
@@ -291,6 +307,37 @@ function genericWindow(entry: Record<string, unknown>): number | undefined {
     return undefined;
 }
 
+/** OpenRouter's effort words, lightest first: its lists run from `max` down, and a picker reads up. */
+const EFFORT_ORDER = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
+
+/**
+ * The levels a `GET /models` entry lists for its model: OpenRouter's `reasoning` object, with
+ * `supported_efforts` and `default_effort`. Lightest first; a word OpenRouter does not document
+ * keeps its place after the others. The default is what the model runs at with nothing sent: for
+ * one that does not reason by default (`default_enabled: false`) that is `none`, not the effort it
+ * would take once asked. A model that must reason (`mandatory`) rejects `none`, so it is not
+ * offered. Nothing for a model with no list: OpenRouter then takes any of its words, which says
+ * nothing of the ones the model honours.
+ */
+function genericReasoning(entry: Record<string, unknown>): AparteModelReasoning | undefined {
+    const reasoning = entry['reasoning'];
+    if (!reasoning || typeof reasoning !== 'object') return undefined;
+    const { supported_efforts: efforts, default_effort: effort, default_enabled: enabled, mandatory } = reasoning as {
+        supported_efforts?: unknown; default_effort?: unknown; default_enabled?: unknown; mandatory?: unknown;
+    };
+    if (!Array.isArray(efforts)) return undefined;
+    const words = [...new Set(efforts.filter((word): word is string =>
+        typeof word === 'string' && word !== '' && !(mandatory === true && word === 'none')))];
+    if (!words.length) return undefined;
+    const rank = (word: string) => (EFFORT_ORDER.includes(word) ? EFFORT_ORDER.indexOf(word) : EFFORT_ORDER.length);
+    words.sort((a, b) => rank(a) - rank(b));
+    const runsAt = enabled === false ? 'none' : effort;
+    return {
+        options: words.map((value) => ({ value })),
+        ...(typeof runsAt === 'string' && words.includes(runsAt) ? { default: runsAt } : {}),
+    };
+}
+
 type WindowOf = (modelId: string) => number | undefined;
 
 type Json = Record<string, unknown>;
@@ -443,6 +490,30 @@ function continueWith(how: NonNullable<OpenAICompatProviderOptions['continue']>)
  */
 export function createOpenAICompatProvider(opts: OpenAICompatProviderOptions): OpenAICompatProvider {
     const displayName = opts.name ?? opts.id;
+    let warnedBudget = false;
+    /** The levels the server's own list gave, by model id: as good a bound as `models`. */
+    const listed = new Map<string, AparteModelReasoning>();
+    /**
+     * The body fields of the request's reasoning level, or none. Only a level this provider's own
+     * `models` declares for the model, or the list it fetched gives: on a server behind
+     * `createAparteChatHandler` these lists are the server's, so a page that sends `'max'` to a
+     * model declared up to `'high'` sends nothing.
+     */
+    const reasoningFields = (request: AparteChatRequest): Record<string, unknown> => {
+        const level = request.reasoning;
+        if (level === undefined) return {};
+        const declared = opts.models?.find((m) => m.id === request.modelId)?.reasoning ?? listed.get(request.modelId);
+        if (!declared?.options.some((option) => option.value === level)) return {};
+        const written = opts.reasoning?.(level);
+        if (written) return written;
+        if (typeof level === 'string') return { reasoning_effort: level };
+        // `reasoning_effort` takes words: OpenAI, Ollama, Mistral and the rest refuse a number.
+        if (!warnedBudget) {
+            warnedBudget = true;
+            console.warn(`[${displayName}] A reasoning budget (${level}) is not a word reasoning_effort takes, so it is not sent: give the provider a \`reasoning\` option that writes it the way your server reads it.`);
+        }
+        return {};
+    };
 
     return {
         id: opts.id,
@@ -498,13 +569,28 @@ export function createOpenAICompatProvider(opts: OpenAICompatProviderOptions): O
                 }
                 // A window the consumer declared on a static model beats anything read.
                 const declared = new Map((opts.models ?? []).flatMap(m => (m.contextWindow ? [[m.id, m.contextWindow] as const] : [])));
+                const levels = new Map((opts.models ?? []).flatMap(m => (m.reasoning ? [[m.id, m.reasoning] as const] : [])));
 
-                return (data.data ?? []).map(m => {
+                const entries = data.data ?? [];
+                const read = new Map<string, AparteModelReasoning>();
+                for (const m of entries) {
+                    const levelsOf = genericReasoning(m);
+                    if (levelsOf) read.set(m.id, levelsOf);
+                }
+                // An empty list keeps the levels read before, as the chat keeps the models it had.
+                if (entries.length) {
+                    listed.clear();
+                    for (const [id, levelsOf] of read) listed.set(id, levelsOf);
+                }
+                return entries.map(m => {
                     const contextWindow = declared.get(m.id) ?? probed?.(m.id) ?? genericWindow(m);
+                    const reasoning = levels.get(m.id) ?? read.get(m.id);
                     return {
                     id: m.id,
                     name: m.name || m.id,
                     ...(contextWindow !== undefined ? { contextWindow } : {}),
+                    // The levels the app declared for this id, else the ones the list gives (OpenRouter).
+                    ...(reasoning ? { reasoning } : {}),
                     // `function_calling` is declared because it is a property of the
                     // WIRE FORMAT, which is what this provider is: `/chat/completions`
                     // takes a `tools` array, and every server behind a compat endpoint
@@ -537,6 +623,7 @@ export function createOpenAICompatProvider(opts: OpenAICompatProviderOptions): O
         buildRequest(request: AparteChatRequest) {
             const body: Record<string, unknown> = {
                 ...Object.fromEntries(Object.entries(opts.extraBody ?? {}).filter(([key]) => !ADAPTER_FIELDS.has(key))),
+                ...Object.fromEntries(Object.entries(reasoningFields(request)).filter(([key]) => !ADAPTER_FIELDS.has(key))),
                 model: request.modelId,
                 messages: toOpenAIMessages(request.messages, opts.sendNames === true),
                 temperature: request.temperature,

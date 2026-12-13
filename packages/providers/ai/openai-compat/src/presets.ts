@@ -62,6 +62,9 @@ const OPENROUTER: OpenAICompatProviderOptions = {
         'HTTP-Referer': typeof window !== 'undefined' ? window.location.origin : '',
         'X-Title': 'aparté',
     },
+    // OpenRouter's own field: `reasoning: { effort }` for a word, `{ max_tokens }` for a budget
+    // (it turns one into the other for a model that takes only the other).
+    reasoning: (value) => ({ reasoning: typeof value === 'number' ? { max_tokens: value } : { effort: value } }),
 };
 
 // Perplexity's Sonar models answer from a web search and cite what they read: the sources
@@ -129,6 +132,8 @@ const LLAMACPP: OpenAICompatProviderOptions = {
     isLocal: true,
     server: 'llamacpp',
     helpUrl: 'https://github.com/ggml-org/llama.cpp',
+    // A token budget as `llama-server` reads it per request; a word goes as `reasoning_effort`.
+    reasoning: (value) => (typeof value === 'number' ? { reasoning_budget_tokens: value } : undefined),
 };
 
 const VLLM: OpenAICompatProviderOptions = {
@@ -142,7 +147,13 @@ const VLLM: OpenAICompatProviderOptions = {
     isLocal: true,
     server: 'vllm',
     helpUrl: 'https://docs.vllm.ai/',
+    // A token budget as vLLM reads it per request (with a `--reasoning-parser`); a word goes as
+    // `reasoning_effort`.
+    reasoning: (value) => (typeof value === 'number' ? { thinking_token_budget: value } : undefined),
 };
 
-/** Vendor presets for {@link createOpenAICompatProvider}. Pure data. */
+/**
+ * Vendor presets for {@link createOpenAICompatProvider}: data, plus the `reasoning` writer of a
+ * server that reads a level its own way (OpenRouter's object, llama.cpp's and vLLM's budgets).
+ */
 export const presets = { OPENAI, MISTRAL, ZAI, OPENROUTER, PERPLEXITY, LMSTUDIO, OLLAMA, LLAMACPP, VLLM } as const;

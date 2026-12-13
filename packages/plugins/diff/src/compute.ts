@@ -289,6 +289,39 @@ export function diffTexts(before: string | null, after: string | null, options: 
     return file;
 }
 
+/**
+ * `text` with one hunk undone: the lines it changed put back as they were, or `null` when `text`
+ * no longer holds the hunk's lines where the hunk says — the file was edited since, or the hunk
+ * was already undone. Nothing is guessed: a hunk is put back only over the exact lines it drew.
+ *
+ * `text` is the file as the change left it, and `hunk` one of its hunks — from `diffTexts`,
+ * `parseUnifiedDiff`, or the detail of `aparte-diff-hunk-action`. A text written with `\r\n`
+ * stays `\r\n` (one that mixes both comes back with one), and a last line the change gave or took
+ * a newline gets back the one it had.
+ *
+ * Each hunk counts its lines in the text as the change left it, so undo several hunks of one text
+ * from the last to the first.
+ *
+ * @example
+ * const file = diffTexts(before, after);
+ * revertHunk(after, file.hunks[0]); // `after`, its first change undone
+ */
+export function revertHunk(text: string, hunk: AparteDiffHunk): string | null {
+    const eol = text.includes('\r\n') ? '\r\n' : '\n';
+    const { lines, endsWithNewline } = splitLines(text);
+    // The lines the hunk carries, not its header's counts: a patch can say more than it holds.
+    const now = hunk.lines.filter((line) => line.kind !== 'del');
+    const old = hunk.lines.filter((line) => line.kind !== 'add');
+    // A hunk with new lines starts on `newStart`; one without any sits after that line.
+    const at = now.length > 0 ? hunk.newStart - 1 : hunk.newStart;
+    if (at < 0 || at + now.length > lines.length || now.some((line, i) => lines[at + i] !== line.text)) return null;
+    // A hunk that reaches the end of the text reaches the end of the old one too: what follows
+    // its last change is unchanged on both sides. Its old lines then say how the file ended.
+    const ends = at + now.length >= lines.length ? !old.some((line) => line.noNewline) : endsWithNewline;
+    lines.splice(at, now.length, ...old.map((line) => line.text));
+    return lines.length ? lines.join(eol) + (ends ? eol : '') : '';
+}
+
 /** The changed lines with `context` unchanged ones around them, two hunks joined when their context touches. */
 export function hunksOf(lines: readonly AparteDiffLine[], context: number): AparteDiffHunk[] {
     const changed: number[] = [];

@@ -1263,14 +1263,18 @@ export class AparteConfig {
             const held = this._fetchedModels.get(providerId);
             if (models.length === 0 && held?.length) return held;
             const windowBefore = this.getCurrentModel()?.contextWindow;
+            const levelsBefore = JSON.stringify(this.getCurrentModel()?.reasoning);
             // Cached so `getCurrentModel()` can see it: a fetched list is the only
             // list a compat endpoint has, and capabilities are read off the model.
             this._fetchedModels.set(providerId, models);
             // A window that appears — a local server that had not loaded the model when the
             // list was first fetched — is something the gauge and the compaction read, so it
-            // is announced. Only then: a picker that refreshes the list each time it opens
-            // must not re-render every component on the page for nothing.
-            if (this.getCurrentModel()?.contextWindow !== windowBefore) this._notify();
+            // is announced; so are reasoning levels that appear, which a reasoning picker
+            // shows. Only then: a picker that refreshes the list each time it opens must not
+            // re-render every component on the page for nothing (the levels are compared by
+            // content, since a provider may build a new object on every fetch).
+            if (this.getCurrentModel()?.contextWindow !== windowBefore
+                || JSON.stringify(this.getCurrentModel()?.reasoning) !== levelsBefore) this._notify();
             return models;
         } catch (error) {
             console.warn(`[AparteConfig] Failed to refresh models for ${providerId}`, error);
@@ -1713,26 +1717,35 @@ export class AparteConfig {
     getCurrentModel(): AparteAIModel | undefined {
         const { defaultProvider, defaultModel } = this._modelConfig;
         if (!defaultProvider || !defaultModel) return undefined;
-        const provider = this._aiProviders.get(defaultProvider);
+        return this.getModel(defaultProvider, defaultModel);
+    }
+
+    /**
+     * A model of a registered provider, by id: the list `refreshProviderModels()` last fetched
+     * first, then the provider's own `getModels()`. `undefined` for an unknown provider or id.
+     * What a turn reads its model's declarations from (`reasoning`), whichever model it runs on.
+     */
+    getModel(providerId: string, modelId: string): AparteAIModel | undefined {
+        const provider = this._aiProviders.get(providerId);
         if (!provider) return undefined;
         // The fetched list FIRST: it is fresher, and for a provider whose list only
         // exists at runtime it is the only one there is. `getModels()` stays the
         // fallback, so a provider that declares its models statically is unchanged.
-        const fetched = this._fetchedModels.get(defaultProvider);
-        const fromFetch = fetched?.find(m => m.id === defaultModel);
+        const fetched = this._fetchedModels.get(providerId);
+        const fromFetch = fetched?.find(m => m.id === modelId);
         if (fromFetch) return fromFetch;
         const models = provider.getModels();
         if (models instanceof Promise) {
             // Contract violation kept survivable for plain-JS consumers: the
             // type is sync-only, async lists belong in fetchModels().
             console.warn(
-                `[AparteConfig] Provider "${defaultProvider}".getModels() returned a Promise — it is ignored here, ` +
+                `[AparteConfig] Provider "${providerId}".getModels() returned a Promise — it is ignored here, ` +
                 'so this model resolves to undefined and nothing can read its capabilities. ' +
                 'getModels() must return the list synchronously; implement fetchModels() for async fetching.'
             );
             return undefined;
         }
-        return models.find(m => m.id === defaultModel);
+        return models.find(m => m.id === modelId);
     }
 
     // ─────────────────────────────────────────────────────────────────────────
