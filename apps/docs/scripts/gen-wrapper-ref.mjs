@@ -17,6 +17,7 @@
 import { mkdirSync } from 'node:fs';
 import { referenceOrder } from './reference-order.mjs';
 import { writeIfChanged, wroteOrNot } from './write-if-changed.mjs';
+import { SINCE_LEGEND, sinceBadge } from './lib/since.mjs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { IMPLEMENTATIONS, callbackRow, readWrapperSlots, readWrapperCallbacks, readChatCallbacks } from '../../../scripts/wrapper-surface.mjs';
@@ -56,12 +57,14 @@ not promised in prose — and each framework declares them in its own idiom. Sve
 components: the one at \`@aparte/svelte\`, written in Svelte 4 syntax and running on 4 and 5,
 and the one at \`@aparte/svelte/runes\`, for Svelte 5, where the slots are snippets.
 
+${SINCE_LEGEND}
+
 | Slot | ${frameworks.map((f) => f.label).join(' | ')} |
 | --- | ${frameworks.map(() => '---').join(' | ')} |
 `;
 
 for (const slot of slots) {
-    md += `| \`${slot.slot}\` | ${frameworks.map((f) => `\`${esc(f.usage(slot))}\``).join(' | ')} |\n`;
+    md += `| \`${slot.slot}\`${sinceBadge(`/wrappers/components/react/slots/${slot.react}`)} | ${frameworks.map((f) => `\`${esc(f.usage(slot))}\``).join(' | ')} |\n`;
 }
 
 md += `\n## What each one is for\n`;
@@ -109,7 +112,7 @@ md += `
 | --- | --- | --- | --- | --- | --- |
 `;
 for (const p of props) {
-    md += `| \`${esc(p.prop)}\` | \`${esc(p.react)}\` | \`${esc(p.vue)}\` | \`${esc(p.svelte)}\` | \`${esc(p.angular)}\` | \`${esc(p.svelteRunes)}\` |\n`;
+    md += `| \`${esc(p.prop)}\`${sinceBadge(`/wrappers/components/react/dataProps/${p.prop}`)} | \`${esc(p.react)}\` | \`${esc(p.vue)}\` | \`${esc(p.svelte)}\` | \`${esc(p.angular)}\` | \`${esc(p.svelteRunes)}\` |\n`;
 }
 md += `\n${props.map((p) => p.summary).join(' ')}\n`;
 
@@ -169,16 +172,18 @@ Every event \`<aparte-chat>\` declares reaches each component, so none of them n
 tools and in the [events reference](/reference/events/); the rest is how each framework spells it.
 Every handler receives the payload, then the DOM event. In Angular the output carries the payload
 alone: to cancel an event there, bind the DOM event itself, \`(aparte-link-click)="…"\`, on
-\`<aparte-chat>\`.
+\`<aparte-chat>\`. The last column is the release the components first took it as a callback; the DOM
+event can be older.
 
 <table tabindex="0" aria-label="The events of the chat in the five components">
-<thead><tr><th>Event</th><th>Payload</th><th>Cancelable</th><th>React</th><th>Vue</th><th>Svelte 4 syntax</th><th>Svelte 5 syntax</th><th>Angular</th></tr></thead>
+<thead><tr><th>Event</th><th>Payload</th><th>Cancelable</th><th>React</th><th>Vue</th><th>Svelte 4 syntax</th><th>Svelte 5 syntax</th><th>Angular</th><th>In the components since</th></tr></thead>
 <tbody>
 `;
 for (const ev of chatEvents) {
     const row = callbackRow({ name: ev.binding, payload: '', summary: '' });
+    const since = sinceBadge(`/wrappers/components/react/chatEvents/${row.react}`).trim() || 'the start';
     const cells = [ev.name, ev.detail ?? 'none', ev.cancelable ? 'yes' : 'no', row.react, row.vue, row.svelte, row.svelteRunes, row.angular];
-    md += `<tr>${cells.map((c) => `<td><code>${html(c)}</code></td>`).join('')}</tr>\n`;
+    md += `<tr>${cells.map((c) => `<td><code>${html(c)}</code></td>`).join('')}<td>${since}</td></tr>\n`;
 }
 md += `</tbody>\n</table>\n`;
 

@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compareVersions, flattenSurface, versionKey } from '../since-lib.mjs';
+import { sinceLabel } from '../../apps/docs/src/data/since-label.mjs';
 
 const SCRIPT = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'since.mjs');
 const REPO = resolve(dirname(SCRIPT), '..');
@@ -159,5 +160,23 @@ describe('since — reading a surface and a version', () => {
     it('orders versions by number, a prerelease before its release, undated last', () => {
         expect(['undated', '1.10', '2.0', '1.9', '2.0.0-beta.1', '1.9.2'].sort(compareVersions))
             .toEqual(['1.9', '1.9.2', '1.10', '2.0.0-beta.1', '2.0', 'undated']);
+    });
+});
+
+describe('since — which date becomes a badge', () => {
+    it.each([
+        ['1.20', '1.20.0', '1.20+'],
+        ['1.21.3', '1.22.0', '1.21.3+'],
+        ['2.1', '2.3.0', '2.1+'],
+        ['1.0', '1.20.0', null],
+        ['undated', '1.20.0', null],
+        // The next major starts from nothing: every 1.x name is part of 2.0.
+        ['1.20', '2.0.0', null],
+        ['2.0', '2.3.0', null],
+        ['2.0.0-beta.1', '2.3.0', null],
+        // What a page writes by hand may be ahead of the release that will ship it.
+        ['1.21', '1.20.0', '1.21+'],
+    ])('%s read from %s is %s', (since, core, label) => {
+        expect(sinceLabel(since, core)).toBe(label);
     });
 });
