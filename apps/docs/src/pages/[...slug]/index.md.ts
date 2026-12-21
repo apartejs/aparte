@@ -7,14 +7,15 @@
  * fits a fetch the HTML would overflow. `/llms.txt` lists every twin (scripts/lib/llms-pages.mjs)
  * and each page points to its own with `rel="alternate"` (src/routeData.ts).
  *
- * The text is exactly a page's section of `llms-full.txt`: the same title, the same description
- * and the same body, from the same converter. starlight-llms-txt does not export it, so the
+ * The text is a page's section of `llms-full.txt`: the same title, the same description and the
+ * same body, from the same converter, plus the release its subject arrived in. starlight-llms-txt does not export it, so the
  * config aliases its file (`@llms-txt/entry-to-markdown`, astro.config.mjs); if an update
  * renames it, the build stops there rather than serving something else.
  */
 import type { APIRoute, GetStaticPaths } from 'astro';
 import { getCollection, type CollectionEntry } from 'astro:content';
 import { entryToSimpleMarkdown } from '@llms-txt/entry-to-markdown';
+import { pageLabel } from '../../lib/since';
 
 export const getStaticPaths = (async () => {
     const docs = await getCollection('docs', (doc) => !doc.data.draft);
@@ -26,6 +27,8 @@ export const GET: APIRoute = async (context) => {
     const parts = [`# ${doc.data.hero?.title || doc.data.title}`];
     const description = doc.data.hero?.tagline || doc.data.description;
     if (description) parts.push(`> ${description}`);
+    const since = pageLabel(doc.data);
+    if (since) parts.push(`Added in aparté ${since.slice(0, -1)}.`);
     parts.push(await entryToSimpleMarkdown(doc, context, false));
     return new Response(`${parts.join('\n\n')}\n`, {
         headers: { 'Content-Type': 'text/markdown; charset=utf-8' },

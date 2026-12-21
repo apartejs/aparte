@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
  * Refuses a version off the allowed major (see `ALLOWED_MAJOR` in `./publishable.mjs`).
- * `pnpm version-packages` runs it last, so a 1.0.0 nobody asked for stops on the machine
+ * `pnpm version-packages` runs it before it dates the new names, so a 1.0.0 nobody asked for stops on the machine
  * that versioned it, before a version PR exists; `release-pending` and `prerelease-checks`
  * refuse it again before any publish.
  */

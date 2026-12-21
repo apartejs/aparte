@@ -8,6 +8,7 @@ guide:
   group: agents
 ---
 
+import Since from '../../../components/Since.astro';
 import Cards from '../../../components/content/Cards.astro';
 import Variant from '../../../components/catalog/Variant.astro';
 
@@ -258,6 +259,8 @@ its presenter. `aparteGlobalConfig.removeElicitationPresenter(fn)` takes one bac
 `buildElicitationPanel` and `buildApprovalPanel` give you the built-in panel to place yourself.
 
 ## Answer from outside the chat
+
+<Since v="1.12" />
 
 An app that gathers what waits for the person across conversations (an inbox, a notification
 with its own buttons) can answer a question where it shows it, while the chat still asks it.

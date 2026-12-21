@@ -10,6 +10,7 @@ catalog:
   demos: [subagent-view, subagents]
 ---
 
+import Since from '../../../components/Since.astro';
 import Variant from '../../../components/catalog/Variant.astro';
 import { Tabs, TabItem } from '../../../components/content/tabs';
 import ViewApi from '../../../generated/api/elements/aparte-subagent-view.api.mdx';
@@ -173,6 +174,8 @@ aparte-subagent-view[data-empty] {
 ```
 
 ### Open a sub-agent beside the chat
+
+<Since v="1.7" />
 
 Let the reader pick which sub-agent the view shows: `setupSubagents({ open: 'event' })` puts an
 Open button at the end of each sub-agent's line, and `connectSubagentView` does the rest.

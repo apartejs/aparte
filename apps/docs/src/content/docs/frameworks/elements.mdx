@@ -6,6 +6,7 @@ sidebar:
   label: Elements, typed
 ---
 
+import Since from '../../../components/Since.astro';
 import Cards from '../../../components/content/Cards.astro';
 import { Tabs, TabItem } from '../../../components/content/tabs';
 import { TESTED_FRAMEWORKS as T } from '../../../data/tested-frameworks';
@@ -147,6 +148,8 @@ type EveryTag = AparteElementTagName;   // 'aparte-chat' | 'aparte-select' | …
 
 ## Which chat an event came from
 
+<Since v="1.10" />
+
 <Tabs syncKey="framework">
 <TabItem label="Vanilla">
 
@@ -249,6 +252,8 @@ its events the way core's elements do. Its detail type can extend `AparteChatSco
 these details now carries.
 
 ## Your own element, or a plugin's
+
+<Since v="1.10" />
 
 <Tabs syncKey="framework">
 <TabItem label="Vanilla">

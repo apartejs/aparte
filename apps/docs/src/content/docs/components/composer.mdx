@@ -17,6 +17,7 @@ catalog:
   demos: [composer, composer-attachments, composer-toolbar, composer-streaming]
 ---
 
+import Since from '../../../components/Since.astro';
 import Variant from '../../../components/catalog/Variant.astro';
 import Anatomy from '../../../components/catalog/Anatomy.astro';
 import { Tabs, TabItem } from '../../../components/content/tabs';
@@ -85,7 +86,7 @@ add `<aparte-composer-cancel>`.
 
 The person can keep writing meanwhile, and Enter does nothing until the reply ends. For a chat
 whose replies take minutes (an agent at work, sub-agents one after another), let the next
-message wait for it instead:
+message wait for it instead (since 1.12):
 
 ```ts
 import { aparteGlobalConfig } from '@aparte/core';
@@ -261,6 +262,8 @@ export class ChatComponent {
 </Tabs>
 
 ### Hold a send
+
+<Since v="1.12" />
 
 Some messages cannot go yet: a local model still has to load, or the person should first
 confirm what the send will cost. `aparte-before-send` goes out first, with the detail
@@ -512,6 +515,8 @@ by someone else in the conversation is not yours, so it is passed over.
 <ToolbarApi />
 
 ## Tokens
+
+<Since v="1.1" />
 
 A token is a pill in the draft that sends a text of its own. `aparte-composer-input` inserts one and
 reports where the caret is, which is what [Triggers](/components/triggers/) is built on, and what a

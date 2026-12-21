@@ -8,6 +8,7 @@ guide:
   group: conversations
 ---
 
+import Since from '../../../components/Since.astro';
 import Cards from '../../../components/content/Cards.astro';
 import Variant from '../../../components/catalog/Variant.astro';
 import { Tabs, TabItem } from '../../../components/content/tabs';
@@ -215,6 +216,8 @@ Only a file whose URL a tab can open becomes a button: the object URL the compos
 remote URL. A `data:` URL stays a plain tile, since a browser refuses to open one in a tab.
 
 ## Show an upload in progress
+
+<Since v="1.1" />
 
 If your app uploads a file as soon as it is picked, tell the composer how it is going. A bar shows on
 the tile, and nothing can be sent while a file is `uploading`.

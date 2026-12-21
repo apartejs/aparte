@@ -10,6 +10,7 @@ catalog:
   demos: [model-selector]
 ---
 
+import Since from '../../../components/Since.astro';
 import Variant from '../../../components/catalog/Variant.astro';
 import { Tabs, TabItem } from '../../../components/content/tabs';
 import SelectorApi from '../../../generated/api/elements/aparte-model-selector.api.mdx';
@@ -146,6 +147,8 @@ reader's choice, on a selector with `persist`.
 
 ### Models a server runs
 
+<Since v="1.12" />
+
 A chat whose turns run on a server ([the server loop](/guides/server-loop/)) or in an agent of its
 own registers no provider, so the selector has nothing to list. The models still exist: the server
 knows them and runs the one chosen. `createModelCatalogue` registers them as a provider that lists
@@ -199,6 +202,8 @@ export async function confirmSwitch(
 
 ### Regenerate a reply with another model
 
+<Since v="1.19" />
+
 `setupRegenerateWith()` puts a "Regenerate with…" button at the start of the AI's replies' row. It
 opens a menu of the models this selector lists, and the model chosen writes the reply again, as a
 new version beside the first. The chat's own model does not change: the next message goes to the
@@ -221,6 +226,8 @@ under another name. Its words follow the chat's language; `extendLocale({ regene
 changes them (`regenerateWithLoading` and `regenerateWithEmpty` are the menu's two notes).
 
 ### Pick a reasoning level
+
+<Since v="1.20" />
 
 A model declares the reasoning levels it takes, and `<aparte-reasoning-selector>`, placed beside
 the model picker, offers them for the model selected there. A level is whatever the model's API
@@ -342,6 +349,8 @@ agent elsewhere (AG-UI, n8n) does not, and the transformers provider takes none.
 <SelectorApi />
 
 ### `<aparte-reasoning-selector>`
+
+<Since v="1.20" />
 
 <ReasoningApi />
 

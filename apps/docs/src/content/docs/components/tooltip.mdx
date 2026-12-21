@@ -9,6 +9,7 @@ catalog:
   demos: [kit-tooltip]
 ---
 
+import Since from '../../../components/Since.astro';
 import Variant from '../../../components/catalog/Variant.astro';
 import Classes from '../../../generated/api/kit/tooltip.classes.mdx';
 import Vars from '../../../generated/api/kit/tooltip.vars.mdx';
@@ -25,6 +26,8 @@ arrow turned to match. Keeping it on screen near an edge is your script's, and i
 pointer itself. Showing it is yours too, unless you ask the anchor to do it, as below.
 
 ### On hover and focus
+
+<Since v="1.10" />
 
 Add `.aparte-tooltip-anchor--hover` to the anchor and the tooltip shows when the pointer is over it
 or the keyboard is inside it, after `--aparte-tooltip-delay` (400ms), with no script. It is opt-in:

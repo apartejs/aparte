@@ -28,6 +28,7 @@
  */
 import { readFileSync, readdirSync, statSync, existsSync, mkdirSync } from 'node:fs';
 import { writeIfChanged, wroteOrNot } from './write-if-changed.mjs';
+import { SINCE_LEGEND, sinceEvent } from './lib/since.mjs';
 import { dirname, resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { referenceOrder } from './reference-order.mjs';
@@ -315,6 +316,8 @@ chat.addEventListener('aparte-send', (event) => {
 The four wrappers surface six of these as callbacks in their own idiom
 ([Wrapper surface](/reference/wrappers/#callbacks)); everything else is listened for on the
 DOM, in every framework alike.
+
+${SINCE_LEGEND}
 `;
 
 for (const group of GROUPS) {
@@ -333,7 +336,7 @@ for (const group of GROUPS) {
         // scan saw — since 0.16.0 that can be a plugin package or an element dispatching on
         // `window`, and "AparteClient" was a lie for the four compaction events.
         const by = inward ? 'your app' : tags.length ? tags.map((t) => `\`<${t}>\``).join(', ') : [...(credit.get(name) ?? (/^aparte-message-(start|done|error|aborted)$/.test(name) ? ['`AparteClient`', '`injectTokenStream`'] : ['`AparteClient`']))].join(', ');
-        md += `| \`${name}\` | ${detail ? `\`${esc(detail)}\`` : '—'} | ${targetsOf(name) || '`window`'} | ${by} |\n`;
+        md += `| \`${name}\`${sinceEvent(name)} | ${detail ? `\`${esc(detail)}\`` : '—'} | ${targetsOf(name) || '`window`'} | ${by} |\n`;
     }
     md += `\n`;
     for (const name of members) {

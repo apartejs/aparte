@@ -231,6 +231,26 @@ A `note:` line in their output means a package was not measured: the snapshot is
   `frozen-surface.json` in a diff is a removal, and its reviewer checks the deprecation came in an
   earlier minor.
 
+### The release a name arrived in
+
+The reference shows a badge such as `1.20+` beside a name that arrived after 1.0. For the names of
+the snapshot there is nothing to do: `pnpm version-packages` dates the new ones with the version it
+just set, in `apps/docs/src/data/since.json`, and the tables read it. `pnpm check:since` fails on a
+name that no release will date, which means a changeset is missing.
+
+In a page you write, date the subject yourself when it is newer than 1.0:
+
+- a section: `<Since v="1.21" />` on its own line under the heading, never in it, where it would
+  change the anchor;
+- a page about one new thing: `since: "1.21"` in the frontmatter, which puts the badge in the menu
+  too. A component page needs none, its element is dated.
+
+A plugin's event is not in the snapshot either: the reference refuses to build until it is dated in
+`apps/docs/scripts/lib/since.mjs`.
+
+The version is the release the feature came in, not the one the page was written in. The badges of a
+major disappear by themselves in the next one.
+
 ## Releasing
 
 A package that leaves the repository gets `npm deprecate` on its published versions once the

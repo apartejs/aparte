@@ -8,6 +8,7 @@ guide:
   group: conversations
 ---
 
+import Since from '../../../components/Since.astro';
 import BranchTree from '../../../components/content/BranchTree.astro';
 import Cards from '../../../components/content/Cards.astro';
 import Variant from '../../../components/catalog/Variant.astro';
@@ -102,6 +103,8 @@ the messages: call `addSiblingOf`, `updateMessage` and `truncateResponsesAfter` 
 and stream with its `injectTokenStream(id, tokens)` in place of `answerInto`.
 
 ## Continue a reply that was cut off
+
+<Since v="1.19" />
 
 A reply the model stopped at its length limit says so under it, and so does one the page closed
 on while it was being written ([saved as it stood](/guides/conversation-persistence/#when-a-reply-is-cut-off)).

@@ -9,6 +9,7 @@ catalog:
   demos: [kit-button, kit-button-styles, kit-button-sizes, kit-button-busy]
 ---
 
+import Since from '../../../components/Since.astro';
 import Variant from '../../../components/catalog/Variant.astro';
 import Classes from '../../../generated/api/kit/button.classes.mdx';
 import Vars from '../../../generated/api/kit/button.vars.mdx';
@@ -38,6 +39,8 @@ and the site's own Preview/Code switch are drawn.
 ends, `--block` takes the full width.
 
 ### Busy
+
+<Since v="1.9" />
 
 <Variant id="kit-button-busy" />
 

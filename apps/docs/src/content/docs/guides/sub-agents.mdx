@@ -1,6 +1,7 @@
 ---
 title: Show an agent's sub-agents
 description: One line per sub-agent in the reply — its name, its task, what it is doing now, how far it got — for an AG-UI agent, a tool of your own loop, or a backend in any language, with its conversation under the line or in a pane of its own.
+since: "1.6"
 sidebar:
   order: 4.5
   label: Sub-agents
@@ -8,6 +9,7 @@ guide:
   group: agents
 ---
 
+import Since from '../../../components/Since.astro';
 import Cards from '../../../components/content/Cards.astro';
 import Variant from '../../../components/catalog/Variant.astro';
 import { Tabs, TabItem } from '../../../components/content/tabs';
@@ -83,6 +85,8 @@ An integration that does not announce its sub-agents streams their work as the a
 the chat draws it as part of the reply.
 
 ### An n8n workflow
+
+<Since v="1.7" />
 
 ```ts
 import { AparteClient } from '@aparte/core';
@@ -347,6 +351,8 @@ stays in view, as a step that waits or failed does.
 
 ## Where the sub-agents stand
 
+<Since v="1.12" />
+
 A reply that hands its work to several sub-agents can say where they stand above their lines:
 *3 sub-agents · 1 done, 2 running*. That line is the fold's, written by `subagentsTurnLabel`:
 
@@ -370,6 +376,8 @@ To count a state of your own, a sub-agent waiting for a free slot say, write the
 `label` gets the fold's steps, and `subagentOf` and `subagentStatus` read each one.
 
 ### Name the Stop button
+
+<Since v="1.12" />
 
 The Stop button stops the whole reply, its sub-agents with it. While they work, the chat's composer
 can say so, and the word goes back to "Stop" when the last of them ends (a Stop ends them all):
@@ -518,6 +526,8 @@ export class ChatComponent {
 Stop of every chat sharing the config.
 
 ## Steps
+
+<Since v="1.7" />
 
 An agent can say what stage of its work it is in — *Searching the repository*, *Reading the
 parser* — with a step: a name, a start and an end. While the reply has nothing to show yet, or a
@@ -759,6 +769,8 @@ there is something to show. `aparte-subagent-end` says how each one ended. The
 [component page](/components/subagent-view/) has the rest.
 
 ### Open a sub-agent beside the chat
+
+<Since v="1.7" />
 
 To let the reader pick the sub-agent, give each line an Open button with
 `setupSubagents({ open: 'event' })`, and wire the view with `connectSubagentView`:

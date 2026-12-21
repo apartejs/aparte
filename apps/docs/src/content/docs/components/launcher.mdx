@@ -9,6 +9,7 @@ catalog:
   demos: [launcher, launcher-sheet]
 ---
 
+import Since from '../../../components/Since.astro';
 import Variant from '../../../components/catalog/Variant.astro';
 import { Tabs, TabItem } from '../../../components/content/tabs';
 import Usage from '../../../generated/api/elements/aparte-launcher.usage.mdx';
@@ -40,6 +41,8 @@ nothing: `aparte-launcher-toggle` fires on every change, for you to remember the
 
 ## The header
 
+<Since v="1.3" />
+
 The launcher draws a header over the card: the assistant's avatar, a title, a line under it, and
 a ✕ that closes the chat. `heading` sets the title — unset, it is the button's `label`, else the
 locale's `launcherHeading`, "Chat" — and `subheading` the line under it, for who answers and how
@@ -70,6 +73,8 @@ aparte-launcher .aparte-launcher__header {
 ```
 
 ## Maximize
+
+<Since v="1.3" />
 
 `maximizable` adds a button to the header, beside its ✕, that makes the open chat fill the window
 and brings the card back. Maximized, it is the sheet a phone gets, on any screen: the header on
@@ -248,6 +253,8 @@ On a phone the open chat already fills the window, so there is nothing to enlarg
 every maximize control, the header's and yours.
 
 ## With a list of conversations
+
+<Since v="1.5" />
 
 The card can be a whole [shell](/components/sidebar/): a sidebar with the list, a header, and
 the chat. As the direct child of that shell, the sidebar follows the chat, not the window: it is

@@ -8,6 +8,8 @@ guide:
   group: agents
 ---
 
+import Since from '../../../components/Since.astro';
+
 Your tools live on your server — files, a database, secrets — and the model has to call them.
 With the loop on the server, next to them, there is nothing to expose, and the page keeps its tool
 rows, Stop, the approval panel and your approval policy. To keep only the key off the browser, the
@@ -158,6 +160,8 @@ key in `providers`, and place an `<aparte-model-selector>`: the page lists them 
 
 ## One route and one journal per conversation
 
+<Since v="1.9" />
+
 A server that keeps a journal for each conversation has to know which conversation a turn belongs
 to. Each turn carries it: `conversationId`, on the run beside `messageId`, is the id of the
 conversation open in the chat when the person sent the message — the one the chat's
@@ -217,6 +221,8 @@ calling, that they may. With a route per conversation, `authorize` sees the rout
 before anything runs.
 
 ### After a failed turn
+
+<Since v="1.10" />
 
 A server that compares the history it is sent with its own journal, to tell a new message from a
 retry or an edit, can rely on one rule: each request starts with the messages of the request
@@ -302,6 +308,8 @@ createAparteAgentHandler({
 A browser tool may not share a server tool's name: the request is refused.
 
 ## Sub-agents
+
+<Since v="1.6" />
 
 A server tool can hand part of the work to a sub-agent: its handler gets the run as `context.run`
 and opens one with `runSubAgent(context.run, { name, request }, signal)`, which runs a loop of its

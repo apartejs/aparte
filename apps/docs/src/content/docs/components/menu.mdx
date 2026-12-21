@@ -9,6 +9,7 @@ catalog:
   demos: [kit-menu]
 ---
 
+import Since from '../../../components/Since.astro';
 import Variant from '../../../components/catalog/Variant.astro';
 import { Tabs, TabItem } from '../../../components/content/tabs';
 import Classes from '../../../generated/api/kit/menu.classes.mdx';
@@ -29,6 +30,8 @@ The classes only draw it. `enhanceMenu()` from `@aparte/core` opens it from its 
 and gives it the keyboard; `enhanceContextMenu()` does the same for a right click.
 
 ## Open it from a button
+
+<Since v="1.7" />
 
 Draw the button and the menu, the menu `hidden`:
 
@@ -278,6 +281,8 @@ enhanceMenu(button, menu, {
 
 ## A context menu
 
+<Since v="1.7" />
+
 `enhanceContextMenu()` opens the same menu with a right click, Shift+F10 or the Menu key anywhere
 inside a region: at the pointer for a click, under the focused element for a key. One menu serves
 the whole region, and `onOpen` is told which element it was asked about, so you fill it for that
@@ -326,6 +331,8 @@ options are typed `AparteContextMenuOptions`, and the event's detail `AparteMenu
 
 ## A submenu, and a list with a keyboard
 
+<Since v="1.1" />
+
 A row that opens a submenu wears `.aparte-menu__chevron` at its far edge, which points the way the
 writing runs, and `aria-expanded="true"` while the submenu is open. `enhanceMenu()` drives one level:
 opening a submenu is yours.
@@ -342,6 +349,8 @@ with `aria-selected="true"` in a `role="listbox"`. A listbox scrolls past `--apa
 (320px). `.aparte-menu__status` is a line that is not a row: loading, or nothing found.
 
 ### Place a box yourself
+
+<Since v="1.1" />
 
 `enhanceMenu()` places its menu for you. To place any other floating box — a list that keeps the
 focus in a field, a popover — `placeFloating()` from `@aparte/core` puts it below or above an

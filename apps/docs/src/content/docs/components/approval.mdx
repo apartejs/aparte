@@ -7,6 +7,7 @@ catalog:
   demos: [approval, approval-scoped]
 ---
 
+import Since from '../../../components/Since.astro';
 import Variant from '../../../components/catalog/Variant.astro';
 
 <Variant id="approval" />
@@ -88,6 +89,8 @@ commits to) and a `tone`, `affirm` or `deny`. A label can be a function, re-read
 language changes while the question is open.
 
 ## Show what the call would do
+
+<Since v="1.10" />
 
 The arguments are two strings and a path; a person approving an edit wants to read the change.
 A tool's display can draw it with `approvalPreview`, which receives the call (its name and its

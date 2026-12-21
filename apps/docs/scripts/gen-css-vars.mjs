@@ -57,6 +57,7 @@
  */
 import { readFileSync, readdirSync, statSync, mkdirSync } from 'node:fs';
 import { writeIfChanged, wroteOrNot } from './write-if-changed.mjs';
+import { SINCE_LEGEND, sinceBadge } from './lib/since.mjs';
 import { dirname, resolve, relative, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { coreStylesheets } from '../../../scripts/core-stylesheets.mjs';
@@ -455,6 +456,8 @@ A row marked **palette only** is declared but read by nothing in aparté: it is 
 for your own CSS to reference (\`--aparte-bg\` is the page background *your app*
 paints — core deliberately leaves the chat transparent), or it is a step of a scale
 nothing happens to use yet. Setting one changes nothing on its own.
+
+${SINCE_LEGEND}
 `;
 
 // A section with prose and no rows still renders. Seven comments in `theme.css` label a
@@ -477,7 +480,7 @@ for (const g of groups) {
     const modern = SUPPORTS.get(t.name);
     if (modern) markers.push(`the fallback: under \`@supports (${modern.test})\` it is \`${modern.value}\``);
     const note = [t.note, ...markers].filter(Boolean).join(' — ');
-    md += `| \`${esc(t.name)}\` | \`${esc(t.value)}\` | ${esc(note)} |\n`;
+    md += `| \`${esc(t.name)}\`${sinceBadge(`/tokens/${t.name}`)} | \`${esc(t.value)}\` | ${esc(note)} |\n`;
   }
 }
 
@@ -495,7 +498,7 @@ applies when you do not.
 `;
   for (const t of componentTokens) {
     const def = [...t.fallbacks][0] ?? '';
-    md += `| \`${esc(t.name)}\` | ${def ? `\`${esc(def)}\`` : '—'} | ${esc([...t.files].sort().join(', '))} |\n`;
+    md += `| \`${esc(t.name)}\`${sinceBadge(`/tokens/${t.name}`)} | ${def ? `\`${esc(def)}\`` : '—'} | ${esc([...t.files].sort().join(', '))} |\n`;
   }
 }
 

@@ -9,6 +9,7 @@ catalog:
   demos: [response, response-streaming, response-plain]
 ---
 
+import Since from '../../../components/Since.astro';
 import Variant from '../../../components/catalog/Variant.astro';
 import Fields from '../../../generated/api/segments/text.fields.mdx';
 
@@ -50,6 +51,8 @@ setupStreamingMarkdownProvider(); // a reply while it streams
 [Markdown and code](/guides/markdown/) guide covers the options.
 
 ### Show where the words arrive
+
+<Since v="1.1" />
 
 ```ts
 aparteGlobalConfig.setStreamingCaret(true);
