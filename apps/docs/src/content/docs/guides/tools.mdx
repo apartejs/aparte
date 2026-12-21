@@ -8,6 +8,7 @@ guide:
   group: agents
 ---
 
+import Since from '../../../components/Since.astro';
 import Cards from '../../../components/content/Cards.astro';
 import Variant from '../../../components/catalog/Variant.astro';
 
@@ -60,6 +61,8 @@ reaches it ends on an error message. A model whose declared `capabilities` leave
 `function_calling` gets no tools; a model that declares nothing gets them.
 
 ## Several calls in one reply
+
+<Since v="1.8" />
 
 When the model calls several tools in one reply, each call keeps its place: it starts once the
 calls the model made before it have finished, and the calls made after it wait for it. A coding

@@ -7,7 +7,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { compareVersions, flattenSurface, versionKey } from '../since-lib.mjs';
+import { compareVersions, flattenSurface, sortGroups, versionKey } from '../since-lib.mjs';
 import { sinceEvent } from '../../apps/docs/scripts/lib/since.mjs';
 import { sinceLabel } from '../../apps/docs/src/data/since-label.mjs';
 
@@ -107,6 +107,11 @@ describe('since — the stamp', () => {
 });
 
 describe('since — the check', () => {
+    it('finds the real file in the order the stamp writes, so a release adds lines and moves none', () => {
+        const { names } = JSON.parse(readFileSync(join(REPO, 'apps/docs/src/data/since.json'), 'utf8')) as { names: Groups };
+        expect(JSON.stringify(names)).toBe(JSON.stringify(sortGroups(names)));
+    });
+
     it('passes on the real files', () => {
         const r = spawnSync(process.execPath, [SCRIPT], { cwd: REPO, encoding: 'utf8', windowsHide: true });
         expect(r.stderr).toBe('');
