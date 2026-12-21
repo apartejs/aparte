@@ -23,16 +23,17 @@ beforeAll(() => {
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 /** A surface of tokens, the dates written so far, and whether a changeset waits. */
-function fixture({ tokens, names, pending = false }: { tokens: string[]; names: Groups; pending?: boolean }) {
+function fixture({ tokens, names, pending = false, consumed }: { tokens: string[]; names: Groups; pending?: boolean; consumed?: string[] }) {
     const root = join(dir, String(n++));
     const changesets = join(root, 'changesets');
     mkdirSync(changesets, { recursive: true });
     writeFileSync(join(changesets, 'README.md'), 'not a changeset');
     if (pending) writeFileSync(join(changesets, 'brave-cats.md'), '---\n---\n');
+    if (consumed) writeFileSync(join(changesets, 'pre.json'), JSON.stringify({ mode: 'pre', tag: 'next', changesets: consumed }));
     const snapshot = join(root, 'surface.json');
     const since = join(root, 'since.json');
     writeFileSync(snapshot, JSON.stringify({ frozenSince: { version: '0.17.0' }, tokens }));
-    writeFileSync(since, JSON.stringify({ names, pages: {} }));
+    writeFileSync(since, JSON.stringify({ names }));
     return {
         run(...args: string[]) {
             const r = spawnSync(process.execPath, [SCRIPT, '--snapshot', snapshot, '--since', since, '--changesets', changesets, ...args], {
@@ -76,6 +77,17 @@ describe('since — the stamp', () => {
         expect(r.code).toBe(1);
         expect(r.err).toContain('pending');
         expect(f.names()).toEqual({ '1.0': [A] });
+    });
+
+    it('stamps a prerelease, whose released changesets stay in the folder', () => {
+        const f = fixture({ tokens: ['--a', '--b'], names: { '1.0': [A] }, pending: true, consumed: ['brave-cats'] });
+        expect(f.run('--stamp', '--version', '2.0.0-next.0').code).toBe(0);
+        expect(f.names()).toEqual({ '1.0': [A], '2.0.0-next.0': [B] });
+    });
+
+    it('still waits for a changeset the prerelease has not released', () => {
+        const f = fixture({ tokens: ['--a', '--b'], names: { '1.0': [A] }, pending: true, consumed: ['calm-dogs'] });
+        expect(f.run('--stamp', '--version', '2.0.0-next.0').code).toBe(1);
     });
 
     it('does not add a name to a released version', () => {

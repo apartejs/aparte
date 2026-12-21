@@ -1837,6 +1837,5 @@
       "/wrappers/imperativeApi/updateMessage",
       "/wrappers/imperativeApi/updateSegment"
     ]
-  },
-  "pages": {}
+  }
 }

@@ -382,6 +382,9 @@ jobs:
       - name: Check the frozen surface still matches the tree
         run: pnpm check:frozen-surface
 
+      - name: Check every frozen name has the release it arrived in
+        run: pnpm check:since
+
       # The documentation, checked rather than assumed: a cold audit found four broken
       # snippets, the headline composition among them, because nothing compiled them.
       - name: Compile the docs' self-contained snippets
