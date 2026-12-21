@@ -93,6 +93,12 @@ describe('since — the stamp', () => {
 });
 
 describe('since — the check', () => {
+    it('passes on the real files', () => {
+        const r = spawnSync(process.execPath, [SCRIPT], { cwd: REPO, encoding: 'utf8', windowsHide: true });
+        expect(r.stderr).toBe('');
+        expect(r.stdout).toContain('[since] OK');
+    });
+
     it('refuses an undated name when no changeset is pending, and asks for one', () => {
         const r = fixture({ tokens: ['--a', '--b'], names: { '1.0': [A] } }).run('--version', '1.20.0');
         expect(r.code).toBe(1);
