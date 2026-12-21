@@ -7,6 +7,7 @@ catalog:
   demos: [message-actions, message-actions-order, message-actions-info]
 ---
 
+import Since from '../../../components/Since.astro';
 import Variant from '../../../components/catalog/Variant.astro';
 
 <Variant id="message-actions" />
@@ -61,6 +62,8 @@ document.addEventListener('aparte-feedback', (e) => {
 
 ### Ask why after a thumbs-down
 
+<Since v="1.1" />
+
 List the reasons in your own words. A thumbs-down then opens a row of them under the actions; one
 press sends `aparte-feedback-reason`, and `aparte-feedback` has already gone out with the thumb.
 
@@ -76,6 +79,8 @@ document.addEventListener('aparte-feedback-reason', (event) => {
 ```
 
 ### Quote part of a reply
+
+<Since v="1.19" />
 
 `setupQuoteSelection()` lets a person quote a reply in their next message. Select a passage of a
 reply and a "Quote" button appears over it; press it and the passage goes into the composer as a

@@ -8,6 +8,7 @@ guide:
   group: agents
 ---
 
+import Since from '../../../components/Since.astro';
 import Cards from '../../../components/content/Cards.astro';
 import Variant from '../../../components/catalog/Variant.astro';
 
@@ -123,6 +124,8 @@ A label that throws, or is empty, falls back to the identifier.
 
 ## Fold a turn behind one line
 
+<Since v="1.1" />
+
 An agent that reads ten files draws ten rows before it says anything. One call folds them:
 
 ```ts
@@ -233,6 +236,8 @@ keeping core's line with a detail of your own. An entry is used whole, so
 specific describes, and a tool with an entry of its own says its own `details`.
 
 ### A file change behind the line
+
+<Since v="1.7" />
 
 An agent that edits files should show what it changed. `setupDiff` from
 [`@aparte/plugin-diff`](/components/diff/) puts the change behind the edit tool's line, opened:
@@ -384,6 +389,8 @@ A `'*'` hide therefore leaves a tool with a renderer of its own drawn, such as
 
 ## A second line and a note
 
+<Since v="1.10" />
+
 Your display gives the row a second line under the name and a note after its state, with no plugin
 involved. Each is text or a function of the call, and wins over a provider's.
 
@@ -398,6 +405,8 @@ aparteGlobalConfig.registerToolDisplay('search_docs', {
 ```
 
 ## Say why a call failed
+
+<Since v="1.17.2" />
 
 A failed row shows its state word, and behind the line the error's one line: the sentence written
 for the model, in the model's language. When the runner sends facts with the error, the row can say
@@ -447,6 +456,8 @@ option is needed.
 
 ## Open what a call names
 
+<Since v="1.7" />
+
 A read or an edit names a file, and a reader may want to see it, in a pane beside the chat for
 one. Give the line an `open`: core draws an Open button at the end of it, named by `label` for a
 screen reader and as its tooltip, reached by Tab and pressed with Enter or Space, and calls
@@ -472,6 +483,8 @@ and a button inside it would make one click mean two things; the Open button sta
 `registerToolDisplay` still gives the label and the target.
 
 ## A line a plugin fills
+
+<Since v="1.6" />
 
 A plugin that knows more about a call than its name, such as the sub-agent a `delegate` call
 started, fills the same row with `registerToolLineProvider` (or the app does, with `setToolLineProvider`): that is how

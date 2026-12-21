@@ -8,6 +8,7 @@
 import { execSync } from 'node:child_process';
 import { readFileSync, rmSync, existsSync, mkdirSync } from 'node:fs';
 import { writeIfChanged, wroteOrNot } from './write-if-changed.mjs';
+import { badgeExports } from './lib/since.mjs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { referenceOrder } from './reference-order.mjs';
@@ -52,4 +53,4 @@ sidebar:
 <!-- AUTO-GENERATED from packages/engine/src (TypeDoc) by apps/docs/scripts/gen-engine-api.mjs — do not edit by hand. Run \`pnpm --filter @aparte-workspace/docs gen:engine-api\` to refresh. -->\n
 
 `;
-console.log(`[gen-engine-api] ${wroteOrNot(writeIfChanged(OUT, front + md))} ${OUT}`);
+console.log(`[gen-engine-api] ${wroteOrNot(writeIfChanged(OUT, front + badgeExports(md.split('\n'), '@aparte/engine').join('\n')))} ${OUT}`);

@@ -217,7 +217,7 @@ function apiTables(decl, h) {
 
   if (attrs.length) {
     md += `${head(h, 'Attributes')}| Attribute | Description |\n| --- | --- |\n`;
-    for (const a of attrs) md += `| \`${escCode(a.name)}\`${sinceBadge(`/elements/${decl.tagName}/attributes/${a.name}`)} | ${esc(a.description)} |\n`;
+    for (const a of attrs) md += `| \`${escCode(a.name)}\`${sinceBadge(`/elements/${decl.tagName}/attributes/${a.name}`, `/elements/${decl.tagName}/package`)} | ${esc(a.description)} |\n`;
   }
   if (props.length) {
     md += `${head(h, 'Properties')}| Property | Type | Description |\n| --- | --- | --- |\n`;
@@ -235,7 +235,7 @@ function apiTables(decl, h) {
     // absence is information too.
     md += `${head(h, 'Events')}| Event | Type | Description |\n| --- | --- | --- |\n`;
     for (const ev of events) {
-      md += `| \`${escCode(ev.name)}\`${sinceEvent(ev.name)} | \`${escCode(typeText(ev.type))}\` | ${esc(ev.description)} |\n`;
+      md += `| \`${escCode(ev.name)}\`${sinceEvent(ev.name, `/elements/${decl.tagName}/package`)} | \`${escCode(typeText(ev.type))}\` | ${esc(ev.description)} |\n`;
     }
   }
   return md;
@@ -252,7 +252,7 @@ function cssTable(decl, h) {
   // it would be the confident-but-wrong kind of sentence this lot exists to remove.
   let md = `${head(h, h ? `\`<${decl.tagName}>\`` : 'CSS variables')}| Variable | Default | Description |\n| --- | --- | --- |\n`;
   for (const p of cssProps) {
-    md += `| \`${escCode(p.name)}\`${sinceBadge(`/tokens/${p.name}`)} | ${p.default ? `\`${escCode(p.default)}\`` : '—'} | ${esc(p.description)} |\n`;
+    md += `| \`${escCode(p.name)}\`${sinceBadge(`/tokens/${p.name}`, `/elements/${decl.tagName}/package`)} | ${p.default ? `\`${escCode(p.default)}\`` : '—'} | ${esc(p.description)} |\n`;
   }
   return md;
 }

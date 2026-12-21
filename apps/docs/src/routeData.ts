@@ -10,9 +10,10 @@
  * `rel="alternate" type="text/markdown"` for its markdown twin (src/pages/[...slug]/index.md.ts).
  * The changelog's pages are not docs entries and have no twin.
  */
-import { defineRouteMiddleware } from '@astrojs/starlight/route-data';
+import { defineRouteMiddleware, type StarlightRouteData } from '@astrojs/starlight/route-data';
 import { getCollection } from 'astro:content';
 import { CHANGELOG_COMPARE } from './lib/changelog-compare.mjs';
+import { pageLabel } from './lib/since';
 
 /** The ids that have a markdown twin: the same filter as the twins' own `getStaticPaths`. */
 let twins: Promise<Set<string>> | undefined;
@@ -21,10 +22,29 @@ const hasTwin = async (id: string) => {
     return (await twins).has(id);
 };
 
+/** The badge of each page that has one, by its address. */
+let badges: Promise<Map<string, string>> | undefined;
+const pageBadges = () => {
+    badges ??= getCollection('docs').then((docs) => new Map(docs.flatMap((doc) => {
+        const label = pageLabel(doc.data);
+        return label ? [[`/${doc.id}/`, label] as const] : [];
+    })));
+    return badges;
+};
+
+type Entry = StarlightRouteData['sidebar'][number];
+function badge(entries: Entry[], labels: Map<string, string>): void {
+    for (const entry of entries) {
+        if (entry.type === 'group') badge(entry.entries, labels);
+        else if (!entry.badge && labels.has(entry.href)) entry.badge = { variant: 'note', text: labels.get(entry.href)! };
+    }
+}
+
 export const onRequest = defineRouteMiddleware(async (context) => {
     const route = context.locals.starlightRoute;
     const path = context.url.pathname;
     route.head.push({ tag: 'link', attrs: { rel: 'describedby', href: '/llms.txt' } });
+    badge(route.sidebar, await pageBadges());
     if (await hasTwin(route.entry.id)) {
         route.head.push({ tag: 'link', attrs: { rel: 'alternate', type: 'text/markdown', href: `/${route.entry.id}/index.md` } });
     }

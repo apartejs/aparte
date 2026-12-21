@@ -10,6 +10,7 @@ catalog:
   demos: [sidebar, sidebar-drawer]
 ---
 
+import Since from '../../../components/Since.astro';
 import Variant from '../../../components/catalog/Variant.astro';
 import Usage from '../../../generated/api/elements/aparte-sidebar.usage.mdx';
 import SidebarApi from '../../../generated/api/elements/aparte-sidebar.api.mdx';
@@ -45,6 +46,8 @@ is a column again once the chat is maximized to the whole window. `breakpoint="n
 column there too.
 
 ### As a rail
+
+<Since v="1.10" />
 
 Set `collapsed="rail"` and the column folds to a narrow strip (`--aparte-sidebar-rail-width`, 56px)
 instead of to nothing. It stays in the flow and stays usable: it takes no `inert`. What stays is what

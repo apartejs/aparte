@@ -9,6 +9,7 @@ catalog:
   demos: [conversation-list, conversation-list-status, conversation-list-loading]
 ---
 
+import Since from '../../../components/Since.astro';
 import Variant from '../../../components/catalog/Variant.astro';
 import Usage from '../../../generated/api/elements/aparte-conversation-list.usage.mdx';
 import ListApi from '../../../generated/api/elements/aparte-conversation-list.api.mdx';
@@ -93,6 +94,8 @@ instead of the shimmer:
 
 ### Your own groups
 
+<Since v="1.10" />
+
 An item can carry its own `group`, `{ key, label }`: a project, a folder, a workspace. A row that has
 one is listed under that heading instead of its date or the Pinned group, the groups come first in
 the order they first appear, and the items without one fall to the date groups below. `flat` still
@@ -107,6 +110,8 @@ list.conversations = [
 ```
 
 ### Moving a conversation to another group
+
+<Since v="1.16" />
 
 Give the list `moveTargets`, the groups a conversation can go to, and it can be moved the way chat
 apps move a chat into a project. The row's menu gains **Move to…**, which lists every target but
@@ -231,6 +236,8 @@ heading.addEventListener('drop', (e: DragEvent) => {
 
 ### Marks of your own on a row
 
+<Since v="1.10" />
+
 `renderMeta` draws something of yours after a row's title — a shared mark, a count, a status — and
 returns `null` for a row with nothing to say. An element goes in as it is; a string is text, never
 markup. It sits beside the title button, not inside it, so a button or a link in it keeps its own
@@ -281,6 +288,8 @@ The rows come from the array, so the element takes no children: put the new-chat
 search field around it, in the [sidebar](/components/sidebar/).
 
 ### In React
+
+<Since v="1.9" />
 
 `<AparteConversationList>` is this element as a React component: `conversations` is a prop, the
 attributes are props by the names above, and each event is an `onXxx` callback — no ref, no

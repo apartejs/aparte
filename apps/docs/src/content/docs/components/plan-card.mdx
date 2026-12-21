@@ -9,6 +9,7 @@ catalog:
   demos: [card-plan, card-plan-timeline, card-plan-compact, card-plan-live, card-plan-running]
 ---
 
+import Since from '../../../components/Since.astro';
 import Variant from '../../../components/catalog/Variant.astro';
 
 <Variant id="card-plan" poster="plan" />
@@ -64,6 +65,8 @@ setupPlanCard({ tool: 'write_todos', map: (_result, input) => input });
 already write. The statuses and fields are in [the guide](/guides/cards/#an-agents-plan--plan).
 
 ## From an activity
+
+<Since v="1.7" />
 
 An agent can report its plan as an [activity](/guides/activity/) rather than through a tool: AG-UI's
 `ACTIVITY_SNAPSHOT` and `ACTIVITY_DELTA`, a sub-agent of your own loop, a scripted model. Name the

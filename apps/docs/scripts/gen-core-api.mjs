@@ -22,6 +22,7 @@ import { fileURLToPath } from 'node:url';
 import { readCatalogue } from './lib/catalogue.mjs';
 import { referenceOrder } from './reference-order.mjs';
 import { writeIfChanged, wroteOrNot } from './write-if-changed.mjs';
+import { badgeExports } from './lib/since.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const docsRoot = resolve(here, '..');
@@ -245,7 +246,7 @@ sidebar:
 
 ${banner}
 
-${relink(lines, area.slug).join('\n').trim()}
+${badgeExports(relink(lines, area.slug), '@aparte/core').join('\n').trim()}
 `);
 }
 

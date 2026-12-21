@@ -25,6 +25,7 @@ const holdsCurrent = (e: Entry): boolean => (e.type === 'link' ? e.isCurrent : e
                 <li>
                     <a class:list={['site-tree__link', { 'aparte-mark': e.isCurrent }]} href={e.href} aria-current={e.isCurrent ? 'page' : undefined}>
                         {e.label}
+                        {e.badge && <span class="aparte-badge aparte-badge--soft">{e.badge.text}</span>}
                     </a>
                 </li>
             ) : (

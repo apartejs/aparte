@@ -6,6 +6,7 @@ sidebar:
   label: Elements, typed
 ---
 
+import Since from '../../../components/Since.astro';
 import Cards from '../../../components/content/Cards.astro';
 import { Tabs, TabItem } from '../../../components/content/tabs';
 import { TESTED_FRAMEWORKS as T } from '../../../data/tested-frameworks';
@@ -146,6 +147,8 @@ type EveryTag = AparteElementTagName;   // 'aparte-chat' | 'aparte-select' | …
 `AparteNoAttributes` types the elements that observe none.
 
 ## Which chat an event came from
+
+<Since v="1.10" />
 
 <Tabs syncKey="framework">
 <TabItem label="Vanilla">

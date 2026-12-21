@@ -9,6 +9,7 @@ catalog:
   demos: [conversation, conversation-streaming, conversation-loading]
 ---
 
+import Since from '../../../components/Since.astro';
 import Variant from '../../../components/catalog/Variant.astro';
 import Usage from '../../../generated/api/elements/aparte-chat-viewport.usage.mdx';
 import ViewportApi from '../../../generated/api/elements/aparte-chat-viewport.api.mdx';
@@ -40,6 +41,8 @@ A turn is `appendMessage()`, then `appendToken()` for each chunk, then `complete
 the outline of a conversation rather than an empty column, and says so to a screen reader.
 
 ### The date above each day
+
+<Since v="1.1" />
 
 ```ts
 aparteGlobalConfig.setDateSeparators(true);

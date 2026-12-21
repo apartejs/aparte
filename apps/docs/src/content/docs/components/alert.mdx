@@ -9,6 +9,7 @@ catalog:
   demos: [kit-alert]
 ---
 
+import Since from '../../../components/Since.astro';
 import Variant from '../../../components/catalog/Variant.astro';
 import Classes from '../../../generated/api/kit/alert.classes.mdx';
 import Vars from '../../../generated/api/kit/alert.vars.mdx';
@@ -21,6 +22,8 @@ secondary) colours it. The chat's [error](/components/error/) card wears this re
 this site's notes and warnings.
 
 ## As a toast
+
+<Since v="1.17" />
 
 `showToast` shows a short message as an alert in a fixed corner of the page, and takes it away
 on its own. It is for what has nowhere else to be said: why an action did not happen, that

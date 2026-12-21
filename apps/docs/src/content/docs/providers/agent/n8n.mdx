@@ -6,6 +6,7 @@ sidebar:
   label: n8n
 ---
 
+import Since from '../../../../components/Since.astro';
 import Cards from '../../../../components/content/Cards.astro';
 
 ## Connect the workflow
@@ -122,6 +123,8 @@ type the runner does not know is skipped, and `onWarning` is told, `console.warn
 is a stream cut in the middle of a frame, whose text before the cut is kept.
 
 ## Sub-agents
+
+<Since v="1.7" />
 
 n8n's **AI Agent Tool** is an agent another AI Agent calls as a tool, and it can call one of its
 own. With [`@aparte/plugin-subagents`](/guides/sub-agents/#an-n8n-workflow) on the page, each one

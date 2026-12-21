@@ -9,6 +9,7 @@ catalog:
   demos: [artifact, artifact-markdown, artifact-not-created]
 ---
 
+import Since from '../../../components/Since.astro';
 import Variant from '../../../components/catalog/Variant.astro';
 
 <Variant id="artifact" />
@@ -79,6 +80,8 @@ end. [Turn a tag into a segment](/guides/customization/segments/#turn-a-tag-into
 explains the mechanism.
 
 ### Change a document
+
+<Since v="1.2" />
 
 Each document has an id, which the plugin gives it. The tool returns it in its result, and a
 tagged document reads back to the model with it (`<artifact id="doc_4f2a91c0" …>`). To change

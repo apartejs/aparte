@@ -10,6 +10,7 @@ catalog:
   demos: [diff, diff-tool]
 ---
 
+import Since from '../../../components/Since.astro';
 import Variant from '../../../components/catalog/Variant.astro';
 import { Tabs, TabItem } from '../../../components/content/tabs';
 import DiffApi from '../../../generated/api/elements/aparte-diff.api.mdx';
@@ -253,6 +254,8 @@ could not be kept.
 
 ## Actions on a hunk
 
+<Since v="1.20" />
+
 With `hunkActions` (`AparteDiffHunkAction[]`, each `{ id, label }`), each hunk gets a head before its
 first line: the lines it covers ("Lines 12–18"), then one button per action, in order — "Revert"
 or "Keep", as a coding agent's review offers. None by default: the element cannot act on a hunk
@@ -452,6 +455,8 @@ The config comes second, the page's by default. [Tool display](/guides/tool-disp
 behind a tool's line.
 
 ## In the approval question
+
+<Since v="1.10" />
 
 When the edit tool needs [approval](/components/approval/), the question can show the change
 before the call runs. `setupDiff` registers that too: it reads the call's input, `before` and

@@ -6,6 +6,7 @@ sidebar:
   label: Scripted (scenario)
 ---
 
+import Since from '../../../../components/Since.astro';
 import Cards from '../../../../components/content/Cards.astro';
 import { SHOWCASE_ROWS, SHOWCASE_TOOLS } from '../../../../data/scenario-showcase';
 
@@ -114,6 +115,8 @@ Here the creation warning is expected: your `match` routes the result.
 
 ## Sub-agents
 
+<Since v="1.6" />
+
 ```ts
 import { aparteGlobalConfig } from '@aparte/core';
 import { createScenarioProvider, scenarioSubagentTool } from '@aparte/provider-scenario';
@@ -165,6 +168,8 @@ handler needs the agent loop: called outside it, with no `context.run`, it throw
 
 ## Steps
 
+<Since v="1.7" />
+
 A `step` says what stage of its work the model is in, as an agent announces one: the reply's
 waiting indicator shows it beside its dots while nothing else is shown, and a scripted sub-agent's
 step shows on its line. `endStep` with the same name ends it, in the same turn or a later one, so a
@@ -186,6 +191,8 @@ In a sub-agent's `turns`, the step is the sub-agent's. [Steps](/guides/sub-agent
 a real agent announces them.
 
 ## Activities
+
+<Since v="1.7" />
 
 An `activity` reports the model's progress as an agent does — a type, and its whole current content.
 A later step with the same `id` updates it in place, in the same turn or a later one; without an
