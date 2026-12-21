@@ -15,7 +15,9 @@ export function flattenSurface(surface) {
         if (value && typeof value === 'object') return Object.entries(value).flatMap(([key, v]) => walk(v, `${path}/${key}`));
         return [path];
     };
-    return Object.entries(surface).filter(([key]) => key !== 'frozenSince').flatMap(([key, value]) => walk(value, `/${key}`));
+    return Object.entries(surface).filter(([key]) => key !== 'frozenSince').flatMap(([key, value]) =>
+        // An event that gains a detail moves from one list to the other: it is the same event.
+        key === 'events' ? Object.values(value).flat().map((name) => `/events/${name}`) : walk(value, `/${key}`));
 }
 
 /** `1.21.0` is the minor `1.21`; a patch and a prerelease keep their whole number. */

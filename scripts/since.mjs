@@ -65,7 +65,7 @@ const stale = [...dated].filter((key) => !live.has(key));
 if (process.argv.includes('--stamp')) {
     if (pending) fail(['a changeset is pending: the version is not known yet. This runs at the end of `pnpm version-packages`.']);
     if (undated.length && since.names[current]) {
-        fail([`${current} is already released, and ${undated.length} new name(s) cannot join it: ${undated.join(', ')}`]);
+        fail([`${current} already has its names, and ${undated.length} more cannot join it: ${undated.join(', ')}. If ${current} is not on npm yet, add them to its list in since.json.`]);
     }
     const names = Object.fromEntries(Object.entries(since.names).map(([group, list]) => [group, list.filter((key) => live.has(key))]));
     if (undated.length) names[current] = undated;

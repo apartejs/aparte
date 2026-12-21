@@ -77,7 +77,7 @@ const chips: string[] = claims
     )
 }
 <h1 id="_top">{title}</h1>
-{since && <p class="page-since" set:html={sinceHtml(since)} />}
+{since && <p class="page-since" data-pagefind-ignore set:html={sinceHtml(since)} />}
 {description && <p class="aparte-lede">{lede.map((part, i) => (i % 2 ? <code>{part}</code> : part))}</p>}
 {
     chips.length > 0 && (

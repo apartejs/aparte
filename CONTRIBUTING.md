@@ -245,6 +245,9 @@ In a page you write, date the subject yourself when it is newer than 1.0:
 - a page about one new thing: `since: "1.21"` in the frontmatter, which puts the badge in the menu
   too. A component page needs none, its element is dated.
 
+A plugin's event is not in the snapshot either: the reference refuses to build until it is dated in
+`apps/docs/scripts/lib/since.mjs`.
+
 The version is the release the feature came in, not the one the page was written in. The badges of a
 major disappear by themselves in the next one.
 

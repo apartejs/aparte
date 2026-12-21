@@ -20,4 +20,4 @@ interface Props {
 const label = labelOf(Astro.props.v);
 ---
 
-{label && <p set:html={sinceHtml(label)} />}
+{label && <p data-pagefind-ignore set:html={sinceHtml(label)} />}

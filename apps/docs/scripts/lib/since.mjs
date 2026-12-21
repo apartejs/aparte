@@ -25,8 +25,35 @@ export function sinceBadge(key, owner) {
     return label ? ` ${sinceHtml(label)}` : '';
 }
 
-/** The same for an event: the surface keeps the ones with a detail and the ones without apart. */
-export const sinceEvent = (name, owner) => sinceBadge(`/events/typed/${name}`, owner) || sinceBadge(`/events/names/${name}`, owner);
+/**
+ * The events of the plugins, which the frozen surface does not hold: dated here by hand, with the
+ * release the plugin first sent them in.
+ */
+const PLUGIN_EVENTS = {
+    'aparte-artifact-open': '1.0',
+    'aparte-card-action': '1.0',
+    'aparte-card-change': '1.0',
+    'aparte-artifact-change': '1.2',
+    'aparte-artifact-panel-close': '1.2',
+    'aparte-artifact-version-change': '1.2',
+    'aparte-subagent-end': '1.6',
+    'aparte-subagent-start': '1.6',
+    'aparte-diff-comment': '1.7',
+    'aparte-subagent-open': '1.7',
+    'aparte-subagent-view-close': '1.7',
+    'aparte-diff-hunk-action': '1.20',
+};
+for (const [name, version] of Object.entries(PLUGIN_EVENTS)) dates.set(`/events/${name}`, version);
+const frozen = new Set(Object.values(readJson('../../src/data/frozen-surface.json').events).flat());
+
+/** The same for an event. One of a plugin with no date is refused: with no badge, the page would say it was always there. */
+export function sinceEvent(name, owner) {
+    const key = `/events/${name}`;
+    if (!dates.has(key) && !frozen.has(name)) {
+        throw new Error(`[since] ${name} has no release: add it to PLUGIN_EVENTS in apps/docs/scripts/lib/since.mjs, with the version that will ship it.`);
+    }
+    return sinceBadge(key, owner);
+}
 
 /**
  * TypeDoc's Markdown with the badge of each exported value on a line under its heading — never in

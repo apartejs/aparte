@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compareVersions, flattenSurface, versionKey } from '../since-lib.mjs';
+import { sinceEvent } from '../../apps/docs/scripts/lib/since.mjs';
 import { sinceLabel } from '../../apps/docs/src/data/since-label.mjs';
 
 const SCRIPT = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'since.mjs');
@@ -94,7 +95,7 @@ describe('since — the stamp', () => {
         const f = fixture({ tokens: ['--a', '--b', '--c'], names: { '1.0': [A], '1.21': [B] } });
         const r = f.run('--stamp', '--version', '1.21.0');
         expect(r.code).toBe(1);
-        expect(r.err).toContain('already released');
+        expect(r.err).toContain('already has its names');
         expect(f.names()).toEqual({ '1.0': [A], '1.21': [B] });
     });
 
@@ -165,6 +166,12 @@ describe('since — reading a surface and a version', () => {
         })).toEqual(['/elements/aparte-x/package', '/elements/aparte-x/attributes/a']);
     });
 
+    it('keeps the date of an event that gains a detail', () => {
+        const before = flattenSurface({ events: { typed: [], names: ['aparte-x'] } });
+        expect(before).toEqual(['/events/aparte-x']);
+        expect(flattenSurface({ events: { typed: ['aparte-x'], names: [] } })).toEqual(before);
+    });
+
     it('names a minor by two numbers and a patch by three', () => {
         expect(['1.21.0', '1.21.3', '2.0.0-beta.1'].map(versionKey)).toEqual(['1.21', '1.21.3', '2.0.0-beta.1']);
     });
@@ -190,5 +197,16 @@ describe('since — which date becomes a badge', () => {
         ['1.21', '1.20.0', '1.21+'],
     ])('%s read from %s is %s', (since, core, label) => {
         expect(sinceLabel(since, core)).toBe(label);
+    });
+});
+
+describe('since — an event of a plugin, which the frozen surface does not hold', () => {
+    it('wears the release it arrived in', () => {
+        expect(sinceEvent('aparte-diff-hunk-action')).toContain('>1.20+<');
+        expect(sinceEvent('aparte-card-action')).toBe('');
+    });
+
+    it('is refused without a date, so the page never says it was always there', () => {
+        expect(() => sinceEvent('aparte-nobody-dated-me')).toThrow('PLUGIN_EVENTS');
     });
 });
