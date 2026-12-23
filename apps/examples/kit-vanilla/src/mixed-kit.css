@@ -1,0 +1,5 @@
+/* The class table of the mixed kit: what the app's own design system would bring. */
+.mk-row { display: flex; gap: 4px; }
+.mk-btn { font: 13px system-ui; padding: 4px 10px; border: 1px solid #888; border-radius: 4px; background: #fff; color: #111; }
+.mk-input { font: 13px system-ui; padding: 4px 6px; border: 1px solid #888; border-radius: 4px; }
+.mk-option { font: 13px system-ui; }
