@@ -1,8 +1,8 @@
 {
-  "01 two chats, two replies, one stopped (vanilla)": "two requests: true; A [text, cut, streaming]: [\"\",true,false]; B: [\"two\",true,false]; B over [streaming, bubbles in A, in B]: [false,2,2]; events: [\"start A\",\"start B\",\"aborted A\",\"aborted B\"]",
-  "01 two chats, two replies, one stopped (react)": "two requests: true; A [text, cut, streaming]: [\"\",true,false]; B: [\"two\",true,false]; B over [streaming, bubbles in A, in B]: [false,2,2]; events: [\"start A\",\"start B\",\"aborted A\",\"aborted B\"]",
-  "02 two chats, two approvals (vanilla)": "two questions: false; yes in B [ran, asked in A, in B, requests]: [[{\"eur\":2}],0,0,3]; yes in A [ran, requests]: [[{\"eur\":2}],3]",
-  "02 two chats, two approvals (react)": "two questions: false; yes in B [ran, asked in A, in B, requests]: [[{\"eur\":2}],0,0,3]; yes in A [ran, requests]: [[{\"eur\":2}],3]",
+  "01 two chats, two replies, one stopped (vanilla)": "two requests: true; A [text, cut, streaming]: [\"one\",true,false]; B: [\"two more\",false,true]; B over [streaming, bubbles in A, in B]: [false,2,2]; events: [\"start A\",\"start B\",\"aborted A\",\"done B\"]",
+  "01 two chats, two replies, one stopped (react)": "two requests: true; A [text, cut, streaming]: [\"one\",true,false]; B: [\"two more\",false,true]; B over [streaming, bubbles in A, in B]: [false,2,2]; events: [\"start A\",\"start B\",\"aborted A\",\"done B\"]",
+  "02 two chats, two approvals (vanilla)": "two questions: true; yes in B [ran, asked in A, in B, requests]: [[{\"eur\":2}],1,0,3]; yes in A [ran, requests]: [[{\"eur\":2},{\"eur\":1}],4]",
+  "02 two chats, two approvals (react)": "two questions: true; yes in B [ran, asked in A, in B, requests]: [[{\"eur\":2}],1,0,3]; yes in A [ran, requests]: [[{\"eur\":2},{\"eur\":1}],4]",
   "03 a conversation left during its reply, another one written (vanilla)": "the new one [bubbles, streaming]: [0,false]; on screen: [\"reply B\",2,true]; still streaming: true; the first was cut: true; disk: [[\"u:qa\",\"a:Start \"],[\"u:qb\",\"a:reply B\"]]; back [text, bubbles, streaming]: [\"Start\",2,false]",
   "03 a conversation left during its reply, another one written (react)": "the new one [bubbles, streaming]: [0,false]; on screen: [\"reply B\",2,true]; still streaming: true; the first was cut: true; disk: [[\"u:qa\",\"a:Start \"],[\"u:qb\",\"a:reply B\"]]; back [text, bubbles, streaming]: [\"Start\",2,false]",
   "04 a conversation left during its reply, then deleted (vanilla)": "cut: true; disk: []",
