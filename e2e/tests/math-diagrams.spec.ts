@@ -10,7 +10,7 @@
  * after the turn ends would prove nothing about during.
  *
  * Each Markdown provider a site can choose recognises maths on its own (`?markdown=`):
- * marked redrawing the reply, marked's streaming entry, streaming-markdown.
+ * streaming-markdown alone, marked redrawing the reply, marked's streaming entry, or both.
  */
 
 import { test, expect, type Page } from '@playwright/test';
@@ -34,7 +34,7 @@ async function watch(page: Page, selector: string): Promise<() => Promise<{ whil
     return () => page.evaluate(() => (window as unknown as { __seen: { whileStreaming: boolean; errorShown: boolean } }).__seen);
 }
 
-for (const markdown of ['', 'marked-streaming', 'smd']) {
+for (const markdown of ['', 'marked', 'marked-streaming', 'both']) {
     test(`maths is drawn while the reply streams${markdown ? ` (?markdown=${markdown})` : ''}`, async ({ page }) => {
         const errors = collectPageErrors(page);
         await installLlmMock(page, { scenario: 'math', pace: 60 });

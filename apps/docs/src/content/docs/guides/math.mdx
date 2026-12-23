@@ -34,17 +34,16 @@ formula shows twice, and the plugin says so once in the console.
 ## Which Markdown provider
 
 Maths is recognised by the Markdown provider, before Markdown can read it: to Markdown, `\,` is an
-escape and `a*b*c` is emphasis. [`@aparte/plugin-marked`](/guides/markdown/), streaming or not, and
-`@aparte/plugin-streaming-markdown` do it on their own once `setupKatex()` has run — nothing else
-to configure. To keep dollars as text whatever is registered, pass `math: false` to the marked
+escape and `a*b*c` is emphasis. [`@aparte/plugin-streaming-markdown`](/guides/markdown/) and
+`@aparte/plugin-marked`, streaming or not, do it on their own once `setupKatex()` has run — nothing
+else to configure. To keep dollars as text whatever is registered, pass `math: false` to the marked
 provider.
 
 Both read maths by the rules in the table below; they differ in when a formula appears while
-the reply streams. `@aparte/plugin-marked/streaming` draws a `$$`, `\[` or `\(` formula as it
-arrives, and a single `$` once it closes. `@aparte/plugin-streaming-markdown` draws a display
-formula opened by `$$` or `\[` on its own line as it arrives, and any other once its closer has
-come. The finished reply is drawn by the one-shot provider — marked, in the
-[recommended setup](/guides/markdown/).
+the reply streams. `@aparte/plugin-streaming-markdown` draws a display formula opened by `$$` or
+`\[` on its own line as it arrives, and any other once its closer has come.
+`@aparte/plugin-marked/streaming` draws a `$$`, `\[` or `\(` formula as it arrives, and a single `$`
+once it closes.
 
 A provider of your own hands maths over by writing the markup remark-math already writes:
 `<code class="language-math math-inline">TeX</code>` inline, and

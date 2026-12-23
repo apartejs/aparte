@@ -122,7 +122,7 @@ the reply. With the client running, turn on retry and edit with
 ## Configure it at bootstrap
 
 ```bash
-npm install @aparte/provider-openai-compat @aparte/plugin-marked @aparte/plugin-model-selector @aparte/locales
+npm install @aparte/provider-openai-compat @aparte/plugin-streaming-markdown @aparte/plugin-model-selector @aparte/locales
 ```
 
 ```ts
@@ -134,7 +134,7 @@ export const aparte = provideAparte({
   providers: [createOpenAICompatProvider(presets.OPENROUTER)],
   plugins: {
     actions: [async () => { await import('@aparte/plugin-model-selector'); }],
-    markdown: () => import('@aparte/plugin-marked').then((m) => m.setupMarkedProvider()),
+    markdown: () => import('@aparte/plugin-streaming-markdown').then((m) => m.setupStreamingMarkdownProvider()),
   },
   modelConfig: { defaultProvider: 'openrouter', defaultModel: 'openai/gpt-4o-mini' },
   locale: fr,

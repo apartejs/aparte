@@ -17,9 +17,9 @@ import Fields from '../../../generated/api/segments/text.fields.mdx';
 
 The words of a reply are a `text` segment, or the message's `content` when it is plain text.
 Core has no Markdown dependency: until you install a renderer, it shows the text as it is,
-escaped, with its line breaks. Two plugins add the formatting: `@aparte/plugin-marked` renders a
-finished reply, `@aparte/plugin-streaming-markdown` renders one while it arrives. Whatever
-renders it, the HTML goes through core's sanitizer before it reaches the page.
+escaped, with its line breaks. `@aparte/plugin-streaming-markdown` adds the formatting, while a
+reply arrives and once it is done. Whatever renders it, a finished reply goes through core's
+sanitizer before it reaches the page.
 
 ## Variants
 
@@ -27,9 +27,9 @@ renders it, the HTML goes through core's sanitizer before it reaches the page.
 
 <Variant id="response-streaming" />
 
-With the streaming plugin, each chunk is appended to what is already on screen instead of
-re-parsing the whole reply, so a list grows item by item and `**bold` is bold before its closing
-marks arrive. When the turn ends, the reply is rendered once more in full.
+Each chunk is appended to what is already on screen instead of re-parsing the whole reply, so a
+list grows item by item and `**bold` is bold before its closing marks arrive. When the turn ends,
+nothing moves: the reply reads as it did at its last chunk.
 
 ### With no renderer installed
 
@@ -40,15 +40,13 @@ The text stays readable and safe; the Markdown marks show as typed.
 ## Usage
 
 ```ts
-import { setupMarkedProvider } from '@aparte/plugin-marked';
 import { setupStreamingMarkdownProvider } from '@aparte/plugin-streaming-markdown';
 
-setupMarkedProvider(); // a finished reply, in full
-setupStreamingMarkdownProvider(); // a reply while it streams
+setupStreamingMarkdownProvider();
 ```
 
-`marked` is a peer dependency: install it beside the plugins. The streaming plugin brings its parser with it. The
-[Markdown and code](/guides/markdown/) guide covers the options.
+The plugin brings its parser with it. The [Markdown and code](/guides/markdown/) guide covers the
+code colours, and when to use marked instead.
 
 ### Show where the words arrive
 

@@ -76,7 +76,7 @@ support widget, a research assistant, a shopping assistant, a travel concierge �
 ## Quick start — no framework
 
 ```bash
-npm install @aparte/core @aparte/provider-openai-compat @aparte/plugin-marked marked
+npm install @aparte/core @aparte/provider-openai-compat @aparte/plugin-streaming-markdown
 ```
 
 ```html
@@ -88,10 +88,10 @@ import '@aparte/core';                 // registers the <aparte-*> custom elemen
 import '@aparte/core/styles.css';      // theme variables + component styles
 import { registerDefaultRenderers, aparteGlobalConfig, AparteClient, AparteDirectTransport } from '@aparte/core';
 import { createOpenAICompatProvider, presets } from '@aparte/provider-openai-compat';
-import { setupMarkedStreamingProvider } from '@aparte/plugin-marked/streaming';
+import { setupStreamingMarkdownProvider } from '@aparte/plugin-streaming-markdown';
 
 registerDefaultRenderers();
-setupMarkedStreamingProvider();        // Markdown, as it streams — core alone shows the text as written
+setupStreamingMarkdownProvider();      // Markdown, as it streams — core alone shows the text as written
 
 // A local model (LM Studio / Ollama) needs no key — just enable CORS in the app.
 // Swap in presets.OPENAI / .MISTRAL / .OPENROUTER (+ a keyResolver) for a cloud vendor.
@@ -104,7 +104,7 @@ aparteGlobalConfig.setBubbleActions({ retry: true, edit: true });
 ```
 
 A real streaming, bring-your-own-key chat — no backend, no build magic.
-→ **[Getting started](https://apartejs.dev/guides/getting-started/)** builds the same chat step by step on a scripted model that needs no key, and wires Markdown from two smaller packages (`@aparte/plugin-marked` and `@aparte/plugin-streaming-markdown`); this page uses the one-call shortcut and a real model.
+→ **[Getting started](https://apartejs.dev/guides/getting-started/)** builds the same chat step by step on a scripted model that needs no key; this page uses a real model.
 
 ## Any framework
 
@@ -113,17 +113,17 @@ list of messages, your components inside tool calls — and the chat keeps its o
 there's even less to wire:
 
 ```bash
-npm install @aparte/react @aparte/core @aparte/provider-openai-compat @aparte/plugin-marked marked react react-dom
+npm install @aparte/react @aparte/core @aparte/provider-openai-compat @aparte/plugin-streaming-markdown react react-dom
 ```
 
 ```tsx
 import { AparteChat, useAparteClient } from '@aparte/react';
 import { aparteGlobalConfig, AparteDirectTransport } from '@aparte/core';
 import { createOpenAICompatProvider, presets } from '@aparte/provider-openai-compat';
-import { setupMarkedStreamingProvider } from '@aparte/plugin-marked/streaming';
+import { setupStreamingMarkdownProvider } from '@aparte/plugin-streaming-markdown';
 import '@aparte/core/styles.css';
 
-setupMarkedStreamingProvider();
+setupStreamingMarkdownProvider();
 aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider(presets.OPENROUTER));
 aparteGlobalConfig.setTransport(new AparteDirectTransport({ byok: true }));
 
@@ -161,7 +161,7 @@ Runnable examples for every framework (plus vanilla) live in
 | `@aparte/runner-n8n` | Put the chat on an n8n chat workflow (Chat Trigger + AI Agent), streamed or not |
 | `@aparte/provider-scenario` | A scripted model — replays turns you wrote, for demos, docs and your own tests |
 | `@aparte/docs-mcp` | The docs as an MCP server — `npx @aparte/docs-mcp` lets your coding agent search and read them |
-| `@aparte/plugin-marked` · `-streaming-markdown` · `-shiki` | Markdown rendering + syntax highlighting |
+| `@aparte/plugin-streaming-markdown` · `-marked` · `-shiki` | Markdown rendering + syntax highlighting |
 | `@aparte/plugin-katex` · `-mermaid` | Maths and diagrams, drawn while the reply streams |
 | `@aparte/plugin-echarts` · `-chartjs` | Charts from a fenced block or a tool's result, on the library you already use |
 | `@aparte/plugin-a2ui` | An interface the model composes in A2UI (a form, a card with buttons), drawn with your own components, its fields and buttons wired back |
