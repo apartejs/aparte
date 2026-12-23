@@ -51,6 +51,16 @@ describe('@aparte/plugin-streaming-markdown — live URL safety', () => {
         if (a) expect(a.getAttribute('href')).toBeNull();
     });
 
+    it('drops a javascript: address spelled with entities', () => {
+        const md = '[a](java&#115;cript:alert(1)) [b](&#x6A;avascript:alert(1)) [c](javascript&#58;alert(1)) <java&#115;cript:alert(1)>';
+        for (const chunks of [[md], [...md]]) {
+            const target = document.createElement('div');
+            streamInto(target, chunks);
+            expect([...target.querySelectorAll('a')].map((a) => a.textContent)).toEqual(['a', 'b', 'c']);
+            expect(target.querySelector('a[href]')).toBeNull();
+        }
+    });
+
     it('drops a javascript: image src', () => {
         const target = document.createElement('div');
         streamInto(target, ['![alt](javascript:alert(1))']);
@@ -114,7 +124,8 @@ describe('@aparte/plugin-streaming-markdown — external links while the message
     ] as const) {
         it(`hardens ${label} (${url})`, () => {
             const a = anchor(`[ok](${url})`);
-            expect(a.getAttribute('href')).toBe(url);
+            // Written as an address is sent, the way the one-shot path writes it.
+            expect(a.getAttribute('href')).toBe(encodeURI(url));
             expect(a.getAttribute('target')).toBe('_blank');
             expect(a.getAttribute('rel')).toBe('noopener noreferrer');
         });
@@ -271,6 +282,17 @@ describe('@aparte/plugin-streaming-markdown — a picture while the message stre
         expect(img.getAttribute('src')).toBe('https://cdn.example.com/cat.png');
         expect(img.getAttribute('alt')).toBe('a cat');
         expect(img.getAttribute('referrerpolicy')).toBe('no-referrer');
+    });
+
+    it('keeps a held picture inside the link it is in', () => {
+        const target = document.createElement('div');
+        const r = aparteGlobalConfig.createStreamingMarkdownRenderer(target)!;
+        for (const char of '[![badge](https://example.com/b.svg)](https://example.com) fin') r.write(char);
+        r.end();
+        const links = target.querySelectorAll('a');
+        expect(links).toHaveLength(1);
+        expect(links[0]!.getAttribute('href')).toBe('https://example.com');
+        expect(links[0]!.querySelector('[data-aparte-image]')!.getAttribute('data-aparte-image')).toBe('https://example.com/b.svg');
     });
 
     it('loads a data: picture, which makes no request', () => {
@@ -575,5 +597,74 @@ describe('@aparte/plugin-streaming-markdown — the maths corpus plugin-marked r
 
     it.each(MATH_CORPUS.map((c) => [c.md, c] as const))('%j', (_md, c) => {
         expect(mathsOf(c.md)).toEqual(expected(c));
+    });
+});
+
+describe('@aparte/plugin-streaming-markdown — a table', () => {
+    it('aligns a column the way the reply asks', () => {
+        const config = new AparteConfig();
+        setupStreamingMarkdownProvider(config);
+        const target = document.createElement('div');
+        const r = config.createStreamingMarkdownRenderer(target)!;
+        const cells = (tag: string): (string | null)[] => [...target.querySelectorAll(tag)].map((cell) => cell.getAttribute('align'));
+        r.write('| Poste | Prix |\n|---|--:|\n');
+        expect(cells('th')).toEqual([null, 'right']);
+        r.write('| Hôtel | 90 € |\n| Repas |\n');
+        r.end();
+        expect(cells('td')).toEqual([null, 'right', null, 'right']);
+        // What a sanitizer pass keeps, since a complete reply goes through it.
+        expect(config.sanitizeHtml(target.innerHTML)).toBe(target.innerHTML);
+    });
+});
+
+describe('@aparte/plugin-streaming-markdown — a mark the reply never closes', () => {
+    let target: HTMLElement;
+    let writer: { write(chunk: string): void; end(): void };
+
+    beforeEach(() => {
+        const config = new AparteConfig();
+        setupStreamingMarkdownProvider(config);
+        target = document.createElement('div');
+        document.body.appendChild(target);
+        writer = config.createStreamingMarkdownRenderer(target)!;
+    });
+    afterEach(() => target.remove());
+
+    it('gives a stray star back, and keeps the bold inside it', () => {
+        writer.write('dépasse 2**31 ms, puis **gras** fin.');
+        const bold = [...target.querySelectorAll('strong')].at(-1)!;
+        expect(bold.textContent).toBe('gras');
+        writer.end();
+        expect(target.innerHTML).toBe('<p>dépasse 2**31 ms, puis <strong>gras</strong> fin.</p>');
+        expect(target.querySelector('strong')).toBe(bold);
+    });
+
+    it('gives brackets and a backtick back as they were typed', () => {
+        for (const char of 'Le tableau[0] et `code') writer.write(char);
+        writer.end();
+        expect(target.innerHTML).toBe('<p>Le tableau[0] et `code</p>');
+    });
+
+    it('keeps a link whose text holds a stray mark', () => {
+        writer.write('Ouvrez [_app.tsx](https://example.com/_app.tsx) puis [_doc.tsx](https://example.com/b).');
+        writer.end();
+        expect([...target.querySelectorAll('a')].map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+            ['_app.tsx', 'https://example.com/_app.tsx'],
+            ['_doc.tsx', 'https://example.com/b'],
+        ]);
+    });
+
+    it('keeps a selection in an earlier block when a mark goes back to text', () => {
+        writer.write('Un premier paragraphe.\n\nLe délai de 2**31');
+        const text = [...target.querySelector('p')!.childNodes].at(-1)!;
+        const range = document.createRange();
+        const start = text.nodeValue!.indexOf('premier');
+        range.setStart(text, start);
+        range.setEnd(text, start + 7);
+        writer.write(' ms.\n\nFin.');
+        writer.end();
+        expect(target.querySelectorAll('p')[1]!.innerHTML).toBe('Le délai de 2**31 ms.');
+        expect([range.startContainer, range.startOffset, range.endContainer, range.endOffset]).toEqual([text, start, text, start + 7]);
+        expect(range.toString()).toBe('premier');
     });
 });

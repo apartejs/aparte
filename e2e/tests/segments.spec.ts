@@ -212,7 +212,8 @@ test('a code block in a list ends at its fence, and the rest of the reply is pro
     await chat.send('How do I start it?');
     await mock.release(Math.ceil((MOCK_STEPS.indexOf('It takes a minute.') + 'It takes a minute.'.length) / MOCK_STEPS_PIECE));
 
-    await expect(prose('It takes a minute.')).toBeVisible();
+    // Without its full stop: the parser holds a reply's last character until it knows the next one.
+    await expect(prose('It takes a minute')).toBeVisible();
     await expect(chat.streaming(reply)).not.toHaveCount(0);
     await expect(code).toHaveCount(1);
     await expect(code.locator('pre')).toHaveText(/^npm install \\\s+--save-dev\s*$/);

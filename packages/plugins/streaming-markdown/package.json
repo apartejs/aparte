@@ -33,7 +33,7 @@
         "test:coverage": "vitest run --coverage"
     },
     "dependencies": {
-        "@paulrichez/streaming-markdown": "^0.3.2"
+        "@paulrichez/streaming-markdown": "^0.4.0"
     },
     "peerDependencies": {
         "@aparte/core": ">=1.21.0 <2.0.0"

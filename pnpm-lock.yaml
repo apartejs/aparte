@@ -545,15 +545,15 @@ importers:
       '@aparte/plugin-compaction':
         specifier: workspace:*
         version: link:../../../packages/plugins/compaction
-      '@aparte/plugin-marked':
-        specifier: workspace:*
-        version: link:../../../packages/plugins/marked
       '@aparte/plugin-model-selector':
         specifier: workspace:*
         version: link:../../../packages/plugins/model-selector
       '@aparte/plugin-shiki':
         specifier: workspace:*
         version: link:../../../packages/plugins/shiki
+      '@aparte/plugin-streaming-markdown':
+        specifier: workspace:*
+        version: link:../../../packages/plugins/streaming-markdown
       '@aparte/plugin-subagents':
         specifier: workspace:*
         version: link:../../../packages/plugins/subagents
@@ -1417,8 +1417,8 @@ importers:
   packages/plugins/streaming-markdown:
     dependencies:
       '@paulrichez/streaming-markdown':
-        specifier: ^0.3.2
-        version: 0.3.2
+        specifier: ^0.4.0
+        version: 0.4.0
     devDependencies:
       '@aparte/core':
         specifier: workspace:*
@@ -6418,8 +6418,8 @@ packages:
     resolution: {integrity: sha512-7FNeNl8NCE7aINx7WXiKQrPYZWC/hvrTsmk6zmxbI7LTXE7hVek/n8AfVgpe2y82zl3w0HvCHN0bVKMBoJcC0w==}
     engines: {node: '>= 10.0.0'}
 
-  '@paulrichez/streaming-markdown@0.3.2':
-    resolution: {integrity: sha512-bcLsFhmYm4aQvJiErETzBrtHTL8tqMcyn4UCOJid8E4EKQ/V07xqL4fzrFdcthwF6GkcEdso3w5Z7Z0wt9nfRw==}
+  '@paulrichez/streaming-markdown@0.4.0':
+    resolution: {integrity: sha512-R+t+7JDsf4+TctOTaVPnF5hdaA5kYhxxRCYIVJLg+5tSZJ73x/wxS9fXrNqPGgFW9pKz+9yoUBbOqzinsOv2eA==}
     engines: {node: '>=20'}
 
   '@peculiar/asn1-cms@2.11.0':
@@ -19819,6 +19819,13 @@ snapshots:
       '@tybys/wasm-util': 0.10.3
     optional: true
 
+  '@napi-rs/wasm-runtime@1.2.7(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)':
+    dependencies:
+      '@emnapi/core': 2.0.0-beta.2
+      '@emnapi/runtime': 2.0.0-beta.2
+      '@tybys/wasm-util': 0.10.3
+    optional: true
+
   '@next/env@15.5.28': {}
 
   '@next/swc-darwin-arm64@15.5.28':
@@ -20709,7 +20716,7 @@ snapshots:
 
   '@oxc-parser/binding-wasm32-wasi@0.121.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)':
     dependencies:
-      '@napi-rs/wasm-runtime': 1.2.3(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)
+      '@napi-rs/wasm-runtime': 1.2.7(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)
     transitivePeerDependencies:
       - '@emnapi/core'
       - '@emnapi/runtime'
@@ -21026,7 +21033,7 @@ snapshots:
       '@parcel/watcher-win32-arm64': 2.6.0
       '@parcel/watcher-win32-x64': 2.6.0
 
-  '@paulrichez/streaming-markdown@0.3.2': {}
+  '@paulrichez/streaming-markdown@0.4.0': {}
 
   '@peculiar/asn1-cms@2.11.0':
     dependencies:

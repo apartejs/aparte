@@ -79,6 +79,13 @@ export const MOCK_STEPS = [
 ].join('\n');
 /** How many characters of it each event carries. */
 export const MOCK_STEPS_PIECE = 5;
+/** The `markdown-mix` scenario: what a second Markdown engine used to correct when a reply ended. */
+export const MOCK_MIX = [
+    'The first cell is `arr[0]`, so arr[0] holds 2**31 and *.ts stays as typed.', '',
+    '1. **Open the file**', '', '   It is in https://example.com/docs.', '', '2. **Change it**', '   - the port', '   - the host', '', '   Then save.', '',
+    '| Item | Price |', '| :--- | ---: |', '| Room | 90 € |', '| Meal | 4 € |', '',
+    '- one', '  - nested', '', 'A paragraph after the list.', '',
+].join('\n');
 /** The heading inside the `<artifact>` the `artifact` scenario streams. */
 export const MOCK_ARTIFACT_MARK = 'aparte artifact fixture';
 /** The title the tag carries — what the card shows in its header. */
@@ -155,6 +162,7 @@ export type LlmScenario =
     | 'long-thinking'
     | 'code'
     | 'code-in-a-list'
+    | 'markdown-mix'
     | 'artifact'
     | 'artifact-revise'
     | 'tool-call'
@@ -353,6 +361,12 @@ function bodyForScenario(scenario: LlmScenario): string {
         case 'code-in-a-list':
             return [
                 ...MOCK_STEPS.match(new RegExp(`.{1,${MOCK_STEPS_PIECE}}`, 'gs'))!.map(contentEvent),
+                finishEvent(), usageEvent(), DONE,
+            ].join('');
+
+        case 'markdown-mix':
+            return [
+                ...MOCK_MIX.match(/[^]{1,7}/g)!.map(contentEvent),
                 finishEvent(), usageEvent(), DONE,
             ].join('');
 

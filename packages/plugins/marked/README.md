@@ -1,8 +1,9 @@
 # @aparte/plugin-marked
 
 Markdown rendering for [aparté](https://github.com/apartejs/aparte) via
-[marked](https://marked.js.org). Registers the **one-shot** Markdown provider used for finished /
-re-rendered message bubbles.
+[marked](https://marked.js.org). A chat formats Markdown with `@aparte/plugin-streaming-markdown` alone; choose
+this plugin for HTML in a reply, marked's extensions, reference links, or HTML made on a server.
+[The guide](https://apartejs.dev/guides/markdown/#use-marked-instead) lists what the two read differently.
 
 <img src="https://apartejs.dev/shots/marked.png" alt="A reply written in Markdown, drawn in an aparté chat: a heading, a table, a numbered list and a quote" width="420">
 
@@ -16,8 +17,9 @@ import { setupMarkedProvider } from '@aparte/plugin-marked';
 setupMarkedProvider({ gfm: true, breaks: true }); // options are optional
 ```
 
-`@aparte/core` and `marked` are **peer dependencies**. For token-by-token incremental rendering during
-streaming, add `@aparte/plugin-streaming-markdown` alongside this — or use marked for the stream too:
+`@aparte/core` and `marked` are **peer dependencies**. This call registers the **one-shot** provider: finished and
+restored messages, and a streaming reply from the start at each chunk unless a streaming provider is registered
+beside it. To use marked for the stream too, block by block:
 
 ## Stream with marked
 

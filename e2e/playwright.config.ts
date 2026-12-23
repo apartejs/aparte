@@ -355,6 +355,8 @@ const COMPACTION = /compaction\.spec\.ts/;
 // Mermaid, and each Markdown provider a site can pick. A DEEP suite — the drawing is
 // core's DOM — and Firefox's on vanilla, the third engine to lay a formula out.
 const MATH = /math-diagrams\.spec\.ts/;
+// One Markdown plugin draws the reply, streaming and finished: nothing moves when it ends. DEEP.
+const ONE_MARKDOWN = /one-markdown-engine\.spec\.ts$/;
 // Citations: a provider's annotations read by the real provider, placed by core in the
 // rendered text, the card mounted beside the transcript. DEEP, and Firefox's on vanilla.
 const CITATIONS = /citations\.spec\.ts/;
@@ -396,7 +398,7 @@ const ANGULAR_MAJOR = /angular-major\.spec\.ts/;
 //   viewport to assert core's CSS geometry, and in framework-managed mode the
 //   framework owns the DOM, so such an injection renders no bubble by design.
 // - vanilla-dist owns the human-in-the-loop suite and consumes core's built dist.
-const DEEP: RegExp[] = [TRIGGERS, TURN_SUMMARY, STREAMING, PROGRESSIVE, ERRORS, ACTIONS, SEGMENTS, ARTIFACTS, ATTACH, SELECTOR, RESPONSIVE, SCROLL_BTN, TOOL_ROW_SPACER, OVERLAY, SEND_GLIDE, ACTION_BAR_BELOW, APPROVAL, COMPACTION, MATH, CITATIONS];
+const DEEP: RegExp[] = [TRIGGERS, TURN_SUMMARY, STREAMING, PROGRESSIVE, ERRORS, ACTIONS, SEGMENTS, ARTIFACTS, ATTACH, SELECTOR, RESPONSIVE, SCROLL_BTN, TOOL_ROW_SPACER, OVERLAY, SEND_GLIDE, ACTION_BAR_BELOW, APPROVAL, COMPACTION, MATH, ONE_MARKDOWN, CITATIONS];
 const suiteFor = (k: AppKey): RegExp[] =>
     // vanilla-dist also runs THEMING: its page has no skin at all (a bare
     // `<aparte-chat>`, core's own default composition), which is exactly where the
