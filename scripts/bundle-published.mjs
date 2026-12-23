@@ -25,7 +25,7 @@ const published = {
 };
 
 /** Bundle `source` with esbuild. `options` go to esbuild; nothing is written to disk. */
-export function bundlePublished(source, options = {}) {
+export function bundlePublished(source, { plugins = [], ...options } = {}) {
     // Core's own copy of esbuild: the repo root declares none, and nothing else here needs one.
     const esbuild = createRequire(join(root, 'packages/core/package.json'))('esbuild');
     return esbuild.build({
@@ -33,7 +33,7 @@ export function bundlePublished(source, options = {}) {
         bundle: true, format: 'esm', target: 'es2022', outdir: 'out', write: false, metafile: true, absWorkingDir: root,
         // The repo's tsconfig maps the packages to their source; an app has no such map.
         tsconfigRaw: '{}',
-        plugins: [published],
+        plugins: [published, ...plugins],
         loader: { '.css': 'empty' }, logLevel: 'silent',
         ...options,
     });
