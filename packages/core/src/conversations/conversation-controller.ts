@@ -1,5 +1,5 @@
 import type { AparteSendEventDetail } from '../types/events.js';
-import type { AparteComposer } from '../components/composer/aparte-composer.js';
+import type { AparteComposer, AparteQueuedMessage } from '../components/composer/aparte-composer.js';
 import type { AparteStorageAdapter } from './types.js';
 import { cssEscape } from '../utils/css-escape.js';
 import type { AparteMessage, AparteAttachment, AparteCompactDoneEventDetail, AparteToolCallSegment } from '../types/index.js';
@@ -710,6 +710,7 @@ export class AparteConversationController {
     async setConversationId(id: string | null): Promise<void> {
         if (!this._options.keepDrafts || id === this._activeId) {
             await this._openConversation(id);
+            this._giveQueueBack(id);
             return;
         }
         const call = ++this._draftCalls;
@@ -723,6 +724,24 @@ export class AparteConversationController {
             if (call === this._draftCalls) this._draftAway = false;
         }
         if (call === this._draftCalls) await this._restoreDraft(call);
+        if (call === this._draftCalls) this._giveQueueBack(id);
+    }
+
+    /** By conversation, the messages that waited for a reply this chat left; the empty key as for {@link _drafts}. */
+    private readonly _queues = new Map<string, AparteQueuedMessage[]>();
+
+    /** They belong to the conversation they were written in, not to the field: leaving takes them along… */
+    private _leaveQueue(): void {
+        const waiting = this._composer?._takeQueue?.() ?? [];
+        if (waiting.length > 0) this._queues.set(this._openId() ?? '', waiting);
+    }
+
+    /** …and coming back puts them in its field, unsent, as a Stop does. Not for an opening the person left meanwhile. */
+    private _giveQueueBack(id: string | null): void {
+        const waiting = this._activeId === id ? this._queues.get(id ?? '') : undefined;
+        if (!waiting) return;
+        this._queues.delete(id ?? '');
+        this._composer?._backToField(waiting);
     }
 
     /** Drafts by conversation; the empty key is a chat that has no conversation yet. */
@@ -792,6 +811,7 @@ export class AparteConversationController {
             this._keptManager = null;
         }
         const manager = this._manager();
+        if (isSwitch) this._leaveQueue();
         // Abort any in-flight stream tied to this binding only when actually
         // switching to a different conversation.
         if (isSwitch && this._isStreaming) {
