@@ -1,4 +1,4 @@
-import { contentToText } from '@aparte/core';
+import { contentToText } from '@aparte/core/logic';
 import type { AparteChatMessage, AparteContentPart, AparteTool } from '@aparte/core';
 import type { AgUiInputContent, AgUiMessage, AgUiRunAgentInput } from './wire.js';
 

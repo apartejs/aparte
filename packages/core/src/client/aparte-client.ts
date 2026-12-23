@@ -19,7 +19,7 @@ import type { AparteToolCall, AparteTool, AparteApprovalRuling, AparteToolRun, A
 import type { AparteReasoning, AparteRequestMeta } from '../types/chat.js';
 import type { AparteAttachment, AparteDeferredCall, AparteMessageToken } from '../types/models.js';
 import { AparteChatRequest, AparteChatMessage, AparteContentPart, AparteUsage, AparteFinishReason } from '../types/chat.js';
-import { AparteError, AparteErrorCode } from '../types/errors.js';
+import { AparteError, AparteErrorCode, isAparteError } from '../types/errors.js';
 import { filesToAttachments } from '../utils/files-to-attachments.js';
 import { uuid } from '../utils/uuid.js';
 import { eventOrigin, rootOf } from '../utils/event-target.js';
@@ -2434,7 +2434,7 @@ export class AparteClient {
          * connection, its message kept for the console.
          */
         const asToolCrash = (error: unknown): unknown => {
-            if (toolCrash === undefined || error instanceof AparteError) return error;
+            if (toolCrash === undefined || isAparteError(error)) return error;
             const text = error instanceof Error ? (error.message || error.name) : typeof error === 'string' ? error : String(error);
             return text === toolCrash ? new AparteError(text, AparteErrorCode.UNKNOWN_ERROR, undefined, error) : error;
         };

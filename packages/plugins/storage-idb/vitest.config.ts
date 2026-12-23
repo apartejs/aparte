@@ -13,6 +13,8 @@ export default defineConfig({
         include: ['src/**/*.test.ts'],
         // Core's Node entry: the conversation manager without the elements, which need a DOM.
         alias: {
+            // Before the bare name: a string alias also matches as a prefix.
+            '@aparte/core/logic': resolve(__dirname, '../../core/src/logic.ts'),
             '@aparte/core': resolve(__dirname, '../../core/src/index.node.ts'),
         },
     },

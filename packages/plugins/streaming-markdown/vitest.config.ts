@@ -11,6 +11,7 @@ export default defineConfig({
         setupFiles: [resolve(__dirname, '../../core/vitest.setup.ts')],
         include: ['src/**/*.test.ts'],
         alias: {
+            '@aparte/core/logic': resolve(__dirname, '../../core/src/logic.ts'),
             '@aparte/core': resolve(__dirname, '../../core/src/index.ts'),
         },
     },

@@ -5,7 +5,7 @@
  * active carries the hint to activate it), and a proxy in front of it answers as an HTML
  * page — a 502 or a 504 when the workflow ran longer than the proxy waits.
  */
-import { AparteError, AparteErrorCode } from '@aparte/core';
+import { AparteError, AparteErrorCode } from '@aparte/core/logic';
 
 const PROXY_STATUS = new Set([502, 504, 524]);
 

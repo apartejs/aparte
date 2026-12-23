@@ -52,7 +52,7 @@ import type {
     AparteFinishReason,
     AparteReasoning,
 } from '@aparte/core';
-import { AparteErrorCode, contentToText } from '@aparte/core';
+import { AparteErrorCode, contentToText } from '@aparte/core/logic';
 import { streamText, jsonSchema, tool } from 'ai';
 import type { LanguageModel, ModelMessage, ToolSet, ToolChoice } from 'ai';
 import { createSourceCollector, nonStreamedAnswer } from './sources.js';

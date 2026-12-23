@@ -40,7 +40,7 @@ import type {
     ModelStatus,
     ModelLoadProgress,
 } from '@aparte/core';
-import { uuid } from '@aparte/core';
+import { uuid } from '@aparte/core/logic';
 import type { BuiltInRunner, Device, Dtype } from './runners/types.js';
 
 

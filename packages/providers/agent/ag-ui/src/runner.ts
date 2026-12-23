@@ -1,4 +1,4 @@
-import { AparteError, AparteErrorCode, toolRefusal, uuid } from '@aparte/core';
+import { AparteError, AparteErrorCode, toolRefusal, uuid } from '@aparte/core/logic';
 import type {
     AparteChatRequest,
     AparteStreamRunEvent,

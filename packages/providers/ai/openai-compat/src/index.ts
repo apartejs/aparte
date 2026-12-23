@@ -35,7 +35,7 @@ import type {
     AparteReasoning,
     AparteModelReasoning,
 } from '@aparte/core';
-import { AparteErrorCode, contentToText } from '@aparte/core';
+import { AparteErrorCode, contentToText } from '@aparte/core/logic';
 import { createSourceCollector } from './sources.js';
 
 // ─── Options ─────────────────────────────────────────────────────────────────

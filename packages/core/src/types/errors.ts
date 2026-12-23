@@ -38,6 +38,17 @@ export enum AparteErrorCode {
     UNKNOWN_ERROR = 'UNKNOWN_ERROR'
 }
 
+/**
+ * Whether `value` is an {@link AparteError}, from this copy of core or another.
+ *
+ * `instanceof` alone reads one copy: a CDN serves `@aparte/core` and `@aparte/core/logic` as two
+ * complete files, so what a provider throws there is not an instance of the page's class.
+ */
+export function isAparteError(value: unknown): value is AparteError {
+    return value instanceof AparteError
+        || (value instanceof Error && value.name === 'AparteError' && typeof (value as { code?: unknown }).code === 'string');
+}
+
 export class AparteError extends Error {
     constructor(
         public override message: string,
@@ -69,7 +80,7 @@ export class AparteError extends Error {
     }
 
     static from(error: unknown, defaultCode = AparteErrorCode.UNKNOWN_ERROR, defaultStatus?: number): AparteError {
-        if (error instanceof AparteError) return error;
+        if (isAparteError(error)) return error;
 
         const message = error instanceof Error ? error.message : String(error);
 

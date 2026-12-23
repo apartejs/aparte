@@ -320,6 +320,21 @@ for (const profile of PROFILES) {
     });
 }
 
+/**
+ * A provider or a runner takes core's LOGIC, never its root: Metro keeps every module it reaches,
+ * so one value imported from the root would put the whole client in a mobile app. `runner-n8n`
+ * is left out: its buttons ask their question in the page.
+ */
+check('the providers and the AG-UI runner never reach the root of core', async () => {
+    const names = ['@aparte/runner-ag-ui', '@aparte/provider-ai-sdk', '@aparte/provider-openai-compat', '@aparte/provider-scenario', '@aparte/provider-transformers'];
+    for (const name of names) {
+        const { metafile } = await bundlePublished(`import * as all from '${name}'; console.log(all);`, { ...onAPhone, external: ['ai', '@huggingface/transformers'] });
+        const core = Object.keys(metafile.inputs).filter((path) => path.includes('packages/core/dist/'));
+        assert.ok(core.some((path) => path.endsWith('/logic.js')), `${name} takes nothing from core's logic: the reader went blind`);
+        assert.deepEqual(core.filter((path) => /\/dist\/index(\.node)?\.js$/.test(path)), [], `${name} reaches the root of core`);
+    }
+});
+
 /** A whole turn: the loop, the transport with the fetch it is given, the provider's parser. */
 const PHONE_TURN = `${PHONE_CONFIG}
 import { runStreamAgent } from '@aparte/engine';

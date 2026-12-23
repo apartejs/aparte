@@ -37,6 +37,8 @@ export default defineConfig({
         // The server renders run in their own project (vitest.server.config.ts).
         exclude: ['src/**/*.server.test.ts', '**/node_modules/**'],
         alias: {
+            // Before the bare name: a string alias also matches as a prefix.
+            '@aparte/core/logic': resolve(__dirname, '../../core/src/logic.ts'),
             '@aparte/core': resolve(__dirname, '../../core/src/index.ts'),
         },
     },
