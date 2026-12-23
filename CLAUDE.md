@@ -56,6 +56,12 @@ apartejs/
 **Mental model**
 - `@aparte/core` = the *engine surface* (web components, no framework, no deps).
 - `@aparte/engine` = the agent loop (`runStreamAgent`) that core can drive via a seam.
+- `@aparte/plugin-streaming-markdown` = the Markdown a chat installs, on its own: it formats a reply
+  while it streams and once it is done. Its parser is our fork (`@paulrichez/streaming-markdown`, its
+  own repo). `@aparte/plugin-marked` is the other choice (HTML in a reply, marked extensions, reference
+  links, HTML made on a server). `src/__tests__/same-as-marked.test.ts` holds the parser to what marked
+  draws, with the differences we chose listed in it: that list only gets shorter. A parser not published
+  yet runs under it with `APARTE_SMD=<path to smd.js>`.
 - `providers/ai/*` = pluggable LLM adapters (wire-format only; consumer opts in).
 - `providers/agent/*` = runners for agents that run their OWN loop elsewhere (AG-UI);
   they plug in as `streamRunner`, one level above a provider, and aparté runs no loop.

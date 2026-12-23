@@ -7,6 +7,33 @@ guide:
   group: help
 ---
 
+## Upgrading to 2.0
+
+### One Markdown package is enough
+
+`@aparte/plugin-streaming-markdown` now formats a finished reply as well as a streaming one. If you
+installed `@aparte/plugin-marked` beside it because the guide said so, you can remove it, and a new
+chat weighs about 20 KB less, compressed:
+
+```diff lang="ts"
+  import { setupStreamingMarkdownProvider } from '@aparte/plugin-streaming-markdown';
+- import { setupMarkedProvider } from '@aparte/plugin-marked';
+
+  setupStreamingMarkdownProvider();
+- setupMarkedProvider();
+```
+
+```bash
+npm uninstall @aparte/plugin-marked marked
+```
+
+Nothing breaks if you keep it: a finished reply is still marked's. Keep it when your replies need HTML
+drawn as elements, a marked extension, reference links, or HTML made on a server.
+[The Markdown guide](/guides/markdown/#use-marked-instead) lists what the two read differently; the one
+you will notice is a single newline, which is a line break now and was a space with marked's defaults.
+
+## Upgrading to 1.0
+
 1.0.0 is the first release under the [stability promise](/reference/stability/): from here on, a
 name on the declared surface keeps its name, and what it does, until 2.0. Getting there takes a few
 changes to code written against 0.x, and most apps need one or two of them.

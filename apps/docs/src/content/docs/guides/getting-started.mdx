@@ -93,14 +93,12 @@ streams until `start()` is called.
 ## Render Markdown
 
 ```bash
-npm install @aparte/plugin-marked @aparte/plugin-streaming-markdown
+npm install @aparte/plugin-streaming-markdown
 ```
 
 ```ts
-import { setupMarkedProvider } from '@aparte/plugin-marked';
 import { setupStreamingMarkdownProvider } from '@aparte/plugin-streaming-markdown';
 
-setupMarkedProvider();
 setupStreamingMarkdownProvider();
 ```
 
@@ -109,9 +107,9 @@ setupStreamingMarkdownProvider();
     caption="The chat these steps build, with Shiki colouring its code. Ask it for a haiku, a table or some code."
 />
 
-Models answer in Markdown, and core shows it as plain text until a renderer is set: the first
-plugin formats a finished message, the second formats it while it streams. Set them before the
-chat renders. [Shiki](/guides/markdown/) colours the code blocks.
+Models answer in Markdown, and core shows it as plain text until a renderer is set. This one
+formats a reply while it streams and once it is done. Set it before the chat renders.
+[Shiki](/guides/markdown/) colours the code blocks.
 
 ## Wire a real model
 
