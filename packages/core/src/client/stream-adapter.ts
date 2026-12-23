@@ -29,7 +29,7 @@ import { uuid } from '../utils/uuid.js';
 import { AparteErrorCode } from '../types/errors.js';
 import { resolveConfig } from '../config/config-context.js';
 import { dispatchLifecycleEvent } from './lifecycle-events.js';
-import { injectToolRendererStyles } from '../renderers/segment-renderers.js';
+import { injectToolRendererStyles } from '../renderers/tool-renderer-styles.js';
 
 // Written where nothing draws, for the code that must not load a renderer; still named here.
 export { toolRefusal, runSubAgent, startSubAgent } from './run-events.js';

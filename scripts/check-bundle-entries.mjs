@@ -346,6 +346,65 @@ for (const manifest of ZERO_DEP_PACKAGES) {
 }
 
 /**
+ * No published module of core imports itself back, however far round.
+ *
+ * Core ships one file per module, so its modules run in the order the CONSUMER's bundler leaves
+ * them. webpack drops the imports of the root an app does not use, and enters what is left by
+ * another file: with a cycle in the graph, a constant is then read before the module that declares
+ * it has run. A list of renderers did exactly that — `import '@aparte/core'` alone built without a
+ * word, threw on load and defined no element, in webpack's production mode only. With no cycle, a
+ * module's dependencies have always run first, whichever file is entered.
+ */
+const CORE_DIST = 'packages/core/dist';
+/** Below this many modules read, the walk went blind. */
+const MODULE_FLOOR = 100;
+
+function modulesIn(dir) {
+    if (!existsSync(dir)) return [];
+    return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+        const full = resolve(dir, entry.name);
+        if (entry.isDirectory()) return modulesIn(full);
+        return entry.name.endsWith('.js') ? [full] : [];
+    });
+}
+
+/** The first cycle found from any of `files`, as the files it goes through, or null. */
+function findCycle(files) {
+    const done = new Set();
+    const path = [];
+    const visit = (file) => {
+        const at = path.indexOf(file);
+        if (at >= 0) return [...path.slice(at), file];
+        if (done.has(file)) return null;
+        path.push(file);
+        for (const spec of specifiers(file)) {
+            const next = spec.startsWith('.') ? resolve(dirname(file), spec) : null;
+            const cycle = next && existsSync(next) ? visit(next) : null;
+            if (cycle) return cycle;
+        }
+        path.pop();
+        done.add(file);
+        return null;
+    };
+    for (const file of files) {
+        const cycle = visit(file);
+        if (cycle) return cycle;
+    }
+    return null;
+}
+
+const coreModules = modulesIn(CORE_DIST);
+if (coreModules.length < MODULE_FLOOR) problems.push(`only ${coreModules.length} module(s) read in ${CORE_DIST}, expected at least ${MODULE_FLOOR}.`);
+const cycle = findCycle(coreModules);
+if (cycle) {
+    problems.push(
+        `${CORE_DIST} has an import cycle: ${cycle.map((file) => file.replace(/\\/g, '/').split('/dist/').pop()).join(' -> ')}\n`
+        + '    why    : a bundler that enters it by another file reads a constant before it exists, and the\n'
+        + '             page loads with no element. Move what both sides need into a file of its own.',
+    );
+}
+
+/**
  * No other package ships a copy of core.
  *
  * Rollup compares a string in `external` word for word, so `'@aparte/core'` leaves
@@ -398,5 +457,5 @@ if (problems.length) {
 }
 
 console.log(
-    `[bundle-entries] OK: ${CONTRACTS.length} entry points import only what their contract allows, and none of ${mapped} packages copies core.`,
+    `[bundle-entries] OK: ${CONTRACTS.length} entry points import only what their contract allows, none of ${mapped} packages copies core, and no import cycle in core's ${coreModules.length} modules.`,
 );
