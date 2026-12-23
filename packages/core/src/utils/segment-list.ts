@@ -13,7 +13,7 @@
  * DOM-free, so the SSR barrel carries it and a plugin's wiring can be tested in Node.
  */
 import type { AparteConfig } from '../config/aparte-config.js';
-import type { StreamAdapterTarget } from '../client/stream-adapter.js';
+import type { StreamAdapterTarget } from '../client/run-events.js';
 import type { AparteSegment } from '../types/index.js';
 import { adoptSegment, mergeSegmentUpdate, renumberSegments, stampSegmentOnInsert, stampSegmentOnUpdate } from './segments.js';
 

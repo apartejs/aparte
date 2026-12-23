@@ -19,8 +19,9 @@ import type { AparteElicitationFieldRenderer } from './elicitation-field-rendere
 import type { AparteSiblingNavRenderer } from './sibling-nav-renderer.js';
 import type { AparteBubbleShellRenderer } from './bubble-shell-renderer.js';
 import type { AparteAIProvider, AparteAIModel, AparteModelConfig } from '../types/model-provider.js';
-import type { AparteTransport } from '../transport/index.js';
-import { AparteDirectTransport } from '../transport/index.js';
+import type { AparteTransport } from '../transport/types.js';
+// The class from its own file: the transport barrel also loads the server handler.
+import { AparteDirectTransport } from '../transport/direct-transport.js';
 import type {
     AparteTool, AparteToolHandler, AparteToolRenderer, AparteToolSummary, AparteToolInputFormatter, AparteToolCall, AparteToolMatcher, AparteToolDisplay,
     AparteApprovalPolicy, AparteApprovalRuling, AparteToolLine,
@@ -49,7 +50,7 @@ import { escapeHtml } from '../utils/escape.js';
 import { chatBoundaryOf } from '../utils/chat-boundary.js';
 import { ToolTable } from './tool-table.js';
 import type { AparteStepLabel } from './step-label.js';
-import type { AparteStreamRunEvent, StreamAdapterTarget } from '../client/stream-adapter.js';
+import type { AparteStreamRunEvent, StreamAdapterTarget } from '../client/run-events.js';
 
 export type AparteMarkdownProvider = (raw: string) => string;
 export type AparteHighlightProvider =
