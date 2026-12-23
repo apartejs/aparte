@@ -51,7 +51,7 @@ function chat(answers: (AparteStreamEvent[] | 'open')[], ask: (call: ApprovalCal
         files: { attach: () => [], reopen: async () => undefined, dataUrl: async () => '', text: async () => '' },
         chatConfig: () => config, chatId: () => 'here', conversationId: () => undefined, autoReplies: () => true,
         ask, emitLifecycleEvent: (type) => { events.push(type.replace('aparte-message-', '')); },
-        observe: () => false, toolStarting: () => {}, turnDone: () => { events.push('over'); },
+        observe: () => false, toolStarting: () => {}, turnDone: () => { events.push('over'); }, runsElsewhere: () => false,
     };
     return {
         session: new ChatSession(store, config, {}, ports), store, requests, events, paid,

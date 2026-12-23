@@ -20,8 +20,8 @@ import { dispatchLifecycleEvent } from './lifecycle-events.js';
 import { runEventObservers } from './run-event-observers.js';
 import type { StreamAdapterTarget } from './run-events.js';
 
-/** `config` is the client's; the chat may resolve another, its own. */
-export function pagePorts(target: HTMLElement, config: AparteConfig, turnDone: () => void): SessionPorts {
+/** `config` is the client's; the chat may resolve another, its own. `client`: what only it knows. */
+export function pagePorts(target: HTMLElement, config: AparteConfig, client: Pick<SessionPorts, 'turnDone' | 'runsElsewhere'>): SessionPorts {
     // A target may be a stand-in and no element: the client's config is then the chat's.
     const chatConfig = (): AparteConfig => (target instanceof Element ? resolveConfig(target) : config);
     // One per reply, so an observer that throws is reported once for each. A chat writes one
@@ -59,7 +59,7 @@ export function pagePorts(target: HTMLElement, config: AparteConfig, turnDone: (
             const renderer = config.getToolRenderer(name);
             if (renderer) injectToolRendererStyles(name, renderer);
         },
-        turnDone,
+        ...client,
     };
 }
 

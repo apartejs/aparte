@@ -68,6 +68,21 @@ client.abort();   // every chat of this client
 - Two approvals can wait together, one in each chat.
 - An `aparte-abort` event whose `targetId` names a chat stops that chat only. Without a `targetId` it
   stops them all, as before.
+- A chat that has a client of its own (`scopeToTargetId`) is answered by that client alone. In 1.x the
+  page's client answered it too when both used the same config.
+
+### Hear a turn by its events
+
+In 1.x some apps replaced a method of the transcript, `viewport.appendMessage = …`, to see each write
+of a turn go by. aparté writes the chat's messages in one place now and no longer calls those methods
+on its own elements. Listen to the turn instead:
+
+```ts
+chat.addEventListener('aparte-message-done', (e) => save(e.detail.messageId));
+aparteGlobalConfig.observeRunEvents((event) => log(event));   // each event of the run
+```
+
+An element of yours, with its own `appendMessage`, is written through its methods as before.
 
 ### An import map gains a line
 

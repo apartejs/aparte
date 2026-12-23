@@ -19,7 +19,7 @@ afterEach(() => { for (const u of undo.splice(0)) u(); document.body.innerHTML =
 /** Chats `a` and `b`, a tool that needs a yes, and replies the test writes. */
 function page() {
     const config = new AparteConfig();
-    config.registerAIProvider({ id: 'p', getMetadata: () => ({ id: 'p', name: 'P' }), getModels: () => [{ id: 'm', name: 'M' }], chat: async () => '' } as never);
+    config.registerAIProvider({ id: 'p', getMetadata: () => ({ id: 'p', name: 'P' }), getModels: () => [{ id: 'm', name: 'M' }], chat: async () => '', continueRequest: (request: unknown) => request } as never);
     config.setModelConfig({ defaultProvider: 'p', defaultModel: 'm' });
     const paid: unknown[] = [];
     config.registerTool(
@@ -62,7 +62,7 @@ function page() {
     client.start();
     undo.push(() => client.stop());
     const stop = (detail?: { targetId: string }) => window.dispatchEvent(new CustomEvent('aparte-abort', detail ? { detail } : {}));
-    return { a: chat('a'), b: chat('b'), calls, asked, paid, stop, client };
+    return { a: chat('a'), b: chat('b'), calls, asked, paid, stop, client, config };
 }
 
 describe('two chats, one client', () => {
@@ -138,5 +138,67 @@ describe('two chats, one client', () => {
         await vi.waitFor(() => expect(asked).toHaveLength(1));
         expect(await client.resumeDeferred('b')).toBe(false);
         expect(asked).toHaveLength(1);
+    });
+
+    it('one conversation open in both, cut short: carried on once', async () => {
+        const { a, b, calls } = page();
+        const cut = { id: 'r', role: 'assistant' as const, timestamp: 2, status: 'completed' as const, finishReason: 'length' as const, segments: [{ id: 's', type: 'text' as const, content: 'Once upon' }] };
+        for (const chat of [a, b]) chat.viewport.setMessages([{ id: 'q', role: 'user', content: 'a tale', timestamp: 1 }, cut]);
+        for (const id of ['a', 'b']) window.dispatchEvent(new CustomEvent('aparte-continue', { detail: { messageId: 'r', targetId: id } }));
+        await vi.waitFor(() => expect(calls).toHaveLength(1));
+        await settled();
+        expect(calls).toHaveLength(1);
+    });
+
+    it("Stop finds a chat by its transcript's own id too", async () => {
+        const { a, b, calls, stop } = page();
+        a.viewport.id = 'a-transcript';
+        a.send('one');
+        b.send('two');
+        await vi.waitFor(() => expect(calls).toHaveLength(2));
+        await settled();
+        stop({ targetId: 'a-transcript' });
+        await settled();
+        expect(calls.map((c) => c.cut)).toEqual([true, false]);
+    });
+
+    it('Stop reaches a reply whose transcript was replaced in its chat', async () => {
+        const { a, calls, stop } = page();
+        a.send('one');
+        await vi.waitFor(() => expect(calls).toHaveLength(1));
+        await settled();
+        const next = document.createElement('aparte-chat-viewport') as AparteChatViewport;
+        (a.viewport.parentElement as unknown as { viewport: AparteChatViewport }).viewport = next;
+        a.viewport.replaceWith(next);
+        stop({ targetId: 'a' });
+        await settled();
+        expect(calls[0]!.cut).toBe(true);
+    });
+
+    it('a chat that left the page stops with the next message sent in another', async () => {
+        const { a, b, calls } = page();
+        a.send('one');
+        await vi.waitFor(() => expect(calls).toHaveLength(1));
+        await settled();
+        a.viewport.parentElement!.remove();
+        b.send('two');
+        await vi.waitFor(() => expect(calls).toHaveLength(2));
+        await settled();
+        expect(calls.map((c) => c.cut)).toEqual([true, false]);
+    });
+
+    it('a client of its own for one chat answers it alone, on the same config', async () => {
+        const { a, b, calls, config } = page();
+        const own = new AparteClient({ config, scopeToTargetId: 'b' });
+        own.start();
+        undo.push(() => own.stop());
+        b.send('two');
+        await vi.waitFor(() => expect(calls).toHaveLength(1));
+        await settled();
+        expect(calls).toHaveLength(1);
+        a.send('one');
+        await vi.waitFor(() => expect(calls).toHaveLength(2));
+        await settled();
+        expect(calls).toHaveLength(2);
     });
 });

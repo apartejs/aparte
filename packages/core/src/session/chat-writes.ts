@@ -56,7 +56,7 @@ export function chatOf(element: ForeignChatElement): ChatWrites {
         getMessages,
         getMessage: (id) => element.getMessage?.(id) ?? getMessages().find((m) => m.id === id)
             ?? (!element.getMessage && !element.getMessages && element.segments
-                ? { id, role: 'assistant', segments: [...element.segments], timestamp: 0 } : undefined),
+                ? { id, role: 'assistant', segments: element.segments as AparteSegment[], timestamp: 0 } : undefined),
         append: (message) => element.appendMessage?.(message),
         update(id, updates) {
             if (element.updateMessage) element.updateMessage(id, updates);

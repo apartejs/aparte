@@ -180,15 +180,12 @@ export class ChatSession {
     edit(messageId: string, content: string): Promise<void> { return this._act((own) => this._edit(messageId, content, own)); }
     /** Carry on a reply that was cut off. */
     continue(messageId: string): Promise<void> { return this._act((own) => this._continueOnce(messageId, own)); }
-    /**
-     * Answer the turn a server loop paused. `false` when there was none.
-     *
-     * `taken`: whether another chat already runs into that reply. The same conversation can be open
-     * in two chats, and its question is put once: answered twice, the server would run it twice.
-     */
-    resume(taken: (messageId: string) => boolean = () => false): Promise<boolean> { return this._act((own) => this._resume(taken, own)); }
-    /** Whether a turn of this chat runs into that reply, a pause it waits on included. */
-    runsInto(messageId: string): boolean { return this._turnsInFlight.has(messageId) || this._resuming.has(messageId); }
+    /** Answer the turn a server loop paused. `false` when there was none. */
+    resume(): Promise<boolean> { return this._act((own) => this._resume(own)); }
+    /** Whether a turn of this chat runs into that reply, or is about to: a pause it waits on included. */
+    runsInto(messageId: string): boolean {
+        return this._turnsInFlight.has(messageId) || this._resuming.has(messageId) || this._continuing.has(messageId);
+    }
     /** Every action of this chat, and no other chat's. */
     stop(): void { for (const own of [...this._live]) own.abort(); }
 
@@ -557,7 +554,7 @@ export class ChatSession {
     private async _continueOnce(messageId: string, own: AbortController): Promise<void> {
         // One at a time, from the click on: until the turn starts nothing marks the reply as in
         // flight, and a second click there would run a second continuation into it.
-        if (this._continuing.has(messageId)) return;
+        if (this._continuing.has(messageId) || this._ports.runsElsewhere(messageId)) return;
         this._continuing.add(messageId);
         try {
             await this._continue(messageId, own);
@@ -622,7 +619,7 @@ export class ChatSession {
         );
     }
 
-    private async _resume(taken: (messageId: string) => boolean, own: AbortController): Promise<boolean> {
+    private async _resume(own: AbortController): Promise<boolean> {
         // A resumed reply is a turn: none while the AI is off. It waits for the next load.
         if (!this._ports.autoReplies(this._ports.conversationId())) return false;
         const messages = this._store.getMessages();
@@ -635,7 +632,7 @@ export class ChatSession {
         // Not a reply a turn is already running into: a live pause waits on its panel, and a
         // second load of the conversation (a click on the one already open) would otherwise
         // start the same reply again and put the same question twice.
-        if (!last || open.length + kept.length === 0 || !ticket || this.runsInto(last.id) || taken(last.id)) return false;
+        if (!last || open.length + kept.length === 0 || !ticket || this.runsInto(last.id) || this._ports.runsElsewhere(last.id)) return false;
 
         const config = this._config.getModelConfig();
         // The model the turn ran on, when its provider is still here; else today's default.

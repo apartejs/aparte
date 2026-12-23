@@ -161,6 +161,8 @@ export class AparteClient {
 
         const scope = this.options.scopeToTargetId;
         if (scope) return detail?.targetId === scope;
+        // A chat with a client of its own is answered by that one alone.
+        if (detail?.targetId && [...startedClients()].some((c) => c.scope === detail.targetId)) return false;
 
         /*
          * No `scopeToTargetId`, but a client given its own `config` is still not a
@@ -408,33 +410,46 @@ export class AparteClient {
      * `aparte-abort` with its id as `targetId`.
      */
     abort(): void {
-        for (const session of [...this._busy]) session.stop();
+        for (const session of [...this._busy.keys()]) session.stop();
     }
 
     /** Stop the chat an `aparte-abort` names, and no other; every chat when it names none of this page. */
     private _stopNamed(id: string | undefined, event?: Event): void {
-        const named = id ? [...this._busy].filter((session) => session.id === id) : [];
-        if (named.length > 0) for (const session of named) session.stop();
-        // An id that is a chat of the page, at rest: there is nothing to stop.
-        else if (!id || !this._asRenderTarget(this._byId(id, event))) this.abort();
+        // By the id of the chat, or by its transcript's own.
+        const chat = id ? this._asRenderTarget<ChatElement>(this._byId(id, event)) : null;
+        const shown = chat && this._sessions.get(storeOf(chat) ?? chat);
+        const named = [...this._busy.keys()].filter((session) => session === shown || (id !== undefined && session.id === id));
+        for (const session of named) session.stop();
+        // An id that is a chat of the page, at rest: there is nothing to stop in it.
+        if (named.length > 0 || chat) this._stopTheGone();
+        else this.abort();
+    }
+
+    /** A chat that left the page has no Stop any more, and no name: it ends with the next act of another. */
+    private _stopTheGone(but?: ChatSession): void {
+        for (const [session, element] of [...this._busy]) if (session !== but && element && !element.isConnected) session.stop();
     }
 
     // ── from an event to its chat ──────────────────────────────────────────
 
     /** One session per chat, known by the store it draws: an element that shows another is another chat. */
     private readonly _sessions = new WeakMap<object, ChatSession>();
-    /** The sessions with an action under way: what {@link abort} stops. */
-    private readonly _busy = new Set<ChatSession>();
+    /** The sessions with an action under way, which {@link abort} stops, each with its element when that was in the page. */
+    private readonly _busy = new Map<ChatSession, Element | null>();
 
     /** Run an action of the chat `target` shows, and hold its session as long as one goes on. */
     private async _in<T>(target: ChatElement, act: (session: ChatSession) => Promise<T>): Promise<T> {
         const key = storeOf(target) ?? target;
         let session = this._sessions.get(key);
         if (!session) {
-            session = new ChatSession(chatOf(target), this._config, this.options, pagePorts(target, this._config, () => { void this._readWindowAfterTurn(); }));
+            const mine: ChatSession = session = new ChatSession(chatOf(target), this._config, this.options, pagePorts(target, this._config, {
+                turnDone: () => { void this._readWindowAfterTurn(); },
+                runsElsewhere: (messageId) => [...this._busy.keys()].some((other) => other !== mine && other.runsInto(messageId)),
+            }));
             this._sessions.set(key, session);
         }
-        this._busy.add(session);
+        this._stopTheGone(session);
+        this._busy.set(session, target.isConnected ? target : null);
         try { return await act(session); } finally { if (!session.busy) this._busy.delete(session); }
     }
 
@@ -549,8 +564,7 @@ export class AparteClient {
         const host = typeof target === 'string' ? this._byId(target) : target ?? this.options.targetResolver?.() ?? null;
         const chat = host ? this._asRenderTarget<ChatElement>(host) : this._scanForTarget<ChatElement>();
         if (!chat) return false;
-        return this._in(chat, (session) =>
-            session.resume((id) => [...this._busy].some((other) => other !== session && other.runsInto(id))));
+        return this._in(chat, (session) => session.resume());
     }
 
     /**
