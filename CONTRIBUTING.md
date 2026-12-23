@@ -402,6 +402,11 @@ reads them there:
   `latest` to the first version it sees, whatever the tag. Publish an empty `0.0.0` once;
   `publish.mjs` refuses otherwise.
 - **A stable version never leaves from `next`.** The pull request that carries it targets `main`.
+- **After each release from `main`, bring it into `next`**, never before the release: on `next`,
+  `node scripts/merge-main.mjs`. It settles the version numbers, the changelogs and the
+  generated files, stops on a real conflict, and leaves a branch to open a pull request from.
+  That pull request is merged with a **merge commit**: a squash or a rebase loses what the two
+  branches share, and every conflict comes back at the next release.
 
 ## Styling
 

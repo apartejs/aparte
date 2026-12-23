@@ -26,6 +26,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { lower } from './publishable.mjs';
 import { compareVersions, sortGroups } from './since-lib.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -81,6 +82,11 @@ const CORE = 'packages/core/package.json';
 const version = jsonAt(stable, CORE).version;
 const nextVersion = jsonAt(next, CORE).version;
 const prerelease = nextVersion.includes('-');
+const sync = `sync/${version}`;
+if (prerelease && lower(nextVersion, version)) fail(`${from} has shipped ${version}, which ends the pre-releases of it: move \`next\` up with \`git merge --ff-only ${from}\`.`);
+if (succeeds('rev-parse', '--verify', '--quiet', `refs/heads/${sync}`) && !succeeds('merge-base', '--is-ancestor', sync, next)) {
+    fail(`\`${sync}\` exists, with commits \`next\` does not have: this would drop them. Go on from there, or delete it.`);
+}
 const PEER = /("@aparte\/[^"]+"\s*:\s*")(>=[^"]+)(")/g;
 
 /** The one range every internal peer has at a commit, read rather than computed: `check:peer-ranges` owns its shape. */
@@ -125,7 +131,6 @@ function renumberedStable() {
 
 // ── The merge ────────────────────────────────────────────────────────────────────────────
 const theirs = prerelease ? renumberedStable() : stable;
-const sync = `sync/${version}`;
 git('checkout', '--quiet', '-B', sync, next);
 succeeds('merge', '--no-ff', '--no-commit', theirs);
 if (!succeeds('rev-parse', '--verify', '--quiet', 'MERGE_HEAD')) fail(`git could not start the merge of ${from} (run \`git merge ${from}\` to see why).`);
@@ -178,9 +183,14 @@ if (conflicts().includes(LASTMOD)) {
     const merged = mergeKeys(dates(base), dates(next), dates(stable), (a, b) => (a > b ? a : b));
     save(LASTMOD, `${JSON.stringify(Object.fromEntries([...merged].sort(([a], [b]) => a.localeCompare(b))), null, 2)}\n`);
 }
-for (const file of conflicts().filter((path) => REGENERATED.includes(path))) {
+const kept = conflicts().filter((path) => REGENERATED.includes(path));
+for (const file of kept) {
     git('checkout', '--ours', '--', file);
     git('add', '--', file);
+}
+if (kept.length) {
+    console.log(`[merge-main] kept as next has them, to regenerate: ${kept.join(', ')}.${kept.includes('pnpm-lock.yaml')
+        ? ' A version main raised in the lockfile alone does not come back with `pnpm install`: raise it again.' : ''}`);
 }
 
 const AFTER = `Then, on ${sync}:

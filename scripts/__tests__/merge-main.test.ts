@@ -57,7 +57,7 @@ function repo() {
     git('config', 'user.name', 'test');
     git('config', 'user.email', 'test@example.com');
     mkdirSync(join(root, 'scripts'));
-    for (const file of ['merge-main.mjs', 'since-lib.mjs']) {
+    for (const file of ['merge-main.mjs', 'since-lib.mjs', 'publishable.mjs']) {
         if (existsSync(join(SCRIPTS, file))) cpSync(join(SCRIPTS, file), join(root, 'scripts', file));
     }
     write('.gitattributes', '* text=auto eol=lf\n');
@@ -162,6 +162,21 @@ describe('a 1.x release into `next`, in 2.0.0-next.N', () => {
         expect(JSON.parse(r.read(`${DATA}/since.json`))).toEqual({ names: { '1.20': ['/x/old'], '1.21.1': ['/x/late'], [NEXT]: ['/x/next'] } });
     });
 
+    it('says which files were left as next has them', () => {
+        const r = nextIn2();
+        r.write('pnpm-lock.yaml', 'a: 1\n');
+        r.commit('a lockfile');
+        ship1211(r);
+        r.git('switch', '-q', 'main');
+        r.write('pnpm-lock.yaml', 'a: 2\n');
+        r.commit('a transitive fix');
+        r.git('switch', '-q', 'next');
+        const { code, out } = r.run('main');
+        expect(code).toBe(0);
+        expect(r.read('pnpm-lock.yaml')).toBe('a: 1\n');
+        expect(out).toMatch(/kept as next has them.*pnpm-lock\.yaml/);
+    });
+
     it('does it again for the release after, and gives a package born on main the numbers of next', () => {
         const r = nextIn2();
         ship1211(r);
@@ -197,6 +212,37 @@ describe('a 1.x release into `next`, in 2.0.0-next.N', () => {
 });
 
 describe('what it refuses, before it touches anything', () => {
+    it('a branch of a former run that holds work: a second run would drop it', () => {
+        const r = repo();
+        workOnNext(r);
+        ship1211(r);
+        expect(r.run('main').code).toBe(0);
+        r.write('packages/core/index.js', 'settled by a person\n');
+        r.commit('what a person settled');
+        const settled = r.git('rev-parse', 'HEAD');
+        r.git('switch', '-q', 'next');
+        const { code, out } = r.run('main');
+        expect(out).toContain('`sync/1.21.1` exists');
+        expect(code).toBe(1);
+        expect(r.git('rev-parse', 'sync/1.21.1')).toBe(settled);
+    });
+
+    it('the stable release that ends the pre-releases: next moves up to it instead', () => {
+        const r = repo();
+        r.git('switch', '-q', 'next');
+        r.write('.changeset/pre.json', json({ mode: 'pre', tag: 'next' }));
+        r.release(NEXT, [NEXT, '1.21.0', '1.20.0'], `>=${NEXT} <3.0.0`, { '1.20': ['/x/old'] });
+        r.git('switch', '-q', 'main');
+        r.git('merge', '-q', '--no-ff', '-m', 'next', 'next');
+        r.git('rm', '-q', '.changeset/pre.json');
+        r.release('2.0.0', ['2.0.0', NEXT, '1.21.0', '1.20.0'], '>=2.0.0 <3.0.0', { '1.20': ['/x/old'] });
+        r.git('switch', '-q', 'next');
+        const { code, out } = r.run('main');
+        expect(out).toContain('git merge --ff-only main');
+        expect(code).toBe(1);
+        expect(r.git('rev-parse', '--abbrev-ref', 'HEAD')).toBe('next');
+    });
+
     it('a note of main that names a package: 1.x has not shipped it', () => {
         const r = repo();
         r.git('switch', '-q', 'main');
