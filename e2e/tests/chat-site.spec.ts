@@ -9,6 +9,7 @@
  */
 import { test, expect } from '@playwright/test';
 import { collectPageErrors } from '../helpers/actions';
+import { waitForStill } from '../helpers/settle';
 
 const LIST = 'aparte-conversation-list';
 const VIEWPORT = 'aparte-chat-viewport';
@@ -98,6 +99,53 @@ test('the starters follow the conversation: none over a stored thread, back afte
     await expect(page.locator('aparte-chat-bubble')).toHaveCount(0);
     await expect(starters).toBeVisible();
 });
+
+/*
+ * A new chat changes no height while the viewport's observer reports it. Empty, a wrapper's viewport
+ * takes its content's height, and three things of the last turn counted in it still: the room under
+ * the reply, an overlaid composer's clearance, the scroll button. The observer took them away in its
+ * own report, and the browser raised "ResizeObserver loop completed with undelivered notifications"
+ * on every new chat with the composer overlaid, under all four wrappers. That is an event on the
+ * window, not an exception, so `collectPageErrors` never hears it: an error monitor does, and so does
+ * the console of an app made by the Angular CLI (`provideBrowserGlobalErrorListeners()`).
+ */
+type LoopWindow = Window & { __loops: string[] };
+for (const overlaid of [false, true]) {
+    test(`a new chat raises no ResizeObserver loop error${overlaid ? ', the composer overlaid' : ''}`, async ({ page }) => {
+        await page.setViewportSize({ width: 1000, height: 620 });
+        await page.addInitScript(() => {
+            const w = window as unknown as LoopWindow;
+            w.__loops = [];
+            window.addEventListener('error', (e) => { if (/ResizeObserver loop/.test(e.message)) w.__loops.push(e.message); });
+        });
+        // `view` is the wrappers' name for the overlay, `layout` vanilla's.
+        await page.goto(`/?scenario&fast${overlaid ? '&view=overlay&layout=page' : ''}`);
+        await page.locator(LIST).getByText('Compare three frameworks').click();
+        await expect(page.locator('aparte-chat-bubble')).toHaveCount(2);
+        const editor = page.locator('aparte-composer-input [contenteditable], aparte-composer-input textarea').first();
+        await editor.fill('Write a haiku about web components.');
+        await page.keyboard.press('Enter');
+        await expect(page.locator('aparte-chat-bubble')).toHaveCount(4);
+        await expect(page.locator('.aparte-message[aria-busy="true"]')).toHaveCount(0);
+        await waitForStill(page);
+        // All three are there: a short reply leaves room under it, and the reader goes up.
+        await page.locator(VIEWPORT).hover();
+        await page.mouse.wheel(0, -300);
+        await expect(page.locator('.aparte-scroll-btn')).not.toHaveClass(/aparte-scroll-btn--hidden/);
+        const room = await page.evaluate(() => {
+            const own = document.querySelector<HTMLElement>('.aparte-bottom-spacer');
+            const viewport = document.querySelector<HTMLElement>('aparte-chat-viewport')!;
+            return own ? own.offsetHeight : parseFloat(viewport.style.getPropertyValue('--aparte-fw-spacer'));
+        });
+        expect(room, 'the short reply leaves room under it').toBeGreaterThan(0);
+
+        await page.locator('#new-chat').click();
+        await expect(page.locator('aparte-chat-bubble')).toHaveCount(0);
+        await expect(page.locator('#welcome')).toBeVisible();
+        await waitForStill(page);
+        expect(await page.evaluate(() => (window as unknown as LoopWindow).__loops)).toEqual([]);
+    });
+}
 
 test('the sidebar is a drawer on a phone, opened by the header toggle', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 800 });

@@ -2024,7 +2024,20 @@ export class AparteChatViewport extends HTMLElement {
             // every record, it walked the whole transcript per streamed token.
             const movesBubbles = (nodes: NodeList): boolean => Array.from(nodes).some((n) =>
                 n instanceof Element && (n.tagName === 'APARTE-CHAT-BUBBLE' || n.querySelector('aparte-chat-bubble') !== null));
-            if (mutations.some((m) => movesBubbles(m.addedNodes) || movesBubbles(m.removedNodes))) this._observeTail();
+            if (mutations.some((m) => movesBubbles(m.addedNodes) || movesBubbles(m.removedNodes))) {
+                this._observeTail();
+                // Emptied: what the last turn took in the layout goes now, before the browser lays
+                // the page out, not on the next frame. Under a wrapper's `centerWhenEmpty` an empty
+                // viewport takes its content's height, and the room under the reply, an overlaid
+                // composer's clearance and the scroll button still counted in it: the ResizeObserver
+                // above took them away while reporting that height, and the browser raised
+                // "ResizeObserver loop completed with undelivered notifications" on every new chat.
+                if (!this.querySelector('aparte-chat-bubble')) {
+                    this._updateOverlayInset();
+                    this._recalculateSpacer();
+                    this._updateScrollButton();
+                }
+            }
         });
 
         // Height only, against what was measured when the bubble started being watched: a
