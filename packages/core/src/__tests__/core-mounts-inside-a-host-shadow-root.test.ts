@@ -22,6 +22,7 @@ import '../components/split/aparte-split.js';
 import '../primitives/select/aparte-select.js';
 import '../primitives/select/aparte-option.js';
 import type { AparteConversationListItem } from '../components/conversation-list/aparte-conversation-list.js';
+import type { AparteChatViewport } from '../components/viewport/aparte-chat-viewport.js';
 import { AparteClient } from '../client/aparte-client.js';
 import type { AparteClientOptions } from '../client/aparte-client.js';
 import { AparteConfig } from '../config/index.js';
@@ -226,40 +227,19 @@ describe('the focus reads from the tree it is in', () => {
  * transcript stayed empty. Retry and edit share the resolver, so they went the same way.
  */
 describe('a chat inside a host shadow root answers its own send', () => {
-    /** What the client renders into: the shell carries the id, its viewport renders. */
-    interface FakeChat {
-        chat: HTMLElement;
-        composer: HTMLElement;
-        messages: AparteMessage[];
-        siblings: string[];
+    /** The shell carries the id, its viewport renders, and the gesture starts from its composer. */
+    interface MountedChat {
+        composer: Element;
+        viewport: AparteChatViewport;
+        readonly messages: AparteMessage[];
     }
 
-    function mountChat(root: ParentNode, id: string): FakeChat {
-        const messages: AparteMessage[] = [];
-        const siblings: string[] = [];
-        const viewport = document.createElement('aparte-chat-viewport');
-        Object.assign(viewport as unknown as Record<string, unknown>, {
-            appendMessage: (m: AparteMessage) => { messages.push(m); },
-            getMessages: () => [...messages],
-            updateMessage: (messageId: string, patch: Partial<AparteMessage>) => {
-                const found = messages.find((m) => m.id === messageId);
-                if (found) Object.assign(found, patch);
-            },
-            addSiblingOf: (of: string, m: AparteMessage) => { siblings.push(of); messages.push(m); return m.id; },
-            truncateResponsesAfter: () => {},
-            addSegment: () => {},
-            updateSegment: () => {},
-            setUsage: () => {},
-        });
+    function mountChat(root: ParentNode, id: string): MountedChat {
         const chat = document.createElement('aparte-chat');
         chat.id = id;
-        Object.defineProperty(chat, 'viewport', { value: viewport });
-        chat.appendChild(viewport);
-        // Stands for the composer: the node the gesture starts from.
-        const composer = document.createElement('div');
-        chat.appendChild(composer);
         root.appendChild(chat);
-        return { chat, composer, messages, siblings };
+        const viewport = chat.querySelector('aparte-chat-viewport') as AparteChatViewport;
+        return { composer: chat.querySelector('aparte-composer')!, viewport, get messages() { return viewport.getMessages(); } };
     }
 
     const started: AparteClient[] = [];
@@ -335,14 +315,14 @@ describe('a chat inside a host shadow root answers its own send', () => {
         const root = shadowHost();
         const shadow = mountChat(root, 'shadow-chat');
         for (const chat of [light, shadow]) {
-            chat.messages.push({ id: 'u1', role: 'user', content: 'first', timestamp: 1 });
-            chat.messages.push({ id: 'a1', role: 'assistant', content: 'answer', timestamp: 2 });
+            chat.viewport.appendMessage({ id: 'u1', role: 'user', content: 'first', timestamp: 1 });
+            chat.viewport.appendMessage({ id: 'a1', role: 'assistant', content: 'answer', timestamp: 2 });
         }
         startClient();
 
         ask(shadow.composer, 'aparte-retry', { messageId: 'a1', targetId: 'shadow-chat' });
-        await vi.waitFor(() => expect(shadow.siblings).toEqual(['a1']));
-        expect(light.siblings, 'the retry must not regenerate the other chat').toEqual([]);
+        await vi.waitFor(() => expect(shadow.messages[1]?.id).not.toBe('a1'));
+        expect(light.messages[1]?.id, 'the retry must not regenerate the other chat').toBe('a1');
 
         ask(shadow.composer, 'aparte-edit', { messageId: 'u1', content: 'reworded', targetId: 'shadow-chat' });
         await vi.waitFor(() => expect(shadow.messages[0]?.content).toBe('reworded'));

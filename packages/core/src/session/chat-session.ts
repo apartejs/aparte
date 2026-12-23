@@ -145,7 +145,6 @@ class NoContinuation extends Error {}
  * message on the path? Then an edit or a regenerate, which drop what follows it, would drop
  * what the advisor wrote.
  */
-
 function followedByAHuman(path: readonly AparteMessage[], messageId: string): boolean {
     const at = path.findIndex((m) => m.id === messageId);
     return at !== -1 && path.slice(at + 1).some((m) => m.kind !== undefined || (m.role === 'assistant' && !isModelReply(m)));

@@ -2,6 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { AparteClient } from '../aparte-client.js';
 import { turnHarness, type TurnHarness, type TurnHarnessOptions } from '../../__tests__/turn-harness.js';
 import { AparteConfig } from '../../config/index.js';
+import type { AparteChatViewport } from '../../components/viewport/aparte-chat-viewport.js';
 import type { AparteChatMessage, AparteMessage } from '../../types/index.js';
 
 // jsdom has no object URLs; the echoed bubble of a send with files makes one.
@@ -508,6 +509,18 @@ describe('AparteClient', () => {
         addSiblingOf: vi.fn((_existingId: string, msg: { id: string }) => msg.id),
     });
 
+    /** The one exchange, in a real viewport. */
+    const seeded = (viewport: AparteChatViewport): AparteChatViewport => {
+        viewport.appendMessage({ id: 'u1', role: 'user', content: 'hi', timestamp: 1 });
+        viewport.appendMessage({ id: 'a1', role: 'assistant', content: 'hello', timestamp: 2 });
+        return viewport;
+    };
+    /** A retry reached it: another reply stands where `a1` was. */
+    const wasRetried = (viewport: AparteChatViewport): boolean => {
+        const shown = viewport.getMessages();
+        return shown.length === 2 && shown[1]!.id !== 'a1';
+    };
+
     describe('which chat an event is for', () => {
         it('returns null when no target is in the DOM and no resolver provided', async () => {
             const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -532,39 +545,33 @@ describe('AparteClient', () => {
 
         it('resolves aparte-chat-viewport via DOM scan fallback', async () => {
             // The querySelector matches on tag name.
-            const el = watched(place(document.createElement('aparte-chat-viewport')));
+            const viewport = seeded(place(document.createElement('aparte-chat-viewport') as AparteChatViewport));
             await retry();
-            expect(el.addSiblingOf).toHaveBeenCalledOnce();
+            expect(wasRetried(viewport)).toBe(true);
         });
 
         it('resolves the viewport when an <aparte-chat> shell (no appendMessage) wraps it', async () => {
             // Regression: the bare-vanilla layout. The shell matches the selector
             // FIRST but owns no appendMessage — a blind candidates[0] returned the
             // shell, so retry/edit (and, before its own fix, send) silently no-op'd.
-            const shell = document.createElement('aparte-chat');
-            const viewport = watched(document.createElement('aparte-chat-viewport'));
-            (viewport as any).appendMessage = vi.fn(); // the registered viewport CAN render
-            Object.defineProperty(shell, 'viewport', { get: () => viewport, configurable: true });
-            shell.appendChild(viewport);
-            place(shell);
+            const shell = place(document.createElement('aparte-chat'));
+            const viewport = seeded(shell.querySelector('aparte-chat-viewport') as AparteChatViewport);
 
             await retry();
-            expect(viewport.addSiblingOf).toHaveBeenCalledOnce(); // NOT the shell
+            expect(wasRetried(viewport)).toBe(true); // NOT the shell
         });
 
         it('resolves a shell addressed by id to its delegated viewport', async () => {
             // An id on the <aparte-chat> shell (not the viewport) must still reach
             // the renderable viewport.
+            const other = seeded(place(document.createElement('aparte-chat')).querySelector('aparte-chat-viewport') as AparteChatViewport);
             const shell = document.createElement('aparte-chat');
             shell.id = 'my-chat';
-            const viewport = watched(document.createElement('aparte-chat-viewport'));
-            (viewport as any).appendMessage = vi.fn();
-            Object.defineProperty(shell, 'viewport', { get: () => viewport, configurable: true });
-            shell.appendChild(viewport);
-            place(shell);
+            const viewport = seeded(place(shell).querySelector('aparte-chat-viewport') as AparteChatViewport);
 
             await retry({}, 'my-chat');
-            expect(viewport.addSiblingOf).toHaveBeenCalledOnce();
+            expect(wasRetried(viewport)).toBe(true);
+            expect(wasRetried(other)).toBe(false);
         });
     });
 
@@ -577,8 +584,9 @@ describe('AparteClient', () => {
             window.dispatchEvent(new CustomEvent('aparte-send', { detail: { content: 'hi' } }));
         }
 
+        // An element of the app's own: aparté's is written through the store it shows.
         it('returns the element itself when it exposes appendMessage', () => {
-            const el = document.createElement('aparte-chat-viewport');
+            const el = document.createElement('div');
             (el as any).appendMessage = vi.fn();
             sendTo(el);
             expect((el as any).appendMessage).toHaveBeenCalled();
@@ -586,7 +594,7 @@ describe('AparteClient', () => {
 
         it('returns the delegated .viewport when the element itself cannot render', () => {
             const shell = document.createElement('aparte-chat');
-            const viewport = document.createElement('aparte-chat-viewport');
+            const viewport = document.createElement('div');
             (viewport as any).appendMessage = vi.fn();
             Object.defineProperty(shell, 'viewport', { get: () => viewport, configurable: true });
             sendTo(shell);
