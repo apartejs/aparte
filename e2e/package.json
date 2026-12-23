@@ -17,6 +17,10 @@
         "includedScripts": ["test:ssr", "test:ui", "test:headed", "report", "typecheck", "install-browser"]
     },
     "devDependencies": {
+        "@aparte/core": "workspace:*",
+        "@aparte/plugin-model-selector": "workspace:*",
+        "@aparte/plugin-streaming-markdown": "workspace:*",
+        "@aparte/provider-scenario": "workspace:*",
         "@axe-core/playwright": "^4.13.0",
         "@playwright/test": "^1.49.0",
         "@types/node": "20.11.0",

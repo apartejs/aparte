@@ -211,3 +211,90 @@ describe('the classes of a kit', () => {
         expect([...seen].filter((c) => c.startsWith('aparte-n-')), 'ours, though a kit draws').toEqual([]);
     });
 });
+
+describe('what a person does on the native drawing, and what core does to it', () => {
+    const rect = (el: Element): void => { el.getBoundingClientRect = () => ({ left: 100, top: 100, right: 400, bottom: 300 } as DOMRect); };
+    const press = (el: Element, type: string, x: number, y: number): boolean => el.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y }));
+
+    it('a dialog closes on its veil, not on its padding, nor on a selection let go outside', () => {
+        const asked = vi.fn();
+        mountDialog(box(), { title: 'D', closeLabel: 'x', open: true, onOpenChange: asked }, { owner: chat });
+        const el = one('dialog');
+        rect(el);
+        press(el, 'pointerdown', 110, 110); press(el, 'click', 110, 110);
+        expect(asked, 'its own padding').not.toHaveBeenCalled();
+        press(one('h2'), 'pointerdown', 120, 120); press(el, 'click', 20, 20);
+        expect(asked, 'pressed inside, let go outside').not.toHaveBeenCalled();
+        press(el, 'pointerdown', 20, 20); press(el, 'click', 20, 20);
+        expect(asked).toHaveBeenCalledWith(false, 'outside');
+    });
+
+    it('a dialog something else closed asks, and is shown again when the answer is no', () => {
+        const asked = vi.fn();
+        mountDialog(box(), { title: 'D', closeLabel: 'x', open: true, onOpenChange: asked }, { owner: chat });
+        const el = one<HTMLDialogElement>('dialog');
+        el.close();
+        el.dispatchEvent(new Event('close'));
+        expect(asked).toHaveBeenCalledWith(false, 'other');
+        expect(el.open).toBe(true);
+    });
+
+    it('a kit dialog a role drew is not closed behind its back by the dialog wiring', async () => {
+        const { installDialogTriggersOnce } = await import('../../interop/dialog-triggers.js');
+        installDialogTriggersOnce();
+        aparteGlobalConfig.setKit({ contract: 1, name: 'c', roles: { dialog: { root: 'aparte-dialog' } } });
+        mountDialog(box(), { title: 'D', closeLabel: 'x', open: true }, { owner: chat });
+        const el = one<HTMLDialogElement>('dialog');
+        rect(el);
+        for (const type of ['pointerdown', 'pointerup', 'click']) press(el, type, 20, 20);
+        expect(el.open).toBe(true);
+    });
+
+    it('a field core moves or draws again was not left by the person', () => {
+        const left = vi.fn();
+        // What Chromium does and jsdom does not: a focused element about to be moved is blurred.
+        const { append, remove } = Element.prototype;
+        const blurred = (el: Element): void => { if (el.contains(document.activeElement)) document.activeElement!.dispatchEvent(new FocusEvent('blur')); };
+        Element.prototype.append = function (...nodes) { for (const n of nodes) if (n instanceof Element && n.isConnected) blurred(n); append.apply(this, nodes); };
+        Element.prototype.remove = function () { blurred(this); remove.call(this); };
+        const insert = vi.spyOn(Node.prototype, 'insertBefore').mockImplementation(function (this: Node, node: Node, before: Node | null) { if (node instanceof Element && node.isConnected) blurred(node); insert.mockRestore(); return this.insertBefore(node, before) as never; });
+        try {
+            const h = mountField(box(), { label: 'N', hideLabel: true, onValue: none, onLeave: left }, { owner: chat });
+            one('input').focus();
+            h.update({ label: 'N', hideLabel: true, error: 'Taken', onValue: none, onLeave: left });
+            aparteGlobalConfig.setKit({ contract: 1, name: 'c', roles: { field: { input: 'x' } } });
+            expect(left).not.toHaveBeenCalled();
+            expect(document.activeElement).toBe(one('input'));
+        } finally {
+            Element.prototype.append = append;
+            Element.prototype.remove = remove;
+            insert.mockRestore();
+        }
+    });
+
+    it('a field left in the middle of a word says so once the word is whole', async () => {
+        const left = vi.fn();
+        const b = box();
+        mountField(b, { label: 'N', onValue: none, onLeave: left }, { owner: chat });
+        b.dispatchEvent(new Event('compositionstart'));
+        one('input').dispatchEvent(new FocusEvent('blur'));
+        expect(left).not.toHaveBeenCalled();
+        b.dispatchEvent(new Event('compositionend'));
+        await new Promise((r) => setTimeout(r, 5));
+        expect(left).toHaveBeenCalledTimes(1);
+    });
+
+    it('what core hides is hidden whatever the kit\'s class displays', () => {
+        mountDialog(box(), { kind: 'alert', title: 'D', closeLabel: 'x' }, { owner: chat });
+        mountChoice(box(), { label: 'C', hideLabel: true, value: [], options: [], onValue: none }, { owner: chat });
+        const hidden = [...chat.querySelectorAll<HTMLElement>('[hidden]')];
+        expect(hidden.length).toBeGreaterThanOrEqual(4);
+        expect(hidden.every((el) => el.style.display === 'none')).toBe(true);
+    });
+
+    it('an icon nobody registered leaves the words, never an empty button', () => {
+        mountButton(box(), { label: 'Share', icon: 'nobody', iconOnly: true, onAct: none }, { owner: chat });
+        mountActions(box(), { label: 'R', items: [{ id: 'x', label: 'Export', icon: 'nobody' }], onAct: none }, { owner: chat });
+        expect([...chat.querySelectorAll('button')].map((b) => [b.textContent, b.classList.contains('aparte-n-btn--icon')])).toEqual([['Share', false], ['Export', false]]);
+    });
+});

@@ -154,7 +154,7 @@ export class Live<R extends Role = Role> implements RoleHost {
         this.ask = ask;
         if (!this.gone) this.sync();
         // Its owner left the page and came back (a tab kept in memory): the role comes back with it.
-        else if (belongs(this.owner)) this.start();
+        else if (belongs(this.owner) && !page.boxes.has(this.box)) this.start();
     }
     /** Tell the drawing, if there is something to tell. `force`: it showed a change nobody took. */
     sync(force = false): void {
@@ -359,7 +359,8 @@ export class Live<R extends Role = Role> implements RoleHost {
 function refreshKits(): void {
     const moved = [...page.lives].filter((l) => l.kitMoved);
     for (const l of moved) l.undraw();
-    for (const l of moved) l.draw();
+    // What one of them told the app as it went may have ended another.
+    for (const l of moved) if (!l.gone) l.draw();
 }
 
 /** Roles whose chat was given another config: all of them at once, when the sweep is over. */
@@ -418,7 +419,12 @@ export function mount<R extends Role>(live: Live<R>): RoleHandle<R> {
         update: (next) => { if (here) live.update(next); },
         focus: (part, select) => { if (here) live.focus(part ?? null, select ?? false); },
         rect: (part) => (here ? live.rect(part ?? null) : null),
-        destroy: () => { if (!here) return; here = false; live.leave(); live.box.removeAttribute('data-aparte-role'); },
+        destroy: () => {
+            if (!here) return;
+            here = false;
+            live.leave();
+            if (!page.boxes.has(live.box)) live.box.removeAttribute('data-aparte-role');
+        },
     };
 }
 

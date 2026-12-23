@@ -30,6 +30,8 @@ const PORTS = {
     svelte5: 5307,
     // The same app as `angular`, its very sources, on Angular 22 — see apps/examples/angular22/README.
     angular22: 5309,
+    // A chat that wears a UI kit, and the kit conformance page — see apps/examples/kit-vanilla.
+    'kit-vanilla': 5310,
 } as const;
 
 type AppKey = keyof typeof PORTS;
@@ -46,6 +48,7 @@ const APP_DIRS: Record<AppKey, string> = {
     'vanilla-dist': 'apps/examples/vanilla-dist',
     angular: 'apps/examples/angular',
     angular22: 'apps/examples/angular22',
+    'kit-vanilla': 'apps/examples/kit-vanilla',
 };
 
 // Vite dev server for `app`, forcing the port.
@@ -133,7 +136,12 @@ const APPS: Record<AppKey, { server: ReturnType<typeof viteServer> }> = {
     'vanilla-dist': { server: viteServer('vanilla-dist') },
     angular: { server: angularServer('angular') },
     angular22: { server: angularServer('angular22') },
+    'kit-vanilla': { server: viteServer('kit-vanilla') },
 };
+
+// The apps that carry a UI kit run the kit's specs only: they are no chat site.
+type KitApp = Extract<AppKey, `kit-${string}`>;
+const isKitApp = (k: AppKey): k is KitApp => k.startsWith('kit-');
 
 const only = process.env.E2E_ONLY?.split(',').map((s) => s.trim()).filter(Boolean) as AppKey[] | undefined;
 const selected = (Object.keys(APPS) as AppKey[])
@@ -469,6 +477,14 @@ const firefoxSuiteFor = (k: AppKey): RegExp[] =>
     k === 'vanilla' ? [...FIREFOX_SUITE, SHELL_LAYOUT, SCROLL_RAIL, MATH, CITATIONS, REPLY_RELOAD, ARROW_UP_EDIT, QUOTE, REGENERATE_WITH, CONTINUE, ONE_KEY] : FIREFOX_SUITE;
 const skipFirefox = !process.env.CI && process.env.E2E_NO_FIREFOX === '1';
 
+// What a UI kit must do (`e2e/kit/`), and which of the spec's titles each kit app runs: the
+// prefix is the kit. A kit of yours is `[app]`. The faults prove the suite, so one engine is
+// enough for them.
+const KIT_SUITE: RegExp[] = [/[\\/]kit-conformance\.spec\.ts$/];
+const KIT_APPS: Record<KitApp, { chromium: RegExp; others: RegExp }> = {
+    'kit-vanilla': { chromium: /\[(native|aparte|vanilla|mixed|fault)\] /, others: /\[(native|aparte|vanilla|mixed)\] / },
+};
+
 export default defineConfig({
     testDir: './tests',
     fullyParallel: true,
@@ -507,7 +523,7 @@ export default defineConfig({
     // One project per app; the five framework apps share the smoke suite,
     // vanilla-dist runs its human-in-the-loop suite.
     projects: [
-        ...selected.map((k) => ({
+        ...selected.filter((k) => !isKitApp(k)).map((k) => ({
             name: k,
             use: { ...devices['Desktop Chrome'], baseURL: url(k) },
             // Framework apps run the smoke suite + the opt-in real-model smoke (which
@@ -535,6 +551,18 @@ export default defineConfig({
             testMatch: firefoxSuiteFor(k),
             expect: { timeout: 20_000 },
         })),
+        // The UI kits, in the three engines (their own specs, so none of the projects above).
+        ...selected.filter(isKitApp).flatMap((k) => [
+            { name: k, device: 'Desktop Chrome', grep: KIT_APPS[k].chromium },
+            ...(skipWebkit ? [] : [{ name: `${k}-webkit`, device: 'Desktop Safari', grep: KIT_APPS[k].others }]),
+            ...(skipFirefox ? [] : [{ name: `${k}-firefox`, device: 'Desktop Firefox', grep: KIT_APPS[k].others }]),
+        ].map(({ name, device, grep }) => ({
+            name,
+            use: { ...devices[device], baseURL: url(k) },
+            testMatch: KIT_SUITE,
+            grep,
+            expect: { timeout: 20_000 },
+        }))),
         // The performance budget, on vanilla's page, measured alone: CI runs it in a step of its
         // own with `--workers=1`, after the vanilla suite; with more workers the spec skips.
         ...(selected.includes('vanilla') ? [{

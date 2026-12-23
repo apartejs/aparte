@@ -18,7 +18,10 @@ export function nativeField(box: HTMLElement, first: RoleProps<HTMLElement>['fie
     label.htmlFor = el.id;
     help.id = `${el.id}h`;
     error.id = `${el.id}e`;
+    /** Moving or taking away the element that has the focus blurs it: the person did not leave. */
+    let moving = false;
     const paint = (): void => {
+        moving = true;
         put(root, { class: w('root', 'aparte-n-field') });
         // Nothing but the input: it stands alone in its box, and wears what the box gives.
         const alone = props.hideLabel && !props.help && !props.error;
@@ -36,6 +39,7 @@ export function nativeField(box: HTMLElement, first: RoleProps<HTMLElement>['fie
         });
         el.disabled = props.disabled;
         if (el.value !== props.value) el.value = props.value;
+        moving = false;
     };
     el.addEventListener('input', () => props.onValue(el.value));
     el.addEventListener('keydown', (e) => {
@@ -43,9 +47,9 @@ export function nativeField(box: HTMLElement, first: RoleProps<HTMLElement>['fie
         if (e.key === 'Enter' && props.onEnter && (!props.multiline || e.ctrlKey || e.metaKey)) { e.preventDefault(); props.onValue(el.value); props.onEnter(); }
         else if (e.key === 'Escape' && props.onEscape) { e.preventDefault(); e.stopPropagation(); props.onEscape(); }
     });
-    el.addEventListener('blur', () => { props.onValue(el.value); props.onLeave(); });
+    el.addEventListener('blur', () => { if (moving) return; props.onValue(el.value); props.onLeave(); });
     paint();
-    return { update(next) { props = next; paint(); }, destroy() { el.remove(); root.remove(); } };
+    return { update(next) { props = next; paint(); }, destroy() { moving = true; el.remove(); root.remove(); } };
 }
 
 const FIELD: RoleKind<'field'> = { role: 'field', fill: fillField, native: nativeField };
@@ -55,11 +59,19 @@ class FieldRole extends Live<'field'> {
     private asked: string | null = null;
     private composing = false;
     private behind = false;
+    /** Left in the middle of a word: said once the word is whole. */
+    private leaving: Fn | null = null;
 
     constructor(box: HTMLElement, ask: RoleAsk<HTMLElement>['field'], owner: Element) {
         super(FIELD, box, ask, owner);
         box.addEventListener('compositionstart', () => { this.composing = true; });
-        box.addEventListener('compositionend', () => setTimeout(() => { this.composing = false; if (this.behind) this.sync(); }, 0));
+        box.addEventListener('compositionend', () => setTimeout(() => {
+            this.composing = false;
+            if (this.behind) this.sync();
+            const leave = this.leaving;
+            this.leaving = null;
+            if (leave && !this.gone) safe(leave);
+        }, 0));
     }
     protected override complete(props: RoleProps<HTMLElement>['field']): void {
         if (props.value !== this.asked && props.value !== this.typed) this.typed = props.value;
@@ -71,7 +83,10 @@ class FieldRole extends Live<'field'> {
         if (!this.composing) super.sync(force);
     }
     protected override heard(_key: string, name: string, app: Fn, args: unknown[]): void {
-        if (name !== 'onValue') { if (!this.composing) safe(app); return; }
+        if (name !== 'onValue') {
+            if (!this.composing) safe(app); else if (name === 'onLeave') this.leaving = app;
+            return;
+        }
         if (args[0] === this.typed) return;
         this.typed = args[0] as string;
         const was = this.props;
