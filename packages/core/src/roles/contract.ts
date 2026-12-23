@@ -121,8 +121,8 @@ export interface RoleProps<C> {
         onLeave(): void;
         /**
          * `null`: nobody listens, and the kit lets the key go on (a dialog around the field closes,
-         * a form sends). A key it does answer to is cancelled AND stopped: cancelled alone, an
-         * app's dialog around the chat closes on the same Escape.
+         * a form sends). A key it does answer to is cancelled, and an Escape is stopped too:
+         * cancelled alone, an app's dialog around the chat closes on the same press.
          */
         onEnter: (() => void) | null;
         onEscape: (() => void) | null;

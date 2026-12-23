@@ -109,7 +109,8 @@ function onClick(event: Event): void {
     // its box, since the box is what its children cover. Only for the kit's own class,
     // so a host's dialogs keep whatever they do — and only when the gesture BEGAN and
     // ENDED there, so a selection dragged out of the box is not read as a dismissal.
-    if (target instanceof HTMLDialogElement && target.open && target.classList.contains('aparte-dialog') && !target.hasAttribute('data-aparte-dialog-static')) {
+    // A dialog a role drew answers for itself: who asked for it decides, and may keep it open.
+    if (target instanceof HTMLDialogElement && target.open && target.classList.contains('aparte-dialog') && !target.hasAttribute('data-aparte-dialog-static') && !target.closest('[data-aparte-role]')) {
         const deliberate = pressTarget === target && releaseTarget === target;
         pressTarget = null;
         releaseTarget = null;

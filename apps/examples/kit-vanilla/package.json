@@ -1,0 +1,23 @@
+{
+    "name": "@aparte-workspace/example-kit-vanilla",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "description": "A UI kit for aparté written without a framework, a real chat that wears it, and the kit conformance page.",
+    "scripts": {
+        "dev": "vite",
+        "build": "vite build",
+        "preview": "vite preview",
+        "typecheck": "tsc --noEmit"
+    },
+    "dependencies": {
+        "@aparte/core": "workspace:*",
+        "@aparte/plugin-model-selector": "workspace:*",
+        "@aparte/plugin-streaming-markdown": "workspace:*",
+        "@aparte/provider-scenario": "workspace:*"
+    },
+    "devDependencies": {
+        "typescript": "^5.4.0",
+        "vite": "^6.0.0"
+    }
+}

@@ -54,7 +54,7 @@ export function nativeActions(box: HTMLElement, first: RoleProps<HTMLElement>['a
         one.item = item;
         // No menu was brought: the button says and does what a plain one does, rather than nothing.
         button(one.el, page.panel ? item : { ...item, menu: null }, draw, wear(draw, 'actions', 'item', [
-            'aparte-n-btn aparte-n-btn--quiet aparte-n-btn--sm', item.iconOnly && 'aparte-n-btn--icon', item.tone !== 'neutral' && `aparte-n--${item.tone}`].filter(Boolean).join(' '), item, box));
+            'aparte-n-btn aparte-n-btn--quiet aparte-n-btn--sm', item.iconOnly && !!item.icon && !!draw.icon(item.icon) && 'aparte-n-btn--icon', item.tone !== 'neutral' && `aparte-n--${item.tone}`].filter(Boolean).join(' '), item, box));
         if (!!item.menu !== !!one.menu) {
             one.menu?.destroy();
             const it = one;

@@ -525,6 +525,28 @@ importers:
         specifier: ~6.0.3
         version: 6.0.3
 
+  apps/examples/kit-vanilla:
+    dependencies:
+      '@aparte/core':
+        specifier: workspace:*
+        version: link:../../../packages/core
+      '@aparte/plugin-model-selector':
+        specifier: workspace:*
+        version: link:../../../packages/plugins/model-selector
+      '@aparte/plugin-streaming-markdown':
+        specifier: workspace:*
+        version: link:../../../packages/plugins/streaming-markdown
+      '@aparte/provider-scenario':
+        specifier: workspace:*
+        version: link:../../../packages/providers/ai/scenario
+    devDependencies:
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
+      vite:
+        specifier: ^6.0.0
+        version: 6.4.3(@types/node@20.11.0)(jiti@2.7.0)(less@4.9.0)(lightningcss@1.33.0)(sass-embedded@1.108.2)(sass@1.108.2)(terser@5.51.2)(tsx@4.23.0)(yaml@2.9.0)
+
   apps/examples/react:
     dependencies:
       '@aparte/core':
@@ -878,6 +900,18 @@ importers:
 
   e2e:
     devDependencies:
+      '@aparte/core':
+        specifier: workspace:*
+        version: link:../packages/core
+      '@aparte/plugin-model-selector':
+        specifier: workspace:*
+        version: link:../packages/plugins/model-selector
+      '@aparte/plugin-streaming-markdown':
+        specifier: workspace:*
+        version: link:../packages/plugins/streaming-markdown
+      '@aparte/provider-scenario':
+        specifier: workspace:*
+        version: link:../packages/providers/ai/scenario
       '@axe-core/playwright':
         specifier: ^4.13.0
         version: 4.13.0(playwright-core@1.61.1)

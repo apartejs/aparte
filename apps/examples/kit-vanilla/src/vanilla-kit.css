@@ -1,0 +1,18 @@
+/* The vanilla kit's own look: what a UI library would bring. */
+.kv-btn { font: 13px system-ui; padding: 4px 8px; border: 1px solid #8888; border-radius: 6px; background: #fff; color: #111; display: inline-flex; gap: 4px; align-items: center; min-height: 26px; box-sizing: border-box; }
+.kv-btn svg { width: 14px; height: 14px; }
+.kv-block { display: flex; flex-wrap: wrap; width: 100%; text-align: start; }
+.kv-quiet { border-color: transparent; background: none; }
+.kv-row { display: flex; gap: 4px; }
+.kv-menu, .kv-dialog { position: fixed; z-index: 50; background: #fff; color: #111; border: 1px solid #888; border-radius: 8px; padding: 6px; font: 13px system-ui; animation: kv-in .06s; }
+.kv-menu { display: flex; flex-direction: column; min-width: 140px; }
+.kv-item { display: block; text-align: start; padding: 5px 8px; border: 0; background: none; font: inherit; }
+.kv-item:focus { outline: 2px solid #06c; }
+.kv-veil { position: fixed; inset: 0; z-index: 50; background: #0004; }
+.kv-dialog { top: 50%; left: 50%; transform: translate(-50%, -50%); width: 360px; max-width: calc(100vw - 16px); box-sizing: border-box; padding: 14px; }
+.kv-input { font: 13px system-ui; padding: 4px; border: 1px solid #888; }
+.kv-menu small, .kv-dialog small, .kv-btn small { display: block; color: #555; }
+.kv-out { animation: kv-out .06s forwards; }
+@keyframes kv-in { from { opacity: 0; } }
+@keyframes kv-out { to { opacity: 0; } }
+:root { --aparte-actions-height: 28px; }

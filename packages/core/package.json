@@ -72,6 +72,12 @@
             "import": "./dist/logic.js",
             "default": "./dist/logic.js"
         },
+        "./kit": {
+            "@aparte-workspace/source": "./src/kit.ts",
+            "types": "./dist/kit.d.ts",
+            "import": "./dist/kit.js",
+            "default": "./dist/kit.js"
+        },
         "./package.json": "./package.json",
         "./icons": {
             "@aparte-workspace/source": "./src/icons.ts",

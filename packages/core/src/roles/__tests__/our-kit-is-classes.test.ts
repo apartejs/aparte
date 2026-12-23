@@ -15,3 +15,18 @@ it('every class it gives is one of ours', () => {
     const worn = root(fillButton({ label: 'A', tone: 'danger', emphasis: 'solid', size: 'sm', shape: 'block', onAct() {} }), document.createElement('div'));
     expect(worn).toBe('aparte-btn aparte-btn--solid aparte-btn--danger aparte-btn--sm aparte-btn--block');
 });
+
+it('its list is named and labelled as it was asked', async () => {
+    await import('../../primitives/select/aparte-select.js');
+    const { mountSelect } = await import('../select.js');
+    document.body.innerHTML = '<div data-aparte-chat><div></div></div>';
+    const box = document.querySelector<HTMLElement>('div > div')!;
+    const ask = { label: 'Language', placeholder: 'Choose…', value: null, groups: [{ id: 'g', options: [{ value: 'fr', label: 'French' }] }], onValue() {} };
+    const handle = mountSelect(box, ask, { owner: box });
+    expect(box.querySelector('.aparte-field-label')!.textContent).toBe('Language');
+    expect(box.querySelector('[role="combobox"]')!.getAttribute('aria-label')).toContain('Language');
+    handle.update({ ...ask, hideLabel: true });
+    expect(box.querySelector('.aparte-field-label')).toBeNull();
+    expect(box.querySelector('[role="combobox"]')!.getAttribute('aria-label')).toContain('Language');
+    handle.destroy();
+});

@@ -1,5 +1,5 @@
 import type { RoleAsk, RoleProps } from './contract.js';
-import { face, keysOf, labelled, make, newId, order, put, wear, type Draw, type View } from './native-dom.js';
+import { face, hide, keysOf, labelled, make, newId, order, put, wear, type Draw, type View } from './native-dom.js';
 import { Live, mount, type RoleHandle, type RoleKind, type RoleOptions } from './engine.js';
 import { fillChoice } from './fill.js';
 import { PART } from './web.js';
@@ -21,7 +21,7 @@ export function nativeChoice(box: HTMLElement, first: RoleProps<HTMLElement>['ch
             'aria-labelledby': props.hideLabel ? null : label.id, 'aria-label': props.hideLabel ? props.label : null, 'aria-invalid': props.error ? 'true' : null,
         });
         label.textContent = props.label;
-        label.hidden = props.hideLabel;
+        hide(label, props.hideLabel);
         error.textContent = props.error;
         const ids = new Set(props.options.map((o) => o.value));
         for (const [key, r] of rows) if (!ids.has(key)) { r.row.remove(); rows.delete(key); }
