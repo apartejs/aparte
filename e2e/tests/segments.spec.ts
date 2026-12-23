@@ -12,6 +12,8 @@ import {
     installLlmMock,
     MOCK_CODE_MARK,
     MOCK_REPLY_MARK,
+    MOCK_STEPS,
+    MOCK_STEPS_PIECE,
     MOCK_THINKING_FULL,
     MOCK_THINKING_BOLD,
 } from '../helpers/mock-llm.js';
@@ -186,4 +188,48 @@ test('a long code block scrolls inside itself instead of widening the page', asy
         () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
     );
     expect(bodyOverflows, 'the page must not scroll horizontally').toBe(false);
+});
+
+/**
+ * A block in a list ends at its own fence. The closing fence of a block written in a list is
+ * indented, and it was looked for at the start of a line only: everything after it, to the end
+ * of the reply, was drawn inside the block. Read while the reply is on its way — the stream is
+ * held there — and once it is over: the two are drawn by different Markdown providers here.
+ */
+test('a code block in a list ends at its fence, and the rest of the reply is prose', async ({ page }) => {
+    const errors = collectPageErrors(page);
+    const mock = await installLlmMock(page, { scenario: 'code-in-a-list', pace: 10 });
+    const chat = new ChatPage(page);
+    await page.goto('/');
+
+    const reply = chat.lastReply;
+    const code = reply.locator('.aparte-segment-code');
+    const prose = (words: string) => reply.locator('.aparte-segment-text').getByText(words);
+    // Prose, not a block of code: the paragraph sits four spaces in, which Markdown reads as code.
+    const drawnAsCode = reply.locator('.aparte-segment-text pre');
+
+    await mock.hold();
+    await chat.send('How do I start it?');
+    await mock.release(Math.ceil((MOCK_STEPS.indexOf('It takes a minute.') + 'It takes a minute.'.length) / MOCK_STEPS_PIECE));
+
+    await expect(prose('It takes a minute.')).toBeVisible();
+    await expect(chat.streaming(reply)).not.toHaveCount(0);
+    await expect(code).toHaveCount(1);
+    await expect(code.locator('pre')).toHaveText(/^npm install \\\s+--save-dev\s*$/);
+    await expect(drawnAsCode).toHaveCount(0);
+
+    await mock.resume();
+    await expect(chat.streaming()).toHaveCount(0);
+
+    await expect(code).toHaveCount(2);
+    // The code as written, less the indentation of the list: two spaces are its own.
+    expect(await code.first().locator('pre').innerText()).toMatch(/^npm install \\\n {2}--save-dev\n?$/);
+    expect(await code.last().locator('pre').innerText()).toMatch(/^npm start\n?$/);
+    for (const words of ['It takes a minute.', 'Start it:', 'Open the page.', 'That is all.']) await expect(prose(words)).toBeVisible();
+    await expect(drawnAsCode).toHaveCount(0);
+    // Each step is still an item of its own, under its number.
+    await expect(reply.locator('ol[start="2"] > li').filter({ hasText: 'Start it:' })).toHaveCount(1);
+    await expect(reply.locator('ol[start="3"] > li').filter({ hasText: 'Open the page.' })).toHaveCount(1);
+
+    expect(errors, `uncaught page errors:\n${errors.join('\n')}`).toEqual([]);
 });

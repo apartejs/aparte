@@ -16,6 +16,11 @@ describe('messageText', () => {
             .toBe('```ts\nconst x = 1;\n```');
     });
 
+    it('in a longer fence when the code shows one of three backticks', () => {
+        expect(messageText(reply([{ id: 's', type: 'code', language: 'markdown', content: '```js\na()\n```' }])))
+            .toBe('````markdown\n```js\na()\n```\n````');
+    });
+
     it('reads a segment type it does not know by its content, else its fallback', () => {
         expect(messageText(reply([{ id: 's', type: 'weather', content: 'Lille, 12°C' }]))).toBe('Lille, 12°C');
         expect(messageText(reply([{ id: 's', type: 'chart', fallback: 'A bar chart of sales' }]))).toBe('A bar chart of sales');

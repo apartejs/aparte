@@ -5,7 +5,7 @@
  * Detects code blocks, thinking blocks, and other patterns during streaming.
  * 
  * Supported patterns:
- * - ```language\ncode\n``` → AparteCodeSegment
+ * - ```language\ncode\n``` → AparteCodeSegment, in a list or a quote too (`fence.ts`)
  * - Plain text → AparteTextSegment
  * - <think>…</think> or <thinking>…</thinking> → AparteThinkingSegment (configurable)
  */
@@ -18,6 +18,10 @@ import type {
     AparteThinkingSegment,
 } from '../types/index.js';
 import { uuid } from '../utils/uuid.js';
+import {
+    endOfCode, fenceFor, indentOf, indexOfFence, isBeforeFence, isFenceAlone, isFenceComing, lineSoFar,
+    openFence, outdent, readBlockLine, readOpening, type Fence,
+} from './fence.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types
@@ -105,6 +109,17 @@ export class AparteStreamParser {
      * twice for one tag.
      */
     private _pendingSegment: AparteSegment | null = null;
+    /** The code block being read: what ends it, and what its lines start with. */
+    private _fence: Fence | null = null;
+    /** Nothing of the block has been read: its first line has no newline before it. */
+    private _firstLine = false;
+    /** The line of text being written, for a fence that would open on it (`lineSoFar`). */
+    private _line = '';
+    /**
+     * The indentation of the list item the last block was in. Its text goes on without it: a
+     * segment starts at the margin, where a paragraph four spaces in is a block of code.
+     */
+    private _indent = 0;
 
     constructor(options: AparteStreamParserOptions = {}) {
         const delims = options.thinkingDelimiters;
@@ -163,28 +178,22 @@ export class AparteStreamParser {
      */
     finalize(): AparteSegment[] {
         const finalSegments: AparteSegment[] = [];
-
-        // An unwrapped ```markdown block leaves its trailing close fence in the
-        // text stream — strip a dangling ``` so it never renders as a stray
-        // empty code block at the very end of the reply.
-        const stripTrailingFence = (s: string): string => s.replace(/\n?```[ \t]*$/, '');
+        const rest = this._state.buffer;
+        const active = this._state.activeSegment as (AparteSegment & { content: string }) | null;
 
         // If we have an active segment, complete it
-        if (this._state.activeSegment) {
-            if ('content' in this._state.activeSegment) {
-                const seg = this._state.activeSegment as { type: string; content: string };
-                let content = seg.content + this._state.buffer;
-                // `code` too: a reply ending on ``` with no newline before it stays in
-                // code mode until here (the mid-stream shortcut that closed it is gone),
-                // and the fence must not land inside the block as three literal backticks.
-                if (seg.type === 'text' || seg.type === 'code') content = stripTrailingFence(content);
-                seg.content = content;
-            }
-            finalSegments.push(this._closed(this._state.activeSegment));
+        if (active) {
+            // By the mode, not the type: a registered block may build a `code` segment.
+            if (this._state.mode === 'code') this._endCode(rest);
+            else if (this._state.mode === 'text') this._endText(rest);
+            else if ('content' in active) active.content += rest;
+            finalSegments.push(this._closed(active));
             this._state.activeSegment = null;
-        } else if (this._state.buffer.trim()) {
+        } else if (rest.trim()) {
             // Remaining buffer becomes text segment
-            finalSegments.push(this._closed(this._createTextSegment(stripTrailingFence(this._state.buffer))));
+            this._endText(rest);
+            finalSegments.push(this._closed(this._state.activeSegment!));
+            this._state.activeSegment = null;
         }
 
         // The reply is over, and so is the mode it ended in. This class is a public
@@ -200,6 +209,9 @@ export class AparteStreamParser {
         this._state.codeLanguage = undefined;
         this._state.thinkingEnd = undefined;
         this._state.blockEnd = undefined;
+        this._fence = null;
+        this._line = '';
+        this._indent = 0;
 
         return finalSegments;
     }
@@ -213,8 +225,16 @@ export class AparteStreamParser {
     resume(segment: AparteSegment): void {
         this.reset();
         if (segment.type !== 'text' && segment.type !== 'code') return;
+        const content = segment.content ?? '';
         this._state.mode = segment.type;
-        if (segment.type === 'code') this._state.codeLanguage = segment.language;
+        if (segment.type === 'code') {
+            this._state.codeLanguage = segment.language;
+            // The fence the model reads its block back in (`segmentsToWireText`): the one it closes.
+            this._fence = openFence('', fenceFor(content));
+            this._firstLine = !content || content.endsWith('\n');
+        } else {
+            this._line = lineSoFar(content.slice(content.lastIndexOf('\n') + 1));
+        }
         this._state.activeSegment = { ...segment, isStreaming: true };
     }
 
@@ -224,6 +244,9 @@ export class AparteStreamParser {
     reset(): void {
         this._state = this._createInitialState();
         this._pendingSegment = null;
+        this._fence = null;
+        this._line = '';
+        this._indent = 0;
     }
 
     /**
@@ -261,8 +284,8 @@ export class AparteStreamParser {
     }
 
     private _parseTextMode(buffer: string): { segment: AparteSegment | null; remaining: string } | null {
-        // Check for code block start: ```
-        const codeBlockStart = buffer.indexOf('```');
+        // Check for code block start: ``` or ~~~, what goes with it on its line included
+        const codeBlockStart = indexOfFence(buffer, this._line);
 
         // Check for thinking block start — earliest match across all recognized
         // delimiter pairs (e.g. <think> vs <thinking>).
@@ -292,35 +315,46 @@ export class AparteStreamParser {
 
         if (patterns.length === 0) {
             // No special patterns found
+            const newline = buffer.lastIndexOf('\n');
+            const line = newline === -1 ? this._line + buffer : buffer.slice(newline + 1);
             // Check if buffer might be start of a pattern (keep it for next chunk)
-            if (buffer.endsWith('`') || buffer.endsWith('``') ||
+            if (buffer.endsWith('`') || buffer.endsWith('``') || isFenceComing(line) ||
                 this._thinkingDelimiters.some(p => this._isPartialMatch(buffer, p.start)) ||
                 // `<ta`, and also the whole `<tag` with nothing after it yet.
                 this._blocks.some(b => this._isPartialMatch(buffer, '<' + b.tag) || buffer.endsWith('<' + b.tag))) {
                 return null; // Keep buffer, wait for more data
             }
 
-            // No pattern starting. Just accumulate text in active segment.
-            if (!this._state.activeSegment || this._state.activeSegment.type !== 'text') {
-                this._state.activeSegment = this._createTextSegment('');
-            }
+            // Indentation and quote marks go with the fence when one comes next, and what is
+            // shown cannot be taken back: they wait for the rest of their line. So does a number
+            // that may be the next item of a list a block was in (`_fromItem`).
+            const waits = isBeforeFence(line) || (this._indent > 0 && /^[ \t]*\d{1,9}[.)]?$/.test(line));
+            const held = waits ? Math.min(line.length, buffer.length) : 0;
+            if (held === buffer.length) return null;
 
-            (this._state.activeSegment as AparteTextSegment).content += buffer;
-            return { segment: null, remaining: '' };
+            // No pattern starting. Just accumulate text in active segment.
+            this._addText(buffer.slice(0, buffer.length - held));
+            return { segment: null, remaining: buffer.slice(buffer.length - held) };
         }
 
         const firstPattern = patterns[0]!;
 
         // If pattern is NOT at index 0, accumulate the text before it
         if (firstPattern.index > 0) {
-            const textContent = buffer.slice(0, firstPattern.index);
-            if (!this._state.activeSegment || this._state.activeSegment.type !== 'text') {
-                this._state.activeSegment = this._createTextSegment(textContent);
-            } else {
-                (this._state.activeSegment as AparteTextSegment).content += textContent;
-            }
+            this._addText(buffer.slice(0, firstPattern.index));
             // Return nothing yet, let the next loop handle the pattern at index 0
             return { segment: null, remaining: buffer.slice(firstPattern.index) };
+        }
+
+        const opening = firstPattern.type === 'code' ? readOpening(buffer, this._line) : null;
+        if (firstPattern.type === 'code') {
+            // Its line is not complete yet (a tokenizer routinely splits ``` from its language
+            // tag): the text before it stays the active segment until it is.
+            if (!opening) return null;
+            if (opening.inline) {
+                this._addText(buffer.slice(0, opening.inline));
+                return { segment: null, remaining: buffer.slice(opening.inline) };
+            }
         }
 
         // Pattern is at the start index 0. Finish current text segment if any.
@@ -332,19 +366,13 @@ export class AparteStreamParser {
             this._state.activeSegment = null;
         }
 
-        // Every branch below can fail to start its block because the opening line
-        // is not complete yet (a tokenizer routinely splits ``` from its language
-        // tag). When that happens the text segment detached above must go BACK —
-        // dropping it loses the prose that preceded the block, and the caller,
-        // seeing no segments at all, appends the raw delta to the bubble instead,
-        // which is how a literal ```python ends up in the rendered message.
-        if (firstPattern.type === 'code') {
-            const res = this._startCodeBlock(buffer);
-            if (!res) {
-                if (segmentToEmit) this._state.activeSegment = segmentToEmit;
-                return null;
-            }
-            return { segment: segmentToEmit, remaining: res.remaining };
+        // A tag below can fail to start its block because it is not complete yet. When
+        // that happens the text segment detached above must go BACK — dropping it loses
+        // the prose that preceded the block, and the caller, seeing no segments at all,
+        // appends the raw delta to the bubble instead.
+        if (opening) {
+            this._startCodeBlock(opening);
+            return { segment: segmentToEmit, remaining: buffer.slice(opening.length) };
         } else if (firstPattern.type === 'thinking') {
             const res = this._startThinkingBlock(buffer);
             if (!res) {
@@ -370,19 +398,12 @@ export class AparteStreamParser {
         }
     }
 
-    private _startCodeBlock(buffer: string): { segment: AparteSegment | null; remaining: string } | null {
-        // Find the newline after ```language
-        const firstNewline = buffer.indexOf('\n');
+    private _startCodeBlock({ lead, run, info }: { lead: string; run: string; info: string }): void {
+        const fence = openFence(this._line + lead, run);
+        this._line = '';
+        this._indent = fence.outer;
 
-        if (firstNewline === -1) {
-            return null; // Wait for language line to complete
-        }
-
-        const firstLine = buffer.slice(0, firstNewline);
-        // Remove ``` and read the language tag ; a fence with no tag → 'markdown'.
-        const language = firstLine.slice(3).trim() || 'markdown';
-
-        // ```markdown / ```md (and a bare ``` → markdown) = the model wrapping
+        // ```markdown / ```md (and a bare ```) = the model wrapping
         // its whole reply as a "markdown document". Do NOT open a code block :
         //  (1) it would show raw source instead of a formatted reply ;
         //  (2) the inner ```bash / ```json sub-fences make _parseCodeMode close
@@ -391,61 +412,117 @@ export class AparteStreamParser {
         // Instead, drop the fence line and keep parsing in `text` mode : the
         // inner fenced blocks then sit at top level and parse as real code
         // segments, and the whole thing renders as one coherent markdown reply.
-        if (language === 'markdown' || language === 'md') {
-            return { segment: null, remaining: buffer.slice(firstNewline + 1) };
-        }
+        // A longer fence, or one of tildes, is written to SHOW the fences it
+        // holds, and says where it ends: a code block like any other.
+        if (run === '```' && (info === '' || info === 'markdown' || info === 'md')) return;
 
         this._state.mode = 'code';
-        this._state.codeLanguage = language;
-        this._state.activeSegment = this._createCodeSegment(language, '');
+        this._state.codeLanguage = info;
+        this._fence = fence;
+        this._firstLine = true;
+        this._state.activeSegment = this._createCodeSegment(info, '');
         // Open until `_closed` says otherwise, as a registered block is (`_startBlock`).
         // Without it the code renderer read `undefined` as finished and re-ran the full
         // highlight on every token, so its streaming path never ran.
         (this._state.activeSegment as AparteSegment).isStreaming = true;
-
-        return { segment: null, remaining: buffer.slice(firstNewline + 1) };
     }
 
+    /**
+     * Read the open block a line at a time. A fence closes on its own line (CommonMark), so the
+     * backticks in the middle of one — `const s = "```"` — are code, whatever chunk they arrive
+     * in. A newline is held back until its next line has begun: the one before the closing fence
+     * is no part of the code.
+     */
     private _parseCodeMode(buffer: string): { segment: AparteSegment | null; remaining: string } | null {
-        // Look for closing ```
-        const closeIndex = buffer.indexOf('\n```');
+        const fence = this._fence!;
+        const active = this._state.activeSegment as AparteCodeSegment;
 
-        if (closeIndex === -1) {
-            // No "close on a bare ``` at the end of the buffer" any more. A fence
-            // closes on its own line (CommonMark), and the main rule above says so —
-            // this branch relaxed it for whatever chunk happened to end in three
-            // backticks, so a line like  const s = "```"  split by the tokenizer right
-            // after the quotes closed the block mid-code, and the rest of the file
-            // streamed as prose. A reply that really ends on ``` with no newline is
-            // handled once, at `finalize()`, where the fence can be stripped safely.
-
-            // No closing found, accumulate content (keep last 4 chars as potential pattern)
-            if (buffer.length > 4) {
-                const safeContent = buffer.slice(0, -4);
-                if (this._state.activeSegment && 'content' in this._state.activeSegment) {
-                    (this._state.activeSegment as { content: string }).content += safeContent;
-                }
-                return { segment: null, remaining: buffer.slice(-4) };
-            }
-            return null;
+        const newline = buffer.indexOf('\n');
+        if (!this._firstLine && newline !== 0) {
+            // The rest of a line already begun is code.
+            const end = newline === -1 ? endOfCode(buffer, fence) : newline;
+            if (end === 0) return null;
+            active.content += buffer.slice(0, end);
+            return { segment: null, remaining: buffer.slice(end) };
         }
 
-        // Found closing
-        const codeContent = buffer.slice(0, closeIndex);
-        if (this._state.activeSegment && 'content' in this._state.activeSegment) {
-            (this._state.activeSegment as { content: string }).content += codeContent;
+        const from = this._firstLine ? 0 : 1;
+        const lineEnd = buffer.indexOf('\n', from);
+        const line = lineEnd === -1 ? buffer.slice(from) : buffer.slice(from, lineEnd);
+        const read = readBlockLine(line, fence, lineEnd !== -1);
+        if (!read) return null;
+
+        if ('code' in read) {
+            const held = lineEnd === -1 ? read.code.length - endOfCode(read.code, fence) : 0;
+            active.content += (this._firstLine ? '' : '\n') + read.code.slice(0, read.code.length - held);
+            this._firstLine = false;
+            return { segment: null, remaining: buffer.slice(from + line.length - held) };
         }
 
-        const segment = this._closed(this._state.activeSegment);
+        // Found closing: the newline after it goes with it.
         this._state.mode = 'text';
         this._state.activeSegment = null;
+        this._fence = null;
+        const after = buffer.slice(from + read.after);
+        return { segment: this._closed(active), remaining: after.startsWith('\n') ? after.slice(1) : after };
+    }
 
-        // Skip past \n```
-        const afterClose = buffer.slice(closeIndex + 4);
-        // Also skip trailing newline if present
-        const remaining = afterClose.startsWith('\n') ? afterClose.slice(1) : afterClose;
+    /** The reply ends inside a code block: `rest` is the end of the code, or its closing fence. */
+    private _endCode(rest: string): void {
+        const fence = this._fence!;
+        const active = this._state.activeSegment as AparteCodeSegment;
+        if (!this._firstLine && !rest.startsWith('\n')) {
+            // A fence on the last line of code, with no newline between: `endOfCode` held it back.
+            if (rest.trimEnd().length < fence.run.length) active.content += rest;
+            return;
+        }
+        const read = readBlockLine(rest.slice(this._firstLine ? 0 : 1), fence, true)!;
+        if ('code' in read) active.content += (this._firstLine ? '' : '\n') + read.code;
+    }
 
-        return { segment, remaining };
+    /**
+     * The reply ends in text. An unwrapped ```markdown block leaves its closing fence there: a
+     * dangling one is dropped, so it never renders as a stray empty code block at the very end.
+     */
+    private _endText(rest: string): void {
+        if (!isFenceAlone(rest)) { this._addText(rest); return; }
+        const active = this._state.activeSegment as AparteTextSegment | null;
+        if (active) active.content = active.content.replace(/\n$/, '');
+        else this._addText('');
+    }
+
+    /** Add `raw` to the text being written, in a new segment when there is none. */
+    private _addText(raw: string): void {
+        const active = this._state.activeSegment;
+        const text = this._indent > 0 ? this._fromItem(raw) : raw;
+        const newline = raw.lastIndexOf('\n');
+        this._line = lineSoFar(newline === -1 ? this._line + raw : raw.slice(newline + 1));
+        if (active?.type === 'text') (active as AparteTextSegment).content += text;
+        else this._state.activeSegment = this._createTextSegment(text);
+    }
+
+    /**
+     * Text that follows a block in a list item, without the item's indentation. A line further
+     * left is out of the item, and the text goes on at that line's depth. When it is the next
+     * numbered item it takes a blank line before it: at the margin, a paragraph runs on into any
+     * number but 1 (CommonMark).
+     */
+    private _fromItem(raw: string): string {
+        const active = this._state.activeSegment;
+        const before = active?.type === 'text' ? (active as AparteTextSegment).content.slice(-80) : '';
+        let text = '';
+        raw.split('\n').forEach((line, i) => {
+            if (i > 0) text += '\n';
+            if (i === 0 && this._line) { text += line; return; }   // the rest of a line already begun
+            if (line.trim()) {
+                const indent = indentOf(line);
+                const next = indent < this._indent && /^[ \t]*\d{1,9}[.)][ \t]/.test(line);
+                if (next && /\S[ \t\r]*\n$/.test((before + text).slice(-80))) text += '\n';
+                this._indent = Math.min(this._indent, indent);
+            }
+            text += outdent(line, this._indent);
+        });
+        return text;
     }
 
     private _startThinkingBlock(buffer: string): { segment: AparteSegment | null; remaining: string } | null {
@@ -455,6 +532,7 @@ export class AparteStreamParser {
         }
 
         this._state.mode = 'thinking';
+        this._line = '';
         // Remember which pair opened so the matching close delimiter is used.
         this._state.thinkingEnd = pair.end;
         this._state.activeSegment = this._createThinkingSegment('');
@@ -587,6 +665,7 @@ export class AparteStreamParser {
         // not, which is the documented `registerSegmentRenderer({ type: 'chart' })` case.
         const segment = block.toSegment({ attrs, id: this._options.autoGenerateIds ? this._generateId() : '' }) as unknown as AparteSegment & { content: string };
         segment.content = '';
+        this._line = '';
         const remaining = buffer.slice(tagEnd + 1);
         if (selfClosing) return { segment: this._closed(segment), remaining };
 

@@ -274,26 +274,41 @@ export function createStreamAdapter(opts: CreateStreamAdapterOptions): AparteStr
      * Give each text segment the sources it cites. A provider's offsets are into the text the
      * call streamed; the parser cut that text at fences and blocks, so each segment is found
      * in it in order, and a citation goes to the segment its end falls in, rebased onto that
-     * segment's `content`. A source no placed citation names — the AI SDK's carry no
-     * position, and a passage in a code block gets no chip — joins the last text segment's
-     * list, where it is shown without a chip.
+     * segment's `content`. It is found a line at a time: a code block in a list, and the text
+     * of the item after it, come without the indentation the call wrote. A source no placed
+     * citation names — the AI SDK's carry no position, and a passage in a code block gets no
+     * chip — joins the last text segment's list, where it is shown without a chip.
      */
     const placeSources = (): void => {
         if (callSources.length === 0) return;
         let cursor = 0;
         const spans = [...callTexts].map(([id, { text, content }]) => {
-            const start = callText.indexOf(content, cursor);
-            if (start >= 0) cursor = start + content.length;
-            return { id, text, start, length: content.length, citations: [] as AparteCitation[] };
+            const lines: { at: number; start: number; length: number }[] = [];
+            let at = 0;
+            for (const line of content.split('\n')) {
+                const start = callText.indexOf(line, cursor);
+                if (start >= 0) {
+                    lines.push({ at, start, length: line.length });
+                    cursor = start + line.length;
+                }
+                at += line.length + 1;
+                if (at <= content.length && callText[cursor] === '\n') cursor++;
+            }
+            return { id, text, lines, start: lines[0]?.start ?? -1, end: cursor, citations: [] as AparteCitation[] };
         }).filter((s) => s.text);
         if (spans.length === 0) return;
+        /** An offset in the call's text, as an offset in the segment's content. */
+        const rebase = (span: typeof spans[number], offset: number): number => {
+            const line = span.lines.filter((l) => l.start < offset).at(-1) ?? span.lines[0]!;
+            return line.at + Math.max(0, Math.min(line.length + 1, offset - line.start));
+        };
         const placed = new Set<string>();
         for (const citation of callCitations) {
             // An end exactly where a segment starts closes nothing in it.
-            const span = spans.find((s) => s.start >= 0 && citation.end > s.start && citation.end <= s.start + s.length);
+            const span = spans.find((s) => s.start >= 0 && citation.end > s.start && citation.end <= s.end);
             if (!span) continue;
-            const end = citation.end - span.start;
-            const start = citation.start === undefined ? undefined : Math.max(0, Math.min(end, citation.start - span.start));
+            const end = rebase(span, citation.end);
+            const start = citation.start === undefined ? undefined : Math.min(end, rebase(span, citation.start));
             span.citations.push({ ...citation, end, ...(start === undefined ? {} : { start }) });
             for (const id of citation.sources) placed.add(id);
         }
