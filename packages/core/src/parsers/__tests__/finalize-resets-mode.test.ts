@@ -57,6 +57,18 @@ describe('finalize() spends the mode it closed', () => {
         expect(textOf(out)).toBe(SECOND);
     });
 
+    it('after a reply cut off inside a registered block that builds a code segment, its text kept as it is', () => {
+        const file: AparteStreamBlock = {
+            tag: 'file',
+            toSegment: ({ attrs, id }) => ({ id, type: 'code', filename: attrs['path'], content: '' } as unknown as AparteSegment & { content: string }),
+        };
+        const parser = new AparteStreamParser({ blocks: [file] });
+        parser.parse('<file path="a.md">```js\na()\n```');
+        expect(parser.finalize()).toEqual([expect.objectContaining({ type: 'code', filename: 'a.md', content: '```js\na()\n```' })]);
+        parser.parse(SECOND);
+        expect(textOf(parser.finalize())).toBe(SECOND);
+    });
+
     it('and the next reply can open a block of its own', () => {
         const parser = new AparteStreamParser({ blocks: [note] });
         parser.parse('```js\nconst answer = 42;');

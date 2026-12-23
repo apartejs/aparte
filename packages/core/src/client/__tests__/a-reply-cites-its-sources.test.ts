@@ -117,6 +117,31 @@ describe('a reply that cites its sources', () => {
         expect(texts.flatMap((t) => t.citations ?? []).some((c) => c.sources.includes('s2') && c.end === 0)).toBe(false);
     });
 
+    it('finds the text past a code block in a list, whose lines come without their indentation', () => {
+        const reply = '1. Run:\n\n    ```sh\n    npm test\n    npm start\n    ```\n\n    The sky is blue.\n    It is wide.\n2. The sea is too.';
+        const after = (words: string): number => reply.indexOf(words) + words.length;
+        const texts = streamed([
+            { type: 'turn-start' },
+            { type: 'text-delta', delta: reply },
+            { type: 'sources', sources: [SKY, SEA], citations: [
+                { start: reply.indexOf('The sky'), end: after('blue.'), sources: ['s1'] },
+                { end: after('wide.'), sources: ['s1'] },
+                { start: reply.indexOf('The sea'), end: reply.length, sources: ['s2'] },
+                // Inside the code: no chip.
+                { end: after('npm start'), sources: ['s2'] },
+            ] },
+            { type: 'text-flush' },
+        ]);
+        const last = texts.at(-1)!;
+        expect(last.content).toBe('\nThe sky is blue.\nIt is wide.\n\n2. The sea is too.');
+        expect(last.citations!.map((c) => last.content.slice(c.start ?? 0, c.end))).toEqual([
+            'The sky is blue.',
+            '\nThe sky is blue.\nIt is wide.',
+            'The sea is too.',
+        ]);
+        expect(texts[0]!.citations ?? []).toEqual([]);
+    });
+
     it('takes a list back from a segment a later placement moves it off, and counts a repeated event once', () => {
         // A list-only source goes to the last text segment: "Intro." while it is, "Outro." once it comes.
         const moved = streamed([

@@ -53,3 +53,25 @@ test('only the last reply offers Continue', async ({ page }) => {
     await expect(first.locator('[data-action="continue"]')).toBeHidden();
     await expect(last.locator('[data-action="continue"]')).toBeVisible();
 });
+
+/**
+ * The words Continue adds are saved. The reply was in the store already, cut: in raw core the
+ * conversation manager held the very message the viewport writes into, found nothing changed
+ * at the end of the turn, and a reload brought back the cut reply. `?persist` keeps what the
+ * manager saves across a reload.
+ */
+test('what Continue wrote is still there after a reload', async ({ page }) => {
+    const chat = new ChatPage(page);
+    await page.goto('/?persist&fast');
+    await chat.sendAndSettle('Tell me a story', { expect: MOCK_CUT_FIRST });
+    await chat.lastReply.locator('.aparte-finish-note [data-action="continue"]').click();
+    await expect(chat.lastReply).toContainText(MOCK_CUT_FIRST + MOCK_CUT_REST);
+    await expect(chat.streaming()).toHaveCount(0);
+
+    await page.reload();
+    await page.locator('aparte-conversation-list').getByText('Tell me a story').click();
+
+    await expect(chat.bubbles('user')).toHaveCount(1);
+    await expect(chat.lastReply).toContainText(MOCK_CUT_FIRST + MOCK_CUT_REST);
+    await expect(chat.lastReply.locator('.aparte-finish-note')).toHaveCount(0);
+});
