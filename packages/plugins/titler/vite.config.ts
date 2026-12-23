@@ -28,7 +28,7 @@ export default defineConfig({
         reportCompressedSize: false,
         rollupOptions: {
             // Peers — never bundle: @aparte/core + the marked lib the consumer brings.
-            external: ['@aparte/core'],
+            external: [/^@aparte\/core(\/|$)/],
         },
     },
 });

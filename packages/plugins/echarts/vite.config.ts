@@ -28,7 +28,7 @@ export default defineConfig({
         reportCompressedSize: false,
         rollupOptions: {
             // `echarts/core` and the other subpaths too, not only the bare name.
-            external: ['@aparte/core', /^echarts(\/.*)?$/],
+            external: [/^@aparte\/core(\/|$)/, /^echarts(\/.*)?$/],
         },
     },
 });

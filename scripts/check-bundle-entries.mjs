@@ -15,8 +15,10 @@
  *
  * Run by `pnpm gate`.
  */
-import { readFileSync, existsSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { publishable } from './publishable.mjs';
 
 /**
  * Every bare specifier reachable from `entry`, following relative imports into the
@@ -332,6 +334,48 @@ for (const manifest of ZERO_DEP_PACKAGES) {
     }
 }
 
+/**
+ * No other package ships a copy of core.
+ *
+ * Rollup compares a string in `external` word for word, so `'@aparte/core'` leaves
+ * `@aparte/core/icons` inlined: the package would carry its own error class and its own
+ * registries beside the app's, with every test green. The sourcemaps say what each bundle
+ * was made of, whichever subpath it came through.
+ */
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+/** Its build writes no sourcemap: `svelte-package` ships the components as source. */
+const WITHOUT_MAPS = new Set(['@aparte/svelte']);
+/** Below this many packages read, the walk went blind. */
+const COPY_FLOOR = 25;
+
+const mapsIn = (dir) => !existsSync(dir) ? [] : readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) return mapsIn(full);
+    return /\.m?js\.map$/.test(entry.name) ? [full] : [];
+});
+
+let mapped = 0;
+for (const pkg of publishable(ROOT)) {
+    if (pkg.name === '@aparte/core' || WITHOUT_MAPS.has(pkg.name)) continue;
+    const maps = mapsIn(join(ROOT, pkg.dir, 'dist'));
+    if (!maps.length) {
+        problems.push(`${pkg.name} has no sourcemap to read — run \`pnpm build\` first.`);
+        continue;
+    }
+    mapped++;
+    const copied = new Set(maps.flatMap((map) => JSON.parse(readFileSync(map, 'utf8')).sources)
+        .map((source) => source.replace(/\\/g, '/'))
+        .filter((source) => /(^|\/)core\/(src|dist)\//.test(source)));
+    if (copied.size) {
+        problems.push(
+            `${pkg.name} carries its own copy of core: ${[...copied].join(', ')}\n`
+            + '    why    : an app would hold two of core\'s modules. Keep `/^@aparte\\/core(\\/|$)/` in the\n'
+            + '             `external` of its vite.config.ts: a plain string does not match a subpath.',
+        );
+    }
+}
+if (mapped < COPY_FLOOR) problems.push(`only ${mapped} package(s) read for a copy of core, expected at least ${COPY_FLOOR}.`);
+
 if (problems.length) {
     console.error(`\n[bundle-entries] ${problems.length} problem(s):\n`);
     for (const p of problems) console.error(`  ${p}\n`);
@@ -343,5 +387,5 @@ if (problems.length) {
 }
 
 console.log(
-    `[bundle-entries] OK: ${CONTRACTS.length} entry points import only what their contract allows.`,
+    `[bundle-entries] OK: ${CONTRACTS.length} entry points import only what their contract allows, and none of ${mapped} packages copies core.`,
 );

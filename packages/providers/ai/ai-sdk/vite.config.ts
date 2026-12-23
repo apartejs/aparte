@@ -30,7 +30,7 @@ export default defineConfig({
         reportCompressedSize: false,
         rollupOptions: {
             // Peers — never bundle: @aparte/core (optional) and the AI SDK the consumer brings.
-            external: ['@aparte/core', 'ai', /^@ai-sdk\//],
+            external: [/^@aparte\/core(\/|$)/, 'ai', /^@ai-sdk\//],
         },
     },
 });

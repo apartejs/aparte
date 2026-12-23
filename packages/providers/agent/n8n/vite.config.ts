@@ -30,7 +30,7 @@ export default defineConfig({
         reportCompressedSize: false,
         rollupOptions: {
             // Peer — never bundle: @aparte/core. The n8n wire is parsed here, with no SDK.
-            external: ['@aparte/core'],
+            external: [/^@aparte\/core(\/|$)/],
         },
     },
 });

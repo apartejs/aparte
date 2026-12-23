@@ -39,7 +39,7 @@ export default defineConfig(async ({ mode }) => {
             reportCompressedSize: false,
             rollupOptions: {
                 // Peers — never bundle.
-                external: ['vue', '@aparte/core'],
+                external: ['vue', /^@aparte\/core(\/|$)/],
             },
         },
     };

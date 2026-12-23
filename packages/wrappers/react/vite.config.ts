@@ -30,7 +30,7 @@ export default defineConfig(({ mode }) => {
             reportCompressedSize: false,
             rollupOptions: {
                 // Peers — never bundle.
-                external: ['react', 'react-dom', 'react/jsx-runtime', '@aparte/core'],
+                external: ['react', 'react-dom', 'react/jsx-runtime', /^@aparte\/core(\/|$)/],
                 // `'use client'` on the CHUNK. The directive at the top of AparteChat.tsx is
                 // not what ships: Rollup drops module-level directives from non-entry
                 // modules when it merges them into one file, so the published build had
