@@ -164,6 +164,42 @@ describe('an owner that leaves the page', () => {
     });
 });
 
+describe('a handle', () => {
+    it('whose box was given to another role does not take it back', () => {
+        const b = box();
+        const first = mountButton(b, { label: 'A', onAct() {} }, { owner: chat });
+        mountButton(b, { label: 'B', onAct() {} }, { owner: chat });
+        first.update({ label: 'A2', onAct() {} });
+        expect(b.textContent).toBe('B');
+        first.destroy();
+        expect(b.hasAttribute('data-aparte-role')).toBe(true);
+    });
+    it('of a question the person closed does not ask it again when its owner comes back', async () => {
+        HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.setAttribute('open', ''); };
+        HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) { this.removeAttribute('open'); };
+        const owner = chat.appendChild(document.createElement('div'));
+        const ask = { title: 'Q', closeLabel: 'Close', actions: [{ id: 'ok', label: 'OK' }] };
+        const h = mountDialog(box(owner), ask, { owner });
+        owner.querySelector<HTMLElement>('[data-aparte-part="close"]')!.click();
+        expect(document.querySelector('dialog')).toBeNull();
+        owner.remove();
+        releaseRoles(owner);
+        await turn();
+        chat.append(owner);
+        h.update({ ...ask });
+        expect(document.querySelector('dialog')).toBeNull();
+    });
+    it('ended by what another role said as the kit changed is not drawn again', () => {
+        const drawn = component('field') as unknown as (b: HTMLElement, p: unknown, s: RoleSlot) => { update(p: unknown): void; destroy(): void };
+        // Its library says the field was left as it takes it away, and the app ends the button on that.
+        aparteGlobalConfig.setKit(kit({ roles: { field: ((b: HTMLElement, p: unknown, s: RoleSlot) => { const view = drawn(b, p, s); return { ...view, destroy() { view.destroy(); last.destroy(); } }; }) as never } }));
+        const last = mountButton(box(), { label: 'Last', onAct() {} }, { owner: chat });
+        mountField(box(), { label: 'F', onValue() {} }, { owner: chat });
+        aparteGlobalConfig.setKit({ contract: 1, name: 'classes', roles: { button: { root: 'mine' } } });
+        expect(chat.querySelector('button')).toBeNull();
+    });
+});
+
 describe('what a component is told', () => {
     beforeEach(() => aparteGlobalConfig.setKit(kit()));
     it('the same ask says nothing; a change keeps the untouched parts, and the callbacks', () => {

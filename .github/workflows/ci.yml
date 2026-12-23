@@ -627,6 +627,9 @@ jobs:
           - { name: angular, app: 'angular,angular22,agents-sdk', projects: --project=angular --project=angular22 --project=agents-sdk, shard: '' }
           - { name: frameworks-webkit, app: 'react,vue,svelte4,svelte5', projects: --project=react-webkit --project=vue-webkit --project=svelte4-webkit --project=svelte5-webkit, shard: '' }
           - { name: firefox, app: 'vanilla,react', projects: --project=vanilla-firefox --project=react-firefox, shard: '' }
+          - { name: kit-vanilla, app: 'kit-vanilla', projects: --project=kit-vanilla, shard: '' }
+          - { name: kit-vanilla-firefox, app: 'kit-vanilla', projects: --project=kit-vanilla-firefox, shard: '' }
+          - { name: kit-vanilla-webkit, app: 'kit-vanilla', projects: --project=kit-vanilla-webkit, shard: '' }
     # Runs INSIDE Playwright's own image: the browsers and the system libraries
     # WebKit needs are already there, so this job stops apt-getting them on every
     # run (0.9 to 20+ minutes, depending on the Ubuntu mirror).

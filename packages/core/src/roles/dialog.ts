@@ -1,6 +1,6 @@
 import type { RoleAsk, RoleProps } from './contract.js';
 import { button } from './button.js';
-import { make, newId, order, put, wear, type Draw, type View } from './native-dom.js';
+import { hide, make, newId, order, put, wear, type Draw, type View } from './native-dom.js';
 import { focusIn } from './focus.js';
 import { mount, type AnyLive, type RoleHandle, type RoleKind, type RoleOptions } from './engine.js';
 import { Opening } from './opening.js';
@@ -34,11 +34,11 @@ export function nativeDialog(box: HTMLElement, first: RoleProps<HTMLElement>['di
         text.textContent = props.description ?? '';
         button(close, { label: props.closeLabel, icon: 'close', iconOnly: true, disabled: false, pressed: null, menu: null }, draw, w('close', 'aparte-n-btn aparte-n-btn--quiet aparte-n-btn--icon'));
         put(close, { [PART]: 'close' });
-        close.hidden = props.kind === 'alert';
+        hide(close, props.kind === 'alert');
         if (props.description) { if (text.parentNode !== body) body.prepend(text); } else text.remove();
         for (const node of [...body.children]) if (node !== text && node !== props.content) node.remove();
         if (props.content && props.content.parentNode !== body) body.append(props.content);
-        body.hidden = !props.content && !props.description;
+        hide(body, !props.content && !props.description);
         const ids = new Set(props.actions.map((a) => a.id));
         for (const [key, b] of actions) if (!ids.has(key)) { b.remove(); actions.delete(key); }
         for (const a of props.actions) {
@@ -47,7 +47,7 @@ export function nativeDialog(box: HTMLElement, first: RoleProps<HTMLElement>['di
             button(b, { ...a, icon: null, iconOnly: false, pressed: null, menu: null }, draw, w('action', `aparte-n-btn aparte-n-btn--${a.emphasis}${a.tone !== 'neutral' ? ` aparte-n--${a.tone}` : ''}`, a));
         }
         order(footer, props.actions.map((a) => actions.get(a.id)!));
-        footer.hidden = props.actions.length === 0;
+        hide(footer, props.actions.length === 0);
     };
     const sync = (): void => {
         if (props.open && !shown) {
@@ -73,7 +73,26 @@ export function nativeDialog(box: HTMLElement, first: RoleProps<HTMLElement>['di
         props.onOpenChange(false, 'escape');
     });
     el.addEventListener('cancel', (e) => { if (e.target === el) { e.preventDefault(); props.onOpenChange(false, 'escape'); } });
-    el.addEventListener('click', (e) => { if (e.target === el && props.kind === 'dialog') props.onOpenChange(false, 'outside'); });
+    // Outside is the veil, pressed and released: the dialog is also the target of a click in its own
+    // padding, and of a selection begun in a field and let go past the edge.
+    const onVeil = (e: MouseEvent): boolean => {
+        const box = el.getBoundingClientRect();
+        return e.target === el && (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom);
+    };
+    let pressed = false;
+    el.addEventListener('pointerdown', (e) => { pressed = onVeil(e); });
+    el.addEventListener('click', (e) => {
+        const outside = pressed && onVeil(e);
+        pressed = false;
+        if (outside && props.kind === 'dialog') props.onOpenChange(false, 'outside');
+    });
+    // Closed by something else, a form in it (`method="dialog"`) or a button of the app: that is a
+    // request like another, and a dialog that stays open is shown again.
+    el.addEventListener('close', () => {
+        if (!shown || el.open) return;
+        props.onOpenChange(false, 'other');
+        if (props.open && shown && el.isConnected && !el.open) el.showModal();
+    });
     close.addEventListener('click', () => props.onOpenChange(false, 'close'));
     paint();
     sync();

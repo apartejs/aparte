@@ -58,17 +58,21 @@ const CONTRACTS = [
         file: 'packages/core/dist/index.js',
         bareOnly: true,
         allowed: ['@aparte/engine'],
+        never: /\/core\/dist\/(kit|roles\/mounted)\.js/,
         why: 'the zero-THIRD-PARTY-dependency promise: @aparte/engine is the one dependency, first-party '
             + '(audit 2026-08-28, D1 — the agent loop is engine\'s and ships once); the README, the docs '
             + 'and the badge all say core pulls nothing else, '
             + 'and nine `check:*` scripts existed without one of them asserting it. `package.json` '
             + 'having no `dependencies` is not the same claim — a bundled import would satisfy that '
-            + 'and break the promise. This reads the built bytes: not one bare specifier',
+            + 'and break the promise. This reads the built bytes: not one bare specifier. And what mounts '
+            + 'a kit\'s components travels with the kit, by `@aparte/core/kit`: a chat drawn with classes '
+            + 'must not carry it',
     },
     {
         file: 'packages/core/dist/index.node.js',
         bareOnly: true,
         allowed: ['@aparte/engine'],
+        never: /\/core\/dist\/roles\/(mounted|aparte-kit)\.js/,
         why: 'the SSR entry makes the same promise and is built separately, so it can drift alone. '
             + 'It is a 1.8 KB re-export shim, so this only means anything now that the check follows '
             + 'the chunks it points at',
@@ -80,6 +84,14 @@ const CONTRACTS = [
         never: /\/core\/dist\/(config\/aparte-config\.js|renderers\/|components\/|primitives\/|elements\.js|index(\.node)?\.js)/,
         why: 'the logic without a page: what draws would come back through one import of the page\'s '
             + 'config, and a mobile app or a worker would load it all to hold a conversation',
+    },
+    {
+        file: 'packages/core/dist/kit.js',
+        bareOnly: true,
+        allowed: [],
+        never: /\/core\/dist\/(components\/|primitives\/|renderers\/|client\/|elements\.js|index(\.node)?\.js|roles\/(engine|aparte-kit)\.js)/,
+        why: 'what a kit of components brings with it, and that alone: an element of core here would ship '
+            + 'with every kit, beside the copy the page already has',
     },
     {
         file: 'packages/plugins/shiki/dist/core.js',

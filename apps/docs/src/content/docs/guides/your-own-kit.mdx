@@ -100,18 +100,70 @@ is drawn in, for a button that looks different in one place: `(button, box) => b
 The elements under those classes stay the browser's: a `<button>`, a `<dialog>`, a `<select>`, `<input>`
 radios. Their names, their states and their keyboard are aparté's work, not your kit's.
 
+## Mount a component of your own
+
+When classes are not enough — your library has its own menu, with its own keyboard — a role is a
+function that draws it. It receives a box in the page, what to draw, and a slot:
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+import { defineKit, type RoleMount } from '@aparte/core/kit';
+
+const button: RoleMount<'button'> = (box, first, slot) => {
+  let props = first;
+  const el = box.appendChild(document.createElement('acme-button'));
+  el.addEventListener('click', () => props.onAct());
+  const draw = () => {
+    el.dataset.apartePart = 'root';
+    el.textContent = props.label;
+    el.toggleAttribute('disabled', props.disabled);
+    slot.ready();
+  };
+  draw();
+  return {
+    update(next) { props = next; draw(); },
+    destroy() { el.remove(); },
+  };
+};
+
+aparteGlobalConfig.setKit(defineKit({ contract: 1, name: 'acme', roles: { button } }));
+```
+
+`defineKit()` brings what mounts components: where what floats goes, when a row of a long thread is
+drawn, what takes the place of a component that fails. A kit of classes does not need it, and an app
+without components does not download it.
+
+| What the component does | Why |
+| --- | --- |
+| puts `data-aparte-part` on each piece that takes the focus: `root` for a button, the `id` of an action, an entry or a tab, the `value` of a choice, `trigger` for a menu or a list, `input` for a field | the chat finds a piece by that name, and gives it the focus |
+| calls `slot.ready()` after the first drawing and after each update | the focus is given to a piece that is there |
+| floats its menus, lists and dialogs in `slot.layer` | it stays above the page, in the chat's colours and language |
+| calls `onAct` inside the click or the key press, never later | the browser lets a person's gesture copy or open a window, and nothing else |
+| says `onClosed()` when what it opened has left the screen, its exit animation included | what the choice opens next waits for it |
+| calls `slot.failed(error)` when it cannot draw | the browser's element takes its place |
+
+`open` is the chat's to decide: a component asks with `onOpenChange(open, cause)` and shows what the next
+`update` says. `slot.dir` is the reading direction, `slot.icon(name)` the SVG of an icon, and
+`slot.picked` is `true` while a choice is acting: what `update` says then has to be on the page when it
+returns. `filterGroups(groups, query)` is there for a list whose library has no search, and
+`mountedRoles()` counts what is mounted, to check that a page leaves nothing behind.
+
 ## Ask for a role yourself
 
 A plugin, or your own page, asks for the same roles and gets the same drawing:
 
 ```ts
-import { mountButton, releaseRoles } from '@aparte/core';
+import { mountButton, releaseRoles, type RoleHandle } from '@aparte/core';
 
 class SaveNote extends HTMLElement {
+  button?: RoleHandle<'button'>;
+  box = document.createElement('span');
   connectedCallback() {
-    const box = document.createElement('span');
-    this.append(box);
-    mountButton(box, { label: 'Save', emphasis: 'solid', onAct: () => this.save() }, { owner: this });
+    this.append(this.box);
+    const ask = { label: 'Save', emphasis: 'solid', onAct: () => this.save() } as const;
+    // Asked once: an element that comes back to the page says it again to the same handle.
+    if (this.button) this.button.update(ask);
+    else this.button = mountButton(this.box, ask, { owner: this });
   }
   disconnectedCallback() {
     releaseRoles(this);
