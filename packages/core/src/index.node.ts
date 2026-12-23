@@ -417,6 +417,14 @@ export type { AparteKeyProvider } from './config/aparte-config.js';
 
 // Elicitation (human-in-the-loop typed input) — DOM-free at import.
 export { requestUserInput, buildElicitationPanel, buildApprovalPanel, AparteElicitationAbortError } from './elicitation/index.js';
+
+// Export the chat as an object, with no page under it
+export { createChatSession } from './session/create-chat-session.js';
+export type {
+    AparteActResult, AparteChatSession, AparteDraft, AparteFileRef, AparteMessageAbilities, ApartePorts, AparteQueuedDraft,
+    AparteSessionEvents, AparteSessionOptions, AparteSessionSnapshot, AparteTurnOptions, AparteUnsubscribe, AparteWaiting,
+    AparteWaitingAnswer, AparteWaitingApproval, AparteWaitingQuestion,
+} from './types/session.js';
 export type {
     AparteElicitationSchema,
     AparteElicitationField,

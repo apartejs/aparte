@@ -80,5 +80,7 @@ interface File extends Blob {
 declare const crypto: { randomUUID?(): string; getRandomValues(bytes: Uint8Array): Uint8Array } | undefined;
 declare const navigator: { readonly onLine?: boolean } | undefined;
 declare const console: { warn(...data: unknown[]): void; error(...data: unknown[]): void };
+/** Asked for only by a file that can hand over its bytes: where there is one, there is this. */
+declare function btoa(binary: string): string;
 declare function setTimeout(run: () => void, ms?: number): number;
 declare function clearTimeout(id: number | undefined): void;

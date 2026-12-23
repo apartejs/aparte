@@ -470,6 +470,7 @@
       "createAgentStreamRunner",
       "createAparteAgentHandler",
       "createAparteChatHandler",
+      "createChatSession",
       "createModelCatalogue",
       "createSegmentList",
       "createStreamAdapter",

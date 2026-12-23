@@ -52,7 +52,7 @@ function chat(turns: AparteStreamEvent[][], { read = true } = {}) {
         target: nowhere,
         files: { attach: () => [], reopen: async () => undefined, dataUrl: async () => '', text: async () => '' },
         chatConfig: () => config, chatId: () => undefined, conversationId: () => undefined, autoReplies: () => true,
-        emitLifecycleEvent: () => {}, observe: () => false, toolStarting: () => {}, turnDone: () => {}, runsElsewhere: () => false,
+        emitLifecycleEvent: () => {}, observe: () => false, toolStarting: () => {}, turnDone: () => {}, runsElsewhere: () => false, warn: (message) => console.warn(message),
     };
     const session = new ChatSession(store, config, {}, ports);
     if (read) store.waits.watched = () => true;

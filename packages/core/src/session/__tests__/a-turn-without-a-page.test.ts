@@ -53,7 +53,7 @@ function chat(answers: (AparteStreamEvent[] | 'open')[], ask: () => Promise<Apar
         files: { attach: () => [], reopen: async () => undefined, dataUrl: async () => '', text: async () => '' },
         chatConfig: () => config, chatId: () => 'here', conversationId: () => undefined, autoReplies: () => true,
         emitLifecycleEvent: (type) => { events.push(type.replace('aparte-message-', '')); },
-        observe: () => false, toolStarting: () => {}, turnDone: () => { events.push('over'); }, runsElsewhere: () => false,
+        observe: () => false, toolStarting: () => {}, turnDone: () => { events.push('over'); }, runsElsewhere: () => false, warn: (message) => console.warn(message),
     };
     return {
         session: new ChatSession(store, config, {}, ports), store, requests, events, paid,

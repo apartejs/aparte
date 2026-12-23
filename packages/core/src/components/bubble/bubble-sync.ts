@@ -28,7 +28,7 @@ export interface SyncableBubble {
     setSiblings?: (count: number, index: number) => void;
     setUsage?: (usage: AparteUsage | null | undefined) => void;
     setFinishReason?: (reason: AparteFinishReason | null | undefined) => void;
-    setInterrupted?: (interrupted: 'page' | null | undefined) => void;
+    setInterrupted?: (interrupted: AparteMessage['interrupted'] | null) => void;
     setModel?: (model: AparteMessage['model'] | null | undefined) => void;
     setContextSummary?: (summary: AparteContextSummary | null | undefined, options?: { legacy?: boolean }) => void;
     setAuthor?: (author: AparteAuthor | undefined) => void;

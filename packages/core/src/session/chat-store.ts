@@ -188,7 +188,24 @@ export class ChatStore implements ChatWrites {
         this._voice = say;
         return () => { if (this._voice === say) this._voice = before; };
     }
-    readonly say: Say = (type, detail) => this._voice?.(type, detail);
+    readonly say: Say = (type, detail) => {
+        for (const ear of [...this._ears]) ear(type, detail);
+        this._voice?.(type, detail);
+    };
+    private readonly _ears = new Set<Say>();
+    /** Hear this chat's events without being its voice, and before it: what a listener writes is there when the page hears. */
+    hear(ear: Say): () => void {
+        this._ears.add(ear);
+        return () => { this._ears.delete(ear); };
+    }
+
+    private readonly _onSent = new Set<(messageId: string) => void>();
+    /** Told of each message the person sends, once the chat holds it. */
+    onSent(listener: (messageId: string) => void): () => void {
+        this._onSent.add(listener);
+        return () => { this._onSent.delete(listener); };
+    }
+    sent(messageId: string): void { for (const listener of [...this._onSent]) listener(messageId); }
 
     subscribe(listener: (change: ChatStoreChange) => void): () => void {
         this._listeners.add(listener);

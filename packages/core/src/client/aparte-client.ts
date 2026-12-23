@@ -566,7 +566,7 @@ export class AparteClient {
         const host = typeof target === 'string' ? this._byId(target) : target ?? this.options.targetResolver?.() ?? null;
         const chat = host ? this._asRenderTarget<ChatElement>(host) : this._scanForTarget<ChatElement>();
         if (!chat) return false;
-        return this._in(chat, (session) => session.resume());
+        return await this._in(chat, (session) => session.resume()) !== null;
     }
 
     /**

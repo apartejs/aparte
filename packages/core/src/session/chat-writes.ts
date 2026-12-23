@@ -30,6 +30,11 @@ export interface ChatWrites {
     setStep(messageId: string, name: string | null, detail?: Record<string, unknown>): void;
     addSiblingOf(existingId: string, message: AparteMessage): string | null;
     removeAnswersTo(userMessageId: string): void;
+    /** Beneath a message, or at the root: another version of a question. Absent, with the two below, where no store holds the chat. */
+    insert?(parentId: string | null, message: AparteMessage): void;
+    getParentId?(id: string): string | null | undefined;
+    /** A message the person sent is in the chat. */
+    sent?(messageId: string): void;
     /** What this chat waits for from a person. Absent where no store holds the chat. */
     readonly waits?: ChatWaits;
 }

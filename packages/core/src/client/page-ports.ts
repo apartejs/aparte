@@ -53,6 +53,7 @@ export function pagePorts(target: HTMLElement, config: AparteConfig, client: Pic
             const renderer = config.getToolRenderer(name);
             if (renderer) injectToolRendererStyles(name, renderer);
         },
+        warn: (message, ...error) => console.warn(message, ...error),
         ...client,
     };
 }

@@ -83,6 +83,7 @@ describe('@aparte/core public API', () => {
             "createAgentStreamRunner",
             "createAparteAgentHandler",
             "createAparteChatHandler",
+            "createChatSession",
             "createModelCatalogue",
             "createSegmentList",
             "createStreamAdapter",

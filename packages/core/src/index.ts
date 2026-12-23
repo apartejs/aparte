@@ -453,6 +453,14 @@ export type { ExportedMessageRepository } from './runtime/message-repository.js'
 
 // Export elicitation (human-in-the-loop typed input)
 export { requestUserInput, buildElicitationPanel, buildApprovalPanel, AparteElicitationAbortError } from './elicitation/index.js';
+
+// Export the chat as an object, with no page under it
+export { createChatSession } from './session/create-chat-session.js';
+export type {
+    AparteActResult, AparteChatSession, AparteDraft, AparteFileRef, AparteMessageAbilities, ApartePorts, AparteQueuedDraft,
+    AparteSessionEvents, AparteSessionOptions, AparteSessionSnapshot, AparteTurnOptions, AparteUnsubscribe, AparteWaiting,
+    AparteWaitingAnswer, AparteWaitingApproval, AparteWaitingQuestion,
+} from './types/session.js';
 export type {
     AparteElicitationSchema,
     AparteElicitationField,

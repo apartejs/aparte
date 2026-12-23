@@ -25,6 +25,8 @@ export interface SessionPorts {
     /** A tool is about to get its row. */
     toolStarting(name: string): void;
     turnDone(): void;
+    /** For the developer: what a turn could not do, and why. */
+    warn(message: string, error?: unknown): void;
     /**
      * Whether another chat runs into that reply already. One conversation can be open in two, and
      * what carries its last reply on is done once: twice, a server would answer it twice.

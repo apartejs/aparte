@@ -17,12 +17,11 @@
  */
 
 import { aparteGlobalConfig, AparteConfig } from './aparte-config.js';
+import { CONFIG_SLOT } from './config-slot.js';
 
 /** Marks an element as an instance-config boundary (used by `closest()`). */
 export const APARTE_HOST_ATTR = 'data-aparte-host';
 
-/** Non-enumerable slot holding the instance config on a boundary element. */
-const CONFIG_SLOT = Symbol.for('aparte.instanceConfig');
 
 interface ConfigHost {
     [CONFIG_SLOT]?: AparteConfig;
