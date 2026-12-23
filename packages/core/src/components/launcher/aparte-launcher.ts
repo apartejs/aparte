@@ -775,7 +775,8 @@ export class AparteLauncher extends HTMLElement {
     };
 }
 
-deferHydrationOf(AparteLauncher);
-if (!customElements.get('aparte-launcher')) {
-    customElements.define('aparte-launcher', AparteLauncher);
+/** Define `<aparte-launcher>`, unless another copy of core already has. */
+export function defineLauncher(): void {
+    deferHydrationOf(AparteLauncher);
+    if (!customElements.get('aparte-launcher')) customElements.define('aparte-launcher', AparteLauncher);
 }

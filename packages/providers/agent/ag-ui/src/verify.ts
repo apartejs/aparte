@@ -1,4 +1,4 @@
-import { AparteError, AparteErrorCode } from '@aparte/core';
+import { AparteError, AparteErrorCode } from '@aparte/core/logic';
 
 type AgUiEvent = { type: string } & Record<string, unknown>;
 

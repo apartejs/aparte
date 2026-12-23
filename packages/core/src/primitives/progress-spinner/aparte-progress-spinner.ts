@@ -72,7 +72,8 @@ export class AparteProgressSpinner extends HTMLElement {
     }
 }
 
-deferHydrationOf(AparteProgressSpinner);
-if (!customElements.get('aparte-progress-spinner')) {
-    customElements.define('aparte-progress-spinner', AparteProgressSpinner);
+/** Define `<aparte-progress-spinner>`, unless another copy of core already has. */
+export function defineProgressSpinner(): void {
+    deferHydrationOf(AparteProgressSpinner);
+    if (!customElements.get('aparte-progress-spinner')) customElements.define('aparte-progress-spinner', AparteProgressSpinner);
 }

@@ -106,7 +106,8 @@ export class AparteIcon extends HTMLElement {
 /** The names already reported, so a list of a hundred rows says it once. */
 const warnedNames = new Set<string>();
 
-deferHydrationOf(AparteIcon);
-if (!customElements.get('aparte-icon')) {
-    customElements.define('aparte-icon', AparteIcon);
+/** Define `<aparte-icon>`, unless another copy of core already has. */
+export function defineIcon(): void {
+    deferHydrationOf(AparteIcon);
+    if (!customElements.get('aparte-icon')) customElements.define('aparte-icon', AparteIcon);
 }

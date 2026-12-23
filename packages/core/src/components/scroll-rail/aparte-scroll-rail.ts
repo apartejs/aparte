@@ -931,7 +931,8 @@ function sameElements(a: HTMLElement[], b: HTMLElement[]): boolean {
     return true;
 }
 
-deferHydrationOf(AparteScrollRail);
-if (!customElements.get('aparte-scroll-rail')) {
-    customElements.define('aparte-scroll-rail', AparteScrollRail);
+/** Define `<aparte-scroll-rail>`, unless another copy of core already has. */
+export function defineScrollRail(): void {
+    deferHydrationOf(AparteScrollRail);
+    if (!customElements.get('aparte-scroll-rail')) customElements.define('aparte-scroll-rail', AparteScrollRail);
 }

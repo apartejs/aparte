@@ -200,9 +200,10 @@ export class AparteOptgroup extends HTMLElement {
 }
 
 // Register
-deferHydrationOf(AparteOptgroup);
-if (!customElements.get('aparte-optgroup')) {
-    customElements.define('aparte-optgroup', AparteOptgroup);
+/** Define `<aparte-optgroup>`, unless another copy of core already has. */
+export function defineOptgroup(): void {
+    deferHydrationOf(AparteOptgroup);
+    if (!customElements.get('aparte-optgroup')) customElements.define('aparte-optgroup', AparteOptgroup);
 }
 
 /**

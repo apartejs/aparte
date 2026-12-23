@@ -127,7 +127,8 @@ export class AparteOption extends HTMLElement {
 }
 
 // Register
-deferHydrationOf(AparteOption);
-if (!customElements.get('aparte-option')) {
-    customElements.define('aparte-option', AparteOption);
+/** Define `<aparte-option>`, unless another copy of core already has. */
+export function defineOption(): void {
+    deferHydrationOf(AparteOption);
+    if (!customElements.get('aparte-option')) customElements.define('aparte-option', AparteOption);
 }

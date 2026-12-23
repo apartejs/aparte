@@ -2737,7 +2737,8 @@ export class AparteChatViewport extends HTMLElement {
 }
 
 // Register the custom element
-deferHydrationOf(AparteChatViewport);
-if (!customElements.get('aparte-chat-viewport')) {
-    customElements.define('aparte-chat-viewport', AparteChatViewport);
+/** Define `<aparte-chat-viewport>`, unless another copy of core already has. */
+export function defineChatViewport(): void {
+    deferHydrationOf(AparteChatViewport);
+    if (!customElements.get('aparte-chat-viewport')) customElements.define('aparte-chat-viewport', AparteChatViewport);
 }

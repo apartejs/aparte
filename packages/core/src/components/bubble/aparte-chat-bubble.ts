@@ -3248,7 +3248,8 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
 }
 
 // Register the custom element
-deferHydrationOf(AparteChatBubble);
-if (!customElements.get('aparte-chat-bubble')) {
-  customElements.define('aparte-chat-bubble', AparteChatBubble);
+/** Define `<aparte-chat-bubble>`, unless another copy of core already has. */
+export function defineChatBubble(): void {
+    deferHydrationOf(AparteChatBubble);
+    if (!customElements.get('aparte-chat-bubble')) customElements.define('aparte-chat-bubble', AparteChatBubble);
 }

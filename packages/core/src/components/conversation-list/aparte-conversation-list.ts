@@ -1566,5 +1566,8 @@ ${moving}
     }
 }
 
-deferHydrationOf(AparteConversationList);
-if (!customElements.get('aparte-conversation-list')) customElements.define('aparte-conversation-list', AparteConversationList);
+/** Define `<aparte-conversation-list>`, unless another copy of core already has. */
+export function defineConversationList(): void {
+    deferHydrationOf(AparteConversationList);
+    if (!customElements.get('aparte-conversation-list')) customElements.define('aparte-conversation-list', AparteConversationList);
+}

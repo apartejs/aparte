@@ -28,7 +28,7 @@ export default defineConfig({
         reportCompressedSize: false,
         rollupOptions: {
             // `chart.js/auto` too: a bare name alone left the subpath to be bundled in.
-            external: ['@aparte/core', /^chart\.js(\/.*)?$/],
+            external: [/^@aparte\/core(\/|$)/, /^chart\.js(\/.*)?$/],
         },
     },
 });

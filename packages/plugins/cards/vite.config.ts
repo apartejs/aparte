@@ -37,7 +37,7 @@ export default defineConfig({
         sourcemap: true,
         reportCompressedSize: false,
         rollupOptions: {
-            external: ['@aparte/core'],
+            external: [/^@aparte\/core(\/|$)/],
         },
     },
 });

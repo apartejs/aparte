@@ -30,7 +30,7 @@ export default defineConfig({
             // `/^svelte/` (not just 'svelte') so the compiler's `svelte/internal`
             // runtime helpers stay EXTERNAL — bundling them inlines a second Svelte
             // runtime and consumers hit "Cannot read '$$' of undefined" at mount.
-            external: [/^svelte/, '@aparte/core'],
+            external: [/^svelte/, /^@aparte\/core(\/|$)/],
         },
     },
 });

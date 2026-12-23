@@ -3,7 +3,6 @@ import type { AparteComposer } from '../composer/aparte-composer.js';
 // Defines <aparte-elicitation>, which the default composition below writes. A tag
 // nothing has defined is an inert unknown element, so the import is the difference
 // between a presenter and a placeholder.
-import '../elicitation/aparte-elicitation.js';
 import { escapeAttr } from '../../utils/escape.js';
 import { isTranscriptEmpty } from '../../utils/transcript.js';
 import { gateGlide } from './glide-gate.js';
@@ -475,7 +474,8 @@ export class AparteChat extends HTMLElement {
 }
 
 // Register the custom element
-deferHydrationOf(AparteChat);
-if (!customElements.get('aparte-chat')) {
-  customElements.define('aparte-chat', AparteChat);
+/** Define `<aparte-chat>`, unless another copy of core already has. */
+export function defineChat(): void {
+    deferHydrationOf(AparteChat);
+    if (!customElements.get('aparte-chat')) customElements.define('aparte-chat', AparteChat);
 }

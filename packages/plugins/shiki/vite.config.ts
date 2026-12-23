@@ -36,7 +36,7 @@ export default defineConfig({
         rollupOptions: {
             // Every `shiki/*` subpath, not a list of them: one left out is inlined, and the
             // package then ships its own copy of every grammar and theme.
-            external: ['@aparte/core', /^shiki(\/|$)/],
+            external: [/^@aparte\/core(\/|$)/, /^shiki(\/|$)/],
         },
     },
 });

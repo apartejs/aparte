@@ -3,7 +3,7 @@
  * Event interfaces for component communication and control
  */
 
-import type { AparteChatScoped } from '../interop/chat-events.js';
+import type { AparteChatScoped } from '../interop/scoped.js';
 import type { AparteMessage, AparteMessageToken } from './models.js';
 import type { AparteConfig } from '../config/aparte-config.js';
 import type { AparteComposer } from '../components/composer/aparte-composer.js';
@@ -11,6 +11,8 @@ import type { AparteComposerInput } from '../components/composer/aparte-composer
 import type { AparteUsage, AparteFinishReason } from './chat.js';
 import type { AparteError } from './errors.js';
 import type { AparteActionZone } from '../config/action-provider.js';
+
+export type { AparteCompactDoneEventDetail } from './compactor.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // User Input Events
@@ -555,48 +557,6 @@ export interface AparteCompactStartEventDetail {
      * summary is being written.
      */
     messageId?: string;
-}
-
-/**
- * Detail payload for `aparte-compact-done`.
- *
- * A union flattened to optional fields, because the two outcomes carry different
- * payloads and a consumer cannot guess which: nothing to compact sends
- * `{ skipped: true, reason }`, a real compaction sends `{ summary, kept, dropped }`.
- *
- * @event aparte-compact-done
- */
-export interface AparteCompactDoneEventDetail {
-    /** `true` when there was nothing worth summarising; the other two are absent. */
-    skipped?: boolean;
-    /**
-     * Why it was skipped: `empty` (no messages), `nothing-to-drop` (the selector kept
-     * everything), `running` (a compaction was already in flight), `streaming` (a turn
-     * is in flight in the transcript), `no-window` (the model declares no context window
-     * and nothing else sizes the summary request).
-     */
-    reason?: 'empty' | 'nothing-to-drop' | 'running' | 'streaming' | 'no-window';
-    /** The summary that replaced the compacted turns. */
-    summary?: string;
-    /** How many messages were kept verbatim after the summary. */
-    kept?: number;
-    /** How many messages the summary replaced. */
-    dropped?: number;
-    /** The chat that was compacted, when it has an id — so a gauge on a multi-chat page resets only its own. */
-    targetId?: string;
-    /**
-     * The message that now carries the checkpoint (`AparteMessage.contextSummary`), or,
-     * on a restore, the message whose separator Restore was pressed on.
-     */
-    messageId?: string;
-    /** How many messages of the path the checkpoint stands for, an earlier summary's included. */
-    count?: number;
-    /**
-     * `true` when this is not a compaction but a Restore: every checkpoint was removed
-     * from the transcript and the model reads the original messages again. `summary`,
-     * `kept` and `dropped` are absent.
-     */
-    restored?: boolean;
 }
 
 /**

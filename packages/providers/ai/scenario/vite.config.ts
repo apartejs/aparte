@@ -28,7 +28,7 @@ export default defineConfig({
         reportCompressedSize: false,
         rollupOptions: {
             // The one peer — never bundled. This package has no dependency of its own.
-            external: ['@aparte/core'],
+            external: [/^@aparte\/core(\/|$)/],
         },
     },
 });

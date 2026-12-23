@@ -531,3 +531,45 @@ describe('who wrote a message (sendNames)', () => {
         expect(presets.MISTRAL.sendNames).toBeUndefined();
     });
 });
+
+describe('the fetch it is given', () => {
+    /** Fails when it is called as a method, the way a browser's own `fetch` does. */
+    function plainFetch(answers: Record<string, unknown>) {
+        const calls: string[] = [];
+        const given = async function (this: unknown, url: string): Promise<Response> {
+            if (this !== undefined) throw new TypeError('Illegal invocation');
+            calls.push(url);
+            return new Response(JSON.stringify(answers[url] ?? {}), { status: url in answers ? 200 : 404 });
+        };
+        return { calls, given: given as unknown as typeof fetch };
+    }
+
+    it('carries the model list and the local server probe, and the global is never called', async () => {
+        const { calls, given } = plainFetch({
+            'http://lm.test:1234/v1/models': { data: [{ id: 'local' }] },
+            'http://lm.test:1234/api/v1/models': {
+                models: [{ key: 'local', loaded_instances: [{ id: 'local', config: { context_length: 4096 } }] }],
+            },
+        });
+        const provider = createOpenAICompatProvider({
+            id: 'lm', baseURL: 'http://lm.test:1234/v1', isLocal: true, server: 'lmstudio', fetch: given,
+        });
+        const models = await provider.fetchModels!();
+        expect(models).toMatchObject([{ id: 'local', contextWindow: 4096 }]);
+        expect(calls).toEqual(['http://lm.test:1234/v1/models', 'http://lm.test:1234/api/v1/models']);
+        expect(fetch).not.toHaveBeenCalled();
+    });
+
+    it('carries the older API of the same probe too', async () => {
+        const { calls, given } = plainFetch({
+            'http://lm.test:1234/v1/models': { data: [{ id: 'local' }] },
+            'http://lm.test:1234/api/v0/models': { data: [{ id: 'local', loaded_context_length: 2048 }] },
+        });
+        const provider = createOpenAICompatProvider({
+            id: 'lm', baseURL: 'http://lm.test:1234/v1', isLocal: true, server: 'lmstudio', fetch: given,
+        });
+        expect(await provider.fetchModels!()).toMatchObject([{ id: 'local', contextWindow: 2048 }]);
+        expect(calls).toContain('http://lm.test:1234/api/v0/models');
+        expect(fetch).not.toHaveBeenCalled();
+    });
+});

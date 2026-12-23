@@ -667,7 +667,8 @@ function nearestSidebar(control: HTMLElement): Element | null {
         ?? document.querySelector('aparte-sidebar');
 }
 
-deferHydrationOf(AparteSidebar);
-if (!customElements.get('aparte-sidebar')) {
-    customElements.define('aparte-sidebar', AparteSidebar);
+/** Define `<aparte-sidebar>`, unless another copy of core already has. */
+export function defineSidebar(): void {
+    deferHydrationOf(AparteSidebar);
+    if (!customElements.get('aparte-sidebar')) customElements.define('aparte-sidebar', AparteSidebar);
 }

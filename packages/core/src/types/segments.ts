@@ -3,7 +3,8 @@
  * Extensible segment types for rich message content
  */
 
-import type { AparteChatScoped } from '../interop/chat-events.js';
+import type { AparteChatScoped } from '../interop/scoped.js';
+import type { HTMLElement } from './dom.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Base Segment Types

@@ -288,7 +288,8 @@ export class AparteChatStatus extends HTMLElement {
 }
 
 // Register the custom element
-deferHydrationOf(AparteChatStatus);
-if (!customElements.get('aparte-chat-status')) {
-  customElements.define('aparte-chat-status', AparteChatStatus);
+/** Define `<aparte-chat-status>`, unless another copy of core already has. */
+export function defineChatStatus(): void {
+    deferHydrationOf(AparteChatStatus);
+    if (!customElements.get('aparte-chat-status')) customElements.define('aparte-chat-status', AparteChatStatus);
 }

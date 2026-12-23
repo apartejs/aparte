@@ -623,7 +623,8 @@ export class AparteElicitation extends HTMLElement implements AparteConfigAware 
     }
 }
 
-if (typeof customElements !== 'undefined' && !customElements.get('aparte-elicitation')) {
-deferHydrationOf(AparteElicitation);
-    customElements.define('aparte-elicitation', AparteElicitation);
+/** Define `<aparte-elicitation>`, unless another copy of core already has. */
+export function defineElicitation(): void {
+    deferHydrationOf(AparteElicitation);
+    if (!customElements.get('aparte-elicitation')) customElements.define('aparte-elicitation', AparteElicitation);
 }

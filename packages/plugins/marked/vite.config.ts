@@ -34,7 +34,7 @@ export default defineConfig({
         rollupOptions: {
             // Never bundled: the peers (@aparte/core, the marked the consumer brings) and
             // remend, a dependency npm installs beside the plugin.
-            external: ['@aparte/core', 'marked', 'remend'],
+            external: [/^@aparte\/core(\/|$)/, 'marked', 'remend'],
             // The maths tokenizer both entries use lands in one chunk, `math.js`: named,
             // not hashed, so the bundle contract can name it.
             output: {

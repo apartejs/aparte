@@ -12,7 +12,7 @@
  * getMessages() walks head → root via `prev` — O(depth), not O(n).
  */
 
-import type { AparteMessage } from '../types/index.js';
+import type { AparteMessage } from '../types/models.js';
 
 // ─── Internal node (never exposed outside) ──────────────────────────────────
 

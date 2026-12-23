@@ -17,6 +17,8 @@ export default defineConfig({
         exclude: ['src/**/*.server.test.{ts,tsx}'],
         setupFiles: [resolve(__dirname, '../../core/vitest.setup.ts')],
         alias: {
+            // Before the bare name: a string alias also matches as a prefix.
+            '@aparte/core/logic': resolve(__dirname, '../../core/src/logic.ts'),
             '@aparte/core': resolve(__dirname, '../../core/src/index.ts'),
         },
     },

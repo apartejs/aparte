@@ -5,7 +5,7 @@
  * answers `loadPreviousSession` with the session's messages as its memory node stored
  * them (LangChain's serialised messages). This turns them into messages a chat shows.
  */
-import { AparteError, AparteErrorCode } from '@aparte/core';
+import { AparteError, AparteErrorCode } from '@aparte/core/logic';
 import type { AparteMessage } from '@aparte/core';
 import { httpError, unreachable } from './http.js';
 

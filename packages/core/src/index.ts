@@ -513,11 +513,11 @@ import {
  * components"; and it is the single list `src/__tests__/register-all-components.test.ts`
  * holds against every `customElements.define` literal in the source.
  *
- * What it is NOT is what keeps those 24 `define` calls alive, and the difference is
- * worth stating because the opposite is easy to assume. The browser build is ONE
- * module — `dist/index.js` — and `package.json`'s `sideEffects` names it, so no
- * bundler drops it; all 24 calls sit in it as top-level statements whatever this array
- * references. Naming the classes buys the warning, not the registrations.
+ * What it is NOT is what defines them: that is `defineAll()`, called at the end of this file.
+ * The package ships one file per module and `package.json`'s `sideEffects` names the root
+ * alone, so a `customElements.define` at the top level of a class file would be dropped by a
+ * consumer's bundler, without an error. Naming the classes here buys the warning, not the
+ * definitions.
  *
  * It checks every element core defines and names the ones that are missing, so a
  * consumer whose bundler dropped the browser entry is told so, and how to keep it.
@@ -592,6 +592,9 @@ export { installDialogTriggersOnce };
 export { deferHydrationOf, releaseDeferredHydration } from './interop/defer-hydration.js';
 // A picture the image policy held loads on a plain click on its link, installed the same way.
 import { installImageHoldsOnce } from './interop/image-holds.js';
+// Every element, defined here and nowhere else: see `elements.ts`.
+import { defineAll } from './elements.js';
+defineAll();
 if (typeof document !== 'undefined') {
     installDialogTriggersOnce();
     installImageHoldsOnce();

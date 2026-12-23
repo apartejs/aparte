@@ -13,7 +13,7 @@ import type {
     AparteToolLineOpen,
     AparteToolRenderer,
 } from '../../types/index.js';
-import { injectToolRendererStyles } from '../segment-renderers.js';
+import { injectToolRendererStyles } from '../tool-renderer-styles.js';
 import { copyButtonMarkup, wireCopyButton, relabelCopyButton } from '../copy-button.js';
 import { describeToolInput } from '../../utils/tool-input.js';
 import { toolNameOf, toolTargetPartsOf, toolLineOf, toolActivityOf, toolLineNoteOf } from '../../utils/tool-line.js';

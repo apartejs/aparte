@@ -8,13 +8,16 @@
  * jsdom applies no stylesheet, so what the sheet draws is pinned by reading it at the end.
  */
 import { describe, it, expect, afterEach, beforeEach } from 'vitest';
-import '../aparte-launcher.js';
-import '../../context/aparte-context.js';
+import { defineLauncher } from '../aparte-launcher.js';
+import { defineContext } from '../../context/aparte-context.js';
 import type { AparteLauncher, AparteLauncherToggleDetail } from '../aparte-launcher.js';
 import { aparteGlobalConfig, AparteConfig, APARTE_DEFAULT_LOCALE, attachConfig, detachConfig } from '../../../config/index.js';
 import { releaseDeferredHydration } from '../../../interop/defer-hydration.js';
 import { messageSquareIcon, closeIcon, maximizeIcon, minimizeIcon } from '../../../icons/glyphs.js';
 import { readAparteStylesheet } from '../../../__tests__/read-stylesheet.js';
+
+defineLauncher();
+defineContext();
 
 type MediaListener = (e: { matches: boolean }) => void;
 let mediaMatches = false;

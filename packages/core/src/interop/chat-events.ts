@@ -12,6 +12,10 @@
  * answer to stamp its own events: it cannot reach into core's private copies.
  */
 
+import type { AparteChatScoped } from './scoped.js';
+
+export type { AparteChatScoped } from './scoped.js';
+
 /** The chat hosts the climb stops at: the element, and the root each React, Vue or Svelte wrapper renders. */
 const isChatHost = (node: Element): boolean =>
     node.localName === 'aparte-chat' || node.hasAttribute('data-aparte-chat');
@@ -53,12 +57,6 @@ export function chatIdOf(el: Element | null | undefined): string | undefined {
         if (isChatHost(node) && node.id) return node.id;
     }
     return undefined;
-}
-
-/** What {@link dispatchChatEvent} adds to a detail: the chat it came from, when there is one to name. */
-export interface AparteChatScoped {
-    /** The id of the chat the event came from ({@link chatIdOf} its sender); absent on a page whose chat has no id. */
-    targetId?: string;
 }
 
 /**

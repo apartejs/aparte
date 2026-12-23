@@ -317,6 +317,69 @@ a provider that sends the reasoning as its own events. The rest, each one line:
 - `AparteChatHost` — what the framework packages bind to, for a framework of your own; the
   [client reference](/reference/core/client/) has its binding.
 
+## Without a page
+
+```ts
+// chat.ts, in Node: a conversation with its branches, a model, a tool, and no DOM
+import {
+  AparteDirectTransport, AparteLogicConfig, AparteMessageRepository, readableToAsyncIterable, uuid,
+} from '@aparte/core/logic';
+import { runStreamAgent } from '@aparte/engine';
+import { createOpenAICompatProvider, presets } from '@aparte/provider-openai-compat';
+
+const config = new AparteLogicConfig();
+const provider = createOpenAICompatProvider(presets.MISTRAL);
+config.registerAIProvider(provider);
+config.setKeyProvider(() => process.env['MISTRAL_API_KEY']);
+config.setTransport(new AparteDirectTransport({ byok: true }));   // the key is yours, and stays in this process
+config.registerTool(
+  { name: 'clock', description: 'The time it is.', inputSchema: { type: 'object', properties: {} } },
+  async (call) => ({ toolCallId: call.id, content: new Date().toISOString() }),
+);
+
+const conversation = new AparteMessageRepository();
+
+export async function ask(question: string, signal: AbortSignal): Promise<string> {
+  const last = conversation.getMessages().at(-1)?.id ?? null;
+  const asked = uuid();
+  conversation.addOrUpdateMessage(last, { id: asked, role: 'user', content: question, timestamp: Date.now() });
+
+  const messageId = uuid();
+  let content = '';
+  await runStreamAgent({
+    messageId,
+    baseRequest: {
+      modelId: 'mistral-small-latest',
+      messages: conversation.getMessages().map(({ role, content }) => ({ role, content: content ?? '' })),
+      tools: config.getTools(),
+    },
+    transportCall: async (request) => {
+      const auth = (await config.getKey(provider.id)) ?? undefined;
+      const answer = await config.getTransport().chat(provider, request, auth, { providerId: provider.id, signal });
+      return typeof answer === 'string' ? answer : readableToAsyncIterable(answer, signal);
+    },
+    toolLookup: (name) => {
+      const handler = config.getToolHandler(name);
+      return handler && ((call, signal) => handler(call, signal));
+    },
+    emitter: (event) => { if (event.type === 'text-delta') content += event.delta; },
+    signal,
+  });
+  conversation.addOrUpdateMessage(asked, { id: messageId, role: 'assistant', content, timestamp: Date.now() });
+  return content;
+}
+```
+
+`@aparte/core/logic` is what a chat runs on, without the chat: the settings, a conversation and its
+branches, the parser, the saved conversations, the transports. It touches no DOM, so it loads in
+Node, a worker or an Electron main process, whatever the bundler resolves there.
+
+It shares no settings. Create an `AparteLogicConfig` and pass it along: it takes the models, the
+keys, the transport, the tools and their approvals, the system prompt and the locale, with the
+methods `aparteGlobalConfig` has for them. What draws — renderers, icons, the Markdown provider —
+is on the page's config, which extends this one. On a page, nothing changes: import from
+`@aparte/core`, which has every other name of this entry.
+
 ## aparté's loop, elsewhere
 
 If the loop is yours to write, `runStreamAgent` from [`@aparte/engine`](/guides/engine/) is the loop

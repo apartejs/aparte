@@ -3,7 +3,7 @@ import type { AparteChatRequest } from '../types/chat.js';
 import { AparteError, AparteErrorCode } from '../types/errors.js';
 import { readNdjson } from '../utils/ndjson.js';
 import { jsonHeaders } from '../transport/json-headers.js';
-import type { AparteStreamRunner, AparteStreamRunOptions } from './stream-adapter.js';
+import type { AparteStreamRunner, AparteStreamRunOptions } from './run-events.js';
 
 export interface AgentStreamRunnerOptions {
     /**

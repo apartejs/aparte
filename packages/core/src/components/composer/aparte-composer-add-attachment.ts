@@ -217,7 +217,8 @@ export class AparteComposerAddAttachment extends HTMLElement {
 
 }
 
-deferHydrationOf(AparteComposerAddAttachment);
-if (!customElements.get('aparte-composer-add-attachment')) {
-    customElements.define('aparte-composer-add-attachment', AparteComposerAddAttachment);
+/** Define `<aparte-composer-add-attachment>`, unless another copy of core already has. */
+export function defineComposerAddAttachment(): void {
+    deferHydrationOf(AparteComposerAddAttachment);
+    if (!customElements.get('aparte-composer-add-attachment')) customElements.define('aparte-composer-add-attachment', AparteComposerAddAttachment);
 }

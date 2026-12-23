@@ -27,7 +27,7 @@
  * model is that sub-agent's script.
  */
 
-import { readableToAsyncIterable, runSubAgent, startSubAgent } from '@aparte/core';
+import { readableToAsyncIterable, runSubAgent, startSubAgent } from '@aparte/core/logic';
 import type {
     AparteAIModel,
     AparteAIProvider,

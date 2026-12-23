@@ -4,6 +4,7 @@
  */
 
 import type { AparteToolCallSegment } from './segments.js';
+import type { HTMLElement } from './dom.js';
 import type { AparteIconName } from '../config/icon-provider.js';
 import type { AparteTurnContext as StreamTurnContext, StreamToolRun } from '@aparte/engine';
 

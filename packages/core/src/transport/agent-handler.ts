@@ -6,7 +6,7 @@ import type { AparteApprovalPolicy, AparteApprovalRuling, AparteTool, AparteTool
 import type { AparteTransport } from './types.js';
 import { AparteDirectTransport } from './direct-transport.js';
 import { AparteError, AparteErrorCode } from '../types/errors.js';
-import { readableToAsyncIterable } from '../client/stream-adapter.js';
+import { readableToAsyncIterable } from '../client/readable.js';
 import { sameCalls, signTicket, verifyTicket, type AparteTicketCall } from './agent-ticket.js';
 import { refuseUnsafeRequest } from './request-guard.js';
 import { uuid } from '../utils/uuid.js';

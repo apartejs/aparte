@@ -6,7 +6,7 @@
  * session, the message, the files — and the runner turns n8n's answer into the events
  * `AparteClient`'s adapter draws, the same ones a loop run in the page emits.
  */
-import { AparteError, AparteErrorCode, uuid } from '@aparte/core';
+import { AparteError, AparteErrorCode, uuid } from '@aparte/core/logic';
 import type { AparteChatMessage, AparteStreamRunEvent, AparteStreamRunner, AparteStreamRunOptions } from '@aparte/core';
 import { readN8nReply } from './wire.js';
 import { httpError, unreachable } from './http.js';

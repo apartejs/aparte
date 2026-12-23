@@ -15,8 +15,10 @@
  *
  * Run by `pnpm gate`.
  */
-import { readFileSync, existsSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { publishable } from './publishable.mjs';
 
 /**
  * Every bare specifier reachable from `entry`, following relative imports into the
@@ -70,6 +72,14 @@ const CONTRACTS = [
         why: 'the SSR entry makes the same promise and is built separately, so it can drift alone. '
             + 'It is a 1.8 KB re-export shim, so this only means anything now that the check follows '
             + 'the chunks it points at',
+    },
+    {
+        file: 'packages/core/dist/logic.js',
+        bareOnly: true,
+        allowed: ['@aparte/engine'],
+        never: /\/core\/dist\/(config\/aparte-config\.js|renderers\/|components\/|primitives\/|elements\.js|index(\.node)?\.js)/,
+        why: 'the logic without a page: what draws would come back through one import of the page\'s '
+            + 'config, and a mobile app or a worker would load it all to hold a conversation',
     },
     {
         file: 'packages/plugins/shiki/dist/core.js',
@@ -248,7 +258,7 @@ function specifiers(file) {
 }
 
 const problems = [];
-for (const { file, allowed, why, bareOnly, isolated } of CONTRACTS) {
+for (const { file, allowed, why, bareOnly, isolated, never } of CONTRACTS) {
     if (!existsSync(file)) {
         problems.push(`${file} is missing — run \`pnpm build\` first.`);
         continue;
@@ -278,6 +288,9 @@ for (const { file, allowed, why, bareOnly, isolated } of CONTRACTS) {
             if (opened.has(resolve(sibling.file))) problems.push(`${file} reaches ${sibling.file}: importing one entry would ship the other too.\n    why    : ${why}`);
         }
     }
+    // `never`: files of its own package the entry must not reach, however far down.
+    const reached = never ? [...walkEntry(file).files].map((path) => path.replace(/\\/g, '/')).filter((path) => never.test(path)) : [];
+    if (reached.length) problems.push(`${file} reaches ${reached.map((path) => path.split('/dist/').pop()).join(', ')}.\n    why    : ${why}`);
     if (extra.length) {
         problems.push(
             `${file} imports ${extra.map(s => `\`${s}\``).join(', ')}, which is not in its contract.\n`
@@ -332,6 +345,107 @@ for (const manifest of ZERO_DEP_PACKAGES) {
     }
 }
 
+/**
+ * No published module of core imports itself back, however far round.
+ *
+ * Core ships one file per module, so its modules run in the order the CONSUMER's bundler leaves
+ * them. webpack drops the imports of the root an app does not use, and enters what is left by
+ * another file: with a cycle in the graph, a constant is then read before the module that declares
+ * it has run. A list of renderers did exactly that — `import '@aparte/core'` alone built without a
+ * word, threw on load and defined no element, in webpack's production mode only. With no cycle, a
+ * module's dependencies have always run first, whichever file is entered.
+ */
+const CORE_DIST = 'packages/core/dist';
+/** Below this many modules read, the walk went blind. */
+const MODULE_FLOOR = 100;
+
+function modulesIn(dir) {
+    if (!existsSync(dir)) return [];
+    return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+        const full = resolve(dir, entry.name);
+        if (entry.isDirectory()) return modulesIn(full);
+        return entry.name.endsWith('.js') ? [full] : [];
+    });
+}
+
+/** The first cycle found from any of `files`, as the files it goes through, or null. */
+function findCycle(files) {
+    const done = new Set();
+    const path = [];
+    const visit = (file) => {
+        const at = path.indexOf(file);
+        if (at >= 0) return [...path.slice(at), file];
+        if (done.has(file)) return null;
+        path.push(file);
+        for (const spec of specifiers(file)) {
+            const next = spec.startsWith('.') ? resolve(dirname(file), spec) : null;
+            const cycle = next && existsSync(next) ? visit(next) : null;
+            if (cycle) return cycle;
+        }
+        path.pop();
+        done.add(file);
+        return null;
+    };
+    for (const file of files) {
+        const cycle = visit(file);
+        if (cycle) return cycle;
+    }
+    return null;
+}
+
+const coreModules = modulesIn(CORE_DIST);
+if (coreModules.length < MODULE_FLOOR) problems.push(`only ${coreModules.length} module(s) read in ${CORE_DIST}, expected at least ${MODULE_FLOOR}.`);
+const cycle = findCycle(coreModules);
+if (cycle) {
+    problems.push(
+        `${CORE_DIST} has an import cycle: ${cycle.map((file) => file.replace(/\\/g, '/').split('/dist/').pop()).join(' -> ')}\n`
+        + '    why    : a bundler that enters it by another file reads a constant before it exists, and the\n'
+        + '             page loads with no element. Move what both sides need into a file of its own.',
+    );
+}
+
+/**
+ * No other package ships a copy of core.
+ *
+ * Rollup compares a string in `external` word for word, so `'@aparte/core'` leaves
+ * `@aparte/core/icons` inlined: the package would carry its own error class and its own
+ * registries beside the app's, with every test green. The sourcemaps say what each bundle
+ * was made of, whichever subpath it came through.
+ */
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+/** Its build writes no sourcemap: `svelte-package` ships the components as source. */
+const WITHOUT_MAPS = new Set(['@aparte/svelte']);
+/** Below this many packages read, the walk went blind. */
+const COPY_FLOOR = 25;
+
+const mapsIn = (dir) => !existsSync(dir) ? [] : readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) return mapsIn(full);
+    return /\.m?js\.map$/.test(entry.name) ? [full] : [];
+});
+
+let mapped = 0;
+for (const pkg of publishable(ROOT)) {
+    if (pkg.name === '@aparte/core' || WITHOUT_MAPS.has(pkg.name)) continue;
+    const maps = mapsIn(join(ROOT, pkg.dir, 'dist'));
+    if (!maps.length) {
+        problems.push(`${pkg.name} has no sourcemap to read — run \`pnpm build\` first.`);
+        continue;
+    }
+    mapped++;
+    const copied = new Set(maps.flatMap((map) => JSON.parse(readFileSync(map, 'utf8')).sources)
+        .map((source) => source.replace(/\\/g, '/'))
+        .filter((source) => /(^|\/)core\/(src|dist)\//.test(source)));
+    if (copied.size) {
+        problems.push(
+            `${pkg.name} carries its own copy of core: ${[...copied].join(', ')}\n`
+            + '    why    : an app would hold two of core\'s modules. Keep `/^@aparte\\/core(\\/|$)/` in the\n'
+            + '             `external` of its vite.config.ts: a plain string does not match a subpath.',
+        );
+    }
+}
+if (mapped < COPY_FLOOR) problems.push(`only ${mapped} package(s) read for a copy of core, expected at least ${COPY_FLOOR}.`);
+
 if (problems.length) {
     console.error(`\n[bundle-entries] ${problems.length} problem(s):\n`);
     for (const p of problems) console.error(`  ${p}\n`);
@@ -343,5 +457,5 @@ if (problems.length) {
 }
 
 console.log(
-    `[bundle-entries] OK: ${CONTRACTS.length} entry points import only what their contract allows.`,
+    `[bundle-entries] OK: ${CONTRACTS.length} entry points import only what their contract allows, none of ${mapped} packages copies core, and no import cycle in core's ${coreModules.length} modules.`,
 );

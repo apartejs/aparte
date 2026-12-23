@@ -27,7 +27,7 @@ export default defineConfig({
         sourcemap: true,
         reportCompressedSize: false,
         rollupOptions: {
-            external: ['@aparte/core', 'katex'],
+            external: [/^@aparte\/core(\/|$)/, 'katex'],
         },
     },
 });

@@ -20,8 +20,6 @@ export type {
     AparteMessageKind,
     AparteContextSummary,
     AparteBubbleActionsConfig,
-    AparteTurnSummaryOptions,
-    AparteTurnLabelContext,
     AparteComposerToken,
     AparteAttachmentState,
     AparteMessageToken,
@@ -32,6 +30,7 @@ export type {
     AparteInputConfig
 } from './models.js';
 
+export type { AparteTurnSummaryOptions, AparteTurnLabelContext } from './turn-summary.js';
 export type { AparteStreamBlock, AparteStreamBlockMatch } from './stream-blocks.js';
 export type { AparteCompactor, AparteCompactorRequest, AparteCompactorOutcome, AparteCompactorReason } from './compactor.js';
 

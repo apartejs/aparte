@@ -8,8 +8,10 @@
  */
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { aparteGlobalConfig } from '../../../config/index.js';
-import '../aparte-context.js';
+import { defineContext } from '../aparte-context.js';
 import type { AparteContext, AparteContextThresholdEventDetail } from '../aparte-context.js';
+
+defineContext();
 
 afterEach(() => {
     document.body.innerHTML = '';

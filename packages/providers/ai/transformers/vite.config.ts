@@ -84,7 +84,7 @@ export default defineConfig({
         sourcemap: true,
         reportCompressedSize: false,
         rollupOptions: {
-            external: ['@aparte/core', '@huggingface/transformers'],
+            external: [/^@aparte\/core(\/|$)/, '@huggingface/transformers'],
             output: {
                 entryFileNames: '[name].js',
                 // Deterministic, and beside their own declarations. Everything this

@@ -180,9 +180,10 @@ export class AparteComposerAction extends HTMLElement {
     }
 }
 
-deferHydrationOf(AparteComposerAction);
-if (!customElements.get('aparte-composer-action')) {
-    customElements.define('aparte-composer-action', AparteComposerAction);
+/** Define `<aparte-composer-action>`, unless another copy of core already has. */
+export function defineComposerAction(): void {
+    deferHydrationOf(AparteComposerAction);
+    if (!customElements.get('aparte-composer-action')) customElements.define('aparte-composer-action', AparteComposerAction);
 }
 
 /**

@@ -12,9 +12,9 @@
  *
  * DOM-free, so the SSR barrel carries it and a plugin's wiring can be tested in Node.
  */
-import type { AparteConfig } from '../config/aparte-config.js';
-import type { StreamAdapterTarget } from '../client/stream-adapter.js';
-import type { AparteSegment } from '../types/index.js';
+import type { AparteLogicConfig } from '../config/logic-config.js';
+import type { StreamAdapterTarget } from '../client/run-events.js';
+import type { AparteSegment } from '../types/segments.js';
 import { adoptSegment, mergeSegmentUpdate, renumberSegments, stampSegmentOnInsert, stampSegmentOnUpdate } from './segments.js';
 
 /**
@@ -49,7 +49,7 @@ export interface AparteSegmentList extends StreamAdapterTarget {
 export function createSegmentList(opts: {
     messageId: string;
     segments?: readonly AparteSegment[];
-    config?: AparteConfig;
+    config?: AparteLogicConfig;
     /**
      * The saved list is a pause being resumed (a sub-agent saved while it waited): a call it
      * holds waiting for an approval waits on that pause, and stays open, as in a paused reply.

@@ -12,6 +12,12 @@ export interface DirectTransportOptions {
      * server-side, and use `AparteBackendTransport` for those instead.
      */
     byok?: boolean;
+    /**
+     * The `fetch` that carries the request: a proxied one on a server, one that streams on a
+     * mobile runtime whose own does not. Called as a plain function.
+     * @default the global `fetch`, read at each request
+     */
+    fetch?: typeof fetch;
 }
 
 /**
@@ -31,10 +37,12 @@ export interface DirectTransportOptions {
  */
 export class AparteDirectTransport implements AparteTransport {
     private readonly byok: boolean;
+    private readonly options: DirectTransportOptions;
     private warnedBrowserKey = false;
 
     constructor(options: DirectTransportOptions = {}) {
         this.byok = options.byok ?? false;
+        this.options = options;
     }
 
     async chat(
@@ -74,7 +82,9 @@ export class AparteDirectTransport implements AparteTransport {
             url += (url.includes('?') ? '&' : '?') + qs;
         }
 
-        const response = await fetch(url, {
+        // Never `this.options.fetch(...)`: a browser's own refuses to be called as a method.
+        const doFetch = this.options.fetch ?? fetch;
+        const response = await doFetch(url, {
             method: 'POST',
             headers,
             body: JSON.stringify(built.body),

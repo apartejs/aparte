@@ -10,7 +10,9 @@
  * with no `tool` message after it: a refusal sends its reason, a crash its error line,
  * and a call that never finished — stopped, still pending — a fixed sentence saying so.
  */
-import type { AparteAttachment, AparteChatMessage, AparteContentPart, AparteErrorSegment, AparteMessage, AparteSegment, AparteToolCallSegment } from '../types/index.js';
+import type { AparteAttachment, AparteMessage } from '../types/models.js';
+import type { AparteChatMessage, AparteContentPart } from '../types/chat.js';
+import type { AparteErrorSegment, AparteSegment, AparteToolCallSegment } from '../types/segments.js';
 import { AparteErrorCode } from '../types/errors.js';
 import { fenceFor } from '../parsers/fence.js';
 import { isModelReply } from '../utils/is-model-reply.js';

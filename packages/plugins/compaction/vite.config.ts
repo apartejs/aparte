@@ -23,6 +23,6 @@ export default defineConfig({
         minify: false,
         sourcemap: true,
         reportCompressedSize: false,
-        rollupOptions: { external: ['@aparte/core'] },
+        rollupOptions: { external: [/^@aparte\/core(\/|$)/] },
     },
 });
