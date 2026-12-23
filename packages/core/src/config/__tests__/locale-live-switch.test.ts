@@ -83,7 +83,8 @@ describe('a live locale switch reaches a mounted bubble', () => {
     });
 
     it('re-labels the branch arrows and the action toolbar (announced strings)', () => {
-        const bubble = mount('aparte-chat-bubble', { 'data-role': 'assistant', 'message-id': 'a2' });
+        aparteGlobalConfig.setBubbleActions({ copy: true });
+        const bubble = mount('aparte-chat-bubble', { 'data-role': 'assistant', 'message-id': 'a2', content: 'Some words' });
 
         aparteGlobalConfig.setLocale(FR);
 

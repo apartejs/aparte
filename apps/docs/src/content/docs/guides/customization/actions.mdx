@@ -137,6 +137,37 @@ it, with no tooltip repeating it. `position: 'start'` puts the action before the
 and `order` sorts the actions on each side. `label` is a key of the locale when the locale has it,
 so the words follow the chat's language; a label the locale does not have is shown as written.
 
+### An action that opens a menu
+
+<Since v="2.0" />
+
+```ts
+import { actionMenu, aparteGlobalConfig } from '@aparte/core';
+
+declare function sendTo(place: string, messageId: string): void;
+
+aparteGlobalConfig.registerAction({
+  id: 'send-to',
+  icon: 'folder',
+  label: 'Send to…',
+  zones: ['bubble'],
+  menu: actionMenu({
+    entries: () => [
+      { id: 'notes', label: 'My notes' },
+      { id: 'team', label: 'The team', description: 'Everybody in the project reads it' },
+    ],
+    onAct: (id, { messageId }) => sendTo(id, messageId),
+  }),
+});
+```
+
+`entries` is asked at each opening and may return a promise: the menu says it is loading until
+then. `onAct` runs in the person's gesture, so it can copy or open a window. A menu takes the place
+of the click: `aparte-action` and `onClick` are not used.
+
+To open something of your own beside the button, use the second argument of `onClick`:
+`context.rect()` is where the button is, even when [a kit](/guides/your-own-kit/) draws it.
+
 ## Add a button to the composer
 
 ```html

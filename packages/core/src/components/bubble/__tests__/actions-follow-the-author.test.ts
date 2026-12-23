@@ -11,7 +11,6 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 import '../aparte-chat-bubble.js';
 import '../../viewport/aparte-chat-viewport.js';
 import { aparteGlobalConfig } from '../../../config/index.js';
-import { readAparteStylesheet } from '../../../__tests__/read-stylesheet.js';
 import type { AparteMessage } from '../../../types/index.js';
 
 type Viewport = HTMLElement & { appendMessage(m: AparteMessage): void };
@@ -54,8 +53,16 @@ describe('actions and the author', () => {
         expect(custom('a1')).toBeNull();
     });
 
-    it('hides regenerate and edit on a message a human message or a notice follows', () => {
-        const css = readAparteStylesheet().replace(/\/\*[\s\S]*?\*\//g, '');
-        expect(css).toMatch(/aparte-chat-bubble:has\(~ aparte-chat-bubble:is\(\[data-kind="notice"\], \[data-role="assistant"\]\[data-author-type="human"\]\)\) \.aparte-action-bar :is\(\[data-action="retry"\], \[data-action="edit"\]\)/);
+    it.each([
+        ['a human message', { id: 'x', role: 'assistant', author: { name: 'Marie', type: 'human' }, content: 'From Marie.', timestamp: 3 }],
+        ['a notice', { id: 'x', role: 'assistant', kind: 'notice', content: 'Marie joined', timestamp: 3 }],
+    ] as const)('offers neither regenerate nor edit on a message %s follows', async (_what, after) => {
+        aparteGlobalConfig.setBubbleActions({ copy: true, retry: true, edit: true });
+        const vp = await viewport();
+        vp.appendMessage({ id: 'u1', role: 'user', content: 'A question', timestamp: 1 });
+        vp.appendMessage({ id: 'a1', role: 'assistant', content: 'From the AI.', status: 'completed', timestamp: 2 });
+        expect([actionsOf(vp, 'u1'), actionsOf(vp, 'a1')]).toEqual([['copy', 'edit'], ['copy', 'retry']]);
+        vp.appendMessage(after);
+        await vi.waitFor(() => expect([actionsOf(vp, 'u1'), actionsOf(vp, 'a1')]).toEqual([['copy'], ['copy']]));
     });
 });
