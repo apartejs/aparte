@@ -14,7 +14,9 @@
  * - a click on `[data-aparte-dialog-close]` inside a dialog closes it — the
  *   attribute's value, if any, becomes the dialog's `returnValue`;
  * - a click on the backdrop (the `<dialog>` itself, outside its box) closes an
- *   `.aparte-dialog`, unless it carries `data-aparte-dialog-static`.
+ *   `.aparte-dialog`, unless it carries `data-aparte-dialog-static`;
+ * - while an `.aparte-dialog` is open, `<html>` carries `data-aparte-dialog-shown`, which
+ *   the stylesheet reads to hold the page behind it.
  *
  * Installed by the browser entry at import, like the default renderers; exported for
  * a host that builds the page before importing core, and idempotent.
@@ -24,6 +26,9 @@ import { eventOrigin } from '../utils/event-target.js';
 import { inRenderedContent } from '../utils/rendered-content.js';
 
 const INSTALLED = Symbol.for('aparte.dialogTriggers');
+/** Its own mark: a page may already carry the triggers of an older core, which sets no attribute. */
+const LOCKED = Symbol.for('aparte.dialogLock');
+const SHOWN = 'data-aparte-dialog-shown';
 
 /**
  * Where the last gesture pressed and where it released. A `click` fires on the nearest
@@ -113,10 +118,39 @@ function onClick(event: Event): void {
 }
 
 /**
- * Wire `data-aparte-dialog-open` / `-close` and the backdrop click on this document.
+ * Say on `<html>` that a kit dialog is open. The stylesheet used to ask the page itself, with
+ * `body:has(.aparte-dialog[open])`, and the browser then searched the whole document again at
+ * every word streamed into a chat. `open` changes twice in a dialog's life, so that is what is
+ * watched; what enters and leaves the page is watched only while a dialog is open, for one that
+ * is taken away without being closed.
+ */
+function lockBehindDialogs(doc: Document): void {
+    const marked = doc as Document & { [LOCKED]?: true };
+    if (marked[LOCKED] || typeof MutationObserver === 'undefined') return;
+    marked[LOCKED] = true;
+
+    let watching = false;
+    const say = (): void => {
+        const shown = doc.querySelector('.aparte-dialog[open]') !== null;
+        doc.documentElement.toggleAttribute(SHOWN, shown);
+        if (shown && !watching) gone.observe(doc, { childList: true, subtree: true });
+        else if (!shown) gone.disconnect();
+        watching = shown;
+    };
+    const gone = new MutationObserver(say);
+    new MutationObserver((records) => {
+        if (records.some(({ target }) => (target as Element).matches('.aparte-dialog'))) say();
+    }).observe(doc, { attributes: true, attributeFilter: ['open'], subtree: true });
+    say();
+}
+
+/**
+ * Wire `data-aparte-dialog-open` / `-close`, the backdrop click and the hold on the page behind
+ * on this document.
  * Called once by `@aparte/core` at import; safe to call again.
  */
 export function installDialogTriggersOnce(doc: Document = document): void {
+    lockBehindDialogs(doc);
     const marked = doc as Document & { [INSTALLED]?: true };
     if (marked[INSTALLED]) return;
     marked[INSTALLED] = true;
