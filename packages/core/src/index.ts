@@ -17,6 +17,7 @@
  */
 import './styles/theme.css';
 import './styles/base.css';
+import './styles/native.css';
 import './styles/button.css';
 import './styles/field.css';
 import './styles/display/avatar.css';
@@ -349,7 +350,10 @@ export type { AparteModelCatalogueOptions } from './config/index.js';
 export type { AparteConfigAware } from './config/index.js';
 // The parameter types of `registerStepLabel`: what a step's label is, and what a function label is told.
 export type { AparteStepLabel, AparteStepLabelContext } from './config/index.js';
-export type { AparteMarkdownProvider, AparteStreamingMarkdownProvider, AparteStreamingMarkdownRenderer, AparteCodeLanguageRenderer, AparteCodeLanguageContext, AparteHighlightProvider, AparteSystemPromptVarsProvider, AparteLocale, AparteLocaleExtensions, AparteAction, AparteActionZone, AparteIconProvider, AparteIconName, AparteCoreIconName, AparteAvatarProvider, AparteStatusRenderer, AparteErrorRenderer, AparteAttachmentRenderer, AparteElicitationFieldRenderer, AparteElicitationFieldContext, AparteElicitationFieldControl, AparteSiblingNavRenderer, AparteBubbleShellRenderer, AparteModelPreference, AparteModelPreferenceProvider, AparteSanitizer, AparteImageDecision, AparteImagePolicy, AparteLinkDecision, AparteLinkTarget } from './config/index.js';
+export type { AparteMarkdownProvider, AparteStreamingMarkdownProvider, AparteStreamingMarkdownRenderer, AparteCodeLanguageRenderer, AparteCodeLanguageContext, AparteHighlightProvider, AparteSystemPromptVarsProvider, AparteLocale, AparteLocaleExtensions, AparteAction, AparteActionContext, AparteActionZone, AparteIconProvider, AparteIconName, AparteCoreIconName, AparteAvatarProvider, AparteStatusRenderer, AparteErrorRenderer, AparteAttachmentRenderer, AparteElicitationFieldRenderer, AparteElicitationFieldContext, AparteElicitationFieldControl, AparteSiblingNavRenderer, AparteBubbleShellRenderer, AparteModelPreference, AparteModelPreferenceProvider, AparteSanitizer, AparteImageDecision, AparteImagePolicy, AparteLinkDecision, AparteLinkTarget } from './config/index.js';
+// What the chat asks a UI kit to draw, and how a plugin or an app asks for the same.
+export type { ActionMenuAsk } from './config/index.js';
+export * from './roles/index.js';
 export { APARTE_DEFAULT_ICON_FALLBACKS, APARTE_DEFAULT_LOCALE, defaultSanitizer, isSafeUrl } from './config/index.js';
 
 // Export Client
@@ -599,3 +603,7 @@ if (typeof document !== 'undefined') {
     installDialogTriggersOnce();
     installImageHoldsOnce();
 }
+// aparté's look is a kit like another, given to a page that has chosen none.
+import { aparteGlobalConfig } from './config/aparte-config.js';
+import { aparteKit } from './roles/aparte-kit.js';
+if (aparteGlobalConfig.getKit() === undefined) aparteGlobalConfig.setKit(aparteKit);

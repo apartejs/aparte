@@ -1,3 +1,5 @@
+import type { MadeByActionMenu, MenuEntryAsk } from '../roles/contract.js';
+
 /**
  * Zones where a custom action can appear — the message (bubble) toolbar, and only it.
  *
@@ -8,6 +10,25 @@
  * (a toolbar of core's own, say) would be added here.
  */
 export type AparteActionZone = 'bubble';
+
+/** What an action's menu is told about the message it was opened on. */
+export interface AparteActionContext {
+    bubble: HTMLElement;
+    messageId: string;
+    /** The question a reply answers, for an action that runs it again. */
+    targetId: string | undefined;
+    /** Where the action's button is now, whoever drew it; `null` once it left the page. */
+    rect(): DOMRect | null;
+}
+
+/** The menu of an action. Written through `actionMenu({ … })`. */
+export interface ActionMenuAsk {
+    /** Asked for at each opening; while a promise is pending the menu says it is loading. */
+    entries(context: AparteActionContext): readonly MenuEntryAsk[] | Promise<readonly MenuEntryAsk[]>;
+    /** The entry chosen, at once, in the person's gesture: it may copy, or open a window. */
+    onAct(id: string, context: AparteActionContext): void;
+    loadingLabel?(context: AparteActionContext): string;
+}
 
 /**
  * A custom action button, registered once via `aparteGlobalConfig.registerAction(...)`
@@ -88,6 +109,11 @@ export interface AparteAction {
      * the button stays as it is.
      */
     whileBusy?: 'disable';
+    /**
+     * The button opens this menu instead of acting; `onClick` and `aparte-action` are not used
+     * then. Write it through `actionMenu({ … })`, which brings the menu the browser has not.
+     */
+    menu?: ActionMenuAsk & MadeByActionMenu;
     /** Optional imperative callback, fired alongside the `aparte-action` event. */
     onClick?: (event: Event, context?: unknown) => void;
 }

@@ -68,7 +68,7 @@ describe('the pending attachment ✕ — the sheet', () => {
     });
 
     it('shows it outright where there is no hover to give', () => {
-        const coarse = sheet.slice(sheet.indexOf('@media (pointer: coarse)'));
+        const coarse = sheet.slice(sheet.lastIndexOf('@media (pointer: coarse)'));
         const rule = coarse.match(/\.aparte-thumb__remove\s*\{([^}]*)\}/)?.[1] ?? '';
         expect(rule, 'the ✕ is not revealed in the coarse-pointer block').toMatch(/opacity:\s*1/);
     });
@@ -82,13 +82,13 @@ describe('the pending attachment ✕ — the sheet', () => {
     });
 
     it("shows the file's name outright where there is no hover to give", () => {
-        const coarse = sheet.slice(sheet.indexOf('@media (pointer: coarse)'));
+        const coarse = sheet.slice(sheet.lastIndexOf('@media (pointer: coarse)'));
         const rule = coarse.match(/\.aparte-thumb__name\s*\{([^}]*)\}/)?.[1] ?? '';
         expect(rule, 'the name is not revealed in the coarse-pointer block').toMatch(/opacity:\s*1/);
     });
 
     it('keeps the name from burying a small tile there: bigger sent tiles, a tighter band', () => {
-        const coarse = sheet.slice(sheet.indexOf('@media (pointer: coarse)'));
+        const coarse = sheet.slice(sheet.lastIndexOf('@media (pointer: coarse)'));
         expect(coarse.match(/\.aparte-attachments\s*\{([^}]*)\}/)?.[1] ?? '').toMatch(/--aparte-attachment-image-size:\s*56px/);
         expect(coarse.match(/\.aparte-thumb\s*\{([^}]*)\}/)?.[1] ?? '').toMatch(/--aparte-thumb-name-padding:\s*6px 4px 3px/);
         // A sent file's extension sits above the band; only the sent strip's, since a pending
@@ -103,7 +103,7 @@ describe('the pending attachment ✕ — the sheet', () => {
         // 18px is under the WCAG 2.2 SC 2.5.8 floor of 24, and this is the only way to
         // drop a file. 24 is not a new number: it is the box `aparte-btn--sm` already
         // draws, so the fix is to stop out-specifying the recipe on touch.
-        const coarse = sheet.slice(sheet.indexOf('@media (pointer: coarse)'));
+        const coarse = sheet.slice(sheet.lastIndexOf('@media (pointer: coarse)'));
         const rule = coarse.match(/\.aparte-thumb__remove\s*\{([^}]*)\}/)?.[1] ?? '';
         expect(rule, 'the ✕ keeps its 18px box on a coarse pointer')
             .toMatch(/--aparte-thumb-remove-size:\s*var\(--aparte-btn-size-sm\)/);

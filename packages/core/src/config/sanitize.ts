@@ -162,6 +162,8 @@ export const RESERVED_ATTRIBUTES = new Set([
     'data-aparte-split-pane', 'data-aparte-launcher-close', 'data-aparte-launcher-maximize', 'data-aparte-suggestions',
     'data-aparte-bubble', 'data-aparte-empty', 'data-aparte-panel', 'data-aparte-panel-host',
     'data-aparte-card-part',
+    // The roles: a part core gives the focus to, the box of a role, and the layer a kit floats in.
+    'data-aparte-part', 'data-aparte-role', 'data-aparte-layer', 'data-aparte-shown', 'data-aparte-picked',
     'data-segment-id', 'data-action',
 ]);
 

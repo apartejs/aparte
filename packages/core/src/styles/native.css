@@ -1,0 +1,92 @@
+/* What a role looks like when no kit draws it: the shapes and places a page needs, and the little
+   paint without which a button is a grey box in the middle of a text. These classes are put by the
+   native drawing alone, so a kit never meets them, whatever the order of the sheets. */
+.aparte-layer[popover] { position: fixed; inset: 0 auto auto 0; inline-size: 0; block-size: 0; max-inline-size: none; max-block-size: none; margin: 0; padding: 0; border: 0; background: none; color: inherit; overflow: visible; }
+.aparte-layer[data-aparte-picked] * { animation-duration: 1ms !important; animation-delay: 0s !important; transition-duration: 1ms !important; transition-delay: 0s !important; }
+.aparte-layer:not([popover]) { position: absolute; inset-block-start: 0; inset-inline: 0; block-size: 0; z-index: 2147483000; }
+/* A component's place before it is mounted: the kit says how high its rows are. */
+.aparte-role-waits { min-block-size: var(--aparte-actions-height); }
+
+.aparte-n-row { display: flex; align-items: center; gap: 2px; }
+.aparte-n-btn {
+  display: inline-flex; vertical-align: middle; align-items: center; justify-content: center; gap: .375em; box-sizing: border-box; flex: none;
+  min-block-size: 32px; padding: 0 .75em; font: inherit; font-size: var(--aparte-font-size-sm); line-height: 1.2;
+  color: inherit; background: none; border: 1px solid var(--aparte-border); border-radius: 6px; cursor: pointer; --aparte-icon-size: 16px;
+}
+.aparte-n-btn--icon { min-inline-size: 32px; padding: 0; }
+.aparte-n-btn--sm { min-block-size: 24px; --aparte-icon-size: 14px; }
+.aparte-n-btn--lg { min-block-size: 36px; }
+.aparte-n-btn--icon.aparte-n-btn--sm { min-inline-size: 24px; }
+.aparte-n-btn--icon.aparte-n-btn--lg { min-inline-size: 36px; }
+.aparte-n-btn--round { border-radius: 99px; }
+.aparte-n-btn--block { inline-size: 100%; justify-content: flex-start; text-align: start; white-space: normal; padding-block: .375em; }
+.aparte-n-btn--quiet { border-color: transparent; }
+.aparte-n-btn--solid { background: var(--aparte-text); color: var(--aparte-bg); }
+.aparte-n-btn--solid.aparte-n--danger { background: var(--aparte-error-ink); }
+.aparte-n-btn:hover:not(:disabled) { background: color-mix(in srgb, currentColor 10%, transparent); }
+.aparte-n-btn--solid:hover:not(:disabled) { background: color-mix(in srgb, var(--aparte-text) 85%, transparent); }
+.aparte-n-btn[aria-pressed='true'] { border-color: currentColor; }
+.aparte-n-btn:disabled, .aparte-n-item:disabled, .aparte-n-tab:disabled { opacity: .55; cursor: default; }
+.aparte-n--danger:not(.aparte-n-btn--solid) { color: var(--aparte-error-ink); }
+.aparte-n--success:not(.aparte-n-btn--solid) { color: var(--aparte-success-ink); }
+
+.aparte-n-menu, .aparte-n-dialog {
+  box-sizing: border-box; background: var(--aparte-surface-1); color: var(--aparte-text); border: 1px solid var(--aparte-border); border-radius: 8px;
+}
+.aparte-n-menu { display: flex; flex-direction: column; inline-size: max-content; min-inline-size: 160px; max-inline-size: 320px; max-block-size: calc(100dvh - 16px); overflow: auto; padding: 4px; font-size: var(--aparte-font-size-md); }
+.aparte-n-menu[hidden] { display: none; }
+.aparte-n-item {
+  display: flex; align-items: center; gap: 8px; box-sizing: border-box; inline-size: 100%; min-block-size: 32px; padding: 4px 8px; font: inherit; text-align: start;
+  color: inherit; background: none; border: 0; border-radius: 6px; cursor: pointer; --aparte-icon-size: 16px;
+}
+.aparte-n-item:hover:not(:disabled) { background: color-mix(in srgb, currentColor 10%, transparent); }
+.aparte-n-item[aria-checked]::after { content: '✓'; margin-inline-start: auto; visibility: hidden; }
+.aparte-n-item[aria-checked='true']::after { visibility: visible; }
+.aparte-n-group { padding: 6px 8px 2px; font-size: var(--aparte-font-size-xs); color: var(--aparte-text-muted); }
+.aparte-n-separator { margin-block: 4px; border-block-end: 1px solid var(--aparte-border); }
+.aparte-n-body { display: flex; flex-direction: column; flex: 1; min-inline-size: 0; }
+.aparte-n-note { font-size: var(--aparte-font-size-xs); color: var(--aparte-text-muted); }
+.aparte-n-badge { padding: 0 .4em; font-size: var(--aparte-font-size-xs); border: 1px solid currentColor; border-radius: 99px; opacity: .8; }
+.aparte-n-keys { font: inherit; font-size: var(--aparte-font-size-xs); opacity: .7; margin-inline-start: auto; }
+
+.aparte-n-dialog { inline-size: min(28rem, calc(100vw - 32px)); max-block-size: calc(100dvh - 32px); overflow: auto; padding: 16px; font-family: var(--aparte-font-family); }
+.aparte-n-dialog--sm { inline-size: min(22rem, calc(100vw - 32px)); }
+.aparte-n-dialog--lg { inline-size: min(44rem, calc(100vw - 32px)); }
+.aparte-n-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.aparte-n-title { margin: 0; font-size: 1.05rem; }
+.aparte-n-text { margin: 0; }
+.aparte-n-content { margin-block-start: 8px; }
+.aparte-n-foot { display: flex; justify-content: flex-end; gap: 8px; margin-block-start: 16px; }
+
+.aparte-n-field, .aparte-n-choice { display: flex; flex-direction: column; gap: 4px; min-inline-size: 0; }
+.aparte-n-label { font-size: var(--aparte-font-size-sm); font-weight: 600; }
+.aparte-n-input { box-sizing: border-box; inline-size: 100%; min-inline-size: 0; min-block-size: 32px; padding: 4px 8px; font: inherit; color: inherit; background: var(--aparte-bg); border: 1px solid var(--aparte-border); border-radius: 6px; }
+.aparte-n-input--quiet { background: none; border-color: transparent; }
+.aparte-n-input[aria-invalid='true'] { border-color: var(--aparte-error-ink); }
+.aparte-n-error { font-size: var(--aparte-font-size-xs); color: var(--aparte-error-ink); }
+.aparte-n-option { display: flex; align-items: flex-start; gap: 8px; padding: 6px 0; }
+.aparte-n-check { flex: none; margin: 2px 0 0; }
+
+.aparte-n-tabs { display: flex; gap: 4px; }
+.aparte-n-tab { min-block-size: 28px; padding: 0 10px; font: inherit; font-size: var(--aparte-font-size-sm); color: inherit; background: none; border: 1px solid transparent; border-radius: 6px; cursor: pointer; --aparte-icon-size: 12px; }
+.aparte-n-tab[aria-selected='true'] { border-color: var(--aparte-border); font-weight: 600; }
+
+:is(.aparte-n-btn, .aparte-n-item, .aparte-n-tab, .aparte-n-input):focus-visible { outline: var(--aparte-focus-outline-width) solid var(--aparte-border-focus); outline-offset: var(--aparte-focus-outline-offset); }
+
+/* A finger: the three places 1.x widened (`responsive.css`), on the browser's button too. */
+@media (pointer: coarse) {
+  :is(.aparte-action-bar, .aparte-conv-item__menu, aparte-composer-send) .aparte-n-btn {
+    min-block-size: var(--aparte-touch-target-size);
+    min-inline-size: var(--aparte-touch-target-size);
+  }
+  .aparte-action-bar { --aparte-actions-height: var(--aparte-touch-target-size); }
+}
+
+/* Forced colours erase the border and the weight that say what is pressed or chosen. */
+@media (forced-colors: active) {
+  :is(.aparte-n-btn[aria-pressed='true'], .aparte-n-tab[aria-selected='true']) {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+}

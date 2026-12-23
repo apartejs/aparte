@@ -47,6 +47,8 @@ const AREAS = [
       line: 'Asking the person a question, or for an approval, in the middle of a turn.' },
     { slug: 'elements', label: 'Element types', folders: ['components', 'primitives', 'generated'],
       line: 'The data and event types the elements take and send. The elements themselves are on their catalogue pages.' },
+    { slug: 'kits', label: 'Roles and kits', folders: ['roles'],
+      line: 'What the chat asks a kit to draw, role by role, how a plugin asks for the same, and the shape of a kit.' },
     { slug: 'utilities', label: 'Utilities', folders: ['utils', 'interop', 'index.ts'],
       line: 'Small helpers: escaping, ids, copying, attachments from files, segment timing, and what the framework wrappers share.' },
 ];

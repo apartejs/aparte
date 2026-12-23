@@ -1,3 +1,5 @@
+import { fromLayer } from '../../roles/page.js';
+
 /**
  * A key typed in the chat returns to the input.
  *
@@ -78,7 +80,7 @@ export function installTypeToFocus(composer: HTMLElement): () => void {
 
     const onKeyDown = (event: KeyboardEvent): void => {
         const mode = modeOf(composer);
-        if (mode === 'off' || !writes(event) || composer.hasAttribute('disabled')) return;
+        if (mode === 'off' || fromLayer(event) || !writes(event) || composer.hasAttribute('disabled')) return;
         const input = composer.querySelector<HTMLElement & { focusEnd?: () => void }>('aparte-composer-input');
         if (!input || input.hasAttribute('disabled')) return;
         const active = focused(doc);

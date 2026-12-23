@@ -1,0 +1,4 @@
+{
+  "extends": "./tsconfig.logic.json",
+  "files": ["src/roles/contract.ts", "src/roles/fill.ts", "src/roles/filter.ts"]
+}

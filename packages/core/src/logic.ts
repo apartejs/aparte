@@ -30,6 +30,13 @@ export type {
 } from './types/compactor.js';
 export type { AparteStreamBlock, AparteStreamBlockMatch } from './types/stream-blocks.js';
 
+// ── What a kit is asked to draw: roles, values and callbacks, no DOM ────────
+export type {
+    ActionItem, ActionItemAsk, ChoiceOption, DialogAction, Emphasis, IconName, MenuBody, MenuBodyAsk, MenuEntry,
+    MenuEntryAsk, MenuItem, OpenCause, Opens, Point, Role, RoleAsk, RoleProps, SelectGroup, SelectOption, Size, TabItem,
+    Tone,
+} from './roles/contract.js';
+
 // ── A conversation: its messages, its parser, its storage, what the model reads of it ──
 export { AparteMessageRepository, type ExportedMessageRepository } from './runtime/message-repository.js';
 export { AparteStreamParser, parseMarkdownToSegments } from './parsers/aparte-stream-parser.js';

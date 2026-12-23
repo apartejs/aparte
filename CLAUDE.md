@@ -60,6 +60,14 @@ apartejs/
   compiles `src/logic.ts` and all it reaches without the DOM library, inside core's `typecheck`.
   `AparteConfig` extends `AparteLogicConfig` with everything that is drawn. Providers and runners
   import their values from `/logic`, their types from the root.
+- `packages/core/src/roles/` = what core and the plugins ask a UI **kit** to draw: eight ROLES (`mountButton`
+  … `mountTabs`), never elements. `contract.ts`, `fill.ts` and `filter.ts` know no DOM
+  (`tsconfig.roles.json`); `engine.ts`, `opening.ts`, `page.ts`, `focus.ts` are what every role shares (who
+  draws, the focus, what opens and closes); one file a role for its native drawing, in `aparte-n-*` classes
+  no kit wears. `aparte-kit.ts` is our look, as classes, set by the root on a page that has none. What
+  MOUNTS a kit's components is `@aparte/core/kit` (`roles/mounted.ts`), and travels with the kit. A choice
+  acts in the person's gesture; what the act opens or focuses next waits for the menu to have left. A new
+  optional key in the contract is free, a new value of an existing key is a new contract number.
 - `@aparte/engine` = the agent loop (`runStreamAgent`) that core can drive via a seam.
 - `@aparte/plugin-streaming-markdown` = the Markdown a chat installs, on its own: it formats a reply
   while it streams and once it is done. Its parser is our fork (`@paulrichez/streaming-markdown`, its

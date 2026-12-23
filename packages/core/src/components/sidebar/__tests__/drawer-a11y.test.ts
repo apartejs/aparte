@@ -212,6 +212,20 @@ describe('the open drawer leaves the keys of what is above it', () => {
         return { dialog, inside };
     }
 
+    it('Escape in what a kit floats from the drawer is that surface\'s, and the drawer stays open', () => {
+        const { toggle, sidebar } = mountPage();
+        narrow(true);
+        toggle.click();
+        const layer = sidebar.appendChild(document.createElement('div'));
+        layer.setAttribute('data-aparte-layer', '');
+        const entry = layer.appendChild(document.createElement('button'));
+        key(entry, 'Escape');
+        expect(sidebar.collapsed).toBe(false);
+        layer.remove();
+        key(document.body, 'Escape');
+        expect(sidebar.collapsed).toBe(true);
+    });
+
     it('Escape in a modal dialog opened from the drawer is the dialog\'s, and the drawer stays open', () => {
         const { toggle, sidebar } = mountPage();
         narrow(true);
