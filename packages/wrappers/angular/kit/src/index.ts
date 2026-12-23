@@ -9,7 +9,7 @@
  */
 import {
     ApplicationRef, EnvironmentInjector, ErrorHandler, EventEmitter, InjectionToken, Injector, NgZone, afterNextRender,
-    createComponent, untracked, type ComponentRef, type InputSignal, type StaticProvider, type Type,
+    createComponent, untracked, ɵZONELESS_ENABLED, type ComponentRef, type InputSignal, type StaticProvider, type Type,
 } from '@angular/core';
 import { createApplication, ɵSharedStylesHost } from '@angular/platform-browser';
 import type { AparteKit, Role, RoleClasses, RoleMount, RoleProps, RoleSlot } from '@aparte/core/kit';
@@ -46,8 +46,8 @@ interface AngularKit {
 const OUTLET = Symbol.for('aparte.angular');
 
 /**
- * An application that needs no zone.js. `provideZonelessChangeDetection` says it since Angular 20
- * and the wrapper supports 19: written out, it is the same on every version.
+ * An application that needs no zone.js. The function that says it has two names over the versions
+ * the wrapper supports (19: `provideExperimentalZonelessChangeDetection`); what it provides has one.
  */
 class NoZone implements NgZone {
     readonly hasPendingMicrotasks = false;
@@ -66,7 +66,7 @@ class NoZone implements NgZone {
 /** For a chat no Angular wrapper holds (a tag written by hand): an application of ours, made once, when a role first needs it. */
 let own: Promise<ApplicationRef> | null = null;
 async function ownInjector(): Promise<Injector> {
-    const start = (): Promise<ApplicationRef> => createApplication({ providers: [{ provide: NgZone, useClass: NoZone }] });
+    const start = (): Promise<ApplicationRef> => createApplication({ providers: [{ provide: NgZone, useClass: NoZone }, { provide: ɵZONELESS_ENABLED, useValue: true }] });
     let app = await (own ??= start());
     if (app.destroyed) app = await (own = start()); // the page destroyed Angular's platform since
     return app.injector;
@@ -123,6 +123,25 @@ function findWhatThrows(handler: ErrorHandler, views: Failing): () => void {
     };
 }
 
+/** The roles drawn in a shadow root, by what writes Angular's styles in it. */
+const worn = new WeakMap<ɵSharedStylesHost, WeakMap<ShadowRoot, number>>();
+/**
+ * Angular writes the styles of its components in the page's head. Asked for a shadow root, it writes
+ * them there too, once for each time it is asked: the first role asks, the last one takes it back.
+ * A class of its own, not a public one: a test says when it moves.
+ */
+function wearIn(root: ShadowRoot, styles: ɵSharedStylesHost): () => void {
+    let roots = worn.get(styles);
+    if (!roots) worn.set(styles, (roots = new WeakMap()));
+    const count = (by: number): number => {
+        const now = (roots.get(root) ?? 0) + by;
+        roots.set(root, now);
+        return now;
+    };
+    if (count(1) === 1) styles.addHost(root);
+    return () => { if (count(-1) === 0) styles.removeHost(root); };
+}
+
 function drawnBy(def: RoleDef<Role>, shared: StaticProvider[]): RoleMount<Role> {
     return (box, first, slot) => {
         let props: unknown = first;
@@ -130,6 +149,7 @@ function drawnBy(def: RoleDef<Role>, shared: StaticProvider[]): RoleMount<Role> 
         let place: Place;
         let injector: { destroy(): void };
         let ref: ComponentRef<unknown> | null = null;
+        let leaveStyles = (): void => {};
         const fail = (error: unknown): void => {
             if (ref) place.views.delete(ref);
             slot.failed(error);
@@ -148,10 +168,8 @@ function drawnBy(def: RoleDef<Role>, shared: StaticProvider[]): RoleMount<Role> 
                 parent, providers: [{ provide: ROLE_SLOT, useValue: slot }, ...shared, ...(def.providers ?? [])],
             });
             injector = elementInjector as unknown as { destroy(): void };
-            // Angular writes the styles of its components in the page's head. A key of its own, not
-            // a public one: `the-kit-draws-in-a-shadow-root` says when it moves.
             const root = box.getRootNode();
-            if (root instanceof ShadowRoot) place.env.get(ɵSharedStylesHost).addHost(root);
+            if (root instanceof ShadowRoot) leaveStyles = wearIn(root, place.env.get(ɵSharedStylesHost));
             place.enter(() => {
                 try {
                     ref = createComponent(def.component as Type<unknown>, { environmentInjector: place.env, elementInjector });
@@ -174,6 +192,7 @@ function drawnBy(def: RoleDef<Role>, shared: StaticProvider[]): RoleMount<Role> 
             },
             destroy() {
                 here = false;
+                leaveStyles();
                 if (!ref) return;
                 place.enter(() => {
                     const gone = ref!;

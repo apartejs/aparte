@@ -191,7 +191,16 @@ describe('a component', () => {
         class Styled implements RoleView<'button'> { readonly props = input.required<RoleProps<HTMLElement>['button']>(); }
         aparteGlobalConfig.setKit(kit('styled', Styled));
         const root = document.body.appendChild(document.createElement('div')).attachShadow({ mode: 'open' });
-        ask(root.appendChild(document.createElement('div')));
-        await vi.waitFor(() => expect([...root.querySelectorAll('style')].map((el) => el.textContent).join('')).toContain('7px solid red'));
+        const place = root.appendChild(document.createElement('div'));
+        const mine = (): number => [...root.querySelectorAll('style')].filter((el) => el.textContent!.includes('7px solid red')).length;
+        ask(place);
+        await vi.waitFor(() => expect(mine()).toBe(1));
+        // The rows of a thread come and go as one scrolls: one copy of the styles for all of them.
+        for (let i = 0; i < 3; i++) {
+            const { handle } = ask(place);
+            await settle();
+            handle.destroy();
+        }
+        expect(mine()).toBe(1);
     });
 });
