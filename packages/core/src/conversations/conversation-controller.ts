@@ -11,6 +11,7 @@ import { aparteGlobalConfig } from '../config/aparte-config.js';
 import type { AparteConfig } from '../config/aparte-config.js';
 import { filesToAttachments } from '../utils/files-to-attachments.js';
 import { uuid } from '../utils/uuid.js';
+import { ownCopy } from '../utils/own-copy.js';
 import {
     conversationStatusFrom,
     conversationStatusOf,
@@ -949,12 +950,15 @@ export class AparteConversationController {
         }
         this._isLoadingConversation = true;
         try {
-            this._binding.setMessages([...(record.messages ?? [])]);
+            // A copy: a view that writes into its messages in place would otherwise write
+            // into the manager's record, which then finds nothing changed at the next save.
+            const seen = new Map<unknown, unknown>();
+            this._binding.setMessages(ownCopy(record.messages ?? [], seen));
             // If the conversation has a full tree snapshot and the binding supports
             // importing it, restore the branch topology on top. This is a no-op
             // for bindings that don't implement importTree.
             if (record.tree && this._binding.importTree) {
-                this._binding.importTree(record.tree);
+                this._binding.importTree(ownCopy(record.tree, seen));
             }
         } finally {
             this._isLoadingConversation = false;

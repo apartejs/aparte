@@ -5,6 +5,7 @@ import type { ExportedMessageRepository } from '../runtime/message-repository.js
 import { APARTE_CONVERSATION_SCHEMA_VERSION } from './types.js';
 import { uuid } from '../utils/uuid.js';
 import { adoptMessageSegments } from '../utils/segments.js';
+import { ownCopy } from '../utils/own-copy.js';
 
 /** What {@link AparteConversationManager.subscribe} calls with the list, on every change. */
 export type AparteConversationsListener = (conversations: AparteConversation[]) => void;
@@ -489,10 +490,12 @@ export class AparteConversationManager {
      * taking its text as the title.
      */
     async addMessage(convId: string, msg: AparteMessage): Promise<void> {
+        // A copy of its own, as in `updateMessages`.
+        const own = ownCopy(msg);
         const previous = this._appending.get(convId);
         const run = previous
-            ? previous.then(() => this._append(convId, msg))
-            : this._append(convId, msg);
+            ? previous.then(() => this._append(convId, own))
+            : this._append(convId, own);
         // The queue never carries a rejection: a failed append must not swallow the next
         // message. The caller still sees its own.
         const tail = run.catch(() => { /* the caller's promise reports it */ });
@@ -552,6 +555,7 @@ export class AparteConversationManager {
      * Replace the flat active-path messages and optionally the full branch tree.
      * `messages` is always written (active path, for sidebar/title/compat).
      * `tree` is written when provided — it carries the full branching topology.
+     * What is kept is a copy: a view goes on writing into the messages it handed over.
      */
     async updateMessages(convId: string, messages: AparteMessage[], tree?: ExportedMessageRepository): Promise<void> {
         const conv = this._find(convId);
@@ -576,8 +580,12 @@ export class AparteConversationManager {
         // guard, merely viewing a conversation re-saves identical messages and
         // floats it to the top of the list. Segments a viewport DERIVED from a
         // message's markdown on display are not a change either.
-        const storedMessages = withoutDerivedSegments(messages);
-        const storedTree = tree === undefined ? undefined : withoutDerivedTree(tree);
+        // A copy, compared and kept: the viewport writes into its messages in place, so a
+        // record holding them would be compared with itself at the next save, and what
+        // changed since — the words Continue added, a note the app put — never written.
+        const seen = new Map<unknown, unknown>();
+        const storedMessages = ownCopy(withoutDerivedSegments(messages), seen);
+        const storedTree = tree === undefined ? undefined : ownCopy(withoutDerivedTree(tree), seen);
         let contentChanged = true;
         let treeChanged = tree !== undefined;
         try {
