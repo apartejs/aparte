@@ -74,6 +74,14 @@ const CONTRACTS = [
             + 'the chunks it points at',
     },
     {
+        file: 'packages/core/dist/logic.js',
+        bareOnly: true,
+        allowed: ['@aparte/engine'],
+        never: /\/core\/dist\/(config\/aparte-config\.js|renderers\/|components\/|primitives\/|elements\.js|index(\.node)?\.js)/,
+        why: 'the logic without a page: what draws would come back through one import of the page\'s '
+            + 'config, and a mobile app or a worker would load it all to hold a conversation',
+    },
+    {
         file: 'packages/plugins/shiki/dist/core.js',
         allowed: ['@aparte/core'],
         why: 'the size-conscious entry: the caller builds the highlighter, so shiki itself must not be pulled in',
@@ -250,7 +258,7 @@ function specifiers(file) {
 }
 
 const problems = [];
-for (const { file, allowed, why, bareOnly, isolated } of CONTRACTS) {
+for (const { file, allowed, why, bareOnly, isolated, never } of CONTRACTS) {
     if (!existsSync(file)) {
         problems.push(`${file} is missing — run \`pnpm build\` first.`);
         continue;
@@ -280,6 +288,9 @@ for (const { file, allowed, why, bareOnly, isolated } of CONTRACTS) {
             if (opened.has(resolve(sibling.file))) problems.push(`${file} reaches ${sibling.file}: importing one entry would ship the other too.\n    why    : ${why}`);
         }
     }
+    // `never`: files of its own package the entry must not reach, however far down.
+    const reached = never ? [...walkEntry(file).files].map((path) => path.replace(/\\/g, '/')).filter((path) => never.test(path)) : [];
+    if (reached.length) problems.push(`${file} reaches ${reached.map((path) => path.split('/dist/').pop()).join(', ')}.\n    why    : ${why}`);
     if (extra.length) {
         problems.push(
             `${file} imports ${extra.map(s => `\`${s}\``).join(', ')}, which is not in its contract.\n`

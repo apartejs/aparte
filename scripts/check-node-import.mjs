@@ -30,7 +30,10 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import vm from 'node:vm';
+import { bundlePublished } from './bundle-published.mjs';
 import { distFreshness } from './dist-freshness.mjs';
+import { reactNative } from './react-native-globals.mjs';
 
 const checks = [];
 const check = (name, fn) => checks.push({ name, fn });
@@ -70,19 +73,6 @@ function packageDirs(dir) {
         else out.push(...packageDirs(sub));
     }
     return out;
-}
-
-/** `source` as an app's bundler leaves it: from the published files, under `conditions`. */
-async function bundle(source, conditions) {
-    // Core's own copy of esbuild, and core's own directory: a package may import itself by name.
-    const core = resolve(ROOT, 'packages/core');
-    const esbuild = createRequire(resolve(core, 'package.json'))('esbuild');
-    const result = await esbuild.build({
-        stdin: { contents: source, resolveDir: core, loader: 'js' },
-        bundle: true, format: 'esm', platform: 'neutral', target: 'es2022', mainFields: ['module', 'main'],
-        conditions, write: false, outfile: 'out.js', loader: { '.css': 'empty' }, tsconfigRaw: '{}', logLevel: 'silent',
-    });
-    return result.outputFiles[0].text;
 }
 
 check('a worker or an edge route resolves the DOM-free entry of every package that ships one', async () => {
@@ -216,9 +206,169 @@ check('@aparte/core/headless is the DOM-free entry, whatever the conditions', as
 check('only the root of core acts on import, and it defines every element', async () => {
     const { sideEffects } = JSON.parse(readFileSync(resolve(ROOT, 'packages/core/package.json'), 'utf8'));
     assert.deepEqual(sideEffects.filter((path) => path.endsWith('.js')), ['./dist/index.js']);
-    const bundled = await bundle("import '@aparte/core/browser';", ['browser', 'import']);
-    const tags = new Set([...bundled.matchAll(/customElements\.define\(\s*["'](aparte-[\w-]+)["']/g)].map((m) => m[1]));
+    const bundled = await bundlePublished("import '@aparte/core/browser';", { platform: 'browser' });
+    const tags = new Set([...bundled.outputFiles[0].text.matchAll(/customElements\.define\(\s*["'](aparte-[\w-]+)["']/g)].map((m) => m[1]));
     assert.equal(tags.size, 25, `an app's bundle defines ${tags.size} elements: ${[...tags].sort().join(', ')}`);
+});
+
+/**
+ * React Native, run.
+ *
+ * Metro resolves `react-native` on a phone, where nothing here ever ran: the browser entry
+ * stopped at its first `customElements.define`. Each case is bundled under those conditions from
+ * the published files, then EXECUTED among React Native's own globals
+ * (`scripts/react-native-globals.mjs`), because what breaks there breaks when it runs.
+ */
+const onAPhone = { platform: 'neutral', mainFields: ['module', 'main'], conditions: ['react-native', 'import'], external: ['ai'] };
+
+/** Run `source`, whose `go()` answers something JSON can carry; `{ value, warnings }`. */
+async function onReactNative(profile, source) {
+    const { outputFiles } = await bundlePublished(source, { ...onAPhone, format: 'iife', globalName: 'app' });
+    const context = reactNative(profile);
+    vm.runInContext(outputFiles[0].text, context);
+    const value = await vm.runInContext('app.go().then((value) => JSON.stringify(value))', context);
+    return { value: JSON.parse(value), warnings: [...context.warnings] };
+}
+
+const PROFILES = ['bare', 'expo'];
+
+/** One model behind an OpenAI-compatible server, and the config that knows it. */
+const PHONE_CONFIG = `
+import * as logic from '@aparte/core/logic';
+import { createOpenAICompatProvider } from '@aparte/provider-openai-compat';
+function configure() {
+    const config = new logic.AparteLogicConfig();
+    config.registerAIProvider(createOpenAICompatProvider({
+        id: 'x', name: 'X', baseURL: 'https://x.test/v1', isLocal: true, models: [{ id: 'm', name: 'M' }],
+    }));
+    config.setLocale({ ...logic.APARTE_DEFAULT_LOCALE, maxTurnsReached: 'Assez.' });
+    return config;
+}`;
+
+for (const profile of PROFILES) {
+    check(`React Native (${profile}): the settings, a conversation's branches, and its storage`, async () => {
+        const { value, warnings } = await onReactNative(profile, `${PHONE_CONFIG}
+        const at = (id, role, content) => ({ id, role, content, timestamp: 1, status: 'completed' });
+        export async function go() {
+            const config = configure();
+            const tree = new logic.AparteMessageRepository();
+            tree.addOrUpdateMessage(null, at('q', 'user', 'Hello?'));
+            tree.addOrUpdateMessage('q', at('a1', 'assistant', 'One.'));
+            tree.addOrUpdateMessage('q', at('a2', 'assistant', 'Two.'));
+            tree.switchToBranch('a2');
+            const disk = new Map();
+            const storage = {
+                loadAll: async () => [...disk.values()].map((saved) => JSON.parse(saved)),
+                save: async (conversation) => { disk.set(conversation.id, JSON.stringify(conversation)); },
+                delete: async (id) => { disk.delete(id); },
+            };
+            const manager = new logic.AparteConversationManager(storage);
+            await manager.init();
+            const { id } = await manager.createNew('Greetings');
+            await manager.updateMessages(id, tree.getMessages(), tree.export());
+            const reopened = new logic.AparteConversationManager(storage);
+            await reopened.init();
+            const saved = (await storage.loadAll()).find((one) => one.id === id);
+            const back = new logic.AparteMessageRepository();
+            back.import(saved.tree);
+            return {
+                model: config.getCurrentModel()?.id, word: config.t('maxTurnsReached'),
+                listed: reopened.conversations.map((one) => one.title),
+                before: tree.getMessages().map((one) => one.content), after: back.getMessages().map((one) => one.content),
+                branches: back.getBranches('a2'),
+            };
+        }`);
+        assert.deepEqual(value, {
+            model: 'm', word: 'Assez.', listed: ['Greetings'],
+            before: ['Hello?', 'Two.'], after: ['Hello?', 'Two.'], branches: ['a1', 'a2'],
+        });
+        assert.deepEqual(warnings, []);
+    });
+
+    check(`React Native (${profile}): the root is the entry without elements, and a client says there is no page`, async () => {
+        const { value, warnings } = await onReactNative(profile, `
+        import * as core from '@aparte/core';
+        export async function go() {
+            core.aparteGlobalConfig.setModelConfig({ defaultProvider: 'p', defaultModel: 'm' });
+            const client = new core.AparteClient();
+            client.start();
+            client.stop();
+            return Object.keys(core).sort();
+        }`);
+        assert.deepEqual(value, Object.keys(await import('@aparte/core/headless')).sort(), 'the same names as the DOM-free entry');
+        assert.equal(warnings.length, 1, warnings.join('\n'));
+        assert.match(warnings[0], /no page/);
+    });
+
+    check(`React Native (${profile}): the providers, the runners, compaction and the conversation controller load and start`, async () => {
+        const { value } = await onReactNative(profile, `
+        import * as compat from '@aparte/provider-openai-compat';
+        import * as scenario from '@aparte/provider-scenario';
+        import * as agUi from '@aparte/runner-ag-ui';
+        import * as n8n from '@aparte/runner-n8n';
+        import { setupCompaction } from '@aparte/plugin-compaction';
+        import { AparteConversationController } from '@aparte/core';
+        export async function go() {
+            const compaction = setupCompaction();
+            const nothing = () => null;
+            const host = { addEventListener: nothing, removeEventListener: nothing, dispatchEvent: () => true, querySelector: nothing, closest: nothing };
+            const binding = { hostId: 'chat', host, setMessages: nothing, appendMessage: nothing, getMessages: () => [], clearMessages: nothing };
+            new AparteConversationController(binding).bind()();
+            return [compat, scenario, agUi, n8n].map((all) => Object.keys(all).length > 0).concat(!!compaction);
+        }`);
+        assert.deepEqual(value, [true, true, true, true, true]);
+    });
+}
+
+/** A whole turn: the loop, the transport with the fetch it is given, the provider's parser. */
+const PHONE_TURN = `${PHONE_CONFIG}
+import { runStreamAgent } from '@aparte/engine';
+export async function go() {
+    const config = configure();
+    const asked = [];
+    let global = 0;
+    globalThis.fetch = async () => { global++; throw new Error('the global fetch was called'); };
+    const given = async (url) => {
+        asked.push(url);
+        const lines = ['Bon', 'jour'].map((content) => 'data: ' + JSON.stringify({ choices: [{ delta: { content } }] }) + '\\n\\n');
+        const body = new ReadableStream({
+            start(stream) {
+                for (const line of [...lines, 'data: [DONE]\\n\\n']) stream.enqueue(new TextEncoder().encode(line));
+                stream.close();
+            },
+        });
+        return { ok: true, status: 200, headers: new Headers(), body };
+    };
+    const transport = new logic.AparteDirectTransport({ byok: true, fetch: given });
+    const { signal } = new AbortController();
+    let text = '';
+    let failed = null;
+    await runStreamAgent({
+        messageId: 'a',
+        baseRequest: { modelId: 'm', messages: [{ role: 'user', content: 'Hello?' }], stream: true },
+        toolLookup: () => undefined,
+        signal,
+        transportCall: async (request) => logic.readableToAsyncIterable(
+            await transport.chat(config.getAIProvider('x'), request, undefined, { providerId: 'x', signal }), signal,
+        ),
+        emitter: (event) => {
+            if (event.type === 'text-delta') text += event.delta;
+            if (event.type === 'run-error') failed = String(event.error?.message ?? event.message);
+        },
+    }).catch((error) => { failed ??= String(error.message); });
+    return { text, asked, global, failed };
+}`;
+
+check('React Native (expo): a whole turn, through the fetch the transport is given', async () => {
+    const { value } = await onReactNative('expo', PHONE_TURN);
+    assert.deepEqual(value, { text: 'Bonjour', asked: ['https://x.test/v1/chat/completions'], global: 0, failed: null });
+});
+
+/** The known limit, written down: without Expo there is no `ReadableStream` to read a reply from. */
+check('React Native (bare): the same turn stops on the missing ReadableStream', async () => {
+    const { value } = await onReactNative('bare', PHONE_TURN);
+    assert.match(String(value.failed), /ReadableStream is not defined/);
+    assert.equal(value.text, '');
 });
 
 check('@aparte/engine imports and exposes the headless loop', async () => {

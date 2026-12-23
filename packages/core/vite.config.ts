@@ -19,7 +19,7 @@ export default defineConfig({
         emptyOutDir: true, // Clean dist folder before building
         outDir: resolve(__dirname, 'dist'), // Output in project root
         lib: {
-            // Two entries: the browser build (registers Web Components) and a
+            // The browser build (registers Web Components) and a
             // Node/SSR-safe build (no HTMLElement classes) resolved via the
             // `node` export condition. Both reach the same module files.
             entry: {
@@ -27,6 +27,8 @@ export default defineConfig({
                 'index.node': resolve(__dirname, 'src/index.node.ts'),
                 // The icon set, on its own so a consumer who never imports it pays nothing.
                 icons: resolve(__dirname, 'src/icons.ts'),
+                // The logic without a page, compiled without the DOM library (`tsconfig.logic.json`).
+                logic: resolve(__dirname, 'src/logic.ts'),
             },
             name: 'AparteCore',
             fileName: (_format, entryName) => `${entryName}.js`, // index.js / index.node.js

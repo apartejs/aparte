@@ -31,10 +31,10 @@
  *   node scripts/check-size-budget.mjs --write    set the ceilings from the current build
  */
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
+import { bundlePublished } from './bundle-published.mjs';
 import { publishable } from './publishable.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -81,22 +81,10 @@ aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider(presets.OPENAI)
 aparteGlobalConfig.setTransport(new AparteDirectTransport({ byok: true }));
 new AparteClient().start();
 document.body.innerHTML = '<aparte-chat></aparte-chat>';`,
+    logic: `import * as logic from '@aparte/core/logic';
+console.log(logic);`,
     helper: `import { escapeHtml } from '@aparte/core/headless';
 console.log(escapeHtml('<b>'));`,
-};
-
-/** Resolve `@aparte/*` from the app's lines through each package's own published exports map. */
-const published = {
-    name: 'published-packages',
-    setup(build) {
-        const dirs = new Map(publishable(root).map((pkg) => [pkg.name, join(root, pkg.dir)]));
-        build.onResolve({ filter: /^@aparte\// }, (args) => {
-            const dir = dirs.get(args.path.split('/').slice(0, 2).join('/'));
-            // A package may import itself by name, so its own directory answers for its map.
-            if (args.pluginData?.published || args.importer !== '<stdin>' || !dir) return undefined;
-            return build.resolve(args.path, { kind: args.kind, resolveDir: dir, pluginData: { published: true } });
-        });
-    },
 };
 
 /**
@@ -104,16 +92,8 @@ const published = {
  * entry and every chunk it imports statically), and `later`, what an `import()` brings.
  */
 export async function scenarioWeight(source) {
-    // Core's own copy: the repo root declares none, and nothing else here needs one.
-    const esbuild = createRequire(join(root, 'packages/core/package.json'))('esbuild');
-    const result = await esbuild.build({
-        stdin: { contents: source, resolveDir: root, loader: 'js' },
-        bundle: true, minify: true, format: 'esm', platform: 'browser', target: 'es2022',
-        splitting: true, outdir: 'out', write: false, metafile: true, absWorkingDir: root,
-        // The repo's tsconfig maps the packages to their source; an app has no such map.
-        tsconfigRaw: '{}',
-        plugins: [published],
-        loader: { '.css': 'empty' }, define: { 'process.env.NODE_ENV': '"production"' }, logLevel: 'silent',
+    const result = await bundlePublished(source, {
+        minify: true, platform: 'browser', splitting: true, define: { 'process.env.NODE_ENV': '"production"' },
     });
     const { outputs } = result.metafile;
     const first = new Set();
