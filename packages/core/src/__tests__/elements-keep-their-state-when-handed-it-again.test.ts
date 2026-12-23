@@ -6,6 +6,7 @@
  */
 import '../index.js';
 import { describeElementContract, manifestOf } from './element-contract.js';
+import { openMenu } from './role-hooks.js';
 
 describeElementContract(manifestOf('packages/core'), {
     'aparte-conversation-list': {
@@ -17,7 +18,7 @@ describeElementContract(manifestOf('packages/core'), {
         },
         // A row's menu open, the focus in it.
         use: (el) => {
-            el.querySelector<HTMLElement>('[data-more-id="b"]')!.click();
+            openMenu(el.querySelector('[data-conv-id="b"]')!);
         },
     },
     'aparte-suggestions': {

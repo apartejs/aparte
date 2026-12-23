@@ -23,6 +23,7 @@ import '../../components/viewport/aparte-chat-viewport.js';
 import '../../components/conversation-list/aparte-conversation-list.js';
 import { aparteGlobalConfig } from '../aparte-config.js';
 import { APARTE_DEFAULT_LOCALE, type AparteLocale } from '../locale.js';
+import { part } from '../../__tests__/role-hooks.js';
 
 /** A locale that differs in every string this file asserts on. */
 const FR: AparteLocale = {
@@ -182,7 +183,7 @@ describe('a live locale switch reaches a mounted composer', () => {
 describe('a live locale switch reaches a mounted conversation list', () => {
     /** The ⋯ button's accessible name comes straight from the locale. */
     const actionsLabelOf = (el: HTMLElement): string | null | undefined =>
-        el.querySelector('.aparte-conv-item__more')?.getAttribute('aria-label');
+        part(el, 'trigger').getAttribute('aria-label');
 
     it('re-labels its rows', () => {
         const list = mount<HTMLElement & { conversations: unknown[] }>('aparte-conversation-list');

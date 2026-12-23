@@ -26,6 +26,7 @@ import { AparteClient } from '../client/aparte-client.js';
 import type { AparteClientOptions } from '../client/aparte-client.js';
 import { AparteConfig } from '../config/index.js';
 import type { AparteMessage } from '../types/index.js';
+import { item, openMenu, part } from './role-hooks.js';
 
 /** A host element with an open shadow root, connected to the document. */
 function shadowHost(): ShadowRoot {
@@ -73,9 +74,7 @@ describe('core inside a host shadow root', () => {
         root.appendChild(list);
         list.conversations = [{ id: 'c1', title: 'One' }];
 
-        list.querySelector<HTMLElement>('.aparte-conv-item__more')!.click();
-        const menu = list.querySelector<HTMLElement>('[role="menu"]')!;
-        menu.querySelector<HTMLElement>('[data-menu-action="rename"]')!
+        item(openMenu(list), 'Rename')
             .dispatchEvent(new Event('pointerdown', { bubbles: true, composed: true }));
 
         expect(list.querySelector('[role="menu"]')).not.toBeNull();
@@ -371,7 +370,7 @@ describe('the keyboard keeps its place inside a shadow root', () => {
     it('walks the row menu with the arrows', () => {
         const root = shadowHost();
         const list = listIn(root, [{ id: 'c1', title: 'One' }]);
-        list.querySelector<HTMLElement>('.aparte-conv-item__more')!.click();
+        part(list, 'trigger').click();
         const items = Array.from(list.querySelectorAll<HTMLElement>('[role="menuitem"]'));
         expect(items.length).toBe(4);
         expect(root.activeElement, 'the menu opens on its first item').toBe(items[0]);

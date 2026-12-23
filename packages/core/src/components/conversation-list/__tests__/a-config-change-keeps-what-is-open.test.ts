@@ -12,6 +12,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import '../aparte-conversation-list.js';
 import type { AparteConversationListItem } from '../aparte-conversation-list.js';
 import { aparteGlobalConfig } from '../../../config/aparte-config.js';
+import { choose, menuIn, openMenu } from '../../../__tests__/role-hooks.js';
 
 type ListEl = HTMLElement & { conversations: AparteConversationListItem[] };
 
@@ -23,10 +24,6 @@ function mount(items: AparteConversationListItem[]): ListEl {
 }
 
 const rowOf = (el: ListEl, id: string): HTMLElement => el.querySelector<HTMLElement>(`[data-conv-id="${id}"]`)!;
-const openMenu = (el: ListEl, id: string): HTMLElement => {
-    el.querySelector<HTMLElement>(`[data-more-id="${id}"]`)!.click();
-    return el.querySelector<HTMLElement>('[role="menu"]')!;
-};
 const provider = (id: string) => ({ id, getMetadata: () => ({ id, name: id }), getModels: () => [{ id: 'm', name: 'M' }] }) as never;
 
 afterEach(() => {
@@ -45,22 +42,22 @@ describe('a config change', () => {
 
     it('keeps a row menu open, with the focus in it', () => {
         const el = mount([{ id: 'a', title: 'One' }, { id: 'b', title: 'Two' }]);
-        const menu = openMenu(el, 'b');
+        const menu = openMenu(rowOf(el, 'b'));
         const focused = document.activeElement;
 
         aparteGlobalConfig.unregisterAIProvider('local');
         aparteGlobalConfig.registerAIProvider(provider('local'));
 
-        expect(el.querySelector('[role="menu"]')).toBe(menu);
+        expect(menuIn(el)).toBe(menu);
         expect(document.activeElement).toBe(focused);
     });
 
     it('in its words waits for the open menu, then draws them', () => {
         const el = mount([{ id: 'a', title: '' }, { id: 'b', title: 'Two' }]);
-        const menu = openMenu(el, 'b');
+        const menu = openMenu(rowOf(el, 'b'));
 
         aparteGlobalConfig.extendLocale({ newChat: 'Sans titre' });
-        expect(el.querySelector('[role="menu"]'), 'still open').toBe(menu);
+        expect(menuIn(el), 'still open').toBe(menu);
 
         menu.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
         expect(rowOf(el, 'a').textContent).toContain('Sans titre');
@@ -68,9 +65,8 @@ describe('a config change', () => {
 
     it('keeps a title being renamed, and what was typed', () => {
         const el = mount([{ id: 'a', title: 'One' }]);
-        openMenu(el, 'a');
-        el.querySelector<HTMLElement>('[data-menu-action="rename"]')!.click();
-        const input = rowOf(el, 'a').querySelector<HTMLInputElement>('input.aparte-conv-item__input')!;
+        choose(openMenu(rowOf(el, 'a')), 'Rename');
+        const input = rowOf(el, 'a').querySelector<HTMLInputElement>('input')!;
         input.value = 'Half typed';
 
         aparteGlobalConfig.extendLocale({ newChat: 'Sans titre' });

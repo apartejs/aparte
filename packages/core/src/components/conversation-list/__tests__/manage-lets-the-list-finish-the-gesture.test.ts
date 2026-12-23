@@ -4,6 +4,7 @@ import '../aparte-conversation-list.js';
 import type { AparteConversationListItem } from '../aparte-conversation-list.js';
 import { aparteGlobalConfig } from '../../../config/index.js';
 import type { AparteConversationManager } from '../../../conversations/conversation-manager.js';
+import { answer, choose, menuIn, part } from '../../../__tests__/role-hooks.js';
 
 type ListEl = HTMLElement & { conversations: AparteConversationListItem[] };
 
@@ -31,10 +32,7 @@ function mount(items: AparteConversationListItem[], manage: boolean): ListEl {
 }
 
 const moreOf = (el: ListEl, id: string): HTMLElement =>
-    el.querySelector<HTMLElement>(`[data-conv-id="${id}"] .aparte-conv-item__more`)!;
-const choose = (el: ListEl, action: string): void => {
-    el.querySelector<HTMLElement>(`[data-menu-action="${action}"]`)!.click();
-};
+    part(el.querySelector(`[data-conv-id="${id}"]`)!, 'trigger');
 
 afterEach(() => {
     document.body.innerHTML = '';
@@ -49,8 +47,8 @@ describe('aparte-conversation-list — `manage`', () => {
         const el = mount([{ id: 'c1', title: 'One' }], true);
 
         moreOf(el, 'c1').click();
-        choose(el, 'delete');
-        choose(el, 'confirm-delete');
+        choose(menuIn(el)!, 'Delete');
+        answer(el, 'Delete');
 
         expect(manager['delete']).toHaveBeenCalledTimes(1);
         expect(manager['delete']).toHaveBeenCalledWith('c1');
@@ -62,16 +60,16 @@ describe('aparte-conversation-list — `manage`', () => {
         const el = mount([{ id: 'c1', title: 'One' }], true);
 
         moreOf(el, 'c1').click();
-        choose(el, 'pin');
+        choose(menuIn(el)!, 'Pin');
         expect(manager['pin']).toHaveBeenCalledWith('c1');
 
         moreOf(el, 'c1').click();
-        choose(el, 'archive');
+        choose(menuIn(el)!, 'Archive');
         expect(manager['archive']).toHaveBeenCalledWith('c1');
 
         moreOf(el, 'c1').click();
-        choose(el, 'rename');
-        const input = el.querySelector<HTMLInputElement>('[data-rename-id]')!;
+        choose(menuIn(el)!, 'Rename');
+        const input = el.querySelector<HTMLInputElement>('input')!;
         input.value = 'Two';
         input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
         expect(manager['updateTitle']).toHaveBeenCalledWith('c1', 'Two');
@@ -85,8 +83,8 @@ describe('aparte-conversation-list — `manage`', () => {
         const el = mount([{ id: 'c1', title: 'One' }], true);
 
         moreOf(el, 'c1').click();
-        choose(el, 'delete');
-        choose(el, 'confirm-delete');
+        choose(menuIn(el)!, 'Delete');
+        answer(el, 'Delete');
         await Promise.resolve();
         await Promise.resolve();
 
@@ -100,11 +98,11 @@ describe('aparte-conversation-list — `manage`', () => {
         const el = mount([{ id: 'c1', title: 'One', pinnedAt: 1, archivedAt: 1 }], true);
 
         moreOf(el, 'c1').click();
-        choose(el, 'pin');
+        choose(menuIn(el)!, 'Unpin');
         expect(manager['unpin']).toHaveBeenCalledWith('c1');
 
         moreOf(el, 'c1').click();
-        choose(el, 'archive');
+        choose(menuIn(el)!, 'Unarchive');
         expect(manager['unarchive']).toHaveBeenCalledWith('c1');
     });
 
@@ -115,8 +113,8 @@ describe('aparte-conversation-list — `manage`', () => {
         el.addEventListener('aparte-conversation-delete', (e) => { e.preventDefault(); });
 
         moreOf(el, 'c1').click();
-        choose(el, 'delete');
-        choose(el, 'confirm-delete');
+        choose(menuIn(el)!, 'Delete');
+        answer(el, 'Delete');
 
         expect(manager['delete']).not.toHaveBeenCalled();
     });
@@ -129,8 +127,8 @@ describe('aparte-conversation-list — `manage`', () => {
         el.addEventListener('aparte-conversation-delete', (e) => { seen.push((e as CustomEvent).detail); });
 
         moreOf(el, 'c1').click();
-        choose(el, 'delete');
-        choose(el, 'confirm-delete');
+        choose(menuIn(el)!, 'Delete');
+        answer(el, 'Delete');
 
         expect(seen).toEqual([{ id: 'c1' }]);
         expect(manager['delete']).not.toHaveBeenCalled();
@@ -141,9 +139,9 @@ describe('aparte-conversation-list — `manage`', () => {
         const el = mount([{ id: 'c1', title: 'One' }], true);
 
         moreOf(el, 'c1').click();
-        choose(el, 'pin');
+        choose(menuIn(el)!, 'Pin');
         moreOf(el, 'c1').click();
-        choose(el, 'archive');
+        choose(menuIn(el)!, 'Archive');
 
         expect(warn).toHaveBeenCalledTimes(1);
         expect(String(warn.mock.calls[0]?.[0])).toContain('setConversationManager');
@@ -178,8 +176,8 @@ describe('manage is a presence property, like every other boolean in core', () =
         el.manage = false;
 
         moreOf(el, 'c1').click();
-        choose(el, 'delete');
-        choose(el, 'confirm-delete');
+        choose(menuIn(el)!, 'Delete');
+        answer(el, 'Delete');
 
         expect(manager['delete']).not.toHaveBeenCalled();
     });

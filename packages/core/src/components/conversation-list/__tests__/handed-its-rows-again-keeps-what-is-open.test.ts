@@ -7,6 +7,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import '../aparte-conversation-list.js';
 import type { AparteConversationListItem } from '../aparte-conversation-list.js';
+import { choose, item, menuIn, openMenu } from '../../../__tests__/role-hooks.js';
 
 type ListEl = HTMLElement & {
     conversations: AparteConversationListItem[];
@@ -21,13 +22,6 @@ function mount(items: AparteConversationListItem[]): ListEl {
 }
 
 const rowOf = (el: ListEl, id: string): HTMLElement => el.querySelector<HTMLElement>(`[data-conv-id="${id}"]`)!;
-const openMenu = (el: ListEl, id: string): HTMLElement => {
-    el.querySelector<HTMLElement>(`[data-more-id="${id}"]`)!.click();
-    return el.querySelector<HTMLElement>('[role="menu"]')!;
-};
-const choose = (el: ListEl, action: string): void => {
-    el.querySelector<HTMLElement>(`[data-menu-action="${action}"]`)!.click();
-};
 
 afterEach(() => { document.body.innerHTML = ''; });
 
@@ -35,26 +29,26 @@ describe('rows handed again', () => {
     it('keep a row menu open, with the focus in it, and draw once it closes', () => {
         const items = [{ id: 'a', title: 'One' }, { id: 'b', title: 'Two' }];
         const el = mount(items);
-        const menu = openMenu(el, 'b');
+        const menu = openMenu(rowOf(el, 'b'));
         const focused = document.activeElement;
         expect(menu.contains(focused)).toBe(true);
 
         items[0]!.title = 'One, renamed';
         el.conversations = items;
-        expect(el.querySelector('[role="menu"]')).toBe(menu);
+        expect(menuIn(el)).toBe(menu);
         expect(document.activeElement).toBe(focused);
 
         menu.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-        expect(el.querySelector('[role="menu"]')).toBeNull();
+        expect(menuIn(el)).toBeNull();
         expect(rowOf(el, 'a').textContent).toContain('One, renamed');
     });
 
     it('keep a title being renamed, with what was typed, and draw when the rename ends', () => {
         const items = [{ id: 'a', title: 'One' }, { id: 'b', title: 'Two' }];
         const el = mount(items);
-        openMenu(el, 'a');
-        choose(el, 'rename');
-        const input = rowOf(el, 'a').querySelector<HTMLInputElement>('input.aparte-conv-item__input')!;
+        openMenu(rowOf(el, 'a'));
+        choose(menuIn(el)!, 'Rename');
+        const input = rowOf(el, 'a').querySelector<HTMLInputElement>('input')!;
         input.value = 'Half typed';
 
         items.push({ id: 'c', title: 'Three' });
@@ -70,13 +64,13 @@ describe('rows handed again', () => {
     it('keep a rename started with the pointer after a render held by the menu', async () => {
         const items = [{ id: 'a', title: 'One' }, { id: 'b', title: 'Two' }];
         const el = mount(items);
-        openMenu(el, 'a');
+        openMenu(rowOf(el, 'a'));
         el.conversations = items;
-        const rename = el.querySelector<HTMLElement>('[data-menu-action="rename"]')!;
+        const rename = item(menuIn(el)!, 'Rename');
         rename.dispatchEvent(new Event('pointerdown', { bubbles: true }));
         window.dispatchEvent(new Event('pointerup'));
         rename.click();
-        const input = rowOf(el, 'a').querySelector<HTMLInputElement>('input.aparte-conv-item__input');
+        const input = rowOf(el, 'a').querySelector<HTMLInputElement>('input');
         expect(input).not.toBeNull();
         input!.value = 'Half typed';
 
@@ -93,12 +87,12 @@ describe('rows handed again', () => {
         const el = mount(items);
         const meta = (): string => 'x';
         el.renderMeta = meta;
-        const menu = openMenu(el, 'a');
+        const menu = openMenu(rowOf(el, 'a'));
         el.renderMeta = meta;
-        expect(el.querySelector('[role="menu"]')).toBe(menu);
+        expect(menuIn(el)).toBe(menu);
 
-        choose(el, 'rename');
-        const input = rowOf(el, 'a').querySelector<HTMLInputElement>('input.aparte-conv-item__input')!;
+        choose(menuIn(el)!, 'Rename');
+        const input = rowOf(el, 'a').querySelector<HTMLInputElement>('input')!;
         input.value = 'Half typed';
         el.renderMeta = meta;
         expect(rowOf(el, 'a').querySelector('input')).toBe(input);
@@ -108,9 +102,9 @@ describe('rows handed again', () => {
     it('hold a new renderMeta while a menu is open, and draw it once the menu closes', () => {
         const items = [{ id: 'a', title: 'One' }];
         const el = mount(items);
-        const menu = openMenu(el, 'a');
+        const menu = openMenu(rowOf(el, 'a'));
         el.renderMeta = () => 'shared';
-        expect(el.querySelector('[role="menu"]')).toBe(menu);
+        expect(menuIn(el)).toBe(menu);
         expect(el.querySelector('.aparte-conv-item__meta')).toBeNull();
 
         menu.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));

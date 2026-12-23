@@ -11,6 +11,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import '../aparte-conversation-list.js';
 import type { AparteConversationListItem } from '../aparte-conversation-list.js';
+import { choose, openMenu } from '../../../__tests__/role-hooks.js';
 
 type ListEl = HTMLElement & { conversations: AparteConversationListItem[] };
 
@@ -22,9 +23,8 @@ function renaming(): { el: ListEl; input: HTMLInputElement; renamed: string[] } 
     el.conversations = [{ id: 'c1', title: 'One' }];
     const renamed: string[] = [];
     el.addEventListener('aparte-conversation-rename', (e) => renamed.push((e as CustomEvent<{ title: string }>).detail.title));
-    el.querySelector<HTMLElement>('.aparte-conv-item__more')!.click();
-    el.querySelector<HTMLElement>('[data-menu-action="rename"]')!.click();
-    const input = el.querySelector<HTMLInputElement>('[data-rename-id]')!;
+    choose(openMenu(el), 'Rename');
+    const input = el.querySelector<HTMLInputElement>('input')!;
     input.value = 'かいぎ';
     return { el, input, renamed };
 }
@@ -39,21 +39,21 @@ describe('a rename typed with an input method', () => {
     it('the Enter that confirms a candidate (isComposing, as Firefox sends it) commits nothing', () => {
         const { el, input, renamed } = renaming();
         expect(press(input, 'Enter', { isComposing: true }).defaultPrevented).toBe(false);
-        expect(el.querySelector('[data-rename-id]')).toBe(input);
+        expect(el.querySelector('input')).toBe(input);
         expect(renamed).toEqual([]);
     });
 
     it('nor the one Safari sends after the composition ends, with keyCode 229', () => {
         const { el, input, renamed } = renaming();
         press(input, 'Enter', { keyCode: 229 });
-        expect(el.querySelector('[data-rename-id]')).toBe(input);
+        expect(el.querySelector('input')).toBe(input);
         expect(renamed).toEqual([]);
     });
 
     it('the Escape that cancels a composition keeps the rename going', () => {
         const { el, input } = renaming();
         press(input, 'Escape', { isComposing: true });
-        expect(el.querySelector('[data-rename-id]')).toBe(input);
+        expect(el.querySelector('input')).toBe(input);
     });
 
     it('and the next Enter, the word done, commits the title', () => {
