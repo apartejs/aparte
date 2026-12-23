@@ -1,0 +1,79 @@
+// @vitest-environment jsdom
+/**
+ * A jump in a long transcript brings forty rows near the screen at once. Mounted together they are
+ * one long frame; mounted a few at a time, the nearest first, the thread keeps moving.
+ */
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { aparteGlobalConfig } from '../../config/aparte-config.js';
+import { mountedRoles } from '../../kit.js';
+import { letGo } from '../engine.js';
+import { mountActions } from '../index.js';
+import { page } from '../page.js';
+import { forget, kit, seen } from './fake-kit.js';
+
+const ROWS = 40;
+const ROW_HEIGHT = 100;
+let frames: (() => void)[];
+/** The browser says what is near, in one go. */
+let tell: () => void;
+let thread: HTMLElement;
+/** One frame of the browser: what was asked for this one runs, what it asks for waits for the next. */
+const frame = (): void => { for (const run of frames.splice(0)) run(); };
+
+beforeEach(() => {
+    forget();
+    frames = [];
+    const near: Element[] = [];
+    vi.stubGlobal('requestAnimationFrame', (run: () => void) => frames.push(run));
+    vi.stubGlobal('innerHeight', 800);
+    vi.stubGlobal('IntersectionObserver', class {
+        constructor(private readonly said: (e: unknown[]) => void) {}
+        observe(target: Element): void { near.push(target); tell = () => this.said(near.map((el) => ({ target: el, isIntersecting: true }))); }
+        unobserve(): void {}
+    });
+    document.body.innerHTML = '<div data-aparte-chat><div class="aparte-viewport-container" style="overflow-y: auto"></div></div>';
+    thread = document.querySelector('.aparte-viewport-container')!;
+    aparteGlobalConfig.setKit(kit());
+});
+afterEach(() => {
+    for (const owner of [...page.owners.keys()]) letGo(owner);
+    vi.unstubAllGlobals();
+});
+
+it('eight a frame at most, the nearest to the middle of the screen first, and all of them in the end', () => {
+    const mounted: number[] = [];
+    for (let i = 0; i < ROWS; i++) {
+        const box = thread.appendChild(document.createElement('div'));
+        const top = i * ROW_HEIGHT;
+        box.getBoundingClientRect = () => ({ top, bottom: top + ROW_HEIGHT } as DOMRect);
+        mountActions(box, { label: String(i), items: [{ id: `r${i}`, label: 'A' }], onAct() {} }, { owner: thread });
+    }
+    expect(mountedRoles().mounted, 'nothing before the browser says what is near').toBe(0);
+    tell();
+    let before = 0;
+    let most = 0;
+    for (let n = 0; n < 60 && frames.length; n++) {
+        frame();
+        const now = mountedRoles().mounted;
+        most = Math.max(most, now - before);
+        if (now > before) mounted.push(Number(seen['actions']!.props['label']));
+        // The screen shows rows 0 to 7: they are all there after the first frame that mounts any.
+        if (before === 0 && now > 0) expect([...thread.querySelectorAll('[data-aparte-part]')].map((el) => el.getAttribute('data-aparte-part')).sort()).toEqual(Array.from({ length: 8 }, (_, i) => `r${i}`));
+        before = now;
+    }
+    expect(most).toBe(8);
+    expect(mountedRoles().mounted).toBe(ROWS);
+    expect(mounted, 'each frame further away than the one before').toEqual([...mounted].sort((a, b) => a - b));
+});
+
+it('nothing while the thread still moves: it would be painted out of place', () => {
+    let height = 1000;
+    Object.defineProperty(thread, 'scrollHeight', { get: () => height });
+    const box = thread.appendChild(document.createElement('div'));
+    mountActions(box, { label: 'R', items: [{ id: 'a', label: 'A' }], onAct() {} }, { owner: thread });
+    tell();
+    for (let i = 0; i < 10; i++) { height += 50; frame(); }
+    expect(mountedRoles().mounted).toBe(0);
+    for (let i = 0; i < 4; i++) frame();
+    expect(mountedRoles().mounted).toBe(1);
+});

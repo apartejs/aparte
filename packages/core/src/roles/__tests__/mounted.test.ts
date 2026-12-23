@@ -1,0 +1,189 @@
+// @vitest-environment jsdom
+/**
+ * What a kit of components carries: the layer its surfaces float in, the way back to the wrapper
+ * around it, and what happens when a component throws. Where a component goes and when, near the
+ * screen, is here too; how many a frame takes is in `mount-pace.test.ts`.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { aparteGlobalConfig } from '../../config/aparte-config.js';
+import { mountedRoles } from '../../kit.js';
+import { letGo } from '../engine.js';
+import { mountActions, mountButton, mountDialog, mountMenu, mountSelect, type AparteKit, type RoleSlot } from '../index.js';
+import { page } from '../page.js';
+import { component, forget, kit, part, seen, turn, type Any } from './fake-kit.js';
+
+let chat: HTMLElement;
+const box = (into: Node = chat): HTMLElement => into.appendChild(document.createElement('div'));
+const say = (role: string) => seen[role]!.props as never as { onOpenChange(o: boolean, c?: string): void; onAct(id: string): void };
+
+beforeEach(() => {
+    forget();
+    document.body.innerHTML = '<div data-aparte-chat></div>';
+    chat = document.body.firstElementChild as HTMLElement;
+    page.warned.clear();
+    aparteGlobalConfig.setKit(null);
+});
+afterEach(async () => {
+    for (const owner of [...page.owners.keys()]) letGo(owner);
+    await turn();
+    expect(mountedRoles(), 'nothing left behind').toEqual({ live: 0, mounted: 0, stray: [] });
+    expect(document.querySelector('[data-aparte-layer]'), 'nor a layer').toBeNull();
+    vi.restoreAllMocks();
+});
+
+describe('the layer', () => {
+    beforeEach(() => aparteGlobalConfig.setKit(kit()));
+    it('is in the chat, one for all its roles, and goes with the last of them', () => {
+        const a = mountMenu(box(), { label: 'A', entries: [], onAct() {} }, { owner: chat });
+        const layer = seen['menu']!.slot.layer;
+        const b = mountSelect(box(), { label: 'S', value: null, groups: [], onValue() {} }, { owner: chat });
+        expect(layer.parentElement).toBe(chat);
+        expect(seen['select']!.slot.layer).toBe(layer);
+        a.destroy();
+        expect(layer.isConnected).toBe(true);
+        b.destroy();
+        expect(layer.isConnected).toBe(false);
+    });
+    it('for a role in a dialog, is in the dialog\'s content, and its parent is the dialog', async () => {
+        const inner = document.createElement('div');
+        mountDialog(box(), { title: 'D', closeLabel: 'x', content: inner }, { owner: chat });
+        mountMenu(box(inner), { label: 'M', entries: [], onAct() {} }, { owner: chat });
+        await turn();
+        expect(seen['menu']!.slot.layer.parentElement).toBe(inner);
+        expect(seen['menu']!.slot.parent).toBe(seen['dialog']!.slot);
+    });
+    it('stays in the shadow root the chat is in', () => {
+        const root = document.body.appendChild(document.createElement('aparte-outer')).attachShadow({ mode: 'open' });
+        const list = root.appendChild(document.createElement('div'));
+        const inside = list.appendChild(document.createElement('div'));
+        mountMenu(inside, { label: 'M', entries: [], onAct() {} }, { owner: list });
+        expect(seen['menu']!.slot.layer.getRootNode()).toBe(root);
+    });
+    it('one that was taken down and draws once more floats nowhere', () => {
+        const h = mountMenu(box(), { label: 'M', entries: [], onAct() {} }, { owner: chat });
+        const { slot } = seen['menu']!;
+        h.destroy();
+        expect(slot.layer.isConnected).toBe(false);
+        expect(chat.querySelector('[data-aparte-layer]')).toBeNull();
+    });
+    it('two chats have one each', () => {
+        const other = document.body.appendChild(document.createElement('div'));
+        other.setAttribute('data-aparte-chat', '');
+        mountMenu(box(), { label: 'A', entries: [], onAct() {} }, { owner: chat });
+        const first = seen['menu']!.slot.layer;
+        mountMenu(box(other), { label: 'B', entries: [], onAct() {} }, { owner: other });
+        expect(seen['menu']!.slot.layer).not.toBe(first);
+        expect(seen['menu']!.slot.layer.parentElement).toBe(other);
+    });
+    it('is out of the way: what it holds is not the chat\'s to redraw, and it sits in the browser\'s top layer', () => {
+        mountMenu(box(), { label: 'A', entries: [], onAct() {} }, { owner: chat });
+        expect(seen['menu']!.slot.layer.getAttribute('popover')).toBe('manual');
+    });
+});
+
+describe('`slot.outlet`: the way back to the wrapper', () => {
+    it('a wrapper leaves its way in under the kit\'s key, and the nearest is found, from a dialog too', () => {
+        const outlet = Symbol('framework');
+        aparteGlobalConfig.setKit(kit({ outlet }));
+        (document.body as never as Record<symbol, unknown>)[outlet] = 'far';
+        const inner = document.createElement('div');
+        const b = box();
+        mountDialog(b, { title: 'T', closeLabel: 'x', content: inner }, { owner: chat });
+        mountButton(box(inner), { label: 'A', onAct() {} }, { owner: chat });
+        // Left after the role was drawn: read as it draws, not as it is mounted.
+        (chat as never as Record<symbol, unknown>)[outlet] = 'near';
+        expect(seen['button']!.slot.outlet).toBe('near');
+        delete (document.body as never as Record<symbol, unknown>)[outlet];
+        aparteGlobalConfig.setKit(kit());
+        expect(seen['button']!.slot.outlet).toBeNull();
+    });
+    it('and through a shadow root, from the list or the chat it hosts', () => {
+        const outlet = Symbol('framework');
+        const host = document.body.appendChild(document.createElement('div'));
+        (host as never as Record<symbol, unknown>)[outlet] = 'around';
+        const inside = host.attachShadow({ mode: 'open' }).appendChild(document.createElement('div'));
+        aparteGlobalConfig.setKit(kit({ outlet }));
+        mountButton(box(inside), { label: 'A', onAct() {} }, { owner: inside });
+        expect(seen['button']!.slot.outlet).toBe('around');
+    });
+    it('nobody left one: `null`, and the kit draws all the same', () => {
+        aparteGlobalConfig.setKit(kit({ outlet: Symbol('framework') }));
+        mountButton(box(), { label: 'A', onAct() {} }, { owner: chat });
+        expect(seen['button']!.slot.outlet).toBeNull();
+        expect(chat.querySelector('button')).not.toBeNull();
+    });
+});
+
+describe('`slot.picked`', () => {
+    it('`slot.picked` says so while it closes and acts, and no longer', () => {
+        const during: [string, boolean][] = [];
+        const inner = component('menu') as unknown as (b: HTMLElement, p: Any, s: RoleSlot) => { update(p: Any): void; destroy(): void };
+        aparteGlobalConfig.setKit(kit({ roles: { menu: ((b: HTMLElement, p: Any, s: RoleSlot) => { const v = inner(b, p, s); return { ...v, update(n: Any) { during.push([`update ${String(n['open'])}`, s.picked]); v.update(n); } }; }) as never } }));
+        mountMenu(box(), { label: 'M', trigger: { label: 'T' }, entries: [{ id: 'a', label: 'A' }], onAct: () => during.push(['act', seen['menu']!.slot.picked]) }, { owner: chat });
+        say('menu').onOpenChange(true, 'trigger');
+        say('menu').onAct('a');
+        expect(during).toEqual([['update true', false], ['update false', true], ['act', true]]);
+        expect(seen['menu']!.slot.picked).toBe(false);
+    });
+});
+
+describe('a component that throws', () => {
+    const throwing = (when: 'mount' | 'update' | 'failed'): AparteKit['roles'] => ({
+        ...kit().roles,
+        button: ((b: HTMLElement, p: Any, s: RoleSlot) => {
+            if (when === 'mount') throw new Error('no');
+            if (when === 'failed') queueMicrotask(() => s.failed(new Error('no'))); // a framework says it after its render
+            const view = (component('button') as unknown as (b: HTMLElement, p: Any, s: RoleSlot) => { update(p: Any): void; destroy(): void })(b, p, s);
+            return { ...view, update(n: Any) { if (when === 'update') throw new Error('no'); view.update(n); } };
+        }) as never,
+    });
+    it.each(['mount', 'update', 'failed'] as const)('at its %s, leaves the browser\'s element, says so once, and its neighbours live', async (when) => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        aparteGlobalConfig.setKit(kit({ roles: throwing(when) }));
+        const act = vi.fn();
+        const ask = (label: string) => ({ label, onAct: act });
+        const bad = mountButton(box(), ask('A'), { owner: chat });
+        mountButton(box(), ask('C'), { owner: chat }).update(ask('D'));
+        mountActions(box(), { label: 'R', items: [{ id: 'a', label: 'A' }], onAct: act }, { owner: chat });
+        await turn();
+        bad.update(ask('B'));
+        const native = [...chat.querySelectorAll<HTMLElement>('button.aparte-n-btn')];
+        expect(native.map((b) => b.textContent)).toEqual(['B', 'D']);
+        native[0]!.click();
+        expect(act).toHaveBeenCalledTimes(1);
+        expect(seen['actions']!.gone).toBe(false);
+        expect(chat.querySelector('[data-aparte-part="a"]')).not.toBeNull();
+        expect(warn).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('near the screen', () => {
+    let watch: { el: Element; tell(near: boolean): void }[];
+    beforeEach(() => {
+        watch = [];
+        vi.stubGlobal('IntersectionObserver', class {
+            constructor(private readonly said: (e: unknown[]) => void) {}
+            observe(el: Element): void { watch.push({ el, tell: (near) => this.said([{ target: el, isIntersecting: near }]) }); }
+            unobserve(): void {}
+        });
+        aparteGlobalConfig.setKit(kit());
+    });
+    afterEach(() => { vi.unstubAllGlobals(); });
+    it('a box in a thread waits, a box elsewhere is drawn at once', () => {
+        const thread = chat.appendChild(document.createElement('div'));
+        thread.className = 'aparte-viewport-container';
+        mountActions(box(thread), { label: 'R', items: [], onAct() {} }, { owner: chat });
+        expect(seen['actions']).toBeUndefined();
+        expect(thread.querySelector('.aparte-role-waits')).not.toBeNull();
+        mountButton(box(), { label: 'A', onAct() {} }, { owner: chat });
+        expect(seen['button']).toBeDefined();
+        expect(mountedRoles()).toMatchObject({ live: 2, mounted: 1, stray: [] });
+    });
+    it('the focus asked for on one far away mounts it', () => {
+        const thread = chat.appendChild(document.createElement('div'));
+        thread.className = 'aparte-viewport-container';
+        mountActions(box(thread), { label: 'R', items: [{ id: 'a', label: 'A' }], onAct() {} }, { owner: chat }).focus('a');
+        expect(part()).toBe('a');
+        expect(watch).toHaveLength(1);
+    });
+});

@@ -29,4 +29,4 @@ export type { AparteBubbleShellRenderer } from './bubble-shell-renderer.js';
 export type { AparteStepLabel, AparteStepLabelContext } from './step-label.js';
 export type { AparteLocale, AparteLocaleExtensions } from './locale.js';
 export { APARTE_DEFAULT_LOCALE } from './locale.js';
-export type { AparteAction, AparteActionZone } from './action-provider.js';
+export type { ActionMenuAsk, AparteAction, AparteActionContext, AparteActionZone } from './action-provider.js';

@@ -1,5 +1,10 @@
 // Vitest setup for @aparte/core
 import { beforeAll, vi } from 'vitest';
+import { aparteGlobalConfig } from './src/config/aparte-config.js';
+import { aparteKit } from './src/roles/aparte-kit.js';
+
+// The chat as the root draws it. The page's config outlives a test that resets its modules.
+if (typeof document !== 'undefined') aparteGlobalConfig.setKit(aparteKit);
 
 // Polyfill ResizeObserver for jsdom
 if (typeof global.ResizeObserver === 'undefined') {

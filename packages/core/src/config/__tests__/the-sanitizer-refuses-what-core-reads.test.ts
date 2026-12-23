@@ -23,6 +23,7 @@ describe('attributes core reads as a command or a boundary', () => {
         'data-aparte-sidebar-toggle', 'data-aparte-sidebar-search',
         'data-aparte-split-pane', 'data-aparte-launcher-close', 'data-aparte-launcher-maximize', 'data-aparte-suggestions',
         'data-checkpoint-action', 'data-checkpoint-reason',
+        'data-aparte-part', 'data-aparte-role', 'data-aparte-layer', 'data-aparte-shown', 'data-aparte-picked',
         'data-segment-id', 'data-action',
     ];
 

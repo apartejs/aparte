@@ -38,7 +38,7 @@ async function ask(page: Page, schema: Record<string, unknown>): Promise<void> {
         </aparte-chat>`);
     await page.evaluate((asked) => {
         type Config = { requestUserInput(request: unknown): Promise<unknown> };
-        const config = (window as unknown as Record<symbol, Config>)[Symbol.for('aparte.globalConfig.1')]!;
+        const config = (window as unknown as Record<symbol, Config>)[Symbol.for('aparte.globalConfig.2')]!;
         void config.requestUserInput({ message: 'Which one?', schema: asked, target: document.getElementById('asked') });
     }, schema);
     await expect(appWindow(page).locator('.aparte-elic-panel')).toBeVisible();
@@ -78,7 +78,7 @@ test.describe('Escape closes one thing', () => {
         await windowWith(page, '<aparte-chat-bubble id="mine" message-id="m1" data-role="user" content="My question"></aparte-chat-bubble>');
         await page.evaluate(() => {
             type Config = { setBubbleActions(actions: unknown): void };
-            (window as unknown as Record<symbol, Config>)[Symbol.for('aparte.globalConfig.1')]!.setBubbleActions({ edit: true });
+            (window as unknown as Record<symbol, Config>)[Symbol.for('aparte.globalConfig.2')]!.setBubbleActions({ edit: true });
         });
         await appWindow(page).locator('#mine').hover();
         await appWindow(page).locator('[data-action="edit"]').click();

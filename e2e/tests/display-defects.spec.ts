@@ -84,7 +84,7 @@ test.describe('on a phone', () => {
         await page.goto('/');
         await page.evaluate(() => {
             type Config = { requestUserInput(request: unknown): Promise<unknown> };
-            const config = (window as unknown as Record<symbol, Config>)[Symbol.for('aparte.globalConfig.1')]!;
+            const config = (window as unknown as Record<symbol, Config>)[Symbol.for('aparte.globalConfig.2')]!;
             const pick = (title: string) => ({ type: 'enum', title, options: [{ value: 'a' }, { value: 'b' }] });
             void config.requestUserInput({
                 message: 'Where should it go?',

@@ -316,4 +316,15 @@ describe('which chat a composer answers for', () => {
 
         expect(document.activeElement).toBe(page.composer.querySelector('.aparte-ci-editor'));
     });
+
+    it('a letter typed in a menu or a list a kit floats stays there: it is a search, not a message', () => {
+        const page = mountPage({ 'type-to-focus': 'page' });
+        const layer = page.chat.appendChild(document.createElement('div'));
+        layer.setAttribute('data-aparte-layer', '');
+        const entry = focusable(layer, 'div', { role: 'menuitem' });
+        click(page.reply);
+        entry.focus();
+        type('s');
+        expect(document.activeElement).toBe(entry);
+    });
 });
