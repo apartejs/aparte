@@ -9,6 +9,7 @@ import type { AparteUsage } from '../types/chat.js';
 import type { AparteMessage } from '../types/models.js';
 import type { AparteSegment } from '../types/segments.js';
 import { storeOf } from './chat-store.js';
+import type { ChatWaits } from './chat-waits.js';
 
 export interface ChatWrites {
     getMessages(): AparteMessage[];
@@ -29,6 +30,8 @@ export interface ChatWrites {
     setStep(messageId: string, name: string | null, detail?: Record<string, unknown>): void;
     addSiblingOf(existingId: string, message: AparteMessage): string | null;
     removeAnswersTo(userMessageId: string): void;
+    /** What this chat waits for from a person. Absent where no store holds the chat. */
+    readonly waits?: ChatWaits;
 }
 
 /** The methods of an element an app drives itself. Every one is optional: a partial target degrades gracefully. */

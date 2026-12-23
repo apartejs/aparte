@@ -10,7 +10,8 @@ import type { AparteChatRequest, AparteStreamEvent } from '../../types/chat.js';
 import type { AparteMessage } from '../../types/models.js';
 import { ChatSession } from '../chat-session.js';
 import { ChatStore } from '../chat-store.js';
-import type { ApprovalCall, ApprovalDecision, SessionPorts } from '../ports.js';
+import type { AparteWaitingAnswer } from '../chat-waits.js';
+import type { SessionPorts } from '../ports.js';
 
 const said = (m: AparteMessage | undefined): string =>
     (m?.segments ?? []).map((s) => (s.type === 'tool_call' ? `<${s.status}>` : (s as { content?: string }).content ?? '')).join('') || (m?.content ?? '');
@@ -19,7 +20,7 @@ const says = (delta: string, finishReason?: 'length'): AparteStreamEvent[] =>
 const calls: AparteStreamEvent[] = [{ type: 'tool_use', id: 't1', name: 'pay', input: { euros: 3 } }, { type: 'done' }] as AparteStreamEvent[];
 
 /** A chat with no page: what the model answers, in order; `ask`, the person. */
-function chat(answers: (AparteStreamEvent[] | 'open')[], ask: (call: ApprovalCall, signal: AbortSignal) => Promise<ApprovalDecision> = async () => ({ approved: true })) {
+function chat(answers: (AparteStreamEvent[] | 'open')[], ask: () => Promise<AparteWaitingAnswer> = async () => ({ action: 'accept' })) {
     const config = new AparteLogicConfig();
     config.registerAIProvider({
         id: 'p', getMetadata: () => ({ id: 'p', name: 'P' }), getModels: () => [{ id: 'm', name: 'M' }], chat: async () => '',
@@ -45,12 +46,13 @@ function chat(answers: (AparteStreamEvent[] | 'open')[], ask: (call: ApprovalCal
         },
     } as never);
     const store = new ChatStore(() => config);
+    store.waits.showIn(ask);
     const events: string[] = [];
     const ports: SessionPorts = {
         target: null,
         files: { attach: () => [], reopen: async () => undefined, dataUrl: async () => '', text: async () => '' },
         chatConfig: () => config, chatId: () => 'here', conversationId: () => undefined, autoReplies: () => true,
-        ask, emitLifecycleEvent: (type) => { events.push(type.replace('aparte-message-', '')); },
+        emitLifecycleEvent: (type) => { events.push(type.replace('aparte-message-', '')); },
         observe: () => false, toolStarting: () => {}, turnDone: () => { events.push('over'); }, runsElsewhere: () => false,
     };
     return {
@@ -80,7 +82,7 @@ describe('a chat with no page', () => {
     });
 
     it('ends the turn when nobody can be asked: the call does not run, nothing waits', async () => {
-        const c = chat([calls, says('never')], async () => { throw Object.assign(new Error('nobody here'), { name: 'AbortError' }); });
+        const c = chat([calls, says('never')], async () => { throw Object.assign(new Error('nobody here'), { name: 'AbortError', reason: 'no-presenter' }); });
         await c.session.send({ content: 'pay' });
         expect(c.paid).toEqual([]);
         expect(c.requests).toHaveLength(1);

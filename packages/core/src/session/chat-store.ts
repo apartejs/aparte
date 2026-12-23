@@ -25,6 +25,7 @@ import {
     stampSegmentOnUpdate,
 } from '../utils/segments.js';
 import { ChatQueue } from './chat-queue.js';
+import { ChatWaits } from './chat-waits.js';
 import type { ChatWrites } from './chat-writes.js';
 
 /** Says an event of the chat (`aparte-message-start`, …) where an app listens for it. */
@@ -123,6 +124,8 @@ export class ChatStore implements ChatWrites {
     private _catchUp: (() => void) | null = null;
     /** What was written during a reply, and waits for it to end. */
     readonly queue = new ChatQueue();
+    /** What a person must answer before the reply goes on. */
+    readonly waits = new ChatWaits();
     private readonly _listeners = new Set<(change: ChatStoreChange) => void>();
 
     /** `config`: asked again at each use, so a chat given another config parses and stamps with it. */

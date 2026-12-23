@@ -23,6 +23,7 @@ import type { AparteApprovalRuling, AparteToolCall, AparteToolRun, AparteTurnCon
 import { errorSentence } from '../utils/error-sentence.js';
 import { isModelReply } from '../utils/is-model-reply.js';
 import { uuid } from '../utils/uuid.js';
+import { ChatWaits, type AparteWaitingAnswer } from './chat-waits.js';
 import { replyTarget, type ChatWrites } from './chat-writes.js';
 import type { SessionOptions } from './options.js';
 import type { SessionPorts } from './ports.js';
@@ -152,6 +153,8 @@ function followedByAHuman(path: readonly AparteMessage[], messageId: string): bo
 
 export class ChatSession {
     private readonly _prompt: TurnPrompt;
+    /** What this chat waits for from a person: every approval of its turns, every question of its tools. */
+    readonly waits: ChatWaits;
     /** What {@link stop} cuts: every action not over yet, the ones still reading a key or a file too. */
     private readonly _live = new Set<AbortController>();
     /** The turn that writes. Another one starting cuts it. */
@@ -164,6 +167,7 @@ export class ChatSession {
         private readonly _ports: SessionPorts,
     ) {
         this._prompt = new TurnPrompt(_config, _options, _ports.files);
+        this.waits = _store.waits ?? new ChatWaits();
     }
 
     get id(): string | undefined { return this._ports.chatId(); }
@@ -1348,8 +1352,36 @@ export class ChatSession {
                     // `tool` message, or fall through to "the user rejected this" downstream.
                     return { approved: false, reason: ruling.reason?.trim() || 'Tool execution was refused by the approval policy.', by: 'policy' };
                 }
-                return this._ports.ask(call, sig, turn);
+                return this._ask(call, sig, turn);
             });
+    }
+
+    /** A call waits for the person: on the list, which a panel shows and anyone may answer. */
+    private async _ask(
+        { id, name, input, agent }: Parameters<StreamApprovalResolver>[0],
+        signal: AbortSignal,
+        turn: AparteTurnContext,
+    ): Promise<Awaited<ReturnType<StreamApprovalResolver>>> {
+        let answer: AparteWaitingAnswer;
+        try {
+            answer = await this.waits.open(
+                { kind: 'approval', id, messageId: turn.messageId ?? '', name, input, ...(agent ? { agent } : {}), origin: 'live' },
+                { signal, request: turn },
+            );
+        } catch (error: unknown) {
+            if ((error as { reason?: unknown } | null)?.reason === 'nobody') {
+                console.warn(
+                    `[aparte] "${name}" needs an approval and nobody can be asked, so the call is stopped. `
+                    + 'Read what the session waits for and answer it, or set an approvalResolver.',
+                );
+            }
+            throw error;
+        }
+        if (answer.action === 'decline') {
+            const instruction = answer.reason?.trim();
+            return { approved: false, by: 'person', ...(instruction ? { instruction } : {}) };
+        }
+        return { approved: true, ...(answer.content && typeof answer.content === 'object' ? { payload: answer.content } : {}) };
     }
 
     /**

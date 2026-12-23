@@ -47,9 +47,9 @@ export function chatBoundaryOf(el: Element | null | undefined): HTMLElement | nu
 }
 
 /** The store of the chat `el` is in: what its host draws, or its transcript. */
-export function chatStoreNear(el: Element): ChatStore | undefined {
+export function chatStoreNear(el: Element | null | undefined): ChatStore | undefined {
     const chat = chatBoundaryOf(el) as (HTMLElement & { viewport?: Element | null }) | null;
-    return storeOf(chat) ?? storeOf(chat?.viewport ?? chat?.querySelector('aparte-chat-viewport'));
+    return storeOf(chat ?? el) ?? storeOf(chat?.viewport ?? chat?.querySelector('aparte-chat-viewport'));
 }
 
 /*

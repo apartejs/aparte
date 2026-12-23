@@ -8,6 +8,7 @@ import type { SessionOptions } from '../session/options.js';
 import type { AparteContinueEventDetail, AparteRetryEventDetail } from '../types/index.js';
 import { eventOrigin, rootOf } from '../utils/event-target.js';
 import { hasPageEvents } from '../utils/page-events.js';
+import { askOnPage } from './approval-request.js';
 import { pagePorts } from './page-ports.js';
 
 export type { AparteToolApprovalResolver } from '../session/options.js';
@@ -447,6 +448,7 @@ export class AparteClient {
                 runsElsewhere: (messageId) => [...this._busy.keys()].some((other) => other !== mine && other.runsInto(messageId)),
             }));
             this._sessions.set(key, session);
+            askOnPage(session.waits, target, this._config);
         }
         this._stopTheGone(session);
         this._busy.set(session, target.isConnected ? target : null);
