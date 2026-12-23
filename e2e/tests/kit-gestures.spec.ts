@@ -25,6 +25,7 @@ declare global {
         outside?: string[];
         freeEscapes?: number;
         shifts?: string[];
+        scrolled?: number[];
         kitBefore?: ReturnType<Window['realchat']['config']['getKit']>;
         home?: HTMLElement;
     }
@@ -232,18 +233,61 @@ const gestures: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
         await question(page).getByRole('button', { name: 'Delete' }).click();
         await expect.soft(page.getByText('Conversation deleted').first()).toBeVisible();
     },
-    'after a deletion the focus stays in the app': async (page, kit) => {
+    'after a deletion the focus is on the row that took its place': async (page, kit) => {
         await open(page, kit);
         await ask(page, 'c3');
         await question(page).getByRole('button', { name: 'Delete' }).click();
         await expect(row(page, 'c3')).toHaveCount(0);
-        await expectFocusKept(page);
+        await expect.poll(() => focusIsIn(page, '[data-conv-id="c4"]')).toBe(true);
+    },
+    'a question cancelled gives the focus back to its row, the list handed again meanwhile': async (page, kit) => {
+        await open(page, kit);
+        await ask(page, 'c3');
+        await setItems(page, 'retitle', 'c7', 'Other');
+        await question(page).getByRole('button', { name: 'Cancel' }).click();
+        await expect(question(page)).toHaveCount(0);
+        await expect.soft(row(page, 'c7')).toContainText('Other');
+        await expect.poll(() => focusIsIn(page, '[data-conv-id="c3"]')).toBe(true);
+    },
+    'a low row renamed does not make a long list scroll': async (page, kit) => {
+        await open(page, kit);
+        const top = await page.evaluate(() => {
+            const pane = window.realchat.list.parentElement!;
+            pane.style.height = '220px';
+            pane.style.overflowY = 'auto';
+            pane.scrollTop = pane.scrollHeight;
+            window.scrolled = [];
+            pane.addEventListener('scroll', () => window.scrolled!.push(pane.scrollTop));
+            return pane.scrollTop;
+        });
+        expect(top, 'the list scrolls').toBeGreaterThan(100);
+        await openMenu(page, 'c11');
+        await item(page, 'Rename').click();
+        await expect(page.getByRole('textbox', { name: 'Conversation title' })).toBeFocused();
+        await page.evaluate(() => { window.scrolled = []; });
+        await page.keyboard.type('Low');
+        await page.keyboard.press('Enter');
+        await expect(row(page, 'c11')).toContainText('Low');
+        await expect.poll(() => focusIsIn(page, '[data-conv-id="c11"]')).toBe(true);
+        const lowest = await page.evaluate(() => Math.min(window.realchat.list.parentElement!.scrollTop, ...window.scrolled!));
+        expect(lowest, 'nor through the first row').toBeGreaterThan(top - 40);
     },
     'a right click on a row opens its menu': async (page, kit) => {
         await open(page, kit);
         await row(page, 'c4').click({ button: 'right' });
         await item(page, 'Pin').click();
         await expect.soft(page.getByRole('group', { name: 'Pinned' }).locator('[data-conv-id="c4"]')).toBeVisible();
+    },
+    'a choice acts inside the click that makes it': async (page, kit) => {
+        await open(page, kit);
+        await openMenu(page, 'c4');
+        // Safari refuses a copy, and every browser a window, one timer after the click.
+        expect(await item(page, 'Pin').evaluate((entry: HTMLElement) => {
+            let pinned = false;
+            window.realchat.list.addEventListener('aparte-conversation-pin', () => { pinned = true; }, { once: true });
+            entry.click();
+            return pinned;
+        })).toBe(true);
     },
     'a reply is asked again from another model': async (page, kit) => {
         await open(page, kit);
@@ -727,6 +771,53 @@ for (const kit of KITS) {
         });
     }
 }
+
+// ─── A library that does less ───────────────────────────────────────────────
+
+test('[vanilla] a library that gives no focus back: the row has it again', async ({ page }) => {
+    await open(page, 'vanilla');
+    await page.evaluate(() => {
+        const { config, defineKit } = window.realchat;
+        config.setKit(defineKit({
+            contract: 1, name: 'careless', roles: {
+                menu: (box, first, slot) => {
+                    let props = first;
+                    const button = box.appendChild(document.createElement('button'));
+                    button.dataset['apartePart'] = 'trigger';
+                    button.addEventListener('click', () => props.onOpenChange(true, 'trigger'));
+                    let menu: HTMLElement | null = null;
+                    const draw = (): void => {
+                        button.setAttribute('aria-label', props.trigger?.label ?? 'Menu');
+                        if (props.open && !menu) {
+                            menu = slot.layer.appendChild(document.createElement('div'));
+                            menu.setAttribute('role', 'menu');
+                            menu.style.cssText = 'position:fixed;top:0;left:0';
+                            menu.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); props.onOpenChange(false, 'escape'); } });
+                        }
+                        menu?.replaceChildren(...(props.entries ?? []).flatMap((entry) => {
+                            if (entry.kind !== 'item') return [];
+                            const el = document.createElement('button');
+                            el.setAttribute('role', 'menuitem');
+                            el.textContent = entry.label;
+                            el.addEventListener('click', () => props.onAct(entry.id));
+                            return [el];
+                        }));
+                        if (props.open) menu?.querySelector('button')?.focus();
+                        // Taken away with the focus in it: it falls on the page.
+                        if (!props.open && menu) { menu.remove(); menu = null; props.onClosed(); }
+                        slot.ready();
+                    };
+                    draw();
+                    return { update(next) { props = next; draw(); }, destroy() { menu?.remove(); button.remove(); } };
+                },
+            },
+        }));
+    });
+    await openMenu(page, 'c3');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('menu')).toHaveCount(0);
+    await expect.poll(() => focusIsIn(page, '[data-conv-id="c3"] [data-aparte-part="trigger"]')).toBe(true);
+});
 
 // ─── Our looks ───────────────────────────────────────────────────────────────
 

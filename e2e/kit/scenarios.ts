@@ -300,14 +300,6 @@ export const scenarios: readonly Scenario[] = [
                             id: 'with', label: 'Retry with…', icon: 'retry',
                             menu: {
                                 entries: null, loadingLabel: 'Loading the models',
-                                onOpenChange(open) {
-                                    // The entries arrive while the menu is open, as from a network.
-                                    if (open) setTimeout(() => c.update<'actions'>('r', (a) => ({
-                                        items: a.items.map((i) => (i.id === 'with'
-                                            ? { ...i, menu: { ...i.menu!, entries: [{ id: 'gpt', label: 'GPT' }, { id: 'claude', label: 'Claude' }] } }
-                                            : i)),
-                                    })), 150);
-                                },
                             },
                         },
                     ],
@@ -315,7 +307,13 @@ export const scenarios: readonly Scenario[] = [
             });
             await box('r').getByRole('button', { name: 'Retry with…' }).click();
             ok(await seen(roleMenu()), 'the menu opens');
-            ok(await seen(page.getByText('Loading the models'), 400), 'loading is said');
+            ok(await seen(page.getByText('Loading the models')), 'loading is said');
+            // The entries arrive while the menu is open, as from a network.
+            await page.evaluate(() => window.conformance.update<'actions'>('r', (a) => ({
+                items: a.items.map((i) => (i.id === 'with'
+                    ? { ...i, menu: { ...i.menu!, entries: [{ id: 'gpt', label: 'GPT' }, { id: 'claude', label: 'Claude' }] } }
+                    : i)),
+            })));
             ok(await seen(item('Claude')), 'the entries arrive with the menu open');
             await item('Claude').click();
             ok(await gone(roleMenu()), 'it closes');
