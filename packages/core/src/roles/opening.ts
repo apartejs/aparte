@@ -193,8 +193,8 @@ export class Opening<R extends Role> extends Live<R> {
     private follow(): void {
         const layer = this.drawing?.layer;
         const heard = (e: FocusEvent): void => {
-            const to = e.composedPath()[0] as HTMLElement;
-            if (!layer?.contains(to)) this.back = whereIs(to);
+            const to = e.composedPath()[0];
+            if (to instanceof HTMLElement && !layer?.contains(to)) this.back = whereIs(to);
         };
         addEventListener('focusin', heard, true);
         setTimeout(() => removeEventListener('focusin', heard, true), CLOSED_AT_MOST_MS);
