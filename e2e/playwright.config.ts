@@ -317,9 +317,10 @@ const SUBAGENT_TRANSCRIPT = /[\\/]subagent-transcript\.spec\.ts$/;
 // vanilla example's harness (`?harness=nested-rows`): core's cascade, the same under every
 // wrapper, so vanilla carries it, WebKit too.
 const NESTED_ROWS = /[\\/]nested-rows\.spec\.ts$/;
-// A scrolled thread holds still while a reply reasons (#270): the space under the reply is
-// core's in raw core and kept by each framework's render under a wrapper, so every example.
-const THREAD_STILL = /[\\/]thread-holds-still\.spec\.ts$/;
+// What a reply being written must not do to somebody reading it: move the thread (#270), or close
+// what they opened (#313, #314). The space under the reply and the rows of the message are core's
+// in raw core, and kept by each framework's render under a wrapper, so every example.
+const THREAD_STILL = /[\\/](?:thread-holds-still|what-the-reader-opened)\.spec\.ts$/;
 // A conversation moved between the app's groups (`moveTargets`), by a real drag and by the menu
 // with the keyboard (`?harness=conversation-move`): core's list, the same under every wrapper,
 // so vanilla carries it, WebKit too, where drag and drop is the browser's own.

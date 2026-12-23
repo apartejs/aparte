@@ -105,7 +105,10 @@ export type AparteBubbleActionName = 'copy' | 'edit' | 'retry' | 'thumbUp' | 'th
  */
 /** See `AparteConfig.setTurnSummary`. */
 export interface AparteTurnSummaryOptions {
-    /** Keep a fold open while its steps run, and close it when they are done (default: closed). */
+    /**
+     * Keep a fold open while its steps run, and close it when they are done (default: closed).
+     * It stays open when the reader touched it, or has one of its steps open.
+     */
     openWhileRunning?: boolean;
     /**
      * The fold's line in your words: called with the steps the fold holds (its reasoning and

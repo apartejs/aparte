@@ -4,6 +4,7 @@
  */
 import type { AparteSegment } from '../../types/index.js';
 import { cssEscape } from '../../utils/css-escape.js';
+import { activeElementIn } from '../../utils/event-target.js';
 import { segmentTiming } from '../../utils/segments.js';
 
 /** `fold` joins the run, `skip` neither joins it nor ends it, `stop` ends it. */
@@ -50,6 +51,27 @@ export function planTurns<T>(items: readonly T[], roleOf: (item: T) => TurnRole)
 export function rowOf(container: Element, segmentId: string): HTMLElement | null {
     const id = `[data-segment-id="${cssEscape(segmentId)}"]`; // safe-text: a CSS selector, no markup // safe-attr: through cssEscape
     return container.querySelector<HTMLElement>(`:scope > ${id}, :scope > .aparte-turn > .aparte-turn__body > ${id}`);
+}
+
+/**
+ * What a row that is about to move would lose, and what puts it back. An element taken out of
+ * the page and put elsewhere forgets how far it was scrolled and gives up the focus: a step that
+ * joined an open block in a fold sent its reader back to the first line. To be called once the
+ * row can be seen where it went, since nothing scrolls or takes the focus in a closed fold.
+ */
+export function placeInRow(row: Element): () => void {
+    const scrolled = [...row.querySelectorAll('*')]
+        .map((el) => ({ el, top: el.scrollTop, left: el.scrollLeft }))
+        .filter(({ top, left }) => top !== 0 || left !== 0);
+    const active = activeElementIn(row);
+    const focused = active && row.contains(active) ? (active as HTMLElement) : null;
+    return () => {
+        for (const { el, top, left } of scrolled) {
+            el.scrollTop = top;
+            el.scrollLeft = left;
+        }
+        focused?.focus({ preventScroll: true });
+    };
 }
 
 /** From the first start to the last end, or nothing when a step was never timed (a stored turn). */
