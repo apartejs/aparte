@@ -78,7 +78,7 @@ of a turn go by. aparté writes the chat's messages in one place now and no long
 on its own elements. Listen to the turn instead:
 
 ```ts
-chat.addEventListener('aparte-message-done', (e) => save(e.detail.messageId));
+window.addEventListener('aparte-message-done', (e) => save(e.detail.messageId));
 aparteGlobalConfig.observeRunEvents((event) => log(event));   // each event of the run
 ```
 
