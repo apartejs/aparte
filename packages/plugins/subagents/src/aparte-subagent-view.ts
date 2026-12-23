@@ -208,6 +208,7 @@ export class AparteSubagentView extends ElementBase {
         // An IME's Escape cancels a candidate in a field inside (a diff comment): the field's.
         if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || event.keyCode === 229 || !this._closable()) return;
         event.preventDefault();
+        event.stopPropagation();
         this._emitClose();
     };
     /** A renderer registered or taken off on the config the rows were drawn with: the rows it changes are drawn again. */

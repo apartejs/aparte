@@ -1,0 +1,55 @@
+{
+  "name": "@aparte-workspace/example-angular22",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "The Angular example again, on Angular 22 — the same sources, compiled by the newest major the wrapper accepts.",
+  "nx": {
+    "targets": {
+      "typecheck": {
+        "dependsOn": [
+          "^build"
+        ],
+        "inputs": [
+          "default",
+          "^production",
+          "{workspaceRoot}/apps/examples/angular/src/**/*",
+          "{workspaceRoot}/apps/examples/_shared/**/*"
+        ]
+      }
+    }
+  },
+  "scripts": {
+    "dev": "ng serve",
+    "typecheck": "tsc -p tsconfig.app.json --noEmit"
+  },
+  "dependencies": {
+    "@angular/common": "^22.3.4",
+    "@angular/compiler": "^22.3.4",
+    "@angular/core": "^22.3.4",
+    "@angular/platform-browser": "^22.3.4",
+    "@aparte/angular": "workspace:*",
+    "@aparte/core": "workspace:*",
+    "@aparte/engine": "workspace:*",
+    "@aparte/plugin-approval": "workspace:*",
+    "@aparte/plugin-artifacts": "workspace:*",
+    "@aparte/plugin-ask-user": "workspace:*",
+    "@aparte/plugin-compaction": "workspace:*",
+    "@aparte/plugin-marked": "workspace:*",
+    "@aparte/plugin-model-selector": "workspace:*",
+    "@aparte/plugin-shiki": "workspace:*",
+    "@aparte/plugin-subagents": "workspace:*",
+    "@aparte/provider-openai-compat": "workspace:*",
+    "@aparte/provider-scenario": "workspace:*",
+    "@shikijs/langs": "^4.0.0",
+    "@shikijs/themes": "^4.0.0",
+    "rxjs": "^7.8.0",
+    "shiki": "^4.0.0"
+  },
+  "devDependencies": {
+    "@angular/build": "^22.3.2",
+    "@angular/cli": "^22.3.2",
+    "@angular/compiler-cli": "^22.3.4",
+    "typescript": "~6.0.3"
+  }
+}

@@ -1,11 +1,13 @@
 import { defineConfig, devices } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
+import { canRunAngular22 } from './helpers/angular22';
 
 /**
  * The meta-framework fixtures: one server-rendered page each in Next (App Router), Nuxt,
- * SvelteKit and Angular SSR, under `e2e/ssr/<name>/`. Each is BUILT and STARTED as its framework
- * ships it — `ssr:build` then `ssr:start`, a production server — and checked in Chromium by
+ * SvelteKit and Angular SSR, under `e2e/ssr/<name>/` — Angular's twice, on 21 and on 22, over the
+ * same sources. Each is BUILT and STARTED as its framework ships it — `ssr:build` then
+ * `ssr:start`, a production server — and checked in Chromium by
  * `tests-ssr/meta-framework.spec.ts`: the HTML the server sent, the hydration, a streamed reply,
  * and a tool call drawn by the framework's own component.
  *
@@ -22,12 +24,15 @@ const PORTS = {
     nuxt: 5402,
     sveltekit: 5403,
     angular: 5404,
+    angular22: 5405,
 } as const;
 
 type Fixture = keyof typeof PORTS;
 
 const only = process.env.E2E_SSR_ONLY?.split(',').map((s) => s.trim()).filter(Boolean) as Fixture[] | undefined;
-const selected = (Object.keys(PORTS) as Fixture[]).filter((k) => !only || only.includes(k));
+const selected = (Object.keys(PORTS) as Fixture[])
+    .filter((k) => !only || only.includes(k))
+    .filter((k) => k !== 'angular22' || canRunAngular22());
 
 export default defineConfig({
     testDir: './tests-ssr',
@@ -49,7 +54,7 @@ export default defineConfig({
     webServer: selected.map((k) => ({
         // A build, then its server: what a deployment runs, not a dev server. A production build,
         // except Angular's: optimised, Angular hydrates without checking a single node, so the
-        // fixture builds with optimisation off (`hydration-checks`) and a mismatch throws.
+        // fixtures build with optimisation off and a mismatch throws.
         command: 'pnpm run ssr:build && pnpm run ssr:start',
         cwd: resolve(rootDir, 'e2e/ssr', k),
         url: `http://localhost:${PORTS[k]}`,

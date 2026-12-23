@@ -420,6 +420,10 @@ textarea.aparte-elic-text {
   margin-inline: var(--aparte-space-3) var(--aparte-elic-dismiss-room);
   border-bottom: var(--aparte-border-width) solid var(--aparte-border);
 }
+/* Under a message, the corner's buttons are beside the message: the tabs take the whole row. */
+.aparte-elic-message ~ .aparte-elic-steps {
+  margin-inline-end: var(--aparte-space-3);
+}
 
 .aparte-elic-step {
   /* The tab recipe draws the indicator; this is only how thick this panel wants it. */

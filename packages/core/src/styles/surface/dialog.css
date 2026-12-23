@@ -117,8 +117,10 @@
 }
 
 /* The page behind a modal does not scroll — the browser inerts it, but does not
-   freeze it. Scoped to this class, so a host's own dialogs keep their behaviour. */
-body:has(.aparte-dialog[open]) {
+   freeze it. The mark is set while an `.aparte-dialog` is open (`interop/dialog-triggers.ts`),
+   so a host's own dialogs keep their behaviour; `body:has(…)` said the same and made the
+   browser search the whole page at every streamed word. */
+html[data-aparte-dialog-shown] body {
   overflow: hidden;
 }
 

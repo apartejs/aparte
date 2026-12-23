@@ -345,6 +345,7 @@ function frame(ctx: CardContext, options: FrameOptions): HTMLElement {
             if (current < 0) return;
             hide();
             event.preventDefault();
+            event.stopPropagation();
             return;
         }
         const to = moves[event.key];

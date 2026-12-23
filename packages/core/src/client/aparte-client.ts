@@ -351,12 +351,24 @@ interface Resent {
     byId?: ReadonlyMap<string, readonly AparteContentPart[]>;
 }
 
+/** A started client, as the other clients of the page need to know it. */
+interface StartedClient {
+    config: AparteConfig;
+    /** On the config of the page: it answers every chat nobody else claims. */
+    page: boolean;
+    /** The one chat it answers, when it was given one. */
+    scope?: string;
+}
+
 /**
- * The instance configs a started client answers for, with how many clients do. A client on
- * the global config yields a chat whose boundary holds one of these: that chat is the other
- * client's, even though a client on the global config otherwise answers everything.
+ * The clients started on this page, so that a chat is answered by one of them. Kept on `window`
+ * and not in this module: a widget loaded from a CDN brings its own copy of core.
  */
-const claimedConfigs = new Map<AparteConfig, number>();
+const STARTED = Symbol.for('aparte.clients');
+function startedClients(): Set<StartedClient> {
+    const page = window as unknown as { [STARTED]?: Set<StartedClient> };
+    return (page[STARTED] ??= new Set());
+}
 
 /** What a chat looks like from outside: the shell, the viewport, or a host that says so. */
 const CHAT_SELECTOR = 'aparte-chat, aparte-chat-viewport, [data-aparte-chat]';
@@ -496,29 +508,34 @@ export class AparteClient {
          *
          * A client on the GLOBAL config is deliberately not narrowed: it answers
          * everything, which is every single-chat app — except a chat whose boundary
-         * holds a config another started client answers for (`claimedConfigs`). A widget
-         * mounted with its own config beside a page's chat would otherwise get two
-         * answers, and the page's model would read the visitor's message.
+         * holds a config another started client answers for. A widget mounted with its
+         * own config beside a page's chat would otherwise get two answers, and the
+         * page's model would read the visitor's message.
          */
+        const named = detail?.targetId;
+        // A chat with no id is not named: the event still came up through it.
+        const from = named ? undefined : this._originChain(e).find((node) => node instanceof Element && node.matches(CHAT_SELECTOR)) as Element | undefined;
+        // A stop that names no chat and comes from none is for the whole page.
+        if (!named && !from && e.type === 'aparte-abort') return true;
+        const target = from ?? this._resolveTarget(named, e);
+        const owner = target ? resolveConfig(target) : aparteGlobalConfig;
         if (this._config === aparteGlobalConfig) {
-            if (claimedConfigs.size === 0) return true;
-            const claimed = this._resolveTarget(detail?.targetId, e);
-            const owner = claimed ? resolveConfig(claimed) : aparteGlobalConfig;
-            return owner === aparteGlobalConfig || !claimedConfigs.has(owner);
+            return owner === aparteGlobalConfig || ![...startedClients()].some((c) => c.config === owner);
         }
-        const target = this._resolveTarget(detail?.targetId, e);
-        if (!target) return true;
-        const owner = resolveConfig(target);
+        if (!target || owner === this._config) return true;
         /*
-         * Reject only a target that demonstrably belongs to ANOTHER instance — one
-         * whose boundary resolves a different, non-global config.
+         * Reject a target that belongs to ANOTHER instance: one whose boundary resolves
+         * a different, non-global config.
          *
          * Not "the target must resolve OUR config", which is too strict: passing
          * `{ config }` without ever calling `attachConfig` is a legitimate shape —
          * the config as a settings bag for the one chat on the page. A chat with no
-         * boundary is unclaimed, so answering it is correct.
+         * boundary is unclaimed, so answering it is correct — unless the page has a
+         * client of its own that answers it, whose chat it then is.
          */
-        return owner === this._config || owner === aparteGlobalConfig;
+        if (owner !== aparteGlobalConfig) return false;
+        if (!named && !from) return true;
+        return ![...startedClients()].some((c) => c.page && (c.scope === undefined || c.scope === named));
     }
     /** Aborts the in-flight vendor/transport fetch when the user stops a stream. */
     private _streamController: AbortController | null = null;
@@ -526,8 +543,8 @@ export class AparteClient {
     private options: AparteClientOptions;
     /** Config read by this client — an instance config, or the global default. */
     private readonly _config: AparteConfig;
-    /** Whether this client, started on an instance config, counts in `claimedConfigs`. */
-    private _claims = false;
+    /** This client in the page's list, between `start()` and `stop()`. */
+    private _started: StartedClient | null = null;
 
     /**
      * A `keyResolver` becomes a key source on the client's config at once, before `start()`,
@@ -629,10 +646,9 @@ export class AparteClient {
         // A client that was stopped and started again signs requests with its own
         // key again: `stop()` takes the resolver off the config.
         this._registerKeyResolver();
-        if (this._config !== aparteGlobalConfig && !this._claims) {
-            this._claims = true;
-            claimedConfigs.set(this._config, (claimedConfigs.get(this._config) ?? 0) + 1);
-        }
+        const scope = this.options.scopeToTargetId;
+        this._started ??= { config: this._config, page: this._config === aparteGlobalConfig, ...(scope ? { scope } : {}) };
+        startedClients().add(this._started);
         if (!this._boundHandler) {
             this._setupListeners();
         }
@@ -701,12 +717,8 @@ export class AparteClient {
         // Before the early return: a client that was never `start()`ed can still
         // have a stream, because `_handleSend` can be invoked directly.
         this.abort();
-        if (this._claims) {
-            this._claims = false;
-            const left = (claimedConfigs.get(this._config) ?? 1) - 1;
-            if (left > 0) claimedConfigs.set(this._config, left);
-            else claimedConfigs.delete(this._config);
-        }
+        if (this._started) startedClients().delete(this._started);
+        this._started = null;
         // Before the early return as well: the key source is put on the config in
         // the CONSTRUCTOR, so a client that never started still holds one, and a
         // resolver left behind keeps answering for whatever mounts next.
@@ -874,6 +886,32 @@ export class AparteClient {
         const registered = providerId ? this._config.getAIProvider(providerId) : undefined;
         if (registered) return registered;
         return this._modelRunsElsewhere ? remoteProvider(providerId ?? '') : undefined;
+    }
+
+    /**
+     * The provider a send, a retry or an edit runs on, or null once the turn is refused: the
+     * error goes on `messageId` and out as `aparte-message-error`. A runner that calls the model
+     * elsewhere needs no provider in the page: the server or the agent picks it.
+     */
+    private _providerOrRefusal(target: AparteChatTargetElement, messageId: string, providerId: string | undefined): AparteAIProvider | null {
+        const provider = this._providerFor(providerId);
+        if (provider) return provider;
+        // Said once to the developer, who is the one who can fix it: on a send or an edit the
+        // error is for a message that does not exist, so on a page with no listener nothing
+        // else would say why the turn never started.
+        if (!providerId && !this._warnedNoModel) {
+            this._warnedNoModel = true;
+            console.warn(
+                '[AparteClient] Turn refused: no model is selected. Call '
+                + 'aparteGlobalConfig.setModelConfig({ defaultProvider, defaultModel }), mount '
+                + '<aparte-model-selector auto-select persist>, or register one provider with a single '
+                + 'model — that one is selected on its own.',
+            );
+        }
+        this._handleLifecycleError(target, messageId, providerId
+            ? new AparteError(`Provider '${providerId}' is not registered.`, AparteErrorCode.CONFIG_MISSING_KEY, { providerId })
+            : new AparteError('No provider selected. Please configure a provider.', AparteErrorCode.CONFIG_NO_PROVIDER));
+        return null;
     }
 
     private async _resolveAuth(providerId: string): Promise<string | Record<string, string> | undefined> {
@@ -1445,18 +1483,8 @@ export class AparteClient {
         const config = this._config.getModelConfig();
         // A retry may name the model to answer with ("Regenerate with…"), for this turn only.
         const providerId = askedProvider || config.defaultProvider;
-        const provider = this._providerFor(providerId);
-        if (!provider) {
-            // A provider the retry named and the page does not have: said on the reply, not dropped.
-            if (askedProvider) {
-                this._handleLifecycleError(targetElement, newMessageId, new AparteError(
-                    `Provider '${askedProvider}' is not registered.`,
-                    AparteErrorCode.CONFIG_MISSING_KEY,
-                    { providerId: askedProvider },
-                ));
-            }
-            return;
-        }
+        const provider = this._providerOrRefusal(targetElement, newMessageId, providerId);
+        if (!provider) return;
 
         const authConfig = providerId ? await this._resolveAuth(providerId) : undefined;
 
@@ -1538,6 +1566,13 @@ export class AparteClient {
         // An edit drops everything after the message: not what an advisor wrote.
         if (followedByAHuman(targetElement.getMessages?.() ?? [], messageId)) return;
 
+        // Nor when nothing here can answer it: asked before anything is written or dropped.
+        const newMessageId = uuid();
+        const config = this._config.getModelConfig();
+        const providerId = config.defaultProvider;
+        const provider = this._providerOrRefusal(targetElement, newMessageId, providerId);
+        if (!provider) return;
+
         // 1. Update the user message content, and the tokens it still holds
         const before = targetElement.getMessages?.().find((m) => m.id === messageId);
         targetElement.updateMessage?.(messageId, {
@@ -1570,14 +1605,8 @@ export class AparteClient {
 
         const systemMessages = this._systemMessages();
 
-        const config = this._config.getModelConfig();
-        const providerId = config.defaultProvider;
-        const provider = this._providerFor(providerId);
-        if (!provider) return;
-
         const authConfig = providerId ? await this._resolveAuth(providerId) : undefined;
 
-        const newMessageId = uuid();
         targetElement.appendMessage?.({
             id: newMessageId,
             role: 'assistant',
@@ -1678,6 +1707,15 @@ export class AparteClient {
         return null;
     }
 
+    /** The nearest chat the gesture came up through, which a chat with no id is known by. */
+    private _originTarget<T extends HTMLElement>(event?: Event | null): T | null {
+        for (const node of this._originChain(event)) {
+            const target = node instanceof HTMLElement ? this._asRenderTarget<T>(node) : null;
+            if (target) return target;
+        }
+        return null;
+    }
+
     /** The first chat that can render, own tree first — the path when nothing names one. */
     private _scanForTarget<T extends HTMLElement>(event?: Event | null): T | null {
         for (const root of this._rootsFor(event)) {
@@ -1706,8 +1744,8 @@ export class AparteClient {
             const el = this.options.targetResolver() as HTMLElement | null;
             if (el) return this._asRenderTarget<T>(el) ?? (el as unknown as T);
         }
-        const scanned = this._scanForTarget<T>(event);
-        if (scanned) return scanned;
+        const near = this._originTarget<T>(event) ?? this._scanForTarget<T>(event);
+        if (near) return near;
         for (const root of this._rootsFor(event)) {
             const first = root.querySelector<HTMLElement>(CHAT_SELECTOR);
             if (first) return first as unknown as T;
@@ -1897,13 +1935,7 @@ export class AparteClient {
         //    a send that left a shadow tree is retargeted to the host and the walk would
         //    start outside the chat it came from.
         if (!targetElement) {
-            for (const node of this._originChain(event)) {
-                const walker = node as AparteChatTargetElement;
-                if (typeof walker?.appendMessage === 'function') {
-                    targetElement = walker;
-                    break;
-                }
-            }
+            targetElement = this._originTarget<AparteChatTargetElement>(event);
         }
 
         // 4. Same-page DOM scan. The composer/input and the viewport are usually
@@ -1987,38 +2019,9 @@ export class AparteClient {
         const config = this._config.getModelConfig();
         const providerId = explicitProviderId || config.defaultProvider;
 
-        // 1. Initial Checks (Sync Errors). A runner that calls the model elsewhere needs
-        // no provider in the page: the server or the agent picks it.
-        if (!providerId && !this._modelRunsElsewhere) {
-            // Said once to the developer, who is the one who can fix it: the error
-            // segment below is appended to a message that does not exist yet, so on a
-            // page with no listener the send was simply dropped — the user's message
-            // sat there and nothing said why.
-            if (!this._warnedNoModel) {
-                this._warnedNoModel = true;
-                console.warn(
-                    '[AparteClient] Send dropped: no model is selected. Call '
-                    + 'aparteGlobalConfig.setModelConfig({ defaultProvider, defaultModel }), mount '
-                    + '<aparte-model-selector auto-select persist>, or register one provider with a single '
-                    + 'model — that one is selected on its own.',
-                );
-            }
-            this._handleLifecycleError(targetElement, messageId, new AparteError(
-                'No provider selected. Please configure a provider.',
-                AparteErrorCode.CONFIG_NO_PROVIDER
-            ));
-            return;
-        }
-
-        const provider = this._providerFor(providerId);
-        if (!provider) {
-            this._handleLifecycleError(targetElement, messageId, new AparteError(
-                `Provider '${providerId}' is not registered.`,
-                AparteErrorCode.CONFIG_MISSING_KEY,
-                { providerId }
-            ));
-            return;
-        }
+        // 1. Initial checks (sync errors).
+        const provider = this._providerOrRefusal(targetElement, messageId, providerId);
+        if (!provider) return;
 
         // 2. Prepare Atomic Assistant Message
         targetElement.appendMessage?.({

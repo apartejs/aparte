@@ -1,3 +1,5 @@
+// `../../angular22/src/server.ts` is this file on Angular 22: change both. The rest of these sources
+// it shares, so they import Angular's packages by their root, not by a subpath.
 import { AngularNodeAppEngine, createNodeRequestHandler, isMainModule, writeResponseToNodeResponse } from '@angular/ssr/node';
 import express from 'express';
 import { dirname, join } from 'node:path';

@@ -748,6 +748,7 @@ export class AparteLauncher extends HTMLElement {
             // the chat closed with its list of conversations.
             if (e.defaultPrevented || e.isComposing || e.keyCode === 229 || this._inModalDialog(e) || this._drawerOpen()) return;
             e.preventDefault();
+            e.stopPropagation();
             // Maximized, Escape brings the card back first, the way it leaves a full screen: a
             // way out that needs no control on the page — a restore button may be gone with the
             // header, or never drawn. Under the breakpoint there is nothing to bring back.

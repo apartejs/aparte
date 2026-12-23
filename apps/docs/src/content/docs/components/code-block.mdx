@@ -40,7 +40,9 @@ import { setupShikiProvider } from '@aparte/plugin-shiki';
 await setupShikiProvider({ theme: { light: 'github-light', dark: 'github-dark' } });
 ```
 
-A theme pair follows the chat's light and dark themes. `shiki` is a peer dependency. This entry
+A theme pair follows the chat's light and dark themes, and its code sits on `--aparte-code-bg`, like
+any other block. A single theme, or a pair that keeps code dark in a light chat, keeps the
+background its colours are made for. `shiki` is a peer dependency. This entry
 brings every grammar Shiki has, each loaded when first needed; to ship only the languages you
 use, build a highlighter yourself and pass it to `setupShikiProviderFromHighlighter()` from
 `@aparte/plugin-shiki/core`. [Markdown and code](/guides/markdown/#ship-only-the-grammars-you-need)

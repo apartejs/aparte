@@ -4,6 +4,154 @@ Every `@aparte/*` package is released together at one version. Per-package detai
 lives in each package's own `CHANGELOG.md`; this file is the aggregate, generated
 by `scripts/gen-root-changelog.mjs` (run as part of `pnpm version-packages`).
 
+## 1.21.0
+
+Every `@aparte/*` package ships at this version (they are released in lockstep).
+
+### Minor Changes
+
+- [90e230f](https://github.com/apartejs/aparte/commit/90e230f): `--aparte-input-focus-border` now colours the composer's border while it has the focus. If you had set it and seen nothing, it takes effect with this version.
+
+  It is documented for the composer, and only the box that edits a message read it. Its default is unchanged, `--aparte-border-focus`, so a chat that does not set it looks the same.
+  <sub>`@aparte/core`</sub>
+
+- [0380452](https://github.com/apartejs/aparte/commit/0380452): Two chats, or two tabs, open on the same conversation no longer erase each other's messages. Nothing to change if you save with `@aparte/plugin-storage-idb`; an adapter of your own needs one more method for two tabs.
+
+  - **Two chats on one page.** A save wrote the whole conversation as its chat showed it, over what the other had written. It now writes what its own chat changed, on the conversation as it stands: both exchanges are kept, one after the other.
+  - **Two tabs.** A new optional method of the storage adapter, `update(id, change)`, reads, changes and writes in one step. With it, both exchanges are kept, a rename or a pin made in the other tab stays, and a conversation deleted in the other tab stays deleted. Without it, `save` is called as before, and the last tab to save wins. The [persistence guide](https://apartejs.dev/guides/conversation-persistence/#two-tabs-on-one-conversation) has an example for `localStorage` and one for a server.
+  - **"New chat" during a reply** saves that reply as cut (`interrupted: 'page'`), as opening another conversation already did.
+  - **A slow title provider no longer holds the save** of a message that was edited: the messages are written first, the title after.
+  - If your adapter already has a method named `update` that does something else, rename it.
+  <sub>`@aparte/core`</sub>
+
+- [90e230f](https://github.com/apartejs/aparte/commit/90e230f): With a light and dark pair of themes, highlighted code now sits on `--aparte-code-bg`, the chat's own code background, instead of the Shiki theme's.
+
+  - Setting `--aparte-code-bg` had no effect on highlighted code. It now has.
+  - If you do not set it, code moves from the theme's background (white, for `github-light`) to the chat's surface. To keep the old one, set `--aparte-code-bg` to it.
+  - A pair that is not light in light and dark in dark keeps its theme's background, since its colours are made for it: code kept dark in a light chat does not change. Neither does a single theme.
+  - A highlighter of your own passed to `setupShikiProviderFromHighlighter()` keeps its theme's background too, unless it has Shiki's `getTheme()`.
+  <sub>`@aparte/plugin-shiki`</sub>
+
+- [0380452](https://github.com/apartejs/aparte/commit/0380452): Two tabs open on the same conversation no longer erase each other's messages. Nothing to change in your code.
+
+  The adapter has the new `update(id, change)`: it reads a conversation, changes it and writes it in one IndexedDB transaction, its files included, and the other tab waits for it. It needs an `@aparte/core` that calls it, the version released with this one. What it writes is in the same format: an older version still opens it.
+  <sub>`@aparte/plugin-storage-idb`</sub>
+
+- [bef4497](https://github.com/apartejs/aparte/commit/bef4497): `@aparte/angular` installs on Angular 22. Nothing to change in your code; drop the `--legacy-peer-deps` or the override if you had one.
+
+  - The peer range is `^19.2.0 || ^20.0.0 || ^21.0.0 || ^22.0.0`. The build is the same one for every major, compiled on 19.2 in Angular's partial mode; no source changed for 22.
+  - What CI runs on 22: the Angular example, zoneless, with every browser spec it has on 21, and an SSR app rendered on the server and hydrated. 19 keeps the unit suite, with zone.js and without. 20 is in the range and is not run: it sits between majors that are.
+  - **On Angular 22, hold in a signal a list you bind with `[(messages)]`.** A component is `OnPush` there unless it says otherwise, so a plain field you assign outside a template handler, once a request answers for example, is not drawn. That is Angular's rule rather than the chat's, and the guide's example now shows the signal.
+  - `@aparte/plugin-model-selector`'s optional `@angular/core` peer takes the same range, since a narrower one fails `npm install` even for an app that never imports its `./angular` entry.
+  <sub>`@aparte/plugin-model-selector`, `@aparte/angular`</sub>
+
+### Patch Changes
+
+- [2146116](https://github.com/apartejs/aparte/commit/2146116): A code block written in a list no longer swallows the rest of the reply, one with no language is drawn as code, and in a vanilla chat the words Continue adds are now saved. Nothing to change in your code.
+
+  - **A code block ends at its own fence, wherever it stands.** The closing fence was looked for at the very start of a line, so a block a model indents under a list item never closed, and everything after it was drawn as code. The same happened to a block in a quote, one opened by four backticks or by `~~~`, and an empty one. The code comes without the indentation of its list or its quote marks, and the text of the item after it is drawn as text.
+  - **A block with no language is a code block.** Three backticks alone were dropped and what they held was read as prose, so a file tree or a log lost its lines. It is now a `code` segment whose `language` is `''`, on a card with no language name. A bare fence that may be the end of a block already closed, in a reply wrapped in a `markdown` block for one, still opens nothing.
+  - **What was cut as a block and is not one.** Three backticks closed on their line (` ```npm i``` `) are inline code, and a sentence that mentions them no longer opens a block. A block of four backticks or more marked `markdown` is shown as a code block, with the fences it holds; one of three is still read as the reply itself.
+  - **The same segments however the reply is cut.** The text after a block started with an empty line or not depending on where the stream was cut.
+  - **Code goes back to the model, and into what Copy gives, in a fence longer than any it holds.**
+  - **A saved message that changes is saved again.** In vanilla the conversation manager kept the very messages the viewport writes into, so it compared a message with itself and wrote nothing: the store kept a reply cut after Continue had finished it, and lost what `updateMessage` changed in a message already saved, until the next message was sent. The manager now keeps its own copy. React, Vue, Svelte and Angular were not affected.
+
+  A conversation saved while a block had swallowed the end of a reply keeps it that way: the segments are stored as they were cut.
+  <sub>`@aparte/core`</sub>
+
+- [b850fa0](https://github.com/apartejs/aparte/commit/b850fa0): A reply streams 2 to 6 times faster at the end of a long conversation. Nothing to change in your code.
+
+  - Each streamed chunk searched the whole thread for its bubble. The bubble is now kept while the reply streams, and searched again when a framework redraws it, gives it to another message or takes it away.
+  - On a thread of 500 messages, a reply of 2,000 chunks goes from 860 to 128 ms without a framework, and from 487 to 213 ms in React.
+  <sub>`@aparte/core`</sub>
+
+- [b54d2f0](https://github.com/apartejs/aparte/commit/b54d2f0): An app that changes the conversation and the list of messages in the same render no longer mixes two conversations. Nothing to change in your code.
+
+  - The chat took the list first, then saved what it showed into the conversation it was leaving. A reply being written was lost, and the messages and the title of the other conversation were saved in its place. A new chat opened with an empty list saved that empty list.
+  - With the id of a conversation just created, an empty list wiped its first message from the screen.
+  - When both props change together, the conversation is now followed first, and the chat shows what that conversation holds. The list given in that same render is not applied; one you give later is, as before.
+  <sub>`@aparte/core`, `@aparte/angular`, `@aparte/react`, `@aparte/svelte`, `@aparte/vue`</sub>
+
+- [167c56a](https://github.com/apartejs/aparte/commit/167c56a): A new chat no longer raises "ResizeObserver loop completed with undelivered notifications". Nothing to change in your code.
+
+  Emptying a conversation under `centerWhenEmpty` did: every time with an overlaid composer, in the React, Vue, Svelte and Angular components, and in Angular without one too. Nothing showed on the page, but an error monitor records it for every user, and an app made by the Angular CLI since Angular 20 writes it in the console (`provideBrowserGlobalErrorListeners()`).
+
+  An empty viewport takes its content's height there. The room under the last reply, the overlaid composer's clearance and the scroll button still counted in it until the next frame, so the viewport's own observer took them away while it was reporting that height. They now go as the last message leaves.
+  <sub>`@aparte/core`</sub>
+
+- [b2ba0bb](https://github.com/apartejs/aparte/commit/b2ba0bb): A picture you sent is still there when you come back to its conversation. Nothing to change in your code.
+
+  After "New chat", or after opening a conversation that had to be loaded, going back to the first one without a reload showed a broken image. Deleting a conversation still frees its files.
+  <sub>`@aparte/core`</sub>
+
+- [c86aadd](https://github.com/apartejs/aparte/commit/c86aadd): A conversation opened again keeps the room under a short last reply, as it had when it was written. Nothing to change in your code.
+
+  Opening a saved conversation removed the empty block that lets the last question sit at the top with a short reply under it.
+  <sub>`@aparte/core`</sub>
+
+- [9e51aa8](https://github.com/apartejs/aparte/commit/9e51aa8): A chat widget with its own config, on a page that has a chat of its own, no longer answers the page's messages, and the page no longer answers the widget's. Nothing to change in your code.
+
+  - A client built with `{ config }` also answered every chat that carried no config. Beside the page's own client, a message was sent twice, and the widget's model read it.
+  - The other way round, a widget loaded from a CDN brings its own copy of `@aparte/core`, and the page's client answered its visitors too. Clients now see each other across copies. Both copies need this version for that.
+  - A client built with `{ config }`, alone on the page, still answers a chat that carries no config.
+  - If your page starts a client on the global config and another on `{ config }`, the second answers only the chats that carry that config: give it to the chat too (the wrappers' `config` prop, or `attachConfig`).
+  - An `aparte-abort` that names no chat stops every reply on the page. With the widget first in the page, the page's own reply went on.
+  - With two chats written without an `id`, a message sent in the second was answered in the first. Each now shows its own reply.
+  <sub>`@aparte/core`</sub>
+
+- [966fb38](https://github.com/apartejs/aparte/commit/966fb38): A long conversation streams faster: a word that arrives no longer makes the browser restyle the whole page. Nothing to change in your code.
+
+  - The rule that stops the page scrolling behind an open dialog asked the browser to search the whole document each time something in it changed. On a thread of 1,000 messages that was 3 to 4 ms per streamed chunk; it is now 0.1 ms.
+  - The page behind an open `.aparte-dialog` still does not scroll. While one is open, `<html>` carries `data-aparte-dialog-shown`. One written into the page with `open` already on it, which is not a modal dialog, no longer holds the page.
+  <sub>`@aparte/core`</sub>
+
+- [24f6f79](https://github.com/apartejs/aparte/commit/24f6f79): Editing a message, or asking for another reply, while no model is chosen no longer loses replies. Nothing to change in your code.
+
+  - An edit changed the message and deleted every reply to it before finding out that nothing could answer. It now changes nothing.
+  - A retry left an empty reply waiting for ever. It now ends on the error, and the reply it was asked to replace is one click away.
+  - Both fire `aparte-message-error` with `CONFIG_NO_PROVIDER`, or `CONFIG_MISSING_KEY` when the chosen provider is not registered, as a send already did. The console warning now reads `Turn refused: no model is selected`, where it said `Send dropped`.
+  <sub>`@aparte/core`</sub>
+
+- [90e230f](https://github.com/apartejs/aparte/commit/90e230f): Five things the chat drew wrong are fixed. Nothing to change in your code.
+
+  - The reasoning block no longer draws a line under itself.
+  - On a touch screen, the first line of the composer sits on the same centre as its buttons. It was 4px too high.
+  - On a phone, the tabs of a question in several steps use the whole row, so the second one is no longer cut.
+  - The menu of the open conversation is drawn in the normal weight, like the others.
+  - The button that removes a pending file is a circle, not an oval.
+  <sub>`@aparte/core`</sub>
+
+- [206b07c](https://github.com/apartejs/aparte/commit/206b07c): Escape closes what is open in the chat, and no longer the dialog your app put the chat in. Nothing to change in your code.
+
+  - An Escape used by a menu, a select, a rename, an edited message, a question or a panel now stops there. It was only marked as used (`defaultPrevented`), which the dialogs of some UI kits, Bits UI and Angular Material among them, do not look at. If you listen for those Escapes on the document yourself, listen in the capture phase.
+  - **Tab reaches the action bar of a reply with nothing to copy.** Copy is hidden there, and it kept the bar's one tab stop, so Retry was out of the keyboard's reach.
+  - **In a question with "Other…", an arrow that lands on it stays in the list**, with the field open below it. The focus jumped into the field.
+  - **Ticking another box while "Other…" is ticked keeps the focus on that box.** It went to the field too.
+  <sub>`@aparte/core`, `@aparte/plugin-artifacts`, `@aparte/plugin-cards`, `@aparte/plugin-diff`, `@aparte/plugin-model-selector`, `@aparte/plugin-subagents`</sub>
+
+- [362b49a](https://github.com/apartejs/aparte/commit/362b49a): What a person opened in a reply stays open while the reply goes on. Nothing to change in your code.
+
+  - **A save no longer redraws the reply, in React, Vue, Svelte and Angular.** A reply being written is saved every five seconds and once more as it ends, and each save drew its rows again: a reasoning block, a tool row or a turn's fold somebody had opened closed, and what they had scrolled inside went back to its top. The save now only writes. Vanilla was not affected.
+  - **The answer's first words leave open a reasoning block the reader opened.** One your app opened with `collapsed: false` on the segment folds there, as before, and `updateSegment(id, { collapsed: true })` still closes any block.
+  - **A turn's fold does not shut over a step the reader has open.** With `setTurnSummary({ openWhileRunning: true })` it closed as soon as a text followed, since only a click on its own line counted; with `setTurnSummary(true)` it formed closed around a block being read. A step opened by your own defaults does not count, so those folds close as they did.
+  - **A step that joins a fold keeps its place.** A block being read went back to its first line as the next step folded it, and the keyboard focus was lost.
+  - **In Safari's engine, reasoning keeps its place when a tool call follows it.** With or without a fold, a block scrolled up to be read went back to its first line.
+  <sub>`@aparte/core`</sub>
+
+- [1107b99](https://github.com/apartejs/aparte/commit/1107b99): Messages queued behind a reply no longer follow you into another conversation. Nothing to change in your code.
+
+  - With `setQueueWhileStreaming(true)`, opening another conversation, or a new chat, stops the reply, and what waited behind it fell into the message box of the conversation being opened, one Enter away from being sent there.
+  - With `keepDrafts`, it could be lost: the draft of the other conversation was written over it.
+  - What waits now stays with the conversation it was written in, files included. It comes back in the box, unsent, when that conversation is opened again on the same page. It is kept in memory: a reload loses it.
+  <sub>`@aparte/core`</sub>
+
+- [2146116](https://github.com/apartejs/aparte/commit/2146116): A code block that shows fences of its own is summarised whole. Nothing to change in your code.
+
+  The summary request writes each code block between fences. A block that shows three backticks was written between three, and ended for the model at the first fence it shows; it now takes a longer one, as core's own history does.
+  <sub>`@aparte/plugin-compaction`</sub>
+
+<sub>Version-only bumps (no changes of their own): `@aparte/engine`, `@aparte/runner-ag-ui`, `@aparte/runner-n8n`, `@aparte/provider-ai-sdk`, `@aparte/provider-openai-compat`, `@aparte/provider-scenario`, `@aparte/provider-transformers`, `@aparte/plugin-a2ui`, `@aparte/plugin-approval`, `@aparte/plugin-ask-user`, `@aparte/plugin-chartjs`, `@aparte/plugin-echarts`, `@aparte/plugin-katex`, `@aparte/plugin-marked`, `@aparte/plugin-mermaid`, `@aparte/plugin-streaming-markdown`, `@aparte/plugin-titler`, `@aparte/plugin-triggers`, `@aparte/locales`, `@aparte/docs-mcp`.</sub>
+
 ## 1.20.0
 
 Every `@aparte/*` package ships at this version (they are released in lockstep).

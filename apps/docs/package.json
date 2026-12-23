@@ -1,7 +1,7 @@
 {
     "name": "@aparte-workspace/docs",
     "type": "module",
-    "version": "0.0.94",
+    "version": "0.0.95",
     "private": true,
     "scripts": {
         "gen:css-vars": "node scripts/gen-css-vars.mjs",
@@ -74,6 +74,7 @@
         "typedoc": "^0.28.20",
         "typedoc-plugin-frontmatter": "^1.3.1",
         "typedoc-plugin-markdown": "^4.12.0",
+        "typescript": "~5.9.3",
         "yaml": "^2.9.0"
     }
 }

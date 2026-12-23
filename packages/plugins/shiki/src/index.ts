@@ -36,7 +36,7 @@ export interface ShikiProviderOptions {
     theme?: BundledTheme | string | ShikiThemePair;
 }
 
-import { PLAINTEXT, renderOptions, ensureThemePairStyles, type ShikiThemePair } from './core.js';
+import { PLAINTEXT, renderOptions, ensureThemePairStyles, shareCodeBackground, type ShikiThemePair } from './core.js';
 
 export { setupShikiProviderFromHighlighter } from './core.js';
 export type { ShikiCoreProviderOptions, ShikiHighlighterLike, ShikiThemePair, ShikiRenderOptions } from './core.js';
@@ -82,6 +82,7 @@ export async function setupShikiProvider(options: ShikiProviderOptions = {}, con
             creating = createHighlighter({ themes, langs: [] })
                 .then((h) => {
                     highlighter = h;
+                    shareCodeBackground(h, theme);
                     return h;
                 })
                 .catch((err) => {

@@ -1,13 +1,13 @@
 # @aparte/angular
 
 The **Angular AI chat component** of [aparté](https://github.com/apartejs/aparte) — an ergonomic
-`<aparte-chat>` standalone component (Angular 19.2 to 21, zone or zoneless) plus services (`AparteAiService`, `ConversationManagerService`) over the
+`<aparte-chat>` standalone component (Angular 19.2 to 22, zone or zoneless) plus services (`AparteAiService`, `ConversationManagerService`) over the
 framework-agnostic web components in `@aparte/core`.
 
 <a href="https://apartejs.dev/templates/assistant/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://apartejs.dev/shots/chat-dark.png"><img src="https://apartejs.dev/shots/chat.png" alt="An aparté chat: the conversation list, a question, and the assistant's reply — its reasoning, a weather card and the answer — above the composer"></picture></a>
 
-Tested in CI with Angular 19 and 21, zoneless, and in an Angular 21 SSR app rendered on the server
-and hydrated with no mismatch — no `@defer` needed. `<ng-template aparteToolUI="…" let-tool>`
+Tested in CI with Angular 19, 21 and 22, zoneless, and in Angular 21 and 22 SSR apps rendered on the
+server and hydrated with no mismatch — no `@defer` needed. `<ng-template aparteToolUI="…" let-tool>`
 draws a tool call with your own components, injected from where you declare it.
 
 ```bash
@@ -54,12 +54,13 @@ that write attributes, one typed `@Output()` per event, and no `CUSTOM_ELEMENTS_
 component. Import what you use or `APARTE_ELEMENT_DIRECTIVES` for all of them.
 `<aparte-ui name="my-widget">` remains for an element aparté does not define.
 
-**On the Angular version.** The peer range is `^19.2.0 || ^20.0.0 || ^21.0.0`, and each
+**On the Angular version.** The peer range is `^19.2.0 || ^20.0.0 || ^21.0.0 || ^22.0.0`, and each
 end of it is proven rather than assumed. The package is compiled on 19.2, its oldest major,
 in Angular's partial mode, which Angular guarantees a newer app can link; its specs run on
 19, under zone.js and zoneless, and in a server render. The repo's Angular example runs on
-21, zoneless, and is driven in a real browser by the end-to-end suite. 20 sits between two
-proven majors. Angular 22 is not in the range yet: it joins when it is driven the same way,
-not before — a peer range is a promise, and this one only promises what has been run.
+21 and on 22, zoneless, driven in a real browser by the end-to-end suite, and so does an SSR
+app. 20 is not run: it sits between majors that are. The next major joins when it is driven
+the same way, not before — a peer range is a promise, and this one only promises what has
+been run.
 
 > ESM-only. See the docs for the full API. Part of the aparté monorepo.

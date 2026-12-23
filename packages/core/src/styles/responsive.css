@@ -193,6 +193,13 @@
   .aparte-composer-row {
     --aparte-composer-control-size: var(--aparte-touch-target-size);
   }
+  /* The editor's padding, worked out again from that size: inherited, it was the 36px one's,
+     and the text sat 4px over the buttons' centre. */
+  @supports (height: 1lh) {
+    .aparte-composer-row {
+      --aparte-input-padding-y: calc((var(--aparte-composer-control-size) - 1lh) / 2);
+    }
+  }
 
   /* A 4px seam is no target for a finger — the same modality rule the buttons above
      follow. The seam keeps its width; only the invisible grab zone grows. */

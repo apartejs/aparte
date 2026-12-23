@@ -96,8 +96,9 @@ export function setupRegenerateWith(options: { config?: AparteConfig } = {}): ()
         };
         const onKey = (event: KeyboardEvent): void => {
             if (event.key === 'Escape') {
-                // Taken, so a launcher around the chat does not close on the same key.
+                // Taken, so neither a launcher nor an app's dialog around the chat closes on the same key.
                 event.preventDefault();
+                event.stopPropagation();
                 close(true);
                 return;
             }

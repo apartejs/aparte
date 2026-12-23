@@ -1549,7 +1549,7 @@ ${moving}
             // flags them `isComposing`; Safari sends that Enter after the composition, as 229.
             if (e.isComposing || e.keyCode === 229) return;
             if (e.key === 'Enter') { e.preventDefault(); this._finishRename(true, true); }
-            else if (e.key === 'Escape') { e.preventDefault(); this._finishRename(false, true); }
+            else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this._finishRename(false, true); }
             return;
         }
         // The rows are real buttons: Enter and Space are the browser's.

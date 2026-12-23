@@ -887,12 +887,19 @@ export class AparteComposer extends HTMLElement {
         return this._cfg.getAutoReply(openConversationOf(this) ?? undefined);
     }
 
+    /** @internal Empty the queue and hand over what waited in it: its reply was cut, or its conversation is left. */
+    _takeQueue(): AparteQueuedMessage[] {
+        const waiting = this._queue.splice(0);
+        if (waiting.length > 0) this._queueChanged();
+        return waiting;
+    }
+
     /**
-     * Put queued messages back into the field, before what is being written there: after a
-     * Stop or an error, or when one is held. Nothing is sent behind the person's back, and
-     * nothing is lost.
+     * @internal Put queued messages back into the field, before what is being written there: after a
+     * Stop or an error, when one is held, or when the conversation they were written in is opened
+     * again. Nothing is sent behind the person's back, and nothing is lost.
      */
-    private _backToField(messages: AparteQueuedMessage[]): void {
+    _backToField(messages: AparteQueuedMessage[]): void {
         if (messages.length === 0) return;
         const text = [...messages.map((m) => m.content), this._value.trim()].filter(Boolean).join('\n\n');
         this.setValue(text);
@@ -1111,9 +1118,7 @@ export class AparteComposer extends HTMLElement {
             setTimeout(() => this._sendNextQueued(), 0);
         } else {
             // Stopped, or failed: what waited comes back into the field, unsent.
-            const waiting = this._queue.splice(0);
-            this._queueChanged();
-            this._backToField(waiting);
+            this._backToField(this._takeQueue());
         }
     }
 }

@@ -46,7 +46,7 @@ variable and restart the app.
 ## "Provider is not registered", "No provider selected"
 
 ```
-[AparteClient] Send dropped: no model is selected. …
+[AparteClient] Turn refused: no model is selected. …
 ```
 
 ```ts
@@ -59,8 +59,9 @@ aparteGlobalConfig.setTransport(new AparteDirectTransport({ byok: true }));
 new AparteClient().start();
 ```
 
-Neither error appears in the chat: the person's message gets no reply, the console warns, and
-`aparte-message-error` carries the code. **Provider is not registered:** the selected
+After a send, neither error appears in the chat: the person's message gets no reply, the console
+warns, and `aparte-message-error` carries the code. An edit leaves the message and its replies as
+they were, and a retry shows the error on the new reply. **Provider is not registered:** the selected
 `defaultProvider` names an id no provider was registered under. **No provider selected:** nothing chose a model — no `setModelConfig`, and no
 [model selector](/components/model-selector/) has picked one; `aparteGlobalConfig.hasSelectedModel()`
 is `false` until one is. A provider registered alone with a single model is selected by itself;

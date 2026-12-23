@@ -822,6 +822,7 @@ export class AparteDiff extends ElementBase {
         }
         if (event.key === 'Escape' && this._selection) {
             event.preventDefault();
+            event.stopPropagation();
             this._letGo(true);
         }
     };

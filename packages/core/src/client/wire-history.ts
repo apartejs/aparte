@@ -12,6 +12,7 @@
  */
 import type { AparteAttachment, AparteChatMessage, AparteContentPart, AparteErrorSegment, AparteMessage, AparteSegment, AparteToolCallSegment } from '../types/index.js';
 import { AparteErrorCode } from '../types/errors.js';
+import { fenceFor } from '../parsers/fence.js';
 import { isModelReply } from '../utils/is-model-reply.js';
 
 /** What a compaction summary goes out under, so the model reads it as context and not as the user's words. */
@@ -222,7 +223,8 @@ export const isInFlight = (m: AparteMessage): boolean => m.status === 'streaming
  *
  * Fences and the language tag are kept. Without them the model re-reads its own
  * code as prose — which is how it starts explaining a snippet it believes it
- * wrote in English.
+ * wrote in English. A block that shows fences of its own takes a longer one, or it
+ * would end at the first it shows.
  *
  * A type core does not know — a registered block grammar's (an artifact, a
  * citation, a file), a consumer's custom segment — follows one rule: its
@@ -242,7 +244,6 @@ export const isInFlight = (m: AparteMessage): boolean => m.status === 'streaming
  */
 export function segmentsToWireText(segments: AparteMessage['segments']): string {
     if (!segments?.length) return '';
-    const fence = '```';
     const parts: string[] = [];
     for (const segment of segments) {
         const content = (segment as { content?: string }).content;
@@ -250,6 +251,7 @@ export function segmentsToWireText(segments: AparteMessage['segments']): string 
             if (content) parts.push(content);
         } else if (segment.type === 'code') {
             const lang = (segment as { language?: string }).language ?? '';
+            const fence = fenceFor(content ?? '');
             parts.push(`${fence}${lang}\n${content ?? ''}\n${fence}`);
         } else if (segment.type === 'thinking' || segment.type === 'tool_call' || segment.type === 'error' || segment.type === 'activity') {
             // An activity is shown to a person, never read back by the model: named here, because
@@ -311,7 +313,7 @@ export function continuationOf(segments: AparteMessage['segments']): string | nu
     if (written.some((s) => s.type === 'tool_call')) return null;
     const text = segmentsToWireText(written);
     if (!text.trim()) return null;
-    return written.at(-1)?.type === 'code' ? text.replace(/\n```$/, '') : text;
+    return written.at(-1)?.type === 'code' ? text.replace(/\n`{3,}$/, '') : text;
 }
 
 /**

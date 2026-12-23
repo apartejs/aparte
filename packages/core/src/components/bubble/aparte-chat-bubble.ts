@@ -59,7 +59,7 @@ import { mergeSegmentUpdate, isSegmentSettled } from '../../utils/segments.js';
 import { pluralize } from '../../utils/plural.js';
 import { formatDuration } from '../../utils/format-duration.js';
 import { toolNameOf } from '../../utils/tool-line.js';
-import { planTurns, rowOf, turnDuration, type TurnRole } from './turn-groups.js';
+import { placeInRow, planTurns, rowOf, turnDuration, type TurnRole } from './turn-groups.js';
 import type { AparteComposerInput } from '../composer/aparte-composer-input.js';
 import type { AparteMessageToken, AparteTurnSummaryOptions } from '../../types/index.js';
 import { drawMessageTokens } from './message-tokens.js';
@@ -490,6 +490,9 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
   /** Every segment on screen, by id: see {@link DrawnSegment}. */
   private _drawn = new Map<string, DrawnSegment>();
 
+  /** Rows whose disclosure the reader pressed, by segment id: a row may be drawn anew under its id. */
+  private _toggledByReader = new Set<string>();
+
   /** Segments written to with no `isStreaming: false` yet: settled when the message stops streaming. */
   private _written = new Set<string>();
 
@@ -584,6 +587,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     const drawn = this._drawn.get(id);
     if (!drawn) return;
     this._drawn.delete(id);
+    this._toggledByReader.delete(id);
     const cleanup = drawn.renderer?.cleanup;
     if (!cleanup) return;
     try {
@@ -772,6 +776,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     // Delegated, so a re-render cannot lose a click on the branch arrows.
     this.addEventListener('click', this._onBranchPickerClick);
     this.addEventListener('click', this._onLinkClick);
+    this.addEventListener('click', this._onRowToggle, true);
     this.addEventListener('click', this._onCheckpointClick);
     this.addEventListener('keydown', this._onCheckpointKeydown);
   }
@@ -837,6 +842,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     this._offRenderers = null;
     this.removeEventListener('click', this._onBranchPickerClick);
     this.removeEventListener('click', this._onLinkClick);
+    this.removeEventListener('click', this._onRowToggle, true);
     this.removeEventListener('click', this._onCheckpointClick);
     this.removeEventListener('keydown', this._onCheckpointKeydown);
     if (this._avatarCleanup) {
@@ -1035,6 +1041,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     this._appendSegmentEl(segment);
     this._syncTurns();
     if (segment.type === 'text' && segment.sources) this._syncSources();
+    this._syncCopyAction();
     this._updateWaiting();
   }
 
@@ -1627,6 +1634,28 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     return this._toolRendererFor(segment) ? 'stop' : 'fold';
   }
 
+  /**
+   * The line of a disclosure in one of the rows was pressed: Enter and Space fire this too.
+   * Heard on the way down, so a row's own content cannot keep it from being heard.
+   */
+  private _onRowToggle = (event: Event): void => {
+    const target = event.target;
+    if (!(target instanceof Element) || !target.closest('summary')) return;
+    for (const [id, drawn] of this._drawn) {
+      if (!drawn.el.contains(target)) continue;
+      this._toggledByReader.add(id);
+      return;
+    }
+  };
+
+  /** The reader opened this row, and it is open still. One an app opens by default was opened by nobody. */
+  private _heldOpen(segmentId: string): boolean {
+    if (!this._toggledByReader.has(segmentId)) return false;
+    const row = this._drawn.get(segmentId)?.el;
+    const disclosure = row?.matches('details') ? row : row?.querySelector('details');
+    return disclosure?.hasAttribute('open') === true;
+  }
+
   /** The fold a drawn row sits in, or null when it is a direct child. */
   private _turnHolding(row: HTMLElement | undefined): HTMLElement | null {
     const turn = row?.parentElement?.parentElement;
@@ -1667,9 +1696,13 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     const runs = options ? planTurns(this._segments, (segment) => this._turnRole(segment)) : [];
     if (runs.length === 0 && !container.querySelector(':scope > .aparte-turn')) return;
 
+    const putBack: Array<() => void> = [];
     const place = (parent: Element, node: Element, after: Element | null): Element => {
       const expected = after ? after.nextSibling : parent.firstChild;
-      if (node !== expected) parent.insertBefore(node, expected);
+      if (node === expected) return node;
+      // Only an open one has a place to lose.
+      if (node.matches('details[open]') || node.querySelector('details[open]')) putBack.push(placeInRow(node));
+      parent.insertBefore(node, expected);
       return node;
     };
     const rowFor = (segment: AparteSegment): HTMLElement | undefined => this._drawn.get(segment.id)?.el;
@@ -1701,6 +1734,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     for (const stale of container.querySelectorAll<HTMLElement>(':scope > .aparte-turn')) {
       if (!used.has(stale)) stale.remove();
     }
+    for (const restore of putBack) restore();
   }
 
   /** The fold's one line: what it is doing while it works, what it did once it has. */
@@ -1729,7 +1763,12 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     // what the fold is doing in its own words.
     const now = calls.filter((call) => !call.queued && call.deferred?.reason !== 'queued').at(-1) ?? calls.at(-1);
     current.textContent = own == null && running && now ? this._stepName(now) : '';
-    if (options.openWhileRunning === true && !('touched' in turn.dataset)) (turn as HTMLDetailsElement).open = running;
+    if ('touched' in turn.dataset) return;
+    // Nor does it shut over a row the reader has open: made around it or done working, it would
+    // take away what they are reading.
+    const held = members.some((member) => this._heldOpen(member.id));
+    if (options.openWhileRunning === true) (turn as HTMLDetailsElement).open = running || held;
+    else if (held) (turn as HTMLDetailsElement).open = true;
   }
 
   private _turnOutcome(steps: AparteSegment[], callCount: number): string {
@@ -1795,10 +1834,12 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     }
 
     // Handle collapsed state only when explicitly provided in the update —
-    // never override a state the user set by clicking <summary>.
+    // never override a state the user set by clicking <summary>. An update that folds a
+    // segment as it ends is the reply moving on, so it leaves one the reader opened; an app
+    // that writes `collapsed` alone means it, and is obeyed.
     if ('collapsed' in updates) {
       if ((updates as { collapsed?: boolean }).collapsed) {
-        el.removeAttribute('open');
+        if (updates.isStreaming !== false || !this._heldOpen(segmentId)) el.removeAttribute('open');
       } else {
         el.setAttribute('open', '');
       }
@@ -2637,7 +2678,11 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
    */
   private _syncCopyAction(): void {
     const btn = this._actionBarEl?.querySelector<HTMLElement>('.aparte-action-copy');
-    if (btn) btn.hidden = this._copyableText() === '';
+    const empty = this._copyableText() === '';
+    if (!btn || btn.hidden === empty) return;
+    btn.hidden = empty;
+    // The one tab stop of the bar moves off a button that hides.
+    this._setRovingIndex();
   }
 
   private _updateActionBar(): void {
@@ -2730,8 +2775,8 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
   private _setRovingIndex(): void {
     const buttons = this._rovingButtons();
     if (!buttons.length) return;
-    const usable = buttons.filter((b) => !b.disabled);
-    const current = buttons.find((b) => b.tabIndex === 0 && !b.disabled);
+    const usable = buttons.filter((b) => !b.disabled && !b.hidden);
+    const current = usable.find((b) => b.tabIndex === 0);
     const stop = current ?? usable[0] ?? buttons[0];
     for (const button of buttons) button.tabIndex = button === stop ? 0 : -1;
   }
@@ -2748,7 +2793,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     const event = e as KeyboardEvent;
     const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
     if (!keys.includes(event.key)) return;
-    const buttons = this._rovingButtons().filter((b) => !b.disabled);
+    const buttons = this._rovingButtons().filter((b) => !b.disabled && !b.hidden);
     if (buttons.length === 0) return;
     const active = document.activeElement as HTMLElement | null;
     const from = buttons.findIndex((b) => b === active);
@@ -3035,6 +3080,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
       // after the composition ends, with keyCode 229 and no `isComposing`.
       if (e.key === 'Escape' && !e.isComposing && e.keyCode !== 229) {
         e.preventDefault();
+        e.stopPropagation();
         this._exitEditMode(false);
       }
     });
@@ -3085,7 +3131,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
       // enabled button.
       const target = back && !back.disabled
         ? back
-        : this._actionBarEl.querySelector<HTMLButtonElement>('button:not([disabled])');
+        : this._actionBarEl.querySelector<HTMLButtonElement>('button:not([disabled], [hidden])');
       // The bar is one tab stop that the arrows move (`_onActionBarKeydown`), and
       // `_updateActionBar` just parked it on the first button. Focusing without moving
       // the stop leaves the reader on a `tabindex="-1"` member of a `role="toolbar"`:

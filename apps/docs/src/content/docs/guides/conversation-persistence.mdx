@@ -69,6 +69,12 @@ export class LocalStorageAdapter implements AparteStorageAdapter {
     writeAll(all);
   }
 
+  // Optional: two tabs on one conversation keep each other's words.
+  async update(id: string, change: (stored: AparteConversation | null) => AparteConversation | null): Promise<void> {
+    const next = change(readAll().find((c) => c.id === id) ?? null);
+    if (next) writeAll([...readAll().filter((c) => c.id !== id), next]);
+  }
+
   async delete(id: string): Promise<void> {
     writeAll(readAll().filter((c) => c.id !== id));
   }
@@ -78,8 +84,8 @@ export class LocalStorageAdapter implements AparteStorageAdapter {
 Your adapter does all the storage, against any store, and every method returns a promise. Three
 methods are required — `loadAll`, `save` (create or update) and `delete`.
 The optional ones let a store do a change in place rather than through `save`: `archive` and
-`unarchive`, `pin` and `unpin`, `rename`, and the pair `loadMeta` and `loadFull` for
-[large histories](#large-histories). An `AparteConversation` holds its `id`, `title`, `createdAt`,
+`unarchive`, `pin` and `unpin`, `rename`, the pair `loadMeta` and `loadFull` for
+[large histories](#large-histories), and `update` for [two tabs](#two-tabs-on-one-conversation). An `AparteConversation` holds its `id`, `title`, `createdAt`,
 `updatedAt`, the `messages` on screen, the branch `tree`, and `archivedAt`, `pinnedAt` and
 `schemaVersion`, which an adapter compares with `APARTE_CONVERSATION_SCHEMA_VERSION` to migrate
 old records. Anything else your app keeps is a table of its own.
@@ -217,6 +223,9 @@ and a plain-HTML loop of your own sends as in [Your own loop](/guides/bring-your
 In plain HTML the controller does this work, and `bind()` returns the function that stops it;
 `setLoading`, `exportTree` and `importTree` are optional, and without one it does without the
 loading state or the branches.
+
+If your app also holds the messages and changes both in one render, the conversation decides: the
+chat shows what its manager holds, and the list given in that render is not applied.
 
 `aparte-conversation-select` with `{ id }`, sent on `window`, opens a conversation in every chat
 bound to a manager — or in one chat, when it also carries that chat's `targetId` — and
@@ -473,11 +482,52 @@ const manager = new AparteConversationManager(adapter, { saveWhileStreaming: 10_
 - **One write at a time.** The manager hands your adapter a conversation's writes one after the
   other, so a store that answers out of order, such as a server behind `fetch`, still keeps the
   latest, and a deletion is not undone by a save still on its way.
-- **Two tabs on one conversation** each save what they show, and the last write wins, as for any
-  other save.
+- **Two chats on one conversation, on the same page**, both keep what they wrote: a save writes
+  what its own chat changed, on the conversation as it stands. For two tabs, see
+  [below](#two-tabs-on-one-conversation).
 
 The mark is `interrupted: 'page'` on the saved message, and the end of the turn clears it. Its
 words are the locale's `responseInterrupted`.
+
+## Two tabs on one conversation
+
+Each tab has its own manager, so only the store can put their writes together. An adapter with
+`update` does: core hands it a function that says what the conversation becomes, and the adapter
+reads, calls it and writes, as one step nothing else gets between. Both exchanges are kept, one
+after the other, and so is a rename or a pin made in the other tab. A conversation deleted in the
+other tab stays deleted, and its chat empties.
+
+`@aparte/plugin-storage-idb` has it. On a server, use what your database offers for one step, a
+transaction or a row lock, or a version checked as you write:
+
+```ts
+import type { AparteConversation } from '@aparte/core';
+
+type Change = (stored: AparteConversation | null) => AparteConversation | null;
+
+/** `If-Match`: the server answers 412 when somebody wrote since the read, and the change starts over. */
+async function update(id: string, change: Change): Promise<void> {
+  for (;;) {
+    const read = await fetch(`/api/conversations/${id}`);
+    // Only a 404 means deleted. Any other failure says nothing about the conversation.
+    if (!read.ok && read.status !== 404) throw new Error(`The conversation could not be read (${read.status}).`);
+    const next = change(read.ok ? await read.json() : null);
+    if (!next) return;
+    const written = await fetch(`/api/conversations/${id}`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json', 'if-match': read.headers.get('etag') ?? '*' },
+      body: JSON.stringify(next),
+    });
+    if (written.ok) return;
+    if (written.status !== 412) throw new Error(`The conversation could not be saved (${written.status}).`);
+  }
+}
+```
+
+`change` may be called again, as here. It gets `null` when the conversation is no longer in the
+store, and answers `null` when there is nothing to write. Without `update`, core calls `save` with
+the whole conversation and never reads first: the last tab to save wins. A tab does not show what
+the other one wrote until it opens the conversation again.
 
 ## What comes back after a reload
 

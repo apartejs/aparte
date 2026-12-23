@@ -44,6 +44,9 @@ export const DEFAULT_COMPACTION_PROMPT =
     'tool: reply with the summary and nothing else.';
 
 const clip = (text: string, max: number): string => (text.length > max ? `${text.slice(0, max)}…` : text);
+/** The fence a code block is read in: longer than any it holds that would end it, as core writes it. */
+const fenceFor = (code: string): string =>
+    '`'.repeat([...code.matchAll(/^ {0,3}(`{3,})/gm)].reduce((longest, [, run]) => Math.max(longest, run!.length + 1), 3));
 const safeJson = (value: unknown): string => {
     try {
         return JSON.stringify(value) ?? '';
@@ -68,7 +71,9 @@ export function messageText(message: AparteMessage): string {
             if (typeof content === 'string' && content) parts.push(content);
         } else if (segment.type === 'code') {
             const lang = (segment as { language?: string }).language ?? '';
-            parts.push(`\`\`\`${lang}\n${typeof content === 'string' ? content : ''}\n\`\`\``);
+            const code = typeof content === 'string' ? content : '';
+            const fence = fenceFor(code);
+            parts.push(`${fence}${lang}\n${code}\n${fence}`);
         } else if (segment.type === 'thinking' || segment.type === 'tool_call' || segment.type === 'error' || segment.type === 'activity') {
             // An activity is progress shown to a person, never read back by the model (core's
             // serializer names it too): its content is the agent's data, not the reply's text.

@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "./dist/out-tsc/app",
+    "types": []
+  },
+  "files": ["../angular/src/main.ts"],
+  "include": ["../angular/src/**/*.d.ts"]
+}

@@ -142,8 +142,9 @@ export const thinkingRenderer: AparteSegmentRenderer<AparteThinkingSegment> = {
         // block would then anchor exactly never. The transcript's own scroll
         // handling cost five wrong attempts on this ordering; it is written down
         // here so the sixth is not in this file.
+        const readAt = contentEl.scrollTop;
         const wasAtBottom =
-            contentEl.scrollHeight - contentEl.scrollTop - contentEl.clientHeight <= THINKING_ANCHOR_SLACK;
+            contentEl.scrollHeight - readAt - contentEl.clientHeight <= THINKING_ANCHOR_SLACK;
 
         const streaming = isStillWriting(el, segment.isStreaming);
         writeStreamedMarkdown(el as AparteMarkdownStreamHost, contentEl, segment.content, streaming);
@@ -157,7 +158,9 @@ export const thinkingRenderer: AparteSegmentRenderer<AparteThinkingSegment> = {
         // which is a design change and not this fix.
         if (!streaming) highlightMarkdownFences(contentEl);
 
-        if (wasAtBottom) contentEl.scrollTop = contentEl.scrollHeight;
+        // Theirs is written back as well: WebKit forgets it when a tool's row follows the last
+        // write in the same frame, and sent someone reading back to the first line.
+        contentEl.scrollTop = wasAtBottom ? contentEl.scrollHeight : readAt;
     },
     getStyles: () => ``
 };

@@ -48,8 +48,10 @@ The innermost first: the `/` menu, a select or a menu that is open, a question's
 own keys, a message being edited, the context gauge's panel; then `stop-key`, while a reply
 streams; then a sidebar drawer open in the chat closes; and last a
 [launcher](/components/launcher/) closes its card.
-Each element that takes the key cancels the keydown, and each one after it reads
-`event.defaultPrevented` and lets it be. A handler of yours on the page does the same:
+The element that takes the key cancels the keydown and stops it there, so a dialog of your app
+around the chat, which closes on any <kbd>Escape</kbd> it hears, stays open. The drawer, a
+citation's card and the button that quotes a selection listen on the document: the key they take
+is cancelled, not stopped. So a handler of yours on the page reads `event.defaultPrevented`:
 
 ```ts
 addEventListener('keydown', (event) => {

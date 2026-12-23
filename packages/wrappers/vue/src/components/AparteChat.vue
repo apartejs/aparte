@@ -217,7 +217,15 @@ onBeforeUnmount(() => {
 // next write. The host tells them apart (`takeEcho`): asked first, always, so a list the parent
 // restores later (a reopened conversation) is not mistaken for one. Raw, as a parent's `ref`
 // hands the emitted array back wrapped in a reactive proxy.
-watch(() => props.messages, (m) => {
+//
+// The conversation id is followed in the same watcher, and first: two watchers promise no order, and
+// a parent that changes both at once is not to have its list saved into the conversation it leaves.
+// The host opens a new id, unless it is the conversation the chat already shows or is creating: the
+// id handed back from `conversationCreated`, or from the manager's `activeId`, which names the new
+// conversation before the chat holds it — both arrive while the first reply streams.
+watch([() => props.conversationId, () => props.messages] as const, ([id, m], [before, was]) => {
+  if (id !== before) void host?.syncConversationId(id ?? null);
+  if (m === was) return;
   const raw = toRaw(m);
   const echo = host?.takeEcho(raw) ?? false;
   if (echo || raw === toRaw(internalMessages.value)) return;
@@ -239,10 +247,6 @@ watch(() => props.config, (c) => {
   unsubscribeLocale = (next ?? aparteGlobalConfig).subscribe(() => { localeTick.value++; });
   localeTick.value++;
 });
-// The host opens a new id, unless it is the conversation the chat already shows or is creating:
-// the id handed back from `conversationCreated`, or from the manager's `activeId`, which names the
-// new conversation before the chat holds it — both arrive while the first reply streams.
-watch(() => props.conversationId, (id) => { void host?.syncConversationId(id ?? null); });
 
 // ── Imperative API (forwards to the host) ──
 const appendMessage = (m: AparteMessage, o?: { historical?: boolean }) => host?.appendMessage(m, o);

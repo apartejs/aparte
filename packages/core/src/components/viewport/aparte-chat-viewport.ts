@@ -17,6 +17,7 @@ import { populateBubbleFromMessage, type SyncableBubble } from '../bubble/bubble
 import { parseMarkdownToSegments } from '../../parsers/index.js';
 import type { AparteStreamBlock } from '../../types/stream-blocks.js';
 import { cssEscape } from '../../utils/css-escape.js';
+import { KeptBubble } from '../../utils/kept-bubble.js';
 import { activeElementIn } from '../../utils/event-target.js';
 import { isAwaitingReply } from '../../utils/is-awaiting-reply.js';
 import { isModelReply } from '../../utils/is-model-reply.js';
@@ -1472,14 +1473,16 @@ export class AparteChatViewport extends HTMLElement {
         return message;
     }
 
+    private readonly _keptBubble = new KeptBubble();
+
     private _notifyBubble(messageId: string, action: string, payload?: unknown, segmentId?: string): void {
         // Find the bubble element — the native `<aparte-chat-bubble>` OR a custom
         // element opting into live streaming via `data-aparte-bubble` (so a raw-core
         // consumer can replace the bubble tag and still receive token/segment
         // pushes, not just a CSS restyle).
-        const bubble = this.querySelector(
+        const bubble = this._keptBubble.find(this, messageId, () => this.querySelector(
             `aparte-chat-bubble[message-id="${cssEscape(messageId)}"], [data-aparte-bubble][message-id="${cssEscape(messageId)}"]`,
-        ) as HTMLElement & {
+        )) as HTMLElement & {
             appendToken?: (chunk: string) => void;
             appendToSegment?: (segmentId: string, chunk: string) => void;
             addSegment?: (segment: AparteSegment) => void;
@@ -1594,7 +1597,10 @@ export class AparteChatViewport extends HTMLElement {
 
         const wrapper = this.querySelector('.aparte-messages-wrapper');
         if (!wrapper) return;
-        wrapper.innerHTML = '';
+        // The block that holds the room under the last reply stays, last: without it a short reply
+        // sat at the bottom of an opened conversation.
+        const room = this._bottomSpacer;
+        wrapper.replaceChildren(...(room ? [room] : []));
 
         // Only materialise the last N messages of the active path (DOM render cap).
         // The repository keeps the full path; this is a perf ceiling, not eviction.
@@ -1614,7 +1620,7 @@ export class AparteChatViewport extends HTMLElement {
             }
             // Before it connects, as in `appendMessage`: the first frame names the author.
             if (message.author) (bubble as unknown as SyncableBubble).setAuthor?.(message.author);
-            wrapper.appendChild(bubble);
+            wrapper.insertBefore(bubble, room);
 
             // Reconcile content / segments / attachments / sibling-picker via
             // the shared helper — same code path the framework wrappers use,
@@ -2024,7 +2030,20 @@ export class AparteChatViewport extends HTMLElement {
             // every record, it walked the whole transcript per streamed token.
             const movesBubbles = (nodes: NodeList): boolean => Array.from(nodes).some((n) =>
                 n instanceof Element && (n.tagName === 'APARTE-CHAT-BUBBLE' || n.querySelector('aparte-chat-bubble') !== null));
-            if (mutations.some((m) => movesBubbles(m.addedNodes) || movesBubbles(m.removedNodes))) this._observeTail();
+            if (mutations.some((m) => movesBubbles(m.addedNodes) || movesBubbles(m.removedNodes))) {
+                this._observeTail();
+                // Emptied: what the last turn took in the layout goes now, before the browser lays
+                // the page out, not on the next frame. Under a wrapper's `centerWhenEmpty` an empty
+                // viewport takes its content's height, and the room under the reply, an overlaid
+                // composer's clearance and the scroll button still counted in it: the ResizeObserver
+                // above took them away while reporting that height, and the browser raised
+                // "ResizeObserver loop completed with undelivered notifications" on every new chat.
+                if (!this.querySelector('aparte-chat-bubble')) {
+                    this._updateOverlayInset();
+                    this._recalculateSpacer();
+                    this._updateScrollButton();
+                }
+            }
         });
 
         // Height only, against what was measured when the bubble started being watched: a

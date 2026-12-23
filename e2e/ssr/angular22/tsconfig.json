@@ -1,0 +1,15 @@
+{
+  "extends": "../angular/tsconfig.json",
+  "compilerOptions": {
+    "outDir": "./dist/out-tsc",
+    // The shared sources sit outside this folder.
+    "rootDir": "..",
+    // ONE Angular, as in the Angular fixture, and this one's: the shared sources sit beside
+    // that fixture's Angular 21, so without these they would resolve to it.
+    "paths": {
+      "@angular/*": ["./node_modules/@angular/*"],
+      "rxjs": ["./node_modules/rxjs"],
+      "rxjs/*": ["./node_modules/rxjs/*"]
+    }
+  }
+}

@@ -118,6 +118,17 @@ export interface AparteStorageAdapter {
      * new one.
      */
     save(conv: AparteConversation): Promise<void>;
+    /**
+     * Read a conversation, let `change` say what it becomes and write that, as ONE step nothing else
+     * gets between: an IndexedDB transaction, a row lock, an `If-Match`. With it core writes through
+     * it, and two tabs on one conversation keep each other's words; without it {@link save} replaces
+     * the record, and the last tab to save wins. Core never reads before a {@link save}.
+     *
+     * `change` gets the conversation as stored (its attachments may come without their files), or
+     * `null` when the store has it no more: it was deleted elsewhere. Its own `null` means: write
+     * nothing. It answers at once, and may be called again, for a store that has to start over.
+     */
+    update?(id: string, change: (stored: AparteConversation | null) => AparteConversation | null): Promise<void>;
     /** Permanently delete a conversation by id (cascades related rows). */
     delete(id: string): Promise<void>;
     /** What was typed and not sent, with `keepDrafts` on. Optional, with {@link saveDraft}. */

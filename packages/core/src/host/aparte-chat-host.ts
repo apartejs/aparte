@@ -15,6 +15,7 @@ import {
 import type { AparteConfig } from '../config/aparte-config.js';
 import { resolveConfig, attachConfig, detachConfig } from '../config/config-context.js';
 import { cssEscape } from '../utils/css-escape.js';
+import { KeptBubble } from '../utils/kept-bubble.js';
 import { isAwaitingReply } from '../utils/is-awaiting-reply.js';
 import { dispatchChatEvent } from '../interop/chat-events.js';
 import { dispatchLifecycleEvent } from '../client/lifecycle-events.js';
@@ -176,17 +177,6 @@ const TREE_OWNED_FIELDS = new Set(['id', 'isStreaming']);
  */
 const ALWAYS_PRESENT_FIELDS = new Set(['content', 'segments', 'status']);
 
-/** The same value: the same object, or the same JSON (what a save writes anyway). */
-function sameValue(a: unknown, b: unknown): boolean {
-    if (a === b) return true;
-    if (a === undefined || b === undefined) return false;
-    try {
-        return JSON.stringify(a) === JSON.stringify(b);
-    } catch {
-        return false;
-    }
-}
-
 /**
  * What an update to a message the framework has ALREADY rendered must still reach its
  * bubble for: the fields the bubble draws from, bar `status` (which has its own immediate
@@ -296,10 +286,14 @@ export class AparteChatHost {
      * every older one are taken. False for any other list, the parent's own word, which clears
      * them: a list the parent restores later (a reopened conversation, an undo) is applied,
      * where remembering every list ever reported swallowed it.
+     *
+     * True as well for the list that comes with another conversation, in one render: see
+     * {@link syncConversationId}, which a wrapper calls first.
      */
     takeEcho(list: AparteMessage[]): boolean {
         const i = this._pendingEchoes.indexOf(list);
         if (i < 0) {
+            if (this._followingId) return true;
             this._pendingEchoes.length = 0;
             return false;
         }
@@ -449,6 +443,12 @@ export class AparteChatHost {
      * of yet: the transcript was replaced under the stream. Compared with the controller, not
      * with the last prop: the person opens other conversations from the list without the prop
      * hearing of it.
+     *
+     * An app that keeps a list per conversation changes both props at once, so a wrapper hands
+     * over the id BEFORE the list, and that render's list is not applied. It would be the chat's
+     * content while the conversation it leaves is saved, which then held another's messages; and
+     * with the id of a conversation just created, it is the app's list from before the first
+     * message. The conversation itself says what it holds.
      */
     syncConversationId(id: string | null): Promise<void> {
         const controller = this._controller;
@@ -456,9 +456,14 @@ export class AparteChatHost {
             this._conversationId = id;
             return Promise.resolve();
         }
+        this._followingId = true;
+        queueMicrotask(() => { this._followingId = false; });
         if (id === controller.activeId || (id !== null && id === controller.pendingId)) return Promise.resolve();
         return this.setConversationId(id);
     }
+
+    /** Within the render that changed the conversation. */
+    private _followingId = false;
 
     /**
      * The conversation this chat shows: the one it opened, or the one its first message is
@@ -1075,26 +1080,15 @@ export class AparteChatHost {
             if (!vp.getMessage?.(msg.id)) {
                 vp.appendMessage?.(msg);
             } else {
-                // Only what changed. This runs on every save (`exportTree`), and an update
-                // redraws the message's segments: passing every field of every message redrew
-                // the whole transcript under the framework at each save — a preview someone
-                // had opened went back to its code, a reasoning block they had opened closed.
-                const known = vp.getMessage?.(msg.id);
-                const updates: Partial<AparteMessage> = {};
-                if (msg.content !== undefined && !sameValue(msg.content, known?.content)) updates.content = msg.content;
-                if (msg.segments !== undefined && !sameValue(msg.segments, known?.segments)) updates.segments = msg.segments;
-                if (msg.status !== undefined && msg.status !== known?.status) updates.status = msg.status;
-                if (msg.usage !== undefined && !sameValue(msg.usage, known?.usage)) updates.usage = msg.usage;
-                // What the turn ran on: a pause resumed after a reload reads it from the saved tree.
-                if (msg.model !== undefined && !sameValue(msg.model, known?.model)) updates.model = msg.model;
-                if (Object.keys(updates).length > 0) vp.updateMessage?.(msg.id, updates);
-                // Every other field the app wrote (metadata, attachments, a name…) reaches the
-                // tree too — the saved conversation and what a reopen loads — without a redraw:
-                // the framework draws from its own list. The tree's own fields stay its own.
+                // Written into the tree, never drawn: the framework draws from its own list, and
+                // this runs on every save (`exportTree`), every few seconds of a reply being
+                // written. Through the viewport's `updateMessage` it rebuilt that reply's rows
+                // each time, and once more as the turn ended: a reasoning block, a tool row or a
+                // fold the reader had opened closed under them. The tree's own fields stay its own.
                 const stored = vp.getMessage?.(msg.id) as Record<string, unknown> | undefined;
                 if (stored) {
                     for (const [key, value] of Object.entries(msg)) {
-                        if (value !== undefined && !(key in updates) && !TREE_OWNED_FIELDS.has(key)) stored[key] = value;
+                        if (value !== undefined && key !== 'status' && !TREE_OWNED_FIELDS.has(key)) stored[key] = value;
                     }
                     // And a field the app cleared — set to `undefined`, or left out of the
                     // message — leaves the tree too: the framework's list is the message, and
@@ -1103,6 +1097,10 @@ export class AparteChatHost {
                     for (const key of Object.keys(stored)) {
                         if (!TREE_OWNED_FIELDS.has(key) && !ALWAYS_PRESENT_FIELDS.has(key) && own[key] === undefined) delete stored[key];
                     }
+                    // The status goes through the viewport, which reads more in it than a value:
+                    // whether the message is being written, and that its segments are finished.
+                    // Last, so the segments it finishes are the ones just written.
+                    if (msg.status !== undefined && msg.status !== stored['status']) vp.updateMessage?.(msg.id, { status: msg.status });
                 }
             }
         }
@@ -1165,12 +1163,14 @@ export class AparteChatHost {
         return (this.binding.viewport as unknown as ViewportApi | null) ?? null;
     }
 
+    private readonly _keptBubble = new KeptBubble();
+
     private _bubbleById(id: string): StreamingBubble | null {
         const vp = this.binding.viewport;
         if (!vp) return null;
-        return vp.querySelector(
+        return this._keptBubble.find(vp, id, () => vp.querySelector(
             `aparte-chat-bubble[message-id="${cssEscape(id)}"]`,
-        ) as unknown as StreamingBubble | null;
+        )) as unknown as StreamingBubble | null;
     }
 
     /**

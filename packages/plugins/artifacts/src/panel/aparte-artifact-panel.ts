@@ -123,6 +123,7 @@ export class AparteArtifactPanel extends ElementBase {
         // An IME's Escape cancels a candidate in a field inside: the field's.
         if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
         event.preventDefault();
+        event.stopPropagation();
         this._emitClose();
     };
     /**

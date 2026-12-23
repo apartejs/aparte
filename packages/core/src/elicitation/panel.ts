@@ -366,20 +366,20 @@ function buildEnumField(
      * thing this file refuses a hundred lines above when it makes one choice one
      * button. The field still opens; only the focus waits for a real activation.
      *
-     * A keydown flag rather than a `click` listener, because the source is the only
-     * truthful discriminator: Firefox has dispatched `click` on arrow-key radio
-     * selection. A click clears the flag before its own `change` (activation fires
-     * `change` after the click event), so an arrow pressed earlier cannot disarm a
-     * later click.
+     * A keydown flag, because the key is the only truthful discriminator: a browser
+     * dispatches a `click` with the arrow that selects a radio, before its `change`. So
+     * a click proves nothing and does not clear the flag; the key coming up does, and a
+     * press of the pointer. And only a change of "Other…" itself moves the focus: ticking
+     * another box beside it is not asking to write.
      */
     let arrowed = false;
     list.addEventListener('keydown', (e) => { arrowed = (e as KeyboardEvent).key.startsWith('Arrow'); });
-    list.addEventListener('click', () => { arrowed = false; });
-    list.addEventListener('change', () => {
+    for (const type of ['keyup', 'pointerdown']) list.addEventListener(type, () => { arrowed = false; });
+    list.addEventListener('change', (e) => {
         const o = other();
         if (o && otherText) {
             otherText.style.display = o.checked ? '' : 'none';
-            if (o.checked && !arrowed) otherText.focus();
+            if (o.checked && e.target === o && !arrowed) otherText.focus();
         }
         arrowed = false;
         onChange();

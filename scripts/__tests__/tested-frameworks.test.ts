@@ -12,11 +12,11 @@ describe('tested-frameworks', () => {
             react: '19',
             vue: '3.5',
             svelte: ['4', '5'],
-            angular: ['19', '21'],
+            angular: ['19', '21', '22'],
             next: '15',
             nuxt: '3',
             sveltekit: '2',
-            angularSsr: '21',
+            angularSsr: ['21', '22'],
         });
     });
 });

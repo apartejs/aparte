@@ -734,11 +734,22 @@ describe('AparteClient', () => {
             return target;
         }
 
+        /** A config whose one model answers with nothing: an edit changes nothing without one. */
+        function answering(): AparteConfig {
+            const config = new AparteConfig();
+            config.registerAIProvider({
+                id: 'mock', getMetadata: () => ({ id: 'mock', name: 'M' }), getModels: () => [{ id: 'm', name: 'M' }],
+                chat: async () => new ReadableStream({ start: (out) => out.close() }),
+            } as never);
+            config.setModelConfig({ defaultProvider: 'mock', defaultModel: 'm' });
+            return config;
+        }
+
         it('updates the user message content with the new value', async () => {
             const target = makeEditTarget();
             document.body.appendChild(target);
 
-            client = new AparteClient({ autoRegister: false });
+            client = new AparteClient({ autoRegister: false, config: answering() });
             client.start();
 
             window.dispatchEvent(new CustomEvent('aparte-edit', {
@@ -755,7 +766,7 @@ describe('AparteClient', () => {
             const target = makeEditTarget({ withTruncateResponsesAfter: true });
             document.body.appendChild(target);
 
-            client = new AparteClient({ autoRegister: false });
+            client = new AparteClient({ autoRegister: false, config: answering() });
             client.start();
 
             window.dispatchEvent(new CustomEvent('aparte-edit', {
@@ -773,7 +784,7 @@ describe('AparteClient', () => {
             const target = makeEditTarget({ withTruncateResponsesAfter: false });
             document.body.appendChild(target);
 
-            client = new AparteClient({ autoRegister: false });
+            client = new AparteClient({ autoRegister: false, config: answering() });
             client.start();
 
             window.dispatchEvent(new CustomEvent('aparte-edit', {

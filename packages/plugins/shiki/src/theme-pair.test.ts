@@ -8,6 +8,7 @@
  * stylesheet reads the right one under core's `[data-aparte-theme="dark"]`.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
+import { createHighlighter } from 'shiki';
 import { setupShikiProviderFromHighlighter } from './core.js';
 import { aparteGlobalConfig } from '@aparte/core';
 
@@ -66,5 +67,47 @@ describe('a light/dark theme pair', () => {
     it('adds no stylesheet for a single theme — nothing to switch', () => {
         setupShikiProviderFromHighlighter({ getLoadedLanguages: () => [], codeToHtml: () => '' }, { theme: 'github-dark' });
         expect(document.getElementById('aparte-shiki-theme-pair')).toBeNull();
+    });
+});
+
+/**
+ * Every code block of core sits on `--aparte-code-bg`, a colour an app can set. A highlighted
+ * one kept its theme's background, so setting it did nothing once Shiki was in. The colours of a
+ * theme are made for a light or a dark ground, so only a pair that follows the chat moves.
+ */
+describe('the background of highlighted code', () => {
+    const highlighterOf = (types: Record<string, string>) => ({
+        getLoadedLanguages: () => [], codeToHtml: () => '', getTheme: (name: string) => ({ type: types[name] }),
+    });
+    const types = { paper: 'light', night: 'dark', dusk: 'dark' };
+    const ground = () => document.getElementById('aparte-shiki-code-bg')?.textContent ?? null;
+
+    it('is the one set for code, when the pair is light in light and dark in dark', () => {
+        setupShikiProviderFromHighlighter(highlighterOf(types), { theme: { light: 'paper', dark: 'night' } });
+        expect(ground()).toBe('.shiki{background-color:var(--aparte-code-bg)}');
+        // After the pair's own sheet, whose rule has the same weight.
+        const ids = Array.from(document.querySelectorAll('style')).map((s) => s.id);
+        expect(ids.indexOf('aparte-shiki-code-bg')).toBeGreaterThan(ids.indexOf('aparte-shiki-theme-pair'));
+    });
+
+    it('reads what Shiki itself says of its themes', async () => {
+        const highlighter = await createHighlighter({ themes: ['github-light', 'github-dark'], langs: [] });
+        setupShikiProviderFromHighlighter(highlighter, { theme: { light: 'github-dark', dark: 'github-dark' } });
+        expect(ground()).toBeNull();
+        setupShikiProviderFromHighlighter(highlighter, { theme: { light: 'github-light', dark: 'github-dark' } });
+        expect(ground()).not.toBeNull();
+    });
+
+    it.each([
+        ['code kept dark in a light chat', { light: 'dusk', dark: 'night' }],
+        ['one theme', 'night'],
+    ])('stays the theme\'s own for %s', (_name, theme) => {
+        setupShikiProviderFromHighlighter(highlighterOf(types), { theme });
+        expect(ground()).toBeNull();
+    });
+
+    it("stays the theme's own when the highlighter cannot say what its themes are", () => {
+        setupShikiProviderFromHighlighter({ getLoadedLanguages: () => [], codeToHtml: () => '' }, { theme: { light: 'paper', dark: 'night' } });
+        expect(ground()).toBeNull();
     });
 });

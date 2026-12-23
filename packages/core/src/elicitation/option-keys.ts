@@ -10,8 +10,8 @@
  *    the list: "I have 2…" must not pick option 2.
  *  - **Escape** is "Skip" on a question, and on an approval the option whose tone is
  *    `deny` — only when there is exactly one, because with two a key cannot know which
- *    refusal was meant. It is always `preventDefault()`ed once it acted: the launcher
- *    closes on an Escape nobody handled.
+ *    refusal was meant. Once it acted the key is cancelled and goes no further: the launcher
+ *    closes on an Escape nobody handled, and an app's own dialog on any it hears.
  *
  * Inert in a text field (the "Other" field, the instruction), on a repeated key, with a
  * modifier, and during IME composition — a digit or Escape there means something else.
@@ -60,6 +60,7 @@ export function bindOptionKeys(panel: HTMLElement): () => void {
             const answer = skip ?? (denies.length === 1 ? denies[0]! : null);
             if (!answer) return;
             e.preventDefault();
+            e.stopPropagation();
             answer.click();
         }
     };

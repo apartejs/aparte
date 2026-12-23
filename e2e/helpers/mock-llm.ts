@@ -72,6 +72,13 @@ const LONG_THINKING_LINES = [
 /** The bold run a spec asserts is real markup rather than literal asterisks. */
 export const MOCK_THINKING_BOLD = 'bold conclusion';
 export const MOCK_CODE_MARK = 'aparteCodeFixture';
+/** The `code-in-a-list` scenario: numbered steps, each with its command four spaces in, as models write them. */
+export const MOCK_STEPS = [
+    '1.  Install it:', '', '    ```bash', '    npm install \\', '      --save-dev', '    ```', '', '    It takes a minute.',
+    '2.  Start it:', '', '    ```bash', '    npm start', '    ```', '', '3.  Open the page.', '', 'That is all.',
+].join('\n');
+/** How many characters of it each event carries. */
+export const MOCK_STEPS_PIECE = 5;
 /** The heading inside the `<artifact>` the `artifact` scenario streams. */
 export const MOCK_ARTIFACT_MARK = 'aparte artifact fixture';
 /** The title the tag carries — what the card shows in its header. */
@@ -125,6 +132,7 @@ const DEFAULT_MODELS: MockModel[] = [{ id: MOCK_MODEL_ID, name: 'Aparte E2E Mode
  * - `text` — the default markdown reply (bold + a second line for height)
  * - `thinking` — `reasoning_content` deltas, then text: a thinking segment
  * - `code` — a fenced block: the code segment, its header and copy button
+ * - `code-in-a-list` — numbered steps with a fenced block in each (`MOCK_STEPS`)
  * - `artifact` — an `<artifact>` tag in the prose, cut across deltas
  * - `artifact-revise` — the same document first, then, on every later request, the
  *   document REWRITTEN under the id the history gave back: what a model does when it
@@ -146,6 +154,7 @@ export type LlmScenario =
     | 'thinking'
     | 'long-thinking'
     | 'code'
+    | 'code-in-a-list'
     | 'artifact'
     | 'artifact-revise'
     | 'tool-call'
@@ -338,6 +347,12 @@ function bodyForScenario(scenario: LlmScenario): string {
                 contentEvent(`export const ${MOCK_CODE_MARK} = 42;\n`),
                 contentEvent('```\n'),
                 contentEvent('\nThat is all.'),
+                finishEvent(), usageEvent(), DONE,
+            ].join('');
+
+        case 'code-in-a-list':
+            return [
+                ...MOCK_STEPS.match(new RegExp(`.{1,${MOCK_STEPS_PIECE}}`, 'gs'))!.map(contentEvent),
                 finishEvent(), usageEvent(), DONE,
             ].join('');
 

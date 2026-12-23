@@ -1,5 +1,5 @@
 import type { AparteSendEventDetail } from '../types/events.js';
-import type { AparteComposer } from '../components/composer/aparte-composer.js';
+import type { AparteComposer, AparteQueuedMessage } from '../components/composer/aparte-composer.js';
 import type { AparteStorageAdapter } from './types.js';
 import { cssEscape } from '../utils/css-escape.js';
 import type { AparteMessage, AparteAttachment, AparteCompactDoneEventDetail, AparteToolCallSegment } from '../types/index.js';
@@ -11,6 +11,7 @@ import { aparteGlobalConfig } from '../config/aparte-config.js';
 import type { AparteConfig } from '../config/aparte-config.js';
 import { filesToAttachments } from '../utils/files-to-attachments.js';
 import { uuid } from '../utils/uuid.js';
+import { ownCopy } from '../utils/own-copy.js';
 import {
     conversationStatusFrom,
     conversationStatusOf,
@@ -19,6 +20,7 @@ import {
     type AparteConversationStatus,
 } from './conversation-status.js';
 import { offerOpenConversation } from './open-conversation.js';
+import { mergeTranscripts, type Transcript } from './merge.js';
 
 /**
  * Abstract binding between a chat UI and the conversation lifecycle.
@@ -179,6 +181,8 @@ export class AparteConversationController {
     private _turn: { id: string; status: AparteConversationStatus } | null = null;
     /** The reply the turn in flight writes into, from its `aparte-message-start`. */
     private _turnMessage: string | null = null;
+    /** The conversation as this chat last read or saved it: a save writes what it changed since. */
+    private _base: Transcript = { messages: [] };
 
     private _onSendCapture: ((e: Event) => void) | null = null;
     private _onPathChanged: ((e: Event) => void) | null = null;
@@ -227,6 +231,7 @@ export class AparteConversationController {
                 this._isStreaming = false;
             }
             this._activeId = null;
+            this._base = { messages: [] };
             this._binding.clearMessages();
             // Deleted while its messages were on their way: the fetch sees the id gone
             // and does nothing, so the wait it showed ends here.
@@ -709,6 +714,7 @@ export class AparteConversationController {
     async setConversationId(id: string | null): Promise<void> {
         if (!this._options.keepDrafts || id === this._activeId) {
             await this._openConversation(id);
+            this._giveQueueBack(id);
             return;
         }
         const call = ++this._draftCalls;
@@ -722,6 +728,24 @@ export class AparteConversationController {
             if (call === this._draftCalls) this._draftAway = false;
         }
         if (call === this._draftCalls) await this._restoreDraft(call);
+        if (call === this._draftCalls) this._giveQueueBack(id);
+    }
+
+    /** By conversation, the messages that waited for a reply this chat left; the empty key as for {@link _drafts}. */
+    private readonly _queues = new Map<string, AparteQueuedMessage[]>();
+
+    /** They belong to the conversation they were written in, not to the field: leaving takes them along… */
+    private _leaveQueue(): void {
+        const waiting = this._composer?._takeQueue?.() ?? [];
+        if (waiting.length > 0) this._queues.set(this._openId() ?? '', waiting);
+    }
+
+    /** …and coming back puts them in its field, unsent, as a Stop does. Not for an opening the person left meanwhile. */
+    private _giveQueueBack(id: string | null): void {
+        const waiting = this._activeId === id ? this._queues.get(id ?? '') : undefined;
+        if (!waiting) return;
+        this._queues.delete(id ?? '');
+        this._composer?._backToField(waiting);
     }
 
     /** Drafts by conversation; the empty key is a chat that has no conversation yet. */
@@ -791,9 +815,11 @@ export class AparteConversationController {
             this._keptManager = null;
         }
         const manager = this._manager();
+        if (isSwitch) this._leaveQueue();
         // Abort any in-flight stream tied to this binding only when actually
         // switching to a different conversation.
-        if (isSwitch && this._isStreaming) {
+        const cutShort = isSwitch && this._isStreaming;
+        if (cutShort) {
             // The lists first, about the conversation being left: a running turn ends
             // here, whenever its aborted event comes; a paused one survives the switch
             // (see a-paused-turn-survives-a-switch), so its conversation keeps waiting.
@@ -821,7 +847,8 @@ export class AparteConversationController {
             // Always sync the manager to null so external observers (e.g. sidebar
             // active-id highlight) reflect the cleared state — even when this
             // controller instance already has _activeId = null (new mount on root).
-            if (isSwitch) this._persistActive();
+            // A reply cut above is saved already, marked as cut: once more would take the mark off.
+            if (isSwitch && !cutShort) this._persistActive();
             // Abort any in-flight stream when navigating away to home (null),
             // mirroring the same guard that exists for non-null switches above.
             if (isSwitch && this._isStreaming) {
@@ -835,8 +862,10 @@ export class AparteConversationController {
                 this._isStreaming = false;
             }
             this._activeId = null;
+            this._base = { messages: [] };
             manager?.clearActive();
-            if (isSwitch) this._binding.clearMessages();
+            // The manager keeps the conversation being left, its files included: their URLs stay good.
+            if (isSwitch) this._binding.clearMessages({ revokeAttachments: false });
             // A new chat is not a conversation on its way: a wait shown for a fetch the
             // user just left ends here (that call sees the id moved and does nothing).
             this._showWait(false);
@@ -896,6 +925,7 @@ export class AparteConversationController {
             console.warn('[ConversationController] unknown id or no manager — clearing. manager:', !!manager, 'conv:', !!conv);
             // Unknown id (or no manager) — treat as clear to keep state consistent.
             this._activeId = null;
+            this._base = { messages: [] };
             manager?.clearActive();
             this._binding.clearMessages();
             // Same rule as the new-chat branch above: an id nobody knows — a deep link to
@@ -922,7 +952,7 @@ export class AparteConversationController {
         const fetching = !manager.isLoaded(id);
         if (fetching) {
             this._showWait(true);
-            this._binding.clearMessages();
+            this._binding.clearMessages({ revokeAttachments: false });
             let loaded = false;
             try {
                 loaded = await manager.ensureFull(id);
@@ -949,12 +979,16 @@ export class AparteConversationController {
         }
         this._isLoadingConversation = true;
         try {
-            this._binding.setMessages([...(record.messages ?? [])]);
+            // A copy: a view that writes into its messages in place would otherwise write
+            // into the manager's record, which then finds nothing changed at the next save.
+            const seen = new Map<unknown, unknown>();
+            this._base = { messages: record.messages, tree: record.tree };
+            this._binding.setMessages(ownCopy(record.messages ?? [], seen));
             // If the conversation has a full tree snapshot and the binding supports
             // importing it, restore the branch topology on top. This is a no-op
             // for bindings that don't implement importTree.
             if (record.tree && this._binding.importTree) {
-                this._binding.importTree(record.tree);
+                this._binding.importTree(ownCopy(record.tree, seen));
             }
         } finally {
             this._isLoadingConversation = false;
@@ -1051,16 +1085,25 @@ export class AparteConversationController {
         // Only a running turn's reply is interrupted: a paused one is saved with its pause,
         // which comes back after a reload.
         const cut = interrupted && this._turn?.status !== 'waiting' ? this._turnMessage : null;
-        const msgs = this._binding.getMessages().map((m) => savedCopy(m, m.id === cut));
+        const mine: Transcript = { messages: this._binding.getMessages().map((m) => savedCopy(m, m.id === cut)) };
         // Export the full branch tree when the binding supports it, settled the same way.
-        let tree = this._binding.exportTree?.();
+        const tree = this._binding.exportTree?.();
         if (tree) {
-            tree = {
+            mine.tree = {
                 headId: tree.headId,
                 messages: tree.messages.map(({ message, parentId }) => ({ message: savedCopy(message, message.id === cut), parentId })),
             };
         }
-        void manager.updateMessages(this._activeId, msgs, tree);
+        const id = this._activeId;
+        const record = (): AparteConversation | undefined => manager.conversations.find((c) => c.id === id);
+        const stands = record();
+        // Somebody else wrote in this conversation since: another chat of the page, or another tab
+        // the manager heard of. What this chat changed goes on it, never over it.
+        const saved = !stands || (stands.messages === this._base.messages && stands.tree === this._base.tree)
+            ? mine : mergeTranscripts(this._base, mine, stands);
+        void manager.updateMessages(id, saved.messages, saved.tree);
+        const now = record();
+        this._base = saved !== mine || !now ? ownCopy(mine) : { messages: now.messages, tree: now.tree };
     }
 
     /** `ConversationManagerOptions.saveWhileStreaming` of the manager in use (5000 when there is none yet). */
