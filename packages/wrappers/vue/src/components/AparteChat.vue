@@ -174,7 +174,8 @@ onMounted(() => {
     hostId,
     host: rootRef.value as HTMLElement,
     viewport: viewportRef.value ?? null,
-    getMessages: () => internalMessages.value,
+    // The messages themselves: Vue's reactive copies are other objects, and the chat holds these.
+    getMessages: () => toRaw(internalMessages.value) as AparteMessage[],
     setMessages: (m) => { internalMessages.value = m as AparteMessage[]; },
     onMessagesChange: (m) => {
       emit('messagesChange', m as AparteMessage[]);

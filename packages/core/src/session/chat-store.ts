@@ -1,0 +1,460 @@
+/**
+ * The chat's state, with no page: the message tree, and the one place it is written.
+ *
+ * Every write names its message. A value it hands out is never changed afterwards: a write puts a
+ * new object in the tree, so a view compares references, and a copy somebody kept stays a copy.
+ * A view subscribes, and hears each change once, synchronously, after the tree holds it.
+ */
+import type { AparteLogicConfig } from '../config/logic-config.js';
+import type { AparteUsage } from '../types/chat.js';
+import { APARTE_DERIVED_SEGMENTS, type AparteMessage } from '../types/models.js';
+import type { AparteSegment } from '../types/segments.js';
+import type { AparteStreamBlock } from '../types/stream-blocks.js';
+import { parseMarkdownToSegments } from '../parsers/index.js';
+import { AparteMessageRepository, replaceMessage, type ExportedMessageRepository } from '../runtime/message-repository.js';
+import { isAwaitingReply } from '../utils/is-awaiting-reply.js';
+import { isModelReply } from '../utils/is-model-reply.js';
+import {
+    adoptMessageSegments,
+    isTerminalStatus,
+    mergeSegmentUpdate,
+    openSegmentIds,
+    renumberSegments,
+    stampSegmentActivity,
+    stampSegmentOnInsert,
+    stampSegmentOnUpdate,
+} from '../utils/segments.js';
+
+/** What a view is told, once the tree holds it. */
+export type ChatStoreChange =
+    /** `quiet`: one of a whole conversation being set. `recorded`: its owner draws it itself. */
+    | { type: 'message-added'; message: AparteMessage; historical: boolean; quiet: boolean; recorded?: boolean }
+    | { type: 'message-updated'; messageId: string; message: AparteMessage; updates: Partial<AparteMessage> }
+    | { type: 'message-completed'; messageId: string; message: AparteMessage }
+    | { type: 'text'; messageId: string; chunk: string; replace: boolean }
+    | { type: 'segment-added'; messageId: string; segment: AparteSegment }
+    | { type: 'segment-text'; messageId: string; segmentId: string; chunk: string }
+    | { type: 'segment-updated'; messageId: string; segmentId: string; updates: Partial<AparteSegment> }
+    | { type: 'segment-removed'; messageId: string; segmentId: string }
+    | { type: 'usage'; messageId: string; usage: AparteUsage }
+    | { type: 'step'; messageId: string; name: string | null; detail?: Record<string, unknown> }
+    /** The path is another one: a version was added or chosen, a tree was read. */
+    | { type: 'path' }
+    | { type: 'removed'; messageIds: string[] }
+    | { type: 'cleared' };
+
+/**
+ * An assistant reply handed over as a markdown string, split the way the stream would
+ * have split it — fences to `code` segments, `<think>` to a reasoning block, the
+ * registered stream blocks to theirs. Anything else comes back untouched: a message
+ * that already carries segments, a person's message (their fences are their own), an
+ * empty or multimodal content, and plain prose with nothing to split, which keeps the
+ * cheaper content path.
+ *
+ * What it derived, it MARKS — see {@link markDerivedSegments}.
+ */
+function withParsedSegments(message: AparteMessage, blocks: AparteStreamBlock[]): AparteMessage {
+    // The model's grammar is the model's: an advisor's message and a notice keep their text.
+    if (!isModelReply(message) || message.segments?.length) return message;
+    if (typeof message.content !== 'string' || !message.content.trim()) return message;
+    const segments = parseMarkdownToSegments(message.content, { blocks });
+    const onlyProse = segments.length <= 1 && segments.every((s) => s.type === 'text');
+    return onlyProse ? message : markDerivedSegments({ ...message, segments });
+}
+
+/**
+ * Say that THIS array of segments is core's reading of the message's own `content`,
+ * not something the host wrote.
+ *
+ * Opening a stored conversation runs the parser over every markdown reply, so
+ * `getMessages()` can differ from what the store holds. The marker lets the manager's
+ * "did anything change?" comparison ignore a derived array, so merely reading a
+ * conversation does not bump `updatedAt` or rewrite the stored row.
+ *
+ * Non-enumerable on purpose: a spread, `JSON.stringify` and a storage adapter never
+ * carry it, so nothing of this reaches the wire. Which is also why every place that
+ * copies a marked message has to put it back ({@link hasDerivedSegments} asks).
+ */
+function markDerivedSegments<T extends object>(message: T): T {
+    Object.defineProperty(message, APARTE_DERIVED_SEGMENTS, { value: true, enumerable: false, configurable: true });
+    return message;
+}
+
+/** A copy of a message, for a caller whose object must stay its own. */
+export function copyOfMessage(message: AparteMessage): AparteMessage {
+    const copy = { ...message };
+    return hasDerivedSegments(message) ? markDerivedSegments(copy) : copy;
+}
+
+/** True when {@link withParsedSegments} is the author of this message's segments. */
+function hasDerivedSegments(message: AparteMessage): boolean {
+    return (message as unknown as Record<symbol, unknown>)[APARTE_DERIVED_SEGMENTS] === true;
+}
+
+/**
+ * Where an element leaves the store it draws. `Symbol.for`, so two copies of core on one page agree;
+ * numbered by the major version: an element of a 1.x has no such store, and is written through its
+ * public methods.
+ */
+const CHAT_STORE = Symbol.for('aparte.chatStore.2');
+
+/** Let {@link storeOf} find the store `element` draws. A slot, not a property an app would take as API. */
+export function offerStore(element: object, read: () => ChatStore): void {
+    Object.defineProperty(element, CHAT_STORE, { get: read, configurable: true });
+}
+
+/** The store an element draws, if it is one of aparté's. */
+export function storeOf(element: unknown): ChatStore | undefined {
+    return (element as { [CHAT_STORE]?: ChatStore } | null | undefined)?.[CHAT_STORE];
+}
+
+export class ChatStore {
+    private readonly _repo = new AparteMessageRepository();
+    /** The tree, once the owner of a list this store follows had its say. See {@link follow}. */
+    private get _tree(): AparteMessageRepository {
+        this._catchUp?.();
+        return this._repo;
+    }
+    private _catchUp: (() => void) | null = null;
+    private readonly _listeners = new Set<(change: ChatStoreChange) => void>();
+
+    /** `config`: asked again at each use, so a chat given another config parses and stamps with it. */
+    constructor(private readonly _config: () => Pick<AparteLogicConfig, 'getStreamBlocks' | 'getSegmentDefaults'>) {}
+
+    // ── read ───────────────────────────────────────────────────────────────
+
+    get headId(): string | null { return this._tree.headId; }
+    /** The active path, root to head: a new array, the messages themselves. */
+    getMessages(): AparteMessage[] { return this._tree.getMessages(); }
+    /** Every message of the tree, whatever the branch. */
+    getAllMessages(): AparteMessage[] { return this._tree.getAllMessages(); }
+    getMessage(id: string): AparteMessage | undefined { return this._tree.getMessageById(id); }
+    /** `null` at the root, `undefined` for a message the tree does not hold. */
+    getParentId(id: string): string | null | undefined { return this._tree.getMessage(id)?.parentId; }
+    getBranches(id: string): string[] { return this._tree.getBranches(id); }
+    exportTree(): ExportedMessageRepository { return this._tree.export(); }
+
+    /**
+     * The message being written, anywhere in the TREE and not on the active path alone: a retry
+     * takes the reply it supersedes off the path, and that one may still be streaming. One that
+     * left the path is answered before the head.
+     */
+    get streamingId(): string | null {
+        const head = this._tree.headId;
+        let atHead: string | null = null;
+        for (const message of this._tree.getAllMessages()) {
+            if (!message.isStreaming) continue;
+            if (message.id !== head) return message.id;
+            atHead = message.id;
+        }
+        return atHead;
+    }
+
+    /**
+     * Something else holds a list its owner may replace at any time (a framework's state):
+     * `catchUp` runs before every read and every write, and calls {@link adopt} when it changed.
+     * Returns what ends it.
+     */
+    follow(catchUp: () => void): () => void {
+        let running = false;
+        const run = (): void => {
+            if (running) return;
+            running = true;
+            try { catchUp(); } finally { running = false; }
+        };
+        this._catchUp = run;
+        return () => { if (this._catchUp === run) this._catchUp = null; };
+    }
+
+    subscribe(listener: (change: ChatStoreChange) => void): () => void {
+        this._listeners.add(listener);
+        return () => { this._listeners.delete(listener); };
+    }
+
+    private _emit(change: ChatStoreChange): void {
+        for (const listener of [...this._listeners]) listener(change);
+    }
+
+    // ── write: messages ────────────────────────────────────────────────────
+
+    /** Every change of a message goes through here: another object takes its place. */
+    private _put(before: AparteMessage, updates: Partial<AparteMessage>): void {
+        const next = { ...before, ...updates };
+        if (hasDerivedSegments(before)) markDerivedSegments(next);
+        replaceMessage(this._repo, before.id, next);
+    }
+
+    /**
+     * A message as the tree keeps it: parsed, its segments stamped, in an array of its own.
+     *
+     * One grammar, every path. A reply that arrives as a markdown STRING — from a loop of the
+     * app's, a store's `setMessages`, an `importTree` — goes through the parser the stream uses,
+     * with the same registered blocks. Without it the fence the stream would have made a `code`
+     * segment (the card, the filename, the copy button) came out as a bare <pre>, and a `<think>`
+     * stayed text.
+     *
+     * `historical` is a parameter and not a guess. A message may arrive with its segments, and the
+     * two reasons are not the same act: an app injecting a prefix, or the client's own error, is
+     * producing something NOW, while a conversation handed back already happened — stamped live,
+     * one from three weeks ago claimed that each of its segments had started this second.
+     */
+    private _prepare(given: AparteMessage, { historical }: { historical: boolean }): AparteMessage {
+        const message = withParsedSegments(given, this._config().getStreamBlocks());
+        const stored: AparteMessage = historical
+            ? adoptMessageSegments(message)
+            : message.segments?.length
+                ? { ...message, segments: message.segments.reduce<AparteSegment[]>((acc, segment) => {
+                    acc.push(stampSegmentOnInsert(acc, segment, message.id, this._config().getSegmentDefaults(segment.type)));
+                    return acc;
+                }, []) }
+                // Nothing to add: the very object it was given, which a framework's list compares.
+                : message;
+        // A message that ARRIVES waiting for its text (a pending shell, a reply the host is about
+        // to write into) is a streaming one from here on, or what is read-only during a reply
+        // would not be until its first update. Not a historical one: a conversation saved
+        // mid-reply is a record, not a turn.
+        const next = !historical && isAwaitingReply(message) ? { ...stored, isStreaming: true } : stored;
+        // A copy does not carry the marker.
+        if (hasDerivedSegments(message)) markDerivedSegments(next);
+        return next;
+    }
+
+    /** Add a message after the head. `historical`: it already happened, nothing of it starts now. */
+    append(message: AparteMessage, options?: { historical?: boolean }): void {
+        this._append(message, { historical: options?.historical === true, quiet: false });
+    }
+
+    private _append(message: AparteMessage, how: { historical: boolean; quiet: boolean }): void {
+        const stored = this._prepare(message, how);
+        this._tree.addOrUpdateMessage(this._tree.headId, stored);
+        this._emit({ type: 'message-added', message: stored, ...how });
+    }
+
+    /** Record a message its owner holds and draws already: nothing parsed, nothing stamped anew. */
+    record(message: AparteMessage): void {
+        const stored = adoptMessageSegments({ ...message });
+        if (isAwaitingReply(message)) stored.isStreaming = true;
+        this._tree.addOrUpdateMessage(this._tree.headId, stored);
+        this._emit({ type: 'message-added', message: stored, historical: true, quiet: true, recorded: true });
+    }
+
+    /** A hand-written stream needs no shell: the reply it writes into starts here. */
+    ensure(messageId: string): void {
+        if (this._tree.getMessageById(messageId)) return;
+        this._tree.addOrUpdateMessage(this._tree.headId, {
+            id: messageId, role: 'assistant', content: '', timestamp: Date.now(), isStreaming: true, status: 'streaming',
+        });
+    }
+
+    /** An id the tree does not hold is a no-op: the message may have been removed under a turn. */
+    update(messageId: string, updates: Partial<AparteMessage>): void {
+        const before = this._tree.getMessageById(messageId);
+        if (!before) return;
+        this._put(before, updates.status
+            ? { ...updates, isStreaming: updates.status === 'streaming' || updates.status === 'pending' }
+            : updates);
+        // The path a completed turn takes: a loop reports its end with a status.
+        if (updates.status && isTerminalStatus(updates.status)) this._settle(messageId);
+        this._emit({ type: 'message-updated', messageId, message: this._tree.getMessageById(messageId)!, updates });
+    }
+
+    complete(messageId: string): void {
+        const before = this._tree.getMessageById(messageId);
+        if (!before) return;
+        this._put(before, { isStreaming: false, status: 'completed' });
+        this._settle(messageId);
+        this._emit({ type: 'message-completed', messageId, message: this._tree.getMessageById(messageId)! });
+    }
+
+    /**
+     * Close a finished message's still-open segments: nothing in the stream says a thinking block
+     * is over, the message's end is its end.
+     *
+     * One `updateSegment` each, not a loop that writes `isStreaming`: a view hears it that way, so
+     * a renderer learns that its segment settled, writes its duration and flushes its last text.
+     */
+    private _settle(messageId: string): void {
+        const segments = this._tree.getMessageById(messageId)?.segments;
+        if (!segments) return;
+        for (const id of openSegmentIds(segments)) this.updateSegment(messageId, id, { isStreaming: false });
+    }
+
+    /** Add to the message's `content`. */
+    appendText(messageId: string, chunk: string): void {
+        const message = this._tree.getMessageById(messageId);
+        if (!message) return;
+        this._put(message, { content: (message.content || '') + chunk });
+        this._emit({ type: 'text', messageId, chunk, replace: false });
+    }
+
+    setText(messageId: string, content: string): void {
+        const message = this._tree.getMessageById(messageId);
+        if (message) this._put(message, { content });
+        this._emit({ type: 'text', messageId, chunk: content, replace: true });
+    }
+
+    setUsage(messageId: string, usage: AparteUsage): void {
+        const message = this._tree.getMessageById(messageId);
+        if (message) this._put(message, { usage });
+        this._emit({ type: 'usage', messageId, usage });
+    }
+
+    /** Live only: said to the views, never kept on the message. */
+    setStep(messageId: string, name: string | null, detail?: Record<string, unknown>): void {
+        this._emit({ type: 'step', messageId, name, ...(detail ? { detail } : {}) });
+    }
+
+    // ── write: segments ────────────────────────────────────────────────────
+
+    /** Stamped here, before anyone sees it, and with THIS chat's defaults: see `utils/segments.ts`. */
+    addSegment(messageId: string, segment: AparteSegment): void {
+        const message = this._tree.getMessageById(messageId);
+        if (!message) return;
+        const segments = message.segments ?? [];
+        const stamped = stampSegmentOnInsert(segments, segment, messageId, this._config().getSegmentDefaults(segment.type));
+        this._put(message, { segments: [...segments, stamped] });
+        this._emit({ type: 'segment-added', messageId, segment: stamped });
+    }
+
+    appendToSegment(messageId: string, segmentId: string, chunk: string): void {
+        const message = this._tree.getMessageById(messageId);
+        if (!message) return;
+        const at = message.segments?.findIndex((s) => s.id === segmentId) ?? -1;
+        const segment = message.segments?.[at];
+        if (segment && 'content' in segment) {
+            const segments = message.segments!.slice();
+            segments[at] = {
+                ...segment,
+                content: (segment as { content: string }).content + chunk,
+                // Content arriving IS the segment's activity, so this is what `endedAt` measures.
+                // Without it a thinking block's end would be whenever someone noticed it had
+                // stopped (the end of the turn, the next segment), and both fold the waiting that
+                // followed into the duration.
+                ...stampSegmentActivity(segment),
+            } as AparteSegment;
+            this._put(message, { segments });
+        }
+        this._emit({ type: 'segment-text', messageId, segmentId, chunk });
+    }
+
+    /** An update that settles the segment carries its `endedAt`, whoever sends it. */
+    updateSegment(messageId: string, segmentId: string, updates: Partial<AparteSegment>): void {
+        const message = this._tree.getMessageById(messageId);
+        const at = message?.segments?.findIndex((s) => s.id === segmentId) ?? -1;
+        if (!message || at === -1) return;
+        const current = message.segments![at]!;
+        const stamped = stampSegmentOnUpdate(current, updates);
+        const segments = message.segments!.slice();
+        segments[at] = mergeSegmentUpdate(current, stamped);
+        this._put(message, { segments });
+        this._emit({ type: 'segment-updated', messageId, segmentId, updates: stamped });
+    }
+
+    removeSegment(messageId: string, segmentId: string): void {
+        const message = this._tree.getMessageById(messageId);
+        if (message?.segments?.some((s) => s.id === segmentId)) {
+            const segments = message.segments.filter((s) => s.id !== segmentId).map((s) => ({ ...s }));
+            // `index` is a position, so a removal has to close the gap it left.
+            renumberSegments(segments);
+            this._put(message, { segments });
+        }
+        this._emit({ type: 'segment-removed', messageId, segmentId });
+    }
+
+    // ── write: the tree ────────────────────────────────────────────────────
+
+    /** Another answer beside a reply, or an answer under a question; it becomes the path. */
+    addSiblingOf(existingId: string, message: AparteMessage): string | null {
+        const existing = this._tree.getMessage(existingId);
+        if (!existing) return null;
+        // A reply added empty is a turn that starts here, before its first update says so.
+        this.insert(
+            existing.message.role === 'user' ? existingId : existing.parentId,
+            isAwaitingReply(message) ? { ...message, isStreaming: true } : { ...message },
+        );
+        return message.id;
+    }
+
+    /** Add under `parentId`, and go there. */
+    insert(parentId: string | null, message: AparteMessage): void {
+        this._tree.addOrUpdateMessage(parentId, message);
+        this._tree.switchToBranch(message.id);
+        this._emit({ type: 'path' });
+    }
+
+    switchTo(messageId: string): void {
+        this._tree.switchToBranch(messageId);
+        this._emit({ type: 'path' });
+    }
+
+    /** Every answer to a question goes, and the question is the head again. */
+    removeAnswersTo(userMessageId: string): void {
+        const path = this._tree.getMessages();
+        this._tree.clearChildren(userMessageId);
+        const at = path.findIndex((m) => m.id === userMessageId);
+        this._emit({ type: 'removed', messageIds: at >= 0 ? path.slice(at + 1).map((m) => m.id) : [] });
+    }
+
+    /** A message of the path and everything after it go. */
+    removeFrom(messageId: string): void {
+        const path = this._tree.getMessages();
+        const at = path.findIndex((m) => m.id === messageId);
+        if (at === -1) return;
+        this._tree.resetHead(messageId);
+        this._emit({ type: 'removed', messageIds: path.slice(at).map((m) => m.id) });
+    }
+
+    /**
+     * Take the path from a list somebody else owns (a framework's state): its messages, its order,
+     * and what the list no longer has is removed. Never a merge message by message: that brought
+     * back a message the parent had deleted, and sent it to the model.
+     *
+     * Silent: that owner draws it. A list with nothing in common with the path is another
+     * conversation, and nothing of this one stays.
+     */
+    adopt(list: readonly AparteMessage[]): void {
+        const path = this._repo.getMessages();
+        const kept = new Set(list.map((m) => m.id));
+        if (path.length > 0 && !path.some((m) => kept.has(m.id))) this._repo.clear();
+        let parentId: string | null = null;
+        for (const given of list) {
+            const known = this._repo.getMessage(given.id);
+            if (!known) {
+                this._repo.addOrUpdateMessage(parentId, isAwaitingReply(given) ? { ...given, isStreaming: true } : given);
+            } else {
+                // Whether it streams is the tree's to say: a parent's copy may be a write behind.
+                const { isStreaming } = known.message;
+                let message = given;
+                if (given.isStreaming !== isStreaming) {
+                    message = { ...given };
+                    if (isStreaming === undefined) delete message.isStreaming;
+                    else message.isStreaming = isStreaming;
+                }
+                if (known.parentId === parentId) replaceMessage(this._repo, given.id, message);
+                else this._repo.addOrUpdateMessage(parentId, message);
+            }
+            this._repo.switchToBranch(given.id);
+            parentId = given.id;
+        }
+        for (const gone of path.reverse()) if (!kept.has(gone.id)) this._repo.resetHead(gone.id);
+    }
+
+    clear(): void {
+        this._tree.clear();
+        this._emit({ type: 'cleared' });
+    }
+
+    /** Another conversation, as a list. The caller cleared the store. */
+    load(messages: readonly AparteMessage[]): void {
+        for (const message of messages) this._append(message, { historical: true, quiet: true });
+    }
+
+    /** Another conversation, as a tree. The caller cleared the store. */
+    importTree(tree: ExportedMessageRepository): void {
+        this._tree.import({
+            ...tree,
+            messages: tree.messages.map((entry) => ({ ...entry, message: this._prepare(entry.message, { historical: true }) })),
+        });
+        this._emit({ type: 'path' });
+    }
+}

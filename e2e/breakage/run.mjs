@@ -191,6 +191,7 @@ const only = option('case');
 const turns = Object.entries(CASES)
     .filter(([name]) => !only || name.startsWith(only))
     .flatMap(([name, one]) => (one.kits ?? ['vanilla', 'react']).map((kit) => ({ key: `${name} (${kit})`, one, kit })));
+if (turns.length === 0) throw new Error(`no case starts with "${only}"`);
 const found = {};
 const waiting = [...turns];
 // Four at a time: enough to be quick, few enough that a page is not starved.

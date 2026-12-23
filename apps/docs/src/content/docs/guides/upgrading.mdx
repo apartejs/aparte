@@ -1,6 +1,6 @@
 ---
 title: Upgrading
-description: What to change when an app moves to a new major of aparté. To 2.0, one Markdown package, the import map, the copied files and the test alias; to 1.0, one version for every package, pictures that wait for a click, the names the beta deprecated and 1.0 removes, and the few behaviours that changed with them.
+description: What to change when an app moves to a new major of aparté. To 2.0, one Markdown package, messages that no longer change under you, the import map, the copied files and the test alias; to 1.0, one version for every package, pictures that wait for a click, the names the beta deprecated and 1.0 removes, and the few behaviours that changed with them.
 sidebar:
   order: 3
 guide:
@@ -33,6 +33,27 @@ Nothing breaks if you keep it: a finished reply is still marked's. Keep it when 
 drawn as elements, a marked extension, reference links, or HTML made on a server.
 [The Markdown guide](/guides/markdown/#use-marked-instead) lists what the two read differently; the one
 you will notice is a single newline, which is a line break now and was a space with marked's defaults.
+
+### Read a message again to see it change
+
+A message you got from `getMessages()` or `getMessage()` stays as you read it. In 1.x it was the
+chat's own object, and its text grew in your hands while the reply streamed. Now each write puts a
+new message in the chat, so read it again, and compare the two to know whether it changed:
+
+```diff lang="ts"
+  const reply = chat.getMessages().at(-1);
+  await replyIsDone;
+- save(reply);
++ save(chat.getMessages().at(-1));
+```
+
+Do not write in the object you read: the chat draws nothing of it, and its next write may leave it
+behind. Change a message with `updateMessage()`, and a segment with `updateSegment()`:
+
+```diff lang="ts"
+- chat.getMessages().at(-1).metadata = { rating: 'good' };
++ chat.updateMessage(chat.getMessages().at(-1).id, { metadata: { rating: 'good' } });
+```
 
 ### An import map gains a line
 
