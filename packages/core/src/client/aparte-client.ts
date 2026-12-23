@@ -876,6 +876,32 @@ export class AparteClient {
         return this._modelRunsElsewhere ? remoteProvider(providerId ?? '') : undefined;
     }
 
+    /**
+     * The provider a send, a retry or an edit runs on, or null once the turn is refused: the
+     * error goes on `messageId` and out as `aparte-message-error`. A runner that calls the model
+     * elsewhere needs no provider in the page: the server or the agent picks it.
+     */
+    private _providerOrRefusal(target: AparteChatTargetElement, messageId: string, providerId: string | undefined): AparteAIProvider | null {
+        const provider = this._providerFor(providerId);
+        if (provider) return provider;
+        // Said once to the developer, who is the one who can fix it: on a send or an edit the
+        // error is for a message that does not exist, so on a page with no listener nothing
+        // else would say why the turn never started.
+        if (!providerId && !this._warnedNoModel) {
+            this._warnedNoModel = true;
+            console.warn(
+                '[AparteClient] Turn refused: no model is selected. Call '
+                + 'aparteGlobalConfig.setModelConfig({ defaultProvider, defaultModel }), mount '
+                + '<aparte-model-selector auto-select persist>, or register one provider with a single '
+                + 'model — that one is selected on its own.',
+            );
+        }
+        this._handleLifecycleError(target, messageId, providerId
+            ? new AparteError(`Provider '${providerId}' is not registered.`, AparteErrorCode.CONFIG_MISSING_KEY, { providerId })
+            : new AparteError('No provider selected. Please configure a provider.', AparteErrorCode.CONFIG_NO_PROVIDER));
+        return null;
+    }
+
     private async _resolveAuth(providerId: string): Promise<string | Record<string, string> | undefined> {
         if (this.options.keyResolver) {
             const resolved = await this.options.keyResolver(providerId);
@@ -1445,18 +1471,8 @@ export class AparteClient {
         const config = this._config.getModelConfig();
         // A retry may name the model to answer with ("Regenerate with…"), for this turn only.
         const providerId = askedProvider || config.defaultProvider;
-        const provider = this._providerFor(providerId);
-        if (!provider) {
-            // A provider the retry named and the page does not have: said on the reply, not dropped.
-            if (askedProvider) {
-                this._handleLifecycleError(targetElement, newMessageId, new AparteError(
-                    `Provider '${askedProvider}' is not registered.`,
-                    AparteErrorCode.CONFIG_MISSING_KEY,
-                    { providerId: askedProvider },
-                ));
-            }
-            return;
-        }
+        const provider = this._providerOrRefusal(targetElement, newMessageId, providerId);
+        if (!provider) return;
 
         const authConfig = providerId ? await this._resolveAuth(providerId) : undefined;
 
@@ -1538,6 +1554,13 @@ export class AparteClient {
         // An edit drops everything after the message: not what an advisor wrote.
         if (followedByAHuman(targetElement.getMessages?.() ?? [], messageId)) return;
 
+        // Nor when nothing here can answer it: asked before anything is written or dropped.
+        const newMessageId = uuid();
+        const config = this._config.getModelConfig();
+        const providerId = config.defaultProvider;
+        const provider = this._providerOrRefusal(targetElement, newMessageId, providerId);
+        if (!provider) return;
+
         // 1. Update the user message content, and the tokens it still holds
         const before = targetElement.getMessages?.().find((m) => m.id === messageId);
         targetElement.updateMessage?.(messageId, {
@@ -1570,14 +1593,8 @@ export class AparteClient {
 
         const systemMessages = this._systemMessages();
 
-        const config = this._config.getModelConfig();
-        const providerId = config.defaultProvider;
-        const provider = this._providerFor(providerId);
-        if (!provider) return;
-
         const authConfig = providerId ? await this._resolveAuth(providerId) : undefined;
 
-        const newMessageId = uuid();
         targetElement.appendMessage?.({
             id: newMessageId,
             role: 'assistant',
@@ -1987,38 +2004,9 @@ export class AparteClient {
         const config = this._config.getModelConfig();
         const providerId = explicitProviderId || config.defaultProvider;
 
-        // 1. Initial Checks (Sync Errors). A runner that calls the model elsewhere needs
-        // no provider in the page: the server or the agent picks it.
-        if (!providerId && !this._modelRunsElsewhere) {
-            // Said once to the developer, who is the one who can fix it: the error
-            // segment below is appended to a message that does not exist yet, so on a
-            // page with no listener the send was simply dropped — the user's message
-            // sat there and nothing said why.
-            if (!this._warnedNoModel) {
-                this._warnedNoModel = true;
-                console.warn(
-                    '[AparteClient] Send dropped: no model is selected. Call '
-                    + 'aparteGlobalConfig.setModelConfig({ defaultProvider, defaultModel }), mount '
-                    + '<aparte-model-selector auto-select persist>, or register one provider with a single '
-                    + 'model — that one is selected on its own.',
-                );
-            }
-            this._handleLifecycleError(targetElement, messageId, new AparteError(
-                'No provider selected. Please configure a provider.',
-                AparteErrorCode.CONFIG_NO_PROVIDER
-            ));
-            return;
-        }
-
-        const provider = this._providerFor(providerId);
-        if (!provider) {
-            this._handleLifecycleError(targetElement, messageId, new AparteError(
-                `Provider '${providerId}' is not registered.`,
-                AparteErrorCode.CONFIG_MISSING_KEY,
-                { providerId }
-            ));
-            return;
-        }
+        // 1. Initial checks (sync errors).
+        const provider = this._providerOrRefusal(targetElement, messageId, providerId);
+        if (!provider) return;
 
         // 2. Prepare Atomic Assistant Message
         targetElement.appendMessage?.({
