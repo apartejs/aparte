@@ -318,6 +318,10 @@ pnpm run docs                # apps/docs (Starlight dev) — `run` required: bar
   consumer's bundler, with no error. Each element's file exports `defineX()`, `src/elements.ts`
   calls them all in order, and `src/index.ts` calls that. Same rule for anything else that acts on
   import. A core test gets the elements from `vitest.elements.ts`.
+- **No import cycle in core, by value.** With a file per module the CONSUMER's bundler decides which
+  file runs first, and a cycle then reads a constant before it exists: webpack's production build
+  once loaded core with no element at all, with every test here green. `check:bundle-entries`
+  refuses one; the fix is a file of its own for what both sides need, never a lazy read.
 - **`typeof window` is not "there is a page".** React Native has a `window` with no
   `addEventListener`. Test what you are about to call: `hasPageEvents()` in core.
 - **What an app downloads has a ceiling**: `apps/docs/src/data/scenario-budget.json`, in bytes, for
