@@ -480,11 +480,12 @@ jobs:
         with:
           packages: 'true'
 
+      # Two reporters: `blob` is what `coverage` merges, and it names no test in the log.
       - name: Test (one shard, with coverage)
         env:
           # The floors are judged on the merged coverage, in `coverage` (vitest.config.ts).
           APARTE_TEST_SHARD: '1'
-        run: pnpm exec vitest run --coverage --shard=${{ matrix.shard }}/3 --reporter=blob
+        run: pnpm exec vitest run --coverage --shard=${{ matrix.shard }}/3 --reporter=default --reporter=blob
 
       - name: Hand the shard's report to the merge
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1

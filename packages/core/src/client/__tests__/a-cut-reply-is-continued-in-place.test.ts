@@ -27,7 +27,7 @@ const cut = (over: Partial<AparteMessage> = {}): AparteMessage => ({
     ...over,
 });
 
-interface Opened { sent: AparteChatRequest[]; messages: AparteMessage[]; client: AparteClient; continueReply(id?: string): Promise<void> }
+interface Opened { sent: AparteChatRequest[]; messages: AparteMessage[]; client: AparteClient; continueReply(id?: string): Promise<void>; clickAgain(id: string): void }
 
 interface OpenOptions {
     declares?: boolean;
@@ -81,11 +81,33 @@ function open(transcript: AparteMessage[], opts: OpenOptions = {}): Opened {
         ...(opts.runner ? { streamRunner: async () => undefined } : {}),
     } as never);
     cleanups.push(() => client.stop());
-    const handle = (client as unknown as { _handleContinue(e: Event): Promise<void> })._handleContinue.bind(client);
-    return {
-        sent, messages, client,
-        continueReply: (id = 'a1') => handle(new CustomEvent('aparte-continue', { detail: { messageId: id, targetId: 'chat' } })),
+    /** The event the bubble sends, then the end of the turn it started, if it started one. */
+    const fire = (id: string): void => {
+        el.dispatchEvent(new CustomEvent('aparte-continue', { bubbles: true, composed: true, detail: { messageId: id, targetId: 'chat' } }));
     };
+    const continueReply = async (id = 'a1'): Promise<void> => {
+        let started = false;
+        let ended = false;
+        const listening = new AbortController();
+        el.addEventListener('aparte-message-start', () => { started = true; }, { signal: listening.signal });
+        for (const end of ['done', 'error', 'aborted']) {
+            el.addEventListener(`aparte-message-${end}`, () => { ended = true; }, { signal: listening.signal });
+        }
+        document.body.append(el);
+        client.start();
+        try {
+            fire(id);
+            // A refused continuation says nothing: a macrotask is enough for one that runs to have started.
+            await new Promise((resolve) => { setTimeout(resolve, 0); });
+            if (started) await vi.waitFor(() => expect(ended).toBe(true), { interval: 1 });
+            await new Promise((resolve) => { setTimeout(resolve, 0); });
+        } finally {
+            listening.abort();
+            client.stop();
+            el.remove();
+        }
+    };
+    return { sent, messages, client, continueReply, clickAgain: fire };
 }
 
 describe('continuing a reply cut off at the length limit', () => {
@@ -152,8 +174,7 @@ describe('continuing a reply cut off at the length limit', () => {
         let answer!: (text: string) => void;
         const chat = open([question, cut()], { answer: () => new Promise<string>((resolve) => { answer = resolve; }) });
         const first = chat.continueReply();
-        const second = chat.continueReply();
-        await second;
+        chat.clickAgain('a1');
         await vi.waitFor(() => expect(chat.sent).toHaveLength(1));
         answer(' Paris.');
         await first;

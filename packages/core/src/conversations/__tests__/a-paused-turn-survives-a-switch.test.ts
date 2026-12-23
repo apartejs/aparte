@@ -115,8 +115,10 @@ describe('a paused turn and a conversation switch', () => {
         let onScreenAtCut: string[] = [];
         host.addEventListener('aparte-message-aborted', () => { onScreenAtCut = messages().map((m) => m.role); });
         try {
-            const turn = (client as unknown as { _handleSend: (e: Event) => Promise<void> })
-                ._handleSend(new CustomEvent('aparte-send', { detail: { content: 'delete a' } }));
+            const turn = new Promise<void>((resolve) => {
+                for (const end of ['done', 'error', 'aborted']) host.addEventListener(`aparte-message-${end}`, () => resolve(), { once: true });
+            });
+            host.dispatchEvent(new CustomEvent('aparte-send', { bubbles: true, composed: true, detail: { content: 'delete a' } }));
             await vi.waitFor(() => expect(asked).toEqual(['c1']));
 
             // The person leaves for another conversation instead of answering.

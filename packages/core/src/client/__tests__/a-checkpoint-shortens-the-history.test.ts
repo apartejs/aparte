@@ -11,6 +11,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { AparteClient, type AparteClientOptions } from '../aparte-client.js';
+import { turnHarness } from '../../__tests__/turn-harness.js';
 import { AparteConfig } from '../../config/index.js';
 import { AparteMessageRepository } from '../../runtime/message-repository.js';
 import type { AparteChatMessage, AparteChatRequest } from '../../types/chat.js';
@@ -36,13 +37,6 @@ const transcript = (): AparteMessage[] => [
 const textOf = (m: AparteChatMessage): string => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content));
 const wire = (messages: AparteChatMessage[]): Array<[string, string]> => messages.map((m) => [m.role, textOf(m)]);
 
-type Internals = {
-    _buildMessages(content: string, target: unknown): AparteChatMessage[];
-    _resumeBase(all: AparteMessage[], replyIndex: number): AparteChatMessage[];
-    _handleRetry(e: Event): Promise<void>;
-    _handleEdit(e: Event): Promise<void>;
-};
-
 function setup(options: Partial<AparteClientOptions> = {}) {
     const cfg = new AparteConfig();
     const provider: Record<string, unknown> = {
@@ -59,10 +53,29 @@ function setup(options: Partial<AparteClientOptions> = {}) {
             return new ReadableStream({ start(c) { c.enqueue({ type: 'done' }); c.close(); } });
         },
     } as never);
-    const make = (target?: HTMLElement) => new AparteClient({
-        config: cfg, autoRegister: false, ...(target ? { targetResolver: () => target as never } : {}), ...options,
-    }) as unknown as Internals;
-    return { seen, make, provider };
+    /** One turn of `el`'s chat, to its end. */
+    const run = async (el: HTMLElement, type: string, detail: Record<string, unknown>): Promise<void> => {
+        const transport = cfg.getTransport();
+        const h = turnHarness({ ...options, config: cfg, target: el });
+        cfg.setTransport(transport);
+        try {
+            await h.turn(type, detail);
+        } finally {
+            h.dispose();
+        }
+    };
+    return { seen, run, cfg, provider };
+}
+
+/** What a send from a chat holding `path` puts on the request; the chat keeps `path` as it is. */
+async function sentWith(path: () => AparteMessage[], content: string, options: Partial<AparteClientOptions> = {}): Promise<AparteChatMessage[]> {
+    const { seen, run } = setup(options);
+    const el = document.createElement('div');
+    const api: Record<string, unknown> = { getMessages: path };
+    for (const k of ['appendMessage', 'updateMessage', 'addSegment', 'updateSegment', 'typeName', 'setUsage', 'updateLastMessage']) api[k] = () => {};
+    Object.assign(el, api);
+    await run(el, 'aparte-send', { content });
+    return seen[0]!.messages;
 }
 
 /**
@@ -92,10 +105,9 @@ function treeTarget(messages: AparteMessage[]) {
 }
 
 describe('send: the model reads the summary, then the messages from the checkpoint on', () => {
-    it('sends summary, kept turns and the new question, the summary merged into the first user turn', () => {
-        const { make } = setup();
+    it('sends summary, kept turns and the new question, the summary merged into the first user turn', async () => {
         const path = [...transcript(), turn('u3', 'user'), pending()];
-        const out = make()._buildMessages('new question', { getMessages: () => path });
+        const out = await sentWith(() => path, 'new question');
         expect(wire(out)).toEqual([
             ['user', `${summarised}\n\nquestion u2`],
             ['assistant', 'answer a2'],
@@ -103,20 +115,18 @@ describe('send: the model reads the summary, then the messages from the checkpoi
         ]);
     });
 
-    it('sends the summary first when the checkpoint sits on the very message being sent', () => {
+    it('sends the summary first when the checkpoint sits on the very message being sent', async () => {
         // The shape a turn retried after an overflow has: the checkpoint was written onto
         // the user message that is still waiting for its answer.
-        const { make } = setup();
         const path = [turn('u1', 'user'), turn('a1', 'assistant'), turn('u2', 'user', checkpoint), pending()];
-        const out = make()._buildMessages('question u2', { getMessages: () => path });
+        const out = await sentWith(() => path, 'question u2');
         expect(wire(out)).toEqual([['user', `${summarised}\n\nquestion u2`]]);
     });
 
-    it('drops a legacy compaction message before the checkpoint and keeps the summary once', () => {
-        const { make } = setup();
+    it('drops a legacy compaction message before the checkpoint and keeps the summary once', async () => {
         const legacy: AparteMessage = { id: 'old', role: 'user', content: 'OLD SUMMARY', compaction: true, timestamp: 1 };
         const path = [legacy, ...transcript(), turn('u3', 'user'), pending()];
-        const out = wire(make()._buildMessages('go on', { getMessages: () => path }));
+        const out = wire(await sentWith(() => path, 'go on'));
         expect(out.map(([, t]) => t).join('\n')).not.toContain('OLD SUMMARY');
         expect(out).toEqual([
             ['user', `${summarised}\n\nquestion u2`],
@@ -125,38 +135,35 @@ describe('send: the model reads the summary, then the messages from the checkpoi
         ]);
     });
 
-    it('still sends a legacy compaction message that comes after the checkpoint', () => {
-        const { make } = setup();
+    it('still sends a legacy compaction message that comes after the checkpoint', async () => {
         const legacy: AparteMessage = { id: 'later', role: 'user', content: 'LATER SUMMARY', compaction: true, timestamp: 1 };
         const path = [...transcript(), legacy, turn('u3', 'user'), turn('a3', 'assistant'), pending()];
-        const out = wire(make()._buildMessages('go on', { getMessages: () => path }));
+        const out = wire(await sentWith(() => path, 'go on'));
         expect(out[0]).toEqual(['user', `${summarised}\n\nquestion u2`]);
         expect(out[1]).toEqual(['assistant', 'answer a2']);
         expect(out[2]![1]).toBe(`${PREAMBLE}\n\nLATER SUMMARY\n\nquestion u3`);
     });
 
-    it('sends the whole transcript when no message is a checkpoint', () => {
-        const { make } = setup();
+    it('sends the whole transcript when no message is a checkpoint', async () => {
         const path = [turn('u1', 'user'), turn('a1', 'assistant'), pending()];
-        expect(wire(make()._buildMessages('next', { getMessages: () => path }))).toEqual([
+        expect(wire(await sentWith(() => path, 'next'))).toEqual([
             ['user', 'question u1'], ['assistant', 'answer a1'], ['user', 'next'],
         ]);
     });
 
-    it('hands a history function the full transcript, checkpoint and everything before it', () => {
+    it('hands a history function the full transcript, checkpoint and everything before it', async () => {
         let received: AparteMessage[] = [];
-        const { make } = setup({ history: (viewport) => { received = viewport; return []; } });
-        make()._buildMessages('x', { getMessages: () => transcript() });
+        await sentWith(() => transcript(), 'x', { history: (viewport) => { received = viewport; return []; } });
         expect(received.map((m) => m.id)).toEqual(['u1', 'a1', 'u2', 'a2']);
     });
 });
 
 describe('what a retry asks of the model', () => {
     const retried = async (retryTemperature?: number) => {
-        const { seen, make, provider } = setup();
+        const { seen, run, provider } = setup();
         if (retryTemperature !== undefined) provider['retryTemperature'] = retryTemperature;
         const { el } = treeTarget(transcript());
-        await make(el)._handleRetry(new CustomEvent('aparte-retry', { detail: { messageId: 'a2' } }));
+        await run(el, 'aparte-retry', { messageId: 'a2' });
         return seen[0]!;
     };
 
@@ -171,9 +178,9 @@ describe('what a retry asks of the model', () => {
 
 describe('retry', () => {
     const retry = async (messages: AparteMessage[], messageId: string) => {
-        const { seen, make } = setup();
+        const { seen, run } = setup();
         const { el } = treeTarget(messages);
-        await make(el)._handleRetry(new CustomEvent('aparte-retry', { detail: { messageId } }));
+        await run(el, 'aparte-retry', { messageId });
         return wire(seen[0]!.messages);
     };
 
@@ -202,9 +209,9 @@ describe('retry', () => {
 
 describe('edit', () => {
     const edit = async (messages: AparteMessage[], messageId: string, content: string) => {
-        const { seen, make } = setup();
+        const { seen, run } = setup();
         const target = treeTarget(messages);
-        await make(target.el)._handleEdit(new CustomEvent('aparte-edit', { detail: { messageId, content } }));
+        await run(target.el, 'aparte-edit', { messageId, content });
         return { sent: wire(seen[0]!.messages), repo: target.repo };
     };
 
@@ -227,27 +234,46 @@ describe('edit', () => {
 });
 
 describe('resume of a paused turn', () => {
-    it('rebuilds the request with the summary in front of the message that asked', () => {
-        const { make } = setup();
+    /** The request a reload sends again when the reply that ends `all` waits on a server loop. */
+    const resumed = async (all: AparteMessage[]): Promise<AparteChatMessage[]> => {
+        const { cfg } = setup();
+        const reply: AparteMessage = {
+            ...all.at(-1)!, status: 'completed',
+            deferredCalls: [{ toolCallId: 'c1', name: 'write', input: {}, reason: 'approval', ticket: 'T' }],
+        } as AparteMessage;
+        const path = [...all.slice(0, -1), reply];
+        const el = document.createElement('div');
+        const api: Record<string, unknown> = { getMessages: () => path };
+        for (const k of ['appendMessage', 'updateMessage', 'addSegment', 'updateSegment', 'typeName', 'setUsage', 'updateLastMessage']) api[k] = () => {};
+        Object.assign(el, api);
+        const sent: AparteChatMessage[][] = [];
+        const client = new AparteClient({
+            config: cfg, autoRegister: false,
+            streamRunner: async (opts) => { sent.push(opts.baseRequest.messages as AparteChatMessage[]); return undefined; },
+            approvalResolver: async () => ({ approved: true }),
+        });
+        expect(await client.resumeDeferred(el)).toBe(true);
+        return sent[0]!;
+    };
+
+    it('rebuilds the request with the summary in front of the message that asked', async () => {
         const all = [...transcript(), turn('u3', 'user'), pending('paused')];
-        expect(wire(make()._resumeBase(all, all.length - 1))).toEqual([
+        expect(wire(await resumed(all))).toEqual([
             ['user', `${summarised}\n\nquestion u2`],
             ['assistant', 'answer a2'],
             ['user', 'question u3'],
         ]);
     });
 
-    it('keeps the summary first when the checkpoint is on the message that asked', () => {
-        const { make } = setup();
+    it('keeps the summary first when the checkpoint is on the message that asked', async () => {
         const all = [turn('u1', 'user'), turn('a1', 'assistant'), turn('u2', 'user', checkpoint), pending('paused')];
-        expect(wire(make()._resumeBase(all, all.length - 1))).toEqual([['user', `${summarised}\n\nquestion u2`]]);
+        expect(wire(await resumed(all))).toEqual([['user', `${summarised}\n\nquestion u2`]]);
     });
 
-    it('ignores a legacy compaction message before the checkpoint', () => {
-        const { make } = setup();
+    it('ignores a legacy compaction message before the checkpoint', async () => {
         const legacy: AparteMessage = { id: 'old', role: 'user', content: 'OLD SUMMARY', compaction: true, timestamp: 1 };
         const all = [legacy, ...transcript(), turn('u3', 'user'), pending('paused')];
-        const out = wire(make()._resumeBase(all, all.length - 1));
+        const out = wire(await resumed(all));
         expect(out.map(([, t]) => t).join('\n')).not.toContain('OLD SUMMARY');
         expect(out[0]).toEqual(['user', `${summarised}\n\nquestion u2`]);
     });

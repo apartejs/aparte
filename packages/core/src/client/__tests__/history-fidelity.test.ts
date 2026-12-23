@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { AparteClient } from '../aparte-client.js';
+import { turnHarness } from '../../__tests__/turn-harness.js';
 import { AparteConfig } from '../../config/index.js';
 import type { AparteChatRequest } from '../../types/chat.js';
 import type { AparteMessage } from '../../types/index.js';
@@ -47,6 +47,18 @@ function harness(messages: AparteMessage[]) {
     return { cfg, el, seen };
 }
 
+/** One turn from `el`'s chat; `cfg` keeps the transport it was built with. */
+async function run(cfg: AparteConfig, el: HTMLElement, type: string, detail: Record<string, unknown>): Promise<void> {
+    const transport = cfg.getTransport();
+    const h = turnHarness({ config: cfg, target: el });
+    cfg.setTransport(transport);
+    try {
+        await h.turn(type, detail);
+    } finally {
+        h.dispose();
+    }
+}
+
 /** The state the viewport really holds after a fence-opening reply. */
 const fenceOpeningReply = (raw: string, rendered: AparteMessage['segments']): AparteMessage[] => [
     { id: 'u1', role: 'user', content: 'show me a snippet', timestamp: 1 },
@@ -68,10 +80,7 @@ describe('history reconstruction prefers what was RENDERED', () => {
             const { cfg, el, seen } = harness(fenceOpeningReply(raw, [
                 { id: 's1', type: 'code', language: 'py', content: 'print(1)' } as never,
             ]));
-            const client = new AparteClient({ config: cfg, autoRegister: false, targetResolver: () => el as never });
-            await (client as unknown as { _handleSend: (e: Event) => Promise<void> })._handleSend(
-                new CustomEvent('aparte-send', { detail: { content: 'and now explain it' } }),
-            );
+            await run(cfg, el, 'aparte-send', { content: 'and now explain it' });
             const history = historyOf(seen);
             expect(history, `the whole assistant turn was "${raw}"`).not.toBe(raw);
             expect(history, 'the rendered code must reach the model').toContain('print(1)');
@@ -83,10 +92,7 @@ describe('history reconstruction prefers what was RENDERED', () => {
             { id: 's1', type: 'text', content: 'Here:' } as never,
             { id: 's2', type: 'code', language: 'py', content: 'print(1)' } as never,
         ]));
-        const client = new AparteClient({ config: cfg, autoRegister: false, targetResolver: () => el as never });
-        await (client as unknown as { _handleSend: (e: Event) => Promise<void> })._handleSend(
-            new CustomEvent('aparte-send', { detail: { content: 'again' } }),
-        );
+        await run(cfg, el, 'aparte-send', { content: 'again' });
         const history = historyOf(seen);
         expect(history, 'a fence tells the model this is code').toContain('```');
         expect(history, 'and which language it is').toContain('py');
@@ -103,10 +109,7 @@ describe('history reconstruction prefers what was RENDERED', () => {
             { id: 's2', type: 'artifact', title: 'Page', artifactType: 'html', content: '<h1>Hi</h1>' } as never,
             { id: 's3', type: 'custom', subType: 'chart', fallback: '[chart: sales by month]' } as never,
         ]));
-        const client = new AparteClient({ config: cfg, autoRegister: false, targetResolver: () => el as never });
-        await (client as unknown as { _handleSend: (e: Event) => Promise<void> })._handleSend(
-            new CustomEvent('aparte-send', { detail: { content: 'change the title' } }),
-        );
+        await run(cfg, el, 'aparte-send', { content: 'change the title' });
         const history = historyOf(seen);
         expect(history, 'the document is invisible next turn').toContain('<h1>Hi</h1>');
         expect(history, 'a segment with only a fallback still says what it was').toContain('[chart: sales by month]');
@@ -132,10 +135,7 @@ describe('history reconstruction prefers what was RENDERED', () => {
                 ],
             },
         ]);
-        const client = new AparteClient({ config: cfg, autoRegister: false, targetResolver: () => el as never });
-        await (client as unknown as { _handleSend: (e: Event) => Promise<void> })._handleSend(
-            new CustomEvent('aparte-send', { detail: { content: 'and tomorrow?' } }),
-        );
+        await run(cfg, el, 'aparte-send', { content: 'and tomorrow?' });
         const messages = seen[0]?.messages ?? [];
         expect(messages.map(m => m.role)).toEqual(['user', 'assistant', 'tool', 'assistant', 'user']);
         expect(messages[1]).toMatchObject({ content: 'Checking.', toolCalls: [{ id: 'c1', name: 'get_weather', input: {} }] });
@@ -150,10 +150,7 @@ describe('history reconstruction prefers what was RENDERED', () => {
             { id: 'u1', role: 'user', content: 'hi', timestamp: 1 },
             { id: 'a1', role: 'assistant', content: 'plain reply', timestamp: 2, status: 'completed' },
         ]);
-        const client = new AparteClient({ config: cfg, autoRegister: false, targetResolver: () => el as never });
-        await (client as unknown as { _handleSend: (e: Event) => Promise<void> })._handleSend(
-            new CustomEvent('aparte-send', { detail: { content: 'more' } }),
-        );
+        await run(cfg, el, 'aparte-send', { content: 'more' });
         expect(historyOf(seen)).toContain('plain reply');
     });
 });
@@ -161,7 +158,7 @@ describe('history reconstruction prefers what was RENDERED', () => {
 /**
  * `status` is optional on `AparteMessage`, and a host that seeds a transcript —
  * restoring a saved conversation, rendering a server-side one — has no reason to
- * invent one: the turns are over. `_toHistoryMessages` required
+ * invent one: the turns are over. the send required
  * `status === 'completed'`, so the cutoff never advanced and the whole transcript
  * was sliced away: the model received the new question with no context at all, and
  * nothing in the UI said so.
@@ -179,10 +176,7 @@ describe('history: viewport — a status-less transcript is history too', () => 
 
     const send = async (messages: AparteMessage[], content: string) => {
         const { cfg, el, seen } = harness(messages);
-        const client = new AparteClient({ config: cfg, autoRegister: false, targetResolver: () => el as never });
-        await (client as unknown as { _handleSend: (e: Event) => Promise<void> })._handleSend(
-            new CustomEvent('aparte-send', { detail: { content } }),
-        );
+        await run(cfg, el, 'aparte-send', { content });
         return seen;
     };
 
@@ -244,9 +238,8 @@ describe('history: viewport — a status-less transcript is history too', () => 
 
 /**
  * Send, retry and edit all answer the same question — "what did this conversation
- * say so far?" — and they answered it with two different pieces of code. Send went
- * through `_toHistoryMessages`, which drops errored turns and anything whose wire
- * text is empty; retry and edit went through `_messagesToChatMessages`, which kept
+ * say so far?" — and they answered it with two different pieces of code. Send
+ * dropped errored turns and anything whose wire text is empty; retry and edit kept
  * every user and assistant row whatever its status.
  *
  * So a turn that failed, or one stopped before its first token, reached the model
@@ -277,15 +270,13 @@ describe('send, retry and edit agree about what history is', () => {
         const { cfg, el, seen } = harness(messages);
         (el as unknown as Record<string, unknown>).truncateResponsesAfter = () => {};
         (el as unknown as Record<string, unknown>).addSiblingOf = () => 'new';
-        const client = new AparteClient({ config: cfg, autoRegister: false, targetResolver: () => el as never });
-        return { client, seen };
+        const turn = (type: string, detail: Record<string, unknown>) => run(cfg, el, type, detail);
+        return { turn, seen };
     };
 
     it('retry puts no empty assistant turn on the wire', async () => {
-        const { client, seen } = clientFor(transcript());
-        await (client as unknown as { _handleRetry: (e: Event) => Promise<void> })._handleRetry(
-            new CustomEvent('aparte-retry', { detail: { messageId: 'u3' } }),
-        );
+        const { turn, seen } = clientFor(transcript());
+        await turn('aparte-retry', { messageId: 'u3' });
 
         expect(
             assistantsOf(seen).filter(m => m.content === ''),
@@ -297,10 +288,8 @@ describe('send, retry and edit agree about what history is', () => {
     });
 
     it('edit puts no empty assistant turn on the wire either', async () => {
-        const { client, seen } = clientFor(transcript());
-        await (client as unknown as { _handleEdit: (e: Event) => Promise<void> })._handleEdit(
-            new CustomEvent('aparte-edit', { detail: { messageId: 'u3', content: 'third, reworded' } }),
-        );
+        const { turn, seen } = clientFor(transcript());
+        await turn('aparte-edit', { messageId: 'u3', content: 'third, reworded' });
 
         expect(assistantsOf(seen).filter(m => m.content === '')).toEqual([]);
         // The failed turn's user message and the next one are merged: two user turns in a row
@@ -309,21 +298,24 @@ describe('send, retry and edit agree about what history is', () => {
     });
 
     it('the two mappers return the same history for the same slice', async () => {
-        const { client } = clientFor([]);
         const slice: AparteMessage[] = [
             { id: 'u1', role: 'user', content: 'first', timestamp: 1 },
             { id: 'a1', role: 'assistant', content: '', timestamp: 2, status: 'error' },
             { id: 'u2', role: 'user', content: 'second', timestamp: 3 },
             { id: 'a2', role: 'assistant', content: 'answer two', timestamp: 4, status: 'completed' },
         ];
-        const c = client as unknown as {
-            _toHistoryMessages: (m: AparteMessage[]) => unknown;
-            _messagesToChatMessages: (m: AparteMessage[]) => unknown;
-        };
+        const sent = clientFor(slice);
+        await sent.turn('aparte-send', { content: 'third' });
+        const retried = clientFor([
+            ...slice,
+            { id: 'u3', role: 'user', content: 'third', timestamp: 5 },
+            { id: 'a3', role: 'assistant', content: 'answer three', timestamp: 6, status: 'completed' },
+        ]);
+        await retried.turn('aparte-retry', { messageId: 'a3' });
         expect(
-            c._messagesToChatMessages(slice),
+            retried.seen[0]!.messages,
             'retry/edit and send must not disagree about what history is',
-        ).toEqual(c._toHistoryMessages(slice));
+        ).toEqual(sent.seen[0]!.messages);
     });
 });
 
@@ -346,11 +338,11 @@ describe('the `history` option documents the rule the code implements', () => {
         let file = '';
         for (let dir = process.cwd(), i = 0; i < 6 && !file; i++, dir = dirname(dir)) {
             for (const root of ['packages/core/src', 'src']) {
-                const candidate = join(dir, root, 'client', 'aparte-client.ts');
+                const candidate = join(dir, root, 'session', 'options.ts');
                 if (existsSync(candidate)) { file = candidate; break; }
             }
         }
-        if (!file) throw new Error(`aparte-client.ts not found from ${process.cwd()}`);
+        if (!file) throw new Error(`session/options.ts not found from ${process.cwd()}`);
         const source = readFileSync(file, 'utf8');
         const decl = source.indexOf("history?: 'viewport'");
         expect(decl, 'the `history` option was renamed — this assertion reads the wrong symbol').toBeGreaterThan(0);

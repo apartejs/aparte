@@ -1,8 +1,11 @@
-import { describe, it, expect } from 'vitest';
-import { AparteClient } from '../aparte-client.js';
+import { describe, it, expect, afterEach } from 'vitest';
+import { turnHarness } from '../../__tests__/turn-harness.js';
 import { AparteConfig } from '../../config/index.js';
 import { AparteDirectTransport } from '../../transport/direct-transport.js';
 import type { AparteChatRequest, AparteMessage } from '../../types/index.js';
+
+const open: { dispose(): void }[] = [];
+afterEach(() => { while (open.length) open.pop()!.dispose(); });
 
 function harness() {
     const seen: AparteChatRequest[] = [];
@@ -21,9 +24,12 @@ function harness() {
     for (const m of ['updateMessage', 'addSegment', 'updateSegment', 'typeName', 'setUsage', 'updateLastMessage', 'appendToken', 'completeMessage']) el[m] = () => {};
     el['appendMessage'] = (message: AparteMessage) => { appended.push(message); };
     el['getMessages'] = () => [];
-    const client = new AparteClient({ config: cfg, autoRegister: false, targetResolver: () => el as never });
-    const send = (detail: object) => (client as unknown as { _handleSend: (e: Event) => Promise<void> })._handleSend(new CustomEvent('aparte-send', { detail }));
-    const edit = (detail: object) => (client as unknown as { _handleEdit: (e: CustomEvent) => Promise<void> })._handleEdit(new CustomEvent('aparte-edit', { detail }));
+    const transport = cfg.getTransport();
+    const h = turnHarness({ config: cfg, target: el as unknown as HTMLElement });
+    cfg.setTransport(transport);
+    open.push(h);
+    const send = (detail: Record<string, unknown>) => h.turn('aparte-send', detail);
+    const edit = (detail: Record<string, unknown>) => h.turn('aparte-edit', detail);
     return { seen, appended, send, edit, el };
 }
 

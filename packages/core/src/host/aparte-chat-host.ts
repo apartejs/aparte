@@ -7,6 +7,7 @@ import type {
 } from '../types/index.js';
 import type { SyncableBubble } from '../components/bubble/bubble-sync.js';
 import { populateBubbleFromMessage } from '../components/bubble/bubble-sync.js';
+import { ChatStore, offerStore, storeOf, type ChatStoreChange } from '../session/chat-store.js';
 import type { ExportedMessageRepository } from '../runtime/message-repository.js';
 import {
     AparteConversationController,
@@ -21,16 +22,7 @@ import { dispatchChatEvent } from '../interop/chat-events.js';
 import { dispatchLifecycleEvent } from '../client/lifecycle-events.js';
 import { gateGlide } from '../components/chat/glide-gate.js';
 import { CheckpointStateWatcher } from '../context/checkpoint-state.js';
-import {
-    stampSegmentOnInsert,
-    stampSegmentOnUpdate,
-    adoptMessageSegments,
-    mergeSegmentUpdate,
-    renumberSegments,
-    openSegmentIds,
-    stampSegmentActivity,
-    isTerminalStatus,
-} from '../utils/segments.js';
+import { isTerminalStatus } from '../utils/segments.js';
 
 /**
  * Imperative slice of `<aparte-chat-bubble>` the host mutates directly during
@@ -168,15 +160,6 @@ export interface AparteChatHostOptions {
  */
 const MAX_SIBLING_RETRIES = 6;
 
-/** A message's fields the viewport's tree derives itself, which a framework's list never overwrites. */
-const TREE_OWNED_FIELDS = new Set(['id', 'isStreaming']);
-
-/**
- * The fields every message carries, which a framework's list never clears: its text, its
- * segments (which the viewport may derive from the text) and its status.
- */
-const ALWAYS_PRESENT_FIELDS = new Set(['content', 'segments', 'status']);
-
 /**
  * What an update to a message the framework has ALREADY rendered must still reach its
  * bubble for: the fields the bubble draws from, bar `status` (which has its own immediate
@@ -185,13 +168,6 @@ const ALWAYS_PRESENT_FIELDS = new Set(['content', 'segments', 'status']);
  * every other one once.
  */
 const RENDERED_FIELDS = ['content', 'segments', 'attachments', 'usage', 'finishReason', 'model', 'contextSummary', 'compaction', 'author', 'kind', 'note'] as const;
-
-/** A copy of `messages` with the one at `index` replaced: a turn's message is not always the last. */
-function withMessageAt(messages: AparteMessage[], index: number, message: AparteMessage): AparteMessage[] {
-    const next = [...messages];
-    next[index] = message;
-    return next;
-}
 
 export class AparteChatHost {
     private readonly binding: AparteChatHostBinding;
@@ -229,21 +205,16 @@ export class AparteChatHost {
     private _siblingRetries = 0;
     /** Abort handle for an in-flight {@link streamTokens} loop. */
     private _streamAbort?: AbortController;
-    /** Segment chunks written to the bubble, awaiting one coalesced state sync. */
-    /**
-     * Buffered segment text, per segment id, as `base + text` — an **absolute**
-     * target, never a delta.
-     *
-     * Why absolute: the immediate paint (`appendToSegment` below) writes through the
-     * viewport into the very segment object the framework list holds — they are the
-     * same object, handed to both by `addSegment`. A delta added at flush time would
-     * therefore land on content that already contains it, and every chunk came out
-     * doubled. `base` is captured before the paint, so whoever mutates the shared
-     * object in between cannot change the result.
-     */
-    private readonly _segmentBuffer = new Map<string, { messageId: string; segmentId: string; base: string; text: string }>();
-    /** {@link streamTokens} text written to the bubble, awaiting the same sync. */
-    private _tokenBuffer: { messageId: string; text: string } | null = null;
+    /** The chat's state: the viewport's, or this host's own when there is no viewport. */
+    private _store: ChatStore;
+    private _leaveStore: () => void;
+    private _stopFollowing: () => void;
+    /** The list last handed to the framework. Another one in its place is the parent's word. */
+    private _projected: AparteMessage[] | null = null;
+    /** Text the store holds and the framework was not handed yet. */
+    private _dirty = false;
+    /** Inside a load: the list is handed over once, at the end. */
+    private _loading = false;
     /** Handle of the scheduled coalesced sync, or null when none is pending. */
     private _flushHandle: number | null = null;
 
@@ -265,6 +236,9 @@ export class AparteChatHost {
         this.binding = binding;
         this.options = options;
         this._conversationId = options.conversationId ?? null;
+        this._store = new ChatStore(() => resolveConfig(binding.host));
+        this._leaveStore = this._store.subscribe((change) => this._onChange(change));
+        this._stopFollowing = this._store.follow(() => this._pull());
     }
 
     /** Every report goes through here, so {@link takeEcho} knows what the parent may hand back. */
@@ -326,6 +300,13 @@ export class AparteChatHost {
             vp?.configure?.({ layoutTransitionMs: this.options.layoutTransitionMs });
         }
 
+        this._leaveStore();
+        this._store = storeOf(this.binding.viewport) ?? this._store;
+        this._leaveStore = this._store.subscribe((change) => this._onChange(change));
+        this._projected = null;
+        this._stopFollowing();
+        this._stopFollowing = this._store.follow(() => this._pull());
+        this._teardown.push(() => { this._leaveStore(); this._stopFollowing(); });
         this._installHostMethods(host);
         this._installLifecycleListeners(host);
         this._teardown.push(this._checkpointState.start());
@@ -484,37 +465,26 @@ export class AparteChatHost {
             // Controller-driven flushes mirror AparteConversationManager state, not
             // user intent — deliberately NOT emitted as `messagesChange` to
             // avoid a feedback loop with hosts using a two-way `messages` input.
-            // Adopted here rather than passed through: this is the conversation
-            // controller handing back a stored list, and it goes STRAIGHT to the
-            // framework's own reactive setter — so in every wrapper it never met the
-            // stamping seam at all, tree or no tree.
             setMessages: (msgs) => {
                 this._beginConversationSwap();
                 this._vp()?.resetSpacer?.();
-                const adopted = msgs.map(adoptMessageSegments);
-                this.binding.setMessages(adopted);
-                // …and into the viewport's TREE, which is what `exportTree` serialises and
-                // what every branch operation reads. This handed the list to the framework
-                // alone, so a stored conversation was invisible to the repository: the next
-                // message became the root of a fresh tree, and `syncRepoFromMessages` then
-                // appended the history it could not find at the head — after the new turn.
-                // The saved tree read [new turn, old history], and the next open restored
-                // it. The vanilla binding has always gone through this method; so does this
-                // one now.
-                this._vp()?.setMessages?.(adopted);
+                this._loading = true;
+                try {
+                    if (this._drawn()) this._vp()!.setMessages!(msgs);
+                    else { this._store.clear(); this._store.load(msgs); }
+                } finally {
+                    this._loading = false;
+                }
+                this._project();
             },
             appendMessage: (msg) => this.appendMessage(msg),
-            getMessages: () => this.binding.getMessages(),
-            clearMessages: (options) => {
-                this._beginConversationSwap();
-                this.binding.setMessages([]);
-                this._vp()?.clearAll?.(options);
+            getMessages: () => this.getMessages(),
+            clearMessages: (options) => this.clearMessages(options),
+            exportTree: () => this._store.exportTree(),
+            importTree: (tree) => {
+                if (this._drawn()) this._vp()!.importTree!(tree);
+                else { this._store.importTree(tree); this._project(); }
             },
-            exportTree: () => {
-                this.syncRepoFromMessages();
-                return this._vp()?.exportTree?.();
-            },
-            importTree: (tree) => { this._vp()?.importTree?.(tree); },
             // The framework's list arrives at its render, so a save that must see a write
             // the app made to its own store (a compaction through `resolveTarget`) waits for it.
             afterRender: (cb) => this.binding.afterRender(cb),
@@ -545,9 +515,7 @@ export class AparteChatHost {
     private _beginConversationSwap(): void {
         // Drop pending stream chunks: they belong to the conversation being left,
         // and its bubbles already show them.
-        this._segmentBuffer.clear();
-        this._tokenBuffer = null;
-        this._flushStreamState();
+        this._cancelFlush();
         this.stopTokenStream();
         this._setStreamingId(null);
         this.binding.onTypingChange?.(false);
@@ -573,36 +541,91 @@ export class AparteChatHost {
      * is the append-specific signal instead.
      */
     appendMessage(message: AparteMessage, options?: { historical?: boolean }): void {
-        this._flushStreamState(); // the previous message's chunks land first
         if (message.role === 'user') this._vp()?.setAutoScroll?.(true);
-        // This did NOT stamp its segments — at all — while the viewport method of the
-        // same name did. Two owners of one invariant, diverging in silence, which is
-        // why a framework-managed chat and a native one disagreed about the very same
-        // stored conversation. Same provenance parameter as the viewport's, same
-        // default (live), so no existing caller changes behaviour.
-        const stored = options?.historical
-            ? adoptMessageSegments(message)
-            : message.segments?.length
-                ? {
-                    ...message,
-                    segments: message.segments.reduce<AparteSegment[]>((acc, segment) => {
-                        acc.push(stampSegmentOnInsert(
-                            acc, segment, message.id,
-                            resolveConfig(this.binding.host).getSegmentDefaults(segment.type),
-                        ));
-                        return acc;
-                    }, []),
-                }
-                : message;
-        // Recorded in the viewport's tree by the same act that builds the list. It was
-        // not: a manual token stream (`streamTokens`, `appendToSegment`) then wrote to
-        // a message the repository did not know, the viewport invented it under the
-        // empty root, and the next branch operation re-parented the whole transcript
-        // under that phantom — the path came out reversed.
-        this._vp()?.addMessage?.(stored);
-        this.binding.setMessages([...this.binding.getMessages(), stored]);
-        this.binding.onMessageAppended?.(stored);
-        this._announceWrite(stored, 'append');
+        this._store.append(message, options);
+    }
+
+    // ── the framework's list and the store ─────────────────────────────────
+
+    /** Whether a real viewport draws the store: a host with none, or a stand-in, writes it itself. */
+    private _drawn(): boolean {
+        return storeOf(this.binding.viewport) === this._store;
+    }
+
+    /**
+     * The framework's list is the parent's to change (a controlled prop, a store behind it). Read
+     * before every write and every save: a list this host did not hand over is taken as it is.
+     */
+    private _pull(): void {
+        const list = this.binding.getMessages();
+        if (list === this._projected) return;
+        this._projected = list;
+        this._store.adopt(list);
+    }
+
+    /** Hand the path to the framework. */
+    private _project(): AparteMessage[] {
+        return this._hand(this._store.getMessages());
+    }
+
+    private _hand(list: AparteMessage[]): AparteMessage[] {
+        this._cancelFlush();
+        this._projected = list;
+        // A framework may push the list back down into the viewport: that is no change to hear.
+        const loading = this._loading;
+        this._loading = true;
+        try { this.binding.setMessages(list); } finally { this._loading = loading; }
+        return list;
+    }
+
+    /** What a change of the store does to the framework: its list, and what it is told. */
+    private _onChange(change: ChatStoreChange): void {
+        if (this._loading) return;
+        switch (change.type) {
+            case 'path':
+                // The viewport says it with the siblings (`aparte-path-changed`).
+                if (!this._drawn()) this._report(this._project());
+                return;
+            case 'cleared':
+            case 'usage':         // recorded with `aparte-message-done`
+                return;
+            case 'step':
+                this._step = change.name === null ? null
+                    : { messageId: change.messageId, name: change.name, ...(change.detail ? { detail: change.detail } : {}) };
+                return;
+            case 'removed':
+                this._report(this._project());
+                return;
+            case 'message-added':
+                this._project();
+                this.binding.onMessageAppended?.(change.message);
+                this._announceWrite(change.message, 'append');
+                return;
+        }
+        const isText = change.type === 'segment-text' || (change.type === 'text' && !change.replace);
+        // The frame that hands over the text before it takes this one along.
+        if (isText && this._dirty) return;
+        // A message off the path is written in the tree; the list does not hold it.
+        const path = this._store.getMessages();
+        const index = path.at(-1)?.id === change.messageId ? path.length - 1 : path.findIndex((m) => m.id === change.messageId);
+        if (index === -1) return;
+        if (isText) {
+            // The bubble has it; the framework's state follows once a frame.
+            this._dirty = true;
+            this._scheduleStreamFlush();
+            return;
+        }
+        if (change.type === 'segment-added') this.binding.onTypingChange?.(false);
+        // A write to a message that is not the last: the next sync draws it from the list, as its
+        // bubble may not be on the page yet, or the framework may replace it.
+        if (change.type === 'message-updated') {
+            if (this._step?.messageId === change.messageId && isTerminalStatus(change.message.status)) this._step = null;
+            if (index !== path.length - 1 && RENDERED_FIELDS.some((key) => key in change.updates)) {
+                this._renderedIds.delete(change.messageId);
+            }
+        }
+        this._report(this._hand(path));
+        if (change.type === 'message-updated') this._announceWrite(change.message, 'update');
     }
 
     /**
@@ -617,44 +640,7 @@ export class AparteChatHost {
 
     /** Atomic partial update of a message by id. */
     updateMessage(messageId: string, updates: Partial<AparteMessage>): void {
-        this._flushStreamState();
-        const msgs = this.binding.getMessages();
-        const index = msgs.findIndex((m) => m.id === messageId);
-        if (index === -1) return;
-        const next = [...msgs];
-        const merged = { ...next[index]!, ...updates };
-        next[index] = merged;
-        this.binding.setMessages(next);
-        this._report(next);
-        // Immediate visual feedback for a status change (e.g. streaming class).
-        if (updates.status) {
-            this._bubbleById(messageId)?.updateMessage?.({ status: updates.status });
-        }
-        // The step goes with the reply's end, however it ended.
-        if (this._step?.messageId === messageId && isTerminalStatus(merged.status)) this._step = null;
-        // A write to a message that is not the last would otherwise reach the list and
-        // never the screen: `syncBubbles` re-syncs a message once and then skips it (the
-        // last one it re-syncs on every render). So the bubble is told here — a Restore
-        // taking a checkpoint off, a compaction putting one on — and the message's id leaves
-        // the rendered set, so the next sync draws it from the list in any case (the bubble
-        // may not exist yet, or the framework may replace it).
-        if (index !== msgs.length - 1 && RENDERED_FIELDS.some((key) => key in updates)) {
-            this._renderedIds.delete(messageId);
-            const bubble = this._bubbleById(messageId);
-            if (bubble && ('contextSummary' in updates || 'compaction' in updates)) {
-                bubble.setContextSummary?.(merged.contextSummary, { legacy: merged.compaction === true });
-            }
-        }
-        // A finished turn closes its segments — same rule and same helper as the
-        // viewport, because this is the method both agent loops call to report the
-        // end. Routed through `updateSegment` for the same reason: the bubble has to
-        // hear about it, not just the list.
-        if (isTerminalStatus(merged.status) && merged.segments) {
-            for (const id of openSegmentIds(merged.segments)) {
-                this.updateSegment(id, { isStreaming: false });
-            }
-        }
-        this._announceWrite(merged, 'update');
+        this._store.update(messageId, updates);
     }
 
     /**
@@ -663,10 +649,7 @@ export class AparteChatHost {
      * painted yet, and given to it when it is.
      */
     setStep(messageId: string, name: string | null, detail?: Record<string, unknown>): void {
-        this._step = name === null ? null : { messageId, name, ...(detail ? { detail } : {}) };
-        const bubble = this._bubbleById(messageId);
-        if (detail) bubble?.setStep?.(name, detail);
-        else bubble?.setStep?.(name);
+        this._store.setStep(messageId, name, detail);
     }
 
     /**
@@ -675,126 +658,45 @@ export class AparteChatHost {
      */
     updateLastMessage(content: string, options?: { append?: boolean }): void {
         if (options?.append) this.binding.onTypingChange?.(false);
-        const target = this._turnTarget();
-        if (!target) return;
-        const { message: last, index } = target;
-        const newContent = options?.append ? (last.content || '') + content : content;
-        const next = withMessageAt(this.binding.getMessages(), index, { ...last, content: newContent });
-        this.binding.setMessages(next);
-        this._report(next);
+        const id = this._turnTarget();
+        if (!id) return;
+        this._store.setText(id, options?.append ? (this._store.getMessage(id)?.content ?? '') + content : content);
     }
 
     /** Add a segment to the turn's message (immediate bubble + state sync). */
     addSegment(segment: AparteSegment): void {
-        this._flushStreamState(); // buffered chunks belong before a new segment
-        const target = this._turnTarget();
-        if (!target && this._streamingId !== null) return;
-        this.binding.onTypingChange?.(false);
-        const msgs = this.binding.getMessages();
-        const last = target?.message;
-
-        // Stamped before the bubble is told, because the bubble is told FIRST here
-        // (that ordering is deliberate — the paint must not wait on a list rebuild).
-        // Stamping after it would render an unstamped segment and store a stamped
-        // one. Second of exactly two owners; see `utils/segments.ts`.
-        const stamped = last
-            ? stampSegmentOnInsert(
-                last.segments || [], segment, last.id,
-                // The host attaches its config to `binding.host`, so resolving from
-                // that element is what gives a framework-managed chat its OWN
-                // defaults rather than the page's.
-                resolveConfig(this.binding.host).getSegmentDefaults(segment.type),
-            )
-            : segment;
+        const id = this._turnTarget();
+        const reply = id ? this._store.getMessage(id) : undefined;
+        if (!id || !reply) return;
         // The empty shell a reply is written into by hand (no status): its first segment ends its
-        // wait, not its stream. A wrapper draws `streaming` from `isAwaitingReply`, which a segment
-        // turns false, and the bubble read that as the reply's end, settling the segment it was
-        // writing: every chunk after it was drawn whole. It streams until its status ends it, as
-        // a viewport without a framework keeps it.
-        const writing = last && last.status === undefined && isAwaitingReply(last) ? { status: 'streaming' as const } : {};
-        this._streamBubble(last?.id)?.addSegment?.(stamped);
-        if (!target || !last) return;
-        const segments = [...(last.segments || []), stamped];
-        const next = withMessageAt(msgs, target.index, { ...last, ...writing, segments });
-        this.binding.setMessages(next);
-        this._report(next);
+        // wait, not its stream. It streams until its status ends it.
+        if (reply.status === undefined && isAwaitingReply(reply)) this._store.update(id, { status: 'streaming' });
+        this._store.addSegment(id, segment);
     }
 
     /** Update a segment in the turn's message in place. */
     updateSegment(segmentId: string, updates: Partial<AparteSegment>): void {
-        this._flushStreamState(); // an update must not overwrite buffered text
-        const target = this._turnTarget();
-        if (!target && this._streamingId !== null) return;
-        const msgs = this.binding.getMessages();
-        const last = target?.message;
-        const current = last?.segments?.find((s) => s.id === segmentId);
-        // Same ordering trap as `addSegment`: the bubble is written first, so the
-        // `endedAt` has to be computed before that write, not after it.
-        const stamped = current ? stampSegmentOnUpdate(current, updates) : updates;
-        this._streamBubble(last?.id)?.updateSegment?.(segmentId, stamped);
-        if (!target || !last || !last.segments) return;
-        const segments = last.segments.map((s) =>
-            s.id === segmentId ? mergeSegmentUpdate(s, stamped) : s,
-        );
-        const next = withMessageAt(msgs, target.index, { ...last, segments });
-        this.binding.setMessages(next);
-        this._report(next);
+        const id = this._turnTarget();
+        if (id) this._store.updateSegment(id, segmentId, updates);
     }
 
     /** Remove a transient segment (a status row the host added itself) from the turn's message. */
     removeSegment(segmentId: string): void {
-        this._flushStreamState();
-        const target = this._turnTarget();
-        if (!target && this._streamingId !== null) return;
-        this._streamBubble(target?.message.id)?.removeSegment?.(segmentId);
-        const last = target?.message;
-        if (!target || !last?.segments) return;
-        const segments = last.segments.filter((s) => s.id !== segmentId);
-        if (segments.length === last.segments.length) return;
-        // `index` is a position: a removal has to close the gap it left.
-        renumberSegments(segments);
-        const next = withMessageAt(this.binding.getMessages(), target.index, { ...last, segments });
-        this.binding.setMessages(next);
-        this._report(next);
+        const id = this._turnTarget();
+        if (id) this._store.removeSegment(id, segmentId);
     }
 
     /**
      * Append text to a segment's content in the turn's message — the streaming path
      * for thinking blocks, tool pills and any segment that grows token by token.
      *
-     * Two writes, deliberately asymmetric:
-     *  1. straight into the bubble, every chunk, so the text appears immediately —
-     *     the same direct path `appendToken` uses;
-     *  2. into the framework's message list, **coalesced to once per frame**.
-     *
-     * Coalescing (2) avoids a full list rebuild plus `setMessages` +
+     * The chunk is in the chat's store, and in the bubble its viewport draws, at once. The
+     * framework's message list follows **once per frame**: that avoids a full list rebuild plus `setMessages` +
      * `onMessagesChange`, i.e. one complete framework render, for every chunk.
-     *
-     * Any structural change flushes the buffer first (see
-     * {@link _flushStreamState}), so ordering is never observable.
      */
     appendToSegment(segmentId: string, content: string): void {
-        const target = this._turnTarget();
-        const last = target?.message;
-        if (!last || !last.segments) return;
-
-        // (2a) Record where this batch starts — BEFORE the paint below, which writes
-        // into the segment object the list shares. See {@link _segmentBuffer}.
-        const key = `${last.id}\u0000${segmentId}`;
-        let buffered = this._segmentBuffer.get(key);
-        if (!buffered) {
-            const segment = last.segments.find((s) => s.id === segmentId);
-            const base = segment && 'content' in segment ? (segment as { content?: string }).content ?? '' : '';
-            buffered = { messageId: last.id, segmentId, base, text: '' };
-            this._segmentBuffer.set(key, buffered);
-        }
-        buffered.text += content;
-
-        // (1) Immediate, per-chunk: the viewport writes into the bubble in place.
-        this._vp()?.appendToSegment?.(last.id, segmentId, content);
-
-        // (2b) Deferred, coalesced: one state sync per frame.
-        this._scheduleStreamFlush();
+        const id = this._turnTarget();
+        if (id && this._store.getMessage(id)?.segments) this._store.appendToSegment(id, segmentId, content);
     }
 
     /** Schedule the coalesced segment-state sync (idempotent within a frame). */
@@ -812,82 +714,29 @@ export class AparteChatHost {
     }
 
     /**
-     * Write every buffered stream chunk — segment chunks and {@link streamTokens}
-     * text alike — into the framework's message list in **one** update. Called by
-     * the scheduled frame, and eagerly by any mutation that would otherwise observe
-     * a stale list (a new segment, a new message, a conversation swap): flushing
-     * first keeps the emitted order identical to the call order.
+     * Hand the framework the text it was not given yet, in **one** update. Called by the
+     * scheduled frame, and before a stream says it ended. Any other change of the store hands
+     * the whole path over, this text included.
      */
     private _flushStreamState(): void {
-        if (this._flushHandle !== null) {
-            if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(this._flushHandle);
-            else clearTimeout(this._flushHandle);
-            this._flushHandle = null;
-        }
-        const tokens = this._tokenBuffer;
-        const pending = this._segmentBuffer.size > 0 ? new Map(this._segmentBuffer) : null;
-        if (!tokens && !pending) return;
-        this._tokenBuffer = null;
-        this._segmentBuffer.clear();
+        const dirty = this._dirty;
+        this._cancelFlush();
+        if (dirty) this._report(this._project());
+    }
 
-        // Both channels fold into a single list, so a frame that carried tokens AND
-        // segment chunks still costs the framework exactly one render.
-        let msgs = this.binding.getMessages();
-        let changed = false;
-
-        if (tokens) {
-            // By id, not "the last message": a manual stream keeps writing to its
-            // own message even if something was appended after it.
-            const index = msgs.findIndex((m) => m.id === tokens.messageId);
-            if (index !== -1) {
-                const next = [...msgs];
-                next[index] = { ...next[index]!, content: (next[index]!.content ?? '') + tokens.text };
-                msgs = next;
-                changed = true;
-            }
-        }
-
-        if (pending) {
-            // By the message each chunk was written for, like the tokens above: a
-            // message appended meanwhile is not the one the stream belongs to.
-            const byMessage = new Map<string, Map<string, { base: string; text: string }>>();
-            for (const entry of pending.values()) {
-                let entries = byMessage.get(entry.messageId);
-                if (!entries) byMessage.set(entry.messageId, (entries = new Map()));
-                entries.set(entry.segmentId, entry);
-            }
-            for (const [messageId, entries] of byMessage) {
-                const index = msgs.findIndex((m) => m.id === messageId);
-                const target = index === -1 ? undefined : msgs[index];
-                if (!target?.segments) continue;
-                const segments = target.segments.map((s) => {
-                    const buffered = entries.get(s.id);
-                    // Absolute, not `s.content + chunk`: `s` may be the object the
-                    // paint already appended to (they are shared), so adding the
-                    // chunk again is what doubled every chunk.
-                    if (buffered === undefined || !('content' in s)) return s;
-                    // Content arriving IS the segment's activity, so this is what
-                    // `endedAt` measures — same rule as the viewport's append. The
-                    // resolution is one frame here rather than one chunk, which is
-                    // finer than any duration a person reads.
-                    return {
-                        ...s,
-                        content: buffered.base + buffered.text,
-                        ...stampSegmentActivity(s),
-                    } as AparteSegment;
-                });
-                msgs = withMessageAt(msgs, index, { ...target, segments });
-                changed = true;
-            }
-        }
-
-        if (!changed) return;
-        this.binding.setMessages(msgs);
-        this._report(msgs);
+    private _cancelFlush(): void {
+        this._dirty = false;
+        if (this._flushHandle === null) return;
+        if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(this._flushHandle);
+        else clearTimeout(this._flushHandle);
+        this._flushHandle = null;
     }
 
     /** Read the current message list. */
-    getMessages(): AparteMessage[] { return this.binding.getMessages(); }
+    getMessages(): AparteMessage[] {
+        this._pull();
+        return this._dirty ? this._store.getMessages() : this.binding.getMessages();
+    }
 
     /**
      * Clear all messages + reset viewport state. The option travels to the viewport
@@ -896,40 +745,29 @@ export class AparteChatHost {
      */
     clearMessages(options?: { revokeAttachments?: boolean }): void {
         this._beginConversationSwap();
-        this.binding.setMessages([]);
         this._vp()?.clearAll?.(options);
+        if (!this._drawn()) this._store.clear();
+        this._project();
     }
 
     /** Create a new branch from a message (returns the new sibling index). */
     addBranch(messageId: string): number {
-        this.syncRepoFromMessages();
         return this._vp()?.addBranch?.(messageId) ?? 0;
     }
 
     /** Add a sibling of an existing message (returns the new id). */
     addSiblingOf(existingId: string, newMessage: AparteMessage): string | null {
-        this.syncRepoFromMessages();
-        return this._vp()?.addSiblingOf?.(existingId, newMessage) ?? null;
+        return this._store.addSiblingOf(existingId, newMessage);
     }
 
     /** Remove a message and all descendants (edit flow). */
     truncateFrom(messageId: string): void {
-        this._vp()?.truncateFrom?.(messageId);
-        const msgs = this.binding.getMessages();
-        const idx = msgs.findIndex((m) => m.id === messageId);
-        const next = idx >= 0 ? msgs.slice(0, idx) : msgs;
-        this.binding.setMessages(next);
-        this._report(next);
+        this._store.removeFrom(messageId);
     }
 
     /** Keep up to and including a user message, drop later responses (retry). */
     truncateResponsesAfter(userMessageId: string): void {
-        this._vp()?.truncateResponsesAfter?.(userMessageId);
-        const msgs = this.binding.getMessages();
-        const idx = msgs.findIndex((m) => m.id === userMessageId);
-        const next = idx >= 0 ? msgs.slice(0, idx + 1) : msgs;
-        this.binding.setMessages(next);
-        this._report(next);
+        this._store.removeAnswersTo(userMessageId);
     }
 
     // ── manual token streaming (agnostic core of injectTokenStream) ─────────
@@ -949,6 +787,7 @@ export class AparteChatHost {
     async streamTokens(messageId: string, tokens: AsyncIterable<string>): Promise<void> {
         this.stopTokenStream();
         this._setStreamingId(messageId);
+        this._store.ensure(messageId);
         const ac = new AbortController();
         this._streamAbort = ac;
         const iterator = tokens[Symbol.asyncIterator]();
@@ -978,8 +817,7 @@ export class AparteChatHost {
             for (;;) {
                 const res = await Promise.race([iterator.next(), aborted]);
                 if (res === 'aborted' || ac.signal.aborted || res.done) break;
-                this._vp()?.appendToken?.(messageId, res.value);
-                this._bufferToken(messageId, res.value);
+                this._store.appendText(messageId, res.value);
             }
             // The state must carry the text BEFORE the message is marked complete —
             // completion is a structural change, and a consumer reacting to it would
@@ -989,7 +827,7 @@ export class AparteChatHost {
             // a clean end, so a stopped stream left a message the viewport still held
             // as streaming — and everything read-only that hangs off that (the branch
             // arrows, retry, edit of every message) stayed disabled for good.
-            this._vp()?.completeMessage?.(messageId);
+            this._store.complete(messageId);
             // Replaced by a newer stream (which stopped this one, then took the slot): the
             // turn in flight is the newer one. Clearing the streaming id, or ending a turn
             // the listeners now follow, would be this loop speaking for it.
@@ -1018,19 +856,6 @@ export class AparteChatHost {
         }
     }
 
-    /**
-     * Buffer a streamed token for the coalesced state sync. A different message id
-     * (a second stream started without stopping the first) flushes the previous
-     * one, so text never migrates between messages.
-     */
-    private _bufferToken(messageId: string, chunk: string): void {
-        if (this._tokenBuffer && this._tokenBuffer.messageId !== messageId) this._flushStreamState();
-        this._tokenBuffer = this._tokenBuffer
-            ? { messageId, text: this._tokenBuffer.text + chunk }
-            : { messageId, text: chunk };
-        this._scheduleStreamFlush();
-    }
-
     /** Abort an in-flight {@link streamTokens} loop. */
     stopTokenStream(): void {
         if (this._streamAbort) {
@@ -1052,7 +877,8 @@ export class AparteChatHost {
      * holds a different object for them than the one they were drawn from.
      */
     syncBubbles(): void {
-        const msgs = this.binding.getMessages();
+        this._pull();
+        const msgs = this.getMessages();
         msgs.forEach((message, index) => {
             const isLast = index === msgs.length - 1;
             if (this._renderedIds.get(message.id) === message && !isLast) return;
@@ -1070,40 +896,11 @@ export class AparteChatHost {
     }
 
     /**
-     * Rebuild the viewport's internal repo from the message list before branch
-     * operations (streaming fills the framework state but not the repo).
+     * Take the framework's list as it is now, before an operation on the branches. Every read
+     * and write of the store does it already; kept for a wrapper that calls it.
      */
     syncRepoFromMessages(): void {
-        const vp = this._vp();
-        if (!vp) return;
-        for (const msg of this.binding.getMessages()) {
-            if (!vp.getMessage?.(msg.id)) {
-                vp.appendMessage?.(msg);
-            } else {
-                // Written into the tree, never drawn: the framework draws from its own list, and
-                // this runs on every save (`exportTree`), every few seconds of a reply being
-                // written. Through the viewport's `updateMessage` it rebuilt that reply's rows
-                // each time, and once more as the turn ended: a reasoning block, a tool row or a
-                // fold the reader had opened closed under them. The tree's own fields stay its own.
-                const stored = vp.getMessage?.(msg.id) as Record<string, unknown> | undefined;
-                if (stored) {
-                    for (const [key, value] of Object.entries(msg)) {
-                        if (value !== undefined && key !== 'status' && !TREE_OWNED_FIELDS.has(key)) stored[key] = value;
-                    }
-                    // And a field the app cleared — set to `undefined`, or left out of the
-                    // message — leaves the tree too: the framework's list is the message, and
-                    // a reopen loads the tree, which brought an un-pinned message back pinned.
-                    const own = msg as unknown as Record<string, unknown>;
-                    for (const key of Object.keys(stored)) {
-                        if (!TREE_OWNED_FIELDS.has(key) && !ALWAYS_PRESENT_FIELDS.has(key) && own[key] === undefined) delete stored[key];
-                    }
-                    // The status goes through the viewport, which reads more in it than a value:
-                    // whether the message is being written, and that its segments are finished.
-                    // Last, so the segments it finishes are the ones just written.
-                    if (msg.status !== undefined && msg.status !== stored['status']) vp.updateMessage?.(msg.id, { status: msg.status });
-                }
-            }
-        }
+        this._pull();
     }
 
     /**
@@ -1149,14 +946,11 @@ export class AparteChatHost {
      * under a stream no longer holds its message, whose late writes are then dropped
      * rather than moved. With no turn running, the last message, as before.
      */
-    private _turnTarget(): { message: AparteMessage; index: number } | null {
-        const msgs = this.binding.getMessages();
-        if (this._streamingId !== null) {
-            const index = msgs.findIndex((m) => m.id === this._streamingId);
-            return index === -1 ? null : { message: msgs[index]!, index };
-        }
-        const index = msgs.length - 1;
-        return index === -1 ? null : { message: msgs[index]!, index };
+    private _turnTarget(): string | null {
+        const last = this._store.headId;
+        // Asked at every chunk, and nearly always the last one: the path is read for the others only.
+        if (this._streamingId === null || this._streamingId === last) return last;
+        return this._store.getMessages().some((m) => m.id === this._streamingId) ? this._streamingId : null;
     }
 
     private _vp(): ViewportApi | null {
@@ -1173,37 +967,10 @@ export class AparteChatHost {
         )) as unknown as StreamingBubble | null;
     }
 
-    /**
-     * The bubble the streaming writes below belong to: the one carrying that message's
-     * id, and NOTHING when it is not on the page yet.
-     *
-     * It is not "the last bubble in the viewport", which is a different message
-     * whenever the DOM is a render behind the list — which is every framework here.
-     * `appendMessage` puts the new reply in the framework's state and the framework
-     * paints it on its own schedule, so a first chunk arriving in between would go into
-     * the PREVIOUS reply's bubble.
-     *
-     * Skipping the paint is safe because it is only ever a paint: the message list is
-     * written either way, and `syncBubbles` — called by the framework after each render,
-     * always re-syncing the last message — puts it on screen as soon as the bubble
-     * exists. Without an id there is nothing to resolve, so the last bubble stands: that
-     * is a host writing into a transcript it has not appended to.
-     */
-    private _streamBubble(messageId: string | undefined): StreamingBubble | null {
-        if (messageId) return this._bubbleById(messageId);
-        return this._lastBubble();
-    }
-
-    private _lastBubble(): StreamingBubble | null {
-        const vp = this.binding.viewport;
-        if (!vp) return null;
-        const all = vp.querySelectorAll('aparte-chat-bubble');
-        return (all.length ? all[all.length - 1] : null) as unknown as StreamingBubble | null;
-    }
-
     private _installHostMethods(host: Record<string, unknown>): void {
         // Bracket notation: these come from the index signature, and consumers
         // compiled with `noPropertyAccessFromIndexSignature` reject dot access.
+        offerStore(host, () => this._store);
         host['appendMessage'] = (m: AparteMessage) => this.appendMessage(m);
         host['updateMessage'] = (id: string, u: Partial<AparteMessage>) => this.updateMessage(id, u);
         host['updateLastMessage'] = (c: string, o?: { append?: boolean }) => this.updateLastMessage(c, o);
@@ -1217,7 +984,7 @@ export class AparteChatHost {
         // the way it would from the viewport. The client rebuilds a retried or edited
         // history through it, and a root without it handed back the snapshot taken before
         // a compaction wrote its checkpoint.
-        host['getMessage'] = (id: string) => this.binding.getMessages().find((m) => m.id === id);
+        host['getMessage'] = (id: string) => this._store.getMessage(id);
         host['addBranch'] = (id: string) => this.addBranch(id);
         host['addSiblingOf'] = (id: string, m: AparteMessage) => this.addSiblingOf(id, m);
         host['truncateFrom'] = (id: string) => this.truncateFrom(id);
@@ -1258,12 +1025,8 @@ export class AparteChatHost {
             // The usage is recorded whoever reported it: it belongs to the message the
             // event names, not to the turn in flight.
             if (!d?.messageId || !d.usage) return;
-            const next = this.binding.getMessages().map((m) =>
-                m.id === d.messageId ? { ...m, usage: d.usage } : m,
-            );
-            this.binding.setMessages(next);
-            this._report(next);
-            this._bubbleById(d.messageId)?.setUsage?.(d.usage);
+            this._store.setUsage(d.messageId, d.usage);
+            this._report(this._project());
         };
         const onEnd = (e: Event) => {
             if (!endsThisTurn(e)) return;
@@ -1288,21 +1051,10 @@ export class AparteChatHost {
 
         const onPathChanged = (e: Event) => {
             const evt = e as CustomEvent<ApartePathChangedEventDetail>;
-            const incoming = evt.detail.messages as AparteMessage[];
             // New bubbles created by the framework's diff are empty; force a
             // full re-sync so segments/content land on the right elements.
             this._renderedIds.clear();
-            // `usage` lives on the framework state (written by `aparte-message-done`)
-            // and may not have reached the rebuilt path — carry it forward by id
-            // so the stats popover survives every branch / retry / edit.
-            const prev = this.binding.getMessages();
-            const merged = incoming.map((m) => {
-                if (m.usage !== undefined) return m;
-                const old = prev.find((p) => p.id === m.id);
-                return old?.usage !== undefined ? { ...m, usage: old.usage } : m;
-            });
-            this.binding.setMessages(merged);
-            this._report(merged);
+            this._report(this._hand(evt.detail.messages as AparteMessage[]));
             if (evt.detail.siblings.some((s) => s.count > 1)) {
                 this._pendingSiblings = evt.detail.siblings;
                 this.binding.afterRender(() => this._applyPendingSiblings());
@@ -1310,7 +1062,7 @@ export class AparteChatHost {
         };
         // capture=true fires before the viewport's own bubbling handler so the
         // repo is fresh when the navigate op reads it.
-        const onBranchNavigate = () => this.syncRepoFromMessages();
+        const onBranchNavigate = () => this._pull();
 
         vp.addEventListener('aparte-path-changed', onPathChanged);
         vp.addEventListener('aparte-branch-navigate', onBranchNavigate, { capture: true });

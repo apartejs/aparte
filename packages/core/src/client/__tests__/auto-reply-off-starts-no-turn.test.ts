@@ -66,16 +66,33 @@ function client(el: HTMLElement, run: ReturnType<typeof runner>['run'], options:
     return { c, cfg };
 }
 
-type Internals = {
-    _handleSend(e: Event): Promise<void>;
-    _handleRetry(e: Event): Promise<void>;
-    _handleEdit(e: Event): Promise<void>;
-};
-const internals = (c: AparteClient) => c as unknown as Internals;
-const send = async (c: AparteClient, content = 'Is my order shipped?') => {
-    const event = new CustomEvent('aparte-send', { detail: { content } as Record<string, unknown> });
-    await internals(c)._handleSend(event);
-    return event.detail;
+/**
+ * Starts the client and dispatches an event on the chat. A turn that starts has said so within a
+ * few macrotasks, and is waited for; one the client refuses never does.
+ */
+async function dispatch(c: AparteClient, el: HTMLElement, type: string, detail: Record<string, unknown>): Promise<void> {
+    const listening = new AbortController();
+    let started = false;
+    el.addEventListener('aparte-message-start', () => { started = true; }, { signal: listening.signal });
+    const ended = new Promise<void>((resolve) => {
+        for (const end of ['done', 'error', 'aborted']) {
+            el.addEventListener(`aparte-message-${end}`, () => resolve(), { signal: listening.signal });
+        }
+    });
+    c.start();
+    try {
+        el.dispatchEvent(new CustomEvent(type, { bubbles: true, composed: true, detail }));
+        for (let tick = 0; tick < 5; tick++) await new Promise((resolve) => { setTimeout(resolve, 0); });
+        if (started) await ended;
+    } finally {
+        listening.abort();
+        c.stop();
+    }
+}
+const send = async (c: AparteClient, el: HTMLElement, content = 'Is my order shipped?') => {
+    const detail: Record<string, unknown> = { content };
+    await dispatch(c, el, 'aparte-send', detail);
+    return detail;
 };
 
 const answered = (): AparteMessage[] => [
@@ -95,7 +112,7 @@ describe('the AI turned off', () => {
         const { c, cfg } = client(el, r.run);
         cfg.setAutoReply(false);
 
-        const detail = await send(c);
+        const detail = await send(c, el);
 
         expect(r.calls).toHaveLength(0);
         expect(messages).toHaveLength(1);
@@ -113,7 +130,7 @@ describe('the AI turned off', () => {
         cfg.setAutoReply(false);
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
-        await send(c);
+        await send(c, el);
 
         expect(messages.map((m) => m.content)).toEqual(['Is my order shipped?']);
         expect(r.calls).toHaveLength(0);
@@ -133,8 +150,8 @@ describe('the AI turned off', () => {
         const { c, cfg } = client(el, r.run);
         cfg.setAutoReply(false);
 
-        await internals(c)._handleRetry(new CustomEvent('aparte-retry', { detail: { messageId: 'a1' } }));
-        await internals(c)._handleEdit(new CustomEvent('aparte-edit', { detail: { messageId: 'u1', content: 'delete b' } }));
+        await dispatch(c, el, 'aparte-retry', { messageId: 'a1' });
+        await dispatch(c, el, 'aparte-edit', { messageId: 'u1', content: 'delete b' });
         const resumed = await c.resumeDeferred(el);
 
         expect(resumed).toBe(false);
@@ -147,10 +164,10 @@ describe('the AI turned off', () => {
         const r = runner();
         const { c, cfg } = client(el, r.run);
         cfg.setAutoReply(false);
-        await send(c, 'first');
+        await send(c, el, 'first');
         cfg.setAutoReply(true);
 
-        await send(c, 'second');
+        await send(c, el, 'second');
 
         expect(r.calls).toHaveLength(1);
         expect(messages.map((m) => m.role)).toEqual(['user', 'user', 'assistant']);
@@ -170,11 +187,11 @@ describe('the AI turned off per conversation', () => {
         const { c, cfg } = client(el, r.run);
         cfg.setAutoReply(false, 'c1');
 
-        await send(c, 'to c1');
+        await send(c, el, 'to c1');
         expect(r.calls).toHaveLength(0);
 
         open = 'c2';
-        await send(c, 'to c2');
+        await send(c, el, 'to c2');
         expect(r.calls).toHaveLength(1);
         expect(cfg.getAutoReply('c1')).toBe(false);
         expect(cfg.getAutoReply('c2')).toBe(true);
@@ -190,10 +207,10 @@ describe('the AI turned off per conversation', () => {
         cfg.setAutoReply(false);
         cfg.setAutoReply(true, 'c2');
 
-        await send(c, 'to c1');
+        await send(c, el, 'to c1');
         expect(r.calls).toHaveLength(0);
         open = 'c2';
-        await send(c, 'to c2');
+        await send(c, el, 'to c2');
         expect(r.calls).toHaveLength(1);
         expect(cfg.getAutoReply('c3')).toBe(false);
     });
@@ -216,7 +233,7 @@ describe('the AI turned off per conversation', () => {
         const { c } = client(el, r.run);
         own.setAutoReply(false);
 
-        await send(c);
+        await send(c, el);
 
         expect(r.calls).toHaveLength(0);
     });

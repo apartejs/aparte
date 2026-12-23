@@ -176,6 +176,8 @@ for (const file of sources) {
     };
     // The lifecycle helper: the chat host, bubbling, stamped with `targetId`.
     for (const m of src.matchAll(/dispatchLifecycleEvent\(\s*[\w.]+,\s*'(aparte-[\w-]+)'/g)) add(m[1], 'host');
+    // What the chat's logic says, dispatched from there by the page it runs on.
+    for (const m of src.matchAll(/emitLifecycleEvent\(\s*'(aparte-[\w-]+)'/g)) add(m[1], 'host');
     // The chat-event helper: the element it is handed, bubbling, stamped with its chat's `targetId`.
     for (const m of src.matchAll(/dispatchChatEvent(?:<[^>(]*>)?\(\s*[\w.]+,\s*'(aparte-[\w-]+)'/g)) add(m[1], 'element');
     for (const m of src.matchAll(/(window|document|this|\w+)\.dispatchEvent\(\s*new CustomEvent[^(]*\(\s*'(aparte-[\w-]+)'/g)) {

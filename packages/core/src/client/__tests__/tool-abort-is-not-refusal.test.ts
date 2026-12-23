@@ -1,12 +1,12 @@
 import { describe, it, expect, vi } from 'vitest';
-import { AparteClient } from '../aparte-client.js';
+import { turnHarness } from '../../__tests__/turn-harness.js';
 import { AparteConfig } from '../../config/index.js';
 import type { AparteTool } from '../../types/tools.js';
 
 /**
  * Pressing Stop while a tool waits for approval is NOT the human refusing it.
  *
- * `_awaitToolDecision` resolved `{ approved: false }` on abort, which is the same
+ * The wait for a decision resolved `{ approved: false }` on abort, which is the same
  * value an explicit Reject produces — so the gate took the refusal branch, stamped
  * the segment `'rejected'`, and pushed "Tool execution was rejected by the user."
  * into the history. The user stopped the turn; the model was told they had refused,
@@ -47,15 +47,18 @@ function harness(handler: () => void) {
 
     const patches: Array<Record<string, unknown>> = [];
     const el = document.createElement('div');
-    for (const m of ['updateMessage', 'addSegment', 'typeName', 'setUsage', 'updateLastMessage']) {
+    for (const m of ['updateMessage', 'addSegment', 'typeName', 'setUsage', 'updateLastMessage', 'appendMessage']) {
         (el as unknown as Record<string, unknown>)[m] = () => {};
     }
     return { cfg, el, patches };
 }
 
-const run = (client: AparteClient, cfg: AparteConfig, el: HTMLElement) =>
-    (client as unknown as { _streamTurn: (...a: unknown[]) => Promise<void> })
-        ._streamTurn(el, 'assistant-1', cfg.getAIProvider('mock'), [{ role: 'user', content: 'hi' }], 'm', 'k');
+const open = (cfg: AparteConfig, el: HTMLElement, options: Parameters<typeof turnHarness>[0] = {}) => {
+    const transport = cfg.getTransport();
+    const h = turnHarness({ ...options, config: cfg, target: el });
+    cfg.setTransport(transport);
+    return h;
+};
 
 describe('a stop is not a refusal', () => {
     it('an abort while awaiting approval does not tell the model the human refused', async () => {
@@ -63,14 +66,15 @@ describe('a stop is not a refusal', () => {
         const { cfg, el, patches } = harness(handler);
 
         // No `approvalResolver`: the built-in DOM channel is what aborts.
-        const client = new AparteClient({ config: cfg, autoRegister: false });
+        const h = open(cfg, el);
         (el as unknown as Record<string, unknown>)['updateSegment'] = (_id: string, patch: Record<string, unknown>) => {
             patches.push(patch);
             // The gate has just opened and the human presses Stop instead of deciding.
-            if (patch['status'] === 'awaiting-approval') client.abort();
+            if (patch['status'] === 'awaiting-approval') h.client.abort();
         };
 
-        await run(client, cfg, el);
+        await h.send('hi');
+        h.dispose();
 
         expect(handler, 'a tool nobody approved must not run').not.toHaveBeenCalled();
         expect(patches.map(p => p['status']), 'a stopped wait is aborted, never rejected').not.toContain('rejected');
@@ -85,11 +89,9 @@ describe('a stop is not a refusal', () => {
             patches.push(patch);
         };
 
-        const client = new AparteClient({
-            config: cfg, autoRegister: false,
-            approvalResolver: async () => ({ approved: false }),
-        });
-        await run(client, cfg, el);
+        const h = open(cfg, el, { approvalResolver: async () => ({ approved: false }) });
+        await h.send('hi');
+        h.dispose();
 
         expect(handler).not.toHaveBeenCalled();
         expect(patches.map(p => p['status'])).toContain('rejected');

@@ -7,8 +7,8 @@
  * per model — and the config announces the window when it appears. A list that comes back
  * empty (a failed fetch) must not wipe the one already held.
  */
-import { describe, it, expect, vi } from 'vitest';
-import { AparteClient } from '../aparte-client.js';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { turnHarness } from '../../__tests__/turn-harness.js';
 import { AparteConfig } from '../../config/index.js';
 import type { AparteAIModel, AparteMessage } from '../../types/index.js';
 import type { AparteStreamRunOptions } from '../stream-adapter.js';
@@ -29,6 +29,9 @@ function chat() {
     return el;
 }
 
+const open: { dispose(): void }[] = [];
+afterEach(() => { while (open.length) open.pop()!.dispose(); });
+
 function setup(lists: AparteAIModel[][]) {
     const cfg = new AparteConfig();
     const fetchModels = vi.fn(async () => lists.shift() ?? []);
@@ -43,9 +46,10 @@ function setup(lists: AparteAIModel[][]) {
         opts.emitter({ type: 'run-done' });
         return undefined;
     };
-    const client = new AparteClient({ config: cfg, autoRegister: false, targetResolver: () => el as never, streamRunner } as never);
+    const h = turnHarness({ config: cfg, target: el, streamRunner });
+    open.push(h);
     const send = async (content: string) => {
-        await (client as unknown as { _handleSend: (e: Event) => Promise<void> })._handleSend(new CustomEvent('aparte-send', { detail: { content } }));
+        await h.send(content);
         await new Promise((r) => setTimeout(r, 0));
     };
     return { cfg, fetchModels, send };

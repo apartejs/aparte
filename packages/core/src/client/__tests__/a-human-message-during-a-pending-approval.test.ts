@@ -58,9 +58,9 @@ describe('a human message while an approval waits', () => {
             approvalResolver: () => new Promise((resolve) => { answer = resolve; }),
         } as never);
 
-        const sending = (client as unknown as { _handleSend: (e: Event) => Promise<void> })._handleSend(
-            new CustomEvent('aparte-send', { detail: { content: 'delete a' } }),
-        );
+        const sending = new Promise((resolve) => { vp.addEventListener('aparte-message-done', resolve, { once: true }); });
+        client.start();
+        vp.dispatchEvent(new CustomEvent('aparte-send', { bubbles: true, composed: true, detail: { content: 'delete a' } }));
         await vi.waitFor(() => expect(answer).toBeTypeOf('function'));
         vp.appendMessage({ id: 'h1', role: 'assistant', author: { name: 'Marie', type: 'human' }, content: 'Approving is fine.', timestamp: Date.now() });
         answer!({ approved: true });

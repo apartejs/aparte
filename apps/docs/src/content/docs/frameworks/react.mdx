@@ -65,6 +65,9 @@ When the messages are yours to read or store, `useAparteChat` holds them and the
 hand both to `<AparteChat>`. The person's message is added when they send, so do not add it
 yourself; `onMessageSent` fires after, for a side effect.
 
+What you take out of the list is taken out of the conversation, and is not sent to the model again.
+To hide a message, hide it when you draw it.
+
 ## Stream a model
 
 `useAparteClient` starts a client when the component mounts, stops it when it unmounts, and returns

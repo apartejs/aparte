@@ -74,20 +74,43 @@ function chat(initial: AparteMessage[] = []) {
     return { el, messages };
 }
 
+/** The chat each client of this file answers. */
+const chatOf = new WeakMap<AparteClient, HTMLElement>();
+
 function client(el: HTMLElement, fetch: typeof globalThis.fetch, approvalResolver: unknown, pageProvider = true, configure?: (cfg: AparteConfig) => void) {
     const cfg = new AparteConfig();
     configure?.(cfg);
     if (pageProvider) cfg.registerAIProvider({ id: 'mock', getMetadata: () => ({ id: 'mock', name: 'M' }), getModels: () => [{ id: 'm', name: 'M' }], chat: async () => '' } as never);
     if (pageProvider) cfg.setModelConfig({ defaultProvider: 'mock', defaultModel: 'm' });
-    return new AparteClient({
+    const c = new AparteClient({
         config: cfg, autoRegister: false, targetResolver: () => el as never,
         streamRunner: createAgentStreamRunner({ endpoint: '/api/agent', fetch }),
         approvalResolver,
     } as never);
+    chatOf.set(c, el);
+    return c;
 }
 
-const send = (c: AparteClient, content: string) =>
-    (c as unknown as { _handleSend: (e: Event) => Promise<void> })._handleSend(new CustomEvent('aparte-send', { detail: { content } }));
+/** Starts the client, sends on the chat as the composer does, and waits for the turn to end. */
+async function send(c: AparteClient, content: string): Promise<void> {
+    const el = chatOf.get(c)!;
+    const listening = new AbortController();
+    const ended = new Promise<void>((resolve) => {
+        for (const end of ['done', 'error', 'aborted']) {
+            el.addEventListener(`aparte-message-${end}`, () => resolve(), { signal: listening.signal });
+        }
+    });
+    c.start();
+    try {
+        el.dispatchEvent(new CustomEvent('aparte-send', { bubbles: true, composed: true, detail: { content } }));
+        await ended;
+        // What the turn does on its way out, after it said it ended. Microtasks: a timer may be faked.
+        for (let tick = 0; tick < 10; tick++) await null;
+    } finally {
+        listening.abort();
+        c.stop();
+    }
+}
 
 const turnDeleting = [{ type: 'text', delta: 'Deleting it.' }, { type: 'tool_use', id: 'c1', name: 'delete_file', input: { path: 'a' } }, { type: 'done' }];
 const turnDone = [{ type: 'text', delta: 'Deleted.' }, { type: 'done' }];
@@ -197,10 +220,14 @@ describe('the server loop, end to end', () => {
                 },
             });
         };
-        const page = (el: HTMLElement) => new AparteClient({
-            config: new AparteConfig(), autoRegister: false, targetResolver: () => el as never,
-            streamRunner: openingFiles,
-        } as never);
+        const page = (el: HTMLElement) => {
+            const c = new AparteClient({
+                config: new AparteConfig(), autoRegister: false, targetResolver: () => el as never,
+                streamRunner: openingFiles,
+            } as never);
+            chatOf.set(c, el);
+            return c;
+        };
 
         const first = chat();
         await send(page(first.el), 'open about');

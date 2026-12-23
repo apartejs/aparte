@@ -2,16 +2,16 @@
  * A segment's identity and measurement are written in ONE place.
  *
  * `messageId`, `index`, `startedAt` and `endedAt` are stamped by
- * `packages/core/src/utils/segments.ts`, called by the two owners of a message's
- * segment array: `<aparte-chat-viewport>` (native) and `AparteChatHost`
- * (framework-managed). Nothing else may write them.
+ * `packages/core/src/utils/segments.ts`, called by the one owner of a message's segment
+ * array: `ChatStore`, which `<aparte-chat-viewport>` and `AparteChatHost` draw. Nothing
+ * else may write them.
  *
- * Why a gate rather than a comment. Two owners of one invariant is the exact shape
+ * Why a gate rather than a comment. There used to be two owners, and that is the exact shape
  * of the bug this repo has now found five times — `displayName` escaped and
  * `data-role` raw two lines above it, the `artifact` branch restoring its segment
  * and `code`/`thinking` six lines up not, four `window` listeners filtering on
  * `targetId` and `compact` with no guard at all. Every time, someone fixed the path
- * they were looking at. A third owner of a segment array is the next instance, and
+ * they were looking at. A second owner of a segment array is the next instance, and
  * it will look perfectly reasonable in review.
  *
  * Two rules, because they fail differently:
@@ -55,7 +55,7 @@ const otherTimestamp = (rel, line) => OTHER_TIMESTAMPS.some((o) => o.file === re
 /**
  * Files allowed to grow or shrink a segment array.
  *
- * The two OWNERS stamp on the way in. The bubble holds a rendered VIEW of a list it
+ * The OWNER stamps on the way in. The bubble holds a rendered VIEW of a list it
  * is handed already stamped, and the parser builds its own result array that has not
  * reached a message yet — neither is a place a segment enters a transcript. Adding a
  * name here is a decision: it means claiming that a segment arriving through that
@@ -63,8 +63,7 @@ const otherTimestamp = (rel, line) => OTHER_TIMESTAMPS.some((o) => o.file === re
  */
 const ARRAY_WRITERS = new Set([
     STAMP_HOME,
-    'packages/core/src/components/viewport/aparte-chat-viewport.ts',
-    'packages/core/src/host/aparte-chat-host.ts',
+    'packages/core/src/session/chat-store.ts',
     'packages/core/src/components/bubble/aparte-chat-bubble.ts',
     'packages/core/src/parsers/aparte-stream-parser.ts',
     // `createSegmentList`: the one list a plugin may grow (a sub-agent's conversation, on the
@@ -92,11 +91,9 @@ const ARRAY_WRITERS = new Set([
  * that renaming a method must be paired with an edit here — deliberately.
  */
 const ADOPTERS = [
-    { file: 'packages/core/src/components/viewport/aparte-chat-viewport.ts', anchor: 'setMessages(messages: AparteMessage[]): void {' },
-    { file: 'packages/core/src/components/viewport/aparte-chat-viewport.ts', anchor: 'addMessage(message: AparteMessage): void {' },
-    { file: 'packages/core/src/components/viewport/aparte-chat-viewport.ts', anchor: 'importTree(tree: ExportedMessageRepository): void {' },
-    { file: 'packages/core/src/host/aparte-chat-host.ts', anchor: 'appendMessage(message: AparteMessage, options?: { historical?: boolean }): void {' },
-    { file: 'packages/core/src/host/aparte-chat-host.ts', anchor: 'setMessages: (msgs) => {' },
+    { file: 'packages/core/src/session/chat-store.ts', anchor: 'load(messages: readonly AparteMessage[]): void {' },
+    { file: 'packages/core/src/session/chat-store.ts', anchor: 'record(message: AparteMessage): void {' },
+    { file: 'packages/core/src/session/chat-store.ts', anchor: 'importTree(tree: ExportedMessageRepository): void {' },
 ];
 
 /** How far past the signature to look. A method that needs more is too long anyway. */
@@ -108,7 +105,7 @@ const ADOPTER_WINDOW = 40;
  * mapper, which is adopting. Demanding a `(` made this rule report a path that was
  * already correct, which is the kind of false positive that gets a guard disabled.
  */
-const ADOPTION = /\badopt(Segment|MessageSegments)\b|\{\s*historical:\s*true\s*\}/;
+const ADOPTION = /\badopt(Segment|MessageSegments)\b|\{\s*historical:\s*true\b/;
 
 /** Sites the two rules are expected to inspect. Raise when the surface grows. */
 const SEEN_FLOOR = 8;
@@ -178,7 +175,10 @@ for (const { file, anchor } of ADOPTERS) {
         unadopted.push(`${file} — no line matches \`${anchor}\`; renamed or resignatured?`);
         continue;
     }
-    const body = lines.slice(at, at + ADOPTER_WINDOW).join('\n');
+    // To the end of the method, so that the next one cannot answer for it.
+    const indent = /^ */.exec(lines[at])[0];
+    const end = lines.findIndex((l, i) => i > at && l.startsWith(`${indent}}`));
+    const body = lines.slice(at, Math.min(end, at + ADOPTER_WINDOW)).join('\n');
     if (!ADOPTION.test(body)) {
         unadopted.push(`${file}:${at + 1} — \`${anchor.slice(0, 48)}\` does not adopt`);
     }

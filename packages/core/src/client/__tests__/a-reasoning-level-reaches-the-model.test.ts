@@ -5,8 +5,9 @@
  * compares it to the declared ones, so a word it has never heard of (`'xhigh'`, `'max'`) or a
  * token budget passes as it is, and a level picked for one model never reaches another.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
 import { AparteClient } from '../aparte-client.js';
+import { turnHarness, type TurnHarness } from '../../__tests__/turn-harness.js';
 import { AparteConfig } from '../../config/index.js';
 import { AparteDirectTransport } from '../../transport/direct-transport.js';
 import type { AparteAIModel, AparteChatRequest, AparteMessage, AparteReasoning, AparteSegment } from '../../types/index.js';
@@ -16,9 +17,15 @@ const LEVELS: AparteAIModel['reasoning'] = {
     default: 'low',
 };
 
-interface Turn { seen: () => AparteChatRequest | undefined; run: (modelId?: string, opts?: Record<string, unknown>) => Promise<void>; cfg: AparteConfig }
+interface Turn {
+    seen: () => AparteChatRequest | undefined;
+    run: (modelId?: string) => Promise<void>;
+    /** Continue a reply of the chat's, cut at the length limit. */
+    continueReply: (reply: AparteMessage) => Promise<void>;
+    cfg: AparteConfig;
+}
 
-function turnWith(models: AparteAIModel[], chosen: AparteReasoning | undefined, extra: Record<string, unknown> = {}): Turn {
+function turnWith(models: AparteAIModel[], chosen: AparteReasoning | undefined, extra: Record<string, unknown> = {}, options: Parameters<typeof turnHarness>[0] = {}): Turn {
     const cfg = new AparteConfig();
     cfg.registerAIProvider({
         id: 'mock', getMetadata: () => ({ id: 'mock', name: 'M' }),
@@ -41,17 +48,24 @@ function turnWith(models: AparteAIModel[], chosen: AparteReasoning | undefined, 
         },
     } as never);
 
-    const el = document.createElement('div');
-    for (const m of ['updateMessage', 'addSegment', 'updateSegment', 'typeName', 'setUsage', 'updateLastMessage', 'getMessage']) {
-        (el as unknown as Record<string, unknown>)[m] = () => undefined;
-    }
-
-    const client = new AparteClient({ config: cfg, autoRegister: false });
+    const during = async (seed: AparteMessage[] | undefined, act: (h: TurnHarness) => Promise<unknown>): Promise<void> => {
+        const transport = cfg.getTransport();
+        const h = turnHarness({ ...options, config: cfg, ...(seed ? { seed } : {}) });
+        cfg.setTransport(transport);
+        try {
+            await act(h);
+        } finally {
+            h.dispose();
+        }
+    };
     return {
         cfg,
         seen: () => seen,
-        run: (modelId = 'm', opts) => (client as unknown as { _streamTurn: (...a: unknown[]) => Promise<void> })
-            ._streamTurn(el, 'assistant-1', cfg.getAIProvider('mock'), [{ role: 'user', content: 'hi' }], modelId, 'k', opts),
+        run: (modelId = 'm') => during(undefined, (h) => h.send('hi', { modelId })),
+        continueReply: (reply) => during(
+            [{ id: 'u1', role: 'user', content: 'hi', timestamp: 1 }, reply],
+            (h) => h.turn('aparte-continue', { messageId: reply.id }),
+        ),
     };
 }
 
@@ -110,18 +124,11 @@ describe('the reasoning level on the request', () => {
     });
 
     it('is on the request a requestInterceptor receives, which may change it', async () => {
-        const cfg = turnWith([{ id: 'm', name: 'M', reasoning: LEVELS }], 'high');
         let intercepted: AparteChatRequest | undefined;
-        const client = new AparteClient({
-            config: cfg.cfg, autoRegister: false,
+        const cfg = turnWith([{ id: 'm', name: 'M', reasoning: LEVELS }], 'high', {}, {
             requestInterceptor: (request: AparteChatRequest) => { intercepted = request; return { ...request, reasoning: 'low' }; },
-        } as never);
-        const el = document.createElement('div');
-        for (const m of ['updateMessage', 'addSegment', 'updateSegment', 'typeName', 'setUsage', 'updateLastMessage', 'getMessage']) {
-            (el as unknown as Record<string, unknown>)[m] = () => undefined;
-        }
-        await (client as unknown as { _streamTurn: (...a: unknown[]) => Promise<void> })
-            ._streamTurn(el, 'assistant-1', cfg.cfg.getAIProvider('mock'), [{ role: 'user', content: 'hi' }], 'm', 'k');
+        });
+        await cfg.run();
         expect(intercepted?.reasoning).toBe('high');
         expect(cfg.seen()?.reasoning).toBe('low');
     });
@@ -135,7 +142,11 @@ describe('the reasoning level on the request', () => {
                 return { ...request, messages: [...request.messages, { role: 'assistant', content: partial }] };
             },
         });
-        await turn.run('m', { continued: { partial: 'The capital is' }, reasoning: 'high' });
+        await turn.continueReply({
+            id: 'a1', role: 'assistant', content: '', timestamp: 2, status: 'completed', finishReason: 'length',
+            model: { providerId: 'mock', modelId: 'm', reasoning: 'high' },
+            segments: [{ id: 's1', type: 'text', content: 'The capital is' } as AparteSegment],
+        });
         expect(given?.reasoning).toBe('high');
         expect(turn.seen()?.reasoning).toBe('high');
     });
@@ -190,6 +201,8 @@ describe('the config announces the levels of the selected model', () => {
  * after the reload, since the pick is not saved).
  */
 describe('a reply goes on at the level it ran at', () => {
+    const open: TurnHarness[] = [];
+    afterEach(() => { while (open.length) open.pop()!.dispose(); });
     const HIGH_AND_LOW: AparteAIModel[] = [{ id: 'm', name: 'M', reasoning: LEVELS }];
 
     function chatOn(initial: AparteMessage[] = []) {
@@ -221,7 +234,10 @@ describe('a reply goes on at the level it ran at', () => {
             updateLastMessage: () => {}, typeName: () => {}, setUsage: () => {}, setStep: () => {},
         });
         const runs: AparteChatRequest[] = [];
-        const client = new AparteClient({ config: cfg, autoRegister: false, targetResolver: () => el as never });
+        const transport = cfg.getTransport();
+        const h = turnHarness({ config: cfg, target: el });
+        cfg.setTransport(transport);
+        open.push(h);
         const resumer = new AparteClient({
             config: cfg, autoRegister: false, targetResolver: () => el as never,
             streamRunner: async (opts: { baseRequest: AparteChatRequest; emitter: (e: unknown) => void }) => {
@@ -232,11 +248,10 @@ describe('a reply goes on at the level it ran at', () => {
             },
             approvalResolver: async () => ({ approved: true }),
         } as never);
-        const c = client as unknown as { _beginUserTurn(): void; _handleSend(e: Event): Promise<void>; _handleContinue(e: Event): Promise<void> };
         return {
             cfg, sent, runs, messages, el, resumer,
-            send: async () => { c._beginUserTurn(); await c._handleSend(new CustomEvent('aparte-send', { detail: { content: 'go' } })); },
-            continueReply: (id: string) => c._handleContinue(new CustomEvent('aparte-continue', { detail: { messageId: id, targetId: 'chat' } })),
+            send: () => h.send('go'),
+            continueReply: (id: string) => h.turn('aparte-continue', { messageId: id }),
         };
     }
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { AparteClient } from '../aparte-client.js';
+import { turnHarness } from '../../__tests__/turn-harness.js';
 import { AparteConfig } from '../../config/index.js';
 import type { AparteTool } from '../../types/tools.js';
 
@@ -7,7 +7,7 @@ import type { AparteTool } from '../../types/tools.js';
  * When the loop decides to stop, it must stop — including for the tool calls
  * the model already emitted in the same turn.
  *
- * `_streamLoop` set `continueLoop = false` and then `break`, but that `break`
+ * The loop set `continueLoop = false` and then `break`, but that `break`
  * left the `switch`, not the SSE `while`. So a turn the human explicitly
  * rejected went on to execute every remaining tool call: side effects ran
  * *after* a refusal, and their results were appended to a history whose loop
@@ -44,10 +44,21 @@ function harness(handlers: Record<string, () => void>, tools: AparteTool[], even
     } as never);
 
     const el = document.createElement('div');
-    for (const m of ['updateMessage', 'addSegment', 'updateSegment', 'typeName', 'setUsage', 'updateLastMessage']) {
+    for (const m of ['updateMessage', 'addSegment', 'updateSegment', 'typeName', 'setUsage', 'updateLastMessage', 'appendMessage']) {
         (el as unknown as Record<string, unknown>)[m] = () => {};
     }
     return { cfg, el, turns };
+}
+
+async function send(cfg: AparteConfig, el: HTMLElement, options: Parameters<typeof turnHarness>[0] = {}) {
+    const transport = cfg.getTransport();
+    const h = turnHarness({ ...options, config: cfg, target: el });
+    cfg.setTransport(transport);
+    try {
+        await h.send('hi');
+    } finally {
+        h.dispose();
+    }
 }
 
 describe('AparteClient — a turn that stops, stops', () => {
@@ -63,12 +74,7 @@ describe('AparteClient — a turn that stops, stops', () => {
             ],
         );
 
-        const client = new AparteClient({
-            config: cfg, autoRegister: false,
-            approvalResolver: async () => ({ approved: false }),
-        });
-        await (client as unknown as { _streamTurn: (...a: unknown[]) => Promise<void> })
-            ._streamTurn(el, 'assistant-1', cfg.getAIProvider('mock'), [{ role: 'user', content: 'hi' }], 'm', 'k');
+        await send(cfg, el, { approvalResolver: async () => ({ approved: false }) });
 
         expect(alpha, 'a rejected tool must not run').not.toHaveBeenCalled();
         expect(beta, 'the turn was stopped by a refusal — later tool calls must not run').not.toHaveBeenCalled();
@@ -86,12 +92,7 @@ describe('AparteClient — a turn that stops, stops', () => {
             [{ type: 'tool_use', id: 'c1', name: 'alpha', input: {} }],
         );
 
-        const client = new AparteClient({
-            config: cfg, autoRegister: false,
-            approvalResolver: async () => ({ approved: false }),
-        });
-        await (client as unknown as { _streamTurn: (...a: unknown[]) => Promise<void> })
-            ._streamTurn(el, 'assistant-1', cfg.getAIProvider('mock'), [{ role: 'user', content: 'hi' }], 'm', 'k');
+        await send(cfg, el, { approvalResolver: async () => ({ approved: false }) });
 
         expect(alpha, 'the refused tool still must not run').not.toHaveBeenCalled();
         expect(turns.count, 'the model is asked again, so it can answer the refusal').toBe(2);
@@ -109,9 +110,7 @@ describe('AparteClient — a turn that stops, stops', () => {
             ],
         );
 
-        const client = new AparteClient({ config: cfg, autoRegister: false });
-        await (client as unknown as { _streamTurn: (...a: unknown[]) => Promise<void> })
-            ._streamTurn(el, 'assistant-1', cfg.getAIProvider('mock'), [{ role: 'user', content: 'hi' }], 'm', 'k');
+        await send(cfg, el);
 
         expect(alpha).toHaveBeenCalled();
         expect(beta).toHaveBeenCalled();

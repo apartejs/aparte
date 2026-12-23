@@ -95,6 +95,9 @@ When the messages are yours to read or store, bind `v-model:messages` to a ref o
 `:messages="chat.messages.value"`, `@messages-change="chat.onMessagesChange"`). The person's message
 is added when they send, so do not add it yourself; `@message-sent` fires after, for a side effect.
 
+What you take out of the list is taken out of the conversation, and is not sent to the model again.
+To hide a message, hide it when you draw it.
+
 ## Stream a model
 
 `useAparteClient` starts a client when the component mounts, stops it before it unmounts, and

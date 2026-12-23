@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
 import { AparteChatHost, type AparteChatHostBinding } from '../aparte-chat-host.js';
+import type { AparteChatViewport } from '../../components/viewport/aparte-chat-viewport.js';
 import type { AparteMessage, AparteSegment } from '../../types/index.js';
 
 /** A text segment shaped just enough for the host's logic + reconciliation. */
@@ -11,54 +12,26 @@ function msg(id: string, role: AparteMessage['role'], extra: Partial<AparteMessa
     return { id, role, timestamp: 1, ...extra };
 }
 
-/** A mock `<aparte-chat-bubble>` exposing the imperative surface the host calls. */
-function makeBubble(id: string): HTMLElement {
+/** A real `<aparte-chat-bubble>`, its imperative surface watched. */
+function makeBubble(message: AparteMessage): HTMLElement {
     const el = document.createElement('aparte-chat-bubble');
-    el.setAttribute('message-id', id);
-    const state = { segments: [] as AparteSegment[] };
-    Object.assign(el, {
-        getSegments: () => state.segments,
-        setSegments: vi.fn((s: AparteSegment[]) => { state.segments = s; }),
-        updateSegment: vi.fn(),
-        setContent: vi.fn(),
-        setAttachments: vi.fn(),
-        setSiblings: vi.fn(),
-        setUsage: vi.fn(),
-        addSegment: vi.fn((s: AparteSegment) => { state.segments = [...state.segments, s]; }),
-        removeSegment: vi.fn(),
-        updateMessage: vi.fn(),
-    });
+    el.setAttribute('message-id', message.id);
+    el.setAttribute('data-role', message.role);
+    for (const method of ['setSegments', 'setSiblings', 'setUsage'] as const) vi.spyOn(el, method);
     return el;
 }
 
-/** Build a host + fake framework binding over a plain message array. */
+/** Build a host + fake framework binding over a plain message array, around a real viewport. */
 function makeHarness() {
     const host = document.createElement('aparte-chat');
-    const viewport = document.createElement('aparte-chat-viewport');
+    const viewport = document.createElement('aparte-chat-viewport') as AparteChatViewport;
     host.appendChild(viewport);
     document.body.appendChild(host);
-
     const vpApi = {
-        appendToken: vi.fn(),
-        appendToSegment: vi.fn(),
-        completeMessage: vi.fn(),
-        addBranch: vi.fn(() => 1),
-        addSiblingOf: vi.fn(() => 'sib-id'),
-        truncateFrom: vi.fn(),
-        truncateResponsesAfter: vi.fn(),
-        getMessage: vi.fn(() => undefined),
-        appendMessage: vi.fn(),
-        updateMessage: vi.fn(),
-        exportTree: vi.fn(() => ({}) as never),
-        importTree: vi.fn(),
-        clearAll: vi.fn(),
-        resetSpacer: vi.fn(),
-        configure: vi.fn(),
-        setAutoScroll: vi.fn(),
-        setFrameworkManagedDOM: vi.fn(),
-        requestSmoothScroll: vi.fn(),
+        clearAll: vi.spyOn(viewport, 'clearAll'),
+        setAutoScroll: vi.spyOn(viewport, 'setAutoScroll'),
+        setFrameworkManagedDOM: vi.spyOn(viewport, 'setFrameworkManagedDOM'),
     };
-    Object.assign(viewport, vpApi);
 
     let messages: AparteMessage[] = [];
     function renderBubbles() {
@@ -68,7 +41,7 @@ function makeHarness() {
         });
         const want = new Set(messages.map((m) => m.id));
         for (const [id, el] of have) if (!want.has(id)) el.remove();
-        for (const m of messages) if (!have.has(m.id)) viewport.appendChild(makeBubble(m.id));
+        for (const m of messages) if (!have.has(m.id)) viewport.appendChild(makeBubble(m));
     }
 
     const emitted = {
@@ -97,7 +70,17 @@ function makeHarness() {
     const bubbleFor = (id: string) =>
         viewport.querySelector(`aparte-chat-bubble[message-id="${id}"]`) as unknown as Record<string, ReturnType<typeof vi.fn>>;
 
-    return { host, viewport, vpApi, binding, ctl, teardown, emitted, bubbleFor, getMessages: () => messages };
+    /** What the message says on screen. */
+    const drawn = (id: string) => bodyOf(viewport.querySelector(`aparte-chat-bubble[message-id="${id}"]`));
+
+    return { host, viewport, vpApi, binding, ctl, teardown, emitted, bubbleFor, drawn, getMessages: () => messages };
+}
+
+/** A bubble's text, without what it draws around it. */
+function bodyOf(bubble: Element | null): string {
+    const body = bubble?.querySelector('.aparte-message-content')?.cloneNode(true) as Element | undefined;
+    for (const el of body?.querySelectorAll('[class*=typing],[class*=waiting]') ?? []) el.remove();
+    return body?.textContent?.trim() ?? '';
 }
 
 describe('AparteChatHost', () => {
@@ -184,26 +167,16 @@ describe('AparteChatHost', () => {
     it('re-populates bubbles + carries usage forward on aparte-path-changed (branch nav)', () => {
         const h = makeHarness();
         h.ctl.appendMessage(msg('m1', 'user', { content: 'q', usage: { tokens: 5 } as never }));
-
-        const detail = {
-            messages: [
-                msg('m1', 'user', { content: 'q' }), // usage lost in rebuilt path
-                msg('m2', 'assistant', { segments: [seg('s', 'ans')] }),
-            ],
-            siblings: [
-                { id: 'm1', count: 1, index: 0 },
-                { id: 'm2', count: 2, index: 1 },
-            ],
-        };
-        h.viewport.dispatchEvent(new CustomEvent('aparte-path-changed', { detail }));
+        h.ctl.appendMessage(msg('m2', 'assistant', { status: 'completed', segments: [seg('s', 'ans')] }));
+        h.ctl.addSiblingOf('m2', msg('m3', 'assistant', { status: 'completed', segments: [seg('t', 'other')] }));
         h.ctl.syncBubbles(); // framework's reactive hook
 
         const msgs = h.getMessages();
-        expect(msgs.map((m) => m.id)).toEqual(['m1', 'm2']);
+        expect(msgs.map((m) => m.id)).toEqual(['m1', 'm3']);
         expect(msgs[0].usage).toEqual({ tokens: 5 }); // carried forward
-        expect(h.emitted.change.at(-1)?.map((m) => m.id)).toEqual(['m1', 'm2']);
-        expect(h.bubbleFor('m2').setSegments).toHaveBeenCalled();
-        expect(h.bubbleFor('m2').setSiblings).toHaveBeenCalledWith(2, 1);
+        expect(h.emitted.change.at(-1)?.map((m) => m.id)).toEqual(['m1', 'm3']);
+        expect(h.bubbleFor('m3').setSegments).toHaveBeenCalled();
+        expect(h.bubbleFor('m3').setSiblings).toHaveBeenCalledWith(2, 1);
     });
 
     it('persists usage + clears streaming/typing on aparte-message-done', () => {
@@ -226,9 +199,8 @@ describe('AparteChatHost', () => {
         h.ctl.appendMessage(msg('a', 'assistant', { content: '' }));
         async function* gen() { yield 'a'; yield 'b'; yield 'c'; }
         await h.ctl.streamTokens('a', gen());
-        expect(h.vpApi.appendToken).toHaveBeenCalledTimes(3);
-        expect(h.vpApi.appendToken).toHaveBeenNthCalledWith(3, 'a', 'c');
-        expect(h.vpApi.completeMessage).toHaveBeenCalledWith('a');
+        expect(h.drawn('a')).toBe('abc');
+        expect(h.getMessages()[0]).toMatchObject({ content: 'abc', status: 'completed' });
         expect(h.ctl.streamingId).toBeNull();
     });
 
@@ -298,7 +270,7 @@ describe('AparteChatHost', () => {
         expect(h.ctl.streamingId).toBe('a');
         release();
         await run;
-        expect(h.vpApi.appendToken).toHaveBeenCalledWith('a', 'x');
+        expect(h.drawn('a')).toBe('x');
     });
 
     it('stopTokenStream unwinds an IDLE source and runs its cleanup (no zombie subscription)', async () => {
@@ -329,16 +301,18 @@ describe('AparteChatHost', () => {
         // (branch arrows, retry, edit) hangs off the message reaching a terminal one.
         // This used to assert the opposite, which is how a stopped stream left the
         // transcript read-only for good.
-        expect(h.vpApi.completeMessage).toHaveBeenCalledWith('a');
+        expect(h.getMessages()[0]).toMatchObject({ status: 'completed', isStreaming: false });
     });
 
     it('addBranch / addSiblingOf sync the repo first then forward to the viewport', () => {
         const h = makeHarness();
         h.ctl.appendMessage(msg('m1', 'user', { content: 'q' }));
-        expect(h.ctl.addBranch('m1')).toBe(1);
-        expect(h.vpApi.appendMessage).toHaveBeenCalled(); // repo sync
-        expect(h.vpApi.addBranch).toHaveBeenCalledWith('m1');
-        expect(h.ctl.addSiblingOf('m1', msg('m2', 'assistant'))).toBe('sib-id');
+        // The framework's list is read first: what a parent put in it can be branched from.
+        h.binding.setMessages([...h.getMessages(), msg('m2', 'assistant', { status: 'completed', content: 'a' })]);
+        expect(h.ctl.addBranch('m2')).toBe(1);
+        expect(h.viewport.getMessages().map((m) => m.id)[0]).toBe('m1');
+        expect(h.viewport.exportTree().messages).toHaveLength(3);
+        expect(h.ctl.addSiblingOf('m1', msg('m3', 'assistant'))).toBe('m3');
     });
 
     it('teardown unbinds host + viewport listeners', () => {
@@ -365,6 +339,7 @@ describe('AparteChatHost', () => {
         function harnessWithSegment() {
             const h = makeHarness();
             h.ctl.appendMessage(msg('m1', 'assistant', { segments: [seg('s1')] }));
+            h.ctl.syncBubbles(); // the framework's hook, after its render
             h.emitted.change.length = 0; // ignore the append's own sync
             return h;
         }
@@ -377,11 +352,8 @@ describe('AparteChatHost', () => {
             h.ctl.appendToSegment('s1', 'b');
             h.ctl.appendToSegment('s1', 'c');
 
-            // The user sees each chunk immediately: the host pushed all three
-            // through the viewport's direct path (which writes into the bubble in
-            // place — covered by the viewport's own tests)…
-            expect(h.vpApi.appendToSegment).toHaveBeenCalledTimes(3);
-            expect(h.vpApi.appendToSegment).toHaveBeenLastCalledWith('m1', 's1', 'c');
+            // The user sees each chunk immediately…
+            expect(h.drawn('m1')).toBe('abc');
             // …while the framework has not been asked to re-render yet.
             expect(h.emitted.change).toHaveLength(0);
 
@@ -475,7 +447,7 @@ describe('AparteChatHost', () => {
             await src.push('lo');
             await src.push(' world');
 
-            expect(h.vpApi.appendToken).toHaveBeenCalledTimes(3);
+            expect(h.drawn('a1')).toBe('Hello world');
             expect(h.emitted.change, 'no framework render before the frame fires').toHaveLength(0);
 
             frames.flush();
@@ -500,7 +472,7 @@ describe('AparteChatHost', () => {
             // No frame fired: completion must not lose the tokens, and the state
             // must be written BEFORE the viewport is told the message is done.
             expect(h.getMessages()[0]?.content).toBe('final answer');
-            expect(h.vpApi.completeMessage).toHaveBeenCalledWith('a1');
+            expect(h.getMessages()[0]?.status).toBe('completed');
             frames.raf.mockRestore();
         });
 
@@ -517,7 +489,7 @@ describe('AparteChatHost', () => {
             expect(h.getMessages()[0]?.content).toBe('half a repl');
             // …and the truncated message is finished, not left streaming (see the
             // idle-source test above for why).
-            expect(h.vpApi.completeMessage).toHaveBeenCalledWith('a1');
+            expect(h.getMessages()[0]?.status).toBe('completed');
             frames.raf.mockRestore();
         });
 

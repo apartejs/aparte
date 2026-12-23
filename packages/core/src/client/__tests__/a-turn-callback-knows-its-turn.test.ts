@@ -11,7 +11,7 @@
  * `requestInterceptor`, and on `aparte-tool-approval-request` and the elicitation request.
  */
 import { describe, it, expect, afterEach } from 'vitest';
-import { AparteClient } from '../aparte-client.js';
+import { turnHarness, type TurnHarness, type TurnHarnessOptions } from '../../__tests__/turn-harness.js';
 import { AparteConfig } from '../../config/index.js';
 import { offerOpenConversation } from '../../conversations/open-conversation.js';
 import { attachConfig } from '../../config/config-context.js';
@@ -19,7 +19,7 @@ import type { AparteMessage, AparteSegment } from '../../types/index.js';
 import type { AparteStreamRunOptions } from '../stream-adapter.js';
 import type { AparteElicitationRequest } from '../../elicitation/types.js';
 
-afterEach(() => { document.body.innerHTML = ''; });
+afterEach(() => { harness.dispose(); document.body.innerHTML = ''; });
 
 /** A chat target that keeps what it is told, the way a viewport does, in conversation `c1`. */
 function chat(initial: AparteMessage[] = []) {
@@ -53,11 +53,8 @@ const config = () => {
     return cfg;
 };
 
-const send = async (client: AparteClient, content = 'go'): Promise<void> => {
-    const c = client as unknown as { _beginUserTurn: () => void; _handleSend: (e: Event) => Promise<void> };
-    c._beginUserTurn();
-    await c._handleSend(new CustomEvent('aparte-send', { detail: { content } }));
-};
+let harness: TurnHarness;
+const open = (options: TurnHarnessOptions): TurnHarness => (harness = turnHarness(options));
 
 const call = { id: 'call-1', name: 'write_file', input: { path: 'a.txt' } };
 
@@ -79,11 +76,11 @@ describe('a turn callback knows its turn', () => {
     it('approvalResolver receives the conversation, the reply and the chat', async () => {
         const { el, messages } = chat();
         const turns: unknown[] = [];
-        const client = new AparteClient({
-            config: config(), autoRegister: false, targetResolver: () => el, streamRunner: gatesOneCall,
+        const h = open({
+            config: config(), target: el, streamRunner: gatesOneCall,
             approvalResolver: async (_call, _signal, turn) => { turns.push(turn); return { approved: true }; },
         });
-        await send(client);
+        await h.send('go');
         expect(turns).toEqual([{ conversationId: 'c1', messageId: replyId(messages), targetId: 'chat-1' }]);
     });
 
@@ -93,8 +90,8 @@ describe('a turn callback knows its turn', () => {
         const turns: unknown[] = [];
         cfg.registerTool({ name: call.name, description: 'w', inputSchema: { type: 'object' } }, async (c) => ({ toolCallId: c.id, content: 'ok' }));
         cfg.setApprovalPolicy((_call, _tool, turn) => { turns.push(turn); return { verdict: 'allow' }; });
-        const client = new AparteClient({ config: cfg, autoRegister: false, targetResolver: () => el, streamRunner: gatesOneCall });
-        await send(client);
+        const h = open({ config: cfg, target: el, streamRunner: gatesOneCall });
+        await h.send('go');
         const turn = { conversationId: 'c1', messageId: replyId(messages), targetId: 'chat-1' };
         expect(turns.length).toBeGreaterThan(0);
         for (const seen of turns) expect(seen).toEqual(turn);
@@ -103,12 +100,12 @@ describe('a turn callback knows its turn', () => {
     it('requestInterceptor receives it as its second argument', async () => {
         const { el, messages } = chat();
         const turns: unknown[] = [];
-        const client = new AparteClient({
-            config: config(), autoRegister: false, targetResolver: () => el,
+        const h = open({
+            config: config(), target: el,
             streamRunner: async (opts) => { opts.emitter({ type: 'run-start' }); opts.emitter({ type: 'run-done' }); return undefined; },
             requestInterceptor: (request, turn) => { turns.push(turn); return request; },
         });
-        await send(client);
+        await h.send('go');
         expect(turns).toEqual([{ conversationId: 'c1', messageId: replyId(messages), targetId: 'chat-1' }]);
     });
 
@@ -116,11 +113,11 @@ describe('a turn callback knows its turn', () => {
         const { el, messages } = chat();
         const details: unknown[] = [];
         window.addEventListener('aparte-tool-approval-request', (e) => details.push((e as CustomEvent).detail), { once: true });
-        const client = new AparteClient({
-            config: config(), autoRegister: false, targetResolver: () => el, streamRunner: gatesOneCall,
+        const h = open({
+            config: config(), target: el, streamRunner: gatesOneCall,
             approvalResolver: async () => ({ approved: true }),
         });
-        await send(client);
+        await h.send('go');
         expect(details[0]).toMatchObject({ toolCallId: call.id, conversationId: 'c1', messageId: replyId(messages) });
     });
 
@@ -132,8 +129,8 @@ describe('a turn callback knows its turn', () => {
         const requests: AparteElicitationRequest[] = [];
         cfg.setElicitationPresenter(async (request) => { requests.push(request); return { action: 'accept', content: { option: 'allow' } }; });
         cfg.registerTool({ name: call.name, description: 'w', inputSchema: { type: 'object' }, needsApproval: true }, async (c) => ({ toolCallId: c.id, content: 'ok' }));
-        const client = new AparteClient({ config: cfg, autoRegister: false, targetResolver: () => el, streamRunner: gatesOneCall });
-        await send(client);
+        const h = open({ config: cfg, target: el, streamRunner: gatesOneCall });
+        await h.send('go');
         expect(requests).toHaveLength(1);
         expect(requests[0]).toMatchObject({ kind: 'approval', conversationId: 'c1', messageId: replyId(messages) });
     });
@@ -147,8 +144,8 @@ describe('a turn callback knows its turn', () => {
         cfg.registerTool({ name: call.name, description: 'w', inputSchema: { type: 'object' }, needsApproval: true }, async (c) => ({ toolCallId: c.id, content: 'ok' }));
         // Cast: the display's `approvalPreview` field is declared beside the display.
         cfg.registerToolDisplay(call.name, { approvalPreview: (c: { input: Record<string, unknown> }) => `write ${String(c.input['path'])}` } as never);
-        const client = new AparteClient({ config: cfg, autoRegister: false, targetResolver: () => el, streamRunner: gatesOneCall });
-        await send(client);
+        const h = open({ config: cfg, target: el, streamRunner: gatesOneCall });
+        await h.send('go');
         expect(requests[0]?.preview).toBe('write a.txt');
     });
 
@@ -162,12 +159,12 @@ describe('a turn callback knows its turn', () => {
         };
         const { el } = chat([{ id: 'u1', role: 'user', content: 'go', timestamp: 1 }, reply]);
         const turns: unknown[] = [];
-        const client = new AparteClient({
-            config: config(), autoRegister: false, targetResolver: () => el,
+        const h = open({
+            config: config(), target: el,
             streamRunner: async (opts) => { opts.emitter({ type: 'run-start' }); opts.emitter({ type: 'run-done' }); return undefined; },
             approvalResolver: async (_call, _signal, turn) => { turns.push(turn); return { approved: true }; },
         });
-        expect(await client.resumeDeferred(el)).toBe(true);
+        expect(await h.client.resumeDeferred(el)).toBe(true);
         expect(turns).toEqual([{ conversationId: 'c1', messageId: 'reply-1', targetId: 'chat-1' }]);
     });
 
@@ -180,8 +177,8 @@ describe('a turn callback knows its turn', () => {
             return { toolCallId: c.id, content: 'a.txt' };
         });
         let runs = 0;
-        const client = new AparteClient({
-            config: cfg, autoRegister: false, targetResolver: () => el,
+        const h = open({
+            config: cfg, target: el,
             streamRunner: async (opts) => {
                 opts.emitter({ type: 'run-start' });
                 if (runs++ === 0) {
@@ -193,7 +190,7 @@ describe('a turn callback knows its turn', () => {
                 return undefined;
             },
         });
-        await send(client);
+        await h.send('go');
         expect(contexts).toEqual(['c1']);
     });
 });

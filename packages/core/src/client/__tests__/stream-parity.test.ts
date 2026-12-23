@@ -34,6 +34,7 @@ type Call = { m: string; args: unknown[] };
 
 function makeRecorder(): { el: HTMLElement; calls: Call[] } {
     const el = document.createElement('div');
+    document.body.append(el);
     const calls: Call[] = [];
     const methods = ['appendMessage', 'updateMessage', 'updateLastMessage', 'addSegment', 'updateSegment', 'removeSegment', 'typeName', 'setUsage'];
     for (const m of methods) (el as unknown as Record<string, unknown>)[m] = (...args: unknown[]) => { calls.push({ m, args }); };
@@ -215,7 +216,23 @@ interface ParityOpts {
     abortAfter?: number;
 }
 
-/** Run the same script through the real _streamLoop and through runStreamAgent+adapter. */
+/** Send one message to the chat `el`, answered by `client`, to the end of its turn. */
+async function sendThrough(client: AparteClient, el: HTMLElement, content: string, during: () => Promise<void> = async () => {}): Promise<void> {
+    document.body.append(el);
+    client.start();
+    const over = new Promise((resolve) => {
+        for (const end of ['done', 'error', 'aborted']) el.addEventListener(`aparte-message-${end}`, resolve, { once: true });
+    });
+    el.dispatchEvent(new CustomEvent('aparte-send', { bubbles: true, detail: { content } }));
+    await during();
+    await over;
+    // What the turn writes after it said it ended.
+    await new Promise((resolve) => { setTimeout(resolve, 0); });
+    client.stop();
+    el.remove();
+}
+
+/** Run the same script through the client's loop and through runStreamAgent + the adapter. */
 async function captureParity(opts: ParityOpts): Promise<{ old: string[]; knew: string[]; oldUsage: unknown; newUsage: unknown; oldError?: string; newError?: string }> {
     const { streams, approve = true, instruction, meta, toolChoice } = opts;
     const decide = async (): Promise<{ approved: boolean; instruction?: string }> =>
@@ -236,7 +253,7 @@ async function captureParity(opts: ParityOpts): Promise<{ old: string[]; knew: s
         }
     };
 
-    // ── OLD: drive the real _streamLoop directly (bypass _handleSend) ──
+    // ── The client: a real send, and what its loop wrote, from its first call to its last ──
     let oti = 0;
     const oldGate = newGate();
     const oldCfg = makeConfig((turn) => (
@@ -245,23 +262,46 @@ async function captureParity(opts: ParityOpts): Promise<{ old: string[]; knew: s
             : readableOf(streams[oti++] ?? [])
     ), opts);
     const oldRec = makeRecorder();
+    let ended: { usage?: unknown; error?: unknown } | undefined;
+    let loop: Call[] = [];
+    let reply = '';
     const oldClient = new AparteClient({
         config: oldCfg, autoRegister: false, targetResolver: () => oldRec.el,
-        approvalResolver: decide,
+        approvalResolver: decide, echoUserMessage: false,
+        requestInterceptor: (r) => ({ ...r, messages: [{ role: 'user', content: 'hi' }], ...baseReqExtras }),
+        // The loop itself, bracketed: the client also writes before it and after it.
+        streamRunner: async (run) => {
+            const from = oldRec.calls.length;
+            reply = run.messageId;
+            try {
+                const usage = await runStreamAgent(run);
+                ended = { usage };
+                return usage;
+            } catch (error) {
+                ended = { error };
+                throw error;
+            } finally {
+                loop = oldRec.calls.slice(from);
+            }
+        },
         ...(opts.maxTurns !== undefined ? { maxTurns: opts.maxTurns } : {}),
         ...(opts.toolTimeoutMs !== undefined ? { toolTimeoutMs: opts.toolTimeoutMs } : {}),
     });
-    const oldRun = settle(() =>
-        (oldClient as unknown as { _streamLoop: (t: unknown, id: string, p: unknown, r: unknown, a: unknown) => Promise<unknown> })
-            ._streamLoop(oldRec.el, 'assistant-1', oldCfg.getAIProvider('mock'), { messages: [{ role: 'user', content: 'hi' }], modelId: 'm', stream: true, ...baseReqExtras }, 'k')
-            // The run's usage; the result also says whether a server loop paused (never, here).
-            .then((result) => (result as { usage?: unknown }).usage));
+    oldClient.start();
+    const oldRun = settle(async () => {
+        oldRec.el.dispatchEvent(new CustomEvent('aparte-send', { detail: { content: 'hi' }, bubbles: true }));
+        await vi.waitFor(() => { if (!ended) throw new Error('the loop did not end'); }, { timeout: 5000, interval: 1 });
+        if (ended?.error) throw ended.error;
+        return ended?.usage;
+    });
     if (opts.abortAfter !== undefined) {
         await oldGate.reached;
         oldClient.abort();
         oldGate.open();
     }
     const oldOut = await oldRun;
+    oldClient.stop();
+    oldRec.el.remove();
 
     // ── NEW: runStreamAgent + the real core adapter against the same script ──
     const newRec = makeRecorder();
@@ -296,7 +336,8 @@ async function captureParity(opts: ParityOpts): Promise<{ old: string[]; knew: s
     const newSettled = await newOut;
 
     return {
-        old: normalize(oldRec.calls), knew: normalize(newRec.calls),
+        // The client mints the reply's id: read as the one the other side was given.
+        old: normalize(JSON.parse(JSON.stringify(loop).replaceAll(reply, 'assistant-1')) as Call[]), knew: normalize(newRec.calls),
         oldUsage: oldOut.value, newUsage: newSettled.value,
         oldError: oldOut.error, newError: newSettled.error,
     };
@@ -506,6 +547,7 @@ describe('runStreamAgent — parity on WALKING AWAY from a live stream', () => {
             'typeName',
             'setUsage',
             'updateLastMessage',
+            'appendMessage',
         ]) {
             (el as unknown as Record<string, unknown>)[m] = () => {};
         }
@@ -516,9 +558,7 @@ describe('runStreamAgent — parity on WALKING AWAY from a live stream', () => {
         const cancel = vi.fn();
         const { cfg, el } = harness(cancel);
         const client = new AparteClient({ config: cfg, autoRegister: false, ...opts });
-        await (
-            client as unknown as { _streamTurn: (...a: unknown[]) => Promise<void> }
-        )._streamTurn(el, 'a1', cfg.getAIProvider('mock'), [{ role: 'user', content: 'hi' }], 'm', 'k');
+        await sendThrough(client, el, 'hi');
         return cancel;
     };
 
@@ -572,9 +612,7 @@ describe('a streamed turn never writes a withheld prefix into `content`', () => 
             config: cfg, autoRegister: false, targetResolver: () => el as never,
             ...(streamRunner ? { streamRunner } : {}),
         } as never);
-        await (client as unknown as { _handleSend: (e: Event) => Promise<void> })._handleSend(
-            new CustomEvent('aparte-send', { detail: { content: 'show me a snippet' } }),
-        );
+        await sendThrough(client, el, 'show me a snippet');
         return rawWrites;
     };
 
@@ -652,7 +690,6 @@ describe('parity on events and tags neither loop used to handle', () => {
             for (const m of ['updateMessage', 'addSegment', 'updateSegment', 'setUsage', 'updateLastMessage', 'appendMessage']) {
                 (el as unknown as Record<string, unknown>)[m] = () => {};
             }
-            document.body.appendChild(el);
             // `aparte-message-aborted` specifically: `aparte-message-done` is
             // dispatched by the CLIENT on both paths, so it agreed either way and a
             // first version of this test passed with the bug still in place. The
@@ -665,15 +702,12 @@ describe('parity on events and tags neither loop used to handle', () => {
                 config: cfg, autoRegister: false, targetResolver: () => el as never,
                 ...(which === 'knew' ? { streamRunner: runStreamAgent } : {}),
             } as never);
-            const turn = (client as unknown as { _handleSend: (e: Event) => Promise<void> })._handleSend(
-                new CustomEvent('aparte-send', { detail: { content: 'go' } }),
-            );
-            // Let the first delta land, then stop the turn.
-            await new Promise((r) => setTimeout(r, 0));
-            (client as unknown as { abort: () => void }).abort();
-            (release as null | (() => void))?.();
-            await turn;
-            el.remove();
+            await sendThrough(client, el, 'go', async () => {
+                // Let the first delta land, then stop the turn.
+                await new Promise((r) => setTimeout(r, 0));
+                client.abort();
+                (release as null | (() => void))?.();
+            });
         }
         for (const which of ['old', 'knew'] as const) {
             const first = seen[which]![0] as { targetId?: string } | undefined;
@@ -720,9 +754,7 @@ describe('parity on a NON-STREAMING response', () => {
                 config: cfg, autoRegister: false, targetResolver: () => el as never,
                 ...(which === 'knew' ? { streamRunner: runStreamAgent } : {}),
             } as never);
-            await (client as unknown as { _handleSend: (e: Event) => Promise<void> })._handleSend(
-                new CustomEvent('aparte-send', { detail: { content: 'go' } }),
-            );
+            await sendThrough(client, el, 'go');
         }
 
         for (const which of ['old', 'knew'] as const) {

@@ -11,7 +11,7 @@
  * Only what LEAVES for the model shows it, which is why this asserts on the request.
  */
 import { describe, it, expect } from 'vitest';
-import { AparteClient } from '../aparte-client.js';
+import { turnHarness } from '../../__tests__/turn-harness.js';
 import { AparteConfig } from '../../config/index.js';
 import type { AparteChatRequest } from '../../types/chat.js';
 import type { AparteTool } from '../../types/tools.js';
@@ -61,11 +61,15 @@ const systemText = (seen: AparteChatRequest[]): string =>
         .map((m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content)))
         .join('\n');
 
-async function send(cfg: AparteConfig, el: HTMLElement) {
-    const client = new AparteClient({ config: cfg, autoRegister: false, targetResolver: () => el as never });
-    await (client as unknown as { _handleSend: (e: Event) => Promise<void> })._handleSend(
-        new CustomEvent('aparte-send', { detail: { content: 'hello' } }),
-    );
+async function send(cfg: AparteConfig, el: HTMLElement, options: Parameters<typeof turnHarness>[0] = {}) {
+    const transport = cfg.getTransport();
+    const h = turnHarness({ ...options, config: cfg, target: el });
+    cfg.setTransport(transport);
+    try {
+        await h.send('hello');
+    } finally {
+        h.dispose();
+    }
 }
 
 describe("a registered tool's systemPrompt", () => {
@@ -122,15 +126,7 @@ describe("a registered tool's systemPrompt", () => {
         const { cfg, el, seen } = harness();
         cfg.setSystemPrompt('You are a careful assistant.');
         cfg.registerTool(tool('delete_file', 'TOOL INSTRUCTION'), async () => ({ toolCallId: 't', content: 'ok' }));
-        const client = new AparteClient({
-            config: cfg,
-            autoRegister: false,
-            targetResolver: () => el as never,
-            requestInterceptor: (request) => ({ ...request, toolChoice: 'none' }),
-        });
-        await (client as unknown as { _handleSend: (e: Event) => Promise<void> })._handleSend(
-            new CustomEvent('aparte-send', { detail: { content: 'hello' } }),
-        );
+        await send(cfg, el, { requestInterceptor: (request) => ({ ...request, toolChoice: 'none' }) });
 
         expect(seen[0]?.tools).toBeUndefined();
         expect(systemText(seen)).not.toContain('TOOL INSTRUCTION');
