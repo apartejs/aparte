@@ -15,6 +15,7 @@
  * `AparteConfig`), which is the duplication threshold CLAUDE.md sets for a new layer.
  * A fifth copy is how the three-legged predicate loses a leg.
  */
+import { storeOf, type ChatStore } from '../session/chat-store.js';
 
 /**
  * True when `el` is the host element of a chat, in any of the four framework shapes.
@@ -43,6 +44,12 @@ export function chatBoundaryOf(el: Element | null | undefined): HTMLElement | nu
         node = node.parentElement;
     }
     return null;
+}
+
+/** The store of the chat `el` is in: what its host draws, or its transcript. */
+export function chatStoreNear(el: Element): ChatStore | undefined {
+    const chat = chatBoundaryOf(el) as (HTMLElement & { viewport?: Element | null }) | null;
+    return storeOf(chat) ?? storeOf(chat?.viewport ?? chat?.querySelector('aparte-chat-viewport'));
 }
 
 /*

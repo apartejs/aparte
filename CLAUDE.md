@@ -71,6 +71,14 @@ apartejs/
   (`src/__tests__/role-hooks.ts`), never by a class. A choice
   acts in the person's gesture; what the act opens or focuses next waits for the menu to have left. A new
   optional key in the contract is free, a new value of an existing key is a new contract number.
+- `packages/core/src/session/` = one chat with no page, exported nowhere yet: `ChatStore` holds the
+  message tree and is the one place it is written (a value read never changes: each write puts a new
+  object), `ChatSession` runs the turns, one per chat. What only a page can do it asks through
+  `SessionPorts`, which `client/page-ports.ts` answers. `AparteClient` turns an event into a call on
+  the session of its chat; the viewport and a wrapper's host draw the store. Nothing in `session/`
+  imports what draws (`the-session-knows-no-page.test.ts`), and it compiles without the DOM library.
+- A test of a turn uses `packages/core/src/__tests__/turn-harness.ts`: events in, requests and
+  messages out. Never a private method of the client or the session.
 - `@aparte/engine` = the agent loop (`runStreamAgent`) that core can drive via a seam.
 - `@aparte/plugin-streaming-markdown` = the Markdown a chat installs, on its own: it formats a reply
   while it streams and once it is done. Its parser is our fork (`@paulrichez/streaming-markdown`, its

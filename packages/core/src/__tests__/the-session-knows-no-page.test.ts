@@ -16,6 +16,7 @@ describe('what the session loads', () => {
     it.each([
         ['session/reply-writer.ts', 5],
         ['session/chat-store.ts', 5],
+        ['session/chat-session.ts', 15],
     ])('%s reaches nothing of a page', (entry, atLeast) => {
         const files = reachedFrom(entry);
         expect(files.length, 'the reader of imports went blind').toBeGreaterThan(atLeast);

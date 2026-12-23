@@ -1,3 +1,4 @@
+import { chatStoreNear } from '../utils/chat-boundary.js';
 import { hasPageEvents } from '../utils/page-events.js';
 import type { AparteSendEventDetail } from '../types/events.js';
 import type { AparteComposer, AparteQueuedMessage } from '../components/composer/aparte-composer.js';
@@ -737,16 +738,18 @@ export class AparteConversationController {
 
     /** They belong to the conversation they were written in, not to the field: leaving takes them along… */
     private _leaveQueue(): void {
-        const waiting = this._composer?._takeQueue?.() ?? [];
+        // The chat's own queue first: it is there with no composer drawn. One placed outside keeps its own.
+        const waiting = [...(chatStoreNear(this._binding.host)?.queue.take() ?? []), ...(this._composer?._takeQueue?.() ?? [])];
         if (waiting.length > 0) this._queues.set(this._openId() ?? '', waiting);
     }
 
     /** …and coming back puts them in its field, unsent, as a Stop does. Not for an opening the person left meanwhile. */
     private _giveQueueBack(id: string | null): void {
         const waiting = this._activeId === id ? this._queues.get(id ?? '') : undefined;
-        if (!waiting) return;
+        const composer = this._composer;
+        if (!waiting || !composer) return;
         this._queues.delete(id ?? '');
-        this._composer?._backToField(waiting);
+        composer._backToField(waiting);
     }
 
     /** Drafts by conversation; the empty key is a chat that has no conversation yet. */

@@ -41,6 +41,14 @@ describe('a wrapper’s host', () => {
         expect(host.getMessages()).toMatchObject([{ id: 'early', note: 'kept' }]);
     });
 
+    it('says its turns before it is bound', async () => {
+        const { host, viewport } = chat();
+        const heard: string[] = [];
+        for (const type of ['start', 'done']) viewport.parentElement!.addEventListener(`aparte-message-${type}`, () => heard.push(type));
+        await host.streamTokens('m', (async function* () { yield 'hi'; })());
+        expect(heard).toEqual(['start', 'done']);
+    });
+
     it('hands back the very message it was given', () => {
         const { host, viewport, bind } = chat();
         bind();

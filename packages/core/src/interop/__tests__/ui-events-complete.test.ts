@@ -49,14 +49,14 @@ function tsFiles(dir: string, out: string[] = []): string[] {
 /**
  * Every `aparte-*` event core dispatches on something that is NOT `window`.
  *
- * `dispatchLifecycleEvent(target, …)` counts as an element dispatch: its only two
- * callers hand it the chat host element.
+ * `dispatchLifecycleEvent(target, …)` counts as an element dispatch: its callers hand it the
+ * chat host element. So does `emitLifecycleEvent(…)`, how a session says the same through its port.
  */
 function elementDispatchedEvents(src: string): Set<string> {
     const names = new Set<string>();
     for (const file of tsFiles(src)) {
         const text = readFileSync(file, 'utf8');
-        const CALL = /(?:new CustomEvent(?:<[^>(]*>)?|dispatchLifecycleEvent)\s*\(/g;
+        const CALL = /(?:new CustomEvent(?:<[^>(]*>)?|dispatchLifecycleEvent|emitLifecycleEvent)\s*\(/g;
         for (const m of text.matchAll(CALL)) {
             let depth = 1;
             let i = m.index + m[0].length;
@@ -67,7 +67,7 @@ function elementDispatchedEvents(src: string): Set<string> {
             }
             const name = /['"](aparte-[a-z0-9-]+)['"]/.exec(text.slice(m.index + m[0].length, i - 1));
             if (!name) continue;
-            const isLifecycle = m[0].startsWith('dispatchLifecycleEvent');
+            const isLifecycle = /^(?:dispatch|emit)LifecycleEvent/.test(m[0]);
             const before = text.slice(Math.max(0, m.index - 160), m.index);
             const onWindow = /window\s*\.dispatchEvent\s*\(\s*$/.test(before);
             if (!isLifecycle && onWindow) continue;

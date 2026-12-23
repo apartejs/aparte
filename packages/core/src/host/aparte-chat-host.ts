@@ -7,7 +7,7 @@ import type {
 } from '../types/index.js';
 import type { SyncableBubble } from '../components/bubble/bubble-sync.js';
 import { populateBubbleFromMessage } from '../components/bubble/bubble-sync.js';
-import { ChatStore, offerStore, storeOf, type ChatStoreChange } from '../session/chat-store.js';
+import { ChatStore, offerStore, storeOf, type ChatStoreChange, type Say } from '../session/chat-store.js';
 import type { ExportedMessageRepository } from '../runtime/message-repository.js';
 import {
     AparteConversationController,
@@ -18,7 +18,7 @@ import { resolveConfig, attachConfig, detachConfig } from '../config/config-cont
 import { cssEscape } from '../utils/css-escape.js';
 import { KeptBubble } from '../utils/kept-bubble.js';
 import { isAwaitingReply } from '../utils/is-awaiting-reply.js';
-import { dispatchChatEvent } from '../interop/chat-events.js';
+import { chatIdOf, dispatchChatEvent } from '../interop/chat-events.js';
 import { dispatchLifecycleEvent } from '../client/lifecycle-events.js';
 import { gateGlide } from '../components/chat/glide-gate.js';
 import { CheckpointStateWatcher } from '../context/checkpoint-state.js';
@@ -239,7 +239,12 @@ export class AparteChatHost {
         this._store = new ChatStore(() => resolveConfig(binding.host));
         this._leaveStore = this._store.subscribe((change) => this._onChange(change));
         this._stopFollowing = this._store.follow(() => this._pull());
+        this._store.speakThrough(this._say);
     }
+
+    /** The chat's events go out of the element the app listens to. */
+    private readonly _say: Say = (type, detail) =>
+        dispatchLifecycleEvent(this.binding.host, type, detail, chatIdOf(this.binding.host) ?? this.binding.hostId);
 
     /** Every report goes through here, so {@link takeEcho} knows what the parent may hand back. */
     private _report(next: AparteMessage[]): void {
@@ -306,7 +311,10 @@ export class AparteChatHost {
         this._projected = null;
         this._stopFollowing();
         this._stopFollowing = this._store.follow(() => this._pull());
-        this._teardown.push(() => { this._leaveStore(); this._stopFollowing(); });
+        this._teardown.push(
+            () => { this._leaveStore(); this._stopFollowing(); },
+            this._store.speakThrough(this._say),
+        );
         this._installHostMethods(host);
         this._installLifecycleListeners(host);
         this._teardown.push(this._checkpointState.start());
@@ -805,14 +813,15 @@ export class AparteChatHost {
         // works here too: the composer shows Stop, the conversation controller saves at the
         // end. And the composer's Stop (`aparte-abort` for this chat, or for every chat when
         // it names none) stops this stream.
-        const { host, hostId } = this.binding;
+        const { hostId } = this.binding;
+        const emitLifecycleEvent = this._store.say;
         const onAbort = (e: Event): void => {
             const target = ((e as CustomEvent).detail as { targetId?: string } | undefined)?.targetId;
             if ((!target || target === hostId) && this._streamAbort === ac) this.stopTokenStream();
         };
         window.addEventListener('aparte-abort', onAbort);
         const replaced = (): boolean => this._streamAbort !== undefined && this._streamAbort !== ac;
-        dispatchLifecycleEvent(host, 'aparte-message-start', { messageId, role: 'assistant' }, hostId);
+        emitLifecycleEvent('aparte-message-start', { messageId, role: 'assistant' });
         try {
             for (;;) {
                 const res = await Promise.race([iterator.next(), aborted]);
@@ -833,18 +842,14 @@ export class AparteChatHost {
             // the listeners now follow, would be this loop speaking for it.
             if (!replaced()) {
                 this._setStreamingId(null);
-                dispatchLifecycleEvent(
-                    host,
-                    ac.signal.aborted ? 'aparte-message-aborted' : 'aparte-message-done',
-                    ac.signal.aborted ? { messageId } : { messageId, role: 'assistant' },
-                    hostId,
-                );
+                if (ac.signal.aborted) emitLifecycleEvent('aparte-message-aborted', { messageId });
+                else emitLifecycleEvent('aparte-message-done', { messageId, role: 'assistant' });
             }
         } catch (err) {
             this._flushStreamState();
             if (!replaced()) {
                 this._setStreamingId(null);
-                dispatchLifecycleEvent(host, 'aparte-message-error', { messageId, error: err }, hostId);
+                emitLifecycleEvent('aparte-message-error', { messageId, error: err });
             }
             throw err;
         } finally {

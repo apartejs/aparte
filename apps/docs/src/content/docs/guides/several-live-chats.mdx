@@ -20,8 +20,8 @@ It takes four things:
 
 - **One conversation manager** for every chat, on the config they share
   ([Save conversations](/guides/conversation-persistence/#register-a-manager)).
-- **One chat per conversation**, each with its own `id` and a client scoped to it
-  (`scopeToTargetId`), so each turn is answered in its own chat.
+- **One chat per conversation**, each with its own `id`. One client answers them all: each turn
+  runs in its own chat, and Stop in one leaves the others writing.
 - **Each chat bound to its conversation for its whole life**: the `conversationId` it mounts
   with, or `null` for a new one. A new chat's first message creates the conversation and hands
   you its id through `onConversationCreated`; give it back to that chat as its `conversationId`
@@ -29,6 +29,9 @@ It takes four things:
 - **A list that opens nothing by itself**: `target` set to the id of the element that holds the
   chats, which is no chat's id. A click on a row then reaches your code alone, and you show the
   chat that has that conversation, or mount one for it.
+
+Give a chat a client of its own, scoped to it with `scopeToTargetId`, only when its options differ
+from the others': another key, another runner, another history.
 
 <Tabs syncKey="framework">
 <TabItem label="Vanilla">
@@ -40,6 +43,7 @@ const pool = document.getElementById('chats')!;   // <div id="chats">
 const list = document.querySelector('aparte-conversation-list')!;
 list.setAttribute('target', 'chats');
 list.setAttribute('manage', '');
+new AparteClient().start();   // one, for every chat below
 
 const live: Array<{ chat: AparteChat; controller: AparteConversationController }> = [];
 let next = 1;
@@ -54,7 +58,6 @@ function mount(conversationId: string | null): AparteChat {
   const chat = document.createElement('aparte-chat') as AparteChat;
   chat.id = `chat-${next++}`;
   pool.append(chat);
-  new AparteClient({ scopeToTargetId: chat.id }).start();
   const viewport = chat.viewport!;
   const controller = new AparteConversationController({
     hostId: chat.id,
@@ -90,16 +93,8 @@ import { AparteChat, useAparteClient } from '@aparte/react';
 
 type Live = { key: string; conversationId: string | null };
 
-function LiveChat({ chat, shown, onCreated }: { chat: Live; shown: boolean; onCreated: (id: string) => void }) {
-  useAparteClient({ scopeToTargetId: chat.key });
-  return (
-    <div hidden={!shown}>
-      <AparteChat id={chat.key} conversationId={chat.conversationId} onConversationCreated={onCreated} />
-    </div>
-  );
-}
-
 export function Chats() {
+  useAparteClient();   // one, for every chat below
   const [chats, setChats] = useState<Live[]>([{ key: 'chat-1', conversationId: null }]);
   const [shown, setShown] = useState('chat-1');
   const chatsRef = useRef(chats);
@@ -127,7 +122,11 @@ export function Chats() {
     <>
       <aparte-conversation-list target="chats" manage="" active-id={chats.find((c) => c.key === shown)?.conversationId ?? ''} />
       <div id="chats">
-        {chats.map((c) => <LiveChat key={c.key} chat={c} shown={c.key === shown} onCreated={created(c.key)} />)}
+        {chats.map((c) => (
+          <div key={c.key} hidden={c.key !== shown}>
+            <AparteChat id={c.key} conversationId={c.conversationId} onConversationCreated={created(c.key)} />
+          </div>
+        ))}
       </div>
     </>
   );
@@ -143,16 +142,15 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { AparteClient, type AparteConversationSelectDetail } from '@aparte/core';
 import { AparteChat } from '@aparte/vue';
 
-type Live = { key: string; conversationId: string | null; client: AparteClient };
+type Live = { key: string; conversationId: string | null };
+const client = new AparteClient();   // one, for every chat below
 const chats = ref<Live[]>([]);
 const shown = ref('');
 let next = 1;
 
 function mount(conversationId: string | null): void {
   const key = `chat-${next++}`;
-  const client = new AparteClient({ scopeToTargetId: key });
-  client.start();
-  chats.value.push({ key, conversationId, client });
+  chats.value.push({ key, conversationId });
   shown.value = key;
 }
 mount(null);
@@ -164,10 +162,13 @@ function open(e: Event): void {
   if (live) shown.value = live.key;
   else mount(id);
 }
-onMounted(() => window.addEventListener('aparte-conversation-select', open));
+onMounted(() => {
+  client.start();
+  window.addEventListener('aparte-conversation-select', open);
+});
 onBeforeUnmount(() => {
   window.removeEventListener('aparte-conversation-select', open);
-  for (const c of chats.value) c.client.stop();
+  client.stop();
 });
 
 const activeId = computed(() => chats.value.find((c) => c.key === shown.value)?.conversationId ?? '');
@@ -192,16 +193,15 @@ const activeId = computed(() => chats.value.find((c) => c.key === shown.value)?.
   import { AparteClient, type AparteConversationSelectDetail } from '@aparte/core';
   import { AparteChat } from '@aparte/svelte/runes';
 
-  type Live = { key: string; conversationId: string | null; client: AparteClient };
+  type Live = { key: string; conversationId: string | null };
+  const client = new AparteClient();   // one, for every chat below
   let chats = $state<Live[]>([]);
   let shown = $state('');
   let next = 1;
 
   function mount(conversationId: string | null) {
     const key = `chat-${next++}`;
-    const client = new AparteClient({ scopeToTargetId: key });
-    client.start();
-    chats.push({ key, conversationId, client });
+    chats.push({ key, conversationId });
     shown = key;
   }
   mount(null);
@@ -214,10 +214,11 @@ const activeId = computed(() => chats.value.find((c) => c.key === shown.value)?.
       if (live) shown = live.key;
       else mount(id);
     };
+    client.start();
     window.addEventListener('aparte-conversation-select', open);
     return () => {
       window.removeEventListener('aparte-conversation-select', open);
-      for (const c of chats) c.client.stop();
+      client.stop();
     };
   });
 
@@ -244,7 +245,7 @@ import { Component, OnDestroy, computed, signal } from '@angular/core';
 import { AparteClient, type AparteConversationSelectDetail } from '@aparte/core';
 import { AparteChatComponent, AparteConversationListDirective } from '@aparte/angular';
 
-type Live = { key: string; conversationId: string | null; client: AparteClient };
+type Live = { key: string; conversationId: string | null };
 
 @Component({
   selector: 'app-chats',
@@ -265,6 +266,7 @@ export class ChatsComponent implements OnDestroy {
   readonly chats = signal<Live[]>([]);
   readonly shown = signal('');
   readonly activeId = computed(() => this.chats().find((c) => c.key === this.shown())?.conversationId ?? '');
+  private readonly client = new AparteClient();   // one, for every chat above
   private next = 1;
 
   private readonly open = (e: Event) => {
@@ -276,15 +278,14 @@ export class ChatsComponent implements OnDestroy {
   };
 
   constructor() {
+    this.client.start();
     this.mount(null);
     window.addEventListener('aparte-conversation-select', this.open);
   }
 
   mount(conversationId: string | null): void {
     const key = `chat-${this.next++}`;
-    const client = new AparteClient({ scopeToTargetId: key });
-    client.start();
-    this.chats.update((all) => [...all, { key, conversationId, client }]);
+    this.chats.update((all) => [...all, { key, conversationId }]);
     this.shown.set(key);
   }
 
@@ -294,7 +295,7 @@ export class ChatsComponent implements OnDestroy {
 
   ngOnDestroy(): void {
     window.removeEventListener('aparte-conversation-select', this.open);
-    for (const c of this.chats()) c.client.stop();
+    this.client.stop();
   }
 }
 ```
@@ -323,7 +324,7 @@ conversation through its `conversationId`, its `setConversationId()`, or
 
 ## A chat you do not show
 
-A chat hidden with `hidden` or `display: none` is still mounted, so it goes on working: its
+A chat hidden with `hidden` or `display: none` is still mounted, so it goes on working: the
 client answers the turn, the reply is written into its transcript and saved when the turn ends,
 and `aparte-conversation-loaded` is sent once a conversation's messages are in it, shown or not.
 What a hidden chat cannot do is measure itself: call `scrollToBottom()` on it when you show it,
