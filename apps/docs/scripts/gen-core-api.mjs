@@ -146,6 +146,18 @@ for (const m of members) {
     if (!m.area) throw new Error(`[gen-core-api] ${m.name} is in packages/core/src/${folder}, which no page reads — add the folder to AREAS`);
 }
 
+/**
+ * Whether the section opening at `i` only says where a member came from, and from a class of
+ * core's these pages leave out: the page's config extends the logic's, which the root does not
+ * export, so "Inherited from" would name, fifty times over, something nobody can look up here.
+ */
+function namesAClassWithNoPage(lines, i) {
+    if (!/^#{4,6} (Extends|Inherited from|Overrides)$/.test(lines[i])) return false;
+    const end = lines.findIndex((line, j) => j > i && /^#{1,6} /.test(line));
+    const named = /\bAparte\w+/.exec(lines.slice(i + 1, end < 0 ? undefined : end).join('\n'))?.[0];
+    return !!named && !members.some((m) => m.name === named);
+}
+
 /** A member's lines without the sub-members whose name starts with an underscore. */
 function publicLines(m) {
     const out = [];
@@ -153,7 +165,7 @@ function publicLines(m) {
     m.lines.forEach((line, i) => {
         const h = /^(#{4,6}) (.*)$/.exec(line);
         if (h && skip && h[1].length <= skip) skip = 0;
-        if (h && !skip && headingText(h[2]).startsWith('_')) skip = h[1].length;
+        if (h && !skip && (headingText(h[2]).startsWith('_') || namesAClassWithNoPage(m.lines, i))) skip = h[1].length;
         if (!skip) out.push({ line, from: i });
     });
     return out;

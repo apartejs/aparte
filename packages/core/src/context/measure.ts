@@ -1,4 +1,4 @@
-import type { AparteConfig } from '../config/aparte-config.js';
+import type { AparteLogicConfig } from '../config/logic-config.js';
 import { contentToText, type AparteChatMessage, type AparteUsage } from '../types/chat.js';
 import type { AparteMessage } from '../types/models.js';
 import type { AparteTool } from '../types/tools.js';
@@ -105,7 +105,7 @@ export const usageTokens = (usage: AparteUsage): number => usage.totalTokens ?? 
  * not call one, or its own endpoint rejects the array with an error the developer can
  * read. Under-sending would be silent, total, and look like a lying model.
  */
-export function toolsForCurrentModel(config: AparteConfig): AparteTool[] {
+export function toolsForCurrentModel(config: AparteLogicConfig): AparteTool[] {
     const capabilities = config.getCurrentModel()?.capabilities;
     const declinesTools = capabilities ? !capabilities.includes('function_calling') : false;
     return declinesTools ? [] : config.getTools();
@@ -138,7 +138,7 @@ export interface AparteContextMeasureInput {
     /** The ACTIVE path of the conversation, checkpoint and all — not the view after it. */
     messages: AparteMessage[];
     /** The config that resolves the system prompt, the tools and the current model. */
-    config: AparteConfig;
+    config: AparteLogicConfig;
     /** A window that wins over the current model's, for a page that knows better (the gauge's `window` attribute). */
     windowOverride?: number | null | undefined;
     /**
@@ -150,7 +150,7 @@ export interface AparteContextMeasureInput {
 }
 
 /** The model's window as the measure reads it: the override, else the current model's. */
-export function windowOf(config: AparteConfig, windowOverride?: number | null): number | undefined {
+export function windowOf(config: AparteLogicConfig, windowOverride?: number | null): number | undefined {
     if (typeof windowOverride === 'number' && Number.isFinite(windowOverride) && windowOverride > 0) return windowOverride;
     const declared = config.getCurrentModel()?.contextWindow;
     return declared && declared > 0 ? declared : undefined;
