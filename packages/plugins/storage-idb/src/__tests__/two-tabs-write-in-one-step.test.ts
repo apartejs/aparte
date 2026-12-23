@@ -7,7 +7,7 @@ import type { AparteConversation, AparteMessage } from '@aparte/core';
 
 const msg = (id: string, more: Partial<AparteMessage> = {}): AparteMessage => ({ id, role: 'user', content: id, timestamp: 1, ...more });
 const conv = (...messages: AparteMessage[]): AparteConversation => ({ id: 'X', title: 'X', createdAt: 1, updatedAt: 1, messages, schemaVersion: 2 });
-const picture = (id: string) => [{ id, name: `${id}.txt`, type: 'text/plain', url: `blob:${id}`, size: 1, blob: new File([id], `${id}.txt`, { type: 'text/plain' }) }];
+const picture = (id: string) => [{ id, name: `${id}.txt`, type: 'text/plain', url: `blob:${id}`, size: 1, blob: new Blob([id], { type: 'text/plain' }) }];
 const adding = (m: AparteMessage) => (c: AparteConversation | null) => ({ ...c!, messages: [...c!.messages, m] });
 const tab = (indexedDB: IDBFactory) => createIdbStorage({ indexedDB, objectUrl: () => 'blob:here' });
 
@@ -31,7 +31,7 @@ describe('update', () => {
     it('a file that cannot be read leaves the conversation as it was', async () => {
         const idb = new IDBFactory(), a = tab(idb);
         await a.save(conv(msg('a')));
-        const broken = Object.assign(new File(['x'], 'x.txt'), { arrayBuffer: () => Promise.reject(new Error('gone')) });
+        const broken = Object.assign(new Blob(['x']), { arrayBuffer: () => Promise.reject(new Error('gone')) });
         await expect(a.update('X', adding(msg('b', { attachments: [{ ...picture('fx')[0]!, blob: broken }] })))).rejects.toThrow('gone');
         expect((await tab(idb).loadFull('X'))!.messages.map((m) => m.id)).toEqual(['a']);
     });
