@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import '@angular/compiler';
-import { AfterViewInit, Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, provideExperimentalZonelessChangeDetection, viewChild } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, provideExperimentalZonelessChangeDetection, signal, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { of } from 'rxjs';
@@ -125,6 +125,18 @@ class EmptyStateProbeHost { }
 })
 class TwoWayHost {
     messages: AparteMessage[] = [{ id: '1', role: 'assistant', content: 'Hel', timestamp: 0 }];
+    readonly chat = viewChild.required(AparteChatComponent);
+}
+
+// The same binding as the docs show it, in the parent Angular 22 makes by default: OnPush.
+@Component({
+    standalone: true,
+    imports: [AparteChatComponent],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    template: `<aparte-chat [(messages)]="messages"></aparte-chat>`,
+})
+class SignalTwoWayHost {
+    readonly messages = signal<AparteMessage[]>([]);
     readonly chat = viewChild.required(AparteChatComponent);
 }
 
@@ -1286,5 +1298,19 @@ describe('AparteChatComponent under zoneless change detection', () => {
 
         expect(fixture.nativeElement.querySelectorAll('aparte-chat-bubble').length).toBe(1);
         expect(fixture.nativeElement.querySelector('aparte-chat-bubble')?.getAttribute('message-id')).toBe('z1');
+    });
+
+    it('two-way [(messages)] on a signal, in an OnPush parent: a list set later is drawn, and the chat writes back into it', async () => {
+        const fixture = TestBed.createComponent(SignalTwoWayHost);
+        await fixture.whenStable();
+        const { messages, chat } = fixture.componentInstance;
+
+        messages.set([{ id: 'l1', role: 'assistant', content: 'Loaded later', timestamp: 0 }]);
+        await fixture.whenStable();
+        expect(fixture.nativeElement.querySelector('aparte-chat-bubble')?.getAttribute('content')).toBe('Loaded later');
+
+        chat().updateMessage('l1', { content: 'Edited in the chat' });
+        await fixture.whenStable();
+        expect(messages()[0]?.content).toBe('Edited in the chat');
     });
 });

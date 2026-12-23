@@ -2,7 +2,7 @@
   "name": "@aparte/angular",
   "version": "1.20.0",
   "homepage": "https://apartejs.dev/frameworks/angular/",
-  "description": "Angular AI chat component built on Web Components: connect your backend, approve tool calls, draw results as cards. Angular 19.2 to 21, zone or zoneless.",
+  "description": "Angular AI chat component built on Web Components: connect your backend, approve tool calls, draw results as cards. Angular 19.2 to 22, zone or zoneless.",
   "type": "module",
   "sideEffects": false,
   "main": "./dist/fesm2022/aparte-angular.mjs",
@@ -37,8 +37,8 @@
     "gen": "node ../../../scripts/gen-element-bindings.mjs packages/core --angular packages/wrappers/angular/src/generated"
   },
   "peerDependencies": {
-    "@angular/common": "^19.2.0 || ^20.0.0 || ^21.0.0",
-    "@angular/core": "^19.2.0 || ^20.0.0 || ^21.0.0",
+    "@angular/common": "^19.2.0 || ^20.0.0 || ^21.0.0 || ^22.0.0",
+    "@angular/core": "^19.2.0 || ^20.0.0 || ^21.0.0 || ^22.0.0",
     "@aparte/core": ">=1.20.0 <2.0.0",
     "rxjs": "^7.8.0"
   },

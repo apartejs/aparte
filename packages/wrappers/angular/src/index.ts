@@ -1,6 +1,6 @@
 /**
  * aparté Angular wrapper
- * Angular 19 standalone components + services over the framework-agnostic web components.
+ * Standalone components + services over the framework-agnostic web components.
  */
 
 // Configuration (a standalone provider function — no NgModule).

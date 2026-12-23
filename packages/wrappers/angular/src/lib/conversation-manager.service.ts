@@ -3,7 +3,7 @@ import { aparteGlobalConfig, AparteConversationManager, type AparteConfig, type 
 import type { AparteMessage } from '@aparte/core';
 
 /**
- * Angular 19 Signal-based wrapper around AparteConversationManager.
+ * Signal-based wrapper around AparteConversationManager.
  *
  * Register a storage adapter before calling init():
  * ```ts

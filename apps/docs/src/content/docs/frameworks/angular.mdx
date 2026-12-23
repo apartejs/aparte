@@ -13,7 +13,7 @@ import Cards from '../../../components/content/Cards.astro';
 import { WRAPPER_PEERS } from '../../../data/wrapper-peers';
 import { TESTED_FRAMEWORKS as T } from '../../../data/tested-frameworks';
 
-Tested in CI with Angular {T.angular[0]} and {T.angular[1]}, zoneless: in the unit suite and the example a browser drives, and in an Angular {T.angularSsr} SSR app rendered on the server and hydrated.
+Tested in CI with Angular {T.angular[0]}, {T.angular[1]} and {T.angular[2]}, zoneless: in the unit suite and the examples a browser drives, and in Angular {T.angularSsr[0]} and {T.angularSsr[1]} SSR apps rendered on the server and hydrated.
 
 ## Install
 
@@ -70,14 +70,14 @@ export class ChatComponent {}
 That is a whole chat: `<aparte-chat>` keeps its own thread, and `provideAparte` registers the
 scripted model and starts the client at bootstrap, which streams each reply into it — no state of
 yours, no key. `AparteChatComponent` is standalone: import it where you use it, with no NgModule.
-Its inputs are signals and it needs no zone.js: it runs the same zoneless — Angular 21's default,
+Its inputs are signals and it needs no zone.js: it runs the same zoneless — the default since Angular 21,
 `provideZonelessChangeDetection()` above, `provideExperimentalZonelessChangeDetection()` on 19 —
 and with zone.js.
 
 ## Hold the messages yourself
 
 ```ts
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { AparteChatComponent, type AparteMessage } from '@aparte/angular';
 
 @Component({
@@ -87,13 +87,15 @@ import { AparteChatComponent, type AparteMessage } from '@aparte/angular';
   template: `<aparte-chat [(messages)]="messages" />`,
 })
 export class ChatComponent {
-  messages: AparteMessage[] = [];
+  readonly messages = signal<AparteMessage[]>([]);
 }
 ```
 
 When the messages are yours to read or store, bind `[(messages)]`: the chat writes its thread back,
-and a list you assign reaches the transcript. The person's message is added when they send, so do
-not add it again in `(messageSent)`, which fires after, for a side effect.
+and a list you set reaches the transcript. Hold it in a signal: since Angular 22 a component is
+`OnPush` unless it says otherwise, and a plain field assigned when your request answers is not
+drawn. The person's message is added when they send, so do not add it again in `(messageSent)`,
+which fires after, for a side effect.
 
 ## Stream a model
 
@@ -326,10 +328,10 @@ forwards core's events, so name your element's own in `[events]`:
 With `@angular/ssr` and `provideClientHydration()`, render `<aparte-chat>` as it is — no `@defer`:
 the server sends its HTML, and the browser hydrates it with no mismatch, zoneless included — the
 elements wait until Angular has the page ([Hydration](/frameworks/elements/#hydration)).
-`provideAparte` starts the client only in a browser. This is tested in CI: an Angular
-{T.angularSsr} SSR app built with optimisation off — so Angular checks every node it hydrates and
-throws on a mismatch, which a production build skips — served by its Express server, and checked
-in a browser. Angular 21 renders only for the hosts it is told about — `new AngularNodeAppEngine({
+`provideAparte` starts the client only in a browser. This is tested in CI, on Angular
+{T.angularSsr[0]} and {T.angularSsr[1]}: an SSR app built with optimisation off — so Angular checks every node it
+hydrates and throws on a mismatch, which a production build skips — served by its Express server,
+and checked in a browser. Since 21, Angular renders only for the hosts it is told about — `new AngularNodeAppEngine({
 allowedHosts: […] })` — and falls back to a client render for any other. `@aparte/core` imports on
 a server through its entry without elements ([On the server](/frameworks/elements/#on-the-server)). A test runner that runs on Node — Vitest,
 Jest — takes that entry too, so alias `@aparte/core` to `@aparte/core/browser` for the elements to
