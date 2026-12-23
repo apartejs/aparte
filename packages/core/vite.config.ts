@@ -21,8 +21,7 @@ export default defineConfig({
         lib: {
             // Two entries: the browser build (registers Web Components) and a
             // Node/SSR-safe build (no HTMLElement classes) resolved via the
-            // `node` export condition. Shared DOM-free code is hoisted into a
-            // common chunk both import.
+            // `node` export condition. Both reach the same module files.
             entry: {
                 index: resolve(__dirname, 'src/index.ts'),
                 'index.node': resolve(__dirname, 'src/index.node.ts'),
@@ -51,13 +50,13 @@ export default defineConfig({
             // built bytes for.
             external: ['@aparte/engine'],
             output: {
-                // The kit's keyboard (`enhanceMenu`, `enhanceTabs`) and the three small
-                // utilities it uses, in a file of their own. A consumer's bundler takes a
-                // file as one module, so a page that imports only these from the headless
-                // entry — a site header — would otherwise load the whole chunk both entries
-                // share, the client and the config with it (76 kB gzip), to open a menu.
-                manualChunks: (id) =>
-                    /[\\/]src[\\/]utils[\\/](menu|tabs|place-floating|event-target|css-escape)\.ts$/.test(id) ? 'kit-keyboard' : undefined,
+                // One published file per source module. A consumer's bundler drops the FILES an
+                // app does not reach; inside a file it keeps whatever it cannot prove unused, so
+                // one helper taken from a shared chunk brought the client and the config with it.
+                // `sideEffects` names the root alone: a module that acts on import would be
+                // dropped, which is why the elements are defined by calls (`src/elements.ts`).
+                preserveModules: true,
+                preserveModulesRoot: resolve(__dirname, 'src'),
                 assetFileNames: (assetInfo) => {
                     if (assetInfo.name && assetInfo.name.endsWith('.css')) return 'index.css';
                     return assetInfo.name || '[name][extname]';

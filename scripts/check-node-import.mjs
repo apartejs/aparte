@@ -27,6 +27,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { distFreshness } from './dist-freshness.mjs';
@@ -69,6 +70,19 @@ function packageDirs(dir) {
         else out.push(...packageDirs(sub));
     }
     return out;
+}
+
+/** `source` as an app's bundler leaves it: from the published files, under `conditions`. */
+async function bundle(source, conditions) {
+    // Core's own copy of esbuild, and core's own directory: a package may import itself by name.
+    const core = resolve(ROOT, 'packages/core');
+    const esbuild = createRequire(resolve(core, 'package.json'))('esbuild');
+    const result = await esbuild.build({
+        stdin: { contents: source, resolveDir: core, loader: 'js' },
+        bundle: true, format: 'esm', platform: 'neutral', target: 'es2022', mainFields: ['module', 'main'],
+        conditions, write: false, outfile: 'out.js', loader: { '.css': 'empty' }, tsconfigRaw: '{}', logLevel: 'silent',
+    });
+    return result.outputFiles[0].text;
 }
 
 check('a worker or an edge route resolves the DOM-free entry of every package that ships one', async () => {
@@ -167,7 +181,6 @@ check('@aparte/core/browser is the entry with the elements in it', async () => {
         },
     );
     // And the sibling that makes a test config able to compute a path to it at all.
-    const { createRequire } = await import('node:module');
     const resolved = createRequire(import.meta.url).resolve('@aparte/core/package.json');
     assert.ok(resolved.endsWith('package.json'), '@aparte/core/package.json must be exported');
 });
@@ -190,6 +203,22 @@ check('@aparte/core/headless is the DOM-free entry, whatever the conditions', as
     const core = await import('@aparte/core/headless');
     assert.ok(core.AparteClient && core.aparteGlobalConfig, 'it carries the client and the config');
     assert.equal(core.AparteChatBubble, undefined, 'and no element');
+});
+
+/**
+ * A page that only writes `import '@aparte/core'` keeps every element through its bundler.
+ *
+ * Core ships a file per module, and `sideEffects` names the root alone: a bundler drops any
+ * other file nothing is taken from, whatever that file does on import. So a definition that
+ * moves out of the root's reach goes missing at the consumer's, with no error — the tag just
+ * stays an unknown element. This bundles the built package the way an app does and counts.
+ */
+check('only the root of core acts on import, and it defines every element', async () => {
+    const { sideEffects } = JSON.parse(readFileSync(resolve(ROOT, 'packages/core/package.json'), 'utf8'));
+    assert.deepEqual(sideEffects.filter((path) => path.endsWith('.js')), ['./dist/index.js']);
+    const bundled = await bundle("import '@aparte/core/browser';", ['browser', 'import']);
+    const tags = new Set([...bundled.matchAll(/customElements\.define\(\s*["'](aparte-[\w-]+)["']/g)].map((m) => m[1]));
+    assert.equal(tags.size, 25, `an app's bundle defines ${tags.size} elements: ${[...tags].sort().join(', ')}`);
 });
 
 check('@aparte/engine imports and exposes the headless loop', async () => {
