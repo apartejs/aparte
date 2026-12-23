@@ -12,7 +12,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import '../aparte-conversation-list.js';
 import type { AparteConversationListItem } from '../aparte-conversation-list.js';
 import { aparteGlobalConfig } from '../../../config/aparte-config.js';
-import { choose, menuIn, openMenu } from '../../../__tests__/role-hooks.js';
+import { choose, itemsOf, menuIn, openMenu } from '../../../__tests__/role-hooks.js';
 
 type ListEl = HTMLElement & { conversations: AparteConversationListItem[] };
 
@@ -58,9 +58,20 @@ describe('a config change', () => {
 
         aparteGlobalConfig.extendLocale({ newChat: 'Sans titre' });
         expect(menuIn(el), 'still open').toBe(menu);
+        expect(rowOf(el, 'a').textContent).not.toContain('Sans titre');
 
         menu.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
         expect(rowOf(el, 'a').textContent).toContain('Sans titre');
+    });
+
+    it('in the words of the open menu is read there at once, and so is a row pinned meanwhile', () => {
+        const el = mount([{ id: 'a', title: 'One' }]);
+        const menu = openMenu(rowOf(el, 'a'));
+        aparteGlobalConfig.extendLocale({ renameConversation: 'Renommer' });
+        expect(itemsOf(menu)[0]!.textContent).toBe('Renommer');
+        el.conversations = [{ id: 'a', title: 'One', pinnedAt: 1 }];
+        expect(menuIn(el), 'still open').toBe(menu);
+        expect(itemsOf(menu)[1]!.textContent).toBe('Unpin');
     });
 
     it('keeps a title being renamed, and what was typed', () => {

@@ -65,7 +65,10 @@ apartejs/
   (`tsconfig.roles.json`); `engine.ts`, `opening.ts`, `page.ts`, `focus.ts` are what every role shares (who
   draws, the focus, what opens and closes); one file a role for its native drawing, in `aparte-n-*` classes
   no kit wears. `aparte-kit.ts` is our look, as classes, set by the root on a page that has none. What
-  MOUNTS a kit's components is `@aparte/core/kit` (`roles/mounted.ts`), and travels with the kit. A choice
+  MOUNTS a kit's components is `@aparte/core/kit` (`roles/mounted.ts`), and travels with the kit. Six places of the chat
+  ask for a role: a message's actions, Send, a conversation's menu, its name being changed, the question
+  before it goes, the model list. A test finds what a role drew by its accessible name or its part
+  (`src/__tests__/role-hooks.ts`), never by a class. A choice
   acts in the person's gesture; what the act opens or focuses next waits for the menu to have left. A new
   optional key in the contract is free, a new value of an existing key is a new contract number.
 - `@aparte/engine` = the agent loop (`runStreamAgent`) that core can drive via a seam.

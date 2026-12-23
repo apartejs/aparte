@@ -41,7 +41,7 @@ describe('aparte-conversation-list — the row menu', () => {
         openMenu(rowOf(el, 'c1'));
         openMenu(rowOf(el, 'c2'));
 
-        expect(el.querySelectorAll('[role="menu"]').length).toBe(1);
+        expect([...el.querySelectorAll<HTMLElement>('[role="menu"]')].filter((m) => !m.hidden)).toHaveLength(1);
         expect(moreOf(el, 'c1').getAttribute('aria-expanded')).toBe('false');
         expect(moreOf(el, 'c2').getAttribute('aria-expanded')).toBe('true');
     });
@@ -283,15 +283,15 @@ describe('aparte-conversation-list — the row menu', () => {
             choose(menuIn(el)!, 'Rename');
             return el.querySelector<HTMLInputElement>('input')!;
         };
-        const blurTo = (input: HTMLInputElement, relatedTarget: Element | null): void => {
-            input.dispatchEvent(new FocusEvent('blur', { relatedTarget, bubbles: false }));
-        };
+        /** Where the focus lands is known once the field has said it was left. */
+        const settled = (): Promise<void> => new Promise((r) => { setTimeout(r, 0); });
 
-        it('leaving the field for somewhere in the list puts the row back under the keyboard', () => {
+        it('leaving the field for somewhere in the list puts the row back under the keyboard', async () => {
             const el = mount([{ id: 'c1', title: 'One' }, { id: 'c2', title: 'Two' }]);
             const input = startRename(el, 'c1');
             input.value = 'Renamed';
-            blurTo(input, rowOf(el, 'c2'));
+            input.blur(); // a click on a row, which takes no focus
+            await settled();
 
             expect(document.activeElement).toBe(rowOf(el, 'c1').querySelector('.aparte-conv-item__select'));
         });
@@ -310,14 +310,14 @@ describe('aparte-conversation-list — the row menu', () => {
             expect(document.activeElement).toBe(rowOf(el, 'c1').querySelector('.aparte-conv-item__select'));
         });
 
-        it('does not pull the focus back when it went to a live control outside the list', () => {
+        it('does not pull the focus back when it went to a live control outside the list', async () => {
             const outside = document.createElement('button');
             document.body.appendChild(outside);
             const el = mount([{ id: 'c1', title: 'One' }]);
             const input = startRename(el, 'c1');
             input.value = 'Two';
             outside.focus();
-            blurTo(input, outside);
+            await settled();
 
             expect(document.activeElement).toBe(outside);
         });

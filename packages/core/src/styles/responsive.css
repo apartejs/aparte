@@ -183,8 +183,8 @@
   }
 
   /* Hover cannot reveal the row's ⋯ on touch — keep it visible and tappable. */
+  .aparte-conv-item .aparte-conv-item__menu { opacity: 1; }
   .aparte-conv-item__more {
-    opacity: 1;
     --aparte-conv-action-btn-size: var(--aparte-touch-target-size);
   }
 

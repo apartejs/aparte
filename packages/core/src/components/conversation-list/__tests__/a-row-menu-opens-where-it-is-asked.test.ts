@@ -1,9 +1,7 @@
 // @vitest-environment jsdom
 /**
- * The row menu runs on `enhanceMenu` / `enhanceContextMenu`, the helpers the kit gives a host
- * for its own menus. What that brought the list: a right click, Shift+F10 or the Menu key on
- * a row opens the same menu there, and a letter moves to the item that starts with it. What
- * it kept: the delete question, its arrows, and the events the list fires.
+ * A right click, Shift+F10 or the Menu key on a row opens there the menu its ⋯ opens, and a letter
+ * moves to the item that starts with it. The delete question comes after either, on its safe answer.
  */
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import '../aparte-conversation-list.js';
@@ -41,11 +39,10 @@ describe('the row menu, asked for on the row', () => {
         expect(key(row, 'F10', { shiftKey: true }).defaultPrevented).toBe(true);
         const menu = menuIn(el)!;
         expect(menu.getAttribute('aria-label')).toBe('Two');
-        expect(el.querySelector('[data-conv-id="c2"]')!.contains(menu), 'it sits in the row it is about').toBe(true);
         expect(document.activeElement).toBe(item(menu, 'Rename'));
 
         key(document.activeElement!, 'Escape');
-        expect(menuIn(el), 'and leaves the row when it closes').toBeNull();
+        expect(menuIn(el), 'and closes').toBeNull();
         expect(document.activeElement).toBe(row);
     });
 
@@ -122,17 +119,19 @@ describe('the row menu, from the keyboard', () => {
         expect(focusName()).toBe('Rename');
     });
 
-    it('the delete question keeps its arrows between its two answers', () => {
+    it('the delete question opens on its safe answer, and Escape gives that one', () => {
         const el = mount([{ id: 'c1', title: 'One' }]);
-        part(el, 'trigger').click();
+        const deleted = vi.fn();
+        el.addEventListener('aparte-conversation-delete', deleted);
+        const more = part(el, 'trigger');
+        more.click();
         choose(menuIn(el)!, 'Delete');
+        expect(questionIn(el)!.getAttribute('role')).toBe('alertdialog');
         expect(focusName()).toBe('Cancel');
-        key(document.activeElement!, 'ArrowDown');
-        expect(focusName()).toBe('Delete');
-        key(document.activeElement!, 'ArrowDown');
-        expect(focusName(), 'and round').toBe('Cancel');
-        key(document.activeElement!, 'End');
-        expect(focusName()).toBe('Delete');
+        key(document.activeElement!, 'Escape');
+        expect(questionIn(el)).toBeNull();
+        expect(deleted).not.toHaveBeenCalled();
+        expect(document.activeElement).toBe(more);
     });
 
     it('keeps its menu\'s own event to itself: the page hears aparte-conversation-*', () => {

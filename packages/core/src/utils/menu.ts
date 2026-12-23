@@ -473,28 +473,35 @@ export function enhanceContextMenu(region: HTMLElement, menu: HTMLElement, optio
         return true;
     };
 
+    const stop = listenContextMenu(region, (target, anchor, pointer) => {
+        // On the open menu itself: nothing to open, and no browser menu over it either.
+        if (menu.contains(target)) return pointer;
+        return openAt(target, anchor, pointer);
+    });
+    return () => {
+        session.release();
+        stop();
+    };
+}
+
+/**
+ * A context menu asked for inside `region`: a right click, Shift+F10, the Menu key. `ask`
+ * answers whether it opened one; the browser keeps its own menu otherwise.
+ */
+export function listenContextMenu(region: HTMLElement, ask: (target: Element, rect: Anchor, pointer: boolean) => boolean): () => void {
     const onContextMenu = (e: MouseEvent): void => {
         const target = eventOrigin(e) as Element | null;
-        if (!target) return;
-        // On the open menu itself: nothing to open, and no browser menu over it either.
-        if (target instanceof Node && menu.contains(target)) {
-            e.preventDefault();
-            return;
-        }
         const point = { top: e.clientY, bottom: e.clientY, left: e.clientX, right: e.clientX };
-        if (openAt(target, point, true)) e.preventDefault();
+        if (target && !e.defaultPrevented && ask(target, point, true)) e.preventDefault();
     };
     const onKeydown = (e: KeyboardEvent): void => {
         if (!((e.key === 'F10' && e.shiftKey) || e.key === 'ContextMenu')) return;
         const target = eventOrigin(e) as Element | null;
-        if (!target || menu.contains(target)) return;
-        if (openAt(target, target.getBoundingClientRect(), false)) e.preventDefault();
+        if (target && ask(target, target.getBoundingClientRect(), false)) e.preventDefault();
     };
     region.addEventListener('contextmenu', onContextMenu);
     region.addEventListener('keydown', onKeydown);
-
     return () => {
-        session.release();
         region.removeEventListener('contextmenu', onContextMenu);
         region.removeEventListener('keydown', onKeydown);
     };
