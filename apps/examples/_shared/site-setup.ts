@@ -64,7 +64,7 @@ import { ACTIVITY_SCENARIOS, setupActivity } from './activity';
 import { DIFF_SCENARIOS, setupDiffReview } from './diff-review';
 import { A2UI_SCENARIOS, setupA2uiBooking } from './a2ui-booking';
 import { LINK_SCENARIOS } from './links';
-import { REASONING_SCENARIOS } from './slow-reasoning';
+import { REASONING_SCENARIOS, routeReasoning } from './slow-reasoning';
 
 /**
  * The four tools the "ship it" chain calls, and what they answer. An app's own names, an
@@ -221,7 +221,7 @@ async function run(): Promise<SiteSetup> {
                 const last = request.messages[request.messages.length - 1];
                 // A user message too: the one saying the sub-agents started in the background are back.
                 if (last?.role !== 'tool') return routeHandoff(request) ?? routeDelegation(request);
-                return REFUSAL.test(contentToText(last.content)) ? 'refused' : routeDelegation(request);
+                return REFUSAL.test(contentToText(last.content)) ? 'refused' : routeReasoning(request) ?? routeDelegation(request);
             },
             models: [{ id: 'scripted', name: 'Scripted model', contextWindow: 8000, capabilities: ['streaming', 'function_calling'] }],
         });
@@ -423,10 +423,12 @@ async function run(): Promise<SiteSetup> {
     // the chat uses.
     setupCompaction({ keyResolver: settingsKeyResolver(loadSettings) });
 
-    // Two options no site turns on by default, for the browser suite: `?turns=folded` folds a
-    // turn's steps behind one line, `?commands` opens the menus of @aparte/plugin-triggers.
+    // Options no site turns on by default, for the browser suite: `?turns=folded` folds a turn's
+    // steps behind one line, `?turns=open` keeps that fold open while they run, `?commands` opens
+    // the menus of @aparte/plugin-triggers.
     const siteParams = new URLSearchParams(location.search);
     if (siteParams.get('turns') === 'folded') aparteGlobalConfig.setTurnSummary(true);
+    if (siteParams.get('turns') === 'open') aparteGlobalConfig.setTurnSummary({ openWhileRunning: true });
     if (siteParams.has('caret')) aparteGlobalConfig.setStreamingCaret(true);
     if (siteParams.has('dates')) aparteGlobalConfig.setDateSeparators(true);
     if (siteParams.has('commands')) mountTriggers();

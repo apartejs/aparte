@@ -327,7 +327,8 @@ export function createStreamAdapter(opts: CreateStreamAdapterOptions): AparteStr
      * an open block shut at the first answer token. Once per block.
      *
      * `fold` only at the answer: a tool call or a new step settles the block without
-     * closing one the reader opened to watch it — the answer is the moment it gives way.
+     * closing it — the answer is the moment it gives way. Not to the reader who opened it:
+     * the bubble knows, and leaves that one open (`_applySegmentUpdate`).
      */
     const settleThinking = (fold: boolean): void => {
         if (!thinkingId || thinkingCollapsed) return;
