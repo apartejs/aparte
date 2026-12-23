@@ -106,7 +106,7 @@ another chat or another tab wrote in it.
 import { AparteConversationManager, linkConversation, type AparteChatSession, type AparteStorageAdapter } from '@aparte/core/logic';
 
 declare const session: AparteChatSession;     // the one above
-declare const adapter: AparteStorageAdapter;   // yours, or @aparte/storage-idb in a browser
+declare const adapter: AparteStorageAdapter;   // yours, or @aparte/plugin-storage-idb in a browser
 
 const manager = new AparteConversationManager(adapter);
 const link = linkConversation(session, manager, {

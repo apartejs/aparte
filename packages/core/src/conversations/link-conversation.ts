@@ -7,6 +7,7 @@ import { internalsOf } from '../session/create-chat-session.js';
 import type { AparteChatSession, AparteUnsubscribe } from '../types/session.js';
 import { ownCopy } from '../utils/own-copy.js';
 import { onPageLeaves } from '../utils/page-leaves.js';
+import { enrol } from './chats-on.js';
 import { ConversationKeeper } from './conversation-keeper.js';
 import type { AparteConversationManager } from './conversation-manager.js';
 import { treeOf, type Transcript } from './merge.js';
@@ -22,9 +23,9 @@ export interface AparteConversationLinkOptions {
     onCreated?(id: string): void;
 }
 export interface AparteConversationLink {
-    /** Settles once the conversation is open. `false`: there is no such conversation, and the first message creates one. */
+    /** Settles once the conversation is open. `false`: there is no such conversation, or it could not be read, and the first message creates one. */
     readonly ready: Promise<boolean>;
-    /** Save now, and wait until the store has it: for an app about to go to the background. */
+    /** Save now, and wait for the store's answer: for an app about to go to the background. A refusal goes to `onSaveError`. */
     save(): Promise<void>;
     /** Save, and stop following. The session goes on, kept nowhere. */
     dispose(): void;
@@ -61,6 +62,8 @@ export function linkConversation(session: AparteChatSession, manager: AparteConv
         },
     }, () => manager, { every: options.saveWhileStreaming, onError: failed, lock: inside.lock });
     store.keeper = keeper;
+    enrol(manager, keeper, true);
+    off.push(() => enrol(manager, keeper, false));
     /** Once the turn wrote its end, which follows the event that says it. */
     const writeSoon = (): void => { void Promise.resolve().then(() => (over ? undefined : keeper.write())); };
 
@@ -94,7 +97,10 @@ export function linkConversation(session: AparteChatSession, manager: AparteConv
         if (keeper.id) { void add(keeper.id).catch(failed); return; }
         if (creating) return;
         creating = (async () => {
-            const { id } = await manager.createNew((message.content ?? '').toString().trim());
+            const made = manager.createNew((message.content ?? '').toString().trim());
+            // The manager names it at once: the reply that begins now is in it, its tools and its runner are told.
+            store.conversationId = manager.activeId;
+            const { id } = await made;
             keeper.opened(id);
             options.onCreated?.(id);
             await add(id);
@@ -107,8 +113,15 @@ export function linkConversation(session: AparteChatSession, manager: AparteConv
     for (const end of ['message-done', 'message-error', 'message-aborted'] as const) off.push(session.on(end, () => { keeper.turnEnded(); writeSoon(); }));
     off.push(session.on('message-paused', writeSoon));
     // What the app writes itself between two replies: a note, an advisor's message, another version.
+    let ticking = false;
     off.push(store.subscribe(({ type }) => {
-        if (type !== 'conversation' && !keeper.loading && !turn.busy) writeSoon();
+        if (type === 'conversation' || keeper.loading || turn.busy) return;
+        // A reply the app writes itself, word by word: on the way, like one of ours, then its end.
+        const writes = store.streamingId !== null;
+        if (writes && !ticking) keeper.turnStarted();
+        if (!writes && ticking) keeper.turnEnded();
+        ticking = writes;
+        if (!writes) writeSoon();
     }));
     off.push(manager.subscribe((rows) => {
         if (!keeper.id || !manager.initialized) return;
@@ -140,7 +153,10 @@ export function linkConversation(session: AparteChatSession, manager: AparteConv
     };
     off.push(inside.onDispose(dispose));
 
-    const ready = options.id ? open(options.id) : Promise.resolve(true);
+    const ready = options.id ? open(options.id)
+        : manager.initialized ? Promise.resolve(true)
+        // Its list is what says that a conversation was deleted, or written in elsewhere.
+        : manager.init().then(() => true, (error: unknown) => { console.warn('[aparte] The conversations could not be read:', error); return true; });
     if (options.id) inside.openingUntil(ready);
     return {
         ready,

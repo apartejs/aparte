@@ -184,11 +184,11 @@ export interface StreamRunOptions {
     /**
      * This run goes on from a reply whose page closed on unanswered calls: the request ends on
      * them. They are taken first, in order, before the model is asked, and none is announced
-     * again. `answers` holds what is known already, by call id, and may be empty; a gated call
+     * again. `answers` holds the decisions already made, by call id, and may be empty; a gated call
      * with no answer here is ASKED, on `approvalResolver`, as any call of this run is, which is
      * what separates it from `deferral`, whose run never asks. A refusal ends the calls after it.
      */
-    answers?: Record<string, StreamDeferredOutcome>;
+    answers?: Record<string, Extract<StreamDeferredOutcome, { kind: 'decision' }>>;
     /**
      * The caller's provider id. Opaque to the loop, like `messageId`: a runner that
      * forwards the run elsewhere (a server) needs it.

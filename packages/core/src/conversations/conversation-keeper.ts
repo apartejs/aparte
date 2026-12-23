@@ -6,7 +6,7 @@
  */
 import type { ExportedMessageRepository } from '../runtime/message-repository.js';
 import type { AparteMessage } from '../types/models.js';
-import { leftOpenOf, type ChatKeeper } from '../session/chat-store.js';
+import { leftOpenOf, type ChatKeeper, type Claim } from '../session/chat-store.js';
 import type { AparteSegment, AparteToolCallSegment } from '../types/segments.js';
 import { ownCopy } from '../utils/own-copy.js';
 import { takeLock, type TakeLock } from '../utils/page-lock.js';
@@ -61,7 +61,7 @@ const isAskedAgain = (s: AparteSegment): s is AparteToolCallSegment =>
  */
 async function claimCall(
     manager: AparteConversationManager, id: string, messageId: string, toolCallId: string,
-    { mayHaveRun, allow }: { mayHaveRun: boolean; allow: boolean }, lock: TakeLock,
+    { mayHaveRun, allow, refused }: Claim, lock: TakeLock,
 ): Promise<(() => void) | null> {
     const release = await lock(`aparte:call:${id}:${toolCallId}`);
     if (!release) return null;
@@ -85,8 +85,9 @@ async function claimCall(
             };
         });
     } catch (error) {
-        release();
-        throw error;
+        // Nobody can tell. The person answered, and the lock keeps the other pages of this browser away meanwhile.
+        refused?.(error);
+        return release;
     }
     if (mine) return release;
     release();
@@ -227,21 +228,34 @@ export class ConversationKeeper implements ChatKeeper {
     turnEnded(): void { clearInterval(this._timer); this._timer = undefined; }
 
     // ── what a turn asks of it (`ChatKeeper`) ──────────────────────────────
+    /** The conversation is on its way: its name is enough, its title may take a while. */
+    private async _named(): Promise<void> { if (this._id === null) await this._creating; }
     async save(): Promise<void> {
-        await this._creating;
+        await this._named();
         await this.write(this._chat.writing());
         if (this._id) await this._manager()?.written(this._id);
     }
-    async claim(messageId: string, toolCallId: string, how: { mayHaveRun: boolean; allow: boolean }): Promise<(() => void) | null> {
-        await this._creating;
+    async claim(messageId: string, toolCallId: string, how: Claim): Promise<(() => void) | null> {
+        await this._named();
         const manager = this._manager();
         if (!manager || !this._id) return () => { /* kept nowhere: nobody else has it */ };
         return claimCall(manager, this._id, messageId, toolCallId, how, this._options.lock ?? takeLock);
     }
     lost(): void { this._behind = true; }
+    overtaken(messageId: string): boolean {
+        const calls = (tree: ExportedMessageRepository | undefined): string => JSON.stringify((tree?.messages.find((n) => n.message.id === messageId)?.message.segments ?? [])
+            .flatMap((s) => (s.type === 'tool_call' ? [[(s as AparteToolCallSegment).toolCall?.id, (s as AparteToolCallSegment).status]] : [])));
+        const record = this._id === null ? undefined : this._record(this._id);
+        return record !== undefined && calls(treeOf(record)) !== calls(treeOf(this._mine(null)));
+    }
     async reload(): Promise<void> {
         const id = this._id;
-        const read = id !== null && await this._manager()?.reload(id);
-        if (read && this._id === id) await this._chat.show(id);
+        try {
+            const read = id !== null && await this._manager()?.reload(id);
+            if (read && this._id === id) await this._chat.show(id);
+        } finally {
+            // Read or not, what comes next is saved: on the conversation as it stands, never over an answer given elsewhere.
+            this._behind = false;
+        }
     }
 }

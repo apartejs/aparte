@@ -64,6 +64,17 @@ const NOT_RUN_AFTER_A_REFUSAL = 'Not run: an earlier call of the same step was r
 /** How long a store may keep silent about an answer. Past it, it is one that failed: the person did answer. */
 const STORE_SILENCE_MS = 10_000;
 
+/** `run`, or nothing once the store has kept silent too long, or the person stopped waiting for it. */
+function inTime<T>(run: Promise<T>, signal?: AbortSignal): Promise<T | undefined> {
+    return new Promise((resolve, reject) => {
+        const over = (): void => { clearTimeout(timer); signal?.removeEventListener('abort', giveUp); };
+        const giveUp = (): void => { over(); resolve(undefined); };
+        const timer = setTimeout(giveUp, STORE_SILENCE_MS);
+        signal?.addEventListener('abort', giveUp, { once: true });
+        run.then((value) => { over(); resolve(value); }, (error: unknown) => { over(); reject(error); });
+    });
+}
+
 /** Above this a timer fires at once (a 32-bit delay): such a time limit, or `Infinity`, is none. */
 const MAX_TIMER_MS = 2 ** 31 - 1;
 /** A tool call's time limit when none is declared: the page's own loop's (`runStreamAgent`'s). */
@@ -792,7 +803,10 @@ export class ChatSession {
         if (!last || !open || messages.at(-1)?.role === 'user' || this._modelRunsElsewhere) return null;
         if (!this._ports.autoReplies(this._ports.conversationId())) return null;
         if (this.runsInto(last.id) || this._ports.runsElsewhere(last.id)) return null;
-        if (!this._options.approvalResolver && !this._ports.canAsk() && !this.waits.watched) return null;
+        // The app's own resolver decides of a call nobody answered. Not of one that may have run: it is told
+        // of the call as of any other, and a rule that says yes to all would pay twice.
+        const asks = this._ports.canAsk() || this.waits.watched;
+        if (!asks && (!this._options.approvalResolver || open.some((c) => c.state === 'may-have-run'))) return null;
         const calls = open.filter((c) => {
             const row = this._rowOf(last.id, c.toolCallId);
             return row && this._config.getToolHandler(row.toolCall.name);
@@ -1284,7 +1298,9 @@ export class ChatSession {
             for (const toolCallId of [...this._claims.keys()]) this._settleClaim(toolCallId);
             this._changed();
             this._agentNames.delete(messageId);
-            if (this._lost.delete(messageId)) await this._store.keeper?.reload();
+            const { keeper } = this._store;
+            if (this._lost.delete(messageId)) await inTime(keeper?.reload() ?? Promise.resolve(), own.signal).catch(() => { /* the store failed: what is here stays */ });
+            if (this._unanswered.delete(messageId)) void this._seeWhoAnswered(messageId);
         }
     }
 
@@ -1524,6 +1540,7 @@ export class ChatSession {
         const host = this._options.approvalResolver;
         if (host) {
             return async (call, sig) => {
+                if (this._reopened.get(call.id)?.state === 'may-have-run') return this._ask(call, sig, turn);
                 const decision = await host(call, sig, turn);
                 // Said yes in two pages at once, it still runs in one.
                 if (decision?.approved && !await this._take(call, turn.messageId ?? '', true, sig)) throw new WaitAbortError('elsewhere');
@@ -1554,6 +1571,16 @@ export class ChatSession {
     private readonly _claims = new Map<string, () => void>();
     /** Replies whose question another page answered: this copy is behind, and says no more. */
     private readonly _lost = new Set<string>();
+    /** Replies that ended on a question nobody answered here: another page may have. */
+    private readonly _unanswered = new Set<string>();
+    private async _seeWhoAnswered(messageId: string): Promise<void> {
+        const { keeper } = this._store;
+        try {
+            await keeper?.save();
+            // Its tool ran there, and its reply went on: this chat says "stopped" over it. Not under a reply being written.
+            if (!this.busy && keeper?.overtaken(messageId)) await keeper.reload();
+        } catch { /* the keeper says it */ }
+    }
 
     /**
      * A call waits for the person: on the list, which a panel shows and anyone may answer. A yes
@@ -1576,6 +1603,7 @@ export class ChatSession {
             }, { signal, request: turn, claim: (given) => this._take(call, messageId, given.action === 'accept', signal) });
         } catch (error: unknown) {
             const { reason } = error as { reason?: unknown };
+            if (reason === 'aborted' && keeper) this._unanswered.add(messageId);
             // Asked before in another page, and nobody here can answer: the disk keeps the question.
             if (reason === 'nobody' && again) this._isLost(messageId);
             else if (reason === 'nobody') {
@@ -1604,36 +1632,35 @@ export class ChatSession {
      */
     private async _take({ id, name, agent }: Parameters<StreamApprovalResolver>[0], messageId: string, allow: boolean, signal: AbortSignal): Promise<boolean> {
         const { keeper } = this._store;
-        if (!keeper) return true;
-        let timer: ReturnType<typeof setTimeout> | undefined;
-        const silent = new Promise<'silent'>((resolve) => { timer = setTimeout(() => resolve('silent'), STORE_SILENCE_MS); });
+        // A sub-agent's question lives in this page alone, and its calls are numbered on their own.
+        if (!keeper || agent) return true;
+        // The store does not answer: the person did, and the chat goes on as with none at all.
+        const refused = (error: unknown): void => this._ports.warn(`[aparte] The answer about "${name}" could not be written; a reload may ask again.`, error);
         let given = false;
         const claimed = async (): Promise<boolean> => {
-            const release = await keeper.claim(messageId, id, { mayHaveRun: this._reopened.get(id)?.state === 'may-have-run', allow });
+            const release = await keeper.claim(messageId, id, { mayHaveRun: this._reopened.get(id)?.state === 'may-have-run', allow, refused });
             if (!release) return false;
             // Too late to be of use: stopped, or gone on without the store.
             if (given || signal.aborted) { release(); return true; }
             this._claims.set(id, release);
-            // A sub-agent's call has no row here, and a server's keeps its ticket until the resume leaves.
+            // A server's call keeps its ticket until the resume leaves.
             const row = this._rowOf(messageId, id);
-            if (allow && !agent && row && !row.deferred) {
+            if (allow && row && !row.deferred) {
                 this._store.updateSegment(messageId, row.id, { status: 'pending', approved: true } as Partial<AparteSegment>);
                 await keeper.save();
             }
             return true;
         };
         try {
-            const mine = await Promise.race([claimed(), silent]);
-            if (mine === 'silent') throw new Error('the store did not answer');
+            const mine = await inTime(claimed());
+            if (mine === undefined) throw new Error('the store did not answer');
             if (!mine) this._isLost(messageId);
             return mine;
         } catch (error) {
-            // The store does not answer: the person did, and the chat goes on as with none at all.
-            this._ports.warn(`[aparte] The answer about "${name}" could not be written; a reload may ask again.`, error);
+            refused(error);
             return true;
         } finally {
             given = true;
-            clearTimeout(timer);
         }
     }
 
