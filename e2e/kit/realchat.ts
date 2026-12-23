@@ -19,8 +19,10 @@ const LINES = [
     '```js\nconst a = 1;\nconsole.log(a);\n```',
 ];
 
-export const thread = (n: number): AparteMessage[] => Array.from({ length: n }, (_, i) => ({
-    id: `m${i}`,
+/** Each thread has ids of its own, as another conversation does. */
+let threads = 0;
+export const thread = (n: number, key = ++threads): AparteMessage[] => Array.from({ length: n }, (_, i) => ({
+    id: `t${key}-m${i}`,
     role: i % 2 ? 'assistant' : 'user',
     content: i % 2 ? LINES[(i >> 1) % 4]! : `Question ${i / 2 + 1}`,
     timestamp: 1766400000000 + i * 60000,
@@ -138,7 +140,8 @@ export function startRealChat(kit: AparteKit | null, { root = document.body, dra
         bar?.prepend(picker);
     }
 
-    const scroller = (): HTMLElement => viewport.querySelector<HTMLElement>('.aparte-viewport-container')!;
+    // A wrapper's transcript is the framework's: the element scrolls, with no container of core's inside.
+    const scroller = (): HTMLElement => viewport.querySelector<HTMLElement>('.aparte-viewport-container') ?? viewport;
     const frame = (): Promise<void> => new Promise((r) => { requestAnimationFrame(() => setTimeout(r, 0)); });
     const rows = (): number => viewport.querySelectorAll('[data-aparte-part="copy"]').length;
     const visibleReady = (): boolean => {

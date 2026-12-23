@@ -1,0 +1,36 @@
+import { test } from '@playwright/test';
+
+/**
+ * What a library cannot meet, by the project that runs it. Each is one check a scenario skips: the
+ * rest of the scenario still runs.
+ */
+export interface Limits {
+    /** The events the app may see outside itself while a surface of the chat is open. */
+    clicksOutside: readonly string[];
+    /** The axe rules the library breaks by itself. */
+    axe: readonly string[];
+    /** A menu may scroll inside the chat's own clip instead of leaving it. */
+    menuKeepsToTheClip: boolean;
+}
+
+const NONE: Limits = { clicksOutside: [], axe: [], menuKeepsToTheClip: false };
+
+const BY_PROJECT: Record<string, Partial<Limits>> = {
+    /**
+     * Base UI measures the room a menu has from every ancestor that clips, also when the menu is in
+     * the browser's top layer, where nothing clips it. In a chat with both a transform and a hidden
+     * overflow its menu is as tall as the chat allows, and scrolls.
+     */
+    'kit-shadcn': { menuKeepsToTheClip: true },
+    /**
+     * Radix takes the pointer away from the page while a menu is open, so the click that chooses an
+     * entry lands on `<html>`; and it hides the page behind from a screen reader by `aria-hidden`,
+     * on elements that can take the focus.
+     */
+    'kit-shadcn-radix': { clicksOutside: ['click'], axe: ['aria-hidden-focus'] },
+};
+
+/** The limits of the kit under test: a project is named `<kit>`, `<kit>-firefox` or `<kit>-webkit`. */
+export function limits(): Limits {
+    return { ...NONE, ...BY_PROJECT[test.info().project.name.replace(/-(firefox|webkit)$/, '')] };
+}

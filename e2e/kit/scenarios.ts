@@ -8,6 +8,7 @@
  */
 import { expect, type Locator, type Page } from '@playwright/test';
 import type { Ask, Call, Conformance } from './harness';
+import { limits } from './limits';
 
 declare global {
     // Page globals the scenarios leave between two steps.
@@ -889,7 +890,7 @@ export const scenarios: readonly Scenario[] = [
     },
     {
         title: 'list: quiet draws no frame, soft does',
-        async play({ page, ok, rest, trigger, seen }) {
+        async play({ page, ok, rest, box, trigger, seen }) {
             await page.evaluate((groups) => {
                 const c = window.conformance;
                 c.mount('q', 'select', { label: 'Quiet', value: 'a', groups, emphasis: 'quiet' });
@@ -898,15 +899,19 @@ export const scenarios: readonly Scenario[] = [
             await seen(trigger('q'));
             await seen(trigger('s'));
             await rest(300);
-            const framed = (name: string): Promise<boolean> => trigger(name).evaluate((e) => {
+            // On the trigger, or on a piece of the role around it: some libraries draw the frame beside.
+            const framed = (name: string): Promise<boolean> => box(name).evaluate((role) => [...role.querySelectorAll('*')].some((e) => {
+                if (!e.checkVisibility()) return false;
                 const style = getComputedStyle(e);
                 const clear = (color: string): boolean => color === 'transparent' || /(\/\s*0|rgba\([^)]*,\s*0)\)$/.test(color);
                 const border = ['Top', 'Right', 'Bottom', 'Left'].some((side) =>
                     style.getPropertyValue(`border-${side.toLowerCase()}-style`) !== 'none'
                     && parseFloat(style.getPropertyValue(`border-${side.toLowerCase()}-width`)) > 0
                     && !clear(style.getPropertyValue(`border-${side.toLowerCase()}-color`)));
-                return border || style.boxShadow !== 'none';
-            });
+                // Tailwind writes a list of shadows of no colour where there is none.
+                const shadows = style.boxShadow.match(/(?:rgba?|oklch|oklab|lab|lch|color)\([^)]*\)/g) ?? [];
+                return border || shadows.some((color) => !clear(color));
+            }));
             ok(!(await framed('q')), 'quiet: no visible frame');
             ok(await framed('s'), 'soft: a visible frame');
         },
@@ -1078,6 +1083,7 @@ export const scenarios: readonly Scenario[] = [
             const m = await roleMenu().boundingBox();
             ok(t && m && Math.abs(m.x - t.x) < 260 && m.y > t.y - 330 && m.y < t.y + 60,
                 `beside its button (${t && m && Math.round(m.x - t.x)}, ${t && m && Math.round(m.y - t.y)})`);
+            if (limits().menuKeepsToTheClip) await roleMenu().evaluate((menu) => { menu.scrollTop = menu.scrollHeight; });
             ok(await item('Delete').evaluate((e) => {
                 const r = e.getBoundingClientRect();
                 const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
