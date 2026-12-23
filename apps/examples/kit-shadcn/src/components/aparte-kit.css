@@ -4,7 +4,7 @@
   --aparte-bg: var(--background); --aparte-text: var(--foreground); --aparte-text-muted: var(--muted-foreground); --aparte-neutral: var(--muted-foreground);
   --aparte-surface-1: var(--card); --aparte-surface-2: var(--muted); --aparte-surface-3: var(--accent); --aparte-border: var(--border);
   --aparte-primary: var(--primary); --aparte-primary-hover: var(--primary); --aparte-on-primary: var(--primary-foreground);
-  --aparte-error: var(--destructive); --aparte-error-solid: var(--destructive); --aparte-error-text: var(--destructive);
+  --aparte-error: var(--destructive); --aparte-error-solid: var(--destructive); --aparte-error-text: color-mix(in oklab, var(--destructive) 80%, var(--foreground));
   --aparte-error-bg: color-mix(in oklab, var(--destructive) 10%, var(--background)); --aparte-error-border: color-mix(in oklab, var(--destructive) 40%, var(--background));
 }
 /* Not colours of a theme: written for each side of YOUR switch, the `dark` class. */
@@ -33,4 +33,4 @@
   --aparte-ink-l: 0.85;
 }
 /* A tooltip never takes the click meant for the button beside it. */
-[data-radix-popper-content-wrapper]:has([data-slot=tooltip-content]), :has(> [data-slot=tooltip-content]), [data-slot=tooltip-content] { pointer-events: none; }
+[data-aparte-layer] :is([data-radix-popper-content-wrapper]:has([data-slot=tooltip-content]), :has(> [data-slot=tooltip-content]), [data-slot=tooltip-content]) { pointer-events: none; }

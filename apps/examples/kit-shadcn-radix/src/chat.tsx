@@ -19,7 +19,7 @@ export function Chat({ kit, height, onReady }: { kit: AparteKit | null; height: 
     const real = startRealChat(kit, { drawn: { list: list.current!, chat: chat.current!.getElement()!, setMessages } })
     onReady?.(real)
   }, [kit, onReady])
-  const side: CSSProperties = { overflow: 'auto', borderInlineEnd: '1px solid var(--border)', padding: 8 }
+  const side: CSSProperties = { overflow: 'auto', padding: 8 }
   return (
     <div className="chat-page" style={{ display: 'grid', height }}>
       <div className="chat-side" style={side}><AparteConversationList ref={list} /></div>

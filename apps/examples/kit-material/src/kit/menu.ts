@@ -21,7 +21,7 @@ const lines = (entries: readonly MenuEntry[]): Line[] => entries.flatMap((e) => 
         <aparte-mat-panel #p [entries]="$any(e).entries" [label]="$any(e).label" [loading]="loading()" (act)="act.emit($event)" />}
       @case ('item') {@let i = $any(e);<button mat-menu-item type="button" [attr.data-aparte-part]="i.id" [class.aparte-mat-danger]="i.tone === 'danger'" [disabled]="i.disabled"
         [role]="i.checked === null ? 'menuitem' : 'menuitemcheckbox'" [attr.aria-checked]="i.checked" (click)="$event.stopPropagation(); act.emit(i.id)">
-        @if (i.icon || i.checked) {<aparte-mat-icon matMenuItemIcon [name]="i.checked ? 'check' : i.icon" />}{{ i.label }}@if (i.description) {<small>{{ i.description }}</small>}</button>}
+        @if (i.icon || i.checked) {<aparte-mat-icon matMenuItemIcon [name]="i.checked ? 'check' : i.icon" />}{{ i.label }}@if (i.description) {<small class="aparte-mat-note">{{ i.description }}</small>}</button>}
     }}</ng-template></mat-menu>`,
 })
 export class Panel {

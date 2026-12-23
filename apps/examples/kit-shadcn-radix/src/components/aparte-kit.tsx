@@ -46,8 +46,7 @@ function useOpens(p: Opens) {
   const because = (c: OpenCause) => () => { cause.current = c }
   return {
     root: { open: p.open, onOpenChange: (open: boolean) => { last.current.onOpenChange(open, open ? 'trigger' : cause.current); cause.current = 'other' } },
-    // Radix hears Escape before the field does: a field that wants it keeps it.
-    content: { onEscapeKeyDown: (e: globalThis.KeyboardEvent) => { if ((e.target as Element | null)?.closest('[data-takes-escape]')) e.preventDefault(); else cause.current = 'escape' } }, outside: { onPointerDownOutside: because('outside') }, because,
+    content: { onEscapeKeyDown: (e: globalThis.KeyboardEvent) => { if (!e.defaultPrevented) cause.current = 'escape' } }, outside: { onPointerDownOutside: because('outside') }, because,
     gone: <Gone tell={() => { if (!last.current.open && shown.current) { shown.current = false; last.current.onClosed() } }} />,
   }
 }
@@ -67,9 +66,9 @@ function ButtonRole(p: P['button']) {
   const id = useId(), square = !!p.icon && p.iconOnly
   return (
     <Button type="button" data-aparte-part="root" variant={look(p.tone, p.emphasis)} size={sized(p.size, square)} disabled={p.disabled} onClick={() => p.onAct()}
-      className={`${p.shape === 'round' ? 'rounded-full' : p.shape === 'block' ? 'w-full justify-start' : ''} ${p.description || p.shape === 'block' ? 'h-auto py-1.5 text-left whitespace-normal' : ''} aria-pressed:bg-muted`}
+      className={`${p.shape === 'round' ? 'rounded-full' : p.shape === 'block' ? 'w-full justify-start' : ''} ${p.description || p.shape === 'block' ? 'h-auto py-1.5 text-start whitespace-normal' : ''} aria-pressed:bg-muted`}
       aria-label={named(p)} title={named(p)} aria-describedby={p.description ? id : undefined} aria-pressed={p.pressed ?? undefined} aria-expanded={p.expanded ?? undefined} aria-keyshortcuts={p.keys ?? undefined}>
-      {p.description ? <span className="flex flex-col"><span>{p.label}<Badge text={p.badge} /></span><span id={id} className="font-normal text-muted-foreground">{p.description}</span></span> : <>{face(p)}<Badge text={p.badge} /></>}
+      {p.description ? <><Icon name={p.icon} /><span className="flex flex-col"><span>{p.label}<Badge text={p.badge} /></span><span id={id} className="font-normal text-muted-foreground">{p.description}</span></span></> : <>{face(p)}<Badge text={p.badge} /></>}
       {p.keys && !square && <kbd aria-hidden className="ml-auto text-xs text-muted-foreground">{p.keys}</kbd>}
     </Button>
   )
@@ -141,7 +140,7 @@ function DialogRole(p: P['dialog']) {
       <DialogHeader><DialogTitle>{p.title}</DialogTitle>{p.description && <DialogDescription>{p.description}</DialogDescription>}</DialogHeader>
       {p.content}
       {p.actions.length > 0 && <DialogFooter>{p.actions.map((a) => <Button type="button" key={a.id} data-aparte-part={a.id} variant={look(a.tone, a.emphasis)} disabled={a.disabled} onClick={() => p.onAct(a.id)}>{a.label}</Button>)}</DialogFooter>}
-      <DialogClose data-aparte-part="close" className={`${buttonVariants({ variant: 'ghost', size: 'icon-sm' })} absolute top-2 right-2`} aria-label={p.closeLabel} onClick={o.because('close')}><XIcon aria-hidden /></DialogClose>{o.gone}
+      <DialogClose data-aparte-part="close" className={`${buttonVariants({ variant: 'ghost', size: 'icon-sm' })} absolute top-2 end-2`} aria-label={p.closeLabel} onClick={o.because('close')}><XIcon aria-hidden /></DialogClose>{o.gone}
     </DialogContent></Dialog>
   )
 }
@@ -150,15 +149,22 @@ function DialogRole(p: P['dialog']) {
 
 const ids = (...list: (string | false | null | undefined)[]) => list.filter(Boolean).join(' ') || undefined
 function FieldRole(p: P['field']) {
-  const id = useId(), [text, type] = useText(p)
+  const id = useId(), [text, type] = useText(p), takesEscape = !!p.onEscape
+  // A Radix dialog, yours included, hears Escape before the field does, and leaves a cancelled one alone.
+  useEffect(() => {
+    if (!takesEscape) return
+    const mine = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape' && !e.isComposing && (e.composedPath()[0] as Element).id === id) e.preventDefault() }
+    window.addEventListener('keydown', mine, true)
+    return () => window.removeEventListener('keydown', mine, true)
+  }, [takesEscape, id])
   const same = {
-    id, 'data-aparte-part': 'input', 'data-takes-escape': p.onEscape ? '' : undefined, value: text, placeholder: p.placeholder ?? undefined, disabled: p.disabled, maxLength: p.maxLength ?? undefined,
+    id, 'data-aparte-part': 'input', value: text, placeholder: p.placeholder ?? undefined, disabled: p.disabled, maxLength: p.maxLength ?? undefined,
     'aria-invalid': !!p.error || undefined, 'aria-label': p.hideLabel ? p.label : undefined, 'aria-describedby': ids(p.help && `${id}h`, p.error && `${id}e`),
     onChange: (e: { target: { value: string } }) => type(e.target.value), onBlur: () => p.onLeave(),
     onKeyDown: (e: KeyboardEvent) => {
       if (e.nativeEvent.isComposing) return
       if (e.key === 'Enter' && p.onEnter && (!p.multiline || e.ctrlKey || e.metaKey)) { e.preventDefault(); p.onEnter() }
-      if (e.key === 'Escape' && p.onEscape) { e.preventDefault(); p.onEscape() }
+      if (e.key === 'Escape' && p.onEscape) { e.preventDefault(); e.stopPropagation(); p.onEscape() }
     },
   }
   return (
@@ -198,7 +204,7 @@ const TabsRole = (p: P['tabs']) => (
 // ─── Select ──────────────────────────────────────────────────────────────────
 
 const line = (o: SelectOption) => (o.description ? <span className="flex flex-col items-start"><span>{o.label}</span><span className="text-xs text-muted-foreground">{o.description}</span></span> : o.label)
-const busy = (on: boolean) => on && <Loader2Icon aria-hidden className="mx-2 my-1 size-4 animate-spin text-muted-foreground" />
+const busy = (words: string | false) => words && <div className="flex items-center gap-1.5 px-2 py-1 text-xs text-muted-foreground"><Loader2Icon aria-hidden className="size-4 animate-spin" />{words}</div>
 function SelectRole(p: P['select']) {
   const [open, setOpen] = useState(false), now = p.groups.flatMap((g) => g.options).find((o) => o.value === p.value)
   const root = { open, onOpenChange: (next: boolean) => { setOpen(next); p.onOpenChange(next); if (next) for (const g of p.groups) if (!g.open) p.onGroupOpen(g.id) } } // neither list folds
@@ -211,14 +217,14 @@ function SelectRole(p: P['select']) {
           <PopoverContent aria-label={p.label} align="start" className="w-auto min-w-56 p-0"><Command label={p.label}>
             <CommandInput placeholder={p.search.placeholder} />
             <CommandList label={p.label} aria-label={p.label}><CommandEmpty>{p.search.empty}</CommandEmpty>
-              {p.groups.map((g) => <CommandGroup key={g.id} heading={g.label ?? undefined}>{g.options.map((o) => <CommandItem key={o.value} value={o.value} keywords={[o.label, o.description ?? '']} disabled={o.disabled} data-checked={o.value === p.value} onSelect={() => { p.onValue(o.value); root.onOpenChange(false) }}>{line(o)}</CommandItem>)}{busy(g.loading)}</CommandGroup>)}
+              {p.groups.map((g) => <CommandGroup key={g.id} heading={g.label ?? undefined}>{g.options.map((o) => <CommandItem key={o.value} value={o.value} keywords={[o.label, o.description ?? '']} disabled={o.disabled} data-checked={o.value === p.value} onSelect={() => { p.onValue(o.value); root.onOpenChange(false) }}>{line(o)}</CommandItem>)}{busy(g.loading && p.loadingLabel)}</CommandGroup>)}
             </CommandList>
           </Command></PopoverContent>
         </Popover>
       ) : (
-        <Select {...root} value={p.value ?? ''} onValueChange={(v) => { if (v) p.onValue(v) }} disabled={p.disabled}>
+        <Select {...root} value={now?.value ?? ''} onValueChange={(v) => { if (v) p.onValue(v) }} disabled={p.disabled}>
           <SelectTrigger {...part} size={p.size === 'sm' ? 'sm' : 'default'} className={p.emphasis === 'quiet' ? 'border-transparent bg-transparent shadow-none dark:bg-transparent' : undefined}><SelectValue placeholder={p.placeholder}>{now?.label}</SelectValue></SelectTrigger>
-          <SelectContent>{p.groups.map((g) => <SelectGroup key={g.id}>{g.label && <SelectLabel>{g.label}</SelectLabel>}{g.options.map((o) => <SelectItem key={o.value} value={o.value} disabled={o.disabled}>{line(o)}</SelectItem>)}{busy(g.loading)}</SelectGroup>)}</SelectContent>
+          <SelectContent>{p.groups.map((g) => <SelectGroup key={g.id}>{g.label && <SelectLabel>{g.label}</SelectLabel>}{g.options.map((o) => <SelectItem key={o.value} value={o.value} disabled={o.disabled}>{line(o)}</SelectItem>)}{busy(g.loading && p.loadingLabel)}</SelectGroup>)}</SelectContent>
         </Select>
       )}
     </div>

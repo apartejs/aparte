@@ -1,9 +1,35 @@
 /* The colours of the chat, taken from the Material theme; sizes Material leaves to the app. Import it after Material's theme. */
-:root:root {
+:root:root, :root [data-aparte-theme] {
   --aparte-actions-height: 36px; --aparte-font-family: var(--mat-sys-body-medium-font);
-  --aparte-bg: var(--mat-sys-surface); --aparte-text: var(--mat-sys-on-surface); --aparte-text-muted: var(--mat-sys-on-surface-variant);
+  --aparte-bg: var(--mat-sys-surface); --aparte-text: var(--mat-sys-on-surface); --aparte-text-muted: var(--mat-sys-on-surface-variant); --aparte-neutral: var(--mat-sys-on-surface-variant);
   --aparte-surface-1: var(--mat-sys-surface-container-low); --aparte-surface-2: var(--mat-sys-surface-container); --aparte-surface-3: var(--mat-sys-surface-container-high);
-  --aparte-border: var(--mat-sys-outline-variant); --aparte-primary: var(--mat-sys-primary); --aparte-on-primary: var(--mat-sys-on-primary); --aparte-error: var(--mat-sys-error);
+  --aparte-border: var(--mat-sys-outline-variant); --aparte-primary: var(--mat-sys-primary); --aparte-primary-hover: var(--mat-sys-primary); --aparte-on-primary: var(--mat-sys-on-primary);
+  --aparte-error: var(--mat-sys-error); --aparte-error-solid: var(--mat-sys-error); --aparte-error-text: var(--mat-sys-on-error-container); --aparte-error-bg: var(--mat-sys-error-container); --aparte-error-border: var(--mat-sys-error);
+}
+/* Not colours of a theme: written for each side of YOUR switch, the `dark` class. */
+:root:root {
+  --aparte-scroll-btn-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  --aparte-select-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 10px 28px rgba(0, 0, 0, 0.16);
+  --aparte-menu-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  --aparte-composer-overlay-shadow: 0 -4px 16px rgba(0, 0, 0, 0.06);
+  --aparte-scrim: rgba(0, 0, 0, 0.35);
+  --aparte-popover-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 10px 28px rgba(0, 0, 0, 0.16);
+  --aparte-tooltip-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  --aparte-switch-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+  --aparte-range-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+  --aparte-ink-l: 0.40;
+}
+:root:root.dark {
+  --aparte-scroll-btn-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+  --aparte-select-shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 10px 28px rgba(0, 0, 0, 0.55);
+  --aparte-menu-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  --aparte-composer-overlay-shadow: 0 -4px 16px rgba(0, 0, 0, 0.4);
+  --aparte-scrim: rgba(0, 0, 0, 0.6);
+  --aparte-popover-shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 10px 28px rgba(0, 0, 0, 0.55);
+  --aparte-tooltip-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  --aparte-switch-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --aparte-range-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --aparte-ink-l: 0.85;
 }
 [data-aparte-theme="dark"], .dark { color-scheme: dark; }
 .aparte-mat-icon { display: inline-block; inline-size: 1em; block-size: 1em; font-size: 24px; line-height: 1; flex: none; }
@@ -11,15 +37,15 @@
 .aparte-mat-row { display: flex; gap: 2px; align-items: center; }
 .mat-mdc-icon-button.aparte-mat-sm { --mat-icon-button-state-layer-size: 36px; --mat-icon-button-icon-size: 18px; padding: 9px; }
 .mat-mdc-icon-button.aparte-mat-sm .aparte-mat-icon { font-size: 18px; }
-.mat-mdc-icon-button .mat-mdc-button-touch-target { inline-size: 100%; block-size: 100%; }
+.mat-mdc-icon-button[class*="aparte-mat-"] .mat-mdc-button-touch-target { inline-size: 100%; block-size: 100%; }
 .aparte-mat-on { --mat-icon-button-icon-color: var(--mat-sys-primary); --mat-icon-button-state-layer-color: var(--mat-sys-primary); }
 .mat-mdc-icon-button.aparte-mat-solid { background: var(--mat-sys-primary); --mat-icon-button-icon-color: var(--mat-sys-on-primary); --mat-icon-button-state-layer-color: var(--mat-sys-on-primary); }
 .mat-mdc-icon-button.aparte-mat-soft { background: var(--mat-sys-secondary-container); --mat-icon-button-icon-color: var(--mat-sys-on-secondary-container); }
 .mat-mdc-icon-button.aparte-mat-solid:disabled, .mat-mdc-icon-button.aparte-mat-soft:disabled { background: color-mix(in srgb, var(--mat-sys-on-surface) 12%, transparent); }
-.aparte-mat-danger { --mat-button-filled-container-color: var(--mat-sys-error); --mat-button-filled-label-text-color: var(--mat-sys-on-error); --mat-button-text-label-text-color: var(--mat-sys-error); --mat-icon-button-icon-color: var(--mat-sys-error); --mat-menu-item-label-text-color: var(--mat-sys-error); --mat-menu-item-icon-color: var(--mat-sys-error); }
+.aparte-mat-danger { --mat-button-filled-container-color: var(--mat-sys-error); --mat-button-tonal-container-color: var(--mat-sys-error-container); --mat-button-tonal-label-text-color: var(--mat-sys-on-error-container); --mat-button-filled-label-text-color: var(--mat-sys-on-error); --mat-button-text-label-text-color: var(--mat-sys-error); --mat-icon-button-icon-color: var(--mat-sys-error); --mat-menu-item-label-text-color: var(--mat-sys-error); --mat-menu-item-icon-color: var(--mat-sys-error); }
 .aparte-mat-block { inline-size: 100%; }
 .mat-mdc-button-base.aparte-mat-rich { block-size: auto; padding-block: 10px; text-align: start; }
-.aparte-mat-rich small, .mat-mdc-menu-item small, .mat-mdc-option small, .aparte-mat-choice small, .aparte-mat-toast small { display: block; font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
+.aparte-mat-note, .aparte-mat-rich small, .aparte-mat-choice small { display: block; font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
 .aparte-mat-title { padding: 8px 12px 4px; font: var(--mat-sys-label-medium); color: var(--mat-sys-on-surface-variant); }
 .aparte-mat-field { inline-size: 100%; }
 .aparte-mat-field.aparte-mat-sm { --mat-form-field-container-height: 36px; --mat-form-field-container-vertical-padding: 6px; --mat-form-field-container-text-size: 14px; }
@@ -33,10 +59,6 @@
 .aparte-mat-choice > div, .aparte-mat-choice .mat-mdc-radio-group { display: flex; flex-direction: column; }
 .aparte-mat-choice .aparte-mat-error { color: var(--mat-sys-error); }
 .aparte-mat-close.mat-mdc-icon-button { position: absolute; inset-block-start: 8px; inset-inline-end: 8px; }
-.aparte-mat-toast { display: flex; align-items: center; }
-.aparte-mat-toast small { color: inherit; opacity: .8; }
-.aparte-mat-toast button { --mat-icon-button-icon-color: currentColor; }
-.aparte-mat-danger-toast { --mat-snack-bar-container-color: var(--mat-sys-error); --mat-snack-bar-supporting-text-color: var(--mat-sys-on-error); --mat-snack-bar-button-color: var(--mat-sys-on-error); }
 [class*="aparte-mat-"] kbd { margin-inline-start: 8px; padding: 0 6px; border: 1px solid currentColor; border-radius: 4px; font: var(--mat-sys-label-small); opacity: .7; }
 .aparte-mat-bare .mat-mdc-select-arrow-wrapper { margin-inline-start: 4px; }
 .mat-mdc-tab-link .aparte-mat-icon { font-size: 18px; margin-inline-end: 6px; }

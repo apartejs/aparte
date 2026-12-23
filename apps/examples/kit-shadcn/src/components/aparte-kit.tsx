@@ -58,9 +58,9 @@ function ButtonRole(p: P['button']) {
   const id = useId(), square = !!p.icon && p.iconOnly
   return (
     <Button data-aparte-part="root" variant={look(p.tone, p.emphasis)} size={sized(p.size, square)} disabled={p.disabled} onClick={() => p.onAct()}
-      className={`${p.shape === 'round' ? 'rounded-full' : p.shape === 'block' ? 'w-full justify-start' : ''} ${p.description || p.shape === 'block' ? 'h-auto py-1.5 text-left whitespace-normal' : ''} aria-pressed:bg-muted`}
+      className={`${p.shape === 'round' ? 'rounded-full' : p.shape === 'block' ? 'w-full justify-start' : ''} ${p.description || p.shape === 'block' ? 'h-auto py-1.5 text-start whitespace-normal' : ''} aria-pressed:bg-muted`}
       aria-label={named(p)} title={named(p)} aria-describedby={p.description ? id : undefined} aria-pressed={p.pressed ?? undefined} aria-expanded={p.expanded ?? undefined} aria-keyshortcuts={p.keys ?? undefined}>
-      {p.description ? <span className="flex flex-col"><span>{p.label}<Badge text={p.badge} /></span><span id={id} className="font-normal text-muted-foreground">{p.description}</span></span> : <>{face(p)}<Badge text={p.badge} /></>}
+      {p.description ? <><Icon name={p.icon} /><span className="flex flex-col"><span>{p.label}<Badge text={p.badge} /></span><span id={id} className="font-normal text-muted-foreground">{p.description}</span></span></> : <>{face(p)}<Badge text={p.badge} /></>}
       {p.keys && !square && <kbd aria-hidden className="ml-auto text-xs text-muted-foreground">{p.keys}</kbd>}
     </Button>
   )
@@ -137,7 +137,7 @@ function DialogRole(p: P['dialog']) {
       <DialogHeader><DialogTitle>{p.title}</DialogTitle>{p.description && <DialogDescription>{p.description}</DialogDescription>}</DialogHeader>
       {p.content}
       {p.actions.length > 0 && <DialogFooter>{p.actions.map((a) => <Button key={a.id} data-aparte-part={a.id} variant={look(a.tone, a.emphasis)} disabled={a.disabled} onClick={() => p.onAct(a.id)}>{a.label}</Button>)}</DialogFooter>}
-      <DialogClose data-aparte-part="close" className={`${buttonVariants({ variant: 'ghost', size: 'icon-sm' })} absolute top-2 right-2`} aria-label={p.closeLabel}><XIcon aria-hidden /></DialogClose>
+      <DialogClose data-aparte-part="close" className={`${buttonVariants({ variant: 'ghost', size: 'icon-sm' })} absolute top-2 end-2`} aria-label={p.closeLabel}><XIcon aria-hidden /></DialogClose>
     </DialogContent></Float></Dialog>
   )
 }
@@ -195,7 +195,7 @@ const TabsRole = (p: P['tabs']) => (
 
 const line = (o: SelectOption) => (o.description ? <span className="flex flex-col items-start"><span>{o.label}</span><span className="text-xs text-muted-foreground">{o.description}</span></span> : o.label)
 type SelectGroupOf = P['select']['groups'][number] & { items: readonly SelectOption[] }
-const busy = (on: boolean) => on && <Loader2Icon aria-hidden className="mx-2 my-1 size-4 animate-spin text-muted-foreground" />
+const busy = (words: string | false) => words && <div className="flex items-center gap-1.5 px-2 py-1 text-xs text-muted-foreground"><Loader2Icon aria-hidden className="size-4 animate-spin" />{words}</div>
 function SelectRole(p: P['select']) {
   const all = p.groups.flatMap((g) => g.options)
   const root = {
@@ -211,13 +211,13 @@ function SelectRole(p: P['select']) {
           <Float><ComboboxContent aria-label={p.label} className="min-w-56">
             <ComboboxInput showTrigger={false} placeholder={p.search.placeholder} aria-label={p.search.placeholder} />
             <ComboboxEmpty>{p.search.empty}</ComboboxEmpty>
-            <ComboboxList aria-label={p.label}>{(g: SelectGroupOf) => <ComboboxGroup key={g.id} items={g.items}>{g.label && <ComboboxLabel>{g.label}</ComboboxLabel>}<ComboboxCollection>{(o: SelectOption) => <ComboboxItem key={o.value} value={o} disabled={o.disabled}>{line(o)}</ComboboxItem>}</ComboboxCollection>{busy(g.loading)}</ComboboxGroup>}</ComboboxList>
+            <ComboboxList aria-label={p.label}>{(g: SelectGroupOf) => <ComboboxGroup key={g.id} items={g.items}>{g.label && <ComboboxLabel>{g.label}</ComboboxLabel>}<ComboboxCollection>{(o: SelectOption) => <ComboboxItem key={o.value} value={o} disabled={o.disabled}>{line(o)}</ComboboxItem>}</ComboboxCollection>{busy(g.loading && p.loadingLabel)}</ComboboxGroup>}</ComboboxList>
           </ComboboxContent></Float>
         </Combobox>
       ) : (
-        <Select {...root} items={all} value={p.value} onValueChange={(v) => { if (v !== null) p.onValue(v as string) }}>
+        <Select {...root} items={all} value={all.some((o) => o.value === p.value) ? p.value : null} onValueChange={(v) => { if (v !== null) p.onValue(v as string) }}>
           <SelectTrigger {...part} size={p.size === 'sm' ? 'sm' : 'default'} className={p.emphasis === 'quiet' ? 'border-transparent bg-transparent shadow-none dark:bg-transparent' : undefined}><SelectValue placeholder={p.placeholder} /></SelectTrigger>
-          <Float><SelectContent aria-label={p.label}>{p.groups.map((g) => <SelectGroup key={g.id}>{g.label && <SelectLabel>{g.label}</SelectLabel>}{g.options.map((o) => <SelectItem key={o.value} value={o.value} disabled={o.disabled}>{line(o)}</SelectItem>)}{busy(g.loading)}</SelectGroup>)}</SelectContent></Float>
+          <Float><SelectContent aria-label={p.label}>{p.groups.map((g) => <SelectGroup key={g.id}>{g.label && <SelectLabel>{g.label}</SelectLabel>}{g.options.map((o) => <SelectItem key={o.value} value={o.value} disabled={o.disabled}>{line(o)}</SelectItem>)}{busy(g.loading && p.loadingLabel)}</SelectGroup>)}</SelectContent></Float>
         </Select>
       )}
     </div>

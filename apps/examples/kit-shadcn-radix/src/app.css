@@ -1,6 +1,7 @@
 /* The page around the chat: the app's own, not the kit's. */
 body { margin: 0; min-height: 100dvh; background: var(--background); color: var(--foreground); }
 .chat-page { grid-template-columns: 260px minmax(0, 1fr); }
+.chat-side { border-inline-end: 1px solid var(--border); }
 @media (max-width: 640px) {
   .chat-page { grid-template: minmax(0, 2fr) minmax(0, 3fr) / minmax(0, 1fr); }
   .chat-side { border-inline-end: 0; border-block-end: 1px solid var(--border); }

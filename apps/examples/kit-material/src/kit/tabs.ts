@@ -15,5 +15,5 @@ export class Tabs implements RoleView<'tabs'> {
   private readonly host = inject(ElementRef).nativeElement as HTMLElement;
   constructor() { afterRenderEffect(() => { for (const t of this.props().items) partIn(this.host, t.id)?.setAttribute('aria-controls', t.panelId); }); }
   /** In Material's navigation bar the arrows only move the focus. */
-  protected follow() { const id = document.activeElement?.getAttribute('data-aparte-part'); if (id && id !== this.props().value && this.host.contains(document.activeElement)) this.props().onValue(id); }
+  protected follow() { const at = (this.host.getRootNode() as Document | ShadowRoot).activeElement, id = at?.getAttribute('data-aparte-part'); if (id && id !== this.props().value && this.host.contains(at)) this.props().onValue(id); }
 }
