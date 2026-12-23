@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /*
- * Point the `beta` dist-tag at the version that was just published.
+ * Point this branch's dist-tags at the version that was just published.
  *
  * Why this exists: the dist-tags drifted on three releases in a row (0.3.0, 0.4.0,
  * 0.5.0) — `changeset publish` was moving `latest` and leaving the channel tag on the
- * version before, so `npm i @aparte/core@alpha` served stale bits. `pnpm release` now
- * passes `--tag beta` (possible since the repo left changesets' pre mode), and this
- * script is the check that every tag actually ended up on the version just built.
+ * version before, so `npm i @aparte/core@alpha` served stale bits. `scripts/publish.mjs`
+ * names the tag, and this script is the check that every tag of the channel
+ * (`channelTags` in `./publishable.mjs`) actually ended up on the version just built.
  *
- * The tags are aligned, on purpose. `latest` is the stable line since 1.0.0, and `beta`
+ * On `main` that is `beta` and `latest`, aligned on purpose. `latest` is the stable line since 1.0.0, and `beta`
  * still follows it: the beta's README told everyone to install `@aparte/core@beta`, and
  * an install written that way should get the current release rather than stay on 0.32.1.
  * `alpha` was kept aligned for 0.17.0 only, a bridge for the READMEs and pins that said
@@ -20,7 +20,7 @@
 import { execSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { lower, publishable } from './publishable.mjs';
+import { channelRefusal, lower, publishable, tagsToAlign } from './publishable.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const dry = process.argv.includes('--dry');
@@ -35,18 +35,16 @@ const dry = process.argv.includes('--dry');
  * unescaped arguments: every part here is a package name, a version or a literal from
  * this workspace — nothing external is interpolated.
  */
-const npm = (args) => execSync(`npm ${args.join(' ')}`, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
-
-/**
- * The channel this repo publishes under, and the tags that must all point at it.
- * `beta` is the tag `changeset publish` is given (`package.json`'s `release` script and
- * the release job pass it); `latest`, the stable line, is brought level — see above.
- */
-const TAGS = ['beta', 'latest'];
+const npm = (args) => execSync(`npm ${args.join(' ')}`, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true });
 
 const packages = publishable(root);
 if (packages.length === 0) {
     console.error('[align-dist-tags] FAIL: found no publishable package.');
+    process.exit(1);
+}
+const refusal = channelRefusal(root, packages);
+if (refusal) {
+    console.error(`[align-dist-tags] refused, no tag moved: ${refusal}.`);
     process.exit(1);
 }
 
@@ -70,7 +68,7 @@ for (const pkg of packages) {
         failed.push(`${pkg.name} (not on npm yet?)`);
         continue;
     }
-    for (const tag of TAGS) {
+    for (const tag of tagsToAlign(root, current)) {
         if (current[tag] === pkg.version) {
             already++;
             continue;

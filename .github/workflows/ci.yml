@@ -4,13 +4,16 @@ on:
   # `next` is the integration branch between two publishes (0.15.0 → 0.16.0): a feature
   # PR targets it, and it merges into `main` only at the next release. Without it here a
   # PR into `next` was judged by nothing — found the day the branch was created.
+  # `1.x` is the maintenance branch of the last major: its fixes are judged and released the
+  # same way, on their own dist-tag.
   push:
-    branches: [ main, next ]
+    branches: [ main, next, '1.x' ]
   pull_request:
-    branches: [ main, next ]
+    branches: [ main, next, '1.x' ]
 
-# A superseded push cancels its in-flight run — on a pull request and on `next`, not on
-# `main`, where every commit gets its own run, keyed by its SHA.
+# A superseded push cancels its in-flight run on a pull request only. On a branch that
+# releases — `main`, `next`, `1.x` — every commit gets its own run, keyed by its SHA, and by
+# the branch too: moving `next` up to `main` pushes a commit `main` may still be releasing.
 #
 # `main` was keyed by the branch for a while, so that three PRs merged inside two
 # minutes started one full run instead of three, and an intermediate commit could go
@@ -20,7 +23,7 @@ on:
 # released — or, worse, its version would be found unpublished by a later commit's run.
 # A public repository's runner minutes are free; the cost is a queue during a burst.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'push' && github.sha || 'latest' }}
   cancel-in-progress: true
 
 # nx 20 keeps its cache INDEX in a sqlite file under `.nx/workspace-data`, so an archived
@@ -708,7 +711,8 @@ jobs:
           retention-days: 7
 
   # ── The release ─────────────────────────────────────────────────────────────────────
-  # A push to main whose every check passed publishes the version it carries, if that push
+  # A push to main, `next` or `1.x` whose every check passed publishes the version it carries,
+  # on the dist-tags that branch owns (`channelTags` in scripts/publishable.mjs), if that push
   # changed the version and anything of it is missing — what `pnpm release` did from a
   # maintainer's machine. Here, on this run's own commit, so npm's provenance names the
   # commit that was built, and re-running a failed release is re-running these jobs.
@@ -729,7 +733,8 @@ jobs:
     # `always()` so a tree already judged on its pull request — every job above skipped —
     # still reaches the release; a failed or cancelled one still stops it.
     if: >-
-      always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+      always() && github.event_name == 'push'
+      && contains(fromJSON('["refs/heads/main","refs/heads/next","refs/heads/1.x"]'), github.ref)
       && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
     runs-on: ubuntu-latest
     permissions:
@@ -756,9 +761,10 @@ jobs:
     # that way with `release=true` in hand. `release-check` is what decides.
     if: always() && needs.release-check.result == 'success' && needs.release-check.outputs.release == 'true'
     runs-on: ubuntu-latest
-    # Two version commits close together release one after the other, never at once.
+    # Two version commits of a branch close together release one after the other, never at
+    # once. Another branch moves other tags, and does not wait.
     concurrency:
-      group: release
+      group: release-${{ github.ref }}
       cancel-in-progress: false
     permissions:
       contents: write        # push the tags, create the Release
@@ -822,7 +828,7 @@ jobs:
           fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          pnpm changeset publish --tag beta
+          node scripts/publish.mjs
 
       - name: Align the dist-tags
         if: steps.pending.outputs.publish == 'true' || steps.pending.outputs.align == 'true'

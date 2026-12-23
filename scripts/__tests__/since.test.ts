@@ -207,7 +207,9 @@ describe('since — which date becomes a badge', () => {
 
 describe('since — an event of a plugin, which the frozen surface does not hold', () => {
     it('wears the release it arrived in', () => {
-        expect(sinceEvent('aparte-diff-hunk-action')).toContain('>1.20+<');
+        // A 1.x date is news on 1.x only (`sinceLabel`): on 2.x the badge is silent.
+        const major = JSON.parse(readFileSync(new URL('../../packages/core/package.json', import.meta.url), 'utf8')).version.split('.')[0];
+        expect(sinceEvent('aparte-diff-hunk-action')).toEqual(major === '1' ? expect.stringContaining('>1.20+<') : '');
         expect(sinceEvent('aparte-card-action')).toBe('');
     });
 
