@@ -275,7 +275,7 @@ export const CHAT_MESSAGE_DEMOS: DemoEntry[] = [
         id: 'response-plain',
         title: 'A reply with no Markdown renderer installed',
         html: `<!-- Core has no Markdown dependency: with no renderer installed, a reply shows its
-     text as it is, safely escaped. Install @aparte/plugin-marked for the formatting. -->
+     text as it is, safely escaped. Install @aparte/plugin-streaming-markdown for the formatting. -->
 <aparte-chat-bubble message-id="a1" data-role="assistant"
   content="Pick by **where the key lives**: the browser or your server."></aparte-chat-bubble>`,
     },
