@@ -145,7 +145,8 @@ export function setupApproval(options: ApprovalSetupOptions, config: AparteConfi
             })),
         });
     };
-    const answersCommands = options.commands !== false && typeof window !== 'undefined';
+    // Not the name alone: React Native has a `window` that hears nothing.
+    const answersCommands = options.commands !== false && typeof window !== 'undefined' && typeof window.addEventListener === 'function';
     if (answersCommands) window.addEventListener('aparte-collect-commands', onCollectCommands);
 
     const policy = createApprovalPolicy(() => mode, options.classify);

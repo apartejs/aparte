@@ -42,6 +42,7 @@ let heldImageNoted = false;
 import type { AparteElicitationPending, AparteElicitationPresenter, AparteElicitationRequest, AparteElicitationResult } from '../elicitation/types.js';
 import { AparteElicitationAbortError } from '../elicitation/types.js';
 import { escapeHtml } from '../utils/escape.js';
+import { hasPageEvents } from '../utils/page-events.js';
 import { chatBoundaryOf } from '../utils/chat-boundary.js';
 import { ToolTable } from './tool-table.js';
 import type { AparteStepLabel } from './step-label.js';
@@ -1871,7 +1872,7 @@ export class AparteConfig extends AparteLogicConfig {
         // listeners ignore changes to a config that isn't theirs — components
         // resolving to a different instance (or the global) skip the rebuild
         // instead of every bubble on the page reacting to every config's change.
-        if (typeof window !== 'undefined') {
+        if (hasPageEvents()) {
             window.dispatchEvent(new CustomEvent<AparteConfigChangeEventDetail>('aparte-config-change', {
                 detail: { config: this, modelConfig: this._modelConfig },
             }));

@@ -1,3 +1,4 @@
+import { hasPageEvents } from '../utils/page-events.js';
 import type { AparteSendEventDetail } from '../types/events.js';
 import type { AparteComposer, AparteQueuedMessage } from '../components/composer/aparte-composer.js';
 import type { AparteStorageAdapter } from './types.js';
@@ -534,7 +535,7 @@ export class AparteConversationController {
             const detail = (e as CustomEvent<{ id?: unknown; status?: unknown }>).detail;
             if (typeof detail?.id === 'string') rememberConversationStatus(detail.id, conversationStatusFrom(detail.status));
         };
-        if (typeof window !== 'undefined') window.addEventListener('aparte-conversation-status', this._onStatusTold);
+        if (hasPageEvents()) window.addEventListener('aparte-conversation-status', this._onStatusTold);
         host.addEventListener('aparte-message-start', this._onMessageStart);
         host.addEventListener('aparte-message-done', this._onMessageDone);
         host.addEventListener('aparte-message-error', this._onMessageError);
@@ -556,7 +557,7 @@ export class AparteConversationController {
             if (e.type === 'visibilitychange' && document.visibilityState !== 'hidden') return;
             this._saveMidStream();
         };
-        if (typeof window !== 'undefined') window.addEventListener('pagehide', this._onPageHidden);
+        if (hasPageEvents()) window.addEventListener('pagehide', this._onPageHidden);
         if (typeof document !== 'undefined') document.addEventListener('visibilitychange', this._onPageHidden);
 
         // App-level selection bus. Lets sidebars / nav menus drive the
@@ -582,7 +583,7 @@ export class AparteConversationController {
             if (detail?.targetId && detail.targetId !== this._binding.hostId) return;
             queueMicrotask(() => this._persistOnceSummarised(detail ?? {}, 0));
         };
-        if (typeof window !== 'undefined') {
+        if (hasPageEvents()) {
             window.addEventListener('aparte-conversation-select', this._onSelectConversation);
             window.addEventListener('aparte-compact-done', this._onCompactDone);
         }
@@ -654,7 +655,7 @@ export class AparteConversationController {
             this._onTranscriptChange = null;
         }
         if (this._onStatusTold) {
-            if (typeof window !== 'undefined') window.removeEventListener('aparte-conversation-status', this._onStatusTold);
+            if (hasPageEvents()) window.removeEventListener('aparte-conversation-status', this._onStatusTold);
             this._onStatusTold = null;
         }
         if (this._onMessageStart) {
@@ -681,16 +682,16 @@ export class AparteConversationController {
             host.removeEventListener('aparte-message-resumed', this._onMessageResumed);
             this._onMessageResumed = null;
         }
-        if (this._onCompactDone && typeof window !== 'undefined') {
+        if (this._onCompactDone && hasPageEvents()) {
             window.removeEventListener('aparte-compact-done', this._onCompactDone);
             this._onCompactDone = null;
         }
         if (this._onPageHidden) {
-            if (typeof window !== 'undefined') window.removeEventListener('pagehide', this._onPageHidden);
+            if (hasPageEvents()) window.removeEventListener('pagehide', this._onPageHidden);
             if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', this._onPageHidden);
             this._onPageHidden = null;
         }
-        if (this._onSelectConversation && typeof window !== 'undefined') {
+        if (this._onSelectConversation && hasPageEvents()) {
             window.removeEventListener('aparte-conversation-select', this._onSelectConversation);
             this._onSelectConversation = null;
         }

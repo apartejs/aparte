@@ -282,9 +282,10 @@ export interface AparteElicitationPending {
  * Stop. A rejection cannot be mistaken for a decision by a caller that forgot a branch.
  *
  * `name` is `'AbortError'`, so every `err.name === 'AbortError'` check already written
- * treats it correctly.
+ * treats it correctly. Test the name, not the class: an `Error` and not a `DOMException`,
+ * because React Native has no such class.
  */
-export class AparteElicitationAbortError extends DOMException {
+export class AparteElicitationAbortError extends Error {
     /**
      * Which of the two ways it ended.
      *
@@ -299,8 +300,8 @@ export class AparteElicitationAbortError extends DOMException {
             reason === 'no-presenter'
                 ? 'No elicitation presenter is mounted, so the request could not be shown.'
                 : 'The request ended without an answer.',
-            'AbortError',
         );
+        this.name = 'AbortError';
         this.reason = reason;
     }
 }

@@ -360,8 +360,11 @@ const resolveDomTarget = (targetId?: string): CompactionTarget | null => {
     return null;
 };
 
-/** A host without a document (Node, a test of the selection alone) gets the outcome and no events. */
-const hasWindow = typeof window !== 'undefined';
+/**
+ * A host without a page (Node, React Native, whose `window` hears and tells nothing, a test of the
+ * selection alone) gets the outcome and no events.
+ */
+const hasWindow = typeof window !== 'undefined' && typeof window.addEventListener === 'function';
 
 const inFlight = (message: AparteMessage): boolean => message.status === 'streaming' || message.status === 'pending';
 
@@ -735,7 +738,7 @@ export function setupCompaction(options: CompactionSetupOptions = {}, config: Ap
             },
         });
     };
-    const answersCommands = options.commands !== false && typeof window !== 'undefined';
+    const answersCommands = options.commands !== false && hasWindow;
     if (answersCommands) window.addEventListener('aparte-collect-commands', onCollectCommands);
     const onCompact = (e: Event): void => {
         if (!addressed(e)) return;
@@ -757,7 +760,7 @@ export function setupCompaction(options: CompactionSetupOptions = {}, config: Ap
             entry.abort.abort();
         }
     };
-    const listening = options.listen !== false && typeof window !== 'undefined';
+    const listening = options.listen !== false && hasWindow;
 
     // ── The policy: when to compact without being asked ─────────────────────────────────
 

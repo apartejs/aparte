@@ -1,4 +1,5 @@
 import { aparteGlobalConfig, AparteConfig } from '../config/aparte-config.js';
+import { hasPageEvents } from '../utils/page-events.js';
 import { resolveConfig } from '../config/config-context.js';
 import { runStreamAgent } from '@aparte/engine';
 import type { StreamApprovalResolver, StreamDeferral, StreamDeferredCall, StreamDeferredOutcome, StreamRefusalOrigin } from '@aparte/engine';
@@ -133,7 +134,7 @@ async function withinToolBound<T>(run: (signal: AbortSignal) => Promise<T>, turn
  */
 function ruledUntil<T>(ruling: T | Promise<T>, signal: AbortSignal): Promise<T> {
     return new Promise<T>((resolve, reject) => {
-        const onStop = (): void => reject(new DOMException('The turn was stopped.', 'AbortError'));
+        const onStop = (): void => reject(Object.assign(new Error('The turn was stopped.'), { name: 'AbortError' }));
         if (signal.aborted) onStop();
         else signal.addEventListener('abort', onStop, { once: true });
         Promise.resolve(ruling).then(
@@ -640,9 +641,15 @@ export class AparteClient {
     /**
      * Answer the chats: listen on `window` for `aparte-send`, `aparte-retry`, `aparte-edit`,
      * `aparte-abort` and `aparte-conversation-loaded`. Nothing streams before this is
-     * called. Starting a stopped client puts its `keyResolver` back on the config.
+     * called. Starting a stopped client puts its `keyResolver` back on the config. Where there is
+     * no page (a server, React Native) it warns and listens to nothing.
      */
     start(): void {
+        if (!hasPageEvents()) {
+            console.warn('[aparte] AparteClient.start() did nothing: there is no page here to listen to (no window events). '
+                + 'It answers the chats of a page; in a server render it is started in the browser only.');
+            return;
+        }
         // A client that was stopped and started again signs requests with its own
         // key again: `stop()` takes the resolver off the config.
         this._registerKeyResolver();

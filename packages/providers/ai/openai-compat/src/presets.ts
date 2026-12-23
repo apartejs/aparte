@@ -59,7 +59,7 @@ const OPENROUTER: OpenAICompatProviderOptions = {
     helpUrl: 'https://openrouter.ai/keys',
     // OpenRouter attribution headers (sent on chat + model fetch).
     extraHeaders: {
-        'HTTP-Referer': typeof window !== 'undefined' ? window.location.origin : '',
+        'HTTP-Referer': globalThis.location?.origin ?? '',
         'X-Title': 'aparté',
     },
     // OpenRouter's own field: `reasoning: { effort }` for a word, `{ max_tokens }` for a budget

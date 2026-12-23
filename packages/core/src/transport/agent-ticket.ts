@@ -32,7 +32,8 @@ export interface AparteTicketPayload {
     calls: AparteTicketCall[];
 }
 
-const encoder = new TextEncoder();
+/** Made at each call: a runtime without `TextEncoder` can still load the transports. */
+const encode = (text: string): Uint8Array<ArrayBuffer> => new TextEncoder().encode(text);
 
 /**
  * JSON with its object keys sorted, so the same input signs and compares the same
@@ -71,12 +72,12 @@ function fromBase64Url(text: string): Uint8Array {
 }
 
 function hmacKey(secret: string, subtle: SubtleCrypto): Promise<CryptoKey> {
-    return subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+    return subtle.importKey('raw', encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
 }
 
 /** `base64url(payload).base64url(HMAC-SHA256(secret, payload))`, the payload in canonical JSON. */
 export async function signTicket(payload: AparteTicketPayload, secret: string, subtle: SubtleCrypto): Promise<string> {
-    const body = encoder.encode(canonicalJson(payload));
+    const body = encode(canonicalJson(payload));
     const signature = new Uint8Array(await subtle.sign('HMAC', await hmacKey(secret, subtle), body));
     return `${toBase64Url(body)}.${toBase64Url(signature)}`;
 }
