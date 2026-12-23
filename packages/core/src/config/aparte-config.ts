@@ -1973,8 +1973,11 @@ export class AparteConfig extends AparteLogicConfig {
  * The trailing number is a CONTRACT version, not the package version: bump it when
  * the config's shape changes in a way that makes sharing unsafe. Two copies then
  * simply get one global each, which is correct — a copy is consistent with itself.
+ *
+ * `2` with aparté 2.0: a 1.x widget that comes to the page first would leave a config
+ * without the methods this version calls, and the import of the root would throw.
  */
-const GLOBAL_CONFIG_KEY = Symbol.for('aparte.globalConfig.1');
+const GLOBAL_CONFIG_KEY = Symbol.for('aparte.globalConfig.2');
 
 function getGlobalConfig(): AparteConfig {
     if (typeof window !== 'undefined') {
