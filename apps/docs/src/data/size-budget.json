@@ -1,6 +1,6 @@
 {
     "@aparte/angular": {
-        "js": 38656,
+        "js": 41216,
         "css": 0
     },
     "@aparte/core": {
@@ -112,7 +112,7 @@
         "css": 0
     },
     "@aparte/react": {
-        "js": 8448,
+        "js": 10752,
         "css": 0
     },
     "@aparte/runner-ag-ui": {
@@ -128,7 +128,7 @@
         "css": 0
     },
     "@aparte/vue": {
-        "js": 6400,
+        "js": 7936,
         "css": 0
     }
 }
