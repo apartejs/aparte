@@ -20,7 +20,7 @@
 import { execFileSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { majorRefusal, offMajor, publishable } from './publishable.mjs';
+import { RELEASE_BRANCHES, channelRefusal, majorRefusal, offMajor, publishable } from './publishable.mjs';
 
 // stderr piped, not inherited: a missing `origin/<branch>` is an expected answer
 // here, and letting git print `fatal:` on top of our own message reads like a
@@ -41,11 +41,11 @@ if (dirty) {
     );
 }
 
-// 2. On the release branch. A publish from a feature branch ships code that never
+// 2. On a release branch. A publish from a feature branch ships code that never
 //    passed the branch's own review.
 const branch = git('rev-parse', '--abbrev-ref', 'HEAD');
-if (branch !== 'main') {
-    problems.push(`on branch \`${branch}\`, not \`main\` — publish the release commit from main.`);
+if (!RELEASE_BRANCHES.includes(branch)) {
+    problems.push(`on branch \`${branch}\` — a release commit is published from \`${RELEASE_BRANCHES.join('`, `')}\`.`);
 }
 
 // 3. In sync with the remote, so the tag about to be created points at something
@@ -126,8 +126,13 @@ try {
 }
 
 // No new major by accident (see `ALLOWED_MAJOR` in `./publishable.mjs`).
-const off = offMajor(publishable(resolve(dirname(fileURLToPath(import.meta.url)), '..')));
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const off = offMajor(publishable(root));
 if (off.length) problems.push(majorRefusal(off));
+
+// And only the channel this branch owns (see `channelRefusal` there).
+const refusal = channelRefusal(root, publishable(root), branch);
+if (refusal) problems.push(refusal);
 
 if (problems.length) {
     console.error('\n[prerelease] refusing to publish:\n');

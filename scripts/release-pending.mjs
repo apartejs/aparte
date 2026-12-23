@@ -3,7 +3,7 @@
  * Says what the release jobs of `ci.yml` have left to do for the version the checked-out commit carries,
  * and writes it to $GITHUB_OUTPUT:
  *   publish   packages of that version missing from npm
- *   align     `beta` or `latest` still on a lower version
+ *   align     a dist-tag of this branch's channel still on a lower version
  *   tags      the release tag or a package tag missing from GitHub
  *   notes     the GitHub Release missing
  *   release   any of the four
@@ -25,8 +25,9 @@
  * job needs write tokens at all, and again inside `release`, which holds the release lock,
  * so two version commits released close together see each other's work.
  *
- * Never backwards: a version below the `beta` npm serves for core is refused, since
- * aligning it would move `beta` and `latest` down.
+ * Never backwards: a version below the one npm serves for core on this branch's channel is
+ * refused, since publishing it would move that tag down. Nor across: a pre-release on a
+ * stable channel, and a stable version on `next`, are refused (`channelRefusal`).
  *
  * Usage: [HEAD_SHA=<sha>] [BEFORE_SHA=<sha>] [GH_TOKEN=<token>] node scripts/release-pending.mjs
  */
@@ -34,7 +35,7 @@ import { appendFileSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { lower, majorRefusal, offMajor, publishable } from './publishable.mjs';
+import { channelRefusal, channelTags, inPreMode, lower, majorRefusal, offMajor, publishable, tagsToAlign } from './publishable.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] }).trim();
@@ -77,10 +78,20 @@ const versionCommit = versionAt(before) === version
         .find((sha) => versionAt(sha) === version && versionAt(`${sha}^1`) !== version) ?? null
     : head;
 
+/** Every answer `false`, and the reason on the line above it. */
+function nothing() {
+    for (const key of ['publish', 'align', 'tags', 'notes', 'release']) output(key, 'false');
+    process.exit(0);
+}
+
 let packages = publishable(root);
 if (packages.length === 0) fail('no publishable package found under packages/: the walk went blind.');
 const off = offMajor(packages);
 if (off.length) fail(majorRefusal(off));
+if (inPreMode(root) && !version.includes('-')) {
+    console.log(`${version} is the stable release this branch started from: its first pre-release comes with the next version commit.`);
+    nothing();
+}
 if (versionCommit && versionCommit !== head) {
     packages = packages.filter((pkg) => {
         try { git('cat-file', '-e', `${versionCommit}:${pkg.dir}/package.json`); return true; } catch { return false; }
@@ -97,7 +108,7 @@ for (const pkg of packages) {
     // endpoint 401, not 404, for an unknown scoped name (0.29.0's three new plugins stopped
     // the release here). It is published below, and its tags aligned after that.
     const tags = published ? (await json(`https://registry.npmjs.org/-/package/${name}/dist-tags`)) ?? {} : {};
-    if (['beta', 'latest'].some((t) => !tags[t] || lower(tags[t], pkg.version))) misaligned.push(pkg.name);
+    if (tagsToAlign(root, tags).some((t) => !tags[t] || lower(tags[t], pkg.version))) misaligned.push(pkg.name);
 }
 
 const onOrigin = new Set(git('ls-remote', '--tags', 'origin').split('\n')
@@ -113,20 +124,19 @@ console.log(`  npm: ${missing.length ? `missing ${missing.join(', ')}` : 'all pu
 console.log(`  GitHub: ${missingTags.length ? `${missingTags.length} tag(s) missing` : 'all tags'}, ${released ? 'a' : 'no'} Release.`);
 
 const pending = { publish: missing.length > 0, align: misaligned.length > 0, tags: missingTags.length > 0, notes: !released };
-if (!Object.values(pending).some(Boolean)) {
-    for (const key of ['publish', 'align', 'tags', 'notes', 'release']) output(key, 'false');
-    process.exit(0);
-}
+if (!Object.values(pending).some(Boolean)) nothing();
 
 if (versionCommit !== head) {
     console.log(`::warning::${version} is not fully released, and ${head.slice(0, 8)} is not its version commit, so it releases nothing: that would publish this commit's code under ${version}. `
         + `The release belongs to ${versionCommit ? versionCommit.slice(0, 8) : 'the version commit'}'s ci run: if it failed, re-run its release jobs, or release by hand (CONTRIBUTING → Releasing).`);
-    for (const key of ['publish', 'align', 'tags', 'notes', 'release']) output(key, 'false');
-    process.exit(0);
+    nothing();
 }
 
-const beta = (await json('https://registry.npmjs.org/-/package/@aparte%2Fcore/dist-tags'))?.beta;
-if (beta && lower(version, beta)) fail(`${version} is below the ${beta} npm serves as beta: releasing it would move beta and latest backwards.`);
+const refusal = channelRefusal(root, packages, process.env.GITHUB_REF_NAME);
+if (refusal) fail(`${refusal}.`);
+const [channel] = channelTags(root);
+const served = (await json('https://registry.npmjs.org/-/package/@aparte%2Fcore/dist-tags'))?.[channel];
+if (served && lower(version, served)) fail(`${version} is below the ${served} npm serves as ${channel}: releasing it would move ${channel} backwards.`);
 
 for (const [key, value] of Object.entries(pending)) output(key, String(value));
 output('release', 'true');

@@ -1,9 +1,9 @@
 /*
  * Every publishable package in the workspace — `packages/**`, not private, named and
- * versioned — read from the manifests on disk, how two of their versions compare, and the
- * one major they may carry. One source for the release scripts that need them
- * (`align-dist-tags`, `release-pending`, `tag-release`, `check-major`, `prerelease-checks`),
- * so they cannot disagree.
+ * versioned — read from the manifests on disk, how two of their versions compare, the one
+ * major they may carry, and the dist-tags this branch may move. One source for the release
+ * scripts that need them (`publish`, `align-dist-tags`, `release-pending`, `tag-release`,
+ * `check-major`, `prerelease-checks`), so they cannot disagree.
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -42,6 +42,59 @@ function parse(version) {
  * on npm cannot be taken back.
  */
 export const ALLOWED_MAJOR = 1;
+
+/**
+ * The dist-tags a stable release from this branch moves, the one `changeset publish` is given
+ * first. A maintenance branch (`1.x`, once 2.0 is out) edits this line to `['previous']`:
+ * its patches must not take `latest` back.
+ */
+export const STABLE_TAGS = ['beta', 'latest'];
+
+/**
+ * The dist-tags this branch owns. In changesets' pre mode (`next`) that is the pre tag and
+ * nothing else; out of it, {@link STABLE_TAGS}. Written in the branch, never guessed from its name.
+ */
+export function channelTags(root) {
+    const file = join(root, '.changeset/pre.json');
+    const pre = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
+    if (pre?.mode !== 'pre') return STABLE_TAGS;
+    if (['latest', 'beta', 'previous', 'alpha'].includes(pre.tag)) throw new Error(`.changeset/pre.json: "${pre.tag}" is taken, by stable releases or by old pins: a pre-release needs a tag of its own.`);
+    return [pre.tag];
+}
+
+/** Whether this branch is in pre mode: its tag comes from `pre.json`. */
+export const inPreMode = (root) => channelTags(root) !== STABLE_TAGS;
+
+/** The branches a release leaves from. */
+export const RELEASE_BRANCHES = ['main', 'next', '1.x'];
+
+/**
+ * Why `packages` must not go out from `branch`, or `null`. The version and the channel have to
+ * agree: a pre-release never reaches `latest`, a stable version never lands on `next`. And the
+ * channel has to be the branch's own, which a merge can break: `next` publishes no stable version,
+ * not even after `changeset pre exit`; the other two publish no pre-release; `1.x` does not hold
+ * the tags of `main`, nor `main` those of `1.x`.
+ */
+export function channelRefusal(root, packages, branch) {
+    const pre = inPreMode(root);
+    const wrong = packages.find((pkg) => pkg.version.includes('-') !== pre);
+    if (wrong) return `${wrong.name}@${wrong.version}: a ${pre ? 'stable version' : 'prerelease'} never goes on ${channelTags(root).join('/')}`;
+    if (branch === 'next' && !pre) return 'next publishes pre-releases only: a stable version is released from main, by a pull request into it';
+    if (pre && branch && branch !== 'next') return `pre mode is for \`next\` alone, and this is \`${branch}\`: run \`changeset pre exit\``;
+    if (branch === 'main' && !channelTags(root).includes('latest')) return 'main has to move `latest`: STABLE_TAGS in scripts/publishable.mjs is the one of a maintenance branch';
+    if (branch === '1.x' && channelTags(root).includes('latest')) return '1.x would take `latest` back from the newer major: set STABLE_TAGS to `previous` in scripts/publishable.mjs';
+    return null;
+}
+
+/**
+ * The tags to bring level with a release of a package whose tags are `current`: the channel's,
+ * and `next` once a stable release passes it (2.0.0 after 2.0.0-next.4), so `@next` never
+ * serves less than `latest`. A `next` that does not exist is not created.
+ */
+export function tagsToAlign(root, current) {
+    const tags = channelTags(root);
+    return tags.includes('latest') && current.next ? [...tags, 'next'] : tags;
+}
 
 /** The packages whose version is off {@link ALLOWED_MAJOR}, as `name@version`; empty when none is. */
 export function offMajor(packages) {
