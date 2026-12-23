@@ -386,6 +386,30 @@ describe('the focus', () => {
         aparteGlobalConfig.setKit(null);
         expect(part()).toBe('b');
     });
+    it('is in a menu drawn beside the thread, not in it, and comes back to the thread as its row goes', async () => {
+        // The thread takes a node that comes in it for a new message, and scrolls to its end.
+        chat.innerHTML = '<aparte-chat-viewport><div class="kept"></div><div class="row"></div></aparte-chat-viewport>';
+        const thread = chat.querySelector('aparte-chat-viewport')!;
+        mountButton(chat.querySelector<HTMLElement>('.kept')!, { label: 'Before', onAct() {} }, { owner: chat });
+        const came: Node[] = [];
+        const watch = new MutationObserver((list) => came.push(...list.flatMap((m) => [...m.addedNodes])));
+        const row = mountActions(chat.querySelector<HTMLElement>('.row')!, { label: 'Row', items: [
+            { id: 'again', label: 'Again', menu: actionMenu({ entries: [{ id: 'a', label: 'A' }], onAct() {} }) },
+        ], onAct() {} }, { owner: chat });
+        watch.observe(thread, { childList: true, subtree: true });
+        chat.querySelector<HTMLElement>('[data-aparte-part="again"]')!.click();
+        await turn();
+        const menu = document.querySelector('[role="menu"]')!;
+        expect(menu.contains(document.activeElement)).toBe(true);
+        expect(thread.contains(menu)).toBe(false);
+        expect(chat.contains(menu), 'still in the chat, for its colours').toBe(true);
+        expect(came).toEqual([]);
+        watch.disconnect();
+        row.destroy();
+        await turn(30);
+        expect(document.querySelector('[role="menu"]')).toBeNull();
+        expect((document.activeElement as HTMLElement).textContent).toBe('Before');
+    });
     it('taken by a library that removes its component a turn late, comes back at `gone()`', async () => {
         const next = box().appendChild(document.createElement('button'));
         aparteGlobalConfig.setKit(kit());
