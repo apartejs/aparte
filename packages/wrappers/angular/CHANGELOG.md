@@ -1,5 +1,24 @@
 # @aparte/angular
 
+## 1.21.0
+
+### Minor Changes
+
+- bef4497: `@aparte/angular` installs on Angular 22. Nothing to change in your code; drop the `--legacy-peer-deps` or the override if you had one.
+
+  - The peer range is `^19.2.0 || ^20.0.0 || ^21.0.0 || ^22.0.0`. The build is the same one for every major, compiled on 19.2 in Angular's partial mode; no source changed for 22.
+  - What CI runs on 22: the Angular example, zoneless, with every browser spec it has on 21, and an SSR app rendered on the server and hydrated. 19 keeps the unit suite, with zone.js and without. 20 is in the range and is not run: it sits between majors that are.
+  - **On Angular 22, hold in a signal a list you bind with `[(messages)]`.** A component is `OnPush` there unless it says otherwise, so a plain field you assign outside a template handler, once a request answers for example, is not drawn. That is Angular's rule rather than the chat's, and the guide's example now shows the signal.
+  - `@aparte/plugin-model-selector`'s optional `@angular/core` peer takes the same range, since a narrower one fails `npm install` even for an app that never imports its `./angular` entry.
+
+### Patch Changes
+
+- b54d2f0: An app that changes the conversation and the list of messages in the same render no longer mixes two conversations. Nothing to change in your code.
+
+  - The chat took the list first, then saved what it showed into the conversation it was leaving. A reply being written was lost, and the messages and the title of the other conversation were saved in its place. A new chat opened with an empty list saved that empty list.
+  - With the id of a conversation just created, an empty list wiped its first message from the screen.
+  - When both props change together, the conversation is now followed first, and the chat shows what that conversation holds. The list given in that same render is not applied; one you give later is, as before.
+
 ## 1.20.0
 
 ## 1.19.0

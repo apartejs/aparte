@@ -1,6 +1,6 @@
 {
   "name": "@aparte-workspace/ssr-angular22",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "private": true,
   "type": "module",
   "description": "The Angular SSR fixture again, on Angular 22 — the same sources, a fixture of pnpm e2e:ssr.",

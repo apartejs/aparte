@@ -1,6 +1,6 @@
 {
   "name": "@aparte-workspace/example-angular22",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "private": true,
   "type": "module",
   "description": "The Angular example again, on Angular 22 — the same sources, compiled by the newest major the wrapper accepts.",
