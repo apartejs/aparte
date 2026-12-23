@@ -7,6 +7,8 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../components/viewport/aparte-chat-viewport.js';
+import '../../components/bubble/aparte-chat-bubble.js';
+import '../../components/chat/aparte-chat.js';
 import type { AparteClientOptions } from '../aparte-client.js';
 
 /** One copy of core, as a bundle brings it. */
@@ -34,11 +36,11 @@ const model = (id: string, chat: () => unknown = () => ''): never => ({
     chat: async () => { calls.push(id); return chat(); },
 }) as never;
 
-function chat(id: string): HTMLElement {
-    const host = document.createElement('div');
-    host.id = id;
-    host.setAttribute('data-aparte-chat', '');
-    host.innerHTML = '<aparte-chat-viewport></aparte-chat-viewport>';
+type Chat = HTMLElement & { viewport: HTMLElement & { getMessages(): { id: string; role: string }[] } };
+
+function chat(id: string): Chat {
+    const host = document.createElement('aparte-chat') as Chat;
+    if (id) host.id = id;
     document.body.append(host);
     return host;
 }
@@ -110,6 +112,20 @@ it('a chat of the page written without an id is answered once too', async () => 
     expect(await send(widget)).toEqual(['widget-model']);
 });
 
+it('of two chats written without an id, the one that asked shows the reply', async () => {
+    const core = await copyOfCore();
+    startPage(core);
+    const [first, second] = [chat(''), chat('')];
+    expect(await send(second)).toEqual(['page-model']);
+    expect(first.viewport.getMessages()).toEqual([]);
+    expect(second.viewport.getMessages().map((m) => m.role)).toEqual(['user', 'assistant']);
+    // Asked again from one of its bubbles, too.
+    const reply = second.viewport.getMessages()[1]!;
+    second.viewport.dispatchEvent(new CustomEvent('aparte-retry', { bubbles: true, composed: true, detail: { messageId: reply.id } }));
+    await vi.waitFor(() => expect(second.viewport.getMessages()[1]!.id).not.toBe(reply.id));
+    expect(first.viewport.getMessages()).toEqual([]);
+});
+
 describe('what a client with its own config still answers', () => {
     it('is a chat nobody claims, when it is alone on the page', async () => {
         const core = await copyOfCore();
@@ -136,19 +152,21 @@ describe('what a client with its own config still answers', () => {
     });
 });
 
-it('a stop that names no chat stops both', async () => {
+it.each([['page', 'widget'], ['widget', 'page']])('a stop that names no chat stops both, the %s being first on the page', async (first, second) => {
     const core = await copyOfCore();
     const endless = () => new ReadableStream({ start: (out) => { out.enqueue({ type: 'text', delta: 'a' }); } });
     startPage(core, {}, endless);
-    const page = chat('page');
-    const widget = chat('widget');
+    const chats = { [first]: chat(first), [second]: chat(second) };
+    const page = chats['page']!, widget = chats['widget']!;
     const config = widgetConfig(core, endless);
     core.attachConfig(widget, config);
     start(core, { config });
     const cut: string[] = [];
-    window.addEventListener('aparte-message-aborted', (e) => cut.push((e as CustomEvent<{ targetId?: string }>).detail.targetId ?? '?'), { capture: true });
+    const onCut = (e: Event): void => { cut.push((e as CustomEvent<{ targetId?: string }>).detail.targetId ?? '?'); };
+    window.addEventListener('aparte-message-aborted', onCut);
+    stops.push(() => window.removeEventListener('aparte-message-aborted', onCut));
     await send(page);
     await send(widget);
     window.dispatchEvent(new CustomEvent('aparte-abort', { detail: {} }));
-    await vi.waitFor(() => expect(cut).toHaveLength(2));
+    await vi.waitFor(() => expect([...cut].sort()).toEqual(['page', 'widget']));
 });

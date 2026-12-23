@@ -515,6 +515,8 @@ export class AparteClient {
         const named = detail?.targetId;
         // A chat with no id is not named: the event still came up through it.
         const from = named ? undefined : this._originChain(e).find((node) => node instanceof Element && node.matches(CHAT_SELECTOR)) as Element | undefined;
+        // A stop that names no chat and comes from none is for the whole page.
+        if (!named && !from && e.type === 'aparte-abort') return true;
         const target = from ?? this._resolveTarget(named, e);
         const owner = target ? resolveConfig(target) : aparteGlobalConfig;
         if (this._config === aparteGlobalConfig) {
@@ -529,8 +531,7 @@ export class AparteClient {
          * `{ config }` without ever calling `attachConfig` is a legitimate shape —
          * the config as a settings bag for the one chat on the page. A chat with no
          * boundary is unclaimed, so answering it is correct — unless the page has a
-         * client of its own that answers it, whose chat it then is. An event that names
-         * no chat (a page-wide stop) is for both.
+         * client of its own that answers it, whose chat it then is.
          */
         if (owner !== aparteGlobalConfig) return false;
         if (!named && !from) return true;
@@ -1706,6 +1707,15 @@ export class AparteClient {
         return null;
     }
 
+    /** The nearest chat the gesture came up through, which a chat with no id is known by. */
+    private _originTarget<T extends HTMLElement>(event?: Event | null): T | null {
+        for (const node of this._originChain(event)) {
+            const target = node instanceof HTMLElement ? this._asRenderTarget<T>(node) : null;
+            if (target) return target;
+        }
+        return null;
+    }
+
     /** The first chat that can render, own tree first — the path when nothing names one. */
     private _scanForTarget<T extends HTMLElement>(event?: Event | null): T | null {
         for (const root of this._rootsFor(event)) {
@@ -1734,8 +1744,8 @@ export class AparteClient {
             const el = this.options.targetResolver() as HTMLElement | null;
             if (el) return this._asRenderTarget<T>(el) ?? (el as unknown as T);
         }
-        const scanned = this._scanForTarget<T>(event);
-        if (scanned) return scanned;
+        const near = this._originTarget<T>(event) ?? this._scanForTarget<T>(event);
+        if (near) return near;
         for (const root of this._rootsFor(event)) {
             const first = root.querySelector<HTMLElement>(CHAT_SELECTOR);
             if (first) return first as unknown as T;
@@ -1925,13 +1935,7 @@ export class AparteClient {
         //    a send that left a shadow tree is retargeted to the host and the walk would
         //    start outside the chat it came from.
         if (!targetElement) {
-            for (const node of this._originChain(event)) {
-                const walker = node as AparteChatTargetElement;
-                if (typeof walker?.appendMessage === 'function') {
-                    targetElement = walker;
-                    break;
-                }
-            }
+            targetElement = this._originTarget<AparteChatTargetElement>(event);
         }
 
         // 4. Same-page DOM scan. The composer/input and the viewport are usually
