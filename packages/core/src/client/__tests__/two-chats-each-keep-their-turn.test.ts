@@ -50,6 +50,7 @@ function page() {
         host.append(viewport);
         document.body.append(host);
         return {
+            viewport,
             send: (content: string) => viewport.dispatchEvent(new CustomEvent('aparte-send', { bubbles: true, composed: true, detail: { targetId: id, content } })),
             said: () => (viewport.getMessages().at(-1)?.segments ?? []).map((s) => (s as { content?: string }).content ?? '').join(''),
         };
@@ -61,11 +62,11 @@ function page() {
     client.start();
     undo.push(() => client.stop());
     const stop = (detail?: { targetId: string }) => window.dispatchEvent(new CustomEvent('aparte-abort', detail ? { detail } : {}));
-    return { a: chat('a'), b: chat('b'), calls, asked, paid, stop };
+    return { a: chat('a'), b: chat('b'), calls, asked, paid, stop, client };
 }
 
 describe('two chats, one client', () => {
-    it.fails('a message sent in one leaves the reply of the other (lot 2, task 13)', async () => {
+    it('a message sent in one leaves the reply of the other', async () => {
         const { a, b, calls } = page();
         a.send('one');
         await vi.waitFor(() => expect(calls).toHaveLength(1));
@@ -81,7 +82,7 @@ describe('two chats, one client', () => {
         await vi.waitFor(() => { expect(a.said()).toBe('first reply'); expect(b.said()).toBe('second reply'); });
     });
 
-    it.fails('Stop in one cuts that one (lot 2, task 13)', async () => {
+    it('Stop in one cuts that one', async () => {
         const { a, b, calls, stop } = page();
         a.send('one');
         b.send('two');
@@ -92,7 +93,7 @@ describe('two chats, one client', () => {
         expect(calls.map((c) => c.cut)).toEqual([true, false]);
     });
 
-    it.fails('Stop in a chat at rest cuts nothing (lot 2, task 13)', async () => {
+    it('Stop in a chat at rest cuts nothing', async () => {
         const { b, calls, stop } = page();
         b.send('two');
         await vi.waitFor(() => expect(calls).toHaveLength(1));
@@ -113,7 +114,7 @@ describe('two chats, one client', () => {
         expect(calls.map((c) => c.cut)).toEqual([true, true]);
     });
 
-    it.fails('two approvals wait together, and each runs its tool once (lot 2, task 13)', async () => {
+    it('two approvals wait together, and each runs its tool once', async () => {
         const { a, b, calls, asked, paid } = page();
         a.send('one');
         b.send('two');
@@ -124,5 +125,18 @@ describe('two chats, one client', () => {
         await vi.waitFor(() => expect(paid).toEqual([2]));
         asked[0]!({ approved: true });
         await vi.waitFor(() => expect(paid).toEqual([2, 1]));
+    });
+
+    it('one conversation open in both, paused on a question: it is put once', async () => {
+        const { a, b, asked, client } = page();
+        const paused = {
+            id: 'r', role: 'assistant' as const, timestamp: 2, status: 'completed' as const,
+            segments: [{ id: 'tool-t1', type: 'tool_call' as const, status: 'pending' as const, toolCall: { id: 't1', name: 'refund', input: {} }, deferred: { reason: 'approval' as const, ticket: 'k' } }],
+        };
+        for (const chat of [a, b]) chat.viewport.setMessages([{ id: 'q', role: 'user', content: 'refund me', timestamp: 1 }, paused]);
+        void client.resumeDeferred('a');
+        await vi.waitFor(() => expect(asked).toHaveLength(1));
+        expect(await client.resumeDeferred('b')).toBe(false);
+        expect(asked).toHaveLength(1);
     });
 });

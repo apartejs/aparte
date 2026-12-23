@@ -516,7 +516,7 @@ export interface AparteMessageAbortedEventDetail {
  * @event aparte-abort
  */
 export interface AparteAbortEventDetail {
-    /** Which chat to stop. Omit on a single-chat page. */
+    /** Which chat to stop. Omit to stop every chat. */
     targetId?: string;
 }
 

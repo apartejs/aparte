@@ -1,6 +1,6 @@
 ---
 title: Upgrading
-description: What to change when an app moves to a new major of aparté. To 2.0, one Markdown package, messages that no longer change under you, the import map, the copied files and the test alias; to 1.0, one version for every package, pictures that wait for a click, the names the beta deprecated and 1.0 removes, and the few behaviours that changed with them.
+description: What to change when an app moves to a new major of aparté. To 2.0, one Markdown package, messages that no longer change under you, two chats that answer at the same time, the import map, the copied files and the test alias; to 1.0, one version for every package, pictures that wait for a click, the names the beta deprecated and 1.0 removes, and the few behaviours that changed with them.
 sidebar:
   order: 3
 guide:
@@ -54,6 +54,20 @@ behind. Change a message with `updateMessage()`, and a segment with `updateSegme
 - chat.getMessages().at(-1).metadata = { rating: 'good' };
 + chat.updateMessage(chat.getMessages().at(-1).id, { metadata: { rating: 'good' } });
 ```
+
+### Two chats on a page answer at the same time
+
+One client answers every chat of the page, and each has its own turn. In 1.x a message sent in one
+chat stopped the reply of the other. If your page relied on that, stop the replies yourself before
+you send:
+
+```ts
+client.abort();   // every chat of this client
+```
+
+- Two approvals can wait together, one in each chat.
+- An `aparte-abort` event whose `targetId` names a chat stops that chat only. Without a `targetId` it
+  stops them all, as before.
 
 ### An import map gains a line
 

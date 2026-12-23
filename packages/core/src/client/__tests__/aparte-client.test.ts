@@ -155,7 +155,7 @@ describe('AparteClient', () => {
     // ─── abort() ───────────────────────────────────────────────────────────
 
     describe('abort()', () => {
-        it('sets internal _isAborted flag to true', async () => {
+        it('stops the turn under way', async () => {
             let give!: (key: string) => void;
             const h = open({ keyResolver: () => new Promise<string>((resolve) => { give = resolve; }) });
             const end = h.send('hello');
@@ -213,8 +213,8 @@ describe('AparteClient', () => {
 
     // ─── _isAborted reset on new send ─────────────────────────────────────
 
-    describe('_isAborted reset on new aparte-send', () => {
-        it('resets _isAborted to false when a new aparte-send event arrives', async () => {
+    describe('a Stop, then a new send', () => {
+        it('answers the next send as usual', async () => {
             const h = open();
             h.client.abort();
 
@@ -233,7 +233,7 @@ describe('AparteClient', () => {
     // tool surface unreachable on the primary path, because a compat provider
     // declares no models synchronously and a `/models` listing says nothing about
     // tools. See client/__tests__/tools-reach-the-model.test.ts for the full story.
-    describe('_toolsForCurrentModel — function_calling capability gate', () => {
+    describe('the tools sent — function_calling capability gate', () => {
         const tool = { name: 'search', description: 'Search', parameters: {} } as unknown;
 
         /** The tools a send puts on the request when `model` is the current one. */
@@ -300,7 +300,7 @@ describe('AparteClient', () => {
         return typeof content === 'string' ? [] : content.slice(1);
     }
 
-    describe('_buildMessages — AparteContentPart[] support', () => {
+    describe('the message sent — AparteContentPart[] support', () => {
         it('builds a plain string user message when no parts are passed', async () => {
             expect(await contentSent('hello')).toBe('hello');
         });
@@ -322,7 +322,7 @@ describe('AparteClient', () => {
 
     // ─── _filesToContentParts ─────────────────────────────────────────────
 
-    describe('_filesToContentParts', () => {
+    describe('the files of a message, as parts', () => {
         it('converts an image File to an AparteImagePart', async () => {
             // Create a minimal fake image File
             const blob = new Blob(['fake-png-data'], { type: 'image/png' });
@@ -372,7 +372,7 @@ describe('AparteClient', () => {
 
     // ─── _selectFilesToInject (rawFileInject mode + fileInjectFilter veto) ──
 
-    describe('_selectFilesToInject', () => {
+    describe('which files are inlined', () => {
         const img = new File([new Blob(['x'], { type: 'image/png' })], 'a.png', { type: 'image/png' });
         const md = new File([new Blob(['# hi'], { type: 'text/markdown' })], 'notes.md', { type: 'text/markdown' });
         const env = new File([new Blob(['KEY=1'])], '.env', { type: '' });
@@ -459,7 +459,7 @@ describe('AparteClient', () => {
             expect(target.updateMessage).not.toHaveBeenCalled();
         });
 
-        it('calls _handleRetry when aparte-retry is dispatched while started', async () => {
+        it('hears aparte-retry while started', async () => {
             const target = chatWithExchange('started');
             client = new AparteClient({ autoRegister: false, config: answering() });
             client.start();
@@ -468,7 +468,7 @@ describe('AparteClient', () => {
             expect(target.addSiblingOf).toHaveBeenCalledOnce();
         });
 
-        it('calls _handleEdit when aparte-edit is dispatched while started', async () => {
+        it('hears aparte-edit while started', async () => {
             const target = chatWithExchange('started');
             client = new AparteClient({ autoRegister: false, config: answering() });
             client.start();
@@ -477,7 +477,7 @@ describe('AparteClient', () => {
             expect(target.truncateResponsesAfter).toHaveBeenCalledOnce();
         });
 
-        it('does not call _handleRetry after stop()', async () => {
+        it('does not hear aparte-retry after stop()', async () => {
             const target = chatWithExchange('stopped');
             client = new AparteClient({ autoRegister: false, config: answering() });
             client.start();
@@ -508,7 +508,7 @@ describe('AparteClient', () => {
         addSiblingOf: vi.fn((_existingId: string, msg: { id: string }) => msg.id),
     });
 
-    describe('_resolveTarget()', () => {
+    describe('which chat an event is for', () => {
         it('returns null when no target is in the DOM and no resolver provided', async () => {
             const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
             await retry();
@@ -569,7 +569,7 @@ describe('AparteClient', () => {
     });
 
     // ─── _asRenderTarget ──────────────────────────────────────────────────
-    describe('_asRenderTarget()', () => {
+    describe('what a chat is written into', () => {
         /** A send to the element `targetResolver` answers. */
         function sendTo(el: HTMLElement | null): void {
             client = new AparteClient({ autoRegister: false, config: answering(), targetResolver: () => el });
@@ -625,22 +625,22 @@ describe('AparteClient', () => {
             return target;
         }
 
-        it('does NOT call _handleRetry when targetId does not match scope', async () => {
+        it('does NOT retry when targetId does not match scope', async () => {
             const target = await ask('aparte-retry', 'chat-2', 'chat-1');  // different target
             expect(target.addSiblingOf).not.toHaveBeenCalled();
         });
 
-        it('DOES call _handleRetry when targetId matches scope', async () => {
+        it('DOES retry when targetId matches scope', async () => {
             const target = await ask('aparte-retry', 'chat-1', 'chat-1');  // matches
             expect(target.addSiblingOf).toHaveBeenCalledOnce();
         });
 
-        it('does NOT call _handleEdit when targetId does not match scope', async () => {
+        it('does NOT edit when targetId does not match scope', async () => {
             const target = await ask('aparte-edit', 'chat-99', 'chat-1');
             expect(target.truncateResponsesAfter).not.toHaveBeenCalled();
         });
 
-        it('DOES call _handleEdit when targetId matches scope', async () => {
+        it('DOES edit when targetId matches scope', async () => {
             const target = await ask('aparte-edit', 'chat-1', 'chat-1');
             expect(target.truncateResponsesAfter).toHaveBeenCalledOnce();
         });
@@ -681,7 +681,7 @@ describe('AparteClient', () => {
     // truncateResponsesAfter, fallback to truncateFrom, updateMessage) without
     // wiring a full streaming mock.
 
-    describe('_handleRetry behavior', () => {
+    describe('aparte-retry', () => {
         function makeRetryTarget() {
             const target: any = document.createElement('div');
             target.id = 'retry-target';
@@ -747,7 +747,7 @@ describe('AparteClient', () => {
         });
     });
 
-    describe('_handleEdit behavior', () => {
+    describe('aparte-edit', () => {
         function makeEditTarget(opts: { withTruncateResponsesAfter?: boolean } = {}) {
             const target: any = document.createElement('div');
             target.id = 'edit-target';

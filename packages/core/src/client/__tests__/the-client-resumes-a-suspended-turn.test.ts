@@ -265,9 +265,6 @@ describe('the client resumes a paused server run', () => {
 
     describe('with a policy that rules asynchronously', () => {
         const later = <T>(value: T): Promise<T> => new Promise((resolve) => setTimeout(() => resolve(value), 5));
-        const asks = () => vi.spyOn(AparteClient.prototype as unknown as { _askForApproval: () => Promise<unknown> }, '_askForApproval')
-            .mockResolvedValue({ approved: true });
-
         it('refuses a browser tool a server asked for, with the policy\'s reason', async () => {
             const { el } = chat();
             const r = runner(pauseOn({ id: 'w1', name: 'write_file', reason: 'external' }), finish);
@@ -282,16 +279,16 @@ describe('the client resumes a paused server run', () => {
 
         it('runs a browser tool it allows, and asks nobody', async () => {
             const { el } = chat();
-            const asked = asks();
+            const asked: string[] = [];
             const r = runner(pauseOn({ id: 'w1', name: 'write_file', reason: 'external' }), finish);
             const handler = vi.fn(async (call: { id: string }) => ({ toolCallId: call.id, content: 'written' }));
             const { c, cfg } = client(el, r.run);
+            answersThePanel(el, cfg, asked);
             cfg.registerTool({ name: 'write_file', description: 'Write.', inputSchema: { type: 'object' }, needsApproval: true }, handler);
             cfg.setApprovalPolicy(() => later({ verdict: 'allow' as const }));
             await send(c);
             expect(handler).toHaveBeenCalledOnce();
-            expect(asked).not.toHaveBeenCalled();
-            asked.mockRestore();
+            expect(asked).toEqual([]);
         });
 
         it('answers a call the server gated, when it allows', async () => {
@@ -305,30 +302,30 @@ describe('the client resumes a paused server run', () => {
 
         it('asks a person when its ruling fails, on a call the server gated', async () => {
             const { el } = chat();
-            const asked = asks();
+            const asked: string[] = [];
             const error = vi.spyOn(console, 'error').mockImplementation(() => {});
             const r = runner(pauseOn({ id: 'c1', name: 'delete_file', reason: 'approval' }), finish);
             const { c, cfg } = client(el, r.run);
+            answersThePanel(el, cfg, asked);
             cfg.setApprovalPolicy(() => Promise.reject(new Error('policy service down')));
             await send(c);
-            expect(asked).toHaveBeenCalledOnce();
-            asked.mockRestore();
+            expect(asked).toHaveLength(1);
             error.mockRestore();
         });
 
         it('rules a browser tool once: an ask is put to the person, whatever a second lookup would say', async () => {
             const { el } = chat();
-            const asked = asks();
+            const asked: string[] = [];
             const r = runner(pauseOn({ id: 'w1', name: 'write_file', reason: 'external' }), finish);
             const handler = vi.fn(async (call: { id: string }) => ({ toolCallId: call.id, content: 'written' }));
             const { c, cfg } = client(el, r.run);
+            answersThePanel(el, cfg, asked);
             cfg.registerTool({ name: 'write_file', description: 'Write.', inputSchema: { type: 'object' } }, handler);
             let rulings = 0;
             cfg.setApprovalPolicy(() => later(++rulings === 1 ? { verdict: 'ask' as const } : { verdict: 'allow' as const }));
             await send(c);
             expect(rulings).toBe(1);
-            expect(asked).toHaveBeenCalledOnce();
-            asked.mockRestore();
+            expect(asked).toHaveLength(1);
         });
 
         it('lets a Stop end the turn while its ruling never comes', async () => {

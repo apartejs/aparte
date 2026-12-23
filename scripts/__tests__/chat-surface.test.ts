@@ -45,7 +45,7 @@ const CONFIG = join(REPO, 'packages/core/element-bindings.config.mjs');
 const COMPOSER = 'packages/core/src/components/composer/aparte-composer.ts';
 const ATTACHMENTS = 'packages/core/src/components/composer/aparte-composer-attachments.ts';
 const CONTEXT = 'packages/core/src/components/context/aparte-context.ts';
-const CLIENT = 'packages/core/src/client/aparte-client.ts';
+const SESSION = 'packages/core/src/session/chat-session.ts';
 
 const TREE = readChatTree();
 const WINDOW: Record<string, string[]> = (await import(pathToFileURL(CONFIG).href)).default.windowDispatched;
@@ -175,9 +175,9 @@ describe('rule 5 — the chat\'s @fires against what reaches its root', () => {
     });
 
     it('refuses a new lifecycle event the host dispatches on the chat', () => {
-        const tree = withSource(CLIENT, (src) => src.replace(
-            "dispatchLifecycleEvent(targetElement, 'aparte-message-start',",
-            "dispatchLifecycleEvent(targetElement, 'aparte-message-wobbled', { messageId }, chatId);\n        dispatchLifecycleEvent(targetElement, 'aparte-message-start',",
+        const tree = withSource(SESSION, (src) => src.replace(
+            "this._ports.emitLifecycleEvent('aparte-message-start',",
+            "this._ports.emitLifecycleEvent('aparte-message-wobbled', { messageId });\n        this._ports.emitLifecycleEvent('aparte-message-start',",
         ));
         expect(onlyAbout(problemsOf(tree), 'aparte-message-wobbled')).toHaveLength(1);
     });
