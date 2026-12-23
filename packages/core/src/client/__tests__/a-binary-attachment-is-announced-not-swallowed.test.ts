@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { AparteClient } from '../aparte-client.js';
+import { turnHarness } from '../../__tests__/turn-harness.js';
 
 /**
  * A file aparté cannot inline used to disappear between the chip and the model: the chip
- * stayed on screen, `_filesToContentParts` returned `null` for it, and the model answered
+ * stayed on screen, the client made no content part for it, and the model answered
  * as though nothing had been attached. The silence is the defect — the limitation is fine
  * and documented. `AparteFilePart` existed to suggest otherwise; it is gone, and the two
  * providers' unreachable `{ type: 'text', text: '' }` branches with it.
@@ -11,9 +11,19 @@ import { AparteClient } from '../aparte-client.js';
 const pdf = (name = 'doc.pdf'): File =>
     new File([new Blob(['%PDF-1.4'], { type: 'application/pdf' })], name, { type: 'application/pdf' });
 
+// jsdom has no object URLs; the echoed bubble of a send with files makes one.
+if (typeof URL.createObjectURL !== 'function') Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} });
+
+/** The content parts a send with these files put on the request, beside its text. */
 const partsFor = async (files: File[]): Promise<unknown[]> => {
-    const client = new AparteClient({ autoRegister: false });
-    return (client as unknown as { _filesToContentParts: (f: File[]) => Promise<unknown[]> })._filesToContentParts(files);
+    const chat = turnHarness();
+    try {
+        await chat.send('hi', { files });
+        const content = chat.requests[0]!.messages.at(-1)!.content;
+        return typeof content === 'string' ? [] : content.slice(1);
+    } finally {
+        chat.dispose();
+    }
 };
 
 afterEach(() => { vi.restoreAllMocks(); });

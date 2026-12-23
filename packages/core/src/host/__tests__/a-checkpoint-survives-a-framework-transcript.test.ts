@@ -40,10 +40,25 @@ const textOf = (m: AparteChatMessage): string => (typeof m.content === 'string' 
 const wire = (request: AparteChatRequest): Array<[string, string]> =>
     request.messages.filter((m) => m.role !== 'system').map((m) => [m.role, textOf(m)]);
 
-type Internals = {
-    _handleRetry(e: Event): Promise<void>;
-    _handleEdit(e: Event): Promise<void>;
-};
+/** Starts the client, dispatches an event on the chat, and waits for the turn it starts to end. */
+async function turnOf(client: AparteClient, chat: HTMLElement, type: string, detail: Record<string, unknown>): Promise<void> {
+    const listening = new AbortController();
+    const ended = new Promise<void>((resolve) => {
+        for (const end of ['done', 'error', 'aborted']) {
+            chat.addEventListener(`aparte-message-${end}`, () => resolve(), { signal: listening.signal });
+        }
+    });
+    client.start();
+    try {
+        chat.dispatchEvent(new CustomEvent(type, { bubbles: true, composed: true, detail }));
+        await ended;
+        // What the turn writes on its way out, after it said it ended.
+        await new Promise((resolve) => { setTimeout(resolve, 0); });
+    } finally {
+        listening.abort();
+        client.stop();
+    }
+}
 
 async function setup() {
     const config = new AparteConfig();
@@ -80,19 +95,18 @@ async function setup() {
     const host = new AparteChatHost(binding, { config });
     const teardown = host.bind();
     for (const m of transcript()) host.appendMessage(m);
-    // Through the host, as the plugin's write is: the framework's list takes it at once and
-    // the viewport's tree hears of it only when the next branch operation syncs the list in.
+    // Through the host, as the plugin's write is.
     host.updateMessage('u2', { contextSummary });
 
     const client = new AparteClient({
         config, autoRegister: false, targetResolver: () => root,
-    }) as unknown as Internals;
+    });
     const summaryOf = (id: string) => messages.find((m) => m.id === id)?.contextSummary;
     const treeSummaryOf = (id: string) =>
         (viewport as unknown as { getMessage(id: string): AparteMessage | undefined }).getMessage(id)?.contextSummary;
     // What a save does before it serialises the tree: bring the framework's list into it.
     const treeAfterSync = (id: string) => { host.syncRepoFromMessages(); return treeSummaryOf(id); };
-    return { client, seen, teardown, summaryOf, treeSummaryOf, treeAfterSync };
+    return { client, root, seen, teardown, summaryOf, treeSummaryOf, treeAfterSync };
 }
 
 describe('a checkpoint on a transcript the framework owns', () => {
@@ -100,30 +114,26 @@ describe('a checkpoint on a transcript the framework owns', () => {
     afterEach(() => { document.body.innerHTML = ''; });
 
     it('is read by a retry, and the checkpoint message keeps it in the list and in the tree', async () => {
-        const { client, seen, teardown, summaryOf, treeSummaryOf } = await setup();
+        const { client, root, seen, teardown, summaryOf, treeSummaryOf } = await setup();
         expect(summaryOf('u2'), 'written on the list').toEqual(contextSummary);
-        expect(treeSummaryOf('u2'), 'not in the tree until a sync').toBeUndefined();
+        expect(treeSummaryOf('u2'), 'and in the tree, which is the one copy').toEqual(contextSummary);
 
-        await client._handleRetry(new CustomEvent('aparte-retry', { detail: { messageId: 'a3' } }));
+        await turnOf(client, root, 'aparte-retry', { messageId: 'a3' });
 
         expect(wire(seen[0]!)).toEqual([
             ['user', `${summarised}\n\nquestion u2`],
             ['assistant', 'answer a2'],
             ['user', 'question u3'],
         ]);
-        // The retry forked a sibling of a3, which synced the list into the tree first: the
-        // generic field copy is the only road the checkpoint takes into the tree.
         expect(summaryOf('u2'), 'still on the list after the fork').toEqual(contextSummary);
-        expect(treeSummaryOf('u2'), 'carried into the tree by the sync').toEqual(contextSummary);
+        expect(treeSummaryOf('u2'), 'still in the tree').toEqual(contextSummary);
         teardown();
     });
 
     it('is read by an edit of the checkpoint message, which keeps the checkpoint', async () => {
-        const { client, seen, teardown, summaryOf, treeAfterSync } = await setup();
+        const { client, root, seen, teardown, summaryOf, treeAfterSync } = await setup();
 
-        await client._handleEdit(new CustomEvent('aparte-edit', {
-            detail: { messageId: 'u2', content: 'a reworded question' },
-        }));
+        await turnOf(client, root, 'aparte-edit', { messageId: 'u2', content: 'a reworded question' });
 
         expect(wire(seen[0]!)).toEqual([['user', `${summarised}\n\na reworded question`]]);
         // An edit merges into the same node, so what the summary stands for is unchanged.
@@ -133,12 +143,10 @@ describe('a checkpoint on a transcript the framework owns', () => {
     });
 
     it('is read by a retry and then an edit in a row', async () => {
-        const { client, seen, teardown, summaryOf, treeAfterSync } = await setup();
+        const { client, root, seen, teardown, summaryOf, treeAfterSync } = await setup();
 
-        await client._handleRetry(new CustomEvent('aparte-retry', { detail: { messageId: 'a3' } }));
-        await client._handleEdit(new CustomEvent('aparte-edit', {
-            detail: { messageId: 'u2', content: 'a reworded question' },
-        }));
+        await turnOf(client, root, 'aparte-retry', { messageId: 'a3' });
+        await turnOf(client, root, 'aparte-edit', { messageId: 'u2', content: 'a reworded question' });
 
         expect(wire(seen[1]!)).toEqual([['user', `${summarised}\n\na reworded question`]]);
         expect(summaryOf('u2')).toEqual(contextSummary);

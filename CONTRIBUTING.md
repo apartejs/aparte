@@ -60,9 +60,10 @@ pnpm gate        # lint + typecheck + test + build + packaging + published READM
 pnpm gate:full   # the above + pnpm e2e (run `pnpm e2e:install` once first)
 ```
 
-Run `gate:full` for anything touching the framework boundary, rendering, or before a
-release; `pnpm gate` otherwise. A public API also needs a docs page, and any change to a
-package's public API or shipped CSS needs a changeset.
+A pull request plays every step of it in CI, in every browser, and nothing merges before it is
+green. Locally, the tests of the package you touch are enough; run `gate:full` before a release.
+A public API also needs a docs page, and any change to a package's public API or shipped CSS needs
+a changeset.
 
 The steps run cheapest first, so a mistake fails in the first minute rather than after the
 suite: the checks that read only the source (MDX parsing included), then lint and

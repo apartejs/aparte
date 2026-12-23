@@ -304,26 +304,27 @@ pnpm run docs                # apps/docs (Starlight dev) — `run` required: bar
 
 ## ✅ Conventions & before you ship
 
-- **`pnpm gate` at the end of a lot, not per commit** — and `pnpm gate:full` (adds
-  `pnpm e2e`) before anything reaches `main`, always. The gate is now 34 steps, 28 of them
-  `check:*` guards (count them, don't trust this line:
-  `node -e "const g=require('./package.json').scripts.gate.split('&&'); console.log(g.length, g.filter(s=>/pnpm check/.test(s)).length)"`):
-  a full build, coverage with per-glob floors, `publint`/`attw` on 15
-  packages, the docs site build and a link check over the built pages. Running it 25 times
-  in one session is most of the session, and it re-verifies the same thing 25 times.
-  What protects each commit is CI on the PR (~5 min); the hooks only catch the cheap
-  mistakes early: **pre-commit** lints the staged files and typechecks the projects they
-  touch, **pre-push** refuses a direct push to `main` and runs nothing. Gate when a lot is
-  done, when a guard is added, or when you have touched a generated artifact — and always
-  before the merge. `--no-verify` is never the answer; feature work goes on a branch + PR.
-- **Conventional commits**, one concern per commit. Tests green before each commit — the
-  cheap check (`pnpm test`, or `nx test <project>`) is enough per commit; the gate is for
-  the lot.
+- **On `next` (the 2.0), the full suite runs on the PR, never here.** Locally: the test of the file
+  you touch, then the suite of its package, and the `check:*` your change concerns; once per PR, what
+  CI cannot do (`e2e/breakage/run.mjs`, `e2e/breakage/tabs.mjs`, the `e2e/perf` benches, a page to
+  look at). CI plays every step of the gate in about ten minutes, in every browser, and
+  `check:gate-in-ci` holds it to that. One push per group of fixes: reproduce a red with its one
+  test, fix, then push. Arm the merge (`gh pr merge <n> --auto --merge`) when the PR opens, unless
+  Paul has something to look at; a sentence left to improve goes in the next PR, not in a push after
+  a green run. A red with no link to the PR: rerun that job, note the test. `pnpm gate:full` runs
+  once, before 2.0 ships.
+- **On `main` (1.x), `pnpm gate:full` before the merge**: `pnpm gate` (34 steps, 28 of them
+  `check:*`; count them with
+  `node -e "const g=require('./package.json').scripts.gate.split('&&'); console.log(g.length, g.filter(s=>/pnpm check/.test(s)).length)"`)
+  plus `pnpm e2e`. Once per lot, not per commit.
+- The hooks only catch the cheap mistakes early: **pre-commit** lints the staged files and
+  typechecks the projects they touch, **pre-push** refuses a direct push to `main` and runs
+  nothing. `--no-verify` is never the answer; feature work goes on a branch + PR.
+- **Conventional commits**, one concern per commit, each with the tests of what it touches green.
 - **Never commit** `dist/`, `*.tsbuildinfo`, or `.claude/` — gitignored from day 1.
   Stage explicit files; don't `git add -A`.
 - **No `Co-Authored-By` trailer.** Commit messages carry no attribution trailer of any
   kind — this line used to require one, which is why it kept coming back.
-- `pnpm test` passes; `nx affected:build` for touched package(s) succeeds.
 - Don't add `console.log` in `packages/core/` — now an eslint rule rather than a habit
   (`warn` and `error` stay allowed: core uses them to tell a developer their setup is
   incomplete).

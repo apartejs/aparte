@@ -11,35 +11,13 @@
  * published release instead of this checkout. `--beside` adds a sixth, once: that release opens
  * what two tabs of this checkout wrote, goes on from it, and this checkout reads it all back.
  */
-import { createRequire } from 'node:module';
-import { execSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
+import { readFileSync } from 'node:fs';
 import * as playwright from '@playwright/test';
+import { builds, esbuild, option, root } from './builds.mjs';
 
-const root = path.resolve(import.meta.dirname, '../..');
 const args = process.argv.slice(2);
-const option = (name) => { const at = args.indexOf(`--${name}`); return at === -1 ? undefined : args[at + 1]; };
 const passes = Number(args.find((a, i) => /^\d+$/.test(a) && !args[i - 1]?.startsWith('--')) ?? 10);
 const engine = option('browser') ?? 'chromium';
-const esbuild = createRequire(path.join(root, 'packages/core/package.json'))('esbuild');
-
-/** The built packages of this checkout, or of a published release. */
-function builds(version) {
-    if (!version) return { core: `${root}/packages/core/dist`, engine: `${root}/packages/engine/dist`, idb: `${root}/packages/plugins/storage-idb/dist` };
-    const at = mkdtempSync(path.join(tmpdir(), `aparte-${version}-`));
-    if (!/^[\w.-]+$/.test(version)) throw new Error(`not a version: ${version}`);
-    const npm = (command) => execSync(`npm ${command}`, { cwd: at, windowsHide: true, stdio: 'ignore' });
-    npm('init -y');
-    npm(`install --ignore-scripts --no-audit --no-fund ${['core', 'engine', 'plugin-storage-idb'].map((name) => `@aparte/${name}@${version}`).join(' ')}`);
-    const dist = (name) => {
-        const dir = `${at}/node_modules/@aparte/${name}/dist`;
-        if (!existsSync(dir)) throw new Error(`@aparte/${name}@${version} has no dist (${readdirSync(at)})`);
-        return dir;
-    };
-    return { core: dist('core'), engine: dist('engine'), idb: dist('plugin-storage-idb') };
-}
 
 /** An ordinary page: a chat, its client, its conversations on disk, and a model the case writes for. */
 const PAGE = `
@@ -100,12 +78,12 @@ if (query.get('open')) await controller.setConversationId(query.get('open'));
 window.ready = true;`;
 
 async function bundle(version) {
-    const dist = builds(version);
+    const dist = builds(['core', 'engine', 'plugin-storage-idb'], version);
     const out = await esbuild.build({
         stdin: { contents: PAGE, resolveDir: root, loader: 'js' },
         bundle: true, format: 'esm', target: 'es2022', write: false, logLevel: 'error', loader: { '.css': 'empty' },
         define: { 'process.env.NODE_ENV': '"production"' },
-        alias: { '@aparte/core': `${dist.core}/index.js`, '@aparte/engine': `${dist.engine}/index.js`, '@aparte/plugin-storage-idb': `${dist.idb}/index.js` },
+        alias: { '@aparte/core': `${dist.core}/index.js`, '@aparte/engine': `${dist.engine}/index.js`, '@aparte/plugin-storage-idb': `${dist['plugin-storage-idb']}/index.js` },
     });
     return { js: out.outputFiles[0].text, css: readFileSync(`${dist.core}/index.css`, 'utf8') };
 }

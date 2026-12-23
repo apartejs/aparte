@@ -7,79 +7,20 @@ import type {
     AparteSiblingInfo,
     AparteUsage,
 } from '../../types/index.js';
-// From the module rather than the barrel: `types/index.ts` re-exports TYPES only, and
-// this is a value — the marker `withParsedSegments` stamps on what it derived.
-import { APARTE_DERIVED_SEGMENTS } from '../../types/models.js';
 import { resolveConfig } from '../../config/index.js';
-import { AparteMessageRepository } from '../../runtime/message-repository.js';
+import { ChatStore, copyOfMessage, offerStore, type ChatStoreChange } from '../../session/chat-store.js';
 import type { ExportedMessageRepository } from '../../runtime/message-repository.js';
 import { populateBubbleFromMessage, type SyncableBubble } from '../bubble/bubble-sync.js';
-import { parseMarkdownToSegments } from '../../parsers/index.js';
-import type { AparteStreamBlock } from '../../types/stream-blocks.js';
 import { cssEscape } from '../../utils/css-escape.js';
 import { KeptBubble } from '../../utils/kept-bubble.js';
 import { activeElementIn } from '../../utils/event-target.js';
 import { isAwaitingReply } from '../../utils/is-awaiting-reply.js';
-import { isModelReply } from '../../utils/is-model-reply.js';
 import { presenceOn } from '../../utils/presence.js';
 import { revokeAttachmentUrls } from '../../utils/files-to-attachments.js';
 import { uuid } from '../../utils/uuid.js';
-import {
-    stampSegmentOnInsert,
-    adoptMessageSegments,
-    stampSegmentOnUpdate,
-    mergeSegmentUpdate,
-    renumberSegments,
-    openSegmentIds,
-    stampSegmentActivity,
-    isTerminalStatus,
-} from '../../utils/segments.js';
 import { deferHydrationOf } from '../../interop/defer-hydration.js';
 import { CheckpointStateWatcher } from '../../context/checkpoint-state.js';
 import { chatIdOf, dispatchChatEvent } from '../../interop/chat-events.js';
-
-/**
- * An assistant reply handed over as a markdown string, split the way the stream would
- * have split it — fences to `code` segments, `<think>` to a reasoning block, the
- * registered stream blocks to theirs. Anything else comes back untouched: a message
- * that already carries segments, a person's message (their fences are their own), an
- * empty or multimodal content, and plain prose with nothing to split, which keeps the
- * cheaper content path.
- *
- * What it derived, it MARKS — see {@link markDerivedSegments}.
- */
-function withParsedSegments(message: AparteMessage, blocks: AparteStreamBlock[]): AparteMessage {
-    // The model's grammar is the model's: an advisor's message and a notice keep their text.
-    if (!isModelReply(message) || message.segments?.length) return message;
-    if (typeof message.content !== 'string' || !message.content.trim()) return message;
-    const segments = parseMarkdownToSegments(message.content, { blocks });
-    const onlyProse = segments.length <= 1 && segments.every((s) => s.type === 'text');
-    return onlyProse ? message : markDerivedSegments({ ...message, segments });
-}
-
-/**
- * Say that THIS array of segments is core's reading of the message's own `content`,
- * not something the host wrote.
- *
- * Opening a stored conversation runs the parser over every markdown reply, so
- * `getMessages()` can differ from what the store holds. The marker lets the manager's
- * "did anything change?" comparison ignore a derived array, so merely reading a
- * conversation does not bump `updatedAt` or rewrite the stored row.
- *
- * Non-enumerable on purpose: a spread, `JSON.stringify` and a storage adapter never
- * carry it, so nothing of this reaches the wire. Which is also why every place that
- * copies a marked message has to put it back — {@link adoptMessageSegments} and the
- * stamping spread below both return a fresh object.
- */
-function markDerivedSegments<T extends object>(message: T): T {
-    Object.defineProperty(message, APARTE_DERIVED_SEGMENTS, { value: true, enumerable: false });
-    return message;
-}
-
-/** True when {@link withParsedSegments} is the author of this message's segments. */
-function hasDerivedSegments(message: AparteMessage): boolean {
-    return (message as unknown as Record<symbol, unknown>)[APARTE_DERIVED_SEGMENTS] === true;
-}
 
 /** A tag the engine rejects still gets a date. */
 function longDate(at: Date, tag?: string): string {
@@ -224,7 +165,80 @@ export class AparteChatViewport extends HTMLElement {
     private _spacerRafId: number | null = null;
     private _spacerFrozenUntil: number = 0;
     private _layoutTransitionMs: number = 0;
-    private _repo = new AparteMessageRepository();
+    /** The chat's state. The viewport draws it and asks it to change; it keeps no copy. */
+    private readonly _store = new ChatStore(() => resolveConfig(this));
+
+    /** Draw one change. The bubble first: a list rebuilt around it must not delay the paint. */
+    private _draw(change: ChatStoreChange): void {
+        switch (change.type) {
+            case 'text':
+                this._notifyBubble(change.messageId, 'appendToken', change.chunk);
+                if (change.replace) break;
+                this._autoScroll();
+                this._scheduleSpacerUpdate();
+                break;
+            case 'segment-text': {
+                // Once per chunk, so the chat's id is looked up once per connection.
+                const { messageId, segmentId, chunk } = change;
+                const targetId = this._chatIdOnce();
+                const detail: AparteSegmentUpdateEventDetail = targetId === undefined
+                    ? { messageId, segmentId, content: chunk, append: true }
+                    : { messageId, segmentId, content: chunk, append: true, targetId };
+                this.dispatchEvent(new CustomEvent('aparte-segment-update', { bubbles: true, composed: true, detail }));
+                this._notifyBubble(messageId, 'appendToSegment', chunk, segmentId);
+                this._autoScroll();
+                break;
+            }
+            case 'segment-added':
+                this._notifyBubble(change.messageId, 'addSegment', change.segment);
+                this._autoScroll();
+                break;
+            case 'segment-updated':
+                this._notifyBubble(change.messageId, 'updateSegment', { segmentId: change.segmentId, updates: change.updates });
+                break;
+            case 'segment-removed':
+                this._notifyBubble(change.messageId, 'removeSegment', change.segmentId);
+                break;
+            case 'usage':
+                this._notifyBubble(change.messageId, 'setUsage', change.usage);
+                break;
+            case 'step':
+                this._notifyBubble(change.messageId, 'setStep', { name: change.name, detail: change.detail });
+                break;
+            case 'message-completed':
+                this._notifyBubble(change.messageId, 'complete', { status: 'completed' });
+                this._syncBusy();
+                this._recalculateSpacer();
+                break;
+            case 'message-updated':
+                this._notifyBubble(change.messageId, 'update', change.updates);
+                if (change.updates.status) this._syncBusy();
+                this._autoScroll();
+                this._announceWrite(change.message, 'update');
+                break;
+            case 'message-added':
+                this._drawAdded(change.message, change);
+                break;
+            case 'path':
+                this._reRenderActivePath();
+                break;
+            case 'removed':
+                // In framework-managed mode the host (Angular @for, React, etc.) owns the bubble
+                // DOM. Removing nodes from under it triggers `NotFoundError: Failed to execute
+                // 'insertBefore'` on its next pass, because its view tree no longer matches the
+                // DOM. It reconciles when its message array changes.
+                if (this._frameworkManagedDOM) break;
+                for (const id of change.messageIds) {
+                    this.querySelector('.aparte-messages-wrapper')
+                        ?.querySelector(`aparte-chat-bubble[message-id="${cssEscape(id)}"]`)?.remove();
+                }
+                break;
+            case 'cleared':
+                this._afterClear();
+                break;
+        }
+    }
+
     private _isAutoScrollEnabled: boolean = true;
     /** The last scroll position we saw, so growth can be told from a gesture. */
     private _lastScrollTop = 0;
@@ -320,9 +334,6 @@ export class AparteChatViewport extends HTMLElement {
      */
     private _frameworkManagedDOM = false;
 
-    /** Inside `setMessages`: each append leaves the layout work to the end of the loop. */
-    private _bulkAppend = false;
-
     static get observedAttributes(): string[] {
         return ['scroll-threshold', 'max-rendered-bubbles', 'loading'];
     }
@@ -396,6 +407,8 @@ export class AparteChatViewport extends HTMLElement {
 
     constructor() {
         super();
+        offerStore(this, () => this._store);
+        this._store.subscribe((change) => this._draw(change));
         this._handleScroll = this._handleScroll.bind(this);
         this._handleScrollEnd = this._handleScrollEnd.bind(this);
     }
@@ -562,15 +575,8 @@ export class AparteChatViewport extends HTMLElement {
      * @param chunk - Token chunk to append
      */
     appendToken(messageId: string, chunk: string): void {
-        const message = this._getOrCreateMessage(messageId);
-
-        // Append to simple content
-        message.content = (message.content || '') + chunk;
-
-        // Notify bubble
-        this._notifyBubble(messageId, 'appendToken', chunk);
-        this._autoScroll();
-        this._scheduleSpacerUpdate();
+        this._store.ensure(messageId);
+        this._store.appendText(messageId, chunk);
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -584,45 +590,8 @@ export class AparteChatViewport extends HTMLElement {
      * @param chunk - Content to append
      */
     appendToSegment(messageId: string, segmentId: string, chunk: string): void {
-        const message = this._getOrCreateMessage(messageId);
-
-        // Find or create segment
-        if (!message.segments) {
-            message.segments = [];
-        }
-
-        // REPLACE the segment, never mutate it in place. The bubble holds the very
-        // same object — `addSegment` handed one object to the repo and to the bubble —
-        // and it appends this chunk itself (see `_notifyBubble` below). Mutating here
-        // made the two writes land on one object, so every chunk appeared twice, in
-        // the model AND on screen ("BonjourBonjour le le monde"). Each view now owns
-        // the value it advances.
-        const index = message.segments.findIndex(s => s.id === segmentId);
-        const segment = index === -1 ? undefined : message.segments[index];
-        if (segment && 'content' in segment) {
-            message.segments[index] = {
-                ...segment,
-                content: (segment as { content: string }).content + chunk,
-                // Content arriving IS the segment's activity, so this is what
-                // `endedAt` measures. Without it a thinking block's end would be
-                // whenever someone happened to notice it had stopped — the end of
-                // the turn, or the start of the next segment — and both of those
-                // silently fold the waiting that followed into the duration.
-                ...stampSegmentActivity(segment),
-            } as AparteSegment;
-        }
-
-        // Dispatch segment update event. Once per chunk, so the chat's id is looked up once per
-        // connection (`_chatIdOnce`), not by a climb up the DOM each time.
-        const targetId = this._chatIdOnce();
-        const detail: AparteSegmentUpdateEventDetail = targetId === undefined
-            ? { messageId, segmentId, content: chunk, append: true }
-            : { messageId, segmentId, content: chunk, append: true, targetId };
-        this.dispatchEvent(new CustomEvent('aparte-segment-update', { bubbles: true, composed: true, detail }));
-
-        // Notify bubble
-        this._notifyBubble(messageId, 'appendToSegment', chunk, segmentId);
-        this._autoScroll();
+        this._store.ensure(messageId);
+        this._store.appendToSegment(messageId, segmentId, chunk);
     }
 
     /** The chat this viewport is in, while it stays connected — see `appendToSegment`. */
@@ -658,13 +627,13 @@ export class AparteChatViewport extends HTMLElement {
         // own message. Anything else is refused rather than routed — a turn that left
         // the path, or two open turns (a retry superseded one): losing the tail is
         // visible, writing it onto someone else's message is not.
-        const head = this._repo.headId;
-        const open = this._repo.getAllMessages().filter((m) => (m as { isStreaming?: boolean }).isStreaming);
+        const head = this._store.headId;
+        const open = this._store.getAllMessages().filter((m) => (m as { isStreaming?: boolean }).isStreaming);
         if (open.length === 0) return head;
         if (open.length > 1) return null;
         const streaming = open[0]!.id;
         if (streaming === head) return head;
-        return this._repo.getMessages().some((m) => m.id === streaming) ? streaming : null;
+        return this._store.getMessages().some((m) => m.id === streaming) ? streaming : null;
     }
 
     /**
@@ -685,14 +654,7 @@ export class AparteChatViewport extends HTMLElement {
      * else's message is not.
      */
     private _streamingMessageId(): string | null {
-        const head = this._repo.headId;
-        let atHead: string | null = null;
-        for (const message of this._repo.getAllMessages()) {
-            if (!(message as { isStreaming?: boolean }).isStreaming) continue;
-            if (message.id !== head) return message.id;
-            atHead = message.id;
-        }
-        return atHead;
+        return this._store.streamingId;
     }
 
     /**
@@ -745,27 +707,8 @@ export class AparteChatViewport extends HTMLElement {
         const messageId = typeof messageIdOrSegment === 'string' ? messageIdOrSegment : this._activeMessageId();
         const segment = typeof messageIdOrSegment === 'string' ? maybeSegment : messageIdOrSegment;
         if (!messageId || !segment) return;
-
-        const message = this._getOrCreateMessage(messageId);
-        if (!message.segments) {
-            message.segments = [];
-        }
-        // Identity and start time land BEFORE anyone sees the object: the repo and
-        // the bubble are handed the same segment, so a later stamp would leave one
-        // of the two holding an unstamped copy. This is one of exactly two places
-        // that writes those fields (`aparte-chat-host` is the other) — see
-        // `utils/segments.ts` for why it is not the parser.
-        const stamped = stampSegmentOnInsert(
-            message.segments, segment, messageId,
-            // THIS chat's defaults, not the page's: two chats on one page can be
-            // configured differently, and the config seam is per instance.
-            resolveConfig(this).getSegmentDefaults(segment.type),
-        );
-        message.segments.push(stamped);
-
-        // Notify bubble to render the new segment
-        this._notifyBubble(messageId, 'addSegment', stamped);
-        this._autoScroll();
+        this._store.ensure(messageId);
+        this._store.addSegment(messageId, segment);
     }
 
     /**
@@ -781,22 +724,7 @@ export class AparteChatViewport extends HTMLElement {
         const messageId = clientForm ? this._activeMessageId() : a;
         const segmentId = clientForm ? a : (b as string);
         const updates = clientForm ? (b as Partial<AparteSegment>) : (c as Partial<AparteSegment>);
-        if (!messageId) return;
-
-        const message = this._repo.getMessageById(messageId);
-        if (!message?.segments) return;
-
-        const segmentIndex = message.segments.findIndex(s => s.id === segmentId);
-        if (segmentIndex !== -1) {
-            const current = message.segments[segmentIndex]!;
-            // An update that settles the segment carries its `endedAt`. Stamped
-            // here rather than at each call site, so `completeSegment`, a tool
-            // resolution and an app's own `updateSegment` all measure alike.
-            const stamped = stampSegmentOnUpdate(current, updates);
-            message.segments[segmentIndex] = mergeSegmentUpdate(current, stamped);
-
-            this._notifyBubble(messageId, 'updateSegment', { segmentId, updates: stamped });
-        }
+        if (messageId) this._store.updateSegment(messageId, segmentId, updates);
     }
 
     /**
@@ -809,18 +737,7 @@ export class AparteChatViewport extends HTMLElement {
         const clientForm = b === undefined;
         const messageId = clientForm ? this._activeMessageId() : a;
         const segmentId = clientForm ? a : b;
-        if (!messageId || !segmentId) return;
-
-        const message = this._repo.getMessageById(messageId);
-        if (message?.segments) {
-            const idx = message.segments.findIndex(s => s.id === segmentId);
-            if (idx !== -1) {
-                message.segments.splice(idx, 1);
-                // `index` is a position, so a removal has to close the gap it left.
-                renumberSegments(message.segments);
-            }
-        }
-        this._notifyBubble(messageId, 'removeSegment', segmentId);
+        if (messageId && segmentId) this._store.removeSegment(messageId, segmentId);
     }
 
     /**
@@ -846,9 +763,7 @@ export class AparteChatViewport extends HTMLElement {
      * since the popover it opens belongs to the app.
      */
     setUsage(messageId: string, usage: AparteUsage): void {
-        const message = this._repo.getMessageById(messageId);
-        if (message) message.usage = usage;
-        this._notifyBubble(messageId, 'setUsage', usage);
+        this._store.setUsage(messageId, usage);
     }
 
     /**
@@ -856,7 +771,7 @@ export class AparteChatViewport extends HTMLElement {
      * or `null` for none. Live only: handed to the bubble, never written on the message.
      */
     setStep(messageId: string, name: string | null, detail?: Record<string, unknown>): void {
-        this._notifyBubble(messageId, 'setStep', { name, detail });
+        this._store.setStep(messageId, name, detail);
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -867,39 +782,9 @@ export class AparteChatViewport extends HTMLElement {
      * Mark a message as finished streaming
      */
     completeMessage(messageId: string): void {
-        const message = this._repo.getMessageById(messageId);
-        if (message) {
-            message.isStreaming = false;
-            message.status = 'completed';
-
-            // The message's end IS its segments' end: nothing in the stream says a
-            // thinking block is over. Routed through `updateSegment` rather than
-            // written onto the objects, so the bubble is told as well — a silent
-            // mutation stamped the model and left the renderer thinking it was still
-            // streaming, which is exactly what a browser run showed.
-            this._settleSegments(messageId, message);
-
-            this._notifyBubble(messageId, 'complete', { status: 'completed' });
-            this._syncBusy();
-            this._recalculateSpacer();
-        }
+        this._store.complete(messageId);
     }
 
-    /**
-     * Close a finished message's still-open segments, one `updateSegment` each.
-     *
-     * Deliberately NOT a loop that writes `isStreaming` onto the objects: that path
-     * stamps the model and tells the bubble nothing, so a renderer never learns its
-     * segment settled — no `endedAt` in the rendered label, and no final Markdown
-     * flush either. Going through `updateSegment` reuses the one path that does
-     * both.
-     */
-    private _settleSegments(messageId: string, message: AparteMessage): void {
-        if (!message.segments) return;
-        for (const id of openSegmentIds(message.segments)) {
-            this.updateSegment(messageId, id, { isStreaming: false });
-        }
-    }
 
     /**
      * Atomic update for a message by ID
@@ -912,29 +797,7 @@ export class AparteChatViewport extends HTMLElement {
      * wants to show one has the event.
      */
     updateMessage(messageId: string, updates: Partial<AparteMessage>): void {
-        const message = this._repo.getMessageById(messageId);
-        if (!message) return;
-
-        // Apply updates to internal state
-        Object.assign(message, updates);
-
-        // Map AparteStatus to isStreaming for legacy bubble support
-        if (updates.status) {
-            message.isStreaming = updates.status === 'streaming' || updates.status === 'pending';
-            // …and close the segments, because THIS is the path a completed turn
-            // takes: both agent loops report the end with
-            // `updateMessage({ status: 'completed' })`, and `completeMessage()` is
-            // called by nobody. Without this a thinking segment kept `isStreaming`
-            // unset forever and never recorded an `endedAt` — the duration only
-            // worked for tool calls, which settle by their own status.
-            if (isTerminalStatus(updates.status)) this._settleSegments(messageId, message);
-        }
-
-        // Notify bubble
-        this._notifyBubble(messageId, 'update', updates);
-        if (updates.status) this._syncBusy();
-        this._autoScroll();
-        this._announceWrite(message, 'update');
+        this._store.update(messageId, updates);
     }
 
     /**
@@ -959,18 +822,7 @@ export class AparteChatViewport extends HTMLElement {
      * which both records the message and creates its bubble element.
      */
     addMessage(message: AparteMessage): void {
-        // Adopted, not stamped: this writes straight to the repository, so it is the
-        // caller handing over a message they already hold rather than a turn starting.
-        const stored = adoptMessageSegments({ ...message });
-        // Same rule as `appendMessage`: a message that ARRIVES streaming (a pending
-        // shell, a reply the host is about to write into) is a streaming one in the
-        // tree, or the manual-stream path — which used to invent this message with
-        // `isStreaming: true` — would stop making the transcript read-only.
-        if (isAwaitingReply(message)) stored.isStreaming = true;
-        this._repo.addOrUpdateMessage(this._repo.headId, stored);
-        this._pruneRenderedBubbles();
-        this._syncBusy();
-        this._autoScroll();
+        this._store.record(message);
     }
 
     /**
@@ -981,60 +833,17 @@ export class AparteChatViewport extends HTMLElement {
      * the framework owns the DOM and will create the bubble element itself.
      */
     appendMessage(message: AparteMessage, options?: { historical?: boolean }): void {
-        /*
-         * A message may arrive with its segments already populated, and the two reasons
-         * are not the same act: an app injecting a prefix or the client's own error
-         * fallback is producing something NOW, while `setMessages` is handing back
-         * something that happened. Both used to take the live path, so reloading a
-         * three-week-old conversation stamped every one of its segments with `Date.now()`.
-         *
-         * Provenance is a parameter and not a guess. "Arrived with its segments" cannot
-         * mean "historical" — `AparteClient` appends a message with a ready-made error
-         * segment live, and a consumer streaming into a seeded segment is doing the same
-         * thing. Defaulting to live keeps every existing caller's behaviour.
-         *
-         * Either way the segments go through a seam and into a NEW array, so `index`
-         * follows the position and the caller's array is not retained.
-         */
-        /*
-         * One grammar, both paths. A reply that arrives as a markdown STRING — from a
-         * loop of your own, a store's `setMessages`, an `importTree` — went to the prose
-         * renderer as it was, and the fence the stream would have made a `code` segment
-         * (the card, the filename, the copy button) came out as a bare <pre>; a
-         * `<think>` stayed text. The guide even told the consumer to run
-         * `parseMarkdownToSegments` by hand first. Core knows the grammar: the same
-         * parser the stream uses, with the same registered blocks, runs here. Only an
-         * assistant's text — a person's fences are their own — and only when there is
-         * something to split: plain prose keeps the cheaper content path.
-         */
-        message = withParsedSegments(message, resolveConfig(this).getStreamBlocks());
-        const stored: AparteMessage = options?.historical
-            ? adoptMessageSegments(message)
-            : message.segments?.length
-                ? { ...message, segments: message.segments.reduce<AparteSegment[]>(
-                    (acc, segment) => {
-                        acc.push(stampSegmentOnInsert(
-                            acc, segment, message.id,
-                            resolveConfig(this).getSegmentDefaults(segment.type),
-                        ));
-                        return acc;
-                    },
-                    [],
-                ) }
-                : { ...message };
-        // The model's own flag, from the same predicate the bubble's `streaming`
-        // attribute uses below. `updateMessage` maps a status to it; a message that
-        // ARRIVES streaming (the client appends a pending shell, a host appends a
-        // reply it is about to write into) used to reach the repository without it,
-        // so `_streamingMessageId()` — and everything read-only that hangs off it —
-        // could not see a turn that had not yet been updated once. Not for a
-        // historical message: a conversation saved mid-reply is a record, not a turn.
-        if (!options?.historical && isAwaitingReply(message)) stored.isStreaming = true;
-        // Both branches above copy the object, and the marker is non-enumerable, so it
-        // has to be put back on the copy the repository will hold — `getMessages()`
-        // hands that very object to the store's comparison.
-        if (hasDerivedSegments(message)) markDerivedSegments(stored);
-        this._repo.addOrUpdateMessage(this._repo.headId, stored);
+        this._store.append(copyOfMessage(message), options);
+    }
+
+    /** A message joined the path: its bubble, and the scroll that goes with it. */
+    private _drawAdded(message: AparteMessage, how: { historical: boolean; quiet: boolean; recorded?: boolean }): void {
+        if (how.recorded) {
+            this._pruneRenderedBubbles();
+            this._syncBusy();
+            this._autoScroll();
+            return;
+        }
         if (!this._frameworkManagedDOM) {
             const wrapper = this.querySelector('.aparte-messages-wrapper');
             if (wrapper) {
@@ -1064,18 +873,12 @@ export class AparteChatViewport extends HTMLElement {
                 // Attributes alone can't carry segments / attachments / usage —
                 // push them through the same helper the full render path uses,
                 // or an imperatively appended message renders text-only.
-                //
-                // `stored`, not `message`: the bubble has to see the STAMPED segments
-                // the repository holds. Handed the caller's object it rendered ones
-                // with no `index` or `startedAt`, so the same segment was stamped in
-                // the model and bare on screen — and an app reading them back off the
-                // bubble got the bare ones.
-                populateBubbleFromMessage(bubble as unknown as SyncableBubble, stored);
+                populateBubbleFromMessage(bubble as unknown as SyncableBubble, message);
             }
         }
-        if (!options?.historical && !this._bulkAppend) this._announceWrite(stored, 'append');
         // A whole conversation set at once does the layout work below once, at the end.
-        if (this._bulkAppend) return;
+        if (how.quiet) return;
+        if (!how.historical) this._announceWrite(message, 'append');
         this._pruneRenderedBubbles();
         this._syncBusy();
         // User sending always anchors to bottom regardless of scroll position — and it
@@ -1108,9 +911,7 @@ export class AparteChatViewport extends HTMLElement {
         if (options?.append) {
             this.appendToken(lastId, content);
         } else {
-            const message = this._repo.getMessageById(lastId);
-            if (message) message.content = content;
-            this._notifyBubble(lastId, 'appendToken', content);
+            this._store.setText(lastId, content);
         }
     }
 
@@ -1122,22 +923,11 @@ export class AparteChatViewport extends HTMLElement {
      * @returns The index of the new branch in the siblings array, or 0 on failure.
      */
     addBranch(messageId: string): number {
-        const meta = this._repo.getMessage(messageId);
-        if (!meta) return 0;
-
-        const newMsg: AparteMessage = {
-            id: uuid(),
-            role: 'assistant',
-            content: '',
-            status: 'pending',
-            timestamp: Date.now(),
-        };
-        this._repo.addOrUpdateMessage(meta.parentId, newMsg);
-        this._repo.switchToBranch(newMsg.id);
-        this._reRenderActivePath();
-
-        const siblings = this._repo.getBranches(newMsg.id);
-        return siblings.indexOf(newMsg.id);
+        const parentId = this._store.getParentId(messageId);
+        if (parentId === undefined) return 0;
+        const id = uuid();
+        this._store.insert(parentId, { id, role: 'assistant', content: '', status: 'pending', timestamp: Date.now() });
+        return this._store.getBranches(id).indexOf(id);
     }
 
     /**
@@ -1152,23 +942,7 @@ export class AparteChatViewport extends HTMLElement {
      * Returns the new message's ID, or null if `existingId` is not found.
      */
     addSiblingOf(existingId: string, newMessage: AparteMessage): string | null {
-        const meta = this._repo.getMessage(existingId);
-        if (!meta) return null;
-
-        // User messages: new response is a child (keep user on active path).
-        // Assistant messages: new response is a sibling (replace old response).
-        const parentId = meta.message.role === 'user'
-            ? existingId
-            : meta.parentId;
-        // A retry starts a turn here: the sibling arrives pending, and the model's
-        // flag has to say so from this moment (see `appendMessage`), not from the
-        // first `updateMessage` — the rebuild below already pushes the busy state.
-        const stored: AparteMessage = { ...newMessage };
-        if (isAwaitingReply(newMessage)) stored.isStreaming = true;
-        this._repo.addOrUpdateMessage(parentId, stored);
-        this._repo.switchToBranch(newMessage.id);
-        this._reRenderActivePath();
-        return newMessage.id;
+        return this._store.addSiblingOf(existingId, newMessage);
     }
 
     /**
@@ -1181,7 +955,7 @@ export class AparteChatViewport extends HTMLElement {
         // a programmatic call). The stored flag, so the arrows and this guard agree in
         // both modes — the repository cannot answer for a framework-managed turn.
         if (this._busy) return;
-        const siblings = this._repo.getBranches(messageId);
+        const siblings = this._store.getBranches(messageId);
         const currentIdx = siblings.indexOf(messageId);
         if (currentIdx === -1) return;
 
@@ -1201,8 +975,7 @@ export class AparteChatViewport extends HTMLElement {
         this._isAutoScrollEnabled = this._isAtBottom();
         this._updateScrollButton();
 
-        this._repo.switchToBranch(siblings[targetIdx]!);
-        this._reRenderActivePath();
+        this._store.switchTo(siblings[targetIdx]!);
     }
 
     /**
@@ -1211,25 +984,7 @@ export class AparteChatViewport extends HTMLElement {
      * discards stale sibling branches so the regenerated response starts alone.
      */
     truncateResponsesAfter(userMessageId: string): void {
-        const prevMessages = this._repo.getMessages();
-        this._repo.clearChildren(userMessageId);
-
-        // In framework-managed mode the host (Angular @for, React, etc.) owns
-        // the bubble DOM. Removing nodes from under it triggers
-        // `NotFoundError: Failed to execute 'insertBefore'` on the next change
-        // detection cycle because the framework's view tree no longer matches
-        // the actual DOM. Skip the manual cleanup and let the framework
-        // reconcile when the consumer updates its message array.
-        if (!this._frameworkManagedDOM) {
-            const wrapper = this.querySelector('.aparte-messages-wrapper');
-            if (wrapper) {
-                const startIdx = prevMessages.findIndex(m => m.id === userMessageId);
-                const toRemove = startIdx >= 0 ? prevMessages.slice(startIdx + 1) : [];
-                for (const m of toRemove) {
-                    wrapper.querySelector(`aparte-chat-bubble[message-id="${cssEscape(m.id)}"]`)?.remove();
-                }
-            }
-        }
+        this._store.removeAnswersTo(userMessageId);
     }
 
     /**
@@ -1237,28 +992,14 @@ export class AparteChatViewport extends HTMLElement {
      * Used by edit to truncate history before re-generating.
      */
     truncateFrom(messageId: string): void {
-        const allMsgs = this._repo.getMessages();
-        const startIdx = allMsgs.findIndex(m => m.id === messageId);
-        if (startIdx === -1) return;
-
-        const toRemove = allMsgs.slice(startIdx).map(m => m.id);
-        this._repo.resetHead(messageId);
-
-        // See the note in truncateResponsesAfter: skip DOM ops when a framework
-        // owns the bubble elements.
-        if (!this._frameworkManagedDOM) {
-            const wrapper = this.querySelector('.aparte-messages-wrapper');
-            for (const id of toRemove) {
-                wrapper?.querySelector(`aparte-chat-bubble[message-id="${cssEscape(id)}"]`)?.remove();
-            }
-        }
+        this._store.removeFrom(messageId);
     }
 
     /**
      * Get a message by ID
      */
     getMessage(messageId: string): AparteMessage | undefined {
-        return this._repo.getMessageById(messageId);
+        return this._store.getMessage(messageId);
     }
 
     /**
@@ -1267,7 +1008,7 @@ export class AparteChatViewport extends HTMLElement {
      * `exportTree()` is what returns every sibling.
      */
     getMessages(): AparteMessage[] {
-        return this._repo.getMessages();
+        return this._store.getMessages();
     }
 
     /**
@@ -1275,7 +1016,7 @@ export class AparteChatViewport extends HTMLElement {
      * The returned snapshot can be persisted and restored via `importTree()`.
      */
     exportTree(): ExportedMessageRepository {
-        return this._repo.export();
+        return this._store.exportTree();
     }
 
     /**
@@ -1293,27 +1034,7 @@ export class AparteChatViewport extends HTMLElement {
         // very attachment objects currently in the repo — which is exactly what a
         // conversation load does. See the note in `clearAll`.
         this.clearAll({ revokeAttachments: false });
-        // A snapshot is history by definition, and this is the path that used to write
-        // it to the repository RAW — so `messageId`/`index` stayed whatever the storage
-        // held, and a tree saved before those fields existed came back without them.
-        // It also runs AFTER `setMessages` on a conversation load, so whatever that
-        // stamped was being replaced by this anyway: two paths, one of them silent.
-        // One grammar, THREE paths. `appendMessage` has run the stream's parser over a
-        // reply that arrived as a markdown string since 0.16 — and its docblock names
-        // this one as covered. It was not: a tree went to the repository raw, and since
-        // the controller runs `setMessages` and then this, the raw snapshot won on every
-        // conversation that had ever persisted a tree. The fence came back as bare prose.
-        const blocks = resolveConfig(this).getStreamBlocks();
-        this._repo.import({
-            ...tree,
-            messages: tree.messages.map((entry) => {
-                const parsed = withParsedSegments(entry.message, blocks);
-                const message = adoptMessageSegments(parsed);
-                if (hasDerivedSegments(parsed)) markDerivedSegments(message);
-                return { ...entry, message };
-            }),
-        });
-        this._reRenderActivePath();
+        this._store.importTree(tree);
     }
 
     /**
@@ -1328,7 +1049,7 @@ export class AparteChatViewport extends HTMLElement {
     clearAll(options?: { revokeAttachments?: boolean }): void {
         /*
          * Release the attachments' object URLs before dropping the messages: after
-         * `_repo.clear()` there is no way left to reach them, and nothing else
+         * `_store.clear()` there is no way left to reach them, and nothing else
          * revoked them — so every `File` a session had sent stayed reachable for
          * the life of the page.
          *
@@ -1345,13 +1066,17 @@ export class AparteChatViewport extends HTMLElement {
          */
         if (options?.revokeAttachments !== false) {
             // Every branch, not the active path: a retry or an edit takes a message off
-            // the path with whatever it carried, and `_repo.clear()` below makes those
+            // the path with whatever it carried, and `_store.clear()` below makes those
             // unreachable — the one case where nothing else can ever release them.
-            for (const message of this._repo.getAllMessages()) {
+            for (const message of this._store.getAllMessages()) {
                 revokeAttachmentUrls(message.attachments);
             }
         }
-        this._repo.clear();
+        this._store.clear();
+    }
+
+    /** The transcript is empty, or another chat's: nothing of the one before stays on screen. */
+    private _afterClear(): void {
         // An empty transcript streams nothing: the busy flag is derived from the
         // repository, and this is the one path that empties it without a status.
         this._syncBusy();
@@ -1383,16 +1108,8 @@ export class AparteChatViewport extends HTMLElement {
         // Same reason as `importTree`: the incoming messages may BE the outgoing
         // ones, and a conversation the user can switch back to still holds them.
         this.clearAll({ revokeAttachments: false });
-        this._bulkAppend = true;
-        try {
-            for (const m of messages) {
-                // Historical by definition: this replaces the transcript with a list the
-                // caller already had. Nothing here is starting now.
-                this.appendMessage(m, { historical: true });
-            }
-        } finally {
-            this._bulkAppend = false;
-        }
+        // Historical by definition: a list the caller already had. Nothing here is starting now.
+        this._store.load(messages);
         /*
          * The layout work each append does, done once. Each one measured the spacer and
          * each person's message started a smooth scroll, and each of those forced a layout
@@ -1456,22 +1173,6 @@ export class AparteChatViewport extends HTMLElement {
     // ─────────────────────────────────────────────────────────────────────────
     // Private Helpers
     // ─────────────────────────────────────────────────────────────────────────
-
-    private _getOrCreateMessage(messageId: string): AparteMessage {
-        const existing = this._repo.getMessageById(messageId);
-        if (existing) return existing;
-
-        const message: AparteMessage = {
-            id: messageId,
-            role: 'assistant',
-            content: '',
-            timestamp: Date.now(),
-            isStreaming: true,
-            status: 'streaming'
-        };
-        this._repo.addOrUpdateMessage(this._repo.headId, message);
-        return message;
-    }
 
     private readonly _keptBubble = new KeptBubble();
 
@@ -1581,12 +1282,12 @@ export class AparteChatViewport extends HTMLElement {
      * framework can re-render from updated signal state.
      */
     private _reRenderActivePath(): void {
-        const activeMessages = this._repo.getMessages();
+        const activeMessages = this._store.getMessages();
 
         // Compute sibling metadata once and reuse — keeps the event payload
         // identical between framework-managed and default DOM modes.
         const siblingsInfo: AparteSiblingInfo[] = activeMessages.map(m => {
-            const sibs = this._repo.getBranches(m.id);
+            const sibs = this._store.getBranches(m.id);
             return { id: m.id, count: sibs.length, index: sibs.indexOf(m.id) };
         });
 

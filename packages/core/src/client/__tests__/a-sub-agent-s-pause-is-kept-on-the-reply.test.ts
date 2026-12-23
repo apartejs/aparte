@@ -7,12 +7,12 @@
  * closed by a Stop or a new message. A reload resumes it with the reply's own paused calls.
  */
 import { describe, it, expect, afterEach } from 'vitest';
-import { AparteClient } from '../aparte-client.js';
+import { turnHarness, type TurnHarness, type TurnHarnessOptions } from '../../__tests__/turn-harness.js';
 import { AparteConfig } from '../../config/index.js';
 import type { AparteMessage, AparteSegment } from '../../types/index.js';
 import type { AparteStreamRunOptions } from '../stream-adapter.js';
 
-afterEach(() => { document.body.innerHTML = ''; });
+afterEach(() => { harness.dispose(); document.body.innerHTML = ''; });
 
 function chat(initial: AparteMessage[] = []) {
     const messages: AparteMessage[] = structuredClone(initial);
@@ -43,11 +43,8 @@ const config = () => {
     return cfg;
 };
 
-const send = async (client: AparteClient, content = 'go'): Promise<void> => {
-    const c = client as unknown as { _beginUserTurn: () => void; _handleSend: (e: Event) => Promise<void> };
-    c._beginUserTurn();
-    await c._handleSend(new CustomEvent('aparte-send', { detail: { content } }));
-};
+let harness: TurnHarness;
+const open = (options: TurnHarnessOptions): TurnHarness => (harness = turnHarness(options));
 
 /** A server run that pauses on a call of its sub-agent `Researcher`. */
 const pausesOnTheSubAgent = (opts: AparteStreamRunOptions): void => {
@@ -69,28 +66,28 @@ describe('a sub-agent’s pause is kept on the reply', () => {
         const { el, messages } = chat();
         let atPause: AparteMessage | undefined;
         el.addEventListener('aparte-message-paused', () => { atPause = structuredClone(replyOf(messages)); });
-        const client = new AparteClient({
-            config: config(), autoRegister: false, targetResolver: () => el,
+        const h = open({
+            config: config(), target: el,
             streamRunner: async (opts) => { pausesOnTheSubAgent(opts); return undefined; },
             // Nobody answers: the pause stands until a Stop.
             approvalResolver: (_call, signal) => new Promise((_r, reject) => signal.addEventListener('abort', () => reject(Object.assign(new Error('stop'), { name: 'AbortError' })))),
         });
-        const sending = send(client);
+        const sending = h.send('go');
         await new Promise((r) => setTimeout(r, 0));
         expect(atPause?.deferredCalls).toEqual([{
             toolCallId: 's1', name: 'read_file', input: { path: 'x' }, reason: 'approval',
             agentId: 'a1', agentName: 'Researcher', ticket: 'T',
         }]);
         // A Stop closes it: nothing will answer it now.
-        client.abort();
+        h.client.abort();
         await sending;
         expect(replyOf(messages).deferredCalls).toBeUndefined();
     });
 
     it('keeps nothing for a pause on the reply’s own call, whose row says it', async () => {
         const { el, messages } = chat();
-        const client = new AparteClient({
-            config: config(), autoRegister: false, targetResolver: () => el,
+        const h = open({
+            config: config(), target: el,
             streamRunner: async (opts) => {
                 opts.emitter({ type: 'run-start' });
                 opts.emitter({ type: 'tool-start', toolCallId: 'c1', name: 'pick_file', input: {} });
@@ -98,7 +95,7 @@ describe('a sub-agent’s pause is kept on the reply', () => {
                 return undefined;
             },
         });
-        await send(client);
+        await h.send('go');
         expect(replyOf(messages).deferredCalls).toBeUndefined();
     });
 
@@ -108,11 +105,11 @@ describe('a sub-agent’s pause is kept on the reply', () => {
             deferredCalls: [{ toolCallId: 's1', name: 'read_file', input: {}, reason: 'approval', agentId: 'a1', ticket: 'T' }],
         };
         const { el, messages } = chat([{ id: 'u1', role: 'user', content: 'go', timestamp: 1 }, reply]);
-        const client = new AparteClient({
-            config: config(), autoRegister: false, targetResolver: () => el,
+        const h = open({
+            config: config(), target: el,
             streamRunner: async (opts) => { opts.emitter({ type: 'run-start' }); opts.emitter({ type: 'run-done' }); return undefined; },
         });
-        await send(client, 'something else');
+        await h.send('something else');
         expect(messages.find((m) => m.id === 'r1')!.deferredCalls).toBeUndefined();
     });
 
@@ -128,8 +125,8 @@ describe('a sub-agent’s pause is kept on the reply', () => {
         const { el, messages } = chat([{ id: 'u1', role: 'user', content: 'go', timestamp: 1 }, reply]);
         const runs: AparteStreamRunOptions[] = [];
         const asked: unknown[] = [];
-        const client = new AparteClient({
-            config: config(), autoRegister: false, targetResolver: () => el,
+        const h = open({
+            config: config(), target: el,
             streamRunner: async (opts) => {
                 runs.push(opts);
                 expect(messages.find((m) => m.id === 'r1')!.deferredCalls, 'spent before the resume leaves').toBeUndefined();
@@ -139,7 +136,7 @@ describe('a sub-agent’s pause is kept on the reply', () => {
             },
             approvalResolver: async (call) => { asked.push(call); return { approved: true }; },
         });
-        expect(await client.resumeDeferred(el)).toBe(true);
+        expect(await h.client.resumeDeferred(el)).toBe(true);
         expect(asked).toEqual([
             { id: 'c1', name: 'write_file', input: {} },
             { id: 's1', name: 'read_file', input: { path: 'x' }, agent: { id: 'a1', name: 'Researcher' } },

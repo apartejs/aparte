@@ -7,7 +7,7 @@
  * segment as `appCode`, and the error renderer receives it.
  */
 import { describe, it, expect, afterEach } from 'vitest';
-import { AparteClient } from '../aparte-client.js';
+import { turnHarness } from '../../__tests__/turn-harness.js';
 import { AparteConfig, aparteGlobalConfig } from '../../config/index.js';
 import { AparteError, AparteErrorCode } from '../../types/errors.js';
 import { createAgentStreamRunner } from '../agent-runner.js';
@@ -38,8 +38,12 @@ async function failWith(streamRunner: AparteStreamRunner) {
     const cfg = new AparteConfig();
     cfg.registerAIProvider({ id: 'mock', getMetadata: () => ({ id: 'mock', name: 'M' }), getModels: () => [{ id: 'm', name: 'M' }], chat: async () => '' } as never);
     cfg.setModelConfig({ defaultProvider: 'mock', defaultModel: 'm' });
-    const client = new AparteClient({ config: cfg, autoRegister: false, targetResolver: () => el as never, streamRunner } as never);
-    await (client as unknown as { _handleSend: (e: Event) => Promise<void> })._handleSend(new CustomEvent('aparte-send', { detail: { content: 'hi' } }));
+    const h = turnHarness({ config: cfg, target: el, streamRunner });
+    try {
+        await h.send('hi');
+    } finally {
+        h.dispose();
+    }
     return messages.at(-1)?.segments?.find((s) => s.type === 'error') as AparteErrorSegment | undefined;
 }
 

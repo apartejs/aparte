@@ -48,9 +48,15 @@ describe('a provider-specific option travels in _meta', () => {
             }),
         });
 
-        await (client as unknown as { _handleSend: (e: Event) => Promise<void> })._handleSend(
-            new CustomEvent('aparte-send', { detail: { content: 'continue' } }),
-        );
+        document.body.appendChild(el);
+        client.start();
+        const ended = new Promise<void>((resolve) => {
+            for (const end of ['done', 'error', 'aborted']) el.addEventListener(`aparte-message-${end}`, () => resolve(), { once: true });
+        });
+        el.dispatchEvent(new CustomEvent('aparte-send', { bubbles: true, composed: true, detail: { content: 'continue' } }));
+        await ended;
+        client.stop();
+        el.remove();
 
         const meta = seen[0]?._meta?.['llamacpp'] as { prefill?: string } | undefined;
         expect(meta?.prefill, 'core neither filters nor rewrites the bag').toBe('x');

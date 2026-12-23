@@ -60,6 +60,26 @@ function agent(...answers: (string | 503)[]) {
     return { fetch, bodies };
 }
 
+/** Starts the client, sends on the chat as the composer does, and waits for the turn to end. */
+async function send(client: AparteClient, chat: HTMLElement, content: string): Promise<void> {
+    const listening = new AbortController();
+    const ended = new Promise<void>((resolve) => {
+        for (const end of ['done', 'error', 'aborted']) {
+            chat.addEventListener(`aparte-message-${end}`, () => resolve(), { signal: listening.signal });
+        }
+    });
+    client.start();
+    try {
+        chat.dispatchEvent(new CustomEvent('aparte-send', { bubbles: true, composed: true, detail: { content } }));
+        await ended;
+        // What the turn writes on its way out, after it said it ended.
+        await new Promise((resolve) => { setTimeout(resolve, 0); });
+    } finally {
+        listening.abort();
+        client.stop();
+    }
+}
+
 describe('a failed turn leaves the ids of the thread in place', () => {
     it('every request of the thread starts with the messages of the one before, under the same ids', async () => {
         const a = agent('A0', 503, 'A2', 'A3');
@@ -69,15 +89,10 @@ describe('a failed turn leaves the ids of the thread in place', () => {
             config: new AparteConfig(), autoRegister: false, targetResolver: () => el,
             streamRunner: createAgUiRunner({ endpoint: '/agui', fetch: a.fetch, threadId: 'thread-1' }),
         });
-        const send = async (content: string): Promise<void> => {
-            const c = client as unknown as { _beginUserTurn: () => void; _handleSend: (e: Event) => Promise<void> };
-            c._beginUserTurn();
-            await c._handleSend(new CustomEvent('aparte-send', { detail: { content } }));
-        };
-        await send('U0');
-        await send('U1');
-        await send('U2');
-        await send('U3');
+        await send(client, el, 'U0');
+        await send(client, el, 'U1');
+        await send(client, el, 'U2');
+        await send(client, el, 'U3');
 
         const [, , third, fourth] = a.bodies;
         expect(third!.messages.at(-1)).toMatchObject({ role: 'user', content: 'U1\n\nU2' });

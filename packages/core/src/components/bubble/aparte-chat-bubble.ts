@@ -1071,9 +1071,12 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
 
   /** Append content to a segment */
   appendToSegment(segmentId: string, content: string): void {
-    const segment = this._segments.find(s => s.id === segmentId);
-    if (segment && 'content' in segment) {
-      (segment as { content: string }).content += content;
+    const at = this._segments.findIndex(s => s.id === segmentId);
+    const before = this._segments[at];
+    if (before && 'content' in before) {
+      // A new object: the one before may be the very segment an app read from the transcript.
+      const segment = { ...before, content: (before as { content: string }).content + content } as AparteSegment;
+      this._segments[at] = segment;
       if (segment.isStreaming !== false) this._written.add(segmentId);
       const row = this._segmentsEl ? rowOf(this._segmentsEl, segmentId) : null;
       drawAppend(row, () => this._applySegmentUpdate(segmentId, segment, { content: (segment as AparteSegment & { content: string }).content }));

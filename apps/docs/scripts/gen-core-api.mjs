@@ -35,7 +35,7 @@ const BASE = '/reference/core';
 const AREAS = [
     { slug: 'config', label: 'Configuration', folders: ['config'],
       line: '`aparteGlobalConfig`, the class behind it, and the provider, renderer and locale types it takes.' },
-    { slug: 'client', label: 'Client', folders: ['client', 'host'],
+    { slug: 'client', label: 'Client', folders: ['client', 'host', 'session'],
       line: 'The client that runs a conversation, the host every framework wrapper binds to, and the stream runners.' },
     { slug: 'transports', label: 'Transports', folders: ['transport'],
       line: 'How a request reaches a model, straight from the browser or through your endpoint, and the handlers that endpoint can use.' },
@@ -150,13 +150,14 @@ for (const m of members) {
 
 /**
  * Whether the section opening at `i` only says where a member came from, and from a class of
- * core's these pages leave out: the page's config extends the logic's, which the root does not
- * export, so "Inherited from" would name, fifty times over, something nobody can look up here.
+ * core's these pages leave out: the page's config extends the logic's, and the client's options a
+ * session's, neither of which the root exports, so "Inherited from" would name, fifty times over,
+ * something nobody can look up here.
  */
 function namesAClassWithNoPage(lines, i) {
     if (!/^#{4,6} (Extends|Inherited from|Overrides)$/.test(lines[i])) return false;
     const end = lines.findIndex((line, j) => j > i && /^#{1,6} /.test(line));
-    const named = /\bAparte\w+/.exec(lines.slice(i + 1, end < 0 ? undefined : end).join('\n'))?.[0];
+    const named = /\b(?:Aparte|Session)\w+/.exec(lines.slice(i + 1, end < 0 ? undefined : end).join('\n'))?.[0];
     return !!named && !members.some((m) => m.name === named);
 }
 

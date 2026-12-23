@@ -135,8 +135,25 @@ function client(el: HTMLElement, fetch: typeof globalThis.fetch, approvalResolve
     } as never);
 }
 
-const send = (c: AparteClient, content: string) =>
-    (c as unknown as { _handleSend: (e: Event) => Promise<void> })._handleSend(new CustomEvent('aparte-send', { detail: { content } }));
+/** Starts the client, sends on the chat as the composer does, and waits for the turn to end. */
+async function send(c: AparteClient, el: HTMLElement, content: string): Promise<void> {
+    const listening = new AbortController();
+    const ended = new Promise<void>((resolve) => {
+        for (const end of ['done', 'error', 'aborted']) {
+            el.addEventListener(`aparte-message-${end}`, () => resolve(), { signal: listening.signal });
+        }
+    });
+    c.start();
+    try {
+        el.dispatchEvent(new CustomEvent('aparte-send', { bubbles: true, composed: true, detail: { content } }));
+        await ended;
+        // What the turn does on its way out, after it said it ended. Microtasks: a timer may be faked.
+        for (let tick = 0; tick < 10; tick++) await null;
+    } finally {
+        listening.abort();
+        c.stop();
+    }
+}
 
 const calls = (m: AparteMessage | undefined) => (m?.segments ?? []).filter((s): s is AparteToolCallSegment => s.type === 'tool_call');
 
@@ -160,7 +177,7 @@ describe("the server loop's resume", () => {
             c1.abort();
             return { approved: false };
         });
-        await send(c1, 'clean up');
+        await send(c1, first.el, 'clean up');
         expect(ran).toEqual(['read a']);
 
         // The premise the new rule leans on: every call the pause left unfinished carries

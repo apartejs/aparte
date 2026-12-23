@@ -1,7 +1,7 @@
 /**
  * A fetched model list has to reach `getCurrentModel()`, or no tool is ever sent.
  *
- * `AparteClient._toolsForCurrentModel()` gates the request's `tools` array on
+ * `AparteClient` gates the request's `tools` array on
  * `getCurrentModel()?.capabilities?.includes('function_calling')`. That resolver
  * read `provider.getModels()` — the SYNCHRONOUS, hand-declared list — and every
  * preset of `@aparte/provider-openai-compat` leaves it empty, because a compat

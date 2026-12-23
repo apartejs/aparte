@@ -79,9 +79,11 @@ describe('a sub-agent’s pause survives a reload', () => {
             // Nobody answers on the first page: the person reloads instead.
             approvalResolver: (_call, signal) => new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(Object.assign(new Error('stopped'), { name: 'AbortError' })))),
         });
-        const c = before as unknown as { _beginUserTurn: () => void; _handleSend: (e: Event) => Promise<void> };
-        c._beginUserTurn();
-        const sending = c._handleSend(new CustomEvent('aparte-send', { detail: { content: 'tidy up' } }));
+        const sending = new Promise<void>((resolve) => {
+            for (const end of ['done', 'error', 'aborted']) first.el.addEventListener(`aparte-message-${end}`, () => resolve(), { once: true });
+        });
+        before.start();
+        first.el.dispatchEvent(new CustomEvent('aparte-send', { bubbles: true, composed: true, detail: { content: 'tidy up' } }));
         await vi.waitFor(() => expect(saved.length).toBeGreaterThan(0));
         before.stop();
         await sending;

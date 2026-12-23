@@ -96,7 +96,7 @@ export class AparteMessageRepository {
     }
 
     /**
-     * Returns the mutable message reference, or `undefined` if not found.
+     * Returns the message the tree holds, or `undefined` if not found.
      * Mutations to the returned object are reflected in `getMessages()`.
      */
     getMessageById(id: string): AparteMessage | undefined {
@@ -382,4 +382,13 @@ export class AparteMessageRepository {
         node.children = [];
         node.next = null;
     }
+}
+
+/**
+ * Put another object in a message's place; its links do not move. Core's own: a method would be a
+ * name of a public class.
+ */
+export function replaceMessage(repo: AparteMessageRepository, messageId: string, message: AparteMessage): void {
+    const node = repo['_nodes'].get(messageId);
+    if (node) node.current = message;
 }

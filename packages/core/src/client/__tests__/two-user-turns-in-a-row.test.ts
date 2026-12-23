@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { AparteClient } from '../aparte-client.js';
+import { turnHarness } from '../../__tests__/turn-harness.js';
 import { mergeAdjacentMessages } from '../wire-history.js';
 import { AparteConfig } from '../../config/aparte-config.js';
 import type { AparteChatMessage, AparteChatRequest } from '../../types/chat.js';
@@ -13,17 +13,19 @@ import type { AparteMessage } from '../../types/index.js';
  * it: a compaction summary (a `user` message) in front of the kept turns, which start with
  * one, and a failed turn whose error reply is not sent when the user writes again.
  */
-const sendFrom = (messages: AparteMessage[], content: string): AparteChatMessage[] => {
-    const client = new AparteClient({ config: new AparteConfig(), autoRegister: false });
-    const target = { getMessages: () => messages };
-    return (client as unknown as {
-        _buildMessages(c: string, t: unknown): AparteChatMessage[];
-    })._buildMessages(content, target);
+const sendFrom = async (messages: AparteMessage[], content: string): Promise<AparteChatMessage[]> => {
+    const chat = turnHarness({ seed: messages });
+    try {
+        await chat.send(content);
+        return chat.requests[0]!.messages;
+    } finally {
+        chat.dispose();
+    }
 };
 
 describe('the history sent alternates its roles', () => {
-    it('a compaction summary, a kept user turn and a new message alternate', () => {
-        const out = sendFrom([
+    it('a compaction summary, a kept user turn and a new message alternate', async () => {
+        const out = await sendFrom([
             { id: 's', role: 'user', content: 'Summary of the talk so far.', compaction: true, timestamp: 1 },
             { id: 'u1', role: 'user', content: 'kept question', timestamp: 2 },
             { id: 'a1', role: 'assistant', content: 'kept answer', timestamp: 3, status: 'completed' },
@@ -62,10 +64,11 @@ describe('the history sent alternates its roles', () => {
             (el as unknown as Record<string, unknown>)[m] = () => {};
         }
         (el as unknown as Record<string, unknown>).getMessages = () => messages;
-        const client = new AparteClient({ config: cfg, autoRegister: false, targetResolver: () => el as never });
-        await (client as unknown as { _handleEdit: (e: Event) => Promise<void> })._handleEdit(
-            new CustomEvent('aparte-edit', { detail: { messageId: 'u2', content: 'second try' } }),
-        );
+        const transport = cfg.getTransport();
+        const h = turnHarness({ config: cfg, target: el });
+        cfg.setTransport(transport);
+        await h.turn('aparte-edit', { messageId: 'u2', content: 'second try' });
+        h.dispose();
         const sent = seen[0]!.messages;
         expect(sent.map((m) => m.role)).toEqual(['user']);
         expect(sent[0]!.content).toBe('first try\n\nsecond try');

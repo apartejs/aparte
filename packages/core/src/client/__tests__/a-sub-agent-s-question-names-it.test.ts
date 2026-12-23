@@ -35,6 +35,8 @@ function transport(scripts: Record<string, unknown[][]>) {
     };
 }
 
+const clients: AparteClient[] = [];
+
 /** A real chat: a config attached to a host, the presenter and the target inside it. */
 function harness(opts: { name?: string; parentWrites?: boolean; streamRunner?: (o: AparteStreamRunOptions) => Promise<undefined> } = {}) {
     const cfg = new AparteConfig();
@@ -83,13 +85,18 @@ function harness(opts: { name?: string; parentWrites?: boolean; streamRunner?: (
     host.append(target, composer, document.createElement('aparte-elicitation'));
     document.body.appendChild(host);
     attachConfig(host, cfg);
-    for (const m of ['updateMessage', 'addSegment', 'updateSegment', 'typeName', 'setUsage', 'updateLastMessage']) {
+    target.id = 'chat';
+    for (const m of ['appendMessage', 'updateMessage', 'addSegment', 'updateSegment', 'typeName', 'setUsage', 'updateLastMessage']) {
         (target as unknown as Record<string, unknown>)[m] = () => {};
     }
 
-    const client = new AparteClient({ config: cfg, autoRegister: false, ...(opts.streamRunner ? { streamRunner: opts.streamRunner } : {}) });
-    const turn = (client as unknown as { _streamTurn: (...a: unknown[]) => Promise<void> })
-        ._streamTurn(target, 'assistant-1', cfg.getAIProvider('mock'), [{ role: 'user', content: 'hi' }], 'm', 'k');
+    const client = new AparteClient({ config: cfg, autoRegister: false, targetResolver: () => target, ...(opts.streamRunner ? { streamRunner: opts.streamRunner } : {}) });
+    client.start();
+    clients.push(client);
+    const turn = new Promise<void>((resolve) => {
+        for (const end of ['done', 'error', 'aborted']) target.addEventListener(`aparte-message-${end}`, () => resolve(), { once: true });
+    });
+    target.dispatchEvent(new CustomEvent('aparte-send', { bubbles: true, composed: true, detail: { content: 'hi', targetId: target.id } }));
     return { cfg, turn, target };
 }
 
@@ -122,7 +129,7 @@ const pausedOnAChild = (name?: string) => {
     };
 };
 
-afterEach(() => { document.body.innerHTML = ''; });
+afterEach(() => { for (const c of clients.splice(0)) c.stop(); document.body.innerHTML = ''; });
 
 describe("a sub-agent's question names it", () => {
     it('in our own loop, with the name it was started with and the call as its row names it', async () => {

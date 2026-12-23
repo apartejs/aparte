@@ -46,10 +46,14 @@ Not fixed at the cause on purpose: `prebundle: { exclude: ["@aparte/core"] }` on
 dev-server builder is the obvious lever and it stops the app loading at all — every
 angular spec fails, including the idle chat. Measured, reverted.
 
-## Two scripts to run by hand
+## Three scripts to run by hand
 
-Not in the suite, nor in CI. Both read the built packages, headless.
+Not in the suite, nor in CI. All read the built packages, headless, each in under a minute.
 
+- `node e2e/breakage/run.mjs`, after a change to the transcript, the client or the saving of
+  conversations: thirty-six gestures at the wrong moment, in vanilla and in React, each ending in a
+  sentence compared with `expected.json`. It exits 1 at a difference; when the difference is an
+  improvement, `--write` records it. `--case 25` plays one.
 - `node e2e/breakage/tabs.mjs 20` (and `--browser firefox`), after a change to how conversations are
   saved: two real tabs write in one conversation, and it exits 1 if anything is lost.
 - `node e2e/perf/long-thread.mjs <dist of core, before>`, after a change to what a streamed chunk

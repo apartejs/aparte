@@ -179,16 +179,23 @@ describe("a tool's crash is the tool's, not the network's or the provider's", ()
         } as never);
         const segments: AparteErrorSegment[] = [];
         const el = document.createElement('div');
-        for (const m of ['addSegment', 'updateSegment', 'typeName', 'setUsage', 'updateLastMessage']) {
+        for (const m of ['appendMessage', 'addSegment', 'updateSegment', 'typeName', 'setUsage', 'updateLastMessage']) {
             (el as unknown as Record<string, unknown>)[m] = () => {};
         }
         (el as unknown as Record<string, unknown>)['updateMessage'] = (_id: string, patch: { segments?: Array<{ type: string }> }) => {
             for (const s of patch.segments ?? []) if (s.type === 'error') segments.push(s as AparteErrorSegment);
         };
         vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-        const client = new AparteClient({ config: cfg, autoRegister: false });
-        await (client as unknown as { _streamTurn: (...a: unknown[]) => Promise<void> })
-            ._streamTurn(el, 'assistant-1', cfg.getAIProvider('mock'), [{ role: 'user', content: 'hi' }], 'm', 'k');
+        const client = new AparteClient({ config: cfg, autoRegister: false, targetResolver: () => el });
+        document.body.appendChild(el);
+        client.start();
+        const ended = new Promise<void>((resolve) => {
+            for (const end of ['done', 'error', 'aborted']) el.addEventListener(`aparte-message-${end}`, () => resolve(), { once: true });
+        });
+        el.dispatchEvent(new CustomEvent('aparte-send', { bubbles: true, composed: true, detail: { content: 'hi' } }));
+        await ended;
+        client.stop();
+        el.remove();
         return segments.at(-1);
     }
 

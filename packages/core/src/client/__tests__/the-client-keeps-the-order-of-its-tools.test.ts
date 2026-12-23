@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { AparteClient, type AparteClientOptions } from '../aparte-client.js';
+import type { AparteClientOptions } from '../aparte-client.js';
+import { turnHarness } from '../../__tests__/turn-harness.js';
 import { AparteConfig } from '../../config/index.js';
 import type { AparteTool, AparteToolHandler } from '../../types/tools.js';
 
@@ -51,7 +52,7 @@ function harness(tools: AparteTool[], calls: { id: string; name: string }[]) {
     } as never);
 
     const el = document.createElement('div');
-    for (const m of ['updateMessage', 'typeName', 'setUsage', 'updateLastMessage']) {
+    for (const m of ['updateMessage', 'typeName', 'setUsage', 'updateLastMessage', 'appendMessage']) {
         (el as unknown as Record<string, unknown>)[m] = () => {};
     }
     // The reply's tool rows, as the adapter writes them.
@@ -67,10 +68,15 @@ function harness(tools: AparteTool[], calls: { id: string; name: string }[]) {
             else row[k] = v;
         }
     };
-    const turn = (options: Partial<AparteClientOptions> = {}) => {
-        const client = new AparteClient({ config: cfg, autoRegister: false, ...options });
-        return (client as unknown as { _streamTurn: (...a: unknown[]) => Promise<void> })
-            ._streamTurn(el, 'assistant-1', cfg.getAIProvider('mock'), [{ role: 'user', content: 'hi' }], 'm', 'k');
+    const turn = async (options: Partial<AparteClientOptions> = {}) => {
+        const transport = cfg.getTransport();
+        const h = turnHarness({ ...options, config: cfg, target: el });
+        cfg.setTransport(transport);
+        try {
+            await h.send('hi');
+        } finally {
+            h.dispose();
+        }
     };
     const release = async (id: string) => {
         releases.get(id)!();

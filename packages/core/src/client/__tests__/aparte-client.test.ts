@@ -1,15 +1,74 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { AparteClient } from '../aparte-client.js';
+import { turnHarness, type TurnHarness, type TurnHarnessOptions } from '../../__tests__/turn-harness.js';
 import { AparteConfig } from '../../config/index.js';
-import type { AparteMessage } from '../../types/index.js';
+import type { AparteChatMessage, AparteMessage } from '../../types/index.js';
+
+// jsdom has no object URLs; the echoed bubble of a send with files makes one.
+if (typeof URL.createObjectURL !== 'function') Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} });
+
+const tick = () => new Promise<void>((resolve) => { setTimeout(resolve, 0); });
+
+const harnesses: TurnHarness[] = [];
+const added: HTMLElement[] = [];
+afterEach(() => {
+    while (harnesses.length) harnesses.pop()!.dispose();
+    while (added.length) added.pop()!.remove();
+});
+
+/** A chat of its own, driven to the end of a turn; disposed after the test. */
+function open(options?: TurnHarnessOptions): TurnHarness {
+    const harness = turnHarness(options);
+    harnesses.push(harness);
+    return harness;
+}
+
+/** An element added to the page, removed after the test. */
+function place<T extends HTMLElement>(el: T): T {
+    document.body.appendChild(el);
+    added.push(el);
+    return el;
+}
+
+/** A chat with one exchange, its methods watched: what a retry or an edit does to it. */
+function chatWithExchange(id: string): any {
+    const target: any = document.createElement('div');
+    target.id = id;
+    target.getMessages = () => [
+        { id: 'u1', role: 'user', content: 'hi', timestamp: 1 },
+        { id: 'a1', role: 'assistant', content: 'hello', timestamp: 2 },
+    ];
+    target.addSiblingOf = vi.fn((_existingId: string, msg: any) => msg.id);
+    target.appendMessage = vi.fn();
+    target.updateMessage = vi.fn();
+    target.truncateResponsesAfter = vi.fn();
+    return place(target);
+}
+
+/** A config whose one model answers with nothing, and the requests that reached it. */
+function answering(requests: unknown[] = []): AparteConfig {
+    const config = new AparteConfig();
+    config.registerAIProvider({
+        id: 'mock', getMetadata: () => ({ id: 'mock', name: 'M' }), getModels: () => [{ id: 'm', name: 'M' }],
+        chat: async () => '',
+    } as never);
+    config.setModelConfig({ defaultProvider: 'mock', defaultModel: 'm' });
+    config.setTransport({
+        chat: (_p: unknown, request: unknown) => {
+            requests.push(request);
+            return new ReadableStream({ start: (out) => out.close() });
+        },
+    } as never);
+    return config;
+}
 
 /**
  * AparteClient tests
  *
  * Focus: public API surface — abort(), start/stop lifecycle, maxTurns option,
  * and the aparte-abort window event bridge.
- * Internal _streamLoop is not tested here (needs a full provider mock);
- * integration tests for that live in higher-level packages.
+ * The agent loop is not tested here; integration tests for that live in
+ * higher-level packages.
  */
 
 describe('AparteClient', () => {
@@ -96,21 +155,25 @@ describe('AparteClient', () => {
     // ─── abort() ───────────────────────────────────────────────────────────
 
     describe('abort()', () => {
-        it('sets internal _isAborted flag to true', () => {
-            client = new AparteClient({ autoRegister: false });
-            expect((client as any)._isAborted).toBe(false);
-            client.abort();
-            expect((client as any)._isAborted).toBe(true);
+        it('sets internal _isAborted flag to true', async () => {
+            let give!: (key: string) => void;
+            const h = open({ keyResolver: () => new Promise<string>((resolve) => { give = resolve; }) });
+            const end = h.send('hello');
+            await tick();
+            h.client.abort();
+            give('k');
+            expect(await end).toBe('aborted');
+            expect(h.requests).toHaveLength(0);
         });
 
         // The two tests that used to sit here populated a private `Set<AbortController>`
         // by hand and asserted the client drained it — a set nothing in production ever
         // added to. The real cascade (abort → run signal → every tool handler's
         // controller) is pinned in the engine's stream-run and tool-timeout suites.
-        it('is a no-op when no turn is in flight', () => {
-            client = new AparteClient({ autoRegister: false });
-            expect(() => client.abort()).not.toThrow();
-            expect((client as any)._isAborted).toBe(true);
+        it('is a no-op when no turn is in flight', async () => {
+            const h = open();
+            expect(() => h.client.abort()).not.toThrow();
+            expect(await h.send('hello'), 'and the next send answers').toBe('done');
         });
     });
 
@@ -152,30 +215,17 @@ describe('AparteClient', () => {
 
     describe('_isAborted reset on new aparte-send', () => {
         it('resets _isAborted to false when a new aparte-send event arrives', async () => {
-            client = new AparteClient({ autoRegister: false });
-            client.start();
+            const h = open();
+            h.client.abort();
 
-            // Pre-set the flag
-            (client as any)._isAborted = true;
-
-            // Stub _handleSend so we don't need a real provider
-            const stub = vi.spyOn(client as any, '_handleSend').mockResolvedValue(undefined);
-
-            window.dispatchEvent(new CustomEvent('aparte-send', {
-                detail: { content: 'hello', timestamp: Date.now() }
-            }));
-
-            // The assertion IS the condition — poll it instead of sleeping first.
-            await vi.waitFor(() => {
-                expect((client as any)._isAborted).toBe(false);
-            });
-            stub.mockRestore();
+            expect(await h.send('hello')).toBe('done');
+            expect(h.requests).toHaveLength(1);
         });
     });
 
     // ─── tool capability gate ──────────────────────────────────────────────
     // Regression: send/retry/edit must gate `tools` identically. The gate lives in
-    // one place (_toolsForCurrentModel) so they can't drift — the drift is exactly
+    // one place so they can't drift — the drift is exactly
     // what shipped `tools` on the initial send while retry/edit omitted them.
     //
     // The gate asks whether the model said it CANNOT, not whether it said it can.
@@ -186,31 +236,31 @@ describe('AparteClient', () => {
     describe('_toolsForCurrentModel — function_calling capability gate', () => {
         const tool = { name: 'search', description: 'Search', parameters: {} } as unknown;
 
-        function clientWith(model: unknown): AparteClient {
+        /** The tools a send puts on the request when `model` is the current one. */
+        async function toolsSent(model: unknown): Promise<unknown[]> {
             const cfg = new AparteConfig();
             vi.spyOn(cfg, 'getCurrentModel').mockReturnValue(model as never);
             vi.spyOn(cfg, 'getTools').mockReturnValue([tool] as never);
-            return new AparteClient({ autoRegister: false, config: cfg });
+            const h = open({ config: cfg });
+            await h.send('hi');
+            return h.requests[0]!.tools ?? [];
         }
 
-        it('returns registered tools when the model declares function_calling', () => {
-            client = clientWith({ id: 'm', name: 'M', capabilities: ['function_calling'] });
-            expect((client as unknown as { _toolsForCurrentModel(): unknown[] })._toolsForCurrentModel()).toEqual([tool]);
+        it('returns registered tools when the model declares function_calling', async () => {
+            expect(await toolsSent({ id: 'm', name: 'M', capabilities: ['function_calling'] })).toEqual([tool]);
         });
 
-        it('returns [] when the model lacks function_calling (tools still registered)', () => {
-            client = clientWith({ id: 'm', name: 'M', capabilities: [] });
-            expect((client as unknown as { _toolsForCurrentModel(): unknown[] })._toolsForCurrentModel()).toEqual([]);
+        it('returns [] when the model lacks function_calling (tools still registered)', async () => {
+            expect(await toolsSent({ id: 'm', name: 'M', capabilities: [] })).toEqual([]);
         });
 
-        it('returns the registered tools when there is no current model', () => {
+        it('returns the registered tools when there is no current model', async () => {
             // Not `[]`. An unknown model is the COMMON case — `setModelConfig` with
             // an id, or a selector filling one from a fetched list — and stripping
             // there turned an explicit `registerTool` into a silent no-op. A model
             // that declares its capabilities and omits function calling is still
             // honoured, which is the test just above.
-            client = clientWith(undefined);
-            expect((client as unknown as { _toolsForCurrentModel(): unknown[] })._toolsForCurrentModel()).toEqual([tool]);
+            expect(await toolsSent(undefined)).toEqual([tool]);
         });
     });
 
@@ -220,7 +270,7 @@ describe('AparteClient', () => {
         it('does not reference document or window in constructor when autoRegister is false', () => {
             // AparteClient can be constructed in any environment; the only
             // DOM access happens in start() (window.addEventListener) and
-            // _handleSend (document.getElementById). Construction itself is safe.
+            // a send (document.getElementById). Construction itself is safe.
             const docSpy = vi.spyOn(document, 'getElementById');
             client = new AparteClient({ autoRegister: false });
             expect(docSpy).not.toHaveBeenCalled();
@@ -237,34 +287,36 @@ describe('AparteClient', () => {
 
     // ─── _buildMessages with AparteContentPart[] ────────────────────────────
 
+    /** The content of the user message a send put on the request. */
+    async function contentSent(text: string, files: File[] = [], options: TurnHarnessOptions = {}): Promise<AparteChatMessage['content']> {
+        const h = open(options);
+        await h.send(text, { files });
+        return h.requests[0]!.messages.find((m) => m.role === 'user')!.content;
+    }
+
+    /** The content parts made of `files`: what the request carries beside the text. */
+    async function partsSent(files: File[], options: TurnHarnessOptions = {}): Promise<any[]> {
+        const content = await contentSent('hi', files, options);
+        return typeof content === 'string' ? [] : content.slice(1);
+    }
+
     describe('_buildMessages — AparteContentPart[] support', () => {
-        it('builds a plain string user message when no parts are passed', () => {
-            client = new AparteClient({ autoRegister: false });
-            // mock target with no messages
-            const target = { getMessages: () => [] };
-            const msgs = (client as any)._buildMessages('hello', target) as Array<{ role: string; content: unknown }>;
-            const userMsg = msgs.find(m => m.role === 'user');
-            expect(userMsg?.content).toBe('hello');
+        it('builds a plain string user message when no parts are passed', async () => {
+            expect(await contentSent('hello')).toBe('hello');
         });
 
-        it('builds a content array when image parts are passed', () => {
-            client = new AparteClient({ autoRegister: false });
-            const target = { getMessages: () => [] };
-            const parts = [{ type: 'image' as const, image: 'data:image/png;base64,abc' }];
-            const msgs = (client as any)._buildMessages('describe this', target, parts) as Array<{ role: string; content: unknown }>;
-            const userMsg = msgs.find(m => m.role === 'user');
-            expect(Array.isArray(userMsg?.content)).toBe(true);
-            const content = userMsg!.content as Array<{ type: string }>;
+        it('builds a content array when image parts are passed', async () => {
+            // Two bytes whose base64 is `abc=`.
+            const png = new File([new Uint8Array([0x69, 0xb7])], 'a.png', { type: 'image/png' });
+            const sent = await contentSent('describe this', [png]);
+            expect(Array.isArray(sent)).toBe(true);
+            const content = sent as Array<{ type: string }>;
             expect(content[0]).toEqual({ type: 'text', text: 'describe this' });
-            expect(content[1]).toEqual({ type: 'image', image: 'data:image/png;base64,abc' });
+            expect(content[1]).toEqual({ type: 'image', image: 'data:image/png;base64,abc=', mimeType: 'image/png' });
         });
 
-        it('falls back to plain string when parts array is empty', () => {
-            client = new AparteClient({ autoRegister: false });
-            const target = { getMessages: () => [] };
-            const msgs = (client as any)._buildMessages('no image', target, []) as Array<{ role: string; content: unknown }>;
-            const userMsg = msgs.find(m => m.role === 'user');
-            expect(userMsg?.content).toBe('no image');
+        it('falls back to plain string when parts array is empty', async () => {
+            expect(await contentSent('no image', [])).toBe('no image');
         });
     });
 
@@ -272,12 +324,11 @@ describe('AparteClient', () => {
 
     describe('_filesToContentParts', () => {
         it('converts an image File to an AparteImagePart', async () => {
-            client = new AparteClient({ autoRegister: false });
             // Create a minimal fake image File
             const blob = new Blob(['fake-png-data'], { type: 'image/png' });
             const file = new File([blob], 'test.png', { type: 'image/png' });
 
-            const parts = await (client as any)._filesToContentParts([file]);
+            const parts = await partsSent([file]);
 
             expect(parts).toHaveLength(1);
             expect(parts[0].type).toBe('image');
@@ -288,11 +339,10 @@ describe('AparteClient', () => {
 
         it('ignores non-image files, and says so', async () => {
             const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-            client = new AparteClient({ autoRegister: false });
             const pdfBlob = new Blob(['pdf-data'], { type: 'application/pdf' });
             const pdfFile = new File([pdfBlob], 'doc.pdf', { type: 'application/pdf' });
 
-            const parts = await (client as any)._filesToContentParts([pdfFile]);
+            const parts = await partsSent([pdfFile]);
 
             expect(parts).toHaveLength(0);
             // The chip is still on screen: dropping the bytes in silence reads as the
@@ -302,19 +352,17 @@ describe('AparteClient', () => {
         });
 
         it('returns empty array for empty input', async () => {
-            client = new AparteClient({ autoRegister: false });
-            const parts = await (client as any)._filesToContentParts([]);
+            const parts = await partsSent([]);
             expect(parts).toHaveLength(0);
         });
 
         it('filters non-image files while keeping image files', async () => {
-            client = new AparteClient({ autoRegister: false });
             const imgBlob = new Blob(['img-data'], { type: 'image/jpeg' });
             const imgFile = new File([imgBlob], 'photo.jpg', { type: 'image/jpeg' });
             const pdfBlob = new Blob(['pdf-data'], { type: 'application/pdf' });
             const pdfFile = new File([pdfBlob], 'doc.pdf', { type: 'application/pdf' });
 
-            const parts = await (client as any)._filesToContentParts([imgFile, pdfFile]);
+            const parts = await partsSent([imgFile, pdfFile]);
 
             expect(parts).toHaveLength(1);
             expect(parts[0].type).toBe('image');
@@ -329,36 +377,32 @@ describe('AparteClient', () => {
         const md = new File([new Blob(['# hi'], { type: 'text/markdown' })], 'notes.md', { type: 'text/markdown' });
         const env = new File([new Blob(['KEY=1'])], '.env', { type: '' });
 
-        it("keeps everything in the default 'all' mode", () => {
-            client = new AparteClient({ autoRegister: false });
-            expect((client as any)._selectFilesToInject([img, md, env])).toEqual([img, md, env]);
+        /** Those of `files` whose content reached the request. */
+        async function injected(files: File[], options: TurnHarnessOptions = {}): Promise<File[]> {
+            const parts = await partsSent(files, options);
+            return files.filter((file) => parts.some((part) => (file.type.startsWith('image/')
+                ? part.type === 'image'
+                : part.type === 'text' && part.text.includes(`// File: ${file.name}\n`))));
+        }
+
+        it("keeps everything in the default 'all' mode", async () => {
+            expect(await injected([img, md, env])).toEqual([img, md, env]);
         });
 
-        it("keeps only images in 'images-only' mode", () => {
-            client = new AparteClient({ autoRegister: false, rawFileInject: 'images-only' });
-            expect((client as any)._selectFilesToInject([img, md])).toEqual([img]);
+        it("keeps only images in 'images-only' mode", async () => {
+            expect(await injected([img, md], { rawFileInject: 'images-only' })).toEqual([img]);
         });
 
-        it("keeps nothing in 'none' mode", () => {
-            client = new AparteClient({ autoRegister: false, rawFileInject: 'none' });
-            expect((client as any)._selectFilesToInject([img, md])).toEqual([]);
+        it("keeps nothing in 'none' mode", async () => {
+            expect(await injected([img, md], { rawFileInject: 'none' })).toEqual([]);
         });
 
-        it('fileInjectFilter vetoes individual files after the mode', () => {
-            client = new AparteClient({
-                autoRegister: false,
-                fileInjectFilter: (f: File) => !f.name.endsWith('.env'),
-            });
-            expect((client as any)._selectFilesToInject([md, env])).toEqual([md]);
+        it('fileInjectFilter vetoes individual files after the mode', async () => {
+            expect(await injected([md, env], { fileInjectFilter: (f: File) => !f.name.endsWith('.env') })).toEqual([md]);
         });
 
-        it('fileInjectFilter also applies to images', () => {
-            client = new AparteClient({
-                autoRegister: false,
-                rawFileInject: 'images-only',
-                fileInjectFilter: () => false,
-            });
-            expect((client as any)._selectFilesToInject([img])).toEqual([]);
+        it('fileInjectFilter also applies to images', async () => {
+            expect(await injected([img], { rawFileInject: 'images-only', fileInjectFilter: () => false })).toEqual([]);
         });
     });
 
@@ -399,136 +443,145 @@ describe('AparteClient', () => {
             expect(names).toContain('aparte-edit');
         });
 
-        it('does not react to aparte-retry before start()', () => {
-            client = new AparteClient({ autoRegister: false });
-            const spy = vi.spyOn(client as any, '_handleRetry');
-            window.dispatchEvent(new CustomEvent('aparte-retry', { detail: { messageId: 'x' } }));
-            expect(spy).not.toHaveBeenCalled();
+        it('does not react to aparte-retry before start()', async () => {
+            const target = chatWithExchange('idle');
+            client = new AparteClient({ autoRegister: false, config: answering() });
+            window.dispatchEvent(new CustomEvent('aparte-retry', { detail: { messageId: 'a1', targetId: 'idle' } }));
+            await tick();
+            expect(target.addSiblingOf).not.toHaveBeenCalled();
         });
 
-        it('does not react to aparte-edit before start()', () => {
-            client = new AparteClient({ autoRegister: false });
-            const spy = vi.spyOn(client as any, '_handleEdit');
-            window.dispatchEvent(new CustomEvent('aparte-edit', { detail: { messageId: 'x', content: 'y' } }));
-            expect(spy).not.toHaveBeenCalled();
+        it('does not react to aparte-edit before start()', async () => {
+            const target = chatWithExchange('idle');
+            client = new AparteClient({ autoRegister: false, config: answering() });
+            window.dispatchEvent(new CustomEvent('aparte-edit', { detail: { messageId: 'u1', content: 'y', targetId: 'idle' } }));
+            await tick();
+            expect(target.updateMessage).not.toHaveBeenCalled();
         });
 
         it('calls _handleRetry when aparte-retry is dispatched while started', async () => {
-            client = new AparteClient({ autoRegister: false });
+            const target = chatWithExchange('started');
+            client = new AparteClient({ autoRegister: false, config: answering() });
             client.start();
-            const spy = vi.spyOn(client as any, '_handleRetry').mockResolvedValue(undefined);
-            window.dispatchEvent(new CustomEvent('aparte-retry', { detail: { messageId: 'x' } }));
-            // Allow microtask queue to flush
-            await Promise.resolve();
-            expect(spy).toHaveBeenCalledOnce();
+            window.dispatchEvent(new CustomEvent('aparte-retry', { detail: { messageId: 'a1', targetId: 'started' } }));
+            await tick();
+            expect(target.addSiblingOf).toHaveBeenCalledOnce();
         });
 
         it('calls _handleEdit when aparte-edit is dispatched while started', async () => {
-            client = new AparteClient({ autoRegister: false });
+            const target = chatWithExchange('started');
+            client = new AparteClient({ autoRegister: false, config: answering() });
             client.start();
-            const spy = vi.spyOn(client as any, '_handleEdit').mockResolvedValue(undefined);
-            window.dispatchEvent(new CustomEvent('aparte-edit', { detail: { messageId: 'x', content: 'new text' } }));
-            await Promise.resolve();
-            expect(spy).toHaveBeenCalledOnce();
+            window.dispatchEvent(new CustomEvent('aparte-edit', { detail: { messageId: 'u1', content: 'new text', targetId: 'started' } }));
+            await tick();
+            expect(target.truncateResponsesAfter).toHaveBeenCalledOnce();
         });
 
         it('does not call _handleRetry after stop()', async () => {
-            client = new AparteClient({ autoRegister: false });
+            const target = chatWithExchange('stopped');
+            client = new AparteClient({ autoRegister: false, config: answering() });
             client.start();
             client.stop();
-            const spy = vi.spyOn(client as any, '_handleRetry').mockResolvedValue(undefined);
-            window.dispatchEvent(new CustomEvent('aparte-retry', { detail: { messageId: 'x' } }));
-            await Promise.resolve();
-            expect(spy).not.toHaveBeenCalled();
+            window.dispatchEvent(new CustomEvent('aparte-retry', { detail: { messageId: 'a1', targetId: 'stopped' } }));
+            await tick();
+            expect(target.addSiblingOf).not.toHaveBeenCalled();
         });
     });
 
     // ─── _resolveTarget ────────────────────────────────────────────────────
+    // Asked with a retry, which also takes a target that cannot append a message.
+
+    /** A started client is asked to retry `a1`, in the chat named `targetId` if there is one. */
+    async function retry(options: ConstructorParameters<typeof AparteClient>[0] = {}, targetId?: string): Promise<void> {
+        client = new AparteClient({ autoRegister: false, config: answering(), ...options });
+        client.start();
+        window.dispatchEvent(new CustomEvent('aparte-retry', { detail: { messageId: 'a1', ...(targetId ? { targetId } : {}) } }));
+        await tick();
+    }
+
+    /** What a retry asks of a chat, on `el`. */
+    const watched = <T extends HTMLElement>(el: T): T & { addSiblingOf: ReturnType<typeof vi.fn> } => Object.assign(el, {
+        getMessages: () => [
+            { id: 'u1', role: 'user', content: 'hi', timestamp: 1 },
+            { id: 'a1', role: 'assistant', content: 'hello', timestamp: 2 },
+        ],
+        addSiblingOf: vi.fn((_existingId: string, msg: { id: string }) => msg.id),
+    });
 
     describe('_resolveTarget()', () => {
-        it('returns null when no target is in the DOM and no resolver provided', () => {
-            client = new AparteClient({ autoRegister: false });
-            const result = (client as any)._resolveTarget(undefined);
-            expect(result).toBeNull();
+        it('returns null when no target is in the DOM and no resolver provided', async () => {
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+            await retry();
+            expect(warn).toHaveBeenCalledWith(expect.stringContaining('no target found'));
         });
 
-        it('resolves via targetId when element is in the DOM', () => {
-            const el = document.createElement('div');
+        it('resolves via targetId when element is in the DOM', async () => {
+            const el = watched(document.createElement('div'));
             el.id = 'test-target';
-            document.body.appendChild(el);
+            place(el);
 
-            client = new AparteClient({ autoRegister: false });
-            const result = (client as any)._resolveTarget('test-target');
-            expect(result).toBe(el);
-
-            el.remove();
+            await retry({}, 'test-target');
+            expect(el.addSiblingOf).toHaveBeenCalledOnce();
         });
 
-        it('resolves via targetResolver when provided', () => {
-            const el = document.createElement('div');
-            client = new AparteClient({
-                autoRegister: false,
-                targetResolver: () => el
-            });
-            const result = (client as any)._resolveTarget(undefined);
-            expect(result).toBe(el);
+        it('resolves via targetResolver when provided', async () => {
+            const el = watched(document.createElement('div'));
+            await retry({ targetResolver: () => el });
+            expect(el.addSiblingOf).toHaveBeenCalledOnce();
         });
 
-        it('resolves aparte-chat-viewport via DOM scan fallback', () => {
-            // aparte-chat-viewport is not registered as a custom element in JSDOM,
-            // but the querySelector still matches on tag name.
-            const el = document.createElement('aparte-chat-viewport');
-            document.body.appendChild(el);
-
-            client = new AparteClient({ autoRegister: false });
-            const result = (client as any)._resolveTarget(undefined);
-            expect(result).toBe(el);
-
-            el.remove();
+        it('resolves aparte-chat-viewport via DOM scan fallback', async () => {
+            // The querySelector matches on tag name.
+            const el = watched(place(document.createElement('aparte-chat-viewport')));
+            await retry();
+            expect(el.addSiblingOf).toHaveBeenCalledOnce();
         });
 
-        it('resolves the viewport when an <aparte-chat> shell (no appendMessage) wraps it', () => {
+        it('resolves the viewport when an <aparte-chat> shell (no appendMessage) wraps it', async () => {
             // Regression: the bare-vanilla layout. The shell matches the selector
             // FIRST but owns no appendMessage — a blind candidates[0] returned the
             // shell, so retry/edit (and, before its own fix, send) silently no-op'd.
             const shell = document.createElement('aparte-chat');
-            const viewport = document.createElement('aparte-chat-viewport');
+            const viewport = watched(document.createElement('aparte-chat-viewport'));
             (viewport as any).appendMessage = vi.fn(); // the registered viewport CAN render
             Object.defineProperty(shell, 'viewport', { get: () => viewport, configurable: true });
             shell.appendChild(viewport);
-            document.body.appendChild(shell);
+            place(shell);
 
-            client = new AparteClient({ autoRegister: false });
-            expect((client as any)._resolveTarget(undefined)).toBe(viewport); // NOT the shell
-
-            shell.remove();
+            await retry();
+            expect(viewport.addSiblingOf).toHaveBeenCalledOnce(); // NOT the shell
         });
 
-        it('resolves a shell addressed by id to its delegated viewport', () => {
+        it('resolves a shell addressed by id to its delegated viewport', async () => {
             // An id on the <aparte-chat> shell (not the viewport) must still reach
             // the renderable viewport.
             const shell = document.createElement('aparte-chat');
             shell.id = 'my-chat';
-            const viewport = document.createElement('aparte-chat-viewport');
+            const viewport = watched(document.createElement('aparte-chat-viewport'));
             (viewport as any).appendMessage = vi.fn();
             Object.defineProperty(shell, 'viewport', { get: () => viewport, configurable: true });
             shell.appendChild(viewport);
-            document.body.appendChild(shell);
+            place(shell);
 
-            client = new AparteClient({ autoRegister: false });
-            expect((client as any)._resolveTarget('my-chat')).toBe(viewport);
-
-            shell.remove();
+            await retry({}, 'my-chat');
+            expect(viewport.addSiblingOf).toHaveBeenCalledOnce();
         });
     });
 
     // ─── _asRenderTarget ──────────────────────────────────────────────────
     describe('_asRenderTarget()', () => {
+        /** A send to the element `targetResolver` answers. */
+        function sendTo(el: HTMLElement | null): void {
+            client = new AparteClient({ autoRegister: false, config: answering(), targetResolver: () => el });
+            client.start();
+            window.dispatchEvent(new CustomEvent('aparte-send', { detail: { content: 'hi' } }));
+        }
+
         it('returns the element itself when it exposes appendMessage', () => {
             const el = document.createElement('aparte-chat-viewport');
             (el as any).appendMessage = vi.fn();
-            client = new AparteClient({ autoRegister: false });
-            expect((client as any)._asRenderTarget(el)).toBe(el);
+            sendTo(el);
+            expect((el as any).appendMessage).toHaveBeenCalled();
         });
 
         it('returns the delegated .viewport when the element itself cannot render', () => {
@@ -536,14 +589,19 @@ describe('AparteClient', () => {
             const viewport = document.createElement('aparte-chat-viewport');
             (viewport as any).appendMessage = vi.fn();
             Object.defineProperty(shell, 'viewport', { get: () => viewport, configurable: true });
-            client = new AparteClient({ autoRegister: false });
-            expect((client as any)._asRenderTarget(shell)).toBe(viewport);
+            sendTo(shell);
+            expect((viewport as any).appendMessage).toHaveBeenCalled();
         });
 
         it('returns null when neither the element nor its viewport can render', () => {
-            client = new AparteClient({ autoRegister: false });
-            expect((client as any)._asRenderTarget(document.createElement('div'))).toBeNull();
-            expect((client as any)._asRenderTarget(null)).toBeNull();
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+            const none = expect.stringContaining('No target element found');
+            sendTo(document.createElement('div'));
+            expect(warn).toHaveBeenLastCalledWith(none);
+            client.stop();
+            warn.mockClear();
+            sendTo(null);
+            expect(warn).toHaveBeenLastCalledWith(none);
         });
     });
 
@@ -555,90 +613,62 @@ describe('AparteClient', () => {
             expect(client).toBeDefined();
         });
 
-        it('does NOT call _handleRetry when targetId does not match scope', async () => {
-            client = new AparteClient({ autoRegister: false, scopeToTargetId: 'chat-1' });
+        /** A started client of one chat, asked about the chat named `targetId`. */
+        async function ask(type: 'aparte-retry' | 'aparte-edit', targetId: string, scope?: string) {
+            const target = chatWithExchange(targetId);
+            client = new AparteClient({ autoRegister: false, config: answering(), ...(scope ? { scopeToTargetId: scope } : {}) });
             client.start();
-            const spy = vi.spyOn(client as any, '_handleRetry').mockResolvedValue(undefined);
-
-            window.dispatchEvent(new CustomEvent('aparte-retry', {
-                detail: { messageId: 'x', targetId: 'chat-2' }  // different target
+            window.dispatchEvent(new CustomEvent(type, {
+                detail: type === 'aparte-retry' ? { messageId: 'a1', targetId } : { messageId: 'u1', content: 'new', targetId },
             }));
-            await Promise.resolve();
+            await tick();
+            return target;
+        }
 
-            expect(spy).not.toHaveBeenCalled();
+        it('does NOT call _handleRetry when targetId does not match scope', async () => {
+            const target = await ask('aparte-retry', 'chat-2', 'chat-1');  // different target
+            expect(target.addSiblingOf).not.toHaveBeenCalled();
         });
 
         it('DOES call _handleRetry when targetId matches scope', async () => {
-            client = new AparteClient({ autoRegister: false, scopeToTargetId: 'chat-1' });
-            client.start();
-            const spy = vi.spyOn(client as any, '_handleRetry').mockResolvedValue(undefined);
-
-            window.dispatchEvent(new CustomEvent('aparte-retry', {
-                detail: { messageId: 'x', targetId: 'chat-1' }  // matches
-            }));
-            await Promise.resolve();
-
-            expect(spy).toHaveBeenCalledOnce();
+            const target = await ask('aparte-retry', 'chat-1', 'chat-1');  // matches
+            expect(target.addSiblingOf).toHaveBeenCalledOnce();
         });
 
         it('does NOT call _handleEdit when targetId does not match scope', async () => {
-            client = new AparteClient({ autoRegister: false, scopeToTargetId: 'chat-1' });
-            client.start();
-            const spy = vi.spyOn(client as any, '_handleEdit').mockResolvedValue(undefined);
-
-            window.dispatchEvent(new CustomEvent('aparte-edit', {
-                detail: { messageId: 'x', content: 'new', targetId: 'chat-99' }
-            }));
-            await Promise.resolve();
-
-            expect(spy).not.toHaveBeenCalled();
+            const target = await ask('aparte-edit', 'chat-99', 'chat-1');
+            expect(target.truncateResponsesAfter).not.toHaveBeenCalled();
         });
 
         it('DOES call _handleEdit when targetId matches scope', async () => {
-            client = new AparteClient({ autoRegister: false, scopeToTargetId: 'chat-1' });
-            client.start();
-            const spy = vi.spyOn(client as any, '_handleEdit').mockResolvedValue(undefined);
-
-            window.dispatchEvent(new CustomEvent('aparte-edit', {
-                detail: { messageId: 'x', content: 'new', targetId: 'chat-1' }
-            }));
-            await Promise.resolve();
-
-            expect(spy).toHaveBeenCalledOnce();
+            const target = await ask('aparte-edit', 'chat-1', 'chat-1');
+            expect(target.truncateResponsesAfter).toHaveBeenCalledOnce();
         });
 
         it('two scoped clients each only handle their own events', async () => {
-            const client1 = new AparteClient({ autoRegister: false, scopeToTargetId: 'chat-A' });
-            const client2 = new AparteClient({ autoRegister: false, scopeToTargetId: 'chat-B' });
+            const chatA = chatWithExchange('chat-A');
+            const asked1: unknown[] = [];
+            const asked2: unknown[] = [];
+            const client1 = new AparteClient({ autoRegister: false, config: answering(asked1), scopeToTargetId: 'chat-A' });
+            const client2 = new AparteClient({ autoRegister: false, config: answering(asked2), scopeToTargetId: 'chat-B' });
             client1.start();
             client2.start();
 
-            const spy1 = vi.spyOn(client1 as any, '_handleRetry').mockResolvedValue(undefined);
-            const spy2 = vi.spyOn(client2 as any, '_handleRetry').mockResolvedValue(undefined);
-
             window.dispatchEvent(new CustomEvent('aparte-retry', {
-                detail: { messageId: 'x', targetId: 'chat-A' }
+                detail: { messageId: 'a1', targetId: 'chat-A' }
             }));
-            await Promise.resolve();
+            await vi.waitFor(() => expect(asked1).toHaveLength(1));
 
-            expect(spy1).toHaveBeenCalledOnce();
-            expect(spy2).not.toHaveBeenCalled();
+            expect(chatA.addSiblingOf).toHaveBeenCalledOnce();
+            expect(asked2).toHaveLength(0);
 
             client1.stop();
             client2.stop();
         });
 
         it('unscoped client handles all events regardless of targetId', async () => {
-            client = new AparteClient({ autoRegister: false });  // no scopeToTargetId
-            client.start();
-            const spy = vi.spyOn(client as any, '_handleRetry').mockResolvedValue(undefined);
-
-            window.dispatchEvent(new CustomEvent('aparte-retry', {
-                detail: { messageId: 'x', targetId: 'any-target' }
-            }));
-            await Promise.resolve();
-
-            expect(spy).toHaveBeenCalledOnce();
+            const target = await ask('aparte-retry', 'any-target');  // no scopeToTargetId
+            expect(target.addSiblingOf).toHaveBeenCalledOnce();
         });
     });
 
@@ -890,8 +920,8 @@ describe('AparteClient — API key resolution', () => {
         const shell = document.createElement('div');
         // `data-aparte-chat` is one of the three chat-host shapes core accepts (the
         // three non-Angular wrappers render exactly this div), and it is what makes
-        // the shell a CHAT rather than an anonymous wrapper — both `_targetIdOf` here
-        // and `aparte-composer._ownTargetId` on the receive side climb to it.
+        // the shell a CHAT rather than an anonymous wrapper — the client's
+        // chat-id lookup and `aparte-composer._ownTargetId` on the receive side climb to it.
         shell.setAttribute('data-aparte-chat', '');
         shell.id = id;
         (shell as unknown as { viewport: unknown }).viewport = viewport;
@@ -901,7 +931,7 @@ describe('AparteClient — API key resolution', () => {
     }
 
     it('routes a send by targetId to that host viewport, not to the first chat on the page', async () => {
-        // Regression: _handleSend resolved targetId by requiring appendMessage ON
+        // Regression: a send resolved targetId by requiring appendMessage ON
         // the element, which an <aparte-chat> shell doesn't have — so the id path
         // warned and fell through to a DOM scan that picks the FIRST chat. With two
         // chats, chat B's reply rendered inside chat A.
@@ -1034,23 +1064,30 @@ describe('AparteClient — a compaction notice goes out under a preamble', () =>
         { id: 'a' + n, role: 'assistant', content: text + ' answer ' + n, timestamp: n * 2 + 1, status: 'completed' },
     ];
 
-    it('prefixes the notice on retry/edit and on send, and leaves the other messages alone', () => {
-        const client = new AparteClient({ config: new AparteConfig(), autoRegister: false });
+    it('prefixes the notice on retry/edit and on send, and leaves the other messages alone', async () => {
         const notice: AparteMessage = {
             id: 'c1', role: 'user', compaction: true, timestamp: 1, status: 'completed',
             content: '**Conversation summary**' + String.fromCharCode(10) + 'SUMMARY',
         };
+        // The history that leaves joins the notice to the user turn right after it.
+        const historyOn = async (type: string, detail: Record<string, unknown>) => {
+            const h = open({ seed: [notice, ...exchange(2, 'next')] });
+            await h.turn(type, detail);
+            const [first, ...rest] = h.requests[0]!.messages as { role: string; content: string }[];
+            const [head, question] = first!.content.split(/\n\n(?=next question)/);
+            return [{ role: first!.role, content: head! }, { role: first!.role, content: question! }, ...rest];
+        };
 
-        const viaRetry = (client as any)._messagesToChatMessages([notice, ...exchange(2, 'next')]);
-        expect(viaRetry[0].role).toBe('user');
-        expect(viaRetry[0].content).toMatch(/^The earlier part of this conversation was compacted[.]/);
-        expect(viaRetry[0].content).toContain('SUMMARY');
-        expect(viaRetry[1].content).toBe('next question 2');
+        const viaRetry = await historyOn('aparte-retry', { messageId: 'a2' });
+        expect(viaRetry[0]!.role).toBe('user');
+        expect(viaRetry[0]!.content).toMatch(/^The earlier part of this conversation was compacted[.]/);
+        expect(viaRetry[0]!.content).toContain('SUMMARY');
+        expect(viaRetry[1]!.content).toBe('next question 2');
 
-        const viaSend = (client as any)._toHistoryMessages([notice, ...exchange(2, 'next')]);
-        expect(viaSend[0].role).toBe('user');
-        expect(viaSend[0].content).toMatch(/^The earlier part of this conversation was compacted[.]/);
-        expect(viaSend[0].content).toContain('SUMMARY');
-        expect(viaSend[2].content).toBe('next answer 2');
+        const viaSend = await historyOn('aparte-send', { content: 'and then' });
+        expect(viaSend[0]!.role).toBe('user');
+        expect(viaSend[0]!.content).toMatch(/^The earlier part of this conversation was compacted[.]/);
+        expect(viaSend[0]!.content).toContain('SUMMARY');
+        expect(viaSend[2]!.content).toBe('next answer 2');
     });
 });

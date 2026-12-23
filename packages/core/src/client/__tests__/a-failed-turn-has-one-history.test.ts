@@ -16,8 +16,8 @@
  * it. A message that carried files is dropped too: a request never sends its text
  * without them.
  */
-import { describe, it, expect, beforeAll } from 'vitest';
-import { AparteClient } from '../aparte-client.js';
+import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
+import { turnHarness } from '../../__tests__/turn-harness.js';
 import { AparteConfig } from '../../config/index.js';
 import { AparteError, AparteErrorCode } from '../../types/errors.js';
 import { estimateWireTokens } from '../../context/measure.js';
@@ -32,6 +32,9 @@ beforeAll(() => {
         Object.assign(URL, { createObjectURL: () => 'blob:test', revokeObjectURL: () => {} });
     }
 });
+
+const open: { dispose(): void }[] = [];
+afterEach(() => { while (open.length) open.pop()!.dispose(); });
 
 /** A chat target that keeps what it is told, the way a viewport does. */
 function chat() {
@@ -62,18 +65,20 @@ type Outcome = string | AparteErrorCode | 'stop';
 
 /** A client whose runner plays the outcomes in order and records the history each turn sent. */
 function conversation(...outcomes: Outcome[]) {
+    // One conversation at a time: an earlier one's client would answer this one's sends too.
+    while (open.length) open.pop()!.dispose();
     const { el, messages } = chat();
     const sent: AparteChatMessage[][] = [];
     let turn = 0;
     const cfg = new AparteConfig();
     cfg.setModelConfig({ defaultProvider: 'remote', defaultModel: 'm' });
-    const client = new AparteClient({
-        config: cfg, autoRegister: false, targetResolver: () => el,
+    const h = turnHarness({
+        config: cfg, target: el,
         streamRunner: async (opts: AparteStreamRunOptions) => {
             sent.push(opts.baseRequest.messages.filter((m) => m.role === 'user' || m.role === 'assistant') as AparteChatMessage[]);
             const outcome = outcomes[turn++] ?? 'ok';
             if (outcome === 'stop') {
-                client.abort();
+                h.client.abort();
                 return undefined;
             }
             if ((Object.values(AparteErrorCode) as string[]).includes(outcome)) {
@@ -87,13 +92,13 @@ function conversation(...outcomes: Outcome[]) {
             return undefined;
         },
     });
+    open.push(h);
     const send = async (content: string, files?: File[]): Promise<void> => {
-        // What the window listener does before it hands a send over: a fresh turn.
-        const c = client as unknown as { _beginUserTurn: () => void; _handleSend: (e: Event) => Promise<void> };
-        c._beginUserTurn();
-        await c._handleSend(
-            new CustomEvent('aparte-send', { detail: { content, ...(files ? { files } : {}) } }),
-        );
+        const before = messages.length;
+        h.fire('aparte-send', { content, ...(files ? { files } : {}) });
+        // Waited on the reply, not on an event: a runner that returns quietly after a Stop sends none.
+        await vi.waitFor(() => expect(['completed', 'error']).toContain(messages[before + 1]?.status), { interval: 1 });
+        await new Promise((resolve) => { setTimeout(resolve, 0); });
     };
     return { send, sent, messages };
 }
