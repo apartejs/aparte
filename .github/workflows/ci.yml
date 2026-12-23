@@ -310,6 +310,11 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck --parallel=4
 
+      # The peer range says `^18 || ^19`, and the suite in `test` runs on 19. A step here and
+      # not a job of its own: this job is already required, a new one would be nobody's.
+      - name: React wrapper tests, on React 18
+        run: pnpm test:react18
+
   # Beside `typecheck`, not after it: together they were the longest job of the run.
   lint:
     needs: [scope, packages]
