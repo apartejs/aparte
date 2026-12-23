@@ -20,7 +20,7 @@
 import { execFileSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { channelRefusal, majorRefusal, offMajor, publishable } from './publishable.mjs';
+import { RELEASE_BRANCHES, channelRefusal, majorRefusal, offMajor, publishable } from './publishable.mjs';
 
 // stderr piped, not inherited: a missing `origin/<branch>` is an expected answer
 // here, and letting git print `fatal:` on top of our own message reads like a
@@ -44,8 +44,8 @@ if (dirty) {
 // 2. On a release branch. A publish from a feature branch ships code that never
 //    passed the branch's own review.
 const branch = git('rev-parse', '--abbrev-ref', 'HEAD');
-if (!['main', 'next', '1.x'].includes(branch)) {
-    problems.push(`on branch \`${branch}\` — a release commit is published from \`main\`, \`next\` or \`1.x\`.`);
+if (!RELEASE_BRANCHES.includes(branch)) {
+    problems.push(`on branch \`${branch}\` — a release commit is published from \`${RELEASE_BRANCHES.join('`, `')}\`.`);
 }
 
 // 3. In sync with the remote, so the tag about to be created points at something

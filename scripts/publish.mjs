@@ -9,7 +9,7 @@
 import { execFileSync, execSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { channelRefusal, channelTags, inPreMode, publishable } from './publishable.mjs';
+import { RELEASE_BRANCHES, channelRefusal, channelTags, inPreMode, publishable } from './publishable.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -21,6 +21,7 @@ function fail(message) {
 const packages = publishable(root);
 if (packages.length === 0) fail('found no publishable package');
 const branch = execFileSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: root, encoding: 'utf8', windowsHide: true }).trim();
+if (!RELEASE_BRANCHES.includes(branch)) fail(`on \`${branch}\`, and a release leaves from \`${RELEASE_BRANCHES.join('`, `')}\``);
 const refusal = channelRefusal(root, packages, branch);
 if (refusal) fail(refusal);
 

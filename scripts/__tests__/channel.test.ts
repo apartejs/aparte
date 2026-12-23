@@ -131,10 +131,10 @@ describe('the channel a branch releases on', () => {
         if (tags.length > 1) expect(channelTags(root)).toBe(STABLE_TAGS);
     });
 
-    it.each(['latest', 'beta', 'previous'])('pre mode cannot take %s for its tag', (tag) => {
+    it.each(['latest', 'beta', 'previous', 'alpha'])('pre mode cannot take %s for its tag', (tag) => {
         const root = temp();
         writePre(root, { mode: 'pre', tag });
-        expect(() => channelTags(root)).toThrow(`"${tag}" is a stable tag`);
+        expect(() => channelTags(root)).toThrow(`"${tag}" is taken`);
     });
 });
 
@@ -178,6 +178,35 @@ describe('publish.mjs', () => {
         writeFileSync(file, readFileSync(file, 'utf8').replace("STABLE_TAGS = ['beta', 'latest']", "STABLE_TAGS = ['previous']"));
         expect(t.run('publish.mjs')).toMatchObject({ code: 0 });
         expect(t.calls()).toEqual(['pnpm changeset publish --tag previous']);
+    });
+
+    it.each(['main', '1.x'])('publishes no pre-release from `%s`, even in pre mode', (branch) => {
+        const t = tree(beta1, NEXT, old, branch);
+        for (const script of ['publish.mjs', 'release-pending.mjs']) {
+            const { code, out } = t.run(script);
+            expect(out).toContain('pre mode is for `next` alone');
+            expect(out).not.toContain('release=true');
+            expect(code).toBe(1);
+        }
+        expect(t.calls()).toEqual([]);
+    });
+
+    it('publishes nothing from main with the tags of a maintenance branch', () => {
+        const t = tree(stable, null, old);
+        const file = join(t.root, 'scripts/publishable.mjs');
+        writeFileSync(file, readFileSync(file, 'utf8').replace("STABLE_TAGS = ['beta', 'latest']", "STABLE_TAGS = ['previous']"));
+        const { code, out } = t.run('publish.mjs');
+        expect(out).toContain('main has to move `latest`');
+        expect(code).toBe(1);
+        expect(t.calls()).toEqual([]);
+    });
+
+    it('publishes nothing from another branch, nor from no branch at all', () => {
+        const t = tree(stable, null, old, 'feat/x');
+        expect(t.run('publish.mjs')).toMatchObject({ code: 1, out: expect.stringContaining('on `feat/x`') });
+        git(t.root, 'checkout', '-q', '--detach');
+        expect(t.run('publish.mjs')).toMatchObject({ code: 1, out: expect.stringContaining('on `HEAD`') });
+        expect(t.calls()).toEqual([]);
     });
 
     // npm puts `latest` on the first version of a package whatever the tag, and changesets
