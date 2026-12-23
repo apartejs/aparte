@@ -240,6 +240,7 @@ export function showToast(text: string, options: AparteToastOptions = {}): Apart
     toast.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape') return;
         e.preventDefault();
+        e.stopPropagation();
         close();
     });
     dismiss.addEventListener('click', close);

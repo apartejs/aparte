@@ -329,6 +329,8 @@ const CONVERSATION_MOVE = /[\\/]conversation-move\.spec\.ts$/;
 // everything outside it inert, which jsdom does not model. Core's, the same everywhere: vanilla
 // carries it, WebKit too.
 const TOAST = /[\\/]toast\.spec\.ts$/;
+// Escape closes one thing, and an arrow stays in its group: `one-key-one-thing.spec.ts`.
+const ONE_KEY = /[\\/]one-key-one-thing\.spec\.ts$/;
 // An agent's activity drawn by the renderer the site registers for its type, updated in place.
 // Core's own drawing, the same everywhere: vanilla carries it.
 const ACTIVITY = /[\\/]activity\.spec\.ts$/;
@@ -399,7 +401,7 @@ const suiteFor = (k: AppKey): RegExp[] =>
     // dark-derivation assertion can go back to being exact (`toBe`, not `toContain`)
     // — see theming.spec.ts's own per-project branch (RA-14).
     k === 'vanilla-dist' ? [DEMO, THEMING, HIDDEN_ATTRIBUTE] :
-    k === 'vanilla' ? [SMOKE, TESTING_GUIDE, REAL, AXE, RTL, LAYOUT, SHELL_LAYOUT, LAUNCHER, TRANSCRIPT_KEYS, MULTICHAT, PENDING, TOOLBAR, TYPE_TO_FOCUS, ARROW_UP_EDIT, QUOTE, REGENERATE_WITH, CONTINUE, REASONING, SETTINGS, ELICITATION, SEGMENT_META, THEMING, SCROLL_RAIL, CHAT_SITE, AGENT_LOOP, PLUGIN_CARDS, SUBAGENTS, THREAD_STILL, SUBAGENT_TRANSCRIPT, NESTED_ROWS, CONVERSATION_MOVE, TOAST, ACTIVITY, PLUGIN_DIFF, PLUGIN_A2UI, LINKS, HANDOFF, REPLY_RELOAD, ...DEEP] :
+    k === 'vanilla' ? [SMOKE, TESTING_GUIDE, REAL, AXE, RTL, LAYOUT, SHELL_LAYOUT, LAUNCHER, TRANSCRIPT_KEYS, MULTICHAT, PENDING, TOOLBAR, TYPE_TO_FOCUS, ARROW_UP_EDIT, QUOTE, REGENERATE_WITH, CONTINUE, REASONING, SETTINGS, ELICITATION, SEGMENT_META, THEMING, SCROLL_RAIL, CHAT_SITE, AGENT_LOOP, PLUGIN_CARDS, SUBAGENTS, THREAD_STILL, SUBAGENT_TRANSCRIPT, NESTED_ROWS, CONVERSATION_MOVE, TOAST, ONE_KEY, ACTIVITY, PLUGIN_DIFF, PLUGIN_A2UI, LINKS, HANDOFF, REPLY_RELOAD, ...DEEP] :
     k === 'react' ? [SMOKE, TESTING_GUIDE, REAL, AXE, CONTROLLED, TOOLBAR, TYPE_TO_FOCUS, ARROW_UP_EDIT, QUOTE, REGENERATE_WITH, CONTINUE, REASONING, INSTANCE_CONFIG, SETTINGS, CHAT_SITE, AGENT_LOOP, FRAMEWORK_TOOL_UI, PLUGIN_CARDS, SUBAGENTS, THREAD_STILL, SUBAGENT_TRANSCRIPT, PLUGIN_DIFF, PLUGIN_A2UI, LINKS, HANDOFF, ...DEEP] :
     // svelte5 runs the chat from `@aparte/svelte/runes` — a second component, not the
     // Svelte 4 one compiled by a newer major — so besides the boundary it runs the three
@@ -460,7 +462,7 @@ const FIREFOX_SUITE: RegExp[] = [SMOKE, AXE];
 // reports 0 for a button that is still down (the reason the release check is in
 // `pointermove` and never on `pointerleave`).
 const firefoxSuiteFor = (k: AppKey): RegExp[] =>
-    k === 'vanilla' ? [...FIREFOX_SUITE, SHELL_LAYOUT, SCROLL_RAIL, MATH, CITATIONS, REPLY_RELOAD, ARROW_UP_EDIT, QUOTE, REGENERATE_WITH, CONTINUE] : FIREFOX_SUITE;
+    k === 'vanilla' ? [...FIREFOX_SUITE, SHELL_LAYOUT, SCROLL_RAIL, MATH, CITATIONS, REPLY_RELOAD, ARROW_UP_EDIT, QUOTE, REGENERATE_WITH, CONTINUE, ONE_KEY] : FIREFOX_SUITE;
 const skipFirefox = !process.env.CI && process.env.E2E_NO_FIREFOX === '1';
 
 export default defineConfig({

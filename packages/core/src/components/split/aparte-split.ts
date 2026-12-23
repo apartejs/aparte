@@ -924,6 +924,7 @@ export class AparteSplit extends HTMLElement {
     private _onKeydown = (event: KeyboardEvent): void => {
         if (this._dragging && event.key === 'Escape') {
             event.preventDefault();
+            event.stopPropagation();
             this._endDrag('pointer', this._dragStartPercent);
             return;
         }

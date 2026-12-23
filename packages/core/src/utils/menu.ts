@@ -201,8 +201,10 @@ function menuSession(
         if (!open || e.isComposing) return;
         const target = e.target as HTMLElement;
         if (e.key === 'Escape') {
-            // Spent here: a dialog or a drawer around the menu reads `defaultPrevented` and stays.
+            // Spent here, and it goes no further: a dialog or a drawer of ours reads `defaultPrevented`,
+            // but the dialogs of several UI kits listen on the document and do not.
             e.preventDefault();
+            e.stopPropagation();
             session.close(true);
             return;
         }

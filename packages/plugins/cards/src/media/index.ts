@@ -640,6 +640,7 @@ function lightbox(ctx: CardContext, items: Medium[], host: () => HTMLElement): (
         else if (event.key === 'Escape' && typeof dialog!.showModal !== 'function') {
             // A browser without a modal dialog has no Escape of its own.
             event.preventDefault();
+            event.stopPropagation();
             shut();
             return;
         }

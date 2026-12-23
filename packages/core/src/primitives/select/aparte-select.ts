@@ -570,6 +570,7 @@ export class AparteSelect extends HTMLElement {
         switch (e.key) {
             case 'Escape':
                 e.preventDefault();
+                e.stopPropagation();
                 this._closeDropdown();
                 this._trigger?.focus();
                 break;

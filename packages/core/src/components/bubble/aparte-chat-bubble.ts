@@ -1041,6 +1041,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     this._appendSegmentEl(segment);
     this._syncTurns();
     if (segment.type === 'text' && segment.sources) this._syncSources();
+    this._syncCopyAction();
     this._updateWaiting();
   }
 
@@ -2677,7 +2678,11 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
    */
   private _syncCopyAction(): void {
     const btn = this._actionBarEl?.querySelector<HTMLElement>('.aparte-action-copy');
-    if (btn) btn.hidden = this._copyableText() === '';
+    const empty = this._copyableText() === '';
+    if (!btn || btn.hidden === empty) return;
+    btn.hidden = empty;
+    // The one tab stop of the bar moves off a button that hides.
+    this._setRovingIndex();
   }
 
   private _updateActionBar(): void {
@@ -2770,8 +2775,8 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
   private _setRovingIndex(): void {
     const buttons = this._rovingButtons();
     if (!buttons.length) return;
-    const usable = buttons.filter((b) => !b.disabled);
-    const current = buttons.find((b) => b.tabIndex === 0 && !b.disabled);
+    const usable = buttons.filter((b) => !b.disabled && !b.hidden);
+    const current = usable.find((b) => b.tabIndex === 0);
     const stop = current ?? usable[0] ?? buttons[0];
     for (const button of buttons) button.tabIndex = button === stop ? 0 : -1;
   }
@@ -2788,7 +2793,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     const event = e as KeyboardEvent;
     const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
     if (!keys.includes(event.key)) return;
-    const buttons = this._rovingButtons().filter((b) => !b.disabled);
+    const buttons = this._rovingButtons().filter((b) => !b.disabled && !b.hidden);
     if (buttons.length === 0) return;
     const active = document.activeElement as HTMLElement | null;
     const from = buttons.findIndex((b) => b === active);
@@ -3075,6 +3080,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
       // after the composition ends, with keyCode 229 and no `isComposing`.
       if (e.key === 'Escape' && !e.isComposing && e.keyCode !== 229) {
         e.preventDefault();
+        e.stopPropagation();
         this._exitEditMode(false);
       }
     });
@@ -3125,7 +3131,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
       // enabled button.
       const target = back && !back.disabled
         ? back
-        : this._actionBarEl.querySelector<HTMLButtonElement>('button:not([disabled])');
+        : this._actionBarEl.querySelector<HTMLButtonElement>('button:not([disabled], [hidden])');
       // The bar is one tab stop that the arrows move (`_onActionBarKeydown`), and
       // `_updateActionBar` just parked it on the first button. Focusing without moving
       // the stop leaves the reader on a `tabindex="-1"` member of a `role="toolbar"`:
