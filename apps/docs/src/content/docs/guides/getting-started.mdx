@@ -171,7 +171,8 @@ shows the versions of a reply that retry keeps.
 
 One HTML file, no npm: jsDelivr serves each package as one module, and the chat answers with
 nothing else installed. A real provider and the Markdown plugins load the same way, from their
-own URLs. Give every `@aparte/*` URL the same version, so the page loads a single copy of core.
+own URLs. Give every `@aparte/*` URL the same version, so they all read the page's one copy of core.
+A provider also loads core's logic, which the CDN serves as a file of its own.
 
 ## Stream from your own code
 

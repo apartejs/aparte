@@ -364,7 +364,7 @@ const resolveDomTarget = (targetId?: string): CompactionTarget | null => {
  * A host without a page (Node, React Native, whose `window` hears and tells nothing, a test of the
  * selection alone) gets the outcome and no events.
  */
-const hasWindow = typeof window !== 'undefined' && typeof window.addEventListener === 'function';
+const hasWindow = (): boolean => typeof window !== 'undefined' && typeof window.addEventListener === 'function';
 
 const inFlight = (message: AparteMessage): boolean => message.status === 'streaming' || message.status === 'pending';
 
@@ -738,7 +738,7 @@ export function setupCompaction(options: CompactionSetupOptions = {}, config: Ap
             },
         });
     };
-    const answersCommands = options.commands !== false && hasWindow;
+    const answersCommands = options.commands !== false && hasWindow();
     if (answersCommands) window.addEventListener('aparte-collect-commands', onCollectCommands);
     const onCompact = (e: Event): void => {
         if (!addressed(e)) return;
@@ -760,7 +760,7 @@ export function setupCompaction(options: CompactionSetupOptions = {}, config: Ap
             entry.abort.abort();
         }
     };
-    const listening = options.listen !== false && hasWindow;
+    const listening = options.listen !== false && hasWindow();
 
     // ── The policy: when to compact without being asked ─────────────────────────────────
 
@@ -986,7 +986,7 @@ export function setupCompaction(options: CompactionSetupOptions = {}, config: Ap
             // fire-and-forget `aparte-compact`, and a page with no listener on the
             // error event would otherwise fail in total silence.
             console.warn(`[aparte/plugin-compaction] compaction failed: ${error}`);
-            if (hasWindow) {
+            if (hasWindow()) {
                 window.dispatchEvent(new CustomEvent<AparteCompactErrorEventDetail>('aparte-compact-error', {
                     detail: { error, targetId, ...(messageId ? { messageId } : {}), ...(error === ABORTED ? { aborted: true as const } : {}) },
                 }));
@@ -994,7 +994,7 @@ export function setupCompaction(options: CompactionSetupOptions = {}, config: Ap
             return { ok: false, error, targetId, ...(messageId ? { messageId } : {}) };
         };
         const skip = (reason: CompactionSkipReason): CompactionOutcome => {
-            if (hasWindow) window.dispatchEvent(new CustomEvent<AparteCompactDoneEventDetail>('aparte-compact-done', { detail: { skipped: true, reason, targetId } }));
+            if (hasWindow()) window.dispatchEvent(new CustomEvent<AparteCompactDoneEventDetail>('aparte-compact-done', { detail: { skipped: true, reason, targetId } }));
             return { ok: true, skipped: true, reason, targetId };
         };
 
@@ -1067,7 +1067,7 @@ export function setupCompaction(options: CompactionSetupOptions = {}, config: Ap
         request.signal?.addEventListener('abort', onSignal, { once: true });
         let finished!: () => void;
         running.set(key, { abort, done: new Promise<void>((resolve) => { finished = resolve; }) });
-        if (hasWindow) window.dispatchEvent(new CustomEvent<AparteCompactStartEventDetail>('aparte-compact-start', { detail: { targetId, messageId } }));
+        if (hasWindow()) window.dispatchEvent(new CustomEvent<AparteCompactStartEventDetail>('aparte-compact-start', { detail: { targetId, messageId } }));
 
         try {
             const raw = await withAbort(
@@ -1112,7 +1112,7 @@ export function setupCompaction(options: CompactionSetupOptions = {}, config: Ap
 
             const kept = live.length - at;
             const outcome: CompactionOutcome = { ok: true, skipped: false, summary, kept, dropped: drop.length, messageId: holder.id, count, targetId };
-            if (hasWindow) window.dispatchEvent(new CustomEvent<AparteCompactDoneEventDetail>('aparte-compact-done', { detail: { summary, kept, dropped: drop.length, targetId, messageId: holder.id, count } }));
+            if (hasWindow()) window.dispatchEvent(new CustomEvent<AparteCompactDoneEventDetail>('aparte-compact-done', { detail: { summary, kept, dropped: drop.length, targetId, messageId: holder.id, count } }));
             return outcome;
         } catch (err: unknown) {
             const aborted = abort.signal.aborted || (err instanceof Error && err.name === 'AbortError');

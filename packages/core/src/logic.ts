@@ -7,7 +7,7 @@
  * compiles this file without the DOM library.
  *
  * There is no shared config on purpose: create an `AparteLogicConfig` and pass it. On a page, the
- * same names are on the root, where `aparteGlobalConfig` is the page's own.
+ * other names are on the root, beside `AparteConfig`, which extends it, and `aparteGlobalConfig`.
  */
 
 // ── Settings ────────────────────────────────────────────────────────────────
