@@ -24,7 +24,7 @@ function shop(turns: Parameters<typeof chat>[0], options: Partial<AparteSessionO
         const answer = await config.requestUserInput({ message: 'Which?', target: context!.target!, options: [{ value: 'red', label: 'Red' }], ...(signal ? { signal } : {}) })
             .catch((error: { reason: string }) => error.reason);
         answers.push(answer);
-        return typeof answer === 'string' ? answer : String(answer.content);
+        return typeof answer === 'string' ? answer : answer.action === 'accept' ? String(answer.content) : answer.action;
     };
     made.config.registerTool({ name: 'colour', description: 'Ask', inputSchema: { type: 'object', properties: {} } }, async (call, signal, context) =>
         ({ toolCallId: call.id, content: await ask(context!.config as AparteLogicConfig, context, signal) }));
