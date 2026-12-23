@@ -93,14 +93,14 @@ function flagIn(init, flag) {
 }
 
 /**
- * Walk `new CustomEvent…(` / `dispatchLifecycleEvent(` to its matching paren so a
+ * Walk `new CustomEvent…(` / `dispatchLifecycleEvent(` / `emitLifecycleEvent(` to its matching paren so a
  * nested object or template literal cannot end the match early, and report what the
  * call says. A regex cannot do this: several dispatch sites nest three levels of braces
  * inside `detail:`.
  */
 export function dispatchesIn(text) {
     const out = [];
-    const CALL = /(?:new CustomEvent(?:<[^>(]*>)?|dispatchLifecycleEvent|_dispatchLifecycleEvent|dispatchChatEvent)\s*(?:<[^>(]*>)?\(/g;
+    const CALL = /(?:new CustomEvent(?:<[^>(]*>)?|dispatchLifecycleEvent|_dispatchLifecycleEvent|emitLifecycleEvent|dispatchChatEvent)\s*(?:<[^>(]*>)?\(/g;
     for (const m of text.matchAll(CALL)) {
         let depth = 1;
         let i = m.index + m[0].length;
@@ -113,7 +113,7 @@ export function dispatchesIn(text) {
         const name = /['"](aparte-[a-z0-9-]+)['"]/.exec(body);
         if (!name) continue;
         // The lifecycle helper always stamps `targetId`, so it always has a detail.
-        const viaHelper = m[0].includes('dispatchLifecycleEvent');
+        const viaHelper = m[0].includes('LifecycleEvent');
         // `dispatchChatEvent(el, name, detail, init?)` (`interop/chat-events.ts`): bubbling and
         // composed ON the element it is handed — not the host, which is what `viaHelper` means
         // to the chat surface — with a detail, and cancelable when its init says so.
