@@ -105,7 +105,7 @@ export const aparteKit: AparteKit = {
             label: 'aparte-menu__body', description: 'aparte-menu__description', keys: 'aparte-kbd', badge: 'aparte-tag aparte-tag--sm',
         },
         actions: {
-            item: (i, box) => join('aparte-btn aparte-btn--sm', i.iconOnly && !!i.icon && 'aparte-btn--icon', i.pressed === null && tone(i.tone),
+            item: (i, box) => join('aparte-btn aparte-btn--sm', i.iconOnly && 'aparte-btn--icon', i.pressed === null && tone(i.tone),
                 box.classList.contains('aparte-action-bar') && `aparte-action-btn ${actionClass(i.id)}`),
         },
         menu: {

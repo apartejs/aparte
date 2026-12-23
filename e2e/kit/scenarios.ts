@@ -526,8 +526,12 @@ export const scenarios: readonly Scenario[] = [
             ok(await dialog.isVisible(), 'four refused Escapes: it is still there');
             await page.evaluate(() => window.conformance.update<'dialog'>('d', { title: 'Another title' }));
             await rest(100);
-            ok(await page.getByRole('dialog', { name: 'Another title' }).isVisible(), 'the title changes while open');
-            await page.keyboard.press('Tab');
+            const again = page.getByRole('dialog', { name: 'Another title' });
+            ok(await again.isVisible(), 'the title changes while open');
+            for (let i = 0; i < 4; i++) {
+                await page.keyboard.press('Tab');
+                ok(await again.evaluate((el) => !document.activeElement || document.activeElement === document.body || el.contains(document.activeElement)), 'Tab does not reach the page behind');
+            }
         },
     },
     {
@@ -854,7 +858,7 @@ export const scenarios: readonly Scenario[] = [
             ok(await trigger('s').evaluate((e) => (e.getAttribute('aria-label') ?? '')
                 + ((e as HTMLSelectElement).labels?.[0]?.textContent ?? '')
                 + (e.getAttribute('aria-labelledby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent ?? '').join('')
-                + (e.textContent ?? '')) !== '', 'it has a name');
+                + (e.textContent ?? '')).then((name) => name.includes('Model')), 'it is named by its label');
             await page.evaluate(() => window.conformance.handle('s').focus('trigger'));
             await rest();
             ok(await part() === 'trigger', 'the trigger can be found');
@@ -1278,7 +1282,7 @@ export const scenarios: readonly Scenario[] = [
             await page.evaluate(({ items, ask }) => {
                 const c = window.conformance;
                 c.mount('r', 'actions', { label: 'R', items });
-                c.mount('d', 'dialog', { ...ask, open: true });
+                c.mount('d', 'dialog', { ...ask, open: true, onOpenChange: c.follow('d') });
             }, { items: ACTIONS, ask: DIALOG });
             await rest(200);
             await page.evaluate(() => window.conformance.useKit(null));
@@ -1286,7 +1290,10 @@ export const scenarios: readonly Scenario[] = [
             ok(await box('r').getByRole('button', { name: 'Copy', includeHidden: true }).count() === 1, 'native: a single row');
             ok(await box('r').locator('.aparte-n-btn').count() > 0, 'and it is the native one');
             ok(await page.getByRole('dialog', { name: 'Settings' }).count() === 1, 'the open dialog stays open');
-            await page.evaluate(() => { window.conformance.destroy('d'); window.conformance.handle('r').focus('retry'); });
+            await page.evaluate(() => window.conformance.useKit());
+            await rest(300);
+            ok(await page.getByRole('dialog', { name: 'Settings' }).count() === 1, 'and when the kit comes back');
+            await page.evaluate(() => { window.conformance.useKit(null); window.conformance.destroy('d'); window.conformance.handle('r').focus('retry'); });
             await rest();
             await page.evaluate(() => window.conformance.useKit());
             ok(await until(() => window.conformance.box('r').querySelectorAll('[data-aparte-part="copy"]').length === 1), 'the kit comes back: a single row');

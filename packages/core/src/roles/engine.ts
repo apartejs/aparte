@@ -7,7 +7,7 @@ import { resolveConfig, type AparteConfigAware } from '../config/config-context.
 import { aparteGlobalConfig, type AparteConfig } from '../config/aparte-config.js';
 import { cssEscape } from '../utils/css-escape.js';
 import { ROLE_CONTRACT, type Opens, type Role, type RoleAsk, type RoleProps } from './contract.js';
-import { focused, focusIn, give, usable } from './focus.js';
+import { focused, focusIn, give, outward, usable } from './focus.js';
 import type { Draw, View } from './native-dom.js';
 import { belongs, page, safe, upOf, warnOnce, type Fn } from './page.js';
 import { PART, type AparteKit, type Drawing, type RoleHost, type RoleMount } from './web.js';
@@ -88,8 +88,10 @@ function kitFor(at: Element): AparteKit | null {
 }
 
 export function whereIs(el: HTMLElement | null): Place {
-    const live = el ? page.boxes.get(el.closest('[data-aparte-role]') ?? el) ?? null : null;
-    return { live, part: live ? el!.closest(`[${PART}]`)?.getAttribute(PART) ?? null : null, el };
+    // From the inside of a kit's own custom element, its host is the part.
+    const at = outward(el, (e) => !!e.closest('[data-aparte-role]')) ?? el;
+    const live = at ? page.boxes.get(at.closest('[data-aparte-role]') ?? at) ?? null : null;
+    return { live, part: live ? at!.closest(`[${PART}]`)?.getAttribute(PART) ?? null : null, el };
 }
 export const samePlace = (a: Place, b: Place): boolean => a.el === b.el || (!!a.live && a.live === b.live && a.part === b.part);
 
@@ -102,6 +104,8 @@ export class Live<R extends Role = Role> implements RoleHost {
     protected drawing: Drawing | null = null;
     private kit: AparteKit | null = null;
     private icons = '';
+    /** Core is taking the drawing away: a focus lost to that is not the person leaving. */
+    private undrawing = false;
     protected readonly raw = new Map<string, Fn>();
     private readonly calls = new Map<string, Fn>();
     /** The part the focus was on when the drawing was told to change. */
@@ -146,7 +150,7 @@ export class Live<R extends Role = Role> implements RoleHost {
             const path = `${key}/${name}`;
             this.raw.set(path, fn as Fn);
             let one = this.calls.get(path);
-            if (!one) this.calls.set(path, (one = (...args: unknown[]) => { if (!this.gone) this.heard(key, name, this.raw.get(path)!, args); }));
+            if (!one) this.calls.set(path, (one = (...args: unknown[]) => { if (!this.gone && !(this.undrawing && name === 'onLeave')) this.heard(key, name, this.raw.get(path)!, args); }));
             at[name] = one;
         }
     }
@@ -216,8 +220,8 @@ export class Live<R extends Role = Role> implements RoleHost {
     }
     /** The part of this role the focus is on; `''`: on it, on no part; `undefined`: elsewhere. */
     private heldPart(): string | undefined {
-        const el = focused();
-        if (!el || !this.box.contains(el) || el.closest('[data-aparte-role]') !== this.box) return undefined;
+        const el = outward(focused(), (e) => this.box.contains(e));
+        if (el?.closest('[data-aparte-role]') !== this.box) return undefined;
         return el.closest(`[${PART}]`)?.getAttribute(PART) ?? '';
     }
     private hold(): void { this.held = this.heldPart() ?? this.held; }
@@ -326,7 +330,9 @@ export class Live<R extends Role = Role> implements RoleHost {
     /** The drawing goes; the role stays, with what is open and where the focus was. */
     undraw(): void {
         this.hold();
+        this.undrawing = true;
         this.drawing?.destroy();
+        this.undrawing = false;
         this.drawing = null;
     }
     /** The dialog around it closed: no component lives in a dialog that is not there. */
