@@ -7,13 +7,13 @@ import { test } from '@playwright/test';
 export interface Limits {
     /** The events the app may see outside itself while a surface of the chat is open. */
     clicksOutside: readonly string[];
-    /** The axe rules the library breaks by itself. */
-    axe: readonly string[];
+    /** The axe rules the library breaks by itself on the page underneath what it opens. */
+    axeUnderneath: readonly string[];
     /** A menu may scroll inside the chat's own clip instead of leaving it. */
     menuKeepsToTheClip: boolean;
 }
 
-const NONE: Limits = { clicksOutside: [], axe: [], menuKeepsToTheClip: false };
+const NONE: Limits = { clicksOutside: [], axeUnderneath: [], menuKeepsToTheClip: false };
 
 const BY_PROJECT: Record<string, Partial<Limits>> = {
     /**
@@ -27,7 +27,7 @@ const BY_PROJECT: Record<string, Partial<Limits>> = {
      * entry lands on `<html>`; and it hides the page behind from a screen reader by `aria-hidden`,
      * on elements that can take the focus.
      */
-    'kit-shadcn-radix': { clicksOutside: ['click'], axe: ['aria-hidden-focus'] },
+    'kit-shadcn-radix': { clicksOutside: ['click on the page itself'], axeUnderneath: ['aria-hidden-focus'] },
 };
 
 /** The limits of the kit under test: a project is named `<kit>`, `<kit>-firefox` or `<kit>-webkit`. */

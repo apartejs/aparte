@@ -889,6 +889,21 @@ export const scenarios: readonly Scenario[] = [
         },
     },
     {
+        title: 'list: a value that is not in it reads as nothing chosen',
+        async play({ page, ok, rest, shown }) {
+            await page.evaluate(({ groups, search }) => {
+                const c = window.conformance;
+                c.mount('p', 'select', { label: 'Plain', value: 'retired', placeholder: 'Choose a model', groups });
+                c.mount('s', 'select', { label: 'Searched', value: 'retired', placeholder: 'Choose a model', groups, search });
+            }, { groups: GROUPS, search: SEARCH });
+            await rest(100);
+            for (const name of ['p', 's']) ok(/^\s*Choose a model/.test(await shown(name)), `${name}: the placeholder (${await shown(name)})`);
+            await page.evaluate(() => window.conformance.update<'select'>('p', { value: 'b' }));
+            await rest(100);
+            ok(/Bravo/.test(await shown('p')), 'and what is in it, once chosen');
+        },
+    },
+    {
         title: 'list: quiet draws no frame, soft does',
         async play({ page, ok, rest, box, trigger, seen }) {
             await page.evaluate((groups) => {

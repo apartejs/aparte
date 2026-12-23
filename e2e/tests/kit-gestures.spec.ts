@@ -43,7 +43,7 @@ const test = base.extend<{ nothingComplains: void }>({
         await use();
         // The page has no store of conversations, which the chat of a wrapper says when a row is chosen.
         // `[JavaScript Warning:` is Firefox's own note on the code of a library, not a word of the page.
-        expect(heard.filter((t) => !/ResizeObserver loop|favicon|\[ConversationController\]|\[JavaScript Warning:/.test(t)), 'no page error, no console warning').toEqual([]);
+        expect(heard.filter((t) => !/ResizeObserver loop|favicon|\[ConversationController\] unknown id or no manager|\[JavaScript Warning:/.test(t)), 'no page error, no console warning').toEqual([]);
     }, { auto: true }],
 });
 
@@ -88,7 +88,7 @@ async function openMenu(page: Page, id: string): Promise<void> {
 
 /** Escape closes the sub-menu first with some libraries, everything with others. */
 async function closeMenus(page: Page): Promise<void> {
-    for (let i = 0; i < 3 && await page.getByRole('menu').count(); i++) {
+    for (let i = 0; i < 2 && await page.getByRole('menu').count(); i++) {
         await page.keyboard.press('Escape');
         await page.waitForTimeout(300);
     }
@@ -391,6 +391,32 @@ const attacks: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
         await page.keyboard.press('Enter');
         await expect.soft(row(page, 'c1')).toContainText('XYZ');
     },
+    'a menu opens and stays beside its button, in a thread held at its end': async (page, kit) => {
+        await open(page, kit);
+        // From shorter than the window to longer, the end not on a whole pixel in one of them.
+        for (const n of [2, 4, 6, 8]) {
+            await page.evaluate((many) => window.realchat.load(many), n);
+            await page.waitForTimeout(400);
+            await regenerate(page).click();
+            await page.waitForTimeout(400);
+            await expect.soft(page.getByRole('menu').first(), `${n} messages: the menu is still there`).toBeVisible();
+            await closeMenus(page);
+        }
+    },
+    'with less motion asked, a menu opens beside its button': async (page, kit) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await open(page, kit);
+        for (const id of ['c1', 'c5']) {
+            await openMenu(page, id);
+            await page.waitForTimeout(300);
+            const button = (await rowTrigger(page, id).boundingBox())!;
+            const menu = (await page.getByRole('menu').first().boundingBox())!;
+            const beside = (from: number, size: number, at: number, long: number): number => Math.max(from - (at + long), at - (from + size), 0);
+            expect.soft(beside(menu.x, menu.width, button.x, button.width), `${id}: not off to a side`).toBeLessThan(12);
+            expect.soft(beside(menu.y, menu.height, button.y, button.height), `${id}: not above nor below`).toBeLessThan(12);
+            await closeMenus(page);
+        }
+    },
     'a menu open while a reply is written': async (page, kit) => {
         await open(page, kit, { query: 'slow' });
         await sendMessage(page, 'Hello');
@@ -572,7 +598,7 @@ const attacks: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
             const root = window.appRoot!;
             window.outside = [];
             window.freeEscapes = 0;
-            const note = (e: Event): void => { if (!e.composedPath().includes(root)) window.outside!.push(e.type); };
+            const note = (e: Event): void => { if (!e.composedPath().includes(root)) window.outside!.push(`${e.type}${e.target === document.documentElement ? ' on the page itself' : ''}`); };
             document.addEventListener('pointerdown', note, true);
             document.addEventListener('click', note);
             document.addEventListener('focusin', note);
@@ -659,24 +685,25 @@ const attacks: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
     },
     'no serious axe violation on any open surface': async (page, kit) => {
         await open(page, kit);
-        const scan = async (surface: string): Promise<void> => {
-            const known = limits().axe;
+        /** `over`: something is open that keeps the rest of the page out of reach. */
+        const scan = async (surface: string, over = false): Promise<void> => {
+            const known = over ? limits().axeUnderneath : [];
             expect.soft((await gatedViolations(page)).filter((v) => !known.includes(v.id)), surface).toEqual([]);
         };
         await scan('nothing open');
         await openMenu(page, 'c3');
-        await scan('the menu');
+        await scan('the menu', true);
         await item(page, /^Move/).click();
         await expect(item(page, 'Documents')).toBeVisible();
-        await scan('the sub-menu');
+        await scan('the sub-menu', true);
         await closeMenus(page);
         await expect(page.getByRole('menu')).toHaveCount(0);
         await ask(page, 'c3');
-        await scan('the question');
+        await scan('the question', true);
         await page.keyboard.press('Escape');
         await expect(question(page)).toHaveCount(0);
         await picker(page).click();
-        await scan('the list of models');
+        await scan('the list of models', true);
         await page.keyboard.press('Escape');
         await openMenu(page, 'c4');
         await item(page, 'Rename').click();
@@ -795,6 +822,60 @@ test('[app] the kit reads what the app provides above the chat', async ({ page }
     await ask(page, 'c3');
     await page.keyboard.press('Escape');
     await expect(question(page)).toBeHidden();
+});
+
+test('[app] in the app’s own dialog, Escape answers what is inside first', async ({ page }) => {
+    await open(page, 'app', { query: 'dialog', messages: 2 });
+    const app = (): Promise<string | undefined> => page.evaluate(() => document.documentElement.dataset['appDialog']);
+    const still = async (what: string): Promise<void> => {
+        await page.waitForTimeout(350); // the app's dialog must not follow
+        expect.soft(await app(), what).toBe('true');
+    };
+    expect(await app()).toBe('true');
+    await openMenu(page, 'c1');
+    await page.keyboard.press('Escape');
+    await expect.soft(page.getByRole('menu')).toHaveCount(0);
+    await still('after a menu');
+    await openMenu(page, 'c1');
+    await item(page, 'Rename').click();
+    const field = page.getByRole('textbox', { name: 'Conversation title' });
+    await expect(field).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect.soft(field).toBeHidden();
+    await still('after the rename field');
+    await ask(page, 'c1');
+    await page.keyboard.press('Escape');
+    await expect.soft(question(page)).toHaveCount(0);
+    await still('after the question');
+    // And the dialog does listen.
+    await page.keyboard.press('Escape');
+    await expect.poll(app).toBe('false');
+});
+
+test('[app] the chat follows the theme of the app, not that of the system', async ({ page }) => {
+    for (const [system, query] of [['dark', ''], ['light', 'dark']] as const) {
+        await page.emulateMedia({ colorScheme: system });
+        await open(page, 'app', { query });
+        const low = await page.evaluate(() => {
+            const paint = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+            const probe = window.realchat.chat.appendChild(document.createElement('i'));
+            const light = (color: string): number => {
+                probe.style.color = color;
+                paint.clearRect(0, 0, 1, 1);
+                paint.fillStyle = getComputedStyle(probe).color;
+                paint.fillRect(0, 0, 1, 1);
+                const [r, g, b] = [...paint.getImageData(0, 0, 1, 1).data].map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+                return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+            };
+            const found = [['text', 'bg'], ['text-muted', 'bg'], ['primary-ink', 'surface-1'], ['error-ink', 'surface-1'], ['neutral-ink', 'surface-1'], ['error-text', 'error-bg']].map(([ink, ground]) => {
+                const [a, b] = [light(`var(--aparte-${ink})`), light(`var(--aparte-${ground})`)];
+                return { what: `${ink} on ${ground}`, ratio: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) };
+            });
+            probe.remove();
+            return found.filter((f) => f.ratio < 4.5).map((f) => `${f.what}: ${f.ratio.toFixed(2)}`);
+        });
+        expect.soft(low, `a ${query || 'light'} app on a ${system} system`).toEqual([]);
+    }
 });
 
 // ─── A library that does less ───────────────────────────────────────────────
