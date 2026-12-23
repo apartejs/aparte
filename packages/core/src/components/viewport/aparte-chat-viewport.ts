@@ -1597,7 +1597,10 @@ export class AparteChatViewport extends HTMLElement {
 
         const wrapper = this.querySelector('.aparte-messages-wrapper');
         if (!wrapper) return;
-        wrapper.innerHTML = '';
+        // The block that holds the room under the last reply stays, last: without it a short reply
+        // sat at the bottom of an opened conversation.
+        const room = this._bottomSpacer;
+        wrapper.replaceChildren(...(room ? [room] : []));
 
         // Only materialise the last N messages of the active path (DOM render cap).
         // The repository keeps the full path; this is a perf ceiling, not eviction.
@@ -1617,7 +1620,7 @@ export class AparteChatViewport extends HTMLElement {
             }
             // Before it connects, as in `appendMessage`: the first frame names the author.
             if (message.author) (bubble as unknown as SyncableBubble).setAuthor?.(message.author);
-            wrapper.appendChild(bubble);
+            wrapper.insertBefore(bubble, room);
 
             // Reconcile content / segments / attachments / sibling-picker via
             // the shared helper — same code path the framework wrappers use,
