@@ -106,7 +106,8 @@ export class AparteComposerToolbar extends HTMLElement {
     }
 }
 
-deferHydrationOf(AparteComposerToolbar);
-if (!customElements.get('aparte-composer-toolbar')) {
-    customElements.define('aparte-composer-toolbar', AparteComposerToolbar);
+/** Define `<aparte-composer-toolbar>`, unless another copy of core already has. */
+export function defineComposerToolbar(): void {
+    deferHydrationOf(AparteComposerToolbar);
+    if (!customElements.get('aparte-composer-toolbar')) customElements.define('aparte-composer-toolbar', AparteComposerToolbar);
 }

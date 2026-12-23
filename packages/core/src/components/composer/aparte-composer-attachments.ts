@@ -256,7 +256,8 @@ export class AparteComposerAttachments extends HTMLElement {
     }
 }
 
-deferHydrationOf(AparteComposerAttachments);
-if (!customElements.get('aparte-composer-attachments')) {
-    customElements.define('aparte-composer-attachments', AparteComposerAttachments);
+/** Define `<aparte-composer-attachments>`, unless another copy of core already has. */
+export function defineComposerAttachments(): void {
+    deferHydrationOf(AparteComposerAttachments);
+    if (!customElements.get('aparte-composer-attachments')) customElements.define('aparte-composer-attachments', AparteComposerAttachments);
 }

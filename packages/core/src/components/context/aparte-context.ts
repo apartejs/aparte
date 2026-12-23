@@ -822,7 +822,8 @@ export class AparteContext extends HTMLElement {
     }
 }
 
-deferHydrationOf(AparteContext);
-if (!customElements.get('aparte-context')) {
-    customElements.define('aparte-context', AparteContext);
+/** Define `<aparte-context>`, unless another copy of core already has. */
+export function defineContext(): void {
+    deferHydrationOf(AparteContext);
+    if (!customElements.get('aparte-context')) customElements.define('aparte-context', AparteContext);
 }

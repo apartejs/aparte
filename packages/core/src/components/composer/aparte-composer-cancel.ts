@@ -133,7 +133,8 @@ export class AparteComposerCancel extends HTMLElement {
     }
 }
 
-deferHydrationOf(AparteComposerCancel);
-if (!customElements.get('aparte-composer-cancel')) {
-    customElements.define('aparte-composer-cancel', AparteComposerCancel);
+/** Define `<aparte-composer-cancel>`, unless another copy of core already has. */
+export function defineComposerCancel(): void {
+    deferHydrationOf(AparteComposerCancel);
+    if (!customElements.get('aparte-composer-cancel')) customElements.define('aparte-composer-cancel', AparteComposerCancel);
 }

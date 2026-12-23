@@ -7,9 +7,11 @@
  * not the viewport's.
  */
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
-import '../aparte-scroll-rail.js';
+import { defineScrollRail } from '../aparte-scroll-rail.js';
 import type { AparteScrollRailJumpDetail } from '../aparte-scroll-rail.js';
 import { aparteGlobalConfig } from '../../../config/aparte-config.js';
+
+defineScrollRail();
 
 type IOCallback = (entries: Array<Partial<IntersectionObserverEntry>>) => void;
 interface StubObserver { cb: IOCallback; opts: IntersectionObserverInit | undefined; observed: Element[] }

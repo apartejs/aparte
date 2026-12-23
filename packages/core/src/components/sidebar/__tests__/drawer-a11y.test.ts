@@ -16,9 +16,12 @@
  * otherwise leave an "expanded" that lies.
  */
 import { describe, it, expect, afterEach, beforeEach } from 'vitest';
-import '../aparte-sidebar.js';
-import '../../../primitives/select/aparte-select.js';
+import { defineSidebar } from '../aparte-sidebar.js';
+import { defineSelect } from '../../../primitives/select/aparte-select.js';
 import type { AparteSidebar } from '../aparte-sidebar.js';
+
+defineSidebar();
+defineSelect();
 
 type MediaListener = (e: { matches: boolean }) => void;
 let mediaMatches = false;

@@ -569,7 +569,8 @@ export class AparteComposerInput extends HTMLElement {
     /** Escape a value before it lands in a double-quoted HTML attribute. */
 }
 
-deferHydrationOf(AparteComposerInput);
-if (!customElements.get('aparte-composer-input')) {
-    customElements.define('aparte-composer-input', AparteComposerInput);
+/** Define `<aparte-composer-input>`, unless another copy of core already has. */
+export function defineComposerInput(): void {
+    deferHydrationOf(AparteComposerInput);
+    if (!customElements.get('aparte-composer-input')) customElements.define('aparte-composer-input', AparteComposerInput);
 }

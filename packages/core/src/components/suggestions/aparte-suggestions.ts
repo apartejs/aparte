@@ -449,7 +449,8 @@ export class AparteSuggestions extends HTMLElement {
     }
 }
 
-deferHydrationOf(AparteSuggestions);
-if (!customElements.get('aparte-suggestions')) {
-    customElements.define('aparte-suggestions', AparteSuggestions);
+/** Define `<aparte-suggestions>`, unless another copy of core already has. */
+export function defineSuggestions(): void {
+    deferHydrationOf(AparteSuggestions);
+    if (!customElements.get('aparte-suggestions')) customElements.define('aparte-suggestions', AparteSuggestions);
 }

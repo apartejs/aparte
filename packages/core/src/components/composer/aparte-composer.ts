@@ -1123,7 +1123,8 @@ export class AparteComposer extends HTMLElement {
     }
 }
 
-deferHydrationOf(AparteComposer);
-if (!customElements.get('aparte-composer')) {
-    customElements.define('aparte-composer', AparteComposer);
+/** Define `<aparte-composer>`, unless another copy of core already has. */
+export function defineComposer(): void {
+    deferHydrationOf(AparteComposer);
+    if (!customElements.get('aparte-composer')) customElements.define('aparte-composer', AparteComposer);
 }

@@ -297,7 +297,8 @@ export class AparteComposerSend extends HTMLElement {
     }
 }
 
-deferHydrationOf(AparteComposerSend);
-if (!customElements.get('aparte-composer-send')) {
-    customElements.define('aparte-composer-send', AparteComposerSend);
+/** Define `<aparte-composer-send>`, unless another copy of core already has. */
+export function defineComposerSend(): void {
+    deferHydrationOf(AparteComposerSend);
+    if (!customElements.get('aparte-composer-send')) customElements.define('aparte-composer-send', AparteComposerSend);
 }

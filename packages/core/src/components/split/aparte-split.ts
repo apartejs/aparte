@@ -1111,7 +1111,8 @@ export class AparteSplit extends HTMLElement {
     }
 }
 
-deferHydrationOf(AparteSplit);
-if (!customElements.get('aparte-split')) {
-    customElements.define('aparte-split', AparteSplit);
+/** Define `<aparte-split>`, unless another copy of core already has. */
+export function defineSplit(): void {
+    deferHydrationOf(AparteSplit);
+    if (!customElements.get('aparte-split')) customElements.define('aparte-split', AparteSplit);
 }
