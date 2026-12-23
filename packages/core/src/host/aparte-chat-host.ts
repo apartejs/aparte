@@ -286,10 +286,14 @@ export class AparteChatHost {
      * every older one are taken. False for any other list, the parent's own word, which clears
      * them: a list the parent restores later (a reopened conversation, an undo) is applied,
      * where remembering every list ever reported swallowed it.
+     *
+     * True as well for the list that comes with another conversation, in one render: see
+     * {@link syncConversationId}, which a wrapper calls first.
      */
     takeEcho(list: AparteMessage[]): boolean {
         const i = this._pendingEchoes.indexOf(list);
         if (i < 0) {
+            if (this._followingId) return true;
             this._pendingEchoes.length = 0;
             return false;
         }
@@ -439,6 +443,12 @@ export class AparteChatHost {
      * of yet: the transcript was replaced under the stream. Compared with the controller, not
      * with the last prop: the person opens other conversations from the list without the prop
      * hearing of it.
+     *
+     * An app that keeps a list per conversation changes both props at once, so a wrapper hands
+     * over the id BEFORE the list, and that render's list is not applied. It would be the chat's
+     * content while the conversation it leaves is saved, which then held another's messages; and
+     * with the id of a conversation just created, it is the app's list from before the first
+     * message. The conversation itself says what it holds.
      */
     syncConversationId(id: string | null): Promise<void> {
         const controller = this._controller;
@@ -446,9 +456,14 @@ export class AparteChatHost {
             this._conversationId = id;
             return Promise.resolve();
         }
+        this._followingId = true;
+        queueMicrotask(() => { this._followingId = false; });
         if (id === controller.activeId || (id !== null && id === controller.pendingId)) return Promise.resolve();
         return this.setConversationId(id);
     }
+
+    /** Within the render that changed the conversation. */
+    private _followingId = false;
 
     /**
      * The conversation this chat shows: the one it opened, or the one its first message is

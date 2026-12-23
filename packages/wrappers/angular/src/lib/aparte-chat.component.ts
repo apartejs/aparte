@@ -308,10 +308,18 @@ export class AparteChatComponent extends AparteChatEvents implements AfterViewIn
      * tells them apart (`takeEcho`), the rule React, Vue and Svelte apply, so a list the parent
      * restores later (a reopened conversation, an undo) is applied. Before the host exists
      * nothing was reported, so the input is taken as it is.
+     *
+     * A list that comes with another [conversationId] is not applied: the conversation says what
+     * it holds (`syncConversationId`).
      */
-    readonly messages = linkedSignal<AparteMessage[], AparteMessage[]>({
-        source: this.messagesInput,
-        computation: (next, previous) => (previous && this._host?.takeEcho(next) ? previous.value : next),
+    readonly messages = linkedSignal<{ list: AparteMessage[]; id: string | null }, AparteMessage[]>({
+        source: () => ({ list: this.messagesInput(), id: this.conversationIdInput() ?? null }),
+        computation: (next, previous) => {
+            if (!previous) return next.list;
+            if (next.list === previous.source.list) return previous.value;
+            const echo = this._host?.takeEcho(next.list) ?? false;
+            return echo || (this._host && next.id !== previous.source.id) ? previous.value : next.list;
+        },
     });
 
     /** Input placeholder text */

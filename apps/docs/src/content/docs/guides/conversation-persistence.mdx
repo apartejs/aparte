@@ -224,6 +224,9 @@ In plain HTML the controller does this work, and `bind()` returns the function t
 `setLoading`, `exportTree` and `importTree` are optional, and without one it does without the
 loading state or the branches.
 
+If your app also holds the messages and changes both in one render, the conversation decides: the
+chat shows what its manager holds, and the list given in that render is not applied.
+
 `aparte-conversation-select` with `{ id }`, sent on `window`, opens a conversation in every chat
 bound to a manager — or in one chat, when it also carries that chat's `targetId` — and
 `{ id: null }` starts a new one, so a New chat button needs nothing else:

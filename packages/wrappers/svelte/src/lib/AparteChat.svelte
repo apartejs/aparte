@@ -147,6 +147,15 @@
   let host: AparteChatHost | null = null;
   let teardown: (() => void) | null = null;
 
+  // Conversation id changes (initial value loaded by the host on bind). The host opens it, unless
+  // it is the conversation the chat already shows or is creating — the id handed back from
+  // `conversationCreated` while the first reply streams. Through a function, so the statement
+  // depends on the prop alone: it runs before mount (no host yet), then on each new value. Before
+  // the messages: a parent that changes both at once is not to have its list saved into the
+  // conversation it leaves.
+  function followConversation(next: string | null) { void host?.syncConversationId(next ?? null); }
+  $: followConversation(conversationId);
+
   // Parent push → internal list, unless it is the host's own report coming back: a parent
   // that lands late hands back an EARLIER one, and applying it rolled the list back under the
   // host's next write. The host tells them apart (`takeEcho`), so a list the parent restores
@@ -163,13 +172,6 @@
   // Controlled typing indicator (host may flip it off on the first token).
   let lastTyping = isTyping;
   $: if (isTyping !== lastTyping) { lastTyping = isTyping; typingActive = isTyping; }
-
-  // Conversation id changes (initial value loaded by the host on bind). The host opens it, unless
-  // it is the conversation the chat already shows or is creating — the id handed back from
-  // `conversationCreated` while the first reply streams. Through a function, so the statement
-  // depends on the prop alone: it runs before mount (no host yet), then on each new value.
-  function followConversation(next: string | null) { void host?.syncConversationId(next ?? null); }
-  $: followConversation(conversationId);
 
   // A new `config`: the host moves the chat to it once the turn in flight has ended, and the
   // labels follow the new one's language. Through a function, so the statement depends on the

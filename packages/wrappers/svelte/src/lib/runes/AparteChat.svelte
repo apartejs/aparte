@@ -102,14 +102,25 @@
     pendingEchoes.splice(0, i + 1);
     return true;
   }
+  // The conversation id drives the host; the initial one is handed over at bind. The host opens a
+  // new id, unless it is the conversation the chat already shows or is creating: the id handed back
+  // from `onconversationCreated`, or from `createConversations().activeId`, which names the new
+  // conversation before the chat holds it — both arrive while the first reply streams. In the same
+  // effect as the messages, and before them: a parent that changes both at once is not to have its
+  // list saved into the conversation it leaves, so that render's list is not applied.
+  let followed = untrack(() => conversationId);
   let lastProp = untrack(() => messages);
   $effect.pre(() => {
     const next = messages;
+    const id = conversationId;
+    const moved = id !== followed && untrack(() => host !== null);
+    followed = id;
+    if (moved) untrack(() => { void host?.syncConversationId(id ?? null); });
     // Read every index: a push, a splice or an index write re-runs this, not only a reassignment.
     const items = [...next];
     untrack(() => {
       const ids = items.map((m) => m?.id);
-      if (takeEcho(next, ids)) { lastProp = next; return; }
+      if (takeEcho(next, ids) || moved) { lastProp = next; return; }
       if (next === lastProp && sameIds(ids, internalMessages.map((m) => m.id))) return;
       lastProp = next;
       internalMessages = items;
@@ -123,16 +134,6 @@
     if (isTyping === lastTyping) return;
     lastTyping = isTyping;
     typingActive = isTyping;
-  });
-
-  // The conversation id drives the host; the initial one is handed over at bind (this effect's
-  // first run comes before onMount's, with no host yet). The host opens a new id, unless it is the
-  // conversation the chat already shows or is creating: the id handed back from
-  // `onconversationCreated`, or from `createConversations().activeId`, which names the new
-  // conversation before the chat holds it — both arrive while the first reply streams.
-  $effect(() => {
-    const next = conversationId;
-    untrack(() => { void host?.syncConversationId(next ?? null); });
   });
 
   // A new `config`: the host moves the chat to it once the turn in flight has ended (the first

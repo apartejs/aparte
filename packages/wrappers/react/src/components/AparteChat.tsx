@@ -326,6 +326,17 @@ export const AparteChat = /* @__PURE__ */ Object.assign(/* @__PURE__ */ forwardR
     // it is the one the host was created with, which changes nothing.
     useEffect(() => { hostRef.current?.setConfig(config); }, [config]);
 
+    // Conversation id changes (the initial value is loaded by the host on bind). The host opens
+    // it, unless it is the conversation the chat already shows or is creating — the id handed
+    // back from `onConversationCreated` while the first reply streams. Before the messages: a
+    // parent that changes both in one render is not to have its list saved into the conversation
+    // it leaves.
+    useEffect(() => {
+        if (conversationId === conversationPropRef.current) return;
+        conversationPropRef.current = conversationId;
+        void hostRef.current?.syncConversationId(conversationId ?? null);
+    }, [conversationId]);
+
     // Parent push: sync the prop into the authoritative list — unless it is the host's own
     // report coming back. In controlled mode the prop comes back as one of them — and, when
     // the parent's render lands after the host's next write (WebKit commits React after the
@@ -349,15 +360,6 @@ export const AparteChat = /* @__PURE__ */ Object.assign(/* @__PURE__ */ forwardR
     // Controlled typing indicator: reflect the prop, while the host may flip it
     // off internally on the first streamed token.
     useEffect(() => { setTypingActive(isTyping); }, [isTyping]);
-
-    // Conversation id changes (the initial value is loaded by the host on bind). The host opens
-    // it, unless it is the conversation the chat already shows or is creating — the id handed
-    // back from `onConversationCreated` while the first reply streams.
-    useEffect(() => {
-        if (conversationId === conversationPropRef.current) return;
-        conversationPropRef.current = conversationId;
-        void hostRef.current?.syncConversationId(conversationId ?? null);
-    }, [conversationId]);
 
     // A send from the composer makes the next auto-scroll, the one that brings the user's
     // bubble in, a smooth one. `onMessageSent` is called below, with every other event.
