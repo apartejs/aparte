@@ -2,7 +2,7 @@
  * A kit of React components is drawn in the app's own tree: what the chat shows reads the
  * contexts the app provides above it, in the chat, in the list of conversations and in a dialog.
  */
-import React, { StrictMode, createContext, useContext, useState, type ReactNode } from 'react';
+import React, { StrictMode, Suspense, createContext, useContext, useState, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
 import { hydrateRoot, type Root } from 'react-dom/client';
@@ -83,6 +83,40 @@ describe('a context of the app', () => {
         expect(asked.map(({ box }) => box.textContent)).toEqual(['Copy, night', 'Copy, night', 'Copy, night']);
         expect(inside.box.textContent).toBe('Inside, night');
         act(() => { for (const { handle } of [...asked, inside]) handle.destroy(); releaseRoles(dialogBox); dialogBox.remove(); });
+    });
+
+    const Activity = (React as unknown as { Activity?: React.ComponentType<{ mode: 'hidden' | 'visible'; children: ReactNode }> }).Activity;
+    it.skipIf(!Activity)('is read by a chat first drawn out of sight, once it shows', async () => {
+        const Shown = Activity!;
+        const page = (mode: 'hidden' | 'visible') => <Theme.Provider value="day"><Shown mode={mode}><AparteChat /></Shown></Theme.Provider>;
+        const { rerender } = render(page('hidden'));
+        const { box, handle } = ask(chatOf());
+        await settle();
+        rerender(page('visible'));
+        await settle();
+        expect(box.textContent).toBe('Copy, day');
+        act(() => handle.destroy());
+    });
+
+    it('is read by what core asks for while a Suspense above shows its fallback', async () => {
+        let arrive = (): void => {};
+        let wait: Promise<void> | null = null;
+        function Late({ late }: { late: boolean }) {
+            if (late && !wait) wait = new Promise((r) => { arrive = () => { wait = Promise.resolve(); r(); }; });
+            if (late && wait && !arrived) throw wait;
+            return null;
+        }
+        let arrived = false;
+        const page = (late: boolean) => <Theme.Provider value="day"><Suspense fallback="…"><AparteChat /><Late late={late} /></Suspense></Theme.Provider>;
+        const { rerender } = render(page(false));
+        await settle();
+        rerender(page(true));
+        const { box, handle } = ask(chatOf());
+        await settle();
+        await act(async () => { arrived = true; arrive(); });
+        await settle();
+        expect(box.textContent).toBe('Copy, day');
+        act(() => handle.destroy());
     });
 
     it('is not there for a tag written by hand: the kit draws all the same', async () => {
@@ -181,6 +215,26 @@ describe('a component', () => {
         act(() => { bad.handle.destroy(); good.handle.destroy(); });
         warn.mockRestore();
         error.mockRestore();
+    });
+
+    it('that keeps the body of a closed dialog has it back when it opens again', async () => {
+        function Kept({ open, title, content }: KitProps<'dialog'>) {
+            return <div role="dialog" aria-label={title} hidden={!open}>{content}</div>;
+        }
+        aparteGlobalConfig.setKit(defineKit({ contract: 1, name: 'react', roles: { dialog: Kept } }));
+        render(<AparteChat />);
+        const box = chatOf().appendChild(document.createElement('div'));
+        const content = document.createElement('p');
+        content.textContent = 'The body';
+        const ask = (open: boolean) => ({ title: 'D', closeLabel: 'x', content, open, onOpenChange() {} });
+        const handle = mountDialog(box, ask(true), { owner: box });
+        for (const open of [false, true]) {
+            await settle();
+            act(() => handle.update(ask(open)));
+            await act(async () => { await new Promise((r) => setTimeout(r, 1100)); }); // core waits a second for the end of an exit
+        }
+        expect(box.querySelector('[role=dialog]')!.textContent).toBe('The body');
+        act(() => handle.destroy());
     });
 
     it('has let go of what is open when a choice acts, inside the same call', async () => {

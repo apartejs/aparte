@@ -15,7 +15,7 @@ import { createPortal, flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import type { AparteKit, Role, RoleMount, RoleProps, RoleSlot } from '@aparte/core/kit';
 import { defineKit as defineMountedKit } from '@aparte/core/kit';
-import { OUTLET, type Outlet } from './internal/outlet.js';
+import { LENT, OUTLET, type Outlet } from './internal/outlet.js';
 
 /** What a component of the kit receives; a dialog's `content` is a node to place. */
 export type KitProps<R extends Role> = RoleProps<ReactNode>[R];
@@ -62,11 +62,27 @@ function ownTree(): Outlet {
     return alone;
 }
 
+/** Drawn in a tree of our own. A wrapper React shows later (`<Activity>`) lends its place then. */
+const strays = new Set<Entry>();
+(((globalThis as Record<symbol, unknown>)[LENT] ??= new Set()) as Set<() => void>).add(() => {
+    for (const entry of [...strays]) {
+        if (entry.left || !entry.slot.outlet) continue;
+        strays.delete(entry);
+        entry.home!.kids.delete(entry);
+        touch(entry.home!);
+        entry.home = null;
+        touch(entry);
+    }
+});
+
 /** The dialog around it, else the nearest wrapper, else a tree of our own. */
-function homeOf(slot: RoleSlot): Spot {
+function homeOf(entry: Entry): Spot {
+    const { slot } = entry;
     const around = slot.parent && entries.get(slot.parent);
     if (around) return around;
-    const draw = (slot.outlet as Outlet | null) ?? ownTree();
+    const lent = slot.outlet as Outlet | null;
+    if (!lent) strays.add(entry);
+    const draw = lent ?? ownTree();
     let spot = spots.get(draw);
     if (!spot) {
         spots.set(draw, (spot = new Spot()));
@@ -83,7 +99,7 @@ function flush(): void {
     changed.clear();
     for (const spot of all) {
         if (spot instanceof Entry && !spot.home && !spot.left) {
-            spot.home = homeOf(spot.slot);
+            spot.home = homeOf(spot);
             spot.home.kids.add(spot);
             all.push(spot.home);
         }
@@ -116,6 +132,7 @@ export function defineKit(kit: ReactKit): AparteKit {
             destroy() {
                 entry.host.remove();
                 entry.left = true;
+                strays.delete(entry);
                 if (entry.home) {
                     entry.home.kids.delete(entry);
                     touch(entry.home);
@@ -203,10 +220,12 @@ class Guard extends Component<{ children: ReactNode; failed(error: unknown): voi
 function Content({ node }: { node: HTMLElement }): ReactElement {
     const entry = useEntry();
     const place = useRef<HTMLDivElement>(null);
+    // At each drawing: core takes its element back each time the dialog closes.
     useLayoutEffect(() => {
+        if (node.parentNode === place.current || !(entry.props as KitProps<'dialog'>).open) return;
         place.current!.append(node);
         queueMicrotask(() => entry.slot.ready());
-    }, [node, entry]);
+    });
     return <><div ref={place} style={{ display: 'contents' }} /><Slots of={entry} /></>;
 }
 
