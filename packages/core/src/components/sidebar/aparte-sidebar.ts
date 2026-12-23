@@ -1,3 +1,4 @@
+import { fromLayer } from '../../roles/page.js';
 import { resolveConfig } from '../../config/index.js';
 import { presenceOn } from '../../utils/presence.js';
 import { activeElementIn, eventOrigin, rootOf } from '../../utils/event-target.js';
@@ -511,7 +512,7 @@ export class AparteSidebar extends HTMLElement {
     }
 
     private _onKeydown = (e: KeyboardEvent): void => {
-        if (!this.drawer || this.collapsed) return;
+        if (!this.drawer || this.collapsed || fromLayer(e)) return;
         if (this._inModalDialog(e)) return;
         if (e.key === 'Escape') {
             // Answered already by something inside, which cancelled it: a row's menu closing.

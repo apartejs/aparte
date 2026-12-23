@@ -53,7 +53,7 @@ const TOUCH_CLICK_MS = 600;
 /** The menu open on the page, if any: one at a time, like the browser's own. */
 let openMenu: Session | null = null;
 
-interface Session {
+export interface Session {
     readonly isOpen: () => boolean;
     /** `from`: the element it was opened from, whose moving out from under it closes it. */
     open(anchor: Anchor, place: AparteFloatingOptions, focus: 'first' | 'last', returnTo: HTMLElement | null, from: Node): void;
@@ -117,7 +117,7 @@ function drawnInside(box: Node, node: Node): boolean {
  * the keys inside it, the choice, and the four ways it closes on its own (a press outside,
  * the focus leaving, a scroll that moves what it was opened from, a resize).
  */
-function menuSession(
+export function menuSession(
     menu: HTMLElement,
     hooks: { owns?: (node: Node) => boolean; onToggle?: (open: boolean) => void; onClose?: () => void },
 ): Session {

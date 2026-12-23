@@ -1,0 +1,319 @@
+/**
+ * Mounting a kit's components: when (near the screen, once the thread holds still), where what
+ * floats goes (one layer per chat, and one per dialog), and taking them away. A kit carries this
+ * engine (`defineKit()`), so a page whose kit has no component does not load it.
+ */
+import type { Role, RoleProps } from './contract.js';
+import { belongs, LAYER_ATTR, ORIGIN, page, upOf, warnOnce, type Placed } from './page.js';
+import type { AparteKit, AparteMountedView, Drawing, RoleHost, RoleMount, RoleSlot } from './web.js';
+
+const NEAR_PX = 800;
+const FAR_FOR_MS = 300;
+/** Components mounted in one frame, nearest first: a jump in a long transcript stays smooth. */
+const MOUNTS_PER_FRAME = 8;
+const WAITS = 'aparte-role-waits';
+
+// ─── Where what floats goes ──────────────────────────────────────────────────
+
+/**
+ * One layer per chat, then one per dialog's content. It stays IN it, so it wears its colours, its
+ * theme and its language, and the browser draws it above the page (`popover`). Where there is no
+ * `popover` (jsdom), it is a plain element there.
+ */
+class Level {
+    private el: HTMLElement | null = null;
+    private side: 'ltr' | 'rtl' | null = null;
+    /** Components that live in it: the last one takes the layer away. */
+    users = 0;
+    constructor(private readonly root: Element) {}
+
+    get dir(): 'ltr' | 'rtl' { return this.side ??= getComputedStyle(this.root).direction === 'rtl' ? 'rtl' : 'ltr'; }
+    get made(): HTMLElement | null { return this.el; }
+    get layer(): HTMLElement {
+        if (!this.el) {
+            this.el = this.root.ownerDocument.createElement('div');
+            this.el.className = 'aparte-layer';
+            this.el.setAttribute(LAYER_ATTR, '');
+            this.el.setAttribute('popover', 'manual');
+        }
+        this.show();
+        return this.el;
+    }
+    /** In its place and shown. */
+    show(): void {
+        const { el, root } = this;
+        if (!el || !root.isConnected) return;
+        if (!root.contains(el)) root.append(el);
+        if ('showPopover' in el && !el.matches(':popover-open')) el.showPopover();
+    }
+    /**
+     * Something opens in it: above whatever came to the top since (the app's own dialog). Hidden
+     * and shown in one go, with nothing read between: what it holds plays no entrance again.
+     */
+    raise(): void {
+        this.side = null;
+        const { el } = this;
+        if (el?.isConnected && 'showPopover' in el && el.matches(':popover-open')) el.hidePopover();
+        this.show();
+    }
+    leave(): void { if (--this.users === 0) { this.el?.remove(); this.el = null; levels.delete(this.root); } }
+
+    static of(box: Element, owner: Element): Level {
+        let root: Element | null = null;
+        // The content of a dialog, or the nearest chat; for a list or a launcher, the outermost of
+        // our elements. Never out of a shadow root: a kit's sheet is in it.
+        for (let at: Node | null = box; at instanceof Element; at = at.parentNode) {
+            if (at.matches('aparte-chat, [data-aparte-chat], [data-aparte-host]') || (at as Placed)[ORIGIN]) { root = at; break; }
+            if (at.localName.startsWith('aparte-')) root = at;
+        }
+        root ??= owner === box ? box.parentElement ?? box : owner;
+        let level = levels.get(root);
+        if (!level) levels.set(root, (level = new Level(root)));
+        return level;
+    }
+}
+const levels = new Map<Element, Level>();
+
+// ─── Near the screen ─────────────────────────────────────────────────────────
+
+const scrollers = new WeakMap<Element, Element | null>();
+function scrollerOf(el: Element): Element | null {
+    const parent = el.parentElement;
+    if (!parent) return null;
+    let found = scrollers.get(parent);
+    if (found === undefined) {
+        found = null;
+        for (let at: Element | null = parent; at && at !== document.body; at = at.parentElement) {
+            if (/auto|scroll/.test(getComputedStyle(at).overflowY)) { found = at; break; }
+        }
+        scrollers.set(parent, found);
+    }
+    return found;
+}
+
+const watchers = new Map<Element | null, IntersectionObserver>();
+const watched = new WeakMap<Element, Set<Mounted>>();
+function watcherFor(root: Element | null): IntersectionObserver {
+    let one = watchers.get(root);
+    if (!one) {
+        one = new IntersectionObserver((entries) => {
+            for (const e of entries) for (const m of watched.get(e.target) ?? []) m.sees(e.isIntersecting);
+            pump();
+        }, { root, rootMargin: `${NEAR_PX}px 0px` });
+        watchers.set(root, one);
+    }
+    return one;
+}
+
+/** Threads that hold still. One just filled moves for a few frames while it finds its bottom: mounting then paints it out of place. */
+const still = new WeakSet<Element>();
+const settling = new Map<Element, { height: number; top: number; same: number; left: number }>();
+const STILL_FRAMES = 3;
+const STILL_AT_MOST = 30;
+function holdsStill(root: Element): boolean {
+    if (still.has(root)) return true;
+    const was = settling.get(root);
+    const now = { height: root.scrollHeight, top: root.scrollTop, same: 0, left: (was?.left ?? STILL_AT_MOST) - 1 };
+    if (was && was.height === now.height && was.top === now.top) now.same = was.same + 1;
+    settling.set(root, now);
+    if (now.same < STILL_FRAMES && now.left > 0) return false;
+    settling.delete(root);
+    still.add(root);
+    return true;
+}
+
+const shown = new Set<Mounted>();
+const queue = new Set<Mounted>();
+let pumping = false;
+function pump(): void {
+    if (pumping || queue.size === 0) return;
+    pumping = true;
+    const again = (): number => requestAnimationFrame(() => { pumping = false; pump(); });
+    const roots = new Set([...queue].map((m) => scrollerOf(m.watched!)).filter((r) => r?.isConnected) as Element[]);
+    for (const root of roots) if (![...shown].some((m) => root.contains(m.host.box))) still.delete(root);
+    if ([...roots].some((r) => !holdsStill(r))) { again(); return; }
+    const middle = innerHeight / 2;
+    const far = new Map([...queue].map((m) => { const r = m.watched!.getBoundingClientRect(); return [m, Math.max(r.top - middle, middle - r.bottom, 0)]; }));
+    for (const m of [...queue].sort((a, b) => far.get(a)! - far.get(b)!).slice(0, MOUNTS_PER_FRAME)) m.now();
+    again();
+}
+
+// ─── One component ───────────────────────────────────────────────────────────
+
+/** Asked in a box that is not in the page yet, or in a dialog that is closed. */
+const offPage = new Set<Mounted>();
+const cameOrLeft = (): void => {
+    for (const m of [...offPage]) m.arrived();
+    for (const level of levels.values()) if (level.made) level.show();
+};
+
+class Mounted implements Drawing {
+    ready = false;
+    slot: RoleSlot | null = null;
+    /** What tells that the screen comes near: its message, or its own box. `null`: drawn at once. */
+    watched: Element | null = null;
+    private view: AparteMountedView<RoleProps<HTMLElement>[Role]> | null = null;
+    private level: Level | null = null;
+    private near = false;
+    private far: ReturnType<typeof setTimeout> | null = null;
+    /** A choice made in it is acting (`slot.picked`). */
+    private acting = false;
+
+    constructor(readonly host: RoleHost, private readonly how: RoleMount<Role>, private readonly kit: AparteKit) {}
+
+    get mounted(): boolean { return this.slot !== null; }
+    get layer(): HTMLElement | null { return this.level?.made ?? null; }
+
+    start(): void {
+        page.moved.add(cameOrLeft);
+        if (this.host.box.isConnected) this.approach(); else offPage.add(this);
+    }
+    arrived(): void {
+        if (!this.host.box.isConnected) return;
+        offPage.delete(this);
+        if (this.host.kitMoved) { this.host.undraw(); this.host.draw(); } else this.approach();
+    }
+    /** At once, but in a thread or in the list of conversations: there, once it is near the screen. */
+    private approach(): void {
+        const { box, busy } = this.host;
+        const waits = typeof IntersectionObserver !== 'undefined' && box.closest('aparte-chat-viewport, .aparte-viewport-container, .aparte-conv-item');
+        // The message, not the box: the browser skips the inside of a message far away.
+        const el = (this.watched = waits ? box.closest('aparte-chat-bubble') ?? box : null);
+        if (!el || busy) this.now(); else box.classList.add(WAITS);
+        if (!el) return;
+        const set = watched.get(el) ?? new Set();
+        watched.set(el, set.add(this));
+        const watcher = watcherFor(scrollerOf(el));
+        watcher.unobserve(el); // observed again, it answers again
+        watcher.observe(el);
+    }
+    /** The screen came near, or went away. */
+    sees(near: boolean): void {
+        this.near = near;
+        if (!near) { queue.delete(this); this.checkFar(); return; }
+        if (this.far) clearTimeout(this.far);
+        this.far = null;
+        if (!this.slot) queue.add(this);
+    }
+    /** Far for a moment, nothing of it open nor focused: its component goes, its place stays. */
+    private checkFar(): void {
+        if (this.near || this.far || !this.slot || !this.watched) return;
+        this.far = setTimeout(() => {
+            this.far = null;
+            if (this.near || !this.slot) return;
+            if (this.host.busy) { this.checkFar(); return; }
+            this.takeDown();
+            this.host.box.classList.add(WAITS);
+        }, FAR_FOR_MS);
+    }
+
+    now(): void {
+        const { host, how, kit } = this;
+        const { box } = host;
+        queue.delete(this);
+        if (this.slot || !box.isConnected) return;
+        offPage.delete(this);
+        box.classList.remove(WAITS);
+        const level = (this.level = Level.of(box, host.owner));
+        level.users++;
+        if (host.open) level.raise();
+        shown.add(this);
+        this.ready = false;
+        let broken: { error: unknown } | null = null;
+        let mounting = true;
+        const mine = (): boolean => this.slot === slot;
+        const acting = (): boolean => this.acting;
+        const slot: RoleSlot = (this.slot = {
+            role: host.kind.role,
+            // One that was taken down and draws once more has nowhere to float.
+            get layer() { return mine() ? level.layer : box.ownerDocument.createElement('div'); },
+            get dir() { return level.dir; },
+            get parent() { return parentOf(box); },
+            get outlet() { return outletOf(box, kit); },
+            get picked() { return acting(); },
+            icon: (name) => host.icon(name),
+            ready: () => { if (!mine()) return; this.ready = true; this.cut(); host.flush(); },
+            gone: () => host.left(),
+            failed: (error) => { if (!mine()) return; if (mounting) broken = { error }; else host.failed(error); },
+        });
+        const given = host.props;
+        try { this.view = (how as (b: HTMLElement, p: unknown, s: RoleSlot) => typeof this.view)(box, given, slot); } catch (error) { broken = { error }; }
+        mounting = false;
+        if (broken) host.failed((broken as { error: unknown }).error);
+        else if (this.slot && host.props !== given) this.update(host.props);
+    }
+    update(props: RoleProps<HTMLElement>[Role]): void {
+        if (!this.view) return;
+        this.ready = false;
+        try { this.view.update(props); } catch (error) { this.host.failed(error); }
+    }
+    surface(what: 'open' | 'picked' | 'acted' | 'closed'): void {
+        this.acting = what === 'picked';
+        if (what === 'open') { if (this.slot) this.level!.raise(); return; }
+        if (what === 'acted') return;
+        this.layer?.toggleAttribute('data-aparte-picked', what === 'picked');
+        if (what === 'closed') this.checkFar();
+    }
+    /**
+     * A choice was made in it: it leaves at once, so what is typed next goes where the choice led.
+     * The stylesheet cuts what a kit animates with CSS, whenever it starts; this, what it has
+     * started by the time it is drawn, a script's animations included.
+     */
+    private cut(): void {
+        if (!this.layer?.hasAttribute('data-aparte-picked')) return;
+        for (const a of this.layer.getAnimations({ subtree: true })) if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish();
+    }
+    private takeDown(): void {
+        const { view, host } = this;
+        if (!this.slot) return;
+        this.view = this.slot = null;
+        this.ready = this.acting = false;
+        shown.delete(this);
+        try { view?.destroy(); } catch (error) { warnOnce(`the kit "${this.kit.name}" failed as it left "${host.kind.role}"`, error); host.box.replaceChildren(); }
+        this.level!.leave();
+        this.level = null;
+    }
+    rest(): void { this.takeDown(); offPage.add(this); }
+    destroy(): void {
+        this.takeDown();
+        offPage.delete(this);
+        queue.delete(this);
+        if (this.far) clearTimeout(this.far);
+        this.host.box.classList.remove(WAITS);
+        const set = this.watched && watched.get(this.watched);
+        if (!this.watched || !set?.delete(this) || set.size) return;
+        watched.delete(this.watched);
+        for (const w of watchers.values()) w.unobserve(this.watched);
+    }
+}
+
+function parentOf(box: Element): RoleSlot | null {
+    for (let at: Node | null = box; at; at = at.parentNode) {
+        const dialog = (at as Placed)[ORIGIN];
+        if (dialog) return (page.boxes.get(dialog) as unknown as { drawing: Partial<Mounted> | null } | undefined)?.drawing?.slot ?? null;
+    }
+    return null;
+}
+function outletOf(box: Element, { outlet }: AparteKit): unknown {
+    if (outlet) for (let at: Node | null = box; at; at = upOf(at)) {
+        const found = (at as unknown as Record<symbol, unknown>)[outlet];
+        if (found !== undefined && found !== null) return found;
+    }
+    return null;
+}
+
+/**
+ * A kit whose roles are components to mount: the same table, with what mounts them.
+ *
+ * `contract` is a number written in YOUR file, the one the kit was written for. Never import it:
+ * an old file would then claim the new one.
+ */
+export function defineKit(kit: Omit<AparteKit, 'engine'>): AparteKit {
+    return { ...kit, engine: (host, how, of) => new Mounted(host, how, of) };
+}
+
+/** What is asked for now, to check a kit's clean-up; `stray`: its owner is on the page, its box is not. */
+export function mountedRoles(): { live: number; mounted: number; stray: { role: Role; box: HTMLElement }[] } {
+    const all = [...page.lives];
+    return { live: all.length, mounted: shown.size, stray: all.filter((l) => !belongs(l.box)).map((l) => ({ role: l.kind.role, box: l.box })) };
+}

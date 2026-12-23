@@ -8,6 +8,7 @@
  * but allows complete customization via dependency injection.
  */
 
+import type { AparteKit } from '../roles/web.js';
 import { AparteIconProvider, AparteCoreIconName, APARTE_DEFAULT_ICON_FALLBACKS } from './icon-provider.js';
 import { AparteAvatarProvider } from './avatar-provider.js';
 import type { AparteLocale } from './locale.js';
@@ -905,6 +906,24 @@ export class AparteConfig extends AparteLogicConfig {
             if (fn && !(name in complete)) complete[name] = fn;
         }
         return complete as unknown as Required<Pick<AparteIconProvider, AparteCoreIconName>> & AparteIconProvider;
+    }
+
+    private _kit: AparteKit | null | undefined;
+
+    /**
+     * What draws the buttons, menus, dialogs and fields the chat and its plugins ask for: a table
+     * of roles, each one classes on the browser's element or a component to mount. On the global
+     * config it is the page's; on a chat's own config, that chat's. `null`: the browser's
+     * elements, in the chat's colours. What is on the screen is drawn again.
+     */
+    setKit(kit: AparteKit | null): void {
+        this._kit = kit;
+        this._notify();
+    }
+
+    /** The kit set here; `undefined` when none was, and the page's applies. */
+    getKit(): AparteKit | null | undefined {
+        return this._kit;
     }
 
     /**
@@ -1884,7 +1903,7 @@ export class AparteConfig extends AparteLogicConfig {
      * the tools with their renderers and summaries, the tool-line provider, the step labels, the renderers and render hooks, the
      * Markdown and highlight providers, the code-language renderers, the sanitizer, the system prompt, the locale, icons,
      * avatars, actions and host handlers, the conversation manager, the question presenters
-     * and their queue, the run-event observers. Three things stay: the transport, the key sources added with
+     * and their queue, the run-event observers. Four things stay: the kit ({@link AparteConfig.setKit | setKit()}), the transport, the key sources added with
      * {@link AparteConfig.registerKeyProvider | registerKeyProvider()} (an `AparteClient`'s
      * `keyResolver` among them), and the {@link AparteConfig.subscribe | subscribe()} listeners.
      */

@@ -458,6 +458,9 @@
 
   --aparte-select-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 10px 28px rgba(0, 0, 0, 0.16);
   --aparte-select-min-width: 200px;
+  /* The room a message's actions keep before a kit has drawn them: a kit whose row is higher
+     says so in its own sheet. */
+  --aparte-actions-height: 24px;
   --aparte-select-dropdown-max-height: 300px;
   --aparte-select-status-dot-size: 8px;
   --aparte-select-spinner-size: 12px;
