@@ -99,6 +99,7 @@ function hasDerivedSegments(message: AparteMessage): boolean {
     return (message as unknown as Record<symbol, unknown>)[APARTE_DERIVED_SEGMENTS] === true;
 }
 
+export interface Claim { mayHaveRun: boolean; allow: boolean; refused?: (error: unknown) => void }
 /** Where a chat's conversation is kept, when it is: what must be on the disk before a turn goes on. */
 export interface ChatKeeper {
     /** Save what changed, and wait until it is written. */
@@ -107,11 +108,14 @@ export interface ChatKeeper {
      * Take the right to act on a call: `null` when another page has it, or has answered already.
      * `allow`: the store says so in the same step, so no other page can take it too. `mayHaveRun`:
      * this page asked about a call allowed before; else about one nobody had answered. What it
-     * returns gives the right back, once the end of the call is written.
+     * returns gives the right back, once the end of the call is written. A store that fails gives the
+     * right too, and says so to `refused`: the person did answer.
      */
-    claim(messageId: string, toolCallId: string, how: { mayHaveRun: boolean; allow: boolean }): Promise<(() => void) | null>;
+    claim(messageId: string, toolCallId: string, how: Claim): Promise<(() => void) | null>;
     /** Another page was first: this copy is behind, and nothing more of it is saved until {@link reload}. */
     lost(): void;
+    /** Whether the reply was answered and went on in another page, while this one left it unanswered. */
+    overtaken(messageId: string): boolean;
     /** Read the conversation again from where it is kept, and show it. */
     reload(): Promise<void>;
 }

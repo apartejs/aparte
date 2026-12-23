@@ -23,6 +23,7 @@ import {
     type AparteConversationStatus,
 } from './conversation-status.js';
 import { offerOpenConversation } from './open-conversation.js';
+import { aloneOn, enrol } from './chats-on.js';
 import { ConversationKeeper } from './conversation-keeper.js';
 import type { ChatStore } from '../session/chat-store.js';
 import { showFreshStore } from '../session/show-store.js';
@@ -74,24 +75,6 @@ export interface AparteChatBinding {
      * declares it, so a save waits for the list to arrive instead of writing the old one.
      */
     afterRender?(cb: () => void): void;
-}
-
-/**
- * The controllers bound to each manager. A chat's first message joins the conversation the
- * manager names as active only when its controller is the one chat on that manager — see
- * `_adoptable`.
- */
-const boundTo = new WeakMap<AparteConversationManager, Set<AparteConversationController>>();
-
-function enrol(manager: AparteConversationManager | null, controller: AparteConversationController, on: boolean): void {
-    if (!manager) return;
-    let set = boundTo.get(manager);
-    if (on) {
-        if (!set) boundTo.set(manager, set = new Set());
-        set.add(controller);
-    } else {
-        set?.delete(controller);
-    }
 }
 
 /** How many renders a compaction's save waits for the summary to reach the binding. */
@@ -223,9 +206,11 @@ export class AparteConversationController {
         let store: ChatStore | undefined;
         // A binding that gives no tree is written as the list it gives: a store beside it may hold less.
         const own = (): ChatStore | undefined => (store ??= binding.exportTree ? chatStoreNear(binding.host) : undefined);
+        // While they are shown, through the binding: an app may keep something else than what is drawn.
+        const left = (): ChatStore | undefined => { const mine = own(); return mine && chatStoreNear(binding.host) !== mine ? mine : undefined; };
         return new ConversationKeeper({
-            messages: () => own()?.getMessages() ?? binding.getMessages(),
-            tree: () => own()?.exportTree() ?? binding.exportTree?.(),
+            messages: () => left()?.getMessages() ?? binding.getMessages(),
+            tree: () => (left() ?? binding).exportTree?.(),
             writing: () => (this._midStreamWorthSaving() ? this._turnMessage : null),
             show: (id) => (this._activeId === id ? this._openConversation(id) : undefined),
             named: (id) => { const mine = store ?? chatStoreNear(binding.host); if (mine) mine.conversationId = id; },
@@ -1116,8 +1101,7 @@ export class AparteConversationController {
     private _adoptable(manager: AparteConversationManager): string | null {
         const id = manager.activeId;
         if (!id || this._ensureInFlight) return null;
-        const chats = boundTo.get(manager);
-        if (!chats || chats.size !== 1 || !chats.has(this)) return null;
+        if (!aloneOn(manager, this)) return null;
         const conv = manager.conversations.find((c) => c.id === id);
         if (!conv || conv.archivedAt || !manager.isLoaded(id) || (conv.messages?.length ?? 0) > 0) return null;
         return id;
