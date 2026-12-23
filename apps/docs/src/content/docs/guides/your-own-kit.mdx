@@ -198,7 +198,7 @@ aparteGlobalConfig.setKit(defineKit({ contract: 1, name: 'mine', roles: { button
 <script setup lang="ts">
 import type { KitProps } from '@aparte/vue/kit';
 
-defineProps<KitProps<'button'>>();
+defineProps<KitProps['button']>();
 </script>
 
 <template>
@@ -206,7 +206,9 @@ defineProps<KitProps<'button'>>();
 </template>
 ```
 
-A dialog's `content` is a component: `<component :is="content" />` where your dialog has its body.
+A dialog's `content` is a component: `<component :is="content" />` where your dialog has its body. Give
+the kit components that are there at once, not a `defineAsyncComponent`: the chat gives the focus to
+what is drawn.
 
 </TabItem>
 <TabItem label="Svelte">

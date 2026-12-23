@@ -406,6 +406,10 @@
       "aparteGlobalConfig",
       "provideAparte"
     ],
+    "@aparte/angular/kit": [
+      "ROLE_SLOT",
+      "defineKit"
+    ],
     "@aparte/core": [
       "APARTE_CONFIG_CHANGE",
       "APARTE_CONVERSATION_DRAG_TYPE",
@@ -880,6 +884,11 @@
       "useAparteEvent",
       "useConversationManager"
     ],
+    "@aparte/react/kit": [
+      "defineKit",
+      "useRoleSlot",
+      "useText"
+    ],
     "@aparte/runner-ag-ui": [
       "createAgUiRunner"
     ],
@@ -919,6 +928,10 @@
       "useAparteChat",
       "useAparteClient",
       "useConversationManager"
+    ],
+    "@aparte/vue/kit": [
+      "defineKit",
+      "useRoleSlot"
     ]
   },
   "locale": [
