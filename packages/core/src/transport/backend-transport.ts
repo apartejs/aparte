@@ -21,6 +21,12 @@ export interface BackendTransportOptions {
      * `{ providerId, request }`. Return any JSON-serialisable value.
      */
     buildBody?: (request: AparteChatRequest, providerId: string) => unknown;
+    /**
+     * The `fetch` that carries the request: a proxied one on a server, one that streams on a
+     * mobile runtime whose own does not. Called as a plain function.
+     * @default the global `fetch`, read at each request
+     */
+    fetch?: typeof fetch;
 }
 
 /**
@@ -71,7 +77,9 @@ export class AparteBackendTransport implements AparteTransport {
             ? this.options.buildBody(request, ctx.providerId)
             : { providerId: ctx.providerId, request };
 
-        const response = await fetch(this.options.endpoint, {
+        // Never `this.options.fetch(...)`: a browser's own refuses to be called as a method.
+        const doFetch = this.options.fetch ?? fetch;
+        const response = await doFetch(this.options.endpoint, {
             method: 'POST',
             headers: jsonHeaders(this.options.headers),
             body: JSON.stringify(body),

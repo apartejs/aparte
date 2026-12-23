@@ -204,3 +204,40 @@ describe('AparteBackendTransport', () => {
         expect(err.httpStatus).toBe(502);
     });
 });
+
+describe('the fetch a transport is given', () => {
+    /** Fails when it is called as a method, the way a browser's own `fetch` does. */
+    function plainFetch(answer: () => Response) {
+        const calls: string[] = [];
+        const given = async function (this: unknown, url: string): Promise<Response> {
+            if (this !== undefined) throw new TypeError('Illegal invocation');
+            calls.push(url);
+            return answer();
+        };
+        return { calls, given: given as unknown as typeof fetch };
+    }
+
+    beforeEach(() => { vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('the global fetch was called'); })); });
+    afterEach(() => { vi.unstubAllGlobals(); });
+
+    it('direct: uses the fetch it is given, called as a plain function', async () => {
+        const { calls, given } = plainFetch(() => new Response(streamOf(), { status: 200 }));
+        await new AparteDirectTransport({ byok: true, fetch: given }).chat(adapter(), req, 'sk', ctx);
+        expect(calls).toEqual(['https://vendor.test/v1/chat']);
+    });
+
+    it('backend: uses the fetch it is given, called as a plain function', async () => {
+        const { calls, given } = plainFetch(() => ndjsonResponse([{ type: 'text', delta: 'Hi' }, { type: 'done' }]));
+        const answer = await new AparteBackendTransport({ endpoint: '/api/chat', fetch: given }).chat(adapter(), req, undefined, ctx);
+        expect(await collect(answer as ReadableStream<AparteStreamEvent>)).toContainEqual({ type: 'text', delta: 'Hi' });
+        expect(calls).toEqual(['/api/chat']);
+    });
+
+    it('reads the global when it is called, not when it is built', async () => {
+        const transport = new AparteDirectTransport({ byok: true });
+        const later = vi.fn(async () => new Response(streamOf(), { status: 200 }));
+        vi.stubGlobal('fetch', later);
+        await transport.chat(adapter(), req, 'sk', ctx);
+        expect(later).toHaveBeenCalledTimes(1);
+    });
+});

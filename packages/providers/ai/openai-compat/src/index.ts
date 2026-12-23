@@ -89,6 +89,12 @@ export interface OpenAICompatProviderOptions {
      */
     extraHeaders?: Record<string, string>;
     /**
+     * The `fetch` that reads the model list and the local server's window. The chat request is
+     * the transport's, which takes a `fetch` of its own. Called as a plain function.
+     * @default the global `fetch`, read at each request
+     */
+    fetch?: typeof fetch;
+    /**
      * Fields added to every chat request body, for a vendor switch outside the OpenAI
      * schema, e.g. Zhipu's `thinking: { type: 'disabled' }` on GLM. The body's
      * counterpart of `extraHeaders`. The fields this adapter writes stay its own
@@ -354,8 +360,8 @@ function asJsonList(v: unknown): Json[] {
 /** The server answered, with an error status: unlike a request that never got an answer. */
 class HttpError extends Error {}
 
-async function getJSON(url: string, headers: Record<string, string>): Promise<Json> {
-    const response = await fetch(url, { headers });
+async function getJSON(doFetch: typeof fetch, url: string, headers: Record<string, string>): Promise<Json> {
+    const response = await doFetch(url, { headers });
     if (!response.ok) throw new HttpError(`HTTP ${response.status}`);
     return asJson(await response.json());
 }
@@ -376,6 +382,7 @@ async function getJSON(url: string, headers: Record<string, string>): Promise<Js
  *   one value for the one model the process serves.
  */
 async function probeWindows(
+    doFetch: typeof fetch,
     server: NonNullable<OpenAICompatProviderOptions['server']>,
     origin: string,
     headers: Record<string, string>,
@@ -384,7 +391,7 @@ async function probeWindows(
         const byId = new Map<string, number>();
         let data: Json | undefined;
         try {
-            data = await getJSON(`${origin}/api/v1/models`, headers);
+            data = await getJSON(doFetch, `${origin}/api/v1/models`, headers);
         } catch (error) {
             // Only a server that answered without the v1 API has the older one to ask: a
             // request that never got an answer (the server is down, the page is being left)
@@ -393,7 +400,7 @@ async function probeWindows(
             // Before the v1 REST API (and still beside it), `/api/v0/models` lists each
             // model with the window it was loaded at: `loaded_context_length` on a
             // `state: "loaded"` entry, read live on LM Studio 0.4.26.
-            const legacy = await getJSON(`${origin}/api/v0/models`, headers);
+            const legacy = await getJSON(doFetch, `${origin}/api/v0/models`, headers);
             for (const m of asJsonList(legacy['data'])) {
                 const n = positiveInt(m['loaded_context_length']);
                 if (typeof m['id'] === 'string' && n !== undefined) byId.set(m['id'], n);
@@ -415,7 +422,7 @@ async function probeWindows(
         return id => byId.get(id);
     }
     if (server === 'ollama') {
-        const data = await getJSON(`${origin}/api/ps`, headers);
+        const data = await getJSON(doFetch, `${origin}/api/ps`, headers);
         const byName = new Map<string, number>();
         for (const m of asJsonList(data['models'])) {
             const n = positiveInt(m['context_length']);
@@ -426,7 +433,7 @@ async function probeWindows(
         return id => byName.get(id) ?? byName.get(id.endsWith(':latest') ? id.slice(0, -7) : `${id}:latest`);
     }
     if (server === 'llamacpp') {
-        const data = await getJSON(`${origin}/props`, headers);
+        const data = await getJSON(doFetch, `${origin}/props`, headers);
         const n = positiveInt(asJson(data['default_generation_settings'])['n_ctx']);
         return n === undefined ? undefined : () => n;
     }
@@ -551,9 +558,10 @@ export function createOpenAICompatProvider(opts: OpenAICompatProviderOptions): O
             if (!apiKey && !opts.isLocal) return [];
 
             try {
+                const doFetch = opts.fetch ?? fetch;
                 const headers: Record<string, string> = { ...opts.extraHeaders };
                 if (apiKey) headers['Authorization'] = bearer(apiKey);
-                const response = await fetch(`${endpoint}/models`, { headers });
+                const response = await doFetch(`${endpoint}/models`, { headers });
                 if (!response.ok) throw new Error(`HTTP ${response.status}`);
                 const data = await response.json() as { data?: Array<Record<string, unknown> & { id: string; name?: string }> };
 
@@ -562,7 +570,7 @@ export function createOpenAICompatProvider(opts: OpenAICompatProviderOptions): O
                 let probed: WindowOf | undefined;
                 if (opts.server) {
                     try {
-                        probed = await probeWindows(opts.server, new URL(endpoint).origin, headers);
+                        probed = await probeWindows(doFetch, opts.server, new URL(endpoint).origin, headers);
                     } catch (error) {
                         console.warn(`[${displayName}] Could not read the context window from the ${opts.server} server:`, error);
                     }
