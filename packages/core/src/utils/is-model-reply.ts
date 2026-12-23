@@ -1,4 +1,4 @@
-import type { AparteMessage } from '../types/index.js';
+import type { AparteMessage } from '../types/models.js';
 
 /**
  * Who wrote a message, as core acts on it: what the author states, else the side it is

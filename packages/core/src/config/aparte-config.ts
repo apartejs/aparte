@@ -25,7 +25,8 @@ import type {
     AparteToolLine,
 } from '../types/tools.js';
 import type { AparteActivityRenderer, AparteToolCallSegment } from '../types/segments.js';
-import type { AparteBubbleActionsConfig, AparteTurnSummaryOptions, AparteBubbleActionName, AparteHostHandlersConfig } from '../types/models.js';
+import type { AparteBubbleActionsConfig, AparteBubbleActionName, AparteHostHandlersConfig } from '../types/models.js';
+import type { AparteTurnSummaryOptions } from '../types/turn-summary.js';
 import { defaultSanitizer, type AparteSanitizer } from './sanitize.js';
 import {
     applyImagePolicy, compileImagePolicy, decideImageAddress, forgetShownImages, imageHost, rememberShownImage, sameImagePolicy, shownImagesOf,

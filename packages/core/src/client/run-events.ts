@@ -6,6 +6,7 @@
 import type { AparteMessage } from '../types/models.js';
 import type { AparteSegment } from '../types/segments.js';
 import type { AparteUsage } from '../types/chat.js';
+import type { Event } from '../types/dom.js';
 import type { StreamRunEvent, StreamRunEmitter, StreamRunOptions, StreamUsage } from '@aparte/engine';
 import { toolRefusal as engineToolRefusal, runSubAgent as engineRunSubAgent, startSubAgent as engineStartSubAgent } from '@aparte/engine';
 

@@ -22,7 +22,7 @@
  * Everything here is pure and DOM-free, so a consumer can test their own wiring in
  * Node — the introspectability half of the reachability rule.
  */
-import type { AparteSegmentDefaults, AparteSegmentTiming, AparteSegment } from '../types/index.js';
+import type { AparteSegmentDefaults, AparteSegmentTiming, AparteSegment } from '../types/segments.js';
 
 /**
  * Tool-call statuses that mean "still open".

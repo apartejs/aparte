@@ -1,4 +1,4 @@
-import type { AparteMessage } from '../types/index.js';
+import type { AparteMessage } from '../types/models.js';
 import { isModelReply } from './is-model-reply.js';
 
 /**

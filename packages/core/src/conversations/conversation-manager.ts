@@ -1,4 +1,4 @@
-import type { AparteContextSummary, AparteMessage } from '../types/index.js';
+import type { AparteContextSummary, AparteMessage } from '../types/models.js';
 import type { AparteConversation, AparteStorageAdapter } from './types.js';
 import type { ExportedMessageRepository } from '../runtime/message-repository.js';
 import { APARTE_CONVERSATION_SCHEMA_VERSION } from './types.js';

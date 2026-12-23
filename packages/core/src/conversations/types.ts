@@ -1,4 +1,4 @@
-import type { AparteMessage } from '../types/index.js';
+import type { AparteMessage } from '../types/models.js';
 import type { ExportedMessageRepository } from '../runtime/message-repository.js';
 
 /**

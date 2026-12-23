@@ -9,7 +9,7 @@
  * `parseStream`). See `transport/backend-transport.ts`.
  */
 
-import type { AparteStreamEvent } from '../types/index.js';
+import type { AparteStreamEvent } from '../types/chat.js';
 import { AparteErrorCode } from '../types/errors.js';
 import { readNdjson } from '../utils/ndjson.js';
 

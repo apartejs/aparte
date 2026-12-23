@@ -16,7 +16,7 @@ import type {
     AparteTextSegment,
     AparteCodeSegment,
     AparteThinkingSegment,
-} from '../types/index.js';
+} from '../types/segments.js';
 import { uuid } from '../utils/uuid.js';
 import {
     endOfCode, fenceFor, indentOf, indexOfFence, isBeforeFence, isFenceAlone, isFenceComing, lineSoFar,

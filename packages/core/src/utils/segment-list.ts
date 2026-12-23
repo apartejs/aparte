@@ -14,7 +14,7 @@
  */
 import type { AparteLogicConfig } from '../config/logic-config.js';
 import type { StreamAdapterTarget } from '../client/run-events.js';
-import type { AparteSegment } from '../types/index.js';
+import type { AparteSegment } from '../types/segments.js';
 import { adoptSegment, mergeSegmentUpdate, renumberSegments, stampSegmentOnInsert, stampSegmentOnUpdate } from './segments.js';
 
 /**
