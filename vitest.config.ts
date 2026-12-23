@@ -143,7 +143,12 @@ const config = defineConfig({
         // (pause, Stop in the wait, the cap, the resume history) measured 96.93%.
         // Lines and statements 93 -> 95 with #100 (2026-10-11): the page-without-provider suites
         // measured 96.93%.
-        'packages/core/src/client/**': { lines: 97, statements: 97, functions: 97, branches: 97 },
+        // Branches 97 -> 95 on 2026-12-23: the turn itself, the densest code of the glob and the
+        // most tested, left for `session/`, which has a floor of its own below. What stays here
+        // finds the chat an event is for: measured 95.37%.
+        'packages/core/src/client/**': { lines: 97, statements: 97, functions: 97, branches: 95 },
+        // One chat's messages, its turns and what writes a reply. Measured 98.89 / 95.15 / 96.66.
+        'packages/core/src/session/**': { lines: 97, statements: 97, functions: 96, branches: 94 },
         // The renderers sit at 53.6% lines, which is the thinnest area in the
         // package and the reason a per-glob floor was needed at all: the 81% global
         // average was hiding it completely. The floor is set at the MEASURED value
