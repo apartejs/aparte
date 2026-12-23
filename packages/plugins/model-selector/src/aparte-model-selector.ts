@@ -2,18 +2,19 @@ import {
     aparteGlobalConfig,
     deferHydrationOf,
     dispatchChatEvent,
-    escapeAttr,
     resolveConfig,
     type AparteConfig,
     type AparteConfigAware,
-    AparteSelect,
-    type AparteOptgroup,
     type AparteAIProvider,
     type AparteModelChangeEventDetail,
-    type AparteSelectChangeDetail,
+    mountSelect,
+    releaseRoles,
+    type RoleAsk,
+    type RoleHandle,
     type AparteCollectCommandsEventDetail,
 } from '@aparte/core';
 import { loadModelList, type ProviderModels } from './model-list.js';
+import { word } from './words.js';
 
 
 /** A number per provider object, so two providers under one id are told apart (`_providersKey`). */
@@ -31,19 +32,6 @@ interface CommandRow {
     icon?: string;
     run?(): void;
     children?: CommandRow[];
-}
-
-/**
- * Escape a value before it is interpolated into an HTML string (text node or
- * double-quoted attribute). Model names/ids come from a remote `/models`
- * endpoint and provider labels from consumer config — both hostile-by-default,
- * and both flow through `innerHTML` when the option list is (re)built.
- */
-function esc(value: unknown): string {
-    // Coerce, then delegate: core owns the escaping. This local copy used to
-    // inline it and, like two of its eight siblings across the scope, left the
-    // apostrophe through — enough to break out of a single-quoted attribute.
-    return escapeAttr(String(value ?? ''));
 }
 
 /**
@@ -81,9 +69,7 @@ export class AparteModelSelector extends HTMLElement implements AparteConfigAwar
     private _currentProviderId: string | null = null;
     private _currentModelId: string | null = null;
     private _providerModels: ProviderModels[] = [];
-    private _aparteSelect: AparteSelect | null = null;
     private _isLoading = false;
-    private _isRendering = false;
     /** A load was asked for while one ran; the running one goes round again. */
     private _reloadQueued = false;
     /** Bumped by {@link _restartLoading}: a load of an older generation discards its result. */
@@ -91,6 +77,9 @@ export class AparteModelSelector extends HTMLElement implements AparteConfigAwar
     /** The providers the current list was built from, as {@link _providersKey} gives them. */
     private _loadedProvidersKey = '';
     private _expandedGroups: Set<string> = new Set();
+    private _loadingGroups: Set<string> = new Set();
+    private _box: HTMLElement | null = null;
+    private _list: RoleHandle<'select'> | null = null;
 
     /**
      * Config governing THIS element — nearest instance boundary, else the global.
@@ -108,8 +97,7 @@ export class AparteModelSelector extends HTMLElement implements AparteConfigAwar
     private _configUnsubscribe: (() => void) | null = null;
 
     // Bound handlers for cleanup
-    private _boundHandleChange = this._handleChange.bind(this);
-    private _handleOptgroupToggle = (e: Event): void => { void this._onOptgroupToggle(e); };
+    private _onGroupOpen = (id: string): void => { if (!this._expandedGroups.has(id)) void this._openGroup(id); };
     /** The composer we sit in, if any — its `disabled` is ours too. */
     private _composer: Element | null = null;
     private _boundComposerChange = (): void => { this._syncDisabled(); };
@@ -149,7 +137,6 @@ export class AparteModelSelector extends HTMLElement implements AparteConfigAwar
         this._restartLoading();
         this._providerModels = [];
 
-        this._setupEventListeners();
         // The public event, not the composer's private bus: a disabled composer says so
         // through `aparte-composer-change`, and the picker inside it follows.
         this._composer = this.closest('aparte-composer');
@@ -228,7 +215,7 @@ export class AparteModelSelector extends HTMLElement implements AparteConfigAwar
                     // discard a typed search. So the cheap path is a relabel — one
                     // attribute, no rebuild — which is the same contract a segment
                     // renderer's `relabel` works under.
-                    this._relabel();
+                    this._list?.update(this._props());
                     return;
                 }
 
@@ -239,31 +226,6 @@ export class AparteModelSelector extends HTMLElement implements AparteConfigAwar
                 if (await this._loadAllProviderModels()) this._render();
             })();
         });
-    }
-
-    /**
-     * Re-apply the one string this element takes from the locale, in place.
-     *
-     * An explicit `placeholder` attribute still wins, exactly as it does at render
-     * time: the app's own copy is not the locale's to overwrite.
-     */
-    private _relabel(): void {
-        if (!this._aparteSelect) return;
-        const fromLocale = this._cfg.getLocale()['modelSelectorPlaceholder'] || 'Select a model...';
-        this._aparteSelect.setAttribute('placeholder', this.getAttribute('placeholder') || fromLocale);
-        // The `details` lines are locale text too ("{n} context", the number's format): written
-        // in place, so an open list and a typed search survive the language switch.
-        if (!this.hasAttribute('details')) return;
-        // One lookup of the options and one number format for the whole list: a catalogue
-        // of hundreds of models is relabelled on every config change.
-        const options = new Map(Array.from(this.querySelectorAll('aparte-option'), (o) => [o.getAttribute('value'), o]));
-        const tokens = this._tokenFormat();
-        for (const pm of this._providerModels) {
-            for (const m of pm.models) {
-                const line = options.get(`${pm.provider.id}::${m.id}`)?.querySelector('.aparte-option__meta');
-                if (line) line.textContent = this._metaText(m, tokens);
-            }
-        }
     }
 
     /** How a token count is written in the locale's language: 128K, 128 k… */
@@ -284,8 +246,7 @@ export class AparteModelSelector extends HTMLElement implements AparteConfigAwar
 
     disconnectedCallback(): void {
         window.removeEventListener('aparte-collect-commands', this._onCollectCommands);
-        this._aparteSelect?.removeEventListener('aparte-select-change', this._boundHandleChange);
-        this.removeEventListener('aparte-optgroup-toggle', this._handleOptgroupToggle);
+        releaseRoles(this);
         this._composer?.removeEventListener('aparte-composer-change', this._boundComposerChange);
         this._composer = null;
         this._configUnsubscribe?.();
@@ -362,10 +323,7 @@ export class AparteModelSelector extends HTMLElement implements AparteConfigAwar
         this._currentProviderId = providerId;
         this._currentModelId = modelId;
 
-        const compositeValue = `${providerId}::${modelId}`;
-        if (this._aparteSelect) {
-            this._aparteSelect.value = compositeValue;
-        }
+        this._list?.update(this._props());
 
         this._emitChange(previousProviderId, previousModelId, picked);
     }
@@ -422,42 +380,22 @@ export class AparteModelSelector extends HTMLElement implements AparteConfigAwar
         this._loadedProvidersKey = providersKey;
     }
 
-    private async _onOptgroupToggle(e: Event): Promise<void> {
-        const detail = (e as CustomEvent).detail;
+    private async _openGroup(id: string): Promise<void> {
+        this._expandedGroups.add(id);
+        const pm = this._providerModels.find(p => p.provider.id === id);
+        if (!pm || !pm.provider.fetchModels) { this._render(); return; }
 
-        // Track expansion state
-        if (detail.collapsed) {
-            this._expandedGroups.delete(detail.label);
-            return;
-        }
-
-        this._expandedGroups.add(detail.label);
-
-        // Find which provider this optgroup belongs to
-        const pm = this._providerModels.find(p => p.provider.getMetadata().name === detail.label);
-        if (!pm || !pm.provider.fetchModels) return;
-
-        // Show a loading state on the optgroup while we lazily fetch its models
-        const groupEl = e.target as HTMLElement;
-        if (groupEl && groupEl.tagName === 'APARTE-OPTGROUP') {
-            (groupEl as AparteOptgroup).loading = true;
-        }
-
+        this._loadingGroups.add(id);
+        this._render();
         try {
             // Retrieve latest models via Config (provider-agnostic)
-            const freshModels = await this._cfg.refreshProviderModels(pm.provider.id);
-
-            if (freshModels && freshModels.length > 0) {
-                pm.models = freshModels;
-                this._render(true);
-            }
+            const freshModels = await this._cfg.refreshProviderModels(id);
+            if (freshModels && freshModels.length > 0) pm.models = freshModels;
         } catch (error) {
-            console.error(`[AparteModelSelector] Lazy fetch failed for ${pm.provider.id}:`, error);
+            console.error(`[AparteModelSelector] Lazy fetch failed for ${id}:`, error);
         } finally {
-            const el = e.target as HTMLElement;
-            if (el && el.tagName === 'APARTE-OPTGROUP') {
-                (el as AparteOptgroup).loading = false;
-            }
+            this._loadingGroups.delete(id);
+            this._render();
         }
     }
 
@@ -471,174 +409,73 @@ export class AparteModelSelector extends HTMLElement implements AparteConfigAwar
     }
 
     private _syncDisabled(): void {
-        this._aparteSelect?.toggleAttribute('disabled', this._isDisabled());
+        this._list?.update(this._props());
     }
 
-    private _render(keepOpen = false): void {
-        if (this._isRendering) return;
-        this._isRendering = true;
-
-        try {
-            this._renderImpl(keepOpen);
-        } finally {
-            this._isRendering = false;
-        }
-    }
-
-    private _renderImpl(keepOpen: boolean): void {
-        // Attribute overrides locale
-        const localePlaceholder = this._cfg.getLocale()['modelSelectorPlaceholder'] || 'Select a model...';
-        const placeholder = this.getAttribute('placeholder') || localePlaceholder;
-        const searchable = this.hasAttribute('searchable');
-        // The line under a name: what the provider declares about the model, when asked for.
-        const details = this.hasAttribute('details');
-        const tokens = details ? this._tokenFormat() : null;
-        const meta = (m: { description?: string; contextWindow?: number }): string => {
-            const text = tokens ? this._metaText(m, tokens) : '';
-            return text ? `<span class="aparte-option__meta">${esc(text)}</span>` : '';
+    /** The list as data: one group with no heading for a single provider, one per provider otherwise. */
+    private _props(): RoleAsk<HTMLElement>['select'] {
+        const tokens = this.hasAttribute('details') ? this._tokenFormat() : null;
+        const several = this._providerModels.length > 1;
+        return {
+            label: this._cfg.getLocale()['modelSelectorPlaceholder'] || 'Select a model...',
+            hideLabel: true,
+            placeholder: this.getAttribute('placeholder') || this._cfg.getLocale()['modelSelectorPlaceholder'] || 'Select a model...',
+            value: this._currentModelId ? `${this._currentProviderId}::${this._currentModelId}` : null,
+            disabled: this._isDisabled(),
+            size: 'sm',
+            search: this.hasAttribute('searchable') ? { placeholder: word(this._cfg, 'searchModels'), empty: word(this._cfg, 'noModelFound') } : null,
+            groups: this._providerModels.map(({ provider, models }) => ({
+                id: provider.id,
+                label: several ? provider.getMetadata().name : null,
+                open: !several || this._expandedGroups.has(provider.id),
+                loading: this._loadingGroups.has(provider.id),
+                options: models.map((m) => ({
+                    value: `${provider.id}::${m.id}`,
+                    label: m.name,
+                    description: (tokens && this._metaText(m, tokens)) || null,
+                })),
+            })),
+            onValue: this._onPick,
+            onGroupOpen: this._onGroupOpen,
         };
-        const autoSelect = this.hasAttribute('auto-select');
+    }
 
-        // Capture current open state of aparte-select if it exists
-        const wasOpen = keepOpen || this._aparteSelect?.hasAttribute('open');
-
-        // Determine current value
-        let currentValue = this._currentModelId ? `${this._currentProviderId}::${this._currentModelId}` : '';
-
-        if (!currentValue && autoSelect) {
-            const first = this._providerModels[0];
-            const firstModel = first?.models[0];
-            if (first && firstModel) {
-                this._currentProviderId = first.provider.id;
-                this._currentModelId = firstModel.id;
-                currentValue = `${this._currentProviderId}::${this._currentModelId}`;
-                // Emit the initial change once the element settles
-                setTimeout(() => this._emitChange(undefined, undefined, false), 0);
-            }
+    private _render(): void {
+        if (!this.isConnected) return;
+        const first = this._providerModels[0];
+        const firstModel = first?.models[0];
+        if (!this._currentModelId && this.hasAttribute('auto-select') && first && firstModel) {
+            this._currentProviderId = first.provider.id;
+            this._currentModelId = firstModel.id;
+            // Emit the initial change once the element settles
+            setTimeout(() => this._emitChange(undefined, undefined, false), 0);
         }
-
-        // Build options HTML — single provider: flat list; multiple: grouped optgroups
-        const only = this._providerModels[0];
-        const singleProvider = this._providerModels.length === 1;
-        const optionsHtml = singleProvider && only  // safe-text: every value below goes through esc(); the tags are this file's own
-            ? only.models.map(m => {
-                const key = `${only.provider.id}::${m.id}`;
-                return `<aparte-option value="${esc(key)}">${esc(m.name)}${meta(m)}</aparte-option>`;
-            }).join('')
-            : this._providerModels.map(pm => {
-                const label = pm.provider.getMetadata().name;
-                const isCollapsed = !this._expandedGroups.has(label);
-                return `
-                    <aparte-optgroup
-                        label="${esc(label)}"
-                        collapsible
-                        ${isCollapsed ? 'collapsed' : ''}
-                    >
-                        ${pm.models.map(m => {
-                            const key = `${pm.provider.id}::${m.id}`;
-                            return `<aparte-option value="${esc(key)}">${esc(m.name)}${meta(m)}</aparte-option>`;
-                        }).join('')}
-                    </aparte-optgroup>
-                `;
-            }).join('');
-
-        if (this._aparteSelect) {
-            // Non-destructive update of attributes
-            this._aparteSelect.setAttribute('placeholder', placeholder);
-            if (currentValue) this._aparteSelect.setAttribute('value', currentValue);
-            else this._aparteSelect.removeAttribute('value');
-
-            if (searchable) this._aparteSelect.setAttribute('searchable', '');
-            else this._aparteSelect.removeAttribute('searchable');
-
-            this._syncDisabled();
-
-            if (wasOpen) this._aparteSelect.setAttribute('open', '');
-            else this._aparteSelect.removeAttribute('open');
-
-            // Update children cleanly: prefer direct container update if available
-            const optionsContainer = this._aparteSelect.querySelector('.aparte-select-options');
-            if (optionsContainer) {
-                // Direct update (faster, skips the observer)
-                optionsContainer.innerHTML = optionsHtml;
-
-                // Force label re-evaluation: remove then re-set value so aparte-select
-                // re-scans the newly injected options (setAttribute guard blocks same-value updates)
-                if (currentValue) {
-                    this._aparteSelect.removeAttribute('value');
-                    this._aparteSelect.setAttribute('value', currentValue);
-                }
-            } else {
-                // Fallback: self-healing mode
-                const temp = document.createElement('div');
-                temp.innerHTML = optionsHtml;
-                const newChildren = Array.from(temp.children);
-
-                const childrenToRemove = Array.from(this._aparteSelect.children).filter(c =>
-                    c.tagName === 'APARTE-OPTION' || c.tagName === 'APARTE-OPTGROUP'
-                );
-                childrenToRemove.forEach(c => c.remove());
-
-                newChildren.forEach(c => this._aparteSelect?.appendChild(c));
-            }
-
-            // Critical: re-apply value after a microtask so AparteSelect has processed
-            // the new options and can resolve the label.
-            if (currentValue) {
-                setTimeout(() => {
-                    if (this._aparteSelect) {
-                        this._aparteSelect.value = currentValue;
-                    }
-                }, 0);
-            }
-        } else {
-            // Full initial render.
-            //
-            // The select carries no class of ours: this element is already addressable
-            // as `aparte-model-selector aparte-select`, which is what a consumer
-            // restyling it writes. The `aparte-model-selector-select` that used to be
-            // here carried no CSS and was queried by nothing — it named the element a
-            // second time, and a class that neither styles nor selects is not a hook.
-            this.innerHTML = `
-                <aparte-select
-                    placeholder="${esc(placeholder)}"
-                    ${currentValue ? `value="${esc(currentValue)}"` : ''}
-                    ${searchable ? 'searchable' : ''}
-                    ${this._isDisabled() ? 'disabled' : ''}
-                    ${wasOpen ? 'open' : ''}
-                >
-                    ${optionsHtml}
-                </aparte-select>
-            `;
-            this._aparteSelect = this.querySelector('aparte-select');
-            this._setupEventListeners();
-        }
+        if (this._list) { this._list.update(this._props()); return; }
+        this._box ??= document.createElement('span');
+        this._box.style.display = 'contents';
+        this.append(this._box);
+        this._list = mountSelect(this._box, this._props(), { owner: this });
     }
 
     // ─────────────────────────────────────────────────────────────────────────
     // Event Handling
     // ─────────────────────────────────────────────────────────────────────────
 
-    private _setupEventListeners(): void {
-        this._aparteSelect?.addEventListener('aparte-select-change', this._boundHandleChange);
-        this.addEventListener('aparte-optgroup-toggle', this._handleOptgroupToggle);
-    }
-
-    private _handleChange(e: Event): void {
-        const detail = (e as CustomEvent<AparteSelectChangeDetail>).detail;
+    private _onPick = (value: string): void => {
         const previousProviderId = this._currentProviderId;
         const previousModelId = this._currentModelId;
 
         // Parse composite value "providerId::modelId"
-        const [providerId, modelId] = detail.value.split('::');
+        const [providerId, modelId] = value.split('::');
         // `setSelection` moved the select, and says so itself: once, with what it changed from.
         if (providerId === this._currentProviderId && modelId === this._currentModelId) return;
 
         this._currentProviderId = providerId || null;
         this._currentModelId = modelId || null;
 
+        this._list?.update(this._props());
         this._emitChange(previousProviderId, previousModelId, true);
-    }
+    };
 
     /** `picked`: the person chose it, in the list or through `/model`, rather than code or `auto-select`. */
     private _emitChange(previousProviderId: string | null | undefined, previousModelId: string | null | undefined, picked: boolean): void {

@@ -94,7 +94,7 @@ describe('aparte-model-selector', () => {
         obs.disconnect();
 
         expect(select.getAttribute('placeholder')).toBe('Choisir un modèle…');
-        expect(touched[0]).toBe('attr:placeholder');
+        expect(touched).toContain('attr:placeholder');
         expect(rebuilt, 'no option or group is rebuilt by a language switch').toEqual([]);
         // The half the attribute alone could not prove: the select re-reads it.
         expect(select.querySelector('.aparte-select-trigger')?.getAttribute('aria-label')).toBe('Choisir un modèle…');
@@ -551,7 +551,7 @@ describe('aparte-model-selector details, live', () => {
         await vi.waitFor(() => expect(selector.querySelector('.aparte-option__meta')?.textContent).toMatch(/de contexte/));
     });
 
-    it('relabels a long list in one pass: one lookup of the options, one number format', async () => {
+    it('relabels a long list in one pass: no lookup of the options, one number format', async () => {
         // A catalogue of hundreds of models (OpenRouter) is relabelled on every config change.
         const models = Array.from({ length: 30 }, (_, i) => ({ id: `m${i}`, name: `Model ${i}`, contextWindow: 8000 + i }));
         aparteGlobalConfig.registerAIProvider({
@@ -570,7 +570,7 @@ describe('aparte-model-selector details, live', () => {
         lookups.mockRestore();
         formats.mockRestore();
         expect(selector.querySelectorAll('.aparte-option__meta')[29]?.textContent).toMatch(/de contexte/);
-        expect(optionLookups).toBe(1);
+        expect(optionLookups).toBe(0);
         expect(formatsMade).toBe(1);
     });
 });
