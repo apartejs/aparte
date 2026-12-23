@@ -194,7 +194,7 @@ aparte-chat-viewport.aparte-viewport--framework::-webkit-scrollbar-thumb {
 /* Sending points the way the text goes: in a right-to-left composer the plane flies to the left,
    as the version arrows turn. Only the send glyph — a check or a stop square is the same both ways,
    and a mirrored check reads as a mistake. Any icon put here (`getIcon('send')`) turns with it. */
-.aparte-send-button[data-act='send']:dir(rtl) > * {
+aparte-composer-send[data-act='send'] .aparte-send-button:dir(rtl) > * {
   scale: -1 1;
 }
 
@@ -560,3 +560,6 @@ aparte-composer-cancel .aparte-cc-button:hover {
 .aparte-chat-container--auto-center aparte-composer {
   flex: 0 0 auto;
 }
+
+/* The button's place: the kit's drawing is what the row lays out. */
+.aparte-send-box { display: contents; }
