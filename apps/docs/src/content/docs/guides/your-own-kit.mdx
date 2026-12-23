@@ -1,0 +1,153 @@
+---
+title: Draw the chat with your own components
+description: Give aparté a kit — a table of eight roles, from the button to the dialog — and its buttons, menus and dialogs wear your classes. What a role is, what each one says, and a whole kit to start from.
+sidebar:
+  order: 3
+  label: Your own kit
+guide:
+  group: look
+---
+
+import Cards from '../../../components/content/Cards.astro';
+
+The chat never draws a button by itself: it asks for a **role** — "a button named Retry", "a menu for
+this conversation" — and a **kit** says how that role is drawn. aparté's look is one of these kits.
+Set yours and every place that asks for a role follows, the ones already on the screen included.
+
+## Set a kit
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+
+aparteGlobalConfig.setKit({
+  contract: 1,
+  name: 'acme',
+  roles: {
+    button: { root: (button) => `acme-btn acme-btn--${button.emphasis}` },
+  },
+});
+```
+
+`roles` says how each role is drawn. A role you leave out is the browser's own element, wearing the
+chat's colours, so a kit can start with one entry.
+
+| Call | What draws |
+| --- | --- |
+| nothing | aparté's kit: the look you see by default |
+| `setKit(yours)` | your kit, and the browser's element for a role it leaves out |
+| `setKit(null)` | the browser's elements, for every role |
+
+On `aparteGlobalConfig` a kit is the page's. On a chat's own configuration it is that chat's, so two
+chats can wear two kits; `getKit()` returns `undefined` on a configuration that follows the page's.
+
+`contract` is the version of the table your file was written for. Write the number itself: if a later
+aparté changes what a role means, a kit written for the old number is refused with a warning and the
+browser's elements are drawn, rather than something wrong.
+
+## The eight roles
+
+| Role | What it is | What it says, besides its words |
+| --- | --- | --- |
+| `button` | one button | `emphasis` (`quiet`, `soft`, `solid`), `tone`, `size`, `shape`, `icon`, `iconOnly`, `pressed`, `expanded`, `badge`, `keys` |
+| `actions` | a row of small buttons | `items`, each with its `id`, `icon`, `pressed`, and a `menu` when it opens one |
+| `menu` | a menu, from a button or from a point | `trigger` or `at`, `entries` (items, groups, separators, sub-menus), `null` while they load |
+| `dialog` | a window, or a question that must be answered | `kind` (`dialog`, `alert`), `actions`, one of them `safe`, `content` |
+| `field` | one line of text, or several | `value`, `multiline`, `help`, `error`, `onEnter`, `onEscape` |
+| `choice` | one or several answers among a few | `options`, `multiple`, `value` |
+| `select` | a list to choose from | `groups`, `search`, `value`, `emphasis` |
+| `tabs` | the steps of a question | `items`, `value` |
+
+`tone` is `neutral`, `primary`, `success`, `warning` or `danger`; `size` is `sm`, `md` or `lg`. Every key
+is always there: one the chat did not ask for is `null` or its default, never `undefined`. The types
+are `RoleProps['button']`, `RoleProps['menu']` and so on, exported by `@aparte/core`.
+
+## A whole kit of classes
+
+```ts
+import { aparteGlobalConfig, type AparteKit } from '@aparte/core';
+
+const acme: AparteKit = {
+  contract: 1,
+  name: 'acme',
+  roles: {
+    button: {
+      root: (b) => `btn btn-${b.emphasis} btn-${b.size}${b.tone === 'danger' ? ' btn-danger' : ''}`,
+      badge: 'badge',
+      keys: 'kbd',
+    },
+    actions: { root: 'btn-row', item: (action) => (action.pressed ? 'btn btn-quiet is-on' : 'btn btn-quiet') },
+    menu: {
+      trigger: 'btn btn-quiet', panel: 'menu', item: (entry) => (entry.kind === 'item' && entry.tone === 'danger' ? 'menu-item danger' : 'menu-item'),
+      group: 'menu-label', separator: 'menu-line', status: 'menu-note',
+    },
+    dialog: {
+      root: (d) => `modal modal-${d.size}`, header: 'modal-head', title: 'modal-title', close: 'btn btn-quiet',
+      body: 'modal-body', footer: 'modal-foot', action: (a) => `btn btn-${a.emphasis}`,
+    },
+    field: { root: 'field', label: 'field-label', input: 'input', help: 'field-help', error: 'field-error' },
+    choice: { root: 'field', label: 'field-label', option: (o) => (o.selected ? 'option is-on' : 'option'), error: 'field-error' },
+    select: { root: 'field', label: 'field-label', input: 'input' },
+    tabs: { root: 'tabs', tab: (t) => (t.selected ? 'tab is-on' : 'tab') },
+  },
+};
+
+aparteGlobalConfig.setKit(acme);
+```
+
+A class is a string, or a function of what is being drawn. A function also receives the box the role
+is drawn in, for a button that looks different in one place: `(button, box) => box.closest('aparte-composer-send') ? 'btn btn-round' : 'btn'`.
+
+The elements under those classes stay the browser's: a `<button>`, a `<dialog>`, a `<select>`, `<input>`
+radios. Their names, their states and their keyboard are aparté's work, not your kit's.
+
+## Ask for a role yourself
+
+A plugin, or your own page, asks for the same roles and gets the same drawing:
+
+```ts
+import { mountButton, releaseRoles } from '@aparte/core';
+
+class SaveNote extends HTMLElement {
+  connectedCallback() {
+    const box = document.createElement('span');
+    this.append(box);
+    mountButton(box, { label: 'Save', emphasis: 'solid', onAct: () => this.save() }, { owner: this });
+  }
+  disconnectedCallback() {
+    releaseRoles(this);
+  }
+  save() {}
+}
+```
+
+Put the box in the page first, then ask. There is one function a role: `mountButton`, `mountActions`,
+`mountMenu`, `mountDialog`, `mountField`, `mountChoice`, `mountSelect` and `mountTabs`. Each returns a
+handle: `update(ask)` with the whole ask again, `focus(part)`, `rect(part)` and `destroy()`.
+`releaseRoles(owner)` takes away everything an element asked for once it has left the page, and leaves
+it alone if it was only moved.
+
+A button of a row can open a menu. Write that menu with `actionMenu()`, which brings it along: a page
+that has none does not load it.
+
+```ts
+import { actionMenu, mountActions } from '@aparte/core';
+
+declare const box: HTMLElement;
+declare function share(where: string): void;
+
+mountActions(box, {
+  label: 'Note',
+  items: [{
+    id: 'share', label: 'Share', icon: 'more',
+    menu: actionMenu({ entries: [{ id: 'link', label: 'Copy the link' }, { id: 'mail', label: 'Send by mail' }], onAct: share }),
+  }],
+  onAct() {},
+}, { owner: box });
+```
+
+<Cards
+    cards={[
+        { href: '/guides/theming/', title: 'Theme', line: 'Keep aparté\'s kit and change its colours, sizes and shapes.' },
+        { href: '/guides/customization/', title: 'Customize the chat', line: 'Replace one piece: an error card, an attachment, the frame of a message.' },
+    ]}
+/>

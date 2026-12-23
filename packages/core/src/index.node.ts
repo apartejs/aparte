@@ -304,7 +304,9 @@ export type {
     AparteLocale,
     AparteLocaleExtensions,
     AparteAction,
+    AparteActionContext,
     AparteActionZone,
+    ActionMenuAsk,
     AparteIconProvider,
     AparteIconName,
     AparteCoreIconName,
@@ -459,6 +461,8 @@ export function registerAllComponents(): void {
         );
     }
 }
+// A plugin imports these on a server too, and calls them once there is a page.
+export * from './roles/index.js';
 // Pure until called; the browser entry calls it at import.
 export { installDialogTriggersOnce } from './interop/dialog-triggers.js';
 // A wrapper imports the release on the server too, and calls it only once mounted in a browser.

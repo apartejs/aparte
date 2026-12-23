@@ -39,6 +39,12 @@ aparte-select {
     outline-offset: var(--aparte-focus-outline-offset);
 }
 
+/* No frame: a list that sits in the message box, whose own frame is around it. */
+.aparte-select--quiet .aparte-select-trigger {
+    background: transparent;
+    border-color: transparent;
+}
+
 aparte-select[disabled] .aparte-select-trigger {
     cursor: not-allowed;
     background: var(--aparte-surface-2);
