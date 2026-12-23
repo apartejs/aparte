@@ -32,6 +32,9 @@ const PORTS = {
     angular22: 5309,
     // A chat that wears a UI kit, and the kit conformance page — see apps/examples/kit-vanilla.
     'kit-vanilla': 5310,
+    'kit-shadcn': 5311,
+    'kit-shadcn-radix': 5312,
+    'kit-material': 5313,
 } as const;
 
 type AppKey = keyof typeof PORTS;
@@ -49,6 +52,9 @@ const APP_DIRS: Record<AppKey, string> = {
     angular: 'apps/examples/angular',
     angular22: 'apps/examples/angular22',
     'kit-vanilla': 'apps/examples/kit-vanilla',
+    'kit-shadcn': 'apps/examples/kit-shadcn',
+    'kit-shadcn-radix': 'apps/examples/kit-shadcn-radix',
+    'kit-material': 'apps/examples/kit-material',
 };
 
 // Vite dev server for `app`, forcing the port.
@@ -99,7 +105,7 @@ function viteServer(app: AppKey) {
 
 // Angular uses its own CLI dev server (no Vite command to run). Same reasoning as viteServer: the
 // CLI's own JS entry, no shim.
-function angularServer(app: 'angular' | 'angular22') {
+function angularServer(app: 'angular' | 'angular22' | 'kit-material') {
     return {
         command: `node node_modules/@angular/cli/bin/ng.js serve --port ${PORTS[app]}`,
         url: url(app),
@@ -137,6 +143,9 @@ const APPS: Record<AppKey, { server: ReturnType<typeof viteServer> }> = {
     angular: { server: angularServer('angular') },
     angular22: { server: angularServer('angular22') },
     'kit-vanilla': { server: viteServer('kit-vanilla') },
+    'kit-shadcn': { server: viteServer('kit-shadcn') },
+    'kit-shadcn-radix': { server: viteServer('kit-shadcn-radix') },
+    'kit-material': { server: angularServer('kit-material') },
 };
 
 // The apps that carry a UI kit run the kit's specs only: they are no chat site.
@@ -483,6 +492,9 @@ const skipFirefox = !process.env.CI && process.env.E2E_NO_FIREFOX === '1';
 const KIT_SUITE: RegExp[] = [/[\\/]kit-(conformance|gestures)\.spec\.ts$/];
 const KIT_APPS: Record<KitApp, { chromium: RegExp; others: RegExp }> = {
     'kit-vanilla': { chromium: /\[(native|aparte|vanilla|mixed|fault)\] /, others: /\[(native|aparte|vanilla|mixed)\] / },
+    'kit-shadcn': { chromium: /\[app\] /, others: /\[app\] / },
+    'kit-shadcn-radix': { chromium: /\[app\] /, others: /\[app\] / },
+    'kit-material': { chromium: /\[app\] /, others: /\[app\] / },
 };
 
 export default defineConfig({

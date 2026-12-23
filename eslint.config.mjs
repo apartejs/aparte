@@ -8,6 +8,8 @@ export default tseslint.config(
   // snippet guard also made `pnpm lint` fail, on unused imports inside an excerpt.
   // Two reds for one cause, the second one meaningless.
   { ignores: ['**/dist/**', '**/node_modules/**', '.nx/**', '**/.astro/**', '**/.angular/**', '**/.svelte-kit/**', '**/*.tsbuildinfo', '.doc-snippets/**',
+    // shadcn's own files, as `shadcn add` writes them: nobody edits them here.
+    'apps/examples/kit-*/src/components/ui/**',
     // The meta-framework fixtures' builds (e2e/ssr/*).
     'e2e/ssr/*/.next/**', 'e2e/ssr/*/.nuxt/**', 'e2e/ssr/*/.output/**', 'e2e/ssr/*/build/**', 'e2e/ssr/*/next-env.d.ts',
     // Playwright's output. A trace recorded under CI=1 ships the trace viewer's own
