@@ -32,6 +32,7 @@ export const it: AparteLocale = {
     approvalOptionsLabel: "La tua decisione",
     approvalArgsLabel: "Argomenti",
     approvalAsk: "Consentire {tool}?",
+    approvalMayHaveRun: "Era stato autorizzato prima della chiusura della pagina e potrebbe essere già stato eseguito.",
     approvalAskBy: "Consentire {tool} a {agent}?",
     approvalWaiting: "In attesa",
     scrollToBottom: "Vai in fondo",

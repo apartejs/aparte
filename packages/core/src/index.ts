@@ -456,6 +456,7 @@ export { requestUserInput, buildElicitationPanel, buildApprovalPanel, AparteElic
 
 // Export the chat as an object, with no page under it
 export { createChatSession } from './session/create-chat-session.js';
+export { linkConversation, type AparteConversationLink, type AparteConversationLinkOptions } from './conversations/link-conversation.js';
 export type {
     AparteActResult, AparteChatSession, AparteDraft, AparteFileRef, AparteMessageAbilities, ApartePorts, AparteQueuedDraft,
     AparteSessionEvents, AparteSessionOptions, AparteSessionSnapshot, AparteTurnOptions, AparteUnsubscribe, AparteWaiting,

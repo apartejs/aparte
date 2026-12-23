@@ -10,6 +10,7 @@ import type {
     AparteActResult, AparteChatSession, AparteDraft, AparteMessageAbilities, AparteQueuedDraft, AparteSessionEvents,
     AparteSessionOptions, AparteSessionSnapshot,
 } from '../types/session.js';
+import type { TakeLock } from '../utils/page-lock.js';
 import { uuid } from '../utils/uuid.js';
 import { ChatSession, type ActEnd } from './chat-session.js';
 import { ChatStore, type ChatStoreChange } from './chat-store.js';
@@ -18,6 +19,21 @@ import type { SessionPorts } from './ports.js';
 
 type Listener = () => void;
 type Delta = Parameters<Parameters<AparteChatSession['onDelta']>[0]>[0];
+
+/** What core itself does with a session, and an app never needs. */
+export interface SessionInternals {
+    readonly store: ChatStore;
+    readonly turn: ChatSession;
+    readonly lock: TakeLock | undefined;
+    /** Every action waits for `ready` from now on: a conversation on its way would take its place. */
+    openingUntil(ready: Promise<unknown>): void;
+    /** Run once the session is disposed of, before its reply is cut. */
+    onDispose(run: Listener): Listener;
+}
+/** `Symbol.for`, and a slot: found through a framework's wrapping, and by another copy of core. */
+const INTERNALS = Symbol.for('aparte.sessionInternals');
+export const internalsOf = (session: AparteChatSession): SessionInternals =>
+    (session as unknown as Record<symbol, SessionInternals>)[INTERNALS]!;
 
 /** The chat a session is made over, when something else made it already: a page's. */
 export interface ChatParts {
@@ -69,6 +85,9 @@ export function sessionOver(options: AparteSessionOptions, given?: ChatParts): A
     const deltas = new Set<(delta: Delta) => void>();
     /** What this session listens to, let go of when it is over. */
     const held: Listener[] = [];
+    const ends = new Set<Listener>();
+    /** The conversation on its way into the store. In a variable: what every action awaits. */
+    let opening: Promise<unknown> | undefined;
     let disposed = false;
 
     // ── what is published ──────────────────────────────────────────────────
@@ -116,6 +135,9 @@ export function sessionOver(options: AparteSessionOptions, given?: ChatParts): A
                 touched.add(change.message.id);
                 changed();
                 return;
+            case 'conversation':
+                changed();
+                return;
             case 'path': case 'removed': case 'cleared':
                 for (const id of messageReaders.keys()) touched.add(id);
                 changed();
@@ -152,6 +174,7 @@ export function sessionOver(options: AparteSessionOptions, given?: ChatParts): A
 
     // ── actions ────────────────────────────────────────────────────────────
     const act = async (run: () => Promise<ActEnd>): Promise<AparteActResult> => {
+        if (opening) await opening;
         if (disposed) return REFUSED;
         const end = await run();
         if (!turn.busy) void Promise.resolve().then(sendNext);
@@ -205,7 +228,7 @@ export function sessionOver(options: AparteSessionOptions, given?: ChatParts): A
         },
         subscribe(listener: Listener) {
             // Whoever reads the list can answer, and may come back (a phone shows another screen): its questions wait from now on.
-            store.waits.watched = () => !disposed;
+            if (!store.waits.watched) store.waits.watchedWhile(() => !disposed);
             readers.add(listener);
             return () => { readers.delete(listener); };
         },
@@ -229,6 +252,7 @@ export function sessionOver(options: AparteSessionOptions, given?: ChatParts): A
 
         async send(given: string | AparteDraft) {
             const draft: AparteDraft = typeof given === 'string' ? { content: given } : given;
+            if (opening) await opening;
             if (disposed || (!draft.content && !draft.files?.length)) return REFUSED;
             if (turn.busy && whenBusy === 'refuse') return REFUSED;
             if (whenBusy === 'replace' || !(turn.busy || store.queue.held)) return post(draft);
@@ -252,7 +276,7 @@ export function sessionOver(options: AparteSessionOptions, given?: ChatParts): A
             store.switchTo(next);
             return true;
         },
-        answer: async (waitingId, answer) => store.waits.answer(waitingId, answer),
+        answer: (waitingId, answer) => store.waits.answer(waitingId, answer),
         resume: () => act(() => turn.resume()),
         takeQueued: (messageId?: string) => store.queue.take(messageId) as AparteQueuedDraft[],
         async sendQueued() {
@@ -290,14 +314,25 @@ export function sessionOver(options: AparteSessionOptions, given?: ChatParts): A
         },
         dispose() {
             if (disposed) return;
+            for (const run of [...ends]) run();
             disposed = true;
             turn.stop();
             cancel?.();
             snapshot = null;
             for (const release of held) release();
-            for (const listeners of [readers, listReaders, messageReaders, events, deltas]) listeners.clear();
+            for (const listeners of [readers, listReaders, messageReaders, events, deltas, ends]) listeners.clear();
         },
     } satisfies AparteChatSession, SESSION);
+
+    Object.defineProperty(session, INTERNALS, {
+        value: {
+            store, turn, lock: options.ports?.lock?.bind(options.ports),
+            openingUntil(ready) {
+                const mine: Promise<unknown> = opening = ready.catch(() => { /* whoever opens it says so */ }).then(() => { if (opening === mine) opening = undefined; });
+            },
+            onDispose(run) { ends.add(run); return () => { ends.delete(run); }; },
+        } satisfies SessionInternals,
+    });
 
     if (options.initial) {
         if ('messages' in options.initial) store.importTree(options.initial);

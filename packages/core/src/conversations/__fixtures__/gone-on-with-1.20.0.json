@@ -1,0 +1,994 @@
+{
+  "written": [
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "title": "Do it",
+      "createdAt": 1767268860000,
+      "updatedAt": 1767268860000,
+      "messages": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "role": "user",
+          "content": "Do it",
+          "timestamp": 1767268860000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000003",
+          "role": "assistant",
+          "content": "",
+          "status": "completed",
+          "timestamp": 1767268860000,
+          "model": {
+            "providerId": "provider",
+            "modelId": "model"
+          },
+          "contextEstimate": 66,
+          "segments": [
+            {
+              "id": "seg-00000000-0000-4000-8000-000000000004",
+              "type": "text",
+              "content": "One moment.",
+              "messageId": "00000000-0000-4000-8000-000000000003",
+              "index": 0,
+              "meta": {
+                "aparte": {
+                  "startedAt": 1767268860000,
+                  "endedAt": 1767268860000
+                }
+              },
+              "isStreaming": false
+            },
+            {
+              "id": "tool-call-waits",
+              "type": "tool_call",
+              "toolCall": {
+                "id": "call-waits",
+                "name": "delete_file",
+                "input": {
+                  "path": "notes.txt"
+                }
+              },
+              "status": "awaiting-approval",
+              "messageId": "00000000-0000-4000-8000-000000000003",
+              "index": 1,
+              "meta": {
+                "aparte": {
+                  "startedAt": 1767268860000
+                }
+              }
+            }
+          ],
+          "interrupted": "page"
+        }
+      ],
+      "schemaVersion": 2,
+      "autoTitle": true,
+      "tree": {
+        "headId": "00000000-0000-4000-8000-000000000003",
+        "messages": [
+          {
+            "message": {
+              "id": "00000000-0000-4000-8000-000000000001",
+              "role": "user",
+              "content": "Do it",
+              "timestamp": 1767268860000
+            },
+            "parentId": null
+          },
+          {
+            "message": {
+              "id": "00000000-0000-4000-8000-000000000003",
+              "role": "assistant",
+              "content": "",
+              "status": "completed",
+              "timestamp": 1767268860000,
+              "model": {
+                "providerId": "provider",
+                "modelId": "model"
+              },
+              "contextEstimate": 66,
+              "segments": [
+                {
+                  "id": "seg-00000000-0000-4000-8000-000000000004",
+                  "type": "text",
+                  "content": "One moment.",
+                  "messageId": "00000000-0000-4000-8000-000000000003",
+                  "index": 0,
+                  "meta": {
+                    "aparte": {
+                      "startedAt": 1767268860000,
+                      "endedAt": 1767268860000
+                    }
+                  },
+                  "isStreaming": false
+                },
+                {
+                  "id": "tool-call-waits",
+                  "type": "tool_call",
+                  "toolCall": {
+                    "id": "call-waits",
+                    "name": "delete_file",
+                    "input": {
+                      "path": "notes.txt"
+                    }
+                  },
+                  "status": "awaiting-approval",
+                  "messageId": "00000000-0000-4000-8000-000000000003",
+                  "index": 1,
+                  "meta": {
+                    "aparte": {
+                      "startedAt": 1767268860000
+                    }
+                  }
+                }
+              ],
+              "interrupted": "page"
+            },
+            "parentId": "00000000-0000-4000-8000-000000000001"
+          }
+        ]
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "title": "Do it",
+      "createdAt": 1767268920000,
+      "updatedAt": 1767268920000,
+      "messages": [
+        {
+          "id": "00000000-0000-4000-8000-000000000005",
+          "role": "user",
+          "content": "Do it",
+          "timestamp": 1767268920000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000007",
+          "role": "assistant",
+          "content": "",
+          "status": "completed",
+          "timestamp": 1767268920000,
+          "model": {
+            "providerId": "provider",
+            "modelId": "model"
+          },
+          "contextEstimate": 66,
+          "segments": [
+            {
+              "id": "seg-00000000-0000-4000-8000-000000000008",
+              "type": "text",
+              "content": "One moment.",
+              "messageId": "00000000-0000-4000-8000-000000000007",
+              "index": 0,
+              "meta": {
+                "aparte": {
+                  "startedAt": 1767268920000,
+                  "endedAt": 1767268920000
+                }
+              },
+              "isStreaming": false
+            },
+            {
+              "id": "tool-call-allowed",
+              "type": "tool_call",
+              "toolCall": {
+                "id": "call-allowed",
+                "name": "read_file",
+                "input": {
+                  "path": "notes.txt"
+                }
+              },
+              "status": "aborted",
+              "messageId": "00000000-0000-4000-8000-000000000007",
+              "index": 1,
+              "meta": {
+                "aparte": {
+                  "startedAt": 1767268920000
+                }
+              },
+              "approved": true,
+              "abortCause": "page"
+            }
+          ],
+          "interrupted": "page"
+        }
+      ],
+      "schemaVersion": 2,
+      "autoTitle": true,
+      "tree": {
+        "headId": "00000000-0000-4000-8000-000000000007",
+        "messages": [
+          {
+            "message": {
+              "id": "00000000-0000-4000-8000-000000000005",
+              "role": "user",
+              "content": "Do it",
+              "timestamp": 1767268920000
+            },
+            "parentId": null
+          },
+          {
+            "message": {
+              "id": "00000000-0000-4000-8000-000000000007",
+              "role": "assistant",
+              "content": "",
+              "status": "completed",
+              "timestamp": 1767268920000,
+              "model": {
+                "providerId": "provider",
+                "modelId": "model"
+              },
+              "contextEstimate": 66,
+              "segments": [
+                {
+                  "id": "seg-00000000-0000-4000-8000-000000000008",
+                  "type": "text",
+                  "content": "One moment.",
+                  "messageId": "00000000-0000-4000-8000-000000000007",
+                  "index": 0,
+                  "meta": {
+                    "aparte": {
+                      "startedAt": 1767268920000,
+                      "endedAt": 1767268920000
+                    }
+                  },
+                  "isStreaming": false
+                },
+                {
+                  "id": "tool-call-allowed",
+                  "type": "tool_call",
+                  "toolCall": {
+                    "id": "call-allowed",
+                    "name": "read_file",
+                    "input": {
+                      "path": "notes.txt"
+                    }
+                  },
+                  "status": "aborted",
+                  "messageId": "00000000-0000-4000-8000-000000000007",
+                  "index": 1,
+                  "meta": {
+                    "aparte": {
+                      "startedAt": 1767268920000
+                    }
+                  },
+                  "approved": true,
+                  "abortCause": "page"
+                }
+              ],
+              "interrupted": "page"
+            },
+            "parentId": "00000000-0000-4000-8000-000000000005"
+          }
+        ]
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000010",
+      "title": "Tell me a short story",
+      "createdAt": 1767268980000,
+      "updatedAt": 1767269042000,
+      "messages": [
+        {
+          "id": "00000000-0000-4000-8000-000000000009",
+          "role": "user",
+          "content": "Tell me a short story",
+          "timestamp": 1767268980000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000013",
+          "role": "assistant",
+          "content": "",
+          "status": "completed",
+          "timestamp": 1767269041000,
+          "isStreaming": false,
+          "model": {
+            "providerId": "provider",
+            "modelId": "model"
+          },
+          "contextEstimate": 70,
+          "segments": [
+            {
+              "id": "seg-00000000-0000-4000-8000-000000000014",
+              "type": "text",
+              "content": "The end.",
+              "messageId": "00000000-0000-4000-8000-000000000013",
+              "index": 0,
+              "meta": {
+                "aparte": {
+                  "startedAt": 1767269042000,
+                  "endedAt": 1767269042000
+                }
+              },
+              "isStreaming": false
+            }
+          ],
+          "finishReason": "stop",
+          "usage": {
+            "inputTokens": 12,
+            "outputTokens": 5
+          }
+        }
+      ],
+      "schemaVersion": 2,
+      "autoTitle": true,
+      "tree": {
+        "headId": "00000000-0000-4000-8000-000000000013",
+        "messages": [
+          {
+            "message": {
+              "id": "00000000-0000-4000-8000-000000000009",
+              "role": "user",
+              "content": "Tell me a short story",
+              "timestamp": 1767268980000
+            },
+            "parentId": null
+          },
+          {
+            "message": {
+              "id": "00000000-0000-4000-8000-000000000013",
+              "role": "assistant",
+              "content": "",
+              "status": "completed",
+              "timestamp": 1767269041000,
+              "isStreaming": false,
+              "model": {
+                "providerId": "provider",
+                "modelId": "model"
+              },
+              "contextEstimate": 70,
+              "segments": [
+                {
+                  "id": "seg-00000000-0000-4000-8000-000000000014",
+                  "type": "text",
+                  "content": "The end.",
+                  "messageId": "00000000-0000-4000-8000-000000000013",
+                  "index": 0,
+                  "meta": {
+                    "aparte": {
+                      "startedAt": 1767269042000,
+                      "endedAt": 1767269042000
+                    }
+                  },
+                  "isStreaming": false
+                }
+              ],
+              "finishReason": "stop",
+              "usage": {
+                "inputTokens": 12,
+                "outputTokens": 5
+              }
+            },
+            "parentId": "00000000-0000-4000-8000-000000000009"
+          }
+        ]
+      }
+    }
+  ],
+  "after": [
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "title": "Do it",
+      "createdAt": 1767268860000,
+      "updatedAt": 1767355261000,
+      "messages": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "role": "user",
+          "content": "Do it",
+          "timestamp": 1767268860000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000003",
+          "role": "assistant",
+          "content": "",
+          "status": "completed",
+          "timestamp": 1767268860000,
+          "model": {
+            "providerId": "provider",
+            "modelId": "model"
+          },
+          "contextEstimate": 66,
+          "segments": [
+            {
+              "id": "seg-00000000-0000-4000-8000-000000000004",
+              "type": "text",
+              "content": "One moment.",
+              "messageId": "00000000-0000-4000-8000-000000000003",
+              "index": 0,
+              "meta": {
+                "aparte": {
+                  "startedAt": 1767268860000,
+                  "endedAt": 1767268860000
+                }
+              },
+              "isStreaming": false
+            },
+            {
+              "id": "tool-call-waits",
+              "type": "tool_call",
+              "toolCall": {
+                "id": "call-waits",
+                "name": "delete_file",
+                "input": {
+                  "path": "notes.txt"
+                }
+              },
+              "status": "aborted",
+              "messageId": "00000000-0000-4000-8000-000000000003",
+              "index": 1,
+              "meta": {
+                "aparte": {
+                  "startedAt": 1767268860000
+                }
+              },
+              "isStreaming": false
+            }
+          ],
+          "interrupted": "page"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000001001",
+          "role": "user",
+          "content": "One more",
+          "timestamp": 1767355260000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000001002",
+          "role": "assistant",
+          "content": "",
+          "status": "completed",
+          "timestamp": 1767355260000,
+          "isStreaming": false,
+          "model": {
+            "providerId": "provider",
+            "modelId": "model"
+          },
+          "contextEstimate": 102,
+          "segments": [
+            {
+              "id": "seg-00000000-0000-4000-8000-000000001003",
+              "type": "text",
+              "content": "Here it is.",
+              "messageId": "00000000-0000-4000-8000-000000001002",
+              "index": 0,
+              "meta": {
+                "aparte": {
+                  "startedAt": 1767355261000,
+                  "endedAt": 1767355261000
+                }
+              },
+              "isStreaming": false
+            }
+          ],
+          "finishReason": "stop",
+          "usage": {
+            "inputTokens": 12,
+            "outputTokens": 5
+          }
+        }
+      ],
+      "schemaVersion": 2,
+      "autoTitle": true,
+      "tree": {
+        "headId": "00000000-0000-4000-8000-000000001002",
+        "messages": [
+          {
+            "message": {
+              "id": "00000000-0000-4000-8000-000000000001",
+              "role": "user",
+              "content": "Do it",
+              "timestamp": 1767268860000
+            },
+            "parentId": null
+          },
+          {
+            "message": {
+              "id": "00000000-0000-4000-8000-000000000003",
+              "role": "assistant",
+              "content": "",
+              "status": "completed",
+              "timestamp": 1767268860000,
+              "model": {
+                "providerId": "provider",
+                "modelId": "model"
+              },
+              "contextEstimate": 66,
+              "segments": [
+                {
+                  "id": "seg-00000000-0000-4000-8000-000000000004",
+                  "type": "text",
+                  "content": "One moment.",
+                  "messageId": "00000000-0000-4000-8000-000000000003",
+                  "index": 0,
+                  "meta": {
+                    "aparte": {
+                      "startedAt": 1767268860000,
+                      "endedAt": 1767268860000
+                    }
+                  },
+                  "isStreaming": false
+                },
+                {
+                  "id": "tool-call-waits",
+                  "type": "tool_call",
+                  "toolCall": {
+                    "id": "call-waits",
+                    "name": "delete_file",
+                    "input": {
+                      "path": "notes.txt"
+                    }
+                  },
+                  "status": "aborted",
+                  "messageId": "00000000-0000-4000-8000-000000000003",
+                  "index": 1,
+                  "meta": {
+                    "aparte": {
+                      "startedAt": 1767268860000
+                    }
+                  },
+                  "isStreaming": false
+                }
+              ],
+              "interrupted": "page"
+            },
+            "parentId": "00000000-0000-4000-8000-000000000001"
+          },
+          {
+            "message": {
+              "id": "00000000-0000-4000-8000-000000001001",
+              "role": "user",
+              "content": "One more",
+              "timestamp": 1767355260000
+            },
+            "parentId": "00000000-0000-4000-8000-000000000003"
+          },
+          {
+            "message": {
+              "id": "00000000-0000-4000-8000-000000001002",
+              "role": "assistant",
+              "content": "",
+              "status": "completed",
+              "timestamp": 1767355260000,
+              "isStreaming": false,
+              "model": {
+                "providerId": "provider",
+                "modelId": "model"
+              },
+              "contextEstimate": 102,
+              "segments": [
+                {
+                  "id": "seg-00000000-0000-4000-8000-000000001003",
+                  "type": "text",
+                  "content": "Here it is.",
+                  "messageId": "00000000-0000-4000-8000-000000001002",
+                  "index": 0,
+                  "meta": {
+                    "aparte": {
+                      "startedAt": 1767355261000,
+                      "endedAt": 1767355261000
+                    }
+                  },
+                  "isStreaming": false
+                }
+              ],
+              "finishReason": "stop",
+              "usage": {
+                "inputTokens": 12,
+                "outputTokens": 5
+              }
+            },
+            "parentId": "00000000-0000-4000-8000-000000001001"
+          }
+        ]
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "title": "Do it",
+      "createdAt": 1767268920000,
+      "updatedAt": 1767355322000,
+      "messages": [
+        {
+          "id": "00000000-0000-4000-8000-000000000005",
+          "role": "user",
+          "content": "Do it",
+          "timestamp": 1767268920000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000007",
+          "role": "assistant",
+          "content": "",
+          "status": "completed",
+          "timestamp": 1767268920000,
+          "model": {
+            "providerId": "provider",
+            "modelId": "model"
+          },
+          "contextEstimate": 66,
+          "segments": [
+            {
+              "id": "seg-00000000-0000-4000-8000-000000000008",
+              "type": "text",
+              "content": "One moment.",
+              "messageId": "00000000-0000-4000-8000-000000000007",
+              "index": 0,
+              "meta": {
+                "aparte": {
+                  "startedAt": 1767268920000,
+                  "endedAt": 1767268920000
+                }
+              },
+              "isStreaming": false
+            },
+            {
+              "id": "tool-call-allowed",
+              "type": "tool_call",
+              "toolCall": {
+                "id": "call-allowed",
+                "name": "read_file",
+                "input": {
+                  "path": "notes.txt"
+                }
+              },
+              "status": "aborted",
+              "messageId": "00000000-0000-4000-8000-000000000007",
+              "index": 1,
+              "meta": {
+                "aparte": {
+                  "startedAt": 1767268920000
+                }
+              },
+              "approved": true,
+              "abortCause": "page",
+              "isStreaming": false
+            }
+          ],
+          "interrupted": "page"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000001004",
+          "role": "user",
+          "content": "One more",
+          "timestamp": 1767355321000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000001005",
+          "role": "assistant",
+          "content": "",
+          "status": "completed",
+          "timestamp": 1767355321000,
+          "isStreaming": false,
+          "model": {
+            "providerId": "provider",
+            "modelId": "model"
+          },
+          "contextEstimate": 109,
+          "segments": [
+            {
+              "id": "seg-00000000-0000-4000-8000-000000001006",
+              "type": "text",
+              "content": "Here it is.",
+              "messageId": "00000000-0000-4000-8000-000000001005",
+              "index": 0,
+              "meta": {
+                "aparte": {
+                  "startedAt": 1767355322000,
+                  "endedAt": 1767355322000
+                }
+              },
+              "isStreaming": false
+            }
+          ],
+          "finishReason": "stop",
+          "usage": {
+            "inputTokens": 12,
+            "outputTokens": 5
+          }
+        }
+      ],
+      "schemaVersion": 2,
+      "autoTitle": true,
+      "tree": {
+        "headId": "00000000-0000-4000-8000-000000001005",
+        "messages": [
+          {
+            "message": {
+              "id": "00000000-0000-4000-8000-000000000005",
+              "role": "user",
+              "content": "Do it",
+              "timestamp": 1767268920000
+            },
+            "parentId": null
+          },
+          {
+            "message": {
+              "id": "00000000-0000-4000-8000-000000000007",
+              "role": "assistant",
+              "content": "",
+              "status": "completed",
+              "timestamp": 1767268920000,
+              "model": {
+                "providerId": "provider",
+                "modelId": "model"
+              },
+              "contextEstimate": 66,
+              "segments": [
+                {
+                  "id": "seg-00000000-0000-4000-8000-000000000008",
+                  "type": "text",
+                  "content": "One moment.",
+                  "messageId": "00000000-0000-4000-8000-000000000007",
+                  "index": 0,
+                  "meta": {
+                    "aparte": {
+                      "startedAt": 1767268920000,
+                      "endedAt": 1767268920000
+                    }
+                  },
+                  "isStreaming": false
+                },
+                {
+                  "id": "tool-call-allowed",
+                  "type": "tool_call",
+                  "toolCall": {
+                    "id": "call-allowed",
+                    "name": "read_file",
+                    "input": {
+                      "path": "notes.txt"
+                    }
+                  },
+                  "status": "aborted",
+                  "messageId": "00000000-0000-4000-8000-000000000007",
+                  "index": 1,
+                  "meta": {
+                    "aparte": {
+                      "startedAt": 1767268920000
+                    }
+                  },
+                  "approved": true,
+                  "abortCause": "page",
+                  "isStreaming": false
+                }
+              ],
+              "interrupted": "page"
+            },
+            "parentId": "00000000-0000-4000-8000-000000000005"
+          },
+          {
+            "message": {
+              "id": "00000000-0000-4000-8000-000000001004",
+              "role": "user",
+              "content": "One more",
+              "timestamp": 1767355321000
+            },
+            "parentId": "00000000-0000-4000-8000-000000000007"
+          },
+          {
+            "message": {
+              "id": "00000000-0000-4000-8000-000000001005",
+              "role": "assistant",
+              "content": "",
+              "status": "completed",
+              "timestamp": 1767355321000,
+              "isStreaming": false,
+              "model": {
+                "providerId": "provider",
+                "modelId": "model"
+              },
+              "contextEstimate": 109,
+              "segments": [
+                {
+                  "id": "seg-00000000-0000-4000-8000-000000001006",
+                  "type": "text",
+                  "content": "Here it is.",
+                  "messageId": "00000000-0000-4000-8000-000000001005",
+                  "index": 0,
+                  "meta": {
+                    "aparte": {
+                      "startedAt": 1767355322000,
+                      "endedAt": 1767355322000
+                    }
+                  },
+                  "isStreaming": false
+                }
+              ],
+              "finishReason": "stop",
+              "usage": {
+                "inputTokens": 12,
+                "outputTokens": 5
+              }
+            },
+            "parentId": "00000000-0000-4000-8000-000000001004"
+          }
+        ]
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000010",
+      "title": "Tell me a short story",
+      "createdAt": 1767268980000,
+      "updatedAt": 1767355383000,
+      "messages": [
+        {
+          "id": "00000000-0000-4000-8000-000000000009",
+          "role": "user",
+          "content": "Tell me a short story",
+          "timestamp": 1767268980000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000013",
+          "role": "assistant",
+          "content": "",
+          "status": "completed",
+          "timestamp": 1767269041000,
+          "isStreaming": false,
+          "model": {
+            "providerId": "provider",
+            "modelId": "model"
+          },
+          "contextEstimate": 70,
+          "segments": [
+            {
+              "id": "seg-00000000-0000-4000-8000-000000000014",
+              "type": "text",
+              "content": "The end.",
+              "messageId": "00000000-0000-4000-8000-000000000013",
+              "index": 0,
+              "meta": {
+                "aparte": {
+                  "startedAt": 1767269042000,
+                  "endedAt": 1767269042000
+                }
+              },
+              "isStreaming": false
+            }
+          ],
+          "finishReason": "stop",
+          "usage": {
+            "inputTokens": 12,
+            "outputTokens": 5
+          }
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000001007",
+          "role": "user",
+          "content": "One more",
+          "timestamp": 1767355382000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000001008",
+          "role": "assistant",
+          "content": "",
+          "status": "completed",
+          "timestamp": 1767355382000,
+          "isStreaming": false,
+          "model": {
+            "providerId": "provider",
+            "modelId": "model"
+          },
+          "contextEstimate": 76,
+          "segments": [
+            {
+              "id": "seg-00000000-0000-4000-8000-000000001009",
+              "type": "text",
+              "content": "Here it is.",
+              "messageId": "00000000-0000-4000-8000-000000001008",
+              "index": 0,
+              "meta": {
+                "aparte": {
+                  "startedAt": 1767355383000,
+                  "endedAt": 1767355383000
+                }
+              },
+              "isStreaming": false
+            }
+          ],
+          "finishReason": "stop",
+          "usage": {
+            "inputTokens": 12,
+            "outputTokens": 5
+          }
+        }
+      ],
+      "schemaVersion": 2,
+      "autoTitle": true,
+      "tree": {
+        "headId": "00000000-0000-4000-8000-000000001008",
+        "messages": [
+          {
+            "message": {
+              "id": "00000000-0000-4000-8000-000000000009",
+              "role": "user",
+              "content": "Tell me a short story",
+              "timestamp": 1767268980000
+            },
+            "parentId": null
+          },
+          {
+            "message": {
+              "id": "00000000-0000-4000-8000-000000000013",
+              "role": "assistant",
+              "content": "",
+              "status": "completed",
+              "timestamp": 1767269041000,
+              "isStreaming": false,
+              "model": {
+                "providerId": "provider",
+                "modelId": "model"
+              },
+              "contextEstimate": 70,
+              "segments": [
+                {
+                  "id": "seg-00000000-0000-4000-8000-000000000014",
+                  "type": "text",
+                  "content": "The end.",
+                  "messageId": "00000000-0000-4000-8000-000000000013",
+                  "index": 0,
+                  "meta": {
+                    "aparte": {
+                      "startedAt": 1767269042000,
+                      "endedAt": 1767269042000
+                    }
+                  },
+                  "isStreaming": false
+                }
+              ],
+              "finishReason": "stop",
+              "usage": {
+                "inputTokens": 12,
+                "outputTokens": 5
+              }
+            },
+            "parentId": "00000000-0000-4000-8000-000000000009"
+          },
+          {
+            "message": {
+              "id": "00000000-0000-4000-8000-000000001007",
+              "role": "user",
+              "content": "One more",
+              "timestamp": 1767355382000
+            },
+            "parentId": "00000000-0000-4000-8000-000000000013"
+          },
+          {
+            "message": {
+              "id": "00000000-0000-4000-8000-000000001008",
+              "role": "assistant",
+              "content": "",
+              "status": "completed",
+              "timestamp": 1767355382000,
+              "isStreaming": false,
+              "model": {
+                "providerId": "provider",
+                "modelId": "model"
+              },
+              "contextEstimate": 76,
+              "segments": [
+                {
+                  "id": "seg-00000000-0000-4000-8000-000000001009",
+                  "type": "text",
+                  "content": "Here it is.",
+                  "messageId": "00000000-0000-4000-8000-000000001008",
+                  "index": 0,
+                  "meta": {
+                    "aparte": {
+                      "startedAt": 1767355383000,
+                      "endedAt": 1767355383000
+                    }
+                  },
+                  "isStreaming": false
+                }
+              ],
+              "finishReason": "stop",
+              "usage": {
+                "inputTokens": 12,
+                "outputTokens": 5
+              }
+            },
+            "parentId": "00000000-0000-4000-8000-000000001007"
+          }
+        ]
+      }
+    }
+  ]
+}

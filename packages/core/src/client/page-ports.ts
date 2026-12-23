@@ -28,6 +28,7 @@ export function pagePorts(target: HTMLElement, config: AparteConfig, client: Pic
         chatConfig,
         chatId: () => targetIdOf(target),
         conversationId: () => openConversationOf(target) ?? undefined,
+        canAsk: () => chatConfig().canAskNear(target),
         /**
          * Whether the AI answers in a conversation of `target` (`setAutoReply`): the client's
          * config and the chat's must both say so. A chat with its own config answered by the

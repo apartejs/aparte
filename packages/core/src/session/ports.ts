@@ -17,6 +17,8 @@ export interface SessionPorts {
     chatId(): string | undefined;
     /** The conversation open in the chat. Read before a turn's first wait: a person may leave it. */
     conversationId(): string | undefined;
+    /** Whether a person can be asked here now. The app that reads the list is another way. */
+    canAsk(): boolean;
     /** Whether the assistant answers this conversation, or a person took it over. */
     autoReplies(conversationId: string | undefined): boolean;
     emitLifecycleEvent(type: string, detail: Record<string, unknown>): void;

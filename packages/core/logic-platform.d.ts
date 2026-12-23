@@ -84,4 +84,6 @@ declare const console: { warn(...data: unknown[]): void; error(...data: unknown[
 /** Asked for only by a file that can hand over its bytes: where there is one, there is this. */
 declare function btoa(binary: string): string;
 declare function setTimeout(run: () => void, ms?: number): number;
+declare function setInterval(run: () => void, ms?: number): number;
+declare function clearInterval(id: number | undefined): void;
 declare function clearTimeout(id: number | undefined): void;

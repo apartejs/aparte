@@ -5,6 +5,11 @@
  *
  *   node scripts/gen-saved-corpus.mjs                 # the three of the corpus
  *   node scripts/gen-saved-corpus.mjs 1.21.0          # one more, or one again
+ *   pnpm build && node scripts/gen-saved-corpus.mjs --read-with 1.20.0
+ *
+ * The last one goes the other way, for a person who comes back to an older release, or has it in
+ * another tab: this checkout writes three conversations as a page that closes leaves them, that
+ * release opens each, goes on from it and saves it, and the file holds both.
  *
  * Run by hand, once per release worth keeping, never in CI: a file here is what a person's
  * browser holds, and rewriting it with newer code would be testing the code against itself.
@@ -15,31 +20,45 @@
  */
 import { execFileSync, execSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 // The page's globals, which openWindow() puts there.
-/* global document, CustomEvent, DOMException, File, FileReader */
+/* global document, CustomEvent, DOMException, File, FileReader, structuredClone */
 
 const SELF = fileURLToPath(import.meta.url);
 const OUT = resolve(dirname(SELF), '../packages/core/src/conversations/__fixtures__');
 const VERSIONS = ['1.0.0', '1.10.0', '1.20.0'];
-const PLAY = '--play';
+const PLAY = '--play', LEAVE = '--leave', GO_ON = '--go-on', READ_WITH = '--read-with';
 
-if (process.argv[2] === PLAY) await play(process.argv[3], process.argv[4]);
+const later = (ms) => new Promise((done) => setTimeout(done, ms));
+const text = (delta) => ({ type: 'text', delta });
+const DONE = { type: 'done', usage: { inputTokens: 12, outputTokens: 5 }, finishReason: 'stop' };
+const tool = (id, name) => [{ type: 'tool_use', id, name, input: { path: 'notes.txt' } }, { type: 'done', finishReason: 'tool-calls' }];
+const load = (dir, name) => import(pathToFileURL(join(dir, 'node_modules/@aparte', name, 'dist/index.js')).href);
+
+const [, , what, ...args] = process.argv;
+if (what === PLAY) await play(...args);
+else if (what === LEAVE) await leave(...args);
+else if (what === GO_ON) await goOn(...args);
 else {
-    const versions = process.argv.slice(2);
+    const back = what === READ_WITH;
+    const versions = back ? args : process.argv.slice(2);
     mkdirSync(OUT, { recursive: true });
     for (const version of versions.length ? versions : VERSIONS) {
         if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error(`not a version: ${version}`);
         const dir = mkdtempSync(join(tmpdir(), 'aparte-corpus-'));
+        const run = (...how) => execFileSync(process.execPath, [SELF, ...how], { stdio: 'inherit', windowsHide: true });
         try {
             writeFileSync(join(dir, 'package.json'), '{ "private": true }\n');
             execSync(`npm install --no-audit --no-fund --silent @aparte/core@${version} @aparte/engine@${version} @aparte/plugin-compaction@${version}`, { cwd: dir, stdio: 'inherit', windowsHide: true });
-            const file = join(OUT, `saved-by-${version}.json`);
-            execFileSync(process.execPath, [SELF, PLAY, dir, file], { stdio: 'inherit', windowsHide: true });
+            const file = join(OUT, `${back ? 'gone-on-with' : 'saved-by'}-${version}.json`);
+            if (back) {
+                run(LEAVE, join(dir, 'left.json'));
+                run(GO_ON, dir, join(dir, 'left.json'), file);
+            } else run(PLAY, dir, file);
             console.log(`[saved-corpus] ${file}`);
         } finally {
             rmSync(dir, { recursive: true, force: true });
@@ -48,7 +67,7 @@ else {
 }
 
 /** The page: jsdom's globals over Node's, the few it lacks, a clock and ids that never vary. */
-function openWindow() {
+function openWindow(ids = 0, day = 1) {
     const { JSDOM } = createRequire(import.meta.url)('jsdom');
     const { window } = new JSDOM('<!doctype html><html><body></body></html>', { url: 'http://localhost/', pretendToBeVisual: true });
     const own = new Set(['window', 'self', 'document', 'navigator', 'location', 'Event', 'CustomEvent', 'EventTarget', 'MouseEvent',
@@ -65,28 +84,23 @@ function openWindow() {
     URL.createObjectURL = () => `blob:http://localhost/${++urls}`;
     URL.revokeObjectURL = () => undefined;
 
-    let ids = 0;
     Object.defineProperty(globalThis.crypto, 'randomUUID', { value: () => `00000000-0000-4000-8000-${String(++ids).padStart(12, '0')}`, configurable: true });
-    const clock = { now: Date.UTC(2026, 0, 1, 12) };
+    const clock = { now: Date.UTC(2026, 0, day, 12) };
     Date.now = () => clock.now;
     return clock;
 }
 
-async function play(dir, file) {
-    const clock = openWindow();
-    const load = (name) => import(pathToFileURL(join(dir, 'node_modules/@aparte', name, 'dist/index.js')).href);
-    const core = await load('core');
-    const { setupCompaction } = await load('plugin-compaction');
+async function until(what, test) {
+    for (let i = 0; i < 400; i++) { if (test()) return; await later(5); }
+    throw new Error(`the story stopped, waiting for: ${what}`);
+}
 
-    const later = (ms) => new Promise((done) => setTimeout(done, ms));
-    async function until(what, test) {
-        for (let i = 0; i < 400; i++) { if (test()) return; await later(5); }
-        throw new Error(`the story stopped, waiting for: ${what}`);
-    }
+/** An app on `core`, one chat, and a disk that starts with `rows`. */
+async function openApp(core, clock, { rows = [], client: options = {}, slow = {} } = {}) {
 
     // What the adapter was handed, as an app that follows the persistence guide keeps it: JSON,
     // and each file read from its `blob` first.
-    let stored = null;
+    const disk = new Map(rows.map((row) => [row.id, row]));
     const dataUrl = (blob) => new Promise((done) => { const reader = new FileReader(); reader.onload = () => done(reader.result); reader.readAsDataURL(blob); });
     async function serialise(conversation) {
         const copy = JSON.parse(JSON.stringify(conversation));
@@ -100,8 +114,8 @@ async function play(dir, file) {
         return copy;
     }
     const manager = new core.AparteConversationManager({
-        loadAll: async () => [],
-        save: async (conversation) => { stored = await serialise(conversation); },
+        loadAll: async () => [...disk.values()].map((row) => structuredClone(row)),
+        save: async (conversation) => { disk.set(conversation.id, await serialise(conversation)); },
         delete: async () => {},
     });
     await manager.init();
@@ -121,7 +135,7 @@ async function play(dir, file) {
     });
     const path = { type: 'object', properties: { path: { type: 'string' } } };
     for (const [name, result] of [['read_file', '# Notes\n\n- buy bread'], ['delete_file', 'deleted']]) {
-        config.registerTool({ name, description: name, inputSchema: path, needsApproval: true }, async (call) => ({ toolCallId: call.id, content: result }));
+        config.registerTool({ name, description: name, inputSchema: path, needsApproval: true }, async (call) => { await slow[name]; return { toolCallId: call.id, content: result }; });
     }
     config.setConversationManager(manager);
 
@@ -131,10 +145,8 @@ async function play(dir, file) {
     document.body.append(el);
     await later(20);
     const { viewport } = el;
-    const client = new core.AparteClient({ config, approvalResolver: async (call) => (call.name === 'read_file' ? { approved: true } : { approved: false, reason: 'Keep it.' }) });
-    client.start();
-    const compaction = setupCompaction({ auto: false, keepWithoutWindow: 2, summarize: async () => 'They asked about notes.txt.' }, config);
-    new core.AparteConversationController({
+    new core.AparteClient({ config, ...options }).start();
+    const controller = new core.AparteConversationController({
         hostId: 'chat', host: el,
         getMessages: () => viewport.getMessages(),
         setMessages: (messages) => viewport.setMessages(messages),
@@ -142,7 +154,8 @@ async function play(dir, file) {
         clearMessages: (options) => viewport.clearAll(options),
         exportTree: () => viewport.exportTree(),
         importTree: (tree) => viewport.importTree(tree),
-    }, { manager }).bind();
+    }, { manager });
+    controller.bind();
 
     const fire = (type, detail) => viewport.dispatchEvent(new CustomEvent(type, { bubbles: true, composed: true, detail: { targetId: 'chat', ...detail } }));
     const last = () => viewport.getMessages().at(-1);
@@ -162,10 +175,18 @@ async function play(dir, file) {
         await later(60);
     }
     const ask = (content, files) => () => fire('aparte-send', { content, timestamp: clock.now, ...(files ? { files } : {}) });
+    return { config, disk, el, controller, calls, fire, last, turn, ask };
+}
+
+async function play(dir, file) {
+    const clock = openWindow();
+    const core = await load(dir, 'core');
+    const { setupCompaction } = await load(dir, 'plugin-compaction');
+    const { config, disk, fire, last, turn, ask } = await openApp(core, clock, {
+        client: { approvalResolver: async (call) => (call.name === 'read_file' ? { approved: true } : { approved: false, reason: 'Keep it.' }) },
+    });
+    const compaction = setupCompaction({ auto: false, keepWithoutWindow: 2, summarize: async () => 'They asked about notes.txt.' }, config);
     const retry = () => fire('aparte-retry', { messageId: last().id });
-    const text = (delta) => ({ type: 'text', delta });
-    const DONE = { type: 'done', usage: { inputTokens: 12, outputTokens: 5 }, finishReason: 'stop' };
-    const tool = (id, name) => [{ type: 'tool_use', id, name, input: { path: 'notes.txt' } }, { type: 'done', finishReason: 'tool-calls' }];
 
     await turn(ask('What is in this file?', [new File(['buy bread'], 'notes.txt', { type: 'text/plain' })]), null,
         [{ type: 'thinking', delta: 'A shopping list, by the look of it.' }, text('A list with **one** thing to buy.'), DONE]);
@@ -183,7 +204,57 @@ async function play(dir, file) {
     await turn(ask('Thank you'), null, [text('You are welcome.'), DONE]);
     await later(1_500); // past any save still waiting for its turn
 
+    const [stored] = disk.values();
     if (!stored) throw new Error('nothing was saved');
     writeFileSync(file, `${JSON.stringify(stored, null, 2)}\n`);
+    process.exit(0);
+}
+
+/** Three conversations of this checkout, each as a page that closes there leaves it. */
+async function leave(file) {
+    const clock = openWindow();
+    const core = await import(pathToFileURL(resolve(dirname(SELF), '../packages/core/dist/index.js')).href);
+    const { disk, el, controller, calls, fire, last, turn, ask } = await openApp(core, clock, { slow: { read_file: new Promise(() => {}) } });
+    const callOf = (id) => [...disk.values()].flatMap((c) => c.messages).flatMap((m) => m.segments ?? []).find((s) => s.toolCall?.id === id);
+    /** The model asks for a tool, and the person is asked. */
+    async function question(id, name) {
+        clock.now += 60_000;
+        const call = calls.length;
+        ask('Do it')();
+        await until('the request', () => calls.length > call);
+        calls[call](text('One moment.'), ...tool(id, name));
+        await until('the question, on the disk', () => callOf(id)?.status === 'awaiting-approval');
+    }
+    // 1. The question waits. 2. The person said yes, and the page closes before the tool ends.
+    await question('call-waits', 'delete_file');
+    await controller.setConversationId(null);
+    await question('call-allowed', 'read_file');
+    const yes = [...el.querySelectorAll('button')].find((button) => button.textContent.trim() === 'Approve');
+    if (!yes) throw new Error('no Approve button on the page');
+    yes.click();
+    await until('the yes, on the disk', () => callOf('call-allowed')?.approved);
+    await controller.setConversationId(null);
+    // 3. A reply stopped, then its question edited: both versions stay.
+    await turn(ask('Tell me a long story'), () => fire('aparte-abort', {}), [text('Once upon a time')]);
+    const asked = [...disk.values()].at(-1).messages[0].id;
+    await turn(() => fire('aparte-edit', { messageId: asked, content: 'Tell me a short story' }), null, [text('The end.'), DONE]);
+    if (last().role !== 'assistant') throw new Error('the edit got no reply');
+    await later(1_500);
+    if (disk.size !== 3) throw new Error(`${disk.size} conversations were saved, not 3`);
+    writeFileSync(file, JSON.stringify([...disk.values()]));
+    process.exit(0);
+}
+
+/** The release in `dir` opens what this checkout left, says one more thing in each, and saves it. */
+async function goOn(dir, left, file) {
+    const clock = openWindow(1_000, 2);
+    const written = JSON.parse(readFileSync(left, 'utf8'));
+    const { disk, controller, turn, ask } = await openApp(await load(dir, 'core'), clock, { rows: written });
+    for (const { id } of written) {
+        await controller.setConversationId(id);
+        await turn(ask('One more'), null, [text('Here it is.'), DONE]);
+    }
+    await later(1_500);
+    writeFileSync(file, `${JSON.stringify({ written, after: written.map(({ id }) => disk.get(id)) }, null, 2)}\n`);
     process.exit(0);
 }

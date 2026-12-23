@@ -114,6 +114,7 @@ describe('@aparte/core public API', () => {
             "isModelReply",
             "isSafeUrl",
             "isSegmentSettled",
+            "linkConversation",
             "measureContext",
             "mountActions",
             "mountButton",

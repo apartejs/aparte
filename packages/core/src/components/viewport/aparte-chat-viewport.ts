@@ -9,6 +9,7 @@ import type {
 } from '../../types/index.js';
 import { resolveConfig } from '../../config/index.js';
 import { ChatStore, copyOfMessage, offerStore, type ChatStoreChange } from '../../session/chat-store.js';
+import { takeStore } from '../../session/show-store.js';
 import type { ExportedMessageRepository } from '../../runtime/message-repository.js';
 import { populateBubbleFromMessage, type SyncableBubble } from '../bubble/bubble-sync.js';
 import { cssEscape } from '../../utils/css-escape.js';
@@ -167,7 +168,21 @@ export class AparteChatViewport extends HTMLElement {
     private _spacerFrozenUntil: number = 0;
     private _layoutTransitionMs: number = 0;
     /** The chat's state. The viewport draws it and asks it to change; it keeps no copy. */
-    private readonly _store = new ChatStore(() => resolveConfig(this));
+    private _store = new ChatStore(() => resolveConfig(this));
+    private _leaveStore: (() => void) | null = null;
+
+    /** Draw another store from now on: another conversation of this chat. */
+    private _showStore(store: ChatStore): void {
+        this._follow(store);
+        this._afterClear();
+        if (store.headId !== null) this._reRenderActivePath();
+    }
+    private _follow(store: ChatStore): void {
+        this._leaveStore?.();
+        this._store = store;
+        this._leaveStore = store.subscribe((change) => this._draw(change));
+        store.speakThrough((type, detail) => dispatchLifecycleEvent(this, type, detail, chatIdOf(this)));
+    }
 
     /** Draw one change. The bubble first: a list rebuilt around it must not delay the paint. */
     private _draw(change: ChatStoreChange): void {
@@ -409,8 +424,8 @@ export class AparteChatViewport extends HTMLElement {
     constructor() {
         super();
         offerStore(this, () => this._store);
-        this._store.subscribe((change) => this._draw(change));
-        this._store.speakThrough((type, detail) => dispatchLifecycleEvent(this, type, detail, chatIdOf(this)));
+        takeStore(this, (store) => this._showStore(store));
+        this._follow(this._store);
         this._handleScroll = this._handleScroll.bind(this);
         this._handleScrollEnd = this._handleScrollEnd.bind(this);
     }

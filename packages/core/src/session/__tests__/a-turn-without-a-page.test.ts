@@ -51,7 +51,7 @@ function chat(answers: (AparteStreamEvent[] | 'open')[], ask: () => Promise<Apar
     const ports: SessionPorts = {
         target: null,
         files: { attach: () => [], reopen: async () => undefined, dataUrl: async () => '', text: async () => '' },
-        chatConfig: () => config, chatId: () => 'here', conversationId: () => undefined, autoReplies: () => true,
+        chatConfig: () => config, chatId: () => 'here', conversationId: () => undefined, autoReplies: () => true, canAsk: () => true,
         emitLifecycleEvent: (type) => { events.push(type.replace('aparte-message-', '')); },
         observe: () => false, toolStarting: () => {}, turnDone: () => { events.push('over'); }, runsElsewhere: () => false, warn: (message) => console.warn(message),
     };

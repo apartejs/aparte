@@ -64,13 +64,15 @@ export interface WaitOptions {
     request?: unknown;
     /** A place to ask that this request brings with it. The chat's own view is then left out of it. */
     present?: ((signal: AbortSignal) => Promise<AparteWaitingAnswer>) | undefined;
+    /** Before an answer counts: `false` when somebody else, in another page, answered first. */
+    claim?: ((answer: AparteWaitingAnswer) => Promise<boolean>) | undefined;
 }
 
-/** It ended with no answer: a stop, or nobody to ask. */
+/** It ended with no answer here: a stop, nobody to ask, or another page was first. */
 export class WaitAbortError extends Error {
     override readonly name = 'AbortError';
-    constructor(readonly reason: 'aborted' | 'nobody') {
-        super(reason === 'nobody' ? 'Nobody can be asked.' : 'The request ended without an answer.');
+    constructor(readonly reason: 'aborted' | 'nobody' | 'elsewhere') {
+        super(reason === 'nobody' ? 'Nobody can be asked.' : reason === 'elsewhere' ? 'It was answered in another page.' : 'The request ended without an answer.');
     }
 }
 
@@ -78,7 +80,7 @@ interface Entry {
     readonly item: AparteWaiting;
     /** Ask there from now on, and no more where it was asked before. `null`: nowhere, it waits. */
     show(view: WaitView | null): void;
-    answer(answer: AparteWaitingAnswer): boolean;
+    answer(answer: AparteWaitingAnswer): Promise<boolean>;
     stop(): void;
 }
 
@@ -87,8 +89,16 @@ export class ChatWaits {
     private _view: WaitView | null = null;
     private _list: readonly AparteWaiting[] = [];
     private readonly _listeners = new Set<() => void>();
+    private _watched: () => boolean = () => false;
+    /** Told when somebody can be asked from now on: what a closed page left waiting may come back. */
+    onAsker: (() => void) | null = null;
+
     /** Whether the app itself reads the list: it can answer, even with no panel on the page. */
-    watched: () => boolean = () => false;
+    get watched(): boolean { return this._watched(); }
+    watchedWhile(here: () => boolean): void {
+        this._watched = here;
+        this.onAsker?.();
+    }
 
     /** What waits now, in the order it was asked. The same array until it changes. */
     get list(): readonly AparteWaiting[] { return this._list; }
@@ -103,6 +113,7 @@ export class ChatWaits {
     showIn(view: WaitView): () => void {
         this._view = view;
         for (const entry of [...this._entries.values()]) entry.show(view);
+        this.onAsker?.();
         return () => {
             if (this._view !== view) return;
             this._view = null;
@@ -110,9 +121,9 @@ export class ChatWaits {
         };
     }
 
-    /** One answer per id: `false` when nothing waits under it. */
-    answer(id: string, answer: AparteWaitingAnswer): boolean {
-        return this._entries.get(id)?.answer(answer) ?? false;
+    /** One answer per id: `false` when nothing waits under it, or when another page answered first. */
+    answer(id: string, answer: AparteWaitingAnswer): Promise<boolean> {
+        return this._entries.get(id)?.answer(answer) ?? Promise.resolve(false);
     }
 
     /** The reply was stopped: what it asked is over, a question asked with no signal of its own included. */
@@ -124,7 +135,7 @@ export class ChatWaits {
     }
 
     /** Ask, and wait. Rejects when it ends with no answer. */
-    open(asked: AparteWaiting, { signal, request, present }: WaitOptions = {}): Promise<AparteWaitingAnswer> {
+    open(asked: AparteWaiting, { signal, request, present, claim }: WaitOptions = {}): Promise<AparteWaitingAnswer> {
         if (signal?.aborted) return Promise.reject(new WaitAbortError('aborted'));
         // Two agents of a turn may each number their calls from one.
         let id = asked.id;
@@ -136,17 +147,21 @@ export class ChatWaits {
             // Out of the list at once: a second answer finds nothing.
             const leave = (): boolean => {
                 if (!this._entries.delete(id)) return false;
-                signal?.removeEventListener('abort', onStop);
                 asking?.abort();
                 this._changed();
                 return true;
             };
-            const fail = (error: unknown): void => { if (leave()) reject(error); };
-            const onStop = (): void => fail(new WaitAbortError('aborted'));
-            const answer = (given: AparteWaitingAnswer): boolean => {
+            const over = (): void => signal?.removeEventListener('abort', onStop);
+            const fail = (error: unknown): void => { if (leave()) { over(); reject(error); } };
+            // Heard during a claim too: a store that never answers does not hold a Stop.
+            const onStop = (): void => { leave(); over(); reject(new WaitAbortError('aborted')); };
+            const answer = async (given: AparteWaitingAnswer): Promise<boolean> => {
                 if (!leave()) return false;
-                resolve(given);
-                return true;
+                const mine = claim ? await claim(given) : true;
+                if (signal?.aborted) return false;
+                over();
+                if (mine) resolve(given); else reject(new WaitAbortError('elsewhere'));
+                return mine;
             };
             const ask = (put: (signal: AbortSignal) => Promise<AparteWaitingAnswer>): void => {
                 const here = asking = new AbortController();
@@ -156,13 +171,13 @@ export class ChatWaits {
                         if (asking !== here) return;
                         // It closed on its own answer: its signal says that a question ended without one.
                         asking = null;
-                        answer(given);
+                        void answer(given);
                     },
                     (error: unknown) => {
                         if (asking !== here) return;
                         // A view that turned out to have no panel is no answer: the app that reads
                         // the list may still give one.
-                        if ((error as { reason?: unknown } | null)?.reason === 'no-presenter' && this.watched()) return;
+                        if ((error as { reason?: unknown } | null)?.reason === 'no-presenter' && this.watched) return;
                         fail(error);
                     },
                 );
@@ -181,7 +196,7 @@ export class ChatWaits {
             if (present) ask(present);
             else if (this._view) show(this._view);
             // Nobody at all: it ends, where it would wait for ever.
-            else if (!this.watched()) fail(new WaitAbortError('nobody'));
+            else if (!this.watched) fail(new WaitAbortError('nobody'));
         });
     }
 }
