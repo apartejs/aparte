@@ -7,7 +7,7 @@ import type {
 } from '../types/index.js';
 import type { SyncableBubble } from '../components/bubble/bubble-sync.js';
 import { populateBubbleFromMessage } from '../components/bubble/bubble-sync.js';
-import { ChatStore, offerStore, storeOf, type ChatStoreChange } from '../session/chat-store.js';
+import { ChatStore, offerStore, storeOf, type ChatStoreChange, type Say } from '../session/chat-store.js';
 import type { ExportedMessageRepository } from '../runtime/message-repository.js';
 import {
     AparteConversationController,
@@ -239,7 +239,12 @@ export class AparteChatHost {
         this._store = new ChatStore(() => resolveConfig(binding.host));
         this._leaveStore = this._store.subscribe((change) => this._onChange(change));
         this._stopFollowing = this._store.follow(() => this._pull());
+        this._store.speakThrough(this._say);
     }
+
+    /** The chat's events go out of the element the app listens to. */
+    private readonly _say: Say = (type, detail) =>
+        dispatchLifecycleEvent(this.binding.host, type, detail, chatIdOf(this.binding.host) ?? this.binding.hostId);
 
     /** Every report goes through here, so {@link takeEcho} knows what the parent may hand back. */
     private _report(next: AparteMessage[]): void {
@@ -308,8 +313,7 @@ export class AparteChatHost {
         this._stopFollowing = this._store.follow(() => this._pull());
         this._teardown.push(
             () => { this._leaveStore(); this._stopFollowing(); },
-            // The chat's events go out of the element the app listens to.
-            this._store.speakThrough((type, detail) => dispatchLifecycleEvent(host, type, detail, chatIdOf(host) ?? this.binding.hostId)),
+            this._store.speakThrough(this._say),
         );
         this._installHostMethods(host);
         this._installLifecycleListeners(host);

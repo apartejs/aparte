@@ -370,8 +370,9 @@ export class AparteComposer extends HTMLElement {
         // the same document, and the question is only worth asking once they are.
         queueMicrotask(() => {
             this._warnIfUnattached();
-            // What another composer of this chat left waiting is drawn here.
-            if (this.isConnected && this._queue.items.length > 0) this._queueChanged();
+            // What another composer of this chat left waiting is drawn here, and what waited in the
+            // chat this one comes from is not.
+            if (this.isConnected && (this._queue.items.length > 0 || this.querySelector(':scope .aparte-composer-queue'))) this._queueChanged();
         });
         this._evaluateModelGate();
         this._applyDirection();
@@ -893,8 +894,10 @@ export class AparteComposer extends HTMLElement {
      */
     private _sendNextQueued(): void {
         if (this._streaming || !this.isConnected) return;
-        // One composer of a chat sends what waits in it, if it has two.
-        if ((chatBoundaryOf(this)?.querySelector('aparte-composer') ?? this) !== this) return;
+        // One composer of a chat sends what waits in it, if it has two. One of a chat inside is not its.
+        const chat = chatBoundaryOf(this);
+        const first = [...(chat?.querySelectorAll('aparte-composer') ?? [])].find((one) => chatBoundaryOf(one) === chat);
+        if (first && first !== this) return;
         const next = this._queue.next();
         if (!next) return;
         if (this.disabled || this._modelGated || !this._send(next)) {
