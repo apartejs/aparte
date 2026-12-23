@@ -15,20 +15,22 @@ const LOOK: Record<Emphasis, string> = { quiet: 'aparte-btn--ghost', soft: 'apar
 const actionClass = (id: string): string => `aparte-action-${id.startsWith('custom:') ? 'custom' : id.replace('positive', 'pos').replace('negative', 'neg')}`;
 
 type SelectProps = RoleProps<HTMLElement>['select'];
-function optionsHtml(props: SelectProps): string {
+function optionsHtml(props: SelectProps, folded: ReadonlySet<string>): string {
     return props.groups.map((g) => {
         const options = g.options.map((o) => {
             const line = o.description ? `<span class="aparte-option__meta">${escapeHtml(o.description)}</span>` : '';
             return `<aparte-option value="${escapeAttr(o.value)}"${o.disabled ? ' disabled' : ''}>${escapeHtml(o.label)}${line}</aparte-option>`;
         }).join('');
         return g.label === null ? options
-            : `<aparte-optgroup label="${escapeAttr(g.label)}" data-group="${escapeAttr(g.id)}" collapsible ${g.open ? '' : 'collapsed'}>${options}</aparte-optgroup>`;
+            : `<aparte-optgroup label="${escapeAttr(g.label)}" data-group="${escapeAttr(g.id)}" collapsible ${g.open && !folded.has(g.id) ? '' : 'collapsed'}>${options}</aparte-optgroup>`;
     }).join('');
 }
 const drawSelect = (root: HTMLElement, first: SelectProps): { update(props: SelectProps): void; destroy(): void } => {
     let props = first;
     let drawn = '';
     let open = false;
+    /** Folded by the person: `open` says a group was opened once, and nobody is told of a fold. */
+    const folded = new Set<string>();
     const el = document.createElement('aparte-select') as AparteSelect;
     const label = document.createElement('span');
     label.className = 'aparte-field-label';
@@ -50,7 +52,7 @@ const drawSelect = (root: HTMLElement, first: SelectProps): { update(props: Sele
         const box = el.querySelector('.aparte-select-options') ?? el;
         if (shape !== drawn) {
             drawn = shape;
-            box.innerHTML = optionsHtml(props);  // safe-text: optionsHtml escapes every value.
+            box.innerHTML = optionsHtml(props, folded);  // safe-text: optionsHtml escapes every value.
             // The label is resolved from the options, so the value is said again over the new ones.
             el.removeAttribute('value');
         } else {
@@ -87,7 +89,9 @@ const drawSelect = (root: HTMLElement, first: SelectProps): { update(props: Sele
     el.addEventListener('aparte-select-change', (e) => props.onValue((e as CustomEvent<AparteSelectChangeDetail>).detail.value));
     el.addEventListener('aparte-optgroup-toggle', (e) => {
         const group = (e.target as HTMLElement).dataset['group'];
-        if (group !== undefined && !(e as CustomEvent<{ collapsed: boolean }>).detail.collapsed) props.onGroupOpen(group);
+        if (group === undefined) return;
+        if ((e as CustomEvent<{ collapsed: boolean }>).detail.collapsed) folded.add(group);
+        else { folded.delete(group); props.onGroupOpen(group); }
     });
     return { update(next) { props = next; draw(); }, destroy() { watch.disconnect(); el.remove(); frame.remove(); } };
 };

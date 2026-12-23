@@ -152,6 +152,24 @@ describe('an owner that leaves the page', () => {
         expect(seen['button']!.props['label']).toBe('B');
         expect(el.querySelector('button')).not.toBeNull();
     });
+    it('gone with the page itself, asks nothing of it', async () => {
+        const owner = document.body.appendChild(document.createElement('div'));
+        mountButton(owner, { label: 'A', onAct() {} }, { owner });
+        owner.remove();
+        releaseRoles(owner);
+        // A test runner's page, taken down before the turn is over.
+        const thrown: unknown[] = [];
+        const heard = (error: unknown): void => { thrown.push(error); };
+        process.on('uncaughtException', heard);
+        vi.stubGlobal('document', undefined);
+        vi.stubGlobal('Node', undefined);
+        await Promise.resolve();
+        vi.unstubAllGlobals();
+        await new Promise((r) => { setTimeout(r, 0); });
+        process.off('uncaughtException', heard);
+        expect(thrown).toEqual([]);
+        letGo(owner);
+    });
     it('taken away with the host of a shadow root, a plain element leaves nothing either', async () => {
         const host = document.body.appendChild(document.createElement('div'));
         const inside = host.attachShadow({ mode: 'open' }).appendChild(document.createElement('div'));

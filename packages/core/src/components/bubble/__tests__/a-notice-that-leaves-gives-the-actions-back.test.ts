@@ -55,7 +55,8 @@ describe('what stands after a message', () => {
     });
 
     it('is seen by an older message that comes before it, and not by a newer one after it', async () => {
-        thread.append(bubble('assistant', 'notice'));
+        // Something of the app's own between the two: a date.
+        thread.append(document.createElement('hr'), bubble('assistant', 'notice'));
         const [older, newer] = [bubble('assistant'), bubble('assistant')];
         thread.prepend(older);
         thread.append(newer);

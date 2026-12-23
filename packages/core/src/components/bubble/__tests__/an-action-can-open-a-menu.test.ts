@@ -61,12 +61,22 @@ describe('an action with a menu', () => {
         await settle();
         trigger().click();
         expect(answers).toHaveLength(2);
+        expect(itemsOf(menuIn(bubble)!), 'nothing of the last time').toEqual([]);
         answers[1]!([{ id: 'new', label: 'New' }]);
         await settle();
         answers[0]!([{ id: 'old', label: 'Old' }]);
         await settle();
         expect(names()).toEqual(['New']);
     });
+});
+
+it('entries that throw leave an empty menu, not one that says it is loading for good', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    register({ entries: () => { throw new Error('no'); }, onAct() {}, loadingLabel: () => 'Loading' });
+    trigger().click();
+    expect(menuIn(bubble)?.textContent ?? '').not.toContain('Loading');
+    expect(error).toHaveBeenCalledTimes(1);
+    error.mockRestore();
 });
 
 describe('onClick', () => {

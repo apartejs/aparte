@@ -782,7 +782,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     this._leftPage = false;
     this._home = this.parentElement;
     // A notice that comes, or an older message that comes before one: the row of somebody changes.
-    if (this._closesWhatPrecedes() || this.nextElementSibling instanceof AparteChatBubble) this._followersChanged(this._home);
+    if (this._closesWhatPrecedes() || this.nextElementSibling) this._followersChanged(this._home);
     // Delegated, so a re-render cannot lose a click on the branch arrows.
     this.addEventListener('click', this._onBranchPickerClick);
     this.addEventListener('click', this._onLinkClick);
@@ -2771,13 +2771,19 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     if (!menu) return;
     const opening: { entries: readonly MenuEntryAsk[] | null } = { entries: null };
     this._menus.set(actionId, opening);
-    const got = menu.entries(this._actionContext(`custom:${actionId}`));
+    this._updateActionBar(); // what the last opening listed is not this one's
     const show = (entries: readonly MenuEntryAsk[]): void => {
       opening.entries = entries;
       this._updateActionBar();
     };
-    if (Array.isArray(got)) show(got as readonly MenuEntryAsk[]);
-    else void (got as Promise<readonly MenuEntryAsk[]>).then(show, () => show([]));
+    try {
+      const got = menu.entries(this._actionContext(`custom:${actionId}`));
+      if (Array.isArray(got)) show(got as readonly MenuEntryAsk[]);
+      else void (got as Promise<readonly MenuEntryAsk[]>).then(show, () => show([]));
+    } catch (error) {
+      console.error(`[aparte] The menu of the action "${actionId}" could not list its entries`, error);
+      show([]);
+    }
   }
   private _actionContext(part: string): AparteActionContext {
     return {

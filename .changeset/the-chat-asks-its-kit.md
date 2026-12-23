@@ -12,3 +12,4 @@ The buttons under a message, Send and Stop, a conversation's menu, its name whil
 - **A row's `⋯` and the right click open the same menu**, and "Move to…" is a submenu whose entries are named after their group: `data-menu-action="move-to:<key>"`.
 - **An action can open a menu**: `registerAction({ …, menu: actionMenu({ entries, onAct }) })`. `onClick` receives a second argument, whose `rect()` says where the button is whoever drew it.
 - **A message whose notice is taken away can be regenerated and edited again.** It stayed closed until the thread was drawn anew.
+- **`moveConversationTo` is not read any more**, and is deprecated: the list of groups is a step of the menu, named by its entry (`moveConversation`).

@@ -15,7 +15,7 @@ export type AparteActionZone = 'bubble';
 export interface AparteActionContext {
     bubble: HTMLElement;
     messageId: string;
-    /** The question a reply answers, for an action that runs it again. */
+    /** The chat the message is in, by the id its events carry. */
     targetId: string | undefined;
     /** Where the action's button is now, whoever drew it; `null` once it left the page. */
     rect(): DOMRect | null;

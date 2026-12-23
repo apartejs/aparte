@@ -518,7 +518,9 @@ export class AparteConversationList extends HTMLElement {
         // The row whose menu is open left the list: nothing in that menu means anything any more.
         const menu = this._openMenu;
         const now = menu?.conv && this._conversations.find((c) => c.id === menu.conv!.id);
-        if ((this._renaming && !this._renaming.done) || (menu && now) || this._dragging) {
+        // The question too: what it was asked from gets the focus back.
+        const asked = !!this._asking && this._conversations.some((c) => c.id === this._asking!.id);
+        if ((this._renaming && !this._renaming.done) || (menu && now) || asked || this._dragging) {
             this._renderAfterMenu = true;
             // The menu itself is told at once: its words, and whether the row is pinned or archived now.
             if (menu && now) {
@@ -689,10 +691,6 @@ export class AparteConversationList extends HTMLElement {
         }
         this._renderAfterMenu = false;
         this._drawnWith = this._configDrawn();
-        // A menu open now is closed: its row is about to be another one.
-        if (this._openMenu) this._dropMenu(this._openMenu);
-        this._renaming?.field?.destroy();
-        this._renaming = null;
         if (this._asking && !this._conversations.some((c) => c.id === this._asking!.id)) this._stopAsking();
         // Where the keyboard was, so it can be put back: `innerHTML` below replaces every
         // row, and Enter on a row is followed by exactly this render (the host marks the
@@ -703,22 +701,31 @@ export class AparteConversationList extends HTMLElement {
         // HOST for a list mounted in a consumer's own root, so `contains` answered no and
         // nothing was ever held.
         const focused = activeElementIn(this) as HTMLElement | null;
-        const held = focused && this.contains(focused)
-            ? focused.closest<HTMLElement>('[data-select-id]')
-            : null;
-        const heldMenu = [...this._rowMenus.values()].find((m) => focused && m.box.contains(focused)) ?? null;
-        const restore = held?.dataset['selectId']
-            ? rowSelector('data-select-id', held.dataset['selectId'])
-            : null;
+        const { _openMenu: open, _renaming: renaming } = this;
+        this._renaming = null;
+        const inside = (box: Element | undefined): boolean => !!focused && !!box?.contains(focused);
+        // A menu a kit floats is in its layer, not in its row.
+        const inOpen = inside(open?.box) || (!!open && !!focused?.closest(`[${LAYER_ATTR}]`) && this.contains(focused));
+        const heldMenu = [...this._rowMenus.values()].find((m) => inside(m.box)) ?? (inOpen && open?.row ? open : null);
+        const heldId = heldMenu?.conv?.id ?? (inOpen ? open?.conv?.id : inside(renaming?.box) ? renaming?.id
+            : inside(this) ? focused!.closest<HTMLElement>('[data-select-id]')?.dataset['selectId'] : undefined);
         // Where that row sat, for the case where it does not come back: a delete is
         // confirmed from the row's own menu, so the row the keyboard is on is the row
         // that leaves.
-        const heldRow = (heldMenu?.box ?? held)?.closest<HTMLElement>('[data-conv-id]') ?? null;
+        const heldRow = heldId ? this.querySelector<HTMLElement>(rowSelector('data-conv-id', heldId)) : null;
         // Among the rows a reader can reach: with a search held, the hidden ones do not count.
         const visible = (el: Element): boolean => !el.closest('[hidden]');
         const heldIndex = heldRow
             ? Array.from(this.querySelectorAll<HTMLElement>('[data-conv-id]')).filter(visible).indexOf(heldRow)
             : -1;
+        // What is open is closed: its row is about to be another one. The focus leaves it first, and
+        // its box the page, or it would go through the first row of the list on its way to where
+        // this render puts it.
+        if (inOpen || inside(renaming?.box)) focused!.blur();
+        open?.box.remove();
+        renaming?.box.remove();
+        if (open) this._dropMenu(open);
+        renaming?.field?.destroy();
         // Taken out before the rows go, and put in the new ones: what a kit mounted stays mounted.
         for (const { box } of this._rowMenus.values()) box.remove();
         const loading = this.hasAttribute('loading');
@@ -757,11 +764,12 @@ export class AparteConversationList extends HTMLElement {
         this._applyMeta();
         this._applyFilter();
         this._placeMenus();
-        if (!restore && !heldMenu) return;
+        if (!heldId) return;
         // The same row, by id — not the same element, which no longer exists — when the
         // search still shows it: a focus() inside `hidden` lands on <body>.
-        if (heldMenu?.handle && visible(heldMenu.box)) { heldMenu.handle.focus(); return; }
-        const back = restore ? this.querySelector<HTMLElement>(restore) : null;  // safe-attr: a selector, not markup — cssEscape() is the right escape here.
+        const menu = heldMenu && this._rowMenus.get(heldId);
+        if (menu?.handle && visible(menu.box)) { menu.handle.focus(); return; }
+        const back = this.querySelector<HTMLElement>(rowSelector('data-select-id', heldId));
         if (back && visible(back)) { back.focus(); return; }
         // That row left the list. The keyboard goes to the row that took its place (the
         // next one, else the one above), and to the list itself when the last
@@ -1190,7 +1198,7 @@ export class AparteConversationList extends HTMLElement {
                 { id: 'cancel', label: this._t('cancel'), safe: true },
                 { id: 'confirm-delete', label: this._t('deleteConversation'), tone: 'danger', emphasis: 'solid' },
             ],
-            onClosed: () => { if (this._asking?.box === box) this._stopAsking(); },
+            onClosed: () => { if (this._asking?.box === box) this._stopAsking(); this._renderHeld(); },
             onAct: (answer) => {
                 if (answer !== 'confirm-delete' || !this._conversations.some((c) => c.id === id)) return;
                 const remove = new CustomEvent<AparteConversationDeleteDetail>(

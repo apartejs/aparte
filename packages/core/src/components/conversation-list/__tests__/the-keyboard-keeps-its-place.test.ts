@@ -246,3 +246,62 @@ describe('a confirmed delete', () => {
         expect(el.hasAttribute('tabindex')).toBe(false);
     });
 });
+
+/**
+ * The focus goes to one place, and through no other: a list longer than its sidebar scrolls to
+ * whatever it passes by.
+ */
+describe('the focus, on its way back to a row', () => {
+    const three = (): AparteConversationListItem[] => ['c1', 'c2', 'c3'].map((id) => ({ id, title: id }));
+    const settled = (): Promise<void> => new Promise((r) => { setTimeout(r, 0); });
+    /** The rows the focus went through from now on. */
+    const trail = (el: ListEl): (string | undefined)[] => {
+        const seen: (string | undefined)[] = [];
+        el.addEventListener('focusin', (e) => { if (!(e.target as Element).matches('input')) seen.push((e.target as Element).closest<HTMLElement>('[data-conv-id]')?.dataset['convId']); });
+        return seen;
+    };
+    const rename = (el: ListEl, id: string): HTMLInputElement => {
+        moreOf(el, id).click();
+        choose(menuIn(el)!, 'Rename');
+        return el.querySelector('input')!;
+    };
+
+    it.each(['Enter', 'Escape'])('%s in a title passes by no other row', (key) => {
+        const el = mount(three());
+        const input = rename(el, 'c3');
+        const seen = trail(el);
+        input.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+        expect(document.activeElement).toBe(selectOf(el, 'c3'));
+        expect(new Set(seen)).toEqual(new Set(['c3']));
+    });
+
+    it('a title left for another window gives it to its own row', async () => {
+        const el = mount(three());
+        const input = rename(el, 'c3');
+        input.dispatchEvent(new FocusEvent('blur')); // the page's focus stays where it was
+        await settled();
+        expect(document.activeElement).toBe(selectOf(el, 'c3'));
+    });
+
+    it('the row of an open menu that leaves gives it to the row that took its place', () => {
+        const el = mount(three());
+        moreOf(el, 'c2').click();
+        const seen = trail(el);
+        el.conversations = three().filter((c) => c.id !== 'c2');
+        expect(document.activeElement).toBe(selectOf(el, 'c3'));
+        expect(seen, 'not through the first one').not.toContain('c1');
+    });
+
+    it('a question asked by a right click, then cancelled, gives it to its row, the list handed again meanwhile', async () => {
+        const el = mount(three());
+        selectOf(el, 'c2').focus();
+        selectOf(el, 'c2').dispatchEvent(new KeyboardEvent('keydown', { key: 'F10', shiftKey: true, bubbles: true, cancelable: true }));
+        choose(menuIn(el)!, 'Delete');
+        el.conversations = three().map((c) => (c.id === 'c1' ? { ...c, title: 'Saved' } : c));
+        expect(rowOf(el, 'c1').textContent, 'the rows wait for the answer').not.toContain('Saved');
+        answer(el, 'Cancel');
+        await settled();
+        expect(document.activeElement).toBe(selectOf(el, 'c2'));
+        expect(rowOf(el, 'c1').textContent).toContain('Saved');
+    });
+});

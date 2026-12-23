@@ -97,7 +97,7 @@ export class AparteModelSelector extends HTMLElement implements AparteConfigAwar
     private _configUnsubscribe: (() => void) | null = null;
 
     // Bound handlers for cleanup
-    private _onGroupOpen = (id: string): void => { if (!this._expandedGroups.has(id)) void this._openGroup(id); };
+    private _onGroupOpen = (id: string): void => { if (!this._loadingGroups.has(id)) void this._openGroup(id); };
     /** The composer we sit in, if any — its `disabled` is ours too. */
     private _composer: Element | null = null;
     private _boundComposerChange = (): void => { this._syncDisabled(); };
@@ -453,7 +453,7 @@ export class AparteModelSelector extends HTMLElement implements AparteConfigAwar
         if (this._list) { this._list.update(this._props()); return; }
         this._box ??= document.createElement('span');
         this._box.style.display = 'contents';
-        this.append(this._box);
+        this.replaceChildren(this._box); // what a restored page, or a fallback text, left here goes
         this._list = mountSelect(this._box, this._props(), { owner: this });
     }
 
