@@ -38,6 +38,7 @@ import type {
 } from '@aparte/core';
 import { AparteChatHost, aparteGlobalConfig, authorTypeOf, isAwaitingReply, releaseDeferredHydration, uuid } from '@aparte/core';
 import { AparteBubbleDirective } from './aparte-bubble.directive';
+import { leaveOutlet } from './outlet';
 import { AparteChatEvents } from '../generated/chat-events';
 
 /**
@@ -210,6 +211,7 @@ function onUnlessFalse(value: unknown): boolean {
 export class AparteChatComponent extends AparteChatEvents implements AfterViewInit, OnDestroy, AparteChatImperativeApi {
     constructor() {
         super();
+        leaveOutlet(this.elementRef.nativeElement, this._injector);
         // Reactive effect to reconcile bubbles when the messages signal updates.
         // Debounced with requestAnimationFrame so rapid token bursts only trigger
         // one sync per paint frame instead of N syncs for N tokens.

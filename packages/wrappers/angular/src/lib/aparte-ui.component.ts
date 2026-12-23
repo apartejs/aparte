@@ -11,10 +11,12 @@ import {
     output,
     Renderer2,
     inject,
+    Injector,
     PLATFORM_ID
 } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { applyElementProps, APARTE_DEFAULT_UI_EVENTS, type AparteUiHandle } from '@aparte/core';
+import { leaveOutlet } from './outlet';
 
 /**
  * The imperative surface of the `AparteUi` proxy — one declaration in `@aparte/core`,
@@ -91,6 +93,7 @@ export interface AparteUiProps {
 export class AparteUiComponent implements AfterViewInit, OnChanges, OnDestroy, AparteUiHandle {
     private readonly renderer = inject(Renderer2);
     private readonly hostEl = inject(ElementRef);
+    private readonly injector = inject(Injector);
 
     // ─────────────────────────────────────────────────────────────
     // Inputs
@@ -182,6 +185,7 @@ export class AparteUiComponent implements AfterViewInit, OnChanges, OnDestroy, A
 
         // Create the custom element
         this.element = this.renderer.createElement(this.name);
+        leaveOutlet(this.element!, this.injector);
 
         // Apply initial props
         this.applyProps();
