@@ -42,7 +42,7 @@ describe('a window without events', () => {
         const binding: AparteChatBinding = {
             hostId: 'chat', host, setMessages() {}, appendMessage() {}, getMessages: () => [], clearMessages() {},
         };
-        const off = new AparteConversationController(binding, { config: new AparteConfig() }).bind();
+        const off = new AparteConversationController(binding).bind();
         off();
         const added = heard.filter((type) => type.startsWith('+')).map((type) => type.slice(1)).sort();
         expect(added.length).toBeGreaterThan(3);

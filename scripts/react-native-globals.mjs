@@ -1,4 +1,4 @@
-/* global AbortController, AbortSignal, Blob, CustomEvent, DOMException, Event, EventTarget, File,
+/* global AbortController, AbortSignal, Blob, DOMException, Event, EventTarget,
    TransformStream, WritableStream, atob, btoa, clearInterval, clearTimeout, performance,
    queueMicrotask, setImmediate, setInterval, structuredClone */
 /**
@@ -14,7 +14,16 @@
  *   - `bare`: React Native alone. Its `fetch` buffers and there is no `ReadableStream`.
  *   - `expo`: what Expo adds, a `fetch` whose body streams among it.
  */
+import { File } from 'node:buffer';
 import vm from 'node:vm';
+
+/** React Native has it; Node only since 19, and the published packages are checked on 18 too. */
+const CustomEvent = globalThis.CustomEvent ?? class CustomEvent extends Event {
+    constructor(type, init) {
+        super(type, init);
+        this.detail = init?.detail ?? null;
+    }
+};
 
 /** Exist to be named in an `instanceof`; constructing one throws. */
 class DomClass {
