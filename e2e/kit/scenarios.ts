@@ -531,6 +531,33 @@ export const scenarios: readonly Scenario[] = [
         },
     },
     {
+        title: 'dialog: its padding and a selection let go outside keep it open, a click beside it closes it',
+        async play({ page, ok, seen, gone, rest }) {
+            await page.evaluate((ask) => {
+                const c = window.conformance;
+                const content = document.createElement('div');
+                content.innerHTML = '<input id="mine-input" aria-label="Inside" value="some words to select">';
+                c.mount('d', 'dialog', { ...ask, open: true, content, onOpenChange: c.follow('d') });
+            }, DIALOG);
+            const dialog = page.getByRole('dialog', { name: 'Settings' });
+            await seen(dialog);
+            await rest(300);
+            const frame = (await dialog.boundingBox())!;
+            await page.mouse.click(frame.x + 4, frame.y + frame.height - 4);
+            await rest(250);
+            ok(await dialog.isVisible(), 'a click in its own padding is not outside');
+            const field = (await page.locator('#mine-input').boundingBox())!;
+            await page.mouse.move(field.x + field.width / 2, field.y + field.height / 2);
+            await page.mouse.down();
+            await page.mouse.move(12, frame.y + 20, { steps: 6 });
+            await page.mouse.up();
+            await rest(250);
+            ok(await dialog.isVisible(), 'a selection begun in a field and let go outside keeps it');
+            await page.mouse.click(12, 12);
+            ok(await gone(dialog), 'a click beside it closes it');
+        },
+    },
+    {
         title: 'question: an alert, answered in the gesture, focus given back',
         async play({ page, ok, seen, gone, rest, calls, part }) {
             await page.evaluate(() => { window.conformance.mount('b', 'button', { label: 'The row' }); });

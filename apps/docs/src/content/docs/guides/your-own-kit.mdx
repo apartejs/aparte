@@ -153,13 +153,17 @@ returns. `filterGroups(groups, query)` is there for a list whose library has no 
 A plugin, or your own page, asks for the same roles and gets the same drawing:
 
 ```ts
-import { mountButton, releaseRoles } from '@aparte/core';
+import { mountButton, releaseRoles, type RoleHandle } from '@aparte/core';
 
 class SaveNote extends HTMLElement {
+  button?: RoleHandle<'button'>;
+  box = document.createElement('span');
   connectedCallback() {
-    const box = document.createElement('span');
-    this.append(box);
-    mountButton(box, { label: 'Save', emphasis: 'solid', onAct: () => this.save() }, { owner: this });
+    this.append(this.box);
+    const ask = { label: 'Save', emphasis: 'solid', onAct: () => this.save() } as const;
+    // Asked once: an element that comes back to the page says it again to the same handle.
+    if (this.button) this.button.update(ask);
+    else this.button = mountButton(this.box, ask, { owner: this });
   }
   disconnectedCallback() {
     releaseRoles(this);

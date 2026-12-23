@@ -37,6 +37,8 @@ function release(): void {
 export class Opening<R extends Role> extends Live<R> {
     private readonly surfaces = new Map<string, Surface>();
     private lastAt: unknown = null;
+    /** What was closed when its owner left the page: back, it is not open again. */
+    private shutBefore = new Set<string>();
     /** The kit asked, in the person's gesture: nothing holds the opening. */
     private answering = false;
 
@@ -52,7 +54,7 @@ export class Opening<R extends Role> extends Live<R> {
         const all = this.kind.opens!(props, this.ask);
         for (const [key, told, asked] of all) {
             let s = this.surfaces.get(key);
-            let wants = asked.open ?? (pointed || (s ? s.open || s.due : told.open));
+            let wants = asked.open ?? (pointed || (s ? s.open || s.due : told.open && !this.shutBefore.has(key)));
             if (!s) this.surfaces.set(key, (s = { open: false, shown: false, due: false, picked: false, acting: false, owed: false, opener: null, went: null, timer: undefined, turn: 0 }));
             s.due = wants && !s.open && !this.answering && [...page.leaving].some((o) => o !== s);
             if (s.due) { page.waiting.add(this); wants = false; }
@@ -186,6 +188,7 @@ export class Opening<R extends Role> extends Live<R> {
     override leave(): void {
         if (this.gone) return;
         super.leave();
+        this.shutBefore = new Set([...this.surfaces].filter(([, s]) => !s.open && !s.due).map(([key]) => key));
         for (const s of this.surfaces.values()) this.drop(s);
         this.surfaces.clear();
         release();

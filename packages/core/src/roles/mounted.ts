@@ -91,16 +91,18 @@ function scrollerOf(el: Element): Element | null {
     return found;
 }
 
-const watchers = new Map<Element | null, IntersectionObserver>();
+/** One observer a scroller, gone with it; the page's own beside them. */
+const watchers = new WeakMap<Element, IntersectionObserver>();
+let pageWatcher: IntersectionObserver | undefined;
 const watched = new WeakMap<Element, Set<Mounted>>();
 function watcherFor(root: Element | null): IntersectionObserver {
-    let one = watchers.get(root);
+    let one = root ? watchers.get(root) : pageWatcher;
     if (!one) {
         one = new IntersectionObserver((entries) => {
             for (const e of entries) for (const m of watched.get(e.target) ?? []) m.sees(e.isIntersecting);
             pump();
         }, { root, rootMargin: `${NEAR_PX}px 0px` });
-        watchers.set(root, one);
+        if (root) watchers.set(root, one); else pageWatcher = one;
     }
     return one;
 }
@@ -155,6 +157,7 @@ class Mounted implements Drawing {
     private view: AparteMountedView<RoleProps<HTMLElement>[Role]> | null = null;
     private level: Level | null = null;
     private near = false;
+    private watcher: IntersectionObserver | null = null;
     private far: ReturnType<typeof setTimeout> | null = null;
     /** A choice made in it is acting (`slot.picked`). */
     private acting = false;
@@ -183,9 +186,9 @@ class Mounted implements Drawing {
         if (!el) return;
         const set = watched.get(el) ?? new Set();
         watched.set(el, set.add(this));
-        const watcher = watcherFor(scrollerOf(el));
-        watcher.unobserve(el); // observed again, it answers again
-        watcher.observe(el);
+        this.watcher = watcherFor(scrollerOf(el));
+        this.watcher.unobserve(el); // observed again, it answers again
+        this.watcher.observe(el);
     }
     /** The screen came near, or went away. */
     sees(near: boolean): void {
@@ -283,7 +286,7 @@ class Mounted implements Drawing {
         const set = this.watched && watched.get(this.watched);
         if (!this.watched || !set?.delete(this) || set.size) return;
         watched.delete(this.watched);
-        for (const w of watchers.values()) w.unobserve(this.watched);
+        this.watcher?.unobserve(this.watched);
     }
 }
 

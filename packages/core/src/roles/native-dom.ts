@@ -26,6 +26,11 @@ export function put(el: Element, attrs: Record<string, string | boolean | null |
         else if (el.getAttribute(name) !== text) el.setAttribute(name, text);
     }
 }
+/** Out of sight whatever the kit's class says: a `display` in a class beats the browser's `[hidden]`. */
+export function hide(el: HTMLElement, hidden: boolean): void {
+    el.hidden = hidden;
+    el.style.display = hidden ? 'none' : '';
+}
 export function make<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text?: string): HTMLElementTagNameMap[K] {
     const el = document.createElement(tag);
     if (className) el.className = className;

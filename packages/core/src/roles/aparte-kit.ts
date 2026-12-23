@@ -30,7 +30,15 @@ const drawSelect = (root: HTMLElement, first: SelectProps): { update(props: Sele
     let drawn = '';
     let open = false;
     const el = document.createElement('aparte-select') as AparteSelect;
+    const label = document.createElement('span');
+    label.className = 'aparte-field-label';
+    label.setAttribute('aria-hidden', 'true'); // the list says it itself
+    const frame = document.createElement('div');
+    frame.className = 'aparte-fieldset';
     const draw = (): void => {
+        label.textContent = props.label;
+        // The name first: the element takes it as it makes its own inside.
+        if (el.getAttribute('aria-label') !== props.label) el.setAttribute('aria-label', props.label);
         el.setAttribute('placeholder', props.placeholder);
         el.toggleAttribute('searchable', props.search !== null);
         el.toggleAttribute('disabled', props.disabled);
@@ -55,6 +63,11 @@ const drawSelect = (root: HTMLElement, first: SelectProps): { update(props: Sele
             if (group && group.loading !== g.loading) group.loading = g.loading;
         }
         if (props.value) { el.setAttribute('value', props.value); el.value = props.value; } else el.removeAttribute('value');
+        // Put in the page once it is written: it makes its own inside from what it finds.
+        const parent = props.hideLabel ? root : frame;
+        if (el.parentNode !== parent) {
+            if (props.hideLabel) { root.append(el); frame.remove(); } else { frame.append(label, el); root.append(frame); }
+        }
         name();
     };
     /** The element makes its own inside once it is in the page. */
@@ -69,15 +82,14 @@ const drawSelect = (root: HTMLElement, first: SelectProps): { update(props: Sele
         if (now !== open) props.onOpenChange((open = now));
     });
     draw();
-    root.append(el);
-    draw();
+    draw(); // once more: it is in the page now, and its own inside is there
     watch.observe(el, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-expanded'] });
     el.addEventListener('aparte-select-change', (e) => props.onValue((e as CustomEvent<AparteSelectChangeDetail>).detail.value));
     el.addEventListener('aparte-optgroup-toggle', (e) => {
         const group = (e.target as HTMLElement).dataset['group'];
         if (group !== undefined && !(e as CustomEvent<{ collapsed: boolean }>).detail.collapsed) props.onGroupOpen(group);
     });
-    return { update(next) { props = next; draw(); }, destroy() { watch.disconnect(); el.remove(); } };
+    return { update(next) { props = next; draw(); }, destroy() { watch.disconnect(); el.remove(); frame.remove(); } };
 };
 
 export const aparteKit: AparteKit = {

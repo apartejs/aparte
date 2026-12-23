@@ -8,7 +8,9 @@ type Like = Pick<ActionItem, 'label' | 'icon' | 'iconOnly' | 'disabled' | 'press
 
 /** Everything a button says, on a browser's button that stays the same element. */
 export function button(el: HTMLButtonElement, p: Like, draw: Draw, className: string): void {
-    const only = p.iconOnly && !!p.icon;
+    const svg = p.icon ? draw.icon(p.icon) : '';
+    // An icon nobody registered: the words, rather than an empty box.
+    const only = p.iconOnly && !!svg;
     const words: (string | HTMLElement)[] = [];
     if (!only) {
         const label = p.badge || p.description ? labelled(p.label, p.badge, wear(draw, 'button', 'badge', 'aparte-n-badge')) : [p.label];
@@ -19,7 +21,7 @@ export function button(el: HTMLButtonElement, p: Like, draw: Draw, className: st
         } else words.push(...label);
         if (p.keys) words.push(keysOf(p.keys, wear(draw, 'button', 'keys', 'aparte-n-keys')));
     }
-    face(el, p.icon ? draw.icon(p.icon) : '', words, `${only ? '' : p.label}\n${p.description ?? ''}\n${p.keys ?? ''}\n${p.badge ?? ''}`);
+    face(el, svg, words, `${only ? '' : p.label}\n${p.description ?? ''}\n${p.keys ?? ''}\n${p.badge ?? ''}`);
     put(el, {
         class: className, 'aria-label': only ? p.label : null, title: only ? p.label : null,
         'aria-pressed': p.pressed === null ? null : String(p.pressed),
@@ -35,7 +37,7 @@ export function nativeButton(box: HTMLElement, first: RoleProps<HTMLElement>['bu
     const paint = (): void => {
         const p = props;
         button(el, { ...p, menu: null }, draw, wear(draw, 'button', 'root', [
-            'aparte-n-btn', `aparte-n-btn--${p.emphasis}`, `aparte-n-btn--${p.size}`, p.iconOnly && 'aparte-n-btn--icon',
+            'aparte-n-btn', `aparte-n-btn--${p.emphasis}`, `aparte-n-btn--${p.size}`, p.iconOnly && !!p.icon && !!draw.icon(p.icon) && 'aparte-n-btn--icon',
             p.shape !== 'auto' && `aparte-n-btn--${p.shape}`, p.tone !== 'neutral' && `aparte-n--${p.tone}`].filter(Boolean).join(' '), p, box));
     };
     paint();
