@@ -68,14 +68,12 @@ export function packageWeight(dist) {
 
 /**
  * The scenarios: what an app writes, and the one name each keeps. `chat` is an app that imports
- * core's root and streams a model's reply as Markdown, the way the home page's chart measures it.
+ * core's root and draws a model's reply as Markdown with the one package the guide installs.
  */
 const SCENARIOS = {
     chat: `import { aparteGlobalConfig, AparteClient, AparteDirectTransport } from '@aparte/core';
 import { createOpenAICompatProvider, presets } from '@aparte/provider-openai-compat';
-import { setupMarkedProvider } from '@aparte/plugin-marked';
 import { setupStreamingMarkdownProvider } from '@aparte/plugin-streaming-markdown';
-setupMarkedProvider();
 setupStreamingMarkdownProvider();
 aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider(presets.OPENAI));
 aparteGlobalConfig.setTransport(new AparteDirectTransport({ byok: true }));
