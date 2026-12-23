@@ -313,7 +313,65 @@ describe('a reply wrapped in a markdown block', () => {
             ['text', '**bold**\n'],
             ['text', '- B'],
         ]);
-        expect(segmentsOf(lines('> ```', '> plain', '> ```', 'End.'))).toEqual([['text', '> plain\n'], ['text', 'End.']]);
+    });
+});
+
+/**
+ * Three backticks with no language are a block of code: a file tree, a log, a drawing in
+ * characters. They were dropped, both of them, and what they held was read as prose, its lines
+ * run together: the closing fence of a reply wrapped in a markdown block looks the same.
+ */
+describe('a block with no language', () => {
+    it('is code, as it was written', () => {
+        expect(segmentsOf(lines('The tree:', '', '```', 'src/', '  a.ts', '', '  b.ts', '```', '', 'End.'))).toEqual([
+            ['text', 'The tree:\n\n'],
+            ['code', 'src/\n  a.ts\n\n  b.ts', ''],
+            ['text', '\nEnd.'],
+        ]);
+    });
+
+    it('in a list, in a quote, and when a compiler underlines in it', () => {
+        expect(segmentsOf(lines('1. ```', '   src/', '     a.ts', '   ```', '2. Next'))).toEqual([
+            ['text', '1. '],
+            ['code', 'src/\n  a.ts', ''],
+            ['text', '2. Next'],
+        ]);
+        expect(segmentsOf(lines('> ```', '> plain', '> ```', 'End.'))).toEqual([['code', 'plain', ''], ['text', 'End.']]);
+        expect(segmentsOf(lines('```', '1 foo.bar()', '      ~~~ts', '```', 'End.'))).toEqual([
+            ['code', '1 foo.bar()\n      ~~~ts', ''],
+            ['text', 'End.'],
+        ]);
+    });
+
+    it('leaves nothing when it holds nothing at the end of the reply', () => {
+        for (const end of ['```', '```\n', '```\n\n  ']) {
+            expect(segmentsOf(`\`\`\`js\na()\n\`\`\`\nEnd.\n${end}`)).toEqual([['code', 'a()', 'js'], ['text', 'End.']]);
+        }
+    });
+
+    it('is not opened by a fence that may be the end of one already closed: the reply is never swallowed', () => {
+        // The reply wrapped in a markdown block: its last fence, and the ones of a tree in it.
+        expect(segmentsOf(lines('```md', '# T', '```', 'src/', '```', '```', '', 'End.'))).toEqual([
+            ['text', '# T\n'],
+            ['text', 'src/\n'],
+            ['text', '\nEnd.'],
+        ]);
+        // An example in a block, both of three backticks: the first bare fence ends the block.
+        expect(segmentsOf(lines('```txt', 'Answer with:', '```js', 'a()', '```', 'and no more.', '```', '', 'End.'))).toEqual([
+            ['code', 'Answer with:\n```js\na()', 'txt'],
+            ['text', 'and no more.\n'],
+            ['text', '\nEnd.'],
+        ]);
+        // After words, three backticks may only be mentioned.
+        expect(segmentsOf(lines('Put it between ```', 'and close it with ```', '', 'End.')).map((row) => row[0])).not.toContain('code');
+    });
+
+    it('and a reply that is next is read afresh', () => {
+        const parser = new AparteStreamParser();
+        parser.parse('```md\n# T\n```\n');
+        parser.finalize();
+        const [code] = parser.parse('```\nsrc/\n```\n').segments;
+        expect(code).toMatchObject({ type: 'code', content: 'src/' });
     });
 });
 

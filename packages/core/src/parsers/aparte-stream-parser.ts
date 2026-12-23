@@ -120,6 +120,12 @@ export class AparteStreamParser {
      * segment starts at the margin, where a paragraph four spaces in is a block of code.
      */
     private _indent = 0;
+    /**
+     * Three bare backticks may be the end of a block that is closed already, so they open none:
+     * the reply is wrapped in a markdown block, whose fences are dropped, or a block held an
+     * example whose own fence ended it. Opened there, a block would take the rest of the reply.
+     */
+    private _unpaired = false;
 
     constructor(options: AparteStreamParserOptions = {}) {
         const delims = options.thinkingDelimiters;
@@ -212,6 +218,7 @@ export class AparteStreamParser {
         this._fence = null;
         this._line = '';
         this._indent = 0;
+        this._unpaired = false;
 
         return finalSegments;
     }
@@ -247,6 +254,7 @@ export class AparteStreamParser {
         this._fence = null;
         this._line = '';
         this._indent = 0;
+        this._unpaired = false;
     }
 
     /**
@@ -351,6 +359,8 @@ export class AparteStreamParser {
             // Its line is not complete yet (a tokenizer routinely splits ``` from its language
             // tag): the text before it stays the active segment until it is.
             if (!opening) return null;
+            // With no language it waits for what it holds: at the end of a reply, that is nothing.
+            if (!opening.info && !buffer.slice(opening.length).trim()) return null;
             if (opening.inline) {
                 this._addText(buffer.slice(0, opening.inline));
                 return { segment: null, remaining: buffer.slice(opening.inline) };
@@ -400,10 +410,11 @@ export class AparteStreamParser {
 
     private _startCodeBlock({ lead, run, info }: { lead: string; run: string; info: string }): void {
         const fence = openFence(this._line + lead, run);
+        const afterWords = this._line.endsWith('x');
         this._line = '';
         this._indent = fence.outer;
 
-        // ```markdown / ```md (and a bare ```) = the model wrapping
+        // ```markdown / ```md = the model wrapping
         // its whole reply as a "markdown document". Do NOT open a code block :
         //  (1) it would show raw source instead of a formatted reply ;
         //  (2) the inner ```bash / ```json sub-fences make _parseCodeMode close
@@ -414,7 +425,12 @@ export class AparteStreamParser {
         // segments, and the whole thing renders as one coherent markdown reply.
         // A longer fence, or one of tildes, is written to SHOW the fences it
         // holds, and says where it ends: a code block like any other.
-        if (run === '```' && (info === '' || info === 'markdown' || info === 'md')) return;
+        // The wrapper's own closing fence comes bare, and so goes any bare one after
+        // it; after words, three backticks with nothing behind may only be mentioned.
+        if (run === '```') {
+            if (info === 'markdown' || info === 'md' || (!info && afterWords)) this._unpaired = true;
+            if (info === 'markdown' || info === 'md' || (!info && this._unpaired)) return;
+        }
 
         this._state.mode = 'code';
         this._state.codeLanguage = info;
@@ -453,6 +469,7 @@ export class AparteStreamParser {
         if (!read) return null;
 
         if ('code' in read) {
+            if (read.opens) this._unpaired = true;
             const held = lineEnd === -1 ? read.code.length - endOfCode(read.code, fence) : 0;
             active.content += (this._firstLine ? '' : '\n') + read.code.slice(0, read.code.length - held);
             this._firstLine = false;

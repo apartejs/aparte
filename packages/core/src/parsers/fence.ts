@@ -136,10 +136,11 @@ export function openFence(before: string, run: string): Fence {
  * the line the text `after` the block starts. `null` while the line is not `whole` and what has
  * come of it does not tell.
  *
- * A fence with a language glued to it (`` ```js ``) opens a block, so inside this one it is code;
- * words after the closing fence are text, as models write them.
+ * A fence with a language glued to it (`` ```js ``) opens a block, so inside this one it is code
+ * (`opens`: the next bare fence, its own, will end this block); words after the closing fence are
+ * text, as models write them.
  */
-export function readBlockLine(line: string, fence: Fence, whole: boolean): { code: string } | { after: number } | null {
+export function readBlockLine(line: string, fence: Fence, whole: boolean): { code: string; opens?: boolean } | { after: number } | null {
     // Still what stands before the code, or before a closing fence.
     if (!whole && /^[ \t>]*$/.test(line) && columns(line) <= fence.reach) return null;
     let text = line;
@@ -152,7 +153,8 @@ export function readBlockLine(line: string, fence: Fence, whole: boolean): { cod
     const [read, run, language] = hit as unknown as [string, string, string];
     const alone = read.length === text.length;
     if (alone && !whole) return null;
-    if (run[0] !== fence.run[0] || run.length < fence.run.length || (alone && language)) return { code };
+    if (run[0] !== fence.run[0] || run.length < fence.run.length) return { code };
+    if (alone && language) return { code, opens: true };
     return { after: alone ? line.length : line.length - text.length + text.indexOf(run) + run.length };
 }
 
@@ -171,7 +173,7 @@ export function endOfCode(text: string, fence: Fence): number {
 
 /** Whether `text`, the end of a reply, is a fence of backticks and nothing else. */
 export function isFenceAlone(text: string): boolean {
-    return /^[ \t>]*`{3,}[ \t\r]*$/.test(text);
+    return /^[ \t>]*`{3,}\s*$/.test(text);
 }
 
 /** The backtick fence to write `code` in: longer than any of its own that would end the block. */
