@@ -11,6 +11,7 @@ import { defineKit, type KitProps } from '../../kit/index.js';
 import KitButton from './KitButton.svelte';
 import KitDialog from './KitDialog.svelte';
 import KitHost from './KitHost.svelte';
+import KitKeptDialog from './KitKeptDialog.svelte';
 import KitMenu from './KitMenu.svelte';
 
 registerAllComponents();
@@ -119,6 +120,22 @@ describe('a component', () => {
         expect(bad.box.querySelector('.aparte-n-btn')!.textContent).toBe('Bad');
         expect(good.box.textContent).toBe('Good, day');
         for (const spy of heard) spy.mockRestore();
+    });
+
+    it('that keeps the body of a closed dialog has it back when it opens again', async () => {
+        aparteGlobalConfig.setKit(defineKit({ contract: 1, name: 'svelte', roles: { dialog: KitKeptDialog as Component<KitProps<'dialog'>> } }));
+        show();
+        const box = chatOf().appendChild(document.createElement('div'));
+        const content = document.createElement('p');
+        content.textContent = 'The body';
+        const asked = (open: boolean) => ({ title: 'D', closeLabel: 'x', content, open, onOpenChange() {} });
+        const handle = mountDialog(box, asked(true), { owner: box });
+        for (const open of [false, true]) {
+            await settle();
+            handle.update(asked(open));
+            await settle(1100); // core waits a second for the end of an exit
+        }
+        expect(box.querySelector('[role=dialog]')!.textContent).toBe('The body');
     });
 
     it('has let go of what is open when a choice acts, inside the same call', async () => {
