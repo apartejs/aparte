@@ -857,7 +857,8 @@ export class AparteConversationController {
             }
             this._activeId = null;
             manager?.clearActive();
-            if (isSwitch) this._binding.clearMessages();
+            // The manager keeps the conversation being left, its files included: their URLs stay good.
+            if (isSwitch) this._binding.clearMessages({ revokeAttachments: false });
             // A new chat is not a conversation on its way: a wait shown for a fetch the
             // user just left ends here (that call sees the id moved and does nothing).
             this._showWait(false);
@@ -943,7 +944,7 @@ export class AparteConversationController {
         const fetching = !manager.isLoaded(id);
         if (fetching) {
             this._showWait(true);
-            this._binding.clearMessages();
+            this._binding.clearMessages({ revokeAttachments: false });
             let loaded = false;
             try {
                 loaded = await manager.ensureFull(id);
