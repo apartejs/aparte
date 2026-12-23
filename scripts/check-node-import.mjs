@@ -386,6 +386,16 @@ check('React Native (bare): the same turn stops on the missing ReadableStream', 
     assert.equal(value.text, '');
 });
 
+check('@aparte/core/kit imports without a page: a server renders the app that sets it', async () => {
+    const kit = await import('@aparte/core/kit');
+    assert.deepEqual(Object.keys(kit).sort(), ['defineKit', 'filterGroups', 'mountedRoles']);
+    const { AparteConfig } = await import('@aparte/core');
+    const config = new AparteConfig();
+    config.setKit(kit.defineKit({ contract: 1, name: 'server', roles: { button: () => { throw new Error('nothing is drawn here'); } } }));
+    assert.equal(config.getKit().name, 'server');
+    assert.deepEqual(kit.mountedRoles(), { live: 0, mounted: 0, stray: [] });
+});
+
 check('@aparte/engine imports and exposes the headless loop', async () => {
     const engine = await import('@aparte/engine');
     assert.equal(typeof engine.runStreamAgent, 'function');

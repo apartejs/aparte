@@ -29,6 +29,8 @@ export default defineConfig({
                 icons: resolve(__dirname, 'src/icons.ts'),
                 // The logic without a page, compiled without the DOM library (`tsconfig.logic.json`).
                 logic: resolve(__dirname, 'src/logic.ts'),
+                // What mounts a kit's components: a kit of classes never loads it.
+                kit: resolve(__dirname, 'src/kit.ts'),
             },
             name: 'AparteCore',
             fileName: (_format, entryName) => `${entryName}.js`, // index.js / index.node.js

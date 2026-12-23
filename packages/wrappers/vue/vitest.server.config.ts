@@ -23,6 +23,7 @@ export default defineConfig({
         include: ['src/**/*.server.test.ts'],
         alias: {
             // Before the bare name: a string alias also matches as a prefix.
+            '@aparte/core/kit': resolve(__dirname, '../../core/src/kit.ts'),
             '@aparte/core/logic': resolve(__dirname, '../../core/src/logic.ts'),
             '@aparte/core': resolve(__dirname, '../../core/src/index.node.ts'),
         },
