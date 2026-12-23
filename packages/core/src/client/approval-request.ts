@@ -65,10 +65,12 @@ function approvalRequest(item: AparteWaitingApproval, words: AparteConfig, chat:
             const name = toolNameOf(call, chat).text;
             const what = toolTargetOf(call, chat);
             const tool = what ? `${name} ${what}` : name;
-            if (!agentName) return (loc.approvalAsk ?? 'Allow {tool}?').replace('{tool}', () => tool);
-            // One pass, so a name that reads "{tool}" is not filled in a second time.
-            return (loc.approvalAskBy ?? 'Allow {tool} for {agent}?')
-                .replace(/\{(agent|tool)\}/g, (_, key: string) => (key === 'agent' ? agentName : tool));
+            const ask = !agentName
+                ? (loc.approvalAsk ?? 'Allow {tool}?').replace('{tool}', () => tool)
+                // One pass, so a name that reads "{tool}" is not filled in a second time.
+                : (loc.approvalAskBy ?? 'Allow {tool} for {agent}?')
+                    .replace(/\{(agent|tool)\}/g, (_, key: string) => (key === 'agent' ? agentName : tool));
+            return item.mayHaveRun ? `${ask} ${loc.approvalMayHaveRun ?? 'It was allowed before the page closed, and may have run already.'}` : ask;
         },
         // A plain string, not a function: the arguments are the model's — its JSON, or
         // the tool's own formatter's reading of it — and do not change with the

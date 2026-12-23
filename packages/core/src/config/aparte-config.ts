@@ -1746,7 +1746,7 @@ export class AparteConfig extends AparteLogicConfig {
         }, {
             signal, request,
             // A chat nobody answers for yet (an app's own loop, no client): the request finds its panel itself.
-            ...(waits.hasView || waits.watched() ? {} : { present: (stop: AbortSignal) => this.askNear({ ...request, signal: stop }) as Promise<AparteWaitingAnswer> }),
+            ...(waits.hasView || waits.watched ? {} : { present: (stop: AbortSignal) => this.askNear({ ...request, signal: stop }) as Promise<AparteWaitingAnswer> }),
         }).then(
             (answer): AparteElicitationResult => {
                 if (answer.action === 'decline') return { action: 'decline' };
@@ -1759,6 +1759,9 @@ export class AparteConfig extends AparteLogicConfig {
             },
         );
     }
+
+    /** @internal Whether a request of the chat `target` is in would find somebody to present it. */
+    canAskNear(target: HTMLElement): boolean { return this._presenterFor(target) !== undefined; }
 
     /** @internal Put a request to its chat's presenter, in the chat's queue: what the page's view of the list does. */
     askNear(request: AparteElicitationRequest): Promise<AparteElicitationResult> {

@@ -7,8 +7,8 @@
  *   pnpm build
  *   node e2e/breakage/tabs.mjs [passes] [--browser firefox] [--ref <version>] [--beside <version>]
  *
- * Every pass plays five cases, with `navigator.locks` and without it. `--ref` plays them on a
- * published release instead of this checkout. `--beside` adds a sixth, once: that release opens
+ * Every pass plays eight cases, with `navigator.locks` and without it. `--ref` plays them on a
+ * published release instead of this checkout. `--beside` adds one more, once: that release opens
  * what two tabs of this checkout wrote, goes on from it, and this checkout reads it all back.
  */
 import { readFileSync } from 'node:fs';
@@ -34,8 +34,18 @@ window.asked = 0;
 config.setTransport({ chat: async () => new ReadableStream({ start(out) {
     window.asked++;
     window.say = (delta) => { try { out.enqueue({ type: 'text', delta }); } catch {} };
+    window.call = () => { try { out.enqueue({ type: 'tool_use', id: 'c1', name: 'pay', input: { euros: 3 } }); } catch {} };
     window.end = () => { try { out.enqueue({ type: 'done' }); out.close(); } catch {} };
 } }) });
+// What the tool does is outside, where every tab of this browser sees it.
+config.registerTool({ name: 'pay', description: 'Pay', inputSchema: { type: 'object', properties: {} }, needsApproval: true }, async (call) => {
+    localStorage.paid = (localStorage.paid ?? '') + call.id + ' ';
+    await new Promise((resolve) => setTimeout(resolve, Number(query.get('tool') ?? 20)));
+    return { toolCallId: call.id, content: 'paid' };
+});
+window.panel = () => document.querySelector('[data-aparte-panel]')?.textContent.replace(/\\s+/g, ' ').trim() ?? '';
+window.yes = () => { const button = [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Approve' && b.offsetParent); button?.click(); return Boolean(button); };
+window.paid = () => (localStorage.paid ?? '').trim().split(' ').filter(Boolean).length;
 new AparteClient().start();
 document.body.innerHTML = '<aparte-chat id="chat" style="height: 600px"></aparte-chat>';
 const host = document.getElementById('chat'), view = host.viewport;
@@ -131,7 +141,25 @@ async function twoTabs(w, extra) {
     return { a, b: await w.open(id, extra), id };
 }
 
-/** Each case says what it found; the first of its two sentences is the one expected. */
+/** A tab whose model asked for a payment: the panel is up, and the question is on the disk. */
+async function question(w, extra) {
+    const tab = await w.open('', extra);
+    await tab.evaluate(`send('pay 3 euros')`);
+    await tab.waitForFunction('asked === 1');
+    await tab.evaluate(`call(); end()`);
+    await tab.waitForFunction('panel()');
+    await saved(tab);
+    return { tab, id: await tab.evaluate('controller.activeId') };
+}
+/** Once the tool ran, the model says a last word: in the tab that called it. */
+const lastWord = (tab, asked) => tab.waitForFunction(`asked === ${asked}`, null, { timeout: 3000 })
+    .then(() => tab.evaluate(`say('Paid.'); end()`)).catch(() => {});
+const times = (n) => (n === 1 ? 'once' : `${n} times`);
+
+/**
+ * Each case says what it found; `expected` is the sentence it should say, and `withoutLocks` the one
+ * it should say where the platform has no Web Locks, when that is another.
+ */
 const CASES = {
     'both write at the same moment': {
         expected: 'on disk: question A, reply A, question B, reply B; on screen, a reply under its question',
@@ -186,6 +214,51 @@ const CASES = {
             await exchange(a, 'question A', 'reply A');
             const { archived, all } = await a.evaluate(`disk(${js(id)})`);
             return `${archived ? 'still archived' : 'active again'}, the reply is ${all.includes('reply A') ? 'kept' : 'lost'}`;
+        },
+    },
+    'an approval answered yes in two tabs at once': {
+        expected: 'paid once; on disk: pay 3 euros / Paid.',
+        async play(w, extra) {
+            const { tab, id } = await question(w, extra);
+            await tab.close();
+            const tabs = [await w.open(id, extra), await w.open(id, extra)];
+            for (const t of tabs) await t.waitForFunction('panel()');
+            await Promise.all(tabs.map((t) => t.evaluate('yes()')));
+            await Promise.race(tabs.map((t) => t.waitForFunction('asked === 1', null, { timeout: 3000 })));
+            for (const t of tabs) if (await t.evaluate('asked')) await lastWord(t, 1);
+            await saved(tabs[0]);
+            const { path } = await tabs[0].evaluate(`disk(${js(id)})`);
+            return `paid ${times(await tabs[0].evaluate('paid()'))}; on disk: ${path.map((text) => text.replace(/^\|+/, '')).join(' / ')}`;
+        },
+    },
+    'an approval the other tab answered first': {
+        expected: 'paid once; this tab shows the end: true',
+        async play(w, extra) {
+            const { tab: a, id } = await question(w, extra);
+            const b = await w.open(id, extra);
+            await b.waitForFunction('panel()');
+            await b.evaluate('yes()');
+            await lastWord(b, 1);
+            await saved(b);
+            await a.evaluate('yes()');
+            await saved(a);
+            return `paid ${times(await a.evaluate('paid()'))}; this tab shows the end: ${await a.evaluate(`shown().join().includes('Paid.')`)}`;
+        },
+    },
+    'a tab killed while the tool runs': {
+        expected: 'meanwhile, elsewhere: nothing asked; afterwards: asked again, it may have run; paid once',
+        withoutLocks: 'meanwhile, elsewhere: asked, it may have run; afterwards: asked again, it may have run; paid once',
+        async play(w, extra) {
+            const { tab: a, id } = await question(w, `&tool=60000${extra}`);
+            await a.evaluate('yes()');
+            await a.waitForFunction('paid() === 1');
+            const reads = async (tab) => { await saved(tab); return await tab.evaluate('panel()'); };
+            const during = await reads(await w.open(id, extra));
+            await a.close({ runBeforeUnload: false });
+            const after = await w.open(id, extra);
+            const asked = await reads(after);
+            const said = (text) => (/may have run/.test(text) ? 'it may have run' : 'as a new one');
+            return `meanwhile, elsewhere: ${during ? `asked, ${said(during)}` : 'nothing asked'}; afterwards: ${asked ? `asked again, ${said(asked)}` : 'nothing asked'}; paid ${times(await after.evaluate('paid()'))}`;
         },
     },
     'a picture sent from each tab': {
@@ -245,7 +318,7 @@ const say = (name, expected, found) => {
 };
 
 console.log(`${option('ref') ?? 'this checkout'}, ${engine}, ${passes} passes`);
-for (const [name, { expected, play }] of Object.entries(CASES)) {
+for (const [name, { expected, withoutLocks = expected, play }] of Object.entries(CASES)) {
     for (const extra of ['', '&nolocks']) {
         const found = [];
         const turns = Array.from({ length: passes }, (_, i) => i);
@@ -257,7 +330,7 @@ for (const [name, { expected, play }] of Object.entries(CASES)) {
                 await w.context.close();
             }
         }));
-        say(name + (extra ? ', without locks' : ''), expected, found);
+        say(name + (extra ? ', without locks' : ''), extra ? withoutLocks : expected, found);
     }
 }
 if (built.older) say(`${option('beside')} beside it`, 'the older release shows the same thread, and what it adds leaves nothing out', [await beside()]);

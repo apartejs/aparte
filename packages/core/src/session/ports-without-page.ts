@@ -18,6 +18,7 @@ export function portsWithoutPage(store: ChatStore, { config, ports = {} }: { con
         chatConfig: () => config,
         chatId: () => undefined,
         conversationId: () => store.conversationId ?? undefined,
+        canAsk: () => false,
         autoReplies: (conversationId) => config.getAutoReply(conversationId),
         emitLifecycleEvent: store.say,
         observe: () => false,

@@ -925,6 +925,7 @@
     "approvalAsk",
     "approvalAskBy",
     "approvalInstructionPlaceholder",
+    "approvalMayHaveRun",
     "approvalModeLabel",
     "approvalOptionsLabel",
     "approvalWaiting",

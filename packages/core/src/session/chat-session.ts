@@ -23,7 +23,8 @@ import type { AparteApprovalRuling, AparteToolCall, AparteToolRun, AparteTurnCon
 import { errorSentence } from '../utils/error-sentence.js';
 import { isModelReply } from '../utils/is-model-reply.js';
 import { uuid } from '../utils/uuid.js';
-import { ChatWaits, type AparteWaitingAnswer } from './chat-waits.js';
+import type { LeftOpenCall } from './chat-store.js';
+import { ChatWaits, WaitAbortError, type AparteWaitingAnswer } from './chat-waits.js';
 import { replyTarget, type ChatWrites } from './chat-writes.js';
 import type { SessionOptions } from './options.js';
 import type { SessionPorts } from './ports.js';
@@ -59,6 +60,9 @@ interface AparteRunResult {
 
 /** What the model reads for a paused call that did not run because an earlier one of the same step was refused. */
 const NOT_RUN_AFTER_A_REFUSAL = 'Not run: an earlier call of the same step was refused.';
+
+/** How long a store may keep silent about an answer. Past it, it is one that failed: the person did answer. */
+const STORE_SILENCE_MS = 10_000;
 
 /** Above this a timer fires at once (a 32-bit delay): such a time limit, or `Infinity`, is none. */
 const MAX_TIMER_MS = 2 ** 31 - 1;
@@ -171,6 +175,8 @@ export class ChatSession {
     ) {
         this._prompt = new TurnPrompt(_config, _options, _ports);
         this.waits = _store.waits ?? new ChatWaits();
+        // Somebody can be asked from now on: what a closed page left waiting comes back.
+        this.waits.onAsker = () => { if (_store.leftOpen?.size) void Promise.resolve().then(() => this.resume()); };
     }
 
     get id(): string | undefined { return this._ports.chatId(); }
@@ -190,10 +196,12 @@ export class ChatSession {
     }
     /** Carry on a reply that was cut off. */
     continue(messageId: string): Promise<ActEnd> { return this._act((own) => this._continueOnce(messageId, own)); }
-    /** Answer the turn a server loop paused. */
+    /** Answer the turn a server loop paused, or ask again what a closed page of this chat's own loop left waiting. */
     resume(): Promise<ActEnd> {
         const paused = this._paused();
-        return paused ? this._act((own) => this._resume(paused, own)) : Promise.resolve(null);
+        if (paused) return this._act((own) => this._resume(paused, own));
+        const left = this._leftOpen();
+        return left ? this._act((own) => this._goOn(left, own)) : Promise.resolve(null);
     }
     /** Whether a turn of this chat runs into that reply, or is about to: a pause it waits on included. */
     runsInto(messageId: string): boolean {
@@ -740,6 +748,61 @@ export class ChatSession {
     }
 
     /**
+     * What a closed page of this chat's own loop left open in the last reply: a question nobody
+     * answered, or a call a person allowed and nobody saw end. `null` where there is none, where
+     * the person went on since, or where nobody can be asked yet: the disk keeps the question.
+     */
+    private _leftOpen() {
+        const messages = this._store.getMessages();
+        const last = [...messages].reverse().find(isModelReply);
+        const open = last && this._store.leftOpen?.get(last.id);
+        if (!last || !open || messages.at(-1)?.role === 'user' || this._modelRunsElsewhere) return null;
+        if (!this._ports.autoReplies(this._ports.conversationId())) return null;
+        if (this.runsInto(last.id) || this._ports.runsElsewhere(last.id)) return null;
+        if (!this._options.approvalResolver && !this._ports.canAsk() && !this.waits.watched) return null;
+        const calls = open.filter((c) => {
+            const row = this._rowOf(last.id, c.toolCallId);
+            return row && this._config.getToolHandler(row.toolCall.name);
+        });
+        // A call this page cannot run would leave the step half answered.
+        return calls.length === open.length ? { messages, last, calls } : null;
+    }
+
+    /** The run goes on from those calls (`StreamRunOptions.answers`): the model is asked nothing before they are answered. */
+    private async _goOn({ messages, last, calls }: NonNullable<ReturnType<ChatSession['_leftOpen']>>, own: AbortController): Promise<ActEnd> {
+        const config = this._config.getModelConfig();
+        const recorded = last.model && this._config.getAIProvider(last.model.providerId) ? last.model : undefined;
+        const provider = this._providerFor(recorded?.providerId ?? config.defaultProvider);
+        if (!provider) return null;
+        const conversationId = this._ports.conversationId();
+        this._resuming.add(last.id);
+        try {
+            const authConfig = provider.id ? await this._resolveAuth(provider.id) : undefined;
+            const { keeper } = this._store;
+            for (const { toolCallId, state } of calls) {
+                if (state !== 'may-have-run' || !keeper) continue;
+                // Another page may be running it this very moment: then it is that page's to end.
+                const free = await keeper.claim(last.id, toolCallId, { mayHaveRun: true, allow: false }).catch(() => () => { /* a store that fails keeps nobody away */ });
+                if (!free) return null;
+                free();
+            }
+            if (own.signal.aborted) return null;
+            this._store.leftOpen!.delete(last.id);
+            for (const c of calls) if (c.state !== 'queued') this._reopened.set(c.toolCallId, c);
+            await this._turn(own, last.id, provider, this._prompt.resumed(messages, messages.indexOf(last)), recorded?.modelId ?? config.defaultModel ?? '', authConfig, {
+                again: new Set(calls.map((c) => c.toolCallId)),
+                ...(recorded?.temperature !== undefined ? { temperature: recorded.temperature } : {}),
+                ...(recorded?.reasoning !== undefined ? { reasoning: recorded.reasoning } : {}),
+                ...(conversationId ? { conversationId } : {}),
+            });
+        } finally {
+            this._resuming.delete(last.id);
+            for (const c of calls) this._reopened.delete(c.toolCallId);
+        }
+        return { messageId: last.id };
+    }
+
+    /**
      * The runner calls the model somewhere else — a server loop, an AG-UI agent — so the
      * page needs no provider of its own. The engine's loop, passed explicitly, still does.
      */
@@ -821,6 +884,8 @@ export class ChatSession {
             reasoning?: AparteReasoning;
             /** Resume a turn a server loop paused (a reload): skip the first run. */
             resume?: NonNullable<AparteRunResult['suspended']>;
+            /** Go on from these calls of the reply, which a closed page left open. */
+            again?: ReadonlySet<string>;
             /**
              * Builds the messages of this request again, exactly as the caller built them the
              * first time (a send inlines its files as parts again). Called once the history
@@ -867,7 +932,7 @@ export class ChatSession {
         // that does not take it never receives it (a switch, "Regenerate with…"). Compared,
         // never read, so a word core has never heard of and a token budget pass as they are. A
         // reply that goes on (Continue, a resumed pause) goes on at the level it recorded.
-        const reasoning = opts?.resume || opts?.continued ? opts.reasoning : this._config.getModelConfig().reasoning;
+        const reasoning = opts?.resume || opts?.again || opts?.continued ? opts.reasoning : this._config.getModelConfig().reasoning;
         const declared = reasoning !== undefined && provider.id
             && this._config.getModel(provider.id, modelId)?.reasoning?.options.some((option) => option.value === reasoning);
         // One function for the request, because a compaction builds it twice: the messages
@@ -930,6 +995,19 @@ export class ChatSession {
             this._store.update(messageId, { status: 'completed' });
             return;
         }
+        // The calls a closed page left are open again, and the reply is written again.
+        if (opts?.again) {
+            const { again } = opts;
+            this._store.update(messageId, {
+                status: 'pending', interrupted: undefined,
+                segments: (this._store.getMessage(messageId)?.segments ?? []).map((segment) => {
+                    const call = segment as AparteToolCallSegment;
+                    if (segment.type !== 'tool_call' || !again.has(call.toolCall?.id)) return segment;
+                    const { abortCause: _closed, ...row } = call;
+                    return { ...row, status: 'pending' as const, ...(this._reopened.has(row.toolCall.id) ? {} : { queued: true as const }) };
+                }),
+            });
+        }
         // A continued reply is no longer cut: its note goes, and the reply is written again.
         if (opts?.continued) {
             this._store.update(messageId, { status: 'pending', finishReason: undefined, interrupted: undefined });
@@ -941,7 +1019,7 @@ export class ChatSession {
         if (opts?.resume) this._ports.emitLifecycleEvent('aparte-message-paused', { messageId });
         // What this turn runs on, on the reply: a pause resumed after a reload takes the
         // same model back. A resume keeps what its reply already says.
-        if (!opts?.resume && !opts?.continued && provider.id) {
+        if (!opts?.resume && !opts?.again && !opts?.continued && provider.id) {
             this._store.update(messageId, {
                 model: {
                     providerId: provider.id,
@@ -979,7 +1057,7 @@ export class ChatSession {
         // each send so the measure can calibrate the heuristic against the real usage. A
         // resume sends the request it was sent with plus the reply so far.
         const requestMessages = (): AparteChatMessage[] =>
-            opts?.resume ? this._resumeMessages(messageId, baseRequest.messages) : baseRequest.messages;
+            opts?.resume || opts?.again ? this._resumeMessages(messageId, baseRequest.messages) : baseRequest.messages;
         const requestEstimate = (): number => estimateRequestTokens({ messages: requestMessages(), tools: baseRequest.tools });
         // Recorded on the reply only when the heuristic read the whole request. One that
         // carries an image has a floor for an estimate, and the measure would read the gap
@@ -998,7 +1076,7 @@ export class ChatSession {
         const runOnce = async (): Promise<void> => {
             let result: AparteRunResult = opts?.resume
                 ? { usage: undefined, suspended: opts.resume }
-                : await this._loop(own, messageId, provider, baseRequest, authConfig, undefined, opts?.files, opts?.conversationId, opts?.userMessage);
+                : await this._loop(own, messageId, provider, opts?.again ? { ...baseRequest, messages: requestMessages() } : baseRequest, authConfig, undefined, opts?.files, opts?.conversationId, opts?.userMessage, opts?.again !== undefined);
             // A server loop paused on calls only the page can answer: ask here — the
             // panel, the policy, a browser tool — then run again with the answers, into
             // the same bubble, under the same controller. The turn's lifecycle events
@@ -1129,7 +1207,8 @@ export class ChatSession {
                         }
                         if (compacted) baseRequest = await buildRequest(await opts.rebuild());
                     }
-                    this._store.update(messageId, { contextEstimate: recordedEstimate() });
+                    // Nothing of a reply that goes on has gone out yet: its estimate stands.
+                    if (!opts?.again) this._store.update(messageId, { contextEstimate: recordedEstimate() });
                     await runOnce();
                     return;
                 } catch (error: unknown) {
@@ -1166,8 +1245,10 @@ export class ChatSession {
             }
         } finally {
             this._turnsInFlight.delete(messageId);
+            for (const toolCallId of [...this._claims.keys()]) this._settleClaim(toolCallId);
             this._changed();
             this._agentNames.delete(messageId);
+            if (this._lost.delete(messageId)) await this._store.keeper?.reload();
         }
     }
 
@@ -1193,6 +1274,8 @@ export class ChatSession {
         conversationId?: string,
         // The person's message the turn answers, as it was sent.
         userMessage?: AparteStreamRunOptions['userMessage'],
+        // The request ends on calls a closed page left open.
+        again = false,
     ): Promise<AparteRunResult> {
         // The loop is the engine's. `streamRunner` lets a host wrap or replace it
         // (`onHistoryAppend`, a prefix-cache transport…); absent, `runStreamAgent`
@@ -1246,6 +1329,8 @@ export class ChatSession {
             // ends nor pauses the turn, nor seeds the reply a second time.
             if ((event as { agentId?: unknown }).agentId != null) return;
             if (event.type === 'tool-failed') toolCrash = event.error;
+            // After the writer: the end of the call is on the reply, so that is what is saved.
+            if (event.type === 'tool-resolved' || event.type === 'tool-failed' || event.type === 'tool-aborted' || event.type === 'tool-rejected') this._settleClaim(event.toolCallId);
             if (event.type === 'run-done') finishReason = event.finishReason;
             if (event.type === 'run-suspended') {
                 const ticket = (event as { ticket?: unknown }).ticket;
@@ -1303,12 +1388,17 @@ export class ChatSession {
                 maxTurns: tool.maxTurns,
                 parallel: tool.parallel,
                 timeoutMs: tool.timeoutMs,
+                // A call a closed page left open is asked about again, whatever a rule or the tool says
+                // today: running it, for the first or the second time, is the person's word. Only a
+                // rule that refuses it now comes first.
                 needsApproval: hostOwnsDecision
-                    ? tool.needsApproval
+                    ? (this._reopened.size > 0 ? (call: AparteToolCall) => this._reopened.has(call.id) || (tool.needsApproval ?? false) : tool.needsApproval)
                     : (call: AparteToolCall) => {
                         // A policy that rules asynchronously hands a promise on: the loop waits for it,
                         // holding the calls after this one. A synchronous one stays synchronous.
-                        const ruling = this._config.ruleOnToolCallNow(call, turn);
+                        const today = this._config.ruleOnToolCallNow(call, turn);
+                        const asked = (r: AparteApprovalRuling): AparteApprovalRuling => (r.verdict === 'deny' ? r : { verdict: 'ask' });
+                        const ruling = !this._reopened.has(call.id) ? today : today instanceof Promise ? today.then(asked) : asked(today);
                         ruled.set(call.id, { input: call.input, ruling });
                         const gate = (r: AparteApprovalRuling) => (r.verdict === 'allow' ? false : r.verdict);
                         return ruling instanceof Promise ? ruling.then(gate) : gate(ruling);
@@ -1342,6 +1432,7 @@ export class ChatSession {
             messageId,
             ...(provider.id ? { providerId: provider.id } : {}),
             ...(deferral ? { deferral } : {}),
+            ...(again ? { answers: {} } : {}),
             ...(files && files.length > 0 ? { files } : {}),
             ...(conversationId ? { conversationId } : {}),
             ...(userMessage ? { userMessage } : {}),
@@ -1395,7 +1486,14 @@ export class ChatSession {
     ): StreamApprovalResolver {
         // The host's own resolver is told the turn; the loop that calls it knows none.
         const host = this._options.approvalResolver;
-        if (host) return (call, sig) => host(call, sig, turn);
+        if (host) {
+            return async (call, sig) => {
+                const decision = await host(call, sig, turn);
+                // Said yes in two pages at once, it still runs in one.
+                if (decision?.approved && !await this._take(call, turn.messageId ?? '', true, sig)) throw new WaitAbortError('elsewhere');
+                return decision;
+            };
+        }
         return (async (call: Parameters<StreamApprovalResolver>[0], sig: AbortSignal) => {
                 // The gate's own ruling of this call, when it made one: never a second lookup.
                 const known = ruled?.get(call.id);
@@ -1414,20 +1512,37 @@ export class ChatSession {
             });
     }
 
-    /** A call waits for the person: on the list, which a panel shows and anyone may answer. */
-    private async _ask(
-        { id, name, input, agent }: Parameters<StreamApprovalResolver>[0],
-        signal: AbortSignal,
-        turn: AparteTurnContext,
-    ): Promise<Awaited<ReturnType<StreamApprovalResolver>>> {
+    /** By call: those a closed page left open, asked about again here. */
+    private readonly _reopened = new Map<string, LeftOpenCall>();
+    /** By call: what was taken to act on it, given back once its end is written. */
+    private readonly _claims = new Map<string, () => void>();
+    /** Replies whose question another page answered: this copy is behind, and says no more. */
+    private readonly _lost = new Set<string>();
+
+    /**
+     * A call waits for the person: on the list, which a panel shows and anyone may answer. A yes
+     * counts once this page has the right to act on the call and the disk says it was given: a page
+     * closed from there on asks again, it never runs the tool a second time on its own.
+     */
+    private async _ask(call: Parameters<StreamApprovalResolver>[0], signal: AbortSignal, turn: AparteTurnContext): Promise<Awaited<ReturnType<StreamApprovalResolver>>> {
+        const { id, name, input, agent } = call;
+        const messageId = turn.messageId ?? '';
+        const again = this._reopened.get(id);
+        const { keeper } = this._store;
+        // On the disk while it waits: another page, or this one opened again, finds the question.
+        if (!again) void keeper?.save().catch(() => { /* the keeper says it */ });
         let answer: AparteWaitingAnswer;
         try {
-            answer = await this.waits.open(
-                { kind: 'approval', id, messageId: turn.messageId ?? '', name, input, ...(agent ? { agent } : {}), origin: 'live' },
-                { signal, request: turn },
-            );
+            answer = await this.waits.open({
+                kind: 'approval', id, messageId, name, input, ...(agent ? { agent } : {}),
+                origin: again ? 'saved' : 'live',
+                ...(again?.state === 'may-have-run' ? { mayHaveRun: true as const } : {}),
+            }, { signal, request: turn, claim: (given) => this._take(call, messageId, given.action === 'accept', signal) });
         } catch (error: unknown) {
-            if ((error as { reason?: unknown } | null)?.reason === 'nobody') {
+            const { reason } = error as { reason?: unknown };
+            // Asked before in another page, and nobody here can answer: the disk keeps the question.
+            if (reason === 'nobody' && again) this._isLost(messageId);
+            else if (reason === 'nobody') {
                 this._ports.warn(
                     `[aparte] "${name}" needs an approval and nobody can be asked, so the call is stopped. `
                     + 'Read what the session waits for and answer it, or set an approvalResolver.',
@@ -1440,6 +1555,64 @@ export class ChatSession {
             return { approved: false, by: 'person', ...(instruction ? { instruction } : {}) };
         }
         return { approved: true, ...(answer.content && typeof answer.content === 'object' ? { payload: answer.content } : {}) };
+    }
+
+    private _isLost(messageId: string): void {
+        this._store.keeper?.lost();
+        this._lost.add(messageId);
+    }
+
+    /**
+     * The right to act on a call the person answered, and their yes on the disk before the tool
+     * runs. `false`: another page was first, and this copy is behind.
+     */
+    private async _take({ id, name, agent }: Parameters<StreamApprovalResolver>[0], messageId: string, allow: boolean, signal: AbortSignal): Promise<boolean> {
+        const { keeper } = this._store;
+        if (!keeper) return true;
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const silent = new Promise<'silent'>((resolve) => { timer = setTimeout(() => resolve('silent'), STORE_SILENCE_MS); });
+        let given = false;
+        const claimed = async (): Promise<boolean> => {
+            const release = await keeper.claim(messageId, id, { mayHaveRun: this._reopened.get(id)?.state === 'may-have-run', allow });
+            if (!release) return false;
+            // Too late to be of use: stopped, or gone on without the store.
+            if (given || signal.aborted) { release(); return true; }
+            this._claims.set(id, release);
+            // A sub-agent's call has no row here, and a server's keeps its ticket until the resume leaves.
+            const row = this._rowOf(messageId, id);
+            if (allow && !agent && row && !row.deferred) {
+                this._store.updateSegment(messageId, row.id, { status: 'pending', approved: true } as Partial<AparteSegment>);
+                await keeper.save();
+            }
+            return true;
+        };
+        try {
+            const mine = await Promise.race([claimed(), silent]);
+            if (mine === 'silent') throw new Error('the store did not answer');
+            if (!mine) this._isLost(messageId);
+            return mine;
+        } catch (error) {
+            // The store does not answer: the person did, and the chat goes on as with none at all.
+            this._ports.warn(`[aparte] The answer about "${name}" could not be written; a reload may ask again.`, error);
+            return true;
+        } finally {
+            given = true;
+            clearTimeout(timer);
+        }
+    }
+
+    private _rowOf(messageId: string, toolCallId: string): AparteToolCallSegment | undefined {
+        return this._store.getMessage(messageId)?.segments
+            ?.find((s): s is AparteToolCallSegment => s.type === 'tool_call' && (s as AparteToolCallSegment).toolCall?.id === toolCallId);
+    }
+
+    /** A call is over: its end is written, then others may act on it. */
+    private _settleClaim(toolCallId: string): void {
+        this._reopened.delete(toolCallId);
+        const release = this._claims.get(toolCallId);
+        if (!release) return;
+        this._claims.delete(toolCallId);
+        void (this._store.keeper?.save() ?? Promise.resolve()).catch(() => { /* the keeper says it */ }).then(release);
     }
 
     /**

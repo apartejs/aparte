@@ -538,7 +538,9 @@ the other one wrote until it opens the conversation again.
 | timings | as saved, and never invented when absent |
 | a reply that was streaming | finished, `isStreaming: false` |
 | a reply the page closed on | as it stood, with `interrupted: 'page'` and [its note](#when-a-reply-is-cut-off) |
-| a tool call `awaiting-approval`, or `pending` in a finished reply | `aborted`, unless it carries a [server loop](/guides/server-loop/)'s `deferred.ticket` |
+| a tool call that waited for an approval | [asked again](#an-approval-survives-a-reload), where somebody can answer; `aborted` otherwise |
+| a tool call allowed, whose end nobody saw | asked again, and the question says it may have run |
+| any other call left `pending` | `aborted`, unless it carries a [server loop](/guides/server-loop/)'s `deferred.ticket` |
 | the parts core read from a Markdown reply | not saved: read again from its `content` |
 
 Attachments do not survive the adapter above: `JSON.stringify` drops each attachment's `blob`, and
@@ -549,6 +551,28 @@ conversation and message ids, and when you load a conversation give each attachm
 and a new `URL.createObjectURL(row.blob)`
 ([Attachments](/guides/attachments/#release-memory-and-save-the-files)).
 [`@aparte/plugin-storage-idb`](#keep-them-in-the-browser) does exactly that.
+
+## An approval survives a reload
+
+<Since v="2.0" />
+
+A person who closes the page on *Allow pay_invoice?* finds the question again when they come back. The
+model is not asked anything meanwhile. A yes runs the tool and the same reply goes on; a no reaches the
+model with the words typed; a Stop, or another message, ends the question for good.
+
+- **A yes runs the tool once.** It is written before the tool starts, and one tab at a time may act on a
+  call. Two tabs that both say yes run it once.
+- **A page closed while the tool ran asks again**, and says that it may have run already. aparté cannot know
+  how far it went.
+- **A rule that allows everything today does not answer for the person.** A question they were asked is
+  theirs. A rule that now refuses the call comes first.
+
+Four things do not come back: a question from [`ask_user`](/guides/elicitation/), an approval of a
+[sub-agent](/guides/sub-agents/), a call of a loop you wrapped yourself
+(`streamRunner: (o) => runStreamAgent(o)`), and a call whose tool is no longer registered.
+
+**On a store of yours without [`update`](#two-tabs-on-one-conversation), two devices, or two tabs outside `https:`,
+that say yes at the same instant run the tool twice.** Add `update`, or make the tool safe to run again.
 
 ## Next
 

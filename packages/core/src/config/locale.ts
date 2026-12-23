@@ -275,6 +275,8 @@ export type AparteLocale = {
      * because word order is the first thing a translation changes.
      */
     approvalAsk?: string;
+    /** Added to the question about a call the person had allowed when the page closed before its end was saved. */
+    approvalMayHaveRun?: string;
     /**
      * The question an approval asks when a sub-agent's call is asking (default:
      * "Allow {tool} for {agent}?").
@@ -695,6 +697,7 @@ export const APARTE_DEFAULT_LOCALE: AparteLocale = {
     elicitationAnswerLabel: "Your answer",
     approvalInstructionPlaceholder: "Or tell it what to do instead…",
     approvalAsk: "Allow {tool}?",
+    approvalMayHaveRun: "It was allowed before the page closed, and may have run already.",
     approvalAskBy: "Allow {tool} for {agent}?",
     approvalWaiting: "Waiting",
     scrollToBottom: "Scroll to bottom",

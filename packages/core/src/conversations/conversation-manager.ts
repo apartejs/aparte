@@ -5,7 +5,8 @@ import { APARTE_CONVERSATION_SCHEMA_VERSION } from './types.js';
 import { uuid } from '../utils/uuid.js';
 import { adoptMessageSegments } from '../utils/segments.js';
 import { ownCopy } from '../utils/own-copy.js';
-import { stableStringify, withoutDerived } from './content.js';
+import { takeLock } from '../utils/page-lock.js';
+import { callsMoved, stableStringify, withoutDerived } from './content.js';
 import { mergeRecords } from './merge.js';
 
 /** What {@link AparteConversationManager.subscribe} calls with the list, on every change. */
@@ -491,6 +492,37 @@ export class AparteConversationManager {
     /** @internal Settles once the writes already made to `id` have landed, or failed. */
     async written(id: string): Promise<void> { await this._writing.get(id); }
 
+    /**
+     * @internal Read, change and write a record with nobody between, once this manager's own writes have
+     * landed. A store that does it in one step (`update`) keeps every other tab out; any other is read
+     * then written, one page at a time. `change` answers `null` to write nothing.
+     */
+    change(id: string, change: (stored: AparteConversation | null) => AparteConversation | null): Promise<void> {
+        return this._inOrder(id, async () => {
+            if (this._adapter.update) { await this._adapter.update(id, change); return; }
+            const release = await takeLock(`aparte:save:${id}`, true);
+            try {
+                const next = change(await this._stored(id));
+                if (next) await this._adapter.save(next);
+            } finally { release?.(); }
+        });
+    }
+    private async _stored(id: string): Promise<AparteConversation | null> {
+        return this._adapter.loadFull ? this._adapter.loadFull(id) : (await this._adapter.loadAll()).find((c) => c.id === id) ?? null;
+    }
+
+    /** @internal Read a conversation again from the store: another page wrote in it. `false`: it is no longer there. */
+    async reload(id: string): Promise<boolean> {
+        await this._writing.get(id);
+        const stored = await this._stored(id);
+        const row = this._find(id);
+        if (!stored || !row) return false;
+        this._replace({ ...row, ...stored, id, messages: stored.messages ?? [] });
+        this._loaded.add(id);
+        this._notify();
+        return true;
+    }
+
     /** Runs `write` once the writes already made to `id` have landed; the caller sees its own outcome. */
     private _inOrder(id: string, write: () => Promise<void>): Promise<void> {
         const previous = this._writing.get(id);
@@ -632,6 +664,8 @@ export class AparteConversationManager {
                 contentChanged = contentOf(storedMessages) !== contentOf(conv.messages);
                 if (storedTree !== undefined) treeChanged = true;
             }
+            const all = (record: { messages: AparteMessage[]; tree?: ExportedMessageRepository | undefined }): AparteMessage[] => record.tree?.messages.map((n) => n.message) ?? record.messages;
+            contentChanged ||= callsMoved(all(conv), all({ messages: storedMessages, tree: storedTree }));
         } catch { /* unserialisable payload → assume changed */ }
         // The title follows the first user message while it is the manager's decision:
         // editing that message re-titles, the way the first send titled. A title the

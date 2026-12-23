@@ -52,7 +52,15 @@ export function linkConversation(session: AparteChatSession, manager: AparteConv
             return reply && ((reply.content ?? '').trim() || reply.segments?.length) ? reply.id : null;
         },
         named: (id) => { store.conversationId = id; },
-    }, () => manager, { every: options.saveWhileStreaming, onError: failed });
+        show(id) {
+            const record = manager.conversations.find((c) => c.id === id);
+            if (!record || over) return;
+            keeper.opened(id, record);
+            show(record);
+            void session.resume();
+        },
+    }, () => manager, { every: options.saveWhileStreaming, onError: failed, lock: inside.lock });
+    store.keeper = keeper;
     /** Once the turn wrote its end, which follows the event that says it. */
     const writeSoon = (): void => { void Promise.resolve().then(() => (over ? undefined : keeper.write())); };
 
@@ -84,7 +92,8 @@ export function linkConversation(session: AparteChatSession, manager: AparteConv
         if (!message) return;
         const add = (id: string): Promise<void> => manager.addMessage(id, message);
         if (keeper.id) { void add(keeper.id).catch(failed); return; }
-        creating ??= (async () => {
+        if (creating) return;
+        creating = (async () => {
             const { id } = await manager.createNew((message.content ?? '').toString().trim());
             keeper.opened(id);
             options.onCreated?.(id);
@@ -92,6 +101,7 @@ export function linkConversation(session: AparteChatSession, manager: AparteConv
             // A reply that ended meanwhile found nowhere to be saved.
             if (!turn.busy) await keeper.write();
         })().catch(failed).finally(() => { creating = null; });
+        keeper.creating(creating);
     }));
     off.push(session.on('message-start', () => keeper.turnStarted()));
     for (const end of ['message-done', 'message-error', 'message-aborted'] as const) off.push(session.on(end, () => { keeper.turnEnded(); writeSoon(); }));
@@ -126,6 +136,7 @@ export function linkConversation(session: AparteChatSession, manager: AparteConv
         if (creating) void creating.then(() => keeper.write(cut));
         else void keeper.write(cut);
         for (const stop of off.splice(0)) stop();
+        if (store.keeper === keeper) store.keeper = null;
     };
     off.push(inside.onDispose(dispose));
 
@@ -135,9 +146,7 @@ export function linkConversation(session: AparteChatSession, manager: AparteConv
         ready,
         async save() {
             await ready;
-            await creating;
-            await keeper.write(keeper.writing());
-            if (keeper.id) await manager.written(keeper.id);
+            await keeper.save();
         },
         dispose,
     };

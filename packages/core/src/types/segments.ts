@@ -330,6 +330,11 @@ export interface AparteToolCallSegment extends AparteSegmentBase {
      */
     deferred?: { reason: 'approval' | 'external' | 'queued'; ticket?: string };
     /**
+     * A person allowed this call. Written before the tool runs, and saved, so a page that closes
+     * from there on asks again instead of running it a second time on its own.
+     */
+    approved?: true;
+    /**
      * On a `rejected` call, who refused it — a person, a policy, or the loop because an
      * earlier call of the same step was refused — and what the person typed instead.
      * `result` is the sentence the MODEL read; this is what a row tells a person, in their

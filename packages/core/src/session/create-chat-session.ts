@@ -10,6 +10,7 @@ import type {
     AparteActResult, AparteChatSession, AparteDraft, AparteMessageAbilities, AparteQueuedDraft, AparteSessionEvents,
     AparteSessionOptions, AparteSessionSnapshot,
 } from '../types/session.js';
+import type { TakeLock } from '../utils/page-lock.js';
 import { uuid } from '../utils/uuid.js';
 import { ChatSession, type ActEnd } from './chat-session.js';
 import { ChatStore, type ChatStoreChange } from './chat-store.js';
@@ -23,6 +24,7 @@ type Delta = Parameters<Parameters<AparteChatSession['onDelta']>[0]>[0];
 export interface SessionInternals {
     readonly store: ChatStore;
     readonly turn: ChatSession;
+    readonly lock: TakeLock | undefined;
     /** Every action waits for `ready` from now on: a conversation on its way would take its place. */
     openingUntil(ready: Promise<unknown>): void;
     /** Run once the session is disposed of, before its reply is cut. */
@@ -211,7 +213,7 @@ export function sessionOver(options: AparteSessionOptions, parts: ChatParts = ma
         },
         subscribe(listener: Listener) {
             // Whoever reads the list can answer, and may come back: its questions wait from now on.
-            store.waits.watched = () => !disposed;
+            if (!store.waits.watched) store.waits.watchedWhile(() => !disposed);
             readers.add(listener);
             return () => { readers.delete(listener); };
         },
@@ -259,7 +261,7 @@ export function sessionOver(options: AparteSessionOptions, parts: ChatParts = ma
             store.switchTo(next);
             return true;
         },
-        answer: async (waitingId, answer) => store.waits.answer(waitingId, answer),
+        answer: (waitingId, answer) => store.waits.answer(waitingId, answer),
         resume: () => act(() => turn.resume()),
         takeQueued: (messageId?: string) => store.queue.take(messageId) as AparteQueuedDraft[],
         sendQueued() { endedWell = true; store.queue.hold(false); return sendNext(); },
@@ -304,7 +306,7 @@ export function sessionOver(options: AparteSessionOptions, parts: ChatParts = ma
 
     Object.defineProperty(session, INTERNALS, {
         value: {
-            store, turn,
+            store, turn, lock: options.ports?.lock?.bind(options.ports),
             openingUntil(ready) {
                 const mine: Promise<unknown> = opening = ready.catch(() => { /* whoever opens it says so */ }).then(() => { if (opening === mine) opening = undefined; });
             },

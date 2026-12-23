@@ -51,11 +51,11 @@ function chat(turns: AparteStreamEvent[][], { read = true } = {}) {
     const ports: SessionPorts = {
         target: nowhere,
         files: { attach: () => [], reopen: async () => undefined, dataUrl: async () => '', text: async () => '' },
-        chatConfig: () => config, chatId: () => undefined, conversationId: () => undefined, autoReplies: () => true,
+        chatConfig: () => config, chatId: () => undefined, conversationId: () => undefined, autoReplies: () => true, canAsk: () => false,
         emitLifecycleEvent: () => {}, observe: () => false, toolStarting: () => {}, turnDone: () => {}, runsElsewhere: () => false, warn: (message) => console.warn(message),
     };
     const session = new ChatSession(store, config, {}, ports);
-    if (read) store.waits.watched = () => true;
+    if (read) store.waits.watchedWhile(() => true);
     const toldTheModel = (): unknown[] => requests[1]!.messages.filter((m) => m.role === 'tool').map((m) => m.content);
     return { session, store, waits: store.waits, requests, ran, toldTheModel, send: () => session.send({ content: 'go' }) };
 }
@@ -71,12 +71,12 @@ describe('what a chat waits for', () => {
         const [question, approval] = c.waits.list;
         expect(question).toMatchObject({ kind: 'question', message: 'Which colour?', schema: { type: 'enum' }, origin: 'live' });
         expect(approval).toMatchObject({ kind: 'approval', id: 'c1', name: 'pay', messageId: c.store.headId, origin: 'live' });
-        expect(c.waits.answer('c1', { action: 'accept', content: { eur: 5 } })).toBe(true);
-        expect(c.waits.answer('c1', { action: 'accept' })).toBe(false);
+        expect(await c.waits.answer('c1', { action: 'accept', content: { eur: 5 } })).toBe(true);
+        expect(await c.waits.answer('c1', { action: 'accept' })).toBe(false);
         expect(c.waits.list).toEqual([question]);
         await vi.waitFor(() => expect(c.ran).toEqual(['c1{"eur":5}']));
-        expect(c.waits.answer(question!.id, { action: 'accept', content: 'green' })).toBe(true);
-        expect(c.waits.answer(question!.id, { action: 'decline' })).toBe(false);
+        expect(await c.waits.answer(question!.id, { action: 'accept', content: 'green' })).toBe(true);
+        expect(await c.waits.answer(question!.id, { action: 'decline' })).toBe(false);
         await turn;
         expect(c.ran).toEqual(['c1{"eur":5}', 'q1']);
         expect(c.toldTheModel()).toEqual(['green', 'paid']);
@@ -123,7 +123,7 @@ describe('what a chat waits for', () => {
         c.session.stop();
         await turn;
         expect(c.waits.list).toEqual([]);
-        expect(ids.map((id) => c.waits.answer(id, { action: 'accept' }))).toEqual([false, false]);
+        expect(await Promise.all(ids.map((id) => c.waits.answer(id, { action: 'accept' })))).toEqual([false, false]);
         expect(c.ran).toEqual([]);
     });
 

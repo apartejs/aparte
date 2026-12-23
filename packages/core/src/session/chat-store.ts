@@ -8,7 +8,7 @@
 import type { AparteLogicConfig } from '../config/logic-config.js';
 import type { AparteUsage } from '../types/chat.js';
 import { APARTE_DERIVED_SEGMENTS, type AparteMessage } from '../types/models.js';
-import type { AparteSegment } from '../types/segments.js';
+import type { AparteSegment, AparteToolCallSegment } from '../types/segments.js';
 import type { AparteStreamBlock } from '../types/stream-blocks.js';
 import { parseMarkdownToSegments } from '../parsers/index.js';
 import { AparteMessageRepository, replaceMessage, type ExportedMessageRepository } from '../runtime/message-repository.js';
@@ -99,6 +99,45 @@ function hasDerivedSegments(message: AparteMessage): boolean {
     return (message as unknown as Record<symbol, unknown>)[APARTE_DERIVED_SEGMENTS] === true;
 }
 
+/** Where a chat's conversation is kept, when it is: what must be on the disk before a turn goes on. */
+export interface ChatKeeper {
+    /** Save what changed, and wait until it is written. */
+    save(): Promise<void>;
+    /**
+     * Take the right to act on a call: `null` when another page has it, or has answered already.
+     * `allow`: the store says so in the same step, so no other page can take it too. `mayHaveRun`:
+     * this page asked about a call allowed before; else about one nobody had answered. What it
+     * returns gives the right back, once the end of the call is written.
+     */
+    claim(messageId: string, toolCallId: string, how: { mayHaveRun: boolean; allow: boolean }): Promise<(() => void) | null>;
+    /** Another page was first: this copy is behind, and nothing more of it is saved until {@link reload}. */
+    lost(): void;
+    /** Read the conversation again from where it is kept, and show it. */
+    reload(): Promise<void>;
+}
+
+/** A call a loaded conversation left open, before the load closed it (`adoptSegment`). */
+export interface LeftOpenCall {
+    readonly toolCallId: string;
+    /** Nobody answered; allowed, and nobody saw it end; or behind one of these. */
+    readonly state: 'waiting' | 'may-have-run' | 'queued';
+}
+
+/** The calls of a message as it was saved that no page answered, or that a person allowed and nobody saw end. */
+export function leftOpenOf(message: AparteMessage): LeftOpenCall[] {
+    const open = (message.segments ?? []).flatMap((segment): LeftOpenCall[] => {
+        const call = segment as AparteToolCallSegment;
+        // A server's pause is the server's to go on from (`resumeDeferred`).
+        if (segment.type !== 'tool_call' || !call.toolCall || call.deferred) return [];
+        const toolCallId = call.toolCall.id;
+        if (call.status === 'awaiting-approval') return [{ toolCallId, state: 'waiting' }];
+        if (call.status === 'pending' && call.queued) return [{ toolCallId, state: 'queued' }];
+        const cut = call.status === 'pending' || (call.status === 'aborted' && call.abortCause === 'page');
+        return call.approved && cut ? [{ toolCallId, state: 'may-have-run' }] : [];
+    });
+    return open.some((c) => c.state !== 'queued') ? open : [];
+}
+
 /**
  * Where an element leaves the store it draws. `Symbol.for`, so two copies of core on one page agree;
  * numbered by the major version: an element of a 1.x has no such store, and is written through its
@@ -128,6 +167,10 @@ export class ChatStore implements ChatWrites {
     readonly queue = new ChatQueue();
     /** What a person must answer before the reply goes on. */
     readonly waits = new ChatWaits();
+    /** Set by whoever keeps this conversation. */
+    keeper: ChatKeeper | null = null;
+    /** By message, the calls the load found open: taken once, by the chat that asks again. */
+    readonly leftOpen = new Map<string, readonly LeftOpenCall[]>();
     private _conversationId: string | null = null;
     /** The conversation these messages are kept in. Written by whoever keeps it. */
     get conversationId(): string | null { return this._conversationId; }
@@ -250,6 +293,8 @@ export class ChatStore implements ChatWrites {
      * one from three weeks ago claimed that each of its segments had started this second.
      */
     private _prepare(given: AparteMessage, { historical }: { historical: boolean }): AparteMessage {
+        const open = historical ? leftOpenOf(given) : [];
+        if (open.length > 0) this.leftOpen.set(given.id, open);
         const message = withParsedSegments(given, this._config().getStreamBlocks());
         const stored: AparteMessage = historical
             ? adoptMessageSegments(message)
@@ -492,6 +537,7 @@ export class ChatStore implements ChatWrites {
 
     clear(): void {
         this._tree.clear();
+        this.leftOpen.clear();
         this._emit({ type: 'cleared' });
     }
 

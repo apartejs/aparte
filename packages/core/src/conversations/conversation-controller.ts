@@ -226,7 +226,13 @@ export class AparteConversationController {
             messages: () => own()?.getMessages() ?? binding.getMessages(),
             tree: () => own()?.exportTree() ?? binding.exportTree?.(),
             writing: () => (this._midStreamWorthSaving() ? this._turnMessage : null),
+            show: (id) => (this._activeId === id ? this._openConversation(id) : undefined),
         }, () => this._manager());
+    }
+    /** The chat's own turn asks its keeper what must be on the disk before it goes on. */
+    private _keepIt(): void {
+        const store = chatStoreNear(this._binding.host);
+        if (store) store.keeper = this._keeper;
     }
 
     /** Another conversation shows here from now on, in messages of its own. What this one held is saved already. */
@@ -235,6 +241,7 @@ export class AparteConversationController {
         this._keeper.opened(null);
         showFreshStore(this._binding.host);
         this._keeper = this._newKeeper();
+        this._keepIt();
     }
 
     /** The current active conversation id (null when none selected). */
@@ -457,7 +464,8 @@ export class AparteConversationController {
 
             // 2. Ensure a conversation exists (lazy create on first send) and
             //    persist the user message. Done async; AparteClient continues.
-            void this._ensureConversationAndPersist(userMsg);
+            this._keeper.creating(this._ensureConversationAndPersist(userMsg));
+            this._keepIt();
         };
         host.addEventListener('aparte-send', this._onSendCapture, { capture: true });
 
@@ -582,6 +590,7 @@ export class AparteConversationController {
         // vanilla path (manager registered first) exactly as it was.
         this._bound = true;
         this._manager();
+        this._keepIt();
         // So the client, which sits beside the chat and not in it, can say which
         // conversation a turn belongs to (`StreamRunOptions.conversationId`).
         this._withdrawOpenConversation = offerOpenConversation(host, () => this._openId());
@@ -613,6 +622,8 @@ export class AparteConversationController {
         // written is saved as interrupted: nothing here will save its end.
         this._keeper.turnEnded();
         this._persistActive(this._midStreamWorthSaving());
+        const store = chatStoreNear(this._binding.host);
+        if (store?.keeper === this._keeper) store.keeper = null;
         // A turn still running when the chat goes (a route change, a remount) ends here as
         // far as the lists know: its end event will come after these listeners are gone,
         // and a sidebar that outlives the chat would shimmer "Answering" for good. One the host

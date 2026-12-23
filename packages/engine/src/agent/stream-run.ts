@@ -33,6 +33,7 @@ import type {
     StreamFinishReason,
     StreamDeferral,
     StreamDeferredCall,
+    StreamDeferredOutcome,
     StreamDeferredReason,
     StreamRefusalOrigin,
     StreamAbortCause,
@@ -181,6 +182,14 @@ export interface StreamRunOptions {
      */
     deferral?: StreamDeferral;
     /**
+     * This run goes on from a reply whose page closed on unanswered calls: the request ends on
+     * them. They are taken first, in order, before the model is asked, and none is announced
+     * again. `answers` holds what is known already, by call id, and may be empty; a gated call
+     * with no answer here is ASKED, on `approvalResolver`, as any call of this run is, which is
+     * what separates it from `deferral`, whose run never asks. A refusal ends the calls after it.
+     */
+    answers?: Record<string, StreamDeferredOutcome>;
+    /**
      * The caller's provider id. Opaque to the loop, like `messageId`: a runner that
      * forwards the run elsewhere (a server) needs it.
      */
@@ -326,11 +335,16 @@ export async function runStreamAgent(opts: StreamRunOptions): Promise<StreamUsag
     // The envelope is already in `messages` (it came with the request), so a resumed
     // call is declared by it: nothing to declare again, and no `tool-start` either —
     // its row exists, from the run that paused.
-    const tail = deferral ? unansweredTail(messages) : [];
+    const tail = deferral || opts.answers ? unansweredTail(messages) : [];
     if (tail.length > 0) {
         const stillPending: StreamDeferredCall[] = [];
-        const ctx: CallContext = { turns: 1, maxTurns, toolLookup, toolConfigLookup, approvalResolver, approvalTurn, emitter, signal, toolTimeoutMs, declareCall: () => {}, append, deferral, runBase };
+        const ctx: CallContext = { turns: 1, maxTurns, toolLookup, toolConfigLookup, approvalResolver, approvalTurn, emitter, signal, toolTimeoutMs, declareCall: () => {}, append, deferral, answers: opts.answers, runBase };
+        let refused = false;
         for (const [i, call] of tail.entries()) {
+            if (refused) {
+                refuse(ctx, call, { by: 'earlier-refusal' });
+                continue;
+            }
             if (stillPending.length > 0) {
                 stillPending.push({ toolCallId: call.id, name: call.name, input: call.input, reason: queuedReason(call, toolConfigLookup) });
                 continue;
@@ -350,7 +364,9 @@ export async function runStreamAgent(opts: StreamRunOptions): Promise<StreamUsag
             }
             // Unlike a streamed turn, a refusal does not skip the calls after it: each of
             // them is declared by the envelope, and a call left without a `tool` answer
-            // makes the provider reject the next request. Each has its own outcome.
+            // makes the provider reject the next request. Each has its own outcome. Where this
+            // run asks (`answers`), a refusal ends the step, as it did in the page that closed.
+            if (verdict === 'stop-turn' && !deferral) refused = true;
             if (verdict === 'stop-run') {
                 // Unlike a streamed turn too, the calls after it have rows already, from
                 // the run that paused: each is told it will not run, not left waiting.
@@ -916,6 +932,8 @@ interface CallContext {
     declareCall: (call: StreamToolCall) => void;
     append: (message: StreamAgentMessage) => void;
     deferral: StreamDeferral | undefined;
+    /** What a run that goes on from a closed page's calls knows of them (`StreamRunOptions.answers`). */
+    answers?: StreamRunOptions['answers'];
     runBase: ToolRunBase;
     /**
      * Told the call's verdict the moment it is reached, before `processCall`'s promise
@@ -994,7 +1012,7 @@ async function processCall(call: StreamToolCall, ctx: CallContext): Promise<Call
     const cfg = ctx.toolConfigLookup?.(call.name);
 
     // The answer a resumed run was handed for this call, if any.
-    const answer = ctx.deferral?.outcomes?.[call.id];
+    const answer = ctx.deferral?.outcomes?.[call.id] ?? ctx.answers?.[call.id];
     // A refusal it carries settles the call, whatever the call is: the person's decision on a
     // gated one, and on any other the page refusing an earlier call of the same pause, which
     // ends the calls after it there as in a run in the page. Refusing runs nothing, so a
