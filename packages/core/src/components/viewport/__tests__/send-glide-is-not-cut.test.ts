@@ -115,15 +115,17 @@ describe('#57 — one owner of the scroll during the send glide', () => {
         vp.appendMessage({ id: 'u1', role: 'user', content: 'a question', timestamp: 2, status: 'completed' });
         await frame();
         const start = performance.now();
-        vp._glideUntil = start + 20;   // the first glide's window, almost over
-        vp.appendMessage({ id: 'a1', role: 'assistant', content: '', timestamp: 3, status: 'streaming' });
-        await frame();
-        await frame();
-        expect(vp._glideUntil, 'the re-target opens a window of its own').toBeGreaterThan(start + 300);
-
-        // Past the first glide's deadline, inside the re-targeted one: still a re-target.
-        const now = vi.spyOn(performance, 'now').mockReturnValue(start + 120);
+        // The clock is held: on a busy machine the first window was over before the frames ran.
+        const now = vi.spyOn(performance, 'now').mockReturnValue(start);
         try {
+            vp._glideUntil = start + 20;   // the first glide's window, almost over
+            vp.appendMessage({ id: 'a1', role: 'assistant', content: '', timestamp: 3, status: 'streaming' });
+            await frame();
+            await frame();
+            expect(vp._glideUntil, 'the re-target opens a window of its own').toBeGreaterThan(start + 300);
+
+            // Past the first glide's deadline, inside the re-targeted one: still a re-target.
+            now.mockReturnValue(start + 120);
             const before = smoothCalls();
             vp.appendToken('a1', 'Hel');
             await frame();
