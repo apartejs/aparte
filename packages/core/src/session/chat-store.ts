@@ -24,6 +24,11 @@ import {
     stampSegmentOnInsert,
     stampSegmentOnUpdate,
 } from '../utils/segments.js';
+import { ChatQueue } from './chat-queue.js';
+import type { ChatWrites } from './chat-writes.js';
+
+/** Says an event of the chat (`aparte-message-start`, …) where an app listens for it. */
+export type Say = (type: string, detail: Record<string, unknown>) => void;
 
 /** What a view is told, once the tree holds it. */
 export type ChatStoreChange =
@@ -108,7 +113,7 @@ export function storeOf(element: unknown): ChatStore | undefined {
     return (element as { [CHAT_STORE]?: ChatStore } | null | undefined)?.[CHAT_STORE];
 }
 
-export class ChatStore {
+export class ChatStore implements ChatWrites {
     private readonly _repo = new AparteMessageRepository();
     /** The tree, once the owner of a list this store follows had its say. See {@link follow}. */
     private get _tree(): AparteMessageRepository {
@@ -116,6 +121,8 @@ export class ChatStore {
         return this._repo;
     }
     private _catchUp: (() => void) | null = null;
+    /** What was written during a reply, and waits for it to end. */
+    readonly queue = new ChatQueue();
     private readonly _listeners = new Set<(change: ChatStoreChange) => void>();
 
     /** `config`: asked again at each use, so a chat given another config parses and stamps with it. */
@@ -165,6 +172,20 @@ export class ChatStore {
         this._catchUp = run;
         return () => { if (this._catchUp === run) this._catchUp = null; };
     }
+
+    private _voice: Say | null = null;
+
+    /**
+     * Say this chat's events through `say` from now on: one voice at a time, so an event goes out
+     * once, whoever draws the chat. A transcript speaks for itself; a wrapper's host takes over
+     * while it is bound. Returns what gives the voice back.
+     */
+    speakThrough(say: Say): () => void {
+        const before = this._voice;
+        this._voice = say;
+        return () => { if (this._voice === say) this._voice = before; };
+    }
+    readonly say: Say = (type, detail) => this._voice?.(type, detail);
 
     subscribe(listener: (change: ChatStoreChange) => void): () => void {
         this._listeners.add(listener);
