@@ -16,8 +16,10 @@
  * Run by `pnpm gate`.
  */
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
 import { publishable } from './publishable.mjs';
 
 /**
@@ -93,6 +95,33 @@ const CONTRACTS = [
         why: 'what a kit of components brings with it, and that alone: an element of core here would ship '
             + 'with every kit, beside the copy the page already has',
     },
+    ...[
+        ['react/dist/index.js', ['@aparte/core', 'react', 'react-dom', 'react/jsx-runtime'], /\/react\/dist\/kit\.js/],
+        ['vue/dist/index.js', ['@aparte/core', 'vue'], /\/vue\/dist\/kit\.js/],
+        ['svelte/dist/index.js', ['@aparte/core', 'svelte', 'svelte/store'], /\/svelte\/dist\/kit\//],
+        ['svelte/dist/runes/index.js', ['@aparte/core', 'svelte', 'svelte/store'], /\/svelte\/dist\/kit\//],
+        ['angular/dist/fesm2022/aparte-angular.mjs', ['@aparte/core', '@angular/core', '@angular/common', 'rxjs', 'tslib'], /aparte-angular-kit\.mjs/],
+    ].map(([file, allowed, never]) => ({
+        file: `packages/wrappers/${file}`,
+        bareOnly: true,
+        allowed,
+        never,
+        why: 'the chat of a framework lends its place in the tree to a kit, and that is all it carries: '
+            + 'what draws a kit\'s components is the entry `/kit`, for the apps that have one',
+    })),
+    ...[
+        ['react/dist/kit.js', ['react', 'react-dom', 'react-dom/client', 'react/jsx-runtime']],
+        ['vue/dist/kit.js', ['vue']],
+        ['svelte/dist/kit/index.js', ['svelte']],
+        ['angular/dist/fesm2022/aparte-angular-kit.mjs', ['@angular/core', '@angular/platform-browser', 'tslib']],
+    ].map(([file, allowed]) => ({
+        file: `packages/wrappers/${file}`,
+        bareOnly: true,
+        allowed: ['@aparte/core/kit', ...allowed],
+        never: /\/(dist\/index|runes\/index|aparte-angular)\.m?js$/,
+        why: 'a kit brings what mounts its components, on the framework the app already has: a copy of it '
+            + 'in here would be a second one on the page',
+    })),
     {
         file: 'packages/plugins/shiki/dist/core.js',
         allowed: ['@aparte/core'],
@@ -310,6 +339,26 @@ for (const { file, allowed, why, bareOnly, isolated, never } of CONTRACTS) {
             + `    why    : ${why}`,
         );
     }
+}
+
+/**
+ * What a kit costs the chat of a framework that has none: the place it lends, 256 bytes at most.
+ * Weighed on the entry's own files, minified, one block; `kit-budget.json` holds what each weighed
+ * before. A pull request about something else moves its number by its own delta, up or down.
+ */
+const { before, ceiling } = JSON.parse(readFileSync('apps/docs/src/data/kit-budget.json', 'utf8'));
+const { transformSync } = createRequire(resolve('packages/core/package.json'))('esbuild');
+const minified = (file) => {
+    const src = readFileSync(file, 'utf8');
+    // A Svelte file is compiled by the app: its comments go there, and what is left is what counts.
+    if (file.endsWith('.svelte')) return src.replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '').replace(/\s+/g, ' ');
+    return transformSync(src, { minify: true, format: 'esm' }).code;
+};
+for (const [entry, weighed] of Object.entries(before.wrappers)) {
+    const file = `packages/wrappers/${entry}`;
+    if (!existsSync(file)) { problems.push(`${file} is missing — run \`pnpm build\` first.`); continue; }
+    const now = gzipSync([...walkEntry(file).files].map(minified).join(''), { level: 9 }).length;
+    if (now - weighed > ceiling.wrapper) problems.push(`${file} takes ${now - weighed} bytes more than before the kits (${now} for ${weighed}), over the ${ceiling.wrapper} of kit-budget.json: what a kit needs belongs in \`/kit\`.`);
 }
 
 /**

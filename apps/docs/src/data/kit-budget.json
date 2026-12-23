@@ -1,4 +1,13 @@
 {
-    "before": { "alone": 140419, "whole": 148551 },
-    "ceiling": { "alone": 8192, "whole": 10752, "mounted": 2560 }
+    "before": {
+        "alone": 140419,
+        "whole": 148551,
+        "wrappers": {
+            "react/dist/index.js": 6709,
+            "vue/dist/index.js": 4617,
+            "svelte/dist/runes/index.js": 5612,
+            "angular/dist/fesm2022/aparte-angular.mjs": 13237
+        }
+    },
+    "ceiling": { "alone": 8192, "whole": 10752, "mounted": 2560, "wrapper": 256 }
 }
