@@ -7,7 +7,6 @@ import { aparteGlobalConfig, AparteClient, AparteDirectTransport, type AparteMes
 import { setupApproval } from '@aparte/plugin-approval';
 import { setupArtifacts } from '@aparte/plugin-artifacts';
 import { setupPlanCard } from '@aparte/plugin-cards/plan';
-import { setupMarkedProvider } from '@aparte/plugin-marked';
 import { setupShikiProviderFromHighlighter } from '@aparte/plugin-shiki/core';
 import { setupStreamingMarkdownProvider } from '@aparte/plugin-streaming-markdown';
 import { connectSubagentView, setupSubagents } from '@aparte/plugin-subagents';
@@ -39,7 +38,6 @@ async function main(): Promise<void> {
     // Markdown and highlighting before anything renders: a bubble drawn first would show its raw
     // text, then be drawn again. Shiki's /core entry with the three grammars this app shows, and a
     // light/dark pair that follows the site's theme.
-    setupMarkedProvider();
     setupStreamingMarkdownProvider();
     setupShikiProviderFromHighlighter(
         await createHighlighterCore({ themes: [githubLight, githubDark], langs: [typescript, json, diff], engine: createJavaScriptRegexEngine() }),

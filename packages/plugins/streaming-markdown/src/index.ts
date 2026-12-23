@@ -1,5 +1,5 @@
 import { aparteGlobalConfig, escapeAttr, isSafeUrl, type AparteConfig } from '@aparte/core';
-import { parser, parser_write, parser_end, default_renderer, Attr, HREF, SRC, LANG, Token } from '@paulrichez/streaming-markdown';
+import { parser, parser_write, parser_end, default_renderer, HREF, SRC, LANG, UNCLOSED, EQUATION_BLOCK, EQUATION_INLINE } from '@paulrichez/streaming-markdown';
 
 /** What core's code-language engine reads as a formula still arriving. */
 const OPEN = 'data-aparte-open';
@@ -38,8 +38,8 @@ function asReference(text: string, display: boolean): string | null {
  * Once registered, the chat bubble feeds each streamed token chunk to a
  * persistent incremental parser that parses only the new text and APPENDS DOM
  * nodes — O(n) over the whole message, with no per-token re-parse or
- * `innerHTML` rebuild. Finished / re-rendered messages still go through the
- * one-shot `setMarkdownProvider` (e.g. `@aparte/plugin-marked`).
+ * `innerHTML` rebuild. Finished and restored messages are formatted by it too, and read the
+ * same; a one-shot provider (`@aparte/plugin-marked`), if one is registered, formats those instead.
  *
  * Framework-agnostic — vanilla DOM, no framework imports.
  *
@@ -76,15 +76,19 @@ export function setupStreamingMarkdownProvider(config: AparteConfig = aparteGlob
          */
         const writeImage = (node: Element, address: string): void => {
             const template = document.createElement('template');
-            template.innerHTML = config.sanitizeHtml(`<img src="${escapeAttr(address)}" alt="${escapeAttr(String(node.textContent))}">`);
-            node.replaceWith(template.content);
+            const picture = `<img src="${escapeAttr(address)}" alt="${escapeAttr(String(node.textContent))}">`;
+            // In a link, core draws a held picture as a button: a link cannot hold another.
+            const linked = node.closest('a') !== null;
+            template.innerHTML = config.sanitizeHtml(linked ? `<a>${picture}</a>` : picture);
+            node.replaceWith(...((linked && template.content.firstElementChild) || template.content).childNodes);
         };
         renderer.set_attr = (data, type, value) => {
-            if (type === Attr.Unclosed) {
-                // A display block a blank line or a block's line ended before its closer
-                // came: it was not maths after all, and reads as text, opener included.
+            if (type === UNCLOSED) {
+                // A closer never came: a mark, a bracket or a backtick was text, and so was
+                // a display block a blank line or a block's line ended. The parser's own
+                // renderer writes them back, opener included, around what they hold.
                 const node = data.nodes[data.index]!;
-                node.replaceWith(`${value === '\\[' ? '[' : value}\n${node.textContent}`);
+                originalSetAttr(data, type, node.hasAttribute(OPEN) ? `${value === '\\[' ? '[' : value}\n` : value);
                 return;
             }
             if (type === HREF && !isSafeUrl(value, 'a')) return;
@@ -127,14 +131,14 @@ export function setupStreamingMarkdownProvider(config: AparteConfig = aparteGlob
         const originalAddToken = renderer.add_token;
         const originalEndToken = renderer.end_token;
         renderer.add_token = (data, type) => {
-            if (type !== Token.Equation_Block && type !== Token.Equation_Inline) {
+            if (type !== EQUATION_BLOCK && type !== EQUATION_INLINE) {
                 originalAddToken(data, type);
                 return;
             }
             // Inside its paragraph, as the parser writes it, so no <pre>: the class is what
             // tells the engine it is a display formula.
             const code = document.createElement('code');
-            const kind = type === Token.Equation_Block ? 'math-display' : 'math-inline';
+            const kind = type === EQUATION_BLOCK ? 'math-display' : 'math-inline';
             code.className = `language-math ${kind}`;
             code.setAttribute(OPEN, '');
             const parent = data.nodes[data.index]!;

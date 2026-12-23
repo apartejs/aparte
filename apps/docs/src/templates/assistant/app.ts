@@ -15,7 +15,6 @@ import {
 } from '@aparte/core';
 import type { AparteChatViewport, AparteConversationList, AparteSidebar, AparteToolCallSegment } from '@aparte/core';
 import { moonIcon, searchIcon, sunIcon } from '@aparte/core/icons';
-import { setupMarkedProvider } from '@aparte/plugin-marked';
 import { setupWeatherCard } from '@aparte/plugin-cards/weather';
 import '@aparte/plugin-model-selector';
 import { setupShikiProviderFromHighlighter } from '@aparte/plugin-shiki/core';
@@ -50,7 +49,6 @@ async function main(): Promise<void> {
     // provider would show its raw text first and be drawn a second time when the provider lands.
     registerDefaultRenderers();
     setupStreamingMarkdownProvider();
-    setupMarkedProvider();
     setupShikiProviderFromHighlighter(
         await createHighlighterCore({
             themes: [githubLight, githubDark],

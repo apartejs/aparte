@@ -28,7 +28,6 @@ import { moonIcon, sunIcon } from '@aparte/core/icons';
 import { artifactDocuments, setupArtifacts } from '@aparte/plugin-artifacts';
 import { connectArtifactPanel, type AparteArtifactPanel } from '@aparte/plugin-artifacts/panel';
 import { setupECharts } from '@aparte/plugin-echarts';
-import { setupMarkedProvider } from '@aparte/plugin-marked';
 import { setupStreamingMarkdownProvider } from '@aparte/plugin-streaming-markdown';
 import { createScenarioProvider } from '@aparte/provider-scenario';
 import { followTheme, replyPacing, templateMode, typeAndSend, whenShown } from '../runtime';
@@ -47,7 +46,6 @@ followTheme();
 // The page's language (the list's date groups follow it), then Markdown, before anything
 // renders: a bubble drawn first would show its raw text, then be drawn again.
 aparteGlobalConfig.setLocale({ ...APARTE_DEFAULT_LOCALE, tag: 'en' });
-setupMarkedProvider();
 setupStreamingMarkdownProvider();
 // The report's chart is an ```echarts fence (report.ts); ECharts itself loads with the first chart.
 setupECharts();

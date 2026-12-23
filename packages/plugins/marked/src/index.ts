@@ -43,7 +43,8 @@ function markedParsers(options: MarkedProviderOptions | undefined, config: Apart
 /**
  * Register [marked](https://marked.js.org) as aparté's one-shot Markdown
  * provider — the renderer used for finished / re-rendered message bubbles.
- * (For token-by-token incremental rendering, add `@aparte/plugin-streaming-markdown`.)
+ * (`@aparte/plugin-streaming-markdown` formats a chat on its own, with no marked; the `/streaming`
+ * entry formats a reply with marked while it streams.)
  *
  * Maths is recognised as soon as a `math` renderer is registered
  * (`@aparte/plugin-katex`); see {@link MarkedProviderOptions.math}.

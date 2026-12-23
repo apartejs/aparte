@@ -4,6 +4,9 @@ import { fileURLToPath } from 'url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
+/** Run the suite on a parser that is not published yet: `APARTE_SMD=<path to its smd.js>`. */
+const localParser = process.env.APARTE_SMD;
+
 export default defineConfig({
     test: {
         globals: true,
@@ -13,6 +16,7 @@ export default defineConfig({
         alias: {
             '@aparte/core/logic': resolve(__dirname, '../../core/src/logic.ts'),
             '@aparte/core': resolve(__dirname, '../../core/src/index.ts'),
+            ...(localParser ? { '@paulrichez/streaming-markdown': localParser } : {}),
         },
     },
 });

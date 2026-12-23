@@ -6,7 +6,6 @@
 import { aparteGlobalConfig, AparteClient, AparteDirectTransport, APARTE_DEFAULT_LOCALE } from '@aparte/core';
 import type { AparteLauncher, AparteMessage } from '@aparte/core';
 import { setupAskUser } from '@aparte/plugin-ask-user';
-import { setupMarkedProvider } from '@aparte/plugin-marked';
 import { setupStreamingMarkdownProvider } from '@aparte/plugin-streaming-markdown';
 import { createScenarioProvider } from '@aparte/provider-scenario';
 import { followTheme, replyPacing, templateMode, typeAndSend, whenShown } from '../runtime';
@@ -18,7 +17,6 @@ import { match, PLAY_QUESTION, SCENARIOS, SEED, welcome } from './scenario';
 followTheme();
 
 // Markdown before anything renders: a bubble drawn first would show its raw text, then be drawn again.
-setupMarkedProvider();
 setupStreamingMarkdownProvider();
 // The transcript names the assistant's messages after it.
 aparteGlobalConfig.setLocale({ ...APARTE_DEFAULT_LOCALE, tag: 'en', roleNameAssistant: ASSISTANT_NAME });

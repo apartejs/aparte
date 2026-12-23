@@ -122,14 +122,14 @@ async function run(): Promise<SiteSetup> {
     setupMermaid();
     // An interface the model composes, in A2UI, drawn by this site (a2ui-booking.ts).
     setupA2uiBooking();
-    // Which Markdown provider streams a reply (`?markdown=`): marked redrawing the reply
-    // (the default), marked's streaming entry, or the incremental streaming-markdown with
-    // marked for a finished reply — the three a site can choose, all drawing maths.
+    // Which Markdown provider formats a reply (`?markdown=`): streaming-markdown alone (the
+    // default), marked redrawing the reply, marked's streaming entry, or streaming-markdown with
+    // marked for a finished reply — the four a site can choose, all drawing maths.
     const markdown = new URLSearchParams(location.search).get('markdown');
     if (markdown === 'marked-streaming') setupMarkedStreamingProvider();
     else {
-        setupMarkedProvider();
-        if (markdown === 'smd') setupStreamingMarkdownProvider();
+        if (markdown === 'marked' || markdown === 'both') setupMarkedProvider();
+        if (markdown !== 'marked') setupStreamingMarkdownProvider();
     }
     // Syntax highlighting, through the plugin's `/core` entry: the grammars are chosen
     // here, so the bundle carries six of them and not the three hundred the convenience

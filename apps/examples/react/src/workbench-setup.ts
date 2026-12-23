@@ -29,7 +29,7 @@ import {
     type AparteAIProvider,
 } from '@aparte/core';
 import { createOpenAICompatProvider, presets } from '@aparte/provider-openai-compat';
-import { setupMarkedProvider } from '@aparte/plugin-marked';
+import { setupStreamingMarkdownProvider } from '@aparte/plugin-streaming-markdown';
 import { setupAskUser } from '@aparte/plugin-ask-user';
 import { setupArtifacts } from '@aparte/plugin-artifacts';
 import '@aparte/plugin-ask-user';   // registers <aparte-ask-user>, the semantic alias
@@ -54,7 +54,7 @@ export interface WorkbenchPane {
 function makePane(title: string, providerLabel: string, provider: AparteAIProvider, modelHint: string): WorkbenchPane {
     const config = new AparteConfig();
 
-    setupMarkedProvider(undefined, config);
+    setupStreamingMarkdownProvider(config);
     config.registerAIProvider(provider);
     config.setTransport(new AparteDirectTransport({ byok: true }));
     config.setModelConfig({ defaultProvider: provider.id, defaultModel: modelHint });

@@ -87,7 +87,7 @@ if (chat) attachConfig(chat, support);
 Attach a configuration of its own to a chat, or to an element around it, and every part inside
 reads that one; `detachConfig` takes it off. The framework packages take it as their `config`
 prop. A new configuration starts from the built-in defaults: set up on it what that chat needs —
-its Markdown and highlighting (`setupMarkedProvider(undefined, support)`), its icons, its
+its Markdown and highlighting (`setupStreamingMarkdownProvider(support)`), its icons, its
 language. It inherits one thing from the page-wide one, the segment renderers registered there,
 and cannot remove one of those; `registerSegmentRenderer(renderer, support)` registers one for
 that chat alone, which wins over the page-wide one.

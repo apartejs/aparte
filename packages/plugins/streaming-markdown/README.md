@@ -3,8 +3,8 @@
 Incremental (token-by-token) Markdown rendering for [aparté](https://github.com/apartejs/aparte) via
 [`@paulrichez/streaming-markdown`](https://github.com/PaulRichez/streaming-markdown), a maintained fork of
 Damian Tarnawski's [`streaming-markdown`](https://github.com/thetarnav/streaming-markdown), which has had no
-release since May 2025. Parses only the new text and **appends** DOM nodes per streamed chunk — no
-per-token re-parse or `innerHTML` rebuild.
+release since May 2025. It formats a reply on its own, while it streams and once it is done: it parses only
+the new text and **appends** DOM nodes per chunk, with no per-token re-parse or `innerHTML` rebuild.
 
 <img src="https://apartejs.dev/shots/streaming-markdown.png" alt="A reply written in Markdown, drawn in an aparté chat: a heading, a table, a numbered list and a quote" width="420">
 
@@ -21,11 +21,11 @@ setupStreamingMarkdownProvider();
 `@aparte/core` is a **peer dependency**; the parser installs with the plugin. Coming from a version that used
 `streaming-markdown`, you can remove it.
 
-This plugin is enough on its own: a reply renders the same whether it streams or arrives complete — a
-conversation restored after a reload, a non-streaming provider's answer — because with no one-shot
-provider registered, core runs the whole string through this parser too. A one-shot provider (e.g.
-`@aparte/plugin-marked`) is optional — register one and finished and restored messages are rendered
-through it, at that renderer's full fidelity.
+A reply renders the same whether it streams or arrives complete: a conversation restored after a reload, a
+non-streaming provider's answer. A mark that is never closed, as in `2**31`, `*.ts` or `items[0]`, goes back to
+text at the end of its paragraph. You need no other Markdown package. For HTML in a reply, marked's extensions,
+reference links or HTML made on a server, [use marked instead](https://apartejs.dev/guides/markdown/#use-marked-instead);
+register `@aparte/plugin-marked` beside this plugin and it formats finished and restored messages.
 
 **Maths**: register a maths renderer and formulas are drawn as the reply streams — nothing else to
 configure; without one, `$` and `\(` stay text. A display formula opened by `$$` or `\[` on its own

@@ -13,7 +13,7 @@ import { SHOWCASE_ROWS, SHOWCASE_TOOLS } from '../../../../data/scenario-showcas
 ## Script the replies
 
 ```bash
-npm install @aparte/core @aparte/provider-scenario @aparte/plugin-marked marked
+npm install @aparte/core @aparte/provider-scenario @aparte/plugin-streaming-markdown
 ```
 
 ```html
@@ -23,9 +23,9 @@ npm install @aparte/core @aparte/provider-scenario @aparte/plugin-marked marked
 ```ts
 import { aparteGlobalConfig, AparteClient, AparteDirectTransport } from '@aparte/core';
 import { createScenarioProvider } from '@aparte/provider-scenario';
-import { setupMarkedProvider } from '@aparte/plugin-marked';
+import { setupStreamingMarkdownProvider } from '@aparte/plugin-streaming-markdown';
 
-setupMarkedProvider();   // draws the **markdown** below; without it, text streams plain
+setupStreamingMarkdownProvider();   // draws the **markdown** below; without it, text streams plain
 
 aparteGlobalConfig.registerAIProvider(createScenarioProvider({
   turns: [
