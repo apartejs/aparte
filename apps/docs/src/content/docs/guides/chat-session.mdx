@@ -36,7 +36,8 @@ await session.send('Say hello in three languages.');
 
 ## Act
 
-Each action is a promise that settles when the reply is over, with how it went.
+Each action is a promise that settles when the reply is over, well, stopped or failed: read the message's
+`status`, or listen to `message-done` and `message-error`. It never rejects.
 
 ```ts
 const { outcome, messageId } = await session.send('And in Japanese?');   // 'ended' | 'queued' | 'refused'
@@ -50,7 +51,8 @@ session.switchVersion(session.getMessages()[0]!.id, 'prev');   // back to the fi
 - **An edit keeps the message it changes**, with its answers, as another version. Pass
   `{ mode: 'replace' }` to drop it.
 - **A message sent while a reply is written waits its turn**, and leaves when the reply ends well. After
-  a Stop or an error it is held until `sendQueued()`. `takeQueued(id)` takes one back. Pass
+  a Stop or an error it is held until `sendQueued()`, or until another message is sent, which goes after
+  it. `takeQueued(id)` takes one back. Pass
   `whenBusy: 'replace'` to cut the reply instead, or `'refuse'`.
 - **`can(messageId)`** says what a person may do with a message now — retry, edit, continue, and which
   version it is — by the rules the actions apply.
@@ -91,7 +93,8 @@ session.subscribe(() => {
 
 A new `kind` may come in a later version: give a `switch` over it a default.
 
-Somebody has to be able to answer. With no subscriber and no
+Somebody has to be able to answer. Once your code has subscribed, a question waits until it is answered, or
+until `stop()`: a screen that closes may open again. With a session nobody ever subscribed to and no
 [`approvalResolver`](/guides/tools/), an approval stops the reply and says so in the console.
 
 ## Files

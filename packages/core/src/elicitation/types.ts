@@ -7,6 +7,7 @@
  * registered per config instance, never window events.
  */
 
+import type { HTMLElement } from '../types/dom.js';
 import type { AparteElicitationSchema } from './schema.js';
 
 export type {

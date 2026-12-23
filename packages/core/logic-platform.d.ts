@@ -48,6 +48,7 @@ interface Response {
     readonly status: number;
     readonly headers: Headers;
     readonly body: ReadableStream<Uint8Array> | null;
+    arrayBuffer(): Promise<ArrayBuffer>;
     // `any`, as the DOM library has it: the code that reads a body annotates what it expects.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     json(): Promise<any>;

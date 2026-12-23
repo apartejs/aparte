@@ -9,6 +9,7 @@ import type { AparteUsage } from '../types/chat.js';
 import type { AparteMessage } from '../types/models.js';
 import type { AparteSegment } from '../types/segments.js';
 import { storeOf } from './chat-store.js';
+import type { ChatQueue } from './chat-queue.js';
 import type { ChatWaits } from './chat-waits.js';
 
 export interface ChatWrites {
@@ -35,8 +36,9 @@ export interface ChatWrites {
     getParentId?(id: string): string | null | undefined;
     /** A message the person sent is in the chat. */
     sent?(messageId: string): void;
-    /** What this chat waits for from a person. Absent where no store holds the chat. */
+    /** What this chat waits for from a person, and what waits for the reply. Absent where no store holds the chat. */
     readonly waits?: ChatWaits;
+    readonly queue?: ChatQueue;
 }
 
 /** The methods of an element an app drives itself. Every one is optional: a partial target degrades gracefully. */

@@ -54,5 +54,8 @@ export class ChatQueue {
         return first;
     }
 
+    /** It could not go: first again, and held. */
+    putBack(message: QueuedMessage): void { this._set([message, ...this._items], true); }
+
     hold(on: boolean): void { if (on !== this._held && this._items.length > 0) this._set(this._items, on); }
 }
