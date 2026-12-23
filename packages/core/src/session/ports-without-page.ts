@@ -1,22 +1,19 @@
 /** What a session asks of the page it runs on, answered where there is none: Node, a worker, a phone. */
-import { CONFIG_SLOT } from '../config/config-slot.js';
 import type { AparteLogicConfig } from '../config/logic-config.js';
 import type { AparteAttachment } from '../types/models.js';
 import type { ApartePorts } from '../types/session.js';
 import { uuid } from '../utils/uuid.js';
-import { offerStore, type ChatStore } from './chat-store.js';
+import type { ChatStore } from './chat-store.js';
 import type { SessionFiles, SessionPorts } from './ports.js';
+import { standIn } from './stand-in.js';
 
-export function portsWithoutPage(store: ChatStore, { config, ports = {} }: { config: AparteLogicConfig; ports?: ApartePorts | undefined }): SessionPorts {
-    // A tool that asks through `context.target`, as `ask_user` does, finds this chat by it: it
-    // answers the two questions core asks of an element, whose config and which chat.
-    const nowhere = { closest: () => nowhere, parentElement: null, [CONFIG_SLOT]: config };
-    offerStore(nowhere, () => store);
+export function portsWithoutPage(store: ChatStore, { config, id, ports = {} }: { config: AparteLogicConfig; id: string; ports?: ApartePorts | undefined }): SessionPorts {
     return {
-        target: nowhere,
+        // A tool that asks through `context.target`, as `ask_user` does, and a compactor find this chat by it.
+        target: standIn(store, () => config, () => id),
         files: filesThrough(ports.readFile),
         chatConfig: () => config,
-        chatId: () => undefined,
+        chatId: () => id,
         conversationId: () => store.conversationId ?? undefined,
         canAsk: () => false,
         autoReplies: (conversationId) => config.getAutoReply(conversationId),
@@ -47,8 +44,11 @@ function filesThrough(readFile: ApartePorts['readFile']): SessionFiles {
             };
         }),
         reopen: async ({ blob, name, type, url, size }) => {
-            if (blob) return ('name' in blob ? blob : Object.assign(blob, { name })) as File;
-            return url && readFile ? { name, type, uri: url, size } as unknown as File : undefined;
+            // A `File` a store turned into JSON is an empty object.
+            if (typeof blob?.size === 'number') return 'name' in blob && blob.type ? blob as File : named(blob, name, type || blob.type);
+            if (url && readFile) return { name, type, uri: url, size } as unknown as File;
+            // An address that is the file itself. One of the web is not fetched: a retry makes no request the send did not.
+            return url && /^data:/i.test(url) ? named(await (await fetch(url)).arrayBuffer(), name, type) : undefined;
         },
         dataUrl: async (file) => {
             if (readFile) return readFile(file, 'dataUrl');
@@ -63,6 +63,13 @@ function filesThrough(readFile: ApartePorts['readFile']): SessionFiles {
         },
     };
 }
+
+/** Its bytes under the name and the type the message kept: a `Blob`'s own can be neither read nor changed everywhere. */
+const named = (bytes: Blob | ArrayBuffer, name: string, type: string): File => ({
+    name, type, size: 'size' in bytes ? bytes.size : bytes.byteLength,
+    arrayBuffer: async () => ('size' in bytes ? (bytes as Readable).arrayBuffer!() : bytes),
+    text: async () => ('size' in bytes ? (bytes as Readable).text!() : new TextDecoder().decode(new Uint8Array(bytes))),
+}) as unknown as File;
 
 /** In slices: a call takes only so many arguments. */
 function base64(bytes: Uint8Array): string {

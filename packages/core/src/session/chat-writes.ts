@@ -8,6 +8,7 @@ import type { StreamAdapterTarget } from '../client/run-events.js';
 import type { AparteUsage } from '../types/chat.js';
 import type { AparteMessage } from '../types/models.js';
 import type { AparteSegment } from '../types/segments.js';
+import type { ChatQueue } from './chat-queue.js';
 import { storeOf, type ChatKeeper, type LeftOpenCall } from './chat-store.js';
 import type { ChatWaits } from './chat-waits.js';
 
@@ -35,8 +36,9 @@ export interface ChatWrites {
     getParentId?(id: string): string | null | undefined;
     /** A message the person sent is in the chat. */
     sent?(messageId: string): void;
-    /** What this chat waits for from a person. Absent where no store holds the chat. */
+    /** What this chat waits for from a person, and what waits for the reply. Absent where no store holds the chat. */
     readonly waits?: ChatWaits;
+    readonly queue?: ChatQueue;
     /** Where it is kept, and what a load found open in it. */
     readonly keeper?: ChatKeeper | null;
     readonly leftOpen?: Map<string, readonly LeftOpenCall[]>;

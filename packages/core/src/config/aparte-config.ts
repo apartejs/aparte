@@ -41,12 +41,12 @@ import { applyLinkTarget, linkDecision, type AparteLinkDecision, type AparteLink
  */
 let heldImageNoted = false;
 import type { AparteElicitationPending, AparteElicitationPresenter, AparteElicitationRequest, AparteElicitationResult } from '../elicitation/types.js';
+import { askOnList } from '../elicitation/ask-on-list.js';
 import { AparteElicitationAbortError } from '../elicitation/types.js';
-import { WaitAbortError, type AparteWaitingAnswer } from '../session/chat-waits.js';
 import { escapeHtml } from '../utils/escape.js';
 import { hasPageEvents } from '../utils/page-events.js';
+import { configNear } from './config-slot.js';
 import { chatBoundaryOf, chatStoreNear } from '../utils/chat-boundary.js';
-import { uuid } from '../utils/uuid.js';
 import { ToolTable } from './tool-table.js';
 import type { AparteStepLabel } from './step-label.js';
 import type { AparteStreamRunEvent, StreamAdapterTarget } from '../client/run-events.js';
@@ -1730,34 +1730,14 @@ export class AparteConfig extends AparteLogicConfig {
      * A chat shows one question at a time: a second request in the same chat waits until the
      * first is answered or ends, and requests with no `target` share one queue.
      */
-    requestUserInput(request: AparteElicitationRequest): Promise<AparteElicitationResult> {
+    override requestUserInput(request: AparteElicitationRequest): Promise<AparteElicitationResult> {
         // On the list of what its chat waits for, where a panel, an app's inbox or a script answers it.
         const waits = chatStoreNear(request.target)?.waits;
         if (!waits) return this.askNear(request);
-        const { signal, message, schema, options = [], messageId } = request;
-        return waits.open({
-            kind: 'question', id: uuid(), origin: 'live',
-            get message() { return typeof message === 'function' ? message() : message; },
-            schema: schema ?? {
-                type: 'enum', allowOther: request.allowOther !== false,
-                options: options.map(({ value, label }) => ({ value, label: typeof label === 'function' ? label() : label })),
-            },
-            ...(messageId ? { messageId } : {}),
-        }, {
-            signal, request,
-            // A chat nobody answers for yet (an app's own loop, no client): the request finds its panel itself.
-            ...(waits.hasView || waits.watched ? {} : { present: (stop: AbortSignal) => this.askNear({ ...request, signal: stop }) as Promise<AparteWaitingAnswer> }),
-        }).then(
-            (answer): AparteElicitationResult => {
-                if (answer.action === 'decline') return { action: 'decline' };
-                // An app's own approval, answered from the list by the value of one of its options.
-                return { action: 'accept', content: request.kind === 'approval' && typeof answer.content === 'string' ? { option: answer.content } : answer.content };
-            },
-            (error: unknown) => {
-                if (!(error instanceof WaitAbortError)) throw error;
-                throw new AparteElicitationAbortError(error.reason === 'nobody' ? 'no-presenter' : 'aborted');
-            },
-        );
+        // A chat nobody answers for yet (an app's own loop, no client), or one that draws with another
+        // config: the request goes to the presenter of the config it was asked on.
+        const elsewhere = (configNear(request.target) ?? aparteGlobalConfig) !== this && this._presenterFor(request.target) !== undefined;
+        return askOnList(waits, request, elsewhere || !(waits.hasView || waits.watched) ? (signal) => this.askNear({ ...request, signal }) : undefined);
     }
 
     /** @internal Whether a request of the chat `target` is in would find somebody to present it. */

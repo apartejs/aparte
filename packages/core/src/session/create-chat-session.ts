@@ -74,7 +74,9 @@ export function createChatSession(options: AparteSessionOptions): AparteChatSess
 }
 
 /** @internal The same over a chat that exists: `parts`, whose store and turn it reads and drives. */
-export function sessionOver(options: AparteSessionOptions, parts: ChatParts = made(options)): AparteChatSession {
+export function sessionOver(options: AparteSessionOptions, given?: ChatParts): AparteChatSession {
+    const id = options.id ?? uuid();
+    const parts = given ?? made(options, id);
     const { config, ports: { schedule = inAMoment } = {}, whenBusy = 'queue' } = options;
     const { store, turn, ports } = parts;
     const readers = new Set<Listener>(), listReaders = new Set<Listener>();
@@ -87,17 +89,17 @@ export function sessionOver(options: AparteSessionOptions, parts: ChatParts = ma
     /** The conversation on its way into the store. In a variable: what every action awaits. */
     let opening: Promise<unknown> | undefined;
     let disposed = false;
-    /** Only a turn that ended well lets the queue go. */
-    let endedWell = true;
 
     // ── what is published ──────────────────────────────────────────────────
     let snapshot: AparteSessionSnapshot | null = null;
     let messageIds: readonly string[] = [];
+    let due = false;
     let cancel: Listener | null = null;
     let everything = false;
     const touched = new Set<string>();
 
     const publish = (): void => {
+        due = false;
         cancel = null;
         const all = everything, ids = [...touched];
         everything = false;
@@ -109,7 +111,11 @@ export function sessionOver(options: AparteSessionOptions, parts: ChatParts = ma
     /** `messageId`: that message alone changed, and the snapshot holds still. */
     const changed = (messageId?: string): void => {
         if (messageId === undefined) { snapshot = null; everything = true; } else touched.add(messageId);
-        if (!cancel && !disposed) cancel = schedule(publish);
+        if (due || disposed) return;
+        due = true;
+        const off = schedule(publish);
+        // One that publishes at once has nothing left to cancel.
+        if (due) cancel = off;
     };
 
     /** How much of each text was told already: some writers hand the whole of it, each time. */
@@ -142,7 +148,11 @@ export function sessionOver(options: AparteSessionOptions, parts: ChatParts = ma
         }
         changed(change.messageId);
     }));
-    held.push(turn.subscribe(() => changed()), store.waits.subscribe(() => changed()), store.queue.subscribe(() => changed()));
+    held.push(turn.subscribe(() => {
+        // What a person may do with a message turns on whether the chat is free.
+        for (const id of messageReaders.keys()) touched.add(id);
+        changed();
+    }), store.waits.subscribe(() => changed()), store.queue.subscribe(() => changed()));
 
     // ── what is said ───────────────────────────────────────────────────────
     const tell = <K extends keyof AparteSessionEvents>(type: K, event: AparteSessionEvents[K]): void =>
@@ -150,12 +160,15 @@ export function sessionOver(options: AparteSessionOptions, parts: ChatParts = ma
     held.push(store.onSent((messageId) => tell('sent', { messageId })));
     held.push(store.hear((name, detail) => {
         const type = name.replace('aparte-', '');
-        if (type === 'message-start') told.clear();
-        if (type === 'message-done') endedWell = true;
+        if (type === 'message-start') {
+            // A reply that goes on (Continue, a pause answered) was told up to here already.
+            told.clear();
+            for (const s of store.getMessage(String(detail['messageId']))?.segments ?? []) told.set(s.id, textOf(s)?.length ?? 0);
+        }
         // Stopped, and it says so: a reply the page cut is another thing (`'page'`), which can go on.
         if (type === 'message-aborted') store.update(String(detail['messageId']), { interrupted: 'user' });
-        // Nothing leaves behind the person's back once a reply was stopped, or failed.
-        if (type === 'message-aborted' || type === 'message-error') { endedWell = false; store.queue.hold(true); }
+        // Nothing leaves behind the person's back once a reply failed. Nor once it was stopped: the turn holds it then.
+        if (type === 'message-error') store.queue.hold(true);
         tell(type as keyof AparteSessionEvents, detail as never);
     }));
 
@@ -172,11 +185,14 @@ export function sessionOver(options: AparteSessionOptions, parts: ChatParts = ma
     }));
     /** The reply ended well: the first message that waited goes. */
     const sendNext = async (): Promise<AparteActResult> => {
-        if (disposed || turn.busy || store.queue.held || !endedWell) return REFUSED;
+        if (disposed || turn.busy || store.queue.held) return REFUSED;
         const next = store.queue.next();
         if (!next) return REFUSED;
         const { id: _id, ...draft } = next;
-        return post(draft);
+        const result = await post(draft);
+        // Refused (the model it needs is not chosen any more): it is still the person's message.
+        if (result.outcome === 'refused' && !disposed) store.queue.putBack(next);
+        return result;
     };
     const replace = (load: () => void): void => {
         turn.stop();
@@ -186,7 +202,6 @@ export function sessionOver(options: AparteSessionOptions, parts: ChatParts = ma
     };
 
     let users = 0;
-    const id = options.id ?? uuid();
     const session: AparteChatSession = Object.setPrototypeOf({
         id, config,
         get disposed() { return disposed; },
@@ -200,8 +215,8 @@ export function sessionOver(options: AparteSessionOptions, parts: ChatParts = ma
             const waiting = store.waits.list;
             return snapshot = {
                 conversationId: ports.conversationId() ?? null, messageIds,
-                status: !turn.busy ? 'idle' : waiting.length > 0 ? 'waiting' : 'running',
-                runningId: turn.runningId, waiting,
+                status: disposed || !turn.busy ? 'idle' : waiting.length > 0 ? 'waiting' : 'running',
+                runningId: disposed ? null : turn.runningId, waiting,
                 queue: store.queue.items as readonly AparteQueuedDraft[], queueHeld: store.queue.held,
             };
         },
@@ -212,7 +227,7 @@ export function sessionOver(options: AparteSessionOptions, parts: ChatParts = ma
             return { ...turn.can(messageId), versions: { index: Math.max(0, versions.indexOf(messageId)), count: Math.max(1, versions.length) } };
         },
         subscribe(listener: Listener) {
-            // Whoever reads the list can answer, and may come back: its questions wait from now on.
+            // Whoever reads the list can answer, and may come back (a phone shows another screen): its questions wait from now on.
             if (!store.waits.watched) store.waits.watchedWhile(() => !disposed);
             readers.add(listener);
             return () => { readers.delete(listener); };
@@ -240,12 +255,12 @@ export function sessionOver(options: AparteSessionOptions, parts: ChatParts = ma
             if (opening) await opening;
             if (disposed || (!draft.content && !draft.files?.length)) return REFUSED;
             if (turn.busy && whenBusy === 'refuse') return REFUSED;
-            if (!turn.busy || whenBusy === 'replace') return post(draft);
+            if (whenBusy === 'replace' || !(turn.busy || store.queue.held)) return post(draft);
             const { files, tokens, ...rest } = draft;
-            return {
-                outcome: 'queued',
-                messageId: store.queue.push({ ...rest, ...(files ? { files: [...files] as File[] } : {}), ...(tokens ? { tokens: [...tokens] } : {}) }),
-            };
+            // A message more is the person going on: what was held goes, and first.
+            const messageId = store.queue.push({ ...rest, ...(files ? { files: [...files] as File[] } : {}), ...(tokens ? { tokens: [...tokens] } : {}) });
+            void sendNext();
+            return { outcome: 'queued', messageId };
         },
         stop() { turn.stop(); },
         retry: (messageId: string, model?: { providerId?: string; modelId?: string }) => act(async () => (turn.can(messageId).retry ? turn.retry(messageId, model) : null)),
@@ -253,7 +268,7 @@ export function sessionOver(options: AparteSessionOptions, parts: ChatParts = ma
             act(async () => (turn.can(messageId).edit ? turn.edit(messageId, content, mode) : null)),
         continue: (messageId: string) => act(() => turn.continue(messageId)),
         switchVersion(messageId: string, to: 'prev' | 'next') {
-            if (turn.busy) return false;
+            if (disposed || turn.busy) return false;
             const versions = store.getBranches(messageId);
             const at = versions.indexOf(messageId);
             const next = at < 0 ? undefined : versions[at + (to === 'next' ? 1 : -1)];
@@ -264,7 +279,11 @@ export function sessionOver(options: AparteSessionOptions, parts: ChatParts = ma
         answer: (waitingId, answer) => store.waits.answer(waitingId, answer),
         resume: () => act(() => turn.resume()),
         takeQueued: (messageId?: string) => store.queue.take(messageId) as AparteQueuedDraft[],
-        sendQueued() { endedWell = true; store.queue.hold(false); return sendNext(); },
+        async sendQueued() {
+            const [first] = store.queue.items;
+            store.queue.hold(false);
+            return turn.busy && first ? { outcome: 'queued', messageId: first.id } : sendNext();
+        },
 
         append: (message: AparteMessage) => store.append(message),
         update: (messageId: string, updates: Partial<AparteMessage>) => store.update(messageId, updates),
@@ -299,6 +318,7 @@ export function sessionOver(options: AparteSessionOptions, parts: ChatParts = ma
             disposed = true;
             turn.stop();
             cancel?.();
+            snapshot = null;
             for (const release of held) release();
             for (const listeners of [readers, listReaders, messageReaders, events, deltas, ends]) listeners.clear();
         },
@@ -322,8 +342,8 @@ export function sessionOver(options: AparteSessionOptions, parts: ChatParts = ma
 }
 
 /** A chat of its own, for a session nothing else holds. */
-function made(options: AparteSessionOptions): ChatParts {
+function made(options: AparteSessionOptions, id: string): ChatParts {
     const store = new ChatStore(() => options.config);
-    const ports = portsWithoutPage(store, options);
+    const ports = portsWithoutPage(store, { ...options, id });
     return { store, ports, turn: new ChatSession(store, options.config, options, ports) };
 }

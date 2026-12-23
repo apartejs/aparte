@@ -81,6 +81,7 @@ interface Entry {
     /** Ask there from now on, and no more where it was asked before. `null`: nowhere, it waits. */
     show(view: WaitView | null): void;
     answer(answer: AparteWaitingAnswer): Promise<boolean>;
+    stop(): void;
 }
 
 export class ChatWaits {
@@ -125,6 +126,9 @@ export class ChatWaits {
         return this._entries.get(id)?.answer(answer) ?? Promise.resolve(false);
     }
 
+    /** The reply was stopped: what it asked is over, a question asked with no signal of its own included. */
+    stop(): void { for (const entry of [...this._entries.values()]) entry.stop(); }
+
     private _changed(): void {
         this._list = [...this._entries.values()].map((e) => e.item);
         for (const listener of [...this._listeners]) listener();
@@ -161,8 +165,14 @@ export class ChatWaits {
             };
             const ask = (put: (signal: AbortSignal) => Promise<AparteWaitingAnswer>): void => {
                 const here = asking = new AbortController();
-                put(here.signal).then(
-                    (given) => { if (asking === here) void answer(given); },
+                // A view that throws is one that refused to ask.
+                new Promise<AparteWaitingAnswer>((given) => { given(put(here.signal)); }).then(
+                    (given) => {
+                        if (asking !== here) return;
+                        // It closed on its own answer: its signal says that a question ended without one.
+                        asking = null;
+                        void answer(given);
+                    },
                     (error: unknown) => {
                         if (asking !== here) return;
                         // A view that turned out to have no panel is no answer: the app that reads
@@ -178,7 +188,7 @@ export class ChatWaits {
                 asking = null;
                 if (view) ask((stop) => view(item, request, stop));
             };
-            this._entries.set(id, { item, show, answer });
+            this._entries.set(id, { item, show, answer, stop: onStop });
             signal?.addEventListener('abort', onStop, { once: true });
             this._changed();
             // Answered, or stopped, by whoever heard of it just now.

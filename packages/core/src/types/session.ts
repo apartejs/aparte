@@ -63,12 +63,12 @@ export interface AparteSessionSnapshot {
     readonly conversationId: string | null;
     readonly messageIds: readonly string[];
     readonly status: 'idle' | 'running' | 'waiting';
-    /** The reply being written. */
+    /** The reply being written, or about to be: its key or its files are being read. */
     readonly runningId: string | null;
     /** Everything a person must answer, in the order it was asked. */
     readonly waiting: readonly AparteWaiting[];
     readonly queue: readonly AparteQueuedDraft[];
-    /** The reply was stopped or failed: what waits its turn no longer leaves on its own. */
+    /** The reply was stopped or failed: what waits no longer leaves on its own, until `sendQueued()` or another `send`. */
     readonly queueHeld: boolean;
 }
 
@@ -80,9 +80,14 @@ export interface AparteMessageAbilities {
     readonly versions: { readonly index: number; readonly count: number };
 }
 
-/** `ended`: the reply is over, however it ended. `queued`: it waits its turn, under `messageId`. `refused`: nothing moved. */
+/**
+ * `ended`: the reply is over, well, stopped or failed: its `status`, and `message-done` or
+ * `message-error`, say which. `queued`: it waits its turn. `refused`: nothing moved. Another outcome may
+ * be added in a minor: give your `switch` a default.
+ */
 export interface AparteActResult {
     readonly outcome: 'ended' | 'queued' | 'refused';
+    /** The reply. `null`: there is none, no provider could answer. For `queued`, the id it has in `queue`. */
     readonly messageId: string | null;
 }
 
@@ -116,7 +121,7 @@ export interface AparteSessionOptions extends AparteTurnOptions {
 export interface AparteChatSession {
     readonly id: string;
     readonly config: AparteLogicConfig;
-    /** Over: every action is refused from now on. */
+    /** Over: every action is refused from now on, and nobody is told of a write. */
     readonly disposed: boolean;
 
     // ── read ──
@@ -124,6 +129,10 @@ export interface AparteChatSession {
     getMessage(id: string): AparteMessage | undefined;
     getMessages(): readonly AparteMessage[];
     can(messageId: string): AparteMessageAbilities;
+    /**
+     * Told when the snapshot changes. From the first call on, somebody reads what waits for a person: an
+     * approval waits for `answer()`, even while nobody listens, until `stop()` or `dispose()`.
+     */
     subscribe(listener: () => void): AparteUnsubscribe;
     subscribeMessage(id: string, listener: () => void): AparteUnsubscribe;
     subscribeMessages(listener: () => void): AparteUnsubscribe;
@@ -149,7 +158,7 @@ export interface AparteChatSession {
     resume(): Promise<AparteActResult>;
     /** Take one queued message back, or all of them. */
     takeQueued(id?: string): AparteQueuedDraft[];
-    /** Let a held queue go. */
+    /** Let a held queue go: the first message now, or once the reply being written has ended. */
     sendQueued(): Promise<AparteActResult>;
     /** What is being typed and not sent. Tells nobody: the field that shows it is the reader. */
     draft: string;

@@ -17,10 +17,9 @@
  */
 
 import { aparteGlobalConfig, AparteConfig } from './aparte-config.js';
-import { CONFIG_SLOT } from './config-slot.js';
+import { APARTE_HOST_ATTR, CONFIG_SLOT, configNear } from './config-slot.js';
 
-/** Marks an element as an instance-config boundary (used by `closest()`). */
-export const APARTE_HOST_ATTR = 'data-aparte-host';
+export { APARTE_HOST_ATTR };
 
 
 interface ConfigHost {
@@ -131,14 +130,7 @@ export function detachConfig(el: HTMLElement): void {
  * broken.
  */
 export function resolveConfig(el: Element | null | undefined): AparteConfig {
-    const selector = `[${APARTE_HOST_ATTR}]`;
-    let host = el?.closest?.(selector) as (Element & ConfigHost) | null | undefined;
-    // Only `attachConfig` fills the slot. An element that merely WEARS the attribute (a
-    // `<div data-aparte-host>` in a reply, a server-rendered host a wrapper has not bound
-    // yet) is not a boundary: walking past it keeps what is inside it on the chat's config
-    // rather than the page's.
-    while (host && !host[CONFIG_SLOT]) host = host.parentElement?.closest(selector) as (Element & ConfigHost) | null;
-    return host?.[CONFIG_SLOT] ?? aparteGlobalConfig;
+    return (configNear(el) as AparteConfig | undefined) ?? aparteGlobalConfig;
 }
 
 // ─── Render context ──────────────────────────────────────────────────────────
