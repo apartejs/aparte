@@ -6,6 +6,7 @@
  * `AparteToolUI` (`aparteToolUI` in Angular). The same four checks run against each.
  */
 import { test, expect, type Page } from '@playwright/test';
+import { declaredMajor } from '../helpers/declared-major';
 
 const EDITOR = 'aparte-composer-input [contenteditable], aparte-composer-input textarea';
 const ASSISTANT = 'aparte-chat-bubble[data-role="assistant"]';
@@ -19,8 +20,8 @@ async function send(page: Page, text: string): Promise<void> {
 
 /**
  * The page the server rendered — checked, since a framework that cannot render falls back to a
- * client render and every check after this would pass on no server render at all (Angular 21
- * does, for a host it was not told about) — then live: the elements defined, the client running.
+ * client render and every check after this would pass on no server render at all (Angular does
+ * since 21, for a host it was not told about) — then live: the elements defined, the client running.
  */
 async function openHydrated(page: Page): Promise<void> {
     const response = await page.goto('/');
@@ -34,6 +35,12 @@ test('the server sends the chat shell', async ({ request, baseURL }) => {
     expect(html).toMatch(/data-aparte-chat|<aparte-chat/);
     expect(html).toContain('<aparte-composer');
     expect(html).toContain('Ask me anything');
+});
+
+test('the page is rendered by the Angular its fixture is for', async ({ request, baseURL }, testInfo) => {
+    test.skip(!testInfo.project.name.startsWith('angular'), 'the Angular fixtures');
+    const html = await (await request.get(baseURL!)).text();
+    expect(html).toMatch(new RegExp(`ng-version="${declaredMajor(`ssr/${testInfo.project.name}`, '@angular/core')}\\.`));
 });
 
 test('the page hydrates with no hydration warning or error', async ({ page }) => {

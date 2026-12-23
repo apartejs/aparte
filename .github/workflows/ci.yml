@@ -591,11 +591,12 @@ jobs:
   #
   # One job per example, each booting only that example's dev server through E2E_ONLY. The
   # full suite runs on vanilla, in Chromium and in WebKit, each cut in two halves (194 tests
-  # each); every framework runs its own suite in Chromium; in WebKit the frameworks run their
-  # smoke suite, together (see WEBKIT_SMOKE_ONLY in e2e/playwright.config.ts); Firefox runs
-  # its reduced set. Numbered shards used to cut one list in consecutive blocks, each booting
-  # all six servers, and a red `e2e (4)` said nothing about where to look. The ruleset
-  # requires each `e2e (name)`, and `check:e2e-projects` fails when a project is in no job.
+  # each); every framework runs its own suite in Chromium (Angular on 21 and on 22, in one
+  # job); in WebKit the frameworks run their smoke suite, together (see WEBKIT_SMOKE_ONLY in
+  # e2e/playwright.config.ts); Firefox runs its reduced set. Numbered shards used to cut one
+  # list in consecutive blocks, each booting all six servers, and a red `e2e (4)` said nothing
+  # about where to look. The ruleset requires each `e2e (name)`, and `check:e2e-projects` fails
+  # when a project is in no job.
   e2e:
     name: e2e (${{ matrix.name }})
     needs: [scope, packages]
@@ -614,7 +615,7 @@ jobs:
           - { name: vue, app: 'vue', projects: --project=vue, shard: '' }
           - { name: svelte4, app: 'svelte4', projects: --project=svelte4, shard: '' }
           - { name: svelte5, app: 'svelte5', projects: --project=svelte5, shard: '' }
-          - { name: angular, app: 'angular,agents-sdk', projects: --project=angular --project=agents-sdk, shard: '' }
+          - { name: angular, app: 'angular,angular22,agents-sdk', projects: --project=angular --project=angular22 --project=agents-sdk, shard: '' }
           - { name: frameworks-webkit, app: 'react,vue,svelte4,svelte5', projects: --project=react-webkit --project=vue-webkit --project=svelte4-webkit --project=svelte5-webkit, shard: '' }
           - { name: firefox, app: 'vanilla,react', projects: --project=vanilla-firefox --project=react-firefox, shard: '' }
     # Runs INSIDE Playwright's own image: the browsers and the system libraries
@@ -671,7 +672,7 @@ jobs:
           retention-days: 7
 
   # The meta-framework fixtures (e2e/ssr/*): one page each in Next, Nuxt, SvelteKit and
-  # Angular SSR, built for production and started as they ship, then checked in Chromium —
+  # Angular SSR (21 and 22), built and started as they ship, then checked in Chromium —
   # the server's HTML, a hydration with no mismatch, a streamed reply, a tool call drawn by the
   # framework's own component. The examples' dev servers cannot prove a server render: none of
   # them renders on a server.

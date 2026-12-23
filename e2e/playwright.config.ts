@@ -1,11 +1,12 @@
 import { defineConfig, devices } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
+import { canRunAngular22 } from './helpers/angular22';
 
 /**
  * Browser smoke E2E across every example.
  *
- * One Playwright config boots all six example apps and drives them through the
+ * One Playwright config boots every example app and drives them through the
  * SAME set of framework-boundary assertions (mount without runtime errors, the
  * model selector populates + ungates the composer, a message streams a reply in
  * the right order, and the transcript scrolls once it overflows). Everything the
@@ -27,6 +28,8 @@ const PORTS = {
     'vanilla-dist': 5306,
     // The same app as `svelte`, on Svelte 5 — see apps/examples/svelte5/README.
     svelte5: 5307,
+    // The same app as `angular`, its very sources, on Angular 22 — see apps/examples/angular22/README.
+    angular22: 5309,
 } as const;
 
 type AppKey = keyof typeof PORTS;
@@ -42,6 +45,7 @@ const APP_DIRS: Record<AppKey, string> = {
     vanilla: 'apps/examples/vanilla',
     'vanilla-dist': 'apps/examples/vanilla-dist',
     angular: 'apps/examples/angular',
+    angular22: 'apps/examples/angular22',
 };
 
 // Vite dev server for `app`, forcing the port.
@@ -90,8 +94,22 @@ function viteServer(app: AppKey) {
     };
 }
 
+// Angular uses its own CLI dev server (no Vite command to run). Same reasoning as viteServer: the
+// CLI's own JS entry, no shim.
+function angularServer(app: 'angular' | 'angular22') {
+    return {
+        command: `node node_modules/@angular/cli/bin/ng.js serve --port ${PORTS[app]}`,
+        url: url(app),
+        cwd: resolve(rootDir, APP_DIRS[app]),
+        reuseExistingServer: reuseServers,
+        timeout: 180_000,
+        stdout: 'pipe' as const,
+        stderr: 'pipe' as const,
+    };
+}
+
 // The apps under test. `E2E_ONLY=react,vanilla` narrows the boot set (and the
-// started servers) during local iteration; unset → all six.
+// started servers) during local iteration; unset → all of them.
 /** The loop on a server, for `agent-loop.spec.ts`: `apps/examples/_shared/agent-server.mjs`. */
 const AGENT_PORT = 5399;
 const AGENT_SERVER = {
@@ -113,23 +131,14 @@ const APPS: Record<AppKey, { server: ReturnType<typeof viteServer> }> = {
     svelte5: { server: viteServer('svelte5') },
     vanilla: { server: viteServer('vanilla') },
     'vanilla-dist': { server: viteServer('vanilla-dist') },
-    // Angular uses its own CLI dev server (no Vite).
-    angular: {
-        server: {
-            // Same reasoning as viteServer: the Angular CLI's own JS entry, no shim.
-            command: `node node_modules/@angular/cli/bin/ng.js serve --port ${PORTS.angular}`,
-            url: url('angular'),
-            cwd: resolve(rootDir, APP_DIRS.angular),
-            reuseExistingServer: reuseServers,
-            timeout: 180_000,
-            stdout: 'pipe' as const,
-            stderr: 'pipe' as const,
-        },
-    },
+    angular: { server: angularServer('angular') },
+    angular22: { server: angularServer('angular22') },
 };
 
 const only = process.env.E2E_ONLY?.split(',').map((s) => s.trim()).filter(Boolean) as AppKey[] | undefined;
-const selected = (Object.keys(APPS) as AppKey[]).filter((k) => !only || only.includes(k));
+const selected = (Object.keys(APPS) as AppKey[])
+    .filter((k) => !only || only.includes(k))
+    .filter((k) => k !== 'angular22' || canRunAngular22());
 
 /**
  * The Agent Builder article's demo: an OpenAI Agents SDK agent served over AG-UI by
@@ -367,6 +376,9 @@ const HANDOFF = /[\\/]handoff\.spec\.ts$/;
 // controller's, which every wrapper uses as it is; the variable is the browser's unload.
 const REPLY_RELOAD = /[\\/]reply-survives-reload\.spec\.ts$/;
 
+// The two Angular benches are the same sources: this one checks that each runs its own major.
+const ANGULAR_MAJOR = /angular-major\.spec\.ts/;
+
 // Which specs a given app runs.
 //
 // - Every framework app runs the boundary smoke + the a11y scan: those are about
@@ -400,10 +412,11 @@ const suiteFor = (k: AppKey): RegExp[] =>
     // content projection). Parity is exactly what it is for, so it does not get the
     // "prove it twice and trust the rest" treatment the deep suites get.
     k === 'svelte4' ? [SMOKE, TESTING_GUIDE, REAL, AXE, CONTROLLED, TOOLBAR, TYPE_TO_FOCUS, ARROW_UP_EDIT, CHAT_SITE, AGENT_LOOP, PLUGIN_CARDS, SUBAGENTS, THREAD_STILL, LINKS, HANDOFF] :
-    // Angular also runs OVERLAY: its wrapper binds `overlay-composer` in the update pass, after
-    // the viewport has connected — the one binding that reaches core late. React, Vue and Svelte
-    // set it before the element is inserted, so only Angular proves the viewport follows it.
-    [SMOKE, TESTING_GUIDE, REAL, AXE, CONTROLLED, TOOLBAR, TYPE_TO_FOCUS, ARROW_UP_EDIT, CHAT_SITE, AGENT_LOOP, FRAMEWORK_TOOL_UI, PLUGIN_CARDS, SUBAGENTS, THREAD_STILL, LINKS, HANDOFF, ...(k === 'angular' ? [OVERLAY] : [])];
+    // Angular, on both its majors, also runs OVERLAY: its wrapper binds `overlay-composer` in the
+    // update pass, after the viewport has connected — the one binding that reaches core late.
+    // React, Vue and Svelte set it before the element is inserted, so only Angular proves the
+    // viewport follows it.
+    [SMOKE, TESTING_GUIDE, REAL, AXE, CONTROLLED, TOOLBAR, TYPE_TO_FOCUS, ARROW_UP_EDIT, CHAT_SITE, AGENT_LOOP, FRAMEWORK_TOOL_UI, PLUGIN_CARDS, SUBAGENTS, THREAD_STILL, LINKS, HANDOFF, ...(k === 'angular' || k === 'angular22' ? [OVERLAY, ANGULAR_MAJOR] : [])];
 
 // Also run under WebKit (Safari engine) — the browser where custom-element
 // upgrade, Shadow DOM and CSS-variable behaviour is most likely to diverge from

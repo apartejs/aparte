@@ -1,0 +1,13 @@
+{
+  "extends": "../angular/tsconfig.json",
+  "compilerOptions": {
+    "outDir": "./dist/out-tsc",
+    // ONE Angular, as in the Angular example, and this app's: the shared sources sit beside
+    // that example's Angular 21, so without these they would resolve to it.
+    "paths": {
+      "@angular/*": ["./node_modules/@angular/*"],
+      "rxjs": ["./node_modules/rxjs"],
+      "rxjs/*": ["./node_modules/rxjs/*"]
+    }
+  }
+}
