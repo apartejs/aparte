@@ -44,6 +44,8 @@ export type ChatStoreChange =
     | { type: 'segment-removed'; messageId: string; segmentId: string }
     | { type: 'usage'; messageId: string; usage: AparteUsage }
     | { type: 'step'; messageId: string; name: string | null; detail?: Record<string, unknown> }
+    /** Kept in a conversation from now on, or in none. */
+    | { type: 'conversation' }
     /** The path is another one: a version was added or chosen, a tree was read. */
     | { type: 'path' }
     | { type: 'removed'; messageIds: string[] }
@@ -126,6 +128,14 @@ export class ChatStore implements ChatWrites {
     readonly queue = new ChatQueue();
     /** What a person must answer before the reply goes on. */
     readonly waits = new ChatWaits();
+    private _conversationId: string | null = null;
+    /** The conversation these messages are kept in. Written by whoever keeps it. */
+    get conversationId(): string | null { return this._conversationId; }
+    set conversationId(id: string | null) {
+        if (id === this._conversationId) return;
+        this._conversationId = id;
+        this._emit({ type: 'conversation' });
+    }
     private readonly _listeners = new Set<(change: ChatStoreChange) => void>();
 
     /** `config`: asked again at each use, so a chat given another config parses and stamps with it. */

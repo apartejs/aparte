@@ -488,6 +488,9 @@ export class AparteConversationManager {
         return run;
     }
 
+    /** @internal Settles once the writes already made to `id` have landed, or failed. */
+    async written(id: string): Promise<void> { await this._writing.get(id); }
+
     /** Runs `write` once the writes already made to `id` have landed; the caller sees its own outcome. */
     private _inOrder(id: string, write: () => Promise<void>): Promise<void> {
         const previous = this._writing.get(id);

@@ -30,7 +30,7 @@ function byId(tree: Tree): Map<string, Node> {
 }
 
 /** A transcript as a tree: a flat list is one path. */
-function treeOf({ messages, tree }: Transcript): Tree {
+export function treeOf({ messages, tree }: Transcript): Tree {
     return tree ?? {
         headId: messages.at(-1)?.id ?? null,
         messages: messages.map((message, i) => ({ message, parentId: messages[i - 1]?.id ?? null })),

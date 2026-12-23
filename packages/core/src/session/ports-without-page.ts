@@ -17,7 +17,7 @@ export function portsWithoutPage(store: ChatStore, { config, ports = {} }: { con
         files: filesThrough(ports.readFile),
         chatConfig: () => config,
         chatId: () => undefined,
-        conversationId: () => undefined,
+        conversationId: () => store.conversationId ?? undefined,
         autoReplies: (conversationId) => config.getAutoReply(conversationId),
         emitLifecycleEvent: store.say,
         observe: () => false,

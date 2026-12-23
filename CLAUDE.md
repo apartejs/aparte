@@ -73,7 +73,10 @@ apartejs/
   message tree and is the one place it is written (a value read never changes: each write puts a new
   object), `ChatSession` runs the turns, one per chat. What only a page can do it asks through
   `SessionPorts`, which `client/page-ports.ts` answers. `AparteClient` turns an event into a call on
-  the session of its chat; the viewport and a wrapper's host draw the store. Nothing in `session/`
+  the session of its chat; the viewport and a wrapper's host draw the store. A chat that opens another
+  conversation draws another store (`show-store.ts`). ONE file saves: `conversations/conversation-keeper.ts`,
+  one keeper per conversation, holding its messages and never the element, for a session (`linkConversation`)
+  and for the page (the controller). Nothing in `session/`
   imports what draws (`the-session-knows-no-page.test.ts`), and it compiles without the DOM library.
 - A test of a turn uses `packages/core/src/__tests__/turn-harness.ts`: events in, requests and
   messages out. Never a private method of the client or the session.

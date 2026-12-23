@@ -94,6 +94,29 @@ A new `kind` may come in a later version: give a `switch` over it a default.
 Somebody has to be able to answer. With no subscriber and no
 [`approvalResolver`](/guides/tools/), an approval stops the reply and says so in the console.
 
+## Keep it
+
+A link opens the conversation, or creates it at the first message, saves it as it goes, and takes in what
+another chat or another tab wrote in it.
+
+```ts
+import { AparteConversationManager, linkConversation, type AparteChatSession, type AparteStorageAdapter } from '@aparte/core/logic';
+
+declare const session: AparteChatSession;     // the one above
+declare const adapter: AparteStorageAdapter;   // yours, or @aparte/storage-idb in a browser
+
+const manager = new AparteConversationManager(adapter);
+const link = linkConversation(session, manager, {
+  id: null,                                    // or the id of the conversation to open
+  onCreated: (id) => console.log('kept as', id),
+});
+await link.ready;
+await session.send('Remember this.');
+await link.save();                             // now, before the app goes to the background
+```
+
+One conversation per session: to show another, make another session.
+
 ## Files
 
 A `File` of a browser or of Node is read as it is. Elsewhere, hand over a name, a type and an address, and
@@ -114,7 +137,8 @@ await photos.send({ content: 'What is this?', files: [{ name: 'photo.jpg', type:
 
 ## Close it
 
-Whoever makes a session closes it. `dispose()` cuts the request and refuses what comes after. A view that shows a session while it is mounted calls `activate()`, and what it returns when it leaves:
+Whoever makes a session closes it. `dispose()` cuts the request, keeps what had arrived, and refuses what comes
+after. A view that shows a session while it is mounted calls `activate()`, and what it returns when it leaves:
 the session closes once the last one has let go.
 
 ## The types
@@ -122,7 +146,7 @@ the session closes once the last one has let go.
 | Type | What it is |
 | --- | --- |
 | `AparteSessionOptions` | what `createChatSession` takes: the `config`, the options of a turn (`AparteTurnOptions`), and `id`, `initial`, `ports`, `whenBusy` |
-| `ApartePorts` | what the place it runs in gives it: `schedule`, `readFile`, `warn` |
+| `ApartePorts` | what the place it runs in gives it: `schedule`, `readFile`, `lock`, `warn` |
 | `AparteChatSession` | the session |
 | `AparteSessionSnapshot` | what `getSnapshot()` returns |
 | `AparteDraft`, `AparteQueuedDraft`, `AparteFileRef` | a message to send, one that waits its turn, a file of either |
@@ -131,6 +155,7 @@ the session closes once the last one has let go.
 | `AparteSessionEvents` | the names `on()` takes, and what each one says |
 | `AparteWaiting` | what waits: an `AparteWaitingApproval` or an `AparteWaitingQuestion` |
 | `AparteWaitingAnswer` | what `answer()` takes |
+| `AparteConversationLinkOptions`, `AparteConversationLink` | what `linkConversation` takes, and what it returns |
 | `AparteUnsubscribe` | what `subscribe`, `on` and `activate` return |
 
 ## Next
@@ -138,6 +163,7 @@ the session closes once the last one has let go.
 <Cards
     cards={[
         { href: '/guides/bring-your-own-loop/', title: 'Your own loop', line: 'The chat shows a loop that runs elsewhere.' },
+        { href: '/guides/conversation-persistence/', title: 'Save conversations', line: 'The storage a link writes to.' },
         { href: '/guides/tools/', title: 'Tools', line: 'What the model can call, and what needs a yes.' },
     ]}
 />

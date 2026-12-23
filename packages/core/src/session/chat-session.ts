@@ -317,7 +317,7 @@ export class ChatSession {
         // it begins with a key to resolve and files to read, and a person who opens another
         // conversation in that time has not moved this message — it was written, and is
         // saved, in this one. Absent when the chat has none.
-        const conversationId = this._ports.conversationId();
+        let conversationId = this._ports.conversationId();
         // The AI turned off for this conversation: the message is shown and announced below,
         // and no turn starts. Read now, with the conversation, for the same reason.
         const autoReply = this._ports.autoReplies(conversationId);
@@ -359,6 +359,8 @@ export class ChatSession {
             draft.messageId = echoedId;
         }
         if (typeof draft.messageId === 'string') this._store.sent?.(draft.messageId);
+        // The first message creates its conversation, whose id is known by now.
+        conversationId ??= this._ports.conversationId();
         // Nobody to answer from here: whoever does writes into the chat.
         if (!autoReply) return { messageId: null };
         // The message just sent, by the id whoever echoed it wrote on the send: an app may

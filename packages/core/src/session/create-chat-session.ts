@@ -19,6 +19,20 @@ import type { SessionPorts } from './ports.js';
 type Listener = () => void;
 type Delta = Parameters<Parameters<AparteChatSession['onDelta']>[0]>[0];
 
+/** What core itself does with a session, and an app never needs. */
+export interface SessionInternals {
+    readonly store: ChatStore;
+    readonly turn: ChatSession;
+    /** Every action waits for `ready` from now on: a conversation on its way would take its place. */
+    openingUntil(ready: Promise<unknown>): void;
+    /** Run once the session is disposed of, before its reply is cut. */
+    onDispose(run: Listener): Listener;
+}
+/** `Symbol.for`, and a slot: found through a framework's wrapping, and by another copy of core. */
+const INTERNALS = Symbol.for('aparte.sessionInternals');
+export const internalsOf = (session: AparteChatSession): SessionInternals =>
+    (session as unknown as Record<symbol, SessionInternals>)[INTERNALS]!;
+
 /** The chat a session is made over, when something else made it already: a page's. */
 export interface ChatParts {
     readonly store: ChatStore;
@@ -67,6 +81,9 @@ export function sessionOver(options: AparteSessionOptions, parts: ChatParts = ma
     const deltas = new Set<(delta: Delta) => void>();
     /** What this session listens to, let go of when it is over. */
     const held: Listener[] = [];
+    const ends = new Set<Listener>();
+    /** The conversation on its way into the store. In a variable: what every action awaits. */
+    let opening: Promise<unknown> | undefined;
     let disposed = false;
     /** Only a turn that ended well lets the queue go. */
     let endedWell = true;
@@ -110,6 +127,9 @@ export function sessionOver(options: AparteSessionOptions, parts: ChatParts = ma
                 touched.add(change.message.id);
                 changed();
                 return;
+            case 'conversation':
+                changed();
+                return;
             case 'path': case 'removed': case 'cleared':
                 for (const id of messageReaders.keys()) touched.add(id);
                 changed();
@@ -139,6 +159,7 @@ export function sessionOver(options: AparteSessionOptions, parts: ChatParts = ma
 
     // ── actions ────────────────────────────────────────────────────────────
     const act = async (run: () => Promise<ActEnd>): Promise<AparteActResult> => {
+        if (opening) await opening;
         if (disposed) return REFUSED;
         const end = await run();
         if (!turn.busy) void Promise.resolve().then(sendNext);
@@ -214,6 +235,7 @@ export function sessionOver(options: AparteSessionOptions, parts: ChatParts = ma
 
         async send(given: string | AparteDraft) {
             const draft: AparteDraft = typeof given === 'string' ? { content: given } : given;
+            if (opening) await opening;
             if (disposed || (!draft.content && !draft.files?.length)) return REFUSED;
             if (turn.busy && whenBusy === 'refuse') return REFUSED;
             if (!turn.busy || whenBusy === 'replace') return post(draft);
@@ -271,13 +293,24 @@ export function sessionOver(options: AparteSessionOptions, parts: ChatParts = ma
         },
         dispose() {
             if (disposed) return;
+            for (const run of [...ends]) run();
             disposed = true;
             turn.stop();
             cancel?.();
             for (const release of held) release();
-            for (const listeners of [readers, listReaders, messageReaders, events, deltas]) listeners.clear();
+            for (const listeners of [readers, listReaders, messageReaders, events, deltas, ends]) listeners.clear();
         },
     } satisfies AparteChatSession, SESSION);
+
+    Object.defineProperty(session, INTERNALS, {
+        value: {
+            store, turn,
+            openingUntil(ready) {
+                const mine: Promise<unknown> = opening = ready.catch(() => { /* whoever opens it says so */ }).then(() => { if (opening === mine) opening = undefined; });
+            },
+            onDispose(run) { ends.add(run); return () => { ends.delete(run); }; },
+        } satisfies SessionInternals,
+    });
 
     if (options.initial) {
         if ('messages' in options.initial) store.importTree(options.initial);

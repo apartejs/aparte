@@ -59,6 +59,7 @@ export { withoutAbandonedTurns } from './client/wire-history.js';
 
 // ── A chat: the conversation, its turns, what waits for a person ─────────────
 export { createChatSession } from './session/create-chat-session.js';
+export { linkConversation, type AparteConversationLink, type AparteConversationLinkOptions } from './conversations/link-conversation.js';
 export type {
     AparteActResult, AparteChatSession, AparteDraft, AparteFileRef, AparteMessageAbilities, ApartePorts, AparteQueuedDraft,
     AparteSessionEvents, AparteSessionOptions, AparteSessionSnapshot, AparteTurnOptions, AparteUnsubscribe, AparteWaiting,

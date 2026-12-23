@@ -17,7 +17,7 @@ const VALUES = [
     'AparteLogicConfig', 'AparteMessageRepository', 'AparteStreamParser',
     'authorTypeOf', 'contentToText', 'createAgentStreamRunner', 'createChatSession', 'createModelCatalogue', 'createSegmentList',
     'estimateTokens', 'estimateWireTokens', 'formatDuration', 'historyFromCheckpoint', 'isAwaitingReply',
-    'isFormatAdapter', 'isModelReply', 'isSegmentSettled', 'measureContext', 'parseAparteEventStream',
+    'isFormatAdapter', 'isModelReply', 'isSegmentSettled', 'linkConversation', 'measureContext', 'parseAparteEventStream',
     'parseMarkdownToSegments', 'pluralize', 'readableToAsyncIterable', 'runSubAgent', 'segmentDuration', 'segmentTiming',
     'startSubAgent', 'toolRefusal', 'uuid', 'withoutAbandonedTurns',
 ];

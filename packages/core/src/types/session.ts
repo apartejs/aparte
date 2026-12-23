@@ -47,6 +47,13 @@ export interface ApartePorts {
      * Absent: Web Locks where the platform has them, else this page alone.
      */
     lock?(name: string, wait?: boolean): Promise<(() => void) | null>;
+    /**
+     * Take `name` and get back what lets go of it; `null` at once when somebody else has it
+     * (`wait`: once they let go). One holder per name, across everything that shares the storage:
+     * it is what keeps two pages from running one approved call twice. Absent: Web Locks where the
+     * platform has them, else this page alone.
+     */
+    lock?(name: string, wait?: boolean): Promise<(() => void) | null>;
     /** Where a warning goes. Absent: the console. */
     warn?(message: string, error?: unknown): void;
 }

@@ -501,6 +501,7 @@
       "isModelReply",
       "isSafeUrl",
       "isSegmentSettled",
+      "linkConversation",
       "measureContext",
       "mountActions",
       "mountButton",
