@@ -520,8 +520,7 @@ describe('@aparte/plugin-streaming-markdown — maths, with a maths renderer reg
             const code = target.querySelector('code.language-math')!;
             mid = { open: code.hasAttribute('data-aparte-open'), drawn: target.querySelector('.aparte-code-drawing b')?.textContent ?? null };
         });
-        // The fork holds its last character back, to see what it opens.
-        expect(mid).toEqual({ open: true, drawn: '\\frac{1}{3} + ' });
+        expect(mid).toEqual({ open: true, drawn: '\\frac{1}{3} + x' });
     });
 
     /** Every source a placeholder held at any point of the stream, and at its end. */
@@ -637,6 +636,11 @@ describe('@aparte/plugin-streaming-markdown — a mark the reply never closes', 
         writer.end();
         expect(target.innerHTML).toBe('<p>dépasse 2**31 ms, puis <strong>gras</strong> fin.</p>');
         expect(target.querySelector('strong')).toBe(bold);
+    });
+
+    it('shows the last letter it has when the reply pauses', () => {
+        writer.write('Checking the notes now');
+        expect(target.textContent).toBe('Checking the notes now');
     });
 
     it('gives brackets and a backtick back as they were typed', () => {
