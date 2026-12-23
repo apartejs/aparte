@@ -9,6 +9,7 @@ guide:
 ---
 
 import Cards from '../../../components/content/Cards.astro';
+import { Tabs, TabItem } from '../../../components/content/tabs';
 
 The chat never draws a button by itself: it asks for a **role** — "a button named Retry", "a menu for
 this conversation" — and a **kit** says how that role is drawn. aparté's look is one of these kits.
@@ -147,6 +148,124 @@ without components does not download it.
 `slot.picked` is `true` while a choice is acting: what `update` says then has to be on the page when it
 returns. `filterGroups(groups, query)` is there for a list whose library has no search, and
 `mountedRoles()` counts what is mounted, to check that a page leaves nothing behind.
+
+## Use the components of your app
+
+In a React, Vue, Svelte or Angular app, a role is a component of yours, around the button or the
+dialog your design system already has. It receives the props of the role, and it is drawn where the chat is in your tree: your
+theme, your translations and your dialogs' contexts are there. `defineKit` comes from the `/kit` entry
+of your framework's package, which an app without such a kit does not download.
+
+<Tabs syncKey="framework">
+<TabItem label="Vanilla">
+
+A role is the function of the section above: there is no tree to be in.
+
+</TabItem>
+<TabItem label="React">
+
+```tsx
+import { aparteGlobalConfig } from '@aparte/core';
+import { defineKit, useText, type KitProps } from '@aparte/react/kit';
+
+function KitButton({ label, disabled, onAct }: KitProps<'button'>) {
+  return <button className="btn" data-aparte-part="root" disabled={disabled} onClick={onAct}>{label}</button>;
+}
+function KitField(props: KitProps<'field'>) {
+  const [text, type] = useText(props);
+  return <input className="input" data-aparte-part="input" aria-label={props.label} value={text} onChange={(e) => type(e.target.value)} onBlur={props.onLeave} />;
+}
+
+aparteGlobalConfig.setKit(defineKit({ contract: 1, name: 'mine', roles: { button: KitButton, field: KitField } }));
+```
+
+`useText(props)` holds the text of a field while somebody types, and takes what the chat writes in it.
+A dialog's `content` is a node: render it where your dialog has its body.
+
+</TabItem>
+<TabItem label="Vue">
+
+{/* doc-check: skip it imports a component of the reader's app, which TypeScript alone cannot read */}
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+import { defineKit } from '@aparte/vue/kit';
+import KitButton from './KitButton.vue';
+
+aparteGlobalConfig.setKit(defineKit({ contract: 1, name: 'mine', roles: { button: KitButton } }));
+```
+
+```vue
+<script setup lang="ts">
+import type { KitProps } from '@aparte/vue/kit';
+
+defineProps<KitProps<'button'>>();
+</script>
+
+<template>
+  <button class="btn" data-aparte-part="root" :disabled="disabled" @click="onAct">{{ label }}</button>
+</template>
+```
+
+A dialog's `content` is a component: `<component :is="content" />` where your dialog has its body.
+
+</TabItem>
+<TabItem label="Svelte">
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+import { defineKit } from '@aparte/svelte/kit';
+import KitButton from './KitButton.svelte';
+
+aparteGlobalConfig.setKit(defineKit({ contract: 1, name: 'mine', roles: { button: KitButton } }));
+```
+
+```svelte
+<script lang="ts">
+  import type { KitProps } from '@aparte/svelte/kit';
+
+  let { label, disabled, onAct }: KitProps<'button'> = $props();
+</script>
+
+<button class="btn" data-aparte-part="root" {disabled} onclick={() => onAct()}>{label}</button>
+```
+
+Svelte 5, with the chat of `@aparte/svelte/runes`. A dialog's `content` is a snippet: `{@render content?.()}`.
+
+</TabItem>
+<TabItem label="Angular">
+
+```ts
+import { Component, input } from '@angular/core';
+import { aparteGlobalConfig } from '@aparte/core';
+import type { RoleProps } from '@aparte/core/kit';
+import { defineKit, type RoleView } from '@aparte/angular/kit';
+
+@Component({
+  selector: 'kit-button',
+  template: `<button class="btn" data-aparte-part="root" [disabled]="props().disabled" (click)="props().onAct()">{{ props().label }}</button>`,
+})
+class KitButton implements RoleView<'button'> {
+  readonly props = input.required<RoleProps<HTMLElement>['button']>();
+}
+
+aparteGlobalConfig.setKit(defineKit({ contract: 1, name: 'mine', roles: { button: { component: KitButton } } }));
+```
+
+`providers`, beside `component` or for the whole kit, are made again for each place a role is drawn in.
+In a shadow root the styles of your components follow, by a class of Angular's that is not public: a
+test of ours says when it moves.
+
+</TabItem>
+</Tabs>
+
+`data-aparte-part` and `onAct` inside the click hold here as above; the rest is done for you:
+`slot.ready()`, `slot.failed()` when a component throws, and what a choice opens waits for your menu to
+have closed. In a component, `useRoleSlot()` (`inject(ROLE_SLOT)` in Angular) gives the slot, for
+`layer`, `dir` and `icon(name)`.
+
+A chat or a list you write as a tag, `<aparte-conversation-list>` in a template, has no place in your
+tree: the kit draws there without your contexts. Write it with the component, `<AparteUi>` or
+Angular's directive.
 
 ## Ask for a role yourself
 

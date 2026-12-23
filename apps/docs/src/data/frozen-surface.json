@@ -906,6 +906,10 @@
       "createAparteClient",
       "createConversations"
     ],
+    "@aparte/svelte/kit": [
+      "defineKit",
+      "useRoleSlot"
+    ],
     "@aparte/vue": [
       "AparteChat",
       "AparteSegmentUI",

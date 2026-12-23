@@ -81,7 +81,10 @@ apartejs/
 - `providers/ai/*` = pluggable LLM adapters (wire-format only; consumer opts in).
 - `providers/agent/*` = runners for agents that run their OWN loop elsewhere (AG-UI);
   they plug in as `streamRunner`, one level above a provider, and aparté runs no loop.
-- `wrappers/*` = thin framework bridges (React/Vue/Svelte/Angular).
+- `wrappers/*` = thin framework bridges (React/Vue/Svelte/Angular). Each leaves on its element, under
+  `Symbol.for('aparte.<framework>')`, its place in the framework's tree; `/kit`, an entry of its own, draws a
+  kit's components there, so they read the app's contexts. A tag written by hand has no place to lend. What the
+  four do the same is one test file a wrapper, `the-kit-draws-where-the-app-is`.
 
 **Out of scope** (added only on real demand): the consuming product app, the
 markdown/highlight micro-packages, an eval harness, voice.
