@@ -10,33 +10,14 @@ import { AparteConfig, aparteGlobalConfig, mountButton, mountDialog, mountMenu, 
 import { mountedRoles } from '@aparte/core/kit';
 import AparteChat from '../components/AparteChat.vue';
 import AparteUi from '../components/AparteUi.vue';
-import { defineKit, useRoleSlot } from '../kit';
+import { defineKit } from '../kit';
+import KitButton from './KitButton.vue';
+import KitDialog from './KitDialog.vue';
 
 registerAllComponents();
 
 const THEME = 'theme';
-const useTheme = (): Ref<string> => inject(THEME, ref('no app around'));
-
-const Button = defineComponent({
-    props: { label: { type: String, required: true }, disabled: Boolean, onAct: { type: Function, required: true } },
-    setup(props) {
-        const [theme, slot] = [useTheme(), useRoleSlot()];
-        return () => {
-            if (props.label === 'Bad') throw new Error('no');
-            return h('button', { 'data-aparte-part': 'root', 'data-kit': 'button', 'data-dir': slot.dir, disabled: props.disabled, onClick: () => props.onAct() }, `${props.label}, ${theme.value}`);
-        };
-    },
-});
-const Dialog = defineComponent({
-    props: { open: Boolean, title: { type: String, required: true }, content: { type: Object, default: null } },
-    setup(props) {
-        const theme = useTheme();
-        return () => (props.open ? h('div', { role: 'dialog', 'data-kit': 'dialog', 'aria-label': props.title }, [`${props.title}, ${theme.value}`, props.content && h(props.content as Component)]) : null);
-    },
-});
-// The rest of what a role is told is nobody's attribute here.
-for (const component of [Button, Dialog]) component.inheritAttrs = false;
-const kit = (name = 'vue', button: Component = Button): AparteKit => defineKit({ contract: 1, name, roles: { button, dialog: Dialog } });
+const kit = (name = 'vue', button: Component = KitButton): AparteKit => defineKit({ contract: 1, name, roles: { button, dialog: KitDialog } });
 
 const settle = (ms = 20): Promise<void> => new Promise((r) => { setTimeout(r, ms); });
 const drawn = (root: ParentNode): (string | null)[] => [...root.querySelectorAll('[data-kit]')].map((el) => el.textContent);
@@ -110,7 +91,7 @@ describe('the kit', () => {
     it('two chats, two configs: each its own kit, in its own place', async () => {
         const configOf = (name: string): AparteConfig => {
             const config = new AparteConfig();
-            const Named = defineComponent({ props: { label: String }, inheritAttrs: false, setup(props) { const theme = useTheme(); return () => h('button', { 'data-aparte-part': 'root', 'data-kit': name }, `${name} ${props.label}, ${theme.value}`); } });
+            const Named = defineComponent({ props: { label: String }, inheritAttrs: false, setup(props) { const theme = inject(THEME, ref('')); return () => h('button', { 'data-aparte-part': 'root', 'data-kit': name }, `${name} ${props.label}, ${theme.value}`); } });
             config.setKit(kit(name, Named));
             return config;
         };
@@ -163,6 +144,21 @@ describe('a component', () => {
         expect(bad.box.querySelector('.aparte-n-btn')!.textContent).toBe('Bad');
         expect(good.box.textContent).toBe('Good, no app around');
         for (const spy of heard) spy.mockRestore();
+    });
+
+    it('that keeps the body of a closed dialog has it back when it opens again', async () => {
+        show(() => h(AparteChat));
+        const box = chatOf().appendChild(document.createElement('div'));
+        const content = document.createElement('p');
+        content.textContent = 'The body';
+        const asked = (open: boolean) => ({ title: 'D', closeLabel: 'x', content, open, onOpenChange() {} });
+        const handle = mountDialog(box, asked(true), { owner: box });
+        for (const open of [false, true]) {
+            await settle();
+            handle.update(asked(open));
+            await settle(1100); // core waits a second for the end of an exit
+        }
+        expect(box.querySelector('[role=dialog]')!.textContent).toContain('The body');
     });
 
     it('keeps what a copy selects, while the choice of an open menu acts', async () => {

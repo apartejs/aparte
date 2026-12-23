@@ -15,8 +15,12 @@ import type { AparteKit, Role, RoleMount, RoleProps, RoleSlot } from '@aparte/co
 import { defineKit as defineMountedKit } from '@aparte/core/kit';
 import { OUTLET } from './internal/outlet.js';
 
-/** What a component of the kit receives; a dialog's `content` is a component to place. */
-export type KitProps<R extends Role> = RoleProps<Component>[R];
+/**
+ * What a component of the kit receives, by role: `defineProps<KitProps['button']>()`. A dialog's
+ * `content` is a component to place. An interface to index, not a generic: Vue's compiler reads the
+ * type of `defineProps` itself, and cannot follow a parameter.
+ */
+export interface KitProps extends RoleProps<Component> {}
 
 interface VueKit {
     /** The contract this file was written for: write the number, do not import it. */
@@ -41,15 +45,21 @@ export function useRoleSlot(): RoleSlot {
     return slot;
 }
 
+const CELL: InjectionKey<ShallowRef<Props>> = Symbol('aparte-role-props');
 const placed = new WeakMap<HTMLElement, Component>();
-/** A dialog's content, an element of core, as a component to place. */
+/** A dialog's content, an element of core, as a component to place. Core takes it back each time the dialog closes. */
 function contentOf(node: HTMLElement): Component {
     let component = placed.get(node);
     if (!component) {
         component = defineComponent({
             setup() {
                 const own = useTemplateRef<HTMLElement>('own');
-                onMounted(() => own.value!.append(node));
+                const cell = inject(CELL)!;
+                const place = (): void => {
+                    if (own.value && node.parentNode !== own.value && (cell.value as RoleProps<HTMLElement>['dialog']).open) own.value.append(node);
+                };
+                onMounted(place);
+                watch(cell, place, { flush: 'post' });
                 return () => h('div', { ref: 'own', style: 'display: contents' });
             },
         });
@@ -70,6 +80,7 @@ const MountedRole = defineComponent({
     setup({ component, cell, slot }) {
         const failed = shallowRef(false);
         provide(SLOT, slot);
+        provide(CELL, cell);
         onErrorCaptured((error, _from, info) => {
             // One thrown by a click is the app's, and the component is still good.
             if (FROM_A_HANDLER.test(info)) {
