@@ -103,8 +103,8 @@ aparte-chat-viewport.aparte-viewport--framework::-webkit-scrollbar-thumb {
   position: absolute;
   top: var(--aparte-thumb-remove-inset);
   inset-inline-end: var(--aparte-thumb-remove-inset);
-  width: var(--aparte-thumb-remove-size);
-  height: var(--aparte-thumb-remove-size);
+  /* The recipe's own size, not a width beside it: its minimum height stayed, and drew an oval. */
+  --aparte-btn-size: var(--aparte-thumb-remove-size);
   border-radius: 50%;
   opacity: 0;
 }
@@ -444,10 +444,10 @@ aparte-composer.aparte-is-dragover:not(:has(.aparte-composer-shell)) {
   transition: border-color var(--aparte-duration-slow);
 }
 
-/* The one focus colour every control reads (theme.css, --aparte-border-focus): the
-   shell follows the page, it does not pick its own. */
+/* The field's own focus colour, which is the one every control reads
+   (`--aparte-border-focus`) unless a theme sets it. */
 .aparte-composer-shell:focus-within {
-  border-color: var(--aparte-border-focus);
+  border-color: var(--aparte-input-focus-border);
 }
 
 /* Inner row — flex container for input + buttons */

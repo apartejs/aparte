@@ -1,0 +1,106 @@
+/**
+ * Small things the chat drew wrong, each measured where it shows: a computed style or a
+ * box, which jsdom has neither of.
+ */
+import { test, expect, type Page } from '@playwright/test';
+import { ChatPage } from '../helpers/chat.js';
+
+const RED = 'rgb(255, 0, 0)';
+
+/** The page's own chat, showing `segments` as one finished reply. */
+async function reply(page: Page, segments: unknown[]): Promise<void> {
+    await page.goto('/');
+    await page.evaluate((drawn) => {
+        const viewport = document.querySelector('aparte-chat-viewport') as HTMLElement & { setMessages(list: unknown[]): void };
+        viewport.setMessages([
+            { id: 'u1', role: 'user', content: 'Hello', timestamp: 1 },
+            { id: 'a1', role: 'assistant', content: '', timestamp: 2, status: 'complete', segments: drawn },
+        ]);
+    }, segments);
+}
+
+test('reasoning draws no line under itself', async ({ page }) => {
+    await reply(page, [
+        { id: 's1', type: 'thinking', content: 'Let me see.', isStreaming: false },
+        { id: 's2', type: 'text', content: 'Here it is.' },
+    ]);
+    await expect(page.locator('.aparte-segment-thinking')).toHaveCSS('border-bottom-width', '0px');
+});
+
+test("a conversation's menu has one weight, the open conversation's included", async ({ page }) => {
+    await page.goto('/');
+    await page.evaluate(() => {
+        const list = document.createElement('aparte-conversation-list') as HTMLElement & { conversations: unknown };
+        list.id = 'rows';
+        list.setAttribute('active-id', 'one');
+                list.style.cssText = 'position:fixed;inset:16px auto auto 16px;inline-size:280px;z-index:60;background:var(--aparte-surface-1)';
+        document.body.append(list);
+        list.conversations = [{ id: 'one', title: 'First plan', updatedAt: Date.now() }];
+    });
+    const row = page.locator('#rows [data-conv-id="one"]');
+    await expect(row, 'the row is the open one, drawn heavier').toHaveCSS('font-weight', '500');
+    await row.hover();
+    await page.locator('#rows [aria-haspopup="menu"]').click();
+    await expect(page.locator('.aparte-conv-menu .aparte-menu__item').first()).toHaveCSS('font-weight', '400');
+});
+
+test('the button that takes a file off is a circle', async ({ page }) => {
+    await page.goto('/');
+    const chat = new ChatPage(page);
+    await chat.waitUngated();
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), chat.attachButton.click()]);
+    await chooser.setFiles({ name: 'notes.md', mimeType: 'text/markdown', buffer: Buffer.from('# Notes') });
+    const box = await page.locator('.aparte-composer-shell .aparte-thumb__remove').boundingBox();
+    expect([box!.width, box!.height]).toEqual([18, 18]);
+});
+
+test('the composer wears the focus colour set for it', async ({ page }) => {
+    await page.goto('/');
+    const chat = new ChatPage(page);
+    await chat.waitUngated();
+    await page.evaluate((red) => document.querySelector<HTMLElement>('aparte-chat')!.style.setProperty('--aparte-input-focus-border', red), RED);
+    await chat.editor.click();
+    await expect(page.locator('.aparte-composer-shell').first()).toHaveCSS('border-top-color', RED);
+});
+
+test.describe('on a phone', () => {
+    test.use({ hasTouch: true, isMobile: true, viewport: { width: 375, height: 812 } });
+
+    test('the first line of the composer and its buttons share one centre', async ({ page }) => {
+        await page.goto('/');
+        const chat = new ChatPage(page);
+        await chat.waitUngated();
+        const apart = await page.evaluate(() => {
+            const editor = document.querySelector('.aparte-ci-editor')!;
+            const css = getComputedStyle(editor);
+            const line = editor.getBoundingClientRect().top + parseFloat(css.paddingTop) + parseFloat(css.lineHeight) / 2;
+            const button = document.querySelector('.aparte-send-button')!.getBoundingClientRect();
+            return Math.abs(button.top + button.height / 2 - line);
+        });
+        expect(apart).toBeLessThanOrEqual(1);
+    });
+
+    test('the tabs of a question in steps are whole', async ({ page }) => {
+        await page.goto('/');
+        await page.evaluate(() => {
+            type Config = { requestUserInput(request: unknown): Promise<unknown> };
+            const config = (window as unknown as Record<symbol, Config>)[Symbol.for('aparte.globalConfig.1')]!;
+            const pick = (title: string) => ({ type: 'enum', title, options: [{ value: 'a' }, { value: 'b' }] });
+            void config.requestUserInput({
+                message: 'Where should it go?',
+                schema: { type: 'object', properties: { place: pick('Destination'), when: pick('Departure') } },
+                target: document.querySelector('aparte-chat'),
+            });
+        });
+        const rail = page.locator('.aparte-elic-steps');
+        await expect(rail).toBeVisible();
+        const cut = await rail.evaluate((el) => {
+            const end = el.getBoundingClientRect().right;
+            return Array.from(el.children).filter((tab) => tab.getBoundingClientRect().right > end + 1).map((tab) => tab.textContent);
+        });
+        expect(cut).toEqual([]);
+        // And the row gives them the room the buttons above it do not take.
+        const [railBox, panelBox] = [await rail.boundingBox(), await page.locator('.aparte-elic-panel').boundingBox()];
+        expect(panelBox!.x + panelBox!.width - (railBox!.x + railBox!.width)).toBeLessThan(40);
+    });
+});

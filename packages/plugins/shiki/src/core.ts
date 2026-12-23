@@ -10,6 +10,8 @@ export interface ShikiHighlighterLike {
     getLoadedLanguages(): string[];
     /** Render `code` as highlighted HTML with a loaded grammar and one theme, or a light/dark pair. */
     codeToHtml(code: string, options: ShikiRenderOptions): string;
+    /** A loaded theme, for whether it is a light or a dark one. Without it, code keeps its theme's background. */
+    getTheme?(name: string): { type?: string };
 }
 
 /**
@@ -83,6 +85,22 @@ export function ensureThemePairStyles(): void {
     document.head.appendChild(style);
 }
 
+const GROUND_STYLE_ID = 'aparte-shiki-code-bg';
+
+/**
+ * Put highlighted code on `--aparte-code-bg`, the background every other code block sits on,
+ * when the pair follows the chat: a light theme in light, a dark one in dark. Any other pair
+ * (code kept dark in a light chat) has colours made for its own background, and keeps it.
+ */
+export function shareCodeBackground(highlighter: ShikiHighlighterLike, theme: string | ShikiThemePair): void {
+    if (typeof theme === 'string' || typeof document === 'undefined' || document.getElementById(GROUND_STYLE_ID)) return;
+    if (highlighter.getTheme?.(theme.light).type !== 'light' || highlighter.getTheme(theme.dark).type !== 'dark') return;
+    const style = document.createElement('style');
+    style.id = GROUND_STYLE_ID;
+    style.textContent = '.shiki{background-color:var(--aparte-code-bg)}';
+    document.head.appendChild(style);
+}
+
 /**
  * Register a highlighter **you** built as aparté's highlight provider.
  *
@@ -130,6 +148,7 @@ export function setupShikiProviderFromHighlighter(
 ): void {
     const theme = options.theme ?? 'github-dark';
     if (typeof theme !== 'string') ensureThemePairStyles();
+    shareCodeBackground(highlighter, theme);
     let loaded: Set<string> | null = null;
 
     config.setHighlightProvider((code, lang) => {

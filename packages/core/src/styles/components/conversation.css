@@ -257,6 +257,8 @@
 .aparte-conv-menu {
   position: fixed;
   --aparte-icon-size: var(--aparte-icon-size-sm);
+  /* It opens inside its row, and the open conversation's row is drawn heavier. */
+  font-weight: var(--aparte-font-weight-normal);
 }
 
 .aparte-conv-menu__item--danger {
