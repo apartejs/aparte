@@ -167,6 +167,10 @@ export class ChatStore implements ChatWrites {
     readonly queue = new ChatQueue();
     /** What a person must answer before the reply goes on. */
     readonly waits = new ChatWaits();
+    private _turn: { stop(why: 'user' | 'page'): void } | null = null;
+    drivenBy(turn: { stop(why: 'user' | 'page'): void }): void { this._turn = turn; }
+    /** The chat is left, or closed: its reply is cut, and says that nobody asked for it. */
+    cutByThePage(): void { this._turn?.stop('page'); }
     /** Set by whoever keeps this conversation. */
     keeper: ChatKeeper | null = null;
     /** By message, the calls the load found open: taken once, by the chat that asks again. */
@@ -245,6 +249,8 @@ export class ChatStore implements ChatWrites {
         for (const ear of [...this._ears]) ear(type, detail);
         this._voice?.(type, detail);
     };
+    /** To the page alone: not an event of the turn, which goes on. */
+    tellThePage(type: string, detail: Record<string, unknown>): void { this._voice?.(type, detail); }
     private readonly _ears = new Set<Say>();
     /** Hear this chat's events without being its voice, and before it: what a listener writes is there when the page hears. */
     hear(ear: Say): () => void {

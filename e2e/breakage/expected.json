@@ -24,7 +24,7 @@
   "13 a reload during an approval (vanilla)": "disk: [[\"u:qa\",\"a:I pay |<awaiting-approval>\"]]; asked again: true; row: [\"awaiting-approval\"]; [ran, requests]: [[{\"eur\":1}],1]; at the end [bubbles, text, streaming, row]: [2,\"I pay over\",false,[\"resolved\"]]; disk at the end: [[\"u:qa\",\"a:I pay |<resolved>|over\"]]",
   "13 a reload during an approval (react)": "disk: [[\"u:qa\",\"a:I pay |<awaiting-approval>\"]]; asked again: true; row: [\"awaiting-approval\"]; [ran, requests]: [[{\"eur\":1}],1]; at the end [bubbles, text, streaming, row]: [2,\"I pay over\",false,[\"resolved\"]]; disk at the end: [[\"u:qa\",\"a:I pay |<resolved>|over\"]]",
   "14 a chat taken off the page during its reply (vanilla)": "cut: false; events: [\"start\"]; disk: [[\"u:qa\",\"a:One two\"]]",
-  "14 a chat taken off the page during its reply (react)": "cut: false; events: [\"start\"]; disk: [[\"u:qa\",\"a:One \"]]; back on the page [bubbles, text, streaming]: [2,\"new\",false]",
+  "14 a chat taken off the page during its reply (react)": "cut: true; events: [\"start\"]; disk: [[\"u:qa\",\"a:One \"]]; back on the page [bubbles, text, streaming]: [2,\"new\",false]",
   "15 two clients, one chat (vanilla)": "requests: 2; [bubbles, streaming]: [3,false]",
   "15 two clients, one chat (react)": "requests: 2; [bubbles, streaming]: [3,false]",
   "16 a retry during the reply (vanilla)": "[bubbles, text, streaming, first cut]: [2,\"new\",false,true]; disk: [[\"u:qa\",\"a:new\"]]",

@@ -22,28 +22,31 @@ export function giveStore(element: object | null | undefined, store: ChatStore):
     return show !== undefined;
 }
 
-/** The chat that says goodbye: heard until the turn it was in has said its end, once, then silent. */
-function letGo(store: ChatStore): void {
-    const silence = (): void => { store.speakThrough(() => { /* nobody shows it */ }); };
-    if (store.streamingId === null) { silence(); return; }
-    const off = store.hear((type) => {
-        if (!/^aparte-message-(?:done|error|aborted)$/.test(type)) return;
-        off();
-        void Promise.resolve().then(silence);
-    });
-}
+/** The words of a turn that goes on elsewhere, for whoever follows one here: the composer's button, a gauge. */
+const tellTheTurn = (store: ChatStore, type: 'aparte-message-start' | 'aparte-message-aborted'): void => {
+    const messageId = store.streamingId;
+    if (messageId !== null) store.tellThePage(type, { messageId, ...(type === 'aparte-message-start' ? { role: 'assistant' } : {}), switched: true });
+};
 
 /** On its own: made where the store that is left is in reach, it would hold on to it, and to every one before. */
 const storeFor = (chat: Element): ChatStore => new ChatStore(() => resolveConfig(chat));
 
 /** Give the chat `element` is in a store of its own to start from. `false` where there is no store to change. */
-export function showFreshStore(element: Element): boolean {
-    const left = chatStoreNear(element);
-    if (!left) return false;
+export function showFreshStore(element: Element): boolean { return showStore(element, storeFor(chatBoundaryOf(element) ?? element)); }
+
+/**
+ * The chat `element` is in draws `next` from now on. The one it leaves is heard no more: a turn still
+ * running in it says here that it ended (`switched`: it did not, it is out of sight), so that nothing
+ * goes on waiting for its end, and one running in `next` says that it started.
+ */
+export function showStore(element: Element, next: ChatStore): boolean {
     const chat = (chatBoundaryOf(element) ?? element) as Element & { viewport?: Element | null };
-    const next = storeFor(chat);
+    const left = chatStoreNear(chat);
+    if (!left || left === next) return left === next;
+    tellTheTurn(left, 'aparte-message-aborted');
+    left.speakThrough(() => { /* nobody shows it */ });
     if (!giveStore(chat, next) && !giveStore(chat.viewport ?? chat.querySelector('aparte-chat-viewport'), next)) return false;
-    letGo(left);
+    tellTheTurn(next, 'aparte-message-start');
     for (const composer of chat.querySelectorAll('aparte-composer')) (composer as Element & { _followChat?(): void })._followChat?.();
     return true;
 }

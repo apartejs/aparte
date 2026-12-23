@@ -39,6 +39,8 @@ export interface ChatWrites {
     /** What this chat waits for from a person, and what waits for the reply. Absent where no store holds the chat. */
     readonly waits?: ChatWaits;
     readonly queue?: ChatQueue;
+    /** What runs its turns: whoever leaves the chat, or closes it, stops them through here. */
+    drivenBy?(turn: { stop(why: 'user' | 'page'): void }): void;
     /** Where it is kept, and what a load found open in it. */
     readonly keeper?: ChatKeeper | null;
     readonly leftOpen?: Map<string, readonly LeftOpenCall[]>;

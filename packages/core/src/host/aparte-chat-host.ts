@@ -20,6 +20,7 @@ import { cssEscape } from '../utils/css-escape.js';
 import { KeptBubble } from '../utils/kept-bubble.js';
 import { isAwaitingReply } from '../utils/is-awaiting-reply.js';
 import { chatIdOf, dispatchChatEvent } from '../interop/chat-events.js';
+import { givenSession } from '../client/chat-parts.js';
 import { dispatchLifecycleEvent } from '../client/lifecycle-events.js';
 import { gateGlide } from '../components/chat/glide-gate.js';
 import { CheckpointStateWatcher } from '../context/checkpoint-state.js';
@@ -340,11 +341,15 @@ export class AparteChatHost {
         if (!this._bound) return;
         this._bound = false;
         this.stopTokenStream();
+        const store = this._store;
         for (const off of this._teardown.splice(0)) {
             try { off(); } catch { /* ignore */ }
         }
         this._unbindController?.();
         this._unbindController = undefined;
+        // Nothing shows this reply any more, nor saves its end: what came is saved, by the line above. One
+        // of a session the app gave goes on: it is the app's.
+        if (!givenSession(this.binding.host)) store.cutByThePage();
         this._controller = undefined;
         if (this.options.config) detachConfig(this.binding.host);
     }

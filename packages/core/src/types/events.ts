@@ -419,6 +419,11 @@ export interface AparteMessageStartEventDetail {
     messageId: string;
     /** Role of the message being created — `'assistant'` in every current path. */
     role: string;
+    /**
+     * This reply was being written already, out of sight, and the chat shows its conversation now
+     * (`aparte-message-aborted` said `switched` when it was left).
+     */
+    switched?: true;
 }
 
 /**
@@ -504,6 +509,11 @@ export interface AparteMessageAbortedEventDetail {
      * press Stop during the pre-flight window before any message id exists.
      */
     messageId?: string;
+    /**
+     * The chat shows another conversation: this reply is over HERE, and goes on out of sight. Said so
+     * that whatever follows a turn (a Stop button, a gauge) is not left waiting for its end.
+     */
+    switched?: true;
 }
 
 /**

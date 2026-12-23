@@ -2620,7 +2620,8 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
 
   private _updateBranchPicker(): void {
     if (!this._branchPickerEl) return;
-    if (this._siblingCount <= 1 || this._role !== 'assistant') {
+    // A question has versions as a reply has: an edit keeps the one it changes.
+    if (this._siblingCount <= 1 || (this._role !== 'assistant' && this._role !== 'user')) {
       this._branchPickerEl.hidden = true;
       this._syncFooterVisibility();
       return;

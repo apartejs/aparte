@@ -8,6 +8,7 @@ import type { AparteMessage, AparteAttachment, AparteCompactDoneEventDetail } fr
 import type { AparteConversationManager } from './conversation-manager.js';
 import type { AparteConversation, AparteConversationLoadedDetail } from './types.js';
 import type { ExportedMessageRepository } from '../runtime/message-repository.js';
+import { givenSession } from '../client/chat-parts.js';
 import { resolveConfig } from '../config/config-context.js';
 import { aparteGlobalConfig } from '../config/aparte-config.js';
 import type { AparteConfig } from '../config/aparte-config.js';
@@ -227,13 +228,25 @@ export class AparteConversationController {
             tree: () => own()?.exportTree() ?? binding.exportTree?.(),
             writing: () => (this._midStreamWorthSaving() ? this._turnMessage : null),
             show: (id) => (this._activeId === id ? this._openConversation(id) : undefined),
+            named: (id) => { const mine = store ?? chatStoreNear(binding.host); if (mine) mine.conversationId = id; },
         }, () => this._manager());
     }
     /** The chat's own turn asks its keeper what must be on the disk before it goes on. */
     private _keepIt(): void {
+        if (givenSession(this._binding.host)) return;
         const store = chatStoreNear(this._binding.host);
-        if (store) store.keeper = this._keeper;
+        if (!store || store.keeper === this._keeper) return;
+        store.keeper = this._keeper;
+        // A message sent by code (`sessionOf(chat).send`) is no `aparte-send`: it is kept all the same.
+        this._stopHearingSends?.();
+        this._stopHearingSends = store.onSent((messageId) => {
+            const message = messageId === this._echoed ? undefined : store.getMessage(messageId);
+            if (message) this._keeper.creating(this._ensureConversationAndPersist(message));
+        });
     }
+    private _stopHearingSends: (() => void) | null = null;
+    /** The message this controller put in the chat itself, for the send under way. */
+    private _echoed: string | null = null;
 
     /** Another conversation shows here from now on, in messages of its own. What this one held is saved already. */
     private _leaveShown(): void {
@@ -433,6 +446,8 @@ export class AparteConversationController {
             // Only handle events targeting this binding
             const targetId = evt.detail?.targetId;
             if (targetId && targetId !== this._binding.hostId) return;
+            // A session the app gave: which conversation it is kept in is the app's.
+            if (givenSession(host)) return;
 
             this._forgetDraft();
             const content = evt.detail?.content ?? '';
@@ -457,6 +472,7 @@ export class AparteConversationController {
             //    appears before any AI streaming begins — and say so on the event:
             //    `echoed` is the handshake AparteClient (whose own echo defaults ON)
             //    reads before echoing, so this pairing renders the message ONCE.
+            this._echoed = userMsg.id;
             this._binding.appendMessage(userMsg);
             (evt.detail as { echoed?: boolean }).echoed = true;
             // Its id, for the client to find this turn's question by and for the app.
@@ -624,6 +640,8 @@ export class AparteConversationController {
         this._persistActive(this._midStreamWorthSaving());
         const store = chatStoreNear(this._binding.host);
         if (store?.keeper === this._keeper) store.keeper = null;
+        this._stopHearingSends?.();
+        this._stopHearingSends = null;
         // A turn still running when the chat goes (a route change, a remount) ends here as
         // far as the lists know: its end event will come after these listeners are gone,
         // and a sidebar that outlives the chat would shimmer "Answering" for good. One the host
@@ -706,6 +724,8 @@ export class AparteConversationController {
      * reload never kills an in-flight response.
      */
     async setConversationId(id: string | null): Promise<void> {
+        // Which session shows here is the app's to change (`attachSession`).
+        if (givenSession(this._binding.host)) return;
         if (!this._options.keepDrafts || id === this._activeId) {
             await this._openConversation(id);
             this._giveQueueBack(id);
@@ -829,6 +849,8 @@ export class AparteConversationController {
             // end is not saved here — the abort lands once this chat shows another
             // conversation — so a running reply is saved as interrupted, as when the page goes.
             this._persistActive(cut);
+            chatStoreNear(this._binding.host)?.cutByThePage();
+            // Then as ever, for a loop of the app's own: it hears this.
             try {
                 window.dispatchEvent(new CustomEvent('aparte-abort', {
                     detail: { targetId: this._binding.hostId },
@@ -1071,6 +1093,7 @@ export class AparteConversationController {
      * interrupted (`AparteMessage.interrupted`) — the page is going, or the chat is.
      */
     private _persistActive(interrupted = false): void {
+        if (givenSession(this._binding.host)) return;
         // Only a running turn's reply is interrupted: a paused one is saved with its pause,
         // which comes back after a reload.
         void this._keeper.write(interrupted && this._turn?.status !== 'waiting' ? this._turnMessage : null);
@@ -1145,6 +1168,8 @@ export class AparteConversationController {
                 // first await, so it is read here, synchronously, before another chat can
                 // create one of its own: from now on this chat knows it as its own.
                 this._pendingId = manager.activeId;
+                const store = chatStoreNear(this._binding.host);
+                if (store) store.conversationId = this._pendingId;
                 this._ensureInFlight = created.then(conv => conv.id);
             }
             convId = await this._ensureInFlight;

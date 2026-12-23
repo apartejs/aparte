@@ -162,8 +162,8 @@ export class ChatSession {
     private readonly _prompt: TurnPrompt;
     /** What this chat waits for from a person: every approval of its turns, every question of its tools. */
     readonly waits: ChatWaits;
-    /** What {@link stop} cuts: every action not over yet, the ones still reading a key or a file too. */
-    private readonly _live = new Set<AbortController>();
+    /** What {@link stop} cuts: every action not over yet, the ones still reading a key or a file too, and why it was. */
+    private readonly _live = new Map<AbortController, 'user' | 'page' | null>();
 
     constructor(
         private readonly _store: ChatWrites,
@@ -173,6 +173,7 @@ export class ChatSession {
     ) {
         this._prompt = new TurnPrompt(_config, _options, _ports);
         this.waits = _store.waits ?? new ChatWaits();
+        _store.drivenBy?.(this);
         // Somebody can be asked from now on: what a closed page left waiting comes back.
         this.waits.onAsker = () => { if (_store.leftOpen?.size) void Promise.resolve().then(() => this.resume()); };
     }
@@ -208,13 +209,19 @@ export class ChatSession {
     /** The reply being written. The last one, when an earlier one is still ending. */
     get runningId(): string | null { return [...this._turnsInFlight].at(-1) ?? [...this._starting.values()].at(-1) ?? null; }
     /**
-     * Every action of this chat, and no other chat's. What waits its turn is held from now on, and not
-     * once the reply has ended: a message sent in between is the person going on.
+     * Every action of this chat, and no other chat's. `'user'`: the person said so, the reply is over.
+     * `'page'`: nobody did, the chat is left or closed, and the reply can go on later. The first reason
+     * given is the one kept. What waits its turn is held from now on, and not once the reply has ended: a
+     * message sent in between is the person going on.
      */
-    stop(): void {
+    stop(why: 'user' | 'page' = 'user'): void {
         this._store.queue?.hold(true);
-        for (const own of [...this._live]) own.abort();
+        for (const own of [...this._live.keys()]) this._cut(own, why);
         this.waits.stop();
+    }
+    private _cut(own: AbortController, why: 'user' | 'page'): void {
+        if (this._live.get(own) === null) this._live.set(own, why);
+        own.abort();
     }
 
     /** What the person may do with a message now. The actions refuse by the same rules. */
@@ -241,7 +248,7 @@ export class ChatSession {
 
     private async _act(action: (own: AbortController) => Promise<ActEnd>): Promise<ActEnd> {
         const own = new AbortController();
-        this._live.add(own);
+        this._live.set(own, null);
         this._changed();
         try {
             return await action(own);
@@ -278,9 +285,9 @@ export class ChatSession {
     private _takeOver(own: AbortController): void {
         // Every older action, the ones that write nothing yet too: a message whose file was slow to read
         // would answer over the one sent after it.
-        for (const other of [...this._live]) {
+        for (const other of [...this._live.keys()]) {
             if (other === own) break;
-            other.abort();
+            this._cut(other, 'user');
         }
         this._starting.delete(own);
     }
@@ -379,7 +386,7 @@ export class ChatSession {
         // the same target cannot double.
         // A reply paused on a question nobody answered: the new message closes it.
         this._closeDeferred();
-        if (this._options.echoUserMessage !== false && draft.echoed !== true) {
+        if (draft.echoed === false || (this._options.echoUserMessage !== false && draft.echoed !== true)) {
             const echoFiles: File[] = Array.isArray(draft.files) ? draft.files : [];
             const echoedId = uuid();
             this._store.append({
@@ -1101,11 +1108,13 @@ export class ChatSession {
         // Written as `undefined` rather than left alone, because a second attempt writes
         // over the first.
         const recordedEstimate = (): number | undefined => carriesNonTextParts(requestMessages()) ? undefined : requestEstimate();
+        /** The end of a reply that was cut, and who cut it. */
+        const stopped = (): Partial<AparteMessage> => ({ status: 'completed', interrupted: this._live.get(own) ?? 'user' });
         // A turn stopped before it had a run to stop: a Stop during the wait for a summary.
         const endStopped = (): void => {
             this._closeOpenCalls(messageId);
             this._ports.emitLifecycleEvent('aparte-message-aborted', { messageId });
-            this._store.update(messageId, { status: 'completed' });
+            this._store.update(messageId, stopped());
         };
         const isStopped = (): boolean => own.signal.aborted;
         // The run itself, declared apart so an overflow can run it a second time.
@@ -1179,7 +1188,7 @@ export class ChatSession {
                 // Not `done`, though: announcing a normal completion on top of an
                 // abort is what a provider that ends quietly used to produce.
                 this._closeOpenCalls(messageId);
-                this._store.update(messageId, { status: 'completed' });
+                this._store.update(messageId, stopped());
             } else {
                 this._ports.emitLifecycleEvent('aparte-message-done', { messageId, role: 'assistant', usage, ...(finishReason ? { finishReason } : {}) });
                 this._ports.turnDone();
@@ -1258,7 +1267,7 @@ export class ChatSession {
                     this._closeOpenCalls(messageId);
                     if (isStopped()) {
                         this._ports.emitLifecycleEvent('aparte-message-aborted', { messageId });
-                        this._store.update(messageId, { status: 'completed' });
+                        this._store.update(messageId, stopped());
                         return;
                     }
                     const aparteError = AparteError.from(error, AparteErrorCode.UNKNOWN_ERROR);
