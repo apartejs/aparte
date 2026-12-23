@@ -1,0 +1,846 @@
+{
+  "id": "00000000-0000-4000-8000-000000000003",
+  "title": "What is in this file?",
+  "createdAt": 1767268860000,
+  "updatedAt": 1767269411000,
+  "messages": [
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "role": "user",
+      "content": "What is in this file?",
+      "timestamp": 1767268860000,
+      "attachments": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "name": "notes.txt",
+          "type": "text/plain",
+          "url": "data:text/plain;base64,YnV5IGJyZWFk",
+          "size": 9
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "role": "assistant",
+      "content": "",
+      "status": "completed",
+      "timestamp": 1767268860000,
+      "isStreaming": false,
+      "model": {
+        "providerId": "provider",
+        "modelId": "model"
+      },
+      "contextEstimate": 80,
+      "segments": [
+        {
+          "id": "think-00000000-0000-4000-8000-000000000005",
+          "type": "thinking",
+          "content": "A shopping list, by the look of it.",
+          "isStreaming": false,
+          "messageId": "00000000-0000-4000-8000-000000000004",
+          "index": 0,
+          "meta": {
+            "aparte": {
+              "startedAt": 1767268861000,
+              "endedAt": 1767268861000
+            }
+          },
+          "collapsed": true
+        },
+        {
+          "id": "seg-00000000-0000-4000-8000-000000000006",
+          "type": "text",
+          "content": "A list with **one** thing to buy.",
+          "messageId": "00000000-0000-4000-8000-000000000004",
+          "index": 1,
+          "meta": {
+            "aparte": {
+              "startedAt": 1767268861000,
+              "endedAt": 1767268861000
+            }
+          },
+          "isStreaming": false
+        }
+      ],
+      "finishReason": "stop",
+      "usage": {
+        "inputTokens": 12,
+        "outputTokens": 5
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000007",
+      "role": "user",
+      "content": "Read it from the disk",
+      "timestamp": 1767268921000
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000008",
+      "role": "assistant",
+      "content": "",
+      "status": "completed",
+      "timestamp": 1767268921000,
+      "isStreaming": false,
+      "model": {
+        "providerId": "provider",
+        "modelId": "model"
+      },
+      "contextEstimate": 85,
+      "segments": [
+        {
+          "id": "tool-call-read",
+          "type": "tool_call",
+          "toolCall": {
+            "id": "call-read",
+            "name": "read_file",
+            "input": {
+              "path": "notes.txt"
+            }
+          },
+          "status": "resolved",
+          "messageId": "00000000-0000-4000-8000-000000000008",
+          "index": 0,
+          "meta": {
+            "aparte": {
+              "startedAt": 1767268922000,
+              "endedAt": 1767268922000
+            }
+          },
+          "result": "# Notes\n\n- buy bread"
+        },
+        {
+          "id": "seg-00000000-0000-4000-8000-000000000009",
+          "type": "text",
+          "content": "It says: buy bread.",
+          "messageId": "00000000-0000-4000-8000-000000000008",
+          "index": 1,
+          "meta": {
+            "aparte": {
+              "startedAt": 1767268923000,
+              "endedAt": 1767268923000
+            }
+          },
+          "isStreaming": false
+        }
+      ],
+      "finishReason": "stop",
+      "usage": {
+        "inputTokens": 12,
+        "outputTokens": 5
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000010",
+      "role": "user",
+      "content": "Delete it",
+      "timestamp": 1767268983000
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000011",
+      "role": "assistant",
+      "content": "",
+      "status": "completed",
+      "timestamp": 1767268983000,
+      "isStreaming": false,
+      "model": {
+        "providerId": "provider",
+        "modelId": "model"
+      },
+      "contextEstimate": 117,
+      "segments": [
+        {
+          "id": "tool-call-delete",
+          "type": "tool_call",
+          "toolCall": {
+            "id": "call-delete",
+            "name": "delete_file",
+            "input": {
+              "path": "notes.txt"
+            }
+          },
+          "status": "rejected",
+          "messageId": "00000000-0000-4000-8000-000000000011",
+          "index": 0,
+          "meta": {
+            "aparte": {
+              "startedAt": 1767268984000,
+              "endedAt": 1767268984000
+            }
+          },
+          "result": "Keep it.",
+          "refusal": {
+            "by": "policy"
+          }
+        },
+        {
+          "id": "seg-00000000-0000-4000-8000-000000000012",
+          "type": "text",
+          "content": "I left it where it is.",
+          "messageId": "00000000-0000-4000-8000-000000000011",
+          "index": 1,
+          "meta": {
+            "aparte": {
+              "startedAt": 1767268985000,
+              "endedAt": 1767268985000
+            }
+          },
+          "isStreaming": false
+        }
+      ],
+      "finishReason": "stop",
+      "usage": {
+        "inputTokens": 12,
+        "outputTokens": 5
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000013",
+      "role": "user",
+      "content": "Tell me a long story",
+      "timestamp": 1767269045000
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000014",
+      "role": "assistant",
+      "content": "",
+      "status": "completed",
+      "timestamp": 1767269045000,
+      "isStreaming": false,
+      "model": {
+        "providerId": "provider",
+        "modelId": "model"
+      },
+      "contextEstimate": 151,
+      "segments": [
+        {
+          "id": "seg-00000000-0000-4000-8000-000000000015",
+          "type": "text",
+          "content": "Once upon a time",
+          "messageId": "00000000-0000-4000-8000-000000000014",
+          "index": 0,
+          "meta": {
+            "aparte": {
+              "startedAt": 1767269046000,
+              "endedAt": 1767269046000
+            }
+          },
+          "isStreaming": false
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000016",
+      "role": "user",
+      "content": "Give me a title",
+      "timestamp": 1767269106000
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000021",
+      "role": "assistant",
+      "content": "",
+      "status": "completed",
+      "timestamp": 1767269228000,
+      "isStreaming": false,
+      "model": {
+        "providerId": "provider",
+        "modelId": "model",
+        "temperature": 0.4
+      },
+      "contextEstimate": 160,
+      "segments": [
+        {
+          "id": "seg-00000000-0000-4000-8000-000000000022",
+          "type": "text",
+          "content": "Third title",
+          "messageId": "00000000-0000-4000-8000-000000000021",
+          "index": 0,
+          "meta": {
+            "aparte": {
+              "startedAt": 1767269229000,
+              "endedAt": 1767269229000
+            }
+          },
+          "isStreaming": false
+        }
+      ],
+      "finishReason": "stop",
+      "usage": {
+        "inputTokens": 12,
+        "outputTokens": 5
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000023",
+      "role": "user",
+      "content": "And a subtitle",
+      "timestamp": 1767269289000,
+      "contextSummary": {
+        "summary": "They asked about notes.txt.\n\nThe conversation's first request, verbatim:\nWhat is in this file?",
+        "count": 10,
+        "createdAt": 1767269350000
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000024",
+      "role": "assistant",
+      "content": "",
+      "status": "error",
+      "timestamp": 1767269289000,
+      "isStreaming": false,
+      "model": {
+        "providerId": "provider",
+        "modelId": "model"
+      },
+      "contextEstimate": 167,
+      "segments": [
+        {
+          "id": "seg-00000000-0000-4000-8000-000000000025",
+          "type": "text",
+          "content": "A sub",
+          "messageId": "00000000-0000-4000-8000-000000000024",
+          "index": 0,
+          "meta": {
+            "aparte": {
+              "startedAt": 1767269290000,
+              "endedAt": 1767269290000
+            }
+          },
+          "isStreaming": false
+        },
+        {
+          "id": "error-00000000-0000-4000-8000-000000000026",
+          "type": "error",
+          "content": "The model went away.",
+          "code": "UNKNOWN_ERROR",
+          "isStreaming": false,
+          "meta": {
+            "aparte": {
+              "endedAt": 1767269290000
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000027",
+      "role": "user",
+      "content": "Thank you",
+      "timestamp": 1767269410000
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000028",
+      "role": "assistant",
+      "content": "",
+      "status": "completed",
+      "timestamp": 1767269410000,
+      "isStreaming": false,
+      "model": {
+        "providerId": "provider",
+        "modelId": "model"
+      },
+      "contextEstimate": 121,
+      "segments": [
+        {
+          "id": "seg-00000000-0000-4000-8000-000000000029",
+          "type": "text",
+          "content": "You are welcome.",
+          "messageId": "00000000-0000-4000-8000-000000000028",
+          "index": 0,
+          "meta": {
+            "aparte": {
+              "startedAt": 1767269411000,
+              "endedAt": 1767269411000
+            }
+          },
+          "isStreaming": false
+        }
+      ],
+      "finishReason": "stop",
+      "usage": {
+        "inputTokens": 12,
+        "outputTokens": 5
+      }
+    }
+  ],
+  "schemaVersion": 2,
+  "autoTitle": true,
+  "tree": {
+    "headId": "00000000-0000-4000-8000-000000000028",
+    "messages": [
+      {
+        "message": {
+          "id": "00000000-0000-4000-8000-000000000002",
+          "role": "user",
+          "content": "What is in this file?",
+          "timestamp": 1767268860000,
+          "attachments": [
+            {
+              "id": "00000000-0000-4000-8000-000000000001",
+              "name": "notes.txt",
+              "type": "text/plain",
+              "url": "data:text/plain;base64,YnV5IGJyZWFk",
+              "size": 9
+            }
+          ]
+        },
+        "parentId": null
+      },
+      {
+        "message": {
+          "id": "00000000-0000-4000-8000-000000000004",
+          "role": "assistant",
+          "content": "",
+          "status": "completed",
+          "timestamp": 1767268860000,
+          "isStreaming": false,
+          "model": {
+            "providerId": "provider",
+            "modelId": "model"
+          },
+          "contextEstimate": 80,
+          "segments": [
+            {
+              "id": "think-00000000-0000-4000-8000-000000000005",
+              "type": "thinking",
+              "content": "A shopping list, by the look of it.",
+              "isStreaming": false,
+              "messageId": "00000000-0000-4000-8000-000000000004",
+              "index": 0,
+              "meta": {
+                "aparte": {
+                  "startedAt": 1767268861000,
+                  "endedAt": 1767268861000
+                }
+              },
+              "collapsed": true
+            },
+            {
+              "id": "seg-00000000-0000-4000-8000-000000000006",
+              "type": "text",
+              "content": "A list with **one** thing to buy.",
+              "messageId": "00000000-0000-4000-8000-000000000004",
+              "index": 1,
+              "meta": {
+                "aparte": {
+                  "startedAt": 1767268861000,
+                  "endedAt": 1767268861000
+                }
+              },
+              "isStreaming": false
+            }
+          ],
+          "finishReason": "stop",
+          "usage": {
+            "inputTokens": 12,
+            "outputTokens": 5
+          }
+        },
+        "parentId": "00000000-0000-4000-8000-000000000002"
+      },
+      {
+        "message": {
+          "id": "00000000-0000-4000-8000-000000000007",
+          "role": "user",
+          "content": "Read it from the disk",
+          "timestamp": 1767268921000
+        },
+        "parentId": "00000000-0000-4000-8000-000000000004"
+      },
+      {
+        "message": {
+          "id": "00000000-0000-4000-8000-000000000008",
+          "role": "assistant",
+          "content": "",
+          "status": "completed",
+          "timestamp": 1767268921000,
+          "isStreaming": false,
+          "model": {
+            "providerId": "provider",
+            "modelId": "model"
+          },
+          "contextEstimate": 85,
+          "segments": [
+            {
+              "id": "tool-call-read",
+              "type": "tool_call",
+              "toolCall": {
+                "id": "call-read",
+                "name": "read_file",
+                "input": {
+                  "path": "notes.txt"
+                }
+              },
+              "status": "resolved",
+              "messageId": "00000000-0000-4000-8000-000000000008",
+              "index": 0,
+              "meta": {
+                "aparte": {
+                  "startedAt": 1767268922000,
+                  "endedAt": 1767268922000
+                }
+              },
+              "result": "# Notes\n\n- buy bread"
+            },
+            {
+              "id": "seg-00000000-0000-4000-8000-000000000009",
+              "type": "text",
+              "content": "It says: buy bread.",
+              "messageId": "00000000-0000-4000-8000-000000000008",
+              "index": 1,
+              "meta": {
+                "aparte": {
+                  "startedAt": 1767268923000,
+                  "endedAt": 1767268923000
+                }
+              },
+              "isStreaming": false
+            }
+          ],
+          "finishReason": "stop",
+          "usage": {
+            "inputTokens": 12,
+            "outputTokens": 5
+          }
+        },
+        "parentId": "00000000-0000-4000-8000-000000000007"
+      },
+      {
+        "message": {
+          "id": "00000000-0000-4000-8000-000000000010",
+          "role": "user",
+          "content": "Delete it",
+          "timestamp": 1767268983000
+        },
+        "parentId": "00000000-0000-4000-8000-000000000008"
+      },
+      {
+        "message": {
+          "id": "00000000-0000-4000-8000-000000000011",
+          "role": "assistant",
+          "content": "",
+          "status": "completed",
+          "timestamp": 1767268983000,
+          "isStreaming": false,
+          "model": {
+            "providerId": "provider",
+            "modelId": "model"
+          },
+          "contextEstimate": 117,
+          "segments": [
+            {
+              "id": "tool-call-delete",
+              "type": "tool_call",
+              "toolCall": {
+                "id": "call-delete",
+                "name": "delete_file",
+                "input": {
+                  "path": "notes.txt"
+                }
+              },
+              "status": "rejected",
+              "messageId": "00000000-0000-4000-8000-000000000011",
+              "index": 0,
+              "meta": {
+                "aparte": {
+                  "startedAt": 1767268984000,
+                  "endedAt": 1767268984000
+                }
+              },
+              "result": "Keep it.",
+              "refusal": {
+                "by": "policy"
+              }
+            },
+            {
+              "id": "seg-00000000-0000-4000-8000-000000000012",
+              "type": "text",
+              "content": "I left it where it is.",
+              "messageId": "00000000-0000-4000-8000-000000000011",
+              "index": 1,
+              "meta": {
+                "aparte": {
+                  "startedAt": 1767268985000,
+                  "endedAt": 1767268985000
+                }
+              },
+              "isStreaming": false
+            }
+          ],
+          "finishReason": "stop",
+          "usage": {
+            "inputTokens": 12,
+            "outputTokens": 5
+          }
+        },
+        "parentId": "00000000-0000-4000-8000-000000000010"
+      },
+      {
+        "message": {
+          "id": "00000000-0000-4000-8000-000000000013",
+          "role": "user",
+          "content": "Tell me a long story",
+          "timestamp": 1767269045000
+        },
+        "parentId": "00000000-0000-4000-8000-000000000011"
+      },
+      {
+        "message": {
+          "id": "00000000-0000-4000-8000-000000000014",
+          "role": "assistant",
+          "content": "",
+          "status": "completed",
+          "timestamp": 1767269045000,
+          "isStreaming": false,
+          "model": {
+            "providerId": "provider",
+            "modelId": "model"
+          },
+          "contextEstimate": 151,
+          "segments": [
+            {
+              "id": "seg-00000000-0000-4000-8000-000000000015",
+              "type": "text",
+              "content": "Once upon a time",
+              "messageId": "00000000-0000-4000-8000-000000000014",
+              "index": 0,
+              "meta": {
+                "aparte": {
+                  "startedAt": 1767269046000,
+                  "endedAt": 1767269046000
+                }
+              },
+              "isStreaming": false
+            }
+          ]
+        },
+        "parentId": "00000000-0000-4000-8000-000000000013"
+      },
+      {
+        "message": {
+          "id": "00000000-0000-4000-8000-000000000016",
+          "role": "user",
+          "content": "Give me a title",
+          "timestamp": 1767269106000
+        },
+        "parentId": "00000000-0000-4000-8000-000000000014"
+      },
+      {
+        "message": {
+          "id": "00000000-0000-4000-8000-000000000017",
+          "role": "assistant",
+          "content": "",
+          "status": "completed",
+          "timestamp": 1767269106000,
+          "isStreaming": false,
+          "model": {
+            "providerId": "provider",
+            "modelId": "model"
+          },
+          "contextEstimate": 160,
+          "segments": [
+            {
+              "id": "seg-00000000-0000-4000-8000-000000000018",
+              "type": "text",
+              "content": "First title",
+              "messageId": "00000000-0000-4000-8000-000000000017",
+              "index": 0,
+              "meta": {
+                "aparte": {
+                  "startedAt": 1767269107000,
+                  "endedAt": 1767269107000
+                }
+              },
+              "isStreaming": false
+            }
+          ],
+          "finishReason": "stop",
+          "usage": {
+            "inputTokens": 12,
+            "outputTokens": 5
+          }
+        },
+        "parentId": "00000000-0000-4000-8000-000000000016"
+      },
+      {
+        "message": {
+          "id": "00000000-0000-4000-8000-000000000019",
+          "role": "assistant",
+          "content": "",
+          "status": "completed",
+          "timestamp": 1767269167000,
+          "isStreaming": false,
+          "model": {
+            "providerId": "provider",
+            "modelId": "model",
+            "temperature": 0.4
+          },
+          "contextEstimate": 160,
+          "segments": [
+            {
+              "id": "seg-00000000-0000-4000-8000-000000000020",
+              "type": "text",
+              "content": "Second title",
+              "messageId": "00000000-0000-4000-8000-000000000019",
+              "index": 0,
+              "meta": {
+                "aparte": {
+                  "startedAt": 1767269168000,
+                  "endedAt": 1767269168000
+                }
+              },
+              "isStreaming": false
+            }
+          ],
+          "finishReason": "stop",
+          "usage": {
+            "inputTokens": 12,
+            "outputTokens": 5
+          }
+        },
+        "parentId": "00000000-0000-4000-8000-000000000016"
+      },
+      {
+        "message": {
+          "id": "00000000-0000-4000-8000-000000000021",
+          "role": "assistant",
+          "content": "",
+          "status": "completed",
+          "timestamp": 1767269228000,
+          "isStreaming": false,
+          "model": {
+            "providerId": "provider",
+            "modelId": "model",
+            "temperature": 0.4
+          },
+          "contextEstimate": 160,
+          "segments": [
+            {
+              "id": "seg-00000000-0000-4000-8000-000000000022",
+              "type": "text",
+              "content": "Third title",
+              "messageId": "00000000-0000-4000-8000-000000000021",
+              "index": 0,
+              "meta": {
+                "aparte": {
+                  "startedAt": 1767269229000,
+                  "endedAt": 1767269229000
+                }
+              },
+              "isStreaming": false
+            }
+          ],
+          "finishReason": "stop",
+          "usage": {
+            "inputTokens": 12,
+            "outputTokens": 5
+          }
+        },
+        "parentId": "00000000-0000-4000-8000-000000000016"
+      },
+      {
+        "message": {
+          "id": "00000000-0000-4000-8000-000000000023",
+          "role": "user",
+          "content": "And a subtitle",
+          "timestamp": 1767269289000,
+          "contextSummary": {
+            "summary": "They asked about notes.txt.\n\nThe conversation's first request, verbatim:\nWhat is in this file?",
+            "count": 10,
+            "createdAt": 1767269350000
+          }
+        },
+        "parentId": "00000000-0000-4000-8000-000000000021"
+      },
+      {
+        "message": {
+          "id": "00000000-0000-4000-8000-000000000024",
+          "role": "assistant",
+          "content": "",
+          "status": "error",
+          "timestamp": 1767269289000,
+          "isStreaming": false,
+          "model": {
+            "providerId": "provider",
+            "modelId": "model"
+          },
+          "contextEstimate": 167,
+          "segments": [
+            {
+              "id": "seg-00000000-0000-4000-8000-000000000025",
+              "type": "text",
+              "content": "A sub",
+              "messageId": "00000000-0000-4000-8000-000000000024",
+              "index": 0,
+              "meta": {
+                "aparte": {
+                  "startedAt": 1767269290000,
+                  "endedAt": 1767269290000
+                }
+              },
+              "isStreaming": false
+            },
+            {
+              "id": "error-00000000-0000-4000-8000-000000000026",
+              "type": "error",
+              "content": "The model went away.",
+              "code": "UNKNOWN_ERROR",
+              "isStreaming": false,
+              "meta": {
+                "aparte": {
+                  "endedAt": 1767269290000
+                }
+              }
+            }
+          ]
+        },
+        "parentId": "00000000-0000-4000-8000-000000000023"
+      },
+      {
+        "message": {
+          "id": "00000000-0000-4000-8000-000000000027",
+          "role": "user",
+          "content": "Thank you",
+          "timestamp": 1767269410000
+        },
+        "parentId": "00000000-0000-4000-8000-000000000024"
+      },
+      {
+        "message": {
+          "id": "00000000-0000-4000-8000-000000000028",
+          "role": "assistant",
+          "content": "",
+          "status": "completed",
+          "timestamp": 1767269410000,
+          "isStreaming": false,
+          "model": {
+            "providerId": "provider",
+            "modelId": "model"
+          },
+          "contextEstimate": 121,
+          "segments": [
+            {
+              "id": "seg-00000000-0000-4000-8000-000000000029",
+              "type": "text",
+              "content": "You are welcome.",
+              "messageId": "00000000-0000-4000-8000-000000000028",
+              "index": 0,
+              "meta": {
+                "aparte": {
+                  "startedAt": 1767269411000,
+                  "endedAt": 1767269411000
+                }
+              },
+              "isStreaming": false
+            }
+          ],
+          "finishReason": "stop",
+          "usage": {
+            "inputTokens": 12,
+            "outputTokens": 5
+          }
+        },
+        "parentId": "00000000-0000-4000-8000-000000000027"
+      }
+    ]
+  }
+}
