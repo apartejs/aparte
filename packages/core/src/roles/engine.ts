@@ -273,7 +273,8 @@ export class Live<R extends Role = Role> implements RoleHost {
             if (at && usable(at)) return;
             if (this.gone) { if (this.back !== undefined) this.giveBack(this.back); return; }
             const surface = '[role=menu], [role=dialog], [role=alertdialog]';
-            const el = this.open ? this.box.querySelector(surface) ?? this.drawing?.layer?.querySelector(surface) : null;
+            const layer = this.drawing?.layer;
+            const el = this.open ? this.box.querySelector(surface) ?? (layer?.matches(surface) ? layer : layer?.querySelector(surface)) : null;
             if (el) give(focusIn(el)); else this.flush();
         }, 0);
     }
@@ -316,7 +317,7 @@ export class Live<R extends Role = Role> implements RoleHost {
             get rtl() { return getComputedStyle(box).direction === 'rtl'; },
             icon: (name) => this.icon(name),
         });
-        return { ready: true, update: (props) => view.update(props as Props<R>), destroy: () => view.destroy() };
+        return { ready: true, get layer() { return view.layer ?? null; }, update: (props) => view.update(props as Props<R>), destroy: () => view.destroy() };
     }
     /** A component that throws leaves its place to the browser's element; its neighbours live on. */
     failed(error: unknown): void {

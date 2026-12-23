@@ -50,6 +50,13 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+  /* On an element with no transition of its own, the line above makes one of every property. What a
+     kit draws is measured as soon as it is moved, and was measured where it had been: a menu opened
+     far from its button. */
+  [data-aparte-role] *,
+  .aparte-layer * {
+    transition-duration: 0s !important;
+  }
 }
 
 

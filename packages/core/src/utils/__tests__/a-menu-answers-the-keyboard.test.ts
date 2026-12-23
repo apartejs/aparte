@@ -457,6 +457,19 @@ describe('enhanceMenu — closing', () => {
         expect(menu.hidden, 'the list moved its button').toBe(true);
     });
 
+    it('stays open when the scroll moves its button by a pixel: a thread held at its end settles as the menu comes', () => {
+        const { trigger, menu } = mount();
+        let top = 500;
+        trigger.getBoundingClientRect = () => new DOMRect(10, top, 30, 30);
+        trigger.click();
+        top = 499;
+        document.dispatchEvent(new Event('scroll'));
+        expect(menu.hidden).toBe(false);
+        top = 495;
+        document.dispatchEvent(new Event('scroll'));
+        expect(menu.hidden, 'further, it is no longer beside its button').toBe(true);
+    });
+
     it('stays open when something beside it scrolls: a reply streaming in does not move its button', () => {
         const { trigger, menu } = mount();
         const transcript = document.createElement('div');

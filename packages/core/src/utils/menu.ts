@@ -49,6 +49,8 @@ const ITEM = '[role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio
 const TYPE_AHEAD_MS = 500;
 /** How long a touch press waits for its click before it ends anyway (a tap that scrolled). */
 const TOUCH_CLICK_MS = 600;
+/** Less than this and a menu is still beside its button, in pixels. */
+const MOVED_PX = 2;
 
 /** The menu open on the page, if any: one at a time, like the browser's own. */
 let openMenu: Session | null = null;
@@ -97,6 +99,12 @@ function isField(el: Element | null): boolean {
     return !!el?.closest?.('input, textarea, select, [contenteditable]:not([contenteditable="false"])');
 }
 
+/** Where an element is drawn; `null` for a node with no box. */
+function boxOf(node: Node | null): DOMRect | null {
+    const box = node instanceof Element ? node.getBoundingClientRect() : null;
+    return box && (box.width || box.height) ? box : null;
+}
+
 /**
  * Whether `node` is drawn inside `box`, across shadow roots: up through the slot a node is
  * assigned to, its parent, or the host of its shadow root — the tree a scroll moves.
@@ -125,6 +133,8 @@ export function menuSession(
     let returnTo: HTMLElement | null = null;
     /** What it was opened from: its button, or the element a context menu was asked about. */
     let from: Node | null = null;
+    /** Where that was, to tell a scroll that moves it. `null`: it has no box of its own. */
+    let fromAt: DOMRect | null = null;
     // A press inside the menu or on its button, held from `pointerdown` to its release. WebKit
     // does not move the focus to a button on mousedown: the element that held it is blurred
     // instead — `focusout` with no `relatedTarget` — before the click lands. Read as the focus
@@ -184,6 +194,9 @@ export function menuSession(
         // page, a list around the row) closes it. One that cannot — a reply streaming in
         // beside it, which scrolls the transcript at every chunk — leaves it open.
         if (target instanceof Node && from?.isConnected && !drawnInside(target, from)) return;
+        // Nor does a thread held at its end, which settles by a pixel as the menu comes.
+        const now = boxOf(from);
+        if (fromAt && now && Math.abs(now.top - fromAt.top) < MOVED_PX && Math.abs(now.left - fromAt.left) < MOVED_PX) return;
         session.close(false);
     };
     const onResize = (): void => session.close(false);
@@ -288,6 +301,7 @@ export function menuSession(
             openMenu = session;
             returnTo = back;
             from = opener;
+            fromAt = boxOf(opener);
             typed = '';
             menu.hidden = false;
             // Fixed to the window: a menu inside a scrolling list is not clipped by it. It is
@@ -321,6 +335,7 @@ export function menuSession(
             if (returnFocus && returnTo?.isConnected) returnTo.focus();
             returnTo = null;
             from = null;
+            fromAt = null;
             menu.hidden = true;
             hooks.onToggle?.(false);
             hooks.onClose?.();
