@@ -112,7 +112,7 @@ export class Live<R extends Role = Role> implements RoleHost {
     private held: string | null = null;
     private wanted: { part: string | null; select: boolean; from: Place; timer: ReturnType<typeof setTimeout> } | null = null;
     /** Where the focus goes if the drawing is gone and took it. */
-    private back: Place | null | undefined;
+    protected back: Place | null | undefined;
     private around: Element | null = null;
 
     constructor(readonly kind: RoleKind<R>, readonly box: HTMLElement, protected ask: Asked<R>, readonly owner: Element) {}
