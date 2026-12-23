@@ -15,7 +15,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import '../../components/composer/aparte-composer.js';
 import '../../components/elicitation/aparte-elicitation.js';
-import { AparteClient } from '../aparte-client.js';
+import { turnHarness } from '../../__tests__/turn-harness.js';
 import { AparteConfig } from '../../config/index.js';
 import { attachConfig } from '../../config/config-context.js';
 import type { AparteTool } from '../../types/tools.js';
@@ -69,7 +69,7 @@ function harness(handler: () => void) {
     attachConfig(host, cfg);
 
     const patches: Array<Record<string, unknown>> = [];
-    for (const m of ['updateMessage', 'addSegment', 'typeName', 'setUsage', 'updateLastMessage']) {
+    for (const m of ['updateMessage', 'addSegment', 'typeName', 'setUsage', 'updateLastMessage', 'appendMessage']) {
         (target as unknown as Record<string, unknown>)[m] = () => {};
     }
     (target as unknown as Record<string, unknown>)['updateSegment'] =
@@ -78,22 +78,31 @@ function harness(handler: () => void) {
     return { cfg, target, patches, sent };
 }
 
-const run = (client: AparteClient, cfg: AparteConfig, target: HTMLElement) =>
-    (client as unknown as { _streamTurn: (...a: unknown[]) => Promise<void> })
-        ._streamTurn(target, 'assistant-1', cfg.getAIProvider('mock'), [{ role: 'user', content: 'hi' }], 'm', 'k');
+const started: { dispose(): void }[] = [];
+
+/** One send, from the chat of `target`; `cfg` keeps the transport it was built with. */
+const run = (cfg: AparteConfig, target: HTMLElement, options: Parameters<typeof turnHarness>[0] = {}) => {
+    const transport = cfg.getTransport();
+    const h = turnHarness({ ...options, config: cfg, target });
+    cfg.setTransport(transport);
+    started.push(h);
+    return h.send('hi');
+};
 
 const optionLabelled = (label: string) =>
     [...document.querySelectorAll<HTMLButtonElement>('.aparte-approval-option')]
         .find((b) => b.textContent === label)!;
 
-afterEach(() => { document.body.innerHTML = ''; });
+afterEach(() => {
+    while (started.length) started.pop()!.dispose();
+    document.body.innerHTML = '';
+});
 
 describe('the built-in gate asks at the composer', () => {
     it('shows the tool it is asking about, in the composer and not in the transcript', async () => {
         const handler = vi.fn();
         const { cfg, target } = harness(handler);
-        const client = new AparteClient({ config: cfg, autoRegister: false });
-        const turn = run(client, cfg, target);
+        const turn = run(cfg, target);
 
         await vi.waitFor(() => expect(document.querySelector('.aparte-approval-panel')).not.toBeNull());
         expect(document.querySelector('.aparte-elic-message')?.textContent).toBe('Allow delete_file?');
@@ -114,8 +123,7 @@ describe('the built-in gate asks at the composer', () => {
     it("shows the arguments as the tool's own formatter reads them", async () => {
         const { cfg, target } = harness(vi.fn());
         cfg.registerToolInputFormatter('delete_file', (input) => `the file ${String(input['path'])}`);
-        const client = new AparteClient({ config: cfg, autoRegister: false });
-        const turn = run(client, cfg, target);
+        const turn = run(cfg, target);
 
         await vi.waitFor(() => expect(document.querySelector('.aparte-approval-panel')).not.toBeNull());
         expect(document.querySelector('.aparte-approval-args')?.textContent).toBe('the file a.ts');
@@ -130,8 +138,9 @@ describe('the built-in gate asks at the composer', () => {
         const chatCfg = new AparteConfig();
         chatCfg.registerToolInputFormatter('delete_file', (input) => `the file ${String(input['path'])}`);
         attachConfig(target.parentElement!, chatCfg);
-        const client = new AparteClient({ config: cfg, autoRegister: false });
-        const turn = run(client, cfg, target);
+        // A client on another config answers a chat it is scoped to.
+        target.id = 'own-config';
+        const turn = run(cfg, target, { scopeToTargetId: 'own-config' });
 
         await vi.waitFor(() => expect(document.querySelector('.aparte-approval-panel')).not.toBeNull());
         expect(document.querySelector('.aparte-approval-args')?.textContent).toBe('the file a.ts');
@@ -143,8 +152,7 @@ describe('the built-in gate asks at the composer', () => {
     it('runs the handler when the human approves', async () => {
         const handler = vi.fn();
         const { cfg, target, patches } = harness(handler);
-        const client = new AparteClient({ config: cfg, autoRegister: false });
-        const turn = run(client, cfg, target);
+        const turn = run(cfg, target);
 
         await vi.waitFor(() => expect(document.querySelector('.aparte-approval-panel')).not.toBeNull());
         optionLabelled('Approve').click();
@@ -158,8 +166,7 @@ describe('the built-in gate asks at the composer', () => {
     it('skips the handler when the human refuses, and hands the model a turn', async () => {
         const handler = vi.fn();
         const { cfg, target, patches, sent } = harness(handler);
-        const client = new AparteClient({ config: cfg, autoRegister: false });
-        const turn = run(client, cfg, target);
+        const turn = run(cfg, target);
 
         await vi.waitFor(() => expect(document.querySelector('.aparte-approval-panel')).not.toBeNull());
         optionLabelled('Reject').click();
@@ -173,8 +180,7 @@ describe('the built-in gate asks at the composer', () => {
     it('carries the words the human typed instead, into what the model reads', async () => {
         const handler = vi.fn();
         const { cfg, target, sent } = harness(handler);
-        const client = new AparteClient({ config: cfg, autoRegister: false });
-        const turn = run(client, cfg, target);
+        const turn = run(cfg, target);
 
         await vi.waitFor(() => expect(document.querySelector('.aparte-approval-panel')).not.toBeNull());
         const field = document.querySelector<HTMLTextAreaElement>('.aparte-approval-instruction')!;
@@ -201,8 +207,7 @@ describe('the built-in gate asks at the composer', () => {
      */
     it('offers no submit until there is an instruction to submit', async () => {
         const { cfg, target } = harness(vi.fn());
-        const client = new AparteClient({ config: cfg, autoRegister: false });
-        const turn = run(client, cfg, target);
+        const turn = run(cfg, target);
 
         await vi.waitFor(() => expect(document.querySelector('.aparte-approval-panel')).not.toBeNull());
         const composer = document.querySelector('aparte-composer')!;
@@ -230,8 +235,7 @@ describe('the question names the call as its row does', () => {
     async function asked(declare: (cfg: AparteConfig) => void): Promise<string | null | undefined> {
         const { cfg, target } = harness(vi.fn());
         declare(cfg);
-        const client = new AparteClient({ config: cfg, autoRegister: false });
-        const turn = run(client, cfg, target);
+        const turn = run(cfg, target);
         await vi.waitFor(() => expect(document.querySelector('.aparte-approval-panel')).not.toBeNull());
         const question = document.querySelector('.aparte-elic-message')?.textContent;
         optionLabelled('Reject').click();

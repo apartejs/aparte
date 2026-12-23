@@ -50,6 +50,26 @@ function workflow(...answers: (string | 500 | 'network')[]) {
     return { fetch, bodies };
 }
 
+/** Starts the client, sends on the chat as the composer does, and waits for the turn to end. */
+async function send(client: AparteClient, chat: HTMLElement, content: string): Promise<void> {
+    const listening = new AbortController();
+    const ended = new Promise<void>((resolve) => {
+        for (const end of ['done', 'error', 'aborted']) {
+            chat.addEventListener(`aparte-message-${end}`, () => resolve(), { signal: listening.signal });
+        }
+    });
+    client.start();
+    try {
+        chat.dispatchEvent(new CustomEvent('aparte-send', { bubbles: true, composed: true, detail: { content } }));
+        await ended;
+        // What the turn writes on its way out, after it said it ended.
+        await new Promise((resolve) => { setTimeout(resolve, 0); });
+    } finally {
+        listening.abort();
+        client.stop();
+    }
+}
+
 function conversation(fetch: typeof globalThis.fetch) {
     const el = chat();
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -57,11 +77,7 @@ function conversation(fetch: typeof globalThis.fetch) {
         config: new AparteConfig(), autoRegister: false, targetResolver: () => el,
         streamRunner: createN8nRunner({ webhookUrl: 'https://n8n.example.com/webhook/abc/chat', fetch }),
     });
-    return async (content: string): Promise<void> => {
-        const c = client as unknown as { _beginUserTurn: () => void; _handleSend: (e: Event) => Promise<void> };
-        c._beginUserTurn();
-        await c._handleSend(new CustomEvent('aparte-send', { detail: { content } }));
-    };
+    return (content: string): Promise<void> => send(client, el, content);
 }
 
 describe('n8n is sent the message just typed, also after a failed turn', () => {

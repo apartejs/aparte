@@ -182,9 +182,13 @@ describe('two chats sharing one config', () => {
         } as never);
 
         const client = new AparteClient({ config: cfg, autoRegister: false, targetResolver: () => viewport as never });
-        await (client as unknown as { _handleSend: (e: Event) => Promise<void> })._handleSend(
-            new CustomEvent('aparte-send', { detail: { content: 'go' } }),
-        );
+        client.start();
+        const ended = new Promise<void>((resolve) => {
+            for (const end of ['done', 'error', 'aborted']) viewport.addEventListener(`aparte-message-${end}`, () => resolve(), { once: true });
+        });
+        viewport.dispatchEvent(new CustomEvent('aparte-send', { bubbles: true, composed: true, detail: { content: 'go' } }));
+        await ended;
+        client.stop();
 
         expect(
             panelIn(a),

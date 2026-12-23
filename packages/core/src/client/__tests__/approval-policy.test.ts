@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { AparteClient } from '../aparte-client.js';
+import { turnHarness } from '../../__tests__/turn-harness.js';
 import { AparteConfig } from '../../config/index.js';
 import type { AparteTool, AparteApprovalPolicy } from '../../types/tools.js';
 
@@ -49,10 +49,16 @@ function harness(calls: Array<{ id: string; name: string; input?: Record<string,
     return { cfg, el, patches, ran };
 }
 
-const run = (cfg: AparteConfig, el: HTMLElement) => {
-    const client = new AparteClient({ config: cfg, autoRegister: false });
-    return (client as unknown as { _streamTurn: (...a: unknown[]) => Promise<void> })
-        ._streamTurn(el, 'assistant-1', cfg.getAIProvider('mock'), [{ role: 'user', content: 'hi' }], 'm', 'k');
+const run = async (cfg: AparteConfig, el: HTMLElement, options: Parameters<typeof turnHarness>[0] = {}) => {
+    Object.assign(el, { appendMessage: () => {} });
+    const transport = cfg.getTransport();
+    const h = turnHarness({ ...options, config: cfg, target: el });
+    cfg.setTransport(transport);
+    try {
+        await h.send('hi');
+    } finally {
+        h.dispose();
+    }
 };
 
 describe('AparteConfig.ruleOnToolCall — the policy and the flag, combined in one place', () => {
@@ -143,9 +149,7 @@ describe('the client honours the policy', () => {
         const policy = vi.fn<AparteApprovalPolicy>(() => ({ verdict: 'allow' }));
         cfg.setApprovalPolicy(policy);
         const resolver = vi.fn(async () => ({ approved: true }));
-        const client = new AparteClient({ config: cfg, autoRegister: false, approvalResolver: resolver });
-        await (client as unknown as { _streamTurn: (...a: unknown[]) => Promise<void> })
-            ._streamTurn(el, 'assistant-1', cfg.getAIProvider('mock'), [{ role: 'user', content: 'hi' }], 'm', 'k');
+        await run(cfg, el, { approvalResolver: resolver });
         expect(ran).toEqual(['c1']);
         expect(resolver, 'the host still gated the flagged call').toHaveBeenCalledOnce();
         expect(policy, 'and the policy was never consulted').not.toHaveBeenCalled();

@@ -89,6 +89,15 @@ function clientFor(host: HTMLElement, streamRunner: unknown, approvalResolver: u
     return client;
 }
 
+/** Sends on the chat as the composer does; resolves when the turn says it ended. */
+function send(host: HTMLElement): Promise<void> {
+    const ended = new Promise<void>((resolve) => {
+        for (const end of ['done', 'error', 'aborted']) host.addEventListener(`aparte-message-${end}`, () => resolve(), { once: true });
+    });
+    host.dispatchEvent(new CustomEvent('aparte-send', { bubbles: true, composed: true, detail: { content: 'delete a' } }));
+    return ended;
+}
+
 function listen(): { heard: (AparteConversationStatus | null)[]; stop: () => void } {
     forgetConversationStatuses();
     const heard: (AparteConversationStatus | null)[] = [];
@@ -115,8 +124,7 @@ describe('the list across a pause', () => {
         const client = clientFor(host, pausingRunner(runs), () => new Promise((r) => { answer = r; }));
         const { heard, stop } = listen();
         try {
-            const turn = (client as unknown as { _handleSend: (e: Event) => Promise<void> })
-                ._handleSend(new CustomEvent('aparte-send', { detail: { content: 'delete a' } }));
+            const turn = send(host);
             await vi.waitFor(() => expect(heard).toEqual(['running', 'waiting']));
             answer({ approved: true });
             await turn;
@@ -176,8 +184,7 @@ describe('the list across a pause', () => {
         const asked: string[] = [];
         const client = clientFor(host, pausingRunner(runs), (call: { id: string }) => { asked.push(call.id); return new Promise(() => {}); });
         try {
-            void (client as unknown as { _handleSend: (e: Event) => Promise<void> })
-                ._handleSend(new CustomEvent('aparte-send', { detail: { content: 'delete a' } }));
+            void send(host);
             await vi.waitFor(() => expect(asked).toEqual(['c1']));
             // The person clicks the conversation they are in: it loads again.
             await controller.setConversationId('a');

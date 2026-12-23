@@ -1,7 +1,7 @@
 /**
  * A registered tool has to reach the model.
  *
- * It did not, on the documented primary path. `_toolsForCurrentModel()` sent the
+ * It did not, on the documented primary path. The client sent the
  * tools only when the current model DECLARED `function_calling`, and defaulted to
  * stripping. Two facts made that default permanent:
  *
@@ -22,7 +22,7 @@
  * said it can.
  */
 import { describe, it, expect } from 'vitest';
-import { AparteClient } from '../aparte-client.js';
+import { turnHarness } from '../../__tests__/turn-harness.js';
 import { AparteConfig } from '../../config/index.js';
 import type { AparteAIModel, AparteTool } from '../../types/index.js';
 
@@ -61,15 +61,22 @@ function turnWith(models: AparteAIModel[]): { sent: () => AparteTool[] | undefin
     } as never);
 
     const el = document.createElement('div');
-    for (const m of ['updateMessage', 'addSegment', 'updateSegment', 'typeName', 'setUsage', 'updateLastMessage']) {
+    for (const m of ['updateMessage', 'addSegment', 'updateSegment', 'typeName', 'setUsage', 'updateLastMessage', 'appendMessage']) {
         (el as unknown as Record<string, unknown>)[m] = () => {};
     }
 
-    const client = new AparteClient({ config: cfg, autoRegister: false });
     return {
         sent: () => seen,
-        run: () => (client as unknown as { _streamTurn: (...a: unknown[]) => Promise<void> })
-            ._streamTurn(el, 'assistant-1', cfg.getAIProvider('mock'), [{ role: 'user', content: 'hi' }], 'm', 'k'),
+        run: async () => {
+            const transport = cfg.getTransport();
+            const h = turnHarness({ config: cfg, target: el });
+            cfg.setTransport(transport);
+            try {
+                await h.send('hi');
+            } finally {
+                h.dispose();
+            }
+        },
     };
 }
 

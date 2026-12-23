@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { AparteClient } from '../aparte-client.js';
+import { turnHarness } from '../../__tests__/turn-harness.js';
 import { AparteConfig } from '../../config/index.js';
 
 /**
@@ -18,7 +18,7 @@ import { AparteConfig } from '../../config/index.js';
 function makeRecorder(): { el: HTMLElement; calls: { m: string; args: unknown[] }[] } {
     const el = document.createElement('div');
     const calls: { m: string; args: unknown[] }[] = [];
-    for (const m of ['updateMessage', 'addSegment', 'updateSegment', 'typeName', 'setUsage', 'updateLastMessage']) {
+    for (const m of ['updateMessage', 'addSegment', 'updateSegment', 'typeName', 'setUsage', 'updateLastMessage', 'appendMessage']) {
         (el as unknown as Record<string, unknown>)[m] = (...args: unknown[]) => { calls.push({ m, args }); };
     }
     return { el, calls };
@@ -49,6 +49,14 @@ function makeConfig(afterAbort: () => Promise<unknown[]>, gate: Promise<void>): 
     return cfg;
 }
 
+/** A chat's client on `el`; `cfg` keeps the transport it was built with. */
+function open(cfg: AparteConfig, el: HTMLElement) {
+    const transport = cfg.getTransport();
+    const h = turnHarness({ config: cfg, target: el });
+    cfg.setTransport(transport);
+    return h;
+}
+
 async function runAbortedTurn(afterAbort: () => Promise<unknown[]>) {
     let release: () => void = () => {};
     const gate = new Promise<void>(r => { release = r; });
@@ -59,16 +67,16 @@ async function runAbortedTurn(afterAbort: () => Promise<unknown[]>) {
         rec.el.addEventListener(n, () => events.push(n));
     }
 
-    const client = new AparteClient({ config: cfg, autoRegister: false });
-    const turn = (client as unknown as { _streamTurn: (...a: unknown[]) => Promise<void> })
-        ._streamTurn(rec.el, 'assistant-1', cfg.getAIProvider('mock'), [{ role: 'user', content: 'hi' }], 'm', 'k');
+    const h = open(cfg, rec.el);
+    const turn = h.send('hi');
 
     // Wait for the delta to have RENDERED, not for 20ms — a duration is a hope,
     // a condition is a fact.
     await vi.waitFor(() => expect(rec.calls.some(c => c.m === 'addSegment')).toBe(true));
-    client.abort();                               // the user presses Stop
+    h.client.abort();                             // the user presses Stop
     release();
     await turn;
+    h.dispose();
 
     return { calls: rec.calls, events };
 }
@@ -107,9 +115,9 @@ describe('AparteClient — pressing Stop mid-stream', () => {
 describe('AparteClient — Stop during the pre-flight window', () => {
     /**
      * Between accepting a send and opening the stream, the client resolves auth
-     * and reads attachments. `_streamController` does not exist yet, so `abort()`
+     * and reads attachments. No stream controller exists yet, so `abort()`
      * has nothing to cancel and the flag is the only trace of the user's intent.
-     * `_streamTurn` used to clear that flag unconditionally, so a Stop pressed
+     * The turn used to clear that flag unconditionally, so a Stop pressed
      * while a large file was being read was simply forgotten and the request went
      * out anyway.
      */
@@ -129,11 +137,11 @@ describe('AparteClient — Stop during the pre-flight window', () => {
         rec.el.addEventListener('aparte-message-aborted', () => events.push('aborted'));
         rec.el.addEventListener('aparte-message-start', () => events.push('start'));
 
-        const client = new AparteClient({ config: cfg, autoRegister: false });
-        client.abort();  // the user stopped while auth / FileReader was still running
-
-        await (client as unknown as { _streamTurn: (...a: unknown[]) => Promise<void> })
-            ._streamTurn(rec.el, 'assistant-1', cfg.getAIProvider('mock'), [{ role: 'user', content: 'hi' }], 'm', 'k');
+        const h = open(cfg, rec.el);
+        const turn = h.send('hi');
+        h.client.abort();  // the user stopped while auth / FileReader was still running
+        await turn;
+        h.dispose();
 
         expect(chat, 'the request went out despite the user stopping').not.toHaveBeenCalled();
         expect(events).toEqual(['aborted']);
@@ -170,16 +178,16 @@ describe('AparteClient — Stop before the first event arrives', () => {
             rec.el.addEventListener(n, () => events.push(n));
         }
 
-        const client = new AparteClient({ config: cfg, autoRegister: false });
-        const turn = (client as unknown as { _streamTurn: (...a: unknown[]) => Promise<void> })
-            ._streamTurn(rec.el, 'assistant-1', cfg.getAIProvider('mock'), [{ role: 'user', content: 'hi' }], 'm', 'k');
+        const h = open(cfg, rec.el);
+        const turn = h.send('hi');
 
         // The turn has started once the streaming status was written; that is the
         // observable moment, and it is what the abort has to land after.
-        await vi.waitFor(() => expect(rec.calls.length).toBeGreaterThan(0));
-        client.abort();
+        await vi.waitFor(() => expect(rec.calls.some((c) => (c.args[1] as { status?: string } | undefined)?.status === 'streaming')).toBe(true));
+        h.client.abort();
         rejectNow(Object.assign(new Error('The user aborted a request.'), { name: 'AbortError' }));
         await turn;
+        h.dispose();
 
         const errorSegment = rec.calls.find(c =>
             c.m === 'updateMessage'
@@ -205,9 +213,9 @@ describe('AparteClient — Stop before the first event arrives', () => {
             rec.el.addEventListener(n, () => events.push(n));
         }
 
-        const client = new AparteClient({ config: cfg, autoRegister: false });
-        await (client as unknown as { _streamTurn: (...a: unknown[]) => Promise<void> })
-            ._streamTurn(rec.el, 'assistant-1', cfg.getAIProvider('mock'), [{ role: 'user', content: 'hi' }], 'm', 'k');
+        const h = open(cfg, rec.el);
+        await h.send('hi');
+        h.dispose();
 
         expect(events).toEqual(['aparte-message-error']);
     });
@@ -238,35 +246,32 @@ describe('nothing keeps generating after the page stops caring', () => {
         return { cfg, el, signals };
     };
 
-    const send = (client: unknown, el: HTMLElement, text: string): Promise<void> =>
-        (client as { _handleSend: (e: Event) => Promise<void> })._handleSend(
-            new CustomEvent('aparte-send', { detail: { content: text } }),
-        ) as Promise<void>;
-
     it('stop() aborts the stream in flight, not just the listeners', async () => {
         const { cfg, el, signals } = harness();
-        const client = new AparteClient({ config: cfg, autoRegister: false, targetResolver: () => el as never } as never);
-        void send(client, el, 'go');
+        const h = open(cfg, el);
+        h.fire('aparte-send', { content: 'go' });
         await new Promise((r) => setTimeout(r, 0));
         expect(signals.length, 'the transport was never called').toBe(1);
 
         // Both wrappers call stop() on teardown. It used to only remove listeners,
         // so unmounting mid-stream left the vendor request generating and billing.
-        (client as unknown as { stop: () => void }).stop();
+        h.client.stop();
         expect(signals[0]!.aborted, 'the stream survived the teardown').toBe(true);
+        h.dispose();
     });
 
     it('a second turn cuts the first, so the abandoned one cannot keep billing', async () => {
         const { cfg, el, signals } = harness();
-        const client = new AparteClient({ config: cfg, autoRegister: false, targetResolver: () => el as never } as never);
-        void send(client, el, 'first');
+        const h = open(cfg, el);
+        h.fire('aparte-send', { content: 'first' });
         await new Promise((r) => setTimeout(r, 0));
-        void send(client, el, 'second');
+        h.fire('aparte-send', { content: 'second' });
         await new Promise((r) => setTimeout(r, 0));
 
         expect(signals.length, 'two turns should have reached the transport').toBe(2);
         expect(signals[0]!.aborted, 'the first turn was left unabortable').toBe(true);
         expect(signals[1]!.aborted, 'the second turn must still be live').toBe(false);
+        h.dispose();
     });
 });
 
@@ -282,11 +287,11 @@ describe('AparteClient — pressing Stop before the stream starts', () => {
         const rec = makeRecorder();
         const events: string[] = [];
         rec.el.addEventListener('aparte-message-aborted', () => events.push('aborted'));
-        const client = new AparteClient({ config: cfg, autoRegister: false });
-        const turn = (client as unknown as { _streamTurn: (...a: unknown[]) => Promise<void> })
-            ._streamTurn(rec.el, 'assistant-1', cfg.getAIProvider('mock'), [{ role: 'user', content: 'hi' }], 'm', 'k');
-        client.abort();                           // Stop, before a single event
+        const h = open(cfg, rec.el);
+        const turn = h.send('hi');
+        h.client.abort();                         // Stop, before a single event
         await turn;
+        h.dispose();
 
         expect(events).toEqual(['aborted']);
         const completed = rec.calls.find((c) => c.m === 'updateMessage' && (c.args[1] as { status?: string })?.status === 'completed');

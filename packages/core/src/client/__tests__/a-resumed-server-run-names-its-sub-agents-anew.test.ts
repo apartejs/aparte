@@ -80,8 +80,25 @@ function chat(config: AparteConfig) {
     return { el, messages };
 }
 
-const send = (c: AparteClient, content: string) =>
-    (c as unknown as { _handleSend: (e: Event) => Promise<void> })._handleSend(new CustomEvent('aparte-send', { detail: { content } }));
+/** Starts the client, sends on the chat as the composer does, and waits for the turn to end. */
+async function send(c: AparteClient, el: HTMLElement, content: string): Promise<void> {
+    const listening = new AbortController();
+    const ended = new Promise<void>((resolve) => {
+        for (const end of ['done', 'error', 'aborted']) {
+            el.addEventListener(`aparte-message-${end}`, () => resolve(), { signal: listening.signal });
+        }
+    });
+    c.start();
+    try {
+        el.dispatchEvent(new CustomEvent('aparte-send', { bubbles: true, composed: true, detail: { content } }));
+        await ended;
+        // What the turn does on its way out, after it said it ended. Microtasks: a timer may be faked.
+        for (let tick = 0; tick < 10; tick++) await null;
+    } finally {
+        listening.abort();
+        c.stop();
+    }
+}
 
 afterEach(() => { document.body.innerHTML = ''; });
 
@@ -107,7 +124,7 @@ describe('a resumed server run', () => {
             streamRunner: createAgentStreamRunner({ endpoint: '/api/agent', fetch }),
             approvalResolver: async () => ({ approved: true }),
         } as never);
-        await send(client, 'go');
+        await send(client, el, 'go');
 
         expect(messages.at(-1)?.status).toBe('completed');
         const starts = seen.filter((e): e is Extract<AparteStreamRunEvent, { type: 'agent-start' }> => e.type === 'agent-start');

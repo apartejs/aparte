@@ -7,7 +7,7 @@
  * events to know how the turn ended, and must not read a sub-agent's.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { AparteClient } from '../aparte-client.js';
+import { turnHarness, type TurnHarness } from '../../__tests__/turn-harness.js';
 import { AparteConfig } from '../../config/index.js';
 import type { AparteStreamRunEvent, AparteStreamRunner } from '../stream-adapter.js';
 
@@ -19,15 +19,9 @@ function makeConfig(): AparteConfig {
     return cfg;
 }
 
-function makeTarget(): HTMLElement {
-    const el = document.createElement('div');
-    for (const m of ['updateMessage', 'addSegment', 'updateSegment', 'typeName', 'setUsage', 'updateLastMessage']) {
-        (el as unknown as Record<string, unknown>)[m] = () => {};
-    }
-    return el;
-}
+let harness: TurnHarness;
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => { harness.dispose(); vi.restoreAllMocks(); });
 
 describe('a run-level event carrying an agentId', () => {
     it('neither pauses nor ends the turn', async () => {
@@ -46,9 +40,17 @@ describe('a run-level event carrying an agentId', () => {
             opts.emitter({ type: 'run-done', finishReason: 'stop' });
             return undefined;
         };
-        const client = new AparteClient({ config: cfg, autoRegister: false, streamRunner: runner });
-        const result = await (client as unknown as { _streamLoop: (t: unknown, id: string, p: unknown, r: unknown, a: unknown) => Promise<{ finishReason?: string; suspended?: unknown }> })
-            ._streamLoop(makeTarget(), 'assistant-1', cfg.getAIProvider('mock'), { messages: [{ role: 'user', content: 'hi' }], modelId: 'm', stream: true }, 'k');
+        // What a pause of the turn does: it is announced, and its calls are asked about.
+        const pauses: unknown[] = [];
+        harness = turnHarness({
+            config: cfg, streamRunner: runner,
+            approvalResolver: async (call) => { pauses.push(call); return { approved: false }; },
+        });
+        const result: { finishReason?: string; suspended?: unknown } = {};
+        harness.chat.addEventListener('aparte-message-paused', (e) => { pauses.push((e as CustomEvent).detail); });
+        harness.chat.addEventListener('aparte-message-done', (e) => { result.finishReason = (e as CustomEvent<{ finishReason?: string }>).detail.finishReason; });
+        await harness.send('hi');
+        result.suspended = pauses[0];
 
         // The sub-agent's `run-suspended` is not a pause of the turn: nothing to resume.
         expect(result.suspended).toBeUndefined();

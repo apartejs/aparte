@@ -7,7 +7,7 @@
  * The runner here stands in for any loop — inline, injected, or a server's replayed lines.
  */
 import { describe, it, expect } from 'vitest';
-import { AparteClient } from '../aparte-client.js';
+import { turnHarness } from '../../__tests__/turn-harness.js';
 import { AparteConfig } from '../../config/index.js';
 import type { AparteMessage } from '../../types/index.js';
 import type { AparteStreamRunOptions } from '../stream-adapter.js';
@@ -43,8 +43,12 @@ async function turn(runDone: { finishReason?: 'length' | 'stop' }) {
         opts.emitter({ type: 'run-done', ...runDone });
         return undefined;
     };
-    const c = new AparteClient({ config: cfg, autoRegister: false, targetResolver: () => el as never, streamRunner } as never);
-    await (c as unknown as { _handleSend: (e: Event) => Promise<void> })._handleSend(new CustomEvent('aparte-send', { detail: { content: 'hi' } }));
+    const h = turnHarness({ config: cfg, target: el, streamRunner });
+    try {
+        await h.send('hi');
+    } finally {
+        h.dispose();
+    }
     return { messages, done };
 }
 

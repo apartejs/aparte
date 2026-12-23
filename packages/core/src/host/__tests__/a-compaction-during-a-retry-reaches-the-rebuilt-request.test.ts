@@ -36,10 +36,25 @@ const transcript = (): AparteMessage[] => [
 const sentText = (request: AparteChatRequest): string =>
     request.messages.map((m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content))).join('\n');
 
-type Internals = {
-    _handleRetry(e: Event): Promise<void>;
-    _handleEdit(e: Event): Promise<void>;
-};
+/** Starts the client, dispatches an event on the chat, and waits for the turn it starts to end. */
+async function turnOf(client: AparteClient, chat: HTMLElement, type: string, detail: Record<string, unknown>): Promise<void> {
+    const listening = new AbortController();
+    const ended = new Promise<void>((resolve) => {
+        for (const end of ['done', 'error', 'aborted']) {
+            chat.addEventListener(`aparte-message-${end}`, () => resolve(), { signal: listening.signal });
+        }
+    });
+    client.start();
+    try {
+        chat.dispatchEvent(new CustomEvent(type, { bubbles: true, composed: true, detail }));
+        await ended;
+        // What the turn writes on its way out, after it said it ended.
+        await new Promise((resolve) => { setTimeout(resolve, 0); });
+    } finally {
+        listening.abort();
+        client.stop();
+    }
+}
 
 async function setup(steps: Array<AparteStreamEvent[] | Error>, over: (write: () => void) => Partial<AparteCompactor>) {
     const config = new AparteConfig();
@@ -87,7 +102,7 @@ async function setup(steps: Array<AparteStreamEvent[] | Error>, over: (write: ()
         beforeSend: vi.fn(async () => false),
         ...over(write),
     });
-    const client = new AparteClient({ config, autoRegister: false, targetResolver: () => root }) as unknown as Internals;
+    const client = new AparteClient({ config, autoRegister: false, targetResolver: () => root });
     return { client, seen, teardown, root };
 }
 
@@ -109,10 +124,10 @@ describe('a compaction that lands while a retry or an edit waits, under a framew
     });
 
     it('a retry sends the checkpoint the compactor wrote before the send', async () => {
-        const { client, seen, teardown } = await setup([OK], (write) => ({
+        const { client, root, seen, teardown } = await setup([OK], (write) => ({
             beforeSend: vi.fn(async () => { write(); return true; }),
         }));
-        await client._handleRetry(new CustomEvent('aparte-retry', { detail: { messageId: 'a3' } }));
+        await turnOf(client, root, 'aparte-retry', { messageId: 'a3' });
 
         const sent = sentText(seen[0]!);
         expect(sent).toContain(SUMMARY);
@@ -121,10 +136,10 @@ describe('a compaction that lands while a retry or an edit waits, under a framew
     });
 
     it('an edit sends the checkpoint the compactor wrote before the send', async () => {
-        const { client, seen, teardown } = await setup([OK], (write) => ({
+        const { client, root, seen, teardown } = await setup([OK], (write) => ({
             beforeSend: vi.fn(async () => { write(); return true; }),
         }));
-        await client._handleEdit(new CustomEvent('aparte-edit', { detail: { messageId: 'u3', content: 'a reworded question' } }));
+        await turnOf(client, root, 'aparte-edit', { messageId: 'u3', content: 'a reworded question' });
 
         const sent = sentText(seen[0]!);
         expect(sent).toContain(SUMMARY);
@@ -134,8 +149,8 @@ describe('a compaction that lands while a retry or an edit waits, under a framew
     });
 
     it('a retry that overflows sends a smaller request the second time, not the same one', async () => {
-        const { client, seen, teardown } = await setup([overflow(), OK], () => ({}));
-        await client._handleRetry(new CustomEvent('aparte-retry', { detail: { messageId: 'a3' } }));
+        const { client, root, seen, teardown } = await setup([overflow(), OK], () => ({}));
+        await turnOf(client, root, 'aparte-retry', { messageId: 'a3' });
 
         expect(seen).toHaveLength(2);
         expect(sentText(seen[0]!)).toContain('question u1');

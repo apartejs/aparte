@@ -9,8 +9,8 @@
  * with, exactly. The way the Claude and OpenAI APIs hand back a compaction, as a typed item
  * and not as text to recognise. Never on a request whose history holds no summary.
  */
-import { describe, it, expect } from 'vitest';
-import { AparteClient } from '../aparte-client.js';
+import { describe, it, expect, afterEach } from 'vitest';
+import { turnHarness } from '../../__tests__/turn-harness.js';
 import { AparteConfig } from '../../config/index.js';
 import { AparteDirectTransport } from '../../transport/direct-transport.js';
 import type { AparteChatMessage, AparteChatRequest, AparteMessage } from '../../types/index.js';
@@ -29,6 +29,9 @@ const transcript = (): AparteMessage[] => [
     turn('u2', 'user', { contextSummary: { summary: SUMMARY, count: 2, createdAt: 10 } }), turn('a2', 'assistant'),
 ];
 
+const open: { dispose(): void }[] = [];
+afterEach(() => { while (open.length) open.pop()!.dispose(); });
+
 function harness(messages: AparteMessage[]) {
     const seen: AparteChatRequest[] = [];
     const cfg = new AparteConfig();
@@ -46,14 +49,14 @@ function harness(messages: AparteMessage[]) {
     el['getMessages'] = () => messages;
     el['appendMessage'] = (message: AparteMessage) => { messages.push(message); };
     el['updateMessage'] = (id: string, patch: Partial<AparteMessage>) => { Object.assign(messages.find((m) => m.id === id) ?? {}, patch); };
-    const client = new AparteClient({ config: cfg, autoRegister: false, targetResolver: () => el as never }) as unknown as {
-        _handleSend: (e: Event) => Promise<void>;
-        _handleEdit: (e: CustomEvent) => Promise<void>;
-    };
+    const transport = cfg.getTransport();
+    const h = turnHarness({ config: cfg, target: el as unknown as HTMLElement });
+    cfg.setTransport(transport);
+    open.push(h);
     return {
         seen,
-        send: (detail: object) => client._handleSend(new CustomEvent('aparte-send', { detail })),
-        edit: (detail: object) => client._handleEdit(new CustomEvent('aparte-edit', { detail })),
+        send: (detail: Record<string, unknown>) => h.turn('aparte-send', detail),
+        edit: (detail: Record<string, unknown>) => h.turn('aparte-edit', detail),
     };
 }
 

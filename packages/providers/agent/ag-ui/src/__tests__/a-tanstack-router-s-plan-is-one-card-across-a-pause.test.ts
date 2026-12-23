@@ -78,7 +78,13 @@ describe('a TanStack router’s plan is one card across a pause', () => {
             streamRunner: createAgUiRunner({ endpoint: '/api/chat', fetch: route, threadId: 'conv-1', relaxedRunFraming: true, onWarning: () => {} }),
             approvalResolver: async () => { asked++; return { approved: true }; },
         } as never);
-        await (client as unknown as { _handleSend: (e: Event) => Promise<void> })._handleSend(new CustomEvent('aparte-send', { detail: { content: 'Tidy up.' } }));
+        const ended = new Promise<void>((resolve) => {
+            for (const end of ['done', 'error', 'aborted']) viewport.addEventListener(`aparte-message-${end}`, () => resolve(), { once: true });
+        });
+        client.start();
+        viewport.dispatchEvent(new CustomEvent('aparte-send', { bubbles: true, composed: true, detail: { content: 'Tidy up.' } }));
+        await ended;
+        client.stop();
 
         const reply = viewport.getMessages().at(-1)!;
         expect(asked).toBe(1);

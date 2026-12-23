@@ -12,6 +12,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { runStreamAgent } from '@aparte/engine';
 import { AparteClient } from '../aparte-client.js';
 import { AparteConfig } from '../../config/index.js';
+import { attachConfig } from '../../config/config-context.js';
 import type { AparteMessage, AparteSegment } from '../../types/index.js';
 import type { AparteStreamRunOptions } from '../stream-adapter.js';
 
@@ -89,12 +90,16 @@ const resumeApproved = (id: string): Script => (opts, call) => {
     void call;
 };
 
+/** The chat each client of this file answers. */
+const chatOf = new WeakMap<AparteClient, HTMLElement>();
+
 function client(el: HTMLElement, streamRunner: ReturnType<typeof runner>['run'], extra: Record<string, unknown> = {}) {
     const cfg = new AparteConfig();
     cfg.registerAIProvider({ id: 'mock', getMetadata: () => ({ id: 'mock', name: 'M' }), getModels: () => [{ id: 'm', name: 'M' }], chat: async () => '' } as never);
     cfg.setModelConfig({ defaultProvider: 'mock', defaultModel: 'm' });
     cfg.setKeyProvider(() => 'k');
     const c = new AparteClient({ config: cfg, autoRegister: false, targetResolver: () => el as never, streamRunner, ...extra } as never);
+    chatOf.set(c, el);
     return { c, cfg };
 }
 
@@ -109,8 +114,45 @@ const pausedTranscript = (): AparteMessage[] => [
 const rowOf = (messages: AparteMessage[], id: string) =>
     messages.flatMap((m) => m.segments ?? []).find((s) => s.id === `tool-${id}`) as { status: string; deferred?: unknown };
 
-const send = (c: AparteClient, content = 'delete a') =>
-    (c as unknown as { _handleSend: (e: Event) => Promise<void> })._handleSend(new CustomEvent('aparte-send', { detail: { content } }));
+/** Starts the client, dispatches an event on its chat, and waits for the turn it starts to end. */
+async function turnOf(c: AparteClient, type: string, detail: Record<string, unknown>): Promise<void> {
+    const el = chatOf.get(c)!;
+    const listening = new AbortController();
+    const ended = new Promise<void>((resolve) => {
+        for (const end of ['done', 'error', 'aborted']) {
+            el.addEventListener(`aparte-message-${end}`, () => resolve(), { signal: listening.signal });
+        }
+    });
+    c.start();
+    try {
+        el.dispatchEvent(new CustomEvent(type, { bubbles: true, composed: true, detail: detail }));
+        await ended;
+        // What the turn does on its way out, after it said it ended. Microtasks: a timer may be faked.
+        for (let tick = 0; tick < 10; tick++) await null;
+    } finally {
+        listening.abort();
+        c.stop();
+    }
+}
+
+const send = (c: AparteClient, content = 'delete a') => turnOf(c, 'aparte-send', { content });
+
+/** An event the client refuses starts no turn, so there is no end to wait for: a few macrotasks. */
+async function refused(c: AparteClient, type: string, detail: Record<string, unknown>): Promise<void> {
+    c.start();
+    chatOf.get(c)!.dispatchEvent(new CustomEvent(type, { bubbles: true, composed: true, detail }));
+    for (let tick = 0; tick < 5; tick++) await new Promise((resolve) => { setTimeout(resolve, 0); });
+    c.stop();
+}
+
+/** Approves what the chat's panel is asked, and records the call: `pauseOn` puts its id in the arguments shown. */
+function answersThePanel(el: HTMLElement, cfg: AparteConfig, asked: string[]): void {
+    attachConfig(el, cfg);
+    cfg.setElicitationPresenter(async (request) => {
+        asked.push(/[a-z]\d/.exec(String(request.details))![0]);
+        return { action: 'accept', content: { option: 'allow' } };
+    });
+}
 
 describe('the client resumes a paused server run', () => {
     it('asks through the approval channel, then runs again with the answer, into the same bubble', async () => {
@@ -140,8 +182,7 @@ describe('the client resumes a paused server run', () => {
         const r = runner(pauseOn({ id: 'c1', name: 'delete_file', reason: 'approval' }), finish);
         const { c, cfg } = client(el, r.run);
         const asked: string[] = [];
-        (c as unknown as { _askForApproval: (call: { id: string }) => Promise<unknown> })._askForApproval =
-            async (call) => { asked.push(call.id); return { approved: true }; };
+        answersThePanel(el, cfg, asked);
         await send(c);
         expect(asked).toEqual(['c1']);
 
@@ -152,8 +193,7 @@ describe('the client resumes a paused server run', () => {
         const { c: c2, cfg: cfg2 } = client(el2, r2.run);
         cfg2.setApprovalPolicy(() => ({ verdict: 'allow' }));
         const asked2: string[] = [];
-        (c2 as unknown as { _askForApproval: (call: { id: string }) => Promise<unknown> })._askForApproval =
-            async (call) => { asked2.push(call.id); return { approved: true }; };
+        answersThePanel(el2, cfg2, asked2);
         await send(c2);
         expect(asked2).toEqual([]);
         expect(r2.calls[1]!.deferral!.outcomes).toEqual({ c2: { kind: 'decision', approved: true } });
@@ -799,10 +839,10 @@ describe('a runner that calls the model elsewhere needs no provider in the page 
     function bare(el: HTMLElement, streamRunner: unknown) {
         const cfg = new AparteConfig();
         const c = new AparteClient({ config: cfg, autoRegister: false, targetResolver: () => el as never, streamRunner } as never);
+        chatOf.set(c, el);
         return { c, cfg };
     }
-    const retry = (c: AparteClient, messageId: string) =>
-        (c as unknown as { _handleRetry: (e: Event) => Promise<void> })._handleRetry(new CustomEvent('aparte-retry', { detail: { messageId } }));
+    const retry = (c: AparteClient, messageId: string) => turnOf(c, 'aparte-retry', { messageId });
 
     it('sends with no provider and no model: the runner names neither, and the reply records none', async () => {
         const { el, messages } = chat();
@@ -879,8 +919,7 @@ describe('a notice and a human message after the reply', () => {
         const { el } = chat([{ id: 'u1', role: 'user', content: 'hi', timestamp: 1 }, ...joined()]);
         const r = runner(finish);
         const { c } = client(el, r.run);
-        const retry = (messageId: string) =>
-            (c as unknown as { _handleRetry: (e: Event) => Promise<void> })._handleRetry(new CustomEvent('aparte-retry', { detail: { messageId } }));
+        const retry = (messageId: string) => refused(c, 'aparte-retry', { messageId });
 
         await retry('h1');
         await retry('n1');
@@ -902,7 +941,7 @@ describe('a message a human message or a notice follows', () => {
         const { el, messages } = chat(transcript());
         const r = runner(finish);
         const { c } = client(el, r.run);
-        await (c as unknown as { _handleEdit: (e: Event) => Promise<void> })._handleEdit(new CustomEvent('aparte-edit', { detail: { messageId: 'u1', content: 'changed' } }));
+        await refused(c, 'aparte-edit', { messageId: 'u1', content: 'changed' });
 
         expect(r.calls).toHaveLength(0);
         expect(messages.map((m) => m.id)).toEqual(['u1', 'a1', 'n1', 'h1']);
@@ -913,7 +952,7 @@ describe('a message a human message or a notice follows', () => {
         const { el, messages } = chat(transcript());
         const r = runner(finish);
         const { c } = client(el, r.run);
-        await (c as unknown as { _handleRetry: (e: Event) => Promise<void> })._handleRetry(new CustomEvent('aparte-retry', { detail: { messageId: 'a1' } }));
+        await refused(c, 'aparte-retry', { messageId: 'a1' });
 
         expect(r.calls).toHaveLength(0);
         expect(messages.map((m) => m.id)).toEqual(['u1', 'a1', 'n1', 'h1']);
