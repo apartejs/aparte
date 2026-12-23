@@ -41,10 +41,12 @@ import { applyLinkTarget, linkDecision, type AparteLinkDecision, type AparteLink
  */
 let heldImageNoted = false;
 import type { AparteElicitationPending, AparteElicitationPresenter, AparteElicitationRequest, AparteElicitationResult } from '../elicitation/types.js';
+import { askOnList } from '../elicitation/ask-on-list.js';
 import { AparteElicitationAbortError } from '../elicitation/types.js';
 import { escapeHtml } from '../utils/escape.js';
 import { hasPageEvents } from '../utils/page-events.js';
-import { chatBoundaryOf } from '../utils/chat-boundary.js';
+import { configNear } from './config-slot.js';
+import { chatBoundaryOf, chatStoreNear } from '../utils/chat-boundary.js';
 import { ToolTable } from './tool-table.js';
 import type { AparteStepLabel } from './step-label.js';
 import type { AparteStreamRunEvent, StreamAdapterTarget } from '../client/run-events.js';
@@ -1728,7 +1730,18 @@ export class AparteConfig extends AparteLogicConfig {
      * A chat shows one question at a time: a second request in the same chat waits until the
      * first is answered or ends, and requests with no `target` share one queue.
      */
-    requestUserInput(request: AparteElicitationRequest): Promise<AparteElicitationResult> {
+    override requestUserInput(request: AparteElicitationRequest): Promise<AparteElicitationResult> {
+        // On the list of what its chat waits for, where a panel, an app's inbox or a script answers it.
+        const waits = chatStoreNear(request.target)?.waits;
+        if (!waits) return this.askNear(request);
+        // A chat nobody answers for yet (an app's own loop, no client), or one that draws with another
+        // config: the request goes to the presenter of the config it was asked on.
+        const elsewhere = (configNear(request.target) ?? aparteGlobalConfig) !== this && this._presenterFor(request.target) !== undefined;
+        return askOnList(waits, request, elsewhere || !(waits.hasView || waits.watched()) ? (signal) => this.askNear({ ...request, signal }) : undefined);
+    }
+
+    /** @internal Put a request to its chat's presenter, in the chat's queue: what the page's view of the list does. */
+    askNear(request: AparteElicitationRequest): Promise<AparteElicitationResult> {
         /*
          * There is no `cancel` result. It is easy to handle as though it were an answer
          * (a stopped turn read as the person refusing a tool they were never shown).

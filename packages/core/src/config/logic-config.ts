@@ -15,6 +15,9 @@ import type { AparteSegmentDefaults } from '../types/segments.js';
 import type { AparteStreamBlock } from '../types/stream-blocks.js';
 import type { AparteCompactor } from '../types/compactor.js';
 import type { AparteConversationManager } from '../conversations/conversation-manager.js';
+import { askOnList } from '../elicitation/ask-on-list.js';
+import { AparteElicitationAbortError, type AparteElicitationRequest, type AparteElicitationResult } from '../elicitation/types.js';
+import { storeOf } from '../session/chat-store.js';
 
 export type AparteSystemPromptVarsProvider = () => Record<string, string>;
 
@@ -843,6 +846,19 @@ export class AparteLogicConfig {
     /** Returns the registered AparteConversationManager, or undefined if none. */
     getConversationManager(): AparteConversationManager | undefined {
         return this._conversationManager;
+    }
+
+    /**
+     * Ask the person for typed input in the middle of a run, and wait for the answer: a tool's
+     * question, put on the list of what its chat waits for (`getSnapshot().waiting`) and answered
+     * there (`session.answer`). `request.target` is the tool context's `target`.
+     *
+     * Rejects with an {@link AparteElicitationAbortError}: `'aborted'` when the reply is stopped,
+     * `'no-presenter'` when nobody reads the list, or when `target` is no chat.
+     */
+    requestUserInput(request: AparteElicitationRequest): Promise<AparteElicitationResult> {
+        const waits = storeOf(request.target)?.waits;
+        return waits ? askOnList(waits, request) : Promise.reject(new AparteElicitationAbortError('no-presenter'));
     }
 
     /**

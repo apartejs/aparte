@@ -57,6 +57,19 @@ export { estimateTokens, estimateWireTokens, measureContext } from './context/me
 export type { AparteContextMeasure, AparteContextMeasureInput } from './context/measure.js';
 export { withoutAbandonedTurns } from './client/wire-history.js';
 
+// ── A chat: the conversation, its turns, what waits for a person ─────────────
+export { createChatSession } from './session/create-chat-session.js';
+export type {
+    AparteActResult, AparteChatSession, AparteDraft, AparteFileRef, AparteMessageAbilities, ApartePorts, AparteQueuedDraft,
+    AparteSessionEvents, AparteSessionOptions, AparteSessionSnapshot, AparteTurnOptions, AparteUnsubscribe, AparteWaiting,
+    AparteWaitingAnswer, AparteWaitingApproval, AparteWaitingQuestion,
+} from './types/session.js';
+export type {
+    AparteElicitationBooleanField, AparteElicitationEnumField, AparteElicitationField, AparteElicitationObjectSchema,
+    AparteElicitationSchema, AparteElicitationStringField,
+} from './elicitation/schema.js';
+export type { AparteToolApprovalResolver } from './session/options.js';
+
 // ── A turn: the runners, the transports, the errors ─────────────────────────
 export { createAgentStreamRunner, type AgentStreamRunnerOptions } from './client/agent-runner.js';
 export { toolRefusal, runSubAgent, startSubAgent } from './client/run-events.js';

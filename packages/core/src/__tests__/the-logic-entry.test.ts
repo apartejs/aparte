@@ -15,7 +15,7 @@ const VALUES = [
     'APARTE_CONVERSATION_SCHEMA_VERSION', 'APARTE_DEFAULT_LOCALE', 'APARTE_STREAM_END_HEADER',
     'AparteBackendTransport', 'AparteConversationManager', 'AparteDirectTransport', 'AparteError', 'AparteErrorCode',
     'AparteLogicConfig', 'AparteMessageRepository', 'AparteStreamParser',
-    'authorTypeOf', 'contentToText', 'createAgentStreamRunner', 'createModelCatalogue', 'createSegmentList',
+    'authorTypeOf', 'contentToText', 'createAgentStreamRunner', 'createChatSession', 'createModelCatalogue', 'createSegmentList',
     'estimateTokens', 'estimateWireTokens', 'formatDuration', 'historyFromCheckpoint', 'isAwaitingReply',
     'isFormatAdapter', 'isModelReply', 'isSegmentSettled', 'measureContext', 'parseAparteEventStream',
     'parseMarkdownToSegments', 'pluralize', 'readableToAsyncIterable', 'runSubAgent', 'segmentDuration', 'segmentTiming',

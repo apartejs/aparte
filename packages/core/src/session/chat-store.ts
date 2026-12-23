@@ -25,6 +25,7 @@ import {
     stampSegmentOnUpdate,
 } from '../utils/segments.js';
 import { ChatQueue } from './chat-queue.js';
+import { ChatWaits } from './chat-waits.js';
 import type { ChatWrites } from './chat-writes.js';
 
 /** Says an event of the chat (`aparte-message-start`, …) where an app listens for it. */
@@ -123,6 +124,8 @@ export class ChatStore implements ChatWrites {
     private _catchUp: (() => void) | null = null;
     /** What was written during a reply, and waits for it to end. */
     readonly queue = new ChatQueue();
+    /** What a person must answer before the reply goes on. */
+    readonly waits = new ChatWaits();
     private readonly _listeners = new Set<(change: ChatStoreChange) => void>();
 
     /** `config`: asked again at each use, so a chat given another config parses and stamps with it. */
@@ -185,7 +188,24 @@ export class ChatStore implements ChatWrites {
         this._voice = say;
         return () => { if (this._voice === say) this._voice = before; };
     }
-    readonly say: Say = (type, detail) => this._voice?.(type, detail);
+    readonly say: Say = (type, detail) => {
+        for (const ear of [...this._ears]) ear(type, detail);
+        this._voice?.(type, detail);
+    };
+    private readonly _ears = new Set<Say>();
+    /** Hear this chat's events without being its voice, and before it: what a listener writes is there when the page hears. */
+    hear(ear: Say): () => void {
+        this._ears.add(ear);
+        return () => { this._ears.delete(ear); };
+    }
+
+    private readonly _onSent = new Set<(messageId: string) => void>();
+    /** Told of each message the person sends, once the chat holds it. */
+    onSent(listener: (messageId: string) => void): () => void {
+        this._onSent.add(listener);
+        return () => { this._onSent.delete(listener); };
+    }
+    sent(messageId: string): void { for (const listener of [...this._onSent]) listener(messageId); }
 
     subscribe(listener: (change: ChatStoreChange) => void): () => void {
         this._listeners.add(listener);

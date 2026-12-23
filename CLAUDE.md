@@ -68,7 +68,8 @@ apartejs/
   MOUNTS a kit's components is `@aparte/core/kit` (`roles/mounted.ts`), and travels with the kit. A choice
   acts in the person's gesture; what the act opens or focuses next waits for the menu to have left. A new
   optional key in the contract is free, a new value of an existing key is a new contract number.
-- `packages/core/src/session/` = one chat with no page, exported nowhere yet: `ChatStore` holds the
+- `packages/core/src/session/` = one chat with no page. `createChatSession` is its public face
+  (`AparteChatSession`, in `types/session.ts`), a layer over the two below: `ChatStore` holds the
   message tree and is the one place it is written (a value read never changes: each write puts a new
   object), `ChatSession` runs the turns, one per chat. What only a page can do it asks through
   `SessionPorts`, which `client/page-ports.ts` answers. `AparteClient` turns an event into a call on

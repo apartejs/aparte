@@ -1,0 +1,146 @@
+---
+title: A chat as an object
+description: Hold a chat with no page under it — send, stop, edit, answer an approval, keep every version — in Node, in a worker, or in code of your own beside the page.
+since: "2.0"
+sidebar:
+  order: 5
+  label: A chat as an object
+guide:
+  group: agents
+---
+
+import Cards from '../../../components/content/Cards.astro';
+
+A **session** is one chat: its messages and their versions, the reply being written, what waits for a
+person and what waits its turn. It needs no element and no DOM, so a script, a worker or a server
+holds one the same way a page does.
+
+```ts
+import { AparteDirectTransport, AparteLogicConfig, createChatSession } from '@aparte/core/logic';
+import { createOpenAICompatProvider, presets } from '@aparte/provider-openai-compat';
+
+const config = new AparteLogicConfig();
+config.registerAIProvider(createOpenAICompatProvider(presets.MISTRAL));
+config.setKeyProvider(() => process.env['MISTRAL_API_KEY']);
+config.setTransport(new AparteDirectTransport({ byok: true }));   // the key is yours, and stays in this process
+config.setModelConfig({ defaultProvider: 'mistral', defaultModel: 'mistral-small-latest' });
+
+const session = createChatSession({ config });
+session.onDelta(({ append }) => process.stdout.write(append));
+await session.send('Say hello in three languages.');
+```
+
+`createChatSession` opens nothing: no request leaves before a `send`. A session takes the options of
+[`AparteClient`](/guides/how-it-fits/) that need no page — `keyResolver`, `approvalResolver`,
+`requestInterceptor`, `history`, `maxTurns` and the rest.
+
+## Act
+
+Each action is a promise that settles when the reply is over, well, stopped or failed: read the message's
+`status`, or listen to `message-done` and `message-error`. It never rejects.
+
+```ts
+const { outcome, messageId } = await session.send('And in Japanese?');   // 'ended' | 'queued' | 'refused'
+
+session.stop();
+await session.retry(messageId!);               // another answer, beside the first
+await session.edit(session.getMessages()[0]!.id, 'Say hello in four languages.');
+session.switchVersion(session.getMessages()[0]!.id, 'prev');   // back to the first question, and its answers
+```
+
+- **An edit keeps the message it changes**, with its answers, as another version. Pass
+  `{ mode: 'replace' }` to drop it.
+- **A message sent while a reply is written waits its turn**, and leaves when the reply ends well. After
+  a Stop or an error it is held until `sendQueued()`, or until another message is sent, which goes after
+  it. `takeQueued(id)` takes one back. Pass
+  `whenBusy: 'replace'` to cut the reply instead, or `'refuse'`.
+- **`can(messageId)`** says what a person may do with a message now — retry, edit, continue, and which
+  version it is — by the rules the actions apply.
+
+## Read
+
+`getSnapshot()` is everything but the text: the ids of the messages, whether the chat is `idle`, `running`
+or `waiting`, what waits. It is the same object until one of these changes, so a view that reads it draws
+nothing while a text arrives.
+
+```ts
+const off = session.subscribe(() => {
+  const { status, messageIds, waiting } = session.getSnapshot();
+  console.log(status, messageIds.length, waiting.length);
+});
+const last = session.getSnapshot().messageIds.at(-1)!;
+session.subscribeMessage(last, () => console.log(session.getMessage(last)?.segments));
+session.on('message-error', ({ error }) => console.error(error));
+off();
+```
+
+Readers are told once per burst of changes. Pass `ports.schedule` to choose when: on a page, a frame.
+A message you read never changes; read it again to see it grow.
+
+## Answer what waits
+
+A tool that [needs an approval](/guides/tools/), and a question a tool asks, wait in one list. Whoever answers
+first is the answer, and an answer that comes too late gets `false`.
+
+```ts
+session.subscribe(() => {
+  for (const item of session.getSnapshot().waiting) {
+    if (item.kind === 'approval' && item.name === 'read_file') void session.answer(item.id, { action: 'accept' });
+    if (item.kind === 'question') void session.answer(item.id, { action: 'decline' });
+  }
+});
+```
+
+A new `kind` may come in a later version: give a `switch` over it a default.
+
+Somebody has to be able to answer. Once your code has subscribed, a question waits until it is answered, or
+until `stop()`: a screen that closes may open again. With a session nobody ever subscribed to and no
+[`approvalResolver`](/guides/tools/), an approval stops the reply and says so in the console.
+
+## Files
+
+A `File` of a browser or of Node is read as it is. Elsewhere, hand over a name, a type and an address, and
+give the session a port that reads it.
+
+```ts
+import { AparteLogicConfig, createChatSession } from '@aparte/core/logic';
+
+declare function readAsText(uri: string): Promise<string>;
+declare function readAsDataUrl(uri: string): Promise<string>;
+
+const photos = createChatSession({
+  config: new AparteLogicConfig(),   // set up as above
+  ports: { readFile: (file, as) => (as === 'text' ? readAsText(file.uri!) : readAsDataUrl(file.uri!)) },
+});
+await photos.send({ content: 'What is this?', files: [{ name: 'photo.jpg', type: 'image/jpeg', uri: 'file:///photo.jpg' }] });
+```
+
+## Close it
+
+Whoever makes a session closes it. `dispose()` cuts the request and refuses what comes after. A view that shows a session while it is mounted calls `activate()`, and what it returns when it leaves:
+the session closes once the last one has let go.
+
+## The types
+
+| Type | What it is |
+| --- | --- |
+| `AparteSessionOptions` | what `createChatSession` takes: the `config`, the options of a turn (`AparteTurnOptions`), and `id`, `initial`, `ports`, `whenBusy` |
+| `ApartePorts` | what the place it runs in gives it: `schedule`, `readFile`, `warn` |
+| `AparteChatSession` | the session |
+| `AparteSessionSnapshot` | what `getSnapshot()` returns |
+| `AparteDraft`, `AparteQueuedDraft`, `AparteFileRef` | a message to send, one that waits its turn, a file of either |
+| `AparteActResult` | how an action went |
+| `AparteMessageAbilities` | what `can()` returns |
+| `AparteSessionEvents` | the names `on()` takes, and what each one says |
+| `AparteWaiting` | what waits: an `AparteWaitingApproval` or an `AparteWaitingQuestion` |
+| `AparteWaitingAnswer` | what `answer()` takes |
+| `AparteUnsubscribe` | what `subscribe`, `on` and `activate` return |
+
+## Next
+
+<Cards
+    cards={[
+        { href: '/guides/bring-your-own-loop/', title: 'Your own loop', line: 'The chat shows a loop that runs elsewhere.' },
+        { href: '/guides/tools/', title: 'Tools', line: 'What the model can call, and what needs a yes.' },
+    ]}
+/>
