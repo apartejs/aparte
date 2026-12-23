@@ -1,3 +1,5 @@
+import { ChatQueue } from '../../session/chat-queue.js';
+import { chatBoundaryOf, chatStoreNear } from '../../utils/chat-boundary.js';
 import type { AparteComposerInput } from './aparte-composer-input.js';
 import { installTypeToFocus } from './type-to-focus.js';
 import type { AparteComposerAttachments } from './aparte-composer-attachments.js';
@@ -277,7 +279,20 @@ export class AparteComposer extends HTMLElement {
     ]);
 
     /** The messages written during a reply, waiting for it to end — see {@link queue}. */
-    private _queue: AparteQueuedMessage[] = [];
+    private get _queue(): ChatQueue {
+        // The chat's: a framework that draws the composer again during a reply loses nothing of
+        // what waits. A composer of no chat keeps its own.
+        const queue = chatStoreNear(this)?.queue ?? (this._ownQueue ??= new ChatQueue());
+        if (queue !== this._followed) {
+            this._unfollow?.();
+            this._followed = queue;
+            this._unfollow = queue.subscribe(() => this._queueChanged());
+        }
+        return queue;
+    }
+    private _ownQueue: ChatQueue | null = null;
+    private _followed: ChatQueue | null = null;
+    private _unfollow: (() => void) | null = null;
     /** Unique per composer, for the ids that name each queued message to its buttons. */
     private readonly _queueIdBase = `aparte-queued-${++queueIds}`;
 
@@ -353,7 +368,12 @@ export class AparteComposer extends HTMLElement {
         window.addEventListener('aparte-conversation-loaded', this._onConversationLoaded);
         // After the current parse: the other chats of the page may be mounted later in
         // the same document, and the question is only worth asking once they are.
-        queueMicrotask(() => this._warnIfUnattached());
+        queueMicrotask(() => {
+            this._warnIfUnattached();
+            // What another composer of this chat left waiting is drawn here, and what waited in the
+            // chat this one comes from is not.
+            if (this.isConnected && (this._queue.items.length > 0 || this.querySelector(':scope .aparte-composer-queue'))) this._queueChanged();
+        });
         this._evaluateModelGate();
         this._applyDirection();
         this._offTypeToFocus?.();
@@ -384,6 +404,9 @@ export class AparteComposer extends HTMLElement {
         window.removeEventListener('aparte-config-change', this._onConfigChangeEvent);
         window.removeEventListener('aparte-conversation-loaded', this._onConversationLoaded);
         this._listeners.clear();
+        this._unfollow?.();
+        this._unfollow = null;
+        this._followed = null;
         this._offTypeToFocus?.();
         this._offTypeToFocus = null;
         this.removeEventListener('keydown', this._onStopKey);
@@ -484,7 +507,7 @@ export class AparteComposer extends HTMLElement {
 
     /** The messages waiting for the reply to end, first to go first. A copy. */
     get queued(): AparteQueuedMessage[] {
-        return this._queue.map((q) => ({ ...q }));
+        return this._queue.items.map(({ id: _id, ...message }) => message);
     }
 
     /**
@@ -518,7 +541,6 @@ export class AparteComposer extends HTMLElement {
         });
         this.setValue('');
         this.clearAttachments();
-        this._queueChanged();
     }
 
     /**
@@ -871,9 +893,13 @@ export class AparteComposer extends HTMLElement {
      * if no other reply started meanwhile — it then waits for that one.
      */
     private _sendNextQueued(): void {
-        if (this._streaming || this._queue.length === 0 || !this.isConnected) return;
-        const next = this._queue.shift()!;
-        this._queueChanged();
+        if (this._streaming || !this.isConnected) return;
+        // One composer of a chat sends what waits in it, if it has two. One of a chat inside is not its.
+        const chat = chatBoundaryOf(this);
+        const first = [...(chat?.querySelectorAll('aparte-composer') ?? [])].find((one) => chatBoundaryOf(one) === chat);
+        if (first && first !== this) return;
+        const next = this._queue.next();
+        if (!next) return;
         if (this.disabled || this._modelGated || !this._send(next)) {
             this._backToField([next]);
             return;
@@ -889,9 +915,7 @@ export class AparteComposer extends HTMLElement {
 
     /** @internal Empty the queue and hand over what waited in it: its reply was cut, or its conversation is left. */
     _takeQueue(): AparteQueuedMessage[] {
-        const waiting = this._queue.splice(0);
-        if (waiting.length > 0) this._queueChanged();
-        return waiting;
+        return this._queue.take();
     }
 
     /**
@@ -922,7 +946,7 @@ export class AparteComposer extends HTMLElement {
     private _drawQueue(): void {
         let strip = this.querySelector<HTMLElement>(':scope .aparte-composer-queue');
         if (!strip) {
-            if (this._queue.length === 0) return;
+            if (this._queue.items.length === 0) return;
             strip = document.createElement('div');
             strip.className = 'aparte-composer-queue';
             strip.setAttribute('role', 'group');
@@ -933,27 +957,27 @@ export class AparteComposer extends HTMLElement {
         const cfg = this._cfg;
         const label = cfg.t('queueLabel') || 'Sent when the reply ends';
         strip.setAttribute('aria-label', label);
-        strip.hidden = this._queue.length === 0;
+        strip.hidden = this._queue.items.length === 0;
         const head = document.createElement('div');
         head.className = 'aparte-composer-queue__label';
         head.textContent = label;
         const list = document.createElement('ul');
         list.className = 'aparte-composer-queue__list';
         const base = this._queueIdBase;
-        this._queue.forEach((message, index) => {
+        this._queue.items.forEach((message, index) => {
             const item = document.createElement('li');
             item.className = 'aparte-composer-queue__item';
             const text = document.createElement('span');
             text.className = 'aparte-composer-queue__text';
             text.id = `${base}-${index}`;
             text.textContent = message.content || (message.files ?? []).map((f) => f.name).join(', ');
-            item.append(text, this._queueButton('edit', cfg.t('queueEdit') || 'Edit', text.id, index), this._queueButton('trash', cfg.t('queueRemove') || 'Remove', text.id, index));
+            item.append(text, this._queueButton('edit', cfg.t('queueEdit') || 'Edit', text.id, message.id), this._queueButton('trash', cfg.t('queueRemove') || 'Remove', text.id, message.id));
             list.append(item);
         });
         strip.replaceChildren(head, list);
     }
 
-    private _queueButton(icon: 'edit' | 'trash', label: string, describedBy: string, index: number): HTMLButtonElement {
+    private _queueButton(icon: 'edit' | 'trash', label: string, describedBy: string, id: string): HTMLButtonElement {
         const button = document.createElement('button');
         button.type = 'button';
         const part = icon === 'trash' ? 'aparte-composer-queue__remove' : 'aparte-composer-queue__edit';
@@ -963,8 +987,7 @@ export class AparteComposer extends HTMLElement {
         button.setAttribute('title', label);
         button.setAttribute('aria-describedby', describedBy);
         button.addEventListener('click', () => {
-            const [message] = this._queue.splice(index, 1);
-            this._queueChanged();
+            const [message] = this._queue.take(id);
             if (icon === 'edit' && message) {
                 this._backToField([message]);
                 this.focus();
@@ -1113,7 +1136,7 @@ export class AparteComposer extends HTMLElement {
         this._emit('streaming-change', { streaming: false });
         // Always hide any active panel when a message lifecycle ends
         if (this._panelActive) this._evictPanel();
-        if (this._queue.length === 0) return;
+        if (this._queue.items.length === 0) return;
         if (e.type === 'aparte-message-done') {
             setTimeout(() => this._sendNextQueued(), 0);
         } else {

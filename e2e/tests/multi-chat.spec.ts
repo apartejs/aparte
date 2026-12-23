@@ -95,3 +95,28 @@ test('an in-flight turn in one chat leaves the other composer idle', async ({ pa
     await expect(b.sendButton).not.toHaveClass(/aparte-is-streaming/);
     await expect(b.streaming()).toHaveCount(0);
 });
+
+test('two chats stream at once, and Stop in one leaves the other writing', async ({ page }) => {
+    const errors = collectPageErrors(page);
+    await page.unrouteAll();
+    await installLlmMock(page, { scenario: 'slow', delayMs: 4000 });
+    await page.goto('/?chats=2');
+
+    const a = new ChatPage(page, '#main-chat');
+    const b = new ChatPage(page, '#chat-b');
+
+    await a.send('slow turn in A');
+    await expect(a.streaming()).toHaveCount(1, { timeout: 15_000 });
+    await b.send('slow turn in B');
+    await expect(b.streaming()).toHaveCount(1, { timeout: 15_000 });
+    // B's send did not cut A.
+    await expect(a.streaming()).toHaveCount(1);
+
+    await a.sendButton.click();
+    await expect(a.streaming()).toHaveCount(0);
+    await expect(b.streaming()).toHaveCount(1);
+    await expect(b.lastReply).toContainText(MOCK_REPLY_MARK, { timeout: 20_000 });
+    await expect(b.streaming()).toHaveCount(0);
+
+    expect(errors, `uncaught page errors:\n${errors.join('\n')}`).toEqual([]);
+});

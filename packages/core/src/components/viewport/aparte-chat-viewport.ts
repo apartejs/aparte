@@ -18,6 +18,7 @@ import { isAwaitingReply } from '../../utils/is-awaiting-reply.js';
 import { presenceOn } from '../../utils/presence.js';
 import { revokeAttachmentUrls } from '../../utils/files-to-attachments.js';
 import { uuid } from '../../utils/uuid.js';
+import { dispatchLifecycleEvent } from '../../client/lifecycle-events.js';
 import { deferHydrationOf } from '../../interop/defer-hydration.js';
 import { CheckpointStateWatcher } from '../../context/checkpoint-state.js';
 import { chatIdOf, dispatchChatEvent } from '../../interop/chat-events.js';
@@ -409,6 +410,7 @@ export class AparteChatViewport extends HTMLElement {
         super();
         offerStore(this, () => this._store);
         this._store.subscribe((change) => this._draw(change));
+        this._store.speakThrough((type, detail) => dispatchLifecycleEvent(this, type, detail, chatIdOf(this)));
         this._handleScroll = this._handleScroll.bind(this);
         this._handleScrollEnd = this._handleScrollEnd.bind(this);
     }
