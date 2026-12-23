@@ -15,6 +15,7 @@ import {
 import type { AparteConfig } from '../config/aparte-config.js';
 import { resolveConfig, attachConfig, detachConfig } from '../config/config-context.js';
 import { cssEscape } from '../utils/css-escape.js';
+import { KeptBubble } from '../utils/kept-bubble.js';
 import { isAwaitingReply } from '../utils/is-awaiting-reply.js';
 import { dispatchChatEvent } from '../interop/chat-events.js';
 import { dispatchLifecycleEvent } from '../client/lifecycle-events.js';
@@ -1147,12 +1148,14 @@ export class AparteChatHost {
         return (this.binding.viewport as unknown as ViewportApi | null) ?? null;
     }
 
+    private readonly _keptBubble = new KeptBubble();
+
     private _bubbleById(id: string): StreamingBubble | null {
         const vp = this.binding.viewport;
         if (!vp) return null;
-        return vp.querySelector(
+        return this._keptBubble.find(vp, id, () => vp.querySelector(
             `aparte-chat-bubble[message-id="${cssEscape(id)}"]`,
-        ) as unknown as StreamingBubble | null;
+        )) as unknown as StreamingBubble | null;
     }
 
     /**

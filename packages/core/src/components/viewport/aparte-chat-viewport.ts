@@ -17,6 +17,7 @@ import { populateBubbleFromMessage, type SyncableBubble } from '../bubble/bubble
 import { parseMarkdownToSegments } from '../../parsers/index.js';
 import type { AparteStreamBlock } from '../../types/stream-blocks.js';
 import { cssEscape } from '../../utils/css-escape.js';
+import { KeptBubble } from '../../utils/kept-bubble.js';
 import { activeElementIn } from '../../utils/event-target.js';
 import { isAwaitingReply } from '../../utils/is-awaiting-reply.js';
 import { isModelReply } from '../../utils/is-model-reply.js';
@@ -1472,14 +1473,16 @@ export class AparteChatViewport extends HTMLElement {
         return message;
     }
 
+    private readonly _keptBubble = new KeptBubble();
+
     private _notifyBubble(messageId: string, action: string, payload?: unknown, segmentId?: string): void {
         // Find the bubble element — the native `<aparte-chat-bubble>` OR a custom
         // element opting into live streaming via `data-aparte-bubble` (so a raw-core
         // consumer can replace the bubble tag and still receive token/segment
         // pushes, not just a CSS restyle).
-        const bubble = this.querySelector(
+        const bubble = this._keptBubble.find(this, messageId, () => this.querySelector(
             `aparte-chat-bubble[message-id="${cssEscape(messageId)}"], [data-aparte-bubble][message-id="${cssEscape(messageId)}"]`,
-        ) as HTMLElement & {
+        )) as HTMLElement & {
             appendToken?: (chunk: string) => void;
             appendToSegment?: (segmentId: string, chunk: string) => void;
             addSegment?: (segment: AparteSegment) => void;
