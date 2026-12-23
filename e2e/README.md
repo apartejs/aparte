@@ -46,6 +46,15 @@ Not fixed at the cause on purpose: `prebundle: { exclude: ["@aparte/core"] }` on
 dev-server builder is the obvious lever and it stops the app loading at all — every
 angular spec fails, including the idle chat. Measured, reverted.
 
+## Two scripts to run by hand
+
+Not in the suite, nor in CI. Both read the built packages, headless.
+
+- `node e2e/breakage/tabs.mjs 20` (and `--browser firefox`), after a change to how conversations are
+  saved: two real tabs write in one conversation, and it exits 1 if anything is lost.
+- `node e2e/perf/long-thread.mjs <dist of core, before>`, after a change to what a streamed chunk
+  does: a reply of 2,000 chunks at the end of 500 messages, before and after.
+
 ## Angular runs twice
 
 `angular` (21) and `angular22` are one app over the same sources, and get the same specs; so are
