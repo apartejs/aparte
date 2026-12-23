@@ -16,4 +16,4 @@ the reply ended, it now reads itself:
 - `~~~` fences, `1)`, `[X]`, closing `##` and the common entities are read.
 
 Keep marked for HTML in a reply, its extensions, reference links, or HTML made on a server. The Markdown guide lists
-what the two read differently. The parser, `@paulrichez/streaming-markdown`, moves to 0.4.0.
+what the two read differently. The parser, `@paulrichez/streaming-markdown`, moves to 0.4.1.

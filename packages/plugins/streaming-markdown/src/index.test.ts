@@ -645,6 +645,16 @@ describe('@aparte/plugin-streaming-markdown — a mark the reply never closes', 
         expect(target.innerHTML).toBe('<p>Le tableau[0] et `code</p>');
     });
 
+    it('keeps the link of a source written in brackets', () => {
+        writer.write('Up 25% [[1](https://example.com/1)], and [see [2](https://example.com/2)].');
+        writer.end();
+        expect(target.textContent).toBe('Up 25% [1], and [see 2].');
+        expect([...target.querySelectorAll('a')].map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+            ['1', 'https://example.com/1'],
+            ['2', 'https://example.com/2'],
+        ]);
+    });
+
     it('keeps a link whose text holds a stray mark', () => {
         writer.write('Ouvrez [_app.tsx](https://example.com/_app.tsx) puis [_doc.tsx](https://example.com/b).');
         writer.end();
