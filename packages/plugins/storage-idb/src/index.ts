@@ -55,7 +55,7 @@ export interface IdbStorageOptions {
 
 /** The adapter {@link createIdbStorage} returns: the storage contract, and `close()`. */
 export interface IdbStorage extends Required<Pick<AparteStorageAdapter,
-    'loadAll' | 'save' | 'delete' | 'archive' | 'unarchive' | 'loadMeta' | 'loadFull' | 'pin' | 'unpin' | 'rename' | 'loadAttachments'>> {
+    'loadAll' | 'save' | 'update' | 'delete' | 'archive' | 'unarchive' | 'loadMeta' | 'loadFull' | 'pin' | 'unpin' | 'rename' | 'loadAttachments'>> {
     /** Close the database connection. The adapter opens it again on its next call. */
     close(): void;
 }
@@ -293,6 +293,65 @@ export function createIdbStorage(options: IdbStorageOptions = {}): IdbStorage {
         return rehydrate(conv, rows.map(rowOf));
     };
 
+    /**
+     * Read a conversation, change it, write it: one transaction, which another tab waits for. All or
+     * nothing, its files included.
+     */
+    const update = async (id: string, change: (stored: AparteConversation | null) => AparteConversation | null): Promise<void> => {
+        const database = await db();
+        const bytes = new Map<string, ArrayBuffer>();
+        for (;;) {
+            const unread: [string, Blob][] = [];
+            const tx = database.transaction([CONVERSATIONS, PAYLOADS, ATTACHMENTS], 'readwrite');
+            await atomically(tx, async () => {
+                const attachments = tx.objectStore(ATTACHMENTS);
+                const [meta, payload, keys] = await Promise.all([
+                    done(tx.objectStore(CONVERSATIONS).get(id) as IDBRequest<AparteConversationMeta | undefined>),
+                    done(tx.objectStore(PAYLOADS).get(id) as IDBRequest<PayloadRow | undefined>),
+                    done(attachments.index(BY_CONVERSATION).getAllKeys(id)),
+                ]);
+                const conv = change(meta ? { ...meta, messages: payload?.messages ?? [], ...(payload?.tree ? { tree: payload.tree } : {}) } : null);
+                if (!conv) return;
+                // Each attachment once (a conversation with a tree has its active path twice),
+                // named by the first message it was found in.
+                const found = new Map<string, { attachment: Record<string, Json>; msgId: string }>();
+                for (const entry of attachmentsIn([conv.messages, conv.tree])) {
+                    if (!found.has(entry.attachment.id as string)) found.set(entry.attachment.id as string, entry);
+                }
+                const stored = new Set(keys.map((key) => String((key as [string, string])[1])));
+                // A file already stored is not written again; one held without its blob (saved
+                // before, loaded back without it) keeps its row.
+                const files = [...found].filter(([fileId, { attachment }]) => attachment.blob instanceof Blob && !(stored.has(fileId) && known(attachment.blob, id)));
+                unread.push(...files.flatMap(([fileId, { attachment }]): [string, Blob][] => (bytes.has(fileId) ? [] : [[fileId, attachment.blob as Blob]])));
+                if (unread.length > 0) return;
+                tx.objectStore(CONVERSATIONS).put(metaOf(conv));
+                tx.objectStore(PAYLOADS).put({ id, messages: withoutFiles(conv.messages), ...(conv.tree ? { tree: withoutFiles(conv.tree) } : {}) } satisfies PayloadRow);
+                for (const [fileId, { attachment, msgId }] of files) {
+                    const blob = attachment.blob as Blob;
+                    const row: FileRow = {
+                        id: fileId,
+                        convId: id,
+                        msgId,
+                        name: typeof attachment.name === 'string' ? attachment.name : '',
+                        mimeType: typeof attachment.type === 'string' && attachment.type ? attachment.type : blob.type,
+                        size: typeof attachment.size === 'number' ? attachment.size : blob.size,
+                        bytes: bytes.get(fileId)!,
+                    };
+                    attachments.put(row);
+                }
+                // A file whose attachment left the conversation (a message edited or deleted)
+                // goes with it.
+                for (const fileId of stored) if (!found.has(fileId)) attachments.delete([id, fileId]);
+                // Counted as stored once the transaction commits, not before.
+                void committed(tx).then(() => { for (const [, { attachment }] of files) remember(attachment.blob as Blob, id); }, () => {});
+            });
+            if (unread.length === 0) return;
+            // The bytes of a file cannot be read inside a transaction (awaiting anything but one of
+            // its requests lets it commit): nothing was written, they are read, and it starts over.
+            await Promise.all(unread.map(async ([fileId, blob]) => { bytes.set(fileId, await blob.arrayBuffer()); }));
+        }
+    };
+
     return {
         loadMeta,
         loadFull,
@@ -303,62 +362,8 @@ export function createIdbStorage(options: IdbStorageOptions = {}): IdbStorage {
             return all.filter((conv): conv is AparteConversation => conv !== null);
         },
 
-        async save(conv) {
-            // Each attachment once (a conversation with a tree has its active path twice),
-            // named by the first message it was found in.
-            const found = new Map<string, { attachment: Record<string, Json>; msgId: string }>();
-            for (const entry of attachmentsIn([conv.messages, conv.tree])) {
-                if (!found.has(entry.attachment.id as string)) found.set(entry.attachment.id as string, entry);
-            }
-            // Which files this conversation has in the database now, then the bytes of every
-            // file it lacks or holds in a version this adapter did not store — read BEFORE the
-            // write: awaiting anything but an IndexedDB request inside a transaction lets it
-            // commit.
-            const database = await db();
-            const read = database.transaction(ATTACHMENTS, 'readonly');
-            const rows = new Set((await done(read.objectStore(ATTACHMENTS).index(BY_CONVERSATION).getAllKeys(conv.id)))
-                .map((key) => String((key as [string, string])[1])));
-            const bytes = new Map<string, ArrayBuffer>();
-            await Promise.all([...found].map(async ([id, { attachment }]) => {
-                const blob = attachment.blob;
-                if (blob instanceof Blob && !(rows.has(id) && known(blob, conv.id))) bytes.set(id, await blob.arrayBuffer());
-            }));
-            const tx = database.transaction([CONVERSATIONS, PAYLOADS, ATTACHMENTS], 'readwrite');
-            await atomically(tx, async () => {
-                tx.objectStore(CONVERSATIONS).put(metaOf(conv));
-                const payload: PayloadRow = { id: conv.id, messages: withoutFiles(conv.messages) };
-                if (conv.tree) payload.tree = withoutFiles(conv.tree);
-                tx.objectStore(PAYLOADS).put(payload);
-
-                const attachments = tx.objectStore(ATTACHMENTS);
-                const stored = new Set((await done(attachments.index(BY_CONVERSATION).getAllKeys(conv.id)))
-                    .map((key) => String((key as [string, string])[1])));
-                const written: Blob[] = [];
-                for (const [id, { attachment, msgId }] of found) {
-                    const blob = attachment.blob;
-                    const data = bytes.get(id);
-                    // A file already stored is not written again; one held without its blob
-                    // (saved before, loaded back without it) keeps its row.
-                    if (!(blob instanceof Blob) || !data) continue;
-                    const row: FileRow = {
-                        id,
-                        convId: conv.id,
-                        msgId,
-                        name: typeof attachment.name === 'string' ? attachment.name : '',
-                        mimeType: typeof attachment.type === 'string' && attachment.type ? attachment.type : blob.type,
-                        size: typeof attachment.size === 'number' ? attachment.size : blob.size,
-                        bytes: data,
-                    };
-                    attachments.put(row);
-                    written.push(blob);
-                }
-                // A file whose attachment left the conversation (a message edited or deleted)
-                // goes with it.
-                for (const id of stored) if (!found.has(id)) attachments.delete([conv.id, id]);
-                // Counted as stored once the transaction commits, not before.
-                void committed(tx).then(() => { for (const blob of written) remember(blob, conv.id); }, () => {});
-            });
-        },
+        save: (conv) => update(conv.id, () => conv),
+        update,
 
         async delete(id) {
             const tx = (await db()).transaction([CONVERSATIONS, PAYLOADS, ATTACHMENTS], 'readwrite');

@@ -20,6 +20,7 @@ import {
     type AparteConversationStatus,
 } from './conversation-status.js';
 import { offerOpenConversation } from './open-conversation.js';
+import { mergeTranscripts, type Transcript } from './merge.js';
 
 /**
  * Abstract binding between a chat UI and the conversation lifecycle.
@@ -180,6 +181,8 @@ export class AparteConversationController {
     private _turn: { id: string; status: AparteConversationStatus } | null = null;
     /** The reply the turn in flight writes into, from its `aparte-message-start`. */
     private _turnMessage: string | null = null;
+    /** The conversation as this chat last read or saved it: a save writes what it changed since. */
+    private _base: Transcript = { messages: [] };
 
     private _onSendCapture: ((e: Event) => void) | null = null;
     private _onPathChanged: ((e: Event) => void) | null = null;
@@ -228,6 +231,7 @@ export class AparteConversationController {
                 this._isStreaming = false;
             }
             this._activeId = null;
+            this._base = { messages: [] };
             this._binding.clearMessages();
             // Deleted while its messages were on their way: the fetch sees the id gone
             // and does nothing, so the wait it showed ends here.
@@ -814,7 +818,8 @@ export class AparteConversationController {
         if (isSwitch) this._leaveQueue();
         // Abort any in-flight stream tied to this binding only when actually
         // switching to a different conversation.
-        if (isSwitch && this._isStreaming) {
+        const cutShort = isSwitch && this._isStreaming;
+        if (cutShort) {
             // The lists first, about the conversation being left: a running turn ends
             // here, whenever its aborted event comes; a paused one survives the switch
             // (see a-paused-turn-survives-a-switch), so its conversation keeps waiting.
@@ -842,7 +847,8 @@ export class AparteConversationController {
             // Always sync the manager to null so external observers (e.g. sidebar
             // active-id highlight) reflect the cleared state — even when this
             // controller instance already has _activeId = null (new mount on root).
-            if (isSwitch) this._persistActive();
+            // A reply cut above is saved already, marked as cut: once more would take the mark off.
+            if (isSwitch && !cutShort) this._persistActive();
             // Abort any in-flight stream when navigating away to home (null),
             // mirroring the same guard that exists for non-null switches above.
             if (isSwitch && this._isStreaming) {
@@ -856,6 +862,7 @@ export class AparteConversationController {
                 this._isStreaming = false;
             }
             this._activeId = null;
+            this._base = { messages: [] };
             manager?.clearActive();
             // The manager keeps the conversation being left, its files included: their URLs stay good.
             if (isSwitch) this._binding.clearMessages({ revokeAttachments: false });
@@ -918,6 +925,7 @@ export class AparteConversationController {
             console.warn('[ConversationController] unknown id or no manager — clearing. manager:', !!manager, 'conv:', !!conv);
             // Unknown id (or no manager) — treat as clear to keep state consistent.
             this._activeId = null;
+            this._base = { messages: [] };
             manager?.clearActive();
             this._binding.clearMessages();
             // Same rule as the new-chat branch above: an id nobody knows — a deep link to
@@ -974,6 +982,7 @@ export class AparteConversationController {
             // A copy: a view that writes into its messages in place would otherwise write
             // into the manager's record, which then finds nothing changed at the next save.
             const seen = new Map<unknown, unknown>();
+            this._base = { messages: record.messages, tree: record.tree };
             this._binding.setMessages(ownCopy(record.messages ?? [], seen));
             // If the conversation has a full tree snapshot and the binding supports
             // importing it, restore the branch topology on top. This is a no-op
@@ -1076,16 +1085,25 @@ export class AparteConversationController {
         // Only a running turn's reply is interrupted: a paused one is saved with its pause,
         // which comes back after a reload.
         const cut = interrupted && this._turn?.status !== 'waiting' ? this._turnMessage : null;
-        const msgs = this._binding.getMessages().map((m) => savedCopy(m, m.id === cut));
+        const mine: Transcript = { messages: this._binding.getMessages().map((m) => savedCopy(m, m.id === cut)) };
         // Export the full branch tree when the binding supports it, settled the same way.
-        let tree = this._binding.exportTree?.();
+        const tree = this._binding.exportTree?.();
         if (tree) {
-            tree = {
+            mine.tree = {
                 headId: tree.headId,
                 messages: tree.messages.map(({ message, parentId }) => ({ message: savedCopy(message, message.id === cut), parentId })),
             };
         }
-        void manager.updateMessages(this._activeId, msgs, tree);
+        const id = this._activeId;
+        const record = (): AparteConversation | undefined => manager.conversations.find((c) => c.id === id);
+        const stands = record();
+        // Somebody else wrote in this conversation since: another chat of the page, or another tab
+        // the manager heard of. What this chat changed goes on it, never over it.
+        const saved = !stands || (stands.messages === this._base.messages && stands.tree === this._base.tree)
+            ? mine : mergeTranscripts(this._base, mine, stands);
+        void manager.updateMessages(id, saved.messages, saved.tree);
+        const now = record();
+        this._base = saved !== mine || !now ? ownCopy(mine) : { messages: now.messages, tree: now.tree };
     }
 
     /** `ConversationManagerOptions.saveWhileStreaming` of the manager in use (5000 when there is none yet). */

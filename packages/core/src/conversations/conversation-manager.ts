@@ -1,11 +1,12 @@
 import type { AparteContextSummary, AparteMessage } from '../types/index.js';
-import { APARTE_DERIVED_SEGMENTS } from '../types/models.js';
 import type { AparteConversation, AparteStorageAdapter } from './types.js';
 import type { ExportedMessageRepository } from '../runtime/message-repository.js';
 import { APARTE_CONVERSATION_SCHEMA_VERSION } from './types.js';
 import { uuid } from '../utils/uuid.js';
 import { adoptMessageSegments } from '../utils/segments.js';
 import { ownCopy } from '../utils/own-copy.js';
+import { stableStringify, withoutDerived } from './content.js';
+import { mergeRecords } from './merge.js';
 
 /** What {@link AparteConversationManager.subscribe} calls with the list, on every change. */
 export type AparteConversationsListener = (conversations: AparteConversation[]) => void;
@@ -140,18 +141,6 @@ export function applyRetention(
  * mutation so framework wrappers (Angular signals, Vue reactive, etc.) can
  * react without polling.
  */
-/**
- * A message as the store would see it: without the `segments` a viewport derived from
- * its markdown on display (marked with the non-enumerable `APARTE_DERIVED_SEGMENTS`).
- * Comparing with them would count every opened conversation as changed, re-save it on
- * leave and float it to the top of the list.
- */
-function withoutDerived(message: AparteMessage): AparteMessage {
-    if (!(message as unknown as Record<symbol, unknown>)[APARTE_DERIVED_SEGMENTS]) return message;
-    const { segments: _derived, ...rest } = message;
-    return rest;
-}
-
 function withoutDerivedSegments(messages: AparteMessage[]): AparteMessage[] {
     return messages.map(withoutDerived);
 }
@@ -167,16 +156,6 @@ function withoutDerivedTree(tree: ExportedMessageRepository): ExportedMessageRep
         ...tree,
         messages: tree.messages.map((entry) => ({ ...entry, message: withoutDerived(entry.message) })),
     };
-}
-
-/**
- * A value as one string whatever order its keys were written in: the viewport hands back
- * the messages it was given rebuilt, so the same content can arrive with its keys moved.
- */
-function stableStringify(value: unknown): string {
-    return JSON.stringify(value, (_key, v: unknown) => (v && typeof v === 'object' && !Array.isArray(v)
-        ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, (v as Record<string, unknown>)[k]]))
-        : v));
 }
 
 /**
@@ -233,6 +212,11 @@ export class AparteConversationManager {
      * brought back a conversation it had just deleted.
      */
     private _writing = new Map<string, Promise<void>>();
+    /**
+     * What a write the store refused was counted from, for the next one to carry both; `null` for a
+     * conversation it never took. For a store with `update` alone: a `save` is the whole record.
+     */
+    private _owed = new Map<string, AparteConversation | null>();
     /** The list on its way: a conversation created meanwhile waits for it, or the list would replace it. */
     private _initPromise: Promise<void> | null = null;
 
@@ -456,7 +440,7 @@ export class AparteConversationManager {
         if (this._initPromise) await this._initPromise.catch(() => { /* init reports it */ });
         this._conversations = [conv, ...this._conversations];
         try {
-            await this._inOrder(conv.id, () => this._adapter.save(conv));
+            await this._write(conv, null);
         } catch (err) {
             // The conversation exists in memory and is active: the next write saves the
             // whole record again. Failing here used to leave the controller with no
@@ -515,6 +499,46 @@ export class AparteConversationManager {
         return run;
     }
 
+    /**
+     * Writes `next`, which this manager made from `base` (`null`: a conversation it just made). A
+     * store that reads and writes in one step (`update`) puts what changed since `base` on the record
+     * as it stands, so another tab's words, its rename or its archive stay. Any other is handed the
+     * whole record, as ever.
+     */
+    private _write(next: AparteConversation, base: AparteConversation | null): Promise<void> {
+        const { id } = next;
+        if (!this._adapter.update) return this._inOrder(id, () => this._adapter.save(next));
+        return this._inOrder(id, async () => {
+            const from = this._owed.has(id) ? this._owed.get(id)! : base;
+            try {
+                await (from ? this._writeAmongTabs(next, from) : this._adapter.save(next));
+                this._owed.delete(id);
+            } catch (err) {
+                this._owed.set(id, from);
+                throw err;
+            }
+        });
+    }
+
+    private async _writeAmongTabs(next: AparteConversation, base: AparteConversation): Promise<void> {
+        const { id } = next;
+        const written: { record: AparteConversation | null } = { record: null };
+        await this._adapter.update!(id, (stored) => (written.record = stored && mergeRecords(base, next, stored)));
+        if (!written.record) {
+            // Deleted in another tab. Saved, it would come back; kept here, the chat would go on
+            // writing in a conversation nobody keeps. It leaves the list, and the chat, as on a delete here.
+            this._forget(id);
+        } else if (written.record !== next) {
+            // What the other tab wrote is this page's from now on, its files included.
+            const stands = (await this._adapter.loadFull?.(id).catch(() => null)) ?? written.record;
+            const now = this._find(id);
+            if (now) this._replace(mergeRecords(next, now, stands));
+        } else {
+            return;
+        }
+        this._notify();
+    }
+
     private async _append(convId: string, msg: AparteMessage): Promise<void> {
         // The messages first, when they are not in memory: appending to the `[]` the
         // list came with, then saving, wrote that one message over the stored ones.
@@ -547,7 +571,7 @@ export class AparteConversationManager {
         };
         if (isFirstUserMsg) updated.autoTitle = true;
         this._replace(updated);
-        await this._inOrder(convId, () => this._adapter.save(updated));
+        await this._write(updated, fresh);
         this._notify();
     }
 
@@ -609,40 +633,35 @@ export class AparteConversationManager {
         // The title follows the first user message while it is the manager's decision:
         // editing that message re-titles, the way the first send titled. A title the
         // user typed (`updateTitle`) is not the manager's and stays.
-        let title: string | undefined;
-        if (conv.autoTitle) {
-            const before = conv.messages.find(isTitleSource);
-            if (firstUser && (firstUser.content ?? '') !== (before?.content ?? '')) {
-                title = await this._title(firstUser);
-            }
-        }
+        const retitled = conv.autoTitle && firstUser
+            && (firstUser.content ?? '') !== (conv.messages.find(isTitleSource)?.content ?? '') ? firstUser : undefined;
         // Nothing changed: nothing to write. A conversation opened and left keeps its
         // record byte for byte, and its place in the list.
-        if (!contentChanged && !treeChanged && title === undefined) return;
-        // Read again after the await above: a write that landed meanwhile is the record.
-        const fresh = this._find(convId);
-        if (!fresh) return;
+        if (!contentChanged && !treeChanged && !retitled) return;
         const updated: AparteConversation = {
-            ...fresh,
+            ...conv,
             // What is stored is what the caller sent: segments a viewport DERIVED on
             // display are not the app's content. Stored, they would fill the record with
             // core-generated ids and freeze the parse as it stood the day it was saved —
             // a block grammar registered later would never apply to that message.
             messages: storedMessages,
-            updatedAt: contentChanged ? Date.now() : fresh.updatedAt,
+            updatedAt: contentChanged ? Date.now() : conv.updatedAt,
         };
         if (storedTree !== undefined) updated.tree = storedTree;
-        if (title !== undefined) updated.title = title;
+        if (retitled && !this._titleProvider) updated.title = this._autoTitle(retitled);
         this._replace(updated);
-        await this._inOrder(convId, () => this._adapter.save(updated));
+        await this._write(updated, conv);
         this._notify();
+        if (!retitled || !this._titleProvider) return;
+        // Its own title comes after the messages are saved: a provider may take its time (a model), and
+        // a save that waited for it wrote, once it answered, the messages as they stood before.
+        const title = await this._title(retitled);
+        if (this._find(convId)?.autoTitle && await this._meta(convId, (c) => ({ ...c, title }), undefined)) this._notify();
     }
 
     /** Permanently delete a conversation. */
     async delete(id: string): Promise<void> {
-        this._conversations = this._conversations.filter(c => c.id !== id);
-        this._loaded.delete(id);
-        if (this._activeId === id) this._activeId = null;
+        this._forget(id);
         await this._inOrder(id, () => this._adapter.delete(id));
         this._notify();
     }
@@ -678,7 +697,7 @@ export class AparteConversationManager {
         if (!conv) return false;
         const updated = change(conv);
         this._replace(updated);
-        await this._inOrder(id, () => this._adapter.save(updated));
+        await this._write(updated, conv);
         return true;
     }
 
@@ -742,6 +761,13 @@ export class AparteConversationManager {
 
     private _find(id: string): AparteConversation | undefined {
         return this._conversations.find(c => c.id === id);
+    }
+
+    private _forget(id: string): void {
+        this._conversations = this._conversations.filter(c => c.id !== id);
+        this._loaded.delete(id);
+        this._owed.delete(id);
+        if (this._activeId === id) this._activeId = null;
     }
 
     private _replace(updated: AparteConversation): void {
