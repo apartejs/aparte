@@ -55,6 +55,11 @@ apartejs/
 
 **Mental model**
 - `@aparte/core` = the *engine surface* (web components, no framework, no deps).
+- `@aparte/core/logic` = the same package without a page: `AparteLogicConfig`, a conversation, the
+  parser, the transports. The boundary is an import graph, not a folder: `tsconfig.logic.json`
+  compiles `src/logic.ts` and all it reaches without the DOM library, inside core's `typecheck`.
+  `AparteConfig` extends `AparteLogicConfig` with everything that is drawn. Providers and runners
+  import their values from `/logic`, their types from the root.
 - `@aparte/engine` = the agent loop (`runStreamAgent`) that core can drive via a seam.
 - `providers/ai/*` = pluggable LLM adapters (wire-format only; consumer opts in).
 - `providers/agent/*` = runners for agents that run their OWN loop elsewhere (AG-UI);
@@ -308,6 +313,16 @@ pnpm run docs                # apps/docs (Starlight dev) — `run` required: bar
 - Don't add `console.log` in `packages/core/` — now an eslint rule rather than a habit
   (`warn` and `error` stay allowed: core uses them to tell a developer their setup is
   incomplete).
+- **A class file defines no element.** Core publishes one file per module and `sideEffects` names
+  the root alone, so a `customElements.define` at the top level of any other file is dropped by a
+  consumer's bundler, with no error. Each element's file exports `defineX()`, `src/elements.ts`
+  calls them all in order, and `src/index.ts` calls that. Same rule for anything else that acts on
+  import. A core test gets the elements from `vitest.elements.ts`.
+- **`typeof window` is not "there is a page".** React Native has a `window` with no
+  `addEventListener`. Test what you are about to call: `hasPageEvents()` in core.
+- **What an app downloads has a ceiling**: `apps/docs/src/data/scenario-budget.json`, in bytes, for
+  a whole chat, the logic and one helper. A package's own ceiling follows `--write`; a scenario's is
+  edited by hand and rises only in a commit of its own, `budget: …`.
 - **A built-in's CSS goes in `packages/core/src/styles/`, never in a
   `getStyles()` template literal.** Forty-three sheets there, one family each — count
   them, don't trust this line:

@@ -401,9 +401,13 @@ import { AparteMessageRepository } from '@aparte/core/headless';
 const history = new AparteMessageRepository();
 ```
 
-The subpath covers what the worker imports from core itself. A provider or a plugin imports
-`@aparte/core` by its bare name, and in that worker the bare name still resolves to the browser
-entry. Resolve it to the subpath in the worker's build only, so the page keeps its elements:
+A provider or a runner needs nothing more there: it takes what it uses from `@aparte/core/logic`,
+the entry with no DOM in it at all ([Without a page](/guides/bring-your-own-loop/#without-a-page)),
+under `vite dev` as in a build. `@aparte/runner-n8n` is the exception, because it asks its questions
+in the page.
+
+A plugin still imports `@aparte/core` by its bare name, which in that worker is the browser entry.
+Resolve it to the subpath in the worker's build only, so the page keeps its elements:
 
 ```js
 // vite.config.js
@@ -420,16 +424,10 @@ export default {
 };
 ```
 
-With it, the worker can run a provider such as `@aparte/provider-openai-compat`, and
-`@aparte/plugin-artifacts`' tool. A plugin whose entry defines an element — `@aparte/plugin-approval`
-and its `<aparte-approval-mode>`, the model selector — fails in a worker either way: use it on the
-page.
-
-The rule applies to `vite build`, the only time Vite bundles a worker on its own. Under `vite dev`
-a worker's modules come through the page's own pipeline, so a provider in it still loads the entry
-with the elements and the worker fails on its first `extends HTMLElement`. While developing, keep
-the provider on the page, or give the worker `@aparte/core/headless` alone; the production build
-runs it in the worker.
+With it, the worker can run `@aparte/plugin-artifacts`' tool. A plugin whose entry defines an
+element — `@aparte/plugin-approval` and its `<aparte-approval-mode>`, the model selector — fails in
+a worker either way: use it on the page. The rule applies to `vite build`, the only time Vite
+bundles a worker on its own; under `vite dev`, keep the plugin on the page.
 
 ### Hydration
 

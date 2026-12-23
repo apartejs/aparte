@@ -91,6 +91,20 @@ from it, and refuses to send to an id it does not have. `BackendTransportOptions
 that expects another body. A cookie goes along only to a route on the page's own origin, so a
 route on another origin is authenticated through `headers`.
 
+```ts
+import { AparteBackendTransport } from '@aparte/core';
+
+declare function freshToken(): Promise<string>;   // your session
+
+const withToken: typeof fetch = async (url, init) =>
+  fetch(url, { ...init, headers: { ...init?.headers, Authorization: `Bearer ${await freshToken()}` } });
+
+new AparteBackendTransport({ endpoint: 'https://api.example.com/chat', fetch: withToken });
+```
+
+`fetch` replaces the function that sends the request, here for a token renewed at each one.
+`AparteDirectTransport` takes the same option. The global `fetch` is the default.
+
 Nothing of that provider runs in the page: no request is built from it and its `chat()` is never
 called. For an id no client package exists for, a stub that lists the models is enough:
 

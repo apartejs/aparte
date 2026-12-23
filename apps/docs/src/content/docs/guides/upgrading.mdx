@@ -1,17 +1,68 @@
 ---
-title: Upgrading to 1.0
-description: What to change when an app moves from aparté 0.x to 1.0 — one version for every package, pictures that wait for a click, the names the beta deprecated and 1.0 removes, and the few behaviours that changed with them.
+title: Upgrading
+description: What to change when an app moves to a new major of aparté. To 2.0, the import map, the copied files and the test alias; to 1.0, one version for every package, pictures that wait for a click, the names the beta deprecated and 1.0 removes, and the few behaviours that changed with them.
 sidebar:
   order: 3
 guide:
   group: help
 ---
 
+One section for each major, the newest first.
+
+## Upgrading to 2.0
+
+### An import map gains a line
+
+```html
+<script type="importmap">
+  {
+    "imports": {
+      "@aparte/engine": "/vendor/aparte-engine/dist/index.js",
+      "@aparte/core": "/vendor/aparte-core/dist/index.js",
+      "@aparte/core/logic": "/vendor/aparte-core/dist/logic.js"
+    }
+  }
+</script>
+```
+
+The providers and the runners take what they need from `@aparte/core/logic`, core's logic without
+the elements. A bundler, Node and a CDN's `/+esm` find it by themselves; a page that names its
+modules in an import map adds the line.
+
+### Copy the whole `dist/` folder
+
+`@aparte/core` publishes one file per module, so that a bundler keeps only what an app uses.
+`dist/index.js` imports the others by relative paths: a page that copies files out of the package
+copies all of `dist/`, not the four files 1.x had. `dist/index.css` has not moved.
+
+### Test an unanswered question by its name
+
+```diff lang="ts"
+- if (error instanceof DOMException) return;
++ if ((error as Error).name === 'AbortError') return;
+```
+
+`requestUserInput()` still rejects with an `AparteElicitationAbortError` named `AbortError` when a
+question ends without an answer. It is a plain `Error` now, not a `DOMException`.
+
+### Anchor a test alias on `@aparte/core`
+
+```diff lang="ts"
+- alias: { '@aparte/core': '@aparte/core/browser' },
++ alias: [{ find: /^@aparte\/core$/, replacement: '@aparte/core/browser' }],
+```
+
+An alias written as a string also matches what follows it, and would turn `@aparte/core/logic` into
+a path that does not exist. The regular expression is the form
+[Testing your components](/frameworks/elements/#testing-your-components) gives.
+
+## Upgrading to 1.0
+
 1.0.0 is the first release under the [stability promise](/reference/stability/): from here on, a
 name on the declared surface keeps its name, and what it does, until 2.0. Getting there takes a few
 changes to code written against 0.x, and most apps need one or two of them.
 
-## Move every package at once
+### Move every package at once
 
 Every `@aparte/*` package ships at the same version, and each one's peer range on another is now
 `>=1.0.0 <2.0.0`. Upgrade them together, every one your `package.json` lists:
@@ -33,7 +84,7 @@ Coming from a release before 0.27? `@aparte/locale-fr` no longer exists, and the
 The beta also changed a few behaviours along the way, each in the notes of its release; the
 [stability page](/reference/stability/#the-beta-017-to-032) lists them with what to change.
 
-## Pictures wait for a click
+### Pictures wait for a click
 
 A picture a model or a tool chose no longer loads by itself. `data:` and `blob:` pictures do; any
 other shows as a link that names its host, and loads when the reader clicks it. A card shows one
@@ -53,7 +104,7 @@ says why a picture waits by default — a reply can carry the conversation to an
 picture's address, without a click — and which policy to choose. Until you name one, the first
 picture held on a page writes a note in the browser console with the line to add.
 
-## What 1.0 removes
+### What 1.0 removes
 
 Each of these was marked deprecated during the beta. If your code uses none of them, there is
 nothing to do here.
@@ -108,7 +159,7 @@ Nothing read them. Branches are the message tree: `addSiblingOf`, `navigateBranc
 **`AparteCodeSegment.showLineNumbers` and `AparteErrorSegment.stack`.** Nothing read them either;
 put a stack in the error's `details`.
 
-## Behaviours that changed
+### Behaviours that changed
 
 These keep their names; what they do moved. Most apps meet none of them.
 

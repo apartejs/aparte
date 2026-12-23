@@ -75,6 +75,11 @@ elements themselves — they extend `HTMLElement`, so they're browser-only, and
 
 The `node` entry is checked on every CI run by importing the built package in real Node.
 
+`@aparte/core/logic` goes further: the settings (`AparteLogicConfig`), a conversation and its
+branches, the saved conversations, the parser and the transports, compiled without the DOM library.
+Import it by that name where nothing is drawn by aparté, a worker included
+([an example](https://apartejs.dev/guides/bring-your-own-loop/#without-a-page)).
+
 ## What's in it
 
 - **`<aparte-chat>`** — a drop-in shell (viewport + composer), or compose the primitives

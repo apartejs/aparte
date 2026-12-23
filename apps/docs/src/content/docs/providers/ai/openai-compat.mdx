@@ -74,6 +74,19 @@ the fetched list does not have: a fetched entry with the same id wins, and the s
 the fetched list. An endpoint with no `GET /models` at all says so with `listsModels: false`, as the
 Perplexity preset does: `fetchModels` then serves `models` without asking.
 
+```ts
+import { AparteDirectTransport } from '@aparte/core';
+import { createOpenAICompatProvider, presets } from '@aparte/provider-openai-compat';
+
+const logged: typeof fetch = (url, init) => { console.info('asking', url); return fetch(url, init); };
+
+const provider = createOpenAICompatProvider({ ...presets.LMSTUDIO, fetch: logged });   // the list, the window
+const transport = new AparteDirectTransport({ byok: true, fetch: logged });            // the chat itself
+```
+
+`fetch` replaces the function that asks for the list and for a local server's window: through a
+proxy, or one that logs. The chat requests are the transport's, which has the same option.
+
 ## Sources and citations
 
 A search model's sources reach the reply on their own: the `url_citation` annotations of OpenAI's
