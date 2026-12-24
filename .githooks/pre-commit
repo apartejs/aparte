@@ -47,6 +47,15 @@ if ! pnpm exec nx affected -t typecheck --files="$files" --outputStyle=static; t
     exit 1
 fi
 
+# The tests' own types: `typecheck` does not read them, and a test that does not compile was seen by CI
+# alone, a quarter of an hour later. Incremental: half a minute the first time, ten seconds after.
+if printf '%s\n' "$staged" | grep -qE '(\.(test|spec)\.tsx?|/__tests__/.+\.tsx?)$'; then
+    if ! pnpm exec tsc -p tsconfig.tests.json --noEmit --incremental --tsBuildInfoFile node_modules/.cache/tests.tsbuildinfo; then
+        printf '\n[aparte] FAIL: the types of the tests. Fix them before committing (not --no-verify).\n\n'
+        exit 1
+    fi
+fi
+
 # The `.svelte` components are type-checked by svelte-check alone, which `typecheck` does
 # not run (it is the gate's `typecheck:tests`). Only when a component is staged.
 if printf '%s\n' "$staged" | grep -q '\.svelte$'; then

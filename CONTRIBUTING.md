@@ -85,8 +85,8 @@ looking at the words.
 
 `pnpm install` points git at `.githooks/` (via the root `prepare` script), so:
 
-- **pre-commit** — lint of the staged files, typecheck of the projects they touch (seconds;
-  the whole-repo lint and typecheck run on CI)
+- **pre-commit** — lint of the staged files, typecheck of the projects they touch, and of the tests
+  when one is staged (seconds; the whole-repo lint and typecheck run on CI)
 - **pre-push** — it **refuses a direct push to `main`**, and nothing else: the tests and the
   build are CI's, on the pull request
 

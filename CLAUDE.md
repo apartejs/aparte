@@ -338,8 +338,8 @@ pnpm run docs                # apps/docs (Starlight dev) — `run` required: bar
   `node -e "const g=require('./package.json').scripts.gate.split('&&'); console.log(g.length, g.filter(s=>/pnpm check/.test(s)).length)"`)
   plus `pnpm e2e`. Once per lot, not per commit.
 - The hooks only catch the cheap mistakes early: **pre-commit** lints the staged files and
-  typechecks the projects they touch, **pre-push** refuses a direct push to `main` and runs
-  nothing. `--no-verify` is never the answer; feature work goes on a branch + PR.
+  typechecks the projects they touch, and the tests when one is staged; **pre-push** refuses a
+  direct push to `main` and runs nothing. `--no-verify` is never the answer; feature work goes on a branch + PR.
 - **Conventional commits**, one concern per commit, each with the tests of what it touches green.
 - **Never commit** `dist/`, `*.tsbuildinfo`, or `.claude/` — gitignored from day 1.
   Stage explicit files; don't `git add -A`.
