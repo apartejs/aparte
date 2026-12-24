@@ -12,14 +12,11 @@
  * library's job. Without `data-side` nothing is positioned, as before.
  */
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { coreRoot } from './read-stylesheet.js';
+import { sheet } from './read-stylesheet.js';
 
-const STYLES = resolve(coreRoot(), 'src/styles');
-const raw = readFileSync(resolve(STYLES, 'surface/tooltip.css'), 'utf8');
+const raw = sheet('surface/tooltip.css');
 const css = raw.replace(/\/\*[\s\S]*?\*\//g, ' ');
-const theme = readFileSync(resolve(STYLES, 'theme.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ' ');
+const theme = sheet('theme.css').replace(/\/\*[\s\S]*?\*\//g, ' ');
 const rule = (selector: string) => {
     for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
         if (m[1]!.split(',').map((s) => s.trim()).includes(selector)) return m[2]!;

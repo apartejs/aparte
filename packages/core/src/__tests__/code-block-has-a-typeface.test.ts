@@ -9,14 +9,11 @@
  * the highlighter's replacement (`<pre class="shiki">` lands in the same wrapper).
  */
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { coreRoot } from './read-stylesheet.js';
+import { sheet } from './read-stylesheet.js';
 
-const STYLES = resolve(coreRoot(), 'src/styles');
 const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, ' ');
-const prose = strip(readFileSync(resolve(STYLES, 'prose.css'), 'utf8'));
-const theme = strip(readFileSync(resolve(STYLES, 'theme.css'), 'utf8'));
+const prose = strip(sheet('prose.css'));
+const theme = strip(sheet('theme.css'));
 
 /** The declarations of the rule whose selector list contains `sel`. */
 function ruleFor(css: string, sel: string): string {

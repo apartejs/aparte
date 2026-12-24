@@ -12,13 +12,10 @@
  * label to the control step.
  */
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { coreRoot } from './read-stylesheet.js';
+import { sheet } from './read-stylesheet.js';
 
-const STYLES = resolve(coreRoot(), 'src/styles');
 const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, ' ');
-const read = (rel: string) => strip(readFileSync(resolve(STYLES, rel), 'utf8'));
+const read = (rel: string) => strip(sheet(rel));
 const theme = read('theme.css');
 const rem = (step: string): number => {
     const m = theme.match(new RegExp(`--aparte-font-size-${step}:\\s*calc\\(([\\d.]+)rem\\s*\\*\\s*var\\(--aparte-font-scale\\)\\)`));

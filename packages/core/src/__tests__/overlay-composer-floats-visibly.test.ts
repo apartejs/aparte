@@ -8,14 +8,11 @@
  * theme token with a light and a dark value.
  */
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { coreRoot } from './read-stylesheet.js';
+import { sheet } from './read-stylesheet.js';
 
-const STYLES = resolve(coreRoot(), 'src/styles');
 const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, ' ');
-const shell = strip(readFileSync(resolve(STYLES, 'components/shell.css'), 'utf8'));
-const theme = strip(readFileSync(resolve(STYLES, 'theme.css'), 'utf8'));
+const shell = strip(sheet('components/shell.css'));
+const theme = strip(sheet('theme.css'));
 
 describe('the overlay composer', () => {
     it('gives its shell an elevation', () => {

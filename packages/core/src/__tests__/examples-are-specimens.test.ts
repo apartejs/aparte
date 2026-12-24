@@ -21,9 +21,8 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { coreRoot } from './read-stylesheet.js';
+import { coreRoot, styleDirs } from './read-stylesheet.js';
 
-const STYLES = join(coreRoot(), 'src/styles');
 const COMPONENTS = join(coreRoot(), 'src/components');
 const walk = (dir: string, ext: string, out: string[] = []): string[] => {
     for (const f of readdirSync(dir)) {
@@ -46,9 +45,9 @@ function headerExample(css: string): string {
     return lines.join('\n');
 }
 
-const sheets = walk(STYLES, '.css').map((file) => {
+const sheets = styleDirs().flatMap((dir) => walk(dir, '.css').map((file) => ({ dir, file }))).map(({ dir, file }) => {
     const css = readFileSync(file, 'utf8');
-    return { file: relative(STYLES, file).replace(/\\/g, '/'), example: headerExample(css), rules: css.replace(/\/\*[\s\S]*?\*\//g, ' ') };
+    return { file: relative(dir, file).replace(/\\/g, '/'), example: headerExample(css), rules: css.replace(/\/\*[\s\S]*?\*\//g, ' ') };
 }).filter((s) => s.example);
 
 describe('a stylesheet example', () => {

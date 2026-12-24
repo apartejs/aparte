@@ -13,14 +13,24 @@
  * A list that must be kept equal to an import block is a list that will not be. Reading
  * the import block removes the possibility.
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 /** A floor, not decoration: a corpus that silently shrinks is the failure worth catching. */
-const SHEET_FLOOR = 30;
+const SHEET_FLOOR = 50;
+
+/** The kit's sheets, as its bundle imports them; core's own bundle, which it imports last, is read below. */
+function kitStylesheets(root) {
+    const bundle = resolve(root, 'packages/plugins/kit/src/styles/bundle.css');
+    if (!existsSync(bundle)) return [];
+    const css = readFileSync(bundle, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const names = [...css.matchAll(/@import\s+'\.\/([^']+\.css)'/g)].map((m) => `packages/plugins/kit/src/styles/${m[1]}`);
+    if (!names.length) throw new Error('[core-stylesheets] no sheet read from the kit, though it has a bundle.css: its imports are written another way.');
+    return names;
+}
 
 /**
  * @param {boolean} [absolute] - absolute paths (default), or repo-relative for messages.
@@ -30,20 +40,19 @@ const SHEET_FLOOR = 30;
  *   It still wants the RULE — the import order of `index.ts` — so it passes its own root
  *   rather than re-implementing the parse. That re-implementation is the failure this
  *   module exists to prevent: five readers each kept their own list and every one drifted.
- * @returns {string[]} every `.css` `index.ts` imports, in import order.
+ * @returns {string[]} the kit's sheets, then every `.css` core's `index.ts` imports, in import order:
+ *   the cascade of the one file the kit ships.
  */
 export function coreStylesheets(absolute = true, root = ROOT) {
     const entry = readFileSync(resolve(root, 'packages/core/src/index.ts'), 'utf8');
-    const rel = [...entry.matchAll(/^import\s+'(\.\/[^']+\.css)';/gm)].map((m) => m[1]);
+    const own = [...entry.matchAll(/^import\s+'\.\/([^']+\.css)';/gm)].map((m) => `packages/core/src/${m[1]}`);
+    const rel = [...kitStylesheets(root), ...own];
     if (rel.length < SHEET_FLOOR) {
         throw new Error(
-            `[core-stylesheets] read only ${rel.length} sheet imports from packages/core/src/index.ts, ` +
+            `[core-stylesheets] read only ${rel.length} sheet imports from packages/core/src/index.ts and the kit's bundle.css, ` +
                 `floor is ${SHEET_FLOOR}. Either the imports moved out of that file, or the matcher broke — ` +
                 `both mean every reader downstream is now judging a fraction of the CSS.`,
         );
     }
-    return rel.map((p) => {
-        const full = resolve(root, 'packages/core/src', p.slice(2));
-        return absolute ? full : 'packages/core/src/' + p.slice(2);
-    });
+    return rel.map((p) => (absolute ? resolve(root, p) : p));
 }

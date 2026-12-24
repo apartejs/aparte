@@ -14,13 +14,10 @@
  * `--aparte-switch-thumb-size` is derived from the switch's own tokens on the switch.
  */
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { coreRoot } from './read-stylesheet.js';
+import { sheet } from './read-stylesheet.js';
 
-const STYLES = resolve(coreRoot(), 'src/styles');
-const theme = readFileSync(resolve(STYLES, 'theme.css'), 'utf8');
-const field = readFileSync(resolve(STYLES, 'field.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ' ');
+const theme = sheet('theme.css');
+const field = sheet('field.css').replace(/\/\*[\s\S]*?\*\//g, ' ');
 
 const KNOBS = [
     '--aparte-field-padding',
