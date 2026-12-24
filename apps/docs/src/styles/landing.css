@@ -40,8 +40,9 @@ body {
 .wrap { width: min(1120px, 92vw); margin-inline: auto; }
 /* A link takes the text's colour, except one wearing the button recipe: this sheet is not in a
    layer, so a bare rule here would beat the recipe's own ink (a solid button's label went to
-   the text colour, 1.96:1 on the brass fill in dark). */
-a:not(.aparte-btn) { color: inherit; }
+   the text colour, 1.96:1 on the brass fill in dark). Without weight, so the footer's and the
+   header's own rules set their links: they were darker here than on the docs pages. */
+:where(a:not(.aparte-btn)) { color: inherit; }
 
 /* Custom page scrollbar — harmonized with the Starlight docs (see
    aparte-theme.css). Dark only; light keeps the OS default, exactly like the
@@ -102,4 +103,4 @@ section.band { padding: clamp(58px, 8vw, 100px) 0 0; }
 .code .st { color: var(--accent-soft); }
 .code .fn { color: var(--text); }
 
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
