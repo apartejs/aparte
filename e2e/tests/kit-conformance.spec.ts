@@ -18,6 +18,9 @@ async function play(page: Page, engine: string, scenario: Scenario, query: strin
     page.setDefaultTimeout(5000);
     // Loading is not what is timed: a cold dev server takes longer than any action.
     page.setDefaultNavigationTimeout(30_000);
+    // A component that throws is replaced by the browser's element, and the page looks fine.
+    const fell: string[] = [];
+    page.on('console', (m) => { if (/ failed on "/.test(m.text())) fell.push(m.text().slice(0, 200)); });
     await page.goto(`/conformance/${query}`);
     await page.waitForFunction(() => document.documentElement.dataset['conformance'] === 'ready');
     ready?.();
@@ -28,6 +31,7 @@ async function play(page: Page, engine: string, scenario: Scenario, query: strin
     await scenario.play(tools(page, engine, has));
     const errors = await page.evaluate(() => window.conformance.errors.filter((e) => !/faulty|ResizeObserver loop/.test(e)));
     expect(errors, 'no page error').toEqual([]);
+    if (!/throws/.test(scenario.title)) expect(fell, 'every role was drawn by the kit').toEqual([]);
 }
 
 for (const kit of KITS) {
