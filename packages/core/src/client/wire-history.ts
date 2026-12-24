@@ -10,6 +10,7 @@
  * with no `tool` message after it: a refusal sends its reason, a crash its error line,
  * and a call that never finished — stopped, still pending — a fixed sentence saying so.
  */
+import { endOf } from '../utils/end-of.js';
 import type { AparteAttachment, AparteMessage } from '../types/models.js';
 import type { AparteChatMessage, AparteContentPart } from '../types/chat.js';
 import type { AparteErrorSegment, AparteSegment, AparteToolCallSegment } from '../types/segments.js';
@@ -133,14 +134,17 @@ export const noToolText = (name: string): string => `There is no tool named ${na
 
 function answerOf(segment: AparteToolCallSegment): string {
     const result = segment.result?.trim();
+    /** Cut while it ran: it may have acted, and the end of what it wrote says how far it went. */
+    const cut = (sentence: string): string => (result ? `${sentence} It had written:\n${endOf(result, CUT_OUTPUT_KEPT)}` : sentence);
     if (segment.status === 'resolved') return result || EMPTY_TOOL_TEXT;
     if (segment.status === 'failed') return result || 'The tool failed.';
     // Cut by the page while it ran: it may have run, and "stopped before it ran" would have the
-    // model run it again. Whatever it had shown by then is the person's, not its answer.
-    if (segment.status === 'aborted' && segment.abortCause === 'page') return INTERRUPTED_TOOL_TEXT;
+    // model run it again.
+    if (segment.status === 'aborted' && segment.abortCause === 'page') return cut(INTERRUPTED_TOOL_TEXT);
     if (segment.status === 'aborted' && segment.abortCause === 'no-handler') return noToolText(segment.toolCall.name);
-    if (segment.status === 'aborted' && segment.mayHaveRun) return result ? `${CUT_TOOL_TEXT} It had written:\n${result.slice(-CUT_OUTPUT_KEPT)}` : CUT_TOOL_TEXT;
-    if (segment.status === 'rejected' || segment.status === 'aborted') return result || STOPPED_TOOL_TEXT;
+    // One that had written had begun, whether or not whoever saved it says so: its words are never its result.
+    if (segment.status === 'aborted') return segment.mayHaveRun || result ? cut(CUT_TOOL_TEXT) : STOPPED_TOOL_TEXT;
+    if (segment.status === 'rejected') return result || STOPPED_TOOL_TEXT;
     return STOPPED_TOOL_TEXT;
 }
 

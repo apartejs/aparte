@@ -1,6 +1,6 @@
 ---
 title: Troubleshooting
-description: The failures people meet first — a bare import the browser cannot resolve, a local model the browser refuses, no provider, the key warning, missing buttons — and what an error tells you.
+description: The failures people meet first — a bare import the browser cannot resolve, a local model the browser refuses, no provider, the key warning, missing buttons — and what an error or a stack trace tells you.
 sidebar:
   order: 2
 guide:
@@ -220,6 +220,27 @@ const response = await fetch(url, { method: 'POST', body, signal }).catch((error
 ```
 
 To change how the error looks, use `aparteGlobalConfig.setErrorRenderer`.
+
+## An error names something like `_aB`
+
+`@aparte/core` publishes its private members under short names, the same in all its files, because
+no bundler can shorten them for you. A stack trace reads them, and so does an error the browser
+words itself, such as `this._y.loadAll is not a function` for a storage adapter with no `loadAll`:
+
+```
+at AparteStreamParser._aB (aparte-stream-parser.js:164:26)
+```
+
+The package ships its source maps, so the browser's devtools show the real name, the source file and
+the line. For a trace from Node, run it with `node --enable-source-maps`; for one your error tracker
+collects, give it your own build's source maps:
+
+```
+at AparteStreamParser._parseTextMode (aparte-stream-parser.ts:311:30)
+```
+
+The short names change from one release to the next. Read none of them in your code, nor a member
+that TypeScript calls `private`.
 
 ## Next
 

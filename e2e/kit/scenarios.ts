@@ -504,7 +504,9 @@ export const scenarios: readonly Scenario[] = [
             await page.locator('#mine-input').fill('kept');
             await page.keyboard.press('Escape');
             ok(await gone(dialog), 'Escape closes');
-            await rest(150);
+            // Sooner than core's own rescue, a second after the request for a kit that never says it.
+            await rest(400);
+            ok((await calls('d', 'onClosed')).length === 1, 'that it has closed is said once it has left');
             ok(await partIs('root'), `the focus goes back to the opener (${await part()})`);
             ok(await page.evaluate(() => !window.mine!.isConnected), 'the content is given back, detached');
             await page.evaluate(() => window.conformance.update<'dialog'>('d', { open: true }));

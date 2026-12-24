@@ -6,7 +6,7 @@
 import { presets } from '../../../../packages/providers/ai/openai-compat/src/presets';
 
 export interface PresetRow {
-    /** The key on `presets`: `OPENAI`, `OLLAMA`… */
+    /** The name `/presets` exports it under, and its key on `presets`: `OPENAI`, `OLLAMA`… */
     key: string;
     id: string;
     name: string;
@@ -21,4 +21,4 @@ export const OPENAI_PRESETS: PresetRow[] = Object.entries(presets).map(([key, pr
     name: preset.name ?? preset.id,
     baseURL: preset.baseURL,
     local: Boolean(preset.isLocal),
-}));
+})).sort((a, b) => a.name.localeCompare(b.name));
