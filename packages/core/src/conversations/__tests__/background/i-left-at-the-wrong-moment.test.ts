@@ -229,15 +229,20 @@ it.each([['approval', 0], ['external', 1]] as const)('a server’s pause (%s) he
 });
 
 describe('a first message whose conversation is still being created', () => {
-    it.each(['another conversation', 'a new chat'] as const)('left, opened again, and left for %s: it is kept, with its reply', async (where) => {
-        const p = await page();
-        const zero = await answered(p);
+    /** The store's writes wait until the function returned is called: a busy machine finds one that takes 80 ms already over. */
+    const holdWrites = (p: Awaited<ReturnType<typeof page>>): (() => void) => {
         const { adapter } = p.manager;
         const save = adapter.save.bind(adapter);
-        // Held, not timed: a busy machine finds a write of 80 ms already over.
         let landed!: () => void;
         const held = new Promise<void>((resolve) => { landed = resolve; });
         adapter.save = async (c) => { await held; return save(c); };
+        return landed;
+    };
+
+    it.each(['another conversation', 'a new chat'] as const)('left, opened again, and left for %s: it is kept, with its reply', async (where) => {
+        const p = await page();
+        const zero = await answered(p);
+        const landed = holdWrites(p);
         p.send('one');
         await until(() => expect(p.replies).toHaveLength(2));
         const id = p.controller.pendingId!;
@@ -259,7 +264,8 @@ describe('a first message whose conversation is still being created', () => {
     });
 
     it('opened by another chat meanwhile: that chat has it, and the first keeps what it shows', async () => {
-        const p = await page({ save: 60 });
+        const p = await page();
+        const landed = holdWrites(p);
         p.send('one');
         await until(() => expect(p.replies).toHaveLength(1));
         const id = p.controller.pendingId!;
@@ -267,6 +273,7 @@ describe('a first message whose conversation is still being created', () => {
         const b = await p.chat('b');
         undo.push(b.unbind);
         await b.open(id);
+        landed();
         await tick(150);
         expect([p.controller.activeId, b.controller.activeId]).toEqual([null, id]);
         await p.replies[0]!.text('whole');
@@ -278,15 +285,12 @@ describe('a first message whose conversation is still being created', () => {
     it('a second one sent at once is in the same conversation, whatever is opened then', async () => {
         const p = await page();
         const zero = await answered(p);
-        const { adapter } = p.manager;
-        const save = adapter.save.bind(adapter);
-        let slow = true;
-        adapter.save = async (c) => { if (slow) await tick(60); return save(c); };
+        const landed = holdWrites(p);
         p.send('one');
         p.send('two');
         await tick(20);
         await p.open(zero);
-        slow = false;
+        landed();
         await tick(200);
         expect(p.saved(zero)).toEqual(['u:zero', 'a:a0']);
         expect(p.manager.conversations.find((c) => c.id !== zero)!.messages.filter((m) => m.role === 'user').map((m) => m.content)).toEqual(['one', 'two']);
