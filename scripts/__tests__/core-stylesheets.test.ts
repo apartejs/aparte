@@ -7,7 +7,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, expect, it } from 'vitest';
-import { coreStylesheets } from '../core-stylesheets.mjs';
+import { askedOfTheKit, coreStylesheets } from '../core-stylesheets.mjs';
 
 const roots: string[] = [];
 afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); });
@@ -40,4 +40,26 @@ it('with no kit in the tree, the list is core\'s', () => {
 it('a list that shrank is refused, whichever package lost the sheets', () => {
     expect(() => coreStylesheets(false, repo(47, KIT))).toThrow(/read only 49/);
     expect(() => coreStylesheets(false, repo(60, "@import '@aparte/core/styles.css';"))).toThrow(/no sheet .*kit/);
+});
+
+it('the quotes of an import are read either way, and one written another way is refused', () => {
+    expect(coreStylesheets(false, repo(50, '@import "./surface/menu.css";\n'))[0]).toBe('packages/plugins/kit/src/styles/surface/menu.css');
+    expect(() => coreStylesheets(false, repo(50, "@import './theme.css';\n@import url(./surface/menu.css);"))).toThrow(/url\(\.\/surface\/menu\.css\)/);
+});
+
+const kit = (css: string) => ({ path: 'packages/plugins/kit/src/styles/theme.css', css });
+const core = (css: string) => ({ path: 'packages/core/src/styles/quote.css', css });
+
+it("core's sheets ask nothing of the kit's: a page may have no kit", () => {
+    const asked = askedOfTheKit([
+        kit(':root {\n  --aparte-lift: 1px;\n  --aparte-both: 2px;\n}\n@keyframes aparte-slide { to { top: 0 } }'),
+        core('/* var(--aparte-lift) */\n.a {\n  --aparte-both: 3px;\n  box-shadow: var(--aparte-lift);\n  margin: var(--aparte-both);\n  animation: aparte-slide 1s;\n}'),
+    ]);
+    expect(asked.problems).toHaveLength(2);
+    expect(asked.problems[0]).toMatch(/quote\.css:4 .*--aparte-lift/);
+    expect(asked.problems[1]).toMatch(/quote\.css:6 .*aparte-slide/);
+    // With a value of its own to fall back on, core may read it.
+    expect(asked.kitOnly.has('--aparte-lift')).toBe(true);
+    expect(asked.kitOnly.has('--aparte-both')).toBe(false);
+    expect(askedOfTheKit([kit(':root {\n  --aparte-lift: 1px;\n}'), core('.a { box-shadow: var(--aparte-lift, none); }')]).problems).toEqual([]);
 });

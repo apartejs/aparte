@@ -53,7 +53,7 @@
  * Run by `pnpm gate`.
  */
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { coreStylesheets } from './core-stylesheets.mjs';
+import { askedOfTheKit, coreStylesheets } from './core-stylesheets.mjs';
 
 /**
  * The sheets core ships, in the order `src/index.ts` imports them — which is the order
@@ -278,6 +278,8 @@ let refs = 0;
  * unstyled and 1817 references still report "single-owner".
  */
 const bareUndeclared = new Map();
+const { problems: askedOfKit, kitOnly } = askedOfTheKit(SHEETS.map((path) => ({ path, css: readFileSync(path, 'utf8') })));
+problems.push(...askedOfKit);
 for (const sheet of SHEETS) {
     const text = readFileSync(sheet, 'utf8');
     const textLines = text.split('\n');
@@ -306,6 +308,8 @@ for (const sheet of SHEETS) {
         if (!fallbacks.has(name)) fallbacks.set(name, new Set());
         fallbacks.get(name).add(inner.slice(comma + 1).trim().replace(/\s+/g, ' '));
         if (!globallyDeclared.has(name)) continue;
+        // Core reads what the kit declares with a value of its own: on a page with no kit, that is the one.
+        if (kitOnly.has(name) && sheet.startsWith('packages/core/')) continue;
         const line = text.slice(0, i).split('\n').length;
         const decl = textLines.find((l) => l.trim().startsWith(name + ':'));
         problems.push(

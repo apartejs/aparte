@@ -27,8 +27,14 @@ function kitStylesheets(root) {
     const bundle = resolve(root, 'packages/plugins/kit/src/styles/bundle.css');
     if (!existsSync(bundle)) return [];
     const css = readFileSync(bundle, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-    const names = [...css.matchAll(/@import\s+'\.\/([^']+\.css)'/g)].map((m) => `packages/plugins/kit/src/styles/${m[1]}`);
-    if (!names.length) throw new Error('[core-stylesheets] no sheet read from the kit, though it has a bundle.css: its imports are written another way.');
+    const names = [];
+    // Each import is read, or refused: a sheet skipped in silence is a sheet nothing judges.
+    for (const [line, , path] of css.matchAll(/@import\s+(?:(['"])(.+?)\1)?[^;]*;?/g)) {
+        if (path === '@aparte/core/styles.css') continue;
+        if (!path?.startsWith('./')) throw new Error(`[core-stylesheets] the kit's bundle.css has an import this cannot read: ${line}`);
+        names.push(`packages/plugins/kit/src/styles/${path.slice(2)}`);
+    }
+    if (!names.length) throw new Error('[core-stylesheets] no sheet read from the kit, though it has a bundle.css.');
     return names;
 }
 
@@ -55,4 +61,35 @@ export function coreStylesheets(absolute = true, root = ROOT) {
         );
     }
     return rel.map((p) => (absolute ? resolve(root, p) : p));
+}
+
+/**
+ * What core's sheets ask of the kit's: a variable, or a motion, that only the kit declares. On a
+ * page with no kit it is nothing, and the declaration is dropped in silence.
+ *
+ * @param {{path: string, css: string}[]} sheets - every sheet, by its path in the repository.
+ * @returns {{problems: string[], kitOnly: Set<string>}} what to correct, and the variables the kit alone declares.
+ */
+export function askedOfTheKit(sheets) {
+    // Comments go, their lines stay: a message says where.
+    const all = sheets.map(({ path, css }) => ({ path, css: css.replace(/\/\*[\s\S]*?\*\//g, (note) => note.replace(/[^\n]/g, ' ')) }));
+    const [kit, core] = [all.filter((s) => s.path.startsWith('packages/plugins/kit/')), all.filter((s) => s.path.startsWith('packages/core/'))];
+    const alone = (matcher) => {
+        const names = (list) => new Set(list.flatMap((s) => [...s.css.matchAll(matcher)].map((m) => m[1])));
+        const ofCore = names(core);
+        return new Set([...names(kit)].filter((name) => !ofCore.has(name)));
+    };
+    const kitOnly = alone(/(?<![\w-])(--aparte-[\w-]+)\s*:/g);
+    const motions = alone(/@keyframes\s+([\w-]+)/g);
+    const problems = [];
+    for (const { path, css } of core) {
+        const line = (at) => css.slice(0, at).split('\n').length;
+        for (const m of css.matchAll(/var\(\s*(--aparte-[\w-]+)\s*\)/g)) {
+            if (kitOnly.has(m[1])) problems.push(`${path}:${line(m.index)}  ${m[1]} is declared by the kit alone: a page with no kit loses it. Declare it in core, or give it a fallback here.`);
+        }
+        for (const m of css.matchAll(/animation(?:-name)?:\s*([\w-]+)/g)) {
+            if (motions.has(m[1])) problems.push(`${path}:${line(m.index)}  @keyframes ${m[1]} is declared by the kit alone: a page with no kit does not move.`);
+        }
+    }
+    return { problems, kitOnly };
 }

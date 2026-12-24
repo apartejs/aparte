@@ -52,7 +52,7 @@ function sheetsIn(dir: string): string[] {
     const bundle = join(dir, 'bundle.css');
     const listed = dir === join(coreRoot(), 'src/styles')
         ? [...readFileSync(join(dir, '../index.ts'), 'utf8').matchAll(/^import\s+'\.\/styles\/([^']+\.css)';/gm)]
-        : [...readFileSync(bundle, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/@import\s+'\.\/([^']+\.css)'/g)];
+        : [...readFileSync(bundle, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/@import\s+['"]\.\/([^'"]+\.css)['"]/g)];
     return listed.map((m) => join(dir, m[1]!));
 }
 
@@ -100,7 +100,8 @@ export function coreRoot(): string {
     for (let dir = process.cwd(), i = 0; i < 6; i++, dir = dirname(dir)) {
         for (const root of ['packages/core', '.']) {
             const base = join(dir, root);
-            if (existsSync(join(base, 'src', 'styles', 'theme.css'))) return base;
+            // `base.css`: the kit has a `theme.css` of its own.
+            if (existsSync(join(base, 'src', 'styles', 'base.css'))) return base;
         }
     }
     throw new Error(`core's package directory not found from ${process.cwd()}`);

@@ -17,3 +17,17 @@ it('a property written before the element is in the page reaches its setter', ()
     expect(seen).toEqual([['a']]);
     expect(Object.hasOwn(el, 'items')).toBe(false);
 });
+
+it('a value given once the tag is defined is not replaced by the one that waited for it', async () => {
+    const el = document.body.appendChild(document.createElement('x-defined-late'));
+    applyElementProps(el, { items: ['old'], rows: ['waited'] });
+    const seen: Record<string, unknown> = {};
+    customElements.define('x-defined-late', class extends HTMLElement {
+        set items(value: unknown) { seen['items'] = value; }
+        set rows(value: unknown) { seen['rows'] = value; }
+    });
+    applyElementProps(el, { items: ['new'], rows: ['waited'] });
+    await customElements.whenDefined('x-defined-late');
+    await Promise.resolve();
+    expect(seen).toEqual({ items: ['new'], rows: ['waited'] });
+});

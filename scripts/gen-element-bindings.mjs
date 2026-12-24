@@ -408,17 +408,18 @@ function renderAngular(elements, config, { native, configPath, sources, defines 
             .map((a) => a.type?.text ?? 'string')));
 
     const symbols = ['Directive'];
-    if (anyAttrs) symbols.push('ElementRef');
+    const defined = kept.map((el) => defineName(pascal(el.tagName))).filter((name) => defines.has(name));
+    if (anyAttrs || defined.length) symbols.push('ElementRef');
     if (anyEvents) symbols.push('EventEmitter', 'HostListener');
     if (anyAttrs) symbols.push('Injector', 'Input');
     if (anyEvents) symbols.push('Output');
     if (usedTypes.has('boolean')) symbols.push('booleanAttribute');
-    if (anyAttrs) symbols.push('inject');
+    if (anyAttrs || defined.length) symbols.push('inject');
     if (usedTypes.has('number')) symbols.push('numberAttribute');
 
     out += `import {\n${symbols.map((s) => `    ${s},`).join('\n')}\n} from '@angular/core';\n`;
     if (anyAttrs) out += `import { applyElementProps } from '@aparte/core';\n`;
-    out += defineImport(kept.map((el) => defineName(pascal(el.tagName))).filter((name) => defines.has(name)));
+    out += defineImport(defined);
     // Each type from the source that exports it (`typeImports`): a plugin's own from its barrel,
     // core's from `@aparte/core`. Core's directives pass no sources, so everything is core's.
     const imported = typeImports([...details], sources ?? [{ from: '@aparte/core', exported: null }]);
@@ -435,6 +436,17 @@ function renderAngular(elements, config, { native, configPath, sources, defines 
 // A declaration, not an arrow: Angular's compiler resolves an input transform statically.
 function keepUnset(v: unknown): boolean | undefined {
     return v === undefined || v === null ? undefined : booleanAttribute(v);
+}
+`;
+
+    if (defined.length) out += `
+/**
+ * Define the element a directive types, and bring up the one it is on: Angular made it first, and
+ * the browser upgrades what is in the page alone. On a server there is neither to do.
+ */
+function bringUp(define: () => void): void {
+    define();
+    if (typeof customElements !== 'undefined') customElements.upgrade?.(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement);
 }
 `;
 
@@ -485,10 +497,9 @@ abstract class AparteElementBase {
         out += `@Directive({ selector: '${el.tagName}', standalone: true })\n`;
         const based = attrs.length > 0 || props.length > 0;
         out += `export class ${cls}${based ? ' extends AparteElementBase' : ''} {\n`;
-        // The directive brings the element it types. Angular made the element before it, which
-        // `applyElementProps` knows.
+        // The directive brings the element it types.
         const define = defineName(pascal(el.tagName));
-        if (defines.has(define)) out += `    constructor() {\n${based ? '        super();\n' : ''}        ${define}();\n    }\n\n`;
+        if (defines.has(define)) out += `    constructor() {\n${based ? '        super();\n' : ''}        bringUp(${define});\n    }\n\n`;
 
         for (const a of attrs) {
             const prop = rename[a.name] ?? camel(a.name);

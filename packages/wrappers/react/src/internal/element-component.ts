@@ -6,6 +6,7 @@ import {
     useEffect,
     useLayoutEffect,
     useRef,
+    useState,
     useSyncExternalStore,
     type ForwardRefExoticComponent,
     type ForwardedRef,
@@ -97,8 +98,8 @@ export interface AparteElementSpec {
  *     latest render passed: `(detail, event)`, where `event.preventDefault()` reaches the
  *     sender. A callback that changes takes no new subscription.
  *   - What the spec calls `initial` is rendered with the element, as the string it is.
- *   - `define` is called once the element is drawn, on the client only: a component brings the
- *     element it draws, so an app that uses one of core's calls nothing for it.
+ *   - `define` is called as the component first renders: it brings the element it draws, so an app
+ *     that uses one of core's calls nothing for it.
  *   - Everything else is React's, on the element: `className` becomes `class`, because React 18
  *     writes `className` on a custom element as an attribute of that name.
  *
@@ -122,6 +123,8 @@ function assignWhenDefined(el: Element, name: string, value: unknown): void {
     if (!custom || definition) {
         // Made before its tag was defined, and out of the page, it is not of its class yet.
         if (definition && !(el instanceof definition)) customElements.upgrade?.(el);
+        // What waited for the definition is older than this.
+        heldProps.get(el)?.delete(name);
         (el as unknown as Record<string, unknown>)[name] = value;
         return;
     }
@@ -157,6 +160,10 @@ export function createAparteElement<El extends HTMLElement, P extends object>(
     ]);
 
     function AparteElement(props: Record<string, unknown>, forwarded: ForwardedRef<El>): ReactElement {
+        // Before React makes the element, so that it is made of its class: a ref, and an effect of
+        // what it holds, run before any effect of this component. Once an element; defining a tag
+        // twice does nothing, and on a server the function is empty.
+        useState(define);
         // True in the server render and in the render that hydrates it, false in every client
         // render after — and from the first one in an app with no server render. While true the
         // element carries `defer-hydration`: core's elements draw themselves the moment they
@@ -184,15 +191,9 @@ export function createAparteElement<El extends HTMLElement, P extends object>(
             latest.current = props;
         });
 
-        // React has the page: define the element, and let it draw itself. Before anything talks to
-        // it, which is core's rule for a wrapper. The definition reaches what is in the page alone, so
-        // an element drawn in a node that is not is brought up by name; the release is a no-op for one
-        // nothing held (a client render).
+        // React has the page: let the element draw itself. Before anything talks to it, which is
+        // core's rule for a wrapper, and a no-op for an element nothing held (a client render).
         useIsomorphicLayoutEffect(() => {
-            if (define) {
-                define();
-                if (element.current) customElements.upgrade?.(element.current);
-            }
             releaseDeferredHydration(element.current);
         }, []);
 

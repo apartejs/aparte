@@ -2,12 +2,12 @@
  * A component defines the element it draws: an app that shows a list imports the list, and nothing
  * else has to be called. Core's root defines them all for now, so it is kept quiet here.
  */
-import React, { StrictMode } from 'react';
+import React, { StrictMode, useLayoutEffect, useRef } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
-import { AparteConversationList, AparteLauncher, AparteSidebar, AparteSuggestions } from '../index';
+import { AparteConversationList, AparteLauncher, AparteSidebar, AparteSplit, AparteSuggestions, createAparteElement } from '../index';
 
 vi.mock('../../../../core/src/define-all.js', () => ({ defineAll: () => { /* the root, defining nothing */ } }));
 
@@ -26,8 +26,11 @@ it('importing the components defines nothing', () => {
 // Each needs a tag nothing has defined yet, so each story has a tag of its own.
 it('what a server sent is hydrated, then drawn', async () => {
     const page = <AparteSuggestions suggestions='["Ask me"]' />;
+    // What the server sends, where the function that defines the element is empty: written out,
+    // since rendering it here defines it.
+    const sent = '<aparte-suggestions defer-hydration=""></aparte-suggestions>';
     const container = document.body.appendChild(document.createElement('div'));
-    container.innerHTML = renderToString(page);
+    container.innerHTML = sent;
     expect(customElements.get('aparte-suggestions')).toBeUndefined();
     const errors: unknown[] = [];
     let root!: ReturnType<typeof hydrateRoot>;
@@ -35,6 +38,7 @@ it('what a server sent is hydrated, then drawn', async () => {
     expect(errors).toEqual([]);
     expect(container.textContent).toContain('Ask me');
     act(() => root.unmount());
+    expect(renderToString(page)).toBe(sent);
 });
 
 it('drawn in a node that is not in the page yet, it has its rows once it is', () => {
@@ -44,8 +48,34 @@ it('drawn in a node that is not in the page yet, it has its rows once it is', ()
     expect(titles(away)).toEqual(['a', 'b']);
 });
 
-it('a component is defined when it is drawn, and it alone', () => {
-    const { container } = render(<AparteLauncher />);
-    expect(container.querySelector('aparte-launcher')).toBeInstanceOf(customElements.get('aparte-launcher')!);
+it('a component is defined when it is drawn, and it alone: its ref can be called at once', () => {
+    const { container } = render(<AparteLauncher ref={(el) => { el?.show(); }} />);
+    expect(container.querySelector('aparte-launcher')!.open).toBe(true);
     expect(customElements.get('aparte-sidebar')).toBeUndefined();
+});
+
+it('what a component holds finds its element ready, from its first effect', () => {
+    const Child = () => {
+        const here = useRef<HTMLSpanElement>(null);
+        useLayoutEffect(() => { here.current!.closest('aparte-sidebar')!.toggle(); }, []);
+        return <span ref={here} />;
+    };
+    expect(() => render(<AparteSidebar><Child /></AparteSidebar>)).not.toThrow();
+});
+
+it('a property set through the ref reaches the element', () => {
+    const seen: unknown[] = [];
+    render(<AparteSplit ref={(el) => { if (el) seen.push(el instanceof customElements.get('aparte-split')!); }} />);
+    expect(seen).toEqual([true]);
+});
+
+it('an element of the app defined between two renders keeps the last value it was given', async () => {
+    const Late = createAparteElement({ tag: 'x-late-rows', attributes: [], properties: ['rows'], events: [], initial: [] } as never) as React.FC<{ rows: string[] }>;
+    const { rerender } = render(<Late rows={['old']} />);
+    let held: unknown;
+    customElements.define('x-late-rows', class extends HTMLElement { set rows(value: unknown) { held = value; } });
+    rerender(<Late rows={['new']} />);
+    await customElements.whenDefined('x-late-rows');
+    await Promise.resolve();
+    expect(held).toEqual(['new']);
 });

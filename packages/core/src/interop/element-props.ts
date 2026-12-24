@@ -145,6 +145,8 @@ function assignProperty(el: Element, key: string, value: unknown): void {
     if (!custom || definition) {
         // Made before its tag was defined, and out of the page, it is not of its class yet.
         if (definition && !(el instanceof definition)) customElements.upgrade?.(el);
+        // What waited for the definition is older than this.
+        pendingProps.get(el)?.delete(key);
         (el as unknown as Record<string, unknown>)[key] = value;
         return;
     }
