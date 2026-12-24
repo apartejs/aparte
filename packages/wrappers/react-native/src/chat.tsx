@@ -58,7 +58,7 @@ const STATE: Record<AparteToolCallSegment['status'], keyof AparteLocale> = {
 };
 /** Why a call ended, when its state does not say it all. */
 const WHY: Readonly<Record<string, keyof AparteLocale>> = {
-    'policy': 'toolRefusedByPolicy', 'earlier-refusal': 'toolNotRunAfterRefusal',
+    'policy': 'toolRefusedByPolicy', 'earlier-refusal': 'toolNotRunAfterRefusal', 'earlier-failure': 'toolNotRunAfterFailure',
     'timeout': 'toolTimedOut', 'no-handler': 'toolUnavailable', 'no-resolver': 'toolNoApprover', 'turn-limit': 'toolTurnLimit', 'page': 'toolPageClosed',
 };
 function stateOf(session: AparteChatSession, { status, queued, refusal, abortCause }: AparteToolCallSegment): string {

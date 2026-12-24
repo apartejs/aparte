@@ -166,6 +166,9 @@ test("a tool's line says what became of it, and shows nothing raw", async () => 
     await say('weather, broken');
     expect(await screen.findByText(row('weather', W.toolFailed))).toBeOnTheScreen();
     expect(screen.queryByText(/no such city/)).toBeNull();
+    // The model reads it, and the reply goes on.
+    await waitFor(() => expect(screen.getAllByText('It is 14 °C.')).toHaveLength(2));
+    expect(screen.queryByRole('alert')).toBeNull();
     warn.mockRestore();
 });
 
