@@ -246,6 +246,12 @@ describe('buildRequest — tool_choice', () => {
         expect(body['tool_choice']).toEqual({ type: 'function', function: { name: 't' } });
     });
 
+    it('`none` keeps the list of tools: some APIs refuse a history of calls without it', () => {
+        const body = provider.buildRequest(withTools({ toolChoice: 'none' })).body as Record<string, unknown>;
+        expect(body['tool_choice']).toBe('none');
+        expect(body['tools']).toHaveLength(1);
+    });
+
     it('still defaults to auto when nothing is forced', () => {
         expect((provider.buildRequest(withTools()).body as Record<string, unknown>)['tool_choice']).toBe('auto');
         expect((provider.buildRequest(withTools({ toolChoice: 'auto' })).body as Record<string, unknown>)['tool_choice']).toBe('auto');

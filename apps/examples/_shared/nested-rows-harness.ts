@@ -56,8 +56,8 @@ function message(id: string, segments: AparteSegment[], streaming = false): Apar
 export function mountNestedRowsHarness(): void {
     if (new URLSearchParams(location.search).get('harness') !== 'nested-rows') return;
     // Open, so what is under each line is laid out and seen, as a reader who opened it sees it.
-    aparteGlobalConfig.registerToolDisplay(QUIET, { label: 'Quiet call', open: true });
-    aparteGlobalConfig.registerToolDisplay(LOUD, { label: 'Loud call', quiet: false, open: true });
+    aparteGlobalConfig.registerToolDisplay(QUIET, { label: 'Quiet call', open: true, details: true });
+    aparteGlobalConfig.registerToolDisplay(LOUD, { label: 'Loud call', quiet: false, open: true, details: true });
 
     const viewport = document.querySelector('aparte-chat-viewport') as (HTMLElement & { appendMessage(m: AparteMessage): void }) | null;
     if (!viewport) return;

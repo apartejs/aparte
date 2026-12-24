@@ -39,6 +39,7 @@ function updated(el: HTMLElement, segment: AparteToolCallSegment): HTMLElement {
 }
 
 afterEach(() => {
+    aparteGlobalConfig.setToolLineProvider(null);
     aparteGlobalConfig.unregisterToolDisplay('web_search');
     aparteGlobalConfig.unregisterToolDisplay('*');
     aparteGlobalConfig.unregisterToolRenderer('web_search');
@@ -81,11 +82,34 @@ describe('details: false — the line alone', () => {
         expect(draw(call({ collapsed: false })).tagName).toBe('DIV');
     });
 
-    it('on \'*\' it reaches every tool nothing more specific describes — a tool with an entry of its own is described whole by it', () => {
+    it('a tool nothing describes has nothing to open, and none of its input or result is in the page', () => {
+        const el = draw(call());
+        expect(el.tagName).toBe('DIV');
+        expect(el.querySelector('.aparte-tool-toggle, .aparte-tool-part')).toBeNull();
+        expect(el.outerHTML).not.toContain('&quot;');
+    });
+
+    it('`true` puts the input and the result behind the line, as the 1.x did', () => {
+        aparteGlobalConfig.registerToolDisplay('web_search', { details: true });
+        const el = draw(call());
+        expect(el.tagName).toBe('DETAILS');
+        expect([...el.querySelectorAll('.aparte-tool-part')].map((p) => p.getAttribute('data-part'))).toEqual(['input', 'output']);
+    });
+
+    it('`true` leaves its place to what a plugin puts behind the line, and `false` does not', () => {
+        aparteGlobalConfig.setToolLineProvider((s) => (s.id === 's1' ? { details: () => 'its conversation' } : undefined));
+        aparteGlobalConfig.registerToolDisplay('*', { details: true });
+        expect(draw(call()).textContent).toContain('its conversation');
+        expect(draw(call({ id: 's2' })).querySelectorAll('.aparte-tool-part')).toHaveLength(2);
         aparteGlobalConfig.registerToolDisplay('*', { details: false });
-        expect(draw(call({ toolCall: { id: 'c2', name: 'read_file', input: { path: 'a.txt' } }, id: 's2' })).tagName).toBe('DIV');
+        expect(draw(call()).tagName).toBe('DIV');
+    });
+
+    it('`true` on \'*\' reaches every tool nothing more specific describes — a tool with an entry of its own is described whole by it', () => {
+        aparteGlobalConfig.registerToolDisplay('*', { details: true });
+        expect(draw(call({ toolCall: { id: 'c2', name: 'read_file', input: { path: 'a.txt' } }, id: 's2' })).tagName).toBe('DETAILS');
         aparteGlobalConfig.registerToolDisplay('web_search', { label: 'Searched the web' });
-        expect(draw(call()).tagName).toBe('DETAILS');
+        expect(draw(call()).tagName).toBe('DIV');
     });
 
     it('a registered renderer still wins: it draws the whole row', () => {
@@ -205,10 +229,10 @@ describe('details: a function — the app\'s detail under the default line', () 
         expect(asked, 'a renderer draws this tool: its output could not be used').toBe(0);
     });
 
-    it('when the display drops it, the next update draws Input and Output alone — not around the app\'s detail', () => {
+    it('when the display drops it for `true`, the next update draws Input and Output alone — not around the app\'s detail', () => {
         aparteGlobalConfig.registerToolDisplay('web_search', { details: sources });
         const el = draw(call());
-        aparteGlobalConfig.unregisterToolDisplay('web_search');
+        aparteGlobalConfig.registerToolDisplay('web_search', { details: true });
         const after = updated(el, call());
         expect(after.querySelector('.sources')).toBeNull();
         expect(after.querySelectorAll('.aparte-tool-part').length).toBe(2);

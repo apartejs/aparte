@@ -348,6 +348,8 @@ export interface AparteToolCallSegment extends AparteSegmentBase {
      * run (the model is told so). Absent when the run ended before it.
      */
     abortCause?: import('@aparte/engine').StreamAbortCause | 'turn-limit' | 'page';
+    /** On an `aborted` call: its handler had started, so it may have changed something. The model is told so. */
+    mayHaveRun?: true;
     /**
      * Set while a `pending` call waits its turn in its step, until the calls before it let it
      * start: a call before it that keeps its place, any call still running when this one keeps

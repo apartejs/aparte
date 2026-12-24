@@ -38,9 +38,9 @@ afterEach(() => {
 });
 
 describe('the Open button is never inside a summary', () => {
-    for (const [kind, details] of [['the app’s detail', () => 'Its work'], ['core’s input and output', undefined]] as const) {
+    for (const [kind, details] of [['the app’s detail', () => 'Its work'], ['core’s input and output', true]] as const) {
         describe(`a row with ${kind}`, () => {
-            const line = (onOpen: () => void): AparteToolLine => ({ label: 'Explorer', ...(details ? { details } : {}), open: { label: 'Open Explorer', onOpen } });
+            const line = (onOpen: () => void): AparteToolLine => ({ label: 'Explorer', details, open: { label: 'Open Explorer', onOpen } });
 
             it('has no interactive element inside its summary, and its button on the row', () => {
                 aparteGlobalConfig.setToolLineProvider(() => line(() => {}));
