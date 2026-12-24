@@ -11,7 +11,7 @@ import type { StreamApprovalResolver, StreamDeferral, StreamDeferredCall, Stream
 import { tryAgain } from '../client/try-again.js';
 import { readableToAsyncIterable } from '../client/readable.js';
 import type { AparteStreamRunEmitter, AparteStreamRunOptions } from '../client/run-events.js';
-import { attachedNote, continuationOf, goesOnAfterFailure, historySummaryOf, isInFlight, isOpenDeferred, mergeAdjacentMessages, messageWireText, noToolText, segmentsToWireText, userContent, wireTurns } from '../client/wire-history.js';
+import { attachedNote, continuationOf, goesOnAfterFailure, historySummaryOf, INTERRUPTED_TOOL_TEXT, isInFlight, isOpenDeferred, mergeAdjacentMessages, messageWireText, NOT_AGAIN_TOOL_TEXT, noToolText, segmentsToWireText, userContent, wireTurns } from '../client/wire-history.js';
 import type { AparteLogicConfig } from '../config/logic-config.js';
 import { carriesNonTextParts, estimateRequestTokens } from '../context/measure.js';
 import type { AparteChatMessage, AparteChatRequest, AparteContentPart, AparteFinishReason, AparteReasoning, AparteRequestMeta, AparteStreamEvent, AparteUsage } from '../types/chat.js';
@@ -31,7 +31,7 @@ import { replyTarget, type ChatWrites } from './chat-writes.js';
 import type { SessionOptions } from './options.js';
 import type { SessionPorts } from './ports.js';
 import { createReplyWriter, type ReplyWriterOptions } from './reply-writer.js';
-import { rowIdOf } from './row-of-a-call.js';
+import { endedCall, givenBy, rowIdOf } from './row-of-a-call.js';
 import { TurnPrompt, type Resent } from './turn-prompt.js';
 
 /**
@@ -66,16 +66,6 @@ interface AparteRunResult {
 /** How long a store may keep silent about an answer. Past it, it is one that failed: the person did answer. */
 const STORE_SILENCE_MS = 10_000;
 
-/** `run`, or nothing once the store has kept silent too long, or the person stopped waiting for it. */
-function inTime<T>(run: Promise<T>, signal?: AbortSignal): Promise<T | undefined> {
-    return new Promise((resolve, reject) => {
-        const over = (): void => { clearTimeout(timer); signal?.removeEventListener('abort', giveUp); };
-        const giveUp = (): void => { over(); resolve(undefined); };
-        const timer = setTimeout(giveUp, STORE_SILENCE_MS);
-        signal?.addEventListener('abort', giveUp, { once: true });
-        run.then((value) => { over(); resolve(value); }, (error: unknown) => { over(); reject(error); });
-    });
-}
 
 /** Above this a timer fires at once (a 32-bit delay): such a time limit, or `Infinity`, is none. */
 const MAX_TIMER_MS = 2 ** 31 - 1;
@@ -122,9 +112,12 @@ function ruledUntil<T>(ruling: T | Promise<T>, signal: AbortSignal): Promise<T> 
     });
 }
 
-/** A call as an approval remembers it: the call itself, not its id alone, which a later call may reuse. */
-const approvalKey = (call: { id: string; name: string; input: unknown }): string =>
-    JSON.stringify([call.id, call.name, call.input]);
+/**
+ * A call as an approval remembers it: the call itself, not its id alone, which a later call may reuse, and
+ * whose it is: a sub-agent's calls are numbered on their own.
+ */
+const approvalKey = (call: { id: string; name: string; input: unknown }, agentId: string | undefined): string =>
+    JSON.stringify([call.id, call.name, call.input, agentId]);
 
 /**
  * Stands in for a provider the page does not have, when the turn's runner calls the model
@@ -578,7 +571,7 @@ export class ChatSession {
             return { messageId: newMessageId };
         }
 
-        const chatMessages = this._prompt.again(this._current(historyMessages), resent.byId);
+        const chatMessages = this._prompt.again(this._current(historyMessages), resent.byId, retryMsg);
 
         const systemMessages = this._prompt.systemMessages();
 
@@ -598,7 +591,7 @@ export class ChatSession {
                 ...(resent.files.length > 0 ? { files: resent.files } : {}),
                 rebuild: async () => [
                     ...this._prompt.systemMessages(),
-                    ...mergeAdjacentMessages(this._prompt.again(this._current(historyMessages), resent.byId)),
+                    ...mergeAdjacentMessages(this._prompt.again(this._current(historyMessages), resent.byId, retryMsg)),
                 ],
             },
         );
@@ -808,6 +801,13 @@ export class ChatSession {
         const conversationId = this._ports.conversationId();
         this._resuming.add(last.id);
         try {
+            // A tool of the page is at work, in another page: it is that page's to go on from.
+            const begun = [...open.map((s) => ({ toolCallId: s.toolCall.id, ...s.deferred })), ...kept].filter((c) => c.begun && !c.outcome);
+            for (const call of begun) {
+                const free = this._store.keeper && await this._right(this._store.keeper.reserve(last.id, call, true), own.signal);
+                if (free === null) return null;
+                free?.();
+            }
             const authConfig = provider.id ? await this._resolveAuth(provider.id) : undefined;
             const pending: StreamDeferredCall[] = [
                 ...open.map((s) => ({
@@ -884,18 +884,20 @@ export class ChatSession {
             const authConfig = provider.id ? await this._resolveAuth(provider.id) : undefined;
             // The next step is somebody's to do once: not where another page is doing it, or has.
             if (calls.length === 0 && keeper) {
-                release = await keeper.goOn(last.id).catch(() => () => { /* a store that fails keeps nobody away */ });
-                if (!release) {
-                    await keeper.reload().catch(() => { /* what is here stays */ });
+                const mine = await this._right(keeper.goOn(last.id), own.signal);
+                if (mine === null) {
+                    await this._inTime(keeper.reload(), own.signal).catch(() => { /* what is here stays */ });
                     return null;
                 }
+                // A store that fails, or keeps silent, keeps nobody away.
+                release = mine ?? null;
             }
             for (const { toolCallId, state } of calls) {
                 if (state !== 'may-have-run' || !keeper) continue;
                 // Another page may be running it this very moment: then it is that page's to end.
-                const free = await keeper.claim(last.id, toolCallId, { mayHaveRun: true, allow: false }).catch(() => () => { /* a store that fails keeps nobody away */ });
-                if (!free) return null;
-                free();
+                const free = await this._right(keeper.claim(last.id, toolCallId, { mayHaveRun: true, allow: false }), own.signal);
+                if (free === null) return null;
+                free?.();
             }
             if (own.signal.aborted) return null;
             this._store.leftOpen?.delete(last.id);
@@ -1239,7 +1241,16 @@ export class ChatSession {
                     ...(result.suspended.ticket ? { token: result.suspended.ticket } : {}),
                 };
                 const messages = this._resumeMessages(messageId, baseRequest.messages);
-                this._spendPause(messageId);
+                const { segments, deferredCalls } = this._store.getMessage(messageId) ?? {};
+                this._spendPause(messageId, outcomes);
+                await this._told(own.signal);
+                if (own.signal.aborted) {
+                    // It never left: the calls stand as they stood.
+                    this._store.update(messageId, { segments, deferredCalls } as Partial<AparteMessage>);
+                    this._closeOpenCalls(messageId);
+                    this._ports.emitLifecycleEvent('aparte-message-aborted', { messageId });
+                    break;
+                }
                 // The pause is answered: the turn runs again, and says so — the other half
                 // of `aparte-message-paused`, which nothing used to close.
                 this._ports.emitLifecycleEvent('aparte-message-resumed', { messageId });
@@ -1367,7 +1378,7 @@ export class ChatSession {
             this._changed();
             this._agentNames.delete(messageId);
             const { keeper } = this._store;
-            if (this._lost.delete(messageId)) await inTime(keeper?.reload() ?? Promise.resolve(), own.signal).catch(() => { /* the store failed: what is here stays */ });
+            if (this._lost.delete(messageId)) await this._inTime(keeper?.reload() ?? Promise.resolve(), own.signal).catch(() => { /* the store failed: what is here stays */ });
             if (this._unanswered.delete(messageId)) void this._seeWhoAnswered(messageId);
         }
     }
@@ -1435,6 +1446,8 @@ export class ChatSession {
         // The one-line text of the last handler that crashed: the run ends on that same
         // error, and it is the tool's, not the model's or the network's (below).
         let toolCrash: string | undefined;
+        /** The calls that waited their turn and go on: the disk still says that they have not run ({@link _told}). */
+        const goingOn = new Set<string>();
         const emitter: AparteStreamRunEmitter = (event) => {
             // Before the writer, which says the turn paused: whoever saves the conversation
             // then must find the calls a reload has to ask again.
@@ -1449,8 +1462,12 @@ export class ChatSession {
             // ends nor pauses the turn, nor seeds the reply a second time.
             if ((event as { agentId?: unknown }).agentId != null) return;
             if (event.type === 'tool-failed' && !event.read) toolCrash = event.error;
+            if (event.type === 'tool-running') goingOn.add(event.toolCallId);
             // After the writer: the end of the call is on the reply, so that is what is saved.
-            if (event.type === 'tool-resolved' || event.type === 'tool-failed' || event.type === 'tool-aborted' || event.type === 'tool-rejected') this._settleClaim(event.toolCallId);
+            if (event.type === 'tool-resolved' || event.type === 'tool-failed' || event.type === 'tool-aborted' || event.type === 'tool-rejected') {
+                this._settleClaim(event.toolCallId);
+                if (goingOn.has(event.toolCallId)) void this._told();
+            }
             if (event.type === 'run-done') finishReason = event.finishReason;
             if (event.type === 'run-suspended') {
                 const ticket = (event as { ticket?: unknown }).ticket;
@@ -1507,7 +1524,7 @@ export class ChatSession {
         const toolConfigLookup = (name: string) => {
             const tool = this._config.getTools().find(t => t.name === name);
             if (!tool) return undefined;
-            return {
+            const config = {
                 maxTurns: tool.maxTurns,
                 parallel: tool.parallel,
                 timeoutMs: tool.timeoutMs,
@@ -1527,6 +1544,11 @@ export class ChatSession {
                         return ruling instanceof Promise ? ruling.then(gate) : gate(ruling);
                     },
             };
+            if (!this._store.keeper) return config;
+            // One that waited its turn says on the disk that it leaves, before the loop counts its time.
+            const { needsApproval } = config;
+            const rule = (call: AparteToolCall) => (typeof needsApproval === 'function' ? needsApproval(call) : needsApproval ?? false);
+            return { ...config, needsApproval: (call: AparteToolCall) => (goingOn.has(call.id) ? this._told(signal).then(() => rule(call)) : rule(call)) };
         };
         // The SAME channel the inline loop had. It used to be the `document` listener
         // while the inline loop asked at the composer — two loops asking two different
@@ -1651,8 +1673,29 @@ export class ChatSession {
 
     /** By call: those a closed page left open, asked about again here. */
     private readonly _reopened = new Map<string, LeftOpenCall>();
+    /** A right asked of the store. `null`: another page has it. `undefined`: the store failed, or kept silent; the right it gives later is given back. */
+    private async _right(asked: Promise<(() => void) | null>, signal: AbortSignal): Promise<(() => void) | null | undefined> {
+        const given = await this._inTime(asked, signal).catch(() => undefined);
+        if (given === undefined) void asked.then((late) => late?.(), () => { /* it failed: nothing to give back */ });
+        return given;
+    }
     /** By call: what was taken to act on it, given back once its end is written. */
     private readonly _claims = new Map<string, () => void>();
+    /** The calls this page is taking, while the store has not answered. */
+    private readonly _taking = new Set<string>();
+    /** The store kept silent too long, and has not answered since: nobody waits for it a second time. */
+    private _silent = false;
+    /** `run`, or nothing once the store has kept silent too long, or the person stopped waiting for it. */
+    private _inTime<T>(run: Promise<T>, signal?: AbortSignal): Promise<T | undefined> {
+        return new Promise((resolve, reject) => {
+            const over = (): void => { clearTimeout(timer); signal?.removeEventListener('abort', giveUp); };
+            const giveUp = (): void => { over(); resolve(undefined); };
+            const timer = setTimeout(() => { this._silent = true; giveUp(); }, STORE_SILENCE_MS);
+            signal?.addEventListener('abort', giveUp, { once: true });
+            run.then((value) => { this._silent = false; over(); resolve(value); }, (error: unknown) => { this._silent = false; over(); reject(error); });
+            if (this._silent || signal?.aborted) giveUp();
+        });
+    }
     /** Replies whose question another page answered: this copy is behind, and says no more. */
     private readonly _lost = new Set<string>();
     /** Replies that ended on a question nobody answered here: another page may have. */
@@ -1700,7 +1743,11 @@ export class ChatSession {
         }
         if (answer.action === 'decline') {
             const instruction = answer.reason?.trim();
-            return { approved: false, by: 'person', ...(instruction ? { instruction } : {}) };
+            return {
+                approved: false, by: 'person', ...(instruction ? { instruction } : {}),
+                // Refused a second time, it is no call that never ran.
+                ...(again?.state === 'may-have-run' ? { reason: instruction ? `${NOT_AGAIN_TOOL_TEXT} They said: ${instruction}` : NOT_AGAIN_TOOL_TEXT } : {}),
+            };
         }
         return { approved: true, ...(answer.content && typeof answer.content === 'object' ? { payload: answer.content } : {}) };
     }
@@ -1720,24 +1767,35 @@ export class ChatSession {
         if (!keeper || agent) return true;
         // The store does not answer: the person did, and the chat goes on as with none at all.
         const refused = (error: unknown): void => this._ports.warn(`[aparte] The answer about "${name}" could not be written; a reload may ask again.`, error);
+        const mayHaveRun = this._reopened.get(id)?.state === 'may-have-run';
         let given = false;
+        this._taking.add(id);
         const claimed = async (): Promise<boolean> => {
-            const release = await keeper.claim(messageId, id, { mayHaveRun: this._reopened.get(id)?.state === 'may-have-run', allow, refused });
+            const release = await keeper.claim(messageId, id, { mayHaveRun, allow, refused }).finally(() => { this._taking.delete(id); });
             if (!release) return false;
-            // Too late to be of use: stopped, or gone on without the store.
-            if (given || signal.aborted) { release(); return true; }
+            // Too late to be of use: gone on without the store.
+            if (given) { release(); return true; }
             this._claims.set(id, release);
             // A server's call keeps its ticket until the resume leaves.
             const row = this._rowOf(messageId, id);
-            if (allow && row && !row.deferred) {
+            if (!signal.aborted && allow && row && !row.deferred) {
                 // What it had written before a reload was another run's.
                 this._store.updateSegment(messageId, row.id, { status: 'pending', approved: true, result: undefined } as Partial<AparteSegment>);
                 await keeper.save();
             }
+            // Stopped meanwhile: it has not run, and a yes left on it would say that it may have.
+            if (signal.aborted && !given && allow && !mayHaveRun && row && !row.deferred) {
+                this._store.updateSegment(messageId, row.id, { approved: undefined, mayHaveRun: undefined } as unknown as Partial<AparteSegment>);
+                await keeper.takeBack(messageId, id).catch(refused);
+            }
+            if (signal.aborted) {
+                this._claims.delete(id);
+                release();
+            }
             return true;
         };
         try {
-            const mine = await inTime(claimed());
+            const mine = await this._inTime(claimed());
             if (mine === undefined) throw new Error('the store did not answer');
             if (!mine) this._isLost(messageId);
             return mine;
@@ -1811,14 +1869,24 @@ export class ChatSession {
                 }
                 if (!decision || signal.aborted) return undefined;
                 outcomes[p.toolCallId] = { kind: 'decision', ...decision };
-                if (decision.approved) approvedNow.add(approvalKey(call));
+                if (decision.approved) approvedNow.add(approvalKey(call, p.agentId));
                 else { endTheRest(index, 'earlier-refusal'); break; }
             } else if (p.reason === 'external') {
+                const tool = this._config.getTools().find((t) => t.name === p.name);
+                // Run already, here or in a page that closed since: the server is handed what it gave, or
+                // that nobody saw it end. Never a second run nobody asked for.
+                const stood = this._standing(messageId, p);
+                if (stood?.outcome || stood?.begun) {
+                    const outcome = stood.outcome ?? { content: INTERRUPTED_TOOL_TEXT, isError: true as const };
+                    outcomes[p.toolCallId] = { kind: 'result', ...outcome };
+                    if (outcome.isError && !tool?.parallel) endTheRest(index, 'earlier-failure');
+                    continue;
+                }
                 // The page's gate first, the one its own loop applies: a browser tool asked
                 // for by a server or an AG-UI agent used to run without its `needsApproval`
                 // or the approval policy ever being consulted.
                 let gate: Awaited<ReturnType<StreamApprovalResolver>> | null | undefined = null;
-                const key = approvalKey(call);
+                const key = approvalKey(call, p.agentId);
                 if (!approvedBefore.has(key) && !approvedNow.has(key)) {
                     try {
                         gate = await this._gateBrowserTool(asked, signal, turn, rowEvents);
@@ -1840,7 +1908,6 @@ export class ChatSession {
                     ? { ...call, input: { ...call.input, ...(payload as Record<string, unknown>) } }
                     : call;
                 const handler = this._config.getToolHandler(p.name);
-                const tool = this._config.getTools().find((t) => t.name === p.name);
                 /** How its row ends when nothing more will: its handler had begun, so it may have acted. */
                 const endRow = (end: Partial<AparteToolCallSegment>): void => {
                     if (p.agentId !== undefined) return;
@@ -1852,6 +1919,30 @@ export class ChatSession {
                     endTheRest(index, 'earlier-failure');
                     continue;
                 }
+                /** What it gave, on the disk while the other calls wait. */
+                const gave = (content: string, isError: boolean, structuredContent?: unknown): void => {
+                    const outcome = { content, ...(structuredContent !== undefined ? { structuredContent } : {}), ...(isError ? { isError: true as const } : {}) };
+                    outcomes[p.toolCallId] = { kind: 'result', ...outcome };
+                    if (!signal.aborted) {
+                        this._stand(messageId, p, { outcome });
+                        void this._told();
+                    }
+                    if (isError && !tool?.parallel) endTheRest(index, 'earlier-failure');
+                };
+                if (!await this._leaves(messageId, p, signal)) {
+                    this._isLost(messageId);
+                    return undefined;
+                }
+                if (signal.aborted) {
+                    this._stand(messageId, p, {});
+                    return undefined;
+                }
+                // While it asks the person something it waits, and has not acted: opened again, it asks again.
+                const heard = this.waits.subscribe(() => {
+                    if (signal.aborted) return;
+                    this._stand(messageId, p, this.waits.list.length > 0 ? {} : { begun: true });
+                    void this._told();
+                });
                 try {
                     // No `run`: the run that asked is the server's, and it is over. A handler
                     // that opens a sub-agent here gets `runSubAgent`'s clear error. The
@@ -1869,14 +1960,8 @@ export class ChatSession {
                         endRow({ status: 'aborted', abortCause: 'timeout', mayHaveRun: true });
                         return undefined;
                     }
-                    const result = ranWithin.value;
-                    outcomes[p.toolCallId] = {
-                        kind: 'result',
-                        content: result.content,
-                        ...(result.structuredContent !== undefined ? { structuredContent: result.structuredContent } : {}),
-                        ...(result.isError ? { isError: true } : {}),
-                    };
-                    if (result.isError && !tool?.parallel) endTheRest(index, 'earlier-failure');
+                    const { content, isError, structuredContent } = ranWithin.value;
+                    gave(content, Boolean(isError), structuredContent);
                 } catch (error: unknown) {
                     if (!signal.aborted) {
                         const said = this._sayToolError(error, call);
@@ -1886,14 +1971,70 @@ export class ChatSession {
                             endRow({ status: 'failed', result: text });
                             throw isAparteError(error) ? error : new AparteError(text, AparteErrorCode.UNKNOWN_ERROR, undefined, error);
                         }
-                        outcomes[p.toolCallId] = { kind: 'result', content: said, isError: true };
-                        if (!tool?.parallel) endTheRest(index, 'earlier-failure');
+                        gave(said, true);
                     }
+                } finally {
+                    heard();
                 }
                 if (signal.aborted) endRow({ status: 'aborted', abortCause: 'stopped', mayHaveRun: true });
             }
         }
         return signal.aborted ? undefined : outcomes;
+    }
+
+    /**
+     * A tool of the page leaves: taken for this page, when several show the pause, and said on the disk.
+     * `false`: another page has it. This page has it already when it asked for a yes; a store that fails,
+     * or keeps silent, keeps nobody away.
+     */
+    private async _leaves(messageId: string, p: StreamDeferredCall, signal: AbortSignal): Promise<boolean> {
+        const { keeper } = this._store;
+        const key = p.agentId === undefined ? p.toolCallId : `${p.agentId}:${p.toolCallId}`;
+        let gone = false;
+        const taken = async (): Promise<boolean> => {
+            if (keeper && !this._claims.has(key) && !this._taking.has(key)) {
+                this._taking.add(key);
+                const release = await keeper.reserve(messageId, p).catch(() => () => { /* nothing to give back */ }).finally(() => { this._taking.delete(key); });
+                if (!release) return false;
+                // Too late to be of use: gone on without the store, or stopped.
+                if (gone || signal.aborted) { release(); return true; }
+                this._claims.set(key, release);
+            }
+            this._stand(messageId, p, { begun: true });
+            await keeper?.save();
+            return true;
+        };
+        const mine = await this._inTime(taken(), signal).catch(() => true);
+        gone = true;
+        if (mine === false) return false;
+        if (!signal.aborted) this._stand(messageId, p, { begun: true });
+        return true;
+    }
+    /** How far a tool of the page went, under a pause: on its row, or on the reply for a sub-agent's call, which has none. */
+    private _standing(messageId: string, { toolCallId, agentId }: StreamDeferredCall): Pick<AparteDeferredCall, 'begun' | 'outcome'> | undefined {
+        return agentId === undefined ? this._rowOf(messageId, toolCallId)?.deferred
+            : this._store.getMessage(messageId)?.deferredCalls?.find((c) => c.toolCallId === toolCallId && c.agentId === agentId);
+    }
+    private _stand(messageId: string, { toolCallId, agentId }: StreamDeferredCall, as: Pick<AparteDeferredCall, 'begun' | 'outcome'>): void {
+        const stands = <T extends object>(before: T): T => ({ ...before, begun: undefined, outcome: undefined, ...as });
+        const row = this._rowOf(messageId, toolCallId);
+        if (agentId !== undefined) {
+            this._store.update(messageId, { deferredCalls: this._store.getMessage(messageId)?.deferredCalls?.map((c) => (c.toolCallId === toolCallId && c.agentId === agentId ? stands(c) : c)) });
+        } else if (row?.deferred) {
+            this._store.updateSegment(messageId, row.id, { deferred: stands(row.deferred) } as Partial<AparteSegment>);
+        }
+    }
+    /**
+     * One rule for every call the disk says has not run: it says there that it leaves before it leaves,
+     * and what it gave as soon as it has ended. A page that dies in between is opened again on what is
+     * there, and runs again whatever reads as not run. A call the person allowed says it in {@link _take};
+     * one that waited behind it, in the loop; a tool of the page under a server's pause, in {@link _stand};
+     * a server's own, when the pause is spent.
+     *
+     * Settled once the disk has it, or the store kept silent too long: it holds nobody back for good.
+     */
+    private async _told(signal?: AbortSignal): Promise<void> {
+        await this._inTime(this._store.keeper?.save() ?? Promise.resolve(), signal).catch(() => { /* the keeper says it */ });
     }
 
     /**
@@ -1955,8 +2096,12 @@ export class ChatSession {
      * now, so a pause saved from here on — the conversation manager saves before it cuts a
      * switch — would be resumed a second time, against a server that has moved on. The
      * history that resumes them is built first; a new pause marks what still waits.
+     *
+     * What this page knows of them goes on their rows, or an answer lost on its way would leave the
+     * model with less: a tool of the page ends with what it gave, and a call the person allowed is at
+     * work from here on.
      */
-    private _spendPause(messageId: string): void {
+    private _spendPause(messageId: string, outcomes: Record<string, StreamDeferredOutcome>): void {
         const message = this._store.getMessage(messageId);
         const segments = message?.segments;
         const paused = (segment: AparteSegment): segment is AparteToolCallSegment =>
@@ -1968,7 +2113,9 @@ export class ChatSession {
                 segments: segments!.map((segment) => {
                     if (!paused(segment)) return segment;
                     const { deferred: _spent, ...rest } = segment;
-                    return rest;
+                    const answer = outcomes[segment.toolCall.id];
+                    if (answer?.kind === 'result') return { ...rest, ...givenBy(answer) };
+                    return answer?.kind === 'decision' && answer.approved ? { ...rest, status: 'pending' as const } : rest;
                 }),
             } : {}),
             // A sub-agent's paused calls go with the rows': the server answers them now.
@@ -2007,9 +2154,6 @@ export class ChatSession {
      * would spin, and a queued call would keep its ticket, which a reload would then
      * resume against a server that had moved on. By the reply's id, not the chat's head — a retry during
      * the wait moves the head. A run in the page ends every call itself: nothing to do.
-     *
-     * One that was running, or that a person had allowed, may have acted: it says so, or the
-     * model is told "stopped before it ran" and does it again.
      */
     private _closeOpenCalls(messageId: string): void {
         const message = this._store.getMessage(messageId);
@@ -2021,12 +2165,7 @@ export class ChatSession {
         if (!rows && !message?.deferredCalls?.length) return;
         this._store.update(messageId, {
             ...(rows ? {
-                segments: segments!.map((segment) => {
-                    if (!unfinished(segment)) return segment;
-                    const { deferred, ...rest } = segment;
-                    const ran = segment.approved || (segment.status === 'pending' && !segment.queued && !deferred);
-                    return { ...rest, status: 'aborted' as const, ...(ran ? { mayHaveRun: true as const } : {}) };
-                }),
+                segments: segments!.map((segment) => (unfinished(segment) ? endedCall(segment) : segment)),
             } : {}),
             // A sub-agent's paused calls end with the rows: nothing will answer them now.
             ...(message?.deferredCalls?.length ? { deferredCalls: undefined } : {}),
@@ -2045,8 +2184,8 @@ export class ChatSession {
 
     /**
      * A new message closes a wait nobody answered. The paused calls of the last reply are
-     * marked stopped, so the history the new turn sends answers them ("stopped before it
-     * ran") — a provider rejects a request that declares a call with no answer.
+     * closed ({@link endedCall}), so the history the new turn sends answers them — a provider rejects
+     * a request that declares a call with no answer.
      */
     private _closeDeferred(): void {
         const messages = this._store.getMessages();
@@ -2056,11 +2195,7 @@ export class ChatSession {
         if (!last || (!rows && !last.deferredCalls?.length)) return;
         this._store.update(last.id, {
             ...(rows ? {
-                segments: last.segments!.map((segment) => {
-                    if (!isOpenDeferred(segment)) return segment;
-                    const { deferred: _closed, ...rest } = segment;
-                    return { ...rest, status: 'aborted' as const };
-                }),
+                segments: last.segments!.map((segment) => (isOpenDeferred(segment) ? endedCall(segment) : segment)),
             } : {}),
             // A sub-agent's wait is closed with them: no row answers it on the wire.
             ...(last.deferredCalls?.length ? { deferredCalls: undefined } : {}),

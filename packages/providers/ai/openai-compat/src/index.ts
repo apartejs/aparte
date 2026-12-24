@@ -35,7 +35,7 @@ import type {
     AparteReasoning,
     AparteModelReasoning,
 } from '@aparte/core';
-import { AparteErrorCode, contentToText } from '@aparte/core/logic';
+import { AparteError, AparteErrorCode, contentToText } from '@aparte/core/logic';
 import { createSourceCollector } from './sources.js';
 
 // ─── Options ─────────────────────────────────────────────────────────────────
@@ -282,14 +282,22 @@ function isContextOverflow(error: unknown): boolean {
 }
 
 /**
- * The error event for a payload the server streamed after its 200. An overflow carries
- * its code, so the client can compact and resend instead of showing the prose.
+ * Why a 200 carries an error: an overflow, by the server's words, else the HTTP status a gateway writes
+ * as the code (OpenRouter's `{ code: 400 }`). A number that is no status is the server's own.
+ */
+function codeOf(error: unknown): AparteErrorCode | undefined {
+    if (isContextOverflow(error)) return AparteErrorCode.USAGE_CONTEXT_EXCEEDED;
+    const code = String((error as { code?: unknown } | null)?.code ?? '');
+    return /^[45]\d\d$/.test(code) ? AparteError.codeForStatus(Number(code)) : undefined;
+}
+
+/**
+ * The error event for a payload the server streamed after its 200. Its code is what the client acts
+ * on: it compacts and sends again, asks again, or takes what is refused out of the history.
  */
 function errorEvent(error: unknown): AparteStreamEvent {
-    const message = errorPayloadMessage(error);
-    return isContextOverflow(error)
-        ? { type: 'error', message, code: AparteErrorCode.USAGE_CONTEXT_EXCEEDED }
-        : { type: 'error', message };
+    const code = codeOf(error);
+    return { type: 'error', message: errorPayloadMessage(error), ...(code ? { code } : {}) };
 }
 
 // ─── Context window ──────────────────────────────────────────────────────────
@@ -670,12 +678,12 @@ export function createOpenAICompatProvider(opts: OpenAICompatProviderOptions): O
         },
 
         /**
-         * A 400 (or a 413) whose body says the prompt did not fit is an overflow, not a bad
+         * A 400 (or a 413, a 422) whose body says the prompt did not fit is an overflow, not a bad
          * request: the client compacts and sends the turn again. Other statuses keep what
          * the status says.
          */
         classifyError(status: number, body: unknown): AparteErrorCode | undefined {
-            if (status !== 400 && status !== 413) return undefined;
+            if (status !== 400 && status !== 413 && status !== 422) return undefined;
             return isContextOverflow((body as { error?: unknown } | null | undefined)?.error)
                 ? AparteErrorCode.USAGE_CONTEXT_EXCEEDED
                 : undefined;
@@ -687,10 +695,8 @@ export function createOpenAICompatProvider(opts: OpenAICompatProviderOptions): O
             // transport propagates the throw as the turn's error.
             const payload = json as { error?: unknown; choices?: unknown } | null;
             if (payload?.error && !payload.choices) {
-                const failure = new Error(errorPayloadMessage(payload.error));
-                throw isContextOverflow(payload.error)
-                    ? Object.assign(failure, { code: AparteErrorCode.USAGE_CONTEXT_EXCEEDED })
-                    : failure;
+                const failure = new Error(errorPayloadMessage(payload.error)), code = codeOf(payload.error);
+                throw code ? Object.assign(failure, { code }) : failure;
             }
             return (json as { choices?: Array<{ message?: { content?: string } }> })?.choices?.[0]?.message?.content || '';
         },

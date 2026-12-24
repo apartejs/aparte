@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 /**
  * The mode is one switch in the composer, and a conversation left with its reply going on keeps the mode
- * it was left in: *Auto* chosen somewhere else never lets a command of it run without a question.
+ * it was left in: *Auto* chosen somewhere else never lets a command of it run without a question. Nor
+ * does opening one left in *Auto* choose it: the switch is the page's, and nobody touched it.
  */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
@@ -14,13 +15,13 @@ import { createApprovalPolicy, type ApprovalMode } from './policy.js';
 
 interface Reply { command(id: string): void; end(): void }
 const undo: (() => void)[] = [];
-let chat: AparteChat, approval: ApprovalController, controller: AparteConversationController;
+let config: AparteConfig, chat: AparteChat, approval: ApprovalController, controller: AparteConversationController;
 let replies: Reply[], ran: string[];
 /** What the person reads in the composer. */
 const read = (): string => (chat.querySelector('aparte-approval-mode aparte-select') as HTMLElement & { value: string }).value;
-const send = async (content: string): Promise<Reply> => {
+const send = async (content: string, to = chat): Promise<Reply> => {
     const before = replies.length;
-    chat.dispatchEvent(new CustomEvent('aparte-send', { bubbles: true, composed: true, detail: { content, targetId: 'a' } }));
+    to.dispatchEvent(new CustomEvent('aparte-send', { bubbles: true, composed: true, detail: { content, targetId: to.id } }));
     await vi.waitFor(() => expect(replies).toHaveLength(before + 1));
     return replies.at(-1)!;
 };
@@ -29,7 +30,7 @@ const settle = (): Promise<void> => new Promise((done) => { setTimeout(done, 30)
 beforeEach(async () => {
     replies = [];
     ran = [];
-    const config = new AparteConfig();
+    config = new AparteConfig();
     config.registerAIProvider({ id: 'p', getMetadata: () => ({ id: 'p', name: 'P' }), getModels: () => [{ id: 'm', name: 'M' }], chat: async () => '' } as never);
     config.setModelConfig({ defaultProvider: 'p', defaultModel: 'm' });
     config.registerTool({ name: 'run_command', description: 'Run', inputSchema: { type: 'object', properties: {} } }, async (call) => { ran.push(call.id); return { toolCallId: call.id, content: 'ok' }; });
@@ -93,6 +94,48 @@ it('back in it, the switch says the mode that holds there, and changes it from t
     replies[1]!.command('c2');
     replies[1]!.end();
     await vi.waitFor(() => expect(ran).toEqual(['c1', 'c2']));
+});
+
+it('a look at a conversation left in `auto` leaves the switch on `ask`, there and in the one gone back to', async () => {
+    approval.setMode('auto');
+    const work = await send('a long job');
+    const x = controller.activeId!;
+    await controller.setConversationId(null);
+    approval.setMode('ask');
+    (await send('hello')).end();
+    await settle();
+    const y = controller.activeId!;
+    await controller.setConversationId(x);
+    expect([approval.getMode(), read()]).toEqual(['ask', 'ask']);
+    // On screen, it is ruled by what the switch says there.
+    work.command('c1');
+    work.end();
+    await vi.waitFor(() => expect(sessionOf(chat)!.getSnapshot().waiting).toHaveLength(1));
+    await controller.setConversationId(y);
+    expect(read()).toBe('ask');
+    const reply = await send('clean the project');
+    reply.command('c2');
+    reply.end();
+    await vi.waitFor(() => expect(sessionOf(chat)!.getSnapshot().waiting).toHaveLength(1));
+    expect(ran).toEqual([]);
+});
+
+it('nor does it change what another chat of the page may do', async () => {
+    const other = document.createElement('aparte-chat') as AparteChat;
+    other.id = 'b';
+    document.body.append(other);
+    attachConfig(other, config);
+    approval.setMode('auto');
+    await send('a long job');
+    const x = controller.activeId!;
+    await controller.setConversationId(null);
+    approval.setMode('ask');
+    const beside = await send('clean the project', other);
+    await controller.setConversationId(x);
+    beside.command('c1');
+    beside.end();
+    await vi.waitFor(() => expect(sessionOf(other)!.getSnapshot().waiting).toHaveLength(1));
+    expect(ran).toEqual([]);
 });
 
 it('`createApprovalPolicy`, on a switch of the app’s own, keeps the mode it is left in too', () => {

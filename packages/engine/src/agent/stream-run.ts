@@ -382,6 +382,8 @@ export async function runStreamAgent(opts: StreamRunOptions): Promise<StreamUsag
                 stillPending.push({ toolCallId: call.id, name: call.name, input: call.input, reason: queuedReason(call, toolConfigLookup) });
                 continue;
             }
+            // It waited behind the one before it: from here on it runs, and its row says so.
+            if (i > 0 && !given) emitter({ type: 'tool-running', toolCallId: call.id });
             let verdict: CallVerdict;
             try {
                 verdict = await processCall(call, ctx);

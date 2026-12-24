@@ -35,8 +35,8 @@ describe('classifyError, on the body of a non-ok response', () => {
         expect(provider.classifyError(400, payload)).toBe(OVERFLOW);
     });
 
-    it('a 413 saying the same is an overflow too', () => {
-        expect(provider.classifyError(413, { error: { message: 'prompt is too long' } })).toBe(OVERFLOW);
+    it.each([413, 422])('a %i saying the same is an overflow too', (status) => {
+        expect(provider.classifyError(status, { error: { message: 'prompt is too long' } })).toBe(OVERFLOW);
     });
 
     it('leaves every other status to the status, whatever the body says', () => {

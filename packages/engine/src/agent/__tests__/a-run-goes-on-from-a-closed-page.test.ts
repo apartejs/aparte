@@ -47,6 +47,17 @@ describe('StreamRunOptions.answers', () => {
             'Not run: an earlier call of the same step was refused.',
         ]);
     });
+    it('a call that waited behind another says that it runs, when it does', async () => {
+        const h = await run({ answers: {}, toolConfigLookup: () => ({ needsApproval: (c) => c.id === 'c1' }) }, ['c1', 'c2', 'c3']);
+        const told = h.events.flatMap((e) => (e.type.startsWith('tool-') ? [`${e.type.slice(5)} ${(e as { toolCallId: string }).toolCallId}`] : []));
+        expect(told).toEqual(['awaiting-approval c1', 'approved c1', 'resolved c1', 'running c2', 'resolved c2', 'running c3', 'resolved c3']);
+    });
+    it('one that will not run never says so', async () => {
+        const refused = await run({ answers: { c1: { kind: 'decision', approved: false, by: 'person' } } });
+        // Answered where it was asked: the page that resumes a server's run brings its end.
+        const brought = await run({ deferral: { outcomes: { c1: { kind: 'result', content: 'a' }, c2: { kind: 'result', content: 'b' } } } });
+        for (const h of [refused, brought]) expect(h.events.some((e) => e.type === 'tool-running')).toBe(false);
+    });
     it('without the option, a request that ends on open calls is sent as before', async () => {
         const h = await run({});
         expect(h.ran).toEqual([]);

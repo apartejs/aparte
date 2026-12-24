@@ -7,7 +7,7 @@
  * of that reply written there are both kept. When both changed the same field, `mine` is the last word.
  */
 import type { AparteMessage } from '../types/models.js';
-import type { AparteToolCallSegment } from '../types/segments.js';
+import type { AparteSegment, AparteToolCallSegment } from '../types/segments.js';
 import type { ExportedMessageRepository } from '../runtime/message-repository.js';
 import type { AparteConversation } from './types.js';
 import { isModelReply } from '../utils/is-model-reply.js';
@@ -73,9 +73,31 @@ export function answeredElsewhere(base: AparteMessage, mine: AparteMessage, thei
         (was.status === 'awaiting-approval' || was.approved === true || Boolean(was.queued)) && !answered(was, was) && !answered(was, here.get(id)) && answered(was, there.get(id)));
 }
 
+/**
+ * `theirs`, which answered a call, with the words this chat wrote since: after what they follow here. Not
+ * the calls, which ran there or not at all, nor the error or the end this chat drew over its own copy.
+ */
+function withWordsOf(base: AparteMessage, mine: AparteMessage, theirs: AparteMessage): AparteMessage {
+    const was = new Map((base.segments ?? []).map((s) => [s.id, s])), there = new Map((theirs.segments ?? []).map((s) => [s.id, s]));
+    // What it says, not what a load stamps on it.
+    const said = (s: AparteSegment | undefined): unknown => (s as { content?: unknown } | undefined)?.content;
+    let segments = theirs.segments ?? [], after: string | null = null, wrote = false;
+    for (const s of mine.segments ?? []) {
+        const old = was.get(s.id), now = there.get(s.id);
+        const words = s.type !== 'tool_call' && s.type !== 'error';
+        if (words && (now ? said(s) !== said(old) && said(now) === said(old) : !old)) {
+            const at = segments.findIndex((x) => x.id === after) + 1;
+            segments = now ? segments.map((x) => (x.id === s.id ? { ...x, content: said(s) } as AparteSegment : x)) : [...segments.slice(0, at), s, ...segments.slice(at)];
+            wrote = true;
+        } else if (!now) continue;
+        after = s.id;
+    }
+    return wrote ? { ...theirs, segments } : theirs;
+}
+
 /** `mine`, with the fields only `theirs` changed; `mine` itself when there is none. */
 function mergeMessage(base: AparteMessage | undefined, mine: AparteMessage, theirs: AparteMessage): AparteMessage {
-    if (base !== undefined && answeredElsewhere(base, mine, theirs)) return theirs;
+    if (base !== undefined && answeredElsewhere(base, mine, theirs)) return withWordsOf(base, mine, theirs);
     const written = changedInMessage(base, theirs);
     if (written.length === 0) return mine;
     const kept = new Set(changedInMessage(base, mine));

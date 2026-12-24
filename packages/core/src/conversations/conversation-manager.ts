@@ -536,15 +536,25 @@ export class AparteConversationManager {
 
     /** @internal Read a conversation again from the store: another page wrote in it. `false`: it is no longer there. */
     async reload(id: string): Promise<boolean> {
-        await this._writing.get(id);
-        const stored = await this._stored(id);
-        const row = this._find(id);
-        if (!stored || !row) return false;
-        this._replace({ ...row, ...stored, id, messages: stored.messages ?? [] });
-        this._loaded.add(id);
-        this._notify();
-        return true;
+        const before = this._find(id);
+        let there = false;
+        // In its turn, so that no write of this page lands while the store is read.
+        await this._inOrder(id, async () => {
+            const stored = await this._stored(id);
+            const row = this._find(id);
+            if (!stored || !row) return;
+            const read: AparteConversation = { ...row, ...stored, id, messages: stored.messages ?? [] };
+            // What this page made of it meanwhile goes on what was read, never under it.
+            this._replace(before && row !== before ? mergeRecords(before, row, read) : read);
+            this._loaded.add(id);
+            there = true;
+        });
+        if (there) this._notify();
+        return there;
     }
+
+    /** @internal A write of it was refused by the store, and nothing has carried it since: the store is behind this page. */
+    owes(id: string): boolean { return this._owed.has(id); }
 
     /** Runs `write` once the writes already made to `id` have landed; the caller sees its own outcome. */
     private _inOrder(id: string, write: () => Promise<void>): Promise<void> {

@@ -155,11 +155,13 @@ export function setupApproval(options: ApprovalSetupOptions, config: AparteLogic
     if (answersCommands) window.addEventListener('aparte-collect-commands', onCollectCommands);
 
     const live = createApprovalPolicy(() => mode, options.classify);
-    // Open again, the conversation is ruled by the switch once more: it says the mode the reply went on under.
+    // Open again, the conversation is ruled by the switch once more, which goes back to the mode the reply
+    // went on under. Never to one that asks less: the switch is every chat's of this config, and only the
+    // person hands it more.
     const policy: AparteApprovalPolicy = Object.assign((...args: Parameters<typeof live>) => live(...args), {
         leave() {
             const then = mode;
-            return { ...live.leave(), back: () => controller.setMode(then) };
+            return { ...live.leave(), back: () => { if (APPROVAL_MODES.indexOf(then) < APPROVAL_MODES.indexOf(mode)) controller.setMode(then); } };
         },
     });
     // Bookkeeping BEFORE the config is told: `setApprovalPolicy` notifies, and a mounted
