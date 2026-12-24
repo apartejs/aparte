@@ -15,7 +15,7 @@ export type AparteActionZone = 'bubble';
 export interface AparteActionContext {
     bubble: HTMLElement;
     messageId: string;
-    /** The question a reply answers, for an action that runs it again. */
+    /** The chat the message is in, by the id its events carry. */
     targetId: string | undefined;
     /** Where the action's button is now, whoever drew it; `null` once it left the page. */
     rect(): DOMRect | null;
@@ -114,6 +114,9 @@ export interface AparteAction {
      * then. Write it through `actionMenu({ … })`, which brings the menu the browser has not.
      */
     menu?: ActionMenuAsk & MadeByActionMenu;
-    /** Optional imperative callback, fired alongside the `aparte-action` event. */
-    onClick?: (event: Event, context?: unknown) => void;
+    /**
+     * Optional imperative callback, fired alongside the `aparte-action` event. `context.rect()` is
+     * where the button is, whoever drew it: a kit's component gives no click of the browser.
+     */
+    onClick?: (event: Event, context: AparteActionContext) => void;
 }

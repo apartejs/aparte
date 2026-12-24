@@ -33,7 +33,7 @@ test('a model chosen in the menu writes the reply again, on that model', async (
     const action = chat.lastReply.locator('.aparte-action-btn[data-action="custom:regenerate-with"]');
     await action.focus();
     await page.keyboard.press('Enter');
-    const menu = page.locator('.aparte-regenerate-menu[role="menu"]');
+    const menu = page.getByRole('menu');
     await expect(menu).toBeVisible();
     const items = menu.locator('[role="menuitem"]');
     await expect(items.first()).toBeFocused();
@@ -59,7 +59,7 @@ test('Escape closes the menu and gives the focus back to the action', async ({ p
 
     const action = chat.lastReply.locator('.aparte-action-btn[data-action="custom:regenerate-with"]');
     await action.click();
-    const menu = page.locator('.aparte-regenerate-menu[role="menu"]');
+    const menu = page.getByRole('menu');
     await expect(menu.locator('[role="menuitem"]').first()).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(menu).toBeHidden();

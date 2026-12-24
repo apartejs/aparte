@@ -105,7 +105,7 @@ describe('<AparteConversationList> bound to useConversationManager()', () => {
         await waitFor(() => expect(titles(container)).toHaveLength(2));
         openMenu(container, 'c1');
         choose(container, 'rename');
-        const input = container.querySelector<HTMLInputElement>('[data-rename-id]')!;
+        const input = container.querySelector<HTMLInputElement>('[data-rename-id] input')!;
         input.value = 'Lisbon, again';
         act(() => { input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); });
         await waitFor(() => expect(titles(container).join('|')).toContain('Lisbon, again'));
@@ -119,7 +119,8 @@ describe('<AparteConversationList> bound to useConversationManager()', () => {
         await waitFor(() => expect(titles(container)).toHaveLength(2));
         openMenu(container, 'c2');
         choose(container, 'delete');
-        choose(container, 'confirm-delete');
+        const question = container.querySelector('[role="alertdialog"]')!;
+        act(() => [...question.querySelectorAll('button')].find((b) => b.textContent === 'Delete')!.click());
         expect(onDelete).toHaveBeenCalledWith('c2');
         await waitFor(() => expect(titles(container)).toHaveLength(1));
         expect(store.deleted).toEqual(['c2']);

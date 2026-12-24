@@ -433,12 +433,17 @@ export class ConversationListPage {
 
     /** The row menu while it is open. */
     get menu(): Locator {
-        return this.root.locator('[data-menu-for]');
+        return this.root.locator('[role="menu"]').filter({ visible: true });
     }
 
-    /** An item of the open menu, by its action: `move`, `ungroup`, `move-to`, `pin`… */
+    /** An item of the open menu, by its action: `move`, `ungroup`, `move-to:<group>`, `pin`… */
     menuItem(action: string): Locator {
         return this.menu.locator(`[data-menu-action="${action}"]`);
+    }
+
+    /** The groups "Move to…" lists, once it is open. */
+    get destinations(): Locator {
+        return this.menu.locator('[data-menu-action^="move-to:"]');
     }
 
     /** The key of the app's group a row sits in, or null for none. */

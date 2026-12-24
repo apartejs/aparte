@@ -74,6 +74,11 @@ export function tools(page: Page, engine: string, has: Has) {
     const calls = (who: string, cb?: Call['cb']): Promise<Call[]> =>
         page.evaluate(([w, c]) => window.conformance.calls(w, c), [who, cb] as const);
     const part = (): Promise<string> => page.evaluate(() => window.conformance.part());
+    /** The focus comes to a part: as soon as what was open has left, however long that takes here. */
+    const partIs = async (id: string): Promise<boolean> => {
+        for (let i = 0; i < 40 && await part() !== id; i++) await rest(100);
+        return await part() === id;
+    };
     const left = () => page.evaluate(() => window.conformance.left());
     const box = (name: string): Locator => page.locator(`[data-box="${name}"]`);
     const roleMenu = (): Locator => page.getByRole('menu');
@@ -82,7 +87,8 @@ export function tools(page: Page, engine: string, has: Has) {
     const seen = async (locator: Locator, timeout = 1500): Promise<boolean> => {
         try { await locator.waitFor({ state: 'visible', timeout }); return true; } catch { return false; }
     };
-    const gone = async (locator: Locator, timeout = 1500): Promise<boolean> => {
+    // Longer than a component's exit on a machine that draws without a graphics card.
+    const gone = async (locator: Locator, timeout = 4000): Promise<boolean> => {
         try { await locator.waitFor({ state: 'hidden', timeout }); return true; } catch { return false; }
     };
 
@@ -105,7 +111,7 @@ export function tools(page: Page, engine: string, has: Has) {
     const shown = (name: string): Promise<string> => trigger(name).evaluate(
         (e) => (e instanceof HTMLSelectElement ? e.selectedOptions[0]?.textContent : e.textContent) ?? '');
 
-    return { page, engine, has, ok, until, rest, calls, part, left, box, roleMenu, item, seen, gone, trigger, isNativeSelect, options, pick, shown };
+    return { page, engine, has, ok, until, rest, calls, part, partIs, left, box, roleMenu, item, seen, gone, trigger, isNativeSelect, options, pick, shown };
 }
 
 export type Tools = ReturnType<typeof tools>;
@@ -289,7 +295,7 @@ export const scenarios: readonly Scenario[] = [
     },
     {
         title: 'actions with a menu: loading, a pick told in the gesture, focus given back',
-        async play({ page, ok, box, item, seen, gone, roleMenu, calls, part, rest }) {
+        async play({ page, ok, box, item, seen, gone, roleMenu, calls, part, rest, partIs }) {
             await page.evaluate(() => {
                 const c = window.conformance;
                 c.mount('r', 'actions', {
@@ -300,14 +306,6 @@ export const scenarios: readonly Scenario[] = [
                             id: 'with', label: 'Retry with…', icon: 'retry',
                             menu: {
                                 entries: null, loadingLabel: 'Loading the models',
-                                onOpenChange(open) {
-                                    // The entries arrive while the menu is open, as from a network.
-                                    if (open) setTimeout(() => c.update<'actions'>('r', (a) => ({
-                                        items: a.items.map((i) => (i.id === 'with'
-                                            ? { ...i, menu: { ...i.menu!, entries: [{ id: 'gpt', label: 'GPT' }, { id: 'claude', label: 'Claude' }] } }
-                                            : i)),
-                                    })), 150);
-                                },
                             },
                         },
                     ],
@@ -315,7 +313,13 @@ export const scenarios: readonly Scenario[] = [
             });
             await box('r').getByRole('button', { name: 'Retry with…' }).click();
             ok(await seen(roleMenu()), 'the menu opens');
-            ok(await seen(page.getByText('Loading the models'), 400), 'loading is said');
+            ok(await seen(page.getByText('Loading the models')), 'loading is said');
+            // The entries arrive while the menu is open, as from a network.
+            await page.evaluate(() => window.conformance.update<'actions'>('r', (a) => ({
+                items: a.items.map((i) => (i.id === 'with'
+                    ? { ...i, menu: { ...i.menu!, entries: [{ id: 'gpt', label: 'GPT' }, { id: 'claude', label: 'Claude' }] } }
+                    : i)),
+            })));
             ok(await seen(item('Claude')), 'the entries arrive with the menu open');
             await item('Claude').click();
             ok(await gone(roleMenu()), 'it closes');
@@ -323,7 +327,7 @@ export const scenarios: readonly Scenario[] = [
             const act = (await calls('r.with', 'onAct'))[0];
             ok(act?.args[0] === 'claude', 'the pick is told');
             ok(act?.gesture, `in the gesture (${act?.gesture})`);
-            ok(await part() === 'with', `the focus is given back (${await part()})`);
+            ok(await partIs('with'), `the focus is given back (${await part()})`);
             ok((await calls('r', 'onAct')).length === 0, 'the row itself does not act');
             await box('r').getByRole('button', { name: 'Retry with…' }).click();
             await seen(item('GPT'));
@@ -335,7 +339,7 @@ export const scenarios: readonly Scenario[] = [
     },
     {
         title: 'menu: keyboard, keep open, group, sub-menu, disabled entry',
-        async play({ page, ok, box, item, seen, gone, roleMenu, calls, part, rest }) {
+        async play({ page, ok, box, item, seen, gone, roleMenu, calls, part, rest, partIs }) {
             await page.evaluate((menu) => {
                 const c = window.conformance;
                 c.mount('m', 'menu', {
@@ -376,7 +380,7 @@ export const scenarios: readonly Scenario[] = [
             await rest(200);
             const last = (await calls('m', 'onAct')).at(-1);
             ok(last?.args[0] === 'delete' && last.gesture, `acts at once (${last?.args[0]}, ${last?.gesture})`);
-            ok(await part() === 'trigger', `then the focus is given back (${await part()})`);
+            ok(await partIs('trigger'), `then the focus is given back (${await part()})`);
             const order = (await calls('m')).slice(-3).map((l) => l.cb).join();
             ok(order === 'onOpenChange,onAct,onClosed', `in that order (${order})`);
             const closings = (await calls('m', 'onOpenChange')).filter((l) => l.args[0] === false).length;
@@ -446,7 +450,7 @@ export const scenarios: readonly Scenario[] = [
     },
     {
         title: 'menu: right click, at a point',
-        async play({ page, ok, item, seen, gone, roleMenu, part, rest, calls }) {
+        async play({ page, ok, item, seen, gone, roleMenu, part, rest, calls, partIs }) {
             await page.evaluate((entries) => {
                 const c = window.conformance;
                 c.mount('b', 'button', { label: 'The row' });
@@ -468,7 +472,7 @@ export const scenarios: readonly Scenario[] = [
             await gone(roleMenu());
             await rest(150);
             ok((await calls('m', 'onAct'))[0]?.args[0] === 'rename', 'the pick is told');
-            ok(await part() === 'root', `the focus goes back where it came from (${await part()})`);
+            ok(await partIs('root'), `the focus goes back where it came from (${await part()})`);
             await page.evaluate(() => window.conformance.update<'menu'>('m', { at: { x: 500, y: 300 } }));
             ok(await seen(roleMenu()), 'the same point opens it again');
             await page.keyboard.press('Escape');
@@ -479,7 +483,7 @@ export const scenarios: readonly Scenario[] = [
     },
     {
         title: 'dialog: name, focus, Escape, close button, content kept',
-        async play({ page, ok, seen, gone, part, rest, calls }) {
+        async play({ page, ok, seen, gone, part, rest, calls, partIs }) {
             await page.evaluate((ask) => {
                 const c = window.conformance;
                 c.mount('b', 'button', { label: 'Open' });
@@ -501,7 +505,7 @@ export const scenarios: readonly Scenario[] = [
             await page.keyboard.press('Escape');
             ok(await gone(dialog), 'Escape closes');
             await rest(150);
-            ok(await part() === 'root', `the focus goes back to the opener (${await part()})`);
+            ok(await partIs('root'), `the focus goes back to the opener (${await part()})`);
             ok(await page.evaluate(() => !window.mine!.isConnected), 'the content is given back, detached');
             await page.evaluate(() => window.conformance.update<'dialog'>('d', { open: true }));
             await seen(dialog);
@@ -526,8 +530,12 @@ export const scenarios: readonly Scenario[] = [
             ok(await dialog.isVisible(), 'four refused Escapes: it is still there');
             await page.evaluate(() => window.conformance.update<'dialog'>('d', { title: 'Another title' }));
             await rest(100);
-            ok(await page.getByRole('dialog', { name: 'Another title' }).isVisible(), 'the title changes while open');
-            await page.keyboard.press('Tab');
+            const again = page.getByRole('dialog', { name: 'Another title' });
+            ok(await again.isVisible(), 'the title changes while open');
+            for (let i = 0; i < 4; i++) {
+                await page.keyboard.press('Tab');
+                ok(await again.evaluate((el) => !document.activeElement || document.activeElement === document.body || el.contains(document.activeElement)), 'Tab does not reach the page behind');
+            }
         },
     },
     {
@@ -559,7 +567,7 @@ export const scenarios: readonly Scenario[] = [
     },
     {
         title: 'question: an alert, answered in the gesture, focus given back',
-        async play({ page, ok, seen, gone, rest, calls, part }) {
+        async play({ page, ok, seen, gone, rest, calls, part, partIs }) {
             await page.evaluate(() => { window.conformance.mount('b', 'button', { label: 'The row' }); });
             await page.evaluate(() => window.conformance.handle('b').focus());
             await rest();
@@ -578,7 +586,7 @@ export const scenarios: readonly Scenario[] = [
             await rest(200);
             const act = (await calls('q', 'onAct'))[0];
             ok(act?.args[0] === 'yes' && act.gesture, `the act is in the gesture (${act?.gesture})`);
-            ok(await part() === 'root', `the focus is given back (${await part()})`);
+            ok(await partIs('root'), `the focus is given back (${await part()})`);
             ok((await calls('q', 'onAct')).length === 1, 'once only');
         },
     },
@@ -854,7 +862,7 @@ export const scenarios: readonly Scenario[] = [
             ok(await trigger('s').evaluate((e) => (e.getAttribute('aria-label') ?? '')
                 + ((e as HTMLSelectElement).labels?.[0]?.textContent ?? '')
                 + (e.getAttribute('aria-labelledby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent ?? '').join('')
-                + (e.textContent ?? '')) !== '', 'it has a name');
+                + (e.textContent ?? '')).then((name) => name.includes('Model')), 'it is named by its label');
             await page.evaluate(() => window.conformance.handle('s').focus('trigger'));
             await rest();
             ok(await part() === 'trigger', 'the trigger can be found');
@@ -1278,7 +1286,7 @@ export const scenarios: readonly Scenario[] = [
             await page.evaluate(({ items, ask }) => {
                 const c = window.conformance;
                 c.mount('r', 'actions', { label: 'R', items });
-                c.mount('d', 'dialog', { ...ask, open: true });
+                c.mount('d', 'dialog', { ...ask, open: true, onOpenChange: c.follow('d') });
             }, { items: ACTIONS, ask: DIALOG });
             await rest(200);
             await page.evaluate(() => window.conformance.useKit(null));
@@ -1286,7 +1294,10 @@ export const scenarios: readonly Scenario[] = [
             ok(await box('r').getByRole('button', { name: 'Copy', includeHidden: true }).count() === 1, 'native: a single row');
             ok(await box('r').locator('.aparte-n-btn').count() > 0, 'and it is the native one');
             ok(await page.getByRole('dialog', { name: 'Settings' }).count() === 1, 'the open dialog stays open');
-            await page.evaluate(() => { window.conformance.destroy('d'); window.conformance.handle('r').focus('retry'); });
+            await page.evaluate(() => window.conformance.useKit());
+            await rest(300);
+            ok(await page.getByRole('dialog', { name: 'Settings' }).count() === 1, 'and when the kit comes back');
+            await page.evaluate(() => { window.conformance.useKit(null); window.conformance.destroy('d'); window.conformance.handle('r').focus('retry'); });
             await rest();
             await page.evaluate(() => window.conformance.useKit());
             ok(await until(() => window.conformance.box('r').querySelectorAll('[data-aparte-part="copy"]').length === 1), 'the kit comes back: a single row');
@@ -1324,7 +1335,7 @@ export const scenarios: readonly Scenario[] = [
     },
     {
         title: 'typing 40 ms after a pick that opens a field',
-        async play({ page, ok, box, item, seen, rest }) {
+        async play({ page, engine, ok, box, item, seen, rest }) {
             await page.evaluate((menu) => {
                 const c = window.conformance;
                 c.mount('m', 'menu', { ...menu, onAct() { c.mount('f', 'field', { label: 'Title', value: 'Plan' }); c.handle('f').focus('input', true); } });
@@ -1334,7 +1345,8 @@ export const scenarios: readonly Scenario[] = [
             await rest(150);
             await item('Rename').click();
             // The point of the scenario: a fixed delay, shorter than any exit a kit would time itself.
-            await rest(40);
+            // Playwright's WebKit draws on the processor: a field alone takes it 60 to 100 ms.
+            await rest(engine === 'webkit' ? 150 : 40);
             await page.keyboard.type('Fresh', { delay: 15 });
             await rest(400);
             const value = await box('f').getByRole('textbox').inputValue();
@@ -1343,7 +1355,7 @@ export const scenarios: readonly Scenario[] = [
     },
     {
         title: 'copy in the gesture, from a menu and from a question',
-        async play({ page, ok, box, item, seen, rest, part }) {
+        async play({ page, ok, box, item, seen, rest, part, partIs }) {
             await page.evaluate((menu) => {
                 const c = window.conformance;
                 c.mount('b', 'button', { label: 'Start' });
@@ -1375,7 +1387,7 @@ export const scenarios: readonly Scenario[] = [
             await item('Rename').click();
             ok(await page.evaluate(() => window.copied), 'menu: execCommand says yes');
             await rest(300);
-            ok(await part() === 'trigger', `the focus is given back (${await part()})`);
+            ok(await partIs('trigger'), `the focus is given back (${await part()})`);
             const first = await pasted();
             ok(first === 'copied rename', `and it is in the clipboard (${first})`);
             await page.evaluate(() => {
@@ -1401,14 +1413,14 @@ export const scenarios: readonly Scenario[] = [
             await question.getByRole('button', { name: 'Yes' }).click();
             ok(await page.evaluate(() => window.copied), 'question: execCommand says yes');
             await rest(300);
-            ok(await part() === 'root', `the focus is given back (${await part()})`);
+            ok(await partIs('root'), `the focus is given back (${await part()})`);
             const second = await pasted();
             ok(second === 'copied yes', `and it is in the clipboard (${second})`);
         },
     },
     {
         title: 'what the act opens or focuses waits, what the app took stays with it',
-        async play({ page, ok, box, item, seen, rest, part, calls }) {
+        async play({ page, ok, box, item, seen, rest, part, calls, partIs }) {
             await page.evaluate((menu) => {
                 const c = window.conformance;
                 const input = document.createElement('input');
@@ -1445,12 +1457,12 @@ export const scenarios: readonly Scenario[] = [
             ok(await question.isVisible(), 'a click outside does not close a question');
             await page.keyboard.press('Escape');
             await rest(300);
-            ok(await part() === 'trigger', `Escape closes it, the focus goes back to the menu it came from (${await part()})`);
+            ok(await partIs('trigger'), `Escape closes it, the focus goes back to the menu it came from (${await part()})`);
         },
     },
     {
         title: 'Escape does not get out, seen from document',
-        async play({ page, ok, box, item, seen, rest, trigger, isNativeSelect, options }) {
+        async play({ page, ok, box, item, seen, gone, rest, trigger, isNativeSelect, options }) {
             await page.evaluate(({ menu, ask, groups }) => {
                 const c = window.conformance;
                 window.escapes = 0;
@@ -1478,7 +1490,8 @@ export const scenarios: readonly Scenario[] = [
             await seen(page.getByRole('dialog', { name: 'Settings' }));
             await rest(150);
             await page.keyboard.press('Escape');
-            await rest(250);
+            await gone(page.getByRole('dialog', { name: 'Settings' }));
+            await rest(100);
             ok(await got() === 0, 'dialog');
             await page.keyboard.press('Escape');
             await rest();
@@ -1487,7 +1500,7 @@ export const scenarios: readonly Scenario[] = [
     },
     {
         title: 'field: emptied by the app, Escape with and without a listener in a dialog',
-        async play({ page, ok, box, seen, rest }) {
+        async play({ page, ok, box, seen, gone, rest }) {
             await page.evaluate(() => {
                 const c = window.conformance;
                 c.mount('f', 'field', {
@@ -1520,9 +1533,9 @@ export const scenarios: readonly Scenario[] = [
                 await rest(100);
                 await inside.click();
                 await page.keyboard.press('Escape');
-                await rest(300);
-                const open = await dialog.isVisible();
-                ok(open === listens, `${who} a listener, the dialog ${open ? 'stays' : 'closes'}`);
+                // Its exit takes as long as the machine needs; staying is what a fixed time can tell.
+                const closed = listens ? (await rest(300), !(await dialog.isVisible())) : await gone(dialog);
+                ok(closed !== listens, `${who} a listener, the dialog ${closed ? 'closes' : 'stays'}`);
                 await page.evaluate((name) => window.conformance.destroy(name), `d-${who}`);
                 await rest(300);
             }
@@ -1530,7 +1543,7 @@ export const scenarios: readonly Scenario[] = [
     },
     {
         title: 'changing the kit, or removing the opener, with a surface open',
-        async play({ page, ok, box, item, seen, gone, roleMenu, rest, part }) {
+        async play({ page, ok, box, item, seen, gone, roleMenu, rest, part, partIs }) {
             await page.evaluate((menu) => {
                 const c = window.conformance;
                 c.mount('b', 'button', { label: 'Opener' });
@@ -1548,7 +1561,7 @@ export const scenarios: readonly Scenario[] = [
             await page.keyboard.press('Escape');
             ok(await gone(roleMenu().first()), 'Escape closes it');
             await rest();
-            ok(await part() === 'trigger', `focus given back (${await part()})`);
+            ok(await partIs('trigger'), `focus given back (${await part()})`);
             await box('m').getByRole('button').click();
             await seen(item('Rename'));
             await page.evaluate(() => window.conformance.useKit());

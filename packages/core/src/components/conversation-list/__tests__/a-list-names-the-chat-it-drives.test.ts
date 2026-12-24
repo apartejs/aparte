@@ -16,6 +16,7 @@ import '../aparte-conversation-list.js';
 import type { AparteConversationListItem } from '../aparte-conversation-list.js';
 import { AparteConfig, aparteGlobalConfig, attachConfig } from '../../../config/index.js';
 import type { AparteConversationManager } from '../../../conversations/conversation-manager.js';
+import { answer, choose, openMenu } from '../../../__tests__/role-hooks.js';
 
 type ListEl = HTMLElement & { conversations: AparteConversationListItem[] };
 
@@ -51,9 +52,8 @@ function chatWithItsOwnManager(id: string): { delete: ReturnType<typeof vi.fn> }
 }
 
 function deleteFromTheMenu(el: ListEl): void {
-    el.querySelector<HTMLElement>('[data-conv-id="c1"] .aparte-conv-item__more')!.click();
-    el.querySelector<HTMLElement>('[data-menu-action="delete"]')!.click();
-    el.querySelector<HTMLElement>('[data-menu-action="confirm-delete"]')!.click();
+    choose(openMenu(el.querySelector('[data-conv-id="c1"]')!), 'Delete');
+    answer(el, 'Delete');
 }
 
 afterEach(() => {

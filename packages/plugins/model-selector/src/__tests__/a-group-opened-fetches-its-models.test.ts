@@ -61,6 +61,35 @@ describe("a provider's group, opened", () => {
         expect(after.loading ?? after.hasAttribute('loading')).toBeFalsy();
     });
 
+    it('fetches them again each time it is opened, after a failure too', async () => {
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        aparteGlobalConfig.registerAIProvider(
+            provider('local', [[{ id: 'small', name: 'Small' }], new Error('offline'), [{ id: 'small', name: 'Small' }, { id: 'pulled', name: 'Just pulled' }]]),
+            provider('cloud', [[{ id: 'big', name: 'Big' }]]),
+        );
+        const selector = await mount();
+        for (let i = 0; i < 2; i++) {
+            toggle(selector, 'Provider local', false);
+            await new Promise((r) => { setTimeout(r, 20); });
+            toggle(selector, 'Provider local', true);
+        }
+        expect(optionValues(selector)).toContain('local::pulled');
+    });
+
+    it('stays folded while another one is filled', async () => {
+        aparteGlobalConfig.registerAIProvider(
+            provider('local', [[{ id: 'small', name: 'Small' }]]),
+            provider('cloud', [[{ id: 'big', name: 'Big' }], [{ id: 'big', name: 'Big' }, { id: 'new', name: 'New' }]]),
+        );
+        const selector = await mount();
+        toggle(selector, 'Provider local', false);
+        await new Promise((r) => { setTimeout(r, 20); });
+        toggle(selector, 'Provider local', true);
+        toggle(selector, 'Provider cloud', false);
+        await vi.waitFor(() => expect(optionValues(selector)).toContain('cloud::new'));
+        expect([...selector.querySelectorAll('aparte-optgroup')].map((g) => g.hasAttribute('collapsed'))).toEqual([true, false]);
+    });
+
     it('keeps what it showed when the fetch fails, and says so at the console', async () => {
         // The config's refresh catches the failure and warns; the selector keeps its list.
         const error = vi.spyOn(console, 'warn').mockImplementation(() => {});

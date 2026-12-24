@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { closePages, page, tick, until } from './bench.js';
+import { choose, itemsOf, openMenu } from '../../../__tests__/role-hooks.js';
 
 afterEach(() => { closePages(); vi.restoreAllMocks(); });
 
@@ -154,15 +155,11 @@ describe('the row of the list', () => {
         const list = document.createElement('aparte-conversation-list') as HTMLElement & { conversations: unknown[] };
         document.body.append(list);
         const one = await started(p); await one.reply.text('x'); await p.open(null); list.conversations = p.manager.conversations; await tick();
-        const more = list.querySelector<HTMLElement>(`[data-more-id="${one.id}"]`)!;
-        more.click();
-        const stop = list.querySelector<HTMLElement>('[data-menu-action="stop"]')!;
-        expect(stop.textContent).toContain('Stop');
-        stop.click(); await tick(20);
+        const rowOf = (): Element => list.querySelector(`[data-conv-id="${one.id}"]`)!;
+        choose(openMenu(rowOf()), 'Stop'); await tick(20);
         expect(one.reply.cut).toBe(true);
         expect(p.status(one.id)).toBeNull();
         await until(() => expect(p.saved(one.id)[1]).toMatch(/^a:x/));
-        more.click();
-        expect(list.querySelector('[data-menu-action="stop"]')).toBeNull();
+        expect(itemsOf(openMenu(rowOf())).map((el) => el.textContent)).not.toContain('Stop');
     });
 });

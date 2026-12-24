@@ -105,11 +105,11 @@ test.describe('with the keyboard', () => {
         await expect(list.menuItem('move')).toBeFocused();
         await page.keyboard.press('Enter');
         // The projects, in the same menu, the first one focused.
-        await expect(list.menuItem('move-to')).toHaveText(['Launch', 'Docs', 'Ops']);
-        await expect(list.menuItem('move-to').first()).toBeFocused();
+        await expect(list.destinations).toHaveText(['Launch', 'Docs', 'Ops']);
+        await expect(list.destinations.first()).toBeFocused();
         await page.keyboard.press('ArrowDown');
         await page.keyboard.press('ArrowDown');
-        await expect(list.menuItem('move-to').nth(2)).toBeFocused();
+        await expect(list.destinations.nth(2)).toBeFocused();
         await page.keyboard.press('Enter');
         await expect.poll(() => list.groupOf('quick')).toBe('p-ops');
         await expect.poll(() => list.headings()).toContain('Ops');
@@ -134,7 +134,7 @@ test.describe('with the keyboard', () => {
         const list = await open(page);
         await list.more('plan').click();
         await list.menuItem('move').click();
-        await expect(list.menuItem('move-to').first()).toBeFocused();
+        await expect(list.destinations.first()).toBeFocused();
         await page.keyboard.press('Escape');
         await expect(list.menu).toHaveCount(0);
         await expect(list.more('plan')).toBeFocused();
