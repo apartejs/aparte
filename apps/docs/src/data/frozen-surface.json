@@ -537,6 +537,7 @@
       "requestUserInput",
       "resolveConfig",
       "revokeAttachmentUrls",
+      "roleClass",
       "runSubAgent",
       "runWithConfig",
       "segmentDuration",

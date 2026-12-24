@@ -12,3 +12,4 @@ export { mountChoice } from './choice.js';
 export { mountSelect } from './select.js';
 export { mountTabs } from './tabs.js';
 export { releaseRoles, type RoleHandle, type RoleOptions } from './engine.js';
+export { roleClass } from './dress.js';

@@ -113,10 +113,10 @@ export const codeRenderer: AparteSegmentRenderer<AparteCodeSegment> = {
         </div>
     `;
     },
-    /** The copy button's icon and tooltip — nothing else here comes from config. */
+    /** The copy button — nothing else here comes from config. */
     relabel: (element) => {
         const copyBtn = element.querySelector<HTMLElement>('.aparte-code-copy');
-        if (copyBtn) relabelCopyButton(copyBtn);
+        if (copyBtn) relabelCopyButton(copyBtn, 'aparte-code-copy');
     },
     setup: (element, segment) => {
         sources.set(element, segment.content);

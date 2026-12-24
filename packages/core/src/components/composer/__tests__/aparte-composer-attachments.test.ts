@@ -67,6 +67,11 @@ describe('the pending attachment ✕ — the sheet', () => {
         expect(rule).toMatch(/opacity:\s*1/);
     });
 
+    it('keeps a ground of its own under the pointer, whatever the kit hovers with', () => {
+        // The recipe's hover weighs three classes: at two, the white cross stood on its near-white ground.
+        expect(sheet).toMatch(/\.aparte-thumb__remove:hover:not\(:disabled\)\s*\{[^}]*var\(--aparte-thumb-remove-bg-hover\)/);
+    });
+
     it('shows it outright where there is no hover to give', () => {
         const coarse = sheet.slice(sheet.lastIndexOf('@media (pointer: coarse)'));
         const rule = coarse.match(/\.aparte-thumb__remove\s*\{([^}]*)\}/)?.[1] ?? '';
@@ -131,6 +136,15 @@ describe('the pending attachment ✕ — the control', () => {
         aparteGlobalConfig.setLocale({ ...APARTE_DEFAULT_LOCALE, removeAttachment: 'Supprimer {name}' });
         const { strip } = mount([new File(['x'], 'rapport.pdf', { type: 'application/pdf' })]);
         expect(removeButtons(strip)[0]!.getAttribute('aria-label')).toBe('Supprimer rapport.pdf');
+    });
+
+    it('follows a language set while the file is there, on the same button', () => {
+        const { strip } = mount([new File(['x'], 'rapport.pdf', { type: 'application/pdf' })]);
+        const [button] = removeButtons(strip);
+        button!.focus();
+        aparteGlobalConfig.setLocale({ ...APARTE_DEFAULT_LOCALE, removeAttachment: 'Supprimer {name}' });
+        expect(button!.getAttribute('aria-label')).toBe('Supprimer rapport.pdf');
+        expect(document.activeElement).toBe(button);
     });
 
     it('escapes the file name ONCE — a & is an &, not an &amp;', () => {

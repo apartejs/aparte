@@ -1,6 +1,6 @@
 import type { RoleAsk, RoleProps } from './contract.js';
 import { button } from './button.js';
-import { hide, make, newId, order, put, wear, type Draw, type View } from './native-dom.js';
+import { hide, make, newId, order, PLAIN, put, wear, type Draw, type View } from './native-dom.js';
 import { focusIn } from './focus.js';
 import { mount, type AnyLive, type RoleHandle, type RoleKind, type RoleOptions } from './engine.js';
 import { Opening } from './opening.js';
@@ -15,10 +15,10 @@ export function nativeDialog(box: HTMLElement, first: RoleProps<HTMLElement>['di
     const w = (part: string, own: string, arg?: unknown): string => wear(draw, 'dialog', part, own, arg, box);
     const el = make('dialog');
     const id = newId();
-    const title = make('h2', w('title', 'aparte-n-title'));
+    const title = make('h2', w('title', PLAIN.dialog.title));
     title.id = id;
     const close = make('button');
-    const header = make('div', w('header', 'aparte-n-head'));
+    const header = make('div', w('header', PLAIN.dialog.header));
     const text = make('p', w('description', 'aparte-n-text'));
     text.id = `${id}d`;
     const body = make('div', w('body', 'aparte-n-content'));
@@ -28,12 +28,12 @@ export function nativeDialog(box: HTMLElement, first: RoleProps<HTMLElement>['di
     const actions = new Map<string, HTMLButtonElement>();
     const paint = (): void => {
         put(el, {
-            class: w('root', `aparte-n-dialog aparte-n-dialog--${props.size}`, props), 'aria-labelledby': id,
+            class: w('root', `${PLAIN.dialog.root} ${PLAIN.dialog.root}--${props.size}`, props), 'aria-labelledby': id,
             'aria-describedby': props.description ? text.id : null, role: props.kind === 'alert' ? 'alertdialog' : null, 'data-aparte-dialog-static': props.kind === 'alert' ? '' : null,
         });
         title.textContent = props.title;
         text.textContent = props.description ?? '';
-        button(close, { label: props.closeLabel, icon: 'close', iconOnly: true, disabled: false, pressed: null, menu: null }, draw, w('close', 'aparte-n-btn aparte-n-btn--quiet aparte-n-btn--icon'));
+        button(close, { label: props.closeLabel, icon: 'close', iconOnly: true, disabled: false, pressed: null, menu: null }, draw, w('close', PLAIN.dialog.close));
         put(close, { [PART]: 'close' });
         hide(close, props.kind === 'alert');
         if (props.description) { if (text.parentNode !== body) body.prepend(text); } else text.remove();

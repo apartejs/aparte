@@ -1,4 +1,5 @@
 import { resolveConfig, type AparteConfig } from '../../config/index.js';
+import { redress, roleClass } from '../../roles/dress.js';
 import type { AparteMessage } from '../../types/models.js';
 import type { AparteUsage } from '../../types/chat.js';
 import type {
@@ -315,6 +316,9 @@ export class AparteContext extends HTMLElement {
 
     private _onRerender = (): void => this._render();
 
+    /** The boundary above changed: a wrapper gives its chat's config after the first drawing. */
+    aparteConfigChanged(): void { this._render(); }
+
     /** Tokens in use — what is drawn — else the last reported or seeded reading, else `null`. */
     get used(): number | null {
         return this._measured?.used ?? this._used;
@@ -526,7 +530,7 @@ export class AparteContext extends HTMLElement {
             // The disclosure is the reading beside the drawing, not the drawing: a meter
             // inside a button is presentational to a screen reader, and a tab stop wants a
             // name. The button's name is the label (visually hidden) and the words it shows.
-            toggle = el('button', 'aparte-btn aparte-btn--ghost aparte-btn--sm aparte-context__toggle') as HTMLButtonElement;
+            toggle = el('button', 'aparte-context__toggle') as HTMLButtonElement;
             toggle.type = 'button';
             name = el('span', 'aparte-sr-only');
             name.classList.add('aparte-context__name');
@@ -555,6 +559,7 @@ export class AparteContext extends HTMLElement {
          * `''` to `Intl` throws a RangeError rather than falling back.
          */
         const cfg = this._cfg();
+        redress(toggle, 'aparte-context__toggle', roleClass(cfg, 'button', 'root', { size: 'sm' }));
         const tag = cfg.getLocale().tag || undefined;
         const format = new Intl.NumberFormat(tag, { notation: 'compact', maximumFractionDigits: 1 });
         // An estimate says so: the tilde is the shortest honest word for it.
@@ -692,7 +697,8 @@ export class AparteContext extends HTMLElement {
     }
 
     private _action(name: string, label: string): HTMLButtonElement {
-        const button = el('button', 'aparte-btn aparte-btn--sm aparte-btn--surface aparte-context__action', label) as HTMLButtonElement;
+        const dress = roleClass(this._cfg(), 'button', 'root', { emphasis: 'soft', size: 'sm' });
+        const button = el('button', `${dress} aparte-context__action`, label) as HTMLButtonElement;
         button.type = 'button';
         button.setAttribute('data-context-action', name);
         return button;

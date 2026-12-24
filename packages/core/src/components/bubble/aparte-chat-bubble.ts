@@ -76,7 +76,8 @@ import { buildCheckpointSeparator, type CheckpointKind } from './checkpoint-sepa
 import type { AparteAIProvider } from '../../types/model-provider.js';
 import { continuationOf, goesOnAfterFailure } from '../../client/wire-history.js';
 import type { AparteActionContext } from '../../config/action-provider.js';
-import { mountActions, releaseRoles, type ActionItemAsk, type MenuEntryAsk, type RoleHandle } from '../../roles/index.js';
+import { mountActions, releaseRoles, type ActionItemAsk, type AparteKit, type MenuEntryAsk, type RoleHandle } from '../../roles/index.js';
+import { kitFor } from '../../roles/dress.js';
 import { activeElementIn } from '../../utils/event-target.js';
 import { answersEscape, isComposing, opensInside } from '../../utils/escape-key.js';
 
@@ -465,9 +466,17 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     // or a global change while we resolve to an instance — must not touch us.
     // A bare dispatch (no detail.config) always rebuilds (e.g. manual notify).
     const detail = (e as CustomEvent).detail as { config?: unknown } | undefined;
-    if (detail?.config && detail.config !== this._cfg) return;
+    if (detail?.config && detail.config !== this._cfg) { this._followKit(); return; }
     this._readConfigAgain();
   };
+
+  /** The kit the segments were last dressed for; none until something had to follow one. */
+  private _kit: AparteKit | null | undefined;
+
+  /** The page's kit draws this chat too, unless its own config names one: what stays ours in the message follows it. */
+  private _followKit(): void {
+    if (kitFor(this) !== this._kit) this._relabelSegments();
+  }
 
   /** All that a bubble takes from its config: on a change of it, and back in the page, where one may have been missed. */
   private _readConfigAgain(): void {
@@ -782,6 +791,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
    * and this loop simply skips it.
    */
   private _relabelSegments(): void {
+    this._kit = kitFor(this);
     if (!this._segmentsEl) return;
     for (const segment of this._segments) {
       const renderer = resolveSegmentRenderer(segment.type, this._cfg);
@@ -880,9 +890,11 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
       // The chat's own config may draw a call or a segment with another renderer than the
       // global config these rows were drawn under (a card it declares): those rows follow.
       this._redrawSegmentsWhoseRendererChanged();
+      if (!this.isConnected) return;
+      this._followKit();
       // It may also label a step another way than the page's: one already open is shown again
       // with the labels of the config this bubble resolves to now.
-      if (this.isConnected) this._updateWaiting();
+      this._updateWaiting();
     });
   }
 

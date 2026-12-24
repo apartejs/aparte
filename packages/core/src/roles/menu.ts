@@ -8,7 +8,7 @@ import type { MadeByActionMenu, MenuBody, MenuBodyAsk, MenuEntry, OpenCause, Poi
 import { focused } from './focus.js';
 import { button } from './button.js';
 import { entryOf, keepsOpen } from './entries.js';
-import { face, make, put, styled, wear, type Draw, type View } from './native-dom.js';
+import { face, make, PLAIN, put, styled, wear, type Draw, type View } from './native-dom.js';
 import { mount, type RoleHandle, type RoleKind, type RoleOptions } from './engine.js';
 import { Opening } from './opening.js';
 import { fillMenu } from './fill.js';
@@ -39,10 +39,10 @@ export function menuPanel(draw: Draw, host: HTMLElement, trigger: HTMLElement | 
     const item = (e: MenuEntry): HTMLElement[] => {
         const cls = (part: string, own: string, props?: unknown): string => wear(draw, 'menu', part, own, props, host);
         if (e.kind === 'separator') { const line = make('div', cls('separator', 'aparte-n-separator')); line.setAttribute('role', 'separator'); return [line]; }
-        if (e.kind === 'group') return [make('span', cls('group', 'aparte-n-group'), e.label), ...e.entries.flatMap(item)];
-        const el = make('button', cls('item', `aparte-n-item${e.kind === 'item' && e.tone === 'danger' ? ' aparte-n--danger' : ''}`, e));
-        const words = make('span', e.kind === 'item' && e.description ? cls('body', 'aparte-n-body') : '', e.label);
-        if (e.kind === 'item' && e.description) words.append(make('span', cls('description', 'aparte-n-note'), e.description));
+        if (e.kind === 'group') return [make('span', cls('group', PLAIN.menu.group), e.label), ...e.entries.flatMap(item)];
+        const el = make('button', cls('item', `${PLAIN.menu.item}${e.kind === 'item' && e.tone === 'danger' ? ' aparte-n--danger' : ''}`, e));
+        const words = make('span', e.kind === 'item' && e.description ? cls('body', PLAIN.menu.body) : '', e.label);
+        if (e.kind === 'item' && e.description) words.append(make('span', cls('description', PLAIN.menu.description), e.description));
         face(el, e.icon ? draw.icon(e.icon) : '', [words]);
         const checked = e.kind === 'item' ? e.checked : null;
         put(el, {
@@ -59,11 +59,11 @@ export function menuPanel(draw: Draw, host: HTMLElement, trigger: HTMLElement | 
         const old = [...menu.childNodes];
         const held = focused()?.closest<HTMLElement>(`[${PART}]`)?.getAttribute(PART);
         if (entries === null) {
-            const line = make('div', wear(draw, 'menu', 'status', 'aparte-n-note'), loadingLabel);
+            const line = make('div', wear(draw, 'menu', 'status', PLAIN.menu.status), loadingLabel);
             line.setAttribute('role', 'status');
             menu.append(line);
         } else menu.append(...(inside?.entries ?? entries).flatMap(item));
-        put(menu, { class: wear(draw, 'menu', 'panel', 'aparte-n-menu', get(), host), role: 'menu', 'aria-label': inside?.label ?? label, 'aria-busy': entries === null ? 'true' : null });
+        put(menu, { class: wear(draw, 'menu', 'panel', PLAIN.menu.panel, get(), host), role: 'menu', 'aria-label': inside?.label ?? label, 'aria-busy': entries === null ? 'true' : null });
         menu.tabIndex = -1; // reached by Escape and Tab while the entries are coming
         // The focus goes to the new entries BEFORE the old ones leave, or its blur closes the menu.
         if (shown && old.some((n) => n.contains(focused())) || focused() === menu) {

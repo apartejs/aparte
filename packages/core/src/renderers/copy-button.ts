@@ -8,6 +8,7 @@
 import { escapeAttr } from '../utils/escape.js';
 import { copyText } from '../utils/copy-text.js';
 import { contextConfig } from '../config/index.js';
+import { redress, roleClass } from '../roles/dress.js';
 
 /** How long the check mark stays before the button returns to rest. */
 const CONFIRM_MS = 1500;
@@ -21,11 +22,15 @@ function nameButton(button: HTMLElement, label: string): void {
     button.setAttribute('title', label);
 }
 
-/** The button, at rest. `className` is the component's own hook beside the recipe's. */
+/** What it wears of the chat's kit. */
+const copyClass = (): string => roleClass(contextConfig(), 'button', 'root', { icon: 'copy', iconOnly: true, size: 'sm' });
+
+/** The button, at rest. `className` is the component's own hook beside the kit's classes. */
 export function copyButtonMarkup(className: string): string {
     const label = escapeAttr(contextConfig().t('copy'));
+    const dress = escapeAttr(`${copyClass()} ${className}`);
     const icon = contextConfig().getIcon('copy');  // safe-text: the icon provider's SVG — the same contract as getIcon, where escaping would print the source
-    return `<button type="button" class="aparte-btn aparte-btn--icon aparte-btn--sm ${escapeAttr(className)}" data-action="copy" aria-label="${label}" title="${label}">${icon}</button>`;
+    return `<button type="button" class="${dress}" data-action="copy" aria-label="${label}" title="${label}">${icon}</button>`;
 }
 
 /**
@@ -54,8 +59,9 @@ export function wireCopyButton(button: HTMLElement, read: () => string): void {
     });
 }
 
-/** The button's icon and name from the current config — skipped while it confirms a copy. */
-export function relabelCopyButton(button: HTMLElement): void {
+/** The button's classes, icon and name from the current config — the last two skipped while it confirms a copy. */
+export function relabelCopyButton(button: HTMLElement, className: string): void {
+    redress(button, className, copyClass());
     // Its own timeout restores the resting state from the new config a moment later.
     if (button.dataset['copied']) return;
     nameButton(button, contextConfig().t('copy'));

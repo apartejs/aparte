@@ -12,6 +12,7 @@
  * bubble and the transcript both clip what they paint.
  */
 import { aparteGlobalConfig, contextConfig, type AparteConfig } from '../../config/index.js';
+import { roleClass } from '../../roles/dress.js';
 import { quoteIcon } from '../../icons/glyphs.js';
 import { placeFloating } from '../../utils/place-floating.js';
 import type { AparteComposerToken } from '../../types/index.js';
@@ -244,11 +245,12 @@ export function setupQuoteSelection(options: { format?: (text: string) => string
         if (!button) {
             button = doc.createElement('button');
             button.type = 'button';
-            button.className = 'aparte-btn aparte-btn--surface aparte-btn--sm aparte-quote-btn';
             button.addEventListener('click', () => {
                 if (current) quote(current.bubble, current.text);
             });
         }
+        const dress = roleClass(found.bubble, 'button', 'root', { emphasis: 'soft', size: 'sm' });
+        button.className = `${dress} aparte-quote-btn`;
         const label = doc.createElement('span');
         label.textContent = locale.quoteSelection ?? 'Quote';
         button.innerHTML = config.getIcon(ACTION_ID) ?? quoteIcon;
@@ -299,6 +301,8 @@ export function setupQuoteSelection(options: { format?: (text: string) => string
         hide();
     };
     const onMove = (): void => place();
+    // Another kit, or another language, while it floats.
+    const onConfigChange = (): void => { if (current) show(current); };
 
     doc.addEventListener('selectionchange', onSelectionChange);
     doc.addEventListener('pointerdown', onPointerDown, true);
@@ -309,6 +313,7 @@ export function setupQuoteSelection(options: { format?: (text: string) => string
     doc.addEventListener('keydown', onKeyDown, true);
     window.addEventListener('scroll', onMove, true);
     window.addEventListener('resize', onMove);
+    window.addEventListener('aparte-config-change', onConfigChange);
 
     config.registerAction({
         id: ACTION_ID,
@@ -336,6 +341,7 @@ export function setupQuoteSelection(options: { format?: (text: string) => string
         doc.removeEventListener('keydown', onKeyDown, true);
         window.removeEventListener('scroll', onMove, true);
         window.removeEventListener('resize', onMove);
+        window.removeEventListener('aparte-config-change', onConfigChange);
         config.unregisterAction(ACTION_ID);
         hide();
         button = null;

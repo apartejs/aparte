@@ -117,7 +117,7 @@ export const aparteKit: AparteKit = {
             panel: (_p, box) => join('aparte-menu', !!box.closest('aparte-conversation-list') && 'aparte-conv-menu'),
             item: (e) => join('aparte-menu__item', e.kind === 'item' && e.tone === 'danger' && 'aparte-conv-menu__item--danger'),
             body: 'aparte-menu__body', description: 'aparte-menu__description', group: 'aparte-menu__label',
-            separator: 'aparte-menu__separator', status: 'aparte-menu__status',
+            separator: 'aparte-menu__separator', status: 'aparte-menu__status', chevron: 'aparte-menu__chevron',
         },
         dialog: {
             root: (p) => join('aparte-dialog', p.size !== 'md' && `aparte-dialog--${p.size}`),

@@ -103,8 +103,12 @@ aparte-chat-viewport.aparte-viewport--framework::-webkit-scrollbar-thumb {
   position: absolute;
   top: var(--aparte-thumb-remove-inset);
   inset-inline-end: var(--aparte-thumb-remove-inset);
-  /* The recipe's own size, not a width beside it: its minimum height stayed, and drew an oval. */
-  --aparte-btn-size: var(--aparte-thumb-remove-size);
+  /* Its own size, whoever dresses it: a cross on a picture, not a button of a row. */
+  inline-size: var(--aparte-thumb-remove-size);
+  block-size: var(--aparte-thumb-remove-size);
+  min-inline-size: 0;
+  min-block-size: 0;
+  padding: 0;
   border-radius: 50%;
   opacity: 0;
 }

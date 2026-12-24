@@ -1,5 +1,5 @@
 import type { ActionItem, RoleAsk, RoleProps } from './contract.js';
-import { face, keysOf, labelled, make, newId, put, wear, type Draw, type View } from './native-dom.js';
+import { face, keysOf, labelled, make, newId, plainButton, put, wear, type Draw, type View } from './native-dom.js';
 import { Live, mount, type RoleHandle, type RoleKind, type RoleOptions } from './engine.js';
 import { fillButton } from './fill.js';
 import { PART } from './web.js';
@@ -43,9 +43,7 @@ export function nativeButton(box: HTMLElement, first: RoleProps<HTMLElement>['bu
     const el = make('button');
     const paint = (): void => {
         const p = props;
-        button(el, { ...p, menu: null }, draw, wear(draw, 'button', 'root', [
-            'aparte-n-btn', `aparte-n-btn--${p.emphasis}`, `aparte-n-btn--${p.size}`, p.iconOnly && 'aparte-n-btn--icon',
-            p.shape !== 'auto' && `aparte-n-btn--${p.shape}`, p.tone !== 'neutral' && `aparte-n--${p.tone}`].filter(Boolean).join(' '), p, box));
+        button(el, { ...p, menu: null }, draw, wear(draw, 'button', 'root', plainButton(p), p, box));
     };
     paint();
     el.setAttribute(PART, 'root');

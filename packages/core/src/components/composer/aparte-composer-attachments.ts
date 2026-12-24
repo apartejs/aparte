@@ -1,6 +1,8 @@
 import type { AparteComposer } from './aparte-composer.js';
 import type { AparteAttachmentState } from '../../types/index.js';
 import { resolveConfig } from '../../config/config-context.js';
+import { roleClass } from '../../roles/dress.js';
+import { face } from '../../roles/native-dom.js';
 import { escapeAttr, escapeHtml } from '../../utils/escape.js';
 import { deferHydrationOf } from '../../interop/defer-hydration.js';
 import { dispatchChatEvent } from '../../interop/chat-events.js';
@@ -77,15 +79,20 @@ export class AparteComposerAttachments extends HTMLElement {
     private _objectUrls: string[] = [];
 
     connectedCallback(): void {
+        window.addEventListener('aparte-config-change', this._dressRemovers);
         this._render([]);
         this._connectToRoot();
     }
 
     disconnectedCallback(): void {
+        window.removeEventListener('aparte-config-change', this._dressRemovers);
         this._unsubscribes.forEach(fn => fn());
         this._unsubscribes = [];
         this._revokeUrls();
     }
+
+    /** The boundary above changed: a wrapper gives its chat's config after the first drawing. */
+    aparteConfigChanged(): void { this._dressRemovers(); }
 
     // ── Private ─────────────────────────────────────────────────────────────
 
@@ -145,6 +152,22 @@ export class AparteComposerAttachments extends HTMLElement {
     /** The files the strip shows now, tile by tile: what a focused remove button was for. */
     private _drawn: File[] = [];
 
+    /**
+     * The ✕ of each tile: the chat's kit, its icon and its words. In place, so one that follows
+     * another kit or another language keeps the focus.
+     */
+    private _dressRemovers = (): void => {
+        const cfg = resolveConfig(this);
+        const dress = roleClass(this, 'button', 'root', { icon: 'close', iconOnly: true, size: 'sm' });
+        this.querySelectorAll<HTMLElement>('.aparte-thumb__remove').forEach((button, i) => {
+            button.className = `${dress} aparte-thumb__remove`;
+            // "Remove {name}", from the locale: an icon-only button, so this string is the whole
+            // of what a screen-reader user hears.
+            button.setAttribute('aria-label', (cfg.t('removeAttachment') || 'Remove {name}').replace('{name}', () => this._drawn[i]!.name));
+            face(button, cfg.getIcon('close') ?? '');
+        });
+    };
+
     private _render(files: File[]): void {
         // Where the keyboard was, by the file its remove button removes: the strip is drawn again
         // whole, and the focused button went with it, leaving the focus on <body>.
@@ -156,20 +179,9 @@ export class AparteComposerAttachments extends HTMLElement {
         // Free the previous render's preview URLs before minting new ones.
         this._revokeUrls();
 
-        const cfg = resolveConfig(this);
-        // "Remove {name}", from the locale. It was the literal `Remove ${name}` — an
-        // icon-only button, so this string is the whole of what a screen-reader user
-        // hears, and it stayed English in every language the library shipped.
-        // Interpolated from the RAW file name and escaped once, at the end: reusing the
-        // already-escaped `name` would escape a `&` twice and read "rapport &amp; co".
-        const removeLabel = (file: File): string =>
-            (cfg.t('removeAttachment') || 'Remove {name}').replace('{name}', () => file.name);
-
         this.innerHTML = files.map((file) => {
             const name = escapeHtml(file.name);
-            const remove =
-                `<button class="aparte-btn aparte-btn--icon aparte-btn--sm aparte-thumb__remove" type="button" ` +
-                `aria-label="${escapeAttr(removeLabel(file))}">${cfg.getIcon('close')}</button>`;
+            const remove = '<button class="aparte-thumb__remove" type="button"></button>';
 
             if (file.type.startsWith('image/')) {
                 const url = URL.createObjectURL(file);
@@ -182,6 +194,7 @@ export class AparteComposerAttachments extends HTMLElement {
                 `<span class="aparte-thumbnail__label">${escapeHtml(this._ext(file.name))}</span>` +
                 `<span class="aparte-thumb__name">${name}</span>${remove}</div>`;
         }).join('');
+        this._dressRemovers();
 
         const composer = this._getRoot();
         if (composer) for (const file of files) {
