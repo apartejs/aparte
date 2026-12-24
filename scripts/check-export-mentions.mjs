@@ -83,6 +83,7 @@ const BARRELS = [
     { pkg: '@aparte/plugin-ask-user', types: 'packages/plugins/ask-user/dist/index.d.ts', readme: 'packages/plugins/ask-user/README.md' },
     { pkg: '@aparte/plugin-artifacts', types: 'packages/plugins/artifacts/dist/index.d.ts', readme: 'packages/plugins/artifacts/README.md' },
     { pkg: '@aparte/provider-openai-compat', types: 'packages/providers/ai/openai-compat/dist/index.d.ts', readme: 'packages/providers/ai/openai-compat/README.md' },
+    { pkg: '@aparte/provider-openai-compat/presets', types: 'packages/providers/ai/openai-compat/dist/vendors.d.ts', readme: 'packages/providers/ai/openai-compat/README.md' },
     { pkg: '@aparte/provider-ai-sdk', types: 'packages/providers/ai/ai-sdk/dist/index.d.ts', readme: 'packages/providers/ai/ai-sdk/README.md' },
     { pkg: '@aparte/provider-transformers', types: 'packages/providers/ai/transformers/dist/index.d.ts', readme: 'packages/providers/ai/transformers/README.md' },
     // Three published packages the list had simply missed — the same hand-maintained-list
@@ -167,6 +168,7 @@ const MAX_UNMENTIONED = new Map([
     // visible and stops it growing. Writing the pages is a lot of its own.
     ['@aparte/plugin-marked', 0],
     ['@aparte/plugin-marked/streaming', 0],
+    ['@aparte/provider-openai-compat/presets', 0],
     ['@aparte/plugin-shiki', 0],   // its five types are named on the Markdown and code guide
     ['@aparte/plugin-katex', 0],
     ['@aparte/plugin-katex/core', 0],
