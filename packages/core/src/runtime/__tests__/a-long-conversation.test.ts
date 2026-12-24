@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 /**
  * A long conversation costs its length, not the square of it, and has no length at which it breaks.
- * What is counted here is work (writes prepared, elements searched), never milliseconds.
+ * What is counted here is work (writes prepared, elements searched), never milliseconds. R26, R63 and R64 of the
+ * review of `next` on 2026-12-24.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AparteConfig, AparteConversationManager, createChatSession, linkConversation } from '../../index.js';

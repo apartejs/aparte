@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 /**
  * What a chat puts away when it leaves a conversation comes back in that conversation: a draft, a message that
- * waited for a reply. And leaving says it emptied the thread once.
+ * waited for a reply. And leaving says it emptied the thread once. R25, R42 and R47 of the review of `next` on
+ * 2026-12-24.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { asked, closePages, nth, page, tick, type Page } from './bench.js';

@@ -2,6 +2,7 @@
 /**
  * The room under a reply is worked out at every frame of it, and after every message added: neither may cost
  * the length of the thread. Counted in work, never in milliseconds; the figures are in the changeset.
+ * R64 and R65 of the review of `next` on 2026-12-24.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../../../index.js';

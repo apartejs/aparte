@@ -2,6 +2,7 @@
  * The list a parent owns (a framework's state) is taken as its word — its order, what it edited, what it
  * removed — except for the reply a turn is writing here: a parent that keeps copies gives back that reply as
  * it stood a moment ago, and the words that came since were lost, on the screen and in the parent's own list.
+ * R21 and R66 of the review of `next` on 2026-12-24.
  */
 import { describe, expect, it, vi } from 'vitest';
 import { AparteLogicConfig } from '../../config/logic-config.js';
