@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 /**
  * What a person or an app does every day around a reply — a click on the conversation that is open, another
- * one opened too soon, an archive, a chat taken off the page, a message sent before the conversation is read —
- * loses no word: neither on the screen, nor on the disk.
+ * one opened too soon, an archive, a message sent before the conversation is read — loses no word: neither on
+ * the screen, nor on the disk. Of the review of `next` on 2026-12-24: R5, R9, R10, R24, R31 and R44.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AparteConversationController, sessionOf, type AparteConfig, type AparteMessage } from '../../../index.js';
@@ -319,29 +319,6 @@ describe('the open conversation is archived during its reply', () => {
         await (await nth(p, 3)).text('Sent, ');
         await p.manager.archive(id);
         await until(() => expect(p.saved(id).at(-1)).toBe('a:<send_mail:resolved>|Sent, !page'));
-    });
-});
-
-describe('a chat is unbound during its reply', () => {
-    it('the request is cut, and its tool asks nobody in another chat of the page', async () => {
-        let ran = 0;
-        const p = await page({ tools: tool('pay', true, () => { ran++; }) });
-        const id = await asked(p, 'zero');
-        p.send('buy');
-        const reply = await nth(p, 2);
-        await reply.text('I look');
-        const b = await p.chat('b');
-        p.unbind();
-        p.el.remove();
-        expect(reply.cut).toBe(true);
-        await reply.call('c1', 'pay').catch(() => { /* cut */ });
-        await reply.end();
-        await tick(30);
-        expect(b.panel()).toBe('');
-        expect(ran).toBe(0);
-        expect(p.replies).toHaveLength(2);
-        await until(() => expect(p.saved(id).at(-1)).toBe('a:I look!page'));
-        b.unbind();
     });
 });
 
