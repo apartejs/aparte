@@ -1,0 +1,41 @@
+{
+    "name": "@aparte/kit",
+    "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+    "sourceRoot": "packages/plugins/kit/src",
+    "projectType": "library",
+    "targets": {
+        "build": {
+            "//": "Core's built sheet goes into this one, so core is built first.",
+            "executor": "nx:run-script",
+            "dependsOn": ["^build"],
+            "outputs": [
+                "{projectRoot}/dist",
+                "{projectRoot}/.dist-stamp"
+            ],
+            "options": {
+                "script": "build"
+            }
+        },
+        "test": {
+            "executor": "nx:run-commands",
+            "options": {
+                "command": "vitest run",
+                "cwd": "{projectRoot}"
+            }
+        },
+        "typecheck": {
+            "//": "Explicit, so the @nx/js/typescript plugin's inferred one is not used: see packages/plugins/model-selector/project.json.",
+            "executor": "nx:run-commands",
+            "options": {
+                "command": "tsc -p tsconfig.json --noEmit",
+                "cwd": "{projectRoot}"
+            },
+            "cache": true,
+            "inputs": [
+                "default",
+                "^production"
+            ],
+            "outputs": []
+        }
+    }
+}

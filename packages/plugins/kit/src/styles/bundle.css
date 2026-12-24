@@ -1,0 +1,18 @@
+/*
+ * The one file an app loads: the kit's rules, then core's. That order is the cascade: a rule of the
+ * chat that dresses a button of its own must win over the recipe, at the same weight.
+ *
+ * `scripts/whole-sheet.mjs` makes `dist/index.css` of it, and `scripts/core-stylesheets.mjs` reads
+ * it to know the kit's sheets. Core's own list is the imports of its `src/index.ts`.
+ */
+@import './theme.css';
+@import './button.css';
+@import './field.css';
+@import './display/kbd.css';
+@import './surface/tabs.css';
+@import './surface/menu.css';
+@import './surface/dialog.css';
+@import './surface/tooltip.css';
+@import './primitives/select.css';
+@import './primitives/progress-spinner.css';
+@import '@aparte/core/styles.css';

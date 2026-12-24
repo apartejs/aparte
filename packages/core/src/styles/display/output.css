@@ -1,0 +1,23 @@
+/* =========================================
+   aparte-output — a value the page worked out
+   =========================================
+   A computed result, not an input: it reads as a value the page produced, so it is
+   set in the code face and on a quiet ground rather than in a bordered box that
+   would invite a click.
+
+       Total: <output class="aparte-output">42 tokens</output>
+   */
+.aparte-output {
+  display: inline-block;
+  vertical-align: middle;
+  padding: var(--aparte-output-padding);
+  border-radius: var(--aparte-radius-sm);
+  background: var(--aparte-output-bg);
+  color: var(--aparte-text);
+  font-family: var(--aparte-code-font-family);
+  font-size: var(--aparte-font-size-sm);
+}
+
+@media (forced-colors: active) {
+  .aparte-output { border: var(--aparte-border-width) solid currentColor; }
+}

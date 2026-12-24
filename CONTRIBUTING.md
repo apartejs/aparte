@@ -418,13 +418,15 @@ have bitten us, so the rules below are enforced by `pnpm check:derived-vars` rat
 left to review.
 
 **Where CSS goes.** `packages/core/src/styles/`, one sheet per family — never a
-`getStyles()` template literal. That seam exists only for a *consumer's* renderer, which
+`getStyles()` template literal. What a UI kit replaces (the button, the fields, the menu, the
+dialog, the tabs, the tooltip, the select) is in `packages/plugins/kit/src/styles/`, with the
+variables only those sheets read: a sheet of core's may not read one of them. That seam exists only for a *consumer's* renderer, which
 has no other way onto the page. CSS in a template literal is not read as CSS: a backtick
 closes the literal, and a `//` comment is just text that ends up rendered.
 
 **The import order in `src/index.ts` is the cascade.** It is the single source of that
 order; `scripts/core-stylesheets.mjs` derives the list for everything that reads the
-sheets. If you add a sheet, add it to the import block and to `styles/bundle.css` — the
+sheets, the kit's first: the one file `@aparte/kit` ships is its rules, then core's. If you add a sheet, add it to the import block and to `styles/bundle.css` — the
 one list that cannot derive itself, and which the guard therefore asserts matches.
 
 **Class names are prefixed `aparte-`.** The one exception is `language-*` on a code

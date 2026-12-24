@@ -4,7 +4,7 @@
    module graph loads — the shell (sidebar, header, list) painted bare for a moment on
    every load. The bare specifier is resolved by vite.config.ts: to the source bundle in
    dev (HMR), to the published dist/index.css in a build. */
-@import '@aparte/core/styles.css';
+@import '@aparte/kit/styles.css';
 /* The ChatGPT skin, after core: it overrides core's tokens and adds the rules a token
    cannot say. See the file's header for what was measured and where. */
 @import '../../_shared/theme-chatgpt.css';

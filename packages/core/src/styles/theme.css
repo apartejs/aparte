@@ -345,7 +345,6 @@
 
   /* Input (composer) */
 
-
   /* Scroll rail — the ticks beside the transcript. Off-scale on purpose: a 2px line
      and a 14px mark are a minimap's measures, not spacing steps. */
   --aparte-scroll-rail-tick-size: 14px;
@@ -410,9 +409,6 @@
   --aparte-duration-base: 0.15s;
   --aparte-duration-slow: 0.2s;
   --aparte-duration-slower: 0.3s;
-  /* How long a hovered or focused anchor waits before its tooltip shows
-     (`.aparte-tooltip-anchor--hover`): long enough that crossing a rail does not flash. */
-  --aparte-tooltip-delay: 400ms;
   --aparte-duration-spin: 0.7s;
   --aparte-duration-pulse: 1.2s;
   /* One sweep of the shimmer across a running label (display/shimmer.css). */
@@ -449,21 +445,13 @@
      the select's dropdown lost its lift in dark mode until it was caught. */
   --aparte-menu-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
   --aparte-popover-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 10px 28px rgba(0, 0, 0, 0.16);
-  --aparte-tooltip-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
   /* The composer laid over the transcript (overlay-composer): a thing that floats has to
      be seen floating, and its ground is the transcript's own. */
   --aparte-composer-overlay-shadow: 0 -4px 16px rgba(0, 0, 0, 0.06);
-  --aparte-switch-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
-  --aparte-range-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
 
-  --aparte-select-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 10px 28px rgba(0, 0, 0, 0.16);
-  --aparte-select-min-width: 200px;
   /* The room a message's actions keep before a kit has drawn them: a kit whose row is higher
      says so in its own sheet. */
   --aparte-actions-height: 24px;
-  --aparte-select-dropdown-max-height: 300px;
-  --aparte-select-status-dot-size: 8px;
-  --aparte-select-spinner-size: 12px;
 
   /* Button sizes. Literal like every other control size: tightening the spacing
      scale must not shrink a button. The three are the three this library already
@@ -471,13 +459,6 @@
 
   /* Display primitives — sizes. Literal like every other control size: tightening the
      spacing scale must not shrink an avatar or a spinner. */
-  /* Sizes for the five native controls the field sheet dresses. Literal, like every
-     other control size. The date minimum width exists because a date field otherwise
-     collapses to the intrinsic width of its digits, which differs per locale. */
-  --aparte-color-size: 32px;
-  --aparte-datetime-min-width: 160px;
-  --aparte-meter-height: 8px;
-  --aparte-datetime-indicator-opacity: 0.6;
 
   --aparte-thumbnail-size: 56px;
   --aparte-thumbnail-size-sm: 40px;
@@ -498,23 +479,10 @@
      button used to have no height (23px of padding and line-height) beside 24, 29, 32,
      36 and 44px neighbours, and the 36px family (send, the input's action button, the
      scroll button) lived off the scale as literals. sm is the small control (action bar,
-     branch arrows, a row's ⋯), md the default button, lg the field and the composer's
-     controls at rest, xl the large button. */
+     branch arrows, a row's ⋯), lg the field and the composer's controls at rest. The other
+     two, md the default button and xl the large one, are the kit's, in its own sheet. */
   --aparte-btn-size-sm: 24px;
-  --aparte-btn-size-md: 32px;
   --aparte-btn-size-lg: 36px;
-  --aparte-btn-size-xl: 40px;
-  /* The field family's literal sizes, beside the button's: the derived knobs
-     (paddings, radius) sit in the anchored layer below, like the button's own. */
-  --aparte-field-textarea-min-height: 80px;
-  --aparte-checkbox-size: 18px;
-  --aparte-radio-size: 18px;
-  --aparte-radio-dot-size: 8px;
-  --aparte-switch-width: 40px;
-  --aparte-switch-height: 22px;
-  --aparte-switch-thumb-inset: 2px;
-  --aparte-range-thumb-size: 16px;
-  --aparte-range-track-height: 4px;
 
   --aparte-tool-spinner-size: 10px;
   /* How tall a tool call's Input or Output grows before it scrolls — the reasoning
@@ -570,15 +538,11 @@
     --aparte-primary: #d9a24b;
     --aparte-primary-hover: #e7c588;
     --aparte-scroll-btn-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
-    --aparte-select-shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 10px 28px rgba(0, 0, 0, 0.55);
     --aparte-menu-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
     --aparte-composer-overlay-shadow: 0 -4px 16px rgba(0, 0, 0, 0.4);
     /* Declared once at :root it darkened a dark page by 8/255: the modal state vanished. */
     --aparte-scrim: rgba(0, 0, 0, 0.6);
     --aparte-popover-shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 10px 28px rgba(0, 0, 0, 0.55);
-    --aparte-tooltip-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
-    --aparte-switch-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
-    --aparte-range-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
     --aparte-ink-l: 0.85;
     --aparte-error-bg: #2d1b1b;
     --aparte-error-border: #7f1d1d;
@@ -613,23 +577,18 @@
   --aparte-primary: #b07d33;
   --aparte-primary-hover: #a06f28;
   --aparte-scroll-btn-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
-  --aparte-select-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 10px 28px rgba(0, 0, 0, 0.16);
   --aparte-menu-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
   --aparte-popover-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 10px 28px rgba(0, 0, 0, 0.16);
-  --aparte-tooltip-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
   /* The composer laid over the transcript (overlay-composer): a thing that floats has to
      be seen floating, and its ground is the transcript's own. */
   --aparte-composer-overlay-shadow: 0 -4px 16px rgba(0, 0, 0, 0.06);
   --aparte-scrim: rgba(0, 0, 0, 0.35);
-  --aparte-switch-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
-  --aparte-range-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
   --aparte-ink-l: 0.40;
   --aparte-error-bg: #fef2f2;
   --aparte-error-border: #fecaca;
   --aparte-error-solid: #dc2626;
   --aparte-error-text: #991b1b;
 }
-
 
 /* =========================================
    Dark Theme (App-controlled via attribute)
@@ -671,14 +630,10 @@
 
   /* Scroll-to-bottom button */
   --aparte-scroll-btn-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
-  --aparte-select-shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 10px 28px rgba(0, 0, 0, 0.55);
   --aparte-menu-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
   --aparte-composer-overlay-shadow: 0 -4px 16px rgba(0, 0, 0, 0.4);
   --aparte-scrim: rgba(0, 0, 0, 0.6);
   --aparte-popover-shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 10px 28px rgba(0, 0, 0, 0.55);
-  --aparte-tooltip-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
-  --aparte-switch-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --aparte-range-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
 
   /* Error segment */
   /* The text inks, going the other way: on a dark ground the accent gains
@@ -737,10 +692,8 @@
   --aparte-success-ink: color-mix(in oklab, var(--aparte-success) 40%, var(--aparte-text));
   --aparte-warning-ink: color-mix(in oklab, var(--aparte-warning) 40%, var(--aparte-text));
   --aparte-error-ink: color-mix(in oklab, var(--aparte-error) 40%, var(--aparte-text));
-  /* Secondary and neutral as text too, for the same reason: a ghost, outline or soft
-     button paints its label with its intent, and those two were reading their fill —
-     2.71:1 for secondary on the page, 4.19:1 for neutral on its own soft wash. */
-  --aparte-secondary-ink: color-mix(in oklab, var(--aparte-secondary) 40%, var(--aparte-text));
+  /* Neutral as text too, for the same reason: it was reading its fill, 4.19:1 on its own
+     soft wash. Secondary's is the kit's. */
   --aparte-neutral-ink: color-mix(in oklab, var(--aparte-neutral) 40%, var(--aparte-text));
 
   /* The scales, computed from the masters above.
@@ -844,31 +797,12 @@
 
   /* Display primitives. Every one composed from a scale or the palette, so a chat that
      moves --aparte-space-unit or --aparte-font-scale carries them along. */
-  /* A tooltip is an INVERTED surface: dark on a light theme, light on a dark one.
-     Reading the text pair gives exactly that, and for free — no third palette. */
-  /* The distance between a placed tooltip (`data-side`) and its anchor: the arrow's
-     half-diagonal, so the tip lands on the trigger rather than 2px short of it. */
-  --aparte-tooltip-gap: var(--aparte-space-3);
-  --aparte-tooltip-bg: var(--aparte-text);
-  --aparte-tooltip-color: var(--aparte-text-inverse);
 
-  /* A meter is judged against a range, so its three bands take the three status
-     colours rather than one accent. */
   /* Shared by both spinners the library ships — the display recipe and the
      <aparte-progress-spinner> element. Declared here rather than on one of them, so
      the other can resolve it too. */
   --aparte-spinner-size: var(--aparte-spinner-size-md);
 
-  /* A choice row: the whole line is the target, so it carries the padding a control
-     alone would not. */
-  --aparte-field-choice-gap: var(--aparte-space-5);
-  --aparte-field-choice-padding: var(--aparte-space-4) var(--aparte-space-5);
-  --aparte-field-choice-radius: var(--aparte-radius-lg);
-
-  --aparte-meter-track: var(--aparte-surface-3);
-  --aparte-meter-optimum: var(--aparte-success);
-  --aparte-meter-suboptimum: var(--aparte-warning);
-  --aparte-meter-poor: var(--aparte-error);
   --aparte-output-padding: var(--aparte-space-1) var(--aparte-space-2);
   --aparte-output-bg: var(--aparte-surface-2);
   --aparte-link-color: var(--aparte-primary-ink);
@@ -931,7 +865,6 @@
   --aparte-kbd-padding: var(--aparte-space-1) var(--aparte-space-2);
   --aparte-kbd-font-size: var(--aparte-font-size-2xs);
   --aparte-kbd-min-width: var(--aparte-space-8);
-  --aparte-kbd-border-bottom-width: var(--aparte-space-1);
 
   --aparte-progress-height: var(--aparte-space-2);
   --aparte-progress-fill: var(--aparte-primary);
@@ -967,46 +900,12 @@
 
   --aparte-spinner-thickness: var(--aparte-space-1);
 
-
-  /* The field family's knobs, beside the button's — they used to be declared on
-     `.aparte-field` itself, which is why `.aparte-field-group` (their PARENT) and
-     `.aparte-color` (a sibling recipe) read a property that did not exist there and
-     rendered SQUARE: a custom property is substituted where it is declared and only
-     inherits downwards. Same reason they belong here rather than there: the theming
-     guide sends a consumer to `:root`, and every other family's knobs are here.
-     The *channels* stay local on purpose (`--aparte-checkbox-intent` and friends are
-     filled by a modifier, not set by a theme). */
-  --aparte-field-padding: var(--aparte-space-2) var(--aparte-space-3);
-  --aparte-field-padding-sm: var(--aparte-space-1) var(--aparte-space-2);
-  --aparte-field-padding-lg: var(--aparte-space-3) var(--aparte-space-4);
-  --aparte-field-radius: var(--aparte-radius-md);
-  /* The field's resting height is the lg step of the control scale, one step above the
-     default button and level with the composer's controls; `--sm` and `--lg` sit one
-     step either side. It used to be padding plus line-height, ~29px, the second
-     tallest thing in a row of five different heights. */
-  --aparte-field-size: var(--aparte-btn-size-lg);
-  --aparte-field-size-sm: var(--aparte-btn-size-md);
-  --aparte-field-size-lg: var(--aparte-btn-size-xl);
   /* The 36px family, on the scale: named, not literal. */
   --aparte-send-btn-size: var(--aparte-btn-size-lg);
   --aparte-input-action-btn-size: var(--aparte-btn-size-lg);
   --aparte-scroll-btn-size: var(--aparte-btn-size-lg);
 
-  --aparte-btn-gap: var(--aparte-space-2);
-  --aparte-btn-padding: var(--aparte-space-2) var(--aparte-space-3);
-  --aparte-btn-radius: var(--aparte-radius-md);
-  /* Control text is the md step (14px). One step lower was the origin of the "poor"
-     look: 13px labels in 32px boxes, beside 15px prose. */
-  --aparte-btn-font-size: var(--aparte-font-size-md);
-  --aparte-btn-bg-hover: var(--aparte-surface-2);
-  --aparte-btn-bg-active: var(--aparte-surface-3);
-  --aparte-btn-bg-toggled: var(--aparte-surface-2);
-  --aparte-btn-color-toggled: var(--aparte-text);
-  --aparte-btn-size: var(--aparte-btn-size-md);
-  --aparte-btn-ink: var(--aparte-on-intent);
   --aparte-btn-icon-size: var(--aparte-icon-size-lg);
-  --aparte-btn-padding-sm: var(--aparte-space-1) var(--aparte-space-2);
-  --aparte-btn-padding-lg: var(--aparte-space-3) var(--aparte-space-5);
 
   /* One knob for the composer's control set — the send button, the input's action
      buttons, the editor's single-line height: the lg step at rest, the touch target
@@ -1047,7 +946,6 @@
   --aparte-radius-input-footer: var(--aparte-radius-lg);
   --aparte-radius-send-btn: var(--aparte-radius-md);
   --aparte-radius-action-btn: var(--aparte-radius-sm);
-  --aparte-radius-select: var(--aparte-radius-md);
   --aparte-radius-bubble: var(--aparte-radius-lg);
   /* The bubble's corner IS the bubble radius above: it was a 14px literal off the scale,
      the most visible corner of the transcript, and the knob named for it drove nothing. */
@@ -1055,13 +953,9 @@
   --aparte-radius-code: var(--aparte-radius-lg);
   --aparte-radius-thinking: var(--aparte-radius-lg);
   --aparte-radius-error: var(--aparte-radius-md);
-  /* The floating surfaces. They read a step of the scale directly, so a theme that
-     wanted square menus and round bubbles had to move the step — and every other
-     reader of it. */
-  --aparte-radius-menu: var(--aparte-radius-lg);
+  /* A floating surface. It read a step of the scale directly, so a theme that wanted a
+     square panel and round bubbles had to move the step — and every other reader of it. */
   --aparte-radius-popover: var(--aparte-radius-lg);
-  --aparte-radius-dialog: var(--aparte-radius-xl);
-  --aparte-radius-tooltip: var(--aparte-radius-sm);
 
   /* The error ring on an avatar. A full shadow value, like
      --aparte-scroll-btn-shadow: the whole ring is the knob, not its width. */
@@ -1211,7 +1105,6 @@
     --aparte-success-ink: oklch(from var(--aparte-success) var(--aparte-ink-l) c h);
     --aparte-warning-ink: oklch(from var(--aparte-warning) var(--aparte-ink-l) c h);
     --aparte-error-ink: oklch(from var(--aparte-error) var(--aparte-ink-l) c h);
-    --aparte-secondary-ink: oklch(from var(--aparte-secondary) var(--aparte-ink-l) c h);
     --aparte-neutral-ink: oklch(from var(--aparte-neutral) var(--aparte-ink-l) c h);
   }
 }

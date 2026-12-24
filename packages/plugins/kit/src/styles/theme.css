@@ -1,0 +1,169 @@
+/*
+ * aparté — THE KIT'S TOKENS: what its own sheets read, and nothing else does. The palette, the
+ * scales and everything the chat reads are core's `theme.css`, which comes after in the one file
+ * this package ships.
+ *
+ * Each block here is one of core's, on the same selectors and for the same reasons, which are
+ * written there: the literals at zero weight, the dark values under the system's preference and
+ * under the attribute, the veto that puts the light ones back, and the derived layer, declared
+ * again at each anchor where a palette can change. `scripts/check-derived-vars.mjs` holds the two
+ * sheets to the same rules.
+ */
+:where(:root),
+:host {
+  /* How long a hovered or focused anchor waits before its tooltip shows
+     (`.aparte-tooltip-anchor--hover`): long enough that crossing a rail does not flash. */
+  --aparte-tooltip-delay: 400ms;
+
+  /* Elevation. Literal, and each has a dark value below: a shadow tuned for a light ground is no
+     shadow at all on a dark one. */
+  --aparte-tooltip-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  --aparte-switch-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+  --aparte-range-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+  --aparte-select-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 10px 28px rgba(0, 0, 0, 0.16);
+
+  --aparte-select-min-width: 200px;
+  --aparte-select-dropdown-max-height: 300px;
+  --aparte-select-status-dot-size: 8px;
+  --aparte-select-spinner-size: 12px;
+
+  /* Sizes for the five native controls the field sheet dresses. Literal, like every
+     other control size. The date minimum width exists because a date field otherwise
+     collapses to the intrinsic width of its digits, which differs per locale. */
+  --aparte-color-size: 32px;
+  --aparte-datetime-min-width: 160px;
+  --aparte-meter-height: 8px;
+  --aparte-datetime-indicator-opacity: 0.6;
+
+  /* Two steps of the control height scale: md the default button, xl the large one. The other two,
+     sm and lg, are the chat's own as well, and core's. */
+  --aparte-btn-size-md: 32px;
+  --aparte-btn-size-xl: 40px;
+
+  /* The field family's literal sizes, beside the button's: the derived knobs
+     (paddings, radius) sit in the anchored layer below, like the button's own. */
+  --aparte-field-textarea-min-height: 80px;
+  --aparte-checkbox-size: 18px;
+  --aparte-radio-size: 18px;
+  --aparte-radio-dot-size: 8px;
+  --aparte-switch-width: 40px;
+  --aparte-switch-height: 22px;
+  --aparte-switch-thumb-inset: 2px;
+  --aparte-range-thumb-size: 16px;
+  --aparte-range-track-height: 4px;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-aparte-theme]),
+  :host(:not([data-aparte-theme])) {
+    --aparte-select-shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 10px 28px rgba(0, 0, 0, 0.55);
+    --aparte-tooltip-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    --aparte-switch-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --aparte-range-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  }
+}
+
+:where([data-aparte-theme="light"]),
+:host([data-aparte-theme="light"]) {
+  --aparte-select-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 10px 28px rgba(0, 0, 0, 0.16);
+  --aparte-tooltip-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  --aparte-switch-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+  --aparte-range-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+}
+
+:where([data-aparte-theme="dark"]),
+:host([data-aparte-theme="dark"]) {
+  --aparte-select-shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 10px 28px rgba(0, 0, 0, 0.55);
+  --aparte-tooltip-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  --aparte-switch-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --aparte-range-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+:where(:root),
+:host,
+:where([data-aparte-theme]),
+:where([data-aparte-host]),
+:where([data-aparte-chat]),
+:where(aparte-chat) {
+  /* Secondary as text: a ghost, outline or soft button paints its label with its intent, and
+     that one was reading its fill, 2.71:1 on the page. */
+  --aparte-secondary-ink: color-mix(in oklab, var(--aparte-secondary) 40%, var(--aparte-text));
+
+  /* A tooltip is an INVERTED surface: dark on a light theme, light on a dark one.
+     Reading the text pair gives exactly that, and for free — no third palette. */
+  --aparte-tooltip-bg: var(--aparte-text);
+  --aparte-tooltip-color: var(--aparte-text-inverse);
+  /* The distance between a placed tooltip (`data-side`) and its anchor: the arrow's
+     half-diagonal, so the tip lands on the trigger rather than 2px short of it. */
+  --aparte-tooltip-gap: var(--aparte-space-3);
+
+  /* A choice row: the whole line is the target, so it carries the padding a control
+     alone would not. */
+  --aparte-field-choice-gap: var(--aparte-space-5);
+  --aparte-field-choice-padding: var(--aparte-space-4) var(--aparte-space-5);
+  --aparte-field-choice-radius: var(--aparte-radius-lg);
+
+  /* A meter is judged against a range, so its three bands take the three status
+     colours rather than one accent. */
+  --aparte-meter-track: var(--aparte-surface-3);
+  --aparte-meter-optimum: var(--aparte-success);
+  --aparte-meter-suboptimum: var(--aparte-warning);
+  --aparte-meter-poor: var(--aparte-error);
+
+  --aparte-kbd-border-bottom-width: var(--aparte-space-1);
+
+  /* The field family's knobs, beside the button's — they used to be declared on
+     `.aparte-field` itself, which is why `.aparte-field-group` (their PARENT) and
+     `.aparte-color` (a sibling recipe) read a property that did not exist there and
+     rendered SQUARE: a custom property is substituted where it is declared and only
+     inherits downwards. Same reason they belong here rather than there: the theming
+     guide sends a consumer to `:root`, and every other family's knobs are here.
+     The *channels* stay local on purpose (`--aparte-checkbox-intent` and friends are
+     filled by a modifier, not set by a theme). */
+  --aparte-field-padding: var(--aparte-space-2) var(--aparte-space-3);
+  --aparte-field-padding-sm: var(--aparte-space-1) var(--aparte-space-2);
+  --aparte-field-padding-lg: var(--aparte-space-3) var(--aparte-space-4);
+  --aparte-field-radius: var(--aparte-radius-md);
+  /* The field's resting height is the lg step of the control scale, one step above the
+     default button and level with the composer's controls; `--sm` and `--lg` sit one
+     step either side. It used to be padding plus line-height, ~29px, the second
+     tallest thing in a row of five different heights. */
+  --aparte-field-size: var(--aparte-btn-size-lg);
+  --aparte-field-size-sm: var(--aparte-btn-size-md);
+  --aparte-field-size-lg: var(--aparte-btn-size-xl);
+
+  --aparte-btn-gap: var(--aparte-space-2);
+  --aparte-btn-padding: var(--aparte-space-2) var(--aparte-space-3);
+  --aparte-btn-radius: var(--aparte-radius-md);
+  /* Control text is the md step (14px). One step lower was the origin of the "poor"
+     look: 13px labels in 32px boxes, beside 15px prose. */
+  --aparte-btn-font-size: var(--aparte-font-size-md);
+  --aparte-btn-bg-hover: var(--aparte-surface-2);
+  --aparte-btn-bg-active: var(--aparte-surface-3);
+  --aparte-btn-bg-toggled: var(--aparte-surface-2);
+  --aparte-btn-color-toggled: var(--aparte-text);
+  --aparte-btn-size: var(--aparte-btn-size-md);
+  --aparte-btn-ink: var(--aparte-on-intent);
+  --aparte-btn-padding-sm: var(--aparte-space-1) var(--aparte-space-2);
+  --aparte-btn-padding-lg: var(--aparte-space-3) var(--aparte-space-5);
+
+  /* The floating surfaces. They read a step of the scale directly, so a theme that
+     wanted square menus and round bubbles had to move the step — and every other
+     reader of it. */
+  --aparte-radius-select: var(--aparte-radius-md);
+  --aparte-radius-menu: var(--aparte-radius-lg);
+  --aparte-radius-dialog: var(--aparte-radius-xl);
+  --aparte-radius-tooltip: var(--aparte-radius-sm);
+}
+
+/* The ink, in the form every browser of the last two years draws; the mix above is for the others. */
+@supports (color: oklch(from red l c h)) {
+  :where(:root),
+  :host,
+  :where([data-aparte-theme]),
+  :where([data-aparte-host]),
+  :where([data-aparte-chat]),
+  :where(aparte-chat) {
+    --aparte-secondary-ink: oklch(from var(--aparte-secondary) var(--aparte-ink-l) c h);
+  }
+}

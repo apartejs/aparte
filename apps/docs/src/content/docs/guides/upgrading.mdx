@@ -1,6 +1,6 @@
 ---
 title: Upgrading
-description: What to change when an app moves to a new major of aparté. To 2.0, one Markdown package, messages that no longer change under you, two chats that answer at the same time, a reply that goes on in another conversation, an approval that survives a reload, the import map, the copied files and the test alias; to 1.0, one version for every package, pictures that wait for a click, the names the beta deprecated and 1.0 removes, and the few behaviours that changed with them.
+description: What to change when an app moves to a new major of aparté. To 2.0, the look in a package of its own, one Markdown package, messages that no longer change under you, two chats that answer at the same time, a reply that goes on in another conversation, an approval that survives a reload, the import map, the copied files and the test alias; to 1.0, one version for every package, pictures that wait for a click, the names the beta deprecated and 1.0 removes, and the few behaviours that changed with them.
 sidebar:
   order: 3
 guide:
@@ -10,6 +10,23 @@ guide:
 One section for each major, the newest first.
 
 ## Upgrading to 2.0
+
+### Load the look from `@aparte/kit`
+
+aparté's buttons, fields, menus, dialogs, tabs, tooltips and searchable select are a package of their own,
+so an app that draws them with another UI kit no longer downloads ours. To keep the look you have:
+
+```bash
+npm install @aparte/kit
+```
+
+```diff lang="ts"
+- import '@aparte/core/styles.css';
++ import '@aparte/kit/styles.css';
+```
+
+It is one stylesheet, with core's in it: load it in place of the other, not beside it. No class and no
+variable changes its name, and nothing moves on the page.
 
 ### One Markdown package is enough
 

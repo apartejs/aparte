@@ -14,4 +14,4 @@
  * Starlight's content styles inside a page, as they did unlayered.
  */
 @layer starlight, aparte;
-@import '@aparte/core/styles.css' layer(aparte);
+@import '@aparte/kit/styles.css' layer(aparte);

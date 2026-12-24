@@ -15,8 +15,6 @@
 @import './theme.css';
 @import './base.css';
 @import './native.css';
-@import './button.css';
-@import './field.css';
 @import './display/avatar.css';
 @import './display/icon.css';
 @import './display/badge.css';
@@ -30,17 +28,11 @@
 @import './display/alert.css';
 @import './display/toast.css';
 @import './display/card.css';
-@import './display/kbd.css';
 @import './display/mark.css';
-@import './surface/tabs.css';
+@import './display/output.css';
 @import './surface/segmented.css';
 @import './surface/accordion.css';
-@import './surface/menu.css';
 @import './surface/popover.css';
-@import './surface/dialog.css';
-@import './surface/tooltip.css';
-@import './primitives/select.css';
-@import './primitives/progress-spinner.css';
 @import './components/shell.css';
 @import './components/bubble.css';
 @import './components/checkpoint.css';

@@ -19,11 +19,11 @@
  * prove forever); here we pin that each piece EXISTS and carries `color-scheme`.
  */
 import { describe, it, expect } from 'vitest';
-import { readAparteStylesheet } from './read-stylesheet.js';
+import { sheet } from './read-stylesheet.js';
 
-// The whole corpus, as the browser reads it — the selectors below are unique to
-// theme.css (no other sheet declares a palette or a prefers-color-scheme block).
-const theme = readAparteStylesheet();
+// Core's sheet of tokens comes first in it, and the palette is there: each selector below is
+// matched where it is first written. The kit's own blocks are held by `check:derived-vars`.
+const theme = sheet('theme.css');
 
 /**
  * Each palette block names TWO anchors: the document selector and its `:host(...)`
