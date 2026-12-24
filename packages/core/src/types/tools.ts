@@ -360,8 +360,9 @@ export interface AparteToolDisplay {
     /**
      * What is behind the line. Left out, or `false`, nothing: the line alone, with no
      * disclosure (`open` and a segment's `collapsed` then have nothing to open). `true`, Input
-     * and Output: the arguments and the result, raw, for a developer. A function: what it
-     * returns — see {@link AparteToolDetails}.
+     * and Output: the arguments and the result, raw, for a developer, unless a plugin puts
+     * something of its own there (a sub-agent's conversation). A function: what it returns —
+     * see {@link AparteToolDetails}.
      */
     details?: boolean | AparteToolDetails;
     /**
@@ -416,8 +417,8 @@ export type AparteToolDetails = (segment: AparteToolCallSegment, held?: HTMLElem
  * optional.
  *
  * The app's display always wins, field by field: `label`, `target`, `activity` and `note`
- * are read only when the display gives none, and `details` only when the display has no
- * `details` key.
+ * are read only when the display gives none, and `details` when the display gives none or
+ * says `true`.
  */
 export interface AparteToolLine {
     /** What the call goes by, when the display declares no label. */
@@ -432,7 +433,7 @@ export interface AparteToolLine {
     activity?: string;
     /** A short trailing text, after the state word, in every state: "3 tools · 12 s". */
     note?: string;
-    /** What is behind the line, when the display has no `details` key. */
+    /** What is behind the line, when the display gives no `details`, or `true`. */
     details?: boolean | AparteToolDetails;
     /**
      * Somewhere else the call can be opened: a pane beside the chat that shows what it stands

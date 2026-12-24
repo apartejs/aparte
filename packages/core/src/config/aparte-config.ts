@@ -1424,7 +1424,7 @@ export class AparteConfig extends AparteLogicConfig {
      *
      * One provider per config; `null` removes it. It is consulted AFTER the app's display,
      * field by field, so the app always wins: `label` and `target` are read when the display
-     * gives none, `details` when the display has no `details` key. `activity`, a second
+     * gives none, `details` when it gives none or says `true`. `activity`, a second
      * line under the name, and `note` show in every state they are given: give `activity` for
      * the call's whole life, or never, or the row changes height. A function, called whenever the
      * row is drawn, updated or relabelled — never text stored on the segment — so its words

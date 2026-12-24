@@ -124,10 +124,10 @@ function outcomeOf(segment: AparteToolCallSegment): { key: 'toolOutput'; text: s
 type Behind = { kind: 'parts' } | { kind: 'none' } | { kind: 'body'; body: HTMLElement | string };
 
 function behindOf(segment: AparteToolCallSegment, line: AparteToolLine | undefined, row?: Element): Behind {
-    // The app's display first, by its KEY: a display that says `details` says it for good;
-    // the tool-line provider's is read only when the display has none.
-    const display = contextConfig().getToolDisplay(segment.toolCall?.name ?? '');
-    const details = display && 'details' in display ? display.details : line?.details;
+    // The app's display first. `true` asks for what there is to show: what the tool-line provider puts
+    // there (a sub-agent's conversation), else the raw parts, so that one `'*'` entry fits every tool.
+    const own = contextConfig().getToolDisplay(segment.toolCall?.name ?? '')?.details;
+    const details = own === undefined || own === true ? line?.details ?? own : own;
     if (details === true) return { kind: 'parts' };
     if (typeof details !== 'function') return { kind: 'none' };
     try {

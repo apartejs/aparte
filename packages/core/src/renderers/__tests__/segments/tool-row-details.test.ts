@@ -39,6 +39,7 @@ function updated(el: HTMLElement, segment: AparteToolCallSegment): HTMLElement {
 }
 
 afterEach(() => {
+    aparteGlobalConfig.setToolLineProvider(null);
     aparteGlobalConfig.unregisterToolDisplay('web_search');
     aparteGlobalConfig.unregisterToolDisplay('*');
     aparteGlobalConfig.unregisterToolRenderer('web_search');
@@ -93,6 +94,15 @@ describe('details: false — the line alone', () => {
         const el = draw(call());
         expect(el.tagName).toBe('DETAILS');
         expect([...el.querySelectorAll('.aparte-tool-part')].map((p) => p.getAttribute('data-part'))).toEqual(['input', 'output']);
+    });
+
+    it('`true` leaves its place to what a plugin puts behind the line, and `false` does not', () => {
+        aparteGlobalConfig.setToolLineProvider((s) => (s.id === 's1' ? { details: () => 'its conversation' } : undefined));
+        aparteGlobalConfig.registerToolDisplay('*', { details: true });
+        expect(draw(call()).textContent).toContain('its conversation');
+        expect(draw(call({ id: 's2' })).querySelectorAll('.aparte-tool-part')).toHaveLength(2);
+        aparteGlobalConfig.registerToolDisplay('*', { details: false });
+        expect(draw(call()).tagName).toBe('DIV');
     });
 
     it('`true` on \'*\' reaches every tool nothing more specific describes — a tool with an entry of its own is described whole by it', () => {
