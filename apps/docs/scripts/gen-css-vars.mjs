@@ -55,7 +55,7 @@
  * Output (git-ignored, always regenerated):
  *   src/content/docs/reference/css-variables.md
  */
-import { readFileSync, readdirSync, statSync, mkdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync, mkdirSync } from 'node:fs';
 import { writeIfChanged, wroteOrNot } from './write-if-changed.mjs';
 import { SINCE_LEGEND, sinceBadge } from './lib/since.mjs';
 import { dirname, resolve, relative, join } from 'node:path';
@@ -65,6 +65,7 @@ import { referenceOrder } from './reference-order.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const CORE_SRC = resolve(here, '../../../packages/core/src');
+const KIT_SRC = resolve(here, '../../../packages/plugins/kit/src');
 const PLUGINS = resolve(here, '../../../packages/plugins');
 
 /** Every `packages/plugins/<name>/src`, for the "palette only" pass only. */
@@ -379,9 +380,10 @@ const reads = new Map();
 /** Tokens core writes at runtime — an internal channel, not a public knob. */
 const runtimeManaged = new Set();
 
-for (const file of walk(CORE_SRC)) {
+// Core, then the kit once it is in the tree: each file is named from its own `src`.
+for (const [src, file] of [CORE_SRC, KIT_SRC].filter(existsSync).flatMap((dir) => [...walk(dir)].map((path) => [dir, path]))) {
   const text = readFileSync(file, 'utf8');
-  const rel = relative(CORE_SRC, file).split('\\').join('/');
+  const rel = relative(src, file).split('\\').join('/');
   for (const m of text.matchAll(/setProperty\(\s*['"](--aparte-[\w-]+)['"]/g)) runtimeManaged.add(m[1]);
   for (const { name, fallback } of readsIn(text)) {
     if (!reads.has(name)) reads.set(name, { fallbacks: new Set(), files: new Set() });

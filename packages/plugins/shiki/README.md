@@ -13,8 +13,11 @@ npm install @aparte/plugin-shiki @aparte/core shiki
 ```ts
 import { setupShikiProvider } from '@aparte/plugin-shiki';
 
-await setupShikiProvider({ theme: 'github-dark' });
+await setupShikiProvider();
 ```
+
+Code follows the chat: light in a light theme, dark in a dark one. Pick your own with `theme`, one shiki theme
+(`{ theme: 'nord' }`, the same in both) or a pair (`{ theme: { light: 'min-light', dark: 'nord' } }`).
 
 `@aparte/core` and `shiki` are **peer dependencies**. `setupShikiProvider` is async — `await` it once at
 startup before rendering highlighted messages.

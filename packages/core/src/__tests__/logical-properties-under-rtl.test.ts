@@ -31,12 +31,9 @@
  * naming the sheets is how this one was missed.
  */
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { coreRoot, readAparteStylesheet } from './read-stylesheet.js';
+import { readAparteStylesheet, sheet } from './read-stylesheet.js';
 
-const STYLES = resolve(coreRoot(), 'src/styles');
-const read = (rel: string) => readFileSync(resolve(STYLES, rel), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ' ');
+const read = (rel: string) => sheet(rel).replace(/\/\*[\s\S]*?\*\//g, ' ');
 
 const prose = read('prose.css');
 const thinking = read('segment/thinking.css');

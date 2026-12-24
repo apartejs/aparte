@@ -14,18 +14,15 @@
  * read it since; a knob with no reader is a lie on the generated reference page.
  */
 import { describe, it, expect, afterEach } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import '../aparte-chat-bubble.js';
 import type { AparteSegment } from '../../../types/index.js';
-import { coreRoot } from '../../../__tests__/read-stylesheet.js';
+import { sheet } from '../../../__tests__/read-stylesheet.js';
 
 type BubbleEl = HTMLElement & { setSegments(segments: AparteSegment[]): void };
 
-const STYLES = resolve(coreRoot(), 'src/styles');
 const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, ' ');
-const accordion = strip(readFileSync(resolve(STYLES, 'surface/accordion.css'), 'utf8'));
-const theme = strip(readFileSync(resolve(STYLES, 'theme.css'), 'utf8'));
+const accordion = strip(sheet('surface/accordion.css'));
+const theme = strip(sheet('theme.css'));
 
 afterEach(() => { document.body.innerHTML = ''; });
 

@@ -92,6 +92,10 @@ session.subscribe(() => {
 });
 ```
 
+An approval may carry `scopes`, a yes that covers more than the call: answer
+`{ action: 'accept', scope: item.scopes[0].id }` to take one. Its `label` and `description` are each a text, or a
+function that returns it in the language of the moment.
+
 A new `kind` may come in a later version: give a `switch` over it a default.
 
 Somebody has to be able to answer. Once your code has subscribed, a question waits until it is answered, or
@@ -235,7 +239,7 @@ On Svelte 4, make the session yourself and give it to `<AparteChat {session}>`.
 <TabItem label="Angular">
 
 ```ts
-import { Component } from '@angular/core';
+import { Component, input } from '@angular/core';
 import type { AparteConfig, AparteConversationManager } from '@aparte/core';
 import { AparteChatComponent, injectChatSession } from '@aparte/angular';
 
@@ -249,9 +253,14 @@ declare const manager: AparteConversationManager;
   template: `<aparte-chat [session]="session" />`,
 })
 export class ConversationComponent {
-  readonly session = injectChatSession({ config, conversation: { manager, id: 'c-42' } });
+  readonly id = input.required<string>();
+  // A function: an input has no value yet when a field is made.
+  readonly session = injectChatSession({ config, conversation: { manager, id: () => this.id() } });
 }
 ```
+
+Draw it under `@for (id of [current]; track id) { <app-conversation [id]="id" /> }`: another id makes another
+component, and another session.
 
 </TabItem>
 </Tabs>

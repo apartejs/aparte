@@ -14,13 +14,10 @@
  * is as tall as its content, capped at the viewport, and clears the safe areas.
  */
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { coreRoot } from './read-stylesheet.js';
+import { sheet } from './read-stylesheet.js';
 
-const STYLES = resolve(coreRoot(), 'src/styles');
 const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, ' ');
-const read = (rel: string) => strip(readFileSync(resolve(STYLES, rel), 'utf8'));
+const read = (rel: string) => strip(sheet(rel));
 
 describe('the app shell', () => {
     it('folds to one column under 48rem for the class recipe, and wherever the sidebar element is a drawer', () => {

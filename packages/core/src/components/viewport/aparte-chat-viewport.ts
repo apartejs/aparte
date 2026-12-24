@@ -9,6 +9,7 @@ import type {
 } from '../../types/index.js';
 import { resolveConfig } from '../../config/index.js';
 import { ChatStore, copyOfMessage, offerStore, type ChatStoreChange } from '../../session/chat-store.js';
+import { isHeld } from '../../utils/held-chats.js';
 import { takeStore } from '../../session/show-store.js';
 import type { ExportedMessageRepository } from '../../runtime/message-repository.js';
 import { populateBubbleFromMessage, type SyncableBubble } from '../bubble/bubble-sync.js';
@@ -173,8 +174,11 @@ export class AparteChatViewport extends HTMLElement {
 
     /** Draw another store from now on: another conversation of this chat. */
     private _showStore(store: ChatStore): void {
+        // What was added to the one before is not laid out in this one.
+        if (this._adding) this._adding.more = false;
         this._follow(store);
-        this._afterClear();
+        this._afterClear(!store.toFill);
+        store.toFill = false;
         if (store.headId !== null) this._reRenderActivePath();
     }
     private _follow(store: ChatStore): void {
@@ -216,6 +220,7 @@ export class AparteChatViewport extends HTMLElement {
                 break;
             case 'segment-removed':
                 this._notifyBubble(change.messageId, 'removeSegment', change.segmentId);
+                this._syncBusy();
                 break;
             case 'usage':
                 this._notifyBubble(change.messageId, 'setUsage', change.usage);
@@ -230,7 +235,7 @@ export class AparteChatViewport extends HTMLElement {
                 break;
             case 'message-updated':
                 this._notifyBubble(change.messageId, 'update', change.updates);
-                if (change.updates.status || change.updates.segments) this._syncBusy();
+                if ('status' in change.updates || 'segments' in change.updates) this._syncBusy();
                 this._autoScroll();
                 this._announceWrite(change.message, 'update');
                 break;
@@ -441,6 +446,7 @@ export class AparteChatViewport extends HTMLElement {
         // breaking its reconciliation (insertBefore NotFoundError on the next
         // append). See _setupFrameworkDOM().
         if (this.hasAttribute('framework-managed')) this._frameworkManagedDOM = true;
+        this._store.aside(false);
         this._render();
         this._setupEventListeners();
         this._setupObservers();
@@ -542,6 +548,8 @@ export class AparteChatViewport extends HTMLElement {
     disconnectedCallback(): void {
         // Moved, the viewport may land in another chat: its id is looked up again there.
         this._chatId = undefined;
+        // Behind a tab (`utils/held-chats.ts`): its reply goes on, under the rule the person left it with.
+        if (isHeld(this)) this._store.aside(true);
         window.removeEventListener('aparte-config-change', this._onConfigChange);
         if (this._boundResetHandler) {
             window.removeEventListener('aparte-reset', this._boundResetHandler);
@@ -905,18 +913,35 @@ export class AparteChatViewport extends HTMLElement {
         if (!how.historical) this._announceWrite(message, 'append');
         this._pruneRenderedBubbles();
         this._syncBusy();
+        const question = message.role === 'user';
+        // Now, and not once the loop is over: an app may stop the thread from following on the next line.
+        if (question) this._isAutoScrollEnabled = true;
+        // The first is laid out as it comes. The ones added in the same breath, a reply under its question or a
+        // hundred in a loop, are laid out together once it is over, before anything is painted.
+        if (this._adding) {
+            this._adding.more = true;
+            this._adding.question ||= question;
+            return;
+        }
+        const adding = this._adding = { more: false, question: false };
+        queueMicrotask(() => {
+            this._adding = null;
+            if (adding.more) this._layOutAdded(adding.question);
+        });
+        this._layOutAdded(question);
+    }
+
+    private _adding: { more: boolean; question: boolean } | null = null;
+    private _layOutAdded(question: boolean): void {
         // User sending always anchors to bottom regardless of scroll position — and it
         // GLIDES there. The glide begins before the spacer recalculation below, because
         // that recalculation pins the bottom synchronously: started after it, the smooth
         // scroll found the view already teleported (#57). Streaming auto-scroll stays
         // instant (via _autoScroll) so it can keep up with rapid token bursts — once the
         // glide has ended; inside it, every pin re-targets the glide.
-        if (message.role === 'user') {
-            this._isAutoScrollEnabled = true;
-            this._smoothScrollToBottom();
-        }
+        if (question && this._isAutoScrollEnabled) this._smoothScrollToBottom();
         this._recalculateSpacer();
-        if (message.role === 'user') {
+        if (question) {
             requestAnimationFrame(() => { if (this._isAutoScrollEnabled) this._smoothScrollToBottom(); });
         } else {
             this._autoScroll();
@@ -1100,7 +1125,7 @@ export class AparteChatViewport extends HTMLElement {
     }
 
     /** The transcript is empty, or another chat's: nothing of the one before stays on screen. */
-    private _afterClear(): void {
+    private _afterClear(said = true): void {
         // An empty transcript streams nothing: the busy flag is derived from the
         // repository, and this is the one path that empties it without a status.
         this._syncBusy();
@@ -1117,7 +1142,7 @@ export class AparteChatViewport extends HTMLElement {
         this._updateScrollButton();
         // An emptied transcript has no message a summary was being written onto.
         this._checkpointState?.clear();
-        this.dispatchEvent(new CustomEvent('aparte-reset-done', { bubbles: true, composed: true }));
+        if (said) this.dispatchEvent(new CustomEvent('aparte-reset-done', { bubbles: true, composed: true }));
     }
 
     /**
@@ -1351,6 +1376,9 @@ export class AparteChatViewport extends HTMLElement {
             // the shared helper — same code path the framework wrappers use,
             // so the contract stays in lockstep.
             populateBubbleFromMessage(bubble as unknown as SyncableBubble, message, sibInfo);
+            // The text a message holds beside its parts, as `_drawAdded` gives it: after them, so that its
+            // Markdown is not read for nothing.
+            if (message.content) bubble.setAttribute('content', message.content);
         }
 
         this._syncDateSeparators();
@@ -2292,19 +2320,7 @@ export class AparteChatViewport extends HTMLElement {
         // height that may reach the clientHeight cap and lock the spacer there.
         if (Date.now() < this._spacerFrozenUntil) return;
 
-        const allBubbles = Array.from(
-            this.querySelectorAll('aparte-chat-bubble')
-        ) as HTMLElement[];
-
-        if (allBubbles.length === 0) {
-            this._setSpacerHeight(0);
-            return;
-        }
-
-        const lastUserBubble = [...allBubbles]
-            .reverse()
-            .find(b => b.getAttribute('data-role') === 'user');
-
+        const lastUserBubble = this._lastQuestion();
         if (!lastUserBubble) {
             this._setSpacerHeight(0);
             return;
@@ -2387,6 +2403,22 @@ export class AparteChatViewport extends HTMLElement {
      * spacer height. A double-RAF would put the spacer shrink one frame after the
      * scroll, causing a 1-frame layout jump during streaming.
      */
+    /**
+     * The bubble of the last question. From the end, child by child: it is next to the last one, and this is
+     * asked at every frame of a reply. Every bubble of a thread of 1,000, with all they hold gone through to
+     * find them, was 15% of a reply's work. A child that is no bubble (a date, an app's own wrapper) may hold some.
+     */
+    private _lastQuestion(): Element | undefined {
+        const isQuestion = (el: Element): boolean => el.localName === 'aparte-chat-bubble' && el.getAttribute('data-role') === 'user';
+        for (let el = (this.querySelector('.aparte-messages-wrapper') ?? this).lastElementChild; el; el = el.previousElementSibling) {
+            const found = isQuestion(el) ? el
+                : el.localName === 'aparte-chat-bubble' ? undefined
+                : Array.from(el.querySelectorAll('aparte-chat-bubble')).reverse().find(isQuestion);
+            if (found) return found;
+        }
+        return undefined;
+    }
+
     private _scheduleSpacerUpdate(): void {
         if (this._spacerRafId !== null) return;
         this._spacerRafId = requestAnimationFrame(() => {
@@ -2411,6 +2443,8 @@ export class AparteChatViewport extends HTMLElement {
         if (this._frameworkManagedDOM) return;
         const wrapper = this.querySelector('.aparte-messages-wrapper');
         if (!wrapper) return;
+        // Under the cap whatever its children are: no need to go through the thread, at every message.
+        if (wrapper.childElementCount <= this._maxRenderedBubbles) return;
         const bubbles = wrapper.querySelectorAll('aparte-chat-bubble');
         const excess = bubbles.length - this._maxRenderedBubbles;
         for (let i = 0; i < excess; i++) {

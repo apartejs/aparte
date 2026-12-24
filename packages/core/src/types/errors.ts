@@ -9,7 +9,7 @@ export enum AparteErrorCode {
     // Usage Errors (User responsibility)
     USAGE_RATE_LIMIT = 'USAGE_RATE_LIMIT',       // HTTP 429
     USAGE_CONTEXT_EXCEEDED = 'USAGE_CONTEXT_EXCEEDED', // HTTP 400
-    USAGE_BAD_REQUEST = 'USAGE_BAD_REQUEST',     // HTTP 400
+    USAGE_BAD_REQUEST = 'USAGE_BAD_REQUEST',     // HTTP 400 / 422
     /** A request refused for its size (HTTP 413): the same message is refused again. */
     USAGE_TOO_LARGE = 'USAGE_TOO_LARGE',         // HTTP 413
 
@@ -71,7 +71,8 @@ export class AparteError extends Error {
      */
     static codeForStatus(status: number | undefined): AparteErrorCode | undefined {
         switch (status) {
-            case 400: return AparteErrorCode.USAGE_BAD_REQUEST;
+            case 400:
+            case 422: return AparteErrorCode.USAGE_BAD_REQUEST;
             case 401:
             case 403: return AparteErrorCode.CONFIG_INVALID_KEY;
             case 408: return AparteErrorCode.NET_TIMEOUT;

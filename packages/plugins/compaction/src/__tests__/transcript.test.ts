@@ -79,3 +79,15 @@ it('a call cut while it wrote is said as cut, with the end of what it wrote', ()
     const line = transcriptForSummary({ id: 'r', role: 'assistant', content: '', timestamp: 1, segments: [{ id: 'tool-c1', type: 'tool_call', status: 'aborted', mayHaveRun: true, toolCall: { id: 'c1', name: 'deploy', input: {} }, result: `${'x'.repeat(900)} uploading 3 of 10` } as never] });
     expect(line).toMatch(/aborted while it ran, it may have acted.*uploading 3 of 10\)$/);
 });
+
+it.each([
+    ['cut while it ran', { mayHaveRun: true }],
+    ['running when the page closed', { abortCause: 'page' }],
+])('a call %s that had written nothing: it may have acted', (_how, cut) => {
+    const line = transcriptForSummary({ id: 'r', role: 'assistant', content: '', timestamp: 1, segments: [{ id: 'tool-c1', type: 'tool_call', status: 'aborted', ...cut, toolCall: { id: 'c1', name: 'pay', input: { euros: 900 } } } as never] });
+    expect(line).toBe('[tool pay] {"euros":900} (aborted while it ran, it may have acted)');
+});
+it('a call stopped before it ran says no such thing', () => {
+    const line = transcriptForSummary({ id: 'r', role: 'assistant', content: '', timestamp: 1, segments: [{ id: 'tool-c1', type: 'tool_call', status: 'aborted', abortCause: 'stopped', toolCall: { id: 'c1', name: 'pay', input: { euros: 900 } } } as never] });
+    expect(line).toBe('[tool pay] {"euros":900} (aborted)');
+});

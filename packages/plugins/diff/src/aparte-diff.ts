@@ -48,8 +48,8 @@ interface Shown {
     oldEndsWithNewline: boolean;
     collapsed: boolean;
     expanded: Set<number>;
-    /** Each side's lines as the highlighter coloured them, by line number, and the classes its block wore. */
-    html: { old: Map<number, string>; new: Map<number, string>; className: string } | null;
+    /** Each side's lines as the highlighter coloured them, by line number, and the classes and style its block wore. */
+    html: { old: Map<number, string>; new: Map<number, string>; className: string; style: string } | null;
     /** The colouring asked last: an answer to an earlier one is not drawn. */
     attempt: number;
     /** The line whose number takes the file's one tab stop. */
@@ -630,12 +630,14 @@ export class AparteDiff extends ElementBase {
         return row;
     }
 
-    /** Put the highlighter's colours in a line's code, with its block's classes; `false` when it has none for it. */
-    private _colour(code: Element, shown: Shown, line: AparteDiffLine): boolean {
+    /** Put the highlighter's colours in a line's code, with its block's classes and style; `false` when it has none for it. */
+    private _colour(code: HTMLElement, shown: Shown, line: AparteDiffLine): boolean {
         const html = this._htmlOf(shown, line);
         if (html === undefined) return false;
         code.innerHTML = html; // safe-text: the highlighter's output, through the config's sanitizer
         code.className = shown.html!.className ? `aparte-diff-line__code ${shown.html!.className}` : 'aparte-diff-line__code';
+        // Through the CSSOM: a `style` attribute is refused by a page whose CSP has no inline style.
+        code.style.cssText = shown.html!.style;
         return true;
     }
 
@@ -725,6 +727,7 @@ export class AparteDiff extends ElementBase {
                 old: new Map((oldHtml?.lines ?? []).map((html, i) => [old.numbers[i]!, html])),
                 new: new Map((newHtml?.lines ?? []).map((html, i) => [next.numbers[i]!, html])),
                 className: newHtml?.className ?? oldHtml?.className ?? '',
+                style: newHtml?.style ?? oldHtml?.style ?? '',
             };
             this._paintColours(index);
         }));
@@ -736,7 +739,7 @@ export class AparteDiff extends ElementBase {
         if (!lines) return;
         for (const row of lines.querySelectorAll('.aparte-diff-line')) {
             const line = this._lineOf.get(row);
-            if (line) this._colour(row.querySelector('.aparte-diff-line__code')!, shown, line);
+            if (line) this._colour(row.querySelector<HTMLElement>('.aparte-diff-line__code')!, shown, line);
         }
     }
 

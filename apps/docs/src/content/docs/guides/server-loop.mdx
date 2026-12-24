@@ -241,8 +241,11 @@ What it changes depends on the code of the turn's error, the one the reply's err
   out with it, or the conversation could not go on.
 - **The reply had called tools**, whatever the code (since 2.0): it is sent as any reply is, its calls and
   their results, with the message it answers, or the model would start the work again. When the same
-  request would fail again, one sentence stands in for its long results; refused once more, the turn
-  is left out.
+  request would fail again, one sentence stands in for its long results; refused once more, its calls
+  are only named; a third time, the turn is left out. The same goes for a reply cut right after its
+  tools (a Stop, the network), whose results no model has read yet. A request that fails before a word
+  with a code that says nothing (`UNKNOWN_ERROR`, none, one of your own) counts as refused, and never
+  leaves the turn out.
 - **The message carried files**: it is left out too. The history sends a message's text and never
   the files a send read, so the next request would ask about a file the model is not shown.
 
@@ -312,6 +315,16 @@ createAparteAgentHandler({
 ```
 
 A browser tool may not share a server tool's name: the request is refused.
+
+**It runs once.** While the other calls of the pause wait for a person, what it gave stays on its call
+(`deferred.outcome`), saved with the conversation: a page closed on the question and opened again asks only
+what is still to answer, and hands the server the rest. A page closed while the tool was at work does not
+run it again: the model reads that it may have run. A tool that was asking the person something through
+[`requestUserInput`](/guides/elicitation/) asks it again, so let it ask before it acts. One that waits on a
+card of its own is taken for a tool at work.
+
+Saving without a conversation manager, save the reply each time it changes while it is paused, and not only
+on `aparte-message-paused`: `sessionOf(chat)?.subscribeMessage(messageId, save)`.
 
 ## Sub-agents
 

@@ -88,6 +88,41 @@ function markDerivedSegments<T extends object>(message: T): T {
     return message;
 }
 
+const textOf = (s: AparteSegment | undefined): unknown => (s as { content?: unknown } | undefined)?.content;
+/** The calls of a message that wait for an answer: a person's, or the page's to a server's pause. */
+const waitingIn = (m: AparteMessage): string[] => [
+    ...(m.deferredCalls ?? []).map((c) => `${c.agentId ?? ''}:${c.toolCallId}`),
+    ...(m.segments ?? []).flatMap((s) => (s.type === 'tool_call' && ((s as AparteToolCallSegment).status === 'awaiting-approval' || (s as AparteToolCallSegment).deferred) ? [s.id] : [])),
+];
+/**
+ * Whether `given` is `ours` as it stood earlier, while it was being written: the same words and parts, or their
+ * beginning. A copy of a reply under way says `isStreaming`: one that says it is not is its owner writing it again.
+ * One paused on a call reads as finished: it is behind once that call was answered here.
+ */
+function isBehind(given: AparteMessage, ours: AparteMessage): boolean {
+    const here = waitingIn(ours);
+    const underWay = given.isStreaming ?? (given.status === 'streaming' || given.status === 'pending');
+    if (!underWay && !waitingIn(given).some((id) => !here.includes(id))) return false;
+    const starts = (now: unknown, then: unknown): boolean => (typeof now === 'string' && typeof then === 'string' ? now.startsWith(then) : (now ?? '') === (then ?? ''));
+    return starts(ours.content, given.content)
+        && (given.segments ?? []).every((s, i) => ours.segments?.[i]?.id === s.id && starts(textOf(ours.segments[i]), textOf(s)));
+}
+/** The words of a message: a copy that has the same is no word of its owner's, whatever order its keys come in. */
+const wordsOf = (m: AparteMessage): string => JSON.stringify([m.content ?? '', (m.segments ?? []).map((s) => [s.id, textOf(s)])]);
+
+/**
+ * `message` without the parts nothing can read: a hole in the list, or a list that came back as an object (what PHP
+ * writes of one with a gap). The very object when all of them can be: a framework's list is compared by it.
+ */
+function readable(message: AparteMessage): AparteMessage {
+    const segments = message.segments as unknown;
+    if (segments === undefined || segments === null) return message;
+    const isPart = (part: unknown): boolean => part !== null && typeof part === 'object';
+    if (Array.isArray(segments) && segments.every(isPart)) return message;
+    console.error('[aparte] A message has parts nothing can read, and is taken without them:', message.id);
+    return { ...message, segments: Object.values(segments as object).filter(isPart) as AparteSegment[] };
+}
+
 /** A copy of a message, for a caller whose object must stay its own. */
 export function copyOfMessage(message: AparteMessage): AparteMessage {
     const copy = { ...message };
@@ -100,6 +135,8 @@ function hasDerivedSegments(message: AparteMessage): boolean {
 }
 
 export interface Claim { mayHaveRun: boolean; allow: boolean; refused?: (error: unknown) => void }
+/** A call under a server's pause. A sub-agent's calls are numbered on their own, and no row holds them. */
+export interface PausedCall { toolCallId: string; agentId?: string }
 /** What writes a reply on its own, and can be stopped. */
 export interface StoreWriter { stop(why: 'user' | 'page'): void }
 type SentDraft = Omit<QueuedMessage, 'id'> & { echoed: boolean };
@@ -117,6 +154,13 @@ export interface ChatKeeper {
      */
     claim(messageId: string, toolCallId: string, how: Claim): Promise<(() => void) | null>;
     /**
+     * Take a call of the page's own tool, under a server's pause: `null` when another page has it, or began
+     * or ended it. What it returns gives it back. `begun`: this one was, and only whoever is at work on it counts.
+     */
+    reserve(messageId: string, call: PausedCall, begun?: boolean): Promise<(() => void) | null>;
+    /** The yes that {@link claim} wrote is taken back: the reply was stopped before the tool ran. `asks`: by the page, and the question stands. */
+    takeBack(messageId: string, toolCallId: string, asks?: boolean): Promise<void>;
+    /**
      * Take the right to go on with a reply that failed: `null` when another page is going on with it, or has,
      * or wrote after it. What it returns gives the right back.
      */
@@ -125,8 +169,8 @@ export interface ChatKeeper {
     lost(): void;
     /** Whether the reply was answered and went on in another page, while this one left it unanswered. */
     overtaken(messageId: string): boolean;
-    /** Read the conversation again from where it is kept, and show it. */
-    reload(): Promise<void>;
+    /** Read the conversation again from where it is kept, and show it if `free` says so once it is read. `false`: it is not shown. */
+    reload(free: () => boolean): Promise<boolean>;
 }
 
 /** A call a loaded conversation left open, before the load closed it (`adoptSegment`). */
@@ -143,7 +187,8 @@ export function leftOpenOf(message: AparteMessage): LeftOpenCall[] {
         // A server's pause is the server's to go on from (`resumeDeferred`).
         if (segment.type !== 'tool_call' || !call.toolCall || call.deferred) return [];
         const toolCallId = call.toolCall.id;
-        if (call.status === 'awaiting-approval') return [{ toolCallId, state: 'waiting' }];
+        // One that had started waits for its sub-agent's answer: nobody was asked about the call itself.
+        if (call.status === 'awaiting-approval') return call.mayHaveRun ? [] : [{ toolCallId, state: 'waiting' }];
         if (call.status === 'pending' && call.queued) return [{ toolCallId, state: 'queued' }];
         const cut = call.status === 'pending' || (call.status === 'aborted' && call.abortCause === 'page');
         return call.approved && cut ? [{ toolCallId, state: 'may-have-run' }] : [];
@@ -180,8 +225,8 @@ export class ChatStore implements ChatWrites {
     readonly queue = new ChatQueue();
     /** What a person must answer before the reply goes on. */
     readonly waits = new ChatWaits();
-    private _turn: { send(draft: SentDraft): unknown; readonly modelRunsElsewhere?: boolean } | null = null;
-    drivenBy(turn: { send(draft: SentDraft): unknown; readonly modelRunsElsewhere?: boolean }): void { this._turn = turn; }
+    private _turn: { send(draft: SentDraft): unknown; readonly modelRunsElsewhere?: boolean; readonly runningId?: string | null } | null = null;
+    drivenBy(turn: NonNullable<ChatStore['_turn']>): void { this._turn = turn; }
     /** Its replies come from a server's loop, or an agent's: the page cannot go on with one that was cut. */
     get repliesFromElsewhere(): boolean { return this._turn?.modelRunsElsewhere === true; }
     /** Send a message as code does: nothing on the page says it. */
@@ -213,6 +258,8 @@ export class ChatStore implements ChatWrites {
 
     private _hidden = false;
     private readonly _seats = new Set<(chat: object | null) => void>();
+    /** Made for a chat whose owner empties or fills it right after: that is when it says so, and not when it is given. */
+    toFill = false;
     /** Hidden, and kept: its reply goes on, or a message waits for the person to come back. */
     goesOn = false;
     /** No chat of the page shows these messages any more. */
@@ -224,8 +271,15 @@ export class ChatStore implements ChatWrites {
     }
     onSeat(listener: (chat: object | null) => void): () => void { this._seats.add(listener); return () => { this._seats.delete(listener); }; }
 
+    private readonly _asides = new Set<(away: boolean) => void>();
+    /** The chat that shows these messages is out of the page, and held (`utils/held-chats.ts`), or it is back. */
+    aside(away: boolean): void { for (const listener of [...this._asides]) listener(away); }
+    onAside(listener: (away: boolean) => void): () => void { this._asides.add(listener); return () => { this._asides.delete(listener); }; }
+
     /** Set by whoever keeps this conversation. */
     keeper: ChatKeeper | null = null;
+    /** The messages of its conversation are on their way, and will take the place of what is here: what is sent waits for them. `false`: they did not come. */
+    opening: Promise<boolean> | null = null;
     /** By message, the calls the load found open: taken once, by the chat that asks again. */
     readonly leftOpen = new Map<string, readonly LeftOpenCall[]>();
     private _conversationId: string | null = null;
@@ -269,6 +323,9 @@ export class ChatStore implements ChatWrites {
         }
         return atHead;
     }
+
+    /** The reply under way, whether the tree still holds it or not: a thread emptied meanwhile has a turn all the same. */
+    get runningId(): string | null { return this.streamingId ?? this._turn?.runningId ?? null; }
 
     /** The reply being written, once it holds something to keep. */
     get writing(): string | null {
@@ -331,14 +388,29 @@ export class ChatStore implements ChatWrites {
         return () => { this._listeners.delete(listener); };
     }
 
+    /**
+     * Each listener on its own: a view that throws (an app's renderer on a result it no longer reads) must
+     * stop neither the others nor whoever writes here. A conversation being loaded stopped at that message,
+     * and the next save wrote it without the ones after it.
+     */
     private _emit(change: ChatStoreChange): void {
-        for (const listener of [...this._listeners]) listener(change);
+        for (const listener of [...this._listeners]) {
+            try {
+                listener(change);
+            } catch (error) {
+                console.error('[aparte] A view of the chat threw:', error);
+            }
+        }
     }
 
     // ── write: messages ────────────────────────────────────────────────────
 
+    /** The messages whose words were last written here, and not by the parent's list. */
+    private readonly _written = new Set<string>();
+
     /** Every change of a message goes through here: another object takes its place. */
     private _put(before: AparteMessage, updates: Partial<AparteMessage>): void {
+        this._written.add(before.id);
         const next = { ...before, ...updates };
         if (hasDerivedSegments(before)) markDerivedSegments(next);
         replaceMessage(this._repo, before.id, next);
@@ -358,7 +430,19 @@ export class ChatStore implements ChatWrites {
      * producing something NOW, while a conversation handed back already happened — stamped live,
      * one from three weeks ago claimed that each of its segments had started this second.
      */
-    private _prepare(given: AparteMessage, { historical }: { historical: boolean }): AparteMessage {
+    private _prepare(given: AparteMessage, how: { historical: boolean }): AparteMessage {
+        try {
+            return this._read(given, how);
+        } catch (error) {
+            if (!how.historical) throw error;
+            // A stored one that cannot be read is held as it was kept: the next save must find it.
+            console.error('[aparte] A stored message could not be read, and is kept as it is:', given.id, error);
+            return given;
+        }
+    }
+
+    private _read(whole: AparteMessage, { historical }: { historical: boolean }): AparteMessage {
+        const given = readable(whole);
         const open = historical ? leftOpenOf(given) : [];
         if (open.length > 0) this.leftOpen.set(given.id, open);
         const message = withParsedSegments(given, this._config().getStreamBlocks());
@@ -417,7 +501,9 @@ export class ChatStore implements ChatWrites {
             : updates);
         // The path a completed turn takes: a loop reports its end with a status.
         if (updates.status && isTerminalStatus(updates.status)) this._settle(messageId);
-        this._emit({ type: 'message-updated', messageId, message: this._tree.getMessageById(messageId)!, updates });
+        // Its parts as they ended, not as they were handed over: a view heard the end of each just now.
+        const message = this._tree.getMessageById(messageId)!;
+        this._emit({ type: 'message-updated', messageId, message, updates: 'segments' in updates ? { ...updates, segments: message.segments } : updates });
     }
 
     complete(messageId: string): void {
@@ -573,38 +659,63 @@ export class ChatStore implements ChatWrites {
      *
      * Silent: that owner draws it. A list with nothing in common with the path is another
      * conversation, and nothing of this one stays.
+     *
+     * Decided message by message, here and nowhere else: a copy older than what this chat wrote takes nothing back,
+     * and any other is its owner's word. `true`: more was kept than the list says, and it is this store that is read.
      */
-    adopt(list: readonly AparteMessage[]): void {
+    adopt(list: readonly AparteMessage[]): boolean {
+        let refused = false;
         const path = this._repo.getMessages();
         const kept = new Set(list.map((m) => m.id));
         if (path.length === 0) this._givenHead = list.at(-1)?.id ?? null;
         if (path.length > 0 && !path.some((m) => kept.has(m.id))) this._repo.clear();
         let parentId: string | null = null;
-        for (const given of list) {
+        for (const one of list) {
+            const given = readable(one);
             const known = this._repo.getMessage(given.id);
             if (!known) {
                 this._repo.addOrUpdateMessage(parentId, isAwaitingReply(given) ? { ...given, isStreaming: true } : given);
             } else {
-                // Whether it streams is the tree's to say: a parent's copy may be a write behind.
-                const { isStreaming } = known.message;
+                // Whether it streams is the tree's to say: a parent's copy may be a write behind. Not once its
+                // owner says that it is over, in a chat where nothing writes.
+                const over = isTerminalStatus(given.status) && !given.isStreaming && !this.busy;
+                const isStreaming = over ? given.isStreaming : known.message.isStreaming;
                 let message = given;
-                if (given.isStreaming !== isStreaming) {
-                    message = { ...given };
+                const written = this._written.has(given.id);
+                if (written && isBehind(given, known.message)) {
+                    refused = true;
+                    // A copy of the reply as it stood while it was being written: what came since stays, with
+                    // what the parent put on it. A parent that has more, or other words, is taken at its word.
+                    message = { ...given, ...known.message, ...(given.metadata ? { metadata: given.metadata } : {}) };
+                } else if (written && wordsOf(given) !== wordsOf(known.message)) {
+                    // The same words back are not its own: an older copy may still come after this one.
+                    this._written.delete(given.id);
+                }
+                if (message.isStreaming !== isStreaming) {
+                    message = { ...message };
                     if (isStreaming === undefined) delete message.isStreaming;
                     else message.isStreaming = isStreaming;
                 }
                 if (known.parentId === parentId) replaceMessage(this._repo, given.id, message);
                 else this._repo.addOrUpdateMessage(parentId, message);
             }
-            this._repo.switchToBranch(given.id);
+            this._repo.chooseBranch(given.id);
             parentId = given.id;
         }
-        for (const gone of path.reverse()) if (!kept.has(gone.id)) this._repo.resetHead(gone.id);
+        // The end of the path once, and not at each step: it is walked to.
+        if (parentId !== null) this._repo.switchToBranch(parentId);
+        for (const gone of path.reverse()) {
+            if (kept.has(gone.id)) continue;
+            this._written.delete(gone.id);
+            this._repo.resetHead(gone.id);
+        }
+        return refused;
     }
 
     clear(): void {
         this._tree.clear();
         this.leftOpen.clear();
+        this._written.clear();
         this._emit({ type: 'cleared' });
     }
 

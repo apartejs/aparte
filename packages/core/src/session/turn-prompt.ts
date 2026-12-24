@@ -129,9 +129,11 @@ export class TurnPrompt {
     again(
         messages: AparteMessage[],
         resent?: ReadonlyMap<string, readonly AparteContentPart[]>,
+        /** The replies that failed, when it is asked again: what they were refused for is not sent again whole. */
+        failed?: readonly AparteMessage[],
     ): AparteChatMessage[] {
         const { summary, messages: kept } = historyFromCheckpoint(messages);
-        return [...this._summary(summary), ...wireMessages(kept, resent)];
+        return [...this._summary(summary), ...wireMessages(kept, resent, failed)];
     }
 
     /**
@@ -175,10 +177,9 @@ export class TurnPrompt {
      * `build` builds it: the system prompts, the history `options.history`
      * asks for — given the transcript before the reply, where the send also saw the
      * reply's empty shell; handing over the paused reply would send it twice — and the
-     * message that asked.
-     * That message goes as its text: the files a send read are not in a transcript.
+     * message that asked, with the files `resent` read back for it.
      */
-    resumed(all: AparteMessage[], replyIndex: number): AparteChatMessage[] {
+    resumed(all: AparteMessage[], replyIndex: number, resent?: ReadonlyMap<string, readonly AparteContentPart[]>): AparteChatMessage[] {
         const before = all.slice(0, replyIndex);
         const askedAt = before.map((m) => m.role).lastIndexOf('user');
         const historyOption = this._options.history ?? 'viewport';
@@ -187,7 +188,7 @@ export class TurnPrompt {
                 : [];
         return mergeAdjacentMessages([
             ...this.systemMessages(), ...history,
-            ...(askedAt >= 0 ? wireMessages([before[askedAt]!]) : []),
+            ...(askedAt >= 0 ? wireMessages([before[askedAt]!], resent) : []),
         ]);
     }
 

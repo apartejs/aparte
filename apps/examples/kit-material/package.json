@@ -1,0 +1,48 @@
+{
+    "name": "@aparte-workspace/example-kit-material",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "description": "aparté drawn with Angular Material: a real chat in an app, and the kit conformance page.",
+    "nx": {
+        "targets": {
+            "typecheck": {
+                "dependsOn": [
+                    "^build"
+                ],
+                "inputs": [
+                    "default",
+                    "^production",
+                    "{workspaceRoot}/e2e/kit/**/*"
+                ]
+            }
+        }
+    },
+    "scripts": {
+        "dev": "ng serve",
+        "build": "ng build",
+        "typecheck": "ngc -p tsconfig.app.json --noEmit"
+    },
+    "dependencies": {
+        "@angular/cdk": "^21.2.14",
+        "@angular/common": "^21.2.0",
+        "@angular/compiler": "^21.2.0",
+        "@angular/core": "^21.2.0",
+        "@angular/forms": "^21.2.0",
+        "@angular/material": "^21.2.14",
+        "@angular/platform-browser": "^21.2.0",
+        "@aparte/angular": "workspace:*",
+        "@aparte/core": "workspace:*",
+        "@aparte/engine": "workspace:*",
+        "@aparte/plugin-model-selector": "workspace:*",
+        "@aparte/plugin-streaming-markdown": "workspace:*",
+        "@aparte/provider-scenario": "workspace:*",
+        "rxjs": "^7.8.0"
+    },
+    "devDependencies": {
+        "@angular/build": "^21.2.0",
+        "@angular/cli": "^21.2.0",
+        "@angular/compiler-cli": "^21.2.0",
+        "typescript": "~5.9.0"
+    }
+}

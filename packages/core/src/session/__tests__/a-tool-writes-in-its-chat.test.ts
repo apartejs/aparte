@@ -60,3 +60,27 @@ it('a message a tool adds is in the chat, and a text file is read as text', asyn
     expect(texts(session)).toEqual(['read it', '', '']);
     expect(session.getMessage('n')).toMatchObject({ kind: 'notice', content: 'Saved' });
 });
+
+it('a call id that comes back in a later reply: the reply in progress is written, then the latest that holds it', async () => {
+    // A loop of the app's own, that numbers its calls anew in each reply.
+    const streamRunner = async ({ emitter, toolLookup, signal }: { emitter: (event: object) => void; signal: AbortSignal; toolLookup: (name: string) => (call: object, signal: AbortSignal) => Promise<unknown> }): Promise<undefined> => {
+        emitter({ type: 'run-start' });
+        emitter({ type: 'tool-start', toolCallId: 'call-1', name: 'look', input: {} });
+        await toolLookup('look')({ id: 'call-1', name: 'look', input: {} }, signal);
+        emitter({ type: 'run-done' });
+        return undefined;
+    };
+    const { session, config } = chat([], { streamRunner: streamRunner as never });
+    let replies = 0, target!: ChatElement;
+    config.registerTool({ name: 'look', description: 'Look', inputSchema: { type: 'object', properties: {} } }, async (call, _signal, context) => {
+        target = context!.target as unknown as ChatElement;
+        target.updateSegment('tool-call-1', { result: `at work ${++replies}` });
+        return { toolCallId: call.id, content: '' };
+    });
+    await session.send('a');
+    await session.send('b');
+    const results = (): unknown[] => session.getMessages().filter((m) => m.role === 'assistant').map((m) => (m.segments!.find((s) => s.type === 'tool_call') as { result?: string }).result);
+    expect(results()).toEqual(['at work 1', 'at work 2']);
+    target.updateSegment('tool-call-1', { result: 'late' });
+    expect(results()).toEqual(['at work 1', 'late']);
+});

@@ -205,6 +205,9 @@ export interface AparteDeferredCall {
     agentName?: string;
     /** The server's continuation ticket, opaque to the page. */
     ticket?: string;
+    /** A tool of the page that has begun, then what it gave: as in `AparteToolCallSegment.deferred`. */
+    begun?: true;
+    outcome?: { content: string; structuredContent?: unknown; isError?: true };
 }
 
 export interface AparteMessage {

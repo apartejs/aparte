@@ -112,6 +112,7 @@ const notes = [];
 // contributes nothing here.
 const MANIFESTS = [
     ['@aparte/core', 'packages/core/dist/custom-elements.json'],
+    ['@aparte/kit', 'packages/plugins/kit/dist/custom-elements.json'],
     ['@aparte/plugin-approval', 'packages/plugins/approval/dist/custom-elements.json'],
     ['@aparte/plugin-artifacts', 'packages/plugins/artifacts/dist/custom-elements.json'],
     ['@aparte/plugin-ask-user', 'packages/plugins/ask-user/dist/custom-elements.json'],
@@ -126,6 +127,8 @@ function readElements() {
     /** @type {Record<string, {package: string, attributes: string[]}>} */
     const found = {};
     for (const [pkg, file] of MANIFESTS) {
+        // A package that is not in the tree has no element to miss.
+        if (!existsSync(at(dirname(dirname(file))))) continue;
         if (!existsSync(at(file))) {
             notes.push(`${pkg}: no manifest at ${file}, so its elements are not in this run — \`pnpm build\` generates it.`);
             continue;
@@ -153,11 +156,14 @@ function readElements() {
 
 // ── events ──────────────────────────────────────────────────────────────────
 const EVENT_MAP = 'packages/core/src/types/event-map.ts';
+const KIT_EVENT_MAP = 'packages/plugins/kit/src/element-map.ts';
 const TYPED_EVENT_FLOOR = 30;
 
 function readEvents() {
     const src = read(EVENT_MAP);
-    const typed = sorted(new Set([...src.matchAll(/^\s*'(aparte-[a-z0-9-]+)':\s*CustomEvent</gm)].map((m) => m[1])));
+    // The kit types the events of its own elements, in a map of its own.
+    const maps = src + (existsSync(at(KIT_EVENT_MAP)) ? read(KIT_EVENT_MAP) : '');
+    const typed = sorted(new Set([...maps.matchAll(/^\s*'(aparte-[a-z0-9-]+)':\s*CustomEvent</gm)].map((m) => m[1])));
     // The six detail-less names are declared in one sentence of this file's docblock, and
     // nowhere else: "…that is the whole exclusion: `a`, `b`, … are all dispatched as a bare
     // new CustomEvent(name)". Their NAMES freeze even though no `detail` types them, which
@@ -335,7 +341,8 @@ function readLocaleKeys() {
 
 // ── tokens ──────────────────────────────────────────────────────────────────
 const TOKEN_FLOOR = 250;
-const CORE_SRC = at('packages/core/src');
+/** Where the look is written: core, and the kit once it is in the tree. */
+const STYLED = [at('packages/core/src'), at('packages/plugins/kit/src')].filter(existsSync);
 const TOKEN_LINE = /^\s*(--aparte-[\w-]+)\s*:\s*(.+?);\s*(?:\/\*\s*(.*?)\s*\*\/)?\s*$/;
 
 /** `var(--x, default)` where the default may itself contain parens and commas. */
@@ -399,7 +406,7 @@ function readTokens() {
     // token core writes through `setProperty` is an internal channel, not a knob.
     const runtimeManaged = new Set();
     const componentRead = new Set();
-    for (const file of walkFiles(CORE_SRC)) {
+    for (const file of STYLED.flatMap((dir) => [...walkFiles(dir)])) {
         const text = readFileSync(file, 'utf8');
         for (const m of text.matchAll(/setProperty\(\s*['"](--aparte-[\w-]+)['"]/g)) runtimeManaged.add(m[1]);
         for (const name of readsIn(text)) componentRead.add(name);

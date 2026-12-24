@@ -117,7 +117,9 @@ defineLauncher();   // <aparte-launcher> now works on this page
 `import '@aparte/core'` defines every element as it loads. `@aparte/core/elements` defines none: it
 exports the class of an element (`AparteLauncher`) with the function that defines its tag, and your
 bundler keeps the ones you name. Take it on a page that shows one element without a chat. Calling a
-function twice is fine, and a tag something else has defined is left alone.
+function twice is fine, and a tag something else has defined is left alone. In React and Angular you
+call nothing: a component of `@aparte/react` and a directive of `@aparte/angular` define the element
+they draw.
 
 | Function | Defines |
 | --- | --- |

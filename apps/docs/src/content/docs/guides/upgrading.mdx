@@ -160,9 +160,13 @@ In TypeScript, a `Record` with a key for each value has one to add, and the comp
 `interrupted`, and `unread` for `AparteConversationStatus`, the conversation whose reply ended while another
 one was open.
 
+`client.stop()` is the page that goes, so a reply it cuts reads `'page'`, and what waited for an answer is asked
+again. A Stop button of yours calls `client.abort()`.
+
 ### A chat taken off the page cuts its reply
 
-A chat unmounted in the middle of a reply stops it and saves what had arrived, marked as interrupted. In 1.x
+A chat unmounted in the middle of a reply stops it and saves what had arrived, marked as interrupted. So does a
+chat in plain HTML once `unbind()` is called on its conversation controller. In 1.x
 the reply went on, paid for, and its end was saved nowhere. For a reply that outlives the chat, hold the
 conversation yourself and [show it in the chat](/guides/chat-session/#the-session-of-a-chat-on-the-page).
 
@@ -215,6 +219,10 @@ not run. Four things to check:
 with no tool, then a quiet line says the chat paused. The error card is gone for that case; a renderer
 set with `setErrorRenderer` still receives `MAX_TURNS_EXCEEDED`. On a server that pays for its tokens,
 `createAparteAgentHandler({ maxTurns: 10 })` keeps the old limit.
+
+The same end comes after three steps that make the same calls and read the same results. A tool the model
+asks until some work ends (`job_status`, still running) needs a `maxTurns` of its own to be asked more often:
+`maxTurns: 40` on the tool.
 
 ### A tool's input and output stay out of sight
 
@@ -293,6 +301,18 @@ One that names a single preset can import it alone and leave the others out of i
 
 `requestUserInput()` still rejects with an `AparteElicitationAbortError` named `AbortError` when a
 question ends without an answer. It is a plain `Error` now, not a `DOMException`.
+
+### Code follows the chat
+
+`setupShikiProvider()` with no `theme` colours code light in a light chat and dark in a dark one. It
+used one dark theme in both. To keep it:
+
+```ts
+setupShikiProvider({ theme: 'github-dark' });
+```
+
+Inside a shadow root of your own, name one theme too: a pair's colours come from a sheet in the
+document's head, which does not reach there, and the code would show in one colour.
 
 ### Anchor a test alias on `@aparte/core`
 

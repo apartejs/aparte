@@ -4,7 +4,7 @@
  * buttons fill, the shop's search box that asks the assistant, and the three modes
  * (src/templates/runtime.ts). The markup is Template.astro.
  */
-import { aparteGlobalConfig, AparteClient, AparteDirectTransport, APARTE_DEFAULT_LOCALE } from '@aparte/core';
+import { aparteGlobalConfig, AparteClient, AparteDirectTransport, APARTE_DEFAULT_LOCALE, sessionOf } from '@aparte/core';
 import type { AparteMessage } from '@aparte/core';
 import { setupAskUser } from '@aparte/plugin-ask-user';
 import { setupStreamingMarkdownProvider } from '@aparte/plugin-streaming-markdown';
@@ -64,7 +64,7 @@ new AparteClient().start();
 
 type Viewport = HTMLElement & { setMessages(messages: AparteMessage[]): void; appendMessage(message: AparteMessage): void };
 type Chat = HTMLElement & { viewport: Viewport | null };
-type Composer = HTMLElement & { setValue(value: string): void; submit(): void; streaming: boolean };
+type Composer = HTMLElement & { setValue(value: string): void; submit(): void };
 
 const root = document.querySelector<HTMLElement>('.shopping-assistant')!;
 const launcher = root.querySelector<HTMLElement & { open: boolean }>('aparte-launcher')!;
@@ -100,12 +100,12 @@ root.querySelector<HTMLFormElement>('.sa-search')!.addEventListener('submit', (e
     event.preventDefault();
     const field = (event.currentTarget as HTMLFormElement).elements.namedItem('q') as HTMLInputElement;
     const question = field.value.trim();
-    // While a reply streams, `submit()` would stop it; while a question holds the composer, it
-    // would answer it. Neither is what a search means.
-    if (!question || composer.streaming || chat.querySelector('.aparte-elic-option')) return;
+    if (!question) return;
     showAssistant();
-    composer.setValue(question);
-    composer.submit();
+    suggestions.hidden = true;
+    // Sent through the chat's session: what the customer was writing stays in the composer, and a
+    // search made during a reply waits its turn.
+    void sessionOf(chat)?.send(question);
     field.value = '';
 });
 root.querySelector('[data-sa-ask]')!.addEventListener('click', () => {

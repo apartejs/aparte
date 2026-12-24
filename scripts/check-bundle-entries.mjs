@@ -116,12 +116,14 @@ const CONTRACTS = [
         why: 'what a kit of components brings with it, and that alone: an element of core here would ship '
             + 'with every kit, beside the copy the page already has',
     },
+    // React's components and Angular's directives each define their element, by a name of `/elements`;
+    // Vue and Svelte write the tag by hand.
     ...[
-        ['react/dist/index.js', ['@aparte/core', 'react', 'react-dom', 'react/jsx-runtime'], /\/react\/dist\/kit\.js/],
+        ['react/dist/index.js', ['@aparte/core', '@aparte/core/elements', 'react', 'react-dom', 'react/jsx-runtime'], /\/react\/dist\/kit\.js/],
         ['vue/dist/index.js', ['@aparte/core', 'vue'], /\/vue\/dist\/kit\.js/],
         ['svelte/dist/index.js', ['@aparte/core', 'svelte', 'svelte/store'], /\/svelte\/dist\/kit\//],
         ['svelte/dist/runes/index.js', ['@aparte/core', 'svelte', 'svelte/store'], /\/svelte\/dist\/kit\//],
-        ['angular/dist/fesm2022/aparte-angular.mjs', ['@aparte/core', '@angular/core', '@angular/common', 'rxjs', 'tslib'], /aparte-angular-kit\.mjs/],
+        ['angular/dist/fesm2022/aparte-angular.mjs', ['@aparte/core', '@aparte/core/elements', '@angular/core', '@angular/common', 'rxjs', 'tslib'], /aparte-angular-kit\.mjs/],
     ].map(([file, allowed, never]) => ({
         file: `packages/wrappers/${file}`,
         bareOnly: true,

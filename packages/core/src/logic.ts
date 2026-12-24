@@ -22,7 +22,7 @@ export type {
     AparteModelConfig, AparteModelReasoning, AparteReasoningOption, ModelLoadProgress, ModelStatus,
 } from './types/model-provider.js';
 export type {
-    AparteApprovalPolicy, AparteApprovalRuling, AparteTool, AparteToolCall, AparteToolContext, AparteToolHandler,
+    AparteApprovalPolicy, AparteApprovalRuling, AparteApprovalScope, AparteTool, AparteToolCall, AparteToolContext, AparteToolHandler,
     AparteToolResult, AparteToolRun, AparteTurnContext,
 } from './types/tools.js';
 export type {

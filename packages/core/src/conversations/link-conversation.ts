@@ -64,8 +64,16 @@ export function linkConversation(session: AparteChatSession, manager: AparteConv
     store.keeper = keeper;
     enrol(manager, keeper, true);
     off.push(() => enrol(manager, keeper, false));
-    /** Once the turn wrote its end, which follows the event that says it. */
-    const writeSoon = (): void => { void Promise.resolve().then(() => (over ? undefined : keeper.write())); };
+    let soon = false;
+    /** Once the turn wrote its end, which follows the event that says it; and once for all that changes in the same breath: a list set whole is a change a message. */
+    const writeSoon = (): void => {
+        if (soon) return;
+        soon = true;
+        void Promise.resolve().then(() => {
+            soon = false;
+            return over ? undefined : keeper.write();
+        });
+    };
 
     const show = (record: Transcript): void => {
         keeper.loading = true;
@@ -143,11 +151,10 @@ export function linkConversation(session: AparteChatSession, manager: AparteConv
     const dispose = (): void => {
         if (over) return;
         over = true;
-        keeper.turnEnded();
-        const cut = keeper.writing();
         // Now, while the reply stands as it came; and once more if its conversation is still being created.
-        if (creating) void creating.then(() => keeper.write(cut));
-        else void keeper.write(cut);
+        const id = keeper.id ?? (creating ? store.conversationId : null);
+        if (id !== null) void keeper.last(id, keeper.writing());
+        if (creating) void creating.then(() => keeper.write());
         for (const stop of off.splice(0)) stop();
         if (store.keeper === keeper) store.keeper = null;
     };

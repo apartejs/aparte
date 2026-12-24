@@ -20,9 +20,12 @@ import { resolveConfig, attachConfig, configOn, detachConfig } from '../config/c
 import { cssEscape } from '../utils/css-escape.js';
 import { KeptBubble } from '../utils/kept-bubble.js';
 import { isAwaitingReply } from '../utils/is-awaiting-reply.js';
+import { holdChat } from '../utils/held-chats.js';
 import { chatIdOf, dispatchChatEvent } from '../interop/chat-events.js';
 import { givenSession } from '../client/chat-parts.js';
 import { attachSession } from '../client/attach-session.js';
+import { savedCopy } from '../conversations/conversation-keeper.js';
+import { internalsOf } from '../session/session-internals.js';
 import type { AparteChatSession } from '../types/session.js';
 import { dispatchLifecycleEvent } from '../client/lifecycle-events.js';
 import { gateGlide } from '../components/chat/glide-gate.js';
@@ -225,6 +228,16 @@ export class AparteChatHost {
     private _dirty = false;
     /** Inside a load: the list is handed over once, at the end. */
     private _loading = false;
+    /** The messages of its conversation are on their way: the chat is empty meanwhile, and that is news to nobody. */
+    private _waits = false;
+    /** The store kept more than the parent's copy: it is the store that is read, until the framework has it. */
+    private _refused = false;
+    /**
+     * The messages of the last conversations this chat left, by id. A list made of nothing else is a late copy of one
+     * of them. A set of its own, never read from the store: Angular asks {@link takeEcho} within the computation the
+     * store would read.
+     */
+    private _left: ReadonlySet<string>[] = [];
     /** Handle of the scheduled coalesced sync, or null when none is pending. */
     private _flushHandle: number | null = null;
 
@@ -262,7 +275,11 @@ export class AparteChatHost {
     private _showStore(store: ChatStore): void {
         // A token stream of the one before goes on where it writes, or was stopped with it.
         this._streamAbort = undefined;
-        this._beginConversationSwap();
+        if (this._store.conversationId !== null) this._left = [new Set(this._store.getAllMessages().map((m) => m.id)), ...this._left].slice(0, 8);
+        this._here(store.getAllMessages());
+        // The one place where the field is emptied: a conversation is left for another. Not for the one this chat
+        // was waiting for, which finds what was typed meanwhile.
+        this._beginConversationSwap(this._owed === null);
         giveStore(this.binding.viewport, store);
         this._projected = this.binding.getMessages();
         this._draw(store);
@@ -304,12 +321,25 @@ export class AparteChatHost {
     takeEcho(list: AparteMessage[]): boolean {
         const i = this._pendingEchoes.indexOf(list);
         if (i < 0) {
-            if (this._followingId) return true;
+            if (this._followingId || this.ofOneLeft(list)) return true;
             this._pendingEchoes.length = 0;
             return false;
         }
         this._pendingEchoes.splice(0, i + 1);
         return true;
+    }
+
+    /**
+     * @internal Whether a list the parent hands back is of a conversation this chat has left, and not of the one it
+     * shows: a save that took its time. Only where the one shown is kept, which it would be written over: in a new
+     * chat, an app may put them back.
+     */
+    ofOneLeft(list: readonly { readonly id: string }[]): boolean {
+        return this._store.conversationId !== null && list.length > 0 && this._left.some((ids) => list.every((m) => ids.has(m.id)));
+    }
+    /** These messages are shown here again. */
+    private _here(messages: readonly AparteMessage[]): void {
+        if (messages.length > 0) this._left = this._left.filter((ids) => !messages.some((m) => ids.has(m.id)));
     }
 
     // ── lifecycle ──────────────────────────────────────────────────────────
@@ -338,6 +368,7 @@ export class AparteChatHost {
         }
 
         this._projected = null;
+        this._letGo = holdChat(this.binding.host);
         this._draw(storeOf(this.binding.viewport) ?? this._store);
         this._teardown.push(() => this._leaveStore());
         this._installHostMethods(host);
@@ -346,6 +377,8 @@ export class AparteChatHost {
         // `centerWhenEmpty` slides only once a person is in the page (see glide-gate.ts).
         this._teardown.push(gateGlide(host));
         this._installViewportListeners();
+        this._hearConfig();
+        this._teardown.push(() => this._deafConfig());
         // Before the controller, which would open a conversation in a chat that shows a session.
         this._attach();
         this._createController(host);
@@ -355,17 +388,19 @@ export class AparteChatHost {
 
     unbind(): void {
         if (!this._bound) return;
-        this._bound = false;
+        this._remember();
+        // Read before a token stream of this host's is stopped, which writes its last words first.
+        const cut = this._store.busy && !givenSession(this.binding.host) ? this._store.streamingId : null;
         this.stopTokenStream();
-        const store = this._store;
+        this._tellTheCut(cut);
+        this._bound = false;
         for (const off of this._teardown.splice(0)) {
             try { off(); } catch { /* ignore */ }
         }
         this._unbindController?.();
         this._unbindController = undefined;
-        // Nothing shows this reply any more, nor saves its end: what came is saved, by the line above. One
-        // of a session the app gave goes on: it is the app's.
-        if (!givenSession(this.binding.host)) store.stop('page');
+        // Its reply was cut, and nobody heard its end: a chat taken back writes nothing.
+        this._setStreamingId(null, true);
         // It empties the chat, and the parent's list is not the chat's to empty any more.
         this._gone = true;
         this._detach?.();
@@ -373,6 +408,45 @@ export class AparteChatHost {
         this._gone = false;
         this._controller = undefined;
         if (this.options.config) detachConfig(this.binding.host);
+        this._letGo?.();
+        this._letGo = undefined;
+    }
+
+    private _letGo: (() => void) | undefined;
+
+    /**
+     * What this chat shows, for the next {@link bind}: a framework may let go of a chat and take the same
+     * elements back (React runs its effects again, for an `<Activity>` shown again). It opens there, and
+     * what the person was typing, still in the field, stays.
+     */
+    private _remember(): void {
+        this._cameFrom = null;
+        if (givenSession(this.binding.host)) return;
+        // None shown is a new chat, picked in a list no prop hears of; or one still on its way.
+        this._cameFrom = this.getConversationId();
+        // Still being created: the app was not told of it, and whoever would tell it is let go of.
+        if (this._controller?.activeId === null) this._untold = this._controller.pendingId;
+        this._conversationId = this._cameFrom ?? this._owed;
+    }
+    private _cameFrom: string | null = null;
+    /** The conversation this chat was creating when it was let go of: told once it is taken back. */
+    private _untold: string | null = null;
+
+    /**
+     * The reply being written is cut with this chat, once nobody listens any more: the parent's list says it
+     * now, as the saved conversation does. Left as it was, it held a reply still running for ever, which a
+     * chat given that list drew so, and the model was never sent. One of a session the app gave goes on, and
+     * an app's own loop says its own end.
+     */
+    private _tellTheCut(id: string | null): void {
+        if (id === null) return;
+        const list = this._store.getMessages().map((message) => {
+            const kept = savedCopy(message, message.id === id);
+            // One paused for a server's answer is not cut: its pause is kept.
+            return message.id === id && kept.interrupted ? { ...kept, status: 'completed' as const } : kept;
+        });
+        this.binding.setMessages(list);
+        this.binding.onMessagesChange?.(list);
     }
 
     // ── streaming state ────────────────────────────────────────────────────
@@ -450,6 +524,7 @@ export class AparteChatHost {
         if (!this._bound || this.options.session?.config instanceof AparteConfig) return;
         this._followConfig();
         this._controller?.followConfig();
+        this._openOwed();
     }
 
     private _followConfig(): void {
@@ -457,6 +532,13 @@ export class AparteChatHost {
         if (configOn(host) === config) return;
         if (config) attachConfig(host, config);
         else detachConfig(host);
+        this._hearConfig();
+    }
+    private _deafConfig: () => void = () => {};
+    /** A conversation asked for before its manager was registered opens when it is (`setConversationManager`), in a chat still empty. */
+    private _hearConfig(): void {
+        this._deafConfig();
+        this._deafConfig = resolveConfig(this.binding.host).subscribe(() => { if (this._store.headId === null) this._openOwed(); });
     }
 
     // ── session ────────────────────────────────────────────────────────────
@@ -475,12 +557,15 @@ export class AparteChatHost {
         if (session === this.options.session) return;
         this.options.session = session;
         if (!this._bound) return;
+        // The conversation it takes the place of is shown again once the session goes, for a chat that was given one.
+        if (this._conversationId !== null && !givenSession(this.binding.host)) this._owed = this.getConversationId() ?? this._owed;
         // A parent that changes both in one render: its list is not written in the session that is left.
         this._projected = this.binding.getMessages();
         this._detach?.();
         this._detach = undefined;
         this._followConfig();
         this._attach();
+        this._openOwed();
     }
 
     private _attach(): void {
@@ -489,9 +574,22 @@ export class AparteChatHost {
         const list = this.binding.getMessages();
         // The parent's own, and not what this chat drew before, or this session in a mount before this one.
         const theirs = list !== this._projected && list.some((message) => !session.getMessage(message.id));
-        const beside = [...(this._conversationId !== null ? ['conversationId'] : []), ...(theirs ? ['messages'] : [])];
-        if (beside.length > 0) console.warn(`[aparte] This chat shows a session, and does not read what is given beside it: ${beside.join(', ')}. The session holds the messages; give it a conversation with linkConversation().`);
-        this._detach = attachSession(this.binding.host, session);
+        // Once the render is over: the conversation may be taken back in it, after the session is given.
+        queueMicrotask(() => {
+            if (!this._bound || this.options.session !== session) return;
+            const beside = [...(this._conversationId !== null ? ['conversationId'] : []), ...(theirs ? ['messages'] : [])];
+            if (beside.length > 0) console.warn(`[aparte] This chat shows a session, and does not read what is given beside it: ${beside.join(', ')}. The session holds the messages; give it a conversation with linkConversation().`);
+        });
+        // Closed by whoever made it, often as the chat leaves: what empties the chat then is not the parent's
+        // list to hear of. If the chat is still there once that is done, it is.
+        const { onDispose } = internalsOf(session);
+        const quiet = onDispose(() => { this._gone = true; });
+        const detach = attachSession(this.binding.host, session);
+        const after = onDispose(() => {
+            this._gone = false;
+            queueMicrotask(() => { if (this._bound && this.options.session === session) this._report(this._project()); });
+        });
+        this._detach = () => { quiet(); after(); detach(); };
     }
 
     // ── conversation ───────────────────────────────────────────────────────
@@ -503,7 +601,38 @@ export class AparteChatHost {
      */
     setConversationId(id: string | null): Promise<void> {
         this._conversationId = id;
-        return this._controller?.setConversationId(id) ?? Promise.resolve();
+        const controller = this._controller;
+        if (!controller) return Promise.resolve();
+        this._asked(id);
+        if (this._nextConfig && id !== controller.activeId && !givenSession(this.binding.host)) {
+            // A config waits for the end of a reply this chat now leaves: the conversation is left with the one
+            // it had, and what opens is the new one's.
+            void controller.setConversationId(null);
+            this._takeNextConfig();
+        }
+        const opening = controller.setConversationId(id);
+        this._owed = id === controller.activeId || id === controller.pendingId ? null : id;
+        return opening;
+    }
+
+    /**
+     * The conversation this chat was asked for and could not show yet: a session was in its place, or the
+     * config that knows it had not come. A framework hands over the props of one render in an order of its
+     * own, so what was asked too early is asked again when what it waited for arrives.
+     */
+    private _owed: string | null = null;
+    /** Another one is asked for, "none" included: the one waited for is not to open any more. */
+    private _asked(id: string | null): void { if (id !== this._owed) this._owed = null; }
+    private _openOwed(): void {
+        const id = this._owed, controller = this._controller;
+        if (id === null || !controller || givenSession(this.binding.host)) return;
+        const manager = resolveConfig(this.binding.host).getConversationManager();
+        const shows = controller.activeId !== null || controller.pendingId !== null;
+        // Not known there either: a chat that has nothing to open is left as it is.
+        if (!shows && (!manager || (manager.initialized && !manager.conversations.some((one) => one.id === id)))) return;
+        // Owed until it is shown: a manager that still reads its list opens it later.
+        if (shows) this._owed = null;
+        else void this.setConversationId(id);
     }
 
     /**
@@ -532,8 +661,15 @@ export class AparteChatHost {
         }
         this._followingId = true;
         queueMicrotask(() => { this._followingId = false; });
-        if (id === controller.activeId || (id !== null && id === controller.pendingId)) return Promise.resolve();
-        return this.setConversationId(id);
+        const { activeId, pendingId } = controller;
+        // "None" is the new chat that is shown, its first question sent or not, unless the app had named the
+        // conversation that question creates: then it is one to leave.
+        const shown = id === null ? activeId === null && (pendingId === null || this._conversationId !== pendingId) : id === activeId || id === pendingId;
+        // Under a session, what the chat is given waits for the session to go; and one asked for before, on its
+        // way still, is not to open once another word is given, "none" included.
+        if (!shown || this._owed !== null || givenSession(this.binding.host)) return this.setConversationId(id);
+        this._conversationId = id;
+        return Promise.resolve();
     }
 
     /** Within the render that changed the conversation. */
@@ -559,7 +695,10 @@ export class AparteChatHost {
             // user intent — deliberately NOT emitted as `messagesChange` to
             // avoid a feedback loop with hosts using a two-way `messages` input.
             setMessages: (msgs) => {
-                this._beginConversationSwap();
+                this._owed = null;
+                this._beginConversationSwap(false);
+                this._cameFrom = null;
+                this._here(msgs);
                 this._vp()?.resetSpacer?.();
                 this._loading = true;
                 try {
@@ -572,11 +711,17 @@ export class AparteChatHost {
             },
             appendMessage: (msg) => this.appendMessage(msg),
             getMessages: () => this.getMessages(),
-            clearMessages: (options) => this.clearMessages(options),
+            clearMessages: (options) => { this._beginConversationSwap(false); this._empty(options); },
             exportTree: () => this._store.exportTree(),
             importTree: (tree) => {
-                if (this._drawn()) this._vp()!.importTree!(tree);
-                else { this._store.importTree(tree); this._project(); }
+                this._here(tree.messages.map((node) => node.message));
+                // Emptied first, then filled: one change for the parent, not two.
+                const waits = this._waits;
+                this._waits = true;
+                try {
+                    if (this._drawn()) this._vp()!.importTree!(tree);
+                    else { this._store.importTree(tree); this._project(); }
+                } finally { this._waits = waits; }
             },
             // The framework's list arrives at its render, so a save that must see a write
             // the app made to its own store (a compaction through `resolveTarget`) waits for it.
@@ -589,6 +734,7 @@ export class AparteChatHost {
             // the composer shut. A binding that cannot hear it has no other way to know,
             // and there the attribute stays the host's to write.
             setLoading: (on) => {
+                this._waits = on;
                 if (this.binding.onLoadingChange) this.binding.onLoadingChange(on);
                 else this._vp()?.setLoading?.(on);
             },
@@ -601,11 +747,15 @@ export class AparteChatHost {
             },
         });
         this._unbindController = this._controller.bind();
-        void this._controller.setConversationId(this._conversationId);
+        void this.setConversationId(this._conversationId);
+        const untold = this._untold;
+        this._untold = null;
+        // Once the render is over, which may name another one.
+        if (untold !== null) queueMicrotask(() => { if (this._bound && untold === this.getConversationId()) this.options.onConversationCreated?.(untold); });
     }
 
-    /** Drop transient streaming state so a new conversation starts clean. */
-    private _beginConversationSwap(): void {
+    /** Drop transient streaming state so a new conversation starts clean. `another`: it takes the place of one that is left. */
+    private _beginConversationSwap(another = true): void {
         // Drop pending stream chunks: they belong to the conversation being left,
         // and its bubbles already show them.
         this._cancelFlush();
@@ -615,7 +765,9 @@ export class AparteChatHost {
         this._renderedIds.clear();
         // The message a summary was being written onto belongs to the chat being left.
         this._checkpointState.clear();
-        this.binding.resetComposer?.();
+        // The conversation this chat showed before it was let go of, on its way back: the draft is of this one.
+        const open = this._controller?.activeId ?? null;
+        if (another && (this._cameFrom === null || (open !== null && open !== this._cameFrom))) this.binding.resetComposer?.();
     }
 
     // ── host method surface (also installed on the host element) ───────────
@@ -653,7 +805,14 @@ export class AparteChatHost {
         const list = this.binding.getMessages();
         if (list === this._projected) return;
         this._projected = list;
-        this._store.adopt(list);
+        this._refused = this._store.adopt(list);
+        // The framework draws what the store kept, and not the older copy. Its parent is not told of it, or it would
+        // hand the copy back for ever; of a word that waits for its frame, it is, as ever.
+        if (this._refused) queueMicrotask(() => {
+            if (!this._bound || !this._refused) return;
+            const waits = this._dirty, now = this._hand(this._store.getMessages());
+            if (waits) this._report(now);
+        });
         // The app wrote it: its last reply may have a call that waits, or no longer.
         this._vp()?.setTranscriptBusy?.(this._streamingId !== null);
     }
@@ -665,6 +824,7 @@ export class AparteChatHost {
 
     private _hand(list: AparteMessage[]): AparteMessage[] {
         this._cancelFlush();
+        this._refused = false;
         this._projected = list;
         // A framework may push the list back down into the viewport: that is no change to hear.
         const loading = this._loading;
@@ -683,7 +843,8 @@ export class AparteChatHost {
                 return;
             case 'cleared':
                 // By a session (`setMessages([])`), or one that was let go of. Through the host, the list is written by whoever clears.
-                if (this.binding.getMessages().length > 0) this._report(this._project());
+                // Nor while the messages of its conversation are on their way: the parent would hand an empty list back over them.
+                if (this.binding.getMessages().length > 0 && !this._waits) this._report(this._project());
                 return;
             case 'conversation':
             case 'usage':         // recorded with `aparte-message-done`
@@ -834,7 +995,7 @@ export class AparteChatHost {
     /** Read the current message list. */
     getMessages(): AparteMessage[] {
         this._pull();
-        return this._dirty ? this._store.getMessages() : this.binding.getMessages();
+        return this._dirty || this._refused ? this._store.getMessages() : this.binding.getMessages();
     }
 
     /**
@@ -844,6 +1005,9 @@ export class AparteChatHost {
      */
     clearMessages(options?: { revokeAttachments?: boolean }): void {
         this._beginConversationSwap();
+        this._empty(options);
+    }
+    private _empty(options?: { revokeAttachments?: boolean }): void {
         this._vp()?.clearAll?.(options);
         if (!this._drawn()) this._store.clear();
         this._project();
@@ -1140,11 +1304,26 @@ export class AparteChatHost {
             this.binding.onTypingChange?.(false);
             this._setStreamingId(null, e.type === 'aparte-message-aborted');
         };
+        // The parent that holds the list is told once what the conversation opened holds, with versions (it is by
+        // then) or without: from here on, an older list of its own is known for one.
+        const onLoaded = (): void => {
+            const now = this.binding.getMessages();
+            if (this._pendingEchoes.at(-1) !== now) this._report(now);
+        };
+        // Picked in a list no prop hears of. Before the controller's own listener, which opens it.
+        const onSelect = (e: Event): void => {
+            const { id = null, targetId } = (e as CustomEvent<{ id?: string | null; targetId?: string } | undefined>).detail ?? {};
+            if ((!targetId || targetId === this.binding.hostId) && !givenSession(host)) this._asked(id);
+        };
         host.addEventListener('aparte-message-start', onStart);
         host.addEventListener('aparte-message-done', onDone);
         host.addEventListener('aparte-message-error', onEnd);
         host.addEventListener('aparte-message-aborted', onEnd);
+        host.addEventListener('aparte-conversation-loaded', onLoaded);
+        window.addEventListener('aparte-conversation-select', onSelect);
         this._teardown.push(() => {
+            host.removeEventListener('aparte-conversation-loaded', onLoaded);
+            window.removeEventListener('aparte-conversation-select', onSelect);
             host.removeEventListener('aparte-message-start', onStart);
             host.removeEventListener('aparte-message-done', onDone);
             host.removeEventListener('aparte-message-error', onEnd);

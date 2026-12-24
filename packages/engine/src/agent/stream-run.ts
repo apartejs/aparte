@@ -185,6 +185,9 @@ export interface StreamRunOptions {
      * `content` is the field that moved here, and the failure is louder than it was:
      * a snapshot no longer loses a trailing clause, it loses the whole sentence the
      * assistant said before it called anything.
+     *
+     * A request that ends on the model's own words (a reply carried on) opens its first envelope with
+     * them: it takes the place of that message in a history you keep.
      */
     onHistoryAppend?: (message: StreamAgentMessage) => void;
     /**
@@ -382,6 +385,8 @@ export async function runStreamAgent(opts: StreamRunOptions): Promise<StreamUsag
                 stillPending.push({ toolCallId: call.id, name: call.name, input: call.input, reason: queuedReason(call, toolConfigLookup) });
                 continue;
             }
+            // It waited behind the one before it: from here on it runs, and its row says so.
+            if (i > 0 && !given) emitter({ type: 'tool-running', toolCallId: call.id });
             let verdict: CallVerdict;
             try {
                 verdict = await processCall(call, ctx);
@@ -425,18 +430,17 @@ export async function runStreamAgent(opts: StreamRunOptions): Promise<StreamUsag
      * has ids minted per stream (openai-compat for a server that sends none) starts again at the
      * same id on the next model call. Either way the second call's result was written onto the
      * first call's row, the second row stayed pending, and the next request filed both answers
-     * under one id. So the ids are the reply's: every call of this run, and the calls the request
-     * already carries after the person's last message (a resume's, made before the pause). An
-     * earlier reply's ids are left alone: its rows are in another message. A repeat is renamed
-     * rather than refused — the model asked for both.
+     * under one id. So an id is the request's: no call of this run takes one the request already
+     * carries, an earlier reply's included. Some vendors refuse two calls under one id wherever they
+     * are (Anthropic), and a conversation may go on with one. A repeat is renamed rather than
+     * refused — the model asked for both.
      */
-    const lastPerson = messages.map((m) => m.role).lastIndexOf('user');
-    const idsThisReply = new Set<string>(messages.slice(lastPerson + 1).flatMap((m) => (m.role === 'assistant' ? (m.toolCalls ?? []).map((c) => c.id) : [])));
+    const idsTaken = new Set<string>(messages.flatMap((m) => (m.role === 'assistant' ? (m.toolCalls ?? []).map((c) => c.id) : [])));
     const uniqueCallId = (raw: string): string => {
         let id = raw;
         // `_`, not `#`: the id goes back to the vendor, and Anthropic takes only `[a-zA-Z0-9_-]`.
-        for (let n = 2; idsThisReply.has(id); n++) id = `${raw}_${n}`;
-        idsThisReply.add(id);
+        for (let n = 2; idsTaken.has(id); n++) id = `${raw}_${n}`;
+        idsTaken.add(id);
         return id;
     };
 
@@ -587,6 +591,8 @@ export async function runStreamAgent(opts: StreamRunOptions): Promise<StreamUsag
          * outright. A reference cannot be guessed wrong.
          */
         let envelope: StreamAgentMessage | null = null;
+        /** What the request already said for the model, when it ends on it. */
+        let carried = '';
         /*
          * A call is DECLARED in the envelope only once it is committed to producing
          * a `tool` message — at the three sites that append one right after. It used
@@ -599,7 +605,13 @@ export async function runStreamAgent(opts: StreamRunOptions): Promise<StreamUsag
         const declareCall = (call: StreamToolCall): void => {
             toolCallsThisTurn.push(call);
             if (envelope) return;
-            envelope = { role: 'assistant', content: precedingText.trim(), toolCalls: toolCallsThisTurn };
+            // The request ended on the reply so far, which this step carried on: one message, not two in a row.
+            const cut = messages.at(-1);
+            if (cut?.role === 'assistant' && !cut.toolCalls?.length && typeof cut.content === 'string') {
+                carried = cut.content;
+                messages.pop();
+            }
+            envelope = { role: 'assistant', content: (carried + precedingText).trim(), toolCalls: toolCallsThisTurn };
             append(envelope);
         };
         /*
@@ -612,7 +624,7 @@ export async function runStreamAgent(opts: StreamRunOptions): Promise<StreamUsag
          * exactly this reason, the way `toolCalls` is.
          */
         const syncEnvelopeText = (): void => {
-            if (envelope) envelope.content = precedingText.trim();
+            if (envelope) envelope.content = (carried + precedingText).trim();
         };
 
         // ── inner (SSE) loop — manual iteration so we can abort around each read.
@@ -842,7 +854,9 @@ export async function runStreamAgent(opts: StreamRunOptions): Promise<StreamUsag
         // The step's calls and what they gave, against the step before.
         if (sawToolUse && continueLoop && closing === undefined && !signal.aborted) {
             const print = JSON.stringify([toolCallsThisTurn.map((c) => [c.name, c.input]), messages.slice(-toolCallsThisTurn.length).map((m) => m.content)]);
-            same = print === lastPrint ? same + 1 : 1;
+            // A tool with a limit of its own may be asked the same thing until some work ends: that limit is its bound.
+            const waiting = toolCallsThisTurn.some((c) => toolConfigLookup?.(c.name)?.maxTurns !== undefined);
+            same = print === lastPrint && !waiting ? same + 1 : 1;
             lastPrint = print;
             const repeats = same >= SAME_STEP_LIMIT;
             if (repeats && turns < maxTurns && background.pending()) {

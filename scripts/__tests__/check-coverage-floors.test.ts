@@ -118,7 +118,7 @@ describe('grading the floors', () => {
         expect(raises).toEqual([]);
     });
 
-    it('writes the raise locally and goes on, and refuses it in CI', async () => {
+    it('writes the raise locally and goes on, refuses it in CI, and says it on the way to `next`', async () => {
         const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = await import('node:fs');
         const { tmpdir } = await import('node:os');
         const { spawnSync } = await import('node:child_process');
@@ -128,7 +128,7 @@ describe('grading the floors', () => {
             mkdirSync(join(dir, 'coverage'));
             writeFileSync(join(dir, 'vitest.config.ts'), config);
             writeFileSync(join(dir, 'coverage', 'coverage-summary.json'), JSON.stringify({ 'packages/a/src/x.ts': entry(90, 66) }));
-            const { CI: _ci, GITHUB_ACTIONS: _gh, ...rest } = process.env;
+            const { CI: _ci, GITHUB_ACTIONS: _gh, GITHUB_BASE_REF: _base, GITHUB_REF_NAME: _ref, ...rest } = process.env;
             const out = spawnSync(process.execPath, [script], { cwd: dir, env: { ...rest, ...env }, encoding: 'utf8' });
             const written = readFileSync(join(dir, 'vitest.config.ts'), 'utf8');
             rmSync(dir, { recursive: true, force: true });
@@ -144,6 +144,14 @@ describe('grading the floors', () => {
         expect(ci.status).toBe(1);
         expect(ci.stderr).toMatch(/Raise it to 89/);
         expect(ci.written, 'CI leaves the config alone').toBe(config);
+
+        // On the way to `next`, a floor to raise is said, and stops nobody. Below its floor still fails.
+        const toNext = run({ CI: 'true', GITHUB_BASE_REF: 'next' });
+        expect(toNext.status, toNext.stderr).toBe(0);
+        expect(toNext.stdout).toMatch(/::warning[^\n]*::packages\/a\/src\/\*\* lines: \d+ -> 89/);
+        expect(toNext.written).toBe(config);
+        expect(run({ CI: 'true', GITHUB_REF_NAME: 'next' }).status, 'the run of `next` itself').toBe(0);
+        expect(run({ CI: 'true', GITHUB_BASE_REF: 'main', GITHUB_REF_NAME: 'next' }).status, '`next` on its way to `main`').toBe(1);
     });
 
     it('fails a glob that matched no file', async () => {

@@ -149,10 +149,24 @@
   const serverRender = typeof window === 'undefined';
   let viewportRef: HTMLElement;
   let composerRef: HTMLElement;
-  let internalMessages: AparteMessage[] = [...messages];
+  // A session given from the start says what the first render holds, a server's included.
+  let internalMessages: AparteMessage[] = [...(session && messages.length === 0 ? session.getMessages() : messages)];
   let typingActive = isTyping;
   let host: AparteChatHost | null = null;
   let teardown: (() => void) | null = null;
+
+  // A new `config`: the host moves the chat to it once the turn in flight has ended, and the
+  // labels follow the new one's language. Through a function, so the statement depends on the
+  // prop alone: it runs before mount (no host yet, onMount subscribes), then on each new value.
+  // Before the conversation: one of the new config's own is asked of the manager that holds it.
+  function followConfig(next: AparteConfig | undefined) {
+    if (!host) return;
+    host.setConfig(next);
+    unsubscribeLocale?.();
+    unsubscribeLocale = (next ?? aparteGlobalConfig).subscribe(() => { localeTick += 1; });
+    localeTick += 1;
+  }
+  $: followConfig(config);
 
   // Conversation id changes (initial value loaded by the host on bind). The host opens it, unless
   // it is the conversation the chat already shows or is creating — the id handed back from
@@ -182,18 +196,6 @@
   // Controlled typing indicator (host may flip it off on the first token).
   let lastTyping = isTyping;
   $: if (isTyping !== lastTyping) { lastTyping = isTyping; typingActive = isTyping; }
-
-  // A new `config`: the host moves the chat to it once the turn in flight has ended, and the
-  // labels follow the new one's language. Through a function, so the statement depends on the
-  // prop alone: it runs before mount (no host yet, onMount subscribes), then on each new value.
-  function followConfig(next: AparteConfig | undefined) {
-    if (!host) return;
-    host.setConfig(next);
-    unsubscribeLocale?.();
-    unsubscribeLocale = (next ?? aparteGlobalConfig).subscribe(() => { localeTick += 1; });
-    localeTick += 1;
-  }
-  $: followConfig(config);
 
   // Reconcile bubbles after the rendered list changes (host queries the DOM).
   $: if (host && internalMessages) { void tick().then(() => host?.syncBubbles()); }

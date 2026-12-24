@@ -35,7 +35,13 @@ function mountTemplate<V>(
     view: V,
 ): AparteMountedView<V> {
     const ref: EmbeddedViewRef<{ $implicit: V }> = container.createEmbeddedView(template, { $implicit: view });
-    ref.detectChanges();
+    try {
+        ref.detectChanges();
+    } catch (error) {
+        // Left where its template is declared, half drawn, it throws again at every check of the app.
+        ref.destroy();
+        throw error;
+    }
     for (const node of ref.rootNodes as Node[]) host.appendChild(node);
     return {
         update: (next) => {

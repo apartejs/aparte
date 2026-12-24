@@ -9,14 +9,11 @@
  * the handle shows a short grip in the middle — the convention of every editor's split.
  */
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { coreRoot } from './read-stylesheet.js';
+import { sheet } from './read-stylesheet.js';
 
-const STYLES = resolve(coreRoot(), 'src/styles');
 const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, ' ');
-const theme = strip(readFileSync(resolve(STYLES, 'theme.css'), 'utf8'));
-const split = strip(readFileSync(resolve(STYLES, 'shell/split.css'), 'utf8'));
+const theme = strip(sheet('theme.css'));
+const split = strip(sheet('shell/split.css'));
 const rule = (selector: string) => {
     for (const m of split.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
         if (m[1]!.split(',').map((s) => s.trim()).includes(selector)) return m[2]!;

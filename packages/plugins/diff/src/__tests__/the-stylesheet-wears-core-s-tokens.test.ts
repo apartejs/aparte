@@ -60,6 +60,16 @@ describe('the stylesheet', () => {
         }
     });
 
+    it('lays the tint of a line over its code, whatever ground the highlighter gave it', () => {
+        // Under it, the green and the red stopped at the marker. On the row, so that an app's own
+        // `background` there replaces it, and inherited by the code that has a ground of its own.
+        for (const [kind, knob] of [['add', 'added'], ['del', 'removed']]) {
+            const rule = css.slice(css.indexOf(`.aparte-diff-line[data-kind='${kind}'] {`)).split('}')[0]!;
+            expect(rule, kind).toMatch(new RegExp(`background:\\s*linear-gradient\\(var\\(--aparte-diff-${knob}-bg, `));
+        }
+        expect(css).toMatch(/\.aparte-diff-line__code:not\(\[class='aparte-diff-line__code'\]\)\s*\{\s*background-image:\s*inherit/);
+    });
+
     it('uses logical properties, so a right-to-left page holds', () => {
         expect(css).not.toMatch(/(?:margin|padding|border)-(?:left|right)\b|(?:^|[;{\s])(?:left|right)\s*:|text-align\s*:\s*(?:left|right)/);
     });

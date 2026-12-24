@@ -25,7 +25,7 @@ import { setupStreamingMarkdownProvider } from '@aparte/plugin-streaming-markdow
 import { setupShikiProvider } from '@aparte/plugin-shiki';
 
 setupStreamingMarkdownProvider();
-setupShikiProvider({ theme: { light: 'github-light', dark: 'github-dark' } });
+setupShikiProvider();
 ```
 
 Core has no Markdown of its own: with no renderer set, a reply shows its text as written, escaped.
@@ -97,10 +97,11 @@ its own, so two configurations can format differently.
 
 ## Light and dark code
 
-The theme pair above follows the nearest `data-aparte-theme` around the code, so a chat set light
-inside a dark page gets light code; with no attribute anywhere it follows the system, and a
-`color-scheme` the page sets changes nothing. A single theme name, such as `{ theme: 'github-dark' }`, keeps that look in both,
-and with no `theme` at all code uses `github-dark` in both. A language shiki does not know shows as
+With no option, code uses shiki's `github-light-high-contrast` and `github-dark-default`, and follows
+the nearest `data-aparte-theme` around it: a chat set light inside a dark page gets light code. With
+no attribute anywhere it follows the system, and a `color-scheme` the page sets changes nothing. Pick
+your own pair with `{ theme: { light: 'min-light', dark: 'nord' } }`; a single theme name, such as
+`{ theme: 'nord' }`, keeps that look in both. A language shiki does not know shows as
 plain text. So does one it knows whose grammar file will not load (blocked, or not served), and the
 console says so once.
 
@@ -119,22 +120,25 @@ import { createHighlighterCore } from 'shiki/core';
 import { createJavaScriptRegexEngine } from 'shiki/engine/javascript';
 import ts from '@shikijs/langs/typescript';
 import bash from '@shikijs/langs/bash';
-import githubDark from '@shikijs/themes/github-dark';
+import light from '@shikijs/themes/github-light-high-contrast';
+import dark from '@shikijs/themes/github-dark-default';
 import { setupShikiProviderFromHighlighter } from '@aparte/plugin-shiki/core';
 
 createHighlighterCore({
-  themes: [githubDark],
+  themes: [light, dark],
   langs: [ts, bash],
   engine: createJavaScriptRegexEngine(),
-}).then((highlighter) => setupShikiProviderFromHighlighter(highlighter, { theme: 'github-dark' }));
+}).then((highlighter) => setupShikiProviderFromHighlighter(highlighter, {
+  theme: { light: 'github-light-high-contrast', dark: 'github-dark-default' },
+}));
 ```
 
 This replaces the `setupShikiProvider` call of the first step: an import of `@aparte/plugin-shiki`
 anywhere in your app brings every grammar back. That entry loads each grammar the first time a
 reply needs it, but your bundler cannot know which ones that will be, so it emits a file for every
 language shiki knows. The `/core` entry takes a highlighter you build with the grammars you choose,
-and your build carries those alone; a language it lacks shows as plain text. For a light and dark
-pair, load both themes into it: `themes: [githubLight, githubDark]`.
+and your build carries those alone; a language it lacks shows as plain text. It holds every
+theme you name: with no `theme` this entry asks it for `github-dark`.
 
 The options are typed: `ShikiProviderOptions` for `setupShikiProvider`, `ShikiCoreProviderOptions`
 for the `/core` entry, `ShikiThemePair` for a light and a dark theme. A highlighter of your own
@@ -461,7 +465,7 @@ import { setupShikiProvider } from '@aparte/plugin-shiki';
 
 const support = new AparteConfig();
 setupStreamingMarkdownProvider(support);
-setupShikiProvider({ theme: 'github-dark' }, support);
+setupShikiProvider({}, support);
 
 const chat = document.querySelector<HTMLElement>('#support-chat');
 if (chat) attachConfig(chat, support);

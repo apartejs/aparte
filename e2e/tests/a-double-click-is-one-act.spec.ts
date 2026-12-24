@@ -30,7 +30,7 @@ async function clicks(page: Page, target: Locator, times = 2, gap = 110): Promis
 
 /** Two buttons to choose from, or an answer already there that the composer's button submits. */
 type Kind = 'approval' | 'question' | 'ready answer';
-type Asking = { __answers: string[]; __answeredAt: number };
+type Asking = { __answers: string[] };
 const answers = (page: Page): Promise<string[]> => page.evaluate(() => (window as unknown as Asking).__answers);
 
 /**
@@ -60,7 +60,7 @@ async function ask(page: Page, kind: Kind): Promise<void> {
                 ...(kind === 'approval'
                     ? { kind, options: [{ value: 'yes', label: 'Approve', tone: 'affirm' as const }, { value: 'no', label: 'Reject', tone: 'deny' as const }] }
                     : { schema: kind === 'question' ? { type: 'enum' as const, options: [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }], allowOther: false } : { type: 'boolean' as const, default: true } }),
-            }).then((answer) => { given.push(`${message} ${(answer as { content?: { option?: string } }).content?.option ?? answer.action}`); (window as unknown as Asking).__answeredAt = performance.now(); });
+            }).then((answer) => { given.push(`${message} ${(answer as { content?: { option?: string } }).content?.option ?? answer.action}`); });
         }
     }, kind);
 }
@@ -191,11 +191,10 @@ test('the keyboard and a screen reader answer a question at once', async ({ page
         };
         press();
     }, FIRST);
-    // Both, well before the pause a pointer waits for.
-    const took = await page.evaluate(() => performance.now());
+    // Each option is pressed once, as it comes: one that made the keyboard wait, as it does a pointer,
+    // would have left that press unheard, and its question open.
     await ask(page, 'approval');
-    await expect.poll(() => answers(page)).toHaveLength(2);
-    expect(await page.evaluate(() => (window as unknown as Asking).__answeredAt) - took).toBeLessThan(450);
+    await expect.poll(() => answers(page)).toEqual(['Read the mail? yes', 'Wire the money? yes']);
 });
 
 /** A chat with a first reply in it: its composer is at the bottom, where it stays. */

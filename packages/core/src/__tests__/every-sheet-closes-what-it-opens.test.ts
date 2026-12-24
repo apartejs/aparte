@@ -5,16 +5,16 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
-import { coreRoot } from './read-stylesheet';
+import { styleDirs } from './read-stylesheet';
 
-const styles = join(coreRoot(), 'src/styles');
-const sheets = readdirSync(styles, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.css'));
+const sheets = styleDirs().flatMap((dir) => readdirSync(dir, { recursive: true, encoding: 'utf8' })
+    .filter((f) => f.endsWith('.css')).map((f) => ({ name: f, path: join(dir, f) })));
 
 it('reads them all', () => { expect(sheets.length).toBeGreaterThan(40); });
 
-it.each(sheets)('%s', (sheet) => {
+it.each(sheets)('$name', ({ path }) => {
     // Comments and strings may hold a brace of their own.
-    const css = readFileSync(join(styles, sheet), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/"[^"\n]*"|'[^'\n]*'/g, '');
+    const css = readFileSync(path, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/"[^"\n]*"|'[^'\n]*'/g, '');
     let depth = 0;
     for (const char of css) {
         if (char === '{') depth++;

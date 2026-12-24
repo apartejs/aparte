@@ -17,11 +17,9 @@
  * points at the working one in `@aparte/plugin-artifacts`' card.
  */
 import { describe, it, expect, afterEach } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { coreRoot } from './read-stylesheet.js';
+import { sheet } from './read-stylesheet.js';
 
-const css = readFileSync(join(coreRoot(), 'src/styles/surface/tabs.css'), 'utf8');
+const css = sheet('surface/tabs.css');
 
 /** The indented HTML runs inside the banner comments — one block per blank line. */
 function htmlBlocks(source: string): string[] {

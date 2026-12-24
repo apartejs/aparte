@@ -5,7 +5,6 @@
 .assistant {
     --aparte-font-family: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
     --aparte-message-max-width: 46rem;
-    height: 100%;
 }
 
 /* The model picker as a quiet switch at the end of the toolbar, the way chat apps show it:

@@ -20,6 +20,10 @@ export interface AparteTool {
     /**
      * Maximum number of agentic loop turns before aborting.
      * Overrides the global `maxTurns` in AparteClientOptions for this specific tool.
+     *
+     * A tool that has one may also be asked the same thing again and again, for the same answer, until
+     * some work ends (`job_status`): without it, three times in a row is a model that repeats itself,
+     * and the reply ends there.
      */
     maxTurns?: number;
     /**
@@ -126,6 +130,27 @@ export interface AparteToolCall {
 export interface AparteApprovalRuling {
     verdict: 'allow' | 'ask' | 'deny';
     reason?: string;
+    /**
+     * With `ask`: what a yes may cover beyond this call, each an answer of its own between yes and no.
+     * Offer only what you keep: core remembers none of it, it tells `granted` and asks again next time.
+     * For the policy of a page: a server handler's `approvalPolicy` offers none, the page that answers does.
+     */
+    scopes?: readonly AparteApprovalScope[];
+    /**
+     * The person took the scope of this id: answer `allow` yourself to the calls it covers, from the moment
+     * this is called. What it returns is not waited for. Not called for a yes that changed the call's input.
+     */
+    granted?(scope: string): void | Promise<void>;
+}
+
+/** A yes that covers more than the call it is given on: "for this conversation", "always". */
+export interface AparteApprovalScope {
+    /** What `granted` and an answer name it by. */
+    readonly id: string;
+    /** What the person reads on it. A function is read again when the language changes. */
+    readonly label: string | (() => string);
+    /** What it covers, under the label (`npm test`): two that reach differently must read differently. */
+    readonly description?: string | (() => string);
 }
 
 /**
@@ -158,7 +183,8 @@ export interface AparteApprovalPolicy {
      * For a rule that reads a setting the person can switch. Called when a chat opens another
      * conversation: the one it leaves goes on under the `rule` returned here, whatever is switched on
      * elsewhere. `back` runs when the person opens it again with its reply still going, to put the
-     * setting they see back to the one that applies.
+     * setting they see back to the one that applies. Only ever to a stricter one: other chats read the
+     * same setting, and the person did not touch it.
      *
      * Without it, a conversation out of sight keeps the policy that was registered when it was left:
      * enough for an app that registers another policy at each switch, not for one policy that reads a
@@ -172,7 +198,7 @@ export interface AparteApprovalPolicy {
      * config.setApprovalPolicy(Object.assign(ruleOf(() => mode), {
      *   leave() {
      *     const then = mode;
-     *     return { rule: ruleOf(() => then), back: () => { mode = then; } };
+     *     return { rule: ruleOf(() => then), back: () => { if (then === 'ask') mode = then; } };
      *   },
      * }));
      * ```

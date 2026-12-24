@@ -1,5 +1,7 @@
 import { ChatQueue } from '../../session/chat-queue.js';
 import { chatBoundaryOf, chatStoreNear } from '../../utils/chat-boundary.js';
+import { isTerminalStatus } from '../../utils/segments.js';
+import type { ChatStore } from '../../session/chat-store.js';
 import type { AparteComposerInput } from './aparte-composer-input.js';
 import { installTypeToFocus } from './type-to-focus.js';
 import type { AparteComposerAttachments } from './aparte-composer-attachments.js';
@@ -296,8 +298,37 @@ export class AparteComposer extends HTMLElement {
      * there is drawn here, whoever wrote it, and what waited before is not.
      */
     _followChat(): void {
+        this._catchUp();
         if (this._queue.items.length > 0 || this.querySelector(':scope .aparte-composer-queue')) this._queueChanged();
     }
+    /**
+     * Read what this chat is doing. A composer out of the page hears neither the start of a reply nor its
+     * end, and one drawn again during a reply was not there for the start: the chat's own state says both.
+     * A loop of the app's own writes in no store, and is only ever heard.
+     */
+    private _catchUp(): void {
+        const store = chatStoreNear(this);
+        if (!store) return;
+        const id = store.busy ? store.streamingId : null;
+        if (!this._streaming) {
+            if (id !== null) this._turnStarted(id);
+            return;
+        }
+        const reply = this._streamingMessageId === null ? undefined : store.getMessage(this._streamingMessageId);
+        // The app's own loop: nothing says that it works, but its message, once it is over, says that.
+        if (!this._turnIn && (!reply || reply.isStreaming || !isTerminalStatus(reply.status))) return;
+        // Another conversation opened meanwhile: what waits for the one before stays with it.
+        const elsewhere = this._turnIn !== null && this._turnIn !== store;
+        if (!elsewhere && store.busy) {
+            // Another reply, started while nobody heard: its end is the one to wait for.
+            if (id !== null && id !== this._streamingMessageId && !reply?.isStreaming) this._turnStarted(id);
+            return;
+        }
+        this._turnEnded(elsewhere ? 'elsewhere' : reply?.status === 'completed' && !reply.interrupted ? 'well' : 'cut');
+        if (id !== null) this._turnStarted(id);
+    }
+    /** Where the reply it follows is written; `null` for a loop of the app's own. */
+    private _turnIn: ChatStore | null = null;
     private _ownQueue: ChatQueue | null = null;
     private _followed: ChatQueue | null = null;
     private _unfollow: (() => void) | null = null;
@@ -1129,26 +1160,35 @@ export class AparteComposer extends HTMLElement {
 
     private _handleMessageStart(e: Event): void {
         if (!this._isForThisComposer(e)) return;
-        this._streamingMessageId = ((e as CustomEvent).detail?.messageId as string | undefined) ?? null;
+        this._turnStarted(((e as CustomEvent).detail?.messageId as string | undefined) ?? null);
+    }
+
+    private _turnStarted(messageId: string | null): void {
+        const store = chatStoreNear(this);
+        this._turnIn = store?.busy ? store : null;
+        this._streamingMessageId = messageId;
         this._streaming = true;
         this._emit('streaming-change', { streaming: true });
     }
 
     private _handleMessageDone(e: Event): void {
         if (!this._isForThisComposer(e) || !this._isForThisTurn(e)) return;
+        // `switched`: the reply goes on, out of sight, and what waits for it stays with its conversation.
+        const switched = (e as CustomEvent<{ switched?: true }>).detail?.switched;
+        this._turnEnded(switched ? 'elsewhere' : e.type === 'aparte-message-done' ? 'well' : 'cut');
+    }
+
+    private _turnEnded(how: 'well' | 'cut' | 'elsewhere'): void {
+        this._turnIn = null;
         this._streamingMessageId = null;
         this._streaming = false;
         this._emit('streaming-change', { streaming: false });
         // Always hide any active panel when a message lifecycle ends
         if (this._panelActive) this._evictPanel();
-        // The reply goes on, out of sight: what waits for it stays with its conversation.
-        if ((e as CustomEvent<{ switched?: true }>).detail?.switched || this._queue.items.length === 0) return;
-        if (e.type === 'aparte-message-done') {
-            setTimeout(() => this._sendNextQueued(), 0);
-        } else {
-            // Stopped, or failed: what waited comes back into the field, unsent.
-            this._backToField(this._takeQueue());
-        }
+        if (how === 'elsewhere' || this._queue.items.length === 0) return;
+        // Stopped, or failed: what waited comes back into the field, unsent.
+        if (how === 'cut') this._backToField(this._takeQueue());
+        else setTimeout(() => this._sendNextQueued(), 0);
     }
 }
 

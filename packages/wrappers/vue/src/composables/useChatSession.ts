@@ -1,4 +1,4 @@
-import { onBeforeUnmount, onMounted, onScopeDispose, shallowRef, toRaw, toValue, watch, type MaybeRefOrGetter, type ShallowRef } from 'vue';
+import { onMounted, onScopeDispose, onUnmounted, shallowRef, toRaw, toValue, watch, type MaybeRefOrGetter, type ShallowRef } from 'vue';
 import {
     createChatSession, linkConversation,
     type AparteChatSession, type AparteConversationLinkOptions, type AparteConversationManager,
@@ -26,7 +26,8 @@ export function useChatSession({ conversation, ...options }: UseChatSessionOptio
         const { manager, ...link } = conversation;
         linkConversation(session, manager, link);
     });
-    onBeforeUnmount(() => session.dispose());
+    // Once the chat that shows it is gone, which `onBeforeUnmount` comes before.
+    onUnmounted(() => session.dispose());
     return session;
 }
 

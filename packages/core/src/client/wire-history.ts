@@ -117,6 +117,9 @@ export const INTERRUPTED_TOOL_TEXT = 'The page closed while this tool call was r
 /** What a call stopped or timed out while it RAN gives the model: it may have changed something. */
 export const CUT_TOOL_TEXT = 'The tool call was stopped while it was running; it may have changed something.';
 
+/** What a call allowed before the page closed gives the model, when the person refuses to have it run again. */
+export const NOT_AGAIN_TOOL_TEXT = 'The user had allowed this tool call before the page closed, so it may have run already. The user does not want it run again.';
+
 /** How much of what a cut call had written the model reads: its end. */
 const CUT_OUTPUT_KEPT = 2000;
 
@@ -125,6 +128,10 @@ export const DROPPED_RESULT_TEXT = 'The result was dropped to make room. Call th
 
 /** In place of the results of a reply whose request was refused: one of them may be what is refused. */
 export const REFUSED_RESULT_TEXT = 'The result was left out: the request that carried it was refused. Call the tool again if you need it.';
+
+/** In place of the calls of a reply whose request was refused twice: what was called stays known. */
+export const callsLeftOut = (reply: AparteMessage): string =>
+    `(Tools were called here: ${[...new Set((reply.segments ?? []).flatMap((s) => (s.type === 'tool_call' ? [(s as AparteToolCallSegment).toolCall.name] : [])))].join(', ')}. What they were given and what they answered is left out: the requests that carried it were refused.)`;
 
 /** The answer a call that ran and returned nothing gives the model — not "stopped", or it tries again. */
 export const EMPTY_TOOL_TEXT = 'The tool returned no output.';
@@ -181,8 +188,10 @@ export function wireTurns(
          * server to answer them.
          */
         openDeferred?: boolean;
+        /** The model is asked to go on from here: what this step wrote after its calls is said with them, or the request would end on the model's own words. */
+        goesOn?: boolean;
         /** What stands for each result longer than it: the reply filled the context, or was refused with them. */
-        inPlaceOfResults?: string;
+        inPlaceOfResults?: string | undefined;
     } = {},
 ): AparteChatMessage[] {
     const segments = message.segments ?? [];
@@ -227,7 +236,9 @@ export function wireTurns(
             texts.push(segment);
         }
     }
-    flush();
+    const step = options.goesOn && calls.length === 0 ? out.filter((m) => m.toolCalls?.length).at(-1) : undefined;
+    if (step) step.content = [step.content, textOf(texts)].filter(Boolean).join('\n');
+    else flush();
     return out;
 }
 
@@ -355,21 +366,24 @@ const FAILS_AGAIN: ReadonlySet<string> = new Set([
     AparteErrorCode.USAGE_TOO_LARGE,
 ]);
 
-/** The code of the error a reply ended on, if it names one. */
-function errorCodeOf(reply: AparteMessage): string | undefined {
-    const segments = reply.segments ?? [];
-    for (let i = segments.length - 1; i >= 0; i--) {
-        const s = segments[i]!;
-        if (s.type === 'error') return (s as AparteErrorSegment).code;
-    }
-    return undefined;
-}
+/** The error a reply ended on, if it names one. */
+const errorOf = (reply: AparteMessage): AparteErrorSegment | undefined =>
+    reply.segments?.filter((s): s is AparteErrorSegment => s.type === 'error').at(-1);
 
 /**
  * Whether a reply that failed had called a tool: files may be written, a command may have run.
  * What it did goes out as in any other reply, or the model starts the work again.
  */
 const didWork = (reply: AparteMessage): boolean => Boolean(reply.segments?.some((s) => s.type === 'tool_call'));
+
+/**
+ * Whether a reply was cut, maybe before the model went on from what its calls gave: it failed, somebody
+ * stopped it, or one of its calls ended it (its time, its turns). Nobody knows yet that a provider accepts
+ * those results. One that ended on a call for want of anything to add was accepted.
+ */
+const wasNotRead = (reply: AparteMessage): boolean =>
+    didWork(reply) && (reply.status === 'error' || reply.interrupted !== undefined
+        || (reply.segments!.at(-1)!.type === 'tool_call' && reply.segments!.some((s) => s.type === 'tool_call' && (s as AparteToolCallSegment).status === 'aborted')));
 
 /**
  * Whether a reply that failed can go on from where it stands: it had called tools, every call has its
@@ -386,7 +400,22 @@ export function goesOnAfterFailure(segments: AparteMessage['segments']): boolean
 }
 
 /** Whether the same request would be refused again. */
-const wasRefused = (reply: AparteMessage): boolean => FAILS_AGAIN.has(errorCodeOf(reply) ?? '');
+const wasRefused = (reply: AparteMessage): boolean => FAILS_AGAIN.has(errorOf(reply)?.code ?? '');
+
+/**
+ * Whether a request failed and nobody knows why: no code, none anybody knew, or one of the app's own. It
+ * may be a refusal. Not a failure of the page before the request left (a file, a key it could not read):
+ * the reply then has neither the model it was asked of nor what the request weighed.
+ */
+function saysNothing(reply: AparteMessage): boolean {
+    const error = errorOf(reply);
+    if (reply.model === undefined && reply.contextEstimate === undefined) return false;
+    return !error?.code || error.code === AparteErrorCode.UNKNOWN_ERROR || error.appCode !== undefined;
+}
+
+/** What stands for the long results of a reply that `failed` shows a provider refuses. */
+const standsFor = (failed: AparteMessage): string =>
+    (errorOf(failed)?.code === AparteErrorCode.USAGE_CONTEXT_EXCEEDED ? DROPPED_RESULT_TEXT : REFUSED_RESULT_TEXT);
 
 /**
  * Whether a failed reply takes the messages that asked it out of every later request.
@@ -409,8 +438,8 @@ function failedForGood(reply: AparteMessage, asked: readonly AparteMessage[]): b
  * not fail, since a failure the request got past sends its message again with the next one.
  *
  * A reply that had called a tool stays, whatever it failed on: files may be written, a command may
- * have run, and a model that is not told starts the work again. The request that carried it may be
- * refused again for what it holds: when the next one is, that turn goes as well.
+ * have run, and a model that is not told starts the work again. Its results may be what is refused:
+ * see {@link sift}.
  *
  * A compaction summary message is part of no turn and always stays.
  *
@@ -426,10 +455,37 @@ function failedForGood(reply: AparteMessage, asked: readonly AparteMessage[]): b
  * withoutAbandonedTurns([u0, a0, u1, a1Failed, u2]);
  */
 export function withoutAbandonedTurns(messages: readonly AparteMessage[]): AparteMessage[] {
+    return sift(messages).messages;
+}
+
+/**
+ * {@link withoutAbandonedTurns}, and the replies that go on with less, `without`: the words that stand for
+ * their long results, or `null` for one whose calls are only named.
+ *
+ * No model has read yet what the calls of a reply that was cut gave, and a request may be refused for it:
+ * for its size, its words, its shape. Each request that carries it and is refused, or fails before a word
+ * without saying that it was for a moment, takes one more thing out: its long results, then all but the
+ * names of its calls, and after a third refusal the turn, or no message would ever pass again. That
+ * message may have been refused for its own words, so what was done stays known as long as it can.
+ *
+ * `failed`: the replies to the last of them that failed, asked again one after the other.
+ */
+function sift(messages: readonly AparteMessage[], failed: readonly AparteMessage[] = []): { messages: AparteMessage[]; without: Map<AparteMessage, string | null> } {
     const dropped = new Set<AparteMessage>();
+    const without = new Map<AparteMessage, string | null>();
     let asked: AparteMessage[] = [];
-    /** The turn kept for the work it did, though its request was refused: until the model answers one that carries it. */
-    let kept: AparteMessage[] = [];
+    /** The last turn that did work, until the model answers a request that carries it. */
+    let unread: { turn: AparteMessage[]; reply: AparteMessage; refusals: number } | null = null;
+    const refusedWith = (m: AparteMessage): void => {
+        if (!unread || !(wasRefused(m) || saysNothing(m))) return;
+        unread.refusals += 1;
+        if (unread.refusals === 1) without.set(unread.reply, standsFor(m));
+        else if (unread.refusals === 2) without.set(unread.reply, null);
+        else if (wasRefused(m)) {
+            for (const a of unread.turn) dropped.add(a);
+            unread = null;
+        }
+    };
     for (const m of messages) {
         if (m.role === 'user') {
             // A compaction summary (`compaction: true`) asks nothing: it stands for the turns
@@ -441,19 +497,26 @@ export function withoutAbandonedTurns(messages: readonly AparteMessage[]): Apart
             asked = [];
         } else if (isModelReply(m)) {
             if (m.status !== 'error' || didWork(m)) {
-                if (m.status === 'error' && wasRefused(m)) kept = [...asked, m];
+                if (wasNotRead(m)) {
+                    unread = { turn: [...asked, m], reply: m, refusals: 0 };
+                    if (m.status === 'error' && wasRefused(m)) refusedWith(m);
+                }
                 // One stopped before its first word says nothing of what the provider accepts.
-                else if (didWork(m) || messageWireText(m)) kept = [];
+                else if (didWork(m) || messageWireText(m)) unread = null;
                 asked = [];
-            } else if (failedForGood(m, asked)) {
-                const refused = wasRefused(m);
-                for (const a of [...refused ? kept : [], ...asked, m]) dropped.add(a);
-                if (refused) kept = [];
+                continue;
+            }
+            // It said something: the request was accepted, and broke after.
+            if (messageWireText(m)) unread = null;
+            else refusedWith(m);
+            if (failedForGood(m, asked)) {
+                for (const a of [...asked, m]) dropped.add(a);
                 asked = [];
             }
         }
     }
-    return dropped.size === 0 ? [...messages] : messages.filter((m) => !dropped.has(m));
+    for (const m of failed) if (m.status === 'error' && !didWork(m) && !messageWireText(m)) refusedWith(m);
+    return { messages: dropped.size === 0 ? [...messages] : messages.filter((m) => !dropped.has(m)), without };
 }
 
 /**
@@ -484,9 +547,12 @@ export function wireMessages(
      * back for the message it sends again. Every other message goes as its text.
      */
     resent?: ReadonlyMap<string, readonly AparteContentPart[]>,
+    /** The replies to the last of them that failed, one after the other, when it is asked again. */
+    failed?: readonly AparteMessage[],
 ): AparteChatMessage[] {
     // A notice ("Marie joined") is shown, never said to the model.
-    return withoutAbandonedTurns(messages.filter((m) => m.kind === undefined))
+    const { messages: kept, without } = sift(messages.filter((m) => m.kind === undefined), failed);
+    return ownIds(kept
         .filter((m) => {
             if (m.role !== 'user' && m.role !== 'assistant') return false;
             return (m.status !== 'error' || didWork(m)) && !isInFlight(m);
@@ -496,8 +562,9 @@ export function wireMessages(
             const named = <T extends AparteChatMessage>(c: T): T =>
                 m.author?.name && (c.role === 'user' || c.role === 'assistant') ? { ...c, name: m.author.name } : c;
             if (m.role === 'assistant' && m.segments?.some((s) => s.type === 'tool_call')) {
-                return wireTurns(m, segmentsToWireText, m.status === 'error' && wasRefused(m)
-                    ? { inPlaceOfResults: errorCodeOf(m) === AparteErrorCode.USAGE_CONTEXT_EXCEEDED ? DROPPED_RESULT_TEXT : REFUSED_RESULT_TEXT } : {}).map(named);
+                const stands = without.get(m);
+                return stands === null ? [named({ role: 'assistant', content: [messageWireText(m), callsLeftOut(m)].filter(Boolean).join('\n\n') })]
+                    : wireTurns(m, segmentsToWireText, { inPlaceOfResults: stands }).map(named);
             }
             const content = messageWireText(m);
             if (m.role === 'user') {
@@ -506,7 +573,33 @@ export function wireMessages(
                 if (!content && m.attachments?.length) return [named({ role: 'user', content: attachedNote(m.attachments) })];
             }
             return content ? [named({ role: m.role as 'user' | 'assistant', content })] : [];
+        }));
+}
+
+/**
+ * Each call under an id of its own. A conversation saved before the loop saw to it may hold the same one in
+ * two replies: a server that sends none has them numbered anew in each, and some vendors refuse two alike.
+ * `elsewhere`: ids that others of the request keep.
+ */
+export function ownIds(messages: AparteChatMessage[], elsewhere: readonly string[] = []): AparteChatMessage[] {
+    const taken = new Set<string>(elsewhere);
+    /** By the id each had: those it goes under, in the order of the calls, as their answers come. */
+    let now = new Map<string, string[]>();
+    return messages.map((m) => {
+        if (!m.toolCalls?.length) {
+            const id = m.toolCallId === undefined ? undefined : now.get(m.toolCallId)?.shift();
+            return id === undefined || id === m.toolCallId ? m : { ...m, toolCallId: id };
+        }
+        now = new Map();
+        const toolCalls = m.toolCalls.map((call) => {
+            let { id } = call;
+            for (let n = 2; taken.has(id); n++) id = `${call.id}_${n}`;
+            taken.add(id);
+            now.set(call.id, [...(now.get(call.id) ?? []), id]);
+            return id === call.id ? call : { ...call, id };
         });
+        return toolCalls.some((call, i) => call !== m.toolCalls![i]) ? { ...m, toolCalls } : m;
+    });
 }
 
 /**

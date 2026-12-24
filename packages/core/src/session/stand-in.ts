@@ -10,9 +10,19 @@ import type { AparteSegment } from '../types/segments.js';
 import { offerStore, type ChatStore } from './chat-store.js';
 
 export function standIn(store: ChatStore, config: () => AparteLogicConfig, id: () => string): object {
-    /** A segment write that names no reply means the one in progress, as on an element. */
-    const replyOf = (segmentId?: string): string => (segmentId && store.getAllMessages().find((m) => m.segments?.some((s) => s.id === segmentId))?.id)
-        || store.streamingId || store.getMessages().at(-1)?.id || '';
+    /**
+     * A segment write that names no reply means the one in progress, as on an element; else the latest that
+     * holds the segment: a server that sends no ids has its calls numbered anew in each reply.
+     */
+    const replyOf = (segmentId?: string): string => {
+        const holds = (m: AparteMessage | undefined): boolean => Boolean(m?.segments?.some((s) => s.id === segmentId));
+        const running = store.streamingId;
+        if (segmentId && !(running && holds(store.getMessage(running)))) {
+            const latest = store.getAllMessages().filter(holds).at(-1);
+            if (latest) return latest.id;
+        }
+        return running || store.getMessages().at(-1)?.id || '';
+    };
     const target = {
         get id() { return id(); },
         // Asked for its chat's name (`chatIdOf`), it is one, with the id of the chat that was left.

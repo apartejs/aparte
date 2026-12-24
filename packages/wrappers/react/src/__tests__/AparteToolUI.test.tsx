@@ -47,6 +47,19 @@ describe('<AparteToolUI>', () => {
         expect(b.querySelector('[data-tool-name="search"]')).not.toBeNull();
     });
 
+    it('a RegExp draws the tools it matches, and the same one written again is the same declaration', async () => {
+        const declared = vi.spyOn(aparteGlobalConfig, 'overrideToolRenderer');
+        const App = () => <AparteToolUI name={/^get_/}>{(tool) => <Weather tool={tool} />}</AparteToolUI>;
+        const { rerender } = render(<App />);
+        await settle();
+        const b = bubble(call('s1', 'get_weather', 'Paris'), call('s2', 'search'));
+        await settle();
+        expect(Array.from(b.querySelectorAll('.aparte-tool-ui .weather'), (el) => el.textContent)).toEqual(['Paris:pending']);
+        rerender(<App />);
+        expect(declared).toHaveBeenCalledTimes(1);
+        declared.mockRestore();
+    });
+
     it('two calls with the same id in two messages each get their own card', async () => {
         // Local models often number calls per turn, so `call-s1` comes back in the next message.
         const errors = vi.spyOn(console, 'error').mockImplementation(() => {});

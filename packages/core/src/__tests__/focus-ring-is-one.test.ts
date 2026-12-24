@@ -101,6 +101,10 @@ const NO_RING_ALLOWED = new Set([
     '.aparte-scroll-rail__tick:focus-visible',
     '.aparte-select-search',
 ]);
+// The question's panel takes the focus so that no option is pressed by the next key of someone
+// typing: it is a container, not a control, and the composer around it already draws its active
+// border. Transparent, never `none`: in forced colours the system paints it.
+const FORCED_COLORS_ONLY = new Set(['.aparte-composer-shell .aparte-elic-panel:focus']);
 
 describe('the tokens', () => {
     it('the ring is 2px, 2px outside the box; the soft ring and the private offsets are gone', () => {
@@ -133,6 +137,7 @@ describe('every focus rule', () => {
                 if (!r.selectors.every((s) => NO_RING_ALLOWED.has(s))) off.push(`${key} → outline: none with nothing in its place`);
                 continue;
             }
+            if (value === 'var(--aparte-focus-outline-width) solid transparent' && r.selectors.every((s) => FORCED_COLORS_ONLY.has(s))) continue;
             if (!/^var\(--aparte-focus-outline-width\)\s+solid\s+var\(--aparte-border-focus\)$/.test(value)) off.push(`${key} → ${value}`);
             const offset = r.body.match(/outline-offset\s*:\s*([^;]+);/)?.[1]?.trim();
             const inset = r.selectors.every((s) => INSET_ALLOWED.has(s));

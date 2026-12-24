@@ -8,6 +8,7 @@
  */
 import { expect, type Locator, type Page } from '@playwright/test';
 import type { Ask, Call, Conformance } from './harness';
+import { limits } from './limits';
 
 declare global {
     // Page globals the scenarios leave between two steps.
@@ -657,7 +658,7 @@ export const scenarios: readonly Scenario[] = [
     },
     {
         title: 'list inside a dialog: searching and choosing leaves the dialog open',
-        async play({ page, ok, seen, rest, calls, trigger, isNativeSelect, options, pick, shown }) {
+        async play({ page, ok, until, seen, rest, calls, trigger, isNativeSelect, options, pick, shown }) {
             await page.evaluate(({ ask, groups, search }) => {
                 const c = window.conformance;
                 const content = document.createElement('div');
@@ -677,6 +678,7 @@ export const scenarios: readonly Scenario[] = [
                 await trigger('s').click();
                 ok(await seen(options().first()), 'the list opens');
                 ok(await dialog.isVisible(), 'opening it leaves the dialog open');
+                ok(await until(() => document.activeElement instanceof HTMLInputElement), 'the search has the focus');
                 await page.keyboard.type('brav');
                 await rest(200);
                 ok(await dialog.isVisible(), 'searching leaves the dialog open');
@@ -890,7 +892,7 @@ export const scenarios: readonly Scenario[] = [
     },
     {
         title: 'list: open, search, choose, folded group',
-        async play({ page, ok, calls, rest, trigger, isNativeSelect, options, pick, shown, seen, gone, part, has }) {
+        async play({ page, ok, until, calls, rest, trigger, isNativeSelect, options, pick, shown, seen, gone, part, has }) {
             await page.evaluate(({ groups, search }) => {
                 const c = window.conformance;
                 c.mount('s', 'select', {
@@ -913,6 +915,7 @@ export const scenarios: readonly Scenario[] = [
                 await trigger('s').click();
                 ok(await seen(options().first()), 'the list opens');
                 ok((await calls('s', 'onOpenChange')).at(-1)?.args[0] === true, 'the opening is told');
+                ok(await until(() => document.activeElement instanceof HTMLInputElement), 'the search has the focus');
                 await page.keyboard.type('brav');
                 await rest(200);
                 const names = (await options().allInnerTexts()).join('|').replace(/\s+/g, ' ');
@@ -935,8 +938,23 @@ export const scenarios: readonly Scenario[] = [
         },
     },
     {
+        title: 'list: a value that is not in it reads as nothing chosen',
+        async play({ page, ok, rest, shown }) {
+            await page.evaluate(({ groups, search }) => {
+                const c = window.conformance;
+                c.mount('p', 'select', { label: 'Plain', value: 'retired', placeholder: 'Choose a model', groups });
+                c.mount('s', 'select', { label: 'Searched', value: 'retired', placeholder: 'Choose a model', groups, search });
+            }, { groups: GROUPS, search: SEARCH });
+            await rest(100);
+            for (const name of ['p', 's']) ok(/^\s*Choose a model/.test(await shown(name)), `${name}: the placeholder (${await shown(name)})`);
+            await page.evaluate(() => window.conformance.update<'select'>('p', { value: 'b' }));
+            await rest(100);
+            ok(/Bravo/.test(await shown('p')), 'and what is in it, once chosen');
+        },
+    },
+    {
         title: 'list: searching when something is already chosen',
-        async play({ page, ok, calls, rest, trigger, isNativeSelect, options, seen, shown, gone }) {
+        async play({ page, ok, until, calls, rest, trigger, isNativeSelect, options, seen, shown, gone }) {
             await page.evaluate(({ groups, search }) => {
                 window.conformance.mount('s', 'select', { label: 'Model', value: 'a', search, groups });
             }, { groups: GROUPS, search: SEARCH });
@@ -948,6 +966,7 @@ export const scenarios: readonly Scenario[] = [
             ok(await seen(options().first()), 'the list opens');
             const names = async (): Promise<string> => (await options().allInnerTexts()).join('|').replace(/\s+/g, ' ');
             ok(/Alpha/.test(await names()) && /Bravo/.test(await names()), `whole: what is chosen is not a search (${await names()})`);
+            ok(await until(() => document.activeElement instanceof HTMLInputElement), 'the search has the focus');
             await page.keyboard.type('brav');
             await rest(200);
             ok(/Bravo/.test(await names()) && !/Alpha/.test(await names()), `what is typed is the search, alone (${await names()})`);
@@ -960,7 +979,7 @@ export const scenarios: readonly Scenario[] = [
     },
     {
         title: 'list: quiet draws no frame, soft does',
-        async play({ page, ok, rest, trigger, seen }) {
+        async play({ page, ok, rest, box, trigger, seen }) {
             await page.evaluate((groups) => {
                 const c = window.conformance;
                 c.mount('q', 'select', { label: 'Quiet', value: 'a', groups, emphasis: 'quiet' });
@@ -969,15 +988,19 @@ export const scenarios: readonly Scenario[] = [
             await seen(trigger('q'));
             await seen(trigger('s'));
             await rest(300);
-            const framed = (name: string): Promise<boolean> => trigger(name).evaluate((e) => {
+            // On the trigger, or on a piece of the role around it: some libraries draw the frame beside.
+            const framed = (name: string): Promise<boolean> => box(name).evaluate((role) => [...role.querySelectorAll('*')].some((e) => {
+                if (!e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
                 const style = getComputedStyle(e);
                 const clear = (color: string): boolean => color === 'transparent' || /(\/\s*0|rgba\([^)]*,\s*0)\)$/.test(color);
                 const border = ['Top', 'Right', 'Bottom', 'Left'].some((side) =>
                     style.getPropertyValue(`border-${side.toLowerCase()}-style`) !== 'none'
                     && parseFloat(style.getPropertyValue(`border-${side.toLowerCase()}-width`)) > 0
                     && !clear(style.getPropertyValue(`border-${side.toLowerCase()}-color`)));
-                return border || style.boxShadow !== 'none';
-            });
+                // Tailwind writes a list of shadows of no colour where there is none.
+                const shadows = style.boxShadow.match(/(?:rgba?|oklch|oklab|lab|lch|color)\([^)]*\)/g) ?? [];
+                return border || shadows.some((color) => !clear(color));
+            }));
             ok(!(await framed('q')), 'quiet: no visible frame');
             ok(await framed('s'), 'soft: a visible frame');
         },
@@ -1181,6 +1204,7 @@ export const scenarios: readonly Scenario[] = [
             const m = await roleMenu().boundingBox();
             ok(t && m && Math.abs(m.x - t.x) < 260 && m.y > t.y - 330 && m.y < t.y + 60,
                 `beside its button (${t && m && Math.round(m.x - t.x)}, ${t && m && Math.round(m.y - t.y)})`);
+            if (limits().menuKeepsToTheClip) await roleMenu().evaluate((menu) => { menu.scrollTop = menu.scrollHeight; });
             ok(await item('Delete').evaluate((e) => {
                 const r = e.getBoundingClientRect();
                 const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
@@ -1843,7 +1867,7 @@ export const scenarios: readonly Scenario[] = [
     },
     {
         title: 'layer: the app opens its <dialog> afterwards, the menu comes in front',
-        async play({ page, ok, box, item, seen, still, rest }) {
+        async play({ page, ok, box, item, seen, rest }) {
             await page.evaluate((menu) => {
                 const c = window.conformance;
                 const host = document.createElement('dialog');
@@ -1858,11 +1882,14 @@ export const scenarios: readonly Scenario[] = [
             for (const turn of ['first', 'second']) {
                 await box('m').getByRole('button').click();
                 await seen(item('Rename'));
-                await still(item('Rename'));
-                ok(await item('Rename').evaluate((e) => {
-                    const r = e.getBoundingClientRect();
-                    const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-                    return e === top || e.contains(top);
+                // Once its entrance has run: a menu still at its first picture answers for its panel.
+                ok(await item('Rename').evaluate(async (e) => {
+                    for (let i = 0; i < 20; i++) {
+                        const r = e.getBoundingClientRect();
+                        if (e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))) return true;
+                        await new Promise((next) => { setTimeout(next, 100); });
+                    }
+                    return false;
                 }), `${turn} opening of the window: the menu is in front`);
                 await page.keyboard.press('Escape');
                 await rest(250);

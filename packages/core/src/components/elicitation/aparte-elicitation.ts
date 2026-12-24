@@ -32,6 +32,7 @@ import { chatIdOf } from '../../interop/chat-events.js';
 import type { AparteElicitationRequest, AparteElicitationResult, AparteElicitationPresenter } from '../../elicitation/types.js';
 import { AparteElicitationAbortError } from '../../elicitation/types.js';
 import { deferHydrationOf } from '../../interop/defer-hydration.js';
+import { isHeld } from '../../utils/held-chats.js';
 
 /**
  * The slice of the composer this presenter drives.
@@ -273,23 +274,34 @@ export class AparteElicitation extends HTMLElement implements AparteConfigAware 
         // registry, so moving one chat's registration took every other mounted chat's
         // presenter down with it.
         previous.removeElicitationPresenter(this._present);
-        next.setElicitationPresenter(this._present, this);
+        // Out of the page, nobody would see the question: `connectedCallback` registers it if it comes back.
+        if (this.isConnected) next.setElicitationPresenter(this._present, this);
     }
 
     disconnectedCallback(): void {
         // Ours only: clearing the slot whenever it holds a presenter would leave a
         // still-mounted sibling chat unable to ask anything, silently, since the
-        // no-presenter warning fires once.
-        resolveConfig(this).removeElicitationPresenter(this._present);
+        // no-presenter warning fires once. A chat its framework holds keeps it, and is asked behind its tab:
+        // the question is there when it comes back.
+        if (!isHeld(this)) resolveConfig(this).removeElicitationPresenter(this._present);
         window.removeEventListener('aparte-message-aborted', this._onTurnEnd);
         window.removeEventListener('aparte-message-error', this._onTurnEnd);
         this._unsubscribeConfig?.();
         this._unsubscribeConfig = null;
         // An app that moves its chat (full screen, and back) takes it out and puts it in again in one
         // gesture: the question stays, as long as its panel is still in this chat's composer.
-        queueMicrotask(() => {
-            if (this._pending && !(this.isConnected && this._getComposer() === this._pending.composer)) this._cancelPending();
-        });
+        queueMicrotask(() => this._endIfGone());
+    }
+
+    /**
+     * @internal The question ends with its chat: out of the page, unless a framework holds the chat to put it
+     * back (`<KeepAlive>`), where it is still asked, or with its panel left in another chat's composer.
+     */
+    _endIfGone(): void {
+        if (!this.isConnected && !isHeld(this)) resolveConfig(this).removeElicitationPresenter(this._present);
+        if (!this._pending) return;
+        if ((this.isConnected || isHeld(this)) && this._getComposer() === this._pending.composer) return;
+        this._cancelPending();
     }
 
     /**

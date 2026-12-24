@@ -157,6 +157,8 @@ interface Lane {
 
 interface Run {
     readonly messageId: string;
+    /** What stays the same for its chat whoever shows it: who draws this reply is written there. */
+    readonly seat: object;
     /** As the run named it: what a view beside the chat compares. */
     readonly given: AparteRunEventContext['target'];
     readonly target: StreamAdapterTarget;
@@ -199,26 +201,31 @@ function freeOwnId(segments: readonly AparteSegment[] | undefined, agentId: stri
     return id;
 }
 
+/** The chat of a run, by what stays the same while its element shows another conversation. */
+const seatOf = (ctx: AparteRunEventContext): object => sessionOf(ctx.target as unknown as Element) ?? ctx.target;
+/** The reply of a run, as its chat holds it now. */
+const replyIn = (ctx: AparteRunEventContext): AparteMessage | undefined =>
+    (sessionOf(ctx.target as unknown as Element) ?? ctx.target as StreamAdapterTarget).getMessage?.(ctx.messageId);
+
 /**
  * The chat a run writes in: its session when it has one, which stays that conversation's while the
  * element shows another. An element of the app's own is written through its own methods.
+ *
+ * Every write is on the reply of the run, by its id. A segment's id says it within one reply only: a
+ * server that sends no ids has its calls numbered anew in each.
  */
-const chats = new WeakMap<object, StreamAdapterTarget>();
 function chatOfRun(ctx: AparteRunEventContext): StreamAdapterTarget {
     const session = sessionOf(ctx.target as unknown as Element);
     if (!session) return ctx.target as StreamAdapterTarget;
-    const known = chats.get(session);
-    if (known) return known;
-    const { target } = ctx;
-    const reply = (id: string): string => session.getMessages().find((m) => m.segments?.some((s) => s.id === id))?.id ?? '';
+    const { target, messageId } = ctx;
     const ears = new Map<unknown, () => void>();
-    const chat = {
+    return {
         id: ctx.targetId ?? '',
         getMessage: (id: string) => session.getMessage(id),
         getMessages: () => [...session.getMessages()],
-        addSegment: (s: AparteSegment) => session.addSegment(session.getSnapshot().runningId ?? '', s),
-        updateSegment: (id: string, u: Partial<AparteSegment>) => session.updateSegment(reply(id), id, u),
-        removeSegment: (id: string) => session.removeSegment(reply(id), id),
+        addSegment: (s: AparteSegment) => session.addSegment(messageId, s),
+        updateSegment: (id: string, u: Partial<AparteSegment>) => session.updateSegment(messageId, id, u),
+        removeSegment: (id: string) => session.removeSegment(messageId, id),
         // A chat nothing shows says nothing on the page.
         dispatchEvent: (e: Event) => (sessionOf(target as unknown as Element) === session ? (target as unknown as EventTarget).dispatchEvent(e) : true),
         addEventListener(type: string, run: (e: Event) => void) {
@@ -227,8 +234,6 @@ function chatOfRun(ctx: AparteRunEventContext): StreamAdapterTarget {
         },
         removeEventListener(_type: string, run: (e: Event) => void) { ears.get(run)?.(); ears.delete(run); },
     } as unknown as StreamAdapterTarget;
-    chats.set(session, chat);
-    return chat;
 }
 const chain = (a: (() => void) | undefined, b: () => void) => (): void => { a?.(); b(); };
 
@@ -304,9 +309,12 @@ export function createLanes(): { observe: (event: AparteStreamRunEvent, ctx: Apa
                 const waiting = isWaiting(run, lane);
                 if (waiting && call.status !== 'awaiting-approval') {
                     updates['status'] = 'awaiting-approval';
+                    // It runs: the question is its sub-agent's. A page closed there does not ask about this call.
+                    updates['mayHaveRun'] = true;
                     lane.holding = true;
                 } else if (!waiting && lane.holding && call.status === 'awaiting-approval') {
                     updates['status'] = 'pending';
+                    updates['mayHaveRun'] = undefined;
                     lane.holding = false;
                 }
             }
@@ -412,7 +420,7 @@ export function createLanes(): { observe: (event: AparteStreamRunEvent, ctx: Apa
         run.closed = true;
         stopFrame(run);
         run.unlisten();
-        release(run.target, run.messageId, owner);
+        release(run.seat, run.messageId, owner);
         if (runs.get(run.messageId) === run) runs.delete(run.messageId);
         over.add(run.messageId);
         if (over.size > MAX_RUNS) over.delete(over.values().next().value!);
@@ -478,13 +486,15 @@ export function createLanes(): { observe: (event: AparteStreamRunEvent, ctx: Apa
     };
 
     const openRun = (ctx: AparteRunEventContext): Run | undefined => {
-        if (!claim(chatOfRun(ctx), ctx.messageId, owner)) return undefined;
+        const seat = seatOf(ctx);
+        if (!claim(seat, ctx.messageId, owner)) return undefined;
         if (runs.size >= MAX_RUNS) {
             const oldest = runs.values().next().value;
             if (oldest) forget(oldest);
         }
         const run: Run = {
             messageId: ctx.messageId,
+            seat,
             target: chatOfRun(ctx),
             given: ctx.target,
             ...(ctx.targetId !== undefined ? { targetId: ctx.targetId } : {}),
@@ -784,7 +794,7 @@ export function createLanes(): { observe: (event: AparteStreamRunEvent, ctx: Apa
         const attributed = typeof agentId === 'string' || event.type === 'agent-start' || event.type === 'agent-end';
         let run = runs.get(ctx.messageId);
         // The same reply, whoever shows it now: a chat answered by another client has a session of its own over it.
-        if (run && run.given !== ctx.target && run.target.getMessage?.(run.messageId) !== chatOfRun(ctx).getMessage?.(run.messageId)) return;
+        if (run && run.given !== ctx.target && run.target.getMessage?.(run.messageId) !== replyIn(ctx)) return;
         if (!run) {
             if (!attributed || over.has(ctx.messageId)) return;
             run = openRun(ctx);

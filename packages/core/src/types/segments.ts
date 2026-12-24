@@ -331,8 +331,17 @@ export interface AparteToolCallSegment extends AparteSegmentBase {
      * (`external`), or nothing but its turn (`queued`) — and the server's signed
      * continuation. Saved with the conversation, so a reload can still answer it
      * (`AparteClient.resumeDeferred`).
+     *
+     * A tool of the page says there how far it went while the other calls of the pause wait:
+     * `begun` from its start on (not while it asks the person something), then its `outcome`.
+     * A page opened again hands the server that, and never runs the tool a second time.
      */
-    deferred?: { reason: 'approval' | 'external' | 'queued'; ticket?: string };
+    deferred?: {
+        reason: 'approval' | 'external' | 'queued';
+        ticket?: string;
+        begun?: true;
+        outcome?: { content: string; structuredContent?: unknown; isError?: true };
+    };
     /**
      * A person allowed this call. Written before the tool runs, and saved, so a page that closes
      * from there on asks again instead of running it a second time on its own.
@@ -352,7 +361,10 @@ export interface AparteToolCallSegment extends AparteSegmentBase {
      * run (the model is told so). Absent when the run ended before it.
      */
     abortCause?: import('@aparte/engine').StreamAbortCause | 'turn-limit' | 'page';
-    /** On an `aborted` call: its handler had started, so it may have changed something. The model is told so. */
+    /**
+     * Its handler had started, so it may have changed something. On an `aborted` call, the model is told so. On one
+     * `awaiting-approval`: the question is its sub-agent's, and nobody is asked about the call itself after a reload.
+     */
     mayHaveRun?: true;
     /**
      * Set while a `pending` call waits its turn in its step, until the calls before it let it

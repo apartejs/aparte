@@ -10,7 +10,7 @@ import type { AparteChatViewport } from '../../../components/viewport/aparte-cha
 import type { AparteMessage } from '../../../types/models.js';
 import { configFor, said, type Reply } from '../../../client/__tests__/chat-page.js';
 import { Disk, settle } from '../saved-pages.js';
-import { closePages, page, tick, until } from './bench.js';
+import { closePages, holdWrites, page, tick, until } from './bench.js';
 import { choose, itemsOf, openMenu } from '../../../__tests__/role-hooks.js';
 
 const undo: (() => void)[] = [];
@@ -229,16 +229,6 @@ it.each([['approval', 0], ['external', 1]] as const)('a server’s pause (%s) he
 });
 
 describe('a first message whose conversation is still being created', () => {
-    /** The store's writes wait until the function returned is called: a busy machine finds one that takes 80 ms already over. */
-    const holdWrites = (p: Awaited<ReturnType<typeof page>>): (() => void) => {
-        const { adapter } = p.manager;
-        const save = adapter.save.bind(adapter);
-        let landed!: () => void;
-        const held = new Promise<void>((resolve) => { landed = resolve; });
-        adapter.save = async (c) => { await held; return save(c); };
-        return landed;
-    };
-
     it.each(['another conversation', 'a new chat'] as const)('left, opened again, and left for %s: it is kept, with its reply', async (where) => {
         const p = await page();
         const zero = await answered(p);

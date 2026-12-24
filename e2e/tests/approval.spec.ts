@@ -229,3 +229,26 @@ test('an approval can be put aside to read the transcript, and brought back to a
     await panel.locator(APPROVE).click();
     await expect(rows(chat, 'resolved')).toHaveCount(1);
 });
+
+test('a yes for the conversation is given once there, and asked again in another', async ({ page }) => {
+    const chat = new ChatPage(page);
+    await page.goto('/?scenario&remember');
+    await expect(chat.approvalMode.locator('aparte-select')).toBeVisible();
+    const panel = page.locator(PANEL), options = panel.locator('.aparte-approval-option');
+
+    await chat.send('ship it');
+    await expect(options).toHaveText([/^Approve$/, /^Allow in this conversation\s*Every use of Write file$/, /^Reject$/]);
+    await options.nth(1).click();
+    await expect(options.nth(1)).toHaveText(/pnpm build$/);
+    // By the digit it wears.
+    await options.first().focus();
+    await page.keyboard.press('2');
+    await expect(chat.lastReply).toContainText('Checklist done');
+
+    await chat.sendAndSettle('ship it', { expect: 'Checklist done' });
+    await expect(rows(chat, 'resolved')).toHaveCount(4);
+
+    await page.locator('#new-chat').click();
+    await chat.send('ship it');
+    await expect(options).toHaveCount(3);
+});

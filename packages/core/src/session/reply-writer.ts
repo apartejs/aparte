@@ -426,9 +426,9 @@ export function createReplyWriter(opts: ReplyWriterOptions): AparteStreamRunEmit
             }
 
             case 'tool-running': {
-                // A queued call goes on: it is a running row from here.
+                // A queued call goes on: it is a running row from here. One a page left queued when it closed too.
                 const id = rowOf(e.toolCallId);
-                if (queued.delete(id)) target.updateSegment?.(id, { queued: undefined } as Partial<AparteSegment>);
+                if (queued.delete(id) || (rowsNow()?.find((s) => s.id === id) as AparteToolCallSegment | undefined)?.queued) target.updateSegment?.(id, { queued: undefined } as Partial<AparteSegment>);
                 break;
             }
 

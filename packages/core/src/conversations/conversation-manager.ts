@@ -290,20 +290,30 @@ export class AparteConversationManager {
             if (this._adapter.loadMeta && !this._adapter.loadFull) {
                 console.warn('[AparteConversationManager] the adapter lists through loadMeta() but has no loadFull(): everything is loaded through loadAll() instead.');
             }
-            // A second init() reads the store again: the list is metadata, so a
-            // conversation whose messages are already in memory keeps them and stays
-            // loaded — the one on screen would otherwise come back with an empty
-            // transcript that no write is allowed to touch, so nothing said and nothing
-            // persisted for the rest of the session. A row the store no longer lists is
-            // forgotten with its messages.
-            const held = new Map(this._conversations.filter((c) => this._loaded.has(c.id)).map((c) => [c.id, c] as const));
-            this._loaded.clear();
-            const rows: AparteConversation[] = split
-                ? (await this._adapter.loadMeta!()).map((m) => {
-                    const kept = held.get(m.id);
-                    return kept ? { ...m, messages: kept.messages, ...(kept.tree ? { tree: kept.tree } : {}) } : { ...m, messages: [] };
-                })
+            // A second init() reads the store again, and the page goes on meanwhile: a reply
+            // ends, a first question creates its conversation. Nothing is let go of before the
+            // list is there, then all of it changes at once, with nothing awaited in between.
+            const before = new Set(this._conversations.map((c) => c.id));
+            const written = new Set(this._writing.keys()), since = this._changes, turn = ++this._reads;
+            const read: AparteConversation[] = split
+                ? (await this._adapter.loadMeta!()).map((m) => ({ ...m, messages: [] }))
                 : (await this._adapter.loadAll()).map((c) => ({ ...c, messages: c.messages ?? [] }));
+            // Asked for again meanwhile, and answered: that list is the fresher one.
+            if (turn < this._readUpTo) return;
+            this._readUpTo = turn;
+            /** Changed here while the list was read, on its way to the store, or refused by it: the store answered with less. */
+            const newer = (id: string): boolean => (this._changedAt.get(id) ?? 0) > since || written.has(id) || this._writing.has(id) || this._owed.has(id);
+            const rows = read.flatMap((row): AparteConversation[] => {
+                const ours = this._find(row.id);
+                // Without one of ours, `newer` is a deletion the store had not heard of.
+                if (newer(row.id)) return ours ? [ours] : [];
+                // The list is metadata: a conversation whose messages are in memory keeps them, and stays
+                // loaded. The one on screen would otherwise come back empty, and nothing more of it be saved.
+                return [split && ours && this._loaded.has(row.id) ? { ...row, messages: ours.messages, ...(ours.tree ? { tree: ours.tree } : {}) } : row];
+            });
+            // A row the store no longer lists is forgotten with its messages, unless it was not told of it yet.
+            const listed = new Set(read.map((c) => c.id));
+            rows.unshift(...this._conversations.filter((c) => !listed.has(c.id) && newer(c.id)));
             // One row per id: a list that repeats one would make every later write, and
             // every delete, hit twins.
             const seen = new Set<string>();
@@ -312,7 +322,10 @@ export class AparteConversationManager {
                 console.warn(`[AparteConversationManager] ${rows.length - unique.length} repeated id(s) in the list; the first row wins.`);
             }
             this._conversations = unique;
-            for (const c of unique) if (!split || held.has(c.id)) this._loaded.add(c.id);
+            const kept = new Set(unique.map((c) => c.id));
+            // One being created now is loaded already, and waits for this list to be put in it.
+            for (const id of before) if (!kept.has(id)) this._loaded.delete(id);
+            if (!split) for (const id of kept) this._loaded.add(id);
             this._initialized = true;
             this._notify();
         })();
@@ -449,6 +462,7 @@ export class AparteConversationManager {
         // the active one.
         if (this._initPromise) await this._initPromise.catch(() => { /* init reports it */ });
         this._conversations = [conv, ...this._conversations];
+        this._changedAt.set(conv.id, ++this._changes);
         try {
             await this._write(conv, null);
         } catch (err) {
@@ -522,15 +536,26 @@ export class AparteConversationManager {
 
     /** @internal Read a conversation again from the store: another page wrote in it. `false`: it is no longer there. */
     async reload(id: string): Promise<boolean> {
-        await this._writing.get(id);
-        const stored = await this._stored(id);
-        const row = this._find(id);
-        if (!stored || !row) return false;
-        this._replace({ ...row, ...stored, id, messages: stored.messages ?? [] });
-        this._loaded.add(id);
-        this._notify();
-        return true;
+        const before = this._find(id);
+        let there = false;
+        // In its turn, so that no write of this page lands while the store is read.
+        await this._inOrder(id, async () => {
+            const stored = await this._stored(id);
+            const row = this._find(id);
+            if (!stored || !row) return;
+            const read: AparteConversation = { ...row, ...stored, id, messages: stored.messages ?? [] };
+            // What this page made of it meanwhile, or the store refused, goes on what was read, never under it.
+            const from = this._owed.get(id) ?? before;
+            this._replace(from && row !== from ? mergeRecords(from, row, read) : read);
+            this._loaded.add(id);
+            there = true;
+        });
+        if (there) this._notify();
+        return there;
     }
+
+    /** @internal A write of it was refused by the store, and nothing has carried it since: the store is behind this page. */
+    owes(id: string): boolean { return this._owed.has(id); }
 
     /** Runs `write` once the writes already made to `id` have landed; the caller sees its own outcome. */
     private _inOrder(id: string, write: () => Promise<void>): Promise<void> {
@@ -551,11 +576,16 @@ export class AparteConversationManager {
      */
     private _write(next: AparteConversation, base: AparteConversation | null): Promise<void> {
         const { id } = next;
-        if (!this._adapter.update) return this._inOrder(id, () => this._adapter.save(next));
+        // It is going: written now, it would come back. Refused, it is written then (`delete`).
+        // Until then the store is behind this page, and says so to whoever asks (`owes`).
+        if (this._going.has(id)) {
+            if (!this._owed.has(id)) this._owed.set(id, base);
+            return Promise.resolve();
+        }
         return this._inOrder(id, async () => {
             const from = this._owed.has(id) ? this._owed.get(id)! : base;
             try {
-                await (from ? this._writeAmongTabs(next, from) : this._adapter.save(next));
+                await (from && this._adapter.update ? this._writeAmongTabs(next, from) : this._adapter.save(next));
                 this._owed.delete(id);
             } catch (err) {
                 this._owed.set(id, from);
@@ -592,7 +622,7 @@ export class AparteConversationManager {
         const isFirstUserMsg =
             msg.role === 'user' &&
             !msg.compaction &&
-            conv.messages.every(m => m.role !== 'user' || m.compaction);
+            conv.messages.every(m => m.id === msg.id || m.role !== 'user' || m.compaction);
 
         // The title provider may take its time (a model loads on the first send), and
         // the reply streams meanwhile: the record is read AGAIN after the await, or the
@@ -606,14 +636,16 @@ export class AparteConversationManager {
         const tree = fresh.tree && !fresh.tree.messages.some((n) => n.message.id === msg.id)
             ? { headId: msg.id, messages: [...fresh.tree.messages, { message: msg, parentId: fresh.tree.headId }] }
             : fresh.tree;
+        // Named by the person while its title was made: the name is theirs.
+        const ours = fresh.autoTitle !== false ? title : null;
         const updated: AparteConversation = {
             ...fresh,
             messages: present ? fresh.messages : [...fresh.messages, msg],
             ...(tree ? { tree } : {}),
             updatedAt: Date.now(),
-            title: title ?? fresh.title,
+            title: ours ?? fresh.title,
         };
-        if (isFirstUserMsg) updated.autoTitle = true;
+        if (ours !== null) updated.autoTitle = true;
         this._replace(updated);
         await this._write(updated, fresh);
         this._notify();
@@ -683,9 +715,9 @@ export class AparteConversationManager {
         // user typed (`updateTitle`) is not the manager's and stays.
         const retitled = conv.autoTitle && firstUser
             && (firstUser.content ?? '') !== (conv.messages.find(isTitleSource)?.content ?? '') ? firstUser : undefined;
-        // Nothing changed: nothing to write. A conversation opened and left keeps its
+        // Nothing changed, and the store has it: nothing to write. A conversation opened and left keeps its
         // record byte for byte, and its place in the list.
-        if (!contentChanged && !treeChanged && !retitled) return;
+        if (!contentChanged && !treeChanged && !retitled && !this._owed.has(convId)) return;
         const updated: AparteConversation = {
             ...conv,
             // What is stored is what the caller sent: segments a viewport DERIVED on
@@ -712,12 +744,31 @@ export class AparteConversationManager {
         if (this._find(convId)?.autoTitle && await this._meta(convId, (c) => ({ ...c, title }), undefined)) this._notify();
     }
 
-    /** Permanently delete a conversation. */
+    /** Permanently delete a conversation. Rejects when the store refuses, and the conversation stays. */
     async delete(id: string): Promise<void> {
+        // Nothing of it is written from here on, and it is not gone before the store says so: the chat that
+        // shows it goes on, and what it wrote meanwhile is saved if the store refuses. No first message joins it.
+        const going = this._going.get(id) ?? { asked: 0, row: this._find(id) };
+        going.asked++;
+        this._going.set(id, going);
+        const active = this._activeId === id;
+        if (active) this._activeId = null;
+        const answered = (): void => { if (--going.asked === 0) this._going.delete(id); };
+        try {
+            await this._inOrder(id, () => this._adapter.delete(id));
+        } catch (error) {
+            answered();
+            const now = this._find(id);
+            if (now && active) this._activeId ??= id;
+            if (now && going.asked === 0 && now !== going.row) await this._write(now, going.row ?? null).catch(() => { /* its next save carries it */ });
+            throw error;
+        }
+        answered();
         this._forget(id);
-        await this._inOrder(id, () => this._adapter.delete(id));
         this._notify();
     }
+    /** Being deleted: the store has not answered yet. How many times it was asked, and the row it holds. */
+    private readonly _going = new Map<string, { asked: number; readonly row: AparteConversation | undefined }>();
 
     /** Archive a conversation (soft-delete). */
     async archive(id: string): Promise<void> {
@@ -740,6 +791,8 @@ export class AparteConversationManager {
         hook: ((id: string) => Promise<void>) | undefined,
     ): Promise<boolean> {
         if (hook) {
+            // Being deleted: whether there is anything to change is the store's to say.
+            while (this._going.has(id)) await this._writing.get(id);
             const conv = this._find(id);
             if (!conv) return false;
             this._replace(change(conv));
@@ -816,7 +869,14 @@ export class AparteConversationManager {
         return this._conversations.find(c => c.id === id);
     }
 
+    /** How many changes this page made, and which was the last of each conversation: a list read meanwhile is behind it. */
+    private _changes = 0;
+    private readonly _changedAt = new Map<string, number>();
+    private _reads = 0;
+    private _readUpTo = 0;
+
     private _forget(id: string): void {
+        this._changedAt.set(id, ++this._changes);
         this._conversations = this._conversations.filter(c => c.id !== id);
         this._loaded.delete(id);
         this._owed.delete(id);
@@ -824,6 +884,7 @@ export class AparteConversationManager {
     }
 
     private _replace(updated: AparteConversation): void {
+        this._changedAt.set(updated.id, ++this._changes);
         this._conversations = this._conversations.map(c =>
             c.id === updated.id ? updated : c
         );

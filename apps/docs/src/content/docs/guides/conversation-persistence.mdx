@@ -460,12 +460,16 @@ it is whole. Nothing to wire: it takes a manager, and a reply written by `Aparte
 - **A question waits for the person.** An approval, or a tool's question, opens no panel elsewhere: the row
   says *Waiting for you*, and the panel is there when they come back.
 - **What it may do without asking does not change.** It goes on under the [approval mode](/components/approval-mode/)
-  it was left in, whatever the person switches on elsewhere, and the switch goes back to it when they return.
+  it was left in, whatever the person switches on elsewhere. When they return, the switch goes back to that
+  mode if it asks more than the one they chose since, never if it asks less.
 - **A message queued behind the reply leaves when it ends**, with the model chosen when it was written. It
   goes through `aparte-before-send`, whose detail then has the `conversationId`: prevent it, and it waits
   for the person instead.
 - **Keep the chat mounted.** A chat unmounted at each conversation — `key={id}`, a route that rebuilds it —
   takes its replies with it: they are cut, and what had arrived is saved.
+- **A chat put aside is still a chat.** Behind Vue's `<KeepAlive>`, or in a view Angular detaches and puts back, its
+  reply goes on and what it asks waits for the person to come back. React's `<Activity>` lets go of what it hides:
+  the reply stops there, and the conversation and the text being typed are back when it is shown again.
 - **A loop of your own**, which writes in the chat's element, is stopped as before: `aparte-abort` is sent
   when the conversation is left.
 
@@ -605,10 +609,12 @@ model with the words typed; a Stop ends the question for good, unless another ta
 - **A yes runs the tool once.** It is written before the tool starts, and one tab at a time may act on a
   call. Two tabs that both say yes run it once.
 - **A page closed while the tool ran asks again**, and says that it may have run already. aparté cannot know
-  how far it went. The person is asked, in the panel or by a session that reads its list, even where an
-  `approvalResolver` of yours decides: with nobody to ask, the call stays as the page left it.
+  how far it went.
 - **A rule that allows everything today does not answer for the person.** A question they were asked is
-  theirs. A rule that now refuses the call comes first.
+  theirs: opening a conversation, however old, runs nothing. They are asked in the panel, or by a session
+  that reads its list, even where an `approvalResolver` of yours decides; with nobody to ask, the call stays
+  as the page left it. A rule that now refuses the call comes first. Under a [loop on a
+  server](/guides/server-loop/) your resolver still answers, as it did: the server's ticket runs out.
 
 Four things do not come back: a question from [`ask_user`](/guides/elicitation/), an approval of a
 [sub-agent](/guides/sub-agents/), a call of a loop you wrapped yourself

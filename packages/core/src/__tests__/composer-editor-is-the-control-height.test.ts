@@ -13,13 +13,11 @@
  * is the one behaviour `flex-end` was there for.
  */
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { coreRoot } from './read-stylesheet.js';
+import { sheet } from './read-stylesheet.js';
 
 const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, ' ');
-const theme = strip(readFileSync(resolve(coreRoot(), 'src/styles/theme.css'), 'utf8'));
-const composer = strip(readFileSync(resolve(coreRoot(), 'src/styles/components/composer.css'), 'utf8'));
+const theme = strip(sheet('theme.css'));
+const composer = strip(sheet('components/composer.css'));
 
 describe('the composer editor at rest', () => {
     it('pads its block axis by half of the control size minus one line of its text', () => {

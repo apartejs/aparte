@@ -18,7 +18,8 @@
  *   • slack over MAX_SLACK → the floor is raised to the measurement minus one. Locally it
  *     is written into vitest.config.ts and the run goes on, saying so, so the gate does
  *     not stop on a ratchet nobody had turned yet; in CI (`CI` set) it fails, because a
- *     raise nobody commits is a raise that never happened.
+ *     raise nobody commits is a raise that never happened. Not on the way to `next`: see
+ *     `raiseStops`.
  *   • measured BELOW the floor → fail, everywhere. Vitest already refuses this, but if
  *     the reporter and the threshold ever disagree, the disagreement is the bug.
  *
@@ -148,6 +149,17 @@ export function gradeFloors(config, summary) {
     return { problems, raises, rows, config: next };
 }
 
+/**
+ * Whether a floor to raise stops this run. `next` takes many changes a day, and each moves the
+ * numbers: raising them in every branch put the branches in conflict with one another, and six of
+ * the twenty-one red jobs of 2026-12-24 said nothing else. There it is said, not refused; the pull
+ * request that takes `next` to `main` is asked for them all. A measure below its floor fails everywhere.
+ */
+function raiseStops(env) {
+    if (!env.CI) return false;
+    return env.GITHUB_BASE_REF ? env.GITHUB_BASE_REF !== 'next' : env.GITHUB_REF_NAME !== 'next';
+}
+
 function main() {
     if (!existsSync(SUMMARY)) {
         console.error(
@@ -171,7 +183,7 @@ function main() {
     const { problems, raises, rows, config: raised } = gradeFloors(config, JSON.parse(readFileSync(SUMMARY, 'utf8')));
     const inCi = Boolean(process.env.CI);
 
-    if (raises.length && inCi) {
+    if (raises.length && raiseStops(process.env)) {
         for (const r of raises) {
             problems.push(
                 `"${r.label}" ${r.metric} floor is ${r.from} but measures ${r.measured.toFixed(2)}% — `
@@ -188,6 +200,12 @@ function main() {
         for (const r of rows) console.error(`  ${r}`);
         console.error('');
         process.exit(1);
+    }
+    if (raises.length && inCi) {
+        for (const r of raises) {
+            console.log(`::warning title=A coverage floor to raise::${r.label} ${r.metric}: ${r.from} -> ${r.to} (measured ${r.measured.toFixed(2)})`);
+        }
+        return;
     }
     if (raises.length) {
         writeFileSync(CONFIG, raised);

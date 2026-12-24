@@ -106,7 +106,7 @@ const config = defineConfig({
         // exercises the whole surface rather than a sample.
         // Functions 81 -> 83 with D7 (2026-08-29): the artifact code that left core was
         // its least-covered; measured 84.09% after. The ratchet asked for it.
-        functions: 93,
+        functions: 95,
         // Branches 85 -> 87 with the echo lot (2026-08-31): the client-echo suite
         // (both echo modes, the unreadable-file failure path) and the scenario
         // orphan-tool warning moved the global to 88.05%; the ratchet asked.
@@ -188,7 +188,8 @@ const config = defineConfig({
         // left for `@aparte/plugin-artifacts`, and what stays measures 95.53% lines /
         // statements, 97.67% functions, 81.55% branches. 75/75/85/72 -> 94/94/96/80, each
         // ~1.5 points under the measurement, as the ratchet asked.
-        'packages/core/src/renderers/**': { lines: 96, statements: 96, functions: 98, branches: 87 },
+        // Branches 87 -> 89 (2026-12-24): the tests of what a message draws as it now is.
+        'packages/core/src/renderers/**': { lines: 96, statements: 96, functions: 98, branches: 89 },
 
         // ── A floor per PUBLISHED PACKAGE ────────────────────────────────────
         //
@@ -219,10 +220,10 @@ const config = defineConfig({
         // suite measured 96.64%, and the ratchet asked.
         // Core functions 92 -> 94 (2026-10-25): the wrappers-native lot's renderer-lifecycle,
         // defer-hydration and echo tests; the ratchet asked.
-        'packages/core/src/**': { lines: 97, statements: 97, functions: 96, branches: 92 },
+        'packages/core/src/**': { lines: 97, statements: 97, functions: 96, branches: 94 },
         'packages/engine/src/**': { lines: 99, statements: 99, functions: 99, branches: 95 },
         'packages/locales/all/src/**': { lines: 99, statements: 99, functions: 99, branches: 99 },
-        'packages/plugins/approval/src/**': { lines: 97, statements: 97, functions: 95, branches: 97 },
+        'packages/plugins/approval/src/**': { lines: 97, statements: 97, functions: 99, branches: 97 },
         'packages/plugins/artifacts/src/**': { lines: 93, statements: 93, functions: 96, branches: 84 },
         'packages/plugins/ask-user/src/**': { lines: 96, statements: 96, functions: 94, branches: 89 },
         // plugin-cards (2026-10-31): measured 99.07 / 94.87 / 98.84 over the kit and eleven cards.
@@ -240,7 +241,7 @@ const config = defineConfig({
         'packages/plugins/katex/src/**': { lines: 99, statements: 99, functions: 99, branches: 92 },
         'packages/plugins/marked/src/**': { lines: 99, statements: 99, functions: 99, branches: 99 },
         // plugin-mermaid (2026-10-27): measured 97.42 / 76.92 / 91.66 on a stand-in Mermaid (jsdom lays nothing out).
-        'packages/plugins/mermaid/src/**': { lines: 99, statements: 99, functions: 92, branches: 85 },
+        'packages/plugins/mermaid/src/**': { lines: 99, statements: 99, functions: 94, branches: 85 },
         'packages/plugins/model-selector/src/**': { lines: 95, statements: 95, functions: 92, branches: 95 },
         'packages/plugins/shiki/src/**': { lines: 99, statements: 99, functions: 99, branches: 96 },
         'packages/plugins/streaming-markdown/src/**': { lines: 99, statements: 99, functions: 99, branches: 99 },
@@ -257,19 +258,19 @@ const config = defineConfig({
         // runner-n8n (2026-10-25): measured 100 / 98.93 / 100 against answers recorded from n8n 2.35.7.
         'packages/providers/agent/n8n/src/**': { lines: 99, statements: 99, functions: 99, branches: 97 },
         'packages/providers/ai/ai-sdk/src/**': { lines: 97, statements: 97, functions: 99, branches: 93 },
-        'packages/providers/ai/openai-compat/src/**': { lines: 96, statements: 96, functions: 95, branches: 95 },
+        'packages/providers/ai/openai-compat/src/**': { lines: 96, statements: 96, functions: 97, branches: 95 },
         'packages/providers/ai/scenario/src/**': { lines: 98, statements: 98, functions: 99, branches: 90 },
         // Measured 78.04 by the full run after the worker moved to a stable path (its new
         // construction path is exercised by the published-shape test, not by a run): a
         // point under that, as every floor here.
         'packages/providers/ai/transformers/src/**': { lines: 77, statements: 77, functions: 85, branches: 87 },
         'packages/tools/docs-mcp/src/**': { lines: 93, statements: 93, functions: 85, branches: 89 },
-        'packages/wrappers/angular/src/**': { lines: 91, statements: 91, functions: 80, branches: 87 },
+        'packages/wrappers/angular/src/**': { lines: 93, statements: 93, functions: 80, branches: 89 },
         // React functions 53 -> 57 (2026-10-11): the controlled-mode echo tests (#97's
         // sequence) reach the host binding's emit path; measured 58.90%, and the ratchet asked.
         'packages/wrappers/react/src/**': { lines: 98, statements: 98, functions: 87, branches: 96 },
         // Svelte functions 54 -> 56 (2026-10-25): the runes chat's echo and server-render tests.
-        'packages/wrappers/svelte/src/**': { lines: 97, statements: 97, functions: 67, branches: 90 },
+        'packages/wrappers/svelte/src/**': { lines: 97, statements: 97, functions: 67, branches: 92 },
         'packages/wrappers/vue/src/**': { lines: 97, statements: 97, functions: 71, branches: 97 },
       },
     },

@@ -58,8 +58,9 @@ limit): a tool that runs a sub-agent on a slow local model sets a longer one, an
 the shared bound. A call past its turns or its time is stopped, and the reply ends with it.
 The client's `maxTurns` is how many steps one reply may take, 25 by default. A reply that has used
 them asks the model for one last answer, with no tool, then says it paused; the same happens
-sooner when the model makes the same calls three times in a row and reads the same results. The
-person writes to go on, and the model has everything it did. A model whose declared `capabilities` leave out
+sooner when the model makes the same calls three times in a row and reads the same results. A tool
+the model asks until some work ends (`job_status`) says so with a `maxTurns` of its own, and is then
+asked up to that turn. The person writes to go on, and the model has everything it did. A model whose declared `capabilities` leave out
 `function_calling` gets no tools; a model that declares nothing gets them.
 
 ## Several calls in one reply
@@ -413,6 +414,30 @@ each call before anyone is asked: `allow` runs it, `ask` asks the person as
 `Refused by policy`; the person does not read the reason, the model does. The modes people
 know from agent apps — plan, ask, auto-edit, auto — with a switch in the composer's toolbar, are
 [`@aparte/plugin-approval`](/components/approval-mode/).
+
+A ruling that asks may also offer a yes that covers more than the call. Each of its `scopes`
+(`AparteApprovalScope`: an `id`, a `label`, a `description`) is an answer of its own, between yes and no, and `granted` is told which one the person took. Core keeps none of it: your
+policy answers `allow` from then on.
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+
+declare const allowed: Set<string>;   // yours: saved with the workspace
+
+aparteGlobalConfig.setApprovalPolicy((call) => {
+  if (call.name !== 'run_command') return undefined;
+  const cmd = String(call.input['cmd']);
+  if (allowed.has(cmd)) return { verdict: 'allow' };
+  return {
+    verdict: 'ask',
+    scopes: [{ id: 'workspace', label: 'Always allow in this workspace', description: cmd }],
+    granted: () => { allowed.add(cmd); },
+  };
+});
+```
+
+Say in `description` what it reaches: that is what the person signs. For "in this conversation", the
+[approval modes](/components/approval-mode/#a-yes-for-the-whole-conversation) do it with one option.
 
 A policy may rule asynchronously, for a ruling that needs a lookup: the page a browser tool acts on,
 a rules file, a policy service. While it rules, the calls the model made after this one wait, as

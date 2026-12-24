@@ -186,6 +186,8 @@ export interface LlmMockOptions {
     emptyModels?: boolean;
     /** Wire behaviour for `POST /chat/completions`. Default `'text'`. */
     scenario?: LlmScenario;
+    /** The model's text, 200 characters an event, in place of the scenario's reply. Needs `pace`. */
+    reply?: string;
     /** Model list to serve (for multi-model / hostile-id coverage). */
     models?: MockModel[];
     /** How long `scenario: 'slow'` holds the response. Default 2000ms. */
@@ -659,7 +661,10 @@ export async function installLlmMock(page: Page, opts: LlmMockOptions = {}): Pro
     // Paced delivery is answered inside the page (a fulfil cannot stream), so the
     // chat route below is not installed for it — the shim owns that URL.
     const paced = opts.pace !== undefined;
-    if (paced) await installPacedChatStream(page, eventsForScenario(scenario), opts.pace ?? 40);
+    const events = opts.reply === undefined
+        ? eventsForScenario(scenario)
+        : [...opts.reply.match(/.{1,200}/gs)!.map(contentEvent), finishEvent(), usageEvent(), DONE];
+    if (paced) await installPacedChatStream(page, events, opts.pace ?? 40);
 
 
     if (!paced) await page.route('**/chat/completions', async (route) => {

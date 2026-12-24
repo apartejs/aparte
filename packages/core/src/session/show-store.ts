@@ -24,15 +24,19 @@ export function giveStore(element: object | null | undefined, store: ChatStore):
 
 /** The words of a turn that goes on elsewhere, for whoever follows one here: the composer's button, a gauge. */
 const tellTheTurn = (store: ChatStore, type: 'aparte-message-start' | 'aparte-message-aborted', over = false): void => {
-    const messageId = store.streamingId;
+    const messageId = store.runningId;
     if (messageId !== null) store.tellThePage(type, { messageId, ...(type === 'aparte-message-start' ? { role: 'assistant' } : {}), ...(over ? {} : { switched: true }) });
 };
 
 /** On its own: made where the store that is left is in reach, it would hold on to it, and to every one before. */
 const storeFor = (chat: Element): ChatStore => new ChatStore(() => resolveConfig(chat));
 
-/** Give the chat `element` is in a store of its own to start from. `false` where there is no store to change. */
-export function showFreshStore(element: Element, left?: { over: boolean }): boolean { return showStore(element, storeFor(chatBoundaryOf(element) ?? element), left); }
+/** Give the chat `element` is in a store of its own to start from. `false` where there is no store to change. `toFill`: see the store's. */
+export function showFreshStore(element: Element, { over = false, toFill = false }: { over?: boolean; toFill?: boolean } = {}): boolean {
+    const next = storeFor(chatBoundaryOf(element) ?? element);
+    next.toFill = toFill;
+    return showStore(element, next, { over });
+}
 
 /**
  * The chat `element` is in draws `next` from now on. The one it leaves is heard no more: a turn still

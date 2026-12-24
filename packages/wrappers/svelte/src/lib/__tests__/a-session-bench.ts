@@ -1,7 +1,7 @@
 /** What a session's tests need around it: conversations on a disk, and a model whose replies the test writes. The same file in each wrapper. */
 import { AparteConfig, AparteConversationManager, type AparteChatRequest, type AparteConversation, type AparteMessage } from '@aparte/core';
 
-export interface Reply { cut: boolean; say(text: string): void; end(): void }
+export interface Reply { cut: boolean; say(text: string): void; tool(id: string): void; end(): void }
 export const said = (m: AparteMessage | undefined): string =>
     (m?.role === 'user' ? m.content : (m?.segments ?? []).map((s) => (s as { content?: string }).content ?? '').join('')) ?? '';
 
@@ -24,6 +24,7 @@ export function sessionBench() {
             return new ReadableStream({
                 start(out) {
                     reply.say = (delta) => out.enqueue({ type: 'text', delta });
+                    reply.tool = (id) => out.enqueue({ type: 'tool_use', id, name: 'pay', input: {} });
                     reply.end = () => { out.enqueue({ type: 'done' }); out.close(); };
                 },
                 cancel() { reply.cut = true; },

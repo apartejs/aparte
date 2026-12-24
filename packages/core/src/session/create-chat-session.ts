@@ -161,8 +161,15 @@ export function sessionOver(options: AparteSessionOptions, given?: ChatParts): A
     }));
 
     // ── actions ────────────────────────────────────────────────────────────
+    /** The conversation is being read, by its link or by the chat that shows it: an action comes after what it held. Nothing is awaited when it is open: two messages sent at once leave in order. */
+    const opens = (): boolean => opening !== undefined || store.opening !== null;
+    /** `false`: the chat could not read it, or left it, and there is nowhere to act. */
+    const opened = async (): Promise<boolean> => {
+        while (opening) await opening;
+        return !store.opening || store.opening;
+    };
     const act = async (run: () => Promise<ActEnd>): Promise<AparteActResult> => {
-        if (opening) await opening;
+        if (opens() && !await opened()) return REFUSED;
         if (disposed) return REFUSED;
         if (parts.over?.()) {
             ports.warn('[aparte] This session is of a conversation its chat has left, and nothing would show or keep what it does. Ask again: sessionOf(chat).');
@@ -247,7 +254,7 @@ export function sessionOver(options: AparteSessionOptions, given?: ChatParts): A
 
         async send(given: string | AparteDraft) {
             const draft: AparteDraft = typeof given === 'string' ? { content: given } : given;
-            if (opening) await opening;
+            if (opens() && !await opened()) return REFUSED;
             if (disposed || (!draft.content && !draft.files?.length)) return REFUSED;
             if (turn.busy && whenBusy === 'refuse') return REFUSED;
             if (whenBusy === 'replace' || !(turn.busy || store.queue.held)) return post(draft);
@@ -310,9 +317,10 @@ export function sessionOver(options: AparteSessionOptions, given?: ChatParts): A
         },
         dispose() {
             if (disposed) return;
+            // Cut first: what had not left is put back at once, and that is what its conversation keeps.
+            turn.stop('page');
             for (const run of [...ends]) run();
             disposed = true;
-            turn.stop('page');
             cancel?.();
             snapshot = null;
             for (const release of held) release();
