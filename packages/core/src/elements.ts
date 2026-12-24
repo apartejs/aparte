@@ -3,6 +3,7 @@
  * bundler may drop the ones an app does not name; the root calls this, and is the only module
  * `package.json` lists as having an effect.
  */
+import { listenForEscape } from './utils/escape-key.js';
 import { defineOption } from './primitives/select/aparte-option.js';
 import { defineOptgroup } from './primitives/select/aparte-optgroup.js';
 import { defineSelect } from './primitives/select/aparte-select.js';
@@ -35,6 +36,7 @@ import { defineLauncher } from './components/launcher/aparte-launcher.js';
  * options upgraded, and a chat its question panel.
  */
 export function defineAll(): void {
+    listenForEscape();
     defineOption();
     defineOptgroup();
     defineSelect();

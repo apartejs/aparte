@@ -4,6 +4,7 @@ import { Live, mount, type RoleHandle, type RoleKind, type RoleOptions } from '.
 import { fillField } from './fill.js';
 import { safe, type Fn } from './page.js';
 import { PART } from './web.js';
+import { answersEscape } from '../utils/escape-key.js';
 
 export function nativeField(box: HTMLElement, first: RoleProps<HTMLElement>['field'], draw: Draw): View<RoleProps<HTMLElement>['field']> {
     let props = first;
@@ -64,6 +65,13 @@ class FieldRole extends Live<'field'> {
 
     constructor(box: HTMLElement, ask: RoleAsk<HTMLElement>['field'], owner: Element) {
         super(FIELD, box, ask, owner);
+        // From the box, for whatever draws the field: a kit hears the key too late in an app's dialog.
+        answersEscape(box, () => {
+            const { onEscape } = this.props;
+            if (!onEscape || this.gone || this.composing) return false;
+            onEscape();
+            return true;
+        });
         box.addEventListener('compositionstart', () => { this.composing = true; });
         box.addEventListener('compositionend', () => setTimeout(() => {
             this.composing = false;
