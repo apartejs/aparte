@@ -1,0 +1,2 @@
+# Its own lockfile, as an app of a consumer has: no workspace above it is read.
+packages: []

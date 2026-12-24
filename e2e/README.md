@@ -59,6 +59,17 @@ Not in the suite, nor in CI. All read the built packages, headless, each in unde
 - `node e2e/perf/long-thread.mjs <dist of core, before>`, after a change to what a streamed chunk
   does: a reply of 2,000 chunks at the end of 500 messages, before and after.
 
+## The chat on a phone
+
+`node e2e/native/run.mjs`, after a `pnpm build`, and in CI's `native` job. It takes the Expo app of
+`apps/examples/expo`, installs it apart from the workspace on **Expo 58.1.5** — the oldest one
+`@aparte/react-native` takes, kept there when the repository moves on — and puts the packed packages in
+it. It exports it for Android and iOS, plays its chat from each bundle in Node, with the globals a phone
+has and no other, and weighs what aparté adds.
+
+What it does not prove: nothing runs on a phone, nor in Hermes, nor through the real `expo/fetch`. The
+keyboard, scrolling by hand, VoiceOver and TalkBack are looked at on a device.
+
 ## Angular runs twice
 
 `angular` (21) and `angular22` are one app over the same sources, and get the same specs; so are
