@@ -404,7 +404,10 @@
       "AparteUiComponent",
       "ConversationManagerService",
       "aparteGlobalConfig",
-      "provideAparte"
+      "chatMessage",
+      "injectChatSession",
+      "provideAparte",
+      "sessionSnapshot"
     ],
     "@aparte/angular/kit": [
       "ROLE_SLOT",
@@ -886,7 +889,10 @@
       "useAparteChat",
       "useAparteClient",
       "useAparteEvent",
-      "useConversationManager"
+      "useChatMessage",
+      "useChatSession",
+      "useConversationManager",
+      "useSessionSnapshot"
     ],
     "@aparte/react/kit": [
       "defineKit",
@@ -917,7 +923,10 @@
       "AparteToolUI",
       "AparteUi",
       "createAparteClient",
-      "createConversations"
+      "createAparteSession",
+      "createConversations",
+      "sessionMessage",
+      "sessionSnapshot"
     ],
     "@aparte/svelte/kit": [
       "defineKit",
@@ -931,7 +940,10 @@
       "isAparteElement",
       "useAparteChat",
       "useAparteClient",
-      "useConversationManager"
+      "useChatMessage",
+      "useChatSession",
+      "useConversationManager",
+      "useSessionSnapshot"
     ],
     "@aparte/vue/kit": [
       "defineKit",
@@ -1652,6 +1664,7 @@
           "overlayComposer",
           "placeholder",
           "renderBubble",
+          "session",
           "stopKey",
           "style",
           "submitOnEnter",
@@ -1716,6 +1729,7 @@
           "messages",
           "overlayComposer",
           "placeholder",
+          "session",
           "stopKey",
           "style",
           "submitOnEnter",
@@ -1780,6 +1794,7 @@
           "messages",
           "overlayComposer",
           "placeholder",
+          "session",
           "stopKey",
           "style",
           "submitOnEnter",
@@ -1847,6 +1862,7 @@
           "messages",
           "overlayComposer",
           "placeholder",
+          "session",
           "stopKey",
           "submitOnEnter",
           "typeToFocus",
@@ -1910,6 +1926,7 @@
           "messages",
           "overlayComposer",
           "placeholder",
+          "session",
           "stopKey",
           "style",
           "submitOnEnter",

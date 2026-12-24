@@ -33,6 +33,7 @@ import type {
     AparteChatHostBinding,
     AparteConfig,
     AparteChatImperativeApi,
+    AparteChatSession,
     AparteComposer,
     AparteTypeToFocus,
 } from '@aparte/core';
@@ -253,6 +254,12 @@ export class AparteChatComponent extends AparteChatEvents implements AfterViewIn
             });
         });
 
+        // And [session], the same way.
+        effect(() => {
+            const next = this.session();
+            untracked(() => this._host?.setSession(next));
+        });
+
         // [conversationId] drives the host, which takes the first value when it is created. The
         // host opens a new id, unless it is the conversation the chat already shows or is
         // creating: the id handed back from (conversationCreated), or from
@@ -453,6 +460,14 @@ export class AparteChatComponent extends AparteChatEvents implements AfterViewIn
     readonly config = input<AparteConfig | undefined>(undefined);
 
     /**
+     * The session this chat shows, from `injectChatSession`, or one the app made and
+     * keeps. It answers in place of an `AparteClient`, and holds the messages and the conversation: a
+     * `conversationId` and a first list given beside it are not read. Another one given here takes its
+     * place, and the one before goes on, unseen.
+     */
+    readonly session = input<AparteChatSession | undefined>(undefined);
+
+    /**
      * Render your OWN element per message in place of `<aparte-chat-bubble>`.
      * Opt-in — provide a `<ng-template let-message>` and pass its ref, or write the
      * template as content with {@link AparteBubbleDirective} (`<ng-template aparteBubble
@@ -549,6 +564,7 @@ export class AparteChatComponent extends AparteChatEvents implements AfterViewIn
             conversationId: this.conversationIdInput() ?? null,
             onConversationCreated: (id) => this.conversationCreated.emit(id),
             config: this.config(),
+            session: this.session(),
         });
         this._unbindHost = this._host.bind();
 

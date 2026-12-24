@@ -10,7 +10,7 @@ import type { AparteAbortEventDetail, AparteContinueEventDetail, AparteRetryEven
 import { eventOrigin, rootOf } from '../utils/event-target.js';
 import { hasPageEvents } from '../utils/page-events.js';
 import { askOnPage } from './approval-request.js';
-import { answers, givenSession, startedClients, type StartedClient } from './chat-parts.js';
+import { answers, givenSession, sessionsMade, startedClients, type StartedClient } from './chat-parts.js';
 import { standIn } from '../session/stand-in.js';
 import { pagePorts, targetIdOf, type Seat } from './page-ports.js';
 
@@ -415,6 +415,7 @@ export class AparteClient {
             const seat: Seat = { at: target, away: null };
             const ports = pagePorts(seat, this._config, {
                 turnDone: () => { void this._readWindowAfterTurn(); },
+                session: () => sessionsMade.get(turn),
                 runsElsewhere: (messageId) => [...this._busy.keys()].some((other) => other !== turn && other.runsInto(messageId)),
             });
             const turn = new ChatSession(chatOf(target), this._config, this.options, ports);

@@ -11,7 +11,7 @@ export default tseslint.config(
     // shadcn's own files, as `shadcn add` writes them: nobody edits them here.
     'apps/examples/kit-*/src/components/ui/**',
     // The meta-framework fixtures' builds (e2e/ssr/*).
-    'e2e/ssr/*/.next/**', 'e2e/ssr/*/.nuxt/**', 'e2e/ssr/*/.output/**', 'e2e/ssr/*/build/**', 'e2e/ssr/*/next-env.d.ts',
+    'e2e/ssr/*/.next/**', 'e2e/ssr/*/.nuxt/**', 'e2e/ssr/*/.output/**', 'e2e/ssr/*/build/**', 'e2e/ssr/*/next-env.d.ts', 'e2e/native/.expo/**',
     // Playwright's output. A trace recorded under CI=1 ships the trace viewer's own
     // bundles into playwright-report/trace/assets, and one local e2e run then failed
     // every pre-commit on files nobody wrote. The flat config does not read .gitignore.

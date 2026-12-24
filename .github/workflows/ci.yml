@@ -722,6 +722,26 @@ jobs:
           path: e2e/playwright-report-ssr/
           retention-days: 7
 
+  # `@aparte/core/logic` in an Expo app, installed from the packed packages: bundled by Metro for
+  # iOS and Android, then a turn with a tool that waits for a yes, across an app that was killed.
+  native:
+    needs: [scope, packages]
+    if: needs.scope.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
+
+      - uses: ./.github/actions/setup
+        if: needs.scope.outputs.source == 'true'
+        with:
+          packages: 'true'
+
+      - name: A turn in an Expo app, iOS and Android
+        if: needs.scope.outputs.source == 'true'
+        run: node e2e/native/run.mjs
+
   # ── The release ─────────────────────────────────────────────────────────────────────
   # A push to main, `next` or `1.x` whose every check passed publishes the version it carries,
   # on the dist-tags that branch owns (`channelTags` in scripts/publishable.mjs), if that push
@@ -741,7 +761,7 @@ jobs:
   # expires, the publish step says so; update the secret and re-run the failed jobs.
   # CONTEXT7_API_KEY is optional: without it, the release skips the Context7 refresh and says so.
   release-check:
-    needs: [ci, node-floor, scope, e2e, e2e-ssr]
+    needs: [ci, node-floor, scope, e2e, e2e-ssr, native]
     # `always()` so a tree already judged on its pull request — every job above skipped —
     # still reaches the release; a failed or cancelled one still stops it.
     if: >-

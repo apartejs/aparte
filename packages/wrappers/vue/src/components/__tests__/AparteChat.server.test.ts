@@ -1,7 +1,9 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+import { AparteLogicConfig, createChatSession } from '@aparte/core/logic';
 import { createSSRApp, h } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import AparteChat from '../AparteChat.vue';
+import { useChatMessage, useSessionSnapshot } from '../../composables/useChatSession';
 
 describe('<AparteChat> (Vue) on the server', () => {
     it('renders AparteChat to a string, with no browser API at hand', async () => {
@@ -30,5 +32,19 @@ describe('<AparteChat> (Vue) on the server', () => {
         expect(html).toMatch(/<aparte-chat-bubble[^>]*name="Marie"/);
         expect(html).toMatch(/<aparte-chat-bubble[^>]*data-author-type="human"/);
         expect(html).toMatch(/<aparte-chat-bubble[^>]*data-kind="notice"/);
+    });
+
+    it('reads a session it is given, and listens to nothing: it outlives the request', async () => {
+        const session = createChatSession({ config: new AparteLogicConfig(), initial: [{ id: 'm1', role: 'user', content: 'from the session', timestamp: 0 }] });
+        const [snapshot, message] = [vi.spyOn(session, 'subscribe'), vi.spyOn(session, 'subscribeMessage')];
+        const app = createSSRApp({
+            setup() {
+                const read = useSessionSnapshot(session), one = useChatMessage(session, 'm1');
+                return () => h('p', `${read.value.messageIds.length} ${one.value?.content}`);
+            },
+        });
+        expect(await renderToString(app)).toContain('1 from the session');
+        expect(snapshot).not.toHaveBeenCalled();
+        expect(message).not.toHaveBeenCalled();
     });
 });
