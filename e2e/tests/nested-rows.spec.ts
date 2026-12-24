@@ -121,6 +121,7 @@ test('on its own, each state wears its own look', async ({ page }) => {
         const label = (id: string) => getComputedStyle(row(id).querySelector('.aparte-tool-name')!).fontFamily;
         return {
             success: ink('--aparte-success-ink'),
+            error: ink('--aparte-error-ink'),
             muted: ink('--aparte-text-muted'),
             resolvedState: style('ref:resolved-loud', '.aparte-tool-state').color,
             failedState: style('ref:failed-loud', '.aparte-tool-state').color,
@@ -135,13 +136,13 @@ test('on its own, each state wears its own look', async ({ page }) => {
         };
     });
     expect(looks.resolvedState, 'a call that is done says so in the success ink').toBe(looks.success);
-    expect(looks.failedState, 'a call that failed does not').toBe(looks.muted);
+    expect(looks.failedState, 'a call that failed says so in the ink of an error').toBe(looks.error);
     expect(looks.queuedName, 'a call waiting its turn has its name in the muted ink').toBe(looks.muted);
     expect(looks.pendingName, 'a running call does not').not.toBe(looks.muted);
     expect(looks.quietTarget, 'a quiet line\'s target is in the chat\'s face').toBe(looks.quietLabel);
-    expect(looks.loudTarget, 'another line\'s target is not').not.toBe(looks.quietLabel);
+    expect(looks.loudTarget, 'and another line\'s: it is read, not run').toBe(looks.quietLabel);
     expect(looks.quietToggle, 'a quiet line\'s chevron at its end').toBe('1');
-    expect(looks.loudToggle, 'another line\'s where it was').toBe('0');
+    expect(looks.loudToggle, 'and another line\'s').toBe('1');
     expect(looks.quietPendingState, 'under reduced motion, a running quiet line shows its state').toBe('static');
     expect(errors, 'no uncaught page errors').toEqual([]);
 });

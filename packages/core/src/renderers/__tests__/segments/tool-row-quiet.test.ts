@@ -145,11 +145,11 @@ describe('a quiet row on the page', () => {
     };
 
     it('writes the target in the chat\'s font, not the code font', () => {
-        expect(rule('.aparte-segment-tool-call[data-quiet] > :where(.aparte-tool-disclosure) > :where(.aparte-tool-summary) .aparte-tool-target')).toMatch(/font-family:\s*inherit/);
+        expect(rule('.aparte-tool-target')).not.toMatch(/font-family/);
     });
 
     it('puts the chevron at the end of the line, where a chat app puts it', () => {
-        expect(rule('.aparte-segment-tool-call[data-quiet] > :where(.aparte-tool-disclosure) > :where(.aparte-tool-summary) .aparte-tool-toggle')).toMatch(/order:\s*1/);
+        expect(rule('.aparte-tool-toggle')).toMatch(/order:\s*1/);
     });
 });
 

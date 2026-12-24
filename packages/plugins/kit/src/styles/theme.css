@@ -35,11 +35,6 @@
   --aparte-meter-height: 8px;
   --aparte-datetime-indicator-opacity: 0.6;
 
-  /* Two steps of the control height scale: md the default button, xl the large one. The other two,
-     sm and lg, are the chat's own as well, and core's. */
-  --aparte-btn-size-md: 32px;
-  --aparte-btn-size-xl: 40px;
-
   /* The field family's literal sizes, beside the button's: the derived knobs
      (paddings, radius) sit in the anchored layer below, like the button's own. */
   --aparte-field-textarea-min-height: 80px;

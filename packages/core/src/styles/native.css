@@ -9,10 +9,10 @@
 .aparte-n-row { display: flex; align-items: center; gap: var(--aparte-space-1); }
 .aparte-n-btn {
   display: inline-flex; vertical-align: middle; align-items: center; justify-content: center; gap: var(--aparte-space-3); box-sizing: border-box; flex: none;
-  min-block-size: 32px; padding: 0 var(--aparte-space-6); font: inherit; font-size: var(--aparte-font-size-md); font-weight: var(--aparte-font-weight-medium); line-height: var(--aparte-line-height-none);
+  min-block-size: var(--aparte-btn-size-md); padding: 0 var(--aparte-space-6); font: inherit; font-size: var(--aparte-font-size-md); font-weight: var(--aparte-font-weight-medium); line-height: var(--aparte-line-height-none);
   color: inherit; background: none; border: var(--aparte-border-width) solid var(--aparte-border-control); border-radius: var(--aparte-radius-sm); cursor: pointer;
 }
-.aparte-n-btn--icon { min-inline-size: 32px; padding: 0; }
+.aparte-n-btn--icon { min-inline-size: var(--aparte-btn-size-md); padding: 0; }
 .aparte-n-btn--sm { min-block-size: var(--aparte-btn-size-sm); --aparte-icon-size: var(--aparte-icon-size-sm); }
 .aparte-n-btn--lg { min-block-size: var(--aparte-btn-size-lg); }
 .aparte-n-btn--icon.aparte-n-btn--sm { min-inline-size: var(--aparte-btn-size-sm); --aparte-icon-size: 1rem; }
@@ -52,7 +52,7 @@
 .aparte-n-menu { display: flex; flex-direction: column; inline-size: max-content; min-inline-size: 160px; max-inline-size: 320px; max-block-size: calc(100dvh - 16px); overflow: auto; padding: var(--aparte-space-2); font-size: var(--aparte-font-size-md); }
 .aparte-n-menu[hidden] { display: none; }
 .aparte-n-item {
-  display: flex; align-items: center; gap: var(--aparte-space-4); box-sizing: border-box; inline-size: 100%; min-block-size: 32px; padding: var(--aparte-space-1) var(--aparte-space-4); font: inherit; text-align: start;
+  display: flex; align-items: center; gap: var(--aparte-space-4); box-sizing: border-box; inline-size: 100%; min-block-size: var(--aparte-btn-size-md); padding: var(--aparte-space-1) var(--aparte-space-4); font: inherit; text-align: start;
   color: inherit; background: none; border: 0; border-radius: var(--aparte-radius-sm); cursor: pointer;
 }
 .aparte-n-item > svg { color: var(--aparte-text-muted); }

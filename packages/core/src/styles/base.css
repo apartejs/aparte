@@ -170,8 +170,8 @@ aparte-conversation-list {
   from { opacity: 0; }
 }
 
-/* What comes in, three ways, each ending where the element is: a message or a step rises, what a
-   press opens grows from the place pressed, a mark settles. Written with
+/* What comes in, four ways, each ending where the element is: a message or a step rises, what a
+   press opens grows from the place pressed, a mark settles, a thread draws itself. Written with
    `translate` and `scale` alone, so an element that has a `transform` keeps it. The rules that
    play them are in the sheet of their part, under `prefers-reduced-motion: no-preference`. */
 @keyframes aparte-rise {
@@ -182,4 +182,7 @@ aparte-conversation-list {
 }
 @keyframes aparte-settle {
   from { opacity: 0; scale: 0.7; }
+}
+@keyframes aparte-draw {
+  from { scale: 1 0; }
 }

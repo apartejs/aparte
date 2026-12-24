@@ -84,6 +84,8 @@
   /* How far what is chosen rises out of its track, as a share of the text: by day the paper is
      lighter than the hollow, and enough; by night it takes light on. */
   --aparte-raised-share: 0%;
+  /* The sheet of a document that brings its own inks: white by day, dimmed at night. */
+  --aparte-paper: #ffffff;
   /* The target lightness itself is a literal and stays here; the inks that read it
      are derived, so they live on the anchored layer below. */
   --aparte-ink-l: 0.40;
@@ -282,7 +284,7 @@
   --aparte-thinking-content-bg: transparent;
   --aparte-thinking-content-max-height: 300px;
   --aparte-thinking-content-line-height: 1.55;
-  --aparte-thinking-rail-width: 2px;
+  --aparte-thinking-rail-width: 0px;
 
   /* Elicitation — the panel a tool's question is asked in.
      These exist because the panel's CSS used to be a \3c style> injected from JS with
@@ -491,10 +493,12 @@
      button used to have no height (23px of padding and line-height) beside 24, 29, 32,
      36 and 44px neighbours, and the 36px family (send, the input's action button, the
      scroll button) lived off the scale as literals. sm is the small control (action bar,
-     branch arrows, a row's ⋯), lg the field and the composer's controls at rest. The other
-     two, md the default button and xl the large one, are the kit's, in its own sheet. */
+     branch arrows, a row's ⋯), md the default button, a step of a reply and the composer's
+     controls, lg the field, xl the large one. */
   --aparte-btn-size-sm: 24px;
+  --aparte-btn-size-md: 32px;
   --aparte-btn-size-lg: 36px;
+  --aparte-btn-size-xl: 40px;
 
   --aparte-tool-spinner-size: 10px;
   /* How tall a tool call's Input or Output grows before it scrolls — the reasoning
@@ -572,6 +576,7 @@
     --aparte-scrim: rgba(0, 0, 0, 0.6);
     --aparte-ink-l: 0.85;
     --aparte-raised-share: 18%;
+    --aparte-paper: #cfcad9;
     --aparte-error-bg: #301b26;
     --aparte-error-border: #6a2f3e;
     --aparte-error-solid: #ee8790;
@@ -621,6 +626,7 @@
   --aparte-scrim: rgba(0, 0, 0, 0.35);
   --aparte-ink-l: 0.40;
   --aparte-raised-share: 0%;
+  --aparte-paper: #ffffff;
   --aparte-error-bg: #faedf0;
   --aparte-error-border: #ebc8cf;
   --aparte-error-solid: #b3303f;
@@ -681,6 +687,7 @@
      own hue — see the note in the light block. */
   --aparte-ink-l: 0.85;
   --aparte-raised-share: 18%;
+  --aparte-paper: #cfcad9;
 
   --aparte-error-bg: #301b26;
   --aparte-error-border: #6a2f3e;
@@ -1078,7 +1085,7 @@
   /* Thinking Segment */
   --aparte-thinking-border: var(--aparte-border);
   --aparte-thinking-text: var(--aparte-text-muted);
-  --aparte-thinking-content: var(--aparte-text);
+  --aparte-thinking-content: var(--aparte-text-muted);
 
   /* Code Blocks */
   --aparte-code-bg: var(--aparte-surface-1);

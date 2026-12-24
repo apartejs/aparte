@@ -464,7 +464,6 @@ aparte-chat-status:not([visible]) {
   font-size: var(--aparte-status-font-size);
   font-family: var(--aparte-font-family);
   color: var(--aparte-status-color);
-  font-style: italic;
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────

@@ -1,7 +1,7 @@
 /*
  * The Research assistant's look. The library's parts are themed through their --aparte-* knobs
  * on the root; the rest of this sheet lays out what the template draws itself: the report
- * pane and the report receipt. Every colour is a library token, so both themes follow.
+ * pane. Every colour is a library token, so both themes follow.
  */
 .research {
     --aparte-font-family: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
@@ -54,69 +54,6 @@
 .research__gauge {
     flex: 1;
     max-inline-size: 18rem;
-}
-
-/* ─── The report receipt in the transcript ────────────────────────────────── */
-
-.research-tool {
-    margin-block: var(--aparte-space-2);
-}
-
-.research-tool__head {
-    display: flex;
-    align-items: center;
-    gap: var(--aparte-space-2);
-    margin: 0;
-    color: var(--aparte-text-muted);
-    font-size: var(--aparte-font-size-sm);
-}
-
-.research-tool__icon {
-    --aparte-icon-size: 0.95rem;
-    display: inline-flex;
-    flex: none;
-    inline-size: var(--aparte-icon-size);
-    block-size: var(--aparte-icon-size);
-}
-
-/* The report receipt: what was written, and the way back to it. */
-.research-receipt {
-    flex-direction: row;
-    align-items: center;
-    gap: var(--aparte-space-3);
-    max-inline-size: 26rem;
-    padding: var(--aparte-space-3);
-}
-
-.research-receipt__icon {
-    display: grid;
-    flex: none;
-    place-items: center;
-    inline-size: 2.5rem;
-    block-size: 2.5rem;
-    border-radius: var(--aparte-radius-md);
-    background: var(--aparte-surface-2);
-    color: var(--aparte-primary);
-}
-
-.research-receipt__text {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-width: 0;
-}
-
-.research-receipt__title {
-    overflow: hidden;
-    font-size: var(--aparte-font-size-sm);
-    font-weight: var(--aparte-font-weight-semibold);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.research-receipt__meta {
-    color: var(--aparte-text-muted);
-    font-size: var(--aparte-font-size-xs);
 }
 
 /* ─── The report pane ─────────────────────────────────────────────────────── */

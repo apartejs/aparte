@@ -1,4 +1,22 @@
-.aparte-segment-tool-call { display: block; padding: var(--aparte-space-1) 0; }
+.aparte-segment-tool-call { display: block; position: relative; }
+/* Two steps that follow each other hang on one thread, from the icon of the first to the icon of
+   the second: a turn reads as one thing done in several times, not as a list of rows. */
+.aparte-segment-tool-call + .aparte-segment-tool-call::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: calc(var(--aparte-icon-size) / 2 - 0.75px);
+    inset-block-start: calc((var(--aparte-btn-size-md) - var(--aparte-icon-size)) / -2);
+    block-size: calc(var(--aparte-btn-size-md) - var(--aparte-icon-size));
+    border-inline-start: 1.5px solid color-mix(in srgb, var(--aparte-text) 18%, transparent);
+}
+/* Under a step that is open, what it holds comes first: the thread is as long as the room left. */
+.aparte-segment-tool-call:is([open], :has(> details[open])) + .aparte-segment-tool-call::before {
+    inset-block-start: calc(var(--aparte-space-5) * -1);
+    block-size: calc(var(--aparte-space-5) + var(--aparte-space-4));
+}
+/* And a step keeps its distance from the words around it. */
+.aparte-segment-text + .aparte-segment-tool-call { margin-block-start: var(--aparte-space-3); }
+.aparte-segment-tool-call:has(+ .aparte-segment-text) { margin-block-end: var(--aparte-space-4); }
 /* A call that draws nothing (registerToolDisplay `hidden`, or a renderer that returns
    nothing) is an empty placeholder: the rule above would otherwise beat the UA's [hidden]. */
 .aparte-segment-tool-call[hidden] { display: none; }
@@ -17,17 +35,21 @@
    hover, since there is nothing to open (decision #8). */
 .aparte-tool-summary,
 .aparte-tool-line {
-    display: flex; align-items: center; gap: var(--aparte-space-4);
+    display: flex; align-items: center; gap: var(--aparte-space-3);
+    min-block-size: var(--aparte-btn-size-md);
+    box-sizing: border-box;
     /* The negative margin is what puts the row's CONTENT on the message column rather
        than one padding in from it — the padding here is the hover surface, not the
-       column. So it has to be given back on BOTH sides. It used to be
-       `margin-inline-start` alone: the name, the icon and the chevron landed on the
-       column, and the trailing state stopped `--aparte-space-3` short of the right edge
-       every line of prose reaches. Measured at a 512px chat: text L26/R26, the state's
-       right edge at R32 — six pixels, on the one line of a turn whose whole job is to
-       read as a quiet aside beside the text. `margin-inline` puts it at R26 and makes
-       the hover surface symmetric with it. */
-    padding: var(--aparte-space-2) var(--aparte-space-3); margin-inline: calc(var(--aparte-space-3) * -1);
+       column. So it is given back on BOTH sides: given back at the start alone, the trailing
+       state stopped short of the right edge every line of prose reaches.
+
+       The surface hugs its line: a step is a few words, and a ground across the whole column
+       made a table of them. */
+    padding: 0 var(--aparte-space-4); margin-inline: calc(var(--aparte-space-4) * -1);
+    inline-size: fit-content;
+    max-inline-size: calc(100% + 2 * var(--aparte-space-4));
+    font-size: var(--aparte-font-size-md);
+    line-height: var(--aparte-line-height-snug);
     border-radius: var(--aparte-tool-row-radius);
     /* Wraps for one reason: what the call is doing now (`.aparte-tool-activity`) takes a line
        of its own under the first. Nothing else wraps: every part that yields grows from a zero
@@ -39,7 +61,7 @@
     row-gap: 0;
 }
 .aparte-tool-summary { cursor: pointer; list-style: none; }
-.aparte-tool-summary:hover { background: var(--aparte-surface-2); }
+.aparte-tool-summary:hover { background: var(--aparte-tint); }
 .aparte-tool-summary::-webkit-details-marker { display: none; }
 /* SIZES the marker; does not draw it. This was a triangle built out of CSS borders — a
    third hand-drawn chevron in a repo whose icon rule exists because two had already
@@ -51,10 +73,11 @@
    was the single glyph in it that was not asked for — while `guides/tools.mdx` documents
    the part as "the chevron", a lever that answered to nothing.
 
-   NOT moved onto the accordion recipe, deliberately: that header is `space-between` with
-   a TRAILING icon, and `.aparte-tool-state` already holds the trailing slot below. The
-   defect was the hand-drawn glyph, not a missing recipe. */
+   It ends the line, after the state, on every row: each icon of a turn then starts on the
+   same edge whether or not its row opens, and the three things a reply folds (its reasoning,
+   a step, a turn) say so in the same place. */
 .aparte-tool-toggle {
+    order: 1;
     display: grid;
     place-items: center;
     flex: none;
@@ -64,7 +87,7 @@
        WCAG floor exactly — and it is the control that reveals a `delete_file`'s
        arguments. The muted ink at rest, the full ink under the pointer. */
     color: var(--aparte-text-muted);
-    transition: transform var(--aparte-duration-base), color var(--aparte-duration-base);
+    transition: transform var(--aparte-duration-base) var(--aparte-ease), color var(--aparte-duration-base) var(--aparte-ease);
 }
 .aparte-tool-toggle svg { width: 100%; height: 100%; display: block; }
 .aparte-tool-summary:hover .aparte-tool-toggle { color: var(--aparte-text); }
@@ -79,9 +102,9 @@ details[open] > .aparte-tool-summary .aparte-tool-toggle { transform: rotate(180
        call rather than floating beside it. */
     /* Logical, as the rule beside it: the indent sits on the side of the rule in a right-to-left
        chat too. The physical shorthand put it on the left, with the rule on the right. */
-    margin-block: var(--aparte-space-2) var(--aparte-space-3); margin-inline: var(--aparte-space-2) 0;
-    padding-block: var(--aparte-space-1); padding-inline: var(--aparte-space-6) 0;
-    border-inline-start: var(--aparte-border-width) solid var(--aparte-border);
+    margin-block: var(--aparte-space-1) var(--aparte-space-5); margin-inline: calc(var(--aparte-icon-size) / 2 - var(--aparte-border-width)) 0;
+    padding-inline: calc(var(--aparte-space-7) - var(--aparte-border-width)) 0;
+    border-inline-start: var(--aparte-border-width) solid var(--aparte-line);
 }
 /* A part's label and its copy button, on one line above the text they belong to. */
 .aparte-tool-part-head {
@@ -89,8 +112,7 @@ details[open] > .aparte-tool-summary .aparte-tool-toggle { transform: rotate(180
     margin-bottom: var(--aparte-space-1);
 }
 .aparte-tool-part-label {
-    display: block; font-size: var(--aparte-font-size-xs); text-transform: uppercase;
-    letter-spacing: 0.04em; color: var(--aparte-text-muted);
+    display: block; font-size: var(--aparte-font-size-sm); color: var(--aparte-text-muted);
 }
 /* A tool's input and result WRAP. They are a message, a path, a JSON object — not
    code to read line by line — and a `<pre>` keeps `white-space: pre` by default, so
@@ -107,8 +129,9 @@ details[open] > .aparte-tool-summary .aparte-tool-toggle { transform: rotate(180
     overflow-wrap: anywhere;
     /* One surface whether a highlighter coloured the part or not — the coloured part
        had a panel and the plain one sat bare beside it — at a size under the row's. */
-    padding: var(--aparte-space-3) var(--aparte-space-4);
-    border-radius: var(--aparte-radius-code);
+    padding: var(--aparte-space-5) var(--aparte-space-6);
+    border: var(--aparte-border-width) solid var(--aparte-line);
+    border-radius: var(--aparte-tool-row-radius);
     background: var(--aparte-code-bg);
     font-family: var(--aparte-code-font-family);
     font-size: var(--aparte-font-size-sm);
@@ -129,7 +152,7 @@ details[open] > .aparte-tool-summary .aparte-tool-toggle { transform: rotate(180
     gap: var(--aparte-space-3);
     min-width: 0;
     font-size: var(--aparte-font-size-md);
-    font-weight: var(--aparte-font-weight-medium);
+    font-weight: var(--aparte-font-weight-normal);
     color: var(--aparte-text);
     -webkit-user-select: none;
     user-select: none;
@@ -141,13 +164,8 @@ details[open] > .aparte-tool-summary .aparte-tool-toggle { transform: rotate(180
    the note have to yield in one order (the target first, then the note, the name last), and a
    flex item cannot hand a nested container's space to its sibling — measured in a 458px agent
    row, the note was cut to 0px while the target still showed 244px of its task. The label
-   keeps its type (size, weight, ink, no selection): those are inherited. Its gap was
-   --aparte-space-3 and the line's is --aparte-space-4, so the name and the target take the
-   difference back. */
+   keeps its type (size, weight, ink, no selection): those are inherited. */
 :is(.aparte-tool-summary, .aparte-tool-line) > .aparte-tool-label { display: contents; }
-:is(.aparte-tool-summary, .aparte-tool-line) > .aparte-tool-label > :is(.aparte-tool-name, .aparte-tool-target) {
-    margin-inline-start: calc(var(--aparte-space-3) - var(--aparte-space-4));
-}
 .aparte-tool-icon {
     display: grid;
     place-items: center;
@@ -172,11 +190,13 @@ details[open] > .aparte-tool-summary .aparte-tool-toggle { transform: rotate(180
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    /* An identifier: a step smaller, since a fixed pitch looks larger than the words beside it. */
     font-family: var(--aparte-code-font-family);
+    font-size: var(--aparte-font-size-sm);
 }
 /* A label the app declared (registerToolDisplay) is words for a person, not an
-   identifier: it reads in the chat's own face. */
-.aparte-tool-name--label { font-family: inherit; }
+   identifier: it reads in the chat's own face, and it is the subject of the line. */
+.aparte-tool-name--label { font-family: inherit; font-size: inherit; font-weight: var(--aparte-font-weight-medium); }
 /* What the call targets (`registerToolSummary`): the name's quieter continuation. One
    line, cut with an ellipsis, so a long path gives way before the state word does. */
 .aparte-tool-target {
@@ -187,8 +207,10 @@ details[open] > .aparte-tool-summary .aparte-tool-toggle { transform: rotate(180
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-family: var(--aparte-code-font-family);
+    /* In the chat's own face on every row: the words of a search, the task of a sub-agent or a
+       path are all read, not run. */
     font-weight: var(--aparte-font-weight-normal);
+    font-variant-numeric: tabular-nums;
     color: var(--aparte-text-muted);
 }
 /* A rule keyed on a row's state reaches that row's OWN line and nothing under it. A row can
@@ -200,29 +222,13 @@ details[open] > .aparte-tool-summary .aparte-tool-toggle { transform: rotate(180
    `[data-current]` rule below for why that is two selectors). `:where()` keeps the specificity
    these rules always had. `e2e/tests/nested-rows.spec.ts` draws every state under every state. */
 
-/* The quiet line (registerToolDisplay `quiet`), the one a person reads: what the call is
-   about in the chat's own font — a search's words are not code — and the chevron at the
-   end of the line, where chat apps put it, so every icon of a turn starts on the same
-   edge whether or not its row opens. */
-.aparte-segment-tool-call[data-quiet] > :where(.aparte-tool-line, .aparte-tool-summary) .aparte-tool-target,
-.aparte-segment-tool-call[data-quiet] > :where(.aparte-tool-disclosure) > :where(.aparte-tool-summary) .aparte-tool-target {
-    font-family: inherit;
-}
-/* A target the tool-line provider gave (a sub-agent's task) is a sentence, not a path read
-   off the arguments: the chat's face on an agent's row too, as a declared label is. */
-.aparte-tool-target--words { font-family: inherit; }
-.aparte-segment-tool-call[data-quiet] > :where(.aparte-tool-line, .aparte-tool-summary) .aparte-tool-toggle,
-.aparte-segment-tool-call[data-quiet] > :where(.aparte-tool-disclosure) > :where(.aparte-tool-summary) .aparte-tool-toggle {
-    order: 1;
-}
 /* What the call is doing now, then what it did (`setToolLineProvider`'s `activity`): a
    line of its own under the first, starting where the NAME starts. Beside the target, in the
    same muted ink, the two read as one run-on sentence ("Run the build and report any errors
    Run command pnpm build"), and in a narrow column it was the first thing cut.
 
-   The whole width and the last place (after a quiet row's trailing chevron), so the line
-   wraps before it; indented by the icon's box (1em of the label's size) and the gap after it,
-   plus the leading chevron and its gap on an agent's row. Logical properties, so a
+   The whole width and the last place (after the trailing chevron), so the line wraps before it;
+   indented by the icon's box and the gap after it. Logical properties, so a
    right-to-left row indents from its own start. One line cut with an ellipsis: its text
    changing never changes the row's height, only its arriving and leaving do. Words for a
    person, so the chat's own face on every row. No motion of its own, so reduced motion has
@@ -234,7 +240,8 @@ details[open] > .aparte-tool-summary .aparte-tool-toggle { transform: rotate(180
     flex: 1 0 100%;
     box-sizing: border-box;
     min-width: 0;
-    padding-inline-start: calc(var(--aparte-font-size-md) + var(--aparte-space-3));
+    padding-inline-start: calc(var(--aparte-icon-size) + var(--aparte-space-3));
+    margin-block: calc(var(--aparte-space-3) * -1) var(--aparte-space-3);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -244,49 +251,47 @@ details[open] > .aparte-tool-summary .aparte-tool-toggle { transform: rotate(180
     color: var(--aparte-text-muted);
 }
 /* A line that opens elsewhere (`AparteToolLine.open`): the Open button at the far end of the
-   first line, after a quiet row's chevron, eating the line's block padding so the row keeps
-   the height of its neighbours. A row with nothing behind it opens on its whole line, so that
+   first line, after the chevron. A row with nothing behind it opens on its whole line, so that
    line takes the pointer and the summary's hover; the row shown elsewhere now keeps that
    surface, and its button the primary ink. */
 .aparte-tool-open {
     order: 1;
     flex: none;
     margin-inline-start: auto;
-    margin-block: calc(var(--aparte-space-2) * -1);
 }
 /* A row with a detail keeps the button out of its summary (a control inside a summary is no
    control of its own) and out of its disclosure (not drawn while closed): the row wraps the
    `<details>` and the button stands beside it, in a slot laid over the end of the summary's
-   first line. The slot is that line again — the row's block padding, the summary's, and one
-   line of the label's type (1lh) — so the button is centred where it was, and out of the flow
-   the row keeps its height. The summary keeps the room the button took, so its surface still
-   runs under it. */
-.aparte-segment-tool-call:has(> .aparte-tool-open-slot) { position: relative; }
-.aparte-segment-tool-call > .aparte-tool-disclosure > .aparte-tool-summary {
-    padding-inline-end: calc(var(--aparte-space-3) + var(--aparte-space-4) + var(--aparte-btn-size-sm));
+   first line, as high as that line. The summary keeps the room the button took, so its surface
+   still runs under it. Such a line takes the whole column, its state and its button at the end:
+   the one row that leads somewhere else. */
+.aparte-segment-tool-call[data-opens] > .aparte-tool-line,
+.aparte-segment-tool-call:has(> .aparte-tool-open-slot) > .aparte-tool-disclosure > .aparte-tool-summary {
+    inline-size: calc(100% + 2 * var(--aparte-space-4));
+    max-inline-size: none;
+}
+.aparte-segment-tool-call:has(> .aparte-tool-open-slot) > .aparte-tool-disclosure > .aparte-tool-summary {
+    padding-inline-end: calc(var(--aparte-space-7) + var(--aparte-btn-size-sm));
+}
+.aparte-segment-tool-call[data-opens] > .aparte-tool-line .aparte-tool-target,
+.aparte-segment-tool-call:has(> .aparte-tool-open-slot) > .aparte-tool-disclosure > .aparte-tool-summary .aparte-tool-target {
+    max-width: none;
 }
 .aparte-tool-open-slot {
     position: absolute;
-    inset-block-start: var(--aparte-space-1);
+    inset-block-start: 0;
     inset-inline-end: 0;
     display: flex;
     align-items: center;
-    box-sizing: content-box;
-    padding-block: var(--aparte-space-2);
-    font-size: var(--aparte-font-size-md);
-    min-block-size: 1lh;
+    block-size: var(--aparte-btn-size-md);
 }
 .aparte-segment-tool-call[data-opens] > .aparte-tool-line { cursor: pointer; }
 /* The summary of a wrapped disclosure is a grandchild: `> :is(…, .aparte-tool-disclosure > …)`
    would ask its parent to be the row and the disclosure at once, and never matched. */
 .aparte-segment-tool-call[data-opens] > .aparte-tool-line:hover,
 .aparte-segment-tool-call[data-current] > :is(.aparte-tool-line, .aparte-tool-summary),
-.aparte-segment-tool-call[data-current] > .aparte-tool-disclosure > .aparte-tool-summary { background: var(--aparte-surface-2); }
+.aparte-segment-tool-call[data-current] > .aparte-tool-disclosure > .aparte-tool-summary { background: var(--aparte-tint); }
 .aparte-tool-open[aria-current='true'] { color: var(--aparte-primary); }
-.aparte-segment-tool-call:not([data-quiet]) > .aparte-tool-disclosure > .aparte-tool-summary > .aparte-tool-activity,
-.aparte-segment-tool-call:not([data-quiet]) > .aparte-tool-summary > .aparte-tool-activity {
-    padding-inline-start: calc(var(--aparte-space-8) + var(--aparte-space-4) + var(--aparte-font-size-md) + var(--aparte-space-3));
-}
 /* The state, as a word with its glyph. Colour lives HERE and nowhere else.
    Pushed to the far end by DOM order plus an auto inline-start margin, which is
    the placement rule this repo already settled on: no left/right in a name, so
@@ -299,7 +304,7 @@ details[open] > .aparte-tool-summary .aparte-tool-toggle { transform: rotate(180
     flex: none;
     display: inline-flex;
     vertical-align: middle; align-items: center; gap: var(--aparte-space-2);
-    font-size: var(--aparte-font-size-sm); font-weight: var(--aparte-font-weight-medium);
+    font-size: var(--aparte-font-size-sm);
     color: var(--aparte-text-muted);
     -webkit-user-select: none;
     user-select: none;
@@ -328,8 +333,13 @@ details[open] > .aparte-tool-summary .aparte-tool-toggle { transform: rotate(180
    <div data-status="rejected"> re-tinted every completed tool call's word red, because
    0,2,0 beats the base rule's 0,1,0 and source order puts rejected/aborted last. Core
    itself documents data-status as a free-form host attribute on <aparte-option>. */
+/* One that worked keeps its mark and not its word: a step done is the rule, and "Done" down a
+   whole turn said nothing. The word stays for a screen reader, at no size. */
 .aparte-segment-tool-call[data-status="resolved"] > :where(.aparte-tool-line, .aparte-tool-summary) .aparte-tool-state,
-.aparte-segment-tool-call[data-status="resolved"] > :where(.aparte-tool-disclosure) > :where(.aparte-tool-summary) .aparte-tool-state { color: var(--aparte-success-ink); }
+.aparte-segment-tool-call[data-status="resolved"] > :where(.aparte-tool-disclosure) > :where(.aparte-tool-summary) .aparte-tool-state { gap: 0; font-size: 0; color: var(--aparte-success-ink); }
+/* One that failed keeps both, in the ink of an error: it is the one to read. */
+.aparte-segment-tool-call[data-status="failed"] > :where(.aparte-tool-line, .aparte-tool-summary) .aparte-tool-state,
+.aparte-segment-tool-call[data-status="failed"] > :where(.aparte-tool-disclosure) > :where(.aparte-tool-summary) .aparte-tool-state { font-weight: var(--aparte-font-weight-medium); color: var(--aparte-error-ink); }
 /* Rejected and aborted have NO rule: they keep the base's muted ink. They used to
    share one — red, the error ink — which said "something went wrong" about a call the
    user declined or a run they stopped, and made the two indistinguishable. The market
@@ -387,5 +397,9 @@ details[open] > .aparte-tool-summary .aparte-tool-toggle { transform: rotate(180
   }
   aparte-chat-bubble:last-of-type .aparte-segment-tool-call[data-status="resolved"] .aparte-tool-state svg {
     animation: aparte-settle var(--aparte-duration-slow) var(--aparte-ease);
+  }
+  aparte-chat-bubble:last-of-type .aparte-segments > .aparte-segment-tool-call:last-child::before {
+    transform-origin: top;
+    animation: aparte-draw var(--aparte-duration-slow) var(--aparte-ease) backwards;
   }
 }
