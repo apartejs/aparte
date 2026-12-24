@@ -52,6 +52,19 @@ describe('a button', () => {
     });
 });
 
+describe('a button of two lines', () => {
+    it('is named by the first, and described by the second, through its changes', () => {
+        const h = mountButton(box(), { label: 'Run', badge: 'Suggested', description: 'Costs one credit', onAct: none }, { owner: chat });
+        const button = one('button');
+        const said = (): unknown => [button.getAttribute('aria-label'), document.getElementById(button.getAttribute('aria-describedby') ?? '')?.textContent];
+        expect(said()).toEqual(['Run Suggested', 'Costs one credit']);
+        h.update({ label: 'Run', description: 'Costs two credits', onAct: none });
+        expect(said()).toEqual(['Run', 'Costs two credits']);
+        h.update({ label: 'Run', onAct: none });
+        expect([button.getAttribute('aria-label'), button.getAttribute('aria-describedby')]).toEqual([null, null]);
+    });
+});
+
 describe('a row of actions', () => {
     it('is a named toolbar with one tab stop, and keeps each button from one ask to the next', () => {
         const ask = (first: string) => ({ label: 'Message', items: [{ id: 'a', label: first }, { id: 'b', label: 'B', pressed: true }, { id: 'c', label: 'C', disabled: true }], onAct: none });

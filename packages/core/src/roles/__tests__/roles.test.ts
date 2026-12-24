@@ -410,6 +410,19 @@ describe('the focus', () => {
         expect(document.querySelector('[role="menu"]')).toBeNull();
         expect((document.activeElement as HTMLElement).textContent).toBe('Before');
     });
+    it('comes back to the opener of a question whose role leaves the moment it has closed', async () => {
+        aparteGlobalConfig.setKit(kit());
+        mountButton(box(), { label: 'The row', onAct() {} }, { owner: chat }).focus('root');
+        const handle = mountDialog(box(), { kind: 'alert', title: 'Sure?', closeLabel: 'No', actions: [{ id: 'yes', label: 'Yes' }], onAct() {} }, { owner: chat });
+        await turn(); // the question has the focus
+        const { props } = seen['dialog']!;
+        (props['onAct'] as (id: string) => void)('yes');
+        (document.activeElement as HTMLElement).blur(); // its button has left the page
+        (seen['dialog']!.props['onClosed'] as () => void)();
+        handle.destroy(); // whoever asked saw it go, as a list does after "Delete"
+        await turn(30);
+        expect(part()).toBe('root');
+    });
     it('given elsewhere as an open menu ends, pulled back by the library, is there again once it is gone', async () => {
         const next = box().appendChild(document.createElement('button'));
         // A focus trap that lives until its component leaves, a turn after it was told to.

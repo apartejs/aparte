@@ -19,6 +19,8 @@ export default defineConfig({
         lib: {
             entry: {
                 index: resolve(__dirname, 'src/index.ts'),
+                // The presets one by one (`/presets`): an app that names one leaves the others out.
+                vendors: resolve(__dirname, 'src/vendors.ts'),
             },
             name: 'AparteProviderOpenAICompat',
             fileName: (_format, entryName) => `${entryName}.js`,
@@ -31,6 +33,8 @@ export default defineConfig({
         rollupOptions: {
             // @aparte/core is an (optional) peer — never bundle it.
             external: [/^@aparte\/core(\/|$)/],
+            // A file per module: joined in one, `presets` becomes an object holding all nine.
+            output: { preserveModules: true, preserveModulesRoot: resolve(__dirname, 'src') },
         },
     },
 });

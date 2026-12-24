@@ -10,11 +10,18 @@ import { publishable } from './publishable.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-/** Resolve `@aparte/*` from the app's own lines; a package's own imports resolve from its folder. */
-const published = {
+/**
+ * Resolve `@aparte/*` from the app's own lines; a package's own imports resolve from its folder.
+ * `core`, when given, is the source of what `@aparte/core` stands for, in the app and the packages.
+ */
+const published = (core) => ({
     name: 'published-packages',
     setup(build) {
         const dirs = new Map(publishable(root).map((pkg) => [pkg.name, join(root, pkg.dir)]));
+        if (core !== undefined) {
+            build.onResolve({ filter: /^@aparte\/core$/ }, () => ({ path: 'core', namespace: 'core' }));
+            build.onLoad({ filter: /.*/, namespace: 'core' }, () => ({ contents: core, resolveDir: root, loader: 'js' }));
+        }
         build.onResolve({ filter: /^@aparte\// }, (args) => {
             const dir = dirs.get(args.path.split('/').slice(0, 2).join('/'));
             // A package may import itself by name, so its own directory answers for its map.
@@ -22,10 +29,10 @@ const published = {
             return build.resolve(args.path, { kind: args.kind, resolveDir: dir, pluginData: { published: true } });
         });
     },
-};
+});
 
 /** Bundle `source` with esbuild. `options` go to esbuild; nothing is written to disk. */
-export function bundlePublished(source, { plugins = [], ...options } = {}) {
+export function bundlePublished(source, { core, plugins = [], ...options } = {}) {
     // Core's own copy of esbuild: the repo root declares none, and nothing else here needs one.
     const esbuild = createRequire(join(root, 'packages/core/package.json'))('esbuild');
     return esbuild.build({
@@ -33,7 +40,7 @@ export function bundlePublished(source, { plugins = [], ...options } = {}) {
         bundle: true, format: 'esm', target: 'es2022', outdir: 'out', write: false, metafile: true, absWorkingDir: root,
         // The repo's tsconfig maps the packages to their source; an app has no such map.
         tsconfigRaw: '{}',
-        plugins: [published, ...plugins],
+        plugins: [published(core), ...plugins],
         loader: { '.css': 'empty' }, logLevel: 'silent',
         ...options,
     });

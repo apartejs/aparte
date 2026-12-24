@@ -14,6 +14,12 @@
             "types": "./dist/index.d.ts",
             "import": "./dist/index.js",
             "default": "./dist/index.js"
+        },
+        "./presets": {
+            "@aparte-workspace/source": "./src/vendors.ts",
+            "types": "./dist/vendors.d.ts",
+            "import": "./dist/vendors.js",
+            "default": "./dist/vendors.js"
         }
     },
     "files": [

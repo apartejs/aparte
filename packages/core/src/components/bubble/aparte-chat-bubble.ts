@@ -76,6 +76,7 @@ import type { AparteAIProvider } from '../../types/model-provider.js';
 import { continuationOf, goesOnAfterFailure } from '../../client/wire-history.js';
 import type { AparteActionContext } from '../../config/action-provider.js';
 import { mountActions, releaseRoles, type ActionItemAsk, type MenuEntryAsk, type RoleHandle } from '../../roles/index.js';
+import { answersEscape, isComposing, opensInside } from '../../utils/escape-key.js';
 
 /**
  * Warn ONCE when a segment has no renderer — only for types core has never heard of,
@@ -797,6 +798,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     this.addEventListener('click', this._onRowToggle, true);
     this.addEventListener('click', this._onCheckpointClick);
     this.addEventListener('keydown', this._onCheckpointKeydown);
+    answersEscape(this, (event) => this._withdrawRestore(event));
   }
 
   /**
@@ -1621,16 +1623,20 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
 
   /** Escape withdraws Restore's question, the way it closes every other inline prompt here. */
   private _onCheckpointKeydown = (event: KeyboardEvent): void => {
-    if (event.key !== 'Escape' || !this._confirmingRestore) return;
-    const separator = (event.target as HTMLElement | null)?.closest?.('.aparte-checkpoint');
-    if (!separator || separator.parentElement !== this) return;
+    if (event.key !== 'Escape' || !this._withdrawRestore(event)) return;
     // Cancelled as well as stopped: an element listening above (a launcher) reads
     // `defaultPrevented` to know the key was taken.
     event.preventDefault();
     event.stopPropagation();
+  };
+  private _withdrawRestore(event: KeyboardEvent): boolean {
+    if (!this._confirmingRestore) return false;
+    const separator = event.composedPath().find((at) => at instanceof Element && at.matches('.aparte-checkpoint')) as Element | undefined;
+    if (separator?.parentElement !== this) return false;
     this._confirmingRestore = false;
     this._updateCheckpoint('restore');
-  };
+    return true;
+  }
 
   // ─────────────────────────────────────────────────────────────────────────
   // Private Methods
@@ -3008,10 +3014,14 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
 
     // Enter (via the primitive's standalone submit event) saves; Esc cancels.
     input.addEventListener('aparte-composer-submit', () => this._exitEditMode(true));
+    // A menu open in the editor (a command, a mention) has the key first.
+    answersEscape(input, (e) => {
+      if (!this._editing || opensInside(e, input)) return false;
+      this._exitEditMode(false);
+      return true;
+    });
     input.addEventListener('keydown', (e) => {
-      // An Escape that cancels a word being composed (IME) is the composition's: Safari sends it
-      // after the composition ends, with keyCode 229 and no `isComposing`.
-      if (e.key === 'Escape' && !e.isComposing && e.keyCode !== 229) {
+      if (e.key === 'Escape' && !isComposing(e)) {
         e.preventDefault();
         e.stopPropagation();
         this._exitEditMode(false);

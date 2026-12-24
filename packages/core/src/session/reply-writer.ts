@@ -16,6 +16,7 @@
 
 import { AparteStreamParser } from '../parsers/aparte-stream-parser.js';
 import { segmentContentUpdate } from '../utils/segments.js';
+import { endOf } from '../utils/end-of.js';
 import { rowIdOf } from './row-of-a-call.js';
 import type { AparteLogicConfig } from '../config/logic-config.js';
 import type {
@@ -78,6 +79,8 @@ export function createReplyWriter(opts: ReplyWriterOptions): AparteStreamRunEmit
     // Each call's segment as `tool-start` built it: a call this run did not start is one a
     // paused run left (see `settle`).
     const toolSegments = new Map<string, AparteToolCallSegment>();
+    /** By call: what each has written while it runs. */
+    const written = new Map<string, string>();
     const rowsNow = () => (target.getMessage ? target.getMessage(messageId)?.segments : target.segments);
     const rowOf = (toolCallId: string): string => rowIdOf(rowsNow(), toolCallId);
     // The rows drawn `queued` that have not gone on yet: the first change of each takes the
@@ -454,6 +457,14 @@ export function createReplyWriter(opts: ReplyWriterOptions): AparteStreamRunEmit
                 });
                 break;
 
+            case 'tool-output': {
+                // What the call has written so far, on its row, for the person: its result takes the place at the end.
+                const text = endOf((written.get(e.toolCallId) ?? '') + e.delta, OUTPUT_KEPT);
+                written.set(e.toolCallId, text);
+                target.updateSegment?.(rowOf(e.toolCallId), { result: text } as Partial<AparteSegment>);
+                break;
+            }
+
             case 'tool-aborted': {
                 // Allowed before its page closed, and asked about again since: it may have run then.
                 const allowed = (rowsNow()?.find((s) => s.id === rowOf(e.toolCallId)) as AparteToolCallSegment | undefined)?.approved;
@@ -572,6 +583,9 @@ export function createReplyWriter(opts: ReplyWriterOptions): AparteStreamRunEmit
         }
     };
 }
+
+/** How much of what a running call writes its row holds: the end. */
+const OUTPUT_KEPT = 100_000;
 
 /** The configs already told that a sub-agent's events went undrawn: once each. */
 const warnedConfigs = new WeakSet<AparteLogicConfig>();

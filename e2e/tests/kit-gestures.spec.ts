@@ -25,6 +25,7 @@ declare global {
         deleted?: number;
         outside?: string[];
         freeEscapes?: number;
+        appClosed?: number;
         shifts?: string[];
         scrolled?: number[];
         template?: string;
@@ -110,9 +111,10 @@ async function sendMessage(page: Page, text: string): Promise<void> {
     await expect(stop(page)).toBeVisible();
 }
 
-/** What has the focus, by what one would read there. */
+/** What has the focus, by what one would read there. Some libraries keep it on the box and name the entry it is on. */
 const focused = (page: Page): Promise<string> => page.evaluate(() => {
-    const a = document.activeElement as (HTMLElement & { value?: string }) | null;
+    const on = document.getElementById(document.activeElement?.getAttribute('aria-activedescendant') ?? '');
+    const a = (on ?? document.activeElement) as (HTMLElement & { value?: string }) | null;
     if (!a || a === document.body || a === document.documentElement) return 'BODY';
     return (a.getAttribute('aria-label') || a.textContent?.trim() || a.value || a.tagName).slice(0, 40);
 });
@@ -267,7 +269,7 @@ const gestures: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
     'a low row renamed does not make a long list scroll': async (page, kit) => {
         await open(page, kit);
         const top = await page.evaluate(() => {
-            const pane = window.realchat.list.parentElement!;
+            const pane = window.realchat.column;
             pane.style.height = '220px';
             pane.style.overflowY = 'auto';
             pane.scrollTop = pane.scrollHeight;
@@ -284,7 +286,7 @@ const gestures: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
         await page.keyboard.press('Enter');
         await expect(row(page, 'c11')).toContainText('Low');
         await expect.poll(() => focusIsIn(page, '[data-conv-id="c11"]')).toBe(true);
-        const lowest = await page.evaluate(() => Math.min(window.realchat.list.parentElement!.scrollTop, ...window.scrolled!));
+        const lowest = await page.evaluate(() => Math.min(window.realchat.column.scrollTop, ...window.scrolled!));
         expect(lowest, 'nor through the first row').toBeGreaterThan(top - 40);
     },
     'a right click on a row opens its menu': async (page, kit) => {
@@ -375,6 +377,8 @@ const attacks: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
         await expect.soft(send(page)).toBeVisible({ timeout: 30_000 });
 
         expect.soft(await reach('aparte-chat-bubble [data-aparte-part]', 'Shift+Tab', 40), 'Shift+Tab reaches the last message’s actions').toBe(true);
+        // From its start: a row need not go round at its end.
+        await key('Home');
         for (let i = 0; i < 8 && !(await focusIsIn(page, '[data-aparte-part="custom:regenerate-with"]')); i++) await key('ArrowRight');
         await key('Enter');
         await expect.soft.poll(() => focusIsIn(page, '[role=menu]'), '"Regenerate with" opens').toBe(true);
@@ -527,7 +531,8 @@ const attacks: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
         await openMenu(page, 'c3');
         const colours = (): Promise<string> => item(page, /\S/).evaluate((e) => {
             let ground = '';
-            for (let a: Element | null = e; a && !ground; a = a.parentElement) {
+            // Not the entry's own: it comes and goes with the focus.
+            for (let a: Element | null = e.closest('[role=menu]'); a && !ground; a = a.parentElement) {
                 const c = getComputedStyle(a).backgroundColor;
                 if (!/, 0\)|\/ 0\)|transparent/.test(c)) ground = c;
             }
@@ -634,7 +639,7 @@ const attacks: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
             await expect(question(page)).toHaveCount(0);
             // Without its column of conversations, as an app folds it away on a phone.
             await page.evaluate(() => {
-                const column = window.realchat.list.parentElement!;
+                const column = window.realchat.column;
                 window.template = column.parentElement!.style.cssText;
                 column.style.display = 'none';
                 column.parentElement!.style.gridTemplate = 'minmax(0, 1fr) / minmax(0, 1fr)';
@@ -647,7 +652,7 @@ const attacks: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
             }
             expect.soft(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name}: no sideways scrolling`).toBe(true);
             await page.evaluate(() => {
-                const column = window.realchat.list.parentElement!;
+                const column = window.realchat.column;
                 column.style.display = '';
                 column.parentElement!.style.cssText = window.template!;
             });
@@ -794,6 +799,28 @@ const attacks: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
         await page.waitForTimeout(350);
         await expect.soft(app).toBeVisible();
     },
+    'in the dialog of a library that hears Escape first, an edited message ends its edit only': async (page, kit) => {
+        await open(page, kit, { messages: 2 });
+        // Radix and Zag listen on the document, Mantine on the window, all in the capture phase.
+        await page.evaluate(() => {
+            const dialog = document.createElement('div');
+            dialog.setAttribute('role', 'dialog');
+            window.appRoot!.before(dialog);
+            dialog.append(window.appRoot!);
+            window.appClosed = 0;
+            for (const on of [document, window]) on.addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Escape') window.appClosed!++; }, true);
+        });
+        const message = page.getByRole('article', { name: 'Your message' }).last();
+        await message.hover();
+        await message.getByRole('button', { name: 'Edit message' }).click();
+        const editor = message.getByRole('textbox');
+        await expect(editor).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect.soft(editor).toBeHidden();
+        expect.soft(await page.evaluate(() => window.appClosed), 'the app’s dialog heard nothing').toBe(0);
+        await page.keyboard.press('Escape');
+        expect.soft(await page.evaluate(() => window.appClosed), 'the next one is its own').toBeGreaterThan(0);
+    },
     'in the app’s dialog, Escape in an edited message ends the edit only': async (page, kit) => {
         await open(page, kit, { messages: 2 });
         const app = await inAppDialog(page);
@@ -850,7 +877,8 @@ test('[app] in the app’s own dialog, Escape answers what is inside first', asy
     await page.keyboard.press('Escape');
     await expect.soft(question(page)).toHaveCount(0);
     await still('after the question');
-    // And the dialog does listen.
+    // And the dialog does listen, once a tooltip on the button that has the focus again took its own.
+    if (await page.getByRole('tooltip').filter({ visible: true }).count()) await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
     await expect.poll(app).toBe('false');
 });
