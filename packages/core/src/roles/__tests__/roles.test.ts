@@ -114,6 +114,51 @@ describe('which kit draws', () => {
         expect(chat.querySelectorAll('button')).toHaveLength(1);
         expect(chat.querySelector('button.aparte-n-btn')!.textContent).toBe('B');
     });
+    it('a function of classes that throws, or answers nothing, loses its class and nothing else', () => {
+        const said = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const row = { label: 'R', items: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }], onAct() {} };
+        const before = mountActions(box(), row, { owner: chat });
+        const typo = { actions: { root: () => undefined, item: (i: Any) => (i['menu'].open ? 'on' : 'off') }, button: { root: () => { throw new Error('no'); } } };
+        aparteGlobalConfig.setKit({ contract: 1, name: 'typo', roles: typo as never });
+        const on = (from: ParentNode): string[] => [...from.querySelectorAll('button')].map((b) => `${b.textContent} ${b.className}`);
+        expect(on(chat), 'set on a page that was drawn').toEqual(['A aparte-n-btn aparte-n-btn--quiet aparte-n-btn--sm', 'B aparte-n-btn aparte-n-btn--quiet aparte-n-btn--sm']);
+        const late = box();
+        const button = mountButton(late, { label: 'Send', onAct() {} }, { owner: chat });
+        button.update({ label: 'Stop', onAct() {} });
+        expect(on(late)).toEqual(['Stop aparte-n-btn aparte-n-btn--soft aparte-n-btn--md']);
+        before.update({ ...row, items: [{ id: 'c', label: 'C' }] });
+        expect(on(chat)[0]).toMatch(/^C /);
+        expect(said).toHaveBeenCalledTimes(2);
+    });
+});
+
+describe('a role asked for before its element is in the page', () => {
+    const list = (): { el: HTMLElement; again(): void } => {
+        const el = document.createElement('div');
+        const ask = { label: 'M', entries: [], onAct() {} };
+        const menu = mountMenu(box(el), ask, { owner: el });
+        return { el, again: () => menu.update(ask) };
+    };
+    it('is drawn once it is in a shadow root, and its owner says so', () => {
+        aparteGlobalConfig.setKit(kit());
+        const { el, again } = list();
+        expect(seen['menu']).toBeUndefined();
+        chat.appendChild(document.createElement('div')).attachShadow({ mode: 'open' }).append(el);
+        again();
+        expect(seen['menu']).toBeDefined();
+    });
+    it('is drawn by the kit of the place it comes to', () => {
+        const mine = new AparteConfig();
+        mine.setKit({ contract: 1, name: 'mine', roles: { menu: { trigger: 'mine' } } });
+        attachConfig(chat, mine);
+        const el = document.createElement('div');
+        const ask = { label: 'M', trigger: { label: 'More' }, entries: [], onAct() {} };
+        const menu = mountMenu(box(el), ask, { owner: el });
+        chat.append(el);
+        menu.update(ask);
+        expect(el.querySelector('button')!.className).toBe('mine');
+        detachConfig(chat);
+    });
 });
 
 describe('an owner that leaves the page', () => {
@@ -262,6 +307,16 @@ describe('what a component is told', () => {
         await turn(5);
         expect(seen['field']!.props['label']).toBe('T2');
     });
+    it('a kit set in the middle of a word leaves a field that answers', async () => {
+        const [enter, leave] = [vi.fn(), vi.fn()];
+        const b = box();
+        mountField(b, { label: 'T', onValue() {}, onEnter: enter, onLeave: leave }, { owner: chat });
+        b.dispatchEvent(new Event('compositionstart'));
+        aparteGlobalConfig.setKit(kit());
+        (seen['field']!.props['onEnter'] as () => void)();
+        (seen['field']!.props['onLeave'] as () => void)();
+        expect([enter.mock.calls.length, leave.mock.calls.length]).toEqual([1, 1]);
+    });
     it('Escape in a field nobody listens to is `null`', () => {
         mountField(box(), { label: 'T', onValue() {} }, { owner: chat });
         expect(seen['field']!.props['onEscape']).toBeNull();
@@ -321,6 +376,53 @@ describe('a choice acts at once, and what core opens or focuses next waits', () 
         expect(seen['dialog']!.props['open']).toBe(true);
         vi.useRealTimers();
     });
+    it('a click on what is leaving after Escape is no answer', async () => {
+        const act = vi.fn();
+        const ask = { kind: 'alert' as const, title: 'Delete?', closeLabel: 'No', actions: [{ id: 'yes', label: 'Yes' }], onAct: act };
+        aparteGlobalConfig.setKit(kit());
+        const say = () => seen['dialog']!.props as { onOpenChange(o: boolean, c: string): void; onAct(id: string): void; onClosed(): void };
+        mountDialog(box(), ask, { owner: chat });
+        say().onOpenChange(false, 'escape');
+        await turn();
+        say().onAct('yes');
+        expect(act).not.toHaveBeenCalled();
+        say().onClosed();
+        await turn();
+        // A library may say it closes just before it says what was chosen.
+        mountDialog(box(), ask, { owner: chat });
+        say().onOpenChange(false, 'close');
+        say().onAct('yes');
+        expect(act).toHaveBeenCalledOnce();
+        say().onClosed();
+    });
+    it('nor when the app closes it by itself, a turn after it was asked', async () => {
+        const act = vi.fn();
+        const ask = (open: boolean) => ({ kind: 'alert' as const, title: 'Delete?', closeLabel: 'No', actions: [{ id: 'yes', label: 'Yes' }], onAct: act, open, onOpenChange() {} });
+        aparteGlobalConfig.setKit(kit());
+        const h = mountDialog(box(), ask(true), { owner: chat });
+        const say = () => seen['dialog']!.props as { onOpenChange(o: boolean, c: string): void; onAct(id: string): void; onClosed(): void };
+        say().onOpenChange(false, 'escape');
+        await turn();
+        h.update(ask(false));
+        await turn();
+        say().onAct('yes');
+        expect(act).not.toHaveBeenCalled();
+        say().onClosed();
+    });
+    it('what waits for a menu opens when the action of that menu goes', async () => {
+        aparteGlobalConfig.setKit(kit());
+        const row = (items: Any[]) => ({ label: 'R', items: items as never, onAct() {} });
+        const question = box();
+        const more = { id: 'm', label: 'M', menu: actionMenu({ entries: [{ id: 'x', label: 'X' }], onAct: () => { mountDialog(question, { title: 'D', closeLabel: 'x' }, { owner: chat }); } }) };
+        const h = mountActions(box(), row([more]), { owner: chat });
+        const menu = () => seen['actions']!.props['items'][0].menu as { onOpenChange(o: boolean): void; onAct(id: string): void };
+        menu().onOpenChange(true);
+        menu().onAct('x');
+        expect(seen['dialog']!.props['open']).toBe(false);
+        h.update(row([]));
+        await turn();
+        expect(seen['dialog']!.props['open']).toBe(true);
+    });
     it('what the act focused keeps it when the library gives the focus back to the button', async () => {
         const app = document.body.appendChild(document.createElement('input'));
         mountMenu(box(), { label: 'M', trigger: { label: 'T' }, entries: [{ id: 'a', label: 'A' }], onAct: () => app.focus() }, { owner: chat });
@@ -377,6 +479,35 @@ describe('the focus', () => {
         expect(part()).toBe('b');
         h.update({ ...ask('A2'), items: [{ id: 'a', label: 'A' }] });
         expect(part(), 'gone, the first of the row').toBe('a');
+    });
+    it.each(['the browser\'s menu', 'a kit\'s'])('comes back to the row when the action whose menu is open is taken off it: %s', async (whose) => {
+        const drawn = component('actions') as unknown as (b: HTMLElement, p: Any, s: RoleSlot) => { update(p: Any): void; destroy(): void };
+        const floats = (b: HTMLElement, p: Any, s: RoleSlot) => {
+            const view = drawn(b, p, s);
+            return { ...view, update(next: Any) { if (next['items'].length === 1) s.layer.replaceChildren(); else s.layer.appendChild(document.createElement('button')).focus(); view.update(next); } };
+        };
+        if (whose !== 'the browser\'s menu') aparteGlobalConfig.setKit(kit({ roles: { actions: floats as never } }));
+        chat.innerHTML = '<aparte-chat-viewport><div class="row"></div></aparte-chat-viewport>';
+        const more = { id: 'm', label: 'M', menu: actionMenu({ entries: [{ id: 'x', label: 'X' }], onAct() {} }) };
+        const h = mountActions(chat.querySelector<HTMLElement>('.row')!, { label: 'R', items: [{ id: 'a', label: 'A' }, more], onAct() {} }, { owner: chat });
+        if (seen['actions']) (seen['actions'].props['items'][1].menu as { onOpenChange(o: boolean): void }).onOpenChange(true);
+        else chat.querySelector<HTMLElement>('[data-aparte-part="m"]')!.click();
+        await turn();
+        expect(chat.querySelector('.row')!.contains(document.activeElement)).toBe(false);
+        expect(document.activeElement).not.toBe(document.body);
+        h.update({ label: 'R', items: [{ id: 'a', label: 'A' }], onAct() {} });
+        await turn();
+        expect(part()).toBe('a');
+    });
+    it('goes to what one writes in when a button of the composer goes out, not to its neighbour', () => {
+        chat.innerHTML = '<aparte-composer><div><select><option>Alpha</option></select><div class="send"></div></div><aparte-composer-input></aparte-composer-input></aparte-composer>';
+        const send = mountButton(chat.querySelector<HTMLElement>('.send')!, { label: 'Send', onAct() {} }, { owner: chat.querySelector('.send')! });
+        send.focus();
+        expect(part()).toBe('root');
+        send.update({ label: 'Send', disabled: true, onAct() {} });
+        // jsdom leaves the focus on a button that goes out; a browser takes it away.
+        send.destroy();
+        expect(document.activeElement!.closest('aparte-composer-input')).not.toBeNull();
     });
     it('stays on the same part when a kit replaces another', () => {
         const h = mountActions(box(), { label: 'R', items: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }], onAct() {} }, { owner: chat });

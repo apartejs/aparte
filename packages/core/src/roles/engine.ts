@@ -119,11 +119,12 @@ export class Live<R extends Role = Role> implements RoleHost {
     /** Which drawing this is: what the one before it still says is not heard. */
     private drawings = 0;
     /** The part the focus was on when the drawing was told to change. */
-    private held: string | null = null;
+    protected held: string | null = null;
     private wanted: { part: string | null; select: boolean; from: Place; timer: ReturnType<typeof setTimeout> } | null = null;
     /** Where the focus goes if the drawing is gone and took it. */
     protected back: Place | null | undefined;
     private around: Element | null = null;
+    private placed = false;
 
     constructor(readonly kind: RoleKind<R>, readonly box: HTMLElement, protected ask: Asked<R>, readonly owner: Element) {}
 
@@ -139,8 +140,15 @@ export class Live<R extends Role = Role> implements RoleHost {
         if (!set) page.owners.set(this.owner, (set = new Set()));
         set.add(this);
         this.around = this.owner.closest('aparte-chat, [data-aparte-chat]') ?? this.owner.parentElement;
+        this.placed = this.box.isConnected;
         watchPage(this.owner);
         this.draw();
+    }
+    /** Asked for before its element was in the page, a list filled first: what is around it is known now. */
+    private arrive(): void {
+        this.placed = true;
+        watchPage(this.owner);
+        if (this.kitMoved) { this.undraw(); this.draw(); } else this.drawing?.arrived?.();
     }
 
     // ── what is asked ──
@@ -172,7 +180,7 @@ export class Live<R extends Role = Role> implements RoleHost {
     }
     update(ask: Asked<R>): void {
         this.ask = ask;
-        if (!this.gone) this.sync();
+        if (!this.gone) { if (!this.placed && this.box.isConnected) this.arrive(); this.sync(); }
         // Its owner left the page and came back (a tab kept in memory): the role comes back with it.
         else if (belongs(this.owner) && !page.boxes.has(this.box)) this.start();
     }
@@ -270,7 +278,11 @@ export class Live<R extends Role = Role> implements RoleHost {
     }
     /** The first thing around that takes the focus: the transcript or the field beside, never the page. */
     private focusAround(): void {
-        for (let at: Node | null = this.owner.isConnected ? this.owner : this.around; at; at = upOf(at)) {
+        const from = this.owner.isConnected ? this.owner : this.around;
+        // In the composer, what one writes in: beside Send there may be the list of models, where a letter picks one.
+        const input = from?.closest('aparte-composer')?.querySelector('aparte-composer-input');
+        if (input && give(focusIn(input))) return;
+        for (let at: Node | null = from; at; at = upOf(at)) {
             if (!(at instanceof Element) || at === document.body) continue;
             if (give(at.querySelector<HTMLElement>('.aparte-viewport-container[tabindex]')) || give(focusIn(at))) return;
         }

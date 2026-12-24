@@ -94,6 +94,11 @@ class FieldRole extends Live<'field'> {
         props.value = this.typed ?? props.value;
         if (props.multiline) props.onEnter = null;
     }
+    /** Another drawing takes its place: the word is over, and its end will not be told. */
+    override undraw(): void {
+        super.undraw();
+        this.composing = this.behind = false;
+    }
     override sync(force = false): void {
         this.behind = this.composing;
         if (!this.composing) super.sync(force);
