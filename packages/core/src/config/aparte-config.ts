@@ -1357,8 +1357,9 @@ export class AparteConfig extends AparteLogicConfig {
      * aparteGlobalConfig.registerToolDisplay('*', { quiet: false });
      *
      * @example
-     * // The line, and no raw JSON behind it: nothing, or a detail of the app's own.
-     * aparteGlobalConfig.registerToolDisplay('read_file', { label: 'Read a file', details: false });
+     * // Behind the line, which has nothing to open by default: the raw input and output, for a
+     * // developer, or a detail of the app's own.
+     * aparteGlobalConfig.registerToolDisplay('read_file', { label: 'Read a file', details: true });
      * aparteGlobalConfig.registerToolDisplay('web_search', {
      *     label: 'Searched the web',
      *     details: (segment) => sourcesList(segment.result),

@@ -7,7 +7,7 @@
  * a tool's display can say `open`, which a segment's own `collapsed` overrides. Closed
  * stays the default, and an update still never touches what the reader did.
  */
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { getSegmentRenderer, registerDefaultRenderers } from '../../segment-renderers.js';
 import { aparteGlobalConfig } from '../../../config/aparte-config.js';
 import { stampSegmentOnInsert } from '../../../utils/segments.js';
@@ -30,7 +30,10 @@ function draw(segment: AparteToolCallSegment): HTMLDetailsElement {
     return el;
 }
 
+// A row opens onto something: here the raw input and output, which an app asks for.
+beforeEach(() => aparteGlobalConfig.setToolLineProvider(() => ({ details: true })));
 afterEach(() => {
+    aparteGlobalConfig.setToolLineProvider(null);
     aparteGlobalConfig.unregisterToolDisplay('read_file');
     aparteGlobalConfig.clearSegmentDefaults('tool_call');
     document.body.innerHTML = '';

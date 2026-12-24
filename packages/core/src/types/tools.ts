@@ -192,6 +192,8 @@ export interface AparteToolResult {
      * transcript's segment as `AparteToolCallSegment.structuredResult`.
      */
     structuredContent?: unknown;
+    /** The call failed: its row says so, the model reads `content` and goes on. MCP's name for it. */
+    isError?: boolean;
 }
 
 /**
@@ -353,16 +355,15 @@ export interface AparteToolDisplay {
      * model's history; an approval it needs is still asked.
      */
     hidden?: boolean;
-    /** Open the row's disclosure by default (a segment's own `collapsed` wins). */
+    /** Open what `details` puts behind the line by default (a segment's own `collapsed` wins). */
     open?: boolean;
     /**
-     * What is behind the line. Left out, Input and Output: the arguments and the result,
-     * a developer's view. `false`, nothing: the line alone, with no disclosure, for a chat
-     * whose reader should not be one click from raw JSON (`open` and a segment's
-     * `collapsed` then have nothing to open). A function: what it returns, in place of
-     * Input and Output — see {@link AparteToolDetails}.
+     * What is behind the line. Left out, or `false`, nothing: the line alone, with no
+     * disclosure (`open` and a segment's `collapsed` then have nothing to open). `true`, Input
+     * and Output: the arguments and the result, raw, for a developer. A function: what it
+     * returns — see {@link AparteToolDetails}.
      */
-    details?: false | AparteToolDetails;
+    details?: boolean | AparteToolDetails;
     /**
      * The line a person reads in a conversational chat — on unless a display says `false`.
      * While the call runs, the label shimmers (`aparte-shimmer`) instead of a spinner and
@@ -432,7 +433,7 @@ export interface AparteToolLine {
     /** A short trailing text, after the state word, in every state: "3 tools · 12 s". */
     note?: string;
     /** What is behind the line, when the display has no `details` key. */
-    details?: false | AparteToolDetails;
+    details?: boolean | AparteToolDetails;
     /**
      * Somewhere else the call can be opened: a pane beside the chat that shows what it stands
      * for. Core draws an Open button at the end of the line and calls `onOpen` when it is

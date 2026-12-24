@@ -223,15 +223,14 @@ export const CHAT_DEMOS: DemoEntry[] = [
 
 <script>
   const { aparteGlobalConfig } = window.aparte;
-  // details: false, the line alone: no disclosure, so no raw JSON one click away.
+  // Nothing behind the line, the default: no raw JSON one click away.
   aparteGlobalConfig.registerToolDisplay('read_file', {
     label: 'Read a file',
     icon: 'file',
     summary: (segment) => String(segment.toolCall.input.path ?? ''),
-    details: false,
   });
-  // A function: what it returns stands in for Input and Output, under the same line. An
-  // element, so nothing the tool returned goes through innerHTML.
+  // A function: what it returns goes under the same line. An element, so nothing the tool
+  // returned goes through innerHTML. (details: true puts the raw input and output there.)
   aparteGlobalConfig.registerToolDisplay('web_search', {
     label: 'Searched the web',
     summary: (segment) => '“' + segment.toolCall.input.query + '”',
@@ -271,7 +270,6 @@ export const CHAT_DEMOS: DemoEntry[] = [
   aparteGlobalConfig.registerToolDisplay('web_search', {
     label: (segment) => segment.status === 'pending' ? 'Searching the web…' : segment.status === 'resolved' ? 'Searched the web' : 'Search the web',
     summary: (segment) => '“' + segment.toolCall.input.query + '”',
-    details: false,
   });
 
   document.querySelector('aparte-chat-bubble').setSegments([
@@ -308,10 +306,10 @@ export const CHAT_DEMOS: DemoEntry[] = [
 
 <script>
   const { aparteGlobalConfig } = window.aparte;
-  // Every tool row arrives open: Input and Output on screen, each with a copy button. A display's
+  // Every tool row arrives open: details: true, so Input and Output are on screen, each with a copy button. A display's
   // open is read when the row is drawn; in a chat, setSegmentDefaults('tool_call', { collapsed: false })
   // does the same for every row (a bare bubble like this one never applies a segment default).
-  aparteGlobalConfig.registerToolDisplay('*', { open: true, quiet: false });
+  aparteGlobalConfig.registerToolDisplay('*', { open: true, details: true, quiet: false });
 
   document.querySelector('aparte-chat-bubble').setSegments([
     { id: 's1', type: 'tool_call', status: 'resolved', toolCall: { id: 't1', name: 'search_docs', input: { query: 'release checklist', limit: 3 } }, result: JSON.stringify({ hits: [{ title: 'Release', score: 0.92 }, { title: 'Changelog', score: 0.71 }] }) },
