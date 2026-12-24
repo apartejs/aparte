@@ -197,3 +197,26 @@ export async function anotherListBeforeTheReply(open: Open): Promise<void> {
     w.client.stop();
     expect({ asked, shown }).toEqual({ asked: ['A', 'about A', 'q'], shown: ['B', 'about B'] });
 }
+
+/** The app shows what its server answers of each list it saved, a little late: during the next reply, that is a list without it. */
+export async function aCopyDuringTheNextReply(open: Open): Promise<void> {
+    const w = slowBench();
+    w.put('c1', 'one', 'ONE');
+    await w.open();
+    const page = await open({ config: w.config, id: 'c1', at: 0, late: 120 });
+    await wait(180);
+    const first = await ask(w, page.root, 'q1');
+    first.say('r1');
+    first.end();
+    await wait(20);
+    const second = await ask(w, page.root, 'q2');
+    for (const word of ['a ', 'b ', 'c ', 'd ', 'e ', 'f ', 'g ', 'h ']) { second.say(word); await wait(25); }
+    second.end();
+    await wait(260);
+    const shown = read(page.root);
+    await pick(null);
+    await wait(160);
+    page.close();
+    w.client.stop();
+    expect({ shown, kept: w.kept('c1').map((t) => t.trim()) }).toEqual({ shown: ['one', 'ONE', 'q1', 'r1', 'q2', 'a b c d e f g h'], kept: ['one', 'ONE', 'q1', 'r1', 'q2', 'a b c d e f g h'] });
+}

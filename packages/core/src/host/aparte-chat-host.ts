@@ -24,6 +24,7 @@ import { holdChat } from '../utils/held-chats.js';
 import { chatIdOf, dispatchChatEvent } from '../interop/chat-events.js';
 import { givenSession } from '../client/chat-parts.js';
 import { attachSession } from '../client/attach-session.js';
+import { changedInMessage } from '../conversations/content.js';
 import { savedCopy } from '../conversations/conversation-keeper.js';
 import { internalsOf } from '../session/session-internals.js';
 import type { AparteChatSession } from '../types/session.js';
@@ -188,6 +189,13 @@ function isMadeOf(list: readonly AparteMessage[], kept: readonly AparteMessage[]
     return list.every((m) => { const was = by.get(m.id); return was !== undefined && saidIn(was).startsWith(saidIn(m)); });
 }
 
+const sameMessages = (a: readonly AparteMessage[], b: readonly AparteMessage[]): boolean => a.length === b.length && a.every((m, i) => m.id === b[i]!.id);
+/** Whether `list` is a copy of `told`, or of what it was while its reply was being written: nothing in it is the app's own word. */
+const isCopyOf = (list: readonly AparteMessage[], told: readonly AparteMessage[]): boolean => sameMessages(list, told) && list.every((m, i) =>
+    ((m.isStreaming ?? m.status === 'streaming') ? saidIn(told[i]!).startsWith(saidIn(m)) : changedInMessage(told[i], m).length === 0));
+/** How long a copy of what the parent was told may take to come back, in ms: a server that answers what it saved. */
+const LATE = 3000;
+
 /** The token stream each conversation has now. */
 const tokenStreams = new WeakMap<ChatStore, AbortController>();
 
@@ -307,8 +315,13 @@ export class AparteChatHost {
         for (const { id } of next) this._unheard.delete(id);
         this._pendingEchoes.push(next);
         if (this._pendingEchoes.length > 64) this._pendingEchoes.shift();
+        const at = Date.now();
+        this._told = this._told.filter((one, i) => at - one.at < LATE && !(i === this._told.length - 1 && sameMessages(one.list, next)));
+        this._told.push({ list: next, at });
         this.binding.onMessagesChange?.(next);
     }
+    /** What the parent was told of late, since it last spoke: once for each run of messages, with the words it had last. */
+    private _told: { readonly list: AparteMessage[]; readonly at: number }[] = [];
 
     /**
      * Whether a list the parent hands back is this host's own report coming back — the echo of
@@ -337,32 +350,52 @@ export class AparteChatHost {
      * here: it knows a report by its values, and not by the list.
      */
     leavesOut(list: readonly AparteMessage[], back = false): boolean {
-        const gave = this._gave;
+        const gave = this._gave, held = new Set(this._projected), shown = new Set(this._projected?.map((m) => m.id));
         this._gave = list.length;
+        // A copy of what it was told a moment ago (a server that answers what it saved): it may have been told more since,
+        // or be shown another conversation. Not with a message of ours in it: an app that keeps the first ones takes the others out.
+        this._copied = !list.some((m) => held.has(m));
         if (back) return true;
+        if (this._copied && this._told.some((one) => Date.now() - one.at < LATE && isCopyOf(list, one.list))) {
+            if (list.length !== shown.size || list.some((m) => !shown.has(m.id))) this._tellAgain();
+            return true;
+        }
         // It comes with another conversation. Or it is empty as it was, while the store creates this one: the parent does not know of it yet.
         if (this._followingId || (list.length === 0 && gave === 0 && this._controller?.pendingId != null)) return true;
         if (this._ofAnother(list)) {
-            // Its parent holds it, and is told what is here: its next word would bring the other conversation along.
-            queueMicrotask(() => { if (this._bound && !this._waits) this._report(this._project()); });
+            this._tellAgain();
             return true;
         }
+        // The parent's word: what it was told before may be what it goes back to next.
         this._pendingEchoes.length = 0;
+        this._told = [];
         this._parentSpoke = true;
         // An app that empties its list means it. And one with nothing of what is shown is another conversation, in an app that has no manager.
-        const shown = new Set(this._projected?.map((m) => m.id));
         if (list.length === 0 ? gave > 0 : !list.some((m) => shown.has(m.id))) this._unheard.clear();
         return false;
     }
+    /** The parent holds another list than this one, which was not applied: its next word would bring it along. */
+    private _tellAgain(): void { queueMicrotask(() => { if (this._bound && !this._waits) this._report(this._project()); }); }
+    /** The parent's list is a copy, with no message of ours in it. */
+    private _copied = false;
     /**
      * `list` as the parent handed it, with what was added here since and it never heard of, each in its place: before
      * what the parent added itself. Not a message the app wrote on its own side too, a question for one.
+     *
+     * And with the turn under way, where it is a copy made before that turn: nothing of the app's own in it, and it stops
+     * where the turn begins.
      */
     private _withUnheard(list: AparteMessage[]): AparteMessage[] {
-        if (!this._parentSpoke || this._unheard.size === 0) return list;
+        const { busy } = this._store;
+        if (!this._parentSpoke || (this._unheard.size === 0 && !busy)) return list;
+        const path = this._store.getMessages(), here = new Set(path.map((m) => m.id));
         const theirs = new Set(list.map((m) => m.id)), known = new Set(this._store.getAllMessages().map((m) => m.id));
         const added = list.filter((m) => !known.has(m.id)).map((m) => `${m.role}:${saidIn(m).trim()}`);
-        const ours = this._store.getMessages().filter((m) => this._unheard.has(m.id) && !theirs.has(m.id) && !added.includes(`${m.role}:${saidIn(m).trim()}`));
+        const older = busy && this._copied && list.length > 0 && added.length === 0;
+        // Another version of the reply being written, or of its question: the one that was there before.
+        if (older && list.some((m) => here.has(m.id)) && list.some((m) => !here.has(m.id))) return path;
+        const before = older && list.every((m, i) => m.id === path[i]?.id);
+        const ours = path.filter((m) => !theirs.has(m.id) && (before || this._unheard.has(m.id)) && !added.includes(`${m.role}:${saidIn(m).trim()}`));
         if (ours.length === 0) return list;
         let at = list.length;
         while (at > 0 && !known.has(list[at - 1]!.id)) at--;

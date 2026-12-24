@@ -6,7 +6,7 @@
  * is slow at times. What was said is on the screen of its conversation and of no other, on the disk, and in the list of the parent.
  *
  * To look further: APARTE_SEEDS=100 APARTE_FROM=1000 pnpm -C packages/core exec vitest run a-parent-at-random
- * PARENT=state|rows|none keeps one kind of parent, WITHOUT=session,edit leaves gestures out.
+ * PARENT=state|rows|late|none keeps one kind of parent, WITHOUT=session,edit leaves gestures out.
  */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import '../../index.js';
@@ -60,10 +60,11 @@ async function space(prefix: string, tree: boolean, split: boolean, ids: string[
 type Space = Awaited<ReturnType<typeof space>>;
 let chats = 0;
 
-async function run(seed: number): Promise<{ trace: string[]; problems: string[] }> {
+type Parent = 'state' | 'rows' | 'late' | 'none';
+async function run(seed: number, kind?: Parent): Promise<{ trace: string[]; problems: string[] }> {
     const rand = rng(seed), pick = <T,>(xs: readonly T[]): T => xs[Math.floor(rand() * xs.length)]!;
     const trace: string[] = [], problems: string[] = [];
-    const parent = (ONLY ?? pick(['state', 'rows', 'none'])) as 'state' | 'rows' | 'late' | 'none';
+    const parent = (kind ?? ONLY ?? pick(['state', 'rows', 'none'])) as Parent;
     const tree = rand() < 0.6, split = rand() < 0.5, follow = rand() < 0.5;
     const X = await space('X', tree, split, ['c1', 'c2']), Y = await space('Y', tree, split, ['d1', 'd2']);
     const order = pick([['config', 'session', 'id', 'messages'], ['id', 'messages', 'session', 'config'], ['config', 'id', 'messages', 'session']]);
@@ -230,7 +231,8 @@ async function run(seed: number): Promise<{ trace: string[]; problems: string[] 
         async wait() { await settle(12); trace.push('…'); },
     };
     const weights: [string, number][] = [['send', 5], ['text', 6], ['end', 5], ['retry', 5], ['edit', 3], ['rerender', 3], ['pickIt', 5], ['prop', 4], ['space', 3], ['session', 4], ['hold', 1], ['release', 2], ['hide', 1], ['remount', 1], ['notice', 1], ['config', 1], ['wait', 3], ['type', 3], ['gone', 1]];
-    const bag = weights.filter(([k]) => !NOT.includes(k)).flatMap(([k, x]) => Array<string>(x).fill(k));
+    // A notice added to the list of an app that writes late copies over it is the app's own to lose.
+    const bag = weights.filter(([k]) => !NOT.includes(k) && !(parent === 'late' && k === 'notice')).flatMap(([k, x]) => Array<string>(x).fill(k));
     const check = (rest: boolean): void => {
         if (loading() || !w.bound) return;
         const here = place(), shown = w.host.getMessages(), seen = tagsIn(shown.map(text).join(' '));
@@ -287,12 +289,12 @@ async function run(seed: number): Promise<{ trace: string[]; problems: string[] 
     return { trace, problems: [...new Set(problems)] };
 }
 
-it('at random', async () => {
+it.each([['at random', undefined, SEEDS], ['at random, copies that come back late', 'late', process.env['APARTE_SEEDS'] ? SEEDS : [1, 3, 6, 9, 10, 11, 12, 19]]] as const)('%s', async (_what, kind, seeds) => {
     const bad: string[] = [];
     let count = 0;
-    for (const seed of SEEDS) {
-        const { trace, problems } = await run(seed);
+    for (const seed of seeds) {
+        const { trace, problems } = await run(seed, kind);
         if (problems.length) { count++; bad.push(`seed ${seed}\n  ${problems.slice(0, 5).join('\n  ')}\n    ${trace.join('\n    ')}`); }
     }
-    expect(`${count} of ${N}\n${bad.sort((a, b) => a.length - b.length).slice(0, Number(process.env['SHOW'] ?? 6)).join('\n\n')}`).toBe(`0 of ${N}\n`);
+    expect(`${count} of ${seeds.length}\n${bad.sort((a, b) => a.length - b.length).slice(0, Number(process.env['SHOW'] ?? 6)).join('\n\n')}`).toBe(`0 of ${seeds.length}\n`);
 }, 30_000 + N * 5_000);

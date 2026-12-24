@@ -4,7 +4,7 @@ import { cleanup, render } from '@testing-library/svelte';
 import { tick } from 'svelte';
 import { registerAllComponents, type AparteMessage } from '@aparte/core';
 import Host from './GesturesHost.svelte';
-import { aLateCopyOfTheOneLeft, aListBuiltAtEachRender, aNewChatWhileOneIsRead, aNoticeAfterALateCopy, anotherListBeforeTheReply, oneListEach, theOpenOneClickedAgain, twoCuts, type Given, type Open } from './gestures-of-a-parent';
+import { aCopyDuringTheNextReply, aLateCopyOfTheOneLeft, aListBuiltAtEachRender, aNewChatWhileOneIsRead, aNoticeAfterALateCopy, anotherListBeforeTheReply, oneListEach, theOpenOneClickedAgain, twoCuts, type Given, type Open } from './gestures-of-a-parent';
 
 registerAllComponents();
 afterEach(cleanup);
@@ -23,3 +23,4 @@ it('a new chat asked for while another conversation is read is empty for its par
 it('a list per conversation, empty for the one just opened, does not empty it', () => oneListEach(open));
 it('what the app adds after a late copy goes in the conversation on the screen', () => aNoticeAfterALateCopy(open));
 it('another list is given before the reply begins: the question is not in it', () => anotherListBeforeTheReply(open));
+it('a copy that comes back during the next reply takes nothing of it out', () => aCopyDuringTheNextReply(open));

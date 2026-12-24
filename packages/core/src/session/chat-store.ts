@@ -115,7 +115,9 @@ function isBehind(given: AparteMessage, ours: AparteMessage): boolean {
         // That the reply is over, that a call is further on.
         if (isTerminalStatus(given.status) && !isTerminalStatus(ours.status)) return false;
         if (given.segments?.some((s) => reached(s) > reached(mine.get(s.id)))) return false;
-        if (!(given.isStreaming ?? (given.status === 'streaming' || given.status === 'pending'))) return false;
+        // One that says neither is a row of the app's, which keeps the words alone: older, if the reply goes on here.
+        const goesOn = given.isStreaming ?? (given.status === undefined ? ours.isStreaming === true : given.status === 'streaming' || given.status === 'pending');
+        if (!goesOn) return false;
     }
     const starts = (now: unknown, then: unknown): boolean => (typeof now === 'string' && typeof then === 'string' ? now.startsWith(then) : (now ?? '') === (then ?? ''));
     return starts(ours.content, given.content)
@@ -421,7 +423,7 @@ export class ChatStore implements ChatWrites {
 
     // ── write: messages ────────────────────────────────────────────────────
 
-    /** The messages whose words were last written here, and not by the parent's list. */
+    /** The messages whose words were last written here, or read from where they are kept, and not by the parent's list. */
     private readonly _written = new Set<string>();
 
     /** Every change of a message goes through here: another object takes its place. */
@@ -737,11 +739,12 @@ export class ChatStore implements ChatWrites {
 
     /** Another conversation, as a list. The caller cleared the store. */
     load(messages: readonly AparteMessage[]): void {
-        for (const message of messages) this._append(message, { historical: true, quiet: true });
+        for (const message of messages) { this._append(message, { historical: true, quiet: true }); this._written.add(message.id); }
     }
 
     /** Another conversation, as a tree. The caller cleared the store. */
     importTree(tree: ExportedMessageRepository): void {
+        for (const { message } of tree.messages) this._written.add(message.id);
         this._tree.import({
             ...tree,
             messages: tree.messages.map((entry) => ({ ...entry, message: this._prepare(entry.message, { historical: true }) })),
