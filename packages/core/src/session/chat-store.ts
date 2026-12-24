@@ -374,7 +374,18 @@ export class ChatStore implements ChatWrites {
      * producing something NOW, while a conversation handed back already happened — stamped live,
      * one from three weeks ago claimed that each of its segments had started this second.
      */
-    private _prepare(given: AparteMessage, { historical }: { historical: boolean }): AparteMessage {
+    private _prepare(given: AparteMessage, how: { historical: boolean }): AparteMessage {
+        try {
+            return this._read(given, how);
+        } catch (error) {
+            if (!how.historical) throw error;
+            // A stored one that cannot be read is held as it was kept: the next save must find it.
+            console.error('[aparte] A stored message could not be read, and is kept as it is:', given.id, error);
+            return given;
+        }
+    }
+
+    private _read(given: AparteMessage, { historical }: { historical: boolean }): AparteMessage {
         const open = historical ? leftOpenOf(given) : [];
         if (open.length > 0) this.leftOpen.set(given.id, open);
         const message = withParsedSegments(given, this._config().getStreamBlocks());
@@ -397,23 +408,13 @@ export class ChatStore implements ChatWrites {
         return next;
     }
 
-    /** One of a stored conversation. What cannot be read is held as it was kept: the next save must find it. */
-    private _prepareStored(given: AparteMessage): AparteMessage {
-        try {
-            return this._prepare(given, { historical: true });
-        } catch (error) {
-            console.error('[aparte] A stored message could not be read, and is kept as it is:', given.id, error);
-            return given;
-        }
-    }
-
     /** Add a message after the head. `historical`: it already happened, nothing of it starts now. */
     append(message: AparteMessage, options?: { historical?: boolean }): void {
         this._append(message, { historical: options?.historical === true, quiet: false });
     }
 
     private _append(message: AparteMessage, how: { historical: boolean; quiet: boolean }): void {
-        const stored = how.historical ? this._prepareStored(message) : this._prepare(message, how);
+        const stored = this._prepare(message, how);
         this._tree.addOrUpdateMessage(this._tree.headId, stored);
         this._emit({ type: 'message-added', message: stored, ...how });
     }
@@ -643,7 +644,7 @@ export class ChatStore implements ChatWrites {
     importTree(tree: ExportedMessageRepository): void {
         this._tree.import({
             ...tree,
-            messages: tree.messages.map((entry) => ({ ...entry, message: this._prepareStored(entry.message) })),
+            messages: tree.messages.map((entry) => ({ ...entry, message: this._prepare(entry.message, { historical: true }) })),
         });
         this._emit({ type: 'path' });
     }
