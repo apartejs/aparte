@@ -117,9 +117,10 @@ Replace the scripted lines with these:
 
 ```ts
 import { aparteGlobalConfig, AparteClient, AparteDirectTransport } from '@aparte/core';
-import { createOpenAICompatProvider, presets } from '@aparte/provider-openai-compat';
+import { createOpenAICompatProvider } from '@aparte/provider-openai-compat';
+import { OPENROUTER } from '@aparte/provider-openai-compat/presets';
 
-aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider(presets.OPENROUTER));
+aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider(OPENROUTER));
 aparteGlobalConfig.setModelConfig({ defaultProvider: 'openrouter', defaultModel: 'openai/gpt-4o-mini' });
 aparteGlobalConfig.setTransport(new AparteDirectTransport({ byok: true }));
 

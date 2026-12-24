@@ -291,7 +291,15 @@ async function run(): Promise<SiteSetup> {
     for (const [name, description] of CHAIN_TOOLS) {
         aparteGlobalConfig.registerTool(
             { name, description, inputSchema: { type: 'object', properties: {}, additionalProperties: true } },
-            async (call) => {
+            async (call, signal, context) => {
+                // What a command writes shows while it runs, a line at a time (behind the row, with `?details`).
+                if (name === 'run_command') {
+                    for (const line of (CANNED[name] ?? '').split('\n')) {
+                        if (signal?.aborted) break;
+                        context?.run?.output(`${line}\n`);
+                        await new Promise((resolve) => { setTimeout(resolve, 60); });
+                    }
+                }
                 // A file the workspace does not have: the handler throws, as a real one would,
                 // so a call can fail on screen (the sub-agent of `SUBAGENT_PROMPTS.files`).
                 if (name === 'read_file' && call.input['path'] === MISSING_FILE) throw new Error(`ENOENT: no such file, open '${MISSING_FILE}'`);

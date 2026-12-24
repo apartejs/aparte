@@ -234,6 +234,39 @@ aparteGlobalConfig.registerTool(
   its tools did: the model reads it at the next message, and **Continue** under the reply goes on
   from there.
 
+## Show what a tool writes while it runs
+
+<Since v="2.0" />
+
+A command that takes a minute can be watched. `context.run.output(text)` adds to what the call has
+written, as it writes it:
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+
+declare function build(options: { signal: AbortSignal; onLine(line: string): void }): Promise<{ exitCode: number; end: string }>;
+
+aparteGlobalConfig.registerTool(
+  { name: 'run_build', description: 'Build the project', inputSchema: { type: 'object', properties: {} } },
+  async (call, signal, context) => {
+    const { exitCode, end } = await build({ signal, onLine: (line) => context?.run?.output(`${line}\n`) });
+    return { toolCallId: call.id, content: `exit ${exitCode}\n${end}`, isError: exitCode !== 0 };
+  },
+);
+
+// Behind the row's line, the output as it comes, then the result in its place.
+aparteGlobalConfig.registerToolDisplay('run_build', { label: 'Build', details: true });
+```
+
+- **It is for the person.** The model reads what you return, never this, so return what it needs: the
+  end of the output, the exit code. When a call is cut while it runs, the model reads the last 2,000
+  characters of what it had written, with the sentence that says it may have acted.
+- **Write at any pace.** It goes out every 50 ms at most, the last of it before the call's end, and a
+  row holds the last 100,000 characters: `segment.result` while the call runs, for a display's
+  `details` or a renderer of yours. Give that renderer an `update`: without one it is drawn again each time.
+- **On [a server](/guides/server-loop/)** the page shows it as you write it: keep out of it what the page
+  must not read. A tool of the page that a server asks for has no `run`, so it shows nothing.
+
 ## Change the words
 
 The words are locale keys, and `extendLocale` changes them:
