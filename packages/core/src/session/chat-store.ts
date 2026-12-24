@@ -134,8 +134,8 @@ export interface ChatKeeper {
     lost(): void;
     /** Whether the reply was answered and went on in another page, while this one left it unanswered. */
     overtaken(messageId: string): boolean;
-    /** Read the conversation again from where it is kept, and show it. */
-    reload(): Promise<void>;
+    /** Read the conversation again from where it is kept, and show it if `free` says so once it is read. `false`: it is not shown. */
+    reload(free: () => boolean): Promise<boolean>;
 }
 
 /** A call a loaded conversation left open, before the load closed it (`adoptSegment`). */

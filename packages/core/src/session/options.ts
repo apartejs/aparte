@@ -60,6 +60,9 @@ export interface SessionOptions {
      * (nobody spoke), which the model reads as the tool result.
      *
      * Its third argument is the turn: `{ conversationId, messageId, targetId }`.
+     *
+     * A question left open by a page that closed is the person's, not this resolver's: it is asked in the
+     * panel, or on the list of what the session waits for, and stays open while nobody can be asked.
      */
     approvalResolver?: AparteToolApprovalResolver;
 

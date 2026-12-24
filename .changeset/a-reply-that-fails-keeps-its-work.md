@@ -6,7 +6,7 @@ A reply that fails keeps what its tools did, and the person can go on from there
 
 The model reads the calls and results of a failed reply at the next message, where nothing of it was sent. **Continue**
 shows under a reply that failed after a tool, for a reason that passes: it asks for the next step, and runs no tool
-again.
+again, and sends the question with its files.
 
 A call to the model that fails before its first word, for a reason that passes (a 429, a 5xx, the network), is made
 again after 1 second, then 4, before the reply fails. `maxRetries` says how many times, on `AparteClient`, a session

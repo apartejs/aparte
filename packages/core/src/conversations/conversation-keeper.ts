@@ -11,6 +11,7 @@ import type { AparteSegment, AparteToolCallSegment } from '../types/segments.js'
 import { ownCopy } from '../utils/own-copy.js';
 import { takeLock, type TakeLock } from '../utils/page-lock.js';
 import type { AparteConversationManager } from './conversation-manager.js';
+import { changedInMessage } from './content.js';
 import { mergeTranscripts, treeOf, type Transcript } from './merge.js';
 import type { AparteConversation } from './types.js';
 
@@ -99,6 +100,11 @@ function withCall<T extends Transcript>(record: T, messageId: string, toolCallId
         ...(tree ? { tree: { ...tree, messages: tree.messages.map((n) => ({ ...n, message: put(n.message) })) } } : {}),
     };
 }
+
+/** Whether a chat holds the messages of a list as they were read, and nothing more. */
+const isAsRead = (read: readonly AparteMessage[], { messages, tree }: Transcript): boolean =>
+    read.length > 0 && messages.length === read.length && (tree?.messages.length ?? read.length) === read.length
+    && read.every((m, i) => m.id === messages[i]!.id && changedInMessage(m, messages[i]!).length === 0);
 
 /** What a keeper writes, read when it writes. */
 export interface KeptChat {
@@ -192,6 +198,9 @@ export class ConversationKeeper implements ChatKeeper {
         // emptiness over the stored ones.
         if (!id || !manager || this.loading || this._behind || !manager.isLoaded(id)) return;
         const mine = this._mine(cut);
+        // A conversation saved as a list (1.x) is not written again for being opened: what a load closed for want
+        // of somebody to ask would be closed for the page that can.
+        if (!this._base.tree && isAsRead(this._base.messages, mine)) return;
         const saved = this._with(mine, this._record(id));
         const written = manager.updateMessages(id, saved.messages, saved.tree, { writing });
         const now = this._record(id);
@@ -333,11 +342,14 @@ export class ConversationKeeper implements ChatKeeper {
         const record = this._id === null ? undefined : this._record(this._id);
         return record !== undefined && calls(treeOf(record)) !== calls(treeOf(this._mine(null)));
     }
-    async reload(): Promise<void> {
+    async reload(free: () => boolean): Promise<boolean> {
         const id = this._id;
         try {
             const read = id !== null && await this._manager()?.reload(id);
-            if (read && this._id === id) await this._chat.show(id);
+            if (!read || this._id !== id) return true;
+            if (!free()) return false;
+            await this._chat.show(id);
+            return true;
         } finally {
             // Read or not, what comes next is saved: on the conversation as it stands, never over an answer given elsewhere.
             this._behind = false;
