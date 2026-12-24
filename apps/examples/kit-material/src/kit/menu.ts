@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, ViewChild, afterRenderEffect, computed, forwardRef, inject, input, output, untracked, viewChild } from '@angular/core';
+import { Platform } from '@angular/cdk/platform';
 import { MatIconButton, MatButton } from '@angular/material/button';
+import { MATERIAL_ANIMATIONS, type AnimationsConfig } from '@angular/material/core';
 import { MatDivider } from '@angular/material/divider';
 import { MatMenu, MatMenuModule, MatMenuTrigger, type MenuCloseReason } from '@angular/material/menu';
 import type { MenuBody, MenuEntry, Point, RoleProps } from '@aparte/core/kit';
@@ -33,11 +35,22 @@ export class Panel {
 }
 
 /**
+ * Safari does not always start the exit of a menu, and Material then waits 200 ms for it with the
+ * focus still inside: what was typed right after "Rename" went nowhere. There, a menu opens and
+ * closes at once.
+ */
+const atOnceInSafari = (): AnimationsConfig => {
+  const app = inject(MATERIAL_ANIMATIONS, { optional: true, skipSelf: true });
+  return { ...app, animationsDisabled: app?.animationsDisabled || inject(Platform).WEBKIT };
+};
+
+/**
  * A menu core opens and closes. `matMenuTriggerFor` on the real button would open before core answered,
  * so it is on an anchor nobody sees, laid over the button or at the point.
  */
 @Component({
   selector: 'aparte-mat-surface', changeDetection: ChangeDetectionStrategy.OnPush, imports: [MatMenuModule, Panel],
+  providers: [{ provide: MATERIAL_ANIMATIONS, useFactory: atOnceInSafari }],
   template: `<span #a class="a" [matMenuTriggerFor]="p.menu" [matMenuTriggerRestoreFocus]="false" (menuClosed)="closing()"></span>
     <aparte-mat-panel #p [entries]="body().entries" [label]="label()" [loading]="body().loadingLabel" (act)="body().onAct($event)" (gone)="body().onClosed()" />`,
   styles: `:host{display:contents} .a{position:fixed;pointer-events:none;visibility:hidden}`,
