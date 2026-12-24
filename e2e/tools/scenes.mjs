@@ -1,4 +1,4 @@
-/* global window, document, File, WheelEvent, Event, getComputedStyle, requestAnimationFrame */
+/* global window, document, File, atob, WheelEvent, Event, getComputedStyle, requestAnimationFrame */
 /*
  * scenes.mjs — what a sheet is judged on: the chat, its panels, its list, its launcher, and what a
  * person does to them. Shared by `sheet-shots.mjs`, `sheet-diff.mjs` and `tests/kit-sheet.spec.ts`,
@@ -31,7 +31,8 @@ export const SCENES = {
             { id: 's5', type: 'error', message: 'Something failed', content: 'Something failed' },
         ] });
         thread.appendMessage({ id: 'n1', role: 'assistant', kind: 'notice', content: 'A person joined', timestamp: at });
-        chat.querySelector('aparte-composer').addAttachments([new File(['x'], 'a.txt', { type: 'text/plain' })]);
+        const bytes = Uint8Array.from(atob(png.split(',')[1]), (c) => c.charCodeAt(0));
+        chat.querySelector('aparte-composer').addAttachments([new File(['x'], 'a.txt', { type: 'text/plain' }), new File([bytes], 'b.png', { type: 'image/png' })]);
     },
     branches: (_png, at) => {
         window.A.aparteGlobalConfig.setBubbleActions({ copy: true, retry: true, edit: true, feedback: true });

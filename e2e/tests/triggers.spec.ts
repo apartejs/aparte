@@ -212,7 +212,9 @@ test('a submenu opens beside its row, by keyboard and by pointer', async ({ page
     await page.keyboard.press('ArrowRight');
     const panels = page.locator(LIST);
     await expect(panels).toHaveCount(2);
+    await panels.first().evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
     const parent = (await panels.first().boundingBox())!;
+    await panels.last().evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
     const child = (await panels.last().boundingBox())!;
     expect(child.x, 'beside its parent').toBeGreaterThanOrEqual(parent.x + parent.width - 1);
 
@@ -303,9 +305,28 @@ test('right to left: the menu lines up on the right and the arrows swap', async 
     await page.keyboard.press('ArrowLeft');
     const panels = page.locator(LIST);
     await expect(panels).toHaveCount(2);
+    await panels.first().evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
     const parent = (await panels.first().boundingBox())!;
+    await panels.last().evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
     const child = (await panels.last().boundingBox())!;
     expect(child.x + child.width, 'on the left of its parent').toBeLessThanOrEqual(parent.x + 1);
     await page.keyboard.press('ArrowRight');
     await expect(panels).toHaveCount(1);
+});
+
+test('the command menu clears the message box, from the first letter and in the middle of a line', async ({ page }) => {
+    const chat = await open(page);
+    for (const before of ['', 'a few words and then ']) {
+        await chat.editor.press('ControlOrMeta+a');
+        await chat.editor.press('Delete');
+        await chat.editor.pressSequentially(`${before}@`);
+        const panel = page.locator('aparte-triggers .aparte-menu').first();
+        await expect(page.locator(OPTION).first()).toBeVisible();
+        await panel.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+        const box = (await page.locator('.aparte-composer-shell').first().boundingBox())!;
+        const menu = (await panel.boundingBox())!;
+        expect(menu.y + menu.height, `after "${before}"`).toBeLessThanOrEqual(box.y);
+        if (before) expect(menu.x, 'under the letter typed, not at the start of the box').toBeGreaterThan(box.x + 60);
+        await page.keyboard.press('Escape');
+    }
 });

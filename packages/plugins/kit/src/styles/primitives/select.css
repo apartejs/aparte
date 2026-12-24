@@ -26,6 +26,7 @@ aparte-select {
     background: var(--aparte-select-bg, var(--aparte-surface-1));
     border: var(--aparte-border-width) solid var(--aparte-select-border, var(--aparte-border-control));
     border-radius: var(--aparte-radius-select);
+    color: var(--aparte-text);
     cursor: pointer;
     transition: border-color var(--aparte-duration-base) var(--aparte-ease), box-shadow var(--aparte-duration-base) var(--aparte-ease);
 }
@@ -39,10 +40,33 @@ aparte-select {
     outline-offset: var(--aparte-focus-outline-offset);
 }
 
-/* No frame: a list that sits in the message box, whose own frame is around it. */
+/* No frame: a list that sits in the message box, whose own frame is around it. It is as wide as
+   what it says and as high as the buttons beside it, in the quiet ink until the pointer is on it. */
+.aparte-select--quiet {
+    --aparte-select-min-width: 0;
+
+    max-inline-size: 100%;
+}
+
 .aparte-select--quiet .aparte-select-trigger {
+    gap: var(--aparte-space-2);
+    min-block-size: var(--aparte-composer-row-control-size, var(--aparte-btn-size-md));
+    max-inline-size: 100%;
+    padding: 0;
+    padding-inline: var(--aparte-space-5) var(--aparte-space-4);
     background: transparent;
     border-color: transparent;
+    color: var(--aparte-text-muted);
+    font-weight: var(--aparte-font-weight-medium);
+}
+
+.aparte-select--quiet .aparte-select-label-sizer {
+    display: none;
+}
+
+.aparte-select--quiet .aparte-select-trigger:is(:hover, [aria-expanded='true']) {
+    background: var(--aparte-tint);
+    color: var(--aparte-text);
 }
 
 aparte-select[disabled] .aparte-select-trigger {
@@ -62,7 +86,7 @@ aparte-select[disabled] .aparte-select-trigger {
     min-width: 0;
     display: grid;
     overflow: hidden;
-    color: var(--aparte-select-text, var(--aparte-text));
+    color: var(--aparte-select-text, currentColor);
 }
 
 .aparte-select-label > * {
@@ -115,6 +139,7 @@ aparte-select[open] .aparte-select-chevron {
     position: fixed;
     /* top / left / width are set dynamically by _updatePosition() */
     background: var(--aparte-select-dropdown-bg, var(--aparte-surface-1));
+    color: var(--aparte-text);
     /* The panel is a region, so its edge is the region border; `--aparte-select-border`
        is the TRIGGER's edge, a control's, and defaults to the control border. */
     border: var(--aparte-border-width) solid var(--aparte-border);
@@ -162,7 +187,7 @@ aparte-option {
     border-radius: var(--aparte-radius-sm);
     cursor: pointer;
     transition: background-color var(--aparte-duration-fast) var(--aparte-ease);
-    color: var(--aparte-select-text, var(--aparte-text));
+    color: var(--aparte-select-text, currentColor);
 }
 
 /* A second line under the label — a description, a model's context window. It wraps below
@@ -203,7 +228,7 @@ aparte-option[data-active] {
 aparte-option[selected] {
     position: relative;
     background: var(--aparte-select-option-selected, color-mix(in srgb, var(--aparte-primary) var(--aparte-mark-tint), transparent));
-    color: var(--aparte-select-option-selected-text, var(--aparte-select-text, var(--aparte-text)));
+    color: var(--aparte-select-option-selected-text, var(--aparte-select-text, currentColor));
 }
 
 /* The bar: the mark's pseudo-element on the logical start edge (see display/mark.css). */

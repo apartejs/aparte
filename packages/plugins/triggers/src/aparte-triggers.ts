@@ -545,9 +545,13 @@ export class AparteTriggers extends HTMLElement {
                 panel.style.maxWidth = 'none';
                 placeFloating(box, panel, { side: 'above', gap: 8, rtl });
             } else if (index === 0) {
-                const anchor = input.getRangeRect(hit.start, hit.start + hit.trigger.char.length) ?? box;
-                placeFloating(anchor, panel, { side: 'above', gap: 8, rtl });
+                // Over the message box, which it leaves whole, and along it at the letter that was typed.
+                const typed = input.getRangeRect(hit.start, hit.start + hit.trigger.char.length) ?? box;
+                const { top, bottom } = (input.closest('.aparte-composer-shell') ?? composer).getBoundingClientRect();
+                placeFloating({ top, bottom, left: typed.left, right: typed.right }, panel, { side: 'above', gap: 8, rtl });
             } else if (level.owner) {
+                // The menu it opens from may still be growing: measured then, it ends short of its place.
+                for (const entrance of level.owner.closest('.aparte-menu')?.getAnimations?.() ?? []) entrance.finish();
                 placeFloating(level.owner.getBoundingClientRect(), panel, { side: 'beside', gap: 4, rtl });
             }
         });

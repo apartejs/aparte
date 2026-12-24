@@ -107,6 +107,8 @@ export class AparteReasoningSelector extends HTMLElement implements AparteConfig
             // A new list (another model): a new select. The same list keeps its select, so an
             // open dropdown survives a config change that is not about it.
             const select = document.createElement('aparte-select');
+            // In the message box, whose own frame is around it.
+            select.classList.toggle('aparte-select--quiet', this.closest('aparte-composer') !== null);
             options.forEach((option, index) => {
                 const item = document.createElement('aparte-option');
                 item.setAttribute('value', String(index));
