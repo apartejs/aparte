@@ -56,6 +56,10 @@ Thumbs.db
 # Angular CLI cache
 .angular/
 
+# Expo's local state
+.expo/
+expo-env.d.ts
+
 # Scratch dir for scripts/check-doc-snippets.mjs (kept only when a snippet fails).
 .doc-snippets/
 
@@ -69,10 +73,6 @@ e2e/ssr/*/.output/
 e2e/ssr/*/.svelte-kit/
 e2e/ssr/*/build/
 e2e/ssr/*/next-env.d.ts
-# The Expo app of e2e/native: outside the workspace, it installs and exports for itself.
-e2e/native/dist/
-e2e/native/.expo/
-e2e/native/expo-env.d.ts
 
 # Content stamps for scripts/check-dist-freshness.mjs (mtime is not content): one per
 # package, written by its build, cached by nx with its dist.

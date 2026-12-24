@@ -1,0 +1,179 @@
+---
+title: Add an AI chat to an Expo app
+description: A streaming AI chat screen for React Native with Expo — native components, tools a person approves, a conversation kept on the phone, and your own buttons, field and cards.
+head:
+  - tag: title
+    content: React Native AI chat for Expo apps (experimental) | aparté
+since: "2.0"
+sidebar:
+  order: 8
+  label: React Native (experimental)
+---
+
+`@aparte/react-native` draws a chat with React Native's own components, over the same
+[session](/guides/chat-session/) as the web: a reply written word by word, Stop, Retry and the versions
+it leaves, tools that wait for a yes, a conversation kept on the phone.
+
+**It is experimental.** It has a number of its own, on 0.x, and a name may change in a minor. It needs
+**Expo 58.1 or later**, with React Native 0.88 and React 19.3. React Native without Expo cannot read a
+reply while it is written, and the chat says so when it opens.
+
+## Install
+
+```bash
+npx expo install @aparte/react-native@next @aparte/core@next @aparte/provider-openai-compat@next
+npx expo install @react-native-async-storage/async-storage react-native-safe-area-context
+```
+
+The package asks for no native library. The two on the second line are your app's: where conversations are
+kept, and the room the status bar takes.
+
+## The whole app
+
+```tsx
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Suspense, use } from 'react';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AparteBackendTransport, AparteConversationManager, AparteLogicConfig } from '@aparte/core/logic';
+import { createOpenAICompatProvider } from '@aparte/provider-openai-compat';
+import { AparteChat, keyValueStorage, useChatSession } from '@aparte/react-native';
+
+const config = new AparteLogicConfig();
+config.registerAIProvider(createOpenAICompatProvider({
+    id: 'house', baseURL: 'https://api.example.com/v1', models: [{ id: 'house-model', name: 'House model' }],
+}));
+config.setModelConfig({ defaultProvider: 'house', defaultModel: 'house-model' });
+config.setTransport(new AparteBackendTransport({ endpoint: 'https://api.example.com/chat' }));
+
+const manager = new AparteConversationManager(keyValueStorage(AsyncStorage));
+const last = manager.init().then(() => manager.conversations[0]?.id ?? null, () => null);
+
+function Chat() {
+    const session = useChatSession({ config, conversation: { manager, id: use(last) } });
+    return <AparteChat session={session} insets={useSafeAreaInsets()} />;
+}
+
+export default function App() {
+    return <SafeAreaProvider><Suspense><Chat /></Suspense></SafeAreaProvider>;
+}
+```
+
+The transport sends each message to your server, which holds the key and calls the model:
+[`createAparteChatHandler`](/guides/backend-transport/) is that route. **Never put a model's key in an app you
+publish**: anybody can read it in the file they install.
+
+`useChatSession` makes the session with the component and closes it with it. Its options are read once:
+to show another conversation, give the component its id as a `key`.
+
+## Keep the conversation
+
+`keyValueStorage(store)` takes three functions, `getItem`, `setItem` and `removeItem`: AsyncStorage as it
+is, or MMKV or SQLite behind them. Each conversation is one row, written as the reply goes and again when
+the app leaves the screen. A row that cannot be read is said in the console and left where it is.
+
+When the system ends the app during a reply, the text received by then is there on the next opening, with
+"This reply was interrupted" under it, Retry, and Continue where the
+[provider can](/guides/conversation-persistence/#when-a-reply-is-cut-off). A reply does not finish while the app is closed.
+
+On Android, AsyncStorage does not read back a row over about 2 MB, and keeps 6 MB in all by default. For
+long conversations, or tools that answer with a lot, keep them in MMKV or SQLite.
+
+## A tool that waits for a yes
+
+```tsx
+import { AparteLogicConfig } from '@aparte/core/logic';
+
+const config = new AparteLogicConfig();
+config.registerTool(
+    { name: 'send_email', description: 'Send an email', needsApproval: true, inputSchema: { type: 'object', properties: { to: { type: 'string' } } } },
+    async (call) => ({ toolCallId: call.id, content: 'sent' }),
+);
+```
+
+The call shows in the thread with everything the tool will be given, and a yes and a no under it.
+**The question outlives the app**: killed while it waits, the app asks again when it opens, and a yes runs
+the tool once. When a yes had been given and the app died before the end, the row says that the tool may
+have run already, and asks.
+
+A tool that asks something else (`ask_user`) shows its question and Skip. Draw your own way to answer with
+`renderQuestion`; unlike an approval, such a question does not come back after a restart.
+
+## Your own components
+
+```tsx
+import { Pressable, Text } from 'react-native';
+import { AparteChat, type AparteNativeKit } from '@aparte/react-native';
+import type { AparteChatSession } from '@aparte/core/logic';
+
+const kit: AparteNativeKit = {
+    button: ({ label, disabled, onAct }) => (
+        <Pressable accessibilityRole="button" disabled={disabled} onPress={onAct}><Text>{label}</Text></Pressable>
+    ),
+};
+
+export function Chat({ session }: { session: AparteChatSession }) {
+    return (
+        <AparteChat
+            session={session}
+            kit={kit}
+            theme={{ accent: '#0a7' }}
+            renderSegment={(segment) => (segment.type === 'tool_call' && segment.status === 'resolved' ? <Text>{segment.result}</Text> : undefined)}
+        />
+    );
+}
+```
+
+- **`kit`** — the buttons (`button`), a message's actions (`actions`) and the message box (`field`). Each
+  is given the same data as a [kit on the web](/guides/your-own-kit/); one you leave out is drawn bare.
+  Write the object outside your component, or each render brings new ones.
+- **`renderSegment`** — a part of a reply: a tool's result, a card. Return `undefined` for ours. Our line
+  for a tool says its name and what became of it, never what it answered. While the tool runs, the last
+  lines of [what it writes](/guides/tools/#show-what-a-tool-writes-while-it-runs) show under it. A call
+  that waits for a yes is always ours.
+- **`markdown`** — the text. It is given one block at a time (a paragraph, a list, a code block), so what
+  is being read stays in place while the rest arrives. Ours draws headings, lists, tables as lines, quotes,
+  code, bold, italic, and links to the web or to an e-mail address.
+- **`theme`** — ten colours, over the light or the dark palette (`aparteLightTheme`, `aparteDarkTheme`).
+- **`empty`**, **`placeholder`** — an empty thread, and an empty message box.
+
+TypeScript has them all: `AparteChatProps`, `AparteNativeKit`, `AparteMarkdownProps`, `AparteTheme`, and
+`UseChatSessionOptions` and `AparteKeyValue` for the session and its storage. `<AparteMarkdown text streaming>`
+is ours on its own, for a text of your app.
+
+To draw every line yourself, keep the session and leave `<AparteChat>`: `useSessionSnapshot(session)` says
+what it is doing, `useChatMessage(session, id)` follows one message. The words come from
+[the locale](/guides/localization/): `config.setLocale(fr)`.
+
+## The keyboard and the edges
+
+`insets` is what the status bar and the home indicator take. `keyboardOffset` is the height of what your app
+draws above the chat, a header for one. Room for the keyboard is made by React Native's
+`KeyboardAvoidingView`; give `keyboard` another component to have
+[react-native-keyboard-controller](https://kirillzyusko.github.io/react-native-keyboard-controller/) do it.
+
+## Reach a model on your network
+
+Three reasons a local model stays silent on a phone:
+
+- **The address.** On a phone, `localhost` is the phone, and a relative address leads nowhere. Use the
+  machine's address on the network, `http://192.168.1.20:1234/v1`.
+- **Plain `http://`.** Both systems refuse it in an app you build. Allow it for development
+  (`expo-build-properties`: `usesCleartextTraffic` on Android, an exception for the domain on iOS), or
+  serve `https://`. Expo Go allows it.
+- **The local network.** iOS asks the person: give `NSLocalNetworkUsageDescription` a sentence. Android 17
+  asks for the `ACCESS_LOCAL_NETWORK` permission.
+
+A reply that arrives in one piece at the end is held on the way. On Android, a short one compressed with
+Brotli waits for its end: give the transport `headers: { 'Accept-Encoding': 'gzip' }`, or do not compress
+that route.
+
+## What it does not do
+
+React Native without Expo; files, citations, editing a message, a list of conversations, sub-agents and
+cards; a reply that ends while the app is closed; a question of `ask_user` after a restart.
+
+An id is drawn with `Math.random` unless your app sets a `crypto`: enough for one phone. If the
+conversations go to a server, give `globalThis.crypto` a `randomUUID`, `expo-crypto`'s for one.
+
+The [example app](https://github.com/apartejs/aparte/tree/main/apps/examples/expo) is an Expo project to run
+as it is, with a scripted model.

@@ -83,6 +83,11 @@ against React 18 as well.
 [`@aparte/plugin-model-selector`](/components/model-selector/) takes the four frameworks as
 optional peers.
 
+[`@aparte/react-native`](/frameworks/react-native/), experimental, takes Expo
+<code>{WRAPPER_PEERS.expo}</code>, with the React Native and the React that version brings. CI runs its
+suite, exports an app for Android and iOS on the lowest of these, and plays a conversation from each
+export in Node. It runs no phone and no emulator.
+
 ## Bundlers and TypeScript
 
 The packages are ES modules only, with no CommonJS build: a `require()` of one works only where

@@ -123,6 +123,10 @@
         "js": 11008,
         "css": 0
     },
+    "@aparte/react-native": {
+        "js": 16128,
+        "css": 0
+    },
     "@aparte/svelte": {
         "js": 6656,
         "css": 0

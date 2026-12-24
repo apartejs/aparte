@@ -39,6 +39,7 @@ apartejs/
 │   ├── docs/                 Starlight (Astro) — EN-first, docs + live showcase
 │   └── examples/             react · vue · svelte4 · svelte5 · angular · angular22 · vanilla (+ vanilla-dist)
 │                             + agents-sdk (an Agents SDK agent over AG-UI, the article's demo)
+│                             + expo (a phone; Expo Go on a device, `e2e/native` in CI)
 ├── e2e/                      Playwright browser smoke tests — drives the examples
 ├── packages/
 │   ├── core/                 @aparte/core     — vanilla TS web components, ZERO deps
@@ -49,7 +50,7 @@ apartejs/
 │   ├── plugins/              @aparte/plugin-{marked, streaming-markdown, shiki,
 │   │                         model-selector (light), ask-user, approval, compaction, a2ui}
 │   ├── tools/                @aparte/docs-mcp — the docs as an MCP server (Node, not in the lib)
-│   └── wrappers/             @aparte/{react, vue, svelte, angular}
+│   └── wrappers/             @aparte/{react, vue, svelte, angular}; @aparte/react-native (Expo, experimental)
 └── nx.json
 ```
 
@@ -99,6 +100,14 @@ apartejs/
   `Symbol.for('aparte.<framework>')`, its place in the framework's tree; `/kit`, an entry of its own, draws a
   kit's components there, so they read the app's contexts. A tag written by hand has no place to lend. What the
   four do the same is one test file a wrapper, `the-kit-draws-where-the-app-is`.
+- `wrappers/react-native` is not a fifth one: no element, no `<aparte-*>`, but native components over
+  `AparteChatSession`, so "a fix lands on all four" does not count it. It imports `react`, `react-native`
+  and `@aparte/core/logic`, nothing else: what is native and optional (storage, insets, a better
+  keyboard) is given by the app. It has a number of its own, on 0.x (`OWN_NUMBERS` in
+  `scripts/publishable.mjs`), and Jest runs its tests (`pnpm test:native`): React Native supports no other
+  runner. A reply is several rows of its list, one per Markdown block: the system keeps what is read in
+  place by the rows, and one long row would slide under the reader. If a screen needs code of a turn, of
+  the tree or of the saving, the session lacks something: it goes in core, with its test in Node.
 
 **Out of scope** (added only on real demand): the consuming product app, the
 markdown/highlight micro-packages, an eval harness, voice.
