@@ -150,7 +150,10 @@ export type AparteLocale = {
      * "Move to…"). Choosing it lists the groups the conversation can go to, in the menu.
      */
     moveConversation?: string;
-    /** The name of that list while the menu shows it (default: "Move “{title}” to"). `{title}` is the row's title. */
+    /**
+     * Not read since 2.0: the list of groups is a step of the row's menu, named by its entry.
+     * @deprecated Use `moveConversation`.
+     */
     moveConversationTo?: string;
     /** The item that takes a row out of its group (default: "Remove from “{group}”"). `{group}` is the group's label. */
     removeFromGroup?: string;

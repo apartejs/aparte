@@ -5,8 +5,9 @@ import { escapeAttr, escapeHtml } from '../../utils/escape.js';
 import { cssEscape } from '../../utils/css-escape.js';
 import { activeElementIn } from '../../utils/event-target.js';
 import { presenceOn } from '../../utils/presence.js';
-import { placeFloating } from '../../utils/place-floating.js';
-import { enhanceContextMenu, enhanceMenu, type AparteMenuSelectDetail } from '../../utils/menu.js';
+import { listenContextMenu } from '../../utils/menu.js';
+import { belongs, fromLayer, LAYER_ATTR } from '../../roles/page.js';
+import { mountDialog, mountField, mountMenu, releaseRoles, type MenuEntryAsk, type Point, type RoleAsk, type RoleHandle } from '../../roles/index.js';
 import { foldText, filterConversationRows } from '../../utils/fold-text.js';
 import {
     conversationStatusFrom,
@@ -142,7 +143,21 @@ const DAY = 864e5;
 /** The glyphs a row draws: an icon set that changes one of them is a change the list draws. */
 const LIST_GLYPHS = ['more', 'edit', 'pin', 'archive', 'unarchive', 'trash'] as const;
 const MENU_GAP = 4;
-const VIEWPORT_MARGIN = 8;
+/** What the id of a "Move to…" entry starts with, its group's key after it. */
+const MOVE_TO = 'move-to:';
+
+interface RowMenu {
+    /** Made once, moved from row to row, never read. */
+    readonly box: HTMLElement;
+    /** A row's own, with its `⋯`; false for the list's context menu. */
+    readonly row: boolean;
+    conv: AparteConversationListItem | null;
+    handle: RoleHandle<'menu'> | null;
+    /** Its entries are asked for as it opens. */
+    open: boolean;
+    /** Where the context menu was asked. */
+    at: Point | null;
+}
 
 /**
  * Conversation-history sidebar — a framework-agnostic web component. The host sets
@@ -273,15 +288,16 @@ const VIEWPORT_MARGIN = 8;
 export class AparteConversationList extends HTMLElement {
     private _conversations: AparteConversationListItem[] = [];
     private _activeId: string | null = null;
-    /**
-     * What stops the menus of the rows on screen: one `enhanceMenu` per `⋯`, and the
-     * context menu over the whole list. A render replaces the rows, so it releases them
-     * all and wires the new ones.
-     */
-    private _menus: Array<() => void> = [];
-    /** The context menu's element: one for the list, filled for the row it was asked about. */
-    private _contextMenu: HTMLElement | null = null;
-    private _renaming: { id: string; input: HTMLInputElement; done: boolean } | null = null;
+    /** One menu per row, its `⋯` included, by conversation: a render moves its box to the new row. */
+    private _rowMenus = new Map<string, RowMenu>();
+    /** The context menu: one for the list, filled for the row it is asked about. */
+    private _contextMenu: RowMenu | null = null;
+    private _offContext: (() => void) | null = null;
+    /** The menu that is open, which holds every render asked from outside. */
+    private _openMenu: RowMenu | null = null;
+    private _renaming: { id: string; box: HTMLElement; field: RoleHandle<'field'> | null; value: string; done: boolean } | null = null;
+    /** The question asked before a conversation is deleted. */
+    private _asking: { box: HTMLElement; id: string; handle: RoleHandle<'dialog'> } | null = null;
     private _warnedNoManager = false;
 
     static get observedAttributes(): string[] {
@@ -333,7 +349,6 @@ export class AparteConversationList extends HTMLElement {
         }
         this.addEventListener('click', this._onClick);
         this.addEventListener('keydown', this._onKeydown);
-        this.addEventListener('aparte-menu-select', this._onMenuSelect);
         this.addEventListener('pointerdown', this._onPress);
         this.addEventListener('dragstart', this._onDragStart);
         this.addEventListener('dragenter', this._onDragEnter);
@@ -348,10 +363,13 @@ export class AparteConversationList extends HTMLElement {
     }
 
     disconnectedCallback(): void {
-        this._releaseMenus();
+        this._offContext?.();
+        this._offContext = null;
+        // Gone at the end of the turn, not moved: what was open is not open any more.
+        queueMicrotask(() => { if (!belongs(this)) { this._dropMenus(); this._stopAsking(); } });
+        releaseRoles(this);
         this.removeEventListener('click', this._onClick);
         this.removeEventListener('keydown', this._onKeydown);
-        this.removeEventListener('aparte-menu-select', this._onMenuSelect);
         this.removeEventListener('pointerdown', this._onPress);
         this.removeEventListener('dragstart', this._onDragStart);
         this.removeEventListener('dragenter', this._onDragEnter);
@@ -500,8 +518,18 @@ export class AparteConversationList extends HTMLElement {
     private _renderUnlessHeld(): void {
         // A drag too: drawing the rows again under it removes the row being dragged, and the
         // drop then lands nowhere.
-        if ((this._renaming && !this._renaming.done) || this.querySelector('[data-menu-for]') || this._dragging) {
+        // The row whose menu is open left the list: nothing in that menu means anything any more.
+        const menu = this._openMenu;
+        const now = menu?.conv && this._conversations.find((c) => c.id === menu.conv!.id);
+        // The question too: what it was asked from gets the focus back.
+        const asked = !!this._asking && this._conversations.some((c) => c.id === this._asking!.id);
+        if ((this._renaming && !this._renaming.done) || (menu && now) || asked || this._dragging) {
             this._renderAfterMenu = true;
+            // The menu itself is told at once: its words, and whether the row is pinned or archived now.
+            if (menu && now) {
+                menu.conv = now;
+                menu.handle?.update(this._menuAsk(menu));
+            }
             return;
         }
         this._render();
@@ -509,7 +537,8 @@ export class AparteConversationList extends HTMLElement {
     private _renderHeld(): void {
         if (!this._renderAfterMenu || !this.isConnected) return;
         this._renderAfterMenu = false;
-        this._render();
+        // Held again by the title a choice in that menu is having renamed.
+        this._renderUnlessHeld();
     }
 
     private _moveTargets: AparteConversationGroup[] = [];
@@ -665,9 +694,7 @@ export class AparteConversationList extends HTMLElement {
         }
         this._renderAfterMenu = false;
         this._drawnWith = this._configDrawn();
-        // The menus and the rename input live inside the rows; a render replaces them.
-        this._releaseMenus();
-        this._renaming = null;
+        if (this._asking && !this._conversations.some((c) => c.id === this._asking!.id)) this._stopAsking();
         // Where the keyboard was, so it can be put back: `innerHTML` below replaces every
         // row, and Enter on a row is followed by exactly this render (the host marks the
         // active conversation and re-assigns the list). The button the reader was on is
@@ -677,26 +704,37 @@ export class AparteConversationList extends HTMLElement {
         // HOST for a list mounted in a consumer's own root, so `contains` answered no and
         // nothing was ever held.
         const focused = activeElementIn(this) as HTMLElement | null;
-        const held = focused && this.contains(focused)
-            ? focused.closest<HTMLElement>('[data-select-id], [data-more-id]')
-            : null;
-        const restore = held?.dataset['selectId']
-            ? rowSelector('data-select-id', held.dataset['selectId'])
-            : held?.dataset['moreId']
-                ? rowSelector('data-more-id', held.dataset['moreId'])
-                : null;
+        const { _openMenu: open, _renaming: renaming } = this;
+        this._renaming = null;
+        const inside = (box: Element | undefined): boolean => !!focused && !!box?.contains(focused);
+        // A menu a kit floats is in its layer, not in its row.
+        const inOpen = inside(open?.box) || (!!open && !!focused?.closest(`[${LAYER_ATTR}]`) && this.contains(focused));
+        const heldMenu = [...this._rowMenus.values()].find((m) => inside(m.box)) ?? (inOpen && open?.row ? open : null);
+        const heldId = heldMenu?.conv?.id ?? (inOpen ? open?.conv?.id : inside(renaming?.box) ? renaming?.id
+            : inside(this) ? focused!.closest<HTMLElement>('[data-select-id]')?.dataset['selectId'] : undefined);
         // Where that row sat, for the case where it does not come back: a delete is
         // confirmed from the row's own menu, so the row the keyboard is on is the row
         // that leaves.
-        const heldRow = held?.closest<HTMLElement>('[data-conv-id]') ?? null;
+        const heldRow = heldId ? this.querySelector<HTMLElement>(rowSelector('data-conv-id', heldId)) : null;
         // Among the rows a reader can reach: with a search held, the hidden ones do not count.
         const visible = (el: Element): boolean => !el.closest('[hidden]');
         const heldIndex = heldRow
             ? Array.from(this.querySelectorAll<HTMLElement>('[data-conv-id]')).filter(visible).indexOf(heldRow)
             : -1;
+        // What is open is closed: its row is about to be another one. The focus leaves it first, and
+        // its box the page, or it would go through the first row of the list on its way to where
+        // this render puts it.
+        if (inOpen || inside(renaming?.box)) focused!.blur();
+        open?.box.remove();
+        renaming?.box.remove();
+        if (open) this._dropMenu(open);
+        renaming?.field?.destroy();
+        // Taken out before the rows go, and put in the new ones: what a kit mounted stays mounted.
+        for (const { box } of this._rowMenus.values()) box.remove();
         const loading = this.hasAttribute('loading');
         this.setAttribute('aria-busy', loading ? 'true' : 'false');
         if (loading) {
+            this._dropMenus();
             // A list on its way matches nothing yet: no "no match" while it loads.
             this.removeAttribute('data-no-match');
             // Six rows of the recipe, the widths varied so it reads as a list and not a
@@ -705,9 +743,10 @@ export class AparteConversationList extends HTMLElement {
             // `.repeat()` on a string as an interpolation it cannot see through, and a red
             // guard is a guard somebody skips.
             const row = '<span class="aparte-skeleton aparte-skeleton--text"></span>';
-            this.innerHTML =
+            this._clear(null);
+            this.insertAdjacentHTML('afterbegin',
                 '<div class="aparte-conv-list-loading" aria-hidden="true">' + row + row + row + row + row + row + '</div>'
-                + '<span class="aparte-conv-list-loading-status aparte-sr-only" role="status"></span>';
+                + '<span class="aparte-conv-list-loading-status aparte-sr-only" role="status"></span>');
             // The text lands AFTER the node does. A live region created with its content
             // already in it is a new node, not a change, and several screen readers
             // announce nothing at all. One frame is enough for it to be registered; if the
@@ -723,19 +762,17 @@ export class AparteConversationList extends HTMLElement {
         // whose text may be announced again — "No conversation matches" after every save.
         const line = this.querySelector<HTMLElement>(':scope > .aparte-conv-list-no-match');
         const groups = this._groups().map(g => this._renderGroup(g)).join('');
-        if (line) {
-            for (const child of Array.from(this.childNodes)) if (child !== line) child.remove();
-            line.insertAdjacentHTML('beforebegin', groups);
-        } else {
-            this.innerHTML = groups;
-        }
+        this._clear(line);
+        this.insertAdjacentHTML('afterbegin', groups);
         this._applyMeta();
         this._applyFilter();
-        this._wireMenus();
-        if (!restore) return;
+        this._placeMenus();
+        if (!heldId) return;
         // The same row, by id — not the same element, which no longer exists — when the
         // search still shows it: a focus() inside `hidden` lands on <body>.
-        const back = this.querySelector<HTMLElement>(restore);  // safe-attr: a selector, not markup — cssEscape() is the right escape here.
+        const menu = heldMenu && this._rowMenus.get(heldId);
+        if (menu?.handle && visible(menu.box)) { menu.handle.focus(); return; }
+        const back = this.querySelector<HTMLElement>(rowSelector('data-select-id', heldId));
         if (back && visible(back)) { back.focus(); return; }
         // That row left the list. The keyboard goes to the row that took its place (the
         // next one, else the one above), and to the list itself when the last
@@ -752,6 +789,14 @@ export class AparteConversationList extends HTMLElement {
             this.addEventListener('blur', () => this.removeAttribute('tabindex'), { once: true });
         }
         this.focus();
+    }
+
+    /** The rows go. What stays is not the list's to redraw: the line that says nothing matches, a question being asked, the layer a kit floats in. */
+    private _clear(line: HTMLElement | null): void {
+        for (const child of Array.from(this.childNodes)) {
+            if (child === line || child === this._contextMenu?.box || child === this._asking?.box) continue;
+            if (!(child instanceof Element && child.hasAttribute(LAYER_ATTR))) child.remove();
+        }
     }
 
     /** The query `filter()` holds, folded; re-applied on every render, so new rows obey it. */
@@ -888,10 +933,6 @@ export class AparteConversationList extends HTMLElement {
         ].filter(Boolean).join(' ');
         const escapedId = escapeAttr(conv.id);
         const title = escapeHtml(conv.title || this._t('newChat'));
-        const actionsLabel = escapeAttr(this._t('conversationActions'));
-        // Marked at the declaration because the use site is inside a multi-line template
-        // literal, where a `//` would render as text rather than exempt anything.
-        const moreGlyph = resolveConfig(this).getIcon('more');  // safe-text: the icon provider's SVG — markup by contract, which is what getIcon returns everywhere in core.
         // What the conversation is doing (setConversationStatus): data on the row, a
         // shimmer on a running title, the mark's slot, and the words a screen reader hears
         // with the title. `status` is one of two literals: `statusOf` let nothing else in.
@@ -910,71 +951,33 @@ export class AparteConversationList extends HTMLElement {
     data-select-id="${escapedId}"
     aria-current="${isActive ? 'page' : 'false'}"
   ><span class="${titleClass}" dir="auto">${title}</span><span class="aparte-conv-item__status" aria-hidden="true"></span><span class="aparte-conv-item__state aparte-sr-only">${heard}</span></button>
-  <button
-    class="aparte-btn aparte-btn--icon aparte-btn--sm aparte-conv-item__more"
-    type="button"
-    data-more-id="${escapedId}"
-    aria-label="${actionsLabel}"
-    title="${actionsLabel}"
-    aria-haspopup="menu"
-    aria-expanded="false"
-  >${moreGlyph}</button>
+  <span data-menu-box></span>
 </div>`;
     }
 
     // ─── The row's menu ───────────────────────────────────────────────────
 
-    private _menuMarkup(conv: AparteConversationListItem): string {
-        const config = resolveConfig(this);
-        const editGlyph = config.getIcon('edit');  // safe-text: the icon provider's SVG — markup by contract.
-        const pinGlyph = config.getIcon('pin');  // safe-text: the icon provider's SVG — markup by contract.
-        const archiveGlyph = config.getIcon(conv.archivedAt ? 'unarchive' : 'archive');  // safe-text: the icon provider's SVG — markup by contract.
-        const trashGlyph = config.getIcon('trash');  // safe-text: the icon provider's SVG — markup by contract.
-        const rename = escapeHtml(this._t('renameConversation'));
-        const pin = escapeHtml(this._t(conv.pinnedAt ? 'unpinConversation' : 'pinConversation'));
-        const archive = escapeHtml(this._t(conv.archivedAt ? 'unarchiveConversation' : 'archiveConversation'));
-        const remove = escapeHtml(this._t('deleteConversation'));
+    private _menuEntries(conv: AparteConversationListItem): MenuEntryAsk[] {
+        const entries: MenuEntryAsk[] = [];
         // A reply costs until it ends, shown or not: it is stopped from here without opening it.
-        const status = conversationStatusOf(conv.id);
-        let stop = '';
         // One that waits for the person costs nothing: opening it is what it asks for.
-        if (status === 'running' || status === 'queued') {
-            const stopGlyph = config.getIcon('stop');  // safe-text: the icon provider's SVG — markup by contract.
-            stop = `<button type="button" class="aparte-menu__item" role="menuitem" data-menu-action="stop">${stopGlyph}<span>${escapeHtml(this._t('stopButton'))}</span></button>`;
-        }
+        const status = conversationStatusOf(conv.id);
+        if (status === 'running' || status === 'queued') entries.push({ id: 'stop', label: this._t('stopButton'), icon: 'stop' });
+        entries.push(
+            { id: 'rename', label: this._t('renameConversation'), icon: 'edit' },
+            { id: 'pin', label: this._t(conv.pinnedAt ? 'unpinConversation' : 'pinConversation'), icon: 'pin' },
+        );
         // With `moveTargets`: "Move to…" when there is another group to go to, and "Remove
-        // from …" for a row that is in one, where the market puts them (after pin, before
-        // archive). Without, the menu is the one it always was.
-        let moving = '';
-        const targets = this._targets();
-        if (targets.length > 0) {
-            const folderGlyph = config.getIcon('folder');  // safe-text: the icon provider's SVG — markup by contract.
-            const closeGlyph = config.getIcon('close');  // safe-text: the icon provider's SVG — markup by contract.
-            if (targets.some((t) => t.key !== this._groupOf(conv))) {
-                const move = escapeHtml(this._t('moveConversation'));
-                moving += `<button type="button" class="aparte-menu__item" role="menuitem" data-menu-action="move" aria-haspopup="menu">${folderGlyph}<span>${move}</span></button>`;
-            }
-            if (conv.group) {
-                const out = escapeHtml(this._t('removeFromGroup').replace('{group}', () => conv.group!.label));
-                moving += `<button type="button" class="aparte-menu__item" role="menuitem" data-menu-action="ungroup">${closeGlyph}<span>${out}</span></button>`;
-            }
-        }
-        return `${stop}
-<button type="button" class="aparte-menu__item" role="menuitem" data-menu-action="rename">${editGlyph}<span>${rename}</span></button>
-<button type="button" class="aparte-menu__item" role="menuitem" data-menu-action="pin">${pinGlyph}<span>${pin}</span></button>
-${moving}
-<button type="button" class="aparte-menu__item" role="menuitem" data-menu-action="archive">${archiveGlyph}<span>${archive}</span></button>
-<div class="aparte-menu__separator" role="separator"></div>
-<button type="button" class="aparte-menu__item aparte-conv-menu__item--danger" role="menuitem" data-menu-action="delete">${trashGlyph}<span>${remove}</span></button>`;
-    }
-
-    /** "Move to…"'s step: every target but the row's own group, as items of the same menu. */
-    private _moveMarkup(conv: AparteConversationListItem): string {
-        const folderGlyph = resolveConfig(this).getIcon('folder');  // safe-text: the icon provider's SVG — markup by contract.
-        return this._targets()
-            .filter((t) => t.key !== this._groupOf(conv))
-            .map((t) => `<button type="button" class="aparte-menu__item" role="menuitem" data-menu-action="move-to" data-move-to="${escapeAttr(t.key)}">${folderGlyph}<span>${escapeHtml(t.label)}</span></button>`)
-            .join('');
+        // from …" for a row that is in one, where the market puts them.
+        const groups = this._targets().filter((t) => t.key !== this._groupOf(conv));
+        if (groups.length > 0) entries.push({ kind: 'sub', id: 'move', label: this._t('moveConversation'), icon: 'folder', entries: groups.map((t) => ({ id: `${MOVE_TO}${t.key}`, label: t.label, icon: 'folder' })) });
+        if (this._targets().length > 0 && conv.group) entries.push({ id: 'ungroup', label: this._t('removeFromGroup').replace('{group}', () => conv.group!.label), icon: 'close' });
+        entries.push(
+            { id: 'archive', label: this._t(conv.archivedAt ? 'unarchiveConversation' : 'archiveConversation'), icon: conv.archivedAt ? 'unarchive' : 'archive' },
+            { kind: 'separator' },
+            { id: 'delete', label: this._t('deleteConversation'), icon: 'trash', tone: 'danger' },
+        );
+        return entries;
     }
 
     /**
@@ -997,127 +1000,94 @@ ${moving}
         return conv.group?.key ?? this.dropKey ?? null;
     }
 
-    /** The question the confirm step asks — the popover's accessible name while it asks it. */
-    private _confirmQuestion(conv: AparteConversationListItem): string {
-        return this._t('deleteConversationConfirm').replace('{title}', () => conv.title || this._t('newChat'));
+    private _named(conv: AparteConversationListItem): string {
+        return conv.title || this._t('newChat');
     }
 
-    private _confirmMarkup(conv: AparteConversationListItem): string {
-        const question = escapeHtml(this._confirmQuestion(conv));
-        const cancel = escapeHtml(this._t('cancel'));
-        const remove = escapeHtml(this._t('deleteConversation'));
-        return `
-<div class="aparte-conv-menu__confirm">
-  <p class="aparte-conv-menu__question">${question}</p>
-  <div class="aparte-conv-menu__actions">
-    <button type="button" class="aparte-btn aparte-btn--sm aparte-btn--ghost" data-menu-action="cancel">${cancel}</button>
-    <button type="button" class="aparte-btn aparte-btn--sm aparte-btn--danger aparte-btn--solid" data-menu-action="confirm-delete">${remove}</button>
-  </div>
-</div>`;
-    }
-
-    /** A row menu's element, empty: `_fillMenu` gives it its items as it opens. */
-    private _newMenu(): HTMLElement {
-        const menu = document.createElement('div');
-        menu.className = 'aparte-menu aparte-conv-menu';
-        menu.setAttribute('role', 'menu');
-        return menu;
-    }
-
-    /**
-     * Fills `menu` for the row's conversation and puts it in the row, as it opens; it leaves
-     * the row when it closes, so a list with no menu open holds none. `enhanceMenu` places it
-     * fixed to the window, because a sidebar scrolls and an absolute menu on the last rows
-     * would be clipped by the list's own overflow. False — stay closed — when the
-     * conversation is gone.
-     */
-    private _fillMenu(row: HTMLElement, menu: HTMLElement): boolean {
-        const id = row.dataset['convId'];
-        const conv = id ? this._conversations.find(c => c.id === id) : undefined;
-        if (!conv) return false;
-        menu.dataset['menuFor'] = conv.id;
-        // A menu again, if the delete question made it a dialog the last time it was open.
-        menu.setAttribute('role', 'menu');
-        menu.setAttribute('aria-label', conv.title || this._t('newChat'));
-        menu.innerHTML = this._menuMarkup(conv);  // safe-text: _menuMarkup escapes every locale string and only interpolates provider glyphs.
-        row.appendChild(menu);
-        return true;
-    }
-
-    /**
-     * The keyboard, the closing and the placing are `enhanceMenu`'s, the same code the kit
-     * gives a host for its own menus: each row's `⋯` drives its own menu, and a right
-     * click, Shift+F10 or the Menu key on a row opens one shared menu there
-     * (`enhanceContextMenu`). Both fill as they open.
-     */
-    private _wireMenus(): void {
-        for (const button of this.querySelectorAll<HTMLElement>('[data-more-id]')) {
-            const row = button.closest<HTMLElement>('[data-conv-id]');
-            if (!row) continue;
-            const menu = this._newMenu();
-            this._menus.push(enhanceMenu(button, menu, {
-                gap: MENU_GAP,
-                margin: VIEWPORT_MARGIN,
-                align: 'end',
-                onOpen: () => this._fillMenu(row, menu),
-                onClose: () => {
-                    menu.remove();
-                    this._renderHeld();
-                },
-            }));
-        }
-        const context = this._contextMenu ??= this._newMenu();
-        this._menus.push(enhanceContextMenu(this, context, {
-            gap: MENU_GAP,
-            margin: VIEWPORT_MARGIN,
-            onOpen: (target) => {
-                const row = target.closest<HTMLElement>('[data-conv-id]');
-                // Off a row, or in a title being renamed: the browser keeps its own menu there.
-                // Inside a row's open menu: that menu is already the answer.
-                if (!row || !this.contains(row) || target.closest('[data-rename-id], [data-menu-for]')) return false;
-                return this._fillMenu(row, context);
+    private _menuAsk(menu: RowMenu): RoleAsk<HTMLElement>['menu'] {
+        return {
+            label: menu.conv ? this._named(menu.conv) : '',
+            entries: menu.open && menu.conv ? this._menuEntries(menu.conv) : [],
+            ...(menu.row ? { trigger: { label: this._t('conversationActions'), icon: 'more' } } : { at: menu.at }),
+            onOpenChange: (open) => {
+                if (!open) return;
+                menu.open = true;
+                this._openMenu = menu;
+                menu.handle?.update(this._menuAsk(menu));
             },
-            onClose: () => {
-                context.remove();
+            onClosed: () => {
+                menu.open = false;
+                if (this._openMenu === menu) this._openMenu = null;
+                menu.handle?.update(this._menuAsk(menu));
                 this._renderHeld();
             },
-        }));
+            onAct: (id) => this._onMenuAction(id, menu),
+        };
     }
 
-    /** Closes whichever menu is open, without moving the focus, and stops them all. */
-    private _releaseMenus(): void {
-        for (const release of this._menus.splice(0)) release();
+    private _newMenu(conv: AparteConversationListItem | null): RowMenu {
+        const box = document.createElement('span');
+        if (conv) box.className = 'aparte-conv-item__menu';
+        else box.style.display = 'contents'; // no row of its own in the list's column
+        return { box, row: conv !== null, conv, handle: null, open: false, at: null };
+    }
+
+    /** Ends a menu for good, open or not, without moving the focus. */
+    private _dropMenu(menu: RowMenu): void {
+        this._openMenu = this._openMenu === menu ? null : this._openMenu;
+        if (menu.conv && this._rowMenus.get(menu.conv.id) === menu) this._rowMenus.delete(menu.conv.id);
+        if (this._contextMenu === menu) this._contextMenu = null;
+        const { handle } = menu;
+        menu.handle = null;
+        handle?.destroy();
+        menu.box.remove();
+    }
+
+    private _dropMenus(): void {
+        for (const menu of [...this._rowMenus.values()]) this._dropMenu(menu);
+        if (this._contextMenu) this._dropMenu(this._contextMenu);
     }
 
     /**
-     * Placed again once the question has taken the items' place, since it is not their
-     * size: the `⋯` menu against its button, the context menu on the corner it opened at.
+     * Each row's menu in its row, the one it already had when it had one, and the list's
+     * context menu. A row that is gone takes its menu with it.
      */
-    private _placeQuestion(menu: HTMLElement, id: string): void {
-        const rtl = getComputedStyle(this).direction === 'rtl';
-        const button = menu === this._contextMenu ? null : this.querySelector<HTMLElement>(rowSelector('data-more-id', id));  // safe-attr: a selector, not markup — cssEscape() is the right escape here.
-        const box = menu.getBoundingClientRect();
-        const corner = rtl ? box.right : box.left;
-        placeFloating(button?.getBoundingClientRect() ?? { top: box.top, bottom: box.top, left: corner, right: corner }, menu, {
-            gap: button ? MENU_GAP : 0,
-            margin: VIEWPORT_MARGIN,
-            align: button ? 'end' : 'start',
-            rtl,
+    private _placeMenus(): void {
+        const left = new Set(this._rowMenus.values());
+        const byId = new Map(this._conversations.map((c) => [c.id, c]));
+        for (const hole of this.querySelectorAll<HTMLElement>('[data-menu-box]')) {
+            const conv = byId.get(hole.closest<HTMLElement>('[data-conv-id]')?.dataset['convId'] ?? '');
+            if (!conv) continue;
+            let menu = this._rowMenus.get(conv.id);
+            if (!menu || !left.has(menu)) this._rowMenus.set(conv.id, (menu = this._newMenu(conv)));
+            left.delete(menu);
+            menu.conv = conv;
+            hole.replaceWith(menu.box);
+            if (menu.handle) menu.handle.update(this._menuAsk(menu));
+            else menu.handle = mountMenu(menu.box, this._menuAsk(menu), { owner: this });
+        }
+        for (const menu of left) this._dropMenu(menu);
+        const context = this._contextMenu ??= this._newMenu(null);
+        if (!context.box.isConnected) this.append(context.box);
+        context.handle ??= mountMenu(context.box, this._menuAsk(context), { owner: this });
+        this._offContext ??= listenContextMenu(this, (target, rect, pointer) => {
+            const row = target.closest<HTMLElement>('[data-conv-id]');
+            // Off a row, or in a title being renamed: the browser keeps its own menu there.
+            // Inside a row's open menu: that menu is already the answer.
+            if (!row || !this.contains(row) || target.closest('[data-rename-id]') || this._openMenu?.box.contains(target)) return false;
+            const id = row.dataset['convId'];
+            const menu = this._contextMenu;
+            const conv = this._conversations.find((c) => c.id === id);
+            if (!menu || !conv) return false;
+            menu.conv = conv;
+            menu.open = true;
+            this._openMenu = menu;
+            // From a key: under what it was asked about.
+            menu.at = pointer ? { x: rect.left, y: rect.top } : { x: rect.left, y: rect.bottom + MENU_GAP };
+            menu.handle?.update(this._menuAsk(menu));
+            return true;
         });
     }
-
-    /**
-     * An item chosen in a row's menu: `enhanceMenu` asks before it closes. Delete keeps it
-     * open, since the question takes the items' place. The event stops here: the menu is
-     * this element's own, and what the list tells the page is `aparte-conversation-*`.
-     */
-    private _onMenuSelect = (e: CustomEvent<AparteMenuSelectDetail>): void => {
-        if ((e.target as HTMLElement).dataset['menuFor'] === undefined) return;
-        e.stopPropagation();
-        // Delete asks, and "Move to…" lists where to: both keep the menu open for their step.
-        const action = e.detail.item.dataset['menuAction'];
-        if (action === 'delete' || action === 'move') e.preventDefault();
-    };
 
     /**
      * The gesture, finished. The event has already gone out — cancelable, so a host
@@ -1156,35 +1126,21 @@ ${moving}
     }
 
     /**
-     * What the item does, once the menu has done its part: by now it has closed and put the
-     * focus back on the `⋯` (or the row) — except for delete, kept open to ask.
+     * What the item does, at once: the menu may still be leaving. What it opens or focuses (the
+     * title to rename, the question before a delete) waits for the menu by itself.
      */
-    private _onMenuAction(action: string, menu: HTMLElement, item?: HTMLElement): void {
-        const conv = this._conversations.find(c => c.id === menu.dataset['menuFor']);
+    private _onMenuAction(action: string, menu: RowMenu): void {
+        const conv = this._conversations.find(c => c.id === menu.conv?.id);
         if (!conv) return;
         const id = conv.id;
+        if (action.startsWith(MOVE_TO)) {
+            this._move(conv, action.slice(MOVE_TO.length));
+            return;
+        }
         switch (action) {
             case 'stop':
                 // `targetId` names no chat: a listener that only knows chats leaves the one on screen alone.
                 window.dispatchEvent(new CustomEvent<AparteAbortEventDetail>('aparte-abort', { detail: { conversationId: id, targetId: `conversation:${id}` } }));
-                return;
-            case 'move': {
-                // The groups take the items' place, in the same menu, as delete's question
-                // does and for the same reason: the first one takes the focus BEFORE the items
-                // it replaces are removed, or the blur of the removed item closes the menu.
-                // They are menu items, so the menu's own keys walk them.
-                const previous = [...menu.childNodes];
-                const holder = document.createElement('div');
-                holder.innerHTML = this._moveMarkup(conv);  // safe-text: _moveMarkup escapes every label and key, and interpolates only provider glyphs.
-                menu.append(...holder.childNodes);
-                menu.setAttribute('aria-label', this._t('moveConversationTo').replace('{title}', () => conv.title || this._t('newChat')));
-                menu.querySelector<HTMLElement>('[data-menu-action="move-to"]')?.focus();
-                for (const node of previous) node.remove();
-                this._placeQuestion(menu, id);
-                return;
-            }
-            case 'move-to':
-                this._move(conv, item?.dataset['moveTo'] ?? null);
                 return;
             case 'ungroup':
                 this._move(conv, null);
@@ -1232,77 +1188,46 @@ ${moving}
                     this._manage(archive, (m) => m.archive(id));
                 }
                 return;
-            case 'delete': {
-                // Ask first. The safe answer takes the focus — and it takes it BEFORE the
-                // items it replaces are removed, which is the whole of this dance.
-                //
-                // `menu.innerHTML = …` destroyed the item the reader had just activated
-                // while it still held the focus, and a browser blurs a node it is about to
-                // remove: `focusout`, no `relatedTarget`, dispatched while the node is
-                // still in the tree. The menu reads that as "the focus left the menu"
-                // and closes — so the question never appeared and there was no way at
-                // all to delete a conversation. jsdom runs no such fixup, which is why the
-                // unit tests were green; see `the-keyboard-keeps-its-place.test.ts`.
-                //
-                // Adding the question, moving the focus into it, and only then removing the
-                // old items means nothing focused is ever removed.
-                const previous = [...menu.childNodes];
-                const holder = document.createElement('div');
-                holder.innerHTML = this._confirmMarkup(conv);  // safe-text: _confirmMarkup escapes the title and every locale string.
-                menu.append(...holder.childNodes);
-                // While it asks, the popover IS the question: a `role="menu"` may hold
-                // menu items and nothing else, and the two answers are buttons — axe reads
-                // that as a critical `aria-required-children` violation, on a state one
-                // click away, in the element the accessibility guide offers as the pattern
-                // to copy. `role="menuitem"` on a destructive confirm would be the cheap
-                // lie; a question with two answers is a dialog. `_fillMenu` sets the role
-                // back with the items the next time it opens. The row's more
-                // button keeps `aria-haspopup="menu"` on purpose: what it opens IS a
-                // menu, and the question is one step inside it, not what the button
-                // announces.
-                menu.setAttribute('role', 'dialog');
-                menu.setAttribute('aria-label', this._confirmQuestion(conv));
-                menu.querySelector<HTMLElement>('[data-menu-action="cancel"]')?.focus();
-                for (const node of previous) node.remove();
-                this._placeQuestion(menu, id);
+            case 'delete':
+                this._ask(conv);
                 return;
-            }
-            case 'cancel':
-                // Its press closed the menu and put the focus back: nothing left to do.
-                return;
-            case 'confirm-delete': {
+        }
+    }
+
+    /** One question, the safe answer first: it takes the focus. */
+    private _ask(conv: AparteConversationListItem): void {
+        this._stopAsking();
+        const box = document.createElement('span');
+        box.style.display = 'contents';
+        this.append(box);
+        const id = conv.id;
+        const handle = mountDialog(box, {
+            kind: 'alert',
+            size: 'sm',
+            title: this._t('deleteConversationConfirm').replace('{title}', () => this._named(conv)),
+            closeLabel: this._t('cancel'),
+            actions: [
+                { id: 'cancel', label: this._t('cancel'), safe: true },
+                { id: 'confirm-delete', label: this._t('deleteConversation'), tone: 'danger', emphasis: 'solid' },
+            ],
+            onClosed: () => { if (this._asking?.box === box) this._stopAsking(); this._renderHeld(); },
+            onAct: (answer) => {
+                if (answer !== 'confirm-delete' || !this._conversations.some((c) => c.id === id)) return;
                 const remove = new CustomEvent<AparteConversationDeleteDetail>(
                     'aparte-conversation-delete',
                     { detail: { id }, bubbles: true, composed: true, cancelable: true }
                 );
                 this.dispatchEvent(remove);
                 this._manage(remove, (m) => m.delete(id));
-                return;
-            }
-        }
+            },
+        }, { owner: this });
+        this._asking = { box, id, handle };
     }
-
-    /**
-     * The delete question's own keys: the arrows, Home and End between its two answers.
-     * A menu holds no item while it asks, so the menu's own arrows have nothing to move
-     * to; Escape and Tab are still the menu's, and close it.
-     */
-    private _onQuestionKeydown(e: KeyboardEvent, menu: HTMLElement): void {
-        if (e.defaultPrevented) return;
-        const answers = Array.from(menu.querySelectorAll<HTMLElement>('[data-menu-action]'));
-        // The focus as this element's own tree reports it — retargeted to the shadow host
-        // in `document`, which made the index -1 and every arrow jump from the first answer.
-        const index = answers.indexOf(activeElementIn(this) as HTMLElement);
-        const focusAt = (i: number): void => {
-            e.preventDefault();
-            answers[(i + answers.length) % answers.length]?.focus();
-        };
-        switch (e.key) {
-            case 'ArrowDown': focusAt(index + 1); return;
-            case 'ArrowUp': focusAt(index - 1); return;
-            case 'Home': focusAt(0); return;
-            case 'End': focusAt(answers.length - 1); return;
-        }
+    private _stopAsking(): void {
+        const asking = this._asking;
+        this._asking = null;
+        asking?.handle.destroy();
+        asking?.box.remove();
     }
 
     // ─── Rename ───────────────────────────────────────────────────────────
@@ -1310,23 +1235,23 @@ ${moving}
     private _startRename(row: HTMLElement, conv: AparteConversationListItem): void {
         const select = row.querySelector<HTMLElement>('.aparte-conv-item__select');
         if (!select) return;
-        const input = document.createElement('input');
-        input.type = 'text';
-        input.className = 'aparte-field aparte-field--sm aparte-conv-item__input';
-        input.value = conv.title;
-        input.setAttribute('aria-label', this._t('conversationTitle'));
-        input.dataset['renameId'] = conv.id;
-        select.replaceWith(input);
-        this._renaming = { id: conv.id, input, done: false };
-        input.addEventListener('blur', (e) => {
-            const next = (e as FocusEvent).relatedTarget as Node | null;
-            // Restore when the focus is going nowhere (`<body>`) or into the list this
-            // render is about to destroy. Not when it is heading for a live element
-            // outside — pulling it back from there is the theft a menu losing the focus avoids too.
-            this._finishRename(true, !next || this.contains(next));
-        });
-        input.focus();
-        input.select();
+        const box = document.createElement('span');
+        box.className = 'aparte-conv-item__rename';
+        box.dataset['renameId'] = conv.id;
+        select.replaceWith(box);
+        const renaming: NonNullable<typeof this._renaming> = (this._renaming = { id: conv.id, box, field: null, value: conv.title, done: false });
+        renaming.field = mountField(box, {
+            label: this._t('conversationTitle'),
+            hideLabel: true,
+            size: 'sm',
+            value: conv.title,
+            onValue: (value) => { renaming.value = value; },
+            onEnter: () => this._finishRename(true, true),
+            onEscape: () => this._finishRename(false, true),
+            // Kept, and the row gets the focus back unless it is heading for something live.
+            onLeave: () => this._finishRename(true, false),
+        }, { owner: this });
+        renaming.field.focus('input', true);
     }
 
     /**
@@ -1345,7 +1270,7 @@ ${moving}
         if (!renaming || renaming.done) return;
         renaming.done = true;
         const conv = this._conversations.find(c => c.id === renaming.id);
-        const title = renaming.input.value.trim();
+        const title = renaming.value.trim();
         this._render();
         if (commit && conv && title && title !== conv.title) {
             const rename = new CustomEvent<AparteConversationRenameDetail>(
@@ -1357,9 +1282,14 @@ ${moving}
         }
         // After the event, not before: a host that re-assigns `conversations` on it
         // re-renders the list, and the button focused beforehand is gone by now.
-        if (restoreFocus) {
-            this.querySelector<HTMLElement>(`[data-select-id="${cssEscape(renaming.id)}"]`)?.focus();  // safe-attr: a selector, not markup — cssEscape() is the right escape here.
-        }
+        const back = (): void => this.querySelector<HTMLElement>(`[data-select-id="${cssEscape(renaming.id)}"]`)?.focus();  // safe-attr: a selector, not markup — cssEscape() is the right escape here.
+        if (restoreFocus) back();
+        // Left by the reader: while the field says so, the focus is nowhere yet. Once it has
+        // landed, somewhere live keeps it; nowhere, the row takes it.
+        else setTimeout(() => {
+            const at = activeElementIn(this);
+            if (!at || at === this.ownerDocument.body) back();
+        }, 0);
     }
 
     // ─── Moving a row by dragging it (`moveTargets`) ──────────────────────
@@ -1524,20 +1454,6 @@ ${moving}
 
     private _onClick = (e: Event): void => {
         const target = e.target as HTMLElement;
-        // The menu may have left the row by now (it closes before this runs), but the
-        // pressed item is still inside it, and the menu still says which row it was for.
-        const menuAction = target.closest<HTMLElement>('[data-menu-action]');
-        const menu = menuAction?.closest<HTMLElement>('[data-menu-for]');
-        if (menuAction && menu) {
-            e.stopPropagation();
-            this._onMenuAction(menuAction.dataset['menuAction']!, menu, menuAction);
-            return;
-        }
-        // The `⋯` opens and closes its menu itself (`enhanceMenu`).
-        if (target.closest('[data-more-id]')) {
-            e.stopPropagation();
-            return;
-        }
         if (target.closest('[data-rename-id]')) return;
         const select = target.closest<HTMLElement>('[data-select-id]');
         if (select) {
@@ -1552,21 +1468,7 @@ ${moving}
 
     private _onKeydown = (e: KeyboardEvent): void => {
         const target = e.target as HTMLElement;
-        // A menu's keys are its own (`enhanceMenu`); the delete question adds its arrows.
-        const menu = target.closest<HTMLElement>('[data-menu-for]');
-        if (menu) {
-            if (menu.getAttribute('role') === 'dialog') this._onQuestionKeydown(e, menu);
-            return;
-        }
-        if (target.matches('[data-rename-id]')) {
-            // The Enter that confirms a candidate and the Escape that cancels a composition (an
-            // input method: Japanese, Chinese, Korean) are the word's, not the rename's. Firefox
-            // flags them `isComposing`; Safari sends that Enter after the composition, as 229.
-            if (e.isComposing || e.keyCode === 229) return;
-            if (e.key === 'Enter') { e.preventDefault(); this._finishRename(true, true); }
-            else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this._finishRename(false, true); }
-            return;
-        }
+        if (target.closest('[data-rename-id]') || fromLayer(e)) return;
         // The rows are real buttons: Enter and Space are the browser's.
     };
 

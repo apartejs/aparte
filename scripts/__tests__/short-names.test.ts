@@ -32,10 +32,19 @@ function sources(dir: string): string[] {
 
 interface Read { name: string; where: string }
 
+/** Whether the function around `node` asked that `on` is an instance of `cls`: another copy of core has a class of its own. */
+function isAskedToBe(on: import('typescript').Expression, cls: string | undefined, node: import('typescript').Node): boolean {
+    let scope = node.parent;
+    while (scope.parent && !ts.isFunctionLike(scope)) scope = scope.parent;
+    const asks = (one: import('typescript').Node): boolean => (ts.isBinaryExpression(one) && one.operatorToken.kind === ts.SyntaxKind.InstanceOfKeyword
+        && one.left.getText() === on.getText() && one.right.getText() === cls) || (ts.forEachChild(one, asks) ?? false);
+    return asks(scope);
+}
+
 /**
- * The `_names` a file reads on something it does not own: any receiver but `this`, `super` and the
- * class around it, a name written as a string, one taken out of an object, and `this` itself in a
- * class that extends one of core's.
+ * The `_names` a file reads on something it does not own: any receiver but `this`, `super`, the class
+ * around it and what it checked to be one of that class; a name written as a string; one taken out of
+ * an object; and `this` itself in a class that extends one of core's.
  */
 function readsOnOthers(file: string): Read[] {
     const text = readFileSync(file, 'utf8');
@@ -58,7 +67,7 @@ function readsOnOthers(file: string): Read[] {
         if (ts.isPropertyAccessExpression(node)) {
             const on = node.expression;
             const extendsCore = cls?.heritageClauses?.some((clause) => clause.token === ts.SyntaxKind.ExtendsKeyword && clause.types.some((type) => fromCore.has(type.expression.getText(sf))));
-            const own = on.kind === ts.SyntaxKind.ThisKeyword ? !extendsCore : ts.isIdentifier(on) && on.text === cls?.name?.text;
+            const own = on.kind === ts.SyntaxKind.ThisKeyword ? !extendsCore : ts.isIdentifier(on) && (on.text === cls?.name?.text || isAskedToBe(on, cls?.name?.text, node));
             if (!own) seen(node.name.text);
         }
         if (ts.isStringLiteralLike(node) && !ts.isLiteralTypeNode(node.parent)) seen(node.text);

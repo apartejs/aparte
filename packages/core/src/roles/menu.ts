@@ -26,7 +26,7 @@ const stepOf = (entries: readonly MenuEntry[] | null, id: string | null): (MenuE
     return e?.kind === 'sub' ? e : null;
 };
 
-export function menuPanel(draw: Draw, host: HTMLElement, trigger: HTMLElement | null, get: () => Shown, at: () => Point | null): { sync(): void; destroy(): void } {
+export function menuPanel(draw: Draw, host: HTMLElement, trigger: HTMLElement | null, get: () => Shown, at: () => Point | null): { sync(): void; destroy(): void; readonly layer: HTMLElement | null } {
     const menu = make('div');
     let shown = false;
     let dead = false;
@@ -96,7 +96,9 @@ export function menuPanel(draw: Draw, host: HTMLElement, trigger: HTMLElement | 
     const show = (): void => {
         shown = true;
         cause = 'outside';
-        host.append(menu);
+        // From a message, beside the thread and not in it: the thread takes a node that comes for a new
+        // message, and scrolls to its end, which closes the menu.
+        (host.closest('aparte-chat-viewport')?.parentElement ?? host).append(menu);
         fill();
         if ('popover' in menu && menu.isConnected) {
             menu.setAttribute('popover', 'manual');
@@ -142,6 +144,7 @@ export function menuPanel(draw: Draw, host: HTMLElement, trigger: HTMLElement | 
     trigger?.addEventListener('keydown', onKeydown);
     return {
         sync,
+        get layer() { return shown && !host.contains(menu) ? menu : null; },
         destroy() {
             trigger?.removeEventListener('click', ask);
             trigger?.removeEventListener('keydown', onKeydown);
@@ -179,6 +182,7 @@ export function nativeMenu(box: HTMLElement, first: RoleProps<HTMLElement>['menu
     return {
         update(next) { props = next; paint(); panel.sync(); },
         destroy() { panel.destroy(); el?.remove(); },
+        get layer() { return panel.layer; },
     };
 }
 

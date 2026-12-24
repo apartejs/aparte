@@ -122,20 +122,17 @@ describe('the field: a textbox named by the placeholder', () => {
 });
 
 describe('Send, Stop and Submit: aparte-composer-send[data-act]', () => {
-    it('says "send" at rest, on the element and on the button inside it', () => {
+    it('says "send" at rest', () => {
         expect(act()).toBe('send');
-        expect(sendButton().getAttribute('data-act')).toBe('send');
     });
 
     it('says "stop" while a reply streams, and "send" again once it has ended', async () => {
         const turn = await ask('Hello');
         turn.say('Hi');
         await vi.waitFor(() => expect(act(), 'the element says stop').toBe('stop'));
-        expect(sendButton().getAttribute('data-act'), 'the button says the same').toBe('stop');
 
         turn.finish();
         await vi.waitFor(() => expect(act(), 'the element says send again').toBe('send'));
-        expect(sendButton().getAttribute('data-act')).toBe('send');
     });
 
     it('is the button that stops the turn, pressed while it says "stop"', async () => {
@@ -158,7 +155,6 @@ describe('Send, Stop and Submit: aparte-composer-send[data-act]', () => {
         const composer = chat.composer!;
         composer.showPanel(document.createElement('div'), { submitEnabled: true });
         expect(act()).toBe('submit');
-        expect(sendButton().getAttribute('data-act')).toBe('submit');
 
         composer.hidePanel();
         expect(act()).toBe('send');

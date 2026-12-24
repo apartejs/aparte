@@ -11,6 +11,7 @@ import type { AparteMessage } from '../../../types/models.js';
 import { configFor, said, type Reply } from '../../../client/__tests__/chat-page.js';
 import { Disk, settle } from '../saved-pages.js';
 import { closePages, page, tick, until } from './bench.js';
+import { choose, itemsOf, openMenu } from '../../../__tests__/role-hooks.js';
 
 const undo: (() => void)[] = [];
 afterEach(() => { for (const u of undo.splice(0).reverse()) u(); closePages(); vi.restoreAllMocks(); });
@@ -322,8 +323,7 @@ describe('Stop, from the row of a conversation', () => {
         document.body.append(list);
         list.conversations = p.manager.conversations;
         await tick();
-        list.querySelector<HTMLElement>(`[data-more-id="${id}"]`)!.click();
-        return list.querySelector<HTMLElement>('[data-menu-action="stop"]');
+        return openMenu(list.querySelector(`[data-conv-id="${id}"]`)!);
     };
 
     it('is not offered on one that only waits for the person', async () => {
@@ -333,7 +333,7 @@ describe('Stop, from the row of a conversation', () => {
         const id = p.controller.activeId!;
         await p.open(null);
         expect(p.status(id)).toBe('waiting');
-        expect(await menuOf(p, id)).toBeNull();
+        expect(itemsOf(await menuOf(p, id)).map((el) => el.textContent)).not.toContain('Stop');
     });
 
     it('leaves alone an app’s own loop, whose listener knows chats and no conversation', async () => {
@@ -350,7 +350,7 @@ describe('Stop, from the row of a conversation', () => {
         };
         window.addEventListener('aparte-abort', own);
         undo.push(() => window.removeEventListener('aparte-abort', own));
-        (await menuOf(p, id))!.click();
+        choose(await menuOf(p, id), 'Stop');
         await until(() => expect(p.replies[0]!.cut).toBe(true));
         expect(stopped).toBe(false);
     });

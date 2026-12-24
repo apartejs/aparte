@@ -32,6 +32,8 @@ export const WORDS = {
         it: 'Nessun modello da scegliere', ja: '選べるモデルがありません', ko: '선택할 수 있는 모델이 없습니다', pt: 'Nenhum modelo para escolher',
         ru: 'Нет моделей для выбора', zh: '没有可选的模型',
     },
+    searchModels: { en: 'Search models', fr: 'Chercher un modèle', de: 'Modelle suchen', es: 'Buscar modelos', it: 'Cerca modelli', ja: 'モデルを検索', ko: '모델 검색', pt: 'Pesquisar modelos', ru: 'Поиск моделей', zh: '搜索模型' },
+    noModelFound: { en: 'No model matches', fr: 'Aucun modèle trouvé', de: 'Kein Modell gefunden', es: 'Ningún modelo coincide', it: 'Nessun modello trovato', ja: '一致するモデルがありません', ko: '일치하는 모델이 없습니다', pt: 'Nenhum modelo encontrado', ru: 'Модели не найдены', zh: '没有匹配的模型' },
     reasoningLevel: {
         en: 'Reasoning', fr: 'Raisonnement', de: 'Nachdenken', es: 'Razonamiento',
         it: 'Ragionamento', ja: '推論', ko: '추론', pt: 'Raciocínio',

@@ -1,6 +1,6 @@
 import { resolveConfig } from '../../config/index.js';
 import type { AparteComposer, AparteComposerPanelMode } from './aparte-composer.js';
-import { escapeAttr } from '../../utils/escape.js';
+import { mountButton, releaseRoles, type RoleHandle } from '../../roles/index.js';
 import { subscribeConfigChange } from '../../config/config-subscribe.js';
 import { deferHydrationOf } from '../../interop/defer-hydration.js';
 
@@ -72,46 +72,49 @@ import { deferHydrationOf } from '../../interop/defer-hydration.js';
  * </aparte-composer>
  */
 export class AparteComposerSend extends HTMLElement {
-    private _button: HTMLButtonElement | null = null;
+    private _box: HTMLElement | null = null;
+    private _button: RoleHandle<'button'> | null = null;
     private _unsubscribes: (() => void)[] = [];
     /**
-     * The last `panel-change` payload.
-     *
-     * This button has four meanings — send, stop, submit an answer, advance to the
-     * next question — and three of them are decided by state it does not own: the
-     * root's `streaming`, and this payload. It is kept so the button's chrome can be
-     * recomputed after the event, for example on a config change.
+     * The last `panel-change` payload: this button has three meanings, and two of them are
+     * decided by state it does not own, the root's `streaming` and this.
      */
     private _panel: { active: boolean; submitEnabled: boolean; mode: AparteComposerPanelMode } | null = null;
 
-    // Bound handler
-    private _onClick = this._handleClick.bind(this);
     /**
      * What the button showed when it was pressed: a click does that, not what the button became
      * meanwhile. A reply ending between the press and the release turned Stop back into Send, and
      * the click sent the draft the person had written for later. Read only for a click a press
      * produced (`detail` 1 or more): a press that never became a click (the pointer slid off, a
      * touch turned into a scroll) left its record behind, and the keyboard's next activation was
-     * read as that press. A click from the keyboard or a script does what the button shows.
+     * read as that press. Heard on this element, whoever drew the button.
      */
     private _pressedAct: string | null = null;
-    private _onPress = (): void => { this._pressedAct = this._button?.getAttribute('data-act') ?? null; };
+    private _fromPress = false;
+    private _onPress = (): void => { this._pressedAct = this.getAttribute('data-act'); };
+    private _onClick = (e: MouseEvent): void => {
+        this._fromPress = e.detail > 0;
+        setTimeout(() => { this._fromPress = false; }, 0);
+    };
 
     connectedCallback(): void {
-        this._render();
-        // Bound here, never in _render — disconnect removes it and a reconnect's
-        // _render keeps the existing DOM (see aparte-composer-input for the full rule).
-        this._button = this.querySelector('.aparte-cs-button');
-        this._button?.addEventListener('click', this._onClick);
-        this._button?.addEventListener('pointerdown', this._onPress);
+        if (!this._box) {
+            this._box = document.createElement('span');
+            this._box.className = 'aparte-send-box';
+            this.replaceChildren(this._box);
+        }
+        this.addEventListener('click', this._onClick, true);
+        this.addEventListener('pointerdown', this._onPress, true);
+        this._sync();
         this._connectToRoot();
     }
 
     disconnectedCallback(): void {
-        this._button?.removeEventListener('click', this._onClick);
-        this._button?.removeEventListener('pointerdown', this._onPress);
+        this.removeEventListener('click', this._onClick, true);
+        this.removeEventListener('pointerdown', this._onPress, true);
         this._unsubscribes.forEach(fn => fn());
         this._unsubscribes = [];
+        releaseRoles(this);
     }
 
     // ── Private ─────────────────────────────────────────────────────────────
@@ -120,181 +123,58 @@ export class AparteComposerSend extends HTMLElement {
         return this.closest('aparte-composer') as AparteComposer | null;
     }
 
-    private _render(): void {
-        if (this.querySelector('.aparte-cs-button')) return;
-
-        const label = resolveConfig(this).t('sendButton') || 'Send';
-        const icon = this._getSendIcon();
-        const root = this._getRoot();
-        const disabled = !root || root.disabled || root.value.trim() === '';
-
-        this.innerHTML = `<button
-            type="button"
-            class="aparte-btn aparte-btn--primary aparte-btn--solid aparte-btn--icon aparte-cs-button aparte-send-button"
-            aria-label="${escapeAttr(label)}"
-            title="${escapeAttr(label)}"
-            data-act="send"
-            ${disabled ? 'disabled' : ''}
-        >${icon}</button>`;  // safe-text: _getSendIcon() returns the provider's SVG markup — escaping it would print the source
-        this.setAttribute('data-act', 'send');
-    }
-
     private _connectToRoot(): void {
         const root = this._getRoot();
         if (!root) return;
-
+        const sync = (): void => this._sync();
         this._unsubscribes.push(
-            root._on('value-change', () => this._syncState())
+            root._on('value-change', sync),
+            root._on('disabled-change', sync),
+            root._on('streaming-change', sync),
+            root._on('attachments-change', sync),
+            root._on('stop-label-change', sync),
+            root._on('panel-change', (payload) => { this._panel = payload; this._sync(); }),
+            // A new icon set, another language.
+            subscribeConfigChange(this, sync),
         );
-        this._unsubscribes.push(
-            root._on('disabled-change', () => this._syncState())
-        );
-        this._unsubscribes.push(
-            root._on('streaming-change', ({ streaming }) => {
-                // If panel is active, streaming state change doesn't affect the button —
-                // the panel controls it (submit answer, not stop stream)
-                if (this._getRoot()?.panelActive) return;
-                this._syncStreamingState(streaming);
-            })
-        );
-        this._unsubscribes.push(
-            root._on('attachments-change', () => this._syncState())
-        );
-        this._unsubscribes.push(
-            root._on('panel-change', (payload) => {
-                this._panel = payload;
-                this._refreshChrome();
-            })
-        );
-        this._unsubscribes.push(
-            root._on('stop-label-change', () => this._refreshChrome())
-        );
-        // A config change — a new icon set, another language — has to write the
-        // chrome for whichever of the four meanings the button currently carries.
-        this._unsubscribes.push(subscribeConfigChange(this, () => this._refreshChrome()));
     }
 
     /**
-     * Write the chrome for the mode the button is IN, deciding before writing.
+     * What a press does now, and how the button says it. The panel outranks streaming: while a
+     * question is open the button is its answer. The icon moves with the meaning: a paper plane
+     * would read as "send a message" while the label says "Submit".
      *
-     * Never `_render()`: it returns early once the button exists, and its own
-     * disabled/icon computation consults neither `root.streaming` nor the panel — so
-     * rebuilding mid-turn would put a paper plane back while a reply was still
-     * streaming, and rebuilding with the question panel open would silently drop out
-     * of answer mode. It would also take the focus off the one control in this
-     * composer most likely to be holding it.
+     * A panel whose options settle themselves (`mode: 'none'`) has no act for this button: the
+     * composer's `[data-panel-mode="none"]` rule takes it out of the layout, and it is not
+     * relabelled, only disabled.
      */
-    private _refreshChrome(): void {
-        if (!this._button) return;
-        if (this._panel?.active) { this._syncPanelState(); return; }
-        if (this._getRoot()?.streaming) { this._syncStreamingState(true); return; }
-        this._syncState();
+    private _sync(): void {
+        const root = this._getRoot();
+        const config = resolveConfig(this);
+        const panel = this._panel?.active ? this._panel : null;
+        const quiet = panel?.mode === 'none';
+        const act = quiet ? (this.getAttribute('data-act') as 'send' | 'stop' | 'submit' | null) ?? 'send' : panel ? 'submit' : root?.streaming ? 'stop' : 'send';
+        const [label, icon, disabled] = {
+            submit: [config.t('submitButton') || 'Submit', 'check', !panel?.submitEnabled] as const,
+            // The composer's `stopLabel` first: the app named what this stop interrupts.
+            stop: [root?.stopLabel || config.t('stopButton') || 'Stop', 'stop', false] as const,
+            send: [config.t('sendButton') || 'Send', 'send', !root || root.disabled || (root.value.trim() === '' && root.attachments.length === 0)] as const,
+        }[act];
+        // Before the ask: the stylesheet and our own kit read the act from here.
+        this.setAttribute('data-act', act);
+        const ask = { label, icon, iconOnly: true, tone: 'primary', emphasis: 'solid', size: 'lg', disabled: quiet || disabled, onAct: this._onAct } as const;
+        if (this._button) this._button.update(ask);
+        else this._button = mountButton(this._box!, ask, { owner: this });
     }
 
-    /**
-     * Panel open: this one button means "submit the answer".
-     *
-     * The icon moves with the meaning: a paper plane would read as "send a message"
-     * while the label says "Submit". The button never turns into a "Next" while a form
-     * has questions ahead (the panel's chips do that, and a button whose meaning
-     * changed under the pointer would be a second way to do it). It is disabled
-     * instead until every question has an answer, which is what the chips' marks explain.
-     */
-    private _syncPanelState(): void {
-        const panel = this._panel;
-        if (!this._button || !panel?.active) return;
-        const cfg = resolveConfig(this);
-        // No act for this button on this panel: its options settle themselves. The
-        // composer's `[data-panel-mode="none"]` rule takes it out of the layout — and
-        // `display: none` takes it out of the accessibility tree with it, so there is
-        // no `aria-hidden` or `tabindex` to set here and none to restore when the mode
-        // flips back. What this branch does is refuse to RELABEL it: leaving it
-        // announced as a disabled "Submit" is the lie, not the button.
-        if (panel.mode === 'none') {
-            this._button.disabled = true;
-            return;
-        }
-        this._button.disabled = !panel.submitEnabled;
-        this._button.innerHTML = this._getSubmitIcon();
-        this._setAct('submit');
-        const label = cfg.t('submitButton') || 'Submit';
-        this._button.setAttribute('aria-label', label);
-        this._button.setAttribute('title', label);
-        this._button.classList.remove('aparte-is-streaming');
-    }
-
-    private _handleClick(e: MouseEvent): void {
-        e.preventDefault();
-        const pressed = e.detail > 0 ? this._pressedAct : null;
+    private _onAct = (): void => {
+        const pressed = this._fromPress ? this._pressedAct : null;
         this._pressedAct = null;
         // Pressed as Stop, released once the reply had ended: there is nothing left to stop, and
         // the person did not ask to send.
-        if (pressed === 'stop' && this._button?.getAttribute('data-act') !== 'stop') return;
+        if (pressed === 'stop' && this.getAttribute('data-act') !== 'stop') return;
         this._getRoot()?.submit();
-    }
-
-    /**
-     * What a press does now, said on the button (where the stylesheet reads it) and on this
-     * element (where a test does: it asks for the act, then presses the button inside).
-     * One writer, so the two can never say different things.
-     */
-    private _setAct(act: 'send' | 'stop' | 'submit'): void {
-        this._button?.setAttribute('data-act', act);
-        this.setAttribute('data-act', act);
-    }
-
-    private _syncState(): void {
-        const root = this._getRoot();
-        if (!root || !this._button) return;
-        if (root.streaming) return; // streaming state managed separately
-
-        const isEmpty = root.value.trim() === '' && root.attachments.length === 0;
-        this._button.disabled = root.disabled || isEmpty;
-        this._button.innerHTML = this._getSendIcon();
-        this._setAct('send');
-        const label = resolveConfig(this).t('sendButton') || 'Send';
-        this._button.setAttribute('aria-label', label);
-        this._button.setAttribute('title', label);
-        this._button.classList.remove('aparte-is-streaming');
-    }
-
-    private _syncStreamingState(streaming: boolean): void {
-        if (!this._button) return;
-        if (streaming) {
-            this._button.disabled = false;
-            this._button.innerHTML = this._getStopIcon();
-            this._setAct('stop');
-            // Was the bare literal 'Stop', so no locale could reach it — the same
-            // gap `aparte-composer-cancel` had, on a second element. The key is
-            // declared now.
-            // The composer's `stopLabel` first: the app named what this stop interrupts.
-            const label = this._getRoot()?.stopLabel || resolveConfig(this).t('stopButton') || 'Stop';
-            this._button.setAttribute('aria-label', label);
-            this._button.setAttribute('title', label);
-            this._button.classList.add('aparte-is-streaming');
-        } else {
-            this._syncState();
-        }
-    }
-
-    /**
-     * The icon for submitting an ANSWER, which is not the same act as sending a
-     * message — one button, two meanings, and it has to say which one it is.
-     */
-    private _getSubmitIcon(): string {
-        // No fallback chain: `getIcon` already returns a built-in when the consumer's
-        // icon set has no entry, so `|| getIcon('send')` was dead code — written on the
-        // assumption that it could come back empty, and a test proved it cannot.
-        return resolveConfig(this).getIcon('check');
-    }
-
-    private _getSendIcon(): string {
-        return resolveConfig(this).getIcon('send') || 'Send';
-    }
-
-    private _getStopIcon(): string {
-        return resolveConfig(this).getIcon('stop');
-    }
+    };
 }
 
 /** Define `<aparte-composer-send>`, unless another copy of core already has. */

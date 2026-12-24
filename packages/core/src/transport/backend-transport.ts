@@ -4,6 +4,7 @@ import type { AparteTransport, AparteTransportContext } from './types.js';
 import { vendorError, withSources } from './types.js';
 import { parseAparteEventStream } from '../parsers/index.js';
 import { jsonHeaders } from './json-headers.js';
+import { sendRequest } from './send-request.js';
 import { APARTE_STREAM_END_HEADER, announcesDone } from './stream-end.js';
 
 export interface BackendTransportOptions {
@@ -77,9 +78,7 @@ export class AparteBackendTransport implements AparteTransport {
             ? this.options.buildBody(request, ctx.providerId)
             : { providerId: ctx.providerId, request };
 
-        // Never `this.options.fetch(...)`: a browser's own refuses to be called as a method.
-        const doFetch = this.options.fetch ?? fetch;
-        const response = await doFetch(this.options.endpoint, {
+        const response = await sendRequest(this.options.fetch, this.options.endpoint, {
             method: 'POST',
             headers: jsonHeaders(this.options.headers),
             body: JSON.stringify(body),
