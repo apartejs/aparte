@@ -47,19 +47,19 @@ import './research-assistant.css';
             <aparte-chat id="research-chat">
                 <aparte-chat-viewport></aparte-chat-viewport>
                 <aparte-composer placeholder="Ask a research question">
-                    <div class="research-welcome">
-                        <h2 class="research-welcome__title">What should I research, Jonas?</h2>
-                        <p class="research-welcome__lede">I plan the search, read the sources and write a short report with numbered citations.</p>
+                    <div slot="empty-state" class="aparte-empty aparte-empty--welcome">
+                        <h2 class="aparte-empty__title">What should I research, Jonas?</h2>
+                        <p class="aparte-empty__text">I plan the search, read the sources and write a short report with numbered citations.</p>
                         <aparte-suggestions empty-only></aparte-suggestions>
                     </div>
                     <div class="aparte-composer-shell">
+                        <aparte-composer-input></aparte-composer-input>
                         <div class="aparte-composer-row">
-                            <aparte-composer-input></aparte-composer-input>
+                            <aparte-composer-toolbar>
+                                <aparte-context class="research__gauge" window="128000"></aparte-context>
+                            </aparte-composer-toolbar>
                             <aparte-composer-send></aparte-composer-send>
                         </div>
-                        <aparte-composer-toolbar>
-                            <aparte-context class="research__gauge" window="128000"></aparte-context>
-                        </aparte-composer-toolbar>
                     </div>
                 </aparte-composer>
             </aparte-chat>
@@ -67,10 +67,10 @@ import './research-assistant.css';
                 <aparte-artifact-panel for="research-chat" label="Report">
                     <span class="research-pane__meta" slot="actions"></span>
                 </aparte-artifact-panel>
-                <div class="research-pane__empty">
-                    <aparte-icon name="file" class="aparte-icon--xl"></aparte-icon>
-                    <p class="research-pane__empty-title">No report in this thread yet</p>
-                    <p>Ask a question, and the report the assistant writes opens here: a summary, a chart, a table and numbered sources.</p>
+                <div class="aparte-empty research-pane__empty">
+                    <aparte-icon name="file"></aparte-icon>
+                    <p class="aparte-empty__title">No report in this thread yet</p>
+                    <p class="aparte-empty__text">Ask a question, and the report the assistant writes opens here: a summary, a chart, a table and numbered sources.</p>
                 </div>
             </section>
         </aparte-split>

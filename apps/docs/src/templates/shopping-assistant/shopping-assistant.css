@@ -419,11 +419,6 @@
     font-variant-numeric: tabular-nums;
 }
 
-.sa-cart__empty {
-    margin: 0;
-    color: var(--aparte-text-muted);
-}
-
 .sa-cart__total {
     display: flex;
     justify-content: space-between;

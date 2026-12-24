@@ -9,8 +9,6 @@
     --aparte-message-max-width: 42rem;
     /* The approval panel shows the arguments it asks about in full, not folded. */
     --aparte-elic-max-height: 70vh;
-    /* The mode switch's longest label is "Auto-edit": it needs less than a select's 200px. */
-    --aparte-select-min-width: 8.5rem;
     /* The chat keeps room to read; the workspace takes what is left. */
     --aparte-split-min: 22rem;
     --aparte-split-max: 62%;
@@ -56,40 +54,12 @@
     margin-inline-start: auto;
 }
 
-/* The welcome above the starters, gone with the first message (the chat reflects data-empty).
-   Shown before the chat is defined too: the markup is the empty state, and hiding it until the
-   script runs made it the page's last paint (LCP 4.5 s on a throttled phone). */
-.agent-workshop__welcome {
-    max-width: var(--aparte-message-max-width);
-    margin: 0 auto var(--aparte-space-4);
-    padding-inline: var(--aparte-space-6);
-    text-align: center;
-}
-
-aparte-chat:defined:not([data-empty]) .agent-workshop__welcome {
-    display: none;
-}
-
 /* Once the conversation has started, the status line keeps its place: it fades in at each of the
    agent's calls and out after it, and its height stays. Taken from the transcript and given back
    at every call, it moved the reply by that much each time. Not before the first message, where
    it would stand under the welcome. */
 .agent-workshop aparte-chat:defined:not([data-empty]) > aparte-chat-status:not([visible]) {
     display: block;
-}
-
-.agent-workshop__welcome-title {
-    margin: 0 0 var(--aparte-space-2);
-    font-size: var(--aparte-font-size-2xl);
-    font-weight: var(--aparte-font-weight-semibold);
-    line-height: var(--aparte-line-height-tight);
-}
-
-.agent-workshop__welcome-text {
-    margin: 0;
-    color: var(--aparte-text-muted);
-    font-size: var(--aparte-font-size-md);
-    line-height: var(--aparte-line-height-normal);
 }
 
 /* ── Workspace ───────────────────────────────────────────────────────────── */
@@ -122,11 +92,6 @@ aparte-chat:defined:not([data-empty]) .agent-workshop__welcome {
 
 .agent-workshop__empty {
     margin: auto;
-    max-width: 22rem;
-    padding: var(--aparte-space-6);
-    color: var(--aparte-text-muted);
-    font-size: var(--aparte-font-size-sm);
-    text-align: center;
 }
 
 /* Files: the tree beside the code, or above it in a narrow pane. */

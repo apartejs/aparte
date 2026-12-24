@@ -23,7 +23,8 @@ import { deferHydrationOf } from '../../interop/defer-hydration.js';
  * `innerHTML` is OVERWRITTEN with a default composition — a viewport, an
  * `<aparte-elicitation>` presenter, and a composer shell holding an input and a send
  * button, plus the two attachment primitives when `attachments` is set — so children
- * written without a viewport anywhere inside them are destroyed, that header included.
+ * written without a viewport anywhere inside them are destroyed, that header included. One is
+ * kept: `slot="empty-state"`, your welcome, which stands over the composer while the chat is empty.
  * The test is a DESCENDANT query, so a viewport nested in a wrapper of your own still
  * counts — compose it yourself with the viewport somewhere in the tree, or leave the tag
  * empty. Angular's wrapper sets `framework-managed` instead of relying on that test,
@@ -341,6 +342,8 @@ export class AparteChat extends HTMLElement {
      * An affordance core can honour end to end is on by default; leaving this out would
      * make the gate depend on a tag nobody was told to write.
      */
+    // The app's welcome is kept, over the message box: the sheet shows it while the chat is empty.
+    const welcome = this.querySelector(':scope > [slot="empty-state"]');
     this.innerHTML = `
       <aparte-chat-viewport></aparte-chat-viewport>
       <aparte-elicitation></aparte-elicitation>
@@ -356,6 +359,7 @@ export class AparteChat extends HTMLElement {
         </div>
       </aparte-composer>
     `;
+    if (welcome) this.firstElementChild!.after(welcome);
     this._ownsShell = true;
   }
 

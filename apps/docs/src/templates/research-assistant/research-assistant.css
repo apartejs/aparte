@@ -21,35 +21,6 @@
     }
 }
 
-/* The welcome above the starters on a new thread, centred over the composer. */
-.research-welcome {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--aparte-space-3);
-    padding-block-end: var(--aparte-space-4);
-    padding-inline: var(--aparte-space-4);
-    text-align: center;
-}
-
-.research-welcome__title {
-    margin: 0;
-    font-size: var(--aparte-font-size-2xl);
-    font-weight: var(--aparte-font-weight-semibold);
-    letter-spacing: -0.01em;
-}
-
-.research-welcome__lede {
-    max-inline-size: 30rem;
-    margin: 0;
-    color: var(--aparte-text-muted);
-}
-
-/* It belongs to the empty state, and the chat says when it is empty (`data-empty`). */
-.research aparte-chat:not([data-empty]) .research-welcome {
-    display: none;
-}
-
 .research__gauge {
     flex: 1;
     max-inline-size: 18rem;
@@ -92,28 +63,7 @@
 
 /* Shown only while the panel has nothing to show (it then draws nothing itself). */
 .research-pane > aparte-artifact-panel:not([data-empty]) + .research-pane__empty {
-    display: none;
-}
-
-.research-pane__empty {
     box-sizing: border-box;
-    display: flex;
-    flex-direction: column;
     min-block-size: 100%;
-    align-items: center;
     justify-content: center;
-    gap: var(--aparte-space-2);
-    padding: var(--aparte-space-8);
-    color: var(--aparte-text-muted);
-    text-align: center;
-}
-
-.research-pane__empty p {
-    max-inline-size: 22rem;
-    margin: 0;
-}
-
-.research-pane__empty-title {
-    color: var(--aparte-text);
-    font-weight: var(--aparte-font-weight-semibold);
 }

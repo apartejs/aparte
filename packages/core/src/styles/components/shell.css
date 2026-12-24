@@ -183,6 +183,28 @@ aparte-chat[center-empty]:not(:defined):not(:has(aparte-chat-bubble))::after {
   flex-grow: 1;
 }
 
+/* The welcome an app gives a chat (`slot="empty-state"`): there while the conversation is empty, and at
+   no other moment. A framework's chat takes it out of the page itself. */
+aparte-chat:defined:not([data-empty], [framework-managed]) [slot="empty-state"] {
+  display: none;
+}
+
+/* In the chat we composed it stands over the message box. Where the box stays at the bottom, it has the
+   thread's room to itself, and is in the middle of it. */
+aparte-chat[data-empty]:not([center-empty], [overlay-composer]) > aparte-chat-viewport:has(+ [slot="empty-state"]) {
+  flex: 0 1 0%;
+  height: auto;
+}
+
+aparte-chat[data-empty]:not([center-empty]) > [slot="empty-state"] {
+  margin-block: auto;
+}
+
+/* Nothing to scroll back to in a chat with nothing in it. */
+aparte-chat[data-empty] .aparte-scroll-btn {
+  display: none;
+}
+
 /* =========================================
    aparte-chat-viewport
    ========================================= */

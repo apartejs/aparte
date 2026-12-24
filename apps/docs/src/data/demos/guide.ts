@@ -240,32 +240,17 @@ export const GUIDE_DEMOS: DemoEntry[] = [
     {
         id: 'layout-empty-state',
         title: 'The welcome state: a centred composer until the first message',
-        html: `<!-- \`center-empty\` is a welcome state the element owns: while the transcript is empty
-     the composer sits in the middle of the chat and the element carries \`data-empty\`,
-     which is the hook for your own welcome copy — the greeting below is that hook and
-     nothing else. The first bubble to land slides it to the normal layout — no script
-     of yours, no second component, and nothing to undo when the conversation is cleared
-     again. -->
-<style>
-  .welcome { display: none; text-align: center; padding-block-end: var(--aparte-space-4); color: var(--aparte-text-muted) }
-  .welcome strong { display: block; font-size: var(--aparte-font-size-xl); color: var(--aparte-text); margin-block-end: var(--aparte-space-1) }
-  aparte-chat[data-empty] .welcome { display: block }
-</style>
+        html: `<!-- What you put in an <aparte-chat> with slot="empty-state" is its welcome: it stands over the
+     composer while the conversation is empty, goes with the first message, and is back when the
+     conversation is cleared. center-empty holds the two in the middle of the chat meanwhile. -->
 <aparte-chat center-empty style="height: 24rem">
-  <aparte-chat-viewport></aparte-chat-viewport>
-  <p class="welcome"><strong>What are we building today?</strong>Ask anything, or start from one of these.</p>
-  <aparte-composer>
-    <!-- Starters: shown while the transcript is empty, gone with the first message. -->
-    <aparte-suggestions empty-only
+  <div slot="empty-state" class="aparte-empty aparte-empty--welcome">
+    <h2 class="aparte-empty__title">What are we building today?</h2>
+    <p class="aparte-empty__text">Ask anything, or start from one of these.</p>
+    <aparte-suggestions
       suggestions='["Explain what a transport is", {"label": "Draft a changeset", "prompt": "Draft a changeset for a patch that renames an attribute."}, "Compare the four wrappers"]'>
     </aparte-suggestions>
-    <div class="aparte-composer-shell">
-      <div class="aparte-composer-row">
-        <aparte-composer-input></aparte-composer-input>
-        <aparte-composer-send></aparte-composer-send>
-      </div>
-    </div>
-  </aparte-composer>
+  </div>
 </aparte-chat>
 <button class="aparte-btn aparte-btn--surface" type="button" id="seed" style="margin-block-start: 1rem">Send one</button>
 
