@@ -292,6 +292,33 @@ const photos = createChatSession({
 await photos.send({ content: 'What is this?', files: [{ name: 'photo.jpg', type: 'image/jpeg', uri: 'file:///photo.jpg' }] });
 ```
 
+## Ask something on the side
+
+A second session, started from the messages of the first, answers a question without a word of it reaching the
+conversation. Nothing links it to a conversation, so nothing of it is kept.
+
+```ts
+import { createChatSession, sessionOf } from '@aparte/core';
+
+declare const chat: HTMLElement;
+
+export async function aside(question: string): Promise<string> {
+  const main = sessionOf(chat);
+  if (!main) return '';
+  const side = createChatSession({ config: main.config, initial: [...main.getMessages()] });
+  try {
+    await side.send(question);
+    const reply = side.getMessages().at(-1);
+    return (reply?.segments ?? []).map((s) => ('content' in s ? String(s.content) : '')).join('');
+  } finally {
+    side.dispose();
+  }
+}
+```
+
+The person's tools are there too: give the session a config of its own, with none, for a question that must
+change nothing.
+
 ## Close it
 
 Whoever makes a session closes it. `dispose()` cuts the request, keeps what had arrived, and refuses what comes
