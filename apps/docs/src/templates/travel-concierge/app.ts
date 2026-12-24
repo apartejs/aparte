@@ -4,7 +4,7 @@
  * the chat (the buttons under the cards, the trip panel, the starters) and the three modes
  * (src/templates/runtime.ts). The markup is Template.astro.
  */
-import { APARTE_DEFAULT_LOCALE, AparteClient, AparteDirectTransport, aparteGlobalConfig } from '@aparte/core';
+import { APARTE_DEFAULT_LOCALE, AparteClient, AparteDirectTransport, aparteGlobalConfig, sessionOf } from '@aparte/core';
 import type { AparteChatViewport, AparteSendEventDetail } from '@aparte/core';
 import { readPlaces } from '@aparte/plugin-cards/place';
 import type { PlaceData } from '@aparte/plugin-cards/place';
@@ -18,7 +18,7 @@ import { match, SCENARIOS, seed, welcome } from './scenario';
 import { PLACES_QUESTION, STARTERS, STAY_QUESTION, WEATHER_QUESTION } from './starters';
 import { ADD_TO_CALENDAR, registerTools, SAVE_PLACES, setupCards } from './tools';
 
-type Composer = HTMLElement & { streaming: boolean; panelActive: boolean; setValue(value: string): void; submit(): void };
+type Composer = HTMLElement & { setValue(value: string): void; submit(): void };
 type Suggestions = HTMLElement & { suggestions: typeof STARTERS };
 
 followTheme();
@@ -107,14 +107,12 @@ function dropAsked(text: string): void {
 chat.addEventListener('aparte-send', (event) => dropAsked(String((event as CustomEvent<AparteSendEventDetail>).detail.content ?? '')));
 
 /**
- * Ask a question for the traveller from outside the chat (the panel's "Find a stay"), through the
- * composer like a typed one. Not while a reply streams or a question holds the composer: `submit()`
- * would stop the reply, or answer the question.
+ * Ask a question for the traveller from outside the chat (the panel's "Find a stay"), through its
+ * session: what they were writing stays in the composer, and during a reply the question waits its turn.
  */
 function ask(question: string): void {
-    if (composer.streaming || composer.panelActive) return;
-    composer.setValue(question);
-    composer.submit();
+    dropAsked(question);
+    void sessionOf(chat)?.send(question);
 }
 root.querySelector('[data-tc="find-stay"]')?.addEventListener('click', () => {
     if (!hasStay()) ask(STAY_QUESTION);
