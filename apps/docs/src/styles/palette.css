@@ -4,53 +4,38 @@
  * through --sl-color-*).
  *
  * The site is themed the way a consumer themes the library: the brand IS core's own
- * default palette, so the shared colours below are READ from `--aparte-*` rather than
- * written again. They used to be the same eight hex values twice, once here and once in
- * core's theme.css, in two places nothing kept in step; now a change to core's palette
- * shows on the site, which is the point of a site drawn with the library. Core switches
- * on `data-aparte-theme`, which every page mirrors from `data-theme` before it paints
- * (src/components/Head.astro for the docs, src/layouts/Landing.astro for the rest).
- *
- * What stays literal is what core has no token for: the accent as TEXT on light, the
- * second accent tone, the plum voice, the user bubble, and the type.
+ * default palette, so every colour below is READ from `--aparte-*` rather than written
+ * again. A change to core's palette shows on the site, which is the point of a site drawn
+ * with the library. Core switches on `data-aparte-theme`, which every page mirrors from
+ * `data-theme` before it paints (src/components/Head.astro for the docs,
+ * src/layouts/Landing.astro for the rest).
  *
  * Namespaced `--brand-*` on purpose: distinct from `--aparte-*` and from Starlight's
  * `--sl-*`, so nothing collides on a page that loads all three.
  *
- * THREE brass tokens, because one colour cannot do three jobs.
- *
- * `--brand-brass` is the FILL — a primary button, the current sidebar chip — and
- * on the dark theme it is the text colour too, where it measures 8:1.
- *
- * `--brand-brass-text` is the accent when it is TEXT. On dark that is the same
- * colour; on LIGHT the spotlight brass measures 3.2:1 against the cream ground,
- * under the 4.5:1 WCAG AA asks of body text, so light goes DEEPER rather than
- * paler. The inversion is the whole point: an accent gains contrast by moving
- * AWAY from its background — up on a dark stage, down on a light one. Measured:
- * 4.87:1 on `--brand-ground`, 5.35:1 on `--brand-surface`, and the same 4.87:1
- * for ground-coloured text sitting ON the token, which is how Starlight draws
- * the current sidebar item.
- *
- * `--brand-brass-soft` is the second accent tone (a string in a code sample, the
- * primary button's hover). Light used to make it PALER than the brass — 2.4:1,
- * the worst contrast on the site — for the same reason: paler reads as softer on
- * a dark stage and as unreadable on a light one.
+ * TWO brass tones by day, one by night. `--brand-brass` is what a reader reads or
+ * presses: a link, a filled button, the current page. `--brand-brass-deco` is what only
+ * decorates — a large parenthesis, a hairline, a glow — and never carries a text nor a
+ * focus ring: by day it measures 2.9:1 on the hollow of the palette. At night one brass is
+ * bright enough for both.
  */
 :root {
   /* Core's palette, read. */
-  --brand-brass: var(--aparte-primary);      /* the spotlight — a fill, and text on a dark ground */
+  --brand-brass: var(--aparte-primary);
+  --brand-brass-text: var(--aparte-primary);
+  --brand-brass-soft: var(--aparte-primary-hover);  /* the second accent tone: a hover, a string in a code sample */
+  --brand-plum: var(--aparte-secondary);            /* the second voice */
   --brand-ground: var(--aparte-bg);          /* page background */
   --brand-surface: var(--aparte-surface-1);
   --brand-surface-2: var(--aparte-surface-2);
   --brand-line: var(--aparte-border);
   --brand-text: var(--aparte-text);          /* brightest text */
   --brand-dim: var(--aparte-text-muted);     /* muted text */
+  --brand-focus: var(--aparte-neutral);      /* never the brand: the ring core draws */
+  --brand-scrollbar: color-mix(in oklab, var(--aparte-text-muted) 30%, var(--aparte-bg));
 
-  /* The site's own. */
-  --brand-brass-soft: #e7c588;   /* the second accent tone */
-  --brand-brass-text: #d9a24b;   /* the accent as TEXT — see the note above */
-  --brand-plum: #a48fc0;         /* secondary voice */
-  --brand-user-bubble: #2f2740;
+  /* The site's own: the brass that decorates. */
+  --brand-brass-deco: #e4b160;
   /* Type, shared by the landing and the docs. ONE sans for everything a reader reads —
      headings, prose, the UI — because a single face held with care is what makes the
      docs this site is measured against look finished; Georgia was a proxy that rendered
@@ -60,20 +45,19 @@
   --brand-font-sans: "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --brand-font-mono: "Geist Mono Variable", ui-monospace, "Cascadia Code", Menlo, monospace;
   --brand-font-serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
+
+  /* The parts of the library shown in a page of the site speak in its type, as in any app that has
+     one. Their titles keep the serif of the reader's machine. */
+  --aparte-font-family: var(--brand-font-sans);
+  --aparte-code-font-family: var(--brand-font-mono);
 }
 :root[data-theme="light"] {
-  --brand-brass-soft: #7d6440;
-  --brand-brass-text: #8a6228;
-  --brand-plum: #6e5a8a;
-  --brand-user-bubble: #efe7f6;
+  --brand-brass-deco: #b07d33;
 }
-/* Same light values before/without JS, when the OS prefers light and no explicit
+/* Same light value before/without JS, when the OS prefers light and no explicit
    theme has been chosen. */
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
-    --brand-brass-soft: #7d6440;
-    --brand-brass-text: #8a6228;
-    --brand-plum: #6e5a8a;
-    --brand-user-bubble: #efe7f6;
+    --brand-brass-deco: #b07d33;
   }
 }

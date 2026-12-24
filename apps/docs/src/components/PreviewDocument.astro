@@ -16,6 +16,10 @@
  * - It is "open this demo in its own tab" for free, and it is what a screenshot would
  *   point at.
  */
+import '@fontsource-variable/geist';
+import '@fontsource-variable/geist-mono';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import PluginRuntime from './demo/PluginRuntime.astro';
 import type { DemoPlugin } from './demo/plugins';
 
@@ -34,6 +38,16 @@ interface Props {
 }
 
 const { title, markup, scripts, plugins = [] } = Astro.props;
+
+/** The page's ground by day and by night, as core's sheet writes them: see where they are painted. */
+const theme = readFileSync(join(process.cwd(), '../../packages/core/src/styles/theme.css'), 'utf8');
+const [day, night] = [...theme.matchAll(/--aparte-bg: (#[0-9a-f]{6});/g)].map((m) => m[1]!);
+if (!day || !night || day === night) throw new Error('PreviewDocument: the two grounds were not read from theme.css');
+/* Painted BEFORE core's sheet arrives (it comes through the module import below), so the first frame
+   is not white in a dark page. `color-scheme` matters as much as the colour: a frame whose scheme
+   differs from its embedder's gets an OPAQUE canvas from the browser, which is the white flash a dark
+   reader saw on every page with a preview. */
+const ground = `html{color-scheme:light;background:${day}}html[data-aparte-theme='dark']{color-scheme:dark;background:${night}}`;
 ---
 
 <html lang="en">
@@ -107,6 +121,7 @@ const { title, markup, scripts, plugins = [] } = Astro.props;
                 if (engaged) nativeFocus.call(this, options);
             };
         </script>
+        <style is:inline set:html={ground}></style>
         <style is:global>
             /* `is:global`, and it is load-bearing rather than tidy.
 
@@ -129,18 +144,10 @@ const { title, markup, scripts, plugins = [] } = Astro.props;
             body {
                 margin: 0;
             }
-            /* Painted BEFORE core's sheet arrives (it comes through the module import below):
-               the two ground colours are theme.css's own, repeated here so the first frame is
-               not white in a dark page. `color-scheme` matters as much as the colour — a frame
-               whose scheme differs from its embedder's gets an OPAQUE canvas from the browser,
-               which is the white flash a dark reader saw on every page with a preview. */
-            html {
-                color-scheme: light;
-                background: #f6f2ea;
-            }
-            html[data-aparte-theme='dark'] {
-                color-scheme: dark;
-                background: #17141c;
+            /* The site's type, as any app gives the chat its own. */
+            :root {
+                --aparte-font-family: "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+                --aparte-code-font-family: "Geist Mono Variable", ui-monospace, "Cascadia Code", Menlo, monospace;
             }
 
             html.preview-fill body {

@@ -364,14 +364,14 @@ export const GUIDE_DEMOS: DemoEntry[] = [
      part inside it, and the values worked out from them are worked out again there. -->
 <style>
   .brand {
-    --aparte-primary: #b45309;
-    --aparte-primary-hover: #92400e;
-    --aparte-bg: #fbf7f0;
+    --aparte-primary: #1f7a4d;
+    --aparte-primary-hover: #17603c;
+    --aparte-bg: #f2f8f4;
     --aparte-surface-1: #ffffff;
-    --aparte-surface-2: #f4ece0;
-    --aparte-text: #241a12;
-    --aparte-text-muted: #7c6f60;
-    --aparte-border: #e7dccb;
+    --aparte-surface-2: #e2eee7;
+    --aparte-text: #14241b;
+    --aparte-text-muted: #52645a;
+    --aparte-border: #cbded3;
     padding: 1rem;
     background: var(--aparte-bg);
   }
