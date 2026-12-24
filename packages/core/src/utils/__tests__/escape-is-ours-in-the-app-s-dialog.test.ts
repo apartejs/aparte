@@ -59,7 +59,7 @@ const OPENED: Record<string, () => (() => boolean) | Promise<() => boolean>> = {
         return () => onEscape.mock.calls.length === 0;
     },
     'a field a kit draws, which does nothing of the key': () => {
-        aparteGlobalConfig.setKit(kit({ roles: { field: component('field') } }));
+        aparteGlobalConfig.setKit(kit({ roles: { field: component('field') as never } }));
         const onEscape = vi.fn();
         mountField(box(), { label: 'Title', value: 'x', onValue() {}, onEscape }, { owner: chat });
         chat.querySelector('input')!.focus();
