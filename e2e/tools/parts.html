@@ -1,0 +1,71 @@
+<!-- Every part of the kit and of core's display layer, once, in the markup their pages show. Drawn by the `parts` scene of scenes.mjs. -->
+<div class="parts" style="display:grid;grid-template-columns:repeat(3,300px);gap:24px;padding:24px;align-items:start;font-family:var(--aparte-font-family);color:var(--aparte-text)">
+  <section>
+    <button class="aparte-btn aparte-btn--primary aparte-btn--solid" type="button">Send</button>
+    <button class="aparte-btn aparte-btn--surface" type="button">Save</button>
+    <button class="aparte-btn aparte-btn--primary aparte-btn--outline" type="button">Preview</button>
+    <button class="aparte-btn aparte-btn--primary aparte-btn--soft" type="button">Suggest</button>
+    <button class="aparte-btn aparte-btn--ghost" type="button">Later</button>
+    <button class="aparte-btn aparte-btn--danger aparte-btn--solid" type="button">Delete</button>
+    <button class="aparte-btn aparte-btn--surface" type="button" disabled>Closed</button>
+    <button class="aparte-btn aparte-btn--ghost" type="button" aria-pressed="true">Chosen</button>
+    <button class="aparte-btn aparte-btn--sm aparte-btn--surface" type="button">Small</button>
+    <button class="aparte-btn aparte-btn--lg aparte-btn--secondary aparte-btn--solid" type="button">Large</button>
+    <button class="aparte-btn aparte-btn--xl aparte-btn--neutral aparte-btn--soft" type="button">Larger</button>
+    <button class="aparte-btn aparte-btn--icon" type="button" aria-label="Copy"><svg class="aparte-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/></svg></button>
+    <span class="aparte-btn-group"><button class="aparte-btn aparte-btn--outline" type="button" aria-pressed="true">Day</button><button class="aparte-btn aparte-btn--outline" type="button">Week</button></span>
+  </section>
+  <section>
+    <label class="aparte-field-label" for="p1">Subject <span class="aparte-field-required">*</span></label><input id="p1" class="aparte-field" value="Three books"><span class="aparte-field-hint">Sixty signs at most.</span>
+    <input class="aparte-field" aria-label="Address" aria-invalid="true" value="lucie@"><span class="aparte-field-error">The end is missing.</span>
+    <span class="aparte-field-warning">Nearly full.</span>
+    <input class="aparte-field aparte-field--sm" aria-label="Small" placeholder="Search"><input class="aparte-field aparte-field--lg" aria-label="Large" disabled value="Closed">
+    <textarea class="aparte-field aparte-field--textarea" aria-label="Note">A note</textarea>
+    <select class="aparte-field" aria-label="Pick"><option>One</option></select>
+    <input class="aparte-field" type="date" aria-label="Date" value="2026-01-02">
+    <div class="aparte-field-group"><span class="aparte-field-group__prefix">https://</span><input class="aparte-field" aria-label="Site" value="example.org"><span class="aparte-field-group__suffix">.html</span></div>
+    <fieldset class="aparte-fieldset"><legend>Who</legend><div class="aparte-field-row"><label class="aparte-field-choice"><input type="radio" name="p2" class="aparte-radio" checked><span class="aparte-field-choice__body">Everyone<span class="aparte-field-hint">With the link</span></span></label></div>
+      <label class="aparte-field-choice aparte-field-choice--boxed"><input type="radio" name="p2" class="aparte-radio"><span class="aparte-field-choice__body">Me</span></label></fieldset>
+    <input type="checkbox" class="aparte-checkbox" checked aria-label="Read"><input type="checkbox" class="aparte-checkbox aparte-checkbox--primary" aria-label="Kept"><input type="checkbox" role="switch" class="aparte-switch" checked aria-label="On"><input type="checkbox" role="switch" class="aparte-switch" aria-label="Off">
+    <input type="range" class="aparte-range" aria-label="Size" value="40"><input type="color" class="aparte-color" aria-label="Colour" value="#7a4d08">
+    <meter class="aparte-meter" value="0.7" aria-label="Stock"></meter>
+  </section>
+  <section>
+    <div class="aparte-menu" role="menu"><div class="aparte-menu__label">Again with</div>
+      <button class="aparte-menu__item" role="menuitemradio" aria-checked="true" type="button"><svg class="aparte-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/></svg><span class="aparte-menu__body">Large<span class="aparte-menu__description">Slower</span></span><span class="aparte-badge aparte-menu__badge">New</span></button>
+      <button class="aparte-menu__item" role="menuitem" type="button">Fast <kbd class="aparte-kbd">K</kbd></button><div class="aparte-menu__separator" role="separator"></div>
+      <button class="aparte-menu__item aparte-menu__item--danger" role="menuitem" type="button">Delete</button><button class="aparte-menu__item" role="menuitem" type="button" disabled>Share</button></div>
+    <dialog class="aparte-dialog aparte-dialog--sm" open style="position:static;margin:0;max-inline-size:100%"><div class="aparte-dialog__header"><h2 class="aparte-dialog__title">Delete it?</h2><button class="aparte-btn aparte-btn--icon aparte-dialog__close" type="button" aria-label="Close">x</button></div><div class="aparte-dialog__body"><p>It leaves for everyone.</p></div><div class="aparte-dialog__footer"><button class="aparte-btn" type="button">Cancel</button></div></dialog>
+    <div class="aparte-popover" style="position:static"><p class="aparte-popover__title">Title</p><p>What the press says.</p></div>
+    <span class="aparte-tooltip" role="tooltip">Copy<span class="aparte-tooltip__arrow"></span></span>
+    <span class="aparte-tooltip-anchor" style="position:relative;display:inline-block;margin:40px">anchor<span class="aparte-tooltip" data-side="top" role="tooltip">Above</span></span>
+  </section>
+  <section>
+    <div class="aparte-alert aparte-alert--info"><svg class="aparte-icon aparte-alert__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/></svg><div class="aparte-alert__body"><p class="aparte-alert__title">Ready</p><p class="aparte-alert__message">It starts on close.</p></div><button class="aparte-btn aparte-btn--icon aparte-alert__dismiss" type="button" aria-label="Dismiss">x</button></div>
+    <div class="aparte-alert aparte-alert--success"><div class="aparte-alert__body"><p class="aparte-alert__message">It left.</p></div></div>
+    <div class="aparte-alert aparte-alert--warning"><div class="aparte-alert__body"><p class="aparte-alert__message">Four remain.</p></div></div>
+    <div class="aparte-alert aparte-alert--danger"><div class="aparte-alert__body"><p class="aparte-alert__message">No answer.</p></div></div>
+    <span class="aparte-tag">novel</span><span class="aparte-tag aparte-tag--sm">advised</span><span class="aparte-tag"><span class="aparte-tag__label">kept</span><button class="aparte-tag__remove" type="button" aria-label="Remove">x</button></span>
+    <span class="aparte-badge aparte-badge--primary">3</span><span class="aparte-badge aparte-badge--solid aparte-badge--primary">12</span><span class="aparte-badge aparte-badge--success">in stock</span><span class="aparte-badge aparte-badge--warning aparte-badge--sm">soon</span><span class="aparte-badge aparte-badge--danger aparte-badge--lg">none</span><span class="aparte-badge aparte-badge--outline aparte-badge--info">new</span><span class="aparte-badge aparte-badge--dot"></span>
+    <kbd class="aparte-kbd">Ctrl</kbd> <output class="aparte-output">42</output> <a class="aparte-link" href="#x">a link</a>
+    <span class="aparte-avatar">LM</span><span class="aparte-avatar aparte-avatar--square aparte-avatar--lg">IM</span><span class="aparte-avatar" data-role="user">U</span><span class="aparte-avatar" data-role="assistant">A</span><span class="aparte-avatar-group"><span class="aparte-avatar aparte-avatar--sm">A</span><span class="aparte-avatar aparte-avatar--sm">B</span></span>
+  </section>
+  <section>
+    <div class="aparte-tabs aparte-tabs--underline" role="tablist"><button class="aparte-tabs__tab" role="tab" aria-selected="true" type="button">Letter</button><button class="aparte-tabs__tab" role="tab" aria-selected="false" type="button">People</button></div><div class="aparte-tabs__panel" role="tabpanel">A panel</div>
+    <div class="aparte-tabs aparte-tabs--segmented" role="tablist"><button class="aparte-tabs__tab" role="tab" aria-selected="true" type="button">Code</button><button class="aparte-tabs__tab" role="tab" aria-selected="false" type="button">View</button></div>
+    <div class="aparte-segmented"><label class="aparte-segmented__item"><input type="radio" name="p3" checked>Day</label><label class="aparte-segmented__item"><input type="radio" name="p3">Month</label></div>
+    <div class="aparte-mark">The chosen row</div><div class="aparte-mark aparte-mark--success">The kept row</div>
+    <details class="aparte-accordion aparte-accordion__item" open><summary class="aparte-accordion__header">Three sources<span class="aparte-accordion__icon"><svg class="aparte-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/></svg></span></summary><div class="aparte-accordion__panel">A list.</div></details>
+    <article class="aparte-card"><div class="aparte-card__header">A meeting</div><div class="aparte-card__body">Saturday, 5 pm.</div><div class="aparte-card__footer"><button class="aparte-btn aparte-btn--sm aparte-btn--surface" type="button">See</button></div></article>
+    <hr class="aparte-divider"><div class="aparte-divider aparte-divider--label"><span class="aparte-divider__label">or</span></div>
+  </section>
+  <section>
+    <div class="aparte-progress" role="progressbar" aria-label="Sending" aria-valuenow="62" style="--aparte-progress-value:62"><div class="aparte-progress__bar"></div></div>
+    <div class="aparte-progress aparte-progress--indeterminate" role="progressbar" aria-label="Working"><div class="aparte-progress__bar"></div></div>
+    <span class="aparte-spinner" role="status" aria-label="Busy"></span><span class="aparte-spinner aparte-spinner--sm"></span><span class="aparte-spinner aparte-spinner--lg"></span>
+    <span class="aparte-waiting"><span class="aparte-dots"><i class="aparte-dot"></i><i class="aparte-dot"></i><i class="aparte-dot"></i></span></span><span class="aparte-shimmer">Reading</span>
+    <div><span class="aparte-skeleton aparte-skeleton--text"></span><span class="aparte-skeleton aparte-skeleton--text"></span><span class="aparte-skeleton aparte-skeleton--rect"></span><span class="aparte-skeleton aparte-skeleton--circle"></span></div>
+    <span class="aparte-thumbnail"><span class="aparte-thumbnail__label">PDF</span></span><span class="aparte-thumbnail aparte-thumbnail--sm"><span class="aparte-thumbnail__label">CSV</span></span><span class="aparte-thumbnail aparte-thumbnail--lg"><span class="aparte-thumbnail__label">DOC</span></span>
+    <aparte-progress-spinner></aparte-progress-spinner>
+  </section>
+</div>

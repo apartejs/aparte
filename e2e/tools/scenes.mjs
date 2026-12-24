@@ -4,10 +4,12 @@
  * person does to them. Shared by `sheet-shots.mjs`, `sheet-diff.mjs` and `tests/kit-sheet.spec.ts`,
  * so the three see the same thing.
  */
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '../..');
+const PARTS = readFileSync(path.join(import.meta.dirname, 'parts.html'), 'utf8');
 /** When every message was written. */
 export const AT = 1766400000000;
 export const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
@@ -115,6 +117,38 @@ export const SCENES = {
         document.body.innerHTML = '<div style="width:900px;height:760px"><aparte-chat></aparte-chat></div>';
         document.querySelector('aparte-chat-viewport').setAttribute('loading', '');
     },
+    parts: (_png, _at, parts) => { document.body.innerHTML = parts; },
+    prose: (_png, at) => {
+        document.body.innerHTML = '<div style="width:900px;height:760px"><aparte-chat></aparte-chat></div>';
+        const thread = document.querySelector('aparte-chat-viewport');
+        const reply = (id, content) => thread.appendMessage({ id, role: 'assistant', timestamp: at, content: '', segments: [{ id: `${id}-s`, type: 'text', content }] });
+        thread.appendMessage({ id: 'u1', role: 'user', content: 'Everything a reply may hold', timestamp: at });
+        reply('r1', 'Text');
+        // What a Markdown provider writes, written by hand: core alone draws the text as it is.
+        document.querySelector('.aparte-segment-content').innerHTML = '<h1>One</h1><h2>Two</h2><h3>Three</h3><h4>Four</h4><p>A paragraph with <code>code</code> and <a href="#x">a link</a>.</p><p>Another.</p>'
+            + '<ul><li>first</li><li>second</li></ul><blockquote><p>A quote</p></blockquote><hr><table><thead><tr><th>Name</th><th>Price</th></tr></thead><tbody><tr><td>Tea</td><td>4</td></tr><tr><td>Milk</td><td>2</td></tr></tbody></table><pre><code>const a = 1;</code></pre>';
+    },
+    waiting: (_png, at) => {
+        document.body.innerHTML = '<div style="width:900px;height:760px"><aparte-chat></aparte-chat></div>';
+        const thread = document.querySelector('aparte-chat-viewport');
+        thread.appendMessage({ id: 'u1', role: 'user', content: 'A question', timestamp: at });
+        thread.appendMessage({ id: 'r1', role: 'assistant', timestamp: at, content: '', streaming: true });
+        document.querySelector('.aparte-waiting')?.removeAttribute('hidden');
+    },
+    'beside the thread': async (_png, at) => {
+        document.body.innerHTML = '<div style="width:1000px;height:500px"><div class="aparte-app-shell"><aparte-sidebar><div class="aparte-sidebar__body"><aparte-conversation-list active-id="1"></aparte-conversation-list></div></aparte-sidebar>'
+            + '<div class="aparte-app-shell__main"><aparte-chat></aparte-chat></div></div></div><aparte-context variant="ring" window="1000" used="400"></aparte-context>';
+        const list = document.querySelector('aparte-conversation-list');
+        list.conversations = [{ id: '1', title: 'The open one', updatedAt: at }, { id: '2', title: 'Two', updatedAt: at }];
+        list.activeId = '1';
+        const thread = document.querySelector('aparte-chat-viewport');
+        for (let i = 0; i < 10; i++) thread.appendMessage({ id: `m${i}`, role: i % 2 ? 'assistant' : 'user', timestamp: at, content: `Message ${i} ${'word '.repeat(40)}` });
+        document.querySelector('aparte-chat').append(document.createElement('aparte-scroll-rail'));
+        await new Promise((done) => setTimeout(done, 200));
+    },
+    split: () => {
+        document.body.innerHTML = '<div style="width:900px;height:500px"><aparte-split><section><h2>Left</h2><p>One</p><p>Two</p></section><section><h2>Right</h2><p>One</p><p>Two</p></section></aparte-split></div>';
+    },
     scrolled: async (_png, at) => {
         document.body.innerHTML = '<div style="width:900px;height:500px"><aparte-chat></aparte-chat></div>';
         const thread = document.querySelector('aparte-chat-viewport');
@@ -156,7 +190,7 @@ export async function drawScene(page, js, css, scene) {
     await page.setContent(`<!doctype html><style>${STILL}</style><style id="sheet"></style><body></body>`);
     await setSheet(page, css);
     await page.addScriptTag({ content: js });
-    await page.evaluate(`(${SCENES[scene].toString()})(${JSON.stringify(PNG)}, ${AT})`);
+    await page.evaluate(`(${SCENES[scene].toString()})(${[PNG, AT, PARTS].map((given) => JSON.stringify(given)).join(', ')})`);
     await page.waitForTimeout(250);
     // A panel refuses the pointer while a double click could still land on it.
     await page.waitForFunction(() => ![...document.querySelectorAll('.aparte-elic-body, .aparte-elic-options')]
