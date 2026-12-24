@@ -370,7 +370,9 @@ const attacks: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
         await open(page, kit);
         await openMenu(page, 'c1');
         await item(page, 'Rename').click();
-        await page.waitForTimeout(40); // the point: sooner than any exit a kit would time itself
+        // The point: sooner than any exit a kit would time itself. Playwright's WebKit draws on the
+        // processor, and takes longer than that to show a field.
+        await page.waitForTimeout(page.context().browser()!.browserType().name() === 'webkit' ? 150 : 40);
         await page.keyboard.type('XYZ', { delay: 20 });
         await expect.soft(page.getByRole('textbox', { name: 'Conversation title' })).toHaveValue('XYZ');
         await page.keyboard.press('Enter');
@@ -511,7 +513,7 @@ const attacks: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
         await expectUsable(page);
     },
     'the chat is taken off the page and put back': async (page, kit) => {
-        await open(page, kit);
+        await open(page, kit, { query: 'slow' });
         await openMenu(page, 'c3');
         await page.evaluate(() => {
             window.home = window.appRoot!.parentElement!;
@@ -643,6 +645,7 @@ const attacks: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
         await expect.soft(page.getByRole('menu'), 'no menu left').toHaveCount(0);
     },
     'no serious axe violation on any open surface': async (page, kit) => {
+        test.slow(); // seven scans
         await open(page, kit);
         const scan = async (surface: string): Promise<void> => {
             expect.soft(await gatedViolations(page), surface).toEqual([]);
