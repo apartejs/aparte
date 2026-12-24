@@ -1884,7 +1884,10 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
         runWithConfig(this._cfg, () => renderer.update!(el, segment));
       } catch (error) {
         const text = this._asText(segment, error);
-        const was = this._drawn.get(segmentId)?.el ?? el;
+        // The one on screen: a renderer may have replaced its own before it threw. It is that one that is cleaned up.
+        const drawn = this._drawn.get(segmentId);
+        const was = (this._segmentsEl && rowOf(this._segmentsEl, segmentId)) || drawn?.el || el;
+        if (drawn) drawn.el = was;
         this._release(segmentId);
         was.replaceWith(text);
         this._install(segment, text, undefined);

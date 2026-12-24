@@ -43,6 +43,24 @@ describe('a message that cannot be drawn', () => {
         });
     }
 
+    it('during a reply: one that throws as its result is set up still follows the call', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const p = await page({ tools: (config) => {
+            config.registerTool({ name: 'card', description: 'card', inputSchema: { type: 'object', properties: {} } }, async (call) => ({ toolCallId: call.id, content: 'x' }));
+            config.registerToolRenderer('card', { render: (s) => `<div class="mine">${s.status}</div>`, setup: (_el, s) => { if (s.status === 'resolved') throw new Error('no'); } });
+        } });
+        p.send('show');
+        await (await nth(p, 1)).call('c', 'card');
+        void p.replies[0]!.end();
+        await (await nth(p, 2)).end();
+        await tick(20);
+        const reply = p.viewport.getMessages().at(-1);
+        const row = reply.segments.find((s: { type: string }) => s.type === 'tool_call');
+        p.viewport.updateSegment(reply.id, row.id, { status: 'failed' });
+        expect(p.el.querySelectorAll(`[data-segment-id="${row.id}"]`)).toHaveLength(1);
+        expect(p.screen()).toContain('failed');
+    });
+
     it('during a reply too: a renderer that throws on the result leaves its words, and the reply goes on', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
         const p = await page({ tools: (config) => {

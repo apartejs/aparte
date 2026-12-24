@@ -698,9 +698,9 @@ export class AparteConversationManager {
         // user typed (`updateTitle`) is not the manager's and stays.
         const retitled = conv.autoTitle && firstUser
             && (firstUser.content ?? '') !== (conv.messages.find(isTitleSource)?.content ?? '') ? firstUser : undefined;
-        // Nothing changed: nothing to write. A conversation opened and left keeps its
+        // Nothing changed, and the store has it: nothing to write. A conversation opened and left keeps its
         // record byte for byte, and its place in the list.
-        if (!contentChanged && !treeChanged && !retitled) return;
+        if (!contentChanged && !treeChanged && !retitled && !this._owed.has(convId)) return;
         const updated: AparteConversation = {
             ...conv,
             // What is stored is what the caller sent: segments a viewport DERIVED on
@@ -729,24 +729,29 @@ export class AparteConversationManager {
 
     /** Permanently delete a conversation. Rejects when the store refuses, and the conversation stays. */
     async delete(id: string): Promise<void> {
-        const row = this._find(id);
         // Nothing of it is written from here on, and it is not gone before the store says so: the chat that
-        // shows it goes on, and what it wrote meanwhile is saved if the store refuses.
-        this._going.add(id);
+        // shows it goes on, and what it wrote meanwhile is saved if the store refuses. No first message joins it.
+        const going = this._going.get(id) ?? { asked: 0, row: this._find(id) };
+        going.asked++;
+        this._going.set(id, going);
+        const active = this._activeId === id;
+        if (active) this._activeId = null;
+        const answered = (): void => { if (--going.asked === 0) this._going.delete(id); };
         try {
             await this._inOrder(id, () => this._adapter.delete(id));
         } catch (error) {
-            this._going.delete(id);
+            answered();
             const now = this._find(id);
-            if (row && now && now !== row) await this._write(now, row).catch(() => { /* its next save carries it */ });
+            if (now && active) this._activeId ??= id;
+            if (now && going.asked === 0 && now !== going.row) await this._write(now, going.row ?? null).catch(() => { /* its next save carries it */ });
             throw error;
         }
-        this._going.delete(id);
+        answered();
         this._forget(id);
         this._notify();
     }
-    /** Being deleted: the store has not answered yet. */
-    private readonly _going = new Set<string>();
+    /** Being deleted: the store has not answered yet. How many times it was asked, and the row it holds. */
+    private readonly _going = new Map<string, { asked: number; readonly row: AparteConversation | undefined }>();
 
     /** Archive a conversation (soft-delete). */
     async archive(id: string): Promise<void> {
@@ -769,7 +774,9 @@ export class AparteConversationManager {
         hook: ((id: string) => Promise<void>) | undefined,
     ): Promise<boolean> {
         if (hook) {
-            const conv = this._going.has(id) ? undefined : this._find(id);
+            // Being deleted: whether there is anything to change is the store's to say.
+            while (this._going.has(id)) await this._writing.get(id);
+            const conv = this._find(id);
             if (!conv) return false;
             this._replace(change(conv));
             await this._inOrder(id, () => hook.call(this._adapter, id));

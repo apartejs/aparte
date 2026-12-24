@@ -84,6 +84,21 @@ describe('the list is read again (`init()`) during a reply', () => {
         expect(p.manager.conversations.find((c) => c.id === id)!.messages).toHaveLength(4);
     });
 
+    it('and is written again when the store takes writes again, though nothing changed since', async () => {
+        const p = await page();
+        const id = await asked(p, 'zero');
+        const { adapter } = p.manager;
+        const save = adapter.save.bind(adapter);
+        adapter.save = async () => { throw new Error('500'); };
+        p.send('one');
+        await (await nth(p, 2)).text('refused');
+        await p.replies[1]!.end();
+        await tick(20);
+        adapter.save = save;
+        await p.open(null);
+        await until(() => expect(p.saved(id).at(-1)).toBe('a:refused'));
+    });
+
     it('twice at once: the last list asked for is the one that stands', async () => {
         const p = await page();
         const a = await asked(p, 'a');
@@ -137,6 +152,61 @@ describe('the store refuses to delete the open conversation', () => {
         await p.replies[2]!.end();
         await until(() => expect(p.saved(id)).toEqual(['u:second', 'a:re second', 'u:more', 'a:kept']));
         expect(p.saved(first)).toEqual(['u:first', 'a:re first']);
+    });
+
+    it('and then does, asked again meanwhile: it does not come back', async () => {
+        const p = await page();
+        const id = await asked(p, 'zero');
+        const answers: (() => void)[] = [];
+        const { adapter } = p.manager;
+        const gone = adapter.delete.bind(adapter);
+        adapter.delete = (one) => new Promise((done, no) => { answers.push(answers.length === 0 ? () => no(new Error('500')) : () => { void gone(one).then(done); }); });
+        const first = p.manager.delete(id).catch(() => 'refused');
+        p.send('one');
+        await (await nth(p, 2)).text('x');
+        await p.replies[1]!.end();
+        const second = p.manager.delete(id);
+        await until(() => expect(answers).toHaveLength(1));
+        answers[0]!();
+        expect(await first).toBe('refused');
+        await until(() => expect(answers).toHaveLength(2));
+        answers[1]!();
+        await second;
+        await tick(20);
+        expect(p.disk.has(id)).toBe(false);
+        expect(p.seen()).toEqual([]);
+    });
+
+    it('an archive asked meanwhile is not lost', async () => {
+        const p = await page();
+        const id = await asked(p, 'zero');
+        const archived: string[] = [];
+        let refuse!: () => void;
+        p.manager.adapter.archive = async (one) => { archived.push(one); };
+        p.manager.adapter.delete = () => new Promise((_done, no) => { refuse = () => no(new Error('500')); });
+        const deleting = p.manager.delete(id).catch(() => 'refused');
+        const archiving = p.manager.archive(id);
+        await tick(5);
+        refuse();
+        await Promise.all([deleting, archiving]);
+        expect(archived).toEqual([id]);
+        expect(p.manager.conversations[0]!.archivedAt).toBeTruthy();
+    });
+
+    it('a first message sent meanwhile makes a conversation of its own', async () => {
+        const p = await page();
+        const { id } = await p.manager.createNew();
+        let done!: () => void;
+        p.manager.adapter.delete = async (one) => { await new Promise<void>((resolve) => { done = resolve; }); p.disk.delete(one); };
+        const deleting = p.manager.delete(id);
+        p.send('one');
+        const reply = await nth(p, 1);
+        done();
+        await deleting;
+        await reply.text('whole');
+        await reply.end();
+        await until(() => expect(p.saved(p.controller.activeId!)).toEqual(['u:one', 'a:whole']));
+        expect(p.controller.activeId).not.toBe(id);
     });
 
     it('a reply that ends meanwhile is saved, and a change elsewhere in the list does not empty the chat', async () => {

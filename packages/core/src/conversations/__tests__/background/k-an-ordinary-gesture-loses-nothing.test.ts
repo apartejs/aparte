@@ -215,6 +215,23 @@ describe('a new conversation left before the store has created it', () => {
         });
     }
 
+    it('written by a loop of the app\'s own, then opened again before that: nothing waits for its end', async () => {
+        const p = await page({ client: { autoRegister: false } });
+        p.client.stop();
+        const landed = holdWrites(p);
+        p.send('one');
+        const id = p.controller.pendingId!;
+        p.viewport.appendMessage({ id: 'r', role: 'assistant', content: '', timestamp: 2, status: 'pending' });
+        p.el.dispatchEvent(new CustomEvent('aparte-message-start', { bubbles: true, detail: { messageId: 'r', targetId: p.el.id } }));
+        p.viewport.appendToken('r', 'half');
+        await p.open(null);
+        await p.open(id);
+        expect(p.seen()).toEqual(['u:one', 'a:half!page']);
+        expect(p.stopShown()).toBe(false);
+        landed();
+        await until(() => expect(p.saved(id)).toEqual(['u:one', 'a:half!page']));
+    });
+
     it('the store refuses the question, once: the reply is saved with it', async () => {
         const p = await page();
         const landed = holdWrites(p);

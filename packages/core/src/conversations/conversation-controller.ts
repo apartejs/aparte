@@ -317,6 +317,9 @@ export class AparteConversationController {
             keeper.follow(unseen(ours, manager), () => manager);
         }
         showFreshStore(host, { over: !answers });
+        // An app's own loop writes in the element, not in what is left: nothing else would end its reply there.
+        const open = ours && !ours.busy ? ours.streamingId : null;
+        if (open) ours!.update(open, { status: 'completed', interrupted: 'page' });
         this._keeper = this._newKeeper();
         this._keepIt();
         if (ours) keepLive(manager, {
@@ -477,8 +480,8 @@ export class AparteConversationController {
     /** What this chat shows goes on in `manager`, whose copy may have less: all of it is new there. */
     private async _saveIn(manager: AparteConversationManager, id: string): Promise<void> {
         const read = await manager.ensureFull(id).catch(() => false);
-        const record = manager.conversations.find((c) => c.id === id);
-        if (read && record && this._activeId === id && this._manager() === manager) this._keeper.opened(id, record);
+        // From nothing: what is there and was never shown here was written elsewhere, not removed here.
+        if (read && this._activeId === id && this._manager() === manager) this._keeper.opened(id);
     }
 
     /**
@@ -904,7 +907,7 @@ export class AparteConversationController {
 
     /** Something is being written here, or on its way to the store. Not in a thread the app emptied: there, the saved copy has more. */
     private _ahead(): boolean {
-        return (this._activeId === null || this._saving > 0 || this._isStreaming || chatStoreNear(this._binding.host)?.busy === true)
+        return (this._activeId === null || this._saving.includes(this._keeper) || this._isStreaming || chatStoreNear(this._binding.host)?.busy === true)
             && this._binding.getMessages().length > 0;
     }
 
@@ -1295,13 +1298,14 @@ export class AparteConversationController {
     }
 
     /** Messages on their way to the store: until they are there, what is shown is ahead of what is saved. */
-    private _saving = 0;
+    private readonly _saving: ConversationKeeper[] = [];
     private async _ensureConversationAndPersist(userMsg: AparteMessage): Promise<void> {
-        this._saving++;
+        const keeper = this._keeper;
+        this._saving.push(keeper);
         try {
             await this._saveQuestion(userMsg);
         } finally {
-            this._saving--;
+            this._saving.splice(this._saving.indexOf(keeper), 1);
         }
     }
     private async _saveQuestion(userMsg: AparteMessage): Promise<void> {
