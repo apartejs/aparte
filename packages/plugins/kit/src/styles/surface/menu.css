@@ -252,3 +252,11 @@
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
+
+/* A menu grows from the button that opened it. */
+@media (prefers-reduced-motion: no-preference) {
+  .aparte-menu:not([hidden]) {
+    transform-origin: 24px 0;
+    animation: aparte-grow var(--aparte-duration-base) var(--aparte-ease);
+  }
+}

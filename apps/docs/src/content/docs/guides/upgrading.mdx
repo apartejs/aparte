@@ -26,7 +26,34 @@ npm install @aparte/kit
 ```
 
 It is one stylesheet, with core's in it: load it in place of the other, not beside it. No class and no
-variable changes its name, and nothing moves on the page.
+variable changes its name.
+
+### The default look is new
+
+A chat that asks for no look of its own is drawn on lilac, with a brass that reads, and what the person
+says stands between two parentheses. To keep the look of 1.x, load it and name it:
+
+```ts
+import '@aparte/kit/styles.css';
+import '@aparte/kit/skins/classic.css';
+```
+
+```html
+<html data-aparte-skin="classic">
+```
+
+**If you dressed your chat with our variables**, your values still win, wherever you put them. Check two things:
+
+- **Your own bubble** has no parentheses: they leave as soon as `--aparte-message-content-bg-user` holds a
+  colour. Set on `:root` it now reaches the chat, as `--aparte-conv-item-bg-active` and
+  `--aparte-sidebar-bg` do; in 1.x these three worked on the chat alone.
+- **Your own typeface** does not reach our titles, which are set in a serif. To write them in yours:
+
+  ```css
+  aparte-chat { --aparte-title-family: var(--aparte-font-family); }
+  ```
+
+A skin of yours, named with `data-aparte-skin`, has neither: the parentheses and the serif stop at a skin.
 
 ### Svelte 5, and one set of components
 

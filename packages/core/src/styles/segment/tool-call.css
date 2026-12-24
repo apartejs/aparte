@@ -376,3 +376,14 @@ details[open] > .aparte-tool-summary .aparte-tool-toggle { transform: rotate(180
     white-space: nowrap;
   }
 }
+
+/* The last step of the last message rises as a message does, and the mark of one that worked
+   settles. A text that is being written never moves. */
+@media (prefers-reduced-motion: no-preference) {
+  aparte-chat-bubble:last-of-type .aparte-segments > .aparte-segment-tool-call:last-child {
+    animation: aparte-rise var(--aparte-duration-slow) var(--aparte-ease) backwards;
+  }
+  aparte-chat-bubble:last-of-type .aparte-segment-tool-call[data-status="resolved"] .aparte-tool-state svg {
+    animation: aparte-settle var(--aparte-duration-slow) var(--aparte-ease);
+  }
+}

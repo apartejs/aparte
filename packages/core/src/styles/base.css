@@ -168,3 +168,17 @@ aparte-conversation-list {
 @keyframes aparte-fade-in {
   from { opacity: 0; }
 }
+
+/* What comes in, three ways, each ending where the element is: a message or a step rises, what a
+   press opens grows from the place pressed, a mark settles. Written with
+   `translate` and `scale` alone, so an element that has a `transform` keeps it. The rules that
+   play them are in the sheet of their part, under `prefers-reduced-motion: no-preference`. */
+@keyframes aparte-rise {
+  from { opacity: 0; translate: 0 var(--aparte-slide-distance); }
+}
+@keyframes aparte-grow {
+  from { opacity: 0; scale: 0.96; translate: 0 -4px; }
+}
+@keyframes aparte-settle {
+  from { opacity: 0; scale: 0.7; }
+}

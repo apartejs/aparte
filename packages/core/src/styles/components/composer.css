@@ -563,3 +563,10 @@ aparte-composer-cancel .aparte-cc-button:hover {
 
 /* The button's place: the kit's drawing is what the row lays out. */
 .aparte-send-box { display: contents; }
+
+/* Send becomes Stop: the mark settles. On Stop alone, since Send is drawn again at every key. */
+@media (prefers-reduced-motion: no-preference) {
+  .aparte-send-button[data-act="stop"] svg {
+    animation: aparte-settle var(--aparte-duration-slow) var(--aparte-ease);
+  }
+}

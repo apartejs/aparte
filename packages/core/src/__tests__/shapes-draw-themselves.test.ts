@@ -45,8 +45,8 @@ describe('the skeleton', () => {
 });
 
 describe('the user bubble', () => {
-    it('is tinted like every other mark', () => {
-        expect(theme).toMatch(/--aparte-message-content-bg-user:\s*color-mix\(in srgb,\s*var\(--aparte-primary\)\s*var\(--aparte-mark-tint\)/);
+    it('is neutral: the hollow of the palette, never a wash of the brand', () => {
+        expect(sheet('components/bubble.css')).toMatch(/background: var\(--aparte-message-content-bg-user, var\(--aparte-surface-2\)\);/);
     });
 });
 

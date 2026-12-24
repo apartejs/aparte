@@ -38,3 +38,11 @@
   line-height: var(--aparte-line-height-normal);
   z-index: var(--aparte-z-dropdown);
 }
+
+/* A card grows from the place that was pressed. */
+@media (prefers-reduced-motion: no-preference) {
+  .aparte-popover {
+    transform-origin: 24px 0;
+    animation: aparte-grow var(--aparte-duration-base) var(--aparte-ease);
+  }
+}

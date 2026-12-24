@@ -39,7 +39,7 @@
 .aparte-app-header__title {
   flex: 1;
   min-width: 0;
-  font-weight: var(--aparte-font-weight-medium);
+  font-weight: var(--aparte-title-weight, var(--aparte-font-weight-medium));
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

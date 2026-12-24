@@ -1,0 +1,229 @@
+/*
+ * aparté, THE KIT'S SIGNATURE. A word said aside stands between two parentheses; a lamp lights the
+ * page of an app from above; what a person says, and what is a title, is set in a serif.
+ *
+ * It is ours alone: core draws none of it, so an app that brings its own components never meets it.
+ *
+ * IT STOPS AT A SKIN. Each selector ends with `:not(:where([data-aparte-skin], [data-aparte-skin] *))`,
+ * which weighs nothing: a chat that wears a skin, in a page that wears none, has no parenthesis.
+ * `src/__tests__/the-signature-stops-at-a-skin.test.ts` holds every rule to it.
+ *
+ * IT STEPS BACK BEFORE THE LOOK OF AN APP. The ground of the person's message and that of the open
+ * conversation are EMPTY while the signature is on, and the declarations that draw it end with one of
+ * the two:
+ *
+ *     border-inline-start: 1.75px solid brass var(--aparte-message-content-bg-user);
+ *
+ * is a border while the setting is empty, and no declaration at all the day an app gives it a
+ * colour. No parenthesis, no serif, no margin of ours: the bubble of the app, whole.
+ */
+:where(:root),
+:host {
+  /* Empty, which is a value: the two above. And the sidebar lets the page and its lamp through. */
+  --aparte-message-content-bg-user: ;
+  --aparte-conv-item-bg-active: ;
+  --aparte-sidebar-bg: transparent;
+  /* The serif of the machine. It ends as the chat's own typeface does, never with `serif`: that
+     word picks SimSun for Chinese and Times New Roman for Arabic and Hebrew. */
+  --aparte-title-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'URW Palladio L', P052, Georgia, system-ui, sans-serif;
+  /* Set in it, a title needs no weight, and one step more to look the size it is. Core's titles
+     read both. */
+  --aparte-title-weight: 400;
+  --aparte-title-scale: 1.1333;
+  /* A quote keeps the ink of the reply it is in. */
+  --aparte-prose-blockquote-color: currentcolor;
+  --aparte-paren-width: 1.75px;
+  /* The lamp of `.aparte-app-shell`: white by day, the brand by night. It lights the page of an app
+     and nothing smaller, for in an inset or a floating card its edge would show. */
+  --aparte-lamp: #ffffff;
+}
+
+:where([data-aparte-skin]) {
+  --aparte-message-content-bg-user: initial;
+  --aparte-conv-item-bg-active: initial;
+  --aparte-sidebar-bg: initial;
+  --aparte-title-weight: initial;
+  --aparte-title-scale: initial;
+  --aparte-prose-blockquote-color: initial;
+  --aparte-lamp: initial;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-aparte-theme], [data-aparte-skin]),
+  :host(:not([data-aparte-theme])) {
+    --aparte-lamp: color-mix(in srgb, var(--aparte-primary) 21%, transparent);
+  }
+}
+
+:where([data-aparte-theme="light"]):not(:where([data-aparte-skin], [data-aparte-skin] *)) {
+  --aparte-lamp: #ffffff;
+}
+
+:where([data-aparte-theme="dark"]):not(:where([data-aparte-skin], [data-aparte-skin] *)) {
+  --aparte-lamp: color-mix(in srgb, var(--aparte-primary) 21%, transparent);
+}
+
+/* ── Under the lamp ──────────────────────────────────────────────────────────── */
+.aparte-app-shell aparte-chat:not(:where([data-aparte-skin], [data-aparte-skin] *)),
+.aparte-app-shell [data-aparte-chat]:not(:where([data-aparte-skin], [data-aparte-skin] *)) {
+  background: none;
+}
+
+.aparte-app-shell > .aparte-app-header:not(:where([data-aparte-skin], [data-aparte-skin] *)) {
+  background: none;
+  border-color: transparent;
+}
+
+/* Over the page, a drawer has a ground of its own. */
+.aparte-sidebar[data-drawer]:not(:where([data-aparte-skin], [data-aparte-skin] *)) {
+  background: var(--aparte-bg);
+}
+
+.aparte-sidebar .aparte-sidebar__footer:not(:where([data-aparte-skin], [data-aparte-skin] *)) {
+  border: 0;
+}
+
+/* The text fades before the message box rather than being cut by it. */
+aparte-chat:not([overlay-composer], [data-empty]) > aparte-composer:not(:where([data-aparte-skin], [data-aparte-skin] *)) {
+  position: relative;
+}
+
+aparte-chat:not([overlay-composer], [data-empty]) > aparte-composer:not(:where([data-aparte-skin], [data-aparte-skin] *))::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 100%;
+  block-size: 24px;
+  background: linear-gradient(transparent, var(--aparte-bg));
+  pointer-events: none;
+}
+
+/* ── The parentheses, around what the person says ────────────────────────────── */
+.aparte-message[data-role="user"] .aparte-message-content:not(:where([data-aparte-skin], [data-aparte-skin] *)) {
+  position: relative;
+  font-family: var(--aparte-title-family) var(--aparte-message-content-bg-user);
+  font-size: var(--aparte-content-font-size);
+}
+
+/* A size off the scale is a ratio of two of its steps: a small chat stays small everywhere. */
+.aparte-message[data-role="user"] .aparte-message-content :is(.aparte-content, .aparte-segments):not(:where([data-aparte-skin], [data-aparte-skin] *)) {
+  margin: calc(var(--aparte-space-unit) * -3) calc(var(--aparte-space-unit) * 3) var(--aparte-message-content-bg-user);
+  font-family: inherit;
+  font-size: calc(var(--aparte-content-font-size) * 1.1333) var(--aparte-message-content-bg-user);
+  line-height: var(--aparte-line-height-normal) var(--aparte-message-content-bg-user);
+}
+
+.aparte-message[data-role="user"] .aparte-message-content:not(:where([data-aparte-skin], [data-aparte-skin] *))::before,
+.aparte-message[data-role="user"] .aparte-message-content:not(:where([data-aparte-skin], [data-aparte-skin] *))::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inline-size: min(13px, 50%);
+  border: 0 solid transparent;
+  pointer-events: none;
+}
+
+.aparte-message[data-role="user"] .aparte-message-content:not(:where([data-aparte-skin], [data-aparte-skin] *))::before {
+  inset-inline-start: 0;
+  border-inline-start: var(--aparte-paren-width) solid var(--aparte-paren, var(--aparte-primary-ink)) var(--aparte-message-content-bg-user);
+  border-start-start-radius: 14px min(50%, 2.6rem);
+  border-end-start-radius: 14px min(50%, 2.6rem);
+}
+
+.aparte-message[data-role="user"] .aparte-message-content:not(:where([data-aparte-skin], [data-aparte-skin] *))::after {
+  inset-inline-end: 0;
+  border-inline-end: var(--aparte-paren-width) solid var(--aparte-paren, var(--aparte-primary-ink)) var(--aparte-message-content-bg-user);
+  border-start-end-radius: 14px min(50%, 2.6rem);
+  border-end-end-radius: 14px min(50%, 2.6rem);
+}
+
+/* Being corrected, it is a message box, and written in the same hand. */
+.aparte-message[data-role="user"][data-editing] .aparte-message-content:not(:where([data-aparte-skin], [data-aparte-skin] *))::before,
+.aparte-message[data-role="user"][data-editing] .aparte-message-content:not(:where([data-aparte-skin], [data-aparte-skin] *))::after {
+  display: none;
+}
+
+.aparte-message[data-role="user"][data-editing] .aparte-ci-editor:not(:where([data-aparte-skin], [data-aparte-skin] *)) {
+  font-size: calc(var(--aparte-content-font-size) * 1.1333) var(--aparte-message-content-bg-user);
+}
+
+/* An avatar stands on the axis of the parentheses. */
+.aparte-avatar[data-role="user"]:not(:where([data-aparte-skin], [data-aparte-skin] *)) {
+  margin-block-start: 0;
+}
+
+/* ── The same, around the open conversation, hung in the margin of the list ───── */
+.aparte-conv-item.aparte-conv-item--active:not(:where([data-aparte-skin], [data-aparte-skin] *))::before,
+.aparte-conv-item.aparte-conv-item--active:not(:where([data-aparte-skin], [data-aparte-skin] *))::after {
+  content: '';
+  position: absolute;
+  inset: calc(var(--aparte-space-unit) * 2.5) auto;
+  inline-size: 6px;
+  border: 0 solid transparent;
+  border-radius: 0;
+  background: none;
+  pointer-events: none;
+}
+
+.aparte-conv-item.aparte-conv-item--active:not(:where([data-aparte-skin], [data-aparte-skin] *))::before {
+  inset-inline-start: calc(var(--aparte-space-unit) * -1);
+  border-inline-start: var(--aparte-paren-width) solid var(--aparte-paren, var(--aparte-primary-ink)) var(--aparte-conv-item-bg-active);
+  border-start-start-radius: 7px 50%;
+  border-end-start-radius: 7px 50%;
+}
+
+.aparte-conv-item.aparte-conv-item--active:not(:where([data-aparte-skin], [data-aparte-skin] *))::after {
+  inset-inline-end: calc(var(--aparte-space-unit) * -1);
+  border-inline-end: var(--aparte-paren-width) solid var(--aparte-paren, var(--aparte-primary-ink)) var(--aparte-conv-item-bg-active);
+  border-start-end-radius: 7px 50%;
+  border-end-end-radius: 7px 50%;
+}
+
+.aparte-conv-item--active:has(.aparte-conv-item__input):not(:where([data-aparte-skin], [data-aparte-skin] *))::before,
+.aparte-conv-item--active:has(.aparte-conv-item__input):not(:where([data-aparte-skin], [data-aparte-skin] *))::after {
+  display: none;
+}
+
+/* ── The titles ──────────────────────────────────────────────────────────────── */
+.aparte-app-header__title:not(:where([data-aparte-skin], [data-aparte-skin] *)),
+.aparte-sidebar__brand:not(:where([data-aparte-skin], [data-aparte-skin] *)),
+.aparte-launcher__heading > :first-child:not(:where([data-aparte-skin], [data-aparte-skin] *)),
+.aparte-elic-message:not(:where([data-aparte-skin], [data-aparte-skin] *)),
+.aparte-dialog__title:not(:where([data-aparte-skin], [data-aparte-skin] *)),
+.aparte-popover__title:not(:where([data-aparte-skin], [data-aparte-skin] *)),
+.aparte-art-panel__title:not(:where([data-aparte-skin], [data-aparte-skin] *)),
+.aparte-empty--welcome .aparte-empty__title:not(:where([data-aparte-skin], [data-aparte-skin] *)),
+:is(.aparte-segment-content, .aparte-content) :is(h1, h2, h3):not(:where([data-aparte-skin], [data-aparte-skin] *)) {
+  font-family: var(--aparte-title-family);
+  font-weight: var(--aparte-title-weight);
+}
+
+.aparte-sidebar__brand:not(:where([data-aparte-skin], [data-aparte-skin] *)) {
+  font-size: var(--aparte-font-size-xl);
+}
+
+.aparte-app-header__title:not(:where([data-aparte-skin], [data-aparte-skin] *)),
+.aparte-dialog__title:not(:where([data-aparte-skin], [data-aparte-skin] *)),
+.aparte-launcher__heading > :first-child:not(:where([data-aparte-skin], [data-aparte-skin] *)) {
+  font-size: var(--aparte-font-size-lg);
+}
+
+/* A quote is somebody else speaking. */
+:is(.aparte-segment-content, .aparte-content) blockquote:not(:where([data-aparte-skin], [data-aparte-skin] *)) {
+  font-family: var(--aparte-title-family);
+  font-size: 1.08em;
+}
+
+aparte-composer-input .aparte-ci-editor:not(:where([data-aparte-skin], [data-aparte-skin] *)) {
+  caret-color: var(--aparte-primary-ink);
+}
+
+/* Drawn as borders, so forced colours keep them; in the colours of the system. */
+@media (forced-colors: active) {
+  .aparte-message[data-role="user"] .aparte-message-content:not(:where([data-aparte-skin], [data-aparte-skin] *)) {
+    --aparte-paren: CanvasText;
+  }
+
+  .aparte-conv-item--active:not(:where([data-aparte-skin], [data-aparte-skin] *)) {
+    --aparte-paren: Highlight;
+  }
+}

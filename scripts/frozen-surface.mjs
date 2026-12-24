@@ -65,7 +65,7 @@
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { coreStylesheets } from './core-stylesheets.mjs';
+import { BETWEEN_SHEETS, coreStylesheets } from './core-stylesheets.mjs';
 import { CORE_CEM, stripComments } from './dispatch-sites.mjs';
 import { CHAT_TAG, readChatEvents, readChatTree } from './chat-surface.mjs';
 import { bindingName } from './gen-element-bindings.mjs';
@@ -412,6 +412,7 @@ function readTokens() {
 
     const tokens = new Set(declared);
     for (const n of componentRead) if (!declared.has(n) && !runtimeManaged.has(n)) tokens.add(n);
+    for (const n of BETWEEN_SHEETS) tokens.delete(n);
     if (tokens.size < TOKEN_FLOOR) {
         broken.push(
             `only ${tokens.size} documented token(s) read from core's stylesheets, floor is ${TOKEN_FLOOR}. `

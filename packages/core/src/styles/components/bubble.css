@@ -183,7 +183,7 @@ aparte-chat-bubble[data-author-type="human"] .aparte-avatar[data-role="assistant
 .aparte-message[data-role="user"] .aparte-message-content {
   width: fit-content;
   padding: var(--aparte-message-content-padding);
-  background: var(--aparte-message-content-bg-user);
+  background: var(--aparte-message-content-bg-user, var(--aparte-surface-2));
   color: var(--aparte-message-ink, var(--aparte-content-color));
 }
 
@@ -544,4 +544,11 @@ aparte-chat-bubble[data-date]::before {
   color: var(--aparte-text-muted);
   font-size: var(--aparte-font-size-xs);
   text-align: center;
+}
+
+/* The last message rises into place, and it alone: opening an old conversation replays nothing. */
+@media (prefers-reduced-motion: no-preference) {
+  aparte-chat-bubble:last-of-type > .aparte-message {
+    animation: aparte-rise var(--aparte-duration-slow) var(--aparte-ease) backwards;
+  }
 }

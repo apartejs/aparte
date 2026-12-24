@@ -1,4 +1,144 @@
 /*
- * The look of the 1.x, by its name: `<html data-aparte-skin="classic">`. It is what the kit draws
- * today with no name given, so there is nothing to say here yet.
+ * The look of the 1.x, by its name: `<html data-aparte-skin="classic">`, or any box. Load it with
+ * `@aparte/kit/skins/classic.css`, beside the kit's own sheet.
+ *
+ * Every selector weighs one element, `:not(aparte-none)`, and no more: over core's values, which
+ * weigh nothing, whichever sheet loads last; under a rule of the app on `:root`, and level with
+ * one on `aparte-chat`, which comes later. So a chat an app had dressed keeps its dress.
  */
+:where([data-aparte-skin="classic"], [data-aparte-skin="classic"] [data-aparte-theme="light"]):not(aparte-none) {
+  --aparte-primary: #b07d33;
+  --aparte-primary-hover: #a06f28;
+  --aparte-secondary: #9a8fb0;
+  --aparte-neutral: #6d6479;
+  --aparte-info: #3b82f6;
+  --aparte-success: #10b981;
+  --aparte-warning: #f59e0b;
+  --aparte-error: #ef4444;
+  --aparte-bg: #f6f2ea;
+  --aparte-surface-1: #fffdf8;
+  --aparte-surface-2: #f1ebdf;
+  --aparte-text: #241f2b;
+  --aparte-text-muted: #6d6479;
+  --aparte-border: #e5ddce;
+  --aparte-on-intent: #14100a;
+  --aparte-error-bg: #fef2f2;
+  --aparte-error-border: #fecaca;
+  --aparte-error-solid: #dc2626;
+  --aparte-error-text: #991b1b;
+  --aparte-shadow-rest: none;
+  --aparte-shadow-composer: none;
+  --aparte-shadow-relief: none;
+  --aparte-scroll-btn-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  --aparte-menu-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  --aparte-popover-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 10px 28px rgba(0, 0, 0, 0.16);
+  --aparte-composer-overlay-shadow: 0 -4px 16px rgba(0, 0, 0, 0.06);
+  --aparte-select-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 10px 28px rgba(0, 0, 0, 0.16);
+  --aparte-tooltip-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  --aparte-switch-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+  --aparte-range-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+}
+
+/* Dark: by the attribute on the box or in it, by the one of the page around it, or by the machine. */
+:where([data-aparte-skin="classic"][data-aparte-theme="dark"], [data-aparte-skin="classic"] [data-aparte-theme="dark"], [data-aparte-theme="dark"] [data-aparte-skin="classic"]:not([data-aparte-theme])):not(aparte-none) {
+  --aparte-primary: #d9a24b;
+  --aparte-primary-hover: #e7c588;
+  --aparte-secondary: #9a8fb0;
+  --aparte-neutral: #a89bb6;
+  --aparte-info: #3b82f6;
+  --aparte-success: #10b981;
+  --aparte-warning: #f59e0b;
+  --aparte-error: #ef4444;
+  --aparte-bg: #17141c;
+  --aparte-surface-1: #211b28;
+  --aparte-surface-2: #2a2333;
+  --aparte-text: #f2eee7;
+  --aparte-text-muted: #a89bb6;
+  --aparte-border: #342a40;
+  --aparte-on-intent: #14100a;
+  --aparte-error-bg: #2d1b1b;
+  --aparte-error-border: #7f1d1d;
+  --aparte-error-solid: #f87171;
+  --aparte-error-text: #fca5a5;
+  --aparte-shadow-rest: none;
+  --aparte-shadow-composer: none;
+  --aparte-shadow-relief: none;
+  --aparte-scroll-btn-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+  --aparte-menu-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  --aparte-popover-shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 10px 28px rgba(0, 0, 0, 0.55);
+  --aparte-composer-overlay-shadow: 0 -4px 16px rgba(0, 0, 0, 0.4);
+  --aparte-select-shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 10px 28px rgba(0, 0, 0, 0.55);
+  --aparte-tooltip-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  --aparte-switch-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --aparte-range-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+@media (prefers-color-scheme: dark) {
+  :where(html[data-aparte-skin="classic"]:not([data-aparte-theme]), html:not([data-aparte-theme]) [data-aparte-skin="classic"]:not([data-aparte-theme])):not(aparte-none) {
+    --aparte-primary: #d9a24b;
+    --aparte-primary-hover: #e7c588;
+    --aparte-secondary: #9a8fb0;
+    --aparte-neutral: #a89bb6;
+    --aparte-info: #3b82f6;
+    --aparte-success: #10b981;
+    --aparte-warning: #f59e0b;
+    --aparte-error: #ef4444;
+    --aparte-bg: #17141c;
+    --aparte-surface-1: #211b28;
+    --aparte-surface-2: #2a2333;
+    --aparte-text: #f2eee7;
+    --aparte-text-muted: #a89bb6;
+    --aparte-border: #342a40;
+    --aparte-on-intent: #14100a;
+    --aparte-error-bg: #2d1b1b;
+    --aparte-error-border: #7f1d1d;
+    --aparte-error-solid: #f87171;
+    --aparte-error-text: #fca5a5;
+    --aparte-shadow-rest: none;
+    --aparte-shadow-composer: none;
+    --aparte-shadow-relief: none;
+    --aparte-scroll-btn-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+    --aparte-menu-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    --aparte-popover-shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 10px 28px rgba(0, 0, 0, 0.55);
+    --aparte-composer-overlay-shadow: 0 -4px 16px rgba(0, 0, 0, 0.4);
+    --aparte-select-shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 10px 28px rgba(0, 0, 0, 0.55);
+    --aparte-tooltip-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    --aparte-switch-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --aparte-range-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  }
+}
+
+/* What is worked out from those, said again wherever core works it out. */
+:where([data-aparte-skin="classic"], [data-aparte-skin="classic"] :where([data-aparte-theme], [data-aparte-host], [data-aparte-chat], aparte-chat)):not(aparte-none) {
+  --aparte-ink-flip: 0.57;
+  --aparte-ease: ease;
+  --aparte-surface: var(--aparte-surface-1);
+  --aparte-tint: var(--aparte-surface-2);
+  --aparte-tint-strong: var(--aparte-surface-3);
+  --aparte-message-content-bg-user: color-mix(in srgb, var(--aparte-primary) var(--aparte-mark-tint), var(--aparte-surface-1));
+  --aparte-conv-item-bg-hover: var(--aparte-surface-3);
+  --aparte-conv-item-bg-active: var(--aparte-surface-3);
+}
+
+/* Its lengths, unless the reader asked for less motion; and nothing came in moving. */
+@media (prefers-reduced-motion: no-preference) {
+  :where([data-aparte-skin="classic"], [data-aparte-skin="classic"] :where([data-aparte-theme], [data-aparte-host], [data-aparte-chat], aparte-chat)):not(aparte-none) {
+    --aparte-duration-fast: 0.12s;
+    --aparte-duration-base: 0.15s;
+    --aparte-duration-slow: 0.2s;
+    --aparte-duration-slower: 0.3s;
+  }
+}
+
+[data-aparte-skin="classic"] :is(.aparte-message, .aparte-segments > .aparte-segment-tool-call, .aparte-elic-panel, .aparte-popover, .aparte-menu, .aparte-select-dropdown, .aparte-tool-state svg, .aparte-send-button svg) {
+  animation: none;
+}
+
+/* A glyph as its markup draws it, thinner the smaller it is. */
+[data-aparte-skin="classic"] svg.aparte-icon {
+  stroke-width: 2;
+}
+
+[data-aparte-skin="classic"] svg.aparte-icon * {
+  vector-effect: none;
+}

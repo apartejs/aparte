@@ -61,7 +61,8 @@ const fallback = new Map<string, string>();
 /** The sheet of each knob's first scoped declaration, and of its first fallback. */
 const scopedIn = new Map<string, string>();
 const fallbackIn = new Map<string, string>();
-for (const file of styleDirs().flatMap((dir) => walk(dir, '.css'))) {
+// The kit's signature is a look laid over these values, not where a setting has its default.
+for (const file of styleDirs().flatMap((dir) => walk(dir, '.css')).filter((path) => !path.endsWith('signature.css'))) {
     const css = strip(readFileSync(file, 'utf8'));
     for (const block of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
         const selector = norm(block[1]!);

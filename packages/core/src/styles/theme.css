@@ -31,35 +31,35 @@
 :where(:root),
 :host {
   /* Base Colors */
-  --aparte-primary: #b07d33;
-  --aparte-primary-hover: #a06f28;
-  --aparte-secondary: #9a8fb0;
-  --aparte-neutral: #6d6479;
+  --aparte-primary: #7a4d08;
+  --aparte-primary-hover: #5f3b04;
+  --aparte-secondary: #5a4b7c;
+  --aparte-neutral: #5a4b7c;
 
-  /* Backgrounds & Surfaces */
-  --aparte-bg: #f6f2ea;
-  --aparte-surface-1: #fffdf8;
-  /* Bubbles, cards */
-  --aparte-surface-2: #f1ebdf;
+  /* Backgrounds & Surfaces: the page, what is laid on it, what is hollowed out of it. */
+  --aparte-bg: #f3f1f8;
+  --aparte-surface-1: #fbfafd;
+  --aparte-surface-2: #e8e4f0;
   /* `--aparte-surface-3` (code blocks, headers) and `--aparte-text-inverse` are no
      longer literals here: both are derived from the masters in the anchored layer
      below, so the eight-line rebrand the theming guide documents actually covers them.
      They were the two palette hexes that survived a rebrand — a consumer on a blue
-     brand kept the brass palette's cream for its tooltip ink and its code headers. */
+     brand kept our own tones for its tooltip ink and its code headers. */
 
   /* Text */
-  --aparte-text: #241f2b;
-  --aparte-text-muted: #6d6479;
+  --aparte-text: #1f1a2b;
+  --aparte-text-muted: #5e566f;
 
-  /* Borders */
-  --aparte-border: #e5ddce;
+  /* Borders. The text at 11 %, written out rather than mixed: a line laid on any of the three
+     grounds, and a colour an app sets on the root still wins on every chat under it. */
+  --aparte-border: rgb(31 26 43 / 0.11);
   --aparte-border-width: 1px;
 
-  /* Status Colors */
-  --aparte-info: #3b82f6;
-  --aparte-success: #10b981;
-  --aparte-warning: #f59e0b;
-  --aparte-error: #ef4444;
+  /* Status Colors, in the key of the lilac */
+  --aparte-info: #4059b5;
+  --aparte-success: #28794f;
+  --aparte-warning: #b55a0a;
+  --aparte-error: #b3303f;
 
   /* THE SAME FIVE, AS TEXT ON THE PAGE — and DERIVED, not written down.
      The five fills above are for a solid button, a badge, a wash. Read as text on
@@ -145,32 +145,29 @@
      `neutral` had an escape, hardcoded. */
 
   /* The lightness at which the derived ink flips from light to dark. One knob, read by
-     all three recipes, so the threshold is tunable in one place instead of three. 0.57
-     sits in a wide gap: on this palette the only fill wanting light ink measures 0.519
-     and the lowest wanting dark measures 0.623. */
-  --aparte-ink-flip: 0.57;
+     all three recipes, so the threshold is tunable in one place instead of three. 0.58 is
+     where white and the near-black below read alike on a grey; on this palette the fills
+     that want light ink go up to 0.575 and those that want dark begin at 0.737. */
+  --aparte-ink-flip: 0.58;
   /* And how dark the dark end goes. NOT 0: at a lightness of zero OKLCH ignores chroma
      entirely, so the ink came out pure #000000 on every fill and the hue this
      derivation carries was thrown away — the first version of it claimed a warm black
      on brass and shipped a flat one. 0.176 is the lightness of `#14100a`, the ink that
-     was hand-picked here before, so the brass keeps the warm near-black it had and a
+     was hand-picked here before, so a pale brass keeps the warm near-black it had and a
      blue fill gets a cool one, each from its own hue. */
   --aparte-ink-dark: 0.176;
   /* FALLBACK ONLY — a browser without relative colour syntax (Firefox before 128).
      Everywhere else the ink is derived from the fill and this value is never read.
 
-     It is a hex chosen by measuring against THIS repo's own five fills, which is
-     exactly why it stopped being the default path: it made core's rendering depend on
-     core's palette, in a library whose consumers bring their own. Our theming guide
-     teaches an eight-line rebrand and a one-attribute
-     `<aparte-chat style="--aparte-primary: …">`, and names this token in neither — so
-     a consumer with a dark brand primary got near-black on it and no signal (1.11:1
-     measured on `#1a1a2e`). Kept as the fallback because a degraded old browser is
-     better than an unstyled one; it is not the contract.
-
-     It does not flip with the theme, and in a themed system that anomaly was the tell
-     I wrote a paragraph justifying instead of reading. */
-  --aparte-on-intent: #14100a;
+     It is a hex chosen by measuring against THIS repo's own fills, light in the light
+     palette and near-black in the dark one, which is exactly why it stopped being the
+     default path: it made core's rendering depend on core's palette, in a library whose
+     consumers bring their own. Our theming guide teaches an eight-line rebrand and a
+     one-attribute `<aparte-chat style="--aparte-primary: …">`, and names this token in
+     neither — so a consumer whose brand is on the other side got ink it could not read and
+     no signal (1.11:1 measured on `#1a1a2e` with the dark one). Kept as the fallback because
+     a degraded old browser is better than an unstyled one; it is not the contract. */
+  --aparte-on-intent: #ffffff;
   /* The width of the keyboard focus ring and of the drag-over outline. 2px, with the gap
      below: the thickness WCAG 2.2 asks of a focus indicator (2.4.13), found at a glance on
      any ground. Its colour is `--aparte-border-focus`, a step on the neutral. For a quieter
@@ -252,7 +249,9 @@
   --aparte-avatar-image-size: 90%;
 
   /* Icons: one knob, inherited — a container declares `--aparte-icon-size` and every
-     glyph below follows. The steps are on the type scale, in the derived layer. */
+     glyph below follows. The steps are on the type scale, in the derived layer. The stroke is
+     the same whatever the size, so a small glyph is not a thin one. */
+  --aparte-icon-stroke: 1.5px;
 
   /* Send button + inline action buttons (their size is the lg step, in the derived layer) */
   --aparte-input-action-btn-icon-size: 20px;
@@ -303,14 +302,11 @@
   --aparte-code-copy-icon-size: 14px;
   --aparte-code-inline-font-size: 0.875em;
 
-  /* Scroll-to-bottom button (its size is the lg step, in the derived layer) */
-  --aparte-scroll-btn-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
-
   /* Error segment */
-  --aparte-error-bg: #fef2f2;
-  --aparte-error-border: #fecaca;
-  --aparte-error-solid: #dc2626;
-  --aparte-error-text: #991b1b;
+  --aparte-error-bg: #faedf0;
+  --aparte-error-border: #ebc8cf;
+  --aparte-error-solid: #b3303f;
+  --aparte-error-text: #8a1f2d;
   --aparte-error-rail-width: 4px;
 
   /* Prose (aparte-segment-content) */
@@ -401,19 +397,19 @@
      token here (`--aparte-send-btn-size`, `--aparte-avatar-size`): deriving the
      control sizes from --aparte-space-unit is a separate decision, not a
      side effect of naming them. */
-  /* Motion. Four durations because the sheet actually uses four — 0.12s and
-     0.15s were doing the same job on the same properties, which is drift; both
-     are named here rather than collapsed, so the choice is visible and stays
-     yours. `spin` and `pulse` are loop lengths, not state changes. */
-  --aparte-duration-fast: 0.12s;
-  --aparte-duration-base: 0.15s;
-  --aparte-duration-slow: 0.2s;
-  --aparte-duration-slower: 0.3s;
+  /* Motion, on one curve: fast off the mark, long to settle. Three lengths under four names:
+     what answers the finger (`fast`, `base`), what comes in (`slow`), what changes size
+     (`slower`). The names stay four so a theme can still tell the first two apart. `spin` and
+     `pulse` are loop lengths, not state changes. */
+  --aparte-duration-fast: 160ms;
+  --aparte-duration-base: 160ms;
+  --aparte-duration-slow: 280ms;
+  --aparte-duration-slower: 480ms;
   --aparte-duration-spin: 0.7s;
   --aparte-duration-pulse: 1.2s;
   /* One sweep of the shimmer across a running label (display/shimmer.css). */
   --aparte-duration-shimmer: 2s;
-  --aparte-ease: ease;
+  --aparte-ease: cubic-bezier(0.2, 0.9, 0.25, 1);
   /* How far a panel travels as it appears. */
   --aparte-slide-distance: 8px;
 
@@ -440,14 +436,21 @@
      the drift we just removed, with names on it. */
   --aparte-disabled-opacity: 0.5;
 
-  /* Elevation for the layered surfaces. Literal, and each has a dark value below —
-     a shadow tuned for a light ground is no shadow at all on a dark one, which is how
-     the select's dropdown lost its lift in dark mode until it was caught. */
-  --aparte-menu-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-  --aparte-popover-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 10px 28px rgba(0, 0, 0, 0.16);
-  /* The composer laid over the transcript (overlay-composer): a thing that floats has to
-     be seen floating, and its ground is the transcript's own. */
-  --aparte-composer-overlay-shadow: 0 -4px 16px rgba(0, 0, 0, 0.06);
+  /* Elevation: four shadows, one light, in the ink of the text. What rests on the page, the
+     message box, what floats over it, and the relief of a filled button. Each has a dark value
+     below, with an edge of light: a shadow tuned for a light ground is no shadow at all on a
+     dark one. */
+  --aparte-shadow-rest: 0 1px 2px rgb(31 26 43 / 0.07);
+  --aparte-shadow-composer: 0 1px 2px rgb(31 26 43 / 0.04), 0 10px 28px -10px rgb(31 26 43 / 0.13);
+  --aparte-shadow-float: 0 2px 6px -1px rgb(31 26 43 / 0.08), 0 18px 44px -12px rgb(31 26 43 / 0.24);
+  --aparte-shadow-relief: inset 0 1px 0 rgb(255 255 255 / 0.16), 0 1px 2px rgb(31 26 43 / 0.16);
+  /* What floats, by its own name, for a theme that wants one of them otherwise. Beside the
+     shadow they read, in each of the four blocks: a value set on the root still wins on every
+     chat under it, which the derived layer would take back. */
+  --aparte-scroll-btn-shadow: var(--aparte-shadow-float);
+  --aparte-menu-shadow: var(--aparte-shadow-float);
+  --aparte-popover-shadow: var(--aparte-shadow-float);
+  --aparte-composer-overlay-shadow: var(--aparte-shadow-float);
 
   /* The room a message's actions keep before a kit has drawn them: a kit whose row is higher
      says so in its own sheet. */
@@ -532,27 +535,37 @@
   html:not([data-aparte-theme], [data-aparte-skin]),
   :where(html[data-aparte-skin]:not([data-aparte-theme])),
   :host(:not([data-aparte-theme])) {
-    --aparte-bg: #17141c;
-    --aparte-surface-1: #211b28;
-    --aparte-surface-2: #2a2333;
+    --aparte-bg: #15111c;
+    --aparte-surface-1: #201a2a;
+    --aparte-surface-2: #2b2338;
     --aparte-message-content-bg-assistant: transparent;
-    --aparte-text: #f2eee7;
-    --aparte-text-muted: #a89bb6;
-    --aparte-neutral: #a89bb6;
-    --aparte-border: #342a40;
-    --aparte-primary: #d9a24b;
-    --aparte-primary-hover: #e7c588;
-    --aparte-scroll-btn-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
-    --aparte-menu-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
-    --aparte-composer-overlay-shadow: 0 -4px 16px rgba(0, 0, 0, 0.4);
+    --aparte-text: #f3efe8;
+    --aparte-text-muted: #b8adc8;
+    --aparte-border: rgb(243 239 232 / 0.11);
+    --aparte-primary: #e4b160;
+    --aparte-primary-hover: #f0c988;
+    --aparte-secondary: #b8adc8;
+    --aparte-neutral: #b8adc8;
+    --aparte-info: #93a8f4;
+    --aparte-success: #63c295;
+    --aparte-warning: #f39a4e;
+    --aparte-error: #ee8790;
+    --aparte-on-intent: #14100a;
+    --aparte-shadow-rest: 0 1px 2px rgb(0 0 0 / 0.3), inset 0 1px 0 rgb(255 255 255 / 0.03);
+    --aparte-shadow-composer: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 10px 28px -10px rgb(0 0 0 / 0.55);
+    --aparte-shadow-float: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 18px 44px -12px rgb(0 0 0 / 0.7);
+    --aparte-shadow-relief: 0 1px 2px rgb(0 0 0 / 0.4);
+    --aparte-scroll-btn-shadow: var(--aparte-shadow-float);
+    --aparte-menu-shadow: var(--aparte-shadow-float);
+    --aparte-popover-shadow: var(--aparte-shadow-float);
+    --aparte-composer-overlay-shadow: var(--aparte-shadow-float);
     /* Declared once at :root it darkened a dark page by 8/255: the modal state vanished. */
     --aparte-scrim: rgba(0, 0, 0, 0.6);
-    --aparte-popover-shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 10px 28px rgba(0, 0, 0, 0.55);
     --aparte-ink-l: 0.85;
-    --aparte-error-bg: #2d1b1b;
-    --aparte-error-border: #7f1d1d;
-    --aparte-error-solid: #f87171;
-    --aparte-error-text: #fca5a5;
+    --aparte-error-bg: #301b26;
+    --aparte-error-border: #6a2f3e;
+    --aparte-error-solid: #ee8790;
+    --aparte-error-text: #f5b4b9;
   }
 }
 
@@ -571,28 +584,36 @@
 :where([data-aparte-theme="light"]),
 :host([data-aparte-theme="light"]) {
   color-scheme: light;
-  --aparte-bg: #f6f2ea;
-  --aparte-surface-1: #fffdf8;
-  --aparte-surface-2: #f1ebdf;
+  --aparte-bg: #f3f1f8;
+  --aparte-surface-1: #fbfafd;
+  --aparte-surface-2: #e8e4f0;
   --aparte-message-content-bg-assistant: transparent;
-  --aparte-text: #241f2b;
-  --aparte-text-muted: #6d6479;
-  --aparte-neutral: #6d6479;
-  --aparte-border: #e5ddce;
-  --aparte-primary: #b07d33;
-  --aparte-primary-hover: #a06f28;
-  --aparte-scroll-btn-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
-  --aparte-menu-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-  --aparte-popover-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 10px 28px rgba(0, 0, 0, 0.16);
-  /* The composer laid over the transcript (overlay-composer): a thing that floats has to
-     be seen floating, and its ground is the transcript's own. */
-  --aparte-composer-overlay-shadow: 0 -4px 16px rgba(0, 0, 0, 0.06);
+  --aparte-text: #1f1a2b;
+  --aparte-text-muted: #5e566f;
+  --aparte-border: rgb(31 26 43 / 0.11);
+  --aparte-primary: #7a4d08;
+  --aparte-primary-hover: #5f3b04;
+  --aparte-secondary: #5a4b7c;
+  --aparte-neutral: #5a4b7c;
+  --aparte-info: #4059b5;
+  --aparte-success: #28794f;
+  --aparte-warning: #b55a0a;
+  --aparte-error: #b3303f;
+  --aparte-on-intent: #ffffff;
+  --aparte-shadow-rest: 0 1px 2px rgb(31 26 43 / 0.07);
+  --aparte-shadow-composer: 0 1px 2px rgb(31 26 43 / 0.04), 0 10px 28px -10px rgb(31 26 43 / 0.13);
+  --aparte-shadow-float: 0 2px 6px -1px rgb(31 26 43 / 0.08), 0 18px 44px -12px rgb(31 26 43 / 0.24);
+  --aparte-shadow-relief: inset 0 1px 0 rgb(255 255 255 / 0.16), 0 1px 2px rgb(31 26 43 / 0.16);
+  --aparte-scroll-btn-shadow: var(--aparte-shadow-float);
+  --aparte-menu-shadow: var(--aparte-shadow-float);
+  --aparte-popover-shadow: var(--aparte-shadow-float);
+  --aparte-composer-overlay-shadow: var(--aparte-shadow-float);
   --aparte-scrim: rgba(0, 0, 0, 0.35);
   --aparte-ink-l: 0.40;
-  --aparte-error-bg: #fef2f2;
-  --aparte-error-border: #fecaca;
-  --aparte-error-solid: #dc2626;
-  --aparte-error-text: #991b1b;
+  --aparte-error-bg: #faedf0;
+  --aparte-error-border: #ebc8cf;
+  --aparte-error-solid: #b3303f;
+  --aparte-error-text: #8a1f2d;
 }
 
 /* =========================================
@@ -607,53 +628,52 @@
 :where([data-aparte-theme="dark"]),
 :host([data-aparte-theme="dark"]) {
   color-scheme: dark;
-  /* Backgrounds */
-  --aparte-bg: #17141c;
-  --aparte-surface-1: #211b28;
-  --aparte-surface-2: #2a2333;
-  /* `--aparte-surface-3`, `--aparte-text-inverse` and the user bubble's tint are not
+  --aparte-bg: #15111c;
+  --aparte-surface-1: #201a2a;
+  --aparte-surface-2: #2b2338;
+  /* `--aparte-surface-3`, `--aparte-text-inverse` and the user bubble's ground are not
      re-declared here: they derive from the masters (anchored layer), so the dark
      masters above are enough to move them. */
 
   /* Bubbles — user only; assistant is plain prose (AI-chat convention) */
   --aparte-message-content-bg-assistant: transparent;
 
-  /* Text */
-  --aparte-text: #f2eee7;
-  --aparte-text-muted: #a89bb6;
-  /* Equal to text-muted, as it is in the light palette. The two had drifted apart in
-     dark for the only reason that this line was missing — which left the scrollbar
-     thumb, and now a neutral badge, at the light value on a dark ground. */
-  --aparte-neutral: #a89bb6;
+  --aparte-text: #f3efe8;
+  --aparte-text-muted: #b8adc8;
+  --aparte-border: rgb(243 239 232 / 0.11);
 
-  /* Borders */
-  --aparte-border: #342a40;
+  /* The seven intents, each one lighter: a fill dark enough for a light page sinks into this
+     one. The ink on them turns with it, here for the browsers that cannot work it out. */
+  --aparte-primary: #e4b160;
+  --aparte-primary-hover: #f0c988;
+  --aparte-secondary: #b8adc8;
+  --aparte-neutral: #b8adc8;
+  --aparte-info: #93a8f4;
+  --aparte-success: #63c295;
+  --aparte-warning: #f39a4e;
+  --aparte-error: #ee8790;
+  --aparte-on-intent: #14100a;
 
-  /* Primary */
-  --aparte-primary: #d9a24b;
-  --aparte-primary-hover: #e7c588;
-
-  /* Scroll-to-bottom button */
-  --aparte-scroll-btn-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
-  --aparte-menu-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
-  --aparte-composer-overlay-shadow: 0 -4px 16px rgba(0, 0, 0, 0.4);
+  /* Elevation, with an edge of light on top */
+  --aparte-shadow-rest: 0 1px 2px rgb(0 0 0 / 0.3), inset 0 1px 0 rgb(255 255 255 / 0.03);
+  --aparte-shadow-composer: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 10px 28px -10px rgb(0 0 0 / 0.55);
+  --aparte-shadow-float: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 18px 44px -12px rgb(0 0 0 / 0.7);
+  --aparte-shadow-relief: 0 1px 2px rgb(0 0 0 / 0.4);
+  --aparte-scroll-btn-shadow: var(--aparte-shadow-float);
+  --aparte-menu-shadow: var(--aparte-shadow-float);
+  --aparte-popover-shadow: var(--aparte-shadow-float);
+  --aparte-composer-overlay-shadow: var(--aparte-shadow-float);
   --aparte-scrim: rgba(0, 0, 0, 0.6);
-  --aparte-popover-shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 10px 28px rgba(0, 0, 0, 0.55);
 
-  /* Error segment */
-  /* The text inks, going the other way: on a dark ground the accent gains
-     contrast by getting BRIGHTER. Three keep their fill value, which already
-     clears AA there; error and info do not — 4.46 and 4.56 on `--aparte-surface-1`
-     and 3.60 / 3.68 on `--aparte-surface-3` — so they take the lighter tone the
-     alert family already ships. */
-  /* Only the target lightness flips. The inks derive from it and from each
-     intent's own hue — see the note in the light block. */
+  /* The text inks, going the other way: on a dark ground the accent gains contrast by getting
+     BRIGHTER. Only the target lightness flips. The inks derive from it and from each intent's
+     own hue — see the note in the light block. */
   --aparte-ink-l: 0.85;
 
-  --aparte-error-bg: #2d1b1b;
-  --aparte-error-border: #7f1d1d;
-  --aparte-error-solid: #f87171;
-  --aparte-error-text: #fca5a5;
+  --aparte-error-bg: #301b26;
+  --aparte-error-border: #6a2f3e;
+  --aparte-error-solid: #ee8790;
+  --aparte-error-text: #f5b4b9;
 }
 
 /* =========================================
@@ -701,6 +721,13 @@
   /* Neutral as text too, for the same reason: it was reading its fill, 4.19:1 on its own
      soft wash. Secondary's is the kit's. */
   --aparte-neutral-ink: color-mix(in oklab, var(--aparte-neutral) 40%, var(--aparte-text));
+
+  /* Two washes of the text, for what is under the pointer and for what is chosen, and the one
+     line that separates two regions. Of the TEXT and never of the brand: a pointer has to be
+     seen whatever the colour of the app. */
+  --aparte-tint: color-mix(in srgb, var(--aparte-text) 4.5%, transparent);
+  --aparte-tint-strong: color-mix(in srgb, var(--aparte-text) 8%, transparent);
+  --aparte-line: var(--aparte-border);
 
   /* The scales, computed from the masters above.
 
@@ -971,24 +998,19 @@
      is declared nowhere on purpose: its default is the chat's `--aparte-content-color`, read
      where the message is (components/bubble.css), so a content colour set on one message still
      reaches its words. */
-  /* The user's bubble: a wash of the accent over the card surface. It was a literal
-     (`#efe7f6` light / `#2f2740` dark) — the one palette colour a consumer's eight-line
-     rebrand could not reach, so a chat moved to a blue brand kept a plum bubble. Mixed
-     in sRGB rather than derived with `oklch(from …)`, because a wash has to keep the
-     SURFACE's lightness, not the accent's; 12 % is where the default palette reads as a
-     tint, not a fill, on both grounds. */
-  /* The mark's own tint: at 12 % the user bubble — the one mark that says "this turn is
-     yours" — sat at 1.03:1 on the light page. */
-  --aparte-message-content-bg-user: color-mix(in srgb, var(--aparte-primary) var(--aparte-mark-tint), var(--aparte-surface-1));
-  /* The third surface: the second, pulled 6 % toward the text. Close to what the old
-     literals encoded (`#e7dfce` from `#f1ebdf` light, `#342a40` from `#2a2333` dark —
-     5 to 9 % per channel, not one figure), now one rule that follows the masters. */
+  /* Three grounds are NOT here, and have their default where they are drawn: the person's
+     bubble (`--aparte-message-content-bg-user`, neutral: the hollow of the palette, so it never
+     fights a brand), the open conversation's (`--aparte-conv-item-bg-active`) and the sidebar's
+     (`--aparte-sidebar-bg`). The kit's signature empties them on the root, where it draws
+     parentheses and lets the page through; said again on each chat, they would come back, and a
+     colour an app sets on the root would never arrive. */
+  /* The third surface: the second, pulled 6 % toward the text. One rule, that follows the masters. */
   --aparte-surface-3: color-mix(in srgb, var(--aparte-text) 6%, var(--aparte-surface-2));
   /* Text on the text colour used as a fill (the tooltip, the avatar). The card
      surface is the lightest tone in light and the darkest-but-one in dark, which is
      what the two literals were. */
   --aparte-text-inverse: var(--aparte-surface-1);
-  --aparte-surface:         var(--aparte-surface-1);
+  --aparte-surface:         var(--aparte-bg);
   --aparte-surface-hover:   var(--aparte-surface-2);
   --aparte-text-secondary:  var(--aparte-text-muted);
   --aparte-accent:          var(--aparte-primary);
@@ -1076,7 +1098,6 @@
   --aparte-input-line-height: var(--aparte-line-height-normal);
 
   /* Shell */
-  --aparte-sidebar-bg: var(--aparte-surface-2);
   /* The one inline inset of the column's four regions — header, search, body, footer.
      They used to carry three (16 / 12 / 12 / 16) and the content sat on two axes. */
   --aparte-sidebar-inset: var(--aparte-space-3);
@@ -1089,8 +1110,7 @@
   --aparte-conv-item-radius: var(--aparte-radius-md);
   --aparte-conv-item-color: var(--aparte-text);
   --aparte-conv-item-color-active: var(--aparte-text);
-  --aparte-conv-item-bg-hover: var(--aparte-surface-3);
-  --aparte-conv-item-bg-active: var(--aparte-surface-3);
+  --aparte-conv-item-bg-hover: var(--aparte-tint);
   --aparte-conv-item-font-weight-active: var(--aparte-font-weight-medium);
 }
 

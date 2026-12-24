@@ -60,7 +60,7 @@ import { writeIfChanged, wroteOrNot } from './write-if-changed.mjs';
 import { SINCE_LEGEND, sinceBadge } from './lib/since.mjs';
 import { dirname, resolve, relative, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { coreStylesheets } from '../../../scripts/core-stylesheets.mjs';
+import { BETWEEN_SHEETS, coreStylesheets } from '../../../scripts/core-stylesheets.mjs';
 import { referenceOrder } from './reference-order.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -231,6 +231,7 @@ let total = 0;
 for (let i = 0; i < body.length; i++) {
   const line = body[i];
   const tok = line.match(TOKEN);
+  if (tok && BETWEEN_SHEETS.has(tok[1])) continue;
   if (tok) {
     entry.tokens.push({ name: tok[1], value: tok[2].trim(), note: (tok[3] || '').trim() });
     total++;
@@ -410,7 +411,7 @@ if (declaredNames.size < DECLARED_FLOOR) {
  * cannot rename. The plugin sweep below therefore feeds `unread` and nothing else.
  */
 const componentTokens = [...reads.keys()]
-  .filter((n) => !declaredNames.has(n) && !runtimeManaged.has(n))
+  .filter((n) => !declaredNames.has(n) && !runtimeManaged.has(n) && !BETWEEN_SHEETS.has(n))
   .sort()
   .map((n) => ({ name: n, ...reads.get(n) }));
 
@@ -521,7 +522,7 @@ const declaredInCss = new Set(
 // --aparte-progress-value: 0 }`) and written by the element that wears the recipe
 // (`<aparte-context>` sets the ratio). That is the recipe working as designed, and
 // the first time it happened this check read it as a missing token.
-const undocumented = [...declaredInCss].filter((name) => !runtimeManaged.has(name) && !md.includes(`\`${name}\``));
+const undocumented = [...declaredInCss].filter((name) => !runtimeManaged.has(name) && !BETWEEN_SHEETS.has(name) && !md.includes(`\`${name}\``));
 if (undocumented.length) {
   console.error(
     `\n[gen-css-vars] ${undocumented.length} token(s) declared in aparte.css but absent`

@@ -72,8 +72,8 @@
   /* Logical: the corner sits at the inline END, which is the left in a right-to-left page. */
   margin-block: 0 var(--aparte-space-3);
   margin-inline: var(--aparte-space-3) var(--aparte-elic-dismiss-room);
-  font-size: var(--aparte-elic-message-size);
-  font-weight: var(--aparte-font-weight-semibold);
+  font-size: calc(var(--aparte-elic-message-size) * var(--aparte-title-scale, 1));
+  font-weight: var(--aparte-title-weight, var(--aparte-font-weight-semibold));
   color: var(--aparte-text);
   line-height: var(--aparte-line-height-snug);
 }
@@ -464,4 +464,11 @@ textarea.aparte-elic-text {
 .aparte-elic-step:hover:not([aria-selected='true']) {
   color: var(--aparte-text);
   border-bottom-color: var(--aparte-border);
+}
+
+/* A question rises where the reader was about to write. */
+@media (prefers-reduced-motion: no-preference) {
+  .aparte-elic-panel {
+    animation: aparte-rise var(--aparte-duration-slow) var(--aparte-ease) backwards;
+  }
 }

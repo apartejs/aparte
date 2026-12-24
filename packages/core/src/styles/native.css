@@ -20,17 +20,34 @@
 .aparte-n-btn--round { border-radius: 99px; }
 .aparte-n-btn--block { inline-size: 100%; justify-content: flex-start; text-align: start; white-space: normal; padding-block: .375em; }
 .aparte-n-btn--quiet { border-color: transparent; }
-.aparte-n-btn--solid { background: var(--aparte-text); color: var(--aparte-bg); }
-.aparte-n-btn--solid.aparte-n--danger { background: var(--aparte-error-ink); }
+/* The one act of a row takes the brand of the app, and an ink that reads on it: worked out from
+   the fill as the kit's button does (its `button.css` says how), or the one of the theme. */
+.aparte-n-btn--solid {
+  --aparte-n-fill: var(--aparte-primary);
+  --aparte-derived-ink: var(--aparte-on-intent);
+  background: var(--aparte-n-fill);
+  color: var(--aparte-on-primary, var(--aparte-derived-ink));
+  border-color: transparent;
+}
+.aparte-n-btn--solid.aparte-n--danger {
+  --aparte-n-fill: var(--aparte-error);
+  color: var(--aparte-on-error, var(--aparte-derived-ink));
+}
+@supports (color: oklch(from red l c h)) {
+  .aparte-n-btn--solid {
+    --aparte-derived-ink: oklch(from var(--aparte-n-fill) clamp(var(--aparte-ink-dark), (var(--aparte-ink-flip) - l) * 1000, 1) 0.02 h);
+  }
+}
 .aparte-n-btn:hover:not(:disabled) { background: color-mix(in srgb, currentColor 10%, transparent); }
-.aparte-n-btn--solid:hover:not(:disabled) { background: color-mix(in srgb, var(--aparte-text) 85%, transparent); }
+.aparte-n-btn--solid:hover:not(:disabled) { background: color-mix(in srgb, var(--aparte-n-fill) 88%, var(--aparte-text)); }
 .aparte-n-btn[aria-pressed='true'] { border-color: currentColor; }
 .aparte-n-btn:disabled, .aparte-n-item:disabled, .aparte-n-tab:disabled { opacity: .55; cursor: default; }
 .aparte-n--danger:not(.aparte-n-btn--solid) { color: var(--aparte-error-ink); }
 .aparte-n--success:not(.aparte-n-btn--solid) { color: var(--aparte-success-ink); }
 
 .aparte-n-menu, .aparte-n-dialog {
-  box-sizing: border-box; background: var(--aparte-surface-1); color: var(--aparte-text); border: 1px solid var(--aparte-border); border-radius: 8px;
+  box-sizing: border-box; background: var(--aparte-surface-1); color: var(--aparte-text); border: 1px solid var(--aparte-line); border-radius: 8px;
+  box-shadow: var(--aparte-shadow-float);
 }
 .aparte-n-menu { display: flex; flex-direction: column; inline-size: max-content; min-inline-size: 160px; max-inline-size: 320px; max-block-size: calc(100dvh - 16px); overflow: auto; padding: 4px; font-size: var(--aparte-font-size-md); }
 .aparte-n-menu[hidden] { display: none; }
@@ -38,11 +55,12 @@
   display: flex; align-items: center; gap: 8px; box-sizing: border-box; inline-size: 100%; min-block-size: 32px; padding: 4px 8px; font: inherit; text-align: start;
   color: inherit; background: none; border: 0; border-radius: 6px; cursor: pointer; --aparte-icon-size: 16px;
 }
+.aparte-n-item > svg { color: var(--aparte-text-muted); }
 .aparte-n-item:hover:not(:disabled) { background: color-mix(in srgb, currentColor 10%, transparent); }
 .aparte-n-item[aria-checked]::after { content: '✓'; margin-inline-start: auto; visibility: hidden; }
 .aparte-n-item[aria-checked='true']::after { visibility: visible; }
 .aparte-n-group { padding: 6px 8px 2px; font-size: var(--aparte-font-size-xs); color: var(--aparte-text-muted); }
-.aparte-n-separator { margin-block: 4px; border-block-end: 1px solid var(--aparte-border); }
+.aparte-n-separator { margin-block: 4px; border-block-end: 1px solid var(--aparte-line); }
 .aparte-n-body { display: flex; flex-direction: column; flex: 1; min-inline-size: 0; }
 .aparte-n-note { font-size: var(--aparte-font-size-xs); color: var(--aparte-text-muted); }
 .aparte-n-badge { padding: 0 .4em; font-size: var(--aparte-font-size-xs); border: 1px solid currentColor; border-radius: 99px; opacity: .8; }

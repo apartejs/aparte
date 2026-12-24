@@ -45,7 +45,7 @@ aparte-sidebar,
   min-width: 0;
   height: 100%;
   overflow: hidden;
-  background: var(--aparte-sidebar-bg);
+  background: var(--aparte-sidebar-bg, var(--aparte-surface-2));
   border-inline-end: var(--aparte-border-width) solid var(--aparte-border);
   color: var(--aparte-text);
   transition: width var(--aparte-duration-slow) var(--aparte-ease);
@@ -112,7 +112,7 @@ aparte-sidebar,
 .aparte-sidebar__brand {
   flex: 1;
   min-width: 0;
-  font-weight: var(--aparte-font-weight-semibold);
+  font-weight: var(--aparte-title-weight, var(--aparte-font-weight-semibold));
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

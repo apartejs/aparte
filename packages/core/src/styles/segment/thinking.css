@@ -46,13 +46,14 @@
 }
 
 /* Staggered so it reads as "working", not as three synchronized blobs. Scoped to
-   the waiting region — the status element keeps its single-dot pulse. */
+   the waiting region — the status element keeps its single-dot pulse. Counted on the beat
+   itself, so the three leave at even steps whatever the lengths of the other motions. */
 .aparte-waiting .aparte-dot:nth-child(2) {
-  animation-delay: var(--aparte-duration-base);
+  animation-delay: calc(var(--aparte-duration-pulse) / 8);
 }
 
 .aparte-waiting .aparte-dot:nth-child(3) {
-  animation-delay: var(--aparte-duration-slower);
+  animation-delay: calc(var(--aparte-duration-pulse) / 4);
 }
 
 /* =========================================

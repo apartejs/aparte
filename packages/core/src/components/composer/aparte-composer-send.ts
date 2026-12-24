@@ -55,7 +55,7 @@ import { holdPointer } from '../../elicitation/hold-pointer.js';
  *          the recipe derives it from `--aparte-primary` itself, so a theme that changes
  *          the fill gets a readable glyph with no second edit. Declare it to choose one
  *          — it then applies to every primary control, which is the honest scope.
- * @cssprop [--aparte-ink-flip=0.57] - Fill lightness at which the derived ink flips from
+ * @cssprop [--aparte-ink-flip=0.58] - Fill lightness at which the derived ink flips from
  *          dark to light, for every solid control.
  * @cssprop [--aparte-ink-dark=0.176] - How dark that derived ink goes. Not 0: at zero
  *          lightness OKLCH drops the chroma, and the ink loses the fill's own hue.
