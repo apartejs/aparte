@@ -120,6 +120,25 @@ test('a question longer than its panel scrolls by itself, and leaves its answers
     await expect(question, 'a short one is no stop on the way').not.toHaveAttribute('tabindex');
 });
 
+test('what is written instead of an approval starts on one line, and grows with it', async ({ page }) => {
+    await page.goto('/');
+    await page.evaluate(() => {
+        type Config = { requestUserInput(request: unknown): Promise<unknown> };
+        const config = (window as unknown as Record<symbol, Config>)[Symbol.for('aparte.globalConfig.2')]!;
+        void config.requestUserInput({ kind: 'approval', message: 'Allow it?', options: [{ value: 'yes', label: 'Approve' }], target: document.querySelector('aparte-chat') });
+    });
+    const field = page.locator('.aparte-approval-instruction').getByRole('textbox');
+    const height = async () => (await field.boundingBox())!.height;
+    const rest = await height();
+    expect(rest).toBeGreaterThan(30);
+    expect(rest).toBeLessThan(35);
+    await field.click();
+    await page.keyboard.type('Not this file,');
+    await page.keyboard.press('Shift+Enter');
+    await page.keyboard.type('the one beside it');
+    expect(await height()).toBeGreaterThan(rest + 8);
+});
+
 test('a native popover wearing the popover recipe stays shut until it is opened', async ({ page }) => {
     await page.goto('/');
     await page.evaluate(() => {

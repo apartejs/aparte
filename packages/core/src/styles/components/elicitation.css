@@ -418,7 +418,7 @@
   resize: none;
   /* One line, and it grows with what is written where the browser can. */
   overflow: hidden;
-  block-size: calc(1lh + var(--aparte-space-4) + var(--aparte-space-1) + var(--aparte-border-width));
+  block-size: calc(1.6em + var(--aparte-space-4) + var(--aparte-space-1) + var(--aparte-border-width));
   min-block-size: 0;
 }
 
@@ -427,6 +427,7 @@
     field-sizing: content;
     overflow: auto;
     block-size: auto;
+    min-block-size: calc(1.6em + var(--aparte-space-4) + var(--aparte-space-1) + var(--aparte-border-width));
     max-block-size: calc(6lh + var(--aparte-space-4) + var(--aparte-space-1));
   }
 }
