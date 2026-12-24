@@ -106,7 +106,7 @@ const config = defineConfig({
         // exercises the whole surface rather than a sample.
         // Functions 81 -> 83 with D7 (2026-08-29): the artifact code that left core was
         // its least-covered; measured 84.09% after. The ratchet asked for it.
-        functions: 93,
+        functions: 95,
         // Branches 85 -> 87 with the echo lot (2026-08-31): the client-echo suite
         // (both echo modes, the unreadable-file failure path) and the scenario
         // orphan-tool warning moved the global to 88.05%; the ratchet asked.
@@ -268,8 +268,9 @@ const config = defineConfig({
         // React functions 53 -> 57 (2026-10-11): the controlled-mode echo tests (#97's
         // sequence) reach the host binding's emit path; measured 58.90%, and the ratchet asked.
         'packages/wrappers/react/src/**': { lines: 98, statements: 98, functions: 87, branches: 96 },
-        // Svelte functions 54 -> 56 (2026-10-25): the runes chat's echo and server-render tests.
-        'packages/wrappers/svelte/src/**': { lines: 97, statements: 97, functions: 67, branches: 90 },
+        // Svelte functions 67 -> 90 (2026-12-24): the component in Svelte 4 syntax left, and with it the
+        // closures its compiler wrote and nothing called; measured 91.11%.
+        'packages/wrappers/svelte/src/**': { lines: 97, statements: 97, functions: 90, branches: 90 },
         'packages/wrappers/vue/src/**': { lines: 97, statements: 97, functions: 71, branches: 97 },
       },
     },
