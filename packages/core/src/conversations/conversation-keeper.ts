@@ -237,8 +237,8 @@ export class ConversationKeeper implements ChatKeeper {
         if (!id || !manager || this.loading || this._behind || !manager.isLoaded(id) || !this._record(id)) return;
         const mine = this._mine(cut);
         // A conversation saved as a list (1.x) is not written again for being opened: what a load closed for want
-        // of somebody to ask would be closed for the page that can.
-        if (!this._base.tree && isAsRead(this._base.messages, mine)) return;
+        // of somebody to ask would be closed for the page that can. Not while the store owes a write of it.
+        if (!this._base.tree && !manager.owes(id) && isAsRead(this._base.messages, mine)) return;
         const saved = this._with(mine, this._record(id));
         const written = manager.updateMessages(id, saved.messages, saved.tree, { writing });
         const now = this._record(id);
@@ -290,7 +290,7 @@ export class ConversationKeeper implements ChatKeeper {
     /** The reply being written, as it stands — unless `saveWhileStreaming` is `false`. */
     writeNow(): void {
         const cut = this._chat.writing();
-        if (cut && this._every() !== false) void this.write(cut, true);
+        if (cut && this._every() !== false) this.write(cut, true).catch((error: unknown) => console.warn('[aparte] The reply being written could not be saved; the next save tries again.', error));
     }
     turnStarted(): void {
         this.turnEnded();
@@ -370,7 +370,9 @@ export class ConversationKeeper implements ChatKeeper {
                 const nodes = stored ? treeOf(stored).messages : [];
                 const theirs = nodes.find((n) => n.message.id === messageId)?.message.segments?.at(-1);
                 const here = this._chat.messages().find((m) => m.id === messageId)?.segments?.at(-1);
-                mine = !theirs || (theirs.id === here?.id && !nodes.some((n) => n.parentId === messageId));
+                // Behind this page, after a refusal: it has what this page last wrote there, and nobody went on.
+                const ours = this._storedMessage(messageId)?.segments?.at(-1);
+                mine = !theirs || ((theirs.id === here?.id || theirs.id === ours?.id) && !nodes.some((n) => n.parentId === messageId));
                 return null;
             });
         } catch {

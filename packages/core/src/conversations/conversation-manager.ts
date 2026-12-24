@@ -544,8 +544,9 @@ export class AparteConversationManager {
             const row = this._find(id);
             if (!stored || !row) return;
             const read: AparteConversation = { ...row, ...stored, id, messages: stored.messages ?? [] };
-            // What this page made of it meanwhile goes on what was read, never under it.
-            this._replace(before && row !== before ? mergeRecords(before, row, read) : read);
+            // What this page made of it meanwhile, or the store refused, goes on what was read, never under it.
+            const from = this._owed.get(id) ?? before;
+            this._replace(from && row !== from ? mergeRecords(from, row, read) : read);
             this._loaded.add(id);
             there = true;
         });
@@ -576,7 +577,11 @@ export class AparteConversationManager {
     private _write(next: AparteConversation, base: AparteConversation | null): Promise<void> {
         const { id } = next;
         // It is going: written now, it would come back. Refused, it is written then (`delete`).
-        if (this._going.has(id)) return Promise.resolve();
+        // Until then the store is behind this page, and says so to whoever asks (`owes`).
+        if (this._going.has(id)) {
+            if (!this._owed.has(id)) this._owed.set(id, base);
+            return Promise.resolve();
+        }
         return this._inOrder(id, async () => {
             const from = this._owed.has(id) ? this._owed.get(id)! : base;
             try {
@@ -631,14 +636,16 @@ export class AparteConversationManager {
         const tree = fresh.tree && !fresh.tree.messages.some((n) => n.message.id === msg.id)
             ? { headId: msg.id, messages: [...fresh.tree.messages, { message: msg, parentId: fresh.tree.headId }] }
             : fresh.tree;
+        // Named by the person while its title was made: the name is theirs.
+        const ours = fresh.autoTitle !== false ? title : null;
         const updated: AparteConversation = {
             ...fresh,
             messages: present ? fresh.messages : [...fresh.messages, msg],
             ...(tree ? { tree } : {}),
             updatedAt: Date.now(),
-            title: title ?? fresh.title,
+            title: ours ?? fresh.title,
         };
-        if (isFirstUserMsg) updated.autoTitle = true;
+        if (ours !== null) updated.autoTitle = true;
         this._replace(updated);
         await this._write(updated, fresh);
         this._notify();
