@@ -29,7 +29,8 @@ function chatOn(kind: keyof typeof transports, fetch: Given): AparteChatSession 
     } as never);
     config.setModelConfig({ defaultProvider: 'p', defaultModel: 'm' });
     config.setTransport(transports[kind](fetch));
-    return createChatSession({ config });
+    // One request a turn: a lost network is asked again, after 1 s and 4 s.
+    return createChatSession({ config, maxRetries: 0 });
 }
 const codeOf = (session: AparteChatSession): string | undefined =>
     (session.getMessages().at(-1)?.segments?.find((s) => s.type === 'error') as AparteErrorSegment | undefined)?.code;
@@ -61,7 +62,12 @@ describe.each(['direct', 'backend'] as const)('the %s transport', (kind) => {
         const slow = Object.assign(new Error('signal timed out'), { name: 'TimeoutError' });
         const refused = Object.assign(new Error('not signed in'), { status: 401 });
         const bug = new TypeError("Cannot read properties of undefined (reading 'token')");
-        for (const [thrown, code] of [[slow, 'NET_TIMEOUT'], [refused, 'CONFIG_INVALID_KEY'], [bug, 'UNKNOWN_ERROR']] as const) {
+        // A status no code stands for is an answer all the same, and a mistake in the app's `fetch` is not the network.
+        const nowhere = Object.assign(new Error('no such model'), { status: 404 });
+        const typo = new RangeError('Invalid array length');
+        for (const [thrown, code] of [
+            [slow, 'NET_TIMEOUT'], [refused, 'CONFIG_INVALID_KEY'], [bug, 'UNKNOWN_ERROR'], [nowhere, 'UNKNOWN_ERROR'], [typo, 'UNKNOWN_ERROR'],
+        ] as const) {
             const session = chatOn(kind, async () => { throw thrown; });
             await session.send('hi');
             expect(codeOf(session)).toBe(code);

@@ -209,7 +209,17 @@ status the table does not name, is `PROVIDER_ERROR`. `@aparte/runner-n8n` raises
 credentials, streaming nothing, answering without a text field or through response nodes.
 `AparteError.from(error)` turns any error
 into one by the same rules, and `AparteError.codeForStatus(status)` is the table above, for a
-provider of yours. To change how the error looks, use `aparteGlobalConfig.setErrorRenderer`.
+provider of yours. In a runner that makes its own request, `AparteError.fromFetch(error, signal)` is what
+to throw when the `fetch`, or the reading of its answer, was rejected: a lost network is `NET_ERROR` on a
+phone too, where `expo/fetch` rejects a plain `Error`, and a stop is handed back as it was:
+
+```ts
+const response = await fetch(url, { method: 'POST', body, signal }).catch((error) => {
+  throw AparteError.fromFetch(error, signal);
+});
+```
+
+To change how the error looks, use `aparteGlobalConfig.setErrorRenderer`.
 
 ## Next
 
