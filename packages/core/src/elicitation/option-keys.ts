@@ -17,10 +17,13 @@
  * modifier, and during IME composition — a digit or Escape there means something else.
  */
 import { answersEscape, mustAnswerFirst } from '../utils/escape-key.js';
+import { eventOrigin } from '../utils/event-target.js';
 import { OPTION, press } from './pieces.js';
 
 const TEXT_FIELD = 'input:not([type="checkbox"]):not([type="radio"]):not([type="button"]), textarea, select, [contenteditable]:not([contenteditable="false"])';
 
+/** Typed in a field, whoever draws it: a library may keep its input in a shadow root, and the key then seems to come from the component. */
+const typed = (e: KeyboardEvent): boolean => !!(eventOrigin(e) as Element).closest(TEXT_FIELD);
 const modified = (e: KeyboardEvent): boolean => e.ctrlKey || e.metaKey || e.altKey || e.shiftKey;
 
 /**
@@ -33,7 +36,7 @@ export function bindOptionKeys(panel: HTMLElement): () => void {
         // A panel put aside (`data-collapsed`) is not the thing the person is looking at.
         if (panel.hasAttribute('data-collapsed')) return;
         const target = e.target instanceof Element ? e.target : null;
-        if (!target || target.closest(TEXT_FIELD)) return;
+        if (!target || typed(e)) return;
 
         if (/^[1-9]$/.test(e.key)) {
             // Only from an option: the panel's own container has the focus while the person types.
@@ -59,8 +62,7 @@ export function bindOptionKeys(panel: HTMLElement): () => void {
         return !!answer;
     };
     answersEscape(panel, (e) => {
-        const from = e.composedPath()[0];
-        if (e.repeat || modified(e) || panel.hasAttribute('data-collapsed') || !(from instanceof Element) || from.closest(TEXT_FIELD)) return false;
+        if (e.repeat || modified(e) || panel.hasAttribute('data-collapsed') || typed(e)) return false;
         return mustAnswerFirst(e, panel) && escape();
     });
     panel.addEventListener('keydown', onKeyDown);
