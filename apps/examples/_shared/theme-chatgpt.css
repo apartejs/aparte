@@ -402,4 +402,9 @@
 :root:root .aparte-code-content-wrapper pre:not([data-aparte-drawn]) {
   background-color: var(--aparte-code-bg);
 }
+/* A tool's input and output sit on the same near-black, and core writes them in the chat's
+   text colour: black on black in the light theme. */
+:root:root .aparte-tool-part-body pre {
+  color: #ffffff;
+}
 

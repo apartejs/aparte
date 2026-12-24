@@ -21,8 +21,8 @@ body {
 }
 body {
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    background: var(--aparte-surface, #16130f);
-    color: var(--aparte-text, #f5f0e6);
+    background: var(--aparte-surface);
+    color: var(--aparte-text);
 }
 
 /* The welcome collapses instead of vanishing: a one-row grid whose row goes to 0fr
