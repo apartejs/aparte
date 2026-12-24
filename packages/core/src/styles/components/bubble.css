@@ -27,7 +27,7 @@ aparte-chat-bubble {
   /* Each bubble is its own layout/paint boundary, and bubbles scrolled out
      of the viewport are skipped entirely (layout + paint) via
      content-visibility. While a message streams the user is pinned to the
-     bottom, so every bubble above the live one stops costing a paint on each
+     bottom, so the bubbles above the newest ones stop costing a paint on each
      token — that reclaimed GPU time goes back to the WebGPU decode.
      contain-intrinsic-size keeps the scrollbar stable: the `auto` keyword
      reuses a bubble's real height once it has been measured; the 320px is
@@ -61,15 +61,22 @@ aparte-chat-bubble {
   padding-block-end: var(--aparte-message-gap);
 }
 
-/* The newest two are always drawn. A message just appended has never been rendered, so
+/* The newest three are always drawn. A message just appended has never been rendered, so
    when it lands below the fold — the scroll catches up a frame later — the skipping above
    lays it out at the 320px fallback, the bottom is pinned to that, and the next frame
    snaps it back: a flash under the person's message, the reply, or one the app appended
    (an advisor's, a notice). Two, because a send appends the question and the waiting
    reply in the same tick. They are where a person is looking, so drawing them costs
    nothing the skipping saved; the history above keeps it. Siblings in every mode: the
-   wrappers render the bubbles side by side, as the viewport does. */
-aparte-chat-bubble:nth-last-of-type(-n + 2) {
+   wrappers render the bubbles side by side, as the viewport does.
+
+   And the reply before them, for one turn: that send takes its row of actions out of the
+   flow (it floats, below), so it has to be measured once more at its new height. Skipped at
+   the same instant, it could be held at the old one until somebody scrolled up to it: the
+   thread then shrank by 30px under their hand, and WebKit, which had the view against the
+   new bottom, dropped the rest of the wheel's scroll (23 times in 59 on a loaded machine,
+   none in 60 since). */
+aparte-chat-bubble:nth-last-of-type(-n + 3) {
   content-visibility: visible;
 }
 
