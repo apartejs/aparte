@@ -1,0 +1,261 @@
+/**
+ * What writes one chat's conversation, and the only thing that does: for a session (`linkConversation`)
+ * and for a chat of the page (the controller). It holds the messages it writes, never the element that
+ * shows them: a chat that opens another conversation gets another keeper, and this one goes on writing
+ * the conversation that was left.
+ */
+import type { ExportedMessageRepository } from '../runtime/message-repository.js';
+import type { AparteMessage } from '../types/models.js';
+import { leftOpenOf, type ChatKeeper, type Claim } from '../session/chat-store.js';
+import type { AparteSegment, AparteToolCallSegment } from '../types/segments.js';
+import { ownCopy } from '../utils/own-copy.js';
+import { takeLock, type TakeLock } from '../utils/page-lock.js';
+import type { AparteConversationManager } from './conversation-manager.js';
+import { mergeTranscripts, treeOf, type Transcript } from './merge.js';
+import type { AparteConversation } from './types.js';
+
+/**
+ * The copy of a message that is saved: never streaming — a reload must not come back to a turn
+ * still running, whose open message would refuse the next reply's writes — and, for the reply
+ * of a turn the page cut (`interrupted`), marked so, a call still running closed as cut by the
+ * page (`abortCause: 'page'`: the row says why, and the model reads that it may have run). A call
+ * waiting for the person's approval, or for its turn behind another, did not run: it is left to
+ * the reload, which asks again, or closes it as stopped where nobody can. The live message is never
+ * touched.
+ */
+function savedCopy(message: AparteMessage, interrupted: boolean): AparteMessage {
+    let copy = message;
+    // Asked again about a call allowed before: it still may have run, for whoever reads it next.
+    if (message.segments?.some(isAskedAgain)) {
+        copy = { ...message, segments: message.segments.map((s) => (isAskedAgain(s) ? { ...s, status: 'aborted' as const, abortCause: 'page' as const } : s)) };
+    }
+    if (message.status === 'streaming' || message.status === 'pending' || message.isStreaming) {
+        const { isStreaming: _live, ...rest } = copy;
+        copy = { ...rest, ...(message.status === 'streaming' || message.status === 'pending' ? { status: 'completed' as const } : {}) };
+    }
+    if (!interrupted) return copy;
+    const paused = Boolean(message.deferredCalls?.length)
+        || Boolean(message.segments?.some((s) => s.type === 'tool_call' && (s as AparteToolCallSegment).deferred));
+    if (paused) return copy;
+    return {
+        ...copy,
+        interrupted: 'page',
+        ...(copy.segments ? {
+            segments: copy.segments.map((s) => {
+                const call = s as AparteToolCallSegment;
+                return s.type === 'tool_call' && call.status === 'pending' && !call.queued
+                    ? { ...call, status: 'aborted' as const, abortCause: 'page' as const }
+                    : s;
+            }),
+        } : {}),
+    };
+}
+
+const isAskedAgain = (s: AparteSegment): s is AparteToolCallSegment =>
+    s.type === 'tool_call' && (s as AparteToolCallSegment).status === 'awaiting-approval' && (s as AparteToolCallSegment).approved === true;
+
+/**
+ * The right to act on a call, taken once across the pages that share the store: nobody else holds it,
+ * and the store still has the call open. Held until its end is written, so a page that looks meanwhile
+ * neither runs it nor asks about it.
+ */
+async function claimCall(
+    manager: AparteConversationManager, id: string, messageId: string, toolCallId: string,
+    { mayHaveRun, allow, refused }: Claim, lock: TakeLock,
+): Promise<(() => void) | null> {
+    const release = await lock(`aparte:call:${id}:${toolCallId}`);
+    if (!release) return null;
+    let mine = false;
+    const isIt = (s: AparteSegment): s is AparteToolCallSegment => s.type === 'tool_call' && (s as AparteToolCallSegment).toolCall?.id === toolCallId;
+    try {
+        await manager.change(id, (stored) => {
+            const message = stored && treeOf(stored).messages.find((n) => n.message.id === messageId)?.message;
+            const row = message?.segments?.find(isIt);
+            // Not written yet: only this page knows of it. A server's pause: its ticket lets one answer through.
+            if (!row || row.deferred) { mine = true; return null; }
+            mine = leftOpenOf(message!).some((c) => c.toolCallId === toolCallId && (c.state === 'may-have-run') === mayHaveRun);
+            if (!mine || !allow || mayHaveRun) return null;
+            const given = (m: AparteMessage): AparteMessage => (m.id !== messageId ? m : {
+                ...m, segments: m.segments!.map((s) => (isIt(s) ? { ...s, status: 'aborted' as const, abortCause: 'page' as const, approved: true as const } : s)),
+            });
+            const { tree } = stored!;
+            return {
+                ...stored!, messages: stored!.messages.map(given),
+                ...(tree ? { tree: { ...tree, messages: tree.messages.map((n) => ({ ...n, message: given(n.message) })) } } : {}),
+            };
+        });
+    } catch (error) {
+        // Nobody can tell. The person answered, and the lock keeps the other pages of this browser away meanwhile.
+        refused?.(error);
+        return release;
+    }
+    if (mine) return release;
+    release();
+    return null;
+}
+
+/** What a keeper writes, read when it writes. */
+export interface KeptChat {
+    messages(): AparteMessage[];
+    /** Every branch. `undefined`: an app's own binding, which has only a list. */
+    tree(): ExportedMessageRepository | undefined;
+    /** The reply being written, once it holds something to keep. */
+    writing(): string | null;
+    /** Told which conversation this is, once it is known. */
+    named?(id: string | null): void;
+    /** The conversation was read again from the store: show it as it stands there. */
+    show(id: string): Promise<void> | void;
+}
+
+export interface KeeperOptions {
+    /** How often a reply being written is saved, in ms. Absent: the manager's. */
+    every?: number | false | undefined;
+    /** A save the store refused. The manager holds what it held, and its next write carries it. */
+    onError?: ((error: unknown) => void) | undefined;
+    /** How a name is taken across the pages that share the store (`ApartePorts.lock`). */
+    lock?: TakeLock | undefined;
+}
+
+export class ConversationKeeper implements ChatKeeper {
+    private _id: string | null = null;
+    /** Its messages are on their way into the chat: what the chat holds meanwhile is not worth writing. */
+    loading = false;
+    /** The conversation as this chat last read or saved it: a save writes what it changed since. */
+    private _base: Transcript = { messages: [] };
+    private _timer: ReturnType<typeof setInterval> | undefined;
+    /** Another page answered: what this chat holds is behind, and not worth writing. */
+    private _behind = false;
+    private _creating: Promise<unknown> | null = null;
+
+    constructor(
+        private readonly _chat: KeptChat,
+        private readonly _manager: () => AparteConversationManager | undefined,
+        private readonly _options: KeeperOptions = {},
+    ) {}
+
+    /** The conversation it writes. `null`: none yet, and nothing is written. */
+    get id(): string | null { return this._id; }
+    set id(id: string | null) {
+        if (id === this._id) return;
+        this._id = id;
+        this._chat.named?.(id);
+    }
+
+    /** The conversation as it was read: what the next save is compared with. */
+    opened(id: string | null, { messages, tree }: Transcript = { messages: [] }): void {
+        this.id = id;
+        this._base = { messages, tree };
+        this._behind = false;
+    }
+
+    /** The first message is on its way, with the conversation it creates: what must be on the disk waits for it. */
+    creating(run: Promise<unknown>): void {
+        const mine: Promise<unknown> = this._creating = run.catch(() => { /* whoever creates it says so */ }).then(() => { if (this._creating === mine) this._creating = null; });
+    }
+
+    /**
+     * Save the conversation. `cut`: the reply being written, saved as interrupted
+     * (`AparteMessage.interrupted`) — the page is going, or the chat is.
+     *
+     * Everything up to the store's own write is done before this returns: a chat may be emptied, or
+     * hand its messages to another conversation, on the very next line.
+     */
+    async write(cut: string | null = null): Promise<void> {
+        const { id } = this;
+        const manager = this._manager();
+        // Not while the messages are on their way: the chat shows an empty transcript then, and a
+        // save — an abort landing after a switch, a path change, a send — would write that
+        // emptiness over the stored ones.
+        if (!id || !manager || this.loading || this._behind || !manager.isLoaded(id)) return;
+        const mine = this._mine(cut);
+        const saved = this._with(mine, this._record(id));
+        const written = manager.updateMessages(id, saved.messages, saved.tree);
+        const now = this._record(id);
+        this._base = saved !== mine || !now ? ownCopy(mine) : { messages: now.messages, tree: now.tree };
+        try {
+            await written;
+        } catch (error) {
+            if (!this._options.onError) throw error;
+            this._options.onError(error);
+        }
+    }
+
+    /** What the chat holds now, as it is saved. */
+    private _mine(cut: string | null): Transcript {
+        const tree = this._chat.tree();
+        return {
+            messages: this._chat.messages().map((m) => savedCopy(m, m.id === cut)),
+            ...(tree ? {
+                tree: {
+                    headId: tree.headId,
+                    messages: tree.messages.map(({ message, parentId }) => ({ message: savedCopy(message, message.id === cut), parentId })),
+                },
+            } : {}),
+        };
+    }
+    private _record(id: string): AparteConversation | undefined { return this._manager()?.conversations.find((c) => c.id === id); }
+    /**
+     * `mine`, on the conversation as it stands: somebody else may have written in it since, another
+     * chat of the page or another tab the manager heard of. What this chat changed goes on it, never
+     * over it. `mine` itself when nobody did.
+     */
+    private _with(mine: Transcript, stands: AparteConversation | undefined): Transcript {
+        return !stands || (stands.messages === this._base.messages && stands.tree === this._base.tree)
+            ? mine : mergeTranscripts(this._base, mine, stands);
+    }
+    /** The conversation with what somebody else wrote in it, taken as read; `null` when nobody did. */
+    news(): Transcript | null {
+        const stands = this._id === null || this.loading || this._behind || !this._manager()?.isLoaded(this._id) ? undefined : this._record(this._id);
+        if (!stands) return null;
+        const mine = this._mine(null), all = this._with(mine, stands);
+        this._base = { messages: stands.messages, tree: stands.tree };
+        return all === mine ? null : all;
+    }
+    writing(): string | null { return this._chat.writing(); }
+
+    private _every(): number | false { return this._options.every ?? this._manager()?.saveWhileStreaming ?? 5000; }
+
+    /** The reply being written, as it stands — unless `saveWhileStreaming` is `false`. */
+    writeNow(): void {
+        const cut = this._chat.writing();
+        if (cut && this._every() !== false) void this.write(cut);
+    }
+    turnStarted(): void {
+        this.turnEnded();
+        const every = this._every();
+        if (every !== false && every > 0) this._timer = setInterval(() => this.writeNow(), every);
+    }
+    turnEnded(): void { clearInterval(this._timer); this._timer = undefined; }
+
+    // ── what a turn asks of it (`ChatKeeper`) ──────────────────────────────
+    /** The conversation is on its way: its name is enough, its title may take a while. */
+    private async _named(): Promise<void> { if (this._id === null) await this._creating; }
+    async save(): Promise<void> {
+        await this._named();
+        await this.write(this._chat.writing());
+        if (this._id) await this._manager()?.written(this._id);
+    }
+    async claim(messageId: string, toolCallId: string, how: Claim): Promise<(() => void) | null> {
+        await this._named();
+        const manager = this._manager();
+        if (!manager || !this._id) return () => { /* kept nowhere: nobody else has it */ };
+        return claimCall(manager, this._id, messageId, toolCallId, how, this._options.lock ?? takeLock);
+    }
+    lost(): void { this._behind = true; }
+    overtaken(messageId: string): boolean {
+        const calls = (tree: ExportedMessageRepository | undefined): string => JSON.stringify((tree?.messages.find((n) => n.message.id === messageId)?.message.segments ?? [])
+            .flatMap((s) => (s.type === 'tool_call' ? [[(s as AparteToolCallSegment).toolCall?.id, (s as AparteToolCallSegment).status]] : [])));
+        const record = this._id === null ? undefined : this._record(this._id);
+        return record !== undefined && calls(treeOf(record)) !== calls(treeOf(this._mine(null)));
+    }
+    async reload(): Promise<void> {
+        const id = this._id;
+        try {
+            const read = id !== null && await this._manager()?.reload(id);
+            if (read && this._id === id) await this._chat.show(id);
+        } finally {
+            // Read or not, what comes next is saved: on the conversation as it stands, never over an answer given elsewhere.
+            this._behind = false;
+        }
+    }
+}

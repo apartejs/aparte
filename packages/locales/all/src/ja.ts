@@ -32,6 +32,7 @@ export const ja: AparteLocale = {
     approvalOptionsLabel: "あなたの判断",
     approvalArgsLabel: "引数",
     approvalAsk: "{tool} を許可しますか？",
+    approvalMayHaveRun: "ページが閉じる前に許可されており、すでに実行された可能性があります。",
     approvalAskBy: "{agent} に {tool} を許可しますか？",
     approvalWaiting: "待機中",
     scrollToBottom: "一番下へスクロール",

@@ -290,6 +290,13 @@ export class AparteComposer extends HTMLElement {
         }
         return queue;
     }
+    /**
+     * @internal The chat this composer is in may have changed, or shows another conversation: what waits
+     * there is drawn here, whoever wrote it, and what waited before is not.
+     */
+    _followChat(): void {
+        if (this._queue.items.length > 0 || this.querySelector(':scope .aparte-composer-queue')) this._queueChanged();
+    }
     private _ownQueue: ChatQueue | null = null;
     private _followed: ChatQueue | null = null;
     private _unfollow: (() => void) | null = null;
@@ -370,9 +377,7 @@ export class AparteComposer extends HTMLElement {
         // the same document, and the question is only worth asking once they are.
         queueMicrotask(() => {
             this._warnIfUnattached();
-            // What another composer of this chat left waiting is drawn here, and what waited in the
-            // chat this one comes from is not.
-            if (this.isConnected && (this._queue.items.length > 0 || this.querySelector(':scope .aparte-composer-queue'))) this._queueChanged();
+            if (this.isConnected) this._followChat();
         });
         this._evaluateModelGate();
         this._applyDirection();

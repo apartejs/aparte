@@ -32,6 +32,7 @@ export const ru: AparteLocale = {
     approvalOptionsLabel: "Ваше решение",
     approvalArgsLabel: "Аргументы",
     approvalAsk: "Разрешить {tool}?",
+    approvalMayHaveRun: "Это было разрешено до закрытия страницы и, возможно, уже выполнено.",
     approvalAskBy: "Разрешить {tool} для {agent}?",
     approvalWaiting: "Ожидание",
     scrollToBottom: "Прокрутить вниз",

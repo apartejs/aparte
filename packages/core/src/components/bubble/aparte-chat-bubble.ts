@@ -1220,7 +1220,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
    * The same quiet note as a cut-off reply, worded for what happened: what is here is what had
    * arrived, and without it a shortened answer reads as a finished one.
    */
-  setInterrupted(interrupted: 'page' | null | undefined): void {
+  setInterrupted(interrupted: AparteMessage['interrupted'] | null): void {
     this._interrupted = interrupted === 'page';
     this._updateFinishNote();
   }

@@ -254,8 +254,11 @@ export interface AparteMessage {
      * then. The conversation controller writes it on the copy it
      * saves mid-stream (never on the live message), and the bubble says so under the reply. The
      * end of the turn saves the reply without it.
+     *
+     * `'user'`: the person stopped it. Said by an {@link AparteChatSession}, on the live message; such
+     * a reply is over, so Continue is not offered under it.
      */
-    interrupted?: 'page';
+    interrupted?: 'page' | 'user';
 
     /**
      * The provider, model, temperature and reasoning level an assistant turn ran on, written

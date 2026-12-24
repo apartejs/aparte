@@ -8,7 +8,9 @@ import type { StreamAdapterTarget } from '../client/run-events.js';
 import type { AparteUsage } from '../types/chat.js';
 import type { AparteMessage } from '../types/models.js';
 import type { AparteSegment } from '../types/segments.js';
-import { storeOf } from './chat-store.js';
+import type { ChatQueue } from './chat-queue.js';
+import { storeOf, type ChatKeeper, type LeftOpenCall } from './chat-store.js';
+import type { ChatWaits } from './chat-waits.js';
 
 export interface ChatWrites {
     getMessages(): AparteMessage[];
@@ -29,6 +31,17 @@ export interface ChatWrites {
     setStep(messageId: string, name: string | null, detail?: Record<string, unknown>): void;
     addSiblingOf(existingId: string, message: AparteMessage): string | null;
     removeAnswersTo(userMessageId: string): void;
+    /** Beneath a message, or at the root: another version of a question. Absent, with the two below, where no store holds the chat. */
+    insert?(parentId: string | null, message: AparteMessage): void;
+    getParentId?(id: string): string | null | undefined;
+    /** A message the person sent is in the chat. */
+    sent?(messageId: string): void;
+    /** What this chat waits for from a person, and what waits for the reply. Absent where no store holds the chat. */
+    readonly waits?: ChatWaits;
+    readonly queue?: ChatQueue;
+    /** Where it is kept, and what a load found open in it. */
+    readonly keeper?: ChatKeeper | null;
+    readonly leftOpen?: Map<string, readonly LeftOpenCall[]>;
 }
 
 /** The methods of an element an app drives itself. Every one is optional: a partial target degrades gracefully. */

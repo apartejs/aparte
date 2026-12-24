@@ -10,7 +10,7 @@ import type { AparteChatMessage, AparteContentPart, AparteRequestMeta } from '..
 import type { AparteAttachment, AparteMessage, AparteMessageToken } from '../types/models.js';
 import type { AparteTool } from '../types/tools.js';
 import type { SessionOptions } from './options.js';
-import type { SessionFiles } from './ports.js';
+import type { SessionPorts } from './ports.js';
 
 /**
  * Files {@link TurnPrompt.parts} has already announced — warn once per name, the idiom the
@@ -36,7 +36,7 @@ export class TurnPrompt {
     constructor(
         private readonly _config: AparteLogicConfig,
         private readonly _options: Pick<SessionOptions, 'history' | 'rawFileInject' | 'fileInjectFilter'>,
-        private readonly _files: SessionFiles,
+        private readonly _ports: Pick<SessionPorts, 'files' | 'warn'>,
     ) {}
 
     /**
@@ -155,11 +155,11 @@ export class TurnPrompt {
     private async _filesOf(message: AparteMessage | undefined): Promise<File[]> {
         const read = async (attachment: AparteAttachment): Promise<File | undefined> => {
             const { name } = attachment;
-            const file = await this._files.reopen(attachment);
+            const file = await this._ports.files.reopen(attachment);
             if (file) return file;
             if (!warnedUnreadAttachments.has(name)) {
                 warnedUnreadAttachments.add(name);
-                console.warn(
+                this._ports.warn(
                     `[aparte] ${name} is not sent again with this retry or edit: the message keeps neither `
                     + 'its file (`blob`) nor a blob: or data: address to read it from.',
                 );
@@ -229,7 +229,7 @@ export class TurnPrompt {
      * - Images → AparteImagePart (base64 data URL)
      * - Text files (txt, md, json, csv, xml, html, css, js, ts, …) → AparteTextPart
      *   injected as a fenced block so all models (including local) can read them.
-     * - Other binary files → no content part, and a one-time `console.warn` naming the
+     * - Other binary files → no content part, and a one-time warning naming the
      *   file (see the branch below for why it is not silent).
      */
     async parts(files: File[]): Promise<AparteContentPart[]> {
@@ -239,11 +239,11 @@ export class TurnPrompt {
         const parts: (AparteContentPart | null)[] = await Promise.all(
             files.map(async (file): Promise<AparteContentPart | null> => {
                 if (file.type.startsWith('image/')) {
-                    return { type: 'image', image: await this._files.dataUrl(file), mimeType: file.type };
+                    return { type: 'image', image: await this._ports.files.dataUrl(file), mimeType: file.type };
                 }
 
                 if (TEXT_TYPES.test(file.type) || TEXT_EXTENSIONS.test(file.name)) {
-                    const content = await this._files.text(file);
+                    const content = await this._ports.files.text(file);
                     const ext = file.name.split('.').pop() ?? '';
                     return { type: 'text', text: `\`\`\`${ext}\n// File: ${file.name}\n${content}\n\`\`\`` };
                 }
@@ -253,7 +253,7 @@ export class TurnPrompt {
                 // rather than as aparté never having sent it.
                 if (!warnedUninlinedFiles.has(file.name)) {
                     warnedUninlinedFiles.add(file.name);
-                    console.warn(
+                    this._ports.warn(
                         `[aparte] ${file.name} (${file.type || 'unknown type'}) is attached to the message but is `
                         + 'not sent to the model: aparté inlines images and text files only. Handle it in your app '
                         + '(RAG, an upload) — the chip stays visible either way.',

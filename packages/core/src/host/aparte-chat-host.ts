@@ -8,6 +8,7 @@ import type {
 import type { SyncableBubble } from '../components/bubble/bubble-sync.js';
 import { populateBubbleFromMessage } from '../components/bubble/bubble-sync.js';
 import { ChatStore, offerStore, storeOf, type ChatStoreChange, type Say } from '../session/chat-store.js';
+import { giveStore, takeStore } from '../session/show-store.js';
 import type { ExportedMessageRepository } from '../runtime/message-repository.js';
 import {
     AparteConversationController,
@@ -207,8 +208,8 @@ export class AparteChatHost {
     private _streamAbort?: AbortController;
     /** The chat's state: the viewport's, or this host's own when there is no viewport. */
     private _store: ChatStore;
-    private _leaveStore: () => void;
-    private _stopFollowing: () => void;
+    /** Stops drawing it, reading the framework's list for it, and speaking for it. */
+    private _leaveStore: () => void = () => {};
     /** The list last handed to the framework. Another one in its place is the parent's word. */
     private _projected: AparteMessage[] | null = null;
     /** Text the store holds and the framework was not handed yet. */
@@ -237,9 +238,25 @@ export class AparteChatHost {
         this.options = options;
         this._conversationId = options.conversationId ?? null;
         this._store = new ChatStore(() => resolveConfig(binding.host));
-        this._leaveStore = this._store.subscribe((change) => this._onChange(change));
-        this._stopFollowing = this._store.follow(() => this._pull());
-        this._store.speakThrough(this._say);
+        this._draw(this._store);
+    }
+
+    /** Draw `store` from now on: the viewport's, once bound, then one for each conversation opened. */
+    private _draw(store: ChatStore): void {
+        this._leaveStore();
+        this._store = store;
+        const off = [store.subscribe((change) => this._onChange(change)), store.follow(() => this._pull()), store.speakThrough(this._say)];
+        this._leaveStore = () => { for (const stop of off) stop(); };
+    }
+
+    /** Another conversation shows here, in a store of its own: what the framework holds is still the one before's. */
+    private _showStore(store: ChatStore): void {
+        this._beginConversationSwap();
+        giveStore(this.binding.viewport, store);
+        this._projected = this.binding.getMessages();
+        this._draw(store);
+        // An empty one is about to be filled, or cleared, by whoever gave it: one list for the framework, not two.
+        if (store.headId !== null) this._project();
     }
 
     /** The chat's events go out of the element the app listens to. */
@@ -305,16 +322,9 @@ export class AparteChatHost {
             vp?.configure?.({ layoutTransitionMs: this.options.layoutTransitionMs });
         }
 
-        this._leaveStore();
-        this._store = storeOf(this.binding.viewport) ?? this._store;
-        this._leaveStore = this._store.subscribe((change) => this._onChange(change));
         this._projected = null;
-        this._stopFollowing();
-        this._stopFollowing = this._store.follow(() => this._pull());
-        this._teardown.push(
-            () => { this._leaveStore(); this._stopFollowing(); },
-            this._store.speakThrough(this._say),
-        );
+        this._draw(storeOf(this.binding.viewport) ?? this._store);
+        this._teardown.push(() => this._leaveStore());
         this._installHostMethods(host);
         this._installLifecycleListeners(host);
         this._teardown.push(this._checkpointState.start());
@@ -595,6 +605,7 @@ export class AparteChatHost {
                 if (!this._drawn()) this._report(this._project());
                 return;
             case 'cleared':
+            case 'conversation':
             case 'usage':         // recorded with `aparte-message-done`
                 return;
             case 'step':
@@ -814,7 +825,9 @@ export class AparteChatHost {
         // end. And the composer's Stop (`aparte-abort` for this chat, or for every chat when
         // it names none) stops this stream.
         const { hostId } = this.binding;
-        const emitLifecycleEvent = this._store.say;
+        // The conversation it started in: another may be opened before it ends.
+        const store = this._store;
+        const emitLifecycleEvent = store.say;
         const onAbort = (e: Event): void => {
             const target = ((e as CustomEvent).detail as { targetId?: string } | undefined)?.targetId;
             if ((!target || target === hostId) && this._streamAbort === ac) this.stopTokenStream();
@@ -826,7 +839,7 @@ export class AparteChatHost {
             for (;;) {
                 const res = await Promise.race([iterator.next(), aborted]);
                 if (res === 'aborted' || ac.signal.aborted || res.done) break;
-                this._store.appendText(messageId, res.value);
+                store.appendText(messageId, res.value);
             }
             // The state must carry the text BEFORE the message is marked complete —
             // completion is a structural change, and a consumer reacting to it would
@@ -836,7 +849,7 @@ export class AparteChatHost {
             // a clean end, so a stopped stream left a message the viewport still held
             // as streaming — and everything read-only that hangs off that (the branch
             // arrows, retry, edit of every message) stayed disabled for good.
-            this._store.complete(messageId);
+            store.complete(messageId);
             // Replaced by a newer stream (which stopped this one, then took the slot): the
             // turn in flight is the newer one. Clearing the streaming id, or ending a turn
             // the listeners now follow, would be this loop speaking for it.
@@ -976,6 +989,7 @@ export class AparteChatHost {
         // Bracket notation: these come from the index signature, and consumers
         // compiled with `noPropertyAccessFromIndexSignature` reject dot access.
         offerStore(host, () => this._store);
+        takeStore(host, (store) => this._showStore(store));
         host['appendMessage'] = (m: AparteMessage) => this.appendMessage(m);
         host['updateMessage'] = (id: string, u: Partial<AparteMessage>) => this.updateMessage(id, u);
         host['updateLastMessage'] = (c: string, o?: { append?: boolean }) => this.updateLastMessage(c, o);

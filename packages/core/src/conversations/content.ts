@@ -56,13 +56,22 @@ const isOpen = (c: AparteToolCallSegment): boolean => c.status === 'awaiting-app
  * take the question away from the page that can. Any other move of a call is a change.
  */
 function sameSegments(before: AparteMessage, now: AparteMessage): boolean {
-    if (!same(adoptMessageSegments(before).segments, adoptMessageSegments(now).segments)) return false;
+    return same(adoptMessageSegments(before).segments, adoptMessageSegments(now).segments) && sameCalls(before, now);
+}
+
+/** Of two messages a load reads alike: whether their calls stand where they stood. */
+function sameCalls(before: AparteMessage, now: AparteMessage): boolean {
     const was = callsOf(before);
     return callsOf(now).every((call, i) => {
-        const old = was[i]!;
-        return (call.status === old.status && Boolean(call.queued) === Boolean(old.queued))
+        const old = was[i];
+        return !old || (call.status === old.status && Boolean(call.queued) === Boolean(old.queued))
             || (call.status === 'aborted' && call.abortCause === undefined && isOpen(old));
     });
+}
+/** Whether a call moved, in messages a load reads alike: from its turn to its question, from its question to its run. */
+export function callsMoved(before: readonly AparteMessage[], now: readonly AparteMessage[]): boolean {
+    const was = new Map(before.map((m) => [m.id, m]));
+    return now.some((m) => { const old = was.get(m.id); return old !== undefined && !sameCalls(old, m); });
 }
 
 /** {@link changedFields} for a message, read as a load reads it. */
