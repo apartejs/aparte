@@ -22,6 +22,7 @@
  */
 import { aparteGlobalConfig, type AparteConfig } from '../../config/index.js';
 import { escapeAttr, escapeHtml } from '../../utils/escape.js';
+import { DRAWS_NOTHING, SUBDIVISION_FLAG } from '../../utils/hidden-text.js';
 
 /** The language the block is written in. */
 export const SUGGESTIONS_BLOCK_LANGUAGE = 'suggestions';
@@ -30,21 +31,6 @@ type Reply = string | { label: string; prompt?: string };
 
 /** Runs of whitespace, in any script (a no-break space does not collapse under `nowrap`). */
 const SPACES = /[\p{Z}\s]+/gu;
-/**
- * What a chip cannot be allowed to hold, because it draws nothing or draws something other than
- * what is sent: controls, private-use and unassigned code points, lone surrogates, a blank
- * braille cell, and every default-ignorable code point (zero-width and bidi controls, soft
- * hyphen, fillers, variation selectors, the tag characters a model reads as hidden text) except
- * the joiners and the two emoji variation selectors, whose place `joinersBelong` checks.
- */
-const DRAWS_NOTHING = /[\p{Cc}\p{Co}\p{Cn}\p{Cs}\u2800]|(?!(?:\u200C|\u200D|\uFE0E|\uFE0F))\p{Default_Ignorable_Code_Point}/u;
-/**
- * The three flags written as a tag sequence (England, Scotland, Wales): a black flag, tag
- * characters spelling a region, and a cancel tag. The tag characters are default-ignorable, so
- * they are read as the flag they draw, and only these three: any other run of tag characters is
- * hidden text.
- */
-const SUBDIVISION_FLAG = /\u{1F3F4}\u{E0067}\u{E0062}(?:\u{E0065}\u{E006E}\u{E0067}|\u{E0073}\u{E0063}\u{E0074}|\u{E0077}\u{E006C}\u{E0073})\u{E007F}/gu;
 /**
  * A mark with no letter before it, or five non-spacing marks in a row: a label that overprints.
  * Spacing marks take up their own width and cannot overprint (a Burmese syllable has five marks

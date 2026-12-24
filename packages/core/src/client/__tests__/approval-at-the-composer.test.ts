@@ -100,6 +100,19 @@ afterEach(() => {
 });
 
 describe('the built-in gate asks at the composer', () => {
+    it('writes out what would make the question read as something else', async () => {
+        const { cfg, target } = harness(() => {}, { path: 'invoice_\u202Efdp.exe' });
+        cfg.registerToolDisplay('delete_file', { label: 'Open\u200b', summary: (s) => String(s.toolCall.input['path']) });
+        const turn = run(cfg, target);
+
+        await vi.waitFor(() => expect(document.querySelector('.aparte-approval-panel')).not.toBeNull());
+        expect(document.querySelector('.aparte-elic-message')?.textContent).toBe('Allow Open\\u200B invoice_\\u202Efdp.exe?');
+        expect(document.querySelector('.aparte-approval-args')?.textContent).toContain('"invoice_\\u202Efdp.exe"');
+
+        optionLabelled('Reject').click();
+        await turn;
+    });
+
     // The arguments of a call the model wrote to be approved unread: each one used to reach the
     // tool under a panel that showed no arguments at all, which is what a tool with none shows.
     it.each([

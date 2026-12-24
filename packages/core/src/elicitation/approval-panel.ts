@@ -25,6 +25,7 @@
 
 import type { AparteApprovalOption, AparteApprovalAnswer } from './types.js';
 import { contextConfig } from '../config/config-context.js';
+import { showHidden } from '../utils/hidden-text.js';
 import { holdPointer } from './hold-pointer.js';
 import { optionBody } from './panel.js';
 
@@ -104,7 +105,8 @@ export function buildApprovalPanel(
         argsLabel = el('div', 'aparte-approval-args-label', cfg.t('approvalArgsLabel'));
         argsLabel.id = 'aparte-approval-args-' + (++labelSeq);
         const pre = el('pre', 'aparte-approval-args');
-        pre.textContent = details;
+        // Core's own question has done it already; one that comes from the app has not.
+        pre.textContent = showHidden(details);
         pre.setAttribute('role', 'group');
         pre.setAttribute('aria-labelledby', argsLabel.id);
         // The block scrolls, and in WebKit a scrollable box that is not focusable

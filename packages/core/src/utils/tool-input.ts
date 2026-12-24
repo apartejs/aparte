@@ -1,3 +1,5 @@
+import { showHidden } from './hidden-text.js';
+
 /**
  * A tool call's arguments, as text — one implementation, two surfaces.
  *
@@ -16,10 +18,16 @@
  * is written out: a person approves what the tool receives, never a question with its subject
  * missing.
  *
+ * A character that draws nothing, or turns the text around it, is spelled out (`showHidden`).
+ *
  * The return is TEXT and never markup: both call sites put it on screen through
  * `textContent` or an escaped interpolation, because the arguments are model-authored.
  */
 export function describeToolInput(input: unknown, format?: (input: Record<string, unknown>) => string): string {
+    return showHidden(written(input, format));
+}
+
+function written(input: unknown, format?: (input: Record<string, unknown>) => string): string {
     const isObject = typeof input === 'object';
     if (input == null || (isObject && Object.keys(input).length === 0)) return '';
     // A host's own reading of its tool's arguments (`registerToolInputFormatter`); one that
