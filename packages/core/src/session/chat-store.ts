@@ -132,8 +132,8 @@ export interface ChatKeeper {
      * or ended it. What it returns gives it back. `begun`: this one was, and only whoever is at work on it counts.
      */
     reserve(messageId: string, call: PausedCall, begun?: boolean): Promise<(() => void) | null>;
-    /** The yes that {@link claim} wrote is taken back: the reply was stopped before the tool ran. */
-    takeBack(messageId: string, toolCallId: string): Promise<void>;
+    /** The yes that {@link claim} wrote is taken back: the reply was stopped before the tool ran. `asks`: by the page, and the question stands. */
+    takeBack(messageId: string, toolCallId: string, asks?: boolean): Promise<void>;
     /**
      * Take the right to go on with a reply that failed: `null` when another page is going on with it, or has,
      * or wrote after it. What it returns gives the right back.

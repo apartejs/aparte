@@ -324,6 +324,9 @@ export class AparteClient {
     /**
      * Stop answering: abort the reply in flight, take this client's `keyResolver` off the
      * config, and remove the listeners.
+     *
+     * It is the page that goes, and not the person who presses Stop, which is {@link abort}: what a kept
+     * conversation left to answer is asked again when it is opened.
      */
     stop(): void {
         // Abort what is in flight, not just the listeners.
@@ -336,7 +339,8 @@ export class AparteClient {
         //
         // Before the early return: a client that was never `start()`ed can still
         // have a stream, because `_handleSend` can be invoked directly.
-        for (const session of [...this._busy.keys()]) session.stop();
+        // By the page: its client goes, often a breath before its chat, and nobody pressed Stop.
+        for (const session of [...this._busy.keys()]) session.stop('page');
         if (this._started) startedClients().delete(this._started);
         this._started = null;
         // Before the early return as well: the key source is put on the config in

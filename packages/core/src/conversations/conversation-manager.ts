@@ -617,7 +617,7 @@ export class AparteConversationManager {
         const isFirstUserMsg =
             msg.role === 'user' &&
             !msg.compaction &&
-            conv.messages.every(m => m.role !== 'user' || m.compaction);
+            conv.messages.every(m => m.id === msg.id || m.role !== 'user' || m.compaction);
 
         // The title provider may take its time (a model loads on the first send), and
         // the reply streams meanwhile: the record is read AGAIN after the await, or the

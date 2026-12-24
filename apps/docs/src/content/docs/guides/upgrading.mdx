@@ -160,6 +160,9 @@ In TypeScript, a `Record` with a key for each value has one to add, and the comp
 `interrupted`, and `unread` for `AparteConversationStatus`, the conversation whose reply ended while another
 one was open.
 
+`client.stop()` is the page that goes, so a reply it cuts reads `'page'`, and what waited for an answer is asked
+again. A Stop button of yours calls `client.abort()`.
+
 ### A chat taken off the page cuts its reply
 
 A chat unmounted in the middle of a reply stops it and saves what had arrived, marked as interrupted. So does a

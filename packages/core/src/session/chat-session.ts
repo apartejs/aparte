@@ -268,7 +268,7 @@ export class ChatSession {
         this.waits.stop();
     }
     private _cut(own: AbortController, why: 'user' | 'page'): void {
-        if (this._live.get(own) === null) this._live.set(own, why);
+        if (this._live.get(own) === null) { this._live.set(own, why); if (why === 'page') this._left.add(own); }
         own.abort();
     }
 
@@ -327,6 +327,8 @@ export class ChatSession {
     /** Says to the store that nothing of this chat is under way any more. */
     private _rest: (() => void) | null = null;
 
+    /** The actions the page cut, over or not: what the store answers late is still theirs. */
+    private readonly _left = new WeakSet<AbortController>();
     /** The reply of each action that still reads a key or a file: it is in the chat, and nothing writes it yet. */
     private readonly _starting = new Map<AbortController, string>();
 
@@ -1272,11 +1274,13 @@ export class ChatSession {
                 };
                 const messages = this._resumeMessages(messageId, baseRequest.messages);
                 const { segments, deferredCalls } = this._store.getMessage(messageId) ?? {};
+                // It has not left: cut before it does, the calls stand as they stood, at once, for whoever saves them then.
+                const putBack = (): void => { this._store.update(messageId, { segments, deferredCalls } as Partial<AparteMessage>); };
+                own.signal.addEventListener('abort', putBack, { once: true });
                 this._spendPause(messageId, outcomes);
                 await this._told(own.signal);
+                own.signal.removeEventListener('abort', putBack);
                 if (own.signal.aborted) {
-                    // It never left: the calls stand as they stood.
-                    this._store.update(messageId, { segments, deferredCalls } as Partial<AparteMessage>);
                     this._closeOpenCalls(messageId);
                     this._ports.emitLifecycleEvent('aparte-message-aborted', { messageId });
                     break;
@@ -1816,6 +1820,7 @@ export class ChatSession {
         // The store does not answer: the person did, and the chat goes on as with none at all.
         const refused = (error: unknown): void => this._ports.warn(`[aparte] The answer about "${name}" could not be written; a reload may ask again.`, error);
         const mayHaveRun = this._reopened.get(id)?.state === 'may-have-run';
+        const own = [...this._live.keys()].at(-1);
         let given = false;
         this._taking.add(id);
         const claimed = async (): Promise<boolean> => {
@@ -1834,7 +1839,8 @@ export class ChatSession {
             // Stopped meanwhile: it has not run, and a yes left on it would say that it may have.
             if (signal.aborted && !given && allow && !mayHaveRun && row && !row.deferred) {
                 this._store.updateSegment(messageId, row.id, { approved: undefined, mayHaveRun: undefined } as unknown as Partial<AparteSegment>);
-                await keeper.takeBack(messageId, id).catch(refused);
+                // Cut by the page, nobody gave it up: it is a question again, for whoever opens the conversation.
+                await keeper.takeBack(messageId, id, own !== undefined && this._left.has(own)).catch(refused);
             }
             if (signal.aborted) {
                 this._claims.delete(id);
@@ -2054,7 +2060,11 @@ export class ChatSession {
             await keeper?.save();
             return true;
         };
+        // Until it is written the tool has not begun: cut before, it says so at once, for whoever saves the reply then.
+        const putBack = (): void => this._stand(messageId, p, {});
+        signal.addEventListener('abort', putBack, { once: true });
         const mine = await this._inTime(taken(), signal).catch(() => true);
+        signal.removeEventListener('abort', putBack);
         gone = true;
         if (mine === false) return false;
         if (!signal.aborted) this._stand(messageId, p, { begun: true });

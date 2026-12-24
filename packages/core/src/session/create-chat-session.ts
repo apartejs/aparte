@@ -317,9 +317,10 @@ export function sessionOver(options: AparteSessionOptions, given?: ChatParts): A
         },
         dispose() {
             if (disposed) return;
+            // Cut first: what had not left is put back at once, and that is what its conversation keeps.
+            turn.stop('page');
             for (const run of [...ends]) run();
             disposed = true;
-            turn.stop('page');
             cancel?.();
             snapshot = null;
             for (const release of held) release();
