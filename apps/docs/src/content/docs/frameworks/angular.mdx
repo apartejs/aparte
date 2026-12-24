@@ -100,6 +100,12 @@ which fires after, for a side effect.
 What you take out of the list is taken out of the conversation, and is not sent to the model again.
 To hide a message, hide it when you draw it.
 
+## Give it a session
+
+To send, stop or answer from your own code, or to let a reply go on while no component shows it, give the
+chat a session. `injectChatSession` makes one that lives as long as the component, and
+[A chat as an object](/guides/chat-session/#in-a-framework) shows it with a conversation that is saved.
+
 ## Stream a model
 
 `provideAparte` registers the providers at bootstrap and starts the client — `autoConnect`, on by
