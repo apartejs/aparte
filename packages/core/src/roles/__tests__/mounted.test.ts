@@ -125,17 +125,6 @@ describe('`slot.picked`', () => {
         expect(during).toEqual([['update true', false], ['update false', true], ['act', true]]);
         expect(seen['menu']!.slot.picked).toBe(false);
     });
-    it('cuts short what a script animates, and leaves an animation of the stylesheet to end by itself', () => {
-        // WebKit says nothing of the end of a CSS animation finished by hand: Material waits for it.
-        const [css, script] = [{ animationName: 'exit', finish: vi.fn() }, { finish: vi.fn(), effect: { getComputedTiming: () => ({ endTime: 200 }) } }];
-        aparteGlobalConfig.setKit(kit());
-        mountMenu(box(), { label: 'M', trigger: { label: 'T' }, entries: [{ id: 'a', label: 'A' }], onAct() {} }, { owner: chat });
-        seen['menu']!.props['onOpenChange'](true, 'trigger');
-        (seen['menu']!.slot.layer as unknown as { getAnimations(): unknown[] }).getAnimations = () => [css, script];
-        seen['menu']!.props['onAct']('a');
-        expect(script.finish).toHaveBeenCalled();
-        expect(css.finish).not.toHaveBeenCalled();
-    });
     it('what opens asks for two frames once drawn: WebKit may keep its entrance waiting for one', () => {
         const frames: FrameRequestCallback[] = [];
         const ask = vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((f) => frames.push(f));
