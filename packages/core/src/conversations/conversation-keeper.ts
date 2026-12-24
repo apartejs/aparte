@@ -231,6 +231,8 @@ export class ConversationKeeper implements ChatKeeper {
         return () => { if (this._chat === held) this.back(chat, manager); };
     }
 
+    /** The store refused a write of it, and waits for the next one. */
+    get owed(): boolean { return this._id !== null && this._manager()?.owes(this._id) === true; }
     /** The question of the last message is on its way to the store: what is shown is ahead of what is saved. */
     get arriving(): boolean { return this._creating !== null; }
     /** The first message is on its way, with the conversation it creates: what must be on the disk waits for it. */

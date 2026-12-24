@@ -197,7 +197,7 @@ export class AparteConversationController {
         if (row && !row.archivedAt) return;
         // Whatever runs in it is cut before the binding is cleared, a turn that still reads a key or a file
         // included: left alone, it would ask the model, run its tools and put its questions in the emptied chat.
-        const cut = this._midStreamWorthSaving();
+        const cut = this._writingNow();
         if (this._isStreaming || chatStoreNear(this._binding.host)?.busy) this._cut();
         // Archived, it can be opened again: the reply under way is saved as it stands, as when the chat is left.
         // And what waits, or is being typed, is put away with it.
@@ -251,7 +251,7 @@ export class AparteConversationController {
         return {
             messages: () => left()?.getMessages() ?? binding.getMessages(),
             tree: () => (left() ?? binding).exportTree?.(),
-            writing: () => (this._midStreamWorthSaving() ? this._turnMessage : null),
+            writing: () => this._writingNow(),
             show: (id) => (this._activeId === id ? this._openConversation(id) : undefined),
             named: (id) => { const mine = store ?? chatStoreNear(binding.host); if (mine) mine.conversationId = id; },
         };
@@ -316,7 +316,7 @@ export class AparteConversationController {
         if (!answers && !creating) return false;
         const keeper = this._keeper;
         const paused = this._turn?.status === 'waiting';
-        const cut = this._midStreamWorthSaving() ? this._turnMessage : null;
+        const cut = this._writingNow();
         // As it stands, before anything moves.
         const over = !answers && !paused;
         if (answers) keeper.write(keeper.writing(), true).catch(notSaved);
@@ -766,6 +766,8 @@ export class AparteConversationController {
         // closing (a reload): the reply being written is saved as it stands.
         this._stopHearingThePage = onPageLeaves(() => {
             this._keeper.writeNow();
+            // What the store refused, and nobody has asked it again since.
+            if (this._keeper.owed) this._persistActive();
             this._stashOpenDraft();
         });
 
@@ -873,7 +875,7 @@ export class AparteConversationController {
         if (store?.keeper === this._keeper) store.keeper = null;
         // The reply of a session the app gave goes on, and is kept by it: it is the app's.
         if (!givenSession(this._binding.host)) {
-            const id = this._openId(), cut = this._midStreamWorthSaving() ? this._turnMessage : null;
+            const id = this._openId(), cut = this._writingNow();
             // It has left (`utils/held-chats.ts`), and nobody would answer what its tools ask. Now, and not a moment
             // later: another controller may take the chat over at once.
             store?.stop('page');
@@ -1134,7 +1136,7 @@ export class AparteConversationController {
             // here, whenever its aborted event comes; a paused one survives the switch
             // (see a-paused-turn-survives-a-switch), so its conversation keeps waiting.
             // Read before the turn is let go: a running reply with something in it.
-            const cut = this._midStreamWorthSaving();
+            const cut = this._writingNow();
             if (this._turn?.status === 'waiting') this._turn = null;
             else this._setTurn(null);
             // Cut, then saved at once (user message + partial assistant reply): what had not left yet is put
@@ -1389,18 +1391,20 @@ export class AparteConversationController {
      * Saves the open conversation. `interrupted`: the reply being written is saved as
      * interrupted (`AparteMessage.interrupted`) — the page is going, or the chat is.
      */
-    private _persistActive(interrupted = false): void {
+    /** `cut`: the reply that is interrupted, read before it was ({@link _writingNow}): an app's own loop may end it at once. */
+    private _persistActive(cut: string | null = null): void {
         if (givenSession(this._binding.host)) return;
-        // Only a running turn's reply is interrupted: a paused one is saved with its pause,
-        // which comes back after a reload.
-        this._keeper.write(interrupted && this._turn?.status !== 'waiting' ? this._turnMessage : null).catch(notSaved);
+        this._keeper.write(cut).catch(notSaved);
     }
 
-    /** Whether a reply is being written, with something in it to keep. */
-    private _midStreamWorthSaving(): boolean {
-        if (!this._isStreaming || !this._turnMessage || this._turn?.status === 'waiting') return false;
+    /**
+     * The reply being written, with something in it to keep. Only a running turn's: a paused one is saved with its
+     * pause, which comes back after a reload.
+     */
+    private _writingNow(): string | null {
+        if (!this._isStreaming || !this._turnMessage || this._turn?.status === 'waiting') return null;
         const reply = this._binding.getMessages().find((m) => m.id === this._turnMessage);
-        return Boolean(reply && ((reply.content ?? '').trim() || reply.segments?.length));
+        return reply && ((reply.content ?? '').trim() || reply.segments?.length) ? reply.id : null;
     }
 
     /**

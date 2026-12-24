@@ -625,10 +625,9 @@ export class AparteConversationManager {
             !msg.compaction &&
             conv.messages.every(m => m.id === msg.id || m.role !== 'user' || m.compaction);
 
-        // The title provider may take its time (a model loads on the first send), and
-        // the reply streams meanwhile: the record is read AGAIN after the await, or the
-        // write would carry the snapshot from before it — the reply and the tree gone.
-        const title = isFirstUserMsg ? await this._title(msg) : null;
+        // The first words, until the provider has a title: it may take its time (a model loads on the first send), and
+        // a page closed meanwhile keeps the question.
+        const title = isFirstUserMsg ? this._autoTitle(msg) : null;
         const fresh = this._find(convId);
         if (!fresh) return;
         const present = fresh.messages.some(m => m.id === msg.id);
@@ -650,6 +649,10 @@ export class AparteConversationManager {
         this._replace(updated);
         await this._write(updated, fresh);
         this._notify();
+        if (ours === null || !this._titleProvider) return;
+        const made = await this._title(msg);
+        // Named by the person while its title was made: the name is theirs.
+        if (this._find(convId)?.autoTitle && await this._meta(convId, (c) => ({ ...c, title: made }), undefined)) this._notify();
     }
 
     /**
