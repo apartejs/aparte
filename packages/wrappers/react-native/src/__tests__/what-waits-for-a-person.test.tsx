@@ -5,7 +5,7 @@ import { StyleSheet, Text } from 'react-native';
 import { createScenarioProvider, scenarioSubagentTool, type ScenarioTurn } from '@aparte/provider-scenario';
 import { createChatSession, linkConversation, type AparteChatSession, type AparteLogicConfig, type AparteSegment, type AparteWaitingQuestion } from '@aparte/core/logic';
 import { AparteChat, useChatSession } from '../index.js';
-import { W, asks, row, App, config, killed, managerOn, memory, onDisk, only, press, say, settle, toolRow } from './harness.js';
+import { W, asks, row, App, config, killed, managerOn, memory, onDisk, only, press, say, settle, toolRow, wait as pause } from './harness.js';
 
 /** The app opens a second time, on what the first left on the disk. */
 const reopen = async (disk: ReturnType<typeof memory>, onRun: () => void): Promise<void> => {
@@ -71,7 +71,7 @@ test('killed after the yes, before the end: it says the tool may have run, and a
     await screen.findByLabelText(W.sendButton);
 });
 
-test('two presses on Approve: one run', async () => {
+test('two presses on the yes: one run', async () => {
     const onRun = jest.fn();
     await render(<AparteChat session={createChatSession({ config: config({ onRun }) })} />);
     await say('weather');
@@ -170,6 +170,45 @@ test("a tool's line says what became of it, and shows nothing raw", async () => 
     await waitFor(() => expect(screen.getAllByText('It is 14 °C.')).toHaveLength(2));
     expect(screen.queryByRole('alert')).toBeNull();
     warn.mockRestore();
+});
+
+/** A tool that writes when the test says so, and ends when it says so. */
+async function aToolThatWrites(): Promise<{ write(text: string): Promise<void>; end(): Promise<void> }> {
+    const chat = config();
+    let held: { write(text: string): void; end(): void } | undefined;
+    chat.registerTool({ name: 'weather', description: 'w', inputSchema: { type: 'object', properties: {} } }, (call, _signal, context) => new Promise((resolve) => {
+        held = { write: (text) => context?.run?.output(text), end: () => { resolve({ toolCallId: call.id, content: 'grey' }); } };
+    }));
+    await render(<AparteChat session={createChatSession({ config: chat })} />);
+    await say('weather');
+    await waitFor(() => expect(held).toBeDefined());
+    expect(screen.getByText(row('weather', W.toolRunning))).toBeOnTheScreen();
+    // Shown at most every 50 ms.
+    return { write: (text) => act(async () => { held!.write(text); await pause(60); }), end: () => act(async () => { held!.end(); await pause(20); }) };
+}
+
+test('what a tool writes is read while it runs, its last lines, and nothing raw once it ended', async () => {
+    const tool = await aToolThatWrites();
+    await tool.write('line 1\nline 2');
+    expect(await screen.findByText('line 1\nline 2')).toBeOnTheScreen();
+    await tool.write(`\n${Array.from({ length: 18 }, (_, i) => `line ${i + 3}`).join('\n')}\n`);
+    expect(await screen.findByText(Array.from({ length: 8 }, (_, i) => `line ${i + 13}`).join('\n'))).toBeOnTheScreen();
+    await tool.end();
+    expect(await screen.findByText('It is 14 °C.')).toBeOnTheScreen();
+    expect(screen.getByText(row('weather', W.toolCompleted))).toBeOnTheScreen();
+    expect(screen.queryByText(/line|grey/)).toBeNull();
+});
+
+test('a tool that was stopped keeps what it had written, however long its line', async () => {
+    const tool = await aToolThatWrites();
+    await tool.write(`${'😀'.repeat(3000)} step 2 of 10`);
+    await screen.findByText(/step 2 of 10$/);
+    await press(W.stopButton);
+    await screen.findByLabelText(W.sendButton);
+    expect(screen.getByText(row('weather', W.toolStopped))).toBeOnTheScreen();
+    const shown = screen.getByText(/step 2 of 10$/).props.children as string;
+    expect(shown.length).toBeLessThan(2001);
+    expect(shown).toMatch(/^😀/u);
 });
 
 test("a sub-agent's call has no row in the thread: it is asked under it, with the sub-agent's name", async () => {

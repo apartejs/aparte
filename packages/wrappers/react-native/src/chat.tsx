@@ -104,11 +104,19 @@ function questionOf(session: AparteChatSession, wait: AparteWaiting): string {
         .replace('{agent}', () => wait.agent?.name ?? '');
 }
 
-/** One line: what is called, and what becomes of it. What it answered is for the app to draw (`renderSegment`), never shown raw. */
+/** What a call has written, as a phone has room for: its last eight lines, never opening on half a character. */
+const lastLines = (text: string): string => text.slice(-2000).replace(/^[\uDC00-\uDFFF]/, '').trimEnd().split('\n').slice(-8).join('\n');
+
+/**
+ * One line: what is called, and what becomes of it. Under it, what the tool writes for the person while it
+ * runs (`context.run.output`), and what it had written when it was cut. What it answered was written for
+ * the model: the app draws it (`renderSegment`), it is never shown raw.
+ */
 function ToolCall({ messageId, segment }: { messageId: string; segment: AparteToolCallSegment }): ReactNode {
     const t = useTheme();
     const { session } = useShared();
     const wait = useSessionSnapshot(session).waiting.find((one) => isRowOf(one, messageId, segment)) as AparteWaitingApproval | undefined;
+    const wrote = segment.status === 'pending' || segment.status === 'aborted' ? lastLines(segment.result ?? '') : '';
     return (
         <View style={wait && [styles.box, { borderColor: t.accent }]}>
             <Text style={{ color: t.text, fontSize: 16 }}>
@@ -116,6 +124,7 @@ function ToolCall({ messageId, segment }: { messageId: string; segment: AparteTo
                 <Text style={{ color: segment.status === 'failed' ? t.danger : t.muted }}>{stateOf(session, segment)}</Text>
             </Text>
             {wait ? <Approval wait={wait} /> : null}
+            {wrote ? <Code text={wrote} /> : null}
         </View>
     );
 }

@@ -127,8 +127,9 @@ export function Chat({ session }: { session: AparteChatSession }) {
   is given the same data as a [kit on the web](/guides/your-own-kit/); one you leave out is drawn bare.
   Write the object outside your component, or each render brings new ones.
 - **`renderSegment`** — a part of a reply: a tool's result, a card. Return `undefined` for ours. Our line
-  for a tool says its name and what became of it, never what it answered. A call that waits for a yes is
-  always ours.
+  for a tool says its name and what became of it, never what it answered. While the tool runs, the last
+  lines of [what it writes](/guides/tools/#show-what-a-tool-writes-while-it-runs) show under it. A call
+  that waits for a yes is always ours.
 - **`markdown`** — the text. It is given one block at a time (a paragraph, a list, a code block), so what
   is being read stays in place while the rest arrives. Ours draws headings, lists, tables as lines, quotes,
   code, bold, italic, and links to the web or to an e-mail address.
