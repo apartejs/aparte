@@ -88,6 +88,15 @@ function markDerivedSegments<T extends object>(message: T): T {
     return message;
 }
 
+/** Whether `given` is `ours` as it stood earlier, while it was being written: the same words and parts, or their beginning. */
+function isBehind(given: AparteMessage, ours: AparteMessage): boolean {
+    if (!given.isStreaming && given.status !== 'streaming' && given.status !== 'pending') return false;
+    const starts = (now: unknown, then: unknown): boolean => (typeof now === 'string' && typeof then === 'string' ? now.startsWith(then) : (now ?? '') === (then ?? ''));
+    const text = (s: AparteSegment | undefined): unknown => (s as { content?: unknown } | undefined)?.content;
+    return starts(ours.content, given.content)
+        && (given.segments ?? []).every((s, i) => ours.segments?.[i]?.id === s.id && starts(text(ours.segments[i]), text(s)));
+}
+
 /** A copy of a message, for a caller whose object must stay its own. */
 export function copyOfMessage(message: AparteMessage): AparteMessage {
     const copy = { ...message };
@@ -213,6 +222,8 @@ export class ChatStore implements ChatWrites {
 
     private _hidden = false;
     private readonly _seats = new Set<(chat: object | null) => void>();
+    /** Made for a chat whose owner empties or fills it right after: that is when it says so, and not when it is given. */
+    toFill = false;
     /** Hidden, and kept: its reply goes on, or a message waits for the person to come back. */
     goesOn = false;
     /** No chat of the page shows these messages any more. */
@@ -353,8 +364,12 @@ export class ChatStore implements ChatWrites {
 
     // ── write: messages ────────────────────────────────────────────────────
 
+    /** The messages whose words were last written here, and not by the parent's list. */
+    private readonly _written = new Set<string>();
+
     /** Every change of a message goes through here: another object takes its place. */
     private _put(before: AparteMessage, updates: Partial<AparteMessage>): void {
+        this._written.add(before.id);
         const next = { ...before, ...updates };
         if (hasDerivedSegments(before)) markDerivedSegments(next);
         replaceMessage(this._repo, before.id, next);
@@ -615,7 +630,14 @@ export class ChatStore implements ChatWrites {
                 // Whether it streams is the tree's to say: a parent's copy may be a write behind.
                 const { isStreaming } = known.message;
                 let message = given;
-                if (given.isStreaming !== isStreaming) {
+                if (this._written.has(given.id) && isBehind(given, known.message)) {
+                    // A copy of the reply as it stood while it was being written: what came since stays, with
+                    // what the parent put on it. A parent that has more, or other words, is taken at its word.
+                    message = { ...given, ...known.message, ...(given.metadata ? { metadata: given.metadata } : {}) };
+                } else {
+                    this._written.delete(given.id);
+                }
+                if (message.isStreaming !== isStreaming) {
                     message = { ...given };
                     if (isStreaming === undefined) delete message.isStreaming;
                     else message.isStreaming = isStreaming;
@@ -623,15 +645,22 @@ export class ChatStore implements ChatWrites {
                 if (known.parentId === parentId) replaceMessage(this._repo, given.id, message);
                 else this._repo.addOrUpdateMessage(parentId, message);
             }
-            this._repo.switchToBranch(given.id);
+            this._repo.chooseBranch(given.id);
             parentId = given.id;
         }
-        for (const gone of path.reverse()) if (!kept.has(gone.id)) this._repo.resetHead(gone.id);
+        // The end of the path once, and not at each step: it is walked to.
+        if (parentId !== null) this._repo.switchToBranch(parentId);
+        for (const gone of path.reverse()) {
+            if (kept.has(gone.id)) continue;
+            this._written.delete(gone.id);
+            this._repo.resetHead(gone.id);
+        }
     }
 
     clear(): void {
         this._tree.clear();
         this.leftOpen.clear();
+        this._written.clear();
         this._emit({ type: 'cleared' });
     }
 
