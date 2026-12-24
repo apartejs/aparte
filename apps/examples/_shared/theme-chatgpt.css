@@ -201,6 +201,15 @@
 .aparte-message[data-role="user"] .aparte-attachments {
   justify-content: flex-end;
 }
+/* So does what goes with it: its buttons, and the arrows between its versions. */
+.aparte-message[data-role="user"] .aparte-footer {
+  inset-inline-end: 0;
+  justify-content: flex-end;
+}
+/* The arrows on the edge itself: the buttons, which show on hover only, before them. */
+.aparte-message[data-role="user"] .aparte-action-bar {
+  order: -1;
+}
 
 /* The composer pill: measured 768 × 52, 1px emphasis border, a soft double shadow in
    light and a 1px inset highlight in dark, 7px 10px inside. */
