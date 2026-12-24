@@ -212,6 +212,10 @@ export class AparteConversationController {
             }
         }
         this._keeper.opened(null);
+        // It was still being read: what is said from now on begins another one, and does not wait for it.
+        this._reading = null;
+        const store = chatStoreNear(this._binding.host);
+        if (store) store.opening = null;
         // The manager keeps an archived one, its files included: their URLs stay good.
         this._binding.clearMessages({ revokeAttachments: !row });
         // Deleted while its messages were on their way: the fetch sees the id gone
@@ -842,14 +846,13 @@ export class AparteConversationController {
      * writes is nobody's word: once it has ended, the conversation is read again, and what was left open is asked again.
      */
     private _takeBack(): void {
-        const { _keeper: keeper, _binding: { host } } = this;
-        const store = chatStoreNear(host), back = (): void => { if (this._bound && this._keeper === keeper) keeper.back(this._shown(), () => this._manager()); };
+        const { _keeper: keeper, _binding: { host } } = this, store = chatStoreNear(host);
+        const back = (): void => {
+            if (!this._bound || this._keeper !== keeper || !keeper.back(this._shown(), () => this._manager())) return;
+            void keeper.reload(() => !store?.busy).catch(notSaved);
+        };
         if (!store?.busy) { back(); return; }
-        const off = store.onRest(() => {
-            off();
-            back();
-            if (this._bound && this._keeper === keeper) void keeper.reload(() => !store.busy).catch(notSaved);
-        });
+        const off = store.onRest(() => { off(); back(); });
     }
 
     /** Takes the open-conversation reader off the host (see `bind`). */

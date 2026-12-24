@@ -214,12 +214,13 @@ export class ConversationKeeper implements ChatKeeper {
      * wrote there meanwhile. Not what the cut drew since in a reply it left open (a question closed), which is
      * nobody's word: that reply is taken as it stands, and what was kept of it stays.
      */
-    back(chat: KeptChat, manager: () => AparteConversationManager | undefined): void {
+    back(chat: KeptChat, manager: () => AparteConversationManager | undefined): boolean {
         this._gone = false;
         this.follow(chat, manager);
-        if (this._id === null || !treeOf(this._base).messages.some(({ message }) => isLeftOpen(message))) return;
+        if (this._id === null || !treeOf(this._base).messages.some(({ message }) => isLeftOpen(message))) return false;
         const now = new Map(treeOf(this._mine(null)).messages.map(({ message }) => [message.id, message] as const));
         this._base = withMessages(this._base, (m) => (isLeftOpen(m) ? now.get(m.id) ?? m : m));
+        return true;
     }
 
     /** The turn is cut under a chat that stays (its client goes, and another may come): its {@link last} word, until it is {@link back}. */
