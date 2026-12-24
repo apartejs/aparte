@@ -1,0 +1,551 @@
+/* Cyberpunk: a machine's display, at night, in the rain. Two colours that clash, each with a job:
+   magenta is the person and what acts, cyan is the machine and what answers. Cut corners, codes, hatching, tight. */
+:where([data-aparte-skin="cyberpunk"], [data-aparte-skin="cyberpunk"] [data-aparte-theme]):not(aparte-none) {
+  color-scheme: dark;
+  --aparte-bg: #050912;
+  --aparte-surface-1: #0b1424;
+  --aparte-surface-2: #13213a;
+  --aparte-text: #d8e8f8;
+  --aparte-text-muted: #8da7c6;
+  --aparte-neutral: #a6bdd8;
+  --aparte-border: #24395a;
+  --aparte-primary: #ff4a9e;
+  --aparte-primary-hover: #ff78b7;
+  --aparte-on-primary: #1a0010;
+  --aparte-secondary: #2fe0f7;
+  --aparte-info: #2fe0f7;
+  --aparte-success: #3df0a4;
+  --aparte-warning: #ffb04a;
+  --aparte-error: #ff7566;
+  --aparte-error-solid: #ff7566;
+  --aparte-error-text: #ffa79c;
+  --aparte-error-bg: #1d0d12;
+  --aparte-error-border: #7d322e;
+  --aparte-ink-l: 0.82;
+  --aparte-skin-hot: #ff4a9e;
+  --aparte-skin-cold: #2fe0f7;
+  --aparte-skin-hatch: repeating-linear-gradient(135deg, currentColor 0 2px, transparent 2px 6px);
+  /* the rain, and the two lights of the street */
+  --aparte-skin-street: repeating-linear-gradient(101deg, rgb(150 205 255 / .024) 0 1px, transparent 1px 9px), radial-gradient(58% 24rem at 100% -4rem, rgb(47 224 247 / .13), transparent), radial-gradient(52% 22rem at 0% 100%, rgb(255 74 158 / .14), transparent);
+  --aparte-on-intent: #14100a;
+  --aparte-message-content-bg-assistant: transparent;
+  --aparte-photo-bg: #dedad5;
+  --aparte-raised-share: 18%;
+  --aparte-paper: #c4d3e2;
+  --aparte-scrim: rgb(2 5 11 / .74);
+  --aparte-shadow-rest: none;
+  --aparte-shadow-composer: none;
+  --aparte-shadow-relief: none;
+  --aparte-shadow-float: 0 0 0 1px #050912, 0 18px 44px -8px #000;
+  --aparte-menu-shadow: var(--aparte-shadow-float);
+  --aparte-popover-shadow: var(--aparte-shadow-float);
+  --aparte-select-shadow: var(--aparte-shadow-float);
+  --aparte-tooltip-shadow: var(--aparte-shadow-float);
+  --aparte-scroll-btn-shadow: none;
+  --aparte-composer-overlay-shadow: var(--aparte-shadow-float);
+  --aparte-code-token-keyword: #ff78b7;
+  --aparte-code-token-string: #3df0a4;
+  --aparte-code-token-string-expression: #3df0a4;
+  --aparte-code-token-constant: #ffb04a;
+  --aparte-code-token-function: #2fe0f7;
+  --aparte-code-token-link: #2fe0f7;
+}
+
+:where([data-aparte-skin="cyberpunk"], [data-aparte-skin="cyberpunk"] :where([data-aparte-theme], [data-aparte-host], [data-aparte-chat], aparte-chat)):not(aparte-none) {
+  --aparte-font-family: Bahnschrift, 'DIN Alternate', 'Roboto Condensed', 'Arial Narrow', system-ui, sans-serif;
+  --aparte-skin-mono: 'Cascadia Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --aparte-app-header-height: 46px;
+  --aparte-radius-unit: 0px;
+  --aparte-radius-full: 0px;
+  --aparte-space-unit: 1.8px;
+  --aparte-font-scale: 1.04;
+  --aparte-line-height-loose: 1.58;
+  --aparte-border-focus: var(--aparte-skin-cold);
+  --aparte-input-border: var(--aparte-border);
+  --aparte-input-focus-border: var(--aparte-skin-cold);
+  --aparte-border-control: #35507a;
+  --aparte-line: rgb(120 170 225 / .24);
+  --aparte-tint: rgb(80 170 230 / .08);
+  --aparte-tint-strong: rgb(80 170 230 / .16);
+  --aparte-sidebar-bg: transparent;
+  --aparte-message-content-bg-user: transparent;
+  --aparte-code-bg: var(--aparte-surface-1);
+  --aparte-code-header-bg: transparent;
+  --aparte-conv-item-bg-active: rgb(47 224 247 / .13);
+  --aparte-conv-item-bg-hover: var(--aparte-tint);
+}
+
+[data-aparte-skin="cyberpunk"] {
+  .aparte-app-shell {
+    background: var(--aparte-skin-street), var(--aparte-bg);
+  }
+
+  .aparte-app-shell aparte-chat,
+  .aparte-app-shell [data-aparte-chat] {
+    background: none;
+  }
+
+  /* cut corners, where the browser can cut a border; elsewhere the corner stays square */
+  /* labels of a machine */
+  .aparte-conv-group__label,
+  .aparte-menu__label,
+  .aparte-code-language,
+  .aparte-tool-part-label,
+  :is(.aparte-segment-content, .aparte-content) th {
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    font-size: var(--aparte-font-size-xs);
+    font-weight: 400;
+    color: var(--aparte-skin-cold);
+  }
+
+  .aparte-conv-group__label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .aparte-conv-group__label::after {
+    content: '';
+    flex: 1;
+    block-size: 1px;
+    background: var(--aparte-border);
+  }
+
+  .aparte-sidebar {
+    border-inline-end: 1px solid var(--aparte-border);
+  }
+
+  .aparte-sidebar[data-drawer] {
+    background: var(--aparte-bg);
+  }
+
+  .aparte-sidebar__footer {
+    border-color: var(--aparte-border);
+  }
+
+  .aparte-sidebar__brand,
+  .aparte-app-header__title,
+  .aparte-launcher__heading > :first-child {
+    text-transform: uppercase;
+    letter-spacing: .045em;
+    font-weight: 600;
+  }
+
+  .aparte-app-header {
+    background: none;
+    border: 0;
+    position: relative;
+  }
+
+  .aparte-app-header::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    block-size: 1px;
+    background: linear-gradient(90deg, var(--aparte-skin-cold) 0 72px, var(--aparte-border) 72px);
+  }
+
+  /* the open conversation: a cold bar */
+  .aparte-conv-item--active {
+    color: #fff;
+  }
+
+  .aparte-conv-item--active::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    inline-size: 3px;
+    background: var(--aparte-skin-cold);
+  }
+
+  /* what the person says: a hot plate, cut twice, hatched on its edge, with its hour above */
+  .aparte-message[data-role="user"] .aparte-message-content {
+    --c: 13px;
+    position: relative;
+    isolation: isolate;
+    padding: 9px 20px 10px 26px;
+    color: #ffeaf4;
+    background: var(--aparte-skin-hot);
+    clip-path: polygon(0 0, calc(100% - var(--c)) 0, 100% var(--c), 100% 100%, var(--c) 100%, 0 calc(100% - var(--c)));
+  }
+
+  .aparte-message[data-role="user"] .aparte-message-content::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 1px;
+    background: linear-gradient(#200a1e, #200a1e) 9px 0 / 100% 100% no-repeat, repeating-linear-gradient(135deg, #ff4a9e 0 2px, #200a1e 2px 6px);
+    clip-path: polygon(0 0, calc(100% - var(--c) + .5px) 0, 100% calc(var(--c) - .5px), 100% 100%, calc(var(--c) - .5px) 100%, 0 calc(100% - var(--c) + .5px));
+  }
+
+  .aparte-message[data-role="user"][data-editing] .aparte-message-content {
+    clip-path: none;
+    background: none;
+    padding: 0;
+  }
+
+  .aparte-message[data-role="user"][data-editing] .aparte-message-content::before {
+    display: none;
+  }
+
+  /* its code is the real hour, in the machine's hand */
+  .aparte-message[data-role="user"]:not([data-editing]) .aparte-header {
+    display: flex;
+    justify-content: flex-end;
+    margin-block-end: 3px;
+  }
+
+  .aparte-message[data-role="user"] .aparte-name {
+    display: none;
+  }
+
+  .aparte-timestamp.aparte-timestamp {
+    opacity: 1;
+    font-family: var(--aparte-skin-mono);
+    font-size: var(--aparte-font-size-xs);
+    letter-spacing: .06em;
+  }
+
+  .aparte-message[data-role="user"] .aparte-timestamp {
+    color: var(--aparte-skin-hot);
+  }
+
+  /* what answers: its name on a cold plate, its code beside it */
+  .aparte-message[data-role="assistant"] .aparte-name {
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    font-size: var(--aparte-font-size-xs);
+    font-weight: 600;
+    color: #04121a;
+    background: var(--aparte-skin-cold);
+    padding: 1px 12px 1px 7px;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+  }
+
+  /* the box you type in */
+  /* one colour on the four sides: Chrome draws a cut corner wrong when they differ. The cold line is a shadow */
+  .aparte-composer-shell {
+    background: var(--aparte-surface-1);
+    border-color: #35507a;
+    box-shadow: inset 0 2px 0 var(--aparte-skin-cold);
+  }
+
+  aparte-composer-input .aparte-ci-editor {
+    caret-color: var(--aparte-skin-hot);
+  }
+
+  .aparte-composer-shell:focus-within {
+    border-color: var(--aparte-skin-cold);
+    box-shadow: inset 0 2px 0 var(--aparte-skin-cold);
+  }
+
+  /* a decision: hazard hatching along the top, in place of the box's own line */
+  aparte-composer[data-panel-active] .aparte-composer-shell,
+  aparte-composer[data-panel-active] .aparte-composer-shell:focus-within {
+    border-color: #35507a;
+    box-shadow: none;
+  }
+
+  .aparte-elic-panel {
+    position: relative;
+  }
+
+  .aparte-elic-panel::before {
+    content: '';
+    position: absolute;
+    inset: 0 18px auto 0;
+    block-size: 5px;
+    color: var(--aparte-skin-hot);
+    background: var(--aparte-skin-hatch);
+  }
+
+  .aparte-elic-message {
+    padding-block-start: 4px;
+    text-transform: uppercase;
+    letter-spacing: .03em;
+    font-weight: 600;
+  }
+
+  .aparte-approval-option[data-shortcut]::before,
+  .aparte-elic-option--command[data-shortcut]::before {
+    font-family: var(--aparte-skin-mono);
+    background: none;
+    border: 1px solid var(--aparte-skin-cold);
+    color: var(--aparte-skin-cold);
+    border-radius: 0;
+  }
+
+  .aparte-approval-options > .aparte-approval-option.aparte-btn:hover:not(:disabled),
+  .aparte-elic-option--command.aparte-btn:hover:not(:disabled),
+  .aparte-elic-option:not(.aparte-elic-option--command):hover {
+    background: rgb(47 224 247 / .14) !important;
+  }
+
+  .aparte-approval-args,
+  .aparte-tool-part-body pre {
+    background: var(--aparte-bg);
+    border: 1px solid var(--aparte-border);
+    border-inline-start: 3px solid var(--aparte-skin-cold);
+  }
+
+  /* buttons */
+  .aparte-btn--surface,
+  .aparte-btn--outline {
+    background: rgb(47 224 247 / .06);
+    border-color: #35507a;
+    color: var(--aparte-text);
+  }
+
+  .aparte-btn--surface:hover:not(:disabled),
+  .aparte-btn--outline:hover:not(:disabled),
+  .aparte-suggestion:hover:not(:disabled) {
+    background: rgb(47 224 247 / .16);
+    border-color: var(--aparte-skin-cold);
+    color: #fff;
+  }
+
+  .aparte-btn--solid:not(:disabled) {
+    font-weight: 600;
+  }
+
+  .aparte-send-button:not(:disabled) {
+    background: var(--aparte-skin-hot);
+    color: var(--aparte-on-primary);
+  }
+
+  .aparte-btn--soft {
+    background: rgb(255 74 158 / .16);
+    color: #ffb3d5;
+  }
+
+  .aparte-suggestion::before {
+    content: '>';
+    font-family: var(--aparte-skin-mono);
+    color: var(--aparte-skin-cold);
+  }
+
+  .aparte-scroll-btn.aparte-btn {
+    background: var(--aparte-surface-2);
+    border-color: var(--aparte-skin-cold);
+    color: var(--aparte-skin-cold);
+  }
+
+  /* steps on a wire */
+  .aparte-tool-icon {
+    color: var(--aparte-skin-cold);
+  }
+
+  .aparte-segment-tool-call + .aparte-segment-tool-call::before {
+    border-inline-start: 1px dashed var(--aparte-skin-cold);
+    opacity: .7;
+  }
+
+  .aparte-segment-tool-call[data-status="resolved"] .aparte-tool-state svg {
+    color: var(--aparte-success);
+  }
+
+  /* text, table, code */
+  :is(.aparte-segment-content, .aparte-content) :is(h1, h2, h3) {
+    text-transform: uppercase;
+    letter-spacing: .03em;
+    font-weight: 600;
+  }
+
+  :is(.aparte-segment-content, .aparte-content) :is(h1, h2, h3)::before {
+    content: '// ';
+    content: '// ' / '';
+    color: var(--aparte-skin-hot);
+  }
+
+  :is(.aparte-segment-content, .aparte-content) strong {
+    color: #fff;
+  }
+
+  :is(.aparte-segment-content, .aparte-content) a:where(:not(.aparte-image-held)) {
+    color: var(--aparte-skin-cold);
+  }
+
+  :is(.aparte-segment-content, .aparte-content) blockquote {
+    border-inline-start: 3px solid var(--aparte-skin-hot);
+    color: var(--aparte-text);
+  }
+
+  :is(.aparte-segment-content, .aparte-content) table th {
+    border-block-end: 1px solid var(--aparte-skin-cold);
+  }
+
+  :is(.aparte-segment-content, .aparte-content) :not(pre) > code {
+    background: rgb(47 224 247 / .13);
+    color: #bff5fd;
+  }
+
+  .aparte-segment-code,
+  .aparte-diff-file,
+  .aparte-card {
+    border-color: #2b456c;
+  }
+
+  .aparte-segment-code,
+  .aparte-segment-code .shiki {
+    background-color: var(--aparte-surface-1) !important;
+  }
+
+  .aparte-code-header {
+    background: linear-gradient(90deg, rgb(47 224 247 / .12), transparent);
+  }
+
+  /* controls */
+  .aparte-checkbox:checked,
+  .aparte-radio:checked {
+    background: var(--aparte-skin-hot);
+    border-color: var(--aparte-skin-hot);
+  }
+
+  .aparte-radio,
+  .aparte-radio::after {
+    border-radius: 0;
+    rotate: 45deg;
+  }
+
+  .aparte-radio {
+    scale: .84;
+  }
+
+  .aparte-radio::after {
+    rotate: 0deg;
+  }
+
+  .aparte-range::-webkit-slider-thumb {
+    border-radius: 0;
+  }
+
+  .aparte-range::-moz-range-thumb {
+    border-radius: 0;
+  }
+
+  .aparte-progress {
+    background: rgb(47 224 247 / .14);
+  }
+
+  .aparte-progress__bar {
+    background: repeating-linear-gradient(90deg, var(--aparte-skin-hot) 0 6px, transparent 6px 8px);
+  }
+
+  .aparte-tabs--underline .aparte-tabs__tab {
+    text-transform: uppercase;
+    letter-spacing: .05em;
+  }
+
+  .aparte-tabs--underline .aparte-tabs__tab[aria-selected='true'] {
+    border-block-end-color: var(--aparte-skin-cold);
+    color: var(--aparte-skin-cold);
+  }
+
+  .aparte-menu,
+  .aparte-popover,
+  .aparte-select-dropdown,
+  .aparte-dialog {
+    border-color: var(--aparte-skin-cold);
+  }
+
+  .aparte-menu__item:not(.aparte-conv-item):hover:not(:disabled):not([aria-disabled='true']),
+  aparte-option:hover,
+  aparte-option[data-active] {
+    background: rgb(47 224 247 / .17);
+    color: #fff;
+  }
+
+  .aparte-citation.aparte-tag {
+    background: rgb(47 224 247 / .13);
+    color: #a8f1fc;
+    font-family: var(--aparte-skin-mono);
+  }
+
+  .aparte-alert,
+  .aparte-segment-error.aparte-alert {
+    border-inline-start: 4px solid var(--aparte-alert-intent) !important;
+    background: color-mix(in srgb, var(--aparte-alert-intent) 9%, var(--aparte-bg));
+  }
+
+  .aparte-icon {
+    stroke-linecap: square;
+    stroke-linejoin: miter;
+  }
+
+  .aparte-avatar {
+    background: var(--aparte-surface-2);
+    border: 1px solid var(--aparte-skin-cold);
+    color: var(--aparte-skin-cold);
+    font-family: var(--aparte-skin-mono);
+  }
+
+  .aparte-spinner {
+    border-radius: 50%;
+  }
+
+  /* one slip, as a line arrives. Never while it is read */
+}
+
+@supports (corner-shape: bevel) {
+  [data-aparte-skin="cyberpunk"] {
+    .aparte-btn,
+    .aparte-composer-shell,
+    .aparte-segment-code,
+    .aparte-card,
+    .aparte-popover,
+    .aparte-menu,
+    .aparte-select-dropdown,
+    .aparte-dialog,
+    .aparte-alert,
+    .aparte-field,
+    .aparte-field-group,
+    .aparte-select-trigger,
+    .aparte-diff-file,
+    .aparte-thumb.aparte-thumb--file,
+    .aparte-approval-instruction,
+    .aparte-conv-item {
+      corner-shape: bevel;
+      border-radius: 0 9px 0 9px;
+    }
+
+    .aparte-composer-shell,
+    .aparte-dialog {
+      border-radius: 0 18px 0 18px;
+    }
+
+    .aparte-btn--icon,
+    .aparte-btn--sm,
+    .aparte-kbd,
+    .aparte-badge,
+    .aparte-tag,
+    .aparte-checkbox {
+      corner-shape: bevel;
+      border-radius: 0 6px 0 6px;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-aparte-skin="cyberpunk"] {
+    aparte-chat-bubble:last-of-type > .aparte-message[data-role="user"] .aparte-message-content {
+      animation: aparte-skin-slip .28s ease-out backwards;
+    }
+
+    aparte-chat-bubble:last-of-type > .aparte-message[data-role="assistant"] .aparte-name {
+      animation: aparte-skin-slip .28s ease-out backwards;
+    }
+  }
+}
+
+@keyframes aparte-skin-slip {
+  from {
+    translate: 14px 0;
+    text-shadow: -7px 0 #2fe0f7, 7px 0 #ff4a9e;
+  }
+  45% {
+    translate: -4px 0;
+    text-shadow: 3px 0 #2fe0f7, -3px 0 #ff4a9e;
+  }
+}
