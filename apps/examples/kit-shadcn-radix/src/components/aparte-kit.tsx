@@ -67,7 +67,7 @@ function ButtonRole(p: P['button']) {
   return (
     <Button type="button" data-aparte-part="root" variant={look(p.tone, p.emphasis)} size={sized(p.size, square)} disabled={p.disabled} onClick={() => p.onAct()}
       className={`${p.shape === 'round' ? 'rounded-full' : p.shape === 'block' ? 'w-full justify-start' : ''} ${p.description || p.shape === 'block' ? 'h-auto py-1.5 text-start whitespace-normal' : ''} aria-pressed:bg-muted`}
-      aria-label={named(p)} title={named(p)} aria-describedby={p.description ? id : undefined} aria-pressed={p.pressed ?? undefined} aria-expanded={p.expanded ?? undefined} aria-keyshortcuts={p.keys ?? undefined}>
+      aria-label={p.description ? ids(p.label, p.badge) : named(p)} title={named(p)} aria-describedby={p.description ? id : undefined} aria-pressed={p.pressed ?? undefined} aria-expanded={p.expanded ?? undefined} aria-keyshortcuts={p.keys ?? undefined}>
       {p.description ? <><Icon name={p.icon} /><span className="flex flex-col"><span>{p.label}<Badge text={p.badge} /></span><span id={id} className="font-normal text-muted-foreground">{p.description}</span></span></> : <>{face(p)}<Badge text={p.badge} /></>}
       {p.keys && !square && <kbd aria-hidden className="ml-auto text-xs text-muted-foreground">{p.keys}</kbd>}
     </Button>
@@ -163,7 +163,7 @@ function FieldRole(p: P['field']) {
     onChange: (e: { target: { value: string } }) => type(e.target.value), onBlur: () => p.onLeave(),
     onKeyDown: (e: KeyboardEvent) => {
       if (e.nativeEvent.isComposing) return
-      if (e.key === 'Enter' && p.onEnter && (!p.multiline || e.ctrlKey || e.metaKey)) { e.preventDefault(); p.onEnter() }
+      if (e.key === 'Enter' && p.onEnter) { e.preventDefault(); p.onEnter() }
       if (e.key === 'Escape' && p.onEscape) { e.preventDefault(); e.stopPropagation(); p.onEscape() }
     },
   }
@@ -197,7 +197,7 @@ function ChoiceRole(p: P['choice']) {
 }
 const TabsRole = (p: P['tabs']) => (
   <Tabs value={p.value} onValueChange={(v) => p.onValue(v)}><TabsList aria-label={p.label}>
-    {p.items.map((i) => <TabsTrigger key={i.id} data-aparte-part={i.id} value={i.id} id={i.tabId} aria-controls={i.panelId} disabled={i.disabled}>{i.done && <CheckIcon aria-hidden />}{i.label}</TabsTrigger>)}
+    {p.items.map((i) => <TabsTrigger key={i.id} data-aparte-part={i.id} value={i.id} id={i.tabId} aria-controls={i.panelId} disabled={i.disabled}>{i.done && <CheckIcon aria-hidden />}{i.label}{i.done && p.doneLabel && <span className="sr-only">{`, ${p.doneLabel}`}</span>}</TabsTrigger>)}
   </TabsList></Tabs>
 )
 

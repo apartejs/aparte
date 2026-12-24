@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, signal } from '@angular/core';
 import { MatButton, MatIconButton, type MatButtonAppearance } from '@angular/material/button';
+import { _IdGenerator } from '@angular/cdk/a11y';
 import { MatTooltip } from '@angular/material/tooltip';
 import type { ActionItem, RoleProps } from '@aparte/core/kit';
 import { ROLE_SLOT, type RoleView } from '@aparte/angular/kit';
@@ -10,11 +11,11 @@ import { Surface } from './menu';
   selector: 'aparte-mat-button', changeDetection: ChangeDetectionStrategy.OnPush, imports: [MatButton, MatIconButton, MatTooltip, Icon],
   template: `@let p = props();@if (p.iconOnly && p.icon) {<button matIconButton type="button" data-aparte-part="root" [class]="look()" [matTooltip]="p.label" [attr.aria-label]="p.label" [attr.aria-pressed]="p.pressed"
       [attr.aria-expanded]="p.expanded" [attr.aria-keyshortcuts]="p.keys" [disabled]="p.disabled" (click)="p.onAct()"><aparte-mat-icon [name]="p.icon" /></button>}
-    @else {<button [matButton]="kind()" type="button" data-aparte-part="root" [class]="look()" [attr.aria-pressed]="p.pressed" [attr.aria-expanded]="p.expanded" [attr.aria-keyshortcuts]="p.keys" [disabled]="p.disabled" (click)="p.onAct()">
-      @if (p.icon) {<aparte-mat-icon matButtonIcon [name]="p.icon" />}{{ p.label }}@if (p.badge) {&ngsp;<small class="aparte-mat-badge">{{ p.badge }}</small>}@if (p.description) {<small>{{ p.description }}</small>}@if (p.keys) {<kbd aria-hidden="true">{{ p.keys }}</kbd>}</button>}`,
+    @else {<button [matButton]="kind()" type="button" data-aparte-part="root" [class]="look()" [attr.aria-label]="p.description ? p.label + (p.badge ? ' ' + p.badge : '') : null" [attr.aria-describedby]="p.description ? id : null" [attr.aria-pressed]="p.pressed" [attr.aria-expanded]="p.expanded" [attr.aria-keyshortcuts]="p.keys" [disabled]="p.disabled" (click)="p.onAct()">
+      @if (p.icon) {<aparte-mat-icon matButtonIcon [name]="p.icon" />}{{ p.label }}@if (p.badge) {&ngsp;<small class="aparte-mat-badge">{{ p.badge }}</small>}@if (p.description) {<small [id]="id">{{ p.description }}</small>}@if (p.keys) {<kbd aria-hidden="true">{{ p.keys }}</kbd>}</button>}`,
 })
 export class Button implements RoleView<'button'> {
-  readonly props = input.required<RoleProps<HTMLElement>['button']>();
+  readonly props = input.required<RoleProps<HTMLElement>['button']>(); protected readonly id = inject(_IdGenerator).getId('aparte-mat-button-');
   protected readonly kind = computed<MatButtonAppearance>(() => (({ quiet: 'text', soft: 'tonal', solid: 'filled' }) as const)[this.props().emphasis]);
   protected readonly look = computed(() => { const p = this.props(); return [`aparte-mat-${p.size}`, `aparte-mat-${p.emphasis}`, p.tone === 'danger' && 'aparte-mat-danger', p.pressed && 'aparte-mat-on', p.description && 'aparte-mat-rich', p.shape === 'block' && 'aparte-mat-block'].filter(Boolean).join(' '); });
 }

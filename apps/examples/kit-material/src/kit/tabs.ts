@@ -8,7 +8,7 @@ import { Icon, partIn } from './shared';
 @Component({
   selector: 'aparte-mat-tabs', changeDetection: ChangeDetectionStrategy.OnPush, imports: [MatTabsModule, Icon],
   template: `<nav mat-tab-nav-bar mat-stretch-tabs="false" [tabPanel]="none" [attr.aria-label]="props().label" (keydown)="follow()">@for (t of props().items; track t.id) {
-    <button mat-tab-link type="button" [attr.data-aparte-part]="t.id" [id]="t.tabId" [active]="t.id === props().value" [disabled]="t.disabled" (click)="props().onValue(t.id)">@if (t.done) {<aparte-mat-icon name="check" />}{{ t.label }}</button>}</nav><mat-tab-nav-panel #none hidden />`,
+    <button mat-tab-link type="button" [attr.data-aparte-part]="t.id" [id]="t.tabId" [active]="t.id === props().value" [disabled]="t.disabled" (click)="props().onValue(t.id)">@if (t.done) {<aparte-mat-icon name="check" />}{{ t.label }}@if (t.done && props().doneLabel) {<span class="cdk-visually-hidden">, {{ props().doneLabel }}</span>}</button>}</nav><mat-tab-nav-panel #none hidden />`,
 })
 export class Tabs implements RoleView<'tabs'> {
   readonly props = input.required<RoleProps<HTMLElement>['tabs']>();

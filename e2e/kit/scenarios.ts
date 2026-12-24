@@ -658,7 +658,7 @@ export const scenarios: readonly Scenario[] = [
     },
     {
         title: 'list inside a dialog: searching and choosing leaves the dialog open',
-        async play({ page, ok, seen, rest, calls, trigger, isNativeSelect, options, pick, shown }) {
+        async play({ page, ok, until, seen, rest, calls, trigger, isNativeSelect, options, pick, shown }) {
             await page.evaluate(({ ask, groups, search }) => {
                 const c = window.conformance;
                 const content = document.createElement('div');
@@ -678,6 +678,7 @@ export const scenarios: readonly Scenario[] = [
                 await trigger('s').click();
                 ok(await seen(options().first()), 'the list opens');
                 ok(await dialog.isVisible(), 'opening it leaves the dialog open');
+                ok(await until(() => document.activeElement instanceof HTMLInputElement), 'the search has the focus');
                 await page.keyboard.type('brav');
                 await rest(200);
                 ok(await dialog.isVisible(), 'searching leaves the dialog open');
@@ -891,7 +892,7 @@ export const scenarios: readonly Scenario[] = [
     },
     {
         title: 'list: open, search, choose, folded group',
-        async play({ page, ok, calls, rest, trigger, isNativeSelect, options, pick, shown, seen, gone, part, has }) {
+        async play({ page, ok, until, calls, rest, trigger, isNativeSelect, options, pick, shown, seen, gone, part, has }) {
             await page.evaluate(({ groups, search }) => {
                 const c = window.conformance;
                 c.mount('s', 'select', {
@@ -914,6 +915,7 @@ export const scenarios: readonly Scenario[] = [
                 await trigger('s').click();
                 ok(await seen(options().first()), 'the list opens');
                 ok((await calls('s', 'onOpenChange')).at(-1)?.args[0] === true, 'the opening is told');
+                ok(await until(() => document.activeElement instanceof HTMLInputElement), 'the search has the focus');
                 await page.keyboard.type('brav');
                 await rest(200);
                 const names = (await options().allInnerTexts()).join('|').replace(/\s+/g, ' ');
@@ -952,7 +954,7 @@ export const scenarios: readonly Scenario[] = [
     },
     {
         title: 'list: searching when something is already chosen',
-        async play({ page, ok, calls, rest, trigger, isNativeSelect, options, seen, shown, gone }) {
+        async play({ page, ok, until, calls, rest, trigger, isNativeSelect, options, seen, shown, gone }) {
             await page.evaluate(({ groups, search }) => {
                 window.conformance.mount('s', 'select', { label: 'Model', value: 'a', search, groups });
             }, { groups: GROUPS, search: SEARCH });
@@ -964,6 +966,7 @@ export const scenarios: readonly Scenario[] = [
             ok(await seen(options().first()), 'the list opens');
             const names = async (): Promise<string> => (await options().allInnerTexts()).join('|').replace(/\s+/g, ' ');
             ok(/Alpha/.test(await names()) && /Bravo/.test(await names()), `whole: what is chosen is not a search (${await names()})`);
+            ok(await until(() => document.activeElement instanceof HTMLInputElement), 'the search has the focus');
             await page.keyboard.type('brav');
             await rest(200);
             ok(/Bravo/.test(await names()) && !/Alpha/.test(await names()), `what is typed is the search, alone (${await names()})`);
