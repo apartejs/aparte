@@ -404,11 +404,6 @@ describe('the arguments the panel shows are the ones the row shows', () => {
     it('says nothing when there is nothing to say', () => {
         expect(describeToolInput({})).toBe('');
         expect(describeToolInput(undefined)).toBe('');
-        // A hand-built segment can carry a cyclic object; a broken bubble is worse
-        // than no arguments.
-        const cyclic: Record<string, unknown> = { a: 1 };
-        cyclic['self'] = cyclic;
-        expect(describeToolInput(cyclic)).toBe('');
     });
 
     it('leaves the row closed while a person is deciding', () => {

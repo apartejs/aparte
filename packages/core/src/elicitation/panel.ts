@@ -15,6 +15,7 @@ import type {
 import { uuid } from '../utils/uuid.js';
 import { enhanceTabs } from '../utils/tabs.js';
 import { contextConfig } from '../config/config-context.js';
+import { holdPointer } from './hold-pointer.js';
 
 /**
  * One per stepped panel built, so its tab ids are unique in the document. A counter
@@ -598,6 +599,7 @@ export function buildElicitationPanel(
     _relabels = relabels;
     try {
         const built = buildPanel(message, schema, onChange);
+        holdPointer(built.el, built.el.children);
         return { ...built, relabel: () => { for (const fn of relabels) fn(); } };
     } finally {
         _relabels = outer;

@@ -102,31 +102,55 @@ function decodeEntity(entity: string): string {
     return area.value;
 }
 
-/** What Markdown outside code shows of itself: no list or task markers, images, comments, tags or link targets. */
+/** As many spaces as `text` is long: what is not shown keeps its room, so an offset stays the source's. */
+const blank = (text: string): string => ' '.repeat(text.length);
+
+/**
+ * What Markdown outside code shows of itself, at the same length: spaces where it shows nothing, a list or
+ * task marker, an image, a comment, a tag, a link's target. Each expression stops where the next match could
+ * start: one that ran on to the end of the text from each start took a time squared.
+ */
 function shown(markdown: string): string {
-    return markdown
-        .replace(/^[ \t]*(?:>[ \t]*)*(?:\d{1,9}[.)]|[*+-])[ \t]+(?:\[[ xX]\][ \t]+)?/gm, '')
-        .replace(/<!--[\s\S]*?-->/g, '')
-        .replace(/!\[[^\]\n]*\]\([^)\n]*\)/g, '')
-        .replace(/<([a-z][a-z0-9+.-]*:[^>\s]+)>/gi, '$1')
-        .replace(/\]\([^)\n]*\)/g, ']')
-        .replace(/<\/?[A-Za-z][^>\n]*>/g, '')
-        .replace(/&(?:#\d+|#x[0-9a-f]+|[a-z][a-z0-9]*);/gi, decodeEntity);
+    const text = markdown.replace(/^[ \t]*(?:>[ \t]*)*(?:\d{1,9}[.)]|[*+-])[ \t]+(?:\[[ xX]\][ \t]+)?/gm, blank);
+    // Past the last `-->`, every `<!--` would look for one to the end, and find none.
+    const closed = text.lastIndexOf('-->') + 3;
+    return (text.slice(0, closed).replace(/<!--[^]*?-->/g, blank) + text.slice(closed))
+        .replace(/!\[(?:(?!!\[)[^\]\n])*\]\((?:(?!\]\()[^)\n])*\)/g, blank)
+        .replace(/<([a-z][a-z0-9+.-]*:[^<>\s]+)>/gi, ' $1 ')
+        .replace(/\]\((?:(?!\]\()[^)\n])*\)/g, blank)
+        .replace(/<\/?[A-Za-z][^<>\n]*>/g, blank)
+        .replace(/&(?:#\d+|#x[0-9a-f]+|[a-z][a-z0-9]*);/gi, (entity) => decodeEntity(entity).padEnd(entity.length).slice(0, entity.length));
 }
 
-/** The letters and digits of Markdown as a reader sees them. A code span shows what it holds, `<` included. */
-function visible(markdown: string): string {
-    const source = markdown.replace(/^ {0,3}(?:`{3,}|~{3,})[^\n]*$/gm, '');
-    let text = '';
+/** A reply's Markdown as a reader sees it: its letters and digits, and how many come before each offset of the source. */
+interface Read { text: string; before: Uint32Array }
+
+/** Read `markdown` once, for all its citations. A code span shows what it holds, `<` included. */
+function read(markdown: string): Read {
+    const source = markdown.replace(/^ {0,3}(?:`{3,}|~{3,})[^\n]*$/gm, blank);
+    let prose = '';
+    let code = '';
     let at = 0;
-    for (const m of source.matchAll(/(`+)([^`][\s\S]*?)\1/g)) {
-        text += shown(source.slice(at, m.index)) + m[2]!;
-        at = (m.index ?? 0) + m[0].length;
+    // A run of backticks closes at the next one of its length in the same paragraph; one that never
+    // does is taken whole, and an escaped one is a character like another.
+    for (const m of source.matchAll(/\\[\\`]|(`+)([^`](?:(?:(?!\n[ \t]*\n)[^])*?[^`])?)\1(?!`)|`+/g)) {
+        const outside = source.slice(at, m.index);
+        const ticks = blank(m[1] ?? '');
+        prose += outside + blank(m[0]);
+        code += blank(outside) + (m[2] ? ticks + m[2] + ticks : blank(m[0]));
+        at = m.index + m[0].length;
     }
-    text += shown(source.slice(at));
-    let out = '';
-    for (const ch of text) if (WORD.test(ch)) out += ch;
-    return out;
+    prose = shown(prose + source.slice(at));
+    let text = '';
+    const before = new Uint32Array(markdown.length + 1);
+    for (let i = 0; i <= markdown.length; i++) {
+        before[i] = text.length;
+        for (const layer of [prose, code]) {
+            const ch = String.fromCodePoint(layer.codePointAt(i) ?? 32);
+            if (WORD.test(ch)) text += ch;
+        }
+    }
+    return { text, before };
 }
 
 /** The rendered text's letters and digits, each with the text node and offset just after it. */
@@ -159,8 +183,8 @@ function occurrences(haystack: string, needle: string): number {
 }
 
 /** Where a citation's passage ends on screen, or `null` when it cannot be found again. */
-function locate(content: string, citation: AparteCitation, rendered: { text: string; ends: Array<[Text, number]> }): [Text, number] | null {
-    const prefix = visible(content.slice(0, Math.max(0, Math.min(content.length, citation.end))));
+function locate({ text, before }: Read, citation: AparteCitation, rendered: { text: string; ends: Array<[Text, number]> }): [Text, number] | null {
+    const prefix = text.slice(0, before[Math.max(0, Math.min(before.length - 1, citation.end))] ?? 0);
     if (!prefix) return null;
     // The longest tail first; a shorter one when markup the source shows and the screen does
     // not (or the other way round) sits inside it.
@@ -320,12 +344,13 @@ export function renderCitations(root: Element, segment: AparteTextSegment): void
     }
 
     const rendered = renderedText(root);
+    const written = read(segment.content);
     // One chip per spot: citations ending at the same place share it.
     const spots = new Map<number, { node: Text; offset: number; marker: string | null; sources: AparteSource[] }>();
     for (const citation of citations) {
         const cited = citation.sources.map((id) => sources.get(id)).filter((s): s is AparteSource => !!s);
         if (cited.length === 0) continue;
-        const found = locate(segment.content, citation, rendered);
+        const found = locate(written, citation, rendered);
         if (!found) continue;
         const key = rendered.ends.indexOf(found);
         const marker = citation.marker && citation.start !== undefined ? segment.content.slice(citation.start, citation.end) : null;
