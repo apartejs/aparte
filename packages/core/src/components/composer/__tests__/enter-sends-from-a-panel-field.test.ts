@@ -17,6 +17,7 @@ import '../aparte-composer-input.js';
 import '../../elicitation/aparte-elicitation.js';
 import { aparteGlobalConfig } from '../../../config/aparte-config';
 import { requestUserInput } from '../../../elicitation/index';
+import { byName, reachable, write } from '../../../__tests__/role-hooks.js';
 
 function mountChat(attrs: Record<string, string> = {}): HTMLElement {
     const host = document.createElement('div');
@@ -41,10 +42,9 @@ function press(field: HTMLElement, init: KeyboardEventInit = {}): boolean {
     return event.defaultPrevented;
 }
 
-function write(field: HTMLInputElement | HTMLTextAreaElement, text: string): void {
-    field.value = text;
-    field.dispatchEvent(new Event('input', { bubbles: true }));
-}
+const panel = (): HTMLElement => document.querySelector<HTMLElement>('.aparte-elic-panel')!;
+/** The one field a person writes in. */
+const textField = (): HTMLElement => reachable(panel(), 'textbox')[0]!;
 
 function watch<T>(p: Promise<T>): { settled: () => boolean; answer: Promise<T> } {
     let done = false;
@@ -55,7 +55,7 @@ function watch<T>(p: Promise<T>): { settled: () => boolean; answer: Promise<T> }
 }
 
 const approval = () => watch(requestUserInput({ kind: 'approval', message: 'Run add_task?', options: OPTIONS }));
-const instructionField = () => document.querySelector<HTMLTextAreaElement>('.aparte-approval-instruction')!;
+const instructionField = textField;
 
 afterEach(() => {
     aparteGlobalConfig.setElicitationPresenter(null);
@@ -76,7 +76,7 @@ describe('Enter in a panel field', () => {
     it('sends a question\'s text answer', async () => {
         mountChat();
         const { answer } = watch(requestUserInput({ message: 'Name?', schema: { type: 'string' } }));
-        const field = document.querySelector<HTMLInputElement>('.aparte-elic-text')!;
+        const field = textField();
         write(field, 'Ada');
 
         press(field);
@@ -89,8 +89,8 @@ describe('Enter in a panel field', () => {
             message: 'Framework?',
             schema: { type: 'enum', options: [{ value: 'react' }, { value: 'vue' }], allowOther: true },
         }));
-        document.querySelector<HTMLButtonElement>('.aparte-elic-option--other')!.click();
-        const field = document.querySelector<HTMLInputElement>('.aparte-elic-other-input')!;
+        byName(panel(), 'button', 'Other…').click();
+        const field = textField();
         write(field, 'Solid');
 
         press(field);
@@ -144,7 +144,7 @@ describe('Enter in a panel field', () => {
     it('leaves a multi-line answer alone: Enter there is the next line', async () => {
         mountChat();
         const { settled } = watch(requestUserInput({ message: 'Notes?', schema: { type: 'string', multiline: true } }));
-        const field = document.querySelector<HTMLTextAreaElement>('.aparte-elic-text')!;
+        const field = textField();
         write(field, 'first line');
 
         expect(press(field)).toBe(false);
@@ -156,7 +156,7 @@ describe('Enter in a panel field', () => {
         mountChat();
         const { settled } = approval();
         write(instructionField(), 'no, make it Friday');
-        document.querySelector<HTMLButtonElement>('.aparte-elic-dismiss .aparte-elic-hide')!.click();
+        byName(panel(), 'button', 'Hide for now').click();
 
         press(instructionField());
         await Promise.resolve();

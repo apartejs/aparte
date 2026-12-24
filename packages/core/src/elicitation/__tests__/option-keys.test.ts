@@ -8,6 +8,7 @@ import { buildApprovalPanel } from '../approval-panel.js';
 import { buildElicitationPanel } from '../panel.js';
 import { bindOptionKeys, numberOptions } from '../option-keys.js';
 import { aparteGlobalConfig } from '../../config/aparte-config.js';
+import { byName, lines, reachable } from '../../__tests__/role-hooks.js';
 
 afterEach(() => { aparteGlobalConfig.reset(); document.body.innerHTML = ''; });
 
@@ -29,7 +30,7 @@ function approval(options = [
     document.body.appendChild(panel.el);
     numberOptions(panel.el);
     bindOptionKeys(panel.el);
-    return { panel, settled, buttons: [...panel.el.querySelectorAll<HTMLButtonElement>('.aparte-approval-option')] };
+    return { panel, settled, buttons: reachable(panel.el, 'button') };
 }
 
 describe('options of an approval', () => {
@@ -37,8 +38,8 @@ describe('options of an approval', () => {
         const { buttons } = approval();
         expect(buttons.map((b) => b.dataset.shortcut)).toEqual(['1', '2', '3']);
         expect(buttons.map((b) => b.getAttribute('aria-keyshortcuts'))).toEqual(['1', '2', '3']);
-        // The number is drawn by CSS, so the option's text stays its label.
-        expect(buttons[0]!.textContent).toBe('Approve');
+        // The number is no part of what the option says.
+        expect(lines(buttons[0]!)).toEqual(['Approve']);
     });
 
     it('a digit pressed on an option chooses the n-th one', () => {
@@ -56,7 +57,7 @@ describe('options of an approval', () => {
 
     it('a digit in the instruction field stays text', () => {
         const { panel, settled } = approval();
-        const e = key(panel.el.querySelector('textarea')!, { key: '2' });
+        const e = key(reachable(panel.el, 'textbox')[0]!, { key: '2' });
         expect(settled).not.toHaveBeenCalled();
         expect(e.defaultPrevented).toBe(false);
     });
@@ -101,7 +102,7 @@ describe('options of an approval', () => {
 
     it('Escape in the instruction field is left to the field', () => {
         const { panel, settled } = approval();
-        key(panel.el.querySelector('textarea')!, { key: 'Escape' });
+        key(reachable(panel.el, 'textbox')[0]!, { key: 'Escape' });
         expect(settled).not.toHaveBeenCalled();
     });
 });
@@ -121,7 +122,7 @@ describe('options of a single-choice question', () => {
         document.body.appendChild(panel.el);
         numberOptions(panel.el);
         bindOptionKeys(panel.el);
-        return { panel, settled, declined, buttons: [...panel.el.querySelectorAll<HTMLButtonElement>('.aparte-elic-option--command')] };
+        return { panel, settled, declined, buttons: reachable(panel.el.querySelector('.aparte-elic-options')!, 'button') };
     }
 
     it('digits choose, Escape skips', () => {
@@ -137,8 +138,9 @@ describe('options of a single-choice question', () => {
 
     it('stay out of the Other field', () => {
         const { panel, settled, declined } = question();
-        const other = panel.el.querySelector<HTMLInputElement>('.aparte-elic-other-input');
-        expect(other).not.toBeNull();
+        byName(panel.el, 'button', 'Other…').click();
+        const [other] = reachable(panel.el, 'textbox');
+        expect(other).toBeDefined();
         key(other!, { key: '1' });
         key(other!, { key: 'Escape' });
         expect(settled).not.toHaveBeenCalled();

@@ -18,6 +18,7 @@ import '../../composer/aparte-composer-input.js';
 import '../../composer/aparte-composer-send.js';
 import { aparteGlobalConfig } from '../../../config/aparte-config.js';
 import type { AparteElicitationResult } from '../../../elicitation/types.js';
+import { byName, nameOf, reachable } from '../../../__tests__/role-hooks.js';
 
 const FR = () => ({
     ...aparteGlobalConfig.getLocale(),
@@ -53,21 +54,20 @@ function ask(schema: unknown, message = 'Pick one'): Promise<AparteElicitationRe
     return p;
 }
 
+const panel = (): HTMLElement => document.querySelector<HTMLElement>('.aparte-elic-panel')!;
+const titles = (): string[] => reachable(document.querySelector('.aparte-elic-options')!, 'button').map(nameOf);
+
 describe('a language switch reaches an OPEN question', () => {
     it('a yes/no question moves, and the Skip button with it', async () => {
         mount();
         const answered = ask({ type: 'boolean' });
 
-        const titles = () => [...document.querySelectorAll('.aparte-elic-option-title')]
-            .map((n) => n.textContent);
         expect(titles()).toEqual(['Yes', 'No']);
 
         aparteGlobalConfig.setLocale(FR());
 
         expect(titles()).toEqual(['Oui', 'Non']);
-        expect(document.querySelector('.aparte-elic-skip')!.textContent).toBe('Passer');
-
-        (document.querySelector('.aparte-elic-skip') as HTMLElement).click();
+        byName(panel(), 'button', 'Passer').click();
         await expect(answered).resolves.toEqual({ action: 'decline' });
     });
 
@@ -79,8 +79,7 @@ describe('a language switch reaches an OPEN question', () => {
 
         // The tool's own copy, in whatever language it chose. A language switch has
         // no business rewriting it — the same rule as a thinking segment's `label`.
-        expect([...document.querySelectorAll('.aparte-elic-option-title')].map((n) => n.textContent))
-            .toEqual(['Ship it', 'Hold']);
+        expect(titles()).toEqual(['Ship it', 'Hold']);
     });
 
     it('an answer already typed survives the switch', async () => {
@@ -123,17 +122,15 @@ describe('a language switch reaches an OPEN question', () => {
 
     it('an "Other…" option carries three strings, and all three move', async () => {
         mount();
-        void ask({ type: 'string', enum: ['red', 'green'] });
-
-        const other = document.querySelector('.aparte-elic-other-input') as HTMLInputElement | null;
-        if (!other) { expect(other).toBeNull(); return; }   // no free-text fallback in this shape
+        void ask({ type: 'enum', options: [{ value: 'red' }, { value: 'green' }], allowOther: true });
+        byName(panel(), 'button', 'Other…').click();
+        const other = reachable(panel(), 'textbox')[0] as HTMLInputElement;
         expect(other.placeholder).toBe('Type your answer…');
 
         aparteGlobalConfig.setLocale(FR());
 
         expect(other.placeholder).toBe('Écrivez votre réponse…');
         expect(other.getAttribute('aria-label')).toBe('Réponse libre');
-        expect([...document.querySelectorAll('.aparte-elic-option-title')].map((n) => n.textContent))
-            .toContain('Autre…');
+        expect(titles()).toContain('Autre…');
     });
 });

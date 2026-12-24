@@ -12,6 +12,7 @@ import '../../composer/aparte-composer-input.js';
 import '../aparte-elicitation.js';
 import { aparteGlobalConfig } from '../../../config/aparte-config';
 import { requestUserInput } from '../../../elicitation/index';
+import { byName, nameOf, reachable, write } from '../../../__tests__/role-hooks.js';
 
 function mountChat(): void {
     const host = document.createElement('div');
@@ -23,8 +24,8 @@ function mountChat(): void {
 }
 
 const panel = (): HTMLElement => document.querySelector<HTMLElement>('.aparte-elic-panel')!;
-const hide = (): HTMLButtonElement => panel().querySelector<HTMLButtonElement>('.aparte-elic-dismiss .aparte-elic-hide')!;
-const reveal = (): HTMLButtonElement => panel().querySelector<HTMLButtonElement>('.aparte-elic-reveal')!;
+const hide = (): HTMLButtonElement => byName(panel(), 'button', /^(Hide for now|Masquer)$/);
+const reveal = (): HTMLButtonElement => byName(panel(), 'button', /^(Waiting for your answer|En attente)$/);
 
 afterEach(() => {
     aparteGlobalConfig.setElicitationPresenter(null);
@@ -42,13 +43,13 @@ describe('putting an open panel aside', () => {
         }).then((r) => { settled = true; return r; });
 
         // First in the corner, before Skip, so it never swaps places between the two kinds.
-        expect(panel().querySelector('.aparte-elic-dismiss')!.firstElementChild).toBe(hide());
-        expect(hide().getAttribute('aria-label')).toBe('Hide for now');
+        expect(reachable(panel().querySelector('.aparte-elic-dismiss')!, 'button')[0]).toBe(hide());
+        expect(nameOf(hide())).toBe('Hide for now');
         expect(hide().getAttribute('aria-expanded')).toBe('true');
 
         hide().click();
         expect(panel().hasAttribute('data-collapsed')).toBe(true);
-        expect(reveal().textContent).toBe('Waiting for your answer');
+        expect(nameOf(reveal())).toBe('Waiting for your answer');
         expect(reveal().getAttribute('aria-expanded')).toBe('false');
         expect(document.activeElement, 'the focus goes to the bar, not to <body>').toBe(reveal());
 
@@ -62,7 +63,7 @@ describe('putting an open panel aside', () => {
         expect(panel().contains(document.activeElement), 'and the panel has the focus again').toBe(true);
         expect(body.style.pointerEvents, 'it appears under the pointer that asked for it: held again').toBe('none');
 
-        document.querySelector<HTMLButtonElement>('.aparte-elic-option--command')!.click();
+        byName(panel(), 'button', 'react').click();
         expect(await p).toMatchObject({ action: 'accept' });
     });
 
@@ -76,7 +77,7 @@ describe('putting an open panel aside', () => {
         hide().click();
         expect(panel().hasAttribute('data-collapsed')).toBe(true);
         reveal().click();
-        document.querySelector<HTMLButtonElement>('.aparte-approval-option')!.click();
+        byName(panel(), 'button', 'Approve').click();
         expect(await p).toEqual({ action: 'accept', content: { option: 'allow' } });
     });
 
@@ -89,9 +90,7 @@ describe('putting an open panel aside', () => {
         const composer = document.querySelector('aparte-composer') as HTMLElement & { submit(): void; getState(): { submitEnabled: boolean } };
         let settled = false;
         const p = requestUserInput({ message: 'Name?', schema: { type: 'string' } }).then((r) => { settled = true; return r; });
-        const field = panel().querySelector<HTMLInputElement>('.aparte-elic-text')!;
-        field.value = 'Ada';
-        field.dispatchEvent(new Event('input', { bubbles: true }));
+        write(reachable(panel(), 'textbox')[0]!, 'Ada');
         expect(composer.getState().submitEnabled, 'an answer is written').toBe(true);
 
         hide().click();
@@ -117,9 +116,7 @@ describe('putting an open panel aside', () => {
             message: 'Run delete_file?',
             options: [{ value: 'allow', label: 'Approve', tone: 'affirm' }, { value: 'deny', label: 'Reject', tone: 'deny' }],
         }).then((r) => { settled = true; return r; });
-        const instruction = panel().querySelector<HTMLTextAreaElement>('.aparte-approval-instruction')!;
-        instruction.value = 'Only the temp files';
-        instruction.dispatchEvent(new Event('input', { bubbles: true }));
+        write(reachable(panel(), 'textbox')[0]!, 'Only the temp files');
         expect(composer.getState().submitEnabled).toBe(true);
 
         hide().click();
@@ -138,7 +135,7 @@ describe('putting an open panel aside', () => {
         mountChat();
         void requestUserInput({ message: 'Framework?', schema: { type: 'string' } }).catch(() => {});
         aparteGlobalConfig.setLocale({ ...aparteGlobalConfig.getLocale(), elicitationHide: 'Masquer', elicitationWaiting: 'En attente' });
-        expect(hide().getAttribute('aria-label')).toBe('Masquer');
-        expect(reveal().textContent).toBe('En attente');
+        expect(nameOf(hide())).toBe('Masquer');
+        expect(nameOf(reveal())).toBe('En attente');
     });
 });

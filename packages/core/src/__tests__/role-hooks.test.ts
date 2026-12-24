@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { aparteGlobalConfig } from '../config/aparte-config.js';
 import { aparteKit } from '../roles/aparte-kit.js';
 import { mountButton, mountField, releaseRoles } from '../roles/index.js';
-import { byName, nameOf, nothingLeft, reachable, write } from './role-hooks.js';
+import { byName, lines, nameOf, nothingLeft, reachable, write } from './role-hooks.js';
 
 let page: HTMLElement;
 beforeEach(() => { page = document.body.appendChild(document.createElement('main')); });
@@ -30,6 +30,11 @@ describe('a part, by its role and its name', () => {
         expect(reachable(page, 'button').map(nameOf)).toEqual(['Approve']);
     });
 
+    it('is read piece by piece: what it is called, the word beside it, its second line', () => {
+        mountButton(box(), { label: 'Always', badge: 'Suggested', description: 'git status', keys: '2', onAct() {} }, { owner: page });
+        expect(lines(byName(page, 'button', 'Always Suggested'))).toEqual(['Always', 'Suggested', 'git status']);
+    });
+
     it('takes the name another element gives it, then its own label', () => {
         page.innerHTML = '<b id="who">The reply</b><button aria-labelledby="who what"></button><b id="what">to copy</b><label>Title <input></label><button aria-label="Close">×</button>';
         expect(reachable(page, 'button').map(nameOf)).toEqual(['The reply to copy', 'Close']);
@@ -37,7 +42,7 @@ describe('a part, by its role and its name', () => {
     });
 
     it('leaves out what nobody can reach', () => {
-        page.innerHTML = '<button hidden>a</button><div inert><button>b</button></div><div aria-hidden="true"><button>c</button></div><button>d</button><a role="button" href="#">e</a>';
+        page.innerHTML = '<button hidden>a</button><div style="display: none"><button>a</button></div><div inert><button>b</button></div><div aria-hidden="true"><button>c</button></div><button>d</button><a role="button" href="#">e</a>';
         expect(reachable(page, 'button').map(nameOf)).toEqual(['d', 'e']);
     });
 

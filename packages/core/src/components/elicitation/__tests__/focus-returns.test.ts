@@ -15,6 +15,7 @@ import '../../composer/aparte-composer-input.js';
 import '../aparte-elicitation.js';
 import { aparteGlobalConfig } from '../../../config/aparte-config';
 import { requestUserInput } from '../../../elicitation/index';
+import { byName } from '../../../__tests__/role-hooks.js';
 
 /**
  * The composer is authored the way the shell authors it — WITH its input.
@@ -37,11 +38,7 @@ function mountChat(): HTMLButtonElement {
     return trigger;
 }
 
-const clickOption = (label: string): void => {
-    Array.from(document.querySelectorAll<HTMLButtonElement>('.aparte-elic-panel .aparte-elic-option--command'))
-        .find((b) => b.querySelector('.aparte-elic-option-title')?.textContent === label)!
-        .click();
-};
+const clickOption = (label: string): void => byName(document.querySelector('.aparte-elic-panel')!, 'button', label).click();
 
 afterEach(() => {
     aparteGlobalConfig.setElicitationPresenter(null);

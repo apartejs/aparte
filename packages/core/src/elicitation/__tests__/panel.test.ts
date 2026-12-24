@@ -2,24 +2,24 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { buildElicitationPanel } from '../panel';
 import { aparteGlobalConfig, runWithConfig, AparteConfig } from '../../config/index.js';
 import type { AparteElicitationSchema } from '../types';
+import { byName, nameOf, reachable, write } from '../../__tests__/role-hooks.js';
 
 const noop = () => {};
 
-function select(panel: HTMLElement, value: string): void {
-    const input = panel.querySelector<HTMLInputElement>(`input[value="${value}"]`)!;
+/** Picks an answer among several, by its name: a radio, or a box to tick. */
+function select(panel: HTMLElement, name: string): void {
+    const input = [...reachable(panel, 'radio'), ...reachable(panel, 'checkbox')].find((el) => nameOf(el) === name) as HTMLInputElement;
     input.checked = true;
     input.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
 /** The options of a single question, which are buttons and not inputs. */
-const commands = (panel: HTMLElement): HTMLButtonElement[] =>
-    Array.from(panel.querySelectorAll<HTMLButtonElement>('.aparte-elic-option--command'));
+const commands = (panel: HTMLElement): HTMLElement[] => reachable(panel, 'button');
 
-const commandLabels = (panel: HTMLElement): (string | null | undefined)[] =>
-    commands(panel).map((b) => b.querySelector('.aparte-elic-option-title')?.textContent);
+const commandLabels = (panel: HTMLElement): string[] => commands(panel).map(nameOf);
 
 function clickOption(panel: HTMLElement, label: string): void {
-    commands(panel).find((b) => b.querySelector('.aparte-elic-option-title')?.textContent === label)!.click();
+    byName(panel, 'button', label).click();
 }
 
 describe('buildElicitationPanel', () => {
@@ -56,7 +56,7 @@ describe('buildElicitationPanel', () => {
      */
     describe('the free-text escape is the host\'s policy', () => {
         const plain: AparteElicitationSchema = { type: 'enum', options: [{ value: 'a' }] };
-        const other = (panel: { el: HTMLElement }) => panel.el.querySelector('.aparte-elic-option--other');
+        const other = (panel: { el: HTMLElement }) => commands(panel.el).find((b) => nameOf(b) === 'Other…') ?? null;
 
         it('is offered by default', () => {
             expect(other(buildElicitationPanel('?', plain, noop))).not.toBeNull();
@@ -107,14 +107,13 @@ describe('buildElicitationPanel', () => {
         };
         const visible = (p: { el: HTMLElement }) =>
             Array.from(p.el.querySelectorAll<HTMLElement>('.aparte-elic-field')).filter((f) => !f.hidden);
-        const chips = (p: { el: HTMLElement }) =>
-            Array.from(p.el.querySelectorAll<HTMLButtonElement>('.aparte-elic-step'));
+        const chips = (p: { el: HTMLElement }) => reachable(p.el, 'tab');
 
         it('shows one question, with a chip per question', () => {
             const p = buildElicitationPanel('', twoQuestions, noop);
             expect(visible(p), 'one question on screen, not two').toHaveLength(1);
             expect(visible(p)[0]!.textContent).toContain('Which colour?');
-            expect(chips(p).map((c) => c.textContent)).toEqual(['Colour', 'Shape']);
+            expect(chips(p).map(nameOf)).toEqual(['Colour', 'Shape']);
         });
 
         it('steps with the arrow that points to the next chip: the left one in a right-to-left row', () => {
@@ -126,7 +125,10 @@ describe('buildElicitationPanel', () => {
                     q3: { type: 'string', title: 'C?', header: 'Three' },
                 },
             };
-            const press = (chip: HTMLElement, key: string) => chip.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+            const press = (chip: HTMLElement, key: string) => {
+                chip.focus();
+                chip.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+            };
             const selected = (p: { el: HTMLElement }) => chips(p).findIndex((c) => c.getAttribute('aria-selected') === 'true');
 
             const ltr = buildElicitationPanel('', three, noop);
@@ -153,7 +155,7 @@ describe('buildElicitationPanel', () => {
                 properties: { q1: { type: 'string', title: 'A?' }, q2: { type: 'string', title: 'B?' } },
             }, noop);
             // A number, not a truncated sentence: a chip cannot hold a question.
-            expect(chips(p).map((c) => c.textContent)).toEqual(['1', '2']);
+            expect(chips(p).map(nameOf)).toEqual(['1', '2']);
         });
 
         it('has NO next button — a tab is the navigation', () => {
@@ -232,8 +234,8 @@ describe('buildElicitationPanel', () => {
             p.proceed();   // a no-op for a form, and must not move the chips
             expect(chips(p)[0]!.getAttribute('aria-selected')).toBe('true');
             expect(chips(p)[0]!.hasAttribute('data-answered')).toBe(true);
-            expect(chips(p)[0]!.querySelector('.aparte-elic-step__mark'), 'an answered chip wears a mark').not.toBeNull();
-            expect(chips(p)[1]!.querySelector('.aparte-elic-step__mark')).toBeNull();
+            expect(chips(p)[0]!.querySelector('svg'), 'an answered chip wears a mark').not.toBeNull();
+            expect(chips(p)[1]!.querySelector('svg')).toBeNull();
 
             chips(p)[1]!.click();
             select(p.el, 'round');
@@ -260,10 +262,10 @@ describe('buildElicitationPanel', () => {
             const schema: AparteElicitationSchema = { type: 'enum', options: [{ value: 'a' }, { value: 'b' }], allowOther: false };
             const p = runWithConfig(cfg, () => buildElicitationPanel('?', schema, noop));
             expect(commands(p.el), 'no command buttons').toHaveLength(0);
-            expect(p.el.querySelectorAll('input[type="radio"]')).toHaveLength(2);
+            expect(reachable(p.el, 'radio')).toHaveLength(2);
             expect(p.mode()).toBe('submit');
             expect(p.isComplete()).toBe(false);
-            (p.el.querySelector('input[type="radio"]') as HTMLInputElement).click();
+            select(p.el, 'a');
             expect(p.isComplete()).toBe(true);
             expect(p.getContent()).toBe('a');
             // A yes/no follows the same policy.
@@ -336,7 +338,7 @@ describe('buildElicitationPanel', () => {
         it('returning null falls back to the built-in for that kind', () => {
             const p = runWithConfig(chips(), () => buildElicitationPanel('?', { type: 'string' }, noop));
             expect(p.el.querySelector('.my-chips')).toBeNull();
-            expect(p.el.querySelector('.aparte-elic-text'), 'the built-in text field').not.toBeNull();
+            expect(reachable(p.el, 'textbox'), 'the built-in text field').toHaveLength(1);
         });
 
         it('is told which question it is answering in a form', () => {
@@ -382,16 +384,17 @@ describe('buildElicitationPanel', () => {
     });
 
     describe('accessible grouping', () => {
+        /** What holds the answers, and what a screen reader calls it. */
+        const groups = (p: { el: HTMLElement }) => [...p.el.querySelectorAll('[role="group"], [role="radiogroup"]')].map((group) => [group.getAttribute('role'), nameOf(group)]);
+
         it('names a single question group from the panel message', () => {
             const p = buildElicitationPanel('Which engine?', { type: 'enum', options: [{ value: 'a' }] }, noop);
-            const list = p.el.querySelector('.aparte-elic-options')!;
             // `group`, not `radiogroup`: these options are command buttons that settle
             // on the click, and `radiogroup` describes inputs you choose among and then
             // submit. The NAMING is the half that must survive either way — without it
             // a reader hears "React, 1 of 2" and never the question it answers.
-            expect(list.getAttribute('role')).toBe('group');
             // No field title in this shape — the message IS the question.
-            expect(list.getAttribute('aria-label')).toBe('Which engine?');
+            expect(groups(p)).toEqual([['group', 'Which engine?']]);
         });
 
         it('names each question of a form from its own title', () => {
@@ -403,25 +406,19 @@ describe('buildElicitationPanel', () => {
                 },
             }, noop);
 
-            const lists = Array.from(p.el.querySelectorAll('.aparte-elic-options'));
-            expect(lists).toHaveLength(2);
-            const names = lists.map((list) => {
-                const id = list.getAttribute('aria-labelledby');
-                return id ? p.el.querySelector(`#${id}`)?.textContent : null;
-            });
-            expect(names, 'each group points at its own question').toEqual(['Colour?', 'Shape?']);
+            document.body.append(p.el); // an id is looked up in the page
+            expect(groups(p).map(([, name]) => name), 'each group points at its own question').toEqual(['Colour?', 'Shape?']);
+            p.el.remove();
         });
 
         it('a multi-select is a group, not a radiogroup', () => {
             const p = buildElicitationPanel('?', { type: 'enum', multiple: true, options: [{ value: 'a' }] }, noop);
-            expect(p.el.querySelector('.aparte-elic-options')!.getAttribute('role')).toBe('group');
+            expect(groups(p)).toEqual([['group', '?']]);
         });
 
         it('a yes/no question is a named group too', () => {
             const p = buildElicitationPanel('Proceed?', { type: 'boolean' }, noop);
-            const list = p.el.querySelector('.aparte-elic-options')!;
-            expect(list.getAttribute('role')).toBe('group');
-            expect(list.getAttribute('aria-label')).toBe('Proceed?');
+            expect(groups(p)).toEqual([['group', 'Proceed?']]);
         });
 
         it('a question that keeps its radios is still a radiogroup', () => {
@@ -430,14 +427,12 @@ describe('buildElicitationPanel', () => {
             const p = buildElicitationPanel('Which engine?', {
                 type: 'enum', options: [{ value: 'a' }, { value: 'b' }], default: 'a',
             }, noop);
-            const list = p.el.querySelector('.aparte-elic-options')!;
-            expect(list.getAttribute('role')).toBe('radiogroup');
-            expect(list.getAttribute('aria-label')).toBe('Which engine?');
+            expect(groups(p)).toEqual([['radiogroup', 'Which engine?']]);
         });
 
         it('a free-text field takes its accessible name from the question', () => {
             const p = buildElicitationPanel('Your name?', { type: 'string' }, noop);
-            expect(p.el.querySelector('.aparte-elic-text')!.getAttribute('aria-label')).toBe('Your name?');
+            expect(reachable(p.el, 'textbox').map(nameOf)).toEqual(['Your name?']);
         });
     });
 
@@ -450,8 +445,8 @@ describe('buildElicitationPanel', () => {
 
             const p = runWithConfig(cfg, () => buildElicitationPanel('?', withOther, noop));
 
-            expect(p.el.querySelector('.aparte-elic-option--other .aparte-elic-option-title')!.textContent).toBe('Autre…');
-            expect(p.el.querySelector<HTMLInputElement>('.aparte-elic-other-input')!.placeholder).toBe('Votre réponse…');
+            clickOption(p.el, 'Autre…');
+            expect((reachable(p.el, 'textbox')[0] as HTMLInputElement).placeholder).toBe('Votre réponse…');
         });
 
         it('falls back to English for a locale that predates these keys', () => {
@@ -462,9 +457,9 @@ describe('buildElicitationPanel', () => {
 
             const p = runWithConfig(cfg, () => buildElicitationPanel('?', withOther, noop));
 
-            const label = p.el.querySelector('.aparte-elic-option--other .aparte-elic-option-title')!.textContent;
-            expect(label).toBe('Other…');
-            expect(label, 'never the raw key').not.toBe('elicitationOther');
+            const labels = commandLabels(p.el);
+            expect(labels).toContain('Other…');
+            expect(labels, 'never the raw key').not.toContain('elicitationOther');
         });
     });
 
@@ -494,8 +489,8 @@ describe('buildElicitationPanel', () => {
 
         it('multiple returns an array of checked values', () => {
             const p = buildElicitationPanel('?', { ...schema, multiple: true } as AparteElicitationSchema, noop);
-            select(p.el, 'react');
-            select(p.el, 'vue');
+            select(p.el, 'React');
+            select(p.el, 'Vue');
             expect(p.getContent()).toEqual(['react', 'vue']);
         });
 
@@ -513,9 +508,7 @@ describe('buildElicitationPanel', () => {
             expect(p.mode()).toBe('submit');
             expect(p.isComplete(), 'opened, but nothing written yet').toBe(false);
 
-            const other = p.el.querySelector<HTMLInputElement>('.aparte-elic-other-input')!;
-            other.value = 'svelte';
-            other.dispatchEvent(new Event('input', { bubbles: true }));
+            write(reachable(p.el, 'textbox')[0]!, 'svelte');
             expect(p.getContent()).toBe('svelte');
             expect(p.isComplete()).toBe(true);
         });
@@ -553,16 +546,12 @@ describe('buildElicitationPanel', () => {
             allowOther: true,
         };
 
-        function mount(): { el: HTMLElement; radios: HTMLInputElement[]; other: HTMLInputElement; text: HTMLInputElement } {
+        function mount(): { radios: HTMLInputElement[]; other: HTMLInputElement; text: () => HTMLElement | undefined } {
             const p = buildElicitationPanel('?', schema, noop);
             document.body.appendChild(p.el);
-            const radios = Array.from(p.el.querySelectorAll<HTMLInputElement>('.aparte-elic-control'));
-            return {
-                el: p.el,
-                radios,
-                other: p.el.querySelector<HTMLInputElement>('input[value="__other__"]')!,
-                text: p.el.querySelector<HTMLInputElement>('.aparte-elic-other-input')!,
-            };
+            const radios = reachable(p.el, 'radio') as HTMLInputElement[];
+            // The field, once it is there to write in.
+            return { radios, other: byName<HTMLInputElement>(p.el, 'radio', 'Other…'), text: () => reachable(p.el, 'textbox')[0] };
         }
 
         /** What a browser does for ArrowDown in a radiogroup: move, check, then change. */
@@ -581,17 +570,17 @@ describe('buildElicitationPanel', () => {
 
             arrowOnto(radios[0]!, other);
 
-            expect(text.style.display, 'the field is revealed, so the answer is reachable').toBe('');
+            expect(text(), 'the field is revealed, so the answer is reachable').toBeDefined();
             expect(document.activeElement, 'the arrow key must not carry focus out of the group').toBe(other);
         });
 
         it('a click on the same option does focus the field', () => {
             const { other, text } = mount();
+            expect(text(), 'not before it is asked for').toBeUndefined();
 
             other.click();
 
-            expect(text.style.display).toBe('');
-            expect(document.activeElement).toBe(text);
+            expect(document.activeElement).toBe(text());
         });
 
         it('Space focuses it too — that is an activation', () => {
@@ -602,8 +591,7 @@ describe('buildElicitationPanel', () => {
             other.checked = true;
             other.dispatchEvent(new Event('change', { bubbles: true }));
 
-            expect(text.style.display).toBe('');
-            expect(document.activeElement).toBe(text);
+            expect(document.activeElement).toBe(text());
         });
 
         it('an arrow pressed earlier does not disarm the next click', () => {
@@ -613,7 +601,7 @@ describe('buildElicitationPanel', () => {
             arrowOnto(radios[0]!, radios[1]!);
             other.click();
 
-            expect(document.activeElement).toBe(text);
+            expect(document.activeElement).toBe(text());
         });
     });
 
@@ -650,9 +638,7 @@ describe('buildElicitationPanel', () => {
         it('is incomplete while empty (required) and returns the text', () => {
             const p = buildElicitationPanel('Name?', { type: 'string' }, noop);
             expect(p.isComplete()).toBe(false);
-            const input = p.el.querySelector<HTMLInputElement>('.aparte-elic-text')!;
-            input.value = 'Paul';
-            input.dispatchEvent(new Event('input', { bubbles: true }));
+            write(reachable(p.el, 'textbox')[0]!, 'Paul');
             expect(p.isComplete()).toBe(true);
             expect(p.getContent()).toBe('Paul');
         });
@@ -664,7 +650,7 @@ describe('buildElicitationPanel', () => {
 
         it('renders a textarea when multiline', () => {
             const p = buildElicitationPanel('?', { type: 'string', multiline: true }, noop);
-            expect(p.el.querySelector('textarea.aparte-elic-text')).not.toBeNull();
+            expect(reachable(p.el, 'textbox')[0]!.localName).toBe('textarea');
         });
     });
 

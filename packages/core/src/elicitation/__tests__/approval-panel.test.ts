@@ -13,6 +13,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { buildApprovalPanel } from '../approval-panel.js';
 import { aparteGlobalConfig } from '../../config/aparte-config.js';
 import type { AparteApprovalAnswer } from '../types.js';
+import { byName, focusName, lines, nameOf, reachable, write } from '../../__tests__/role-hooks.js';
 
 const OPTIONS = [
     { value: 'allow', label: 'Approve', tone: 'affirm' as const },
@@ -27,8 +28,7 @@ afterEach(() => { aparteGlobalConfig.reset(); document.body.innerHTML = ''; });
 describe('buildApprovalPanel', () => {
     it('renders exactly the options it was given, in order', () => {
         const panel = buildApprovalPanel('Run delete_file?', OPTIONS, NOOP);
-        const labels = [...panel.el.querySelectorAll('.aparte-approval-option')].map(b => b.textContent);
-        expect(labels).toEqual(['Approve', 'Approve, and always for this tool', 'Reject']);
+        expect(reachable(panel.el, 'button').map(nameOf)).toEqual(['Approve', 'Approve, and always for this tool', 'Reject']);
     });
 
     it('draws an option\'s description under its label, so two "always" scopes differ on screen (#37)', () => {
@@ -37,14 +37,12 @@ describe('buildApprovalPanel', () => {
             { value: 'allow', label: 'Always allow any git command', description: 'git *' },
             { value: 'deny', label: 'Refuse', tone: 'deny' },
         ], NOOP);
-        const buttons = [...panel.el.querySelectorAll<HTMLButtonElement>('.aparte-approval-option')];
+        const buttons = reachable(panel.el, 'button');
 
-        expect(buttons[0]!.querySelector('.aparte-elic-option-title')?.textContent).toBe('Always allow this command');
-        expect(buttons[0]!.querySelector('.aparte-elic-option-desc')?.textContent).toBe('git status');
-        expect(buttons[1]!.querySelector('.aparte-elic-option-desc')?.textContent).toBe('git *');
-        // The accessible name carries the scope too: a screen reader hears the reach.
-        expect(buttons[1]!.textContent).toContain('git *');
-        expect(buttons[2]!.querySelector('.aparte-elic-option-desc'), 'no description, no empty line').toBeNull();
+        // Read with the label too: a screen reader hears the reach.
+        expect(lines(buttons[0]!)).toEqual(['Always allow this command', 'git status']);
+        expect(lines(buttons[1]!)).toEqual(['Always allow any git command', 'git *']);
+        expect(lines(buttons[2]!), 'no description, no empty line').toEqual(['Refuse']);
     });
 
     it('re-reads a function description on relabel, in place, without losing focus', () => {
@@ -53,14 +51,13 @@ describe('buildApprovalPanel', () => {
             { value: 'allow', label: () => (lang === 'fr' ? 'Toujours' : 'Always'), description: () => (lang === 'fr' ? 'toutes les commandes git' : 'any git command') },
         ], NOOP);
         document.body.appendChild(panel.el);
-        const button = panel.el.querySelector<HTMLButtonElement>('.aparte-approval-option')!;
-        button.focus();
+        const [button] = reachable(panel.el, 'button');
+        button!.focus();
 
         lang = 'fr';
         panel.relabel();
 
-        expect(button.querySelector('.aparte-elic-option-title')?.textContent).toBe('Toujours');
-        expect(button.querySelector('.aparte-elic-option-desc')?.textContent).toBe('toutes les commandes git');
+        expect(lines(button!)).toEqual(['Toujours', 'toutes les commandes git']);
         expect(document.activeElement).toBe(button);
     });
 
@@ -69,7 +66,7 @@ describe('buildApprovalPanel', () => {
         // core can honour, and inventing Approve/Reject here would be core deciding what
         // the host meant.
         const panel = buildApprovalPanel('?', [], NOOP);
-        expect(panel.el.querySelectorAll('.aparte-approval-option')).toHaveLength(0);
+        expect(reachable(panel.el, 'button')).toHaveLength(0);
     });
 
     it('settles on the first click, with the option that was clicked', () => {
@@ -77,7 +74,7 @@ describe('buildApprovalPanel', () => {
         const seen: AparteApprovalAnswer[] = [];
         panel.onSettle((a) => seen.push(a));
 
-        panel.el.querySelectorAll<HTMLButtonElement>('.aparte-approval-option')[2]!.click();
+        byName(panel.el, 'button', 'Reject').click();
 
         expect(seen).toEqual([{ option: 'deny' }]);
     });
@@ -90,7 +87,7 @@ describe('buildApprovalPanel', () => {
         const seen: AparteApprovalAnswer[] = [];
         panel.onSettle((a) => seen.push(a));
 
-        const buttons = panel.el.querySelectorAll<HTMLButtonElement>('.aparte-approval-option');
+        const buttons = reachable(panel.el, 'button');
         buttons[0]!.click();
         buttons[2]!.click();
 
@@ -110,20 +107,20 @@ describe('buildApprovalPanel', () => {
         // submits. Empty and whitespace are the same thing: a refusal whose reason is
         // three spaces tells the model nothing.
         const panel = buildApprovalPanel('?', OPTIONS, NOOP);
-        const field = panel.el.querySelector<HTMLTextAreaElement>('.aparte-approval-instruction')!;
+        const [field] = reachable(panel.el, 'textbox');
 
         expect(panel.isComplete()).toBe(false);
-        field.value = '   ';
+        write(field!, '   ');
         expect(panel.isComplete(), 'whitespace is not an instruction').toBe(false);
 
-        field.value = '  use --dry-run first  ';
+        write(field!, '  use --dry-run first  ');
         expect(panel.isComplete()).toBe(true);
         expect(panel.getContent()).toEqual({ instruction: 'use --dry-run first' });
     });
 
     it('offers no field for words when the decision has to be one of the options', () => {
         const panel = buildApprovalPanel('Book a table?', OPTIONS, NOOP, undefined, false);
-        expect(panel.el.querySelector('.aparte-approval-instruction')).toBeNull();
+        expect(reachable(panel.el, 'textbox')).toHaveLength(0);
         expect(panel.isComplete()).toBe(false);
         expect(panel.getContent()).toEqual({ instruction: '' });
         aparteGlobalConfig.setLocale({ ...aparteGlobalConfig.getLocale(), approvalInstructionPlaceholder: 'Ou dites-lui quoi faire' });
@@ -135,12 +132,12 @@ describe('buildApprovalPanel', () => {
         document.body.appendChild(panel.el);
         panel.focus();
         // Landing in a text box invites typing an answer to a yes/no question.
-        expect(document.activeElement?.textContent).toBe('Approve');
+        expect(focusName()).toBe('Approve');
     });
 
     it('relabels its own strings in place', () => {
         const panel = buildApprovalPanel('?', OPTIONS, NOOP);
-        const field = panel.el.querySelector<HTMLTextAreaElement>('.aparte-approval-instruction')!;
+        const field = reachable(panel.el, 'textbox')[0] as HTMLTextAreaElement;
         const before = field.placeholder;
 
         aparteGlobalConfig.setLocale({
@@ -153,7 +150,7 @@ describe('buildApprovalPanel', () => {
         expect(field.placeholder).toBe('Ou dites-lui quoi faire');
         // In place, per the relabel contract: no node added or removed, so a caret in
         // this field survives a language switch.
-        expect(panel.el.querySelector('.aparte-approval-instruction')).toBe(field);
+        expect(reachable(panel.el, 'textbox')).toEqual([field]);
     });
 });
 
@@ -175,9 +172,8 @@ describe('buildApprovalPanel — the arguments under the question', () => {
         const panel = buildApprovalPanel('Run delete_file?', OPTIONS, NOOP, JSON_ARGS);
         const pre = panel.el.querySelector('.aparte-approval-args');
         expect(pre?.textContent).toBe(JSON_ARGS);
-        const order = [...panel.el.querySelector('.aparte-elic-body')!.children].map((c) => c.className.split(' ')[0]);
-        expect(order.indexOf('aparte-elic-message')).toBeLessThan(order.indexOf('aparte-approval-args'));
-        expect(order.indexOf('aparte-approval-args')).toBeLessThan(order.indexOf('aparte-approval-options'));
+        const order = [...panel.el.querySelectorAll('.aparte-elic-message, .aparte-approval-args, .aparte-approval-options')].map((c) => c.className.split(' ')[0]);
+        expect(order).toEqual(['aparte-elic-message', 'aparte-approval-args', 'aparte-approval-options']);
     });
 
     it('renders nothing at all when there are no arguments', () => {
@@ -206,8 +202,7 @@ describe('buildApprovalPanel — the arguments under the question', () => {
     it('writes it out in the question and in an option too', () => {
         const panel = buildApprovalPanel('Open a\u202Eb?', [{ value: 'yes', label: 'Always\u200b', description: 'open a\u202Eb' }], NOOP);
         expect(panel.el.querySelector('.aparte-elic-message')!.textContent).toBe('Open a\\u202Eb?');
-        expect(panel.el.querySelector('.aparte-elic-option-title')!.textContent).toBe('Always\\u200B');
-        expect(panel.el.querySelector('.aparte-elic-option-desc')!.textContent).toBe('open a\\u202Eb');
+        expect(lines(reachable(panel.el, 'button')[0]!)).toEqual(['Always\\u200B', 'open a\\u202Eb']);
     });
 
     it('is named, and the name follows a language switch', () => {

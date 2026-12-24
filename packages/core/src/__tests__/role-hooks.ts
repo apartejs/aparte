@@ -28,9 +28,16 @@ export function nameOf(el: Element): string {
     const given = tidy(by.map((at) => (at ? at.getAttribute('aria-label') ?? words(at) : '')).join(' ')) || tidy(el.getAttribute('aria-label') ?? '');
     return given || tidy(words((el as HTMLInputElement).labels?.[0] ?? el));
 }
+/** What is written in it, piece by piece: its label, the word beside it, its second line. Not the key that presses it. */
+export function lines(el: Element): string[] {
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const out: string[] = [];
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) if (tidy(n.textContent!) && !n.parentElement!.closest('kbd')) out.push(tidy(n.textContent!));
+    return out;
+}
 /** Every part of this role a person can reach in `root`, in the page's order: not one that is hidden, `inert` or `aria-hidden`. */
 export const reachable = (root: ParentNode, role: DrawnRole): HTMLElement[] =>
-    [...root.querySelectorAll<HTMLElement>(DRAWN[role])].filter((el) => !el.closest('[hidden], [inert], [aria-hidden="true"]'));
+    [...root.querySelectorAll<HTMLElement>(DRAWN[role])].filter((el) => !el.closest('[hidden], [inert], [aria-hidden="true"], [style*="display: none"]'));
 /** The one part of this role with this name. None, or two: it throws, and says the names it saw. */
 export function byName<E extends HTMLElement = HTMLButtonElement>(root: ParentNode, role: DrawnRole, name: string | RegExp): E {
     const all = reachable(root, role), found = all.filter((el) => named(el, name));

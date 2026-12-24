@@ -20,6 +20,7 @@ import { AparteConfig } from '../../config/index.js';
 import { attachConfig } from '../../config/config-context.js';
 import type { AparteTool } from '../../types/tools.js';
 import { describeToolInput } from '../../utils/tool-input.js';
+import { byName, lines, reachable, write } from '../../__tests__/role-hooks.js';
 
 /** One approval-gated tool, one turn that asks for it, and a real presenter mounted. */
 function harness(handler: (input: unknown) => void, input: unknown = { path: 'a.ts' }) {
@@ -90,9 +91,9 @@ const run = (cfg: AparteConfig, target: HTMLElement, options: Parameters<typeof 
     return h.send('hi');
 };
 
-const optionLabelled = (label: string) =>
-    [...document.querySelectorAll<HTMLButtonElement>('.aparte-approval-option')]
-        .find((b) => b.textContent === label)!;
+const options = (): HTMLElement => document.querySelector<HTMLElement>('.aparte-approval-options')!;
+const optionLabelled = (label: string) => byName(options(), 'button', label);
+const instruction = (): HTMLElement => reachable(document.querySelector('.aparte-approval-panel')!, 'textbox')[0]!;
 
 afterEach(() => {
     while (started.length) started.pop()!.dispose();
@@ -217,9 +218,7 @@ describe('the built-in gate asks at the composer', () => {
         const turn = run(cfg, target);
 
         await vi.waitFor(() => expect(document.querySelector('.aparte-approval-panel')).not.toBeNull());
-        const field = document.querySelector<HTMLTextAreaElement>('.aparte-approval-instruction')!;
-        field.value = 'use --dry-run first';
-        field.dispatchEvent(new Event('input', { bubbles: true }));
+        write(instruction(), 'use --dry-run first');
         // Written text is submitted by the COMPOSER's button — the act that button
         // already means — while an option is its own click.
         (document.querySelector('aparte-composer') as unknown as { submit(): void }).submit();
@@ -247,14 +246,11 @@ describe('the built-in gate asks at the composer', () => {
         const composer = document.querySelector('aparte-composer')!;
         expect(composer.getAttribute('data-panel-mode')).toBe('none');
 
-        const field = document.querySelector<HTMLTextAreaElement>('.aparte-approval-instruction')!;
-        field.value = 'use --dry-run first';
-        field.dispatchEvent(new Event('input', { bubbles: true }));
+        write(instruction(), 'use --dry-run first');
         expect(composer.getAttribute('data-panel-mode'), 'now there is an act').toBe('submit');
 
         // And it goes again when the field is emptied.
-        field.value = '';
-        field.dispatchEvent(new Event('input', { bubbles: true }));
+        write(instruction(), '');
         expect(composer.getAttribute('data-panel-mode')).toBe('none');
 
         optionLabelled('Reject').click();
@@ -303,12 +299,12 @@ describe('a rule that offers a yes that covers more', () => {
         cfg.setApprovalPolicy(() => ({ verdict: 'ask', scopes: [{ id: 'talk', label: () => 'Allow in this conversation', description: 'a.ts' }], granted }));
         const turn = run(cfg, target);
         await vi.waitFor(() => expect(document.querySelector('.aparte-approval-panel')).not.toBeNull());
-        return { handler, granted, turn, options: [...document.querySelectorAll<HTMLButtonElement>('.aparte-approval-option')] };
+        return { handler, granted, turn, options: reachable(options(), 'button') };
     };
 
     it('shows it between yes and no, with what it covers, and numbers the three in that order', async () => {
         const { options, handler, granted, turn } = await asked();
-        expect(options.map((o) => [o.getAttribute('data-shortcut'), o.textContent])).toEqual([['1', 'Approve'], ['2', 'Allow in this conversationa.ts'], ['3', 'Reject']]);
+        expect(options.map((o) => [o.getAttribute('aria-keyshortcuts'), ...lines(o)])).toEqual([['1', 'Approve'], ['2', 'Allow in this conversation', 'a.ts'], ['3', 'Reject']]);
         options[1]!.click();
         await turn;
         expect([handler.mock.calls.length, granted.mock.calls]).toEqual([1, [['talk']]]);
