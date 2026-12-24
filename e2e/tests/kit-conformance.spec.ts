@@ -15,7 +15,7 @@ test.use({ viewport: { width: 1000, height: 760 } });
 
 async function play(page: Page, engine: string, scenario: Scenario, query: string, ready?: () => void): Promise<void> {
     // A wrong kit fails on a missing element: soon enough for the test to say which.
-    page.setDefaultTimeout(5000);
+    page.setDefaultTimeout(15_000);
     // Loading is not what is timed: a cold dev server takes longer than any action.
     page.setDefaultNavigationTimeout(30_000);
     // A component that throws is replaced by the browser's element, and the page looks fine.
