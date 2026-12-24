@@ -10,32 +10,16 @@ import type {
     AparteActResult, AparteChatSession, AparteDraft, AparteMessageAbilities, AparteQueuedDraft, AparteSessionEvents,
     AparteSessionOptions, AparteSessionSnapshot,
 } from '../types/session.js';
-import type { TakeLock } from '../utils/page-lock.js';
 import { uuid } from '../utils/uuid.js';
 import { ChatSession, type ActEnd } from './chat-session.js';
 import { ChatStore, type ChatStoreChange } from './chat-store.js';
+import { offerWaits } from './chat-waits.js';
+import { INTERNALS, type SessionInternals } from './session-internals.js';
 import { portsWithoutPage, type SeatedPorts } from './ports-without-page.js';
 import type { SessionPorts } from './ports.js';
 
 type Listener = () => void;
 type Delta = Parameters<Parameters<AparteChatSession['onDelta']>[0]>[0];
-
-/** What core itself does with a session, and an app never needs. */
-export interface SessionInternals {
-    readonly store: ChatStore;
-    readonly turn: ChatSession;
-    readonly lock: TakeLock | undefined;
-    /** A page shows this session, or no longer. `sends`: whether the session goes on sending what waits its turn. Nothing to do for one a page made. */
-    sit(page: SessionPorts | null, sends?: () => boolean): void;
-    /** Every action waits for `ready` from now on: a conversation on its way would take its place. */
-    openingUntil(ready: Promise<unknown>): void;
-    /** Run once the session is disposed of, before its reply is cut. */
-    onDispose(run: Listener): Listener;
-}
-/** `Symbol.for`, and a slot: found through a framework's wrapping, and by another copy of core. */
-const INTERNALS = Symbol.for('aparte.sessionInternals');
-export const internalsOf = (session: AparteChatSession): SessionInternals =>
-    (session as unknown as Record<symbol, SessionInternals>)[INTERNALS]!;
 
 /** The chat a session is made over, when something else made it already: a page's. */
 export interface ChatParts {
@@ -348,6 +332,9 @@ export function sessionOver(options: AparteSessionOptions, given?: ChatParts): A
             onDispose(run) { ends.add(run); return () => { ends.delete(run); }; },
         } satisfies SessionInternals,
     });
+
+    (ports as Partial<SeatedPorts>).of?.(session);
+    offerWaits(session, store.waits);
 
     if (options.initial) {
         if ('messages' in options.initial) store.importTree(options.initial);

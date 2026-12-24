@@ -4,6 +4,7 @@
  */
 
 import type { AparteToolCallSegment } from './segments.js';
+import type { AparteChatSession } from './session.js';
 import type { HTMLElement } from './dom.js';
 import type { AparteIconName } from '../config/icon-provider.js';
 import type { AparteTurnContext as StreamTurnContext, StreamToolRun } from '@aparte/engine';
@@ -243,6 +244,13 @@ export interface AparteToolContext {
      * page any more, and what you write or ask through it is still this conversation's.
      */
     target?: HTMLElement;
+    /**
+     * The chat's session, when the app holds one: always in a session of its own (`createChatSession`),
+     * and on a page once `sessionOf` was called for this conversation. It stays this conversation's when
+     * the chat shows another. A handler that needs one whatever the app does writes
+     * `context.session ?? sessionOf(context.target)`, on its first line.
+     */
+    session?: AparteChatSession;
     /**
      * The resolved config for this chat, for a handler that needs it without going
      * through the DOM — a handler running in a worker, or one reading a provider.

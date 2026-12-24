@@ -276,6 +276,8 @@ export const askUserHandler: AparteToolHandler = async (call, signal, context): 
     // The conversation too: a presenter of the app's own files the question under it.
     const result = await requestUserInput({
         message, schema, signal, target: context?.target,
+        // The session the call runs for, on a page or with none: the question is its, whatever the chat shows by then.
+        ...(context?.session ? { session: context.session } : {}),
         ...(context?.conversationId ? { conversationId: context.conversationId } : {}),
     });
     if (result.action === 'accept') {

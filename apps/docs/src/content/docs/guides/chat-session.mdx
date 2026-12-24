@@ -9,6 +9,7 @@ guide:
   group: agents
 ---
 
+import { Tabs, TabItem } from '../../../components/content/tabs';
 import Cards from '../../../components/content/Cards.astro';
 
 A **session** is one chat: its messages and their versions, the reply being written, what waits for a
@@ -156,6 +157,111 @@ What the chat showed is left first, as when another conversation is opened. One 
 a time. A session you made is yours to end: a chat that is unmounted
 leaves it running, where it cuts the reply of a session of its own.
 
+## In a framework
+
+Each wrapper makes a session that lives as long as the component: made with it, closed when it goes, what
+had arrived on the disk. Give it to the chat, which then asks for no `AparteClient`.
+
+<Tabs syncKey="framework">
+<TabItem label="Vanilla">
+
+```ts
+import { attachSession, createChatSession, linkConversation, type AparteConfig, type AparteConversationManager } from '@aparte/core';
+
+declare const chat: HTMLElement;
+declare const config: AparteConfig;
+declare const manager: AparteConversationManager;
+
+const session = createChatSession({ config });
+linkConversation(session, manager, { id: 'c-42' });
+attachSession(chat, session);
+```
+
+</TabItem>
+<TabItem label="React">
+
+```tsx
+import { AparteChat, useChatSession } from '@aparte/react';
+
+function Conversation({ id }: { id: string }) {
+  const session = useChatSession({ config, conversation: { manager, id } });
+  return <AparteChat session={session} />;
+}
+
+<Conversation key={id} id={id} />   // another key, another conversation
+```
+
+</TabItem>
+<TabItem label="Vue">
+
+```vue
+<script setup lang="ts">
+import { AparteChat, useChatSession } from '@aparte/vue';
+
+const props = defineProps<{ id: string }>();
+const session = useChatSession({ config, conversation: { manager, id: props.id } });
+</script>
+
+<template>
+  <AparteChat :session="session" />   <!-- and `:key="id"` where this component is drawn -->
+</template>
+```
+
+</TabItem>
+<TabItem label="Svelte">
+
+```svelte
+<script lang="ts">
+  import { AparteChat, createAparteSession } from '@aparte/svelte/runes';
+
+  let { id }: { id: string } = $props();
+  const session = createAparteSession({ config, conversation: { manager, id } });
+</script>
+
+<!-- under `{#key id}` where this component is drawn -->
+<AparteChat {session} />
+```
+
+On Svelte 4, make the session yourself and give it to `<AparteChat {session}>`.
+
+</TabItem>
+<TabItem label="Angular">
+
+```ts
+import { Component } from '@angular/core';
+import { AparteChatComponent, injectChatSession } from '@aparte/angular';
+
+@Component({
+  selector: 'app-conversation',
+  standalone: true,
+  imports: [AparteChatComponent],
+  template: `<aparte-chat [session]="session" />`,
+})
+export class ConversationComponent {
+  readonly session = injectChatSession({ config, conversation: { manager, id: 'c-42' } });
+}
+```
+
+</TabItem>
+</Tabs>
+
+To draw the chat yourself, read the session through your framework: nothing is drawn again while a text
+arrives, but the message that grows.
+
+| | What the session is doing | One message |
+|---|---|---|
+| React | `useSessionSnapshot(session)` | `useChatMessage(session, id)` |
+| Vue | `useSessionSnapshot(session)`, a ref | `useChatMessage(session, id)`, a ref |
+| Svelte 5 | `sessionSnapshot(session).current` | `sessionMessage(session, () => id).current` |
+| Angular | `sessionSnapshot(session)`, a signal | `chatMessage(session, () => id)`, a signal |
+
+Beside a `session`, the chat reads neither `conversationId` nor a first `messages`: the session holds both. A
+list you bind afterwards stays an order, as without one: a message you take out of it is out of the chat, and of
+the next request.
+
+A tool finds its session in its context: `context.session`, or `sessionOf(context.target)` in an app that holds
+none. Both are the conversation the tool runs for, whatever the chat shows by then.
+
 ## Files
 
 A `File` of a browser or of Node is read as it is. Elsewhere, hand over a name, a type and an address, and
@@ -185,6 +291,7 @@ the session closes once the last one has let go.
 | Type | What it is |
 | --- | --- |
 | `AparteSessionOptions` | what `createChatSession` takes: the `config`, the options of a turn (`AparteTurnOptions`), and `id`, `initial`, `ports`, `whenBusy` |
+| `UseChatSessionOptions`, `AparteSessionSetup`, `InjectChatSessionOptions` | what the wrappers' own session takes: the options above and `conversation` |
 | `ApartePorts` | what the place it runs in gives it: `schedule`, `readFile`, `lock`, `warn` |
 | `AparteChatSession` | the session |
 | `AparteSessionSnapshot` | what `getSnapshot()` returns |

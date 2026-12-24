@@ -24,7 +24,7 @@ export interface Seat {
 }
 
 /** `config` is the client's; the chat may resolve another, its own. `client`: what only it knows. */
-export function pagePorts(seat: Seat, config: AparteConfig, client: Pick<SessionPorts, 'turnDone' | 'runsElsewhere'>): SessionPorts {
+export function pagePorts(seat: Seat, config: AparteConfig, client: Pick<SessionPorts, 'turnDone' | 'runsElsewhere' | 'session'>): SessionPorts {
     const store = storeOf(seat.at);
     // A target may be a stand-in and no element: the client's config is then the chat's.
     const chatConfig = (): AparteConfig => (seat.at instanceof Element ? resolveConfig(seat.at) : config);
@@ -55,7 +55,8 @@ export function pagePorts(seat: Seat, config: AparteConfig, client: Pick<Session
             if (observed?.messageId !== messageId) {
                 observed = { messageId, tell: runEventObservers(() => [chatConfig(), config, aparteGlobalConfig], (): Omit<AparteRunEventContext, 'config'> => {
                     const targetId = targetIdOf(seat.at);
-                    return { messageId, target: (seat.away ?? seat.at) as unknown as StreamAdapterTarget, ...(targetId !== undefined ? { targetId } : {}) };
+                    const session = client.session?.();
+                    return { messageId, target: (seat.away ?? seat.at) as unknown as StreamAdapterTarget, ...(session ? { session } : {}), ...(targetId !== undefined ? { targetId } : {}) };
                 }) };
             }
             return observed.tell(event);

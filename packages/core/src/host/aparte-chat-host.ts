@@ -22,6 +22,8 @@ import { KeptBubble } from '../utils/kept-bubble.js';
 import { isAwaitingReply } from '../utils/is-awaiting-reply.js';
 import { chatIdOf, dispatchChatEvent } from '../interop/chat-events.js';
 import { givenSession } from '../client/chat-parts.js';
+import { attachSession } from '../client/attach-session.js';
+import type { AparteChatSession } from '../types/session.js';
 import { dispatchLifecycleEvent } from '../client/lifecycle-events.js';
 import { gateGlide } from '../components/chat/glide-gate.js';
 import { CheckpointStateWatcher } from '../context/checkpoint-state.js';
@@ -131,6 +133,8 @@ export interface AparteChatHostOptions {
      * coexist on one page. Omit to keep the global-config behaviour.
      */
     config?: AparteConfig;
+    /** The session this chat shows from the start: see {@link AparteChatHost.setSession}. */
+    session?: AparteChatSession | undefined;
 }
 
 /**
@@ -265,7 +269,7 @@ export class AparteChatHost {
         // A token stream that went on here is this host's to stop again.
         this._streamAbort = tokenStreams.get(store);
         // An empty one is about to be filled, or cleared, by whoever gave it: one list for the framework, not
-        // two. One that went on out of sight is news to a parent that holds the list, and so is an empty session.
+        // two. One that went on out of sight, or a session of the app's, an empty one too, is news to a parent that holds the list.
         if (store.headId !== null || givenSession(this.binding.host)) this._report(this._project());
     }
 
@@ -341,6 +345,8 @@ export class AparteChatHost {
         // `centerWhenEmpty` slides only once a person is in the page (see glide-gate.ts).
         this._teardown.push(gateGlide(host));
         this._installViewportListeners();
+        // Before the controller, which would open a conversation in a chat that shows a session.
+        this._attach();
         this._createController(host);
 
         return () => this.unbind();
@@ -359,6 +365,8 @@ export class AparteChatHost {
         // Nothing shows this reply any more, nor saves its end: what came is saved, by the line above. One
         // of a session the app gave goes on: it is the app's.
         if (!givenSession(this.binding.host)) store.stop('page');
+        this._detach?.();
+        this._detach = undefined;
         this._controller = undefined;
         if (this.options.config) detachConfig(this.binding.host);
     }
@@ -438,6 +446,33 @@ export class AparteChatHost {
         if (config) attachConfig(this.binding.host, config);
         else detachConfig(this.binding.host);
         this._controller?.followConfig();
+    }
+
+    // ── session ────────────────────────────────────────────────────────────
+
+    private _detach: (() => void) | undefined;
+
+    /**
+     * Show `session` in this chat (`attachSession`), in place of the one before; `undefined`: none of the
+     * app's any more. A wrapper hands on its `session` prop, the first value in the options and each new
+     * one here. The session says what the chat holds and where it is kept: a `conversationId` and a first
+     * list given beside it are not applied, and the developer is told.
+     */
+    setSession(session: AparteChatSession | undefined): void {
+        if (session === this.options.session) return;
+        this.options.session = session;
+        if (!this._bound) return;
+        this._detach?.();
+        this._detach = undefined;
+        this._attach();
+    }
+
+    private _attach(): void {
+        const { session } = this.options;
+        if (!session) return;
+        const beside = [...(this._conversationId !== null ? ['conversationId'] : []), ...(this.binding.getMessages().length > 0 ? ['messages'] : [])];
+        if (beside.length > 0) console.warn(`[aparte] This chat shows a session: its ${beside.join(' and its ')} beside it ${beside.length > 1 ? 'are' : 'is'} not read. The session holds the messages; give it a conversation with linkConversation().`);
+        this._detach = attachSession(this.binding.host, session);
     }
 
     // ── conversation ───────────────────────────────────────────────────────
@@ -600,6 +635,8 @@ export class AparteChatHost {
         if (list === this._projected) return;
         this._projected = list;
         this._store.adopt(list);
+        // The app wrote it: its last reply may have a call that waits, or no longer.
+        this._vp()?.setTranscriptBusy?.(this._streamingId !== null);
     }
 
     /** Hand the path to the framework. */

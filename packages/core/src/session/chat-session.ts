@@ -19,6 +19,7 @@ import { AparteError, AparteErrorCode, isAparteError } from '../types/errors.js'
 import type { AparteAIProvider } from '../types/model-provider.js';
 import type { AparteDeferredCall, AparteMessage, AparteMessageToken } from '../types/models.js';
 import type { AparteErrorSegment, AparteSegment, AparteToolCallSegment } from '../types/segments.js';
+import type { AparteChatSession } from '../types/session.js';
 import type { AparteApprovalPolicy, AparteApprovalRuling, AparteToolCall, AparteToolRun, AparteTurnContext } from '../types/tools.js';
 import { errorSentence } from '../utils/error-sentence.js';
 import { isModelReply } from '../utils/is-model-reply.js';
@@ -206,10 +207,11 @@ export class ChatSession {
     /**
      * `context`, with the chat it is about: read each time, because the person may open another conversation
      * while a tool runs or a summary is written, and what that one writes or asks then is still this one's.
+     * And its public session, absent until somebody holds one.
      */
-    private _held<T extends object>(context: T): T & { readonly target: HTMLElement } {
-        const ports = this._ports;
-        return Object.defineProperty(context, 'target', { get: () => ports.target, enumerable: true, configurable: true }) as T & { readonly target: HTMLElement };
+    private _held<T extends object>(context: T): T & { readonly target: HTMLElement; readonly session?: AparteChatSession } {
+        const ports = this._ports, session = ports.session?.();
+        return Object.defineProperty(session ? { ...context, session } : context, 'target', { get: () => ports.target, enumerable: true, configurable: true }) as T & { readonly target: HTMLElement };
     }
 
     get id(): string | undefined { return this._ports.chatId(); }
@@ -264,7 +266,7 @@ export class ChatSession {
     can(messageId: string): { retry: boolean; edit: boolean; continue: boolean } {
         const path = this._store.getMessages();
         const message = path.find((m) => m.id === messageId);
-        if (!message || this.busy || !this._ports.autoReplies(this._ports.conversationId())) return { retry: false, edit: false, continue: false };
+        if (!message || this.busy || this._store.asks || !this._ports.autoReplies(this._ports.conversationId())) return { retry: false, edit: false, continue: false };
         const ours = message.kind === undefined && !followedByAHuman(path, messageId);
         return {
             retry: ours && (message.role === 'user' || isModelReply(message)),

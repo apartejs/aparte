@@ -191,6 +191,13 @@ export class ChatStore implements ChatWrites {
     }
     /** Told when nothing is under way any more. */
     onRest(listener: () => void): () => void { this._rests.add(listener); return () => { this._rests.delete(listener); }; }
+    /**
+     * The last message shown has a call that waits for a person, whoever runs the loop it came from: to answer
+     * again, or to go to another version, would leave a question nobody can see.
+     */
+    get asks(): boolean {
+        return (this.headId === null ? undefined : this.getMessage(this.headId))?.segments?.some((s) => s.type === 'tool_call' && s.status === 'awaiting-approval') ?? false;
+    }
     /** `'page'`: the chat is closed, or left where nothing goes on. The reply is cut, and says that nobody asked for it. */
     stop(why: 'user' | 'page'): void { for (const writer of [...this._writers]) writer.stop(why); }
 

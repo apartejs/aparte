@@ -79,7 +79,12 @@ export class WaitAbortError extends Error {
 /** The chat each tool call runs for, by the call's signal: what a tool asks is its chat's, whatever the element it holds shows by then. */
 const askers = new WeakMap<AbortSignal, ChatWaits>();
 export const asksThrough = (signal: AbortSignal, waits: ChatWaits): void => { askers.set(signal, waits); };
-export const waitsOf = (signal: AbortSignal | undefined): ChatWaits | undefined => signal && askers.get(signal);
+const LISTS = Symbol.for('aparte.sessionWaits');
+/** Let {@link waitsOf} find the list of a session. A slot, as a store's own. */
+export const offerWaits = (session: object, waits: ChatWaits): void => { Object.defineProperty(session, LISTS, { value: waits }); };
+/** The list a request goes on, by the session it names, else by its call's signal. */
+export const waitsOf = ({ session, signal }: { session?: object | undefined; signal?: AbortSignal | undefined }): ChatWaits | undefined =>
+    (session as { [LISTS]?: ChatWaits } | undefined)?.[LISTS] ?? (signal && askers.get(signal));
 
 interface Entry {
     readonly item: AparteWaiting;

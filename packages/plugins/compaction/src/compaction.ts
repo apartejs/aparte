@@ -23,9 +23,10 @@
  *     asked for it (the client's Stop), so a summary the user cancelled stops there, and a
  *     Restore of the same chat cancels it too;
  *   - and a summary nobody cancelled is refused too when the message it was to sit on
- *     is no longer on the chat's path, or the checkpoint it updates was taken off: the
- *     conversation was switched (or reset) or restored underneath, and a success the host
- *     dropped would be reported as one;
+ *     is no longer on the conversation's path, or the checkpoint it updates was taken off: it
+ *     was reset or restored underneath, and a success the host dropped would be reported as
+ *     one. A chat that only opened another conversation meanwhile changes nothing: the summary
+ *     is written in the one it was asked for (`sessionOf`), and a Stop there does not reach it;
  *   - the checkpoint is the model's own update of the one before it: a second compaction
  *     sends "Summary so far:" and only the messages since, not the whole history again;
  *   - a chat is addressed by id through the same rule the gauge and the client use, and
@@ -33,12 +34,14 @@
  */
 
 import {
-    aparteGlobalConfig, contentToText, estimateWireTokens, historyFromCheckpoint, measureContext, resolveConfig, withoutAbandonedTurns,
-    type AparteConfig, type AparteMessage, type AparteChatMessage, type AparteChatRequest, type AparteStreamEvent,
+    aparteGlobalConfig, contentToText, estimateWireTokens, historyFromCheckpoint, measureContext, resolveConfig, sessionOf, withoutAbandonedTurns,
+    type AparteChatSession,
+    type AparteMessage, type AparteChatMessage, type AparteChatRequest, type AparteStreamEvent,
     type AparteAIProvider, type AparteCompactDoneEventDetail, type AparteCompactErrorEventDetail,
     type AparteCollectCommandsEventDetail, type AparteCompactEventDetail, type AparteCompactStartEventDetail, type AparteCompactor,
     type AparteCompactorOutcome, type AparteCompactorReason, type AparteCompactorRequest,
 } from '@aparte/core';
+import type { AparteLogicConfig } from '@aparte/core/logic';
 import {
     computeHistoryBudget, DEFAULT_COMPACTION_CONFIG, estimateTokens, splitHistoryBudget,
 } from './budget.js';
@@ -317,7 +320,7 @@ const withAbort = <T>(work: Promise<T>, signal: AbortSignal): Promise<T> =>
     });
 
 /** The setup per config, so a hot-reloading host does not stack listeners. */
-const controllers = new WeakMap<AparteConfig, CompactionController>();
+const controllers = new WeakMap<AparteLogicConfig, CompactionController>();
 
 /**
  * The configs whose setup answers the window's requests for any chat on them: listening,
@@ -325,7 +328,7 @@ const controllers = new WeakMap<AparteConfig, CompactionController>();
  * `listen: false`, or one scoped to another chat, answers nothing for the rest. In the order
  * they were set up: a chat whose config has none is answered by the first.
  */
-const answering = new Set<AparteConfig>();
+const answering = new Set<AparteLogicConfig>();
 
 /**
  * The chats a listening setup is scoped to (`scopeToTargetId`), with how many setups name each:
@@ -349,16 +352,23 @@ const asTarget = (candidate: unknown, depth = 0): CompactionTarget | null => {
     return asTarget(el.viewport, depth + 1);
 };
 
-/** The default target: by id, else the first chat host on the page that can render. */
-const resolveDomTarget = (targetId?: string): CompactionTarget | null => {
+/** The default chat: by id, else the first chat host on the page that can render. */
+const pageChat = (targetId?: string): Element | null => {
     if (typeof document === 'undefined') return null;
-    if (targetId) return asTarget(document.getElementById(targetId));
-    for (const el of document.querySelectorAll('aparte-chat, aparte-chat-viewport, [data-aparte-chat]')) {
-        const target = asTarget(el);
-        if (target) return target;
-    }
-    return null;
+    if (targetId) return document.getElementById(targetId);
+    return [...document.querySelectorAll('aparte-chat, aparte-chat-viewport, [data-aparte-chat]')].find((el) => asTarget(el)) ?? null;
 };
+
+/** The session of the conversation `at` shows, or stands for: it stays that conversation's when the chat opens another. */
+const sessionAt = (at: Element | null): AparteChatSession | null => (typeof at?.closest === 'function' ? sessionOf(at) : null);
+
+/** A conversation, wherever it is shown, as something to compact. */
+interface HeldTarget extends CompactionTarget { readonly session: AparteChatSession }
+const heldBy = (session: AparteChatSession): HeldTarget => ({
+    session,
+    getMessages: () => [...session.getMessages()],
+    updateMessage: (id, updates) => session.update(id, updates),
+});
 
 /**
  * A host without a page (Node, React Native, whose `window` hears and tells nothing, a test of the
@@ -374,7 +384,7 @@ const inFlight = (message: AparteMessage): boolean => message.status === 'stream
  * selection and the gauge price a reply's tool calls and its hidden thinking the same way.
  */
 function defaultSelector(
-    config: AparteConfig, keepWithoutWindow: number, windowOf: () => number | undefined,
+    config: AparteLogicConfig, keepWithoutWindow: number, windowOf: () => number | undefined,
 ): (messages: AparteMessage[], limits?: CompactionLimits) => CompactionSelection<AparteMessage> {
     // The messages of the list being selected that a request still sends: one whose reply
     // failed for good is in none (core's `withoutAbandonedTurns`), so it weighs nothing.
@@ -533,7 +543,7 @@ function buildRequest(
  * is taken as the whole summary.
  */
 async function summarizeThroughTransport(
-    config: AparteConfig,
+    config: AparteLogicConfig,
     provider: AparteAIProvider,
     request: AparteChatRequest,
     signal: AbortSignal,
@@ -579,7 +589,7 @@ async function summarizeThroughTransport(
  * more than that thinking before it writes a word, so a cap that tight would cut every
  * summary off and every compaction would be refused. With no window, `reservedGeneration`.
  */
-function summaryAnswerCap(config: AparteConfig, contextWindow: number | undefined): number {
+function summaryAnswerCap(config: AparteLogicConfig, contextWindow: number | undefined): number {
     const { reservedGeneration } = DEFAULT_COMPACTION_CONFIG;
     if (!contextWindow || contextWindow <= 0) return reservedGeneration;
     const budget = computeHistoryBudget({
@@ -652,7 +662,7 @@ type Planned =
  * await compaction.compact();
  * ```
  */
-export function setupCompaction(options: CompactionSetupOptions = {}, config: AparteConfig = aparteGlobalConfig): CompactionController {
+export function setupCompaction(options: CompactionSetupOptions = {}, config: AparteLogicConfig = aparteGlobalConfig): CompactionController {
     controllers.get(config)?.dispose();
 
     const keepWithoutWindow = Math.max(0, options.keepWithoutWindow ?? 4);
@@ -673,18 +683,24 @@ export function setupCompaction(options: CompactionSetupOptions = {}, config: Ap
     const selectDefault = defaultSelector(config, keepWithoutWindow, windowFor);
 
     /** The chat to compact: the host's own resolver, else the chat element the request names, else the page. */
-    const resolveFor = (element: Element | null | undefined, targetId?: string): CompactionTarget | null => {
+    const resolveFor = (element: Element | null | undefined, targetId?: string, given?: AparteChatSession): CompactionTarget | null => {
         if (options.resolveTarget) {
             const own = options.resolveTarget(targetId);
             if (own) return own;
         }
-        const named = element ? asTarget(element) : null;
-        if (named) return named;
-        return options.resolveTarget ? null : resolveDomTarget(targetId);
+        const at = asTarget(element) ? element! : options.resolveTarget ? null : pageChat(targetId);
+        const session = given ?? sessionAt(at);
+        return session ? heldBy(session) : asTarget(at);
     };
 
     /** The summaries being written, by chat: two chats on one setup compact independently. */
-    const running = new Map<string, { abort: AbortController; done: Promise<void> }>();
+    const running = new Map<string, { abort: AbortController; done: Promise<void>; target: CompactionTarget; at: Element | null }>();
+    /** Whether the chat a summary was asked from shows another conversation by now: what is done there is not about this one. */
+    const left = ({ target, at }: { target: CompactionTarget; at: Element | null }): boolean => {
+        const { session } = target as Partial<HeldTarget>;
+        // Asked for with no element of the page: it was out of sight from the start, and is until one shows it.
+        return session !== undefined && (typeof Element !== 'undefined' && at instanceof Element ? sessionAt(at) !== session : sessionAt(at) === session);
+    };
     let disposed = false;
 
     /**
@@ -754,9 +770,14 @@ export function setupCompaction(options: CompactionSetupOptions = {}, config: Ap
     const onAbort = (e: Event): void => {
         // An unnamed abort stops whatever runs. One that names a chat stops ours when it is
         // the chat we compact — or, compacting an unnamed one, when it is a chat we answer.
-        const targetId = (e as CustomEvent<{ targetId?: string } | undefined>).detail?.targetId;
+        const { targetId, conversationId } = (e as CustomEvent<{ targetId?: string; conversationId?: string } | undefined>).detail ?? {};
         for (const [key, entry] of running) {
-            if (targetId && (key ? targetId !== key : !addressed(e))) continue;
+            // One that names a conversation stops that one, wherever it is.
+            if (conversationId !== undefined) {
+                if ((entry.target as Partial<HeldTarget>).session?.getSnapshot().conversationId === conversationId) entry.abort.abort();
+                continue;
+            }
+            if ((targetId && (key ? targetId !== key : !addressed(e))) || left(entry)) continue;
             entry.abort.abort();
         }
     };
@@ -848,7 +869,8 @@ export function setupCompaction(options: CompactionSetupOptions = {}, config: Ap
         // A summary still being written for this chat was built on a checkpoint the person has
         // just taken off: finishing it would put that checkpoint back, seconds after they
         // confirmed the Restore. The run turns the abort into a failed outcome and writes nothing.
-        running.get(key)?.abort.abort();
+        const entry = running.get(key);
+        if (entry && !left(entry)) entry.abort.abort();
     };
     /** A conversation switch (or a reset): nothing remembered was about this one. */
     const onSwitch = (): void => policies.clear();
@@ -871,9 +893,9 @@ export function setupCompaction(options: CompactionSetupOptions = {}, config: Ap
      * and a preview read the same plan.
      */
     const plan = (
-        element: Element | null | undefined, targetId: string | undefined, exclude: ReadonlySet<string>, reason: AparteCompactorReason,
+        element: Element | null | undefined, targetId: string | undefined, exclude: ReadonlySet<string>, reason: AparteCompactorReason, session?: AparteChatSession,
     ): Planned => {
-        const target = resolveFor(element, targetId);
+        const target = resolveFor(element, targetId, session);
         if (!target) return { kind: 'fail', error: targetId ? `No chat with id "${targetId}" to compact` : 'No chat found to compact' };
 
         const path = target.getMessages();
@@ -1026,7 +1048,7 @@ export function setupCompaction(options: CompactionSetupOptions = {}, config: Ap
             return skip('nothing-to-drop');
         }
 
-        const planned = plan(request.target, targetId, new Set(request.exclude ?? []), reason);
+        const planned = plan(request.target, targetId, new Set(request.exclude ?? []), reason, request.session);
         if (planned.kind === 'skip') return skip(planned.reason);
         if (planned.kind === 'fail') {
             if (planned.messageId) messageId = planned.messageId;
@@ -1066,7 +1088,7 @@ export function setupCompaction(options: CompactionSetupOptions = {}, config: Ap
         const onSignal = (): void => abort.abort();
         request.signal?.addEventListener('abort', onSignal, { once: true });
         let finished!: () => void;
-        running.set(key, { abort, done: new Promise<void>((resolve) => { finished = resolve; }) });
+        running.set(key, { abort, done: new Promise<void>((resolve) => { finished = resolve; }), target, at: request.target ?? pageChat(targetId) });
         if (hasWindow()) window.dispatchEvent(new CustomEvent<AparteCompactStartEventDetail>('aparte-compact-start', { detail: { targetId, messageId } }));
 
         try {
@@ -1176,7 +1198,7 @@ export function setupCompaction(options: CompactionSetupOptions = {}, config: Ap
             for (let waiting = pending(); waiting.length > 0; waiting = pending()) await Promise.all(waiting);
         },
 
-        async beforeSend({ target, targetId, exclude, requestTokens, signal }) {
+        async beforeSend({ target, session, targetId, exclude, requestTokens, signal }) {
             // A send never races a summary: whatever is running for its chat finishes first, and
             // the request is measured against the conversation it left behind.
             await controller.settled(targetId);
@@ -1186,12 +1208,12 @@ export function setupCompaction(options: CompactionSetupOptions = {}, config: Ap
             if (!size || !mayAct(policy, true)) return false;
             // The request's estimate is the raw heuristic's; the model counts in its own tokens,
             // and the measure has calibrated how far apart the two are for this conversation.
-            const chat = resolveFor(target, id);
+            const chat = resolveFor(target, id, session);
             const scale = chat ? scaleOf(chat.getMessages(), size) : 1;
             // The room the model keeps for its reply, as the budget everywhere else reads it.
             if (scale * requestTokens + DEFAULT_COMPACTION_CONFIG.reservedGeneration <= size) return false;
             const outcome = await run({
-                target, reason: 'auto', beforeSend: true, exclude, ...(id !== undefined ? { targetId: id } : {}), ...(signal ? { signal } : {}),
+                target, reason: 'auto', beforeSend: true, exclude, ...(session ? { session } : {}), ...(id !== undefined ? { targetId: id } : {}), ...(signal ? { signal } : {}),
             });
             // `true` only when a checkpoint was written: the caller builds the request again.
             return outcome.ok && !outcome.skipped;

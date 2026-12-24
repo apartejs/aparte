@@ -4,9 +4,13 @@
  */
 import { aparteGlobalConfig, type AparteConfig } from '../config/aparte-config.js';
 import { resolveConfig } from '../config/config-context.js';
+import type { ChatSession } from '../session/chat-session.js';
 import type { ChatParts } from '../session/create-chat-session.js';
 import type { AparteChatSession } from '../types/session.js';
 import { chatBoundaryOf } from '../utils/chat-boundary.js';
+
+/** The public session of a chat of the page, once `sessionOf` made one. One per turn code, so one per conversation. */
+export const sessionsMade = new WeakMap<ChatSession, AparteChatSession>();
 
 /** A started client, as the rest of the page needs to know it. */
 export interface StartedClient {
