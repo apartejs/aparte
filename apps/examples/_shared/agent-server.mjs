@@ -18,7 +18,6 @@
  * a constant. The guide "Run the loop on your server" shows the real thing.
  */
 import { createServer } from 'node:http';
-import { webcrypto } from 'node:crypto';
 import { createAparteAgentHandler, contentToText } from '@aparte/core';
 import { createScenarioProvider } from '@aparte/provider-scenario';
 import { showcase } from '@aparte/provider-scenario/showcase';
@@ -48,7 +47,6 @@ const handler = createAparteAgentHandler({
     providers: { scenario: scripted },
     authorize: () => true,
     secret: 'examples-agent-server-secret-not-for-production',
-    crypto: webcrypto.subtle,
     tools: [{
         tool: {
             name: 'get_weather',

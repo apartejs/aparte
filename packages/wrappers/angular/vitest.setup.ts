@@ -1,6 +1,5 @@
-// Zone.js first: the components use Angular's default (zone-based) change
-// detection, so the test platform needs it (NG0908) — it must load before
-// `@angular/core/testing`.
+// Zone.js first: these specs stand for an app that has kept it (`WithZone`, below), and it must
+// load before `@angular/core/testing`.
 import 'zone.js';
 import 'zone.js/testing';
 // The JIT compiler must be loaded BEFORE initTestEnvironment: the specs mount

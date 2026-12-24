@@ -8,7 +8,7 @@ sidebar:
 
 import { TESTED_FRAMEWORKS as T } from '../../../data/tested-frameworks';
 import { WRAPPER_PEERS } from '../../../data/wrapper-peers';
-import { CI_BROWSERS, CI_NODE_VERSIONS, E2E_APPS, NODE_FLOOR, TYPESCRIPT } from '../../../lib/facts';
+import { CI_BROWSERS, CI_NODE_VERSIONS, E2E_APPS, NODE_FLOOR, TYPESCRIPT, TYPESCRIPT_ANGULAR } from '../../../lib/facts';
 
 export const codeList = (names) => names.map((name, i) => (<span key={name}>{i > 0 ? (i === names.length - 1 ? ' and ' : ', ') : ''}<code>{name}</code></span>));
 
@@ -22,17 +22,17 @@ one only to drop a runtime its vendor no longer supports; the
 | --- | --- | --- | --- |
 | Chrome, Edge | **114** | `popover` | Chromium <code>{CI_BROWSERS.chromium}</code> |
 | Safari | **17** | `popover` | WebKit <code>{CI_BROWSERS.webkit}</code> |
-| Safari on iPhone and iPad | **18.3** | `popover`, whose closing on a tap outside works from there | — |
+| Safari on iPhone and iPad | **18.3** | `popover`, which older versions do not close on a tap outside | — |
 | Firefox | **125** | `popover` | Firefox <code>{CI_BROWSERS.firefox}</code> |
 | Samsung Internet | **23** | `popover` | — |
 
-The lowest version is the oldest in which everything below draws as it should. CI runs only the builds in the last column: every example app in
+The lowest version is the oldest with everything the next list names. CI runs only the builds in the last column: every example app in
 Chromium, {codeList(E2E_APPS.webkit)} in WebKit, and {codeList(E2E_APPS.firefox)} in Firefox, each on
 a part of the suites. The JavaScript is ES2022 and is not compiled lower.
 
-- **`popover`** puts the menus, the questions in a window, the sources' card and the panels of a
-  [kit of yours](/guides/your-own-kit/) above everything on the page. Without it they are still drawn, and
-  whatever holds the chat can cut them.
+- **`popover`** puts the menus, the sources' card and the panels of a [kit of yours](/guides/your-own-kit/)
+  above everything on the page. Without it they are still drawn, and whatever holds the chat can cut them.
+  Core closes its own by itself; a kit that leaves the closing to the browser is what asks for 18.3 on an iPhone.
 - **`:has()`** and **`color-mix()`**, which every browser of the table has, draw the focus ring of a choice
   row, the soft buttons, the badges and the person's message bubble.
 
@@ -91,7 +91,7 @@ Node loads ES modules synchronously, from 22.12. Each ships an
 those and drops what you do not import; most other packages declare none, and the approval,
 ask-user and model-selector plugins are kept whole. In TypeScript, use `moduleResolution`
 `bundler`, `node16` or `nodenext`, not `node`. The declarations are emitted with TypeScript
-<code>{TYPESCRIPT}</code>. Without a bundler, the packages load from a CDN
+<code>{TYPESCRIPT}</code>, and <code>{TYPESCRIPT_ANGULAR}</code> for `@aparte/angular`. Without a bundler, the packages load from a CDN
 ([From a CDN](/guides/getting-started/#from-a-cdn)).
 
 At or above a lowest version, a break is a bug: [open an issue](https://github.com/apartejs/aparte/issues)

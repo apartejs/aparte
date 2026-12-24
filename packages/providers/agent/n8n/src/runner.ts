@@ -151,8 +151,7 @@ function textOf(content: AparteChatMessage['content'] | undefined): string {
 const EXTENSIONS: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp', 'image/svg+xml': 'svg' };
 
 /**
- * An image part — a data URL — as the file the Chat Trigger receives. A `Blob` and a name
- * rather than a `File`, which Node only has from 20 and this package runs from 18.
+ * An image part — a data URL — as the file the Chat Trigger receives: a `Blob` and a name.
  */
 function imageFile(image: string, mimeType: string | undefined, index: number): { blob: Blob; name: string } | undefined {
     const match = /^data:([^;,]+)?((?:;[^;,]*)*?);base64,(.*)$/s.exec(image);

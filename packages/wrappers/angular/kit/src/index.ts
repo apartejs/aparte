@@ -9,7 +9,7 @@
  */
 import {
     ApplicationRef, EnvironmentInjector, ErrorHandler, InjectionToken, Injector, NgZone, afterNextRender,
-    createComponent, provideZonelessChangeDetection, untracked, type ComponentRef, type InputSignal, type StaticProvider, type Type,
+    createComponent, untracked, type ComponentRef, type InputSignal, type StaticProvider, type Type,
 } from '@angular/core';
 import { createApplication, ɵSharedStylesHost } from '@angular/platform-browser';
 import type { AparteKit, Role, RoleClasses, RoleMount, RoleProps, RoleSlot } from '@aparte/core/kit';
@@ -48,7 +48,7 @@ const OUTLET = Symbol.for('aparte.angular');
 /** For a chat no Angular wrapper holds (a tag written by hand): an application of ours, made once, when a role first needs it. */
 let own: Promise<ApplicationRef> | null = null;
 async function ownInjector(): Promise<Injector> {
-    const start = (): Promise<ApplicationRef> => createApplication({ providers: [provideZonelessChangeDetection()] });
+    const start = (): Promise<ApplicationRef> => createApplication();
     let app = await (own ??= start());
     if (app.destroyed) app = await (own = start()); // the page destroyed Angular's platform since
     return app.injector;
@@ -109,11 +109,13 @@ function findWhatThrows(handler: ErrorHandler, views: Failing): () => void {
 const worn = new WeakMap<ɵSharedStylesHost, WeakMap<ShadowRoot, number>>();
 /**
  * Angular writes the styles of its components in the page's head. Asked for a shadow root, it writes
- * them there too, once for each time it is asked: the first role asks, the last one takes it back.
+ * them there too: the first role asks, the last one takes it back. Not in a root Angular already
+ * writes in, a component of the app's own drawn in one: taking it back would take the app's styles.
  * A class of its own, not a public one: a test says when it moves.
  */
 function wearIn(root: ShadowRoot, styles: ɵSharedStylesHost): () => void {
     let roots = worn.get(styles);
+    if (!roots?.get(root) && (styles as unknown as { hosts: Set<Node> }).hosts.has(root)) return () => {};
     if (!roots) worn.set(styles, (roots = new WeakMap()));
     const count = (by: number): number => {
         const now = (roots.get(root) ?? 0) + by;

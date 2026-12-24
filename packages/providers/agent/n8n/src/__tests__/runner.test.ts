@@ -622,8 +622,7 @@ describe('createN8nRunner: sessions', () => {
 });
 
 describe('createN8nRunner: files the client hands over', () => {
-    // A picked file as the runner reads it: a Blob with a name. Node has a global `File` only
-    // from 20, and the node-floor job runs this package's tests on 18, which it supports.
+    // A picked file as the runner reads it: a Blob with a name.
     const picked = (parts: BlobPart[], name: string, type: string): File =>
         Object.assign(new Blob(parts, { type }), { name }) as unknown as File;
 

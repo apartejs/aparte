@@ -7,9 +7,8 @@
  * line lives in the wrapper's copy; per CLAUDE.md a shared layer waits for a third caller.
  */
 
-// Zone.js first: the directives run under Angular's default (zone-based) change
-// detection, so the platform needs it (NG0908), and it must load before
-// `@angular/core/testing`.
+// Zone.js first: these specs stand for an app that has kept it (`WithZone`, below), and it must
+// load before `@angular/core/testing`.
 import 'zone.js';
 import 'zone.js/testing';
 // The JIT compiler before initTestEnvironment: the spec mounts a standalone component,
