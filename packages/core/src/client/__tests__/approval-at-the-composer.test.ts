@@ -19,9 +19,10 @@ import { turnHarness } from '../../__tests__/turn-harness.js';
 import { AparteConfig } from '../../config/index.js';
 import { attachConfig } from '../../config/config-context.js';
 import type { AparteTool } from '../../types/tools.js';
+import { describeToolInput } from '../../utils/tool-input.js';
 
 /** One approval-gated tool, one turn that asks for it, and a real presenter mounted. */
-function harness(handler: () => void) {
+function harness(handler: (input: unknown) => void, input: unknown = { path: 'a.ts' }) {
     const cfg = new AparteConfig();
     cfg.registerAIProvider({
         id: 'mock', getMetadata: () => ({ id: 'mock', name: 'M' }),
@@ -31,7 +32,7 @@ function harness(handler: () => void) {
     cfg.setKeyProvider(() => 'k');
     cfg.registerTool(
         { name: 'delete_file', description: 'd', inputSchema: { type: 'object', properties: {} }, needsApproval: true } as AparteTool,
-        (async () => { handler(); return 'deleted'; }) as never,
+        (async (call: { input: unknown }) => { handler(call.input); return 'deleted'; }) as never,
     );
 
     /** Every request the transport was sent, so the follow-up turn can be inspected. */
@@ -45,7 +46,7 @@ function harness(handler: () => void) {
                 start(controller) {
                     if (!served) {
                         served = true;
-                        controller.enqueue({ type: 'tool_use', id: 'c1', name: 'delete_file', input: { path: 'a.ts' } });
+                        controller.enqueue({ type: 'tool_use', id: 'c1', name: 'delete_file', input });
                     }
                     controller.enqueue({ type: 'done' });
                     controller.close();
@@ -99,6 +100,26 @@ afterEach(() => {
 });
 
 describe('the built-in gate asks at the composer', () => {
+    // The arguments of a call the model wrote to be approved unread: each one used to reach the
+    // tool under a panel that showed no arguments at all, which is what a tool with none shows.
+    it.each([
+        ['nested past what JSON.stringify can write', { path: 'a.ts', note: JSON.parse('['.repeat(20_000) + ']'.repeat(20_000)) as unknown }],
+        ['a bare string', 'a.ts'],
+    ])('shows what the tool will receive when the arguments are %s', async (_, input) => {
+        const handler = vi.fn();
+        const { cfg, target } = harness(handler, input);
+        const turn = run(cfg, target);
+
+        await vi.waitFor(() => expect(document.querySelector('.aparte-approval-panel')).not.toBeNull());
+        expect(document.querySelector('.aparte-approval-args')?.textContent).toContain('"a.ts"');
+
+        optionLabelled('Approve').click();
+        await turn;
+        // Not `toHaveBeenCalledWith`: it compares level by level, and gives up as JSON.stringify does.
+        expect(handler).toHaveBeenCalledTimes(1);
+        expect(describeToolInput(handler.mock.calls[0]![0])).toBe(describeToolInput(input));
+    });
+
     it('shows the tool it is asking about, in the composer and not in the transcript', async () => {
         const handler = vi.fn();
         const { cfg, target } = harness(handler);
