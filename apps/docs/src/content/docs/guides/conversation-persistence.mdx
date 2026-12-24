@@ -133,7 +133,8 @@ once, or `init(adapter, config)` for a chat with its own `config`. A third argum
 manager's options — `init(adapter, aparteGlobalConfig, { retention: { maxMessages: 200 } })`, or a
 `titleProvider` — and the helper's `manager` is the manager itself once `init` has run, for what
 the helper does not mirror (`setTitleProvider`, `ensureFull`). Read it as `cm.manager` after
-`init`: a copy destructured before (`const { manager } = …`) stays `null` in Vue and Svelte.
+`init`: a copy destructured before (`const { manager } = …`) stays `null` in Vue and Svelte. In Svelte that goes for
+the lists too: keep the helper whole, `const cm = createConversations()`, and read `cm.activeConversations`.
 
 | Framework | Helper |
 | --- | --- |

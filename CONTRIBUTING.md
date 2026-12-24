@@ -195,7 +195,7 @@ The names on [What will not change under you](https://apartejs.dev/reference/sta
 snapshot, `apps/docs/src/data/frozen-surface.json`, that `scripts/frozen-surface.mjs` takes from
 the built tree — the custom-elements manifests, the typed event map, the built barrels,
 `AparteLocale`, core's stylesheets and source for the tokens, and the wrappers (the slots, props,
-callbacks and chat events of the five chat components, `AparteChatImperativeApi`, and the inputs and
+callbacks and chat events of the four chat components, `AparteChatImperativeApi`, and the inputs and
 outputs of the generated Angular directives) — and `pnpm check:frozen-surface` re-measures it in
 the gate and on every pull request. Both commands read `dist/` and the generated wrapper files, so
 build first:

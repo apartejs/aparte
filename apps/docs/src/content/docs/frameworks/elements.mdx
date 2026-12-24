@@ -93,7 +93,7 @@ component for each, above), `GlobalComponents` in Vue, `SvelteHTMLElements` in S
 names are the HTML ones and a wrong value is a compile error, `null` removing any of them; a
 property the element has only as a property (the list's `conversations`) is typed in Vue and Svelte,
 where a template sets it, and is a prop of the component in React. An event's `e.detail` has the
-event's own type: in Vue the tag declares the events it sends, in Svelte the `on:` handler is typed
+event's own type: in Vue the tag declares the events it sends, in Svelte the handler is typed
 from `HTMLElementEventMap`, which `@aparte/core` augments, and in React a component's callback is.
 
 In Angular, each element has a standalone directive whose selector is its tag —
@@ -233,12 +233,14 @@ onUnmounted(() => document.removeEventListener('aparte-card-action', onAction as
 ```svelte
 <script lang="ts">
   let { chatId }: { chatId: string } = $props();
-  function onAction(e: CustomEvent) {
-    if (e.detail.targetId === chatId) runAction(e.detail.action);
-  }
+  $effect(() => {
+    const onAction = (e: CustomEvent) => {
+      if (e.detail.targetId === chatId) runAction(e.detail.action);
+    };
+    document.addEventListener('aparte-card-action', onAction);
+    return () => document.removeEventListener('aparte-card-action', onAction);
+  });
 </script>
-
-<svelte:document onaparte-card-action={onAction} />
 ```
 
 </TabItem>

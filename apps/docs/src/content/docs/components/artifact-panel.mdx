@@ -147,7 +147,7 @@ onUnmounted(() => disconnect?.());
   onMount(() => connectArtifactPanel({ chat: chat!.getElement()!, panel, split }));
 </script>
 
-<aparte-split bind:this={split} position="40" single>
+<aparte-split bind:this={split} position="40" single="">
   <AparteChat bind:this={chat} />
   <aparte-artifact-panel bind:this={panel}></aparte-artifact-panel>
 </aparte-split>

@@ -126,4 +126,24 @@ describe('AparteConversations.init', () => {
         flushSync();
         expect(conversations.conversations).toHaveLength(0);
     });
+
+    it('names the conversation shown, and gives back what was put away', async () => {
+        // Taken out of the object, as an app of 1.x wrote it: the methods still know theirs.
+        const conversations = new AparteConversations();
+        const { init, createNew, archive, unarchive, pin, unpin, dispose } = conversations;
+        await init(memoryAdapter(), new AparteConfig());
+        const { id } = await createNew('First');
+        flushSync();
+        expect(conversations.activeConversation?.title).toBe('First');
+
+        await archive(id);
+        await unarchive(id);
+        await pin(id);
+        flushSync();
+        expect(conversations.activeConversations.map((c) => [c.id, !!c.pinnedAt])).toEqual([[id, true]]);
+        await unpin(id);
+        flushSync();
+        expect(conversations.activeConversations.map((c) => !!c.pinnedAt)).toEqual([false]);
+        dispose();
+    });
 });

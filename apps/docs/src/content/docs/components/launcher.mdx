@@ -202,7 +202,7 @@ onMounted(() => {
 <aparte-launcher
   bind:this={launcher}
   label="Help"
-  maximizable
+  maximizable=""
   onaparte-launcher-toggle={({ detail }) =>
     sessionStorage.setItem('help', JSON.stringify({ open: detail.open, maximized: detail.maximized }))}
 >

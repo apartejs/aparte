@@ -11,7 +11,7 @@ with no mismatch.
 
 The package ships its `.svelte` files under the `svelte` export condition, so **your** compiler builds
 them — how a Svelte component library is meant to be published. `@aparte/svelte/runes`, the name of
-this entry in 1.x, still works. On Svelte 4, stay on `@aparte/svelte@1`.
+this entry in 1.x, still works. On Svelte 4, keep every `@aparte/*` package at 1.x.
 
 ```bash
 npm install @aparte/svelte @aparte/core svelte

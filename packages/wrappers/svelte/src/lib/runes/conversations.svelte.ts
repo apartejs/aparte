@@ -42,7 +42,8 @@ export class AparteConversations {
     /** The manager, once `init` has run. */
     get manager(): AparteConversationManager | null { return this.#manager; }
 
-    async init(adapter: AparteStorageAdapter, config: AparteConfig = aparteGlobalConfig, options?: ConversationManagerOptions): Promise<void> {
+    // Fields, not methods: `const { init, createNew } = createConversations()` works, as it did on stores.
+    init = async (adapter: AparteStorageAdapter, config: AparteConfig = aparteGlobalConfig, options?: ConversationManagerOptions): Promise<void> => {
         const manager = new AparteConversationManager(adapter, options);
         this.#manager = manager;
         this.#unsubscribe?.();
@@ -56,28 +57,28 @@ export class AparteConversations {
         if (this.#manager !== manager) return;
         this.activeId = manager.activeId;
         config.setConversationManager(manager);
-    }
+    };
 
     /** Stop following the manager. */
-    dispose(): void {
+    dispose = (): void => {
         this.#unsubscribe?.();
         this.#unsubscribe = null;
-    }
+    };
 
     #assert(): AparteConversationManager {
         if (!this.#manager) throw new Error('[AparteConversations] Not initialised. Call init(adapter) first.');
         return this.#manager;
     }
 
-    createNew(title?: string) { return this.#assert().createNew(title); }
-    addMessage(convId: string, message: AparteMessage) { return this.#assert().addMessage(convId, message); }
-    updateMessages(convId: string, messages: AparteMessage[]) { return this.#assert().updateMessages(convId, messages); }
-    delete(id: string) { return this.#assert().delete(id); }
-    archive(id: string) { return this.#assert().archive(id); }
-    unarchive(id: string) { return this.#assert().unarchive(id); }
-    pin(id: string) { return this.#assert().pin(id); }
-    unpin(id: string) { return this.#assert().unpin(id); }
-    updateTitle(id: string, title: string) { return this.#assert().updateTitle(id, title); }
+    createNew = (title?: string) => this.#assert().createNew(title);
+    addMessage = (convId: string, message: AparteMessage) => this.#assert().addMessage(convId, message);
+    updateMessages = (convId: string, messages: AparteMessage[]) => this.#assert().updateMessages(convId, messages);
+    delete = (id: string) => this.#assert().delete(id);
+    archive = (id: string) => this.#assert().archive(id);
+    unarchive = (id: string) => this.#assert().unarchive(id);
+    pin = (id: string) => this.#assert().pin(id);
+    unpin = (id: string) => this.#assert().unpin(id);
+    updateTitle = (id: string, title: string) => this.#assert().updateTitle(id, title);
 }
 
 /** An {@link AparteConversations} disposed with the component that creates it. Call from a component's script. */

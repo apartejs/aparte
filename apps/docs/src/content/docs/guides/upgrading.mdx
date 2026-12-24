@@ -22,14 +22,21 @@ If you import `@aparte/svelte`:
 | In 1.x | In 2.0 |
 | --- | --- |
 | `on:messageSent={(e) => send(e.detail)}` | `onmessageSent={(detail) => send(detail)}`, and so for every event |
+| `on:linkClick={(e) => e.preventDefault()}` | `onlinkClick={(detail, event) => event.preventDefault()}`: the DOM event comes second |
 | `<p slot="empty-state">…</p>` | `{#snippet emptyState()}<p>…</p>{/snippet}` |
-| `<svelte:fragment slot="toolbar">`, `slot="above-composer"` | `{#snippet toolbar()}`, `{#snippet aboveComposer()}` |
+| `slot="toolbar"`, `slot="above-composer"`, `slot="composer"` | `{#snippet toolbar()}`, `{#snippet aboveComposer()}`, `{#snippet composer()}` |
 | `<svelte:fragment slot="bubble" let:message>` | `{#snippet bubble(message)}` |
-| `createAparteChat()`, its store and `connect()` | `let messages = $state([])` and `<AparteChat bind:messages />`; `bind:this` for the methods |
-| `createConversationManager()`, its stores | `createConversations()`, with the same names, read without `$` |
+| `createAparteChat()`, its store and `connect()` | `let messages = $state<AparteMessage[]>([])` and `<AparteChat bind:messages />`; `bind:this` for the methods |
+| `createConversationManager()`, its stores | `const cm = createConversations()`, and `cm.activeConversations` where you wrote `$activeConversations`: taken out of `cm`, a list no longer changes |
 
-An app on Svelte 4 stays on `@aparte/svelte@1`, or moves to Svelte 5 first: components in Svelte 4's syntax
-run there as they are, so only the file that holds the chat has to change.
+`svelte-check` shows each place: nothing does at run time, where an `on:` handler or a slot of the old
+component is simply not heard or not drawn.
+
+Move the file that holds the chat to runes whole, `$props` in place of `export let` and `$derived` in
+place of `$:`: in a file that stays in the old syntax, the lists of `createConversations()` can be drawn
+once and never again.
+The other files of an app can keep Svelte 4's syntax, which Svelte 5 still reads. An app that stays on
+Svelte 4 keeps every `@aparte/*` package at 1.x.
 
 ### One Markdown package is enough
 

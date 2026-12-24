@@ -225,7 +225,7 @@ const activeId = computed(() => chats.value.find((c) => c.key === shown.value)?.
   const activeId = $derived(chats.find((c) => c.key === shown)?.conversationId ?? '');
 </script>
 
-<aparte-conversation-list target="chats" manage active-id={activeId}></aparte-conversation-list>
+<aparte-conversation-list target="chats" manage="" active-id={activeId}></aparte-conversation-list>
 <div id="chats">
   {#each chats as chat (chat.key)}
     <div hidden={chat.key !== shown}>

@@ -108,7 +108,7 @@ glyph core does not have: a name it does not know draws the action's `iconFallba
 button's accessible name, so an icon alone always has one. A click sends `aparte-action` with
 `{ actionId, zone, messageId, role, targetId }`, `targetId` being the chat's id, and calls the
 action's `onClick` if you gave one; `unregisterAction(id)` removes the button. The framework
-packages hand you the same detail: `onAction` in React, `@action` in Vue, `on:action` in Svelte,
+packages hand you the same detail: `onAction` in React, `@action` in Vue, `onaction` in Svelte,
 `(action)` in Angular.
 
 ### A label instead of an icon, before the built-ins
