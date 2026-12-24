@@ -290,20 +290,27 @@ export class AparteConversationManager {
             if (this._adapter.loadMeta && !this._adapter.loadFull) {
                 console.warn('[AparteConversationManager] the adapter lists through loadMeta() but has no loadFull(): everything is loaded through loadAll() instead.');
             }
-            // A second init() reads the store again: the list is metadata, so a
-            // conversation whose messages are already in memory keeps them and stays
-            // loaded — the one on screen would otherwise come back with an empty
-            // transcript that no write is allowed to touch, so nothing said and nothing
-            // persisted for the rest of the session. A row the store no longer lists is
-            // forgotten with its messages.
-            const held = new Map(this._conversations.filter((c) => this._loaded.has(c.id)).map((c) => [c.id, c] as const));
-            this._loaded.clear();
-            const rows: AparteConversation[] = split
-                ? (await this._adapter.loadMeta!()).map((m) => {
-                    const kept = held.get(m.id);
-                    return kept ? { ...m, messages: kept.messages, ...(kept.tree ? { tree: kept.tree } : {}) } : { ...m, messages: [] };
-                })
+            // A second init() reads the store again, and the page goes on meanwhile: a reply
+            // ends, a first question creates its conversation. Nothing is let go of before the
+            // list is there, then all of it changes at once, with nothing awaited in between.
+            const before = new Map(this._conversations.map((c) => [c.id, c] as const));
+            const written = new Set(this._writing.keys());
+            const read: AparteConversation[] = split
+                ? (await this._adapter.loadMeta!()).map((m) => ({ ...m, messages: [] }))
                 : (await this._adapter.loadAll()).map((c) => ({ ...c, messages: c.messages ?? [] }));
+            /** Changed here, or on its way to the store, while the list was read: the store answered with less. */
+            const newer = (id: string): boolean => this._find(id) !== before.get(id) || written.has(id) || this._writing.has(id) || this._owed.has(id);
+            const rows = read.flatMap((row): AparteConversation[] => {
+                const ours = this._find(row.id);
+                // Without one of ours, `newer` is a deletion the store had not heard of.
+                if (newer(row.id)) return ours ? [ours] : [];
+                // The list is metadata: a conversation whose messages are in memory keeps them, and stays
+                // loaded. The one on screen would otherwise come back empty, and nothing more of it be saved.
+                return [split && ours && this._loaded.has(row.id) ? { ...row, messages: ours.messages, ...(ours.tree ? { tree: ours.tree } : {}) } : row];
+            });
+            // A row the store no longer lists is forgotten with its messages, unless it was not told of it yet.
+            const listed = new Set(read.map((c) => c.id));
+            rows.unshift(...this._conversations.filter((c) => !listed.has(c.id) && newer(c.id)));
             // One row per id: a list that repeats one would make every later write, and
             // every delete, hit twins.
             const seen = new Set<string>();
@@ -312,7 +319,10 @@ export class AparteConversationManager {
                 console.warn(`[AparteConversationManager] ${rows.length - unique.length} repeated id(s) in the list; the first row wins.`);
             }
             this._conversations = unique;
-            for (const c of unique) if (!split || held.has(c.id)) this._loaded.add(c.id);
+            const kept = new Set(unique.map((c) => c.id));
+            // One being created now is loaded already, and waits for this list to be put in it.
+            for (const id of before.keys()) if (!kept.has(id)) this._loaded.delete(id);
+            if (!split) for (const id of kept) this._loaded.add(id);
             this._initialized = true;
             this._notify();
         })();
@@ -712,10 +722,25 @@ export class AparteConversationManager {
         if (this._find(convId)?.autoTitle && await this._meta(convId, (c) => ({ ...c, title }), undefined)) this._notify();
     }
 
-    /** Permanently delete a conversation. */
+    /** Permanently delete a conversation. Rejects when the store refuses, and the conversation is in the list again. */
     async delete(id: string): Promise<void> {
+        const at = this._conversations.findIndex((c) => c.id === id);
+        const row = this._conversations[at], loaded = this._loaded.has(id), owed = this._owed.get(id), active = this._activeId === id;
+        // Forgotten at once: a save of the reply under way would bring it back.
         this._forget(id);
-        await this._inOrder(id, () => this._adapter.delete(id));
+        try {
+            await this._inOrder(id, () => this._adapter.delete(id));
+        } catch (error) {
+            // The store still has it, and so does the chat that shows it: what is written there next has to be saved.
+            if (row && !this._find(id)) {
+                this._conversations = [...this._conversations.slice(0, at), row, ...this._conversations.slice(at)];
+                if (loaded) this._loaded.add(id);
+                if (owed !== undefined) this._owed.set(id, owed);
+                if (active) this._activeId ??= id;
+                this._notify();
+            }
+            throw error;
+        }
         this._notify();
     }
 
