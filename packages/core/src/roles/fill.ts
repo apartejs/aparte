@@ -55,8 +55,10 @@ export const fillChoice = <C>(a: RoleAsk<C>['choice']): RoleProps<C>['choice'] =
     options: a.options.map((o) => ({ value: o.value, label: o.label, description: o.description ?? null, badge: o.badge ?? null, keys: o.keys ?? null, disabled: o.disabled ?? false })),
     value: a.value, disabled: a.disabled ?? false, onValue: a.onValue,
 });
+/** A value no option has (a model that was retired) is nothing chosen: a library would write it as it is. */
 export const fillSelect = <C>(a: RoleAsk<C>['select']): RoleProps<C>['select'] => ({
-    label: a.label, hideLabel: a.hideLabel ?? false, placeholder: a.placeholder ?? a.label, loadingLabel: a.loadingLabel ?? '…', value: a.value,
+    label: a.label, hideLabel: a.hideLabel ?? false, placeholder: a.placeholder ?? a.label, loadingLabel: a.loadingLabel ?? '…',
+    value: a.groups.some((g) => g.options.some((o) => o.value === a.value)) ? a.value : null,
     groups: a.groups.map((g) => ({
         id: g.id, label: g.label ?? null, open: g.open ?? true, loading: g.loading ?? false,
         options: g.options.map((o) => ({ value: o.value, label: o.label, description: o.description ?? null, disabled: o.disabled ?? false })),
@@ -65,7 +67,7 @@ export const fillSelect = <C>(a: RoleAsk<C>['select']): RoleProps<C>['select'] =
     onValue: a.onValue, onOpenChange: a.onOpenChange ?? noop, onGroupOpen: a.onGroupOpen ?? noop,
 });
 export const fillTabs = <C>(a: RoleAsk<C>['tabs']): RoleProps<C>['tabs'] => ({
-    label: a.label, value: a.value, onValue: a.onValue,
+    label: a.label, value: a.value, doneLabel: a.doneLabel ?? null, onValue: a.onValue,
     items: a.items.map((i) => ({ id: i.id, label: i.label, done: i.done ?? false, disabled: i.disabled ?? false, tabId: i.tabId ?? `tab-${i.id}`, panelId: i.panelId ?? `panel-${i.id}` })),
 });
 

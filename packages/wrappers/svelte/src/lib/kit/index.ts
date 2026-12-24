@@ -51,10 +51,11 @@ export function defineKit(kit: SvelteKit): AparteKit {
             flushSync(); // one batch a box: the cost of a common one grows with its square
         });
         return {
-            // Drawn before it returns: core acts right after asking a menu to close, and its focus trap must be down.
+            // A choice acts right after this call, and the focus trap of the menu must be down by then.
+            // Any other time it is drawn with the rest: a library places its menu in a later turn.
             update(next) {
                 cell.props = next;
-                if (app) flushSync();
+                if (app && slot.picked) flushSync();
             },
             destroy() {
                 here = false;

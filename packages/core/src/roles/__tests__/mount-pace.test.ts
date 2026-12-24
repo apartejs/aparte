@@ -36,6 +36,7 @@ beforeEach(() => {
     aparteGlobalConfig.setKit(kit());
 });
 afterEach(() => {
+    for (let i = 0; i < 40 && frames.length; i++) frame(); // the pump runs dry: it is one for the page
     for (const owner of [...page.owners.keys()]) letGo(owner);
     vi.unstubAllGlobals();
 });
@@ -64,6 +65,30 @@ it('eight a frame at most, the nearest to the middle of the screen first, and al
     expect(most).toBe(8);
     expect(mountedRoles().mounted).toBe(ROWS);
     expect(mounted, 'each frame further away than the one before').toEqual([...mounted].sort((a, b) => a - b));
+});
+
+it('each thread waits for itself alone: four chats are as soon there as one', () => {
+    document.body.innerHTML = '<div data-aparte-chat><div class="aparte-viewport-container" style="overflow-y: auto"></div></div>'.repeat(4);
+    for (const one of document.querySelectorAll<HTMLElement>('.aparte-viewport-container')) {
+        mountActions(one.appendChild(document.createElement('div')), { label: 'R', items: [{ id: 'a', label: 'A' }], onAct() {} }, { owner: one });
+        tell();
+    }
+    let waited = 0;
+    while (mountedRoles().mounted < 4 && waited < 300) { frame(); waited++; }
+    expect(waited).toBeLessThanOrEqual(6);
+});
+
+it('a thread that never holds still keeps no other waiting', () => {
+    document.body.innerHTML = '<div data-aparte-chat><div class="aparte-viewport-container" style="overflow-y: auto"></div></div>'.repeat(2);
+    const [moving, calm] = [...document.querySelectorAll<HTMLElement>('.aparte-viewport-container')];
+    let height = 0;
+    Object.defineProperty(moving, 'scrollHeight', { get: () => (height += 10) });
+    for (const one of [moving!, calm!]) {
+        mountActions(one.appendChild(document.createElement('div')), { label: 'R', items: [{ id: 'a', label: 'A' }], onAct() {} }, { owner: one });
+        tell();
+    }
+    for (let i = 0; i < 5; i++) frame();
+    expect([moving!.querySelector('[data-aparte-part]'), calm!.querySelector('[data-aparte-part]') !== null]).toEqual([null, true]);
 });
 
 it('nothing while the thread still moves: it would be painted out of place', () => {

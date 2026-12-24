@@ -16,6 +16,7 @@
  * Inert in a text field (the "Other" field, the instruction), on a repeated key, with a
  * modifier, and during IME composition — a digit or Escape there means something else.
  */
+import { answersEscape, mustAnswerFirst } from '../utils/escape-key.js';
 
 /** The options a number can press. */
 const OPTION = '.aparte-elic-option--command, .aparte-approval-option';
@@ -31,14 +32,15 @@ export function numberOptions(panel: HTMLElement): void {
     });
 }
 
+const modified = (e: KeyboardEvent): boolean => e.ctrlKey || e.metaKey || e.altKey || e.shiftKey;
+
 /**
  * Listen on `panel` for the keys above. Returns the function that stops listening (the panel
  * is removed on close, so a caller may ignore it).
  */
 export function bindOptionKeys(panel: HTMLElement): () => void {
     const onKeyDown = (e: KeyboardEvent): void => {
-        if (e.defaultPrevented || e.repeat || e.isComposing || e.keyCode === 229) return;
-        if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+        if (e.defaultPrevented || e.repeat || e.isComposing || e.keyCode === 229 || modified(e)) return;
         // A panel put aside (`data-collapsed`) is not the thing the person is looking at.
         if (panel.hasAttribute('data-collapsed')) return;
         const target = e.target instanceof Element ? e.target : null;
@@ -55,15 +57,23 @@ export function bindOptionKeys(panel: HTMLElement): () => void {
         }
 
         if (e.key === 'Escape') {
-            const skip = panel.querySelector<HTMLElement>('.aparte-elic-skip');
-            const denies = panel.querySelectorAll<HTMLElement>('.aparte-approval-option--deny');
-            const answer = skip ?? (denies.length === 1 ? denies[0]! : null);
-            if (!answer) return;
+            if (!escape()) return;
             e.preventDefault();
             e.stopPropagation();
-            answer.click();
         }
     };
+    const escape = (): boolean => {
+        const skip = panel.querySelector<HTMLElement>('.aparte-elic-skip');
+        const denies = panel.querySelectorAll<HTMLElement>('.aparte-approval-option--deny');
+        const answer = skip ?? (denies.length === 1 ? denies[0]! : null);
+        answer?.click();
+        return !!answer;
+    };
+    answersEscape(panel, (e) => {
+        const from = e.composedPath()[0];
+        if (e.repeat || modified(e) || panel.hasAttribute('data-collapsed') || !(from instanceof Element) || from.closest(TEXT_FIELD)) return false;
+        return mustAnswerFirst(e, panel) && escape();
+    });
     panel.addEventListener('keydown', onKeyDown);
     return () => panel.removeEventListener('keydown', onKeyDown);
 }

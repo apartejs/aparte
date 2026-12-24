@@ -859,6 +859,8 @@ export class AparteConversationList extends HTMLElement {
         const now = new Date();
         const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
         const tag = resolveConfig(this).getLocale().tag;
+        /** A formatter costs more than the row it names: two for them all, the year said or not. */
+        const words: Intl.DateTimeFormat[] = [];
         const buckets = new Map<string, ConversationGroup>();
         const push = (key: string, label: string | null, item: AparteConversationListItem): void => {
             let g = buckets.get(key);
@@ -891,7 +893,7 @@ export class AparteConversationList extends HTMLElement {
             else {
                 const d = new Date(at);
                 const sameYear = d.getFullYear() === now.getFullYear();
-                const raw = new Intl.DateTimeFormat(tag, sameYear ? { month: 'long' } : { month: 'long', year: 'numeric' }).format(d);
+                const raw = (words[Number(sameYear)] ??= new Intl.DateTimeFormat(tag, sameYear ? { month: 'long' } : { month: 'long', year: 'numeric' })).format(d);
                 // French month names are lower-case; a heading is not.
                 const label = raw.charAt(0).toLocaleUpperCase(tag) + raw.slice(1);
                 push(`m-${d.getFullYear()}-${String(d.getMonth()).padStart(2, '0')}`, label, c);
