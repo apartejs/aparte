@@ -32,6 +32,8 @@ describe('AparteError.from', () => {
         [408, AparteErrorCode.NET_TIMEOUT],
         // A body the server refused for its size: sending it again meets the same refusal.
         [413, 'USAGE_TOO_LARGE'],
+        // What FastAPI and Mistral answer to a body they can read and will not take.
+        [422, AparteErrorCode.USAGE_BAD_REQUEST],
         [429, AparteErrorCode.USAGE_RATE_LIMIT],
         [500, AparteErrorCode.PROVIDER_ERROR],
         [502, AparteErrorCode.PROVIDER_ERROR],
