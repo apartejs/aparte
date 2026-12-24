@@ -118,6 +118,15 @@ copies all of `dist/`, not the four files 1.x had. `dist/index.css` has not move
 `requestUserInput()` still rejects with an `AparteElicitationAbortError` named `AbortError` when a
 question ends without an answer. It is a plain `Error` now, not a `DOMException`.
 
+### Code follows the chat
+
+`setupShikiProvider()` with no `theme` colours code light in a light chat and dark in a dark one. It
+used one dark theme in both. To keep it:
+
+```ts
+setupShikiProvider({ theme: 'github-dark' });
+```
+
 ### Anchor a test alias on `@aparte/core`
 
 ```diff lang="ts"

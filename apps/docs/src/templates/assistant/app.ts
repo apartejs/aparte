@@ -25,7 +25,7 @@ import json from '@shikijs/langs/json';
 import python from '@shikijs/langs/python';
 import ts from '@shikijs/langs/typescript';
 import githubDark from '@shikijs/themes/github-dark-default';
-import githubLight from '@shikijs/themes/github-light-default';
+import githubLight from '@shikijs/themes/github-light-high-contrast';
 import { createHighlighterCore } from 'shiki/core';
 import { createJavaScriptRegexEngine } from 'shiki/engine/javascript';
 import { followTheme, reducedMotion, replyPacing, templateMode, typeAndSend, whenShown } from '../runtime';
@@ -55,7 +55,7 @@ async function main(): Promise<void> {
             langs: [bash, json, python, ts],
             engine: createJavaScriptRegexEngine(),
         }),
-        { theme: { light: 'github-light-default', dark: 'github-dark-default' } },
+        { theme: { light: 'github-light-high-contrast', dark: 'github-dark-default' } },
     );
     showReasoningDuration();
 

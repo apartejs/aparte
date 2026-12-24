@@ -39,6 +39,21 @@ describe('@aparte/plugin-shiki', () => {
         expect(result.replace(/--shiki-(light|dark)(-bg)?:/g, '')).not.toContain('color:');
     });
 
+    it('follows the chat with no option at all: light code in a light chat, dark in a dark one', async () => {
+        // One dark theme by default put a dark slab in a light chat, and its comments under
+        // 4.5:1 in both. The pair is the one the documentation site colours its own code with.
+        let captured: ((code: string, lang: string) => string | Promise<string>) | undefined;
+        vi.spyOn(aparteGlobalConfig, 'setHighlightProvider').mockImplementation((p) => {
+            captured = p;
+        });
+
+        await setupShikiProvider();
+
+        const result = await captured!('// a comment', 'javascript');
+        expect(result).toContain('github-light-high-contrast github-dark-default');
+        expect(result).toContain('--shiki-dark:');
+    });
+
     it('falls back to plain text for an unknown grammar', async () => {
         let captured: ((code: string, lang: string) => string | Promise<string>) | undefined;
         vi.spyOn(aparteGlobalConfig, 'setHighlightProvider').mockImplementation((p) => {
