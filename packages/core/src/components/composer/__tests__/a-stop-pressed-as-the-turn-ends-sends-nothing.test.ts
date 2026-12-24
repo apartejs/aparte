@@ -15,7 +15,9 @@ import '../aparte-composer-input.js';
 import '../aparte-composer-send.js';
 import type { AparteComposer } from '../aparte-composer.js';
 
-afterEach(() => { document.body.innerHTML = ''; });
+/** Ends with each test: `aparte-abort` is heard on `window`, which outlives it. */
+let test = new AbortController();
+afterEach(() => { test.abort(); test = new AbortController(); document.body.innerHTML = ''; });
 
 async function mount(): Promise<{ composer: AparteComposer; button: HTMLButtonElement; sent: string[] }> {
     document.body.innerHTML = '<aparte-composer><aparte-composer-input></aparte-composer-input><aparte-composer-send></aparte-composer-send></aparte-composer>';
@@ -84,5 +86,79 @@ describe('the button pressed as Stop', () => {
         expect(act()).toBe('send');
         keyboardClick(button);
         expect(sent).toEqual(['next question']);
+    });
+});
+
+/** A press and its click, the `count`th of a series. */
+const press = (el: Element, count: number): void => {
+    pointer(el, 'pointerdown');
+    el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: count }));
+};
+
+// `e2e/tests/a-double-click-is-one-act.spec.ts` does the same with a real mouse.
+describe('a double click on a button that turns under it', () => {
+    it('does what the first click did, once', async () => {
+        const { composer, button, sent } = await mount();
+        const stopped = vi.fn(done);
+        window.addEventListener('aparte-abort', stopped, { signal: test.signal });
+        start();
+        composer.setValue('next question');
+
+        press(button, 1);
+        expect(act()).toBe('send');
+        press(button, 2);
+        press(button, 3);
+
+        expect(stopped).toHaveBeenCalledTimes(1);
+        expect(sent).toEqual([]);
+
+        // The next series is another act, and so is the keyboard's.
+        press(button, 1);
+        expect(sent).toEqual(['next question']);
+    });
+
+    it('begun elsewhere, on an answer that left this button in its place, means nothing here', async () => {
+        const { button } = await mount();
+        const stopped = vi.fn();
+        window.addEventListener('aparte-abort', stopped, { signal: test.signal });
+        start();
+        press(button, 2);
+        expect(stopped).not.toHaveBeenCalled();
+    });
+
+    it('does not answer the next question: the button is held as it opens', async () => {
+        const { composer } = await mount();
+        const box = document.querySelector<HTMLElement>('.aparte-send-box')!;
+        const ask = () => composer.showPanel(document.createElement('div'), { submitEnabled: true, mode: 'submit', onSubmit: () => {} });
+        ask();
+        expect(box.style.pointerEvents).toBe('none');
+        await vi.waitFor(() => expect(box.style.pointerEvents).toBe(''));
+        // More to write in the same question is not another one.
+        composer.setPanelSubmitEnabled(false, 'submit');
+        composer.setPanelSubmitEnabled(true, 'submit');
+        expect(box.style.pointerEvents).toBe('');
+        composer.hidePanel();
+        ask();
+        expect(box.style.pointerEvents).toBe('none');
+    });
+
+    it('answers a question, and leaves the reply it lets go on alone', async () => {
+        const { composer, button } = await mount();
+        const stopped = vi.fn();
+        window.addEventListener('aparte-abort', stopped, { signal: test.signal });
+        const answered = vi.fn(() => { composer.hidePanel(); });
+        start();
+        composer.showPanel(document.createElement('div'), { submitEnabled: true, mode: 'submit', onSubmit: answered });
+        expect(act()).toBe('submit');
+
+        press(button, 1);
+        expect(act()).toBe('stop');
+        press(button, 2);
+
+        expect(answered).toHaveBeenCalledTimes(1);
+        expect(stopped).not.toHaveBeenCalled();
+
+        press(button, 3);
+        expect(stopped, 'a third press on Stop is a wish to stop').toHaveBeenCalledTimes(1);
     });
 });
