@@ -22,7 +22,7 @@ const OG_ALT = 'aparté — Templates: whole apps built with aparté, running li
 >
     <section class="templates-page">
         <header class="templates-page__head">
-            <h1>Templates</h1>
+            <h1 class="thesis">Templates</h1>
             <p class="templates-page__lede">
                 {TEMPLATES.length} whole apps built with the library, each running below. Open one to use it as an app,
                 then take its code: a template is a starting point to copy, plain HTML and a script, with every piece
@@ -35,12 +35,10 @@ const OG_ALT = 'aparté — Templates: whole apps built with aparté, running li
 
 <style>
     .templates-page {
-        padding-block: var(--aparte-space-10, 3rem) 0;
+        padding-block: clamp(3rem, 5vw, 4.5rem) 0;
     }
     .templates-page__head h1 {
-        margin: 0 0 var(--aparte-space-4);
-        font-size: clamp(2rem, 4vw, 3rem);
-        line-height: 1.1;
+        margin-block-end: var(--aparte-space-4);
     }
     .templates-page__lede {
         max-width: 42rem;

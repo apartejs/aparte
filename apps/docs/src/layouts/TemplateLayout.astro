@@ -55,11 +55,9 @@ const code = `${REPO_URL}/tree/main/apps/docs/src/templates/${meta.slug}`;
             // Before paint: the site's theme (the same key the docs use), and whether the page is
             // framed, so a tile or the landing's showcase never shows the bar for a frame.
             (() => {
-                let stored = '';
-                try { stored = localStorage.getItem('starlight-theme') || ''; } catch {}
-                const theme = stored === 'light' || stored === 'dark'
-                    ? stored
-                    : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+                let kept = null;
+                try { kept = localStorage.getItem('starlight-theme'); } catch {}
+                const theme = kept === 'dark' || (kept === '' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
                 document.documentElement.dataset.theme = theme;
                 document.documentElement.dataset.aparteTheme = theme;
                 if (window !== parent) document.documentElement.classList.add('template-framed');

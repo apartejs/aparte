@@ -538,15 +538,15 @@ const ROADMAP_IMAGE_ALT =
       }
       .st-now .mark { font-size: 19px; }
 
-      .state { margin: 0 0 6px; font-family: var(--brand-font-mono); font-size: 10.5px; letter-spacing: .2em; text-transform: uppercase; color: var(--dim); }
+      .state { margin: 0 0 6px; font-size: 14px; color: var(--dim); }
       .state.is-now { color: var(--accent-text); }
       .state.is-done { color: color-mix(in oklab, var(--dim) 80%, var(--text)); }
 
-      .station h2 { font-size: clamp(26px, 3.2vw, 36px); font-weight: 400; letter-spacing: -.02em; margin: 0 0 14px; }
+      .station h2 { font: 500 clamp(28px, 3.2vw, 38px)/1.08 var(--brand-font-title); letter-spacing: -.024em; margin: 0 0 14px; }
       .station h2 .paren { color: var(--accent); }
       .st-lede { margin: 0 0 18px; color: var(--dim); font-size: 16.5px; line-height: 1.62; }
       .st-lede b { color: var(--text); font-weight: 600; }
-      .st-sub { margin: 22px 0 12px; color: var(--dim); font-size: 13px; letter-spacing: .06em; text-transform: uppercase; }
+      .st-sub { margin: 22px 0 12px; color: var(--dim); font-size: 14px; }
       .st-note { margin: 20px 0 0; color: var(--dim); font-size: 14.5px; line-height: 1.55; }
       .st-note b { color: var(--text); font-weight: 600; }
       .st-note em { color: var(--accent-text); font-style: italic; font-family: Georgia, serif; }
@@ -571,7 +571,7 @@ const ROADMAP_IMAGE_ALT =
       .now-card::before { content: ""; position: absolute; inset-inline: 0; top: 0; block-size: 2px; background: linear-gradient(to right, var(--accent), transparent 78%); }
 
       .cluster { margin-top: 22px; }
-      .cluster h3 { margin: 0 0 8px; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-text); font-weight: 600; }
+      .cluster h3 { margin: 0 0 8px; font-size: 14px; color: var(--accent-text); font-weight: 600; }
       .cluster ul { margin: 0; padding: 0; list-style: none; }
       .cluster li { position: relative; padding: 6px 0 6px 18px; border-top: 1px solid var(--line); color: var(--dim); font-size: 14.5px; line-height: 1.5; }
       .cluster li:first-child { border-top: none; }
@@ -582,7 +582,7 @@ const ROADMAP_IMAGE_ALT =
       .cluster a { color: var(--accent-text); text-decoration: none; }
       .cluster a:hover { text-decoration: underline; }
 
-      .fig-head { margin: 26px 0 12px; font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--dim); }
+      .fig-head { margin: 26px 0 12px; font-size: 14px; color: var(--dim); }
       /* A grid, not the landing's flex-wrap recipe. That recipe was borrowed from
          .proof, which holds exactly four cards and therefore cannot show the artifact:
          ten figures in a wrapping flex row leave a REMAINDER, and flex-grow stretches
@@ -611,7 +611,7 @@ const ROADMAP_IMAGE_ALT =
       .barrier > li { counter-increment: barrier; }
       .barrier > li .b-text::before { content: counter(barrier) ". "; font-family: Georgia, serif; font-style: italic; color: var(--accent-text); margin-right: 3px; }
       .b-text { color: var(--text); }
-      .b-state { grid-column: 2; font-style: normal; font-size: 11.5px; letter-spacing: .13em; text-transform: uppercase; color: var(--dim); }
+      .b-state { grid-column: 2; font-style: normal; font-size: 14px; color: var(--dim); }
       .barrier > li:has(.g-now) .b-state { color: var(--accent-text); }
       .checks { margin: 0; padding: 0; list-style: none; }
 

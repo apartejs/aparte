@@ -129,8 +129,9 @@ export default defineConfig({
       // search shown "aparté weather card" found other sites' widgets, none of ours.
       serialize: (item) => {
         const path = new URL(item.url).pathname;
-        // The landing's reply (`poster="reply"`): a card, a formula and a chart.
-        const card = path === '/' ? 'reply' : /^\/components\/([\w-]+)-card\/$/.exec(path)?.[1];
+        const card = /^\/components\/([\w-]+)-card\/$/.exec(path)?.[1];
+        // The home's: the chat it opens on, asking before it books a table (scripts/shoot-home.mjs).
+        if (path === '/') item.img = ['aparte', 'shadcn', 'material'].map((kit) => ({ url: `https://apartejs.dev/home/hero-${kit}-approval-light.webp` }));
         if (card && existsSync(`public/cards/${card}.png`)) item.img = [{ url: `https://apartejs.dev/cards/${card}.png` }];
         // When the page's source last changed (scripts/gen-lastmod.mjs says why it is a file).
         if (LASTMOD[path]) item.lastmod = LASTMOD[path];
@@ -387,6 +388,7 @@ export default defineConfig({
         PageFrame: './src/components/overrides/PageFrame.astro',
         TwoColumnContent: './src/components/overrides/TwoColumnContent.astro',
         PageSidebar: './src/components/overrides/PageSidebar.astro',
+        ThemeProvider: './src/components/site/ThemeBoot.astro',
         PageTitle: './src/components/PageTitle.astro',
         Footer: './src/components/overrides/Footer.astro',
       },
@@ -405,6 +407,13 @@ export default defineConfig({
     }),
   ],
   vite: {
+    // Core's source imports its sheets, for its own build to gather; the package it publishes does not. Read from source,
+    // the page got them a second time, outside the layer the site keeps the library in (styles/library.css), and they won.
+    plugins: isDev ? [{
+      name: 'core-without-its-sheets',
+      enforce: 'pre',
+      transform: (code, id) => (/[\\/]packages[\\/]core[\\/]src[\\/]index\.ts$/.test(id.split('?')[0]) ? { code: code.replace(/^import '\.\/styles\/[^']+';$/gm, ''), map: null } : null),
+    }] : [],
     resolve: {
       // starlight-llms-txt's page converter, which the package does not export, for the
       // markdown twin of each page (src/pages/[...slug]/index.md.ts): the twins say exactly

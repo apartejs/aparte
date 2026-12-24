@@ -37,7 +37,7 @@ body {
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
 }
-.serif { font-family: Georgia, "Iowan Old Style", "Times New Roman", serif; }
+.serif { font-family: var(--brand-font-title); font-weight: 500; }
 .wrap { width: min(1120px, 92vw); margin-inline: auto; }
 /* A link takes the text's colour, except one wearing the button recipe: this sheet is not in a
    layer, so a bare rule here would beat the recipe's own ink (a solid button's label went to
@@ -67,21 +67,12 @@ body {
   --aparte-scrollbar-width: 11px;
 }
 
-.stage-glow {
-  position: fixed; inset: 0; z-index: 0; pointer-events: none;
-  background:
-    radial-gradient(60vw 40vw at 78% -8%, color-mix(in oklab, var(--accent-deco) 18%, transparent), transparent 70%),
-    radial-gradient(50vw 40vw at 10% 8%, color-mix(in oklab, var(--plum) 12%, transparent), transparent 72%);
-  opacity: .9;
-}
-:root[data-theme="light"] .stage-glow { opacity: .5; }
-@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .stage-glow { opacity: .5; } }
 main { position: relative; z-index: 1; }
 
-.eyebrow { font-size: 12.5px; font-weight: 400; letter-spacing: .18em; text-transform: uppercase; color: var(--dim); margin: 0 0 22px; }
+.eyebrow { margin: 0 0 14px; color: var(--dim); font-size: 15px; }
 .eyebrow b { color: var(--accent-text); font-weight: inherit; }
-.thesis { font-size: clamp(42px, 6.4vw, 76px); line-height: 1.02; margin: 0; font-weight: 400; letter-spacing: -.02em; text-wrap: balance; }
-.thesis em { font-style: italic; color: var(--accent); }
+.thesis { margin: 0; font: 500 clamp(40px, 4.4vw, 60px)/1.04 var(--brand-font-title); letter-spacing: -.028em; text-wrap: balance; }
+.thesis em { font-style: normal; }
 .lede { color: var(--dim); font-size: clamp(17px, 1.4vw, 19px); max-width: 58ch; margin: 26px 0 34px; line-height: 1.62; }
 .lede b { color: var(--text); font-weight: 600; }
 

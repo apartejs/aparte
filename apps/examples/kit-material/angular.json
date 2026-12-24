@@ -23,6 +23,27 @@
             "optimization": false,
             "extractLicenses": false,
             "sourceMap": true
+          },
+          "configurations": {
+            "home": {
+              "outputPath": {
+                "base": "dist/home",
+                "browser": ""
+              },
+              "index": {
+                "input": "src/home.html",
+                "output": "index.html"
+              },
+              "browser": "src/home.ts",
+              "tsConfig": "tsconfig.home.json",
+              "styles": [
+                "src/home.scss"
+              ],
+              "baseHref": "./",
+              "optimization": true,
+              "sourceMap": false,
+              "outputHashing": "none"
+            }
           }
         },
         "serve": {

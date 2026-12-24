@@ -1,3 +1,9 @@
+@font-face {
+  font-family: "Bodoni Moda";
+  src: url("../fonts/bodoni-moda-500.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
 /*
  * aparté brand palette, for the landing (src/styles/landing.css, through its
  * --ground/--accent/… aliases) and the Starlight docs (src/styles/aparte-theme.css,
@@ -29,6 +35,7 @@
   --brand-surface: var(--aparte-surface-1);
   --brand-surface-2: var(--aparte-surface-2);
   --brand-line: var(--aparte-border);
+  --brand-hairline: color-mix(in srgb, var(--aparte-text) 11%, transparent); /* between two rows, under a header */
   --brand-text: var(--aparte-text);          /* brightest text */
   --brand-dim: var(--aparte-text-muted);     /* muted text */
   --brand-focus: var(--aparte-neutral);      /* never the brand: the ring core draws */
@@ -44,6 +51,8 @@
      (fontsource), so no third-party request and no CSP change. */
   --brand-font-sans: "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --brand-font-mono: "Geist Mono Variable", ui-monospace, "Cascadia Code", Menlo, monospace;
+  /* The titles of a page and of its sections: Bodoni Moda, cut to one weight and the letters the site writes (src/fonts/). */
+  --brand-font-title: "Bodoni Moda", "Bodoni Moda Fallback", Didot, Georgia, serif;
   --brand-font-serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
 
   /* The parts of the library shown in a page of the site speak in its type, as in any app that has

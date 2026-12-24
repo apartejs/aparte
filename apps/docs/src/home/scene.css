@@ -1,0 +1,12 @@
+/* The app around the home page's chat. Its own colours are the kit's: nothing here paints a control. */
+html, body { height: 100%; margin: 0; }
+body { overflow: hidden; background: var(--aparte-bg); color: var(--aparte-text); font-family: var(--aparte-font-family); -webkit-font-smoothing: antialiased; }
+.scene { display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100%; }
+.scene__bar { display: flex; gap: 10px; align-items: baseline; padding: 14px 18px; border-block-end: 1px solid var(--aparte-border); font-size: 14px; }
+.scene__bar b { font-weight: 600; }
+.scene__bar span { color: var(--aparte-text-muted); }
+.scene__chat { min-height: 0; }
+.scene__chat > aparte-chat { height: 100%; --aparte-elic-max-height: 64vh; }
+.scene__list { grid-row: 1 / -1; padding: 12px; }
+/* A phone's width: who speaks reads from the side, and the hour says nothing here. */
+.scene .aparte-timestamp { display: none; }

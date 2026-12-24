@@ -1,312 +1,138 @@
 ---
 /**
- * How aparté fits, as one picture: your framework on one side, the models and agents on the
- * other, the library in between, and the transport that decides where a request goes. Every node
- * links to its page.
+ * How aparté fits, as one picture: your framework and your components on one side, the models and
+ * agents on the other, the chat between its two parentheses, and the two ways a request leaves it.
+ * Every node links to its page.
  *
- * The two transports are two routes, and they do not reach the same things: a model running in
- * the page is reached from the browser only, an agent that runs its own loop through a server
- * only, and an OpenAI-compatible API or an AI SDK model from either.
+ * The two routes do not reach the same things: a model running in the page is reached from the
+ * browser only, an agent that runs its own loop through a server only, and an OpenAI-compatible API
+ * or an AI SDK model from either.
  *
- * Drawn twice from the same lists: across for a wide screen, where six frameworks fan into the
- * library and each transport fans out to what it reaches; down for a phone, where each route
- * keeps its own group. A flow runs along every line, and stops under reduced motion.
+ * Drawn twice from the same lists: across for a wide screen, down for a phone, where each route
+ * keeps its own group. A flow runs along every line while the picture is on the screen, and never
+ * under reduced motion.
  */
-import { COMPONENTS } from '../../lib/facts';
-
+/** The page that says how an app gives aparté its own components. */
+const KITS = '/guides/your-own-kit/';
 const FRAMEWORKS = [
     { label: 'React', href: '/frameworks/react/' },
     { label: 'Vue', href: '/frameworks/vue/' },
     { label: 'Svelte', href: '/frameworks/svelte/' },
     { label: 'Angular', href: '/frameworks/angular/' },
     { label: 'Laravel', href: '/frameworks/laravel/' },
-    { label: 'Vanilla JS', href: '/guides/getting-started/' },
+    { label: 'Plain HTML', href: '/guides/getting-started/' },
 ];
-const TRANSPORTS = [
-    { label: 'In the browser', line: 'your key, or a local model', href: '/guides/getting-started/' },
-    { label: 'Your server', line: 'keeps your key, runs agents', href: '/guides/backend-transport/' },
+const COMPONENTS = [
+    { label: 'shadcn/ui', href: KITS },
+    { label: 'Material', href: KITS },
+    { label: 'Your own', href: KITS },
 ];
-/** Top to bottom; `via` is the transports that reach it (0 the browser, 1 the server). */
+const ROUTES = [
+    { label: 'From the browser', line: 'your key, or a local model', href: '/guides/getting-started/' },
+    { label: 'Through your server', line: 'the key stays there', href: '/guides/backend-transport/' },
+];
+/** Top to bottom; `via` is the routes that reach it (0 the browser, 1 the server). */
 const MODELS = [
     { label: 'Scripted replies', href: '/providers/ai/scenario/', via: [0] },
     { label: 'In-browser models', href: '/providers/ai/transformers/', via: [0] },
     { label: 'OpenAI-compatible', href: '/providers/ai/openai-compat/', via: [0, 1] },
     { label: 'Vercel AI SDK', href: '/providers/ai/ai-sdk/', via: [0, 1] },
     { label: 'AG-UI agents', href: '/providers/agent/ag-ui/', via: [1] },
-    { label: 'TanStack AI', href: '/providers/agent/tanstack-ai/', via: [1] },
+    { label: 'TanStack AI', href: '/providers/agent/ag-ui/', via: [1] },
     { label: 'n8n workflows', href: '/providers/agent/n8n/', via: [1] },
 ];
+const DOES = ['streams the reply', 'runs your tools', 'asks before it acts', 'draws the result'];
 
-/** One drawn connection: a faint line and the flow that runs along it, on the same path. */
-type Path = string;
-
-// ── Across (viewBox 1120 × 420) ──────────────────────────────────────────────
-const PILL = { w: 180, h: 46 };
-const row = (i: number) => 42 + i * 62;
-const rowMid = (i: number) => row(i) + PILL.h / 2;
-const CORE = { x: 330, y: 130, w: 260, h: 180 };
-const coreMid = CORE.y + CORE.h / 2;
-const BOX = (i: number) => ({ x: 640, y: i === 0 ? 112 : 252, w: 200, h: 76 });
-const boxMid = (i: number) => BOX(i).y + BOX(i).h / 2;
-const MODEL_X = 930;
-/** The models column holds one more row than the frameworks, tighter, inside the 420 height. */
-const MODEL_PILL_H = 42;
-const modelRow = (i: number) => 42 + i * 54;
-const modelMid = (i: number) => modelRow(i) + MODEL_PILL_H / 2;
-const wide: Path[] = [
-    ...FRAMEWORKS.map((_, i) => `M190,${rowMid(i)} C260,${rowMid(i)} 260,${coreMid} ${CORE.x},${coreMid}`),
-    ...TRANSPORTS.map((_, i) => `M${CORE.x + CORE.w},${coreMid} C616,${coreMid} 612,${boxMid(i)} ${BOX(i).x},${boxMid(i)}`),
-    ...MODELS.flatMap((m, i) => m.via.map((t) => `M${BOX(t).x + BOX(t).w},${boxMid(t)} C886,${boxMid(t)} 884,${modelMid(i)} ${MODEL_X},${modelMid(i)}`)),
+// Across: 1200 by 548, the chat in the middle.
+const MID = 312, LEFT = 482, RIGHT = 718;
+const frameworkY = (i: number) => 82 + i * 83;
+const modelY = (i: number) => 82 + i * 69;
+const routeY = (i: number) => 206 + i * 212;
+const across = [
+    ...FRAMEWORKS.map((_, i) => `M160,${frameworkY(i) + 22} C320,${frameworkY(i) + 22} 300,${MID} ${LEFT - 34},${MID}`),
+    ...COMPONENTS.map((_, i) => `M${440 + i * 160},86 C${440 + i * 160},150 600,120 600,216`),
+    ...ROUTES.map((_, i) => `M${RIGHT + 34},${MID} C${RIGHT + 66},${MID} ${RIGHT + 40},${routeY(i)} 798,${routeY(i)}`),
+    ...MODELS.flatMap((model, i) => model.via.map((r) => `M988,${routeY(r)} C1024,${routeY(r)} 1010,${modelY(i) + 21} 1040,${modelY(i) + 21}`)),
 ];
-
-// ── Down (viewBox 360 × 584): each route keeps its own group, so nothing crosses ──
-const TALL_FW = [
-    { x: 20, y: 44 }, { x: 130, y: 44 }, { x: 240, y: 44 },
-    { x: 20, y: 86 }, { x: 130, y: 86 }, { x: 240, y: 86 },
+// Down: 360 by 742.
+const down = [
+    ...COMPONENTS.map((_, i) => `M${58 + i * 122},190 C${58 + i * 122},222 180,206 180,252`),
+    ...ROUTES.map((_, i) => `M180,410 C180,430 ${88 + i * 184},420 ${88 + i * 184},444`),
+    ...ROUTES.map((_, i) => `M${88 + i * 184},512 L${88 + i * 184},540`),
 ];
-const TALL_BOX = (i: number) => ({ x: i === 0 ? 8 : 184, y: 300, w: 168, h: 60 });
-const tallMid = (i: number) => TALL_BOX(i).x + TALL_BOX(i).w / 2;
-const TALL_GROUP_Y = 404;
-/** The models each route reaches, in the column under it. */
-const tallModels = (route: number) => MODELS.filter((m) => m.via.includes(route));
-const tallGroupHeight = (route: number) => 18 + tallModels(route).length * 38;
-const tall: Path[] = [
-    'M180,134 L180,172',
-    ...TRANSPORTS.map((_, i) => `M180,272 C180,290 ${tallMid(i)},282 ${tallMid(i)},300`),
-    ...TRANSPORTS.map((_, i) => `M${tallMid(i)},360 L${tallMid(i)},${TALL_GROUP_Y}`),
-];
-const tallHeight = TALL_GROUP_Y + Math.max(tallGroupHeight(0), tallGroupHeight(1)) + 8;
+/** Each line starts its flow at its own moment, so they do not beat together. */
+const delay = (i: number) => `${(-(i * 0.47) % 3.4).toFixed(2)}s`;
 ---
 
-<figure class="fits">
-    {/* A group, not an image: an image's children are presentational, and these are links. Named
-        by aria-label, not a <title>: a browser shows an svg's title as the tooltip of everything in
-        it, so every node said "How aparté fits" on hover. */}
-    <svg class="fits__drawing fits__drawing--wide" viewBox="0 0 1120 420" role="group" aria-label="How aparté fits" aria-describedby="fits-desc">
-        <desc id="fits-desc">
-            React, Vue, Svelte, Angular, Laravel or vanilla JS render the same aparté elements. From the browser, a
-            request goes straight to a model running in the page, an OpenAI-compatible API or a Vercel AI SDK
-            model, with your key or a local server. Through your server, it reaches an OpenAI-compatible API or
-            an AI SDK model with the key kept there, or an agent that runs its own loop: AG-UI agents, TanStack AI
-            and n8n workflows.
-        </desc>
-
-        <text class="fits__heading" x="100" y="26">Your framework</text>
-        <text class="fits__heading" x="460" y="26">aparté</text>
-        <text class="fits__heading" x="740" y="26">Transport</text>
-        <text class="fits__heading" x="1020" y="26">Models and agents</text>
-
-        {wide.map((d) => [<path class="fits__line" d={d} />, <path class="fits__flow" d={d} />])}
-
-        {
-            FRAMEWORKS.map((f, i) => (
-                <a href={f.href}>
-                    <rect class="fits__pill" x="10" y={row(i)} width={PILL.w} height={PILL.h} rx="23" />
-                    <text class="fits__label" x="100" y={row(i) + 29}>{f.label}</text>
-                </a>
-            ))
-        }
-
-        <a href="/components/">
-            <rect class="fits__core" x={CORE.x} y={CORE.y} width={CORE.w} height={CORE.h} rx="18" />
-            <text class="fits__mark" x="460" y={CORE.y + 56}>
-                <tspan class="fits__paren">(</tspan>aparté<tspan class="fits__paren">)</tspan>
-            </text>
-            <text class="fits__label" x="460" y={CORE.y + 98}>{COMPONENTS.total} components</text>
-            <text class="fits__line-text" x="460" y={CORE.y + 124}>and the agent loop</text>
-            <text class="fits__code" x="460" y={CORE.y + 156}>npm i @aparte/core</text>
-        </a>
-
-        {
-            TRANSPORTS.map((t, i) => {
-                const box = BOX(i);
-                return (
-                    <a href={t.href}>
-                        <rect class="fits__box" x={box.x} y={box.y} width={box.w} height={box.h} rx="14" />
-                        <text class="fits__label" x={box.x + box.w / 2} y={box.y + 32}>{t.label}</text>
-                        <text class="fits__line-text" x={box.x + box.w / 2} y={box.y + 54}>{t.line}</text>
-                    </a>
-                );
-            })
-        }
-
-        {
-            MODELS.map((m, i) => (
-                <a href={m.href}>
-                    <rect class="fits__pill" x={MODEL_X} y={modelRow(i)} width={PILL.w} height={MODEL_PILL_H} rx="21" />
-                    <text class="fits__label" x={MODEL_X + PILL.w / 2} y={modelRow(i) + 27}>{m.label}</text>
-                </a>
-            ))
-        }
+<div class="fits-box" data-fits>
+    <svg class="fits fits--across" viewBox="0 0 1200 548" role="group" aria-label="Your framework and your components on one side, the chat in the middle, and any model or agent on the other side, reached from the browser or through your server.">
+        <text class="fits__head" x="80" y="62">Your framework</text>
+        <text class="fits__head" x="600" y="22">Your components</text>
+        <text class="fits__head" x="1120" y="62">Your model or agent</text>
+        {across.map((d, i) => <><path class="fits__wire" d={d} /><path class="fits__flow" d={d} style={`animation-delay:${delay(i)}`} /></>)}
+        {FRAMEWORKS.map((node, i) => <a href={node.href}><rect class="fits__pill" x="0" y={frameworkY(i)} width="160" height="44" rx="22" /><text x="80" y={frameworkY(i) + 27.5}>{node.label}</text></a>)}
+        {COMPONENTS.map((node, i) => <a href={node.href}><rect class="fits__pill" x={370 + i * 160} y="42" width="140" height="44" rx="22" /><text x={440 + i * 160} y="69.5">{node.label}</text></a>)}
+        <path class="fits__paren" d={`M${LEFT},172 C${LEFT - 44},250 ${LEFT - 44},374 ${LEFT},452`} />
+        <path class="fits__paren" d={`M${RIGHT},172 C${RIGHT + 44},250 ${RIGHT + 44},374 ${RIGHT},452`} />
+        <text class="fits__name" x="600" y="262">aparté</text>
+        {DOES.map((line, i) => <text class="fits__does" x="600" y={304 + i * 27}>{line}</text>)}
+        {ROUTES.map((route, i) => <a href={route.href}><rect class="fits__pill" x="798" y={routeY(i) - 40} width="190" height="80" rx="16" /><text x="893" y={routeY(i) - 4}>{route.label}</text><text class="fits__line" x="893" y={routeY(i) + 20}>{route.line}</text></a>)}
+        {MODELS.map((node, i) => <a href={node.href}><rect class="fits__pill" x="1040" y={modelY(i)} width="160" height="42" rx="21" /><text class="fits__model" x="1120" y={modelY(i) + 26.5}>{node.label}</text></a>)}
     </svg>
-
-    <svg class="fits__drawing fits__drawing--tall" viewBox={`0 0 360 ${tallHeight}`} role="group" aria-label="How aparté fits" aria-describedby="fits-desc">
-
-        {tall.map((d) => [<path class="fits__line" d={d} />, <path class="fits__flow" d={d} />])}
-
-        <rect class="fits__group" x="8" y="8" width="344" height="126" rx="16" />
-        <text class="fits__heading" x="180" y="30">Your framework</text>
-        {
-            FRAMEWORKS.map((f, i) => (
-                <a href={f.href}>
-                    <rect class="fits__pill" x={TALL_FW[i]!.x} y={TALL_FW[i]!.y} width="100" height="32" rx="16" />
-                    <text class="fits__label fits__label--small" x={TALL_FW[i]!.x + 50} y={TALL_FW[i]!.y + 21}>{f.label}</text>
-                </a>
-            ))
-        }
-
-        <a href="/components/">
-            <rect class="fits__core" x="60" y="172" width="240" height="100" rx="16" />
-            <text class="fits__mark" x="180" y="208">
-                <tspan class="fits__paren">(</tspan>aparté<tspan class="fits__paren">)</tspan>
-            </text>
-            <text class="fits__label fits__label--small" x="180" y="236">{COMPONENTS.total} components</text>
-            <text class="fits__line-text" x="180" y="256">and the agent loop</text>
-        </a>
-
-        {
-            TRANSPORTS.map((t, i) => {
-                const box = TALL_BOX(i);
-                return (
-                    <a href={t.href}>
-                        <rect class="fits__box" x={box.x} y={box.y} width={box.w} height={box.h} rx="12" />
-                        <text class="fits__label fits__label--small" x={tallMid(i)} y={box.y + 25}>{t.label}</text>
-                        <text class="fits__line-text fits__line-text--small" x={tallMid(i)} y={box.y + 44}>{t.line}</text>
-                    </a>
-                );
-            })
-        }
-
-        <text class="fits__heading" x="180" y="388">Models and agents</text>
-        {
-            TRANSPORTS.map((_, route) => {
-                const box = TALL_BOX(route);
-                return [
-                    <rect class="fits__group" x={box.x} y={TALL_GROUP_Y} width={box.w} height={tallGroupHeight(route)} rx="14" />,
-                    ...tallModels(route).map((m, j) => (
-                        <a href={m.href}>
-                            <rect class="fits__pill" x={box.x + 8} y={TALL_GROUP_Y + 10 + j * 38} width={box.w - 16} height="30" rx="15" />
-                            <text class="fits__label fits__label--small" x={tallMid(route)} y={TALL_GROUP_Y + 30 + j * 38}>{m.label}</text>
-                        </a>
-                    )),
-                ];
-            })
-        }
+    <svg class="fits fits--down" viewBox="0 0 360 742" role="group" aria-label="Your framework and your components, the chat, then any model or agent.">
+        <text class="fits__head" x="180" y="16">Your framework</text>
+        {FRAMEWORKS.map((node, i) => <a href={node.href}><rect class="fits__pill" x={(i % 3) * 122} y={28 + (i > 2 ? 44 : 0)} width="116" height="36" rx="18" /><text class="fits__small" x={58 + (i % 3) * 122} y={51 + (i > 2 ? 44 : 0)}>{node.label}</text></a>)}
+        <text class="fits__head" x="180" y="142">Your components</text>
+        {down.map((d, i) => <><path class="fits__wire" d={d} /><path class="fits__flow" d={d} style={`animation-delay:${delay(i)}`} /></>)}
+        {COMPONENTS.map((node, i) => <a href={node.href}><rect class="fits__pill" x={i * 122} y="154" width="116" height="36" rx="18" /><text class="fits__small" x={58 + i * 122} y="177">{node.label}</text></a>)}
+        <path class="fits__paren fits__paren--thin" d="M92,244 C66,290 66,352 92,398" />
+        <path class="fits__paren fits__paren--thin" d="M268,244 C294,290 294,352 268,398" />
+        <text class="fits__name fits__name--small" x="180" y="292">aparté</text>
+        {DOES.map((line, i) => <text class="fits__does fits__small" x="180" y={320 + i * 21}>{line}</text>)}
+        {ROUTES.map((route, i) => <a href={route.href}><rect class="fits__pill" x={4 + i * 184} y="444" width="168" height="68" rx="14" /><text class="fits__small" x={88 + i * 184} y="474">{route.label}</text><text class="fits__line" x={88 + i * 184} y="495">{route.line}</text></a>)}
+        {[0, 1].map((r) => MODELS.filter((node) => node.via.includes(r)).map((node, i) => <a href={node.href}><rect class="fits__pill" x={4 + r * 184} y={544 + i * 40} width="168" height="34" rx="17" /><text class="fits__small" x={88 + r * 184} y={566 + i * 40}>{node.label}</text></a>))}
     </svg>
-</figure>
+</div>
+
+<script>
+    // What turns without end stops when nobody sees it.
+    for (const box of document.querySelectorAll<HTMLElement>('[data-fits]')) {
+        new IntersectionObserver(([entry]) => box.toggleAttribute('data-seen', entry?.isIntersecting ?? false)).observe(box);
+    }
+</script>
 
 <style>
     .fits {
-        margin: 0;
-    }
-    .fits__drawing {
         display: block;
         width: 100%;
         height: auto;
-        font-family: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+        font-family: var(--brand-font-sans);
     }
-    .fits__drawing--tall {
-        display: none;
-        max-width: 26rem;
-        margin-inline: auto;
-    }
-    @media (max-width: 48rem) {
-        .fits__drawing--wide {
-            display: none;
-        }
-        .fits__drawing--tall {
-            display: block;
-        }
-    }
-    .fits__drawing text {
-        text-anchor: middle;
-    }
-    .fits__heading {
-        fill: var(--aparte-text-muted);
-        font-size: 12px;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-    }
-    .fits__line {
-        fill: none;
-        stroke: var(--aparte-border);
-        stroke-width: 1.5;
-    }
-    .fits__flow {
-        fill: none;
-        stroke: var(--aparte-primary);
-        stroke-dasharray: 5 16;
-        stroke-linecap: round;
-        stroke-width: 2;
-        animation: fits-flow 1.6s linear infinite;
-    }
-    @keyframes fits-flow {
-        to {
-            stroke-dashoffset: -42;
-        }
+    .fits--down { display: none; }
+    .fits text { fill: var(--brand-text); font-size: 16px; font-weight: 550; text-anchor: middle; }
+    .fits a { text-decoration: none; }
+    .fits .fits__head { fill: var(--brand-dim); font-size: 15px; font-weight: 450; }
+    .fits .fits__line { fill: var(--brand-dim); font-size: 13px; font-weight: 400; }
+    .fits .fits__does { fill: var(--brand-dim); font-weight: 400; }
+    .fits .fits__model { font-size: 15px; }
+    .fits .fits__small { font-size: 14px; }
+    .fits .fits__name { font: italic 40px var(--brand-font-serif); }
+    .fits .fits__name--small { font-size: 32px; }
+    .fits__pill { fill: var(--brand-surface); stroke: var(--brand-line); stroke-width: 1.25; transition: stroke 160ms; }
+    .fits a:hover .fits__pill { stroke: var(--brand-brass-deco); }
+    .fits a:focus-visible { outline: none; }
+    .fits a:focus-visible .fits__pill { stroke: var(--brand-focus); stroke-width: 2.5; }
+    .fits__wire { fill: none; stroke: color-mix(in srgb, var(--brand-text) 20%, transparent); stroke-width: 1.25; }
+    .fits__flow { fill: none; stroke: var(--brand-brass-deco); stroke-width: 2.25; stroke-linecap: round; stroke-dasharray: 7 150; animation: fits-flow 3.4s linear infinite paused; }
+    [data-seen] .fits__flow { animation-play-state: running; }
+    .fits__paren { fill: none; stroke: var(--brand-brass-deco); stroke-width: 9; stroke-linecap: round; }
+    .fits__paren--thin { stroke-width: 7; }
+    @keyframes fits-flow { to { stroke-dashoffset: -157; } }
+    @media (max-width: 47.5rem) {
+        .fits--across { display: none; }
+        .fits--down { display: block; max-width: 26rem; margin-inline: auto; }
     }
     @media (prefers-reduced-motion: reduce) {
-        .fits__flow {
-            animation: none;
-            stroke-dasharray: none;
-            opacity: 0.35;
-        }
-    }
-    .fits__group {
-        fill: color-mix(in oklab, var(--aparte-surface-2) 55%, transparent);
-        stroke: var(--aparte-border);
-        stroke-width: 1;
-    }
-    .fits__pill,
-    .fits__box {
-        fill: var(--aparte-surface-1);
-        stroke: var(--aparte-border);
-        stroke-width: 1.5;
-        transition: stroke 0.15s;
-    }
-    .fits__core {
-        fill: var(--aparte-surface-1);
-        stroke: var(--aparte-primary);
-        stroke-width: 2;
-    }
-    .fits__drawing a:hover .fits__pill,
-    .fits__drawing a:hover .fits__box,
-    .fits__drawing a:focus-visible .fits__pill,
-    .fits__drawing a:focus-visible .fits__box {
-        stroke: var(--aparte-primary);
-    }
-    .fits__drawing a:focus-visible {
-        outline: none;
-    }
-    .fits__drawing a:focus-visible rect {
-        stroke-width: 3;
-    }
-    .fits__label {
-        fill: var(--aparte-text);
-        font-size: 16px;
-        font-weight: 550;
-    }
-    .fits__label--small {
-        font-size: 13px;
-    }
-    .fits__line-text {
-        fill: var(--aparte-text-muted);
-        font-size: 12.5px;
-    }
-    .fits__line-text--small {
-        font-size: 11px;
-    }
-    .fits__mark {
-        fill: var(--aparte-text);
-        font-family: Georgia, 'Iowan Old Style', 'Times New Roman', serif;
-        font-size: 32px;
-    }
-    .fits__paren {
-        fill: var(--aparte-primary);
-    }
-    .fits__code {
-        fill: var(--aparte-text-muted);
-        font-family: 'Geist Mono Variable', ui-monospace, monospace;
-        font-size: 12.5px;
+        .fits__flow { display: none; }
     }
 </style>

@@ -7,8 +7,8 @@
  * `aria-selected`, which a radio cannot carry. The button shows the theme in force.
  *
  * Stored exactly as Starlight stores it — `light`, `dark`, or an empty string for the
- * system's — under `starlight-theme`, so a reader's existing choice still holds and the
- * pre-paint scripts (Starlight's on the docs, the frame's elsewhere) keep reading it.
+ * system's — under `starlight-theme`, so a reader's existing choice still holds. A reader who
+ * has chosen nothing reads in light (ThemeBoot.astro, which reads it before the page paints).
  * Every change is written to `data-theme` and `data-aparte-theme` on the root and then
  * announced as `site-theme-change`, which the home listens to for its live chat.
  */
@@ -58,9 +58,9 @@ const CHOICES = [
     const stored = (): Choice => {
         try {
             const value = localStorage.getItem(KEY);
-            return value === 'light' || value === 'dark' ? value : 'auto';
+            return value === 'dark' ? 'dark' : value === '' ? 'auto' : 'light';
         } catch {
-            return 'auto';
+            return 'light';
         }
     };
     const resolve = (choice: Choice): 'light' | 'dark' => (choice === 'auto' ? (system.matches ? 'light' : 'dark') : choice);

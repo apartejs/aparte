@@ -10,6 +10,8 @@ src/content/docs/reference/wrappers.md
 src/content/docs/components/*/
 src/content/docs/components/elements.mdx
 src/content/docs/segments/
+# The home page's two other chats, built from apps/examples/ (scripts/build-home-kits.mjs).
+public/preview/home/
 src/generated/
 src/content/docs/reference/icons.md
 src/content/docs/reference/classes.mdx

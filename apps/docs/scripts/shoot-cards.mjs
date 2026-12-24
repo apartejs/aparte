@@ -10,9 +10,6 @@
  *   public/cards/<card>-dark.png   dark, the same
  *   public/cards/<card>-og.png     1200×630, the dark card on the brand's stage — the og:image
  *
- * and for the landing's `<Variant … poster="reply">`, the reply it draws (a card, a formula, a
- * chart) in public/cards/reply.png and reply-dark.png — the landing keeps its own og:image.
- *
  * The demo shot is the page's `<Variant … poster="<card>">`, the one the picture sits under, so
  * the two cannot disagree.
  *
@@ -48,15 +45,6 @@ export function cardPages() {
             if (!demo || !title) throw new Error(`${file}: no <Variant poster="${card}"> or no title`);
             return { card, title, demo };
         });
-}
-
-/** The landing's reply: the segments of its answer, without the name and time over them. */
-export function landingShot() {
-    const source = readFileSync(join(DOCS, 'src/pages/index.astro'), 'utf8');
-    const demo = /<Variant id="([\w-]+)"[^>]*poster="reply"/.exec(source)?.[1];
-    if (!demo) throw new Error('index.astro: no <Variant poster="reply">');
-    // The whole reply, not the last 36rem the viewport scrolls to.
-    return { card: 'reply', demo, target: 'aparte-chat-bubble[data-role="assistant"] .aparte-segments', css: 'aparte-chat-viewport { height: auto !important }' };
 }
 
 async function shootCard(page, demo, scheme, target = '.aparte-rich-card', css = '') {
@@ -97,10 +85,6 @@ async function main() {
         writeFileSync(join(OUT, `${card}-og.png`), await og.screenshot());
         console.log(`[shoot-cards] ${card} (${demo})`);
     }
-    const { card, demo, target, css } = landingShot();
-    writeFileSync(join(OUT, `${card}.png`), await shootCard(page, demo, 'light', target, css));
-    writeFileSync(join(OUT, `${card}-dark.png`), await shootCard(page, demo, 'dark', target, css));
-    console.log(`[shoot-cards] ${card} (${demo}, the landing)`);
     await browser.close();
 }
 

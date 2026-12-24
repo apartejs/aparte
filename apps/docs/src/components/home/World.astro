@@ -1,0 +1,27 @@
+---
+/**
+ * One of the three apps of the first screen. Only one of them lives, in a frame; the two others are pictures of their own
+ * apps at the same four moments, and follow it (src/home/page.ts). Pressing one makes it the one that lives.
+ */
+import Picture from './Picture.astro';
+
+interface Props {
+    kit: { id: string; name: string; line: string };
+}
+
+const { kit } = Astro.props;
+const STEPS = ['empty', 'weather', 'approval', 'done'];
+---
+
+<div class:list={['world', `world--${kit.id}`, { held: kit.id === 'aparte' }]} data-kit={kit.id}>
+    <p class="world__tag"><b>{kit.name}</b> <span>{kit.line}</span><button type="button" class="world__live">Try it live</button></p>
+    <div class="world__window">
+        <div class="world__screen">
+            {STEPS.map((step) => (
+                <div class="shot" data-step={step}>
+                    <Picture name={`hero-${kit.id}-${step}`} alt={step === 'approval' ? `The chat drawn with ${kit.name}: it asks before it books a table` : ''} width={416} height={590} eager={step === 'empty'} />
+                </div>
+            ))}
+        </div>
+    </div>
+</div>

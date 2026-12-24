@@ -1,0 +1,33 @@
+---
+/**
+ * The home page's middle chat, live, with aparté's own look. A document of its own, like every other
+ * demo of the site: the page around it cannot restyle it, and it has a phone's width of its own.
+ */
+import '@fontsource-variable/geist';
+import '@fontsource-variable/geist-mono';
+import '@aparte/kit/styles.css';
+import '../../../home/scene.css';
+---
+
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="robots" content="noindex, nofollow" />
+        <title>The same chat, with aparté’s look</title>
+        <script is:inline>
+            document.documentElement.dataset.aparteTheme = new URLSearchParams(location.search).get('theme') === 'dark' ? 'dark' : 'light';
+        </script>
+        <style is:global>
+            :root { --aparte-font-family: 'Geist Variable', ui-sans-serif, system-ui, sans-serif; --aparte-code-font-family: 'Geist Mono Variable', ui-monospace, monospace; }
+        </style>
+    </head>
+    <body>
+        <div id="app"></div>
+        <script>
+            import { begin } from '../../../home/scene';
+            void begin();
+        </script>
+    </body>
+</html>

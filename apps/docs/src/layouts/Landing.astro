@@ -8,6 +8,7 @@ import { sectionOf } from '../components/site/sections';
 import '@fontsource-variable/geist';
 import '@fontsource-variable/geist-mono';
 import FontPreload from '../components/site/FontPreload.astro';
+import ThemeBoot from '../components/site/ThemeBoot.astro';
 // The library's sheet, layered (see the file): palette.css reads core's palette, and the
 // chrome wears its recipes.
 import '../styles/library.css';
@@ -44,9 +45,11 @@ interface Props {
      *  meta tags beside it, because astro-og-canvas bakes that entry into the PNG as
      *  pixels. An alt written from the tags describes an image nobody sees. */
     ogImageAlt: string;
+    /** The page draws to the edges of the window, and sets its own margins: the home. */
+    bleed?: boolean;
 }
 
-const { title, description, canonical, ogImage, ogImageAlt } = Astro.props;
+const { title, description, canonical, ogImage, ogImageAlt, bleed = false } = Astro.props;
 ---
 
 <!doctype html>
@@ -94,25 +97,7 @@ const { title, description, canonical, ogImage, ogImageAlt } = Astro.props;
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon.ico" sizes="48x48 32x32 16x16" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
-    <script is:inline>
-      // Shared light/dark with the Starlight docs: read the SAME localStorage key
-      // Starlight uses (`starlight-theme`) and apply `data-theme` before paint, so
-      // the choice made on the docs carries over with no flash. The library reads
-      // `data-aparte-theme`, and the palette is the library's, so both. The header's
-      // theme menu (src/components/site/SiteTheme.astro) owns every later change.
-      (() => {
-        let stored = '';
-        try { stored = localStorage.getItem('starlight-theme') || ''; } catch {}
-        const theme =
-          stored === 'light' || stored === 'dark'
-            ? stored
-            : matchMedia('(prefers-color-scheme: dark)').matches
-              ? 'dark'
-              : 'light';
-        document.documentElement.dataset.theme = theme;
-        document.documentElement.dataset.aparteTheme = theme;
-      })();
-    </script>
+    <ThemeBoot />
 
     <!-- Self-hosted Umami: cookieless, no personal data, so no consent banner. Built
          sites only, so `astro dev` never files a visit from localhost. The same tag
@@ -125,10 +110,9 @@ const { title, description, canonical, ogImage, ogImageAlt } = Astro.props;
     <UmamiEvents />
   </head>
   <body>
-    <div class="stage-glow" aria-hidden="true"></div>
     <header class="site-frame__header" aria-label="Site"><SiteHeader section={sectionOf(Astro.url.pathname)?.id} /></header>
     <SiteNav hasTree={false} />
-    <main class="wrap">
+    <main class:list={{ wrap: !bleed }}>
       <slot />
     </main>
     <SiteFooter />
