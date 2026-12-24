@@ -985,7 +985,7 @@ export class AparteConversationController {
     }
 
     /** The page, or the chat, goes: what is being typed is the open conversation's, unless the field still shows another one's. */
-    private _stashOpenDraft(): void { if (this._composer?.value !== this._draftAway) this._stashDraft(); }
+    private _stashOpenDraft(): void { if (this._options.keepDrafts && this._composer?.value !== this._draftAway) this._stashDraft(); }
     private _stashDraft(): void {
         if (!this._options.keepDrafts) return;
         const composer = this._composer;

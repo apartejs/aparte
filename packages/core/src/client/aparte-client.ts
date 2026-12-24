@@ -322,7 +322,8 @@ export class AparteClient {
         window.addEventListener('aparte-conversation-loaded', this._boundLoadedHandler);
         this._listening = true;
         // A conversation opened before this client listened (a framework runs a child's effects before its parent's,
-        // and one the manager holds in memory opens at once): what it waits for is asked now.
+        // and one the manager holds in memory opens at once): what it waits for is asked now. React Native has no page.
+        if (typeof document === 'undefined') return;
         for (const chat of document.querySelectorAll<HTMLElement>(CHAT_SELECTOR)) {
             if (openConversationOf(chat) !== null && !givenSession(chat) && answers(this._started, chat, targetIdOf(chat))) void this.resumeDeferred(chat);
         }
