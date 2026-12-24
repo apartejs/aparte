@@ -554,7 +554,7 @@ const attacks: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
         await expectUsable(page);
     },
     'the chat is taken off the page and put back': async (page, kit) => {
-        await open(page, kit);
+        await open(page, kit, { query: 'slow' });
         await openMenu(page, 'c3');
         await page.evaluate(() => {
             window.home = window.appRoot!.parentElement!;
