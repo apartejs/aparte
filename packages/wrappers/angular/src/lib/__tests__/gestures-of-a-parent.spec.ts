@@ -1,7 +1,7 @@
 /** The gestures of `gestures-of-a-parent.ts`, in Angular. */
 import { it } from 'vitest';
 import '@angular/compiler';
-import { Component, provideExperimentalZonelessChangeDetection, signal } from '@angular/core';
+import { Component, provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { registerAllComponents, type AparteMessage } from '@aparte/core';
 import { AparteChatComponent } from '../aparte-chat.component';
@@ -25,7 +25,7 @@ class Host {
 const open: Open = async (given) => {
     first = given;
     TestBed.resetTestingModule();
-    TestBed.configureTestingModule({ providers: [provideExperimentalZonelessChangeDetection()] });
+    TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
     const page = TestBed.createComponent(Host), root = page.nativeElement as HTMLElement;
     document.body.append(root);
     await page.whenStable();

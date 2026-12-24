@@ -156,6 +156,12 @@
             "import": "./dist/kit.js",
             "default": "./dist/kit.js"
         },
+        "./drawing": {
+            "@aparte-workspace/source": "./src/drawing.ts",
+            "types": "./dist/drawing.d.ts",
+            "import": "./dist/drawing.js",
+            "default": "./dist/drawing.js"
+        },
         "./package.json": "./package.json",
         "./icons": {
             "@aparte-workspace/source": "./src/icons.ts",
@@ -175,7 +181,7 @@
         "LICENSE"
     ],
     "engines": {
-        "node": ">=18"
+        "node": ">=22"
     },
     "scripts": {
         "dev": "vite",

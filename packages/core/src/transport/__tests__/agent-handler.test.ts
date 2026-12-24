@@ -94,6 +94,16 @@ describe('createAparteAgentHandler', () => {
         expect(() => createAparteAgentHandler({ providers: {}, authorize: () => true, secret: 'short' })).toThrow(/32 characters/);
     });
 
+    it('signs with the runtime\'s own Web Crypto when none is given', async () => {
+        const { provider } = scriptedProvider(turnCallingDelete);
+        vi.stubGlobal('crypto', webcrypto); // Node's, which jsdom covers with one that cannot sign
+        try {
+            expect(await suspend(provider, { crypto: undefined })).toMatch(/^[\w-]+\.[\w-]+$/);
+        } finally {
+            vi.unstubAllGlobals();
+        }
+    });
+
     it('401 when authorize says no, before reading the body', async () => {
         const { provider, requests } = scriptedProvider();
         const res = await handlerWith(provider, { authorize: () => false })(post(firstBody()));

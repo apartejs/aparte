@@ -3,7 +3,6 @@ import { render } from 'svelte/server';
 import { aparteGlobalConfig } from '@aparte/core';
 import { AparteLogicConfig, createChatSession } from '@aparte/core/logic';
 import AparteChat from '../../runes/AparteChat.svelte';
-import LegacyAparteChat from '../../AparteChat.svelte';
 import SnippetsHost from './SnippetsHost.svelte';
 import HelloHost from './HelloHost.svelte';
 import KeyedClientHost from './KeyedClientHost.svelte';
@@ -37,9 +36,9 @@ describe('<AparteChat> for Svelte 5, on the server', () => {
         expect(asked).toEqual([]);
     });
 
-    it.each([['Svelte 5', AparteChat], ['Svelte 4', LegacyAparteChat]] as const)('%s: renders the messages of the session it is given', (_name, Chat) => {
+    it('renders the messages of the session it is given', () => {
         const session = createChatSession({ config: new AparteLogicConfig(), initial: [{ id: 's1', role: 'user', content: 'Said before', timestamp: 0 }] });
-        const { body } = render(Chat as typeof AparteChat, { props: { session } });
+        const { body } = render(AparteChat, { props: { session } });
         expect(body).toContain('<aparte-chat-bubble');
     });
 
@@ -49,12 +48,11 @@ describe('<AparteChat> for Svelte 5, on the server', () => {
         expect(body).toContain('Shift + Enter');
     });
 
-    it('draws who wrote a message, and a notice, in the HTML it sends (Svelte 5 and Svelte 4)', () => {
+    it('draws who wrote a message, and a notice, in the HTML it sends', () => {
         const messages = [{ id: 'h1', role: 'assistant' as const, author: { name: 'Marie', type: 'human' as const }, content: 'Marie here.', timestamp: 0 }, { id: 'n1', role: 'assistant' as const, kind: 'notice' as const, content: 'Marie joined the conversation', timestamp: 0 }];
-        for (const body of [render(AparteChat, { props: { messages } }).body, render(LegacyAparteChat, { props: { messages } }).body]) {
-            expect(body).toMatch(/<aparte-chat-bubble[^>]*name="Marie"/);
-            expect(body).toMatch(/<aparte-chat-bubble[^>]*data-author-type="human"/);
-            expect(body).toMatch(/<aparte-chat-bubble[^>]*data-kind="notice"/);
-        }
+        const { body } = render(AparteChat, { props: { messages } });
+        expect(body).toMatch(/<aparte-chat-bubble[^>]*name="Marie"/);
+        expect(body).toMatch(/<aparte-chat-bubble[^>]*data-author-type="human"/);
+        expect(body).toMatch(/<aparte-chat-bubble[^>]*data-kind="notice"/);
     });
 });

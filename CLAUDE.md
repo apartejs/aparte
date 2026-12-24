@@ -37,7 +37,7 @@
 apartejs/
 ├── apps/
 │   ├── docs/                 Starlight (Astro) — EN-first, docs + live showcase
-│   └── examples/             react · vue · svelte4 · svelte5 · angular · angular22 · vanilla (+ vanilla-dist)
+│   └── examples/             react · vue · svelte5 · angular · angular22 · vanilla (+ vanilla-dist)
 │                             + agents-sdk (an Agents SDK agent over AG-UI, the article's demo)
 ├── e2e/                      Playwright browser smoke tests — drives the examples
 ├── packages/
@@ -46,7 +46,7 @@ apartejs/
 │   ├── locales/              @aparte/locales — nine languages, one entry each (EN = core's built-in)
 │   ├── providers/            ai/: @aparte/provider-{openai-compat, ai-sdk, transformers, scenario}
 │   │                         agent/: @aparte/runner-ag-ui (AG-UI agents, TanStack AI), runner-n8n (Chat Trigger)
-│   ├── plugins/              @aparte/plugin-{marked, streaming-markdown, shiki,
+│   ├── plugins/              @aparte/kit (our look: the sheet) + @aparte/plugin-{marked, streaming-markdown, shiki,
 │   │                         model-selector (light), ask-user, approval, compaction, a2ui}
 │   ├── tools/                @aparte/docs-mcp — the docs as an MCP server (Node, not in the lib)
 │   └── wrappers/             @aparte/{react, vue, svelte, angular}
@@ -338,8 +338,8 @@ pnpm run docs                # apps/docs (Starlight dev) — `run` required: bar
   `node -e "const g=require('./package.json').scripts.gate.split('&&'); console.log(g.length, g.filter(s=>/pnpm check/.test(s)).length)"`)
   plus `pnpm e2e`. Once per lot, not per commit.
 - The hooks only catch the cheap mistakes early: **pre-commit** lints the staged files and
-  typechecks the projects they touch, **pre-push** refuses a direct push to `main` and runs
-  nothing. `--no-verify` is never the answer; feature work goes on a branch + PR.
+  typechecks the projects they touch, and the tests when one is staged; **pre-push** refuses a
+  direct push to `main` and runs nothing. `--no-verify` is never the answer; feature work goes on a branch + PR.
 - **Conventional commits**, one concern per commit, each with the tests of what it touches green.
 - **Never commit** `dist/`, `*.tsbuildinfo`, or `.claude/` — gitignored from day 1.
   Stage explicit files; don't `git add -A`.
@@ -376,12 +376,16 @@ pnpm run docs                # apps/docs (Starlight dev) — `run` required: bar
   follows `--write`; a scenario's is edited by hand, and rises only in a commit of its own,
   `budget: …`. `node scripts/check-size-budget.mjs --explain chat` says what the first load is made of.
 - **A built-in's CSS goes in `packages/core/src/styles/`, never in a
-  `getStyles()` template literal.** Forty-three sheets there, one family each — count
-  them, don't trust this line:
+  `getStyles()` template literal.** What a UI kit replaces is in
+  `packages/plugins/kit/src/styles/` instead (`button`, `field`, `kbd`, `dialog`, `menu`, `tabs`,
+  `tooltip`, `select`, `progress-spinner`), with a `theme.css` of the variables only those read:
+  core's sheets may not read one (`check:derived-vars`), since a page may have no kit.
+  `@aparte/kit/styles.css` is ONE file, the kit's rules then core's, and that order is the cascade:
+  `e2e/tools/sheet-diff.mjs <before.css> <after.css>` says property by property whether a move
+  changed anything. Core's own sheets, one family each — count them, don't trust this line:
   `node -e "const s=require('fs').readFileSync('packages/core/src/index.ts','utf8');console.log((s.match(/^import '\.\/styles\//gm)||[]).length)"`.
-  `theme.css` holds every token (light palette, dark overrides, derived layer);
-  `button`/`field` hold the two control recipes; `display/` and `surface/` the rest of
-  the neutral layer; `primitives/`, `segment/` and `components/` what core itself
+  `theme.css` holds every token but the kit's (light palette, dark overrides, derived layer);
+  `display/` and `surface/` the neutral layer; `segment/` and `components/` what core itself
   renders. You open one to change a value and another to change a look, and
   `aparte.css` no longer exists.
 

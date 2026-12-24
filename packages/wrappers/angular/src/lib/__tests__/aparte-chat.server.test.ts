@@ -1,4 +1,4 @@
-import { Component, provideExperimentalZonelessChangeDetection } from '@angular/core';
+import { Component, provideZonelessChangeDetection } from '@angular/core';
 import { bootstrapApplication, type BootstrapContext } from '@angular/platform-browser';
 import { provideServerRendering, renderApplication } from '@angular/platform-server';
 import { AparteChatComponent } from '../aparte-chat.component';
@@ -71,7 +71,7 @@ class ChatWithToolUIPage {}
 })
 class ChatWithUiPage {}
 
-// The context argument is what a server bootstrap needs since Angular 19.2's patch line (NG0401).
+// The context argument is what a server bootstrap needs (NG0401).
 @Component({
     selector: 'app-root',
     standalone: true,
@@ -85,7 +85,7 @@ class ChatWithSessionPage {
 const render = (root: typeof ChatPage | typeof ChatWithMessagesPage | typeof ChatWithToolUIPage | typeof ChatWithUiPage | typeof ChatWithHumansPage | typeof ChatWithSessionPage) =>
     renderApplication(
         (context: BootstrapContext) => bootstrapApplication(root, {
-            providers: [provideServerRendering(), provideExperimentalZonelessChangeDetection()],
+            providers: [provideServerRendering(), provideZonelessChangeDetection()],
         }, context),
         { document: '<!doctype html><html><head></head><body><app-root></app-root></body></html>', url: '/' },
     );

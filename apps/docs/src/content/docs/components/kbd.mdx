@@ -5,26 +5,39 @@ catalog:
   group: kit
   order: 15
   claims:
-    classes: [kbd]
-  demos: [kit-kbd]
+    classes: [kbd, output]
+  demos: [kit-kbd, kit-output]
 ---
 
 import Variant from '../../../components/catalog/Variant.astro';
 import Classes from '../../../generated/api/kit/kbd.classes.mdx';
 import Vars from '../../../generated/api/kit/kbd.vars.mdx';
+import OutputClasses from '../../../generated/api/kit/output.classes.mdx';
+import OutputVars from '../../../generated/api/kit/output.vars.mdx';
 
 <Variant id="kit-kbd" />
 
 `.aparte-kbd` draws a key: a small raised label in the code typeface, for a shortcut written in a
 hint, a menu or a placeholder. The search field of this site shows one.
 
+## A value the page worked out
+
+<Variant id="kit-output" />
+
+`.aparte-output`, on an `<output>` element, shows a result: a count of tokens, a total. It has the code
+typeface of a key and no border, so nobody takes it for a field to type in.
+
 ## Customize
 
 <Vars />
 
+<OutputVars />
+
 ## Classes
 
 <Classes />
+
+<OutputClasses />
 
 ## Accessibility
 

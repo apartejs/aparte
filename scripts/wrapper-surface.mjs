@@ -35,11 +35,9 @@ const root = resolve(here, '..');
 export const SOURCES = {
     react: resolve(root, 'packages/wrappers/react/src/components/AparteChat.tsx'),
     vue: resolve(root, 'packages/wrappers/vue/src/components/AparteChat.vue'),
-    svelte: resolve(root, 'packages/wrappers/svelte/src/lib/AparteChat.svelte'),
     angular: resolve(root, 'packages/wrappers/angular/src/lib/aparte-chat.component.ts'),
-    // The second Svelte component, at `@aparte/svelte/runes`. A component of its own, not
-    // the one above compiled differently — so it can lose a prop on its own, and is held to
-    // the same surface on its own.
+    // The name it had beside a component in Svelte 4's syntax, which 2.0 dropped: the frozen
+    // surface and the "since" badges are kept under it.
     svelteRunes: resolve(root, 'packages/wrappers/svelte/src/lib/runes/AparteChat.svelte'),
 };
 
@@ -105,7 +103,7 @@ export function readWrapperSlots() {
  *
  * A prop typed `(…) => void` is a signal. The per-framework spelling is mechanical from
  * the React name: `onMessageSent` → `messageSent` → `@message-sent` in a Vue template,
- * `on:messageSent` in Svelte, `(messageSent)` in Angular. Those spellings are checked
+ * `onmessageSent` in Svelte, `(messageSent)` in Angular. Those spellings are checked
  * against all four sources by `check-wrapper-slots` through {@link CALLBACK_PROOFS}, so a
  * wrapper that renames or drops one fails the gate rather than being documented wrong.
  *
@@ -147,14 +145,13 @@ export function readWrapperCallbacks() {
 /**
  * One row of the callbacks table: every framework's spelling, from the binding name. The
  * per-framework spelling is mechanical: `messageSent` → `onMessageSent` in React,
- * `@message-sent` in a Vue template, `on:messageSent` in Svelte, `(messageSent)` in Angular.
+ * `@message-sent` in a Vue template, `onmessageSent` in Svelte, `(messageSent)` in Angular.
  */
 export function callbackRow({ name, payload, summary }) {
     return {
         react: `on${name.charAt(0).toUpperCase()}${name.slice(1)}`,
         name,
         vue: `@${kebab(name)}`,
-        svelte: `on:${name}`,
         angular: `(${name})`,
         // The name Svelte's own migration gives `dispatch('messageSent')`: `on` + the event.
         svelteRunes: `on${name}`,
@@ -163,11 +160,12 @@ export function callbackRow({ name, payload, summary }) {
     };
 }
 
+/** The two events of the chat an app's own code hears first: a message sent, a button pressed. */
+const FIRST_HEARD = new Set(['messageSent', 'action']);
+
 /**
- * The chat's events that are a callback on all five components, as rows of the same table as
- * {@link readWrapperCallbacks}: every event of the chat is a prop, an emit, an output and a
- * runes callback, and the Svelte-4-syntax component takes as a callback prop only the ones it
- * declares (`export let onmessageSent`) — the rest it dispatches, `on:linkClick`.
+ * Those two, as rows of the same table as {@link readWrapperCallbacks}: the reference page sets
+ * them beside what the host reports back, and lists every event of the chat in a table of its own.
  *
  * `events` is core's manifest read by `readChatEvents()` (scripts/chat-surface.mjs), each with
  * the `binding` it is published under: the reference page reads them after the build. The
@@ -175,10 +173,8 @@ export function callbackRow({ name, payload, summary }) {
  * coverage test proves every event from the manifest.
  */
 export function readChatCallbacks(events) {
-    const svelte = stripComments(readFileSync(SOURCES.svelte, 'utf8'));
-    const callbackProps = new Set([...svelte.matchAll(/export let (on\w+)/g)].map((m) => m[1]));
     return events
-        .filter((ev) => callbackProps.has(`on${ev.binding}`))
+        .filter((ev) => FIRST_HEARD.has(ev.binding))
         .map((ev) => callbackRow({ name: ev.binding, payload: ev.detail ?? 'nothing', summary: summarise(ev.description ?? '') }));
 }
 
@@ -222,8 +218,7 @@ function stripComments(src) {
  * the key in Vue's `defineEmits<{…}>`, the `output<…>()` initialiser in Angular — and a
  * declaration nobody fires is precisely the silent failure the guard exists for: a
  * consumer's `@message-sent` or `(messageSent)` handler simply never runs, with no error
- * anywhere. Svelte's proof was already the right shape (it matched the `dispatch` call),
- * which is what made the asymmetry visible. Both halves are now required, so renaming
+ * anywhere. Both halves are now required, so renaming
  * either one fails: sabotaging each callback's dispatch line is a test in
  * `scripts/__tests__/wrapper-surface.test.ts`, and 12 of its 18 rows passed before this.
  */
@@ -241,12 +236,6 @@ export const CALLBACK_PROOFS = {
             return new RegExp(`\\b${c.name}\\s*:`).test(s) && new RegExp(`emit\\(\\s*'${c.name}'`).test(s);
         },
     },
-    svelte: {
-        label: 'Svelte',
-        usage: (c) => c.svelte,
-        // `createEventDispatcher` has no declaration to drift from: the call is both.
-        proves: (src, c) => stripComments(src).includes(`dispatch('${c.name}'`),
-    },
     angular: {
         label: 'Angular',
         usage: (c) => c.angular,
@@ -258,7 +247,7 @@ export const CALLBACK_PROOFS = {
         },
     },
     svelteRunes: {
-        label: 'Svelte runes',
+        label: 'Svelte',
         usage: (c) => c.svelteRunes,
         // Taken out of `$props()` as `onmessageSent`, AND called: `onmessageSent?.(…)`.
         proves: (src, c) => runesHasProp(src, c.svelteRunes)
@@ -276,10 +265,10 @@ export const CALLBACK_PROOFS = {
  * an event stops arriving with no error anywhere. WHICH events, and that each really arrives
  * with its detail and its event, is each wrapper's coverage test, read from the manifest.
  *
- *   React, Vue, Svelte 4, Svelte runes   import the table, `APARTE_CHAT_EVENT_BINDINGS`, map it
- *                                        by the key their framework needs (`prop`, `emit`,
- *                                        `cancelable`, `callback`) and `addEventListener(type, …)`.
- *   Angular                              `extends AparteChatEvents` (the generated base, whose
+ *   React, Vue, Svelte   import the table, `APARTE_CHAT_EVENT_BINDINGS`, map it by the key
+ *                        their framework needs (`prop`, `emit`, `callback`) and
+ *                        `addEventListener(type, …)`.
+ *   Angular              `extends AparteChatEvents` (the generated base, whose
  *                                        outputs are the events) and calls `forwardChatEvents`.
  */
 const tableProof = (key) => (src) => {
@@ -293,8 +282,7 @@ const tableProof = (key) => (src) => {
 export const CHAT_EVENT_PROOFS = {
     react: { label: 'React', usage: 'APARTE_CHAT_EVENT_BINDINGS.map(({ type, prop }) => root.addEventListener(type, …))', proves: tableProof('prop') },
     vue: { label: 'Vue', usage: 'APARTE_CHAT_EVENT_BINDINGS.map(({ type, emit }) => …) and addEventListener(type, …)', proves: tableProof('emit') },
-    svelte: { label: 'Svelte', usage: 'APARTE_CHAT_EVENT_BINDINGS.map(({ type, name, cancelable }) => …) and addEventListener(type, …)', proves: tableProof('cancelable') },
-    svelteRunes: { label: 'Svelte runes', usage: 'APARTE_CHAT_EVENT_BINDINGS.map(({ type, callback }) => …) and addEventListener(type, …)', proves: tableProof('callback') },
+    svelteRunes: { label: 'Svelte', usage: 'APARTE_CHAT_EVENT_BINDINGS.map(({ type, callback }) => …) and addEventListener(type, …)', proves: tableProof('callback') },
     angular: {
         label: 'Angular',
         usage: 'class … extends AparteChatEvents, and this.forwardChatEvents(host, zone)',
@@ -370,10 +358,8 @@ export const DATA_PROP_ALIASES = {
         // declare, so `null` here routes to a structural proof instead of a
         // name lookup (see `vueFallthroughEnabled` below).
         vue: null,
-        // `class` is a reserved word in JS, so the export is renamed at the
-        // boundary: `let className = ''; export { className as class };`.
-        svelte: 'class',
-        // The same public name, renamed on the way out of `$props()`: `class: className`.
+        // `class` is a reserved word in JS, so it is renamed on the way out of `$props()`:
+        // `class: className`.
         svelteRunes: 'class',
         // Angular's host element IS `<aparte-chat>` itself, so a class written
         // on the tag lands one level ABOVE the inner `.aparte-chat-container`
@@ -385,13 +371,10 @@ export const DATA_PROP_ALIASES = {
     style: {
         vue: null, // same fallthrough mechanism as className, above.
         angular: 'containerStyle', // same reasoning as containerClass, above.
-        // svelte: same name (`style`) — no alias needed.
     },
     renderBubble: {
-        // Neither Vue nor Svelte has a scalar prop for this — it is the
-        // `bubble` scoped/default slot in their templates, not a data prop.
+        // Vue has no scalar prop for this: it is the `bubble` scoped slot of its template.
         vue: 'bubble',
-        svelte: 'bubble',
         // A snippet prop that receives the message: `{#snippet bubble(message)}`.
         svelteRunes: 'bubble',
         // Angular has no per-message render-prop callback story; its
@@ -405,12 +388,6 @@ export const DATA_PROP_ALIASES = {
 function vueHasProp(src, name) {
     const iface = stripComments(src).match(/interface Props\s*\{([\s\S]*?)\n\}/);
     return !!iface && new RegExp(`\\b${name}\\??:`).test(iface[1]);
-}
-
-/** `export let name`, or the rename idiom `export { internalName as name }` (className → class). */
-function svelteHasProp(src, name) {
-    const s = stripComments(src);
-    return new RegExp(`export let ${name}\\b`).test(s) || new RegExp(`\\bas ${name}\\b`).test(s);
 }
 
 /**
@@ -431,7 +408,7 @@ function angularHasInput(src, name) {
 }
 
 /**
- * The runes component takes every prop out of one `let { … }: AparteChatProps = $props()`.
+ * The Svelte component takes every prop out of one `let { … }: AparteChatProps = $props()`.
  * The block ends at the brace followed by that annotation, so a default value with braces
  * of its own cannot end it early.
  */
@@ -450,7 +427,7 @@ function runesRendersSnippet(src, name) {
     return runesHasProp(src, name) && new RegExp(`\\{@render ${name}(?:\\?\\.)?\\(`).test(stripComments(src));
 }
 
-/** `<slot name="x">` (Vue and Svelte share this exact template syntax). */
+/** `<slot name="x">`, in a Vue template. */
 function hasNamedSlot(src, name) {
     return stripComments(src).includes(`name="${name}"`);
 }
@@ -496,17 +473,6 @@ export const DATA_PROP_PROOFS = {
             return p.kind === 'render-hook' ? hasNamedSlot(src, name) : vueHasProp(src, name);
         },
     },
-    svelte: {
-        label: 'Svelte',
-        usage: (p) => {
-            const name = resolveName(p, 'svelte');
-            return p.kind === 'render-hook' ? `<svelte:fragment slot="${name}" let:message>` : `${name}={…}`;
-        },
-        proves: (src, p) => {
-            const name = resolveName(p, 'svelte');
-            return p.kind === 'render-hook' ? hasNamedSlot(src, name) : svelteHasProp(src, name);
-        },
-    },
     angular: {
         label: 'Angular',
         usage: (p) => `[${resolveName(p, 'angular')}]="…"`,
@@ -527,7 +493,7 @@ export const DATA_PROP_PROOFS = {
         },
     },
     svelteRunes: {
-        label: 'Svelte runes',
+        label: 'Svelte',
         usage: (p) => {
             const name = resolveName(p, 'svelteRunes');
             return p.kind === 'render-hook' ? `{#snippet ${name}(message)}` : `${name}={…}`;
@@ -555,13 +521,6 @@ export const IMPLEMENTATIONS = {
         example: (s) => `<AparteChat>\n  <template #${s.slot}><MyThing /></template>\n</AparteChat>`,
         lang: 'vue',
     },
-    svelte: {
-        label: 'Svelte',
-        usage: (s) => `<svelte:fragment slot="${s.slot}">`,
-        proves: (src, s) => stripComments(src).includes(`name="${s.slot}"`),
-        example: (s) => `<AparteChat>\n  <svelte:fragment slot="${s.slot}"><MyThing /></svelte:fragment>\n</AparteChat>`,
-        lang: 'svelte',
-    },
     angular: {
         label: 'Angular',
         usage: (s) => `slot="${s.slot}"`,
@@ -570,13 +529,11 @@ export const IMPLEMENTATIONS = {
         lang: 'html',
     },
     svelteRunes: {
-        label: 'Svelte runes',
+        label: 'Svelte',
         usage: (s) => `{#snippet ${s.react}()}`,
         // The snippet is the React name: one identifier, so no kebab form to translate.
         proves: (src, s) => runesRendersSnippet(src, s.react),
-        // The import is part of the example here: it is the one thing that differs from the
-        // Svelte column, and the reason this column exists.
-        example: (s) => `<script>\n  import { AparteChat } from '@aparte/svelte/runes';\n</script>\n\n<AparteChat>\n  {#snippet ${s.react}()}<MyThing />{/snippet}\n</AparteChat>`,
+        example: (s) => `<AparteChat>\n  {#snippet ${s.react}()}<MyThing />{/snippet}\n</AparteChat>`,
         lang: 'svelte',
     },
 };

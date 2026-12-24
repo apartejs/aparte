@@ -1,6 +1,6 @@
 /**
  * Testing your chat: the guide's example, and the file the repository runs on its six example
- * apps (vanilla, React, Vue, Svelte 4 and 5, Angular), with the same lines in each. It reaches
+ * apps (vanilla, React, Vue, Svelte, Angular on two majors), with the same lines in each. It reaches
  * the chat through the testing contract and through nothing else: no class, no tag a wrapper
  * adds. So what it proves is what a test of your own app can rely on, and a hook that moves
  * is what turns this file red.

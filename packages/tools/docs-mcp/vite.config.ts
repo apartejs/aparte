@@ -22,7 +22,7 @@ export default defineConfig({
             formats: ['es'],
             fileName: (_format, entryName) => `${entryName}.js`,
         },
-        target: 'node18',
+        target: 'node22',
         minify: false,
         sourcemap: true,
         reportCompressedSize: false,

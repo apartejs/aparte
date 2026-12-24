@@ -7,8 +7,8 @@
   import { leaveOutlet } from '../outlet.js';
 
   /*
-   * The Svelte 5 chat: the same host, the same markup and the same rules as the
-   * Svelte-4-syntax component, written the way a Svelte 5 app writes components —
+   * The chat of the other three wrappers — the same host, the same markup and the same
+   * rules — written the way a Svelte 5 app writes components —
    * `$props`, a bindable `messages`, snippets for the five places for your own markup,
    * callback props for every event. The orchestration (streaming, branches, the
    * conversation controller) is core's `AparteChatHost`, bound once on mount.

@@ -115,7 +115,7 @@ export interface AparteAgentHandlerOptions {
     onTicket?: (ticketId: string) => boolean | Promise<boolean>;
     /** How the vendor is called. @default an `AparteDirectTransport` (the key is on this server by design). */
     transport?: AparteTransport;
-    /** Web Crypto. @default `globalThis.crypto.subtle`; on Node 18, pass `(await import('node:crypto')).webcrypto.subtle`. */
+    /** Web Crypto, for a runtime that has none of its own. @default `globalThis.crypto.subtle` */
     crypto?: SubtleCrypto;
     /**
      * The origins whose pages may call this endpoint, as the browser writes them
@@ -195,7 +195,7 @@ export function createAparteAgentHandler(options: AparteAgentHandlerOptions): (r
 
         const subtle = options.crypto ?? globalThis.crypto?.subtle;
         if (!subtle) {
-            return jsonError(500, 'No Web Crypto here: pass `crypto` (on Node 18, the `webcrypto.subtle` of the built-in crypto module).');
+            return jsonError(500, 'No Web Crypto here: pass `crypto`.');
         }
 
         let body: AparteAgentRequestBody;

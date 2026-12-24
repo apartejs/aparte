@@ -14,7 +14,11 @@ export default defineConfig(({ mode }) => ({
         ...(mode === 'development'
             ? {
                 conditions: ['@aparte-workspace/source', 'module', 'browser', 'development|production'],
-                alias: [{ find: '@aparte/core/styles.css', replacement: page('../../../packages/core/src/styles/bundle.css') }],
+                alias: [
+                    { find: '@aparte/kit/styles.css', replacement: page('../../../packages/plugins/kit/src/styles/bundle.css') },
+                    // The sheet it ends with.
+                    { find: '@aparte/core/styles.css', replacement: page('../../../packages/core/src/styles/bundle.css') },
+                ],
             }
             : {}),
     },

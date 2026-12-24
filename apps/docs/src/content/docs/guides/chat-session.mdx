@@ -223,7 +223,7 @@ A session of your own goes in a `shallowRef`: a `ref` would type it as a plain o
 
 ```svelte
 <script lang="ts">
-  import { AparteChat, createAparteSession } from '@aparte/svelte/runes';
+  import { AparteChat, createAparteSession } from '@aparte/svelte';
 
   let { id }: { id: string } = $props();
   const session = createAparteSession({ config, conversation: { manager, id } });
@@ -232,8 +232,6 @@ A session of your own goes in a `shallowRef`: a `ref` would type it as a plain o
 <!-- under `{#key id}` where this component is drawn -->
 <AparteChat {session} />
 ```
-
-On Svelte 4, make the session yourself and give it to `<AparteChat {session}>`.
 
 </TabItem>
 <TabItem label="Angular">

@@ -206,7 +206,7 @@ function onComposerChange({ state }: AparteComposerChangeEventDetail) {
 
 ```svelte
 <script lang="ts">
-  import { AparteChat, type AparteChatImperativeApi } from '@aparte/svelte/runes';
+  import { AparteChat, type AparteChatImperativeApi } from '@aparte/svelte';
   import type { AparteComposerChangeEventDetail } from '@aparte/core';
 
   let chat = $state<AparteChatImperativeApi>();
@@ -224,8 +224,6 @@ function onComposerChange({ state }: AparteComposerChangeEventDetail) {
 <AparteChat bind:this={chat} oncomposerChange={onComposerChange} />
 <button disabled={button.disabled} onclick={() => chat?.getComposer()?.submit()}>{button.label}</button>
 ```
-
-On Svelte 4, the event is `on:composerChange={(e) => onComposerChange(e.detail)}`.
 
 </TabItem>
 <TabItem label="Angular">
@@ -364,7 +362,7 @@ async function loadAndSend() {
 
 ```svelte
 <script lang="ts">
-  import { AparteChat, type AparteChatImperativeApi } from '@aparte/svelte/runes';
+  import { AparteChat, type AparteChatImperativeApi } from '@aparte/svelte';
   import type { AparteSendEventDetail } from '@aparte/core';
 
   declare const engine: { loaded: boolean; load(): Promise<void> };
@@ -388,8 +386,6 @@ async function loadAndSend() {
 <AparteChat bind:this={chat} onbeforeSend={onBeforeSend} />
 {#if held}<button onclick={loadAndSend}>Load and send</button>{/if}
 ```
-
-On Svelte 4, `on:beforeSend={(e) => …}` receives a component event: call `e.preventDefault()` on it.
 
 </TabItem>
 <TabItem label="Angular">

@@ -5,7 +5,7 @@
 import { StrictMode, createContext, startTransition, useContext, useEffect, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { aparteGlobalConfig } from '@aparte/core'
-import '@aparte/core/styles.css'
+import '@aparte/kit/styles.css'
 import { defineKit } from '@aparte/react/kit'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { aparteKit, chatRoles } from '@/components/aparte-kit'

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import '@aparte/core/styles.css';
+import '@aparte/kit/styles.css';
 
 export const metadata = { title: 'aparté · Next' };
 

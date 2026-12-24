@@ -109,6 +109,13 @@ const CONTRACTS = [
             + 'config, and a mobile app or a worker would load it all to hold a conversation',
     },
     {
+        file: 'packages/core/dist/drawing.js',
+        bareOnly: true,
+        allowed: [],
+        never: /\/core\/dist\/(?!drawing\.js)/,
+        why: 'one function a renderer of charts hears the look by: another file of core would come with every chart',
+    },
+    {
         file: 'packages/core/dist/kit.js',
         bareOnly: true,
         allowed: [],
@@ -121,8 +128,7 @@ const CONTRACTS = [
     ...[
         ['react/dist/index.js', ['@aparte/core', '@aparte/core/elements', 'react', 'react-dom', 'react/jsx-runtime'], /\/react\/dist\/kit\.js/],
         ['vue/dist/index.js', ['@aparte/core', 'vue'], /\/vue\/dist\/kit\.js/],
-        ['svelte/dist/index.js', ['@aparte/core', 'svelte', 'svelte/store'], /\/svelte\/dist\/kit\//],
-        ['svelte/dist/runes/index.js', ['@aparte/core', 'svelte', 'svelte/store'], /\/svelte\/dist\/kit\//],
+        ['svelte/dist/index.js', ['@aparte/core', 'svelte'], /\/svelte\/dist\/kit\//],
         ['angular/dist/fesm2022/aparte-angular.mjs', ['@aparte/core', '@aparte/core/elements', '@angular/core', '@angular/common', 'rxjs', 'tslib'], /aparte-angular-kit\.mjs/],
     ].map(([file, allowed, never]) => ({
         file: `packages/wrappers/${file}`,
@@ -141,7 +147,7 @@ const CONTRACTS = [
         file: `packages/wrappers/${file}`,
         bareOnly: true,
         allowed: ['@aparte/core/kit', ...allowed],
-        never: /\/(dist\/index|runes\/index|aparte-angular)\.m?js$/,
+        never: /\/(dist\/index|aparte-angular)\.m?js$/,
         why: 'a kit brings what mounts its components, on the framework the app already has: a copy of it '
             + 'in here would be a second one on the page',
     })),
@@ -185,7 +191,8 @@ const CONTRACTS = [
     },
     {
         file: 'packages/plugins/mermaid/dist/core.js',
-        allowed: ['@aparte/core'],
+        // The second: what tells a drawing that the look changed.
+        allowed: ['@aparte/core', '@aparte/core/drawing'],
         why: 'the entry that takes the Mermaid you hand it: mermaid itself must not be pulled in',
     },
     {
@@ -279,7 +286,8 @@ const CONTRACTS = [
     },
     {
         file: 'packages/plugins/echarts/dist/core.js',
-        allowed: ['@aparte/core'],
+        // The second: what tells a drawing that the look changed.
+        allowed: ['@aparte/core', '@aparte/core/drawing'],
         why: 'the entry that takes the ECharts you hand it: echarts itself must not be pulled in',
     },
     {
@@ -289,7 +297,8 @@ const CONTRACTS = [
     },
     {
         file: 'packages/plugins/chartjs/dist/core.js',
-        allowed: ['@aparte/core'],
+        // The second: what tells a drawing that the look changed.
+        allowed: ['@aparte/core', '@aparte/core/drawing'],
         why: 'the entry that takes the Chart.js you hand it: chart.js itself must not be pulled in',
     },
     {

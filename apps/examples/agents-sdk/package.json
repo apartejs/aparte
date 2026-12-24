@@ -23,6 +23,7 @@
     "dependencies": {
         "@ag-ui/core": "^1.0.3",
         "@aparte/core": "workspace:*",
+        "@aparte/kit": "workspace:*",
         "@aparte/plugin-cards": "workspace:*",
         "@aparte/plugin-subagents": "workspace:*",
         "@aparte/runner-ag-ui": "workspace:*",

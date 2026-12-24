@@ -1,28 +1,23 @@
 /**
- * aparté Svelte wrapper — Svelte 4 AND 5, from one shipped source.
+ * `@aparte/svelte`: the chat for Svelte 5 — runes, snippets, a bindable `messages`, callback props.
  *
- * The package publishes its `.svelte` files rather than a prebuilt bundle, so the
- * consumer's own compiler handles them: no prebuilt artifact can serve both majors.
- * Both are proven in a browser (`apps/examples/svelte4` and `svelte5`).
+ * The package publishes its `.svelte` files rather than a prebuilt bundle, so the consumer's own
+ * compiler handles them. `@aparte/svelte/runes`, where these lived in 1.x beside a component in
+ * Svelte 4's syntax, is another name for this entry.
  */
-
-export { default as AparteChat } from './AparteChat.svelte';
-
-// Idiomatic ergonomics: a store factory that owns the messages store.
-export { createAparteChat } from './stores/aparteChat.js';
-export type { AparteChatStore } from './stores/aparteChat.js';
-// The imperative surface `<AparteChat>` exposes (its `export function`s),
-// re-exported straight from `@aparte/core` — the single source of truth. It used
-// to be aliased here as `AparteChatInstance` and as `AparteChatHandle` in React:
-// one contract wearing three names in a suite that ships all four together.
-export type { AparteChatImperativeApi } from '@aparte/core';
-
-// Annex: client lifecycle, reactive conversation manager, universal proxy.
-export { createAparteClient } from './stores/aparteClient.js';
-export { createConversationManager } from './stores/conversationManager.js';
-export { default as AparteUi } from './AparteUi.svelte';
+export { default as AparteChat } from './runes/AparteChat.svelte';
+export { default as AparteUi } from './runes/AparteUi.svelte';
+// Your components in tool calls and segments: a snippet, mounted with your contexts.
+export { default as AparteToolUI } from './runes/AparteToolUI.svelte';
+export { default as AparteSegmentUI } from './runes/AparteSegmentUI.svelte';
+export type { AparteToolCallView } from '@aparte/core';
+export { AparteConversations, createConversations } from './runes/conversations.svelte.js';
 export type { AparteUiProps, AparteUiHandle } from './types.js';
-
+export type { AparteChatProps } from './runes/types.js';
+export type { AparteChatImperativeApi } from '@aparte/core';
+export { createAparteClient } from './runes/client.js';
+export { createAparteSession, sessionMessage, sessionSnapshot } from './runes/chat-session.svelte.js';
+export type { AparteSessionSetup } from './runes/chat-session.svelte.js';
 export type {
     AparteMessage,
     AparteSendEventDetail,
@@ -30,8 +25,7 @@ export type {
     AparteSegment,
     AparteTextSegment,
     AparteCodeSegment,
-    AparteThinkingSegment
+    AparteThinkingSegment,
 } from './types.js';
-
-// Custom-element types for Svelte templates: every element of core, typed (see elements.ts).
+// Every element of core typed in a Svelte template: this entry alone brings it.
 export type { AparteSvelteElements, AparteSvelteElement } from './elements.js';

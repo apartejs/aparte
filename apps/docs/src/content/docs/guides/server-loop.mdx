@@ -61,7 +61,7 @@ the first signing and all verifying.
 | `ticketMaxAgeMs` | how long a paused run can wait, seven days by default |
 | `onTicket(id)` | a check on each resume; `false` refuses it with a 409 |
 | `transport` | how the server calls the model, `new AparteDirectTransport({ byok: true })` by default |
-| `crypto` | the Web Crypto used to sign, for [Node 18](#node-18) |
+| `crypto` | the Web Crypto used to sign, `globalThis.crypto.subtle` by default |
 
 When the model calls several tools in one reply, a server tool runs beside the others only when it
 says `parallel: true`. One that says nothing keeps its place: it starts once the calls made before
@@ -439,21 +439,6 @@ createAparteAgentHandler({
 
 An approval's `payload` — data an approval surface merges into the arguments — is dropped unless
 the tool opts in with `acceptsApprovalPayload: true`.
-
-## Node 18
-
-The ticket is signed with Web Crypto, which browsers, Node 19 and later, Deno, Bun and Workers
-have. On Node 18, pass it in:
-
-{/* doc-check: skip excerpt — the rest of the options are the ones above */}
-```ts
-import { webcrypto } from 'node:crypto';
-
-createAparteAgentHandler({
-  // …
-  crypto: webcrypto.subtle as SubtleCrypto,
-});
-```
 
 ## The wire
 

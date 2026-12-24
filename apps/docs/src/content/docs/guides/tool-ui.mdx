@@ -83,7 +83,7 @@ export default { plugins: [vue({ template: { compilerOptions: { isCustomElement:
 
 ```svelte
 <script lang="ts">
-  import { AparteChat, AparteToolUI } from '@aparte/svelte/runes';
+  import { AparteChat, AparteToolUI } from '@aparte/svelte';
   import WeatherCard from './WeatherCard.svelte';
 </script>
 
@@ -93,7 +93,7 @@ export default { plugins: [vue({ template: { compilerOptions: { isCustomElement:
 <AparteChat />
 ```
 
-Svelte 5, from `@aparte/svelte/runes`. The snippet is mounted with the contexts of where you
+Svelte 5, from `@aparte/svelte`. The snippet is mounted with the contexts of where you
 declare it, so `getContext` finds what your app set there.
 
 </TabItem>

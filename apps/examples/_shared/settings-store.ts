@@ -14,7 +14,7 @@
  *
  * Kept framework-agnostic — no DOM, no framework import — so an app copies it as
  * is. Two do: `vanilla` (raw core) and `react`. It was deliberately NOT ported to
- * vue, svelte4/5 and angular: a settings form is app chrome, not a claim about the
+ * vue, svelte5 and angular: a settings form is app chrome, not a claim about the
  * wrapper boundary, so proving it once on raw core and once on a wrapper is the
  * whole coverage, and the components that will plug into these views do not exist
  * yet — the four copies would be rewritten before anyone read them. Contrast the

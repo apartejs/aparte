@@ -236,6 +236,25 @@ describe('the theme', () => {
         expect(live()).toEqual([chart]);
     });
 
+    it('changing the skin redraws: on the page, then on the chat', async () => {
+        let colour = 'rgb(10, 10, 10)';
+        const real = window.getComputedStyle.bind(window);
+        vi.spyOn(window, 'getComputedStyle').mockImplementation((el: Element) => new Proxy(real(el), { get: (t, k) => (k === 'color' ? colour : Reflect.get(t, k)) }));
+        setupChartjsWith(Chart);
+        await drawFence();
+        const chart = live()[0]!;
+        colour = 'rgb(1, 2, 3)';
+        document.documentElement.setAttribute('data-aparte-skin', 'ocean');
+        await vi.waitFor(() => expect(chart.options.color).toBe('rgb(1, 2, 3)'));
+        colour = 'rgb(4, 5, 6)';
+        document.documentElement.setAttribute('data-aparte-skin', 'night');
+        await vi.waitFor(() => expect(chart.options.color).toBe('rgb(4, 5, 6)'));
+        colour = 'rgb(7, 8, 9)';
+        document.querySelector('.aparte-chartjs')!.parentElement!.setAttribute('data-aparte-skin', 'ocean');
+        await vi.waitFor(() => expect(chart.options.color).toBe('rgb(7, 8, 9)'));
+        document.documentElement.removeAttribute('data-aparte-skin');
+    });
+
     it('re-themes a chart in a shadow root when the theme changes in there', async () => {
         setupChartjsWith(Chart);
         const widget = document.createElement('div');
@@ -250,6 +269,8 @@ describe('the theme', () => {
         expect(shadow.querySelector('style[data-aparte-chartjs-styles]')).not.toBeNull();
         chat.setAttribute('data-aparte-theme', 'dark');
         await vi.waitFor(() => expect(live()[0]!.updates).toEqual(['none']));
+        chat.setAttribute('data-aparte-skin', 'ocean');
+        await vi.waitFor(() => expect(live()[0]!.updates).toEqual(['none', 'none']));
     });
 });
 

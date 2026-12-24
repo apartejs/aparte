@@ -177,10 +177,7 @@ function spellingsOf(label, event, { chat, elements }) {
         const row = callbackRow({ name: bound });
         if (label === 'React') named.push(form(row.react, whole(row.react)));
         if (label === 'Vue') named.push(form(row.vue, `(?:@|v-on:)${escape(row.vue.slice(1))}(?![\\w-])`));
-        if (label === 'Svelte') {
-            named.push(form(row.svelteRunes, whole(row.svelteRunes)));
-            named.push(form(row.svelte, `(?<![\\w$])${escape(row.svelte)}(?![\\w$])`));
-        }
+        if (label === 'Svelte') named.push(form(row.svelteRunes, whole(row.svelteRunes)));
         if (label === 'Angular') named.push(form(row.angular, escape(row.angular)));
     }
     if (label === 'Angular') {
@@ -197,7 +194,7 @@ function spellingsOf(label, event, { chat, elements }) {
     const generic = {
         React: [form(`useAparteEvent(ref, '${event}', …)`, `useAparteEvent\\s*\\([\\s\\S]{0,200}?${quoted}`), listener],
         Vue: [form(`@${event}`, `(?:@|v-on:)${E}(?![\\w-])`)],
-        Svelte: [form(`on${event}`, `(?<![\\w$])on${E}(?![\\w-])`), form(`on:${event}`, `(?<![\\w$])on:${E}(?![\\w-])`), listener],
+        Svelte: [form(`on${event}`, `(?<![\\w$])on${E}(?![\\w-])`), listener],
         Angular: [form(`(${event})`, `\\(${E}\\)`), form(`@HostListener('${event}')`, `HostListener\\(\\s*${quoted}`), listener],
     }[label] ?? [];
     return [...named, ...generic];

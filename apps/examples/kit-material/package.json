@@ -34,6 +34,7 @@
         "@aparte/angular": "workspace:*",
         "@aparte/core": "workspace:*",
         "@aparte/engine": "workspace:*",
+        "@aparte/kit": "workspace:*",
         "@aparte/plugin-model-selector": "workspace:*",
         "@aparte/plugin-streaming-markdown": "workspace:*",
         "@aparte/provider-scenario": "workspace:*",

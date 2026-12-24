@@ -3,6 +3,9 @@ import { render, cleanup } from '@testing-library/svelte';
 import { flushSync } from 'svelte';
 import AparteUi from '../../runes/AparteUi.svelte';
 import PropsBagHost from './PropsBagHost.svelte';
+import { registerAllComponents } from '@aparte/core';
+
+registerAllComponents();
 
 afterEach(() => cleanup());
 
@@ -71,5 +74,22 @@ describe('<AparteUi> for Svelte 5', () => {
         expect((onelementEvent.mock.calls[0]![0] as CustomEvent).detail).toBe(1);
         const api = component as unknown as { getElement(): HTMLElement | null };
         expect(api.getElement()).toBe(el);
+    });
+});
+
+describe('<AparteUi> on <aparte-launcher>', () => {
+    it('turns the header OFF with the string on false, and passes the rest of its props', () => {
+        // `header` is ON by default: removing it on `false` would have drawn the header.
+        // `props` is also the testing library's own option, so the component's go under it.
+        const { container } = render(AparteUi, {
+            props: { name: 'aparte-launcher', props: { open: true, header: false, heading: 'Help', maximizable: 'panel', maximized: true } },
+        });
+        flushSync();
+        const el = container.querySelector('aparte-launcher') as HTMLElement & { covers: boolean };
+        expect(el.getAttribute('header')).toBe('false');
+        expect(el.querySelector('.aparte-launcher__header')).toBeNull();
+        expect(el.getAttribute('heading')).toBe('Help');
+        expect(el.getAttribute('maximizable')).toBe('panel');
+        expect(el.covers).toBe(false);
     });
 });

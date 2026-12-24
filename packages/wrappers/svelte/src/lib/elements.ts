@@ -1,7 +1,4 @@
-/**
- * Every element of core typed for a Svelte template — loaded by both entries, `@aparte/svelte`
- * and `@aparte/svelte/runes`, so a Svelte 5 app importing only the runes entry has it too.
- */
+/** Every element of core typed for a Svelte template, loaded by the package's entry. */
 // ─────────────────────────────────────────────────────────────────────────────
 // Custom-element types for Svelte templates
 //

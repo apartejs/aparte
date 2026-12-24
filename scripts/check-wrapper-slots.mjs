@@ -165,7 +165,6 @@ if (missing.length) {
 const HOST_ID_PROOFS = {
     react: (src) => /\bid\?: string;/.test(src) && /providedId \?\?/.test(src),
     vue: (src) => /\bid\?: string;/.test(src) && /props\.id \?\?/.test(src),
-    svelte: (src) => /export let id: string \| undefined/.test(src) && /id \?\?/.test(src),
     // Angular's host IS the component element, so a template `id` lands on it
     // natively; the guard is that the component does not overwrite one.
     angular: (src) => /if \(!host\.id\)/.test(src),
@@ -189,7 +188,7 @@ if (idGaps.length) {
 }
 
 console.log(
-    `[wrapper-slots] OK: ${slots.length} slots and ${callbacks.length} host callbacks on all ${Object.keys(SOURCES).length} components (four wrappers, two Svelte entries) — ${names}; `
+    `[wrapper-slots] OK: ${slots.length} slots and ${callbacks.length} host callbacks on all ${Object.keys(SOURCES).length} wrappers — ${names}; `
     + `${dataProps.length} data props/render hooks parity-checked (plus \`id\`, separately); `
     + `every component forwards the chat's events${chatEventCount === null ? ' (structure only: core is not built)' : ` (${chatEventCount} in the manifest, all in each generated file)`}; `
     + `and all ${Object.keys(SOURCES).length} accept a caller-supplied host id.`,

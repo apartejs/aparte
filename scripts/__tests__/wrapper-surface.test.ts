@@ -2,7 +2,7 @@
  * The callback-parity guard must prove a DISPATCH, not a declaration.
  *
  * `CALLBACK_PROOFS` is what makes decision #4's parity claim mechanical instead of
- * prose. But two of its four proofs only looked at the declaration:
+ * prose. But two of its proofs only looked at the declaration:
  *
  *   vue      `\bmessageSent\s*:`        — the key in `defineEmits<{…}>`
  *   angular  `\bmessageSent\s*=\s*output<` — the field initialiser
@@ -10,8 +10,7 @@
  * Declaring an emit and never firing it is exactly the failure this guard exists to
  * catch, and it is the silent one: a Vue `defineEmits` entry nothing emits, or an
  * Angular `output()` nothing calls, renders no error anywhere — the consumer's
- * `@message-sent` handler simply never runs. Svelte's proof (`dispatch('name'`) was
- * already the right shape, which is why the sabotage below separates the three.
+ * `@message-sent` handler simply never runs.
  *
  * The sabotage is the test. Remove one callback's dispatch line and ask the proof
  * whether the wrapper still honours it; a proof worth having must say no. Before the
@@ -47,7 +46,6 @@ const CALLBACKS = readWrapperCallbacks();
  */
 const DISPATCH_LINE: Record<string, (name: string) => RegExp> = {
     vue: (name) => new RegExp(`emit\\(\\s*'${name}'`),
-    svelte: (name) => new RegExp(`dispatch\\(\\s*'${name}'`),
     angular: (name) => new RegExp(`\\bthis\\.${name}\\.emit\\(`),
     svelteRunes: (name) => new RegExp(`\\bon${name}\\?\\.\\(`),
 };
@@ -70,13 +68,12 @@ describe('the wrapper callback proofs', () => {
     });
 
     it('keeps `messageSent` and `action` on the reference page, read from the manifest', () => {
-        // The two chat events every component also takes as a callback: the Svelte-4-syntax
-        // one declares a callback prop for them alone, and dispatches the rest.
+        // The two chat events an app hears first, beside what the host reports back.
         const events = readChatEvents().map((ev: { name: string }) => ({ ...ev, binding: bindingName(CHAT_TAG, ev.name, bindings) }));
         const rows = readChatCallbacks(events);
         expect(rows.map((r: { react: string }) => r.react)).toEqual(['onMessageSent', 'onAction']);
         expect(rows[0]).toMatchObject({
-            vue: '@message-sent', svelte: 'on:messageSent', angular: '(messageSent)', svelteRunes: 'onmessageSent',
+            vue: '@message-sent', angular: '(messageSent)', svelteRunes: 'onmessageSent',
             payload: 'AparteSendEventDetail',
         });
         expect(rows[1]).toMatchObject({ payload: 'AparteActionEventDetail' });
@@ -131,7 +128,6 @@ describe('the wrapper data-prop and render-hook proofs', () => {
 
     const sources = {
         vue: readFileSync(SOURCES.vue, 'utf8'),
-        svelte: readFileSync(SOURCES.svelte, 'utf8'),
         angular: readFileSync(SOURCES.angular, 'utf8'),
         svelteRunes: readFileSync(SOURCES.svelteRunes, 'utf8'),
     };
@@ -167,15 +163,6 @@ describe('the wrapper data-prop and render-hook proofs', () => {
         expect(DATA_PROP_PROOFS.vue.proves(sabotaged, styleProp)).toBe(false);
     });
 
-    it('Svelte: refuses `className` once the `as class` rename is removed', () => {
-        const src = sources.svelte;
-        const sabotaged = src.replace("export { className as class };", '');
-        expect(sabotaged, 'the rename line was found and removed').not.toBe(src);
-        const prop = PROPS.find((p) => p.react === 'className')!;
-        expect(DATA_PROP_PROOFS.svelte.proves(src, prop)).toBe(true);
-        expect(DATA_PROP_PROOFS.svelte.proves(sabotaged, prop)).toBe(false);
-    });
-
     it('Angular: refuses `className`/`style` once the aliased input is removed', () => {
         const src = sources.angular;
         const sabotaged = src
@@ -190,14 +177,11 @@ describe('the wrapper data-prop and render-hook proofs', () => {
         expect(DATA_PROP_PROOFS.angular.proves(sabotaged, styleProp)).toBe(false);
     });
 
-    it('Vue/Svelte: refuse `renderBubble` once the `bubble` slot is renamed away', () => {
+    it('Vue: refuses `renderBubble` once the `bubble` slot is renamed away', () => {
         const prop = PROPS.find((p) => p.react === 'renderBubble')!;
         const vueSabotaged = sources.vue.replace('name="bubble"', 'name="renamed"');
-        const svelteSabotaged = sources.svelte.replace('name="bubble"', 'name="renamed"');
         expect(vueSabotaged).not.toBe(sources.vue);
-        expect(svelteSabotaged).not.toBe(sources.svelte);
         expect(DATA_PROP_PROOFS.vue.proves(vueSabotaged, prop)).toBe(false);
-        expect(DATA_PROP_PROOFS.svelte.proves(svelteSabotaged, prop)).toBe(false);
     });
 
     it('Angular: refuses `renderBubble` when declared but never projected (DECLARED IS NOT DISPATCHED)', () => {
@@ -213,9 +197,9 @@ describe('the wrapper data-prop and render-hook proofs', () => {
         expect(DATA_PROP_PROOFS.angular.proves(sabotaged, prop)).toBe(false);
     });
 
-    // The runes component declares every prop in one `$props()` destructuring and draws a
+    // The Svelte component declares every prop in one `$props()` destructuring and draws a
     // snippet with `{@render}`. Declared is not drawn: each half must be required.
-    it('Svelte runes: refuses a data prop once it leaves `$props()`, and `className` once `class:` does', () => {
+    it('Svelte: refuses a data prop once it leaves `$props()`, and `className` once `class:` does', () => {
         const src = sources.svelteRunes;
         const placeholder = PROPS.find((p) => p.react === 'placeholder')!;
         const className = PROPS.find((p) => p.react === 'className')!;
@@ -229,7 +213,7 @@ describe('the wrapper data-prop and render-hook proofs', () => {
         expect(DATA_PROP_PROOFS.svelteRunes.proves(noClass, className)).toBe(false);
     });
 
-    it('Svelte runes: refuses `renderBubble` when the `bubble` snippet is taken but never rendered', () => {
+    it('Svelte: refuses `renderBubble` when the `bubble` snippet is taken but never rendered', () => {
         const prop = PROPS.find((p) => p.react === 'renderBubble')!;
         const sabotaged = sources.svelteRunes.replace('{@render bubble(m)}', '');
         expect(sabotaged).not.toBe(sources.svelteRunes);
@@ -256,7 +240,7 @@ describe('the wrapper data-prop and render-hook proofs', () => {
  * coverage test proves them one by one, from the manifest.
  */
 describe('the chat event forwarding proofs', () => {
-    const KEYS = ['react', 'vue', 'svelte', 'svelteRunes', 'angular'] as const;
+    const KEYS = ['react', 'vue', 'svelteRunes', 'angular'] as const;
     const without = (src: string, re: RegExp): string => src.split(/\r?\n/).filter((l) => !re.test(l)).join('\n');
 
     /** What each wrapper must lose for the proof to say no: its import, its loop, its listener. */
@@ -267,11 +251,6 @@ describe('the chat event forwarding proofs', () => {
             'the listener on the root': (s) => without(s, /addEventListener\(\s*type\b/),
         },
         vue: {
-            'the import of the generated table': (s) => without(s, /generated\/chat-events/),
-            'the loop over the table': (s) => s.replace('APARTE_CHAT_EVENT_BINDINGS.map(', '[].map('),
-            'the listener on the root': (s) => without(s, /addEventListener\(\s*type\b/),
-        },
-        svelte: {
             'the import of the generated table': (s) => without(s, /generated\/chat-events/),
             'the loop over the table': (s) => s.replace('APARTE_CHAT_EVENT_BINDINGS.map(', '[].map('),
             'the listener on the root': (s) => without(s, /addEventListener\(\s*type\b/),
@@ -313,11 +292,11 @@ describe('the chat event forwarding proofs', () => {
 });
 
 /**
- * The runes component's slots are snippet props.A snippet taken out of `$props()` and
- * never passed to `{@render}` is the Svelte 5 form of a slot nobody declared: the caller's
+ * The Svelte component's slots are snippet props. A snippet taken out of `$props()` and
+ * never passed to `{@render}` is Svelte's form of a slot nobody declared: the caller's
  * markup goes nowhere, with no error.
  */
-describe('the Svelte runes slot proofs', () => {
+describe('the Svelte slot proofs', () => {
     const src = readFileSync(SOURCES.svelteRunes, 'utf8');
 
     for (const slot of readWrapperSlots()) {

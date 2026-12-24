@@ -47,7 +47,7 @@ pnpm build
 pnpm test
 ```
 
-Requires the pnpm version pinned in `package.json` (`packageManager`) and Node 20+. Angular 22's CLI
+Requires the pnpm version pinned in `package.json` (`packageManager`) and Node 22.12+ or 24+. Angular 22's CLI
 takes 22.22.3+, 24.15+ or 26+ only: on any other Node the browser suites leave the two Angular 22
 apps out and say so, and CI runs them.
 
@@ -70,7 +70,7 @@ suite: the checks that read only the source (MDX parsing included), then lint an
 typecheck, then the build (every package and the docs site) and the checks that read what it
 made, then the coverage run. One step fixes rather than fails locally, and fails in CI: a
 coverage floor more than three points under its measurement is raised in
-`vitest.config.ts` (commit it). And every package build records the source it was built
+`vitest.config.ts` (commit it; on the way to `next`, CI only says so). And every package build records the source it was built
 from, so `check:dist-freshness` compares against that record, whichever command ran the
 build.
 
@@ -85,8 +85,8 @@ looking at the words.
 
 `pnpm install` points git at `.githooks/` (via the root `prepare` script), so:
 
-- **pre-commit** — lint of the staged files, typecheck of the projects they touch (seconds;
-  the whole-repo lint and typecheck run on CI)
+- **pre-commit** — lint of the staged files, typecheck of the projects they touch, and of the tests
+  when one is staged (seconds; the whole-repo lint and typecheck run on CI)
 - **pre-push** — it **refuses a direct push to `main`**, and nothing else: the tests and the
   build are CI's, on the pull request
 
@@ -195,7 +195,7 @@ The names on [What will not change under you](https://apartejs.dev/reference/sta
 snapshot, `apps/docs/src/data/frozen-surface.json`, that `scripts/frozen-surface.mjs` takes from
 the built tree — the custom-elements manifests, the typed event map, the built barrels,
 `AparteLocale`, core's stylesheets and source for the tokens, and the wrappers (the slots, props,
-callbacks and chat events of the five chat components, `AparteChatImperativeApi`, and the inputs and
+callbacks and chat events of the four chat components, `AparteChatImperativeApi`, and the inputs and
 outputs of the generated Angular directives) — and `pnpm check:frozen-surface` re-measures it in
 the gate and on every pull request. Both commands read `dist/` and the generated wrapper files, so
 build first:
@@ -418,13 +418,15 @@ have bitten us, so the rules below are enforced by `pnpm check:derived-vars` rat
 left to review.
 
 **Where CSS goes.** `packages/core/src/styles/`, one sheet per family — never a
-`getStyles()` template literal. That seam exists only for a *consumer's* renderer, which
+`getStyles()` template literal. What a UI kit replaces (the button, the fields, the menu, the
+dialog, the tabs, the tooltip, the select) is in `packages/plugins/kit/src/styles/`, with the
+variables only those sheets read: a sheet of core's may not read one of them. That seam exists only for a *consumer's* renderer, which
 has no other way onto the page. CSS in a template literal is not read as CSS: a backtick
 closes the literal, and a `//` comment is just text that ends up rendered.
 
 **The import order in `src/index.ts` is the cascade.** It is the single source of that
 order; `scripts/core-stylesheets.mjs` derives the list for everything that reads the
-sheets. If you add a sheet, add it to the import block and to `styles/bundle.css` — the
+sheets, the kit's first: the one file `@aparte/kit` ships is its rules, then core's. If you add a sheet, add it to the import block and to `styles/bundle.css` — the
 one list that cannot derive itself, and which the guard therefore asserts matches.
 
 **Class names are prefixed `aparte-`.** The one exception is `language-*` on a code

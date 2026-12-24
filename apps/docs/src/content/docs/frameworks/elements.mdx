@@ -58,13 +58,10 @@ It leaves the wrapper's own components to Vue — write them in PascalCase, `<Ap
 <TabItem label="Svelte">
 
 ```svelte
-<aparte-select placeholder="Pick a model" searchable="" on:aparte-select-change={(e) => pick(e.detail.value)}>
+<aparte-select placeholder="Pick a model" searchable="" onaparte-select-change={(e) => pick(e.detail.value)}>
   <aparte-option value="gpt-4o-mini">GPT-4o mini</aparte-option>
 </aparte-select>
 ```
-
-In Svelte 5's runes mode, write the event as an attribute and type it yourself:
-`onaparte-select-change={(e: CustomEvent<AparteSelectChangeDetail>) => pick(e.detail.value)}`.
 
 </TabItem>
 <TabItem label="Angular">
@@ -96,7 +93,7 @@ component for each, above), `GlobalComponents` in Vue, `SvelteHTMLElements` in S
 names are the HTML ones and a wrong value is a compile error, `null` removing any of them; a
 property the element has only as a property (the list's `conversations`) is typed in Vue and Svelte,
 where a template sets it, and is a prop of the component in React. An event's `e.detail` has the
-event's own type: in Vue the tag declares the events it sends, in Svelte the `on:` handler is typed
+event's own type: in Vue the tag declares the events it sends, in Svelte the handler is typed
 from `HTMLElementEventMap`, which `@aparte/core` augments, and in React a component's callback is.
 
 In Angular, each element has a standalone directive whose selector is its tag —
@@ -237,13 +234,15 @@ onUnmounted(() => document.removeEventListener('aparte-card-action', onAction as
 {/* doc-check: skip excerpt — a fragment of your component */}
 ```svelte
 <script lang="ts">
-  export let chatId: string;
-  function onAction(e: CustomEvent) {
-    if (e.detail.targetId === chatId) runAction(e.detail.action);
-  }
+  let { chatId }: { chatId: string } = $props();
+  $effect(() => {
+    const onAction = (e: CustomEvent) => {
+      if (e.detail.targetId === chatId) runAction(e.detail.action);
+    };
+    document.addEventListener('aparte-card-action', onAction);
+    return () => document.removeEventListener('aparte-card-action', onAction);
+  });
 </script>
-
-<svelte:document on:aparte-card-action={onAction} />
 ```
 
 </TabItem>
@@ -364,8 +363,8 @@ declare module 'svelte/elements' {
 }
 ```
 
-Then `<aparte-approval-mode labels={labels} on:aparte-approval-mode-change={(e) => save(e.detail.mode)} />`
-checks, in Svelte 4 and 5 (`onaparte-approval-mode-change` in runes mode).
+Then `<aparte-approval-mode {labels} onaparte-approval-mode-change={(e) => save(e.detail.mode)} />`
+checks, `e.detail` typed.
 
 </TabItem>
 <TabItem label="Angular">

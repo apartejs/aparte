@@ -1,0 +1,195 @@
+/* global window, document, File, WheelEvent, Event, getComputedStyle, requestAnimationFrame */
+/*
+ * scenes.mjs — what a sheet is judged on: the chat, its panels, its list, its launcher, and what a
+ * person does to them. Shared by `sheet-shots.mjs`, `sheet-diff.mjs` and `tests/kit-sheet.spec.ts`,
+ * so the three see the same thing.
+ */
+import { createRequire } from 'node:module';
+import path from 'node:path';
+
+const root = path.resolve(import.meta.dirname, '../..');
+/** When every message was written. */
+export const AT = 1766400000000;
+export const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+/** Each runs in the page, with core's exports as `window.A`. */
+export const SCENES = {
+    chat: (png, at) => {
+        window.A.aparteGlobalConfig.setBubbleActions({ copy: true, retry: true, edit: true, feedback: true });
+        document.body.innerHTML = '<div style="width:900px;height:760px"><aparte-chat attachments></aparte-chat></div>';
+        const chat = document.querySelector('aparte-chat');
+        const thread = chat.querySelector('aparte-chat-viewport');
+        thread.appendMessage({ id: 'u1', role: 'user', content: 'Two files', timestamp: at, attachments: [
+            { id: 'a1', name: 'photo.png', type: 'image/png', url: png }, { id: 'a2', name: 'note.pdf', type: 'application/pdf', url: 'data:,x' }] });
+        thread.appendMessage({ id: 'r1', role: 'assistant', timestamp: at, content: '', segments: [
+            { id: 's1', type: 'thinking', content: 'Thinking.\n\nTwo paragraphs.', collapsed: false },
+            { id: 's2', type: 'text', content: 'An answer long enough to take a line or two, with some words in it.' },
+            { id: 's3', type: 'code', language: 'js', content: 'const a = 1;\nconsole.log(a);' },
+            { id: 's4', type: 'tool_call', status: 'resolved', toolCall: { id: 't1', name: 'search_web', arguments: { q: 'x' } }, result: 'ok' },
+            { id: 's5', type: 'error', message: 'Something failed', content: 'Something failed' },
+        ] });
+        thread.appendMessage({ id: 'n1', role: 'assistant', kind: 'notice', content: 'A person joined', timestamp: at });
+        chat.querySelector('aparte-composer').addAttachments([new File(['x'], 'a.txt', { type: 'text/plain' })]);
+    },
+    branches: (_png, at) => {
+        window.A.aparteGlobalConfig.setBubbleActions({ copy: true, retry: true, edit: true, feedback: true });
+        window.A.aparteGlobalConfig.registerAction({ id: 'x', label: 'Share', zones: ['bubble'], onClick() {} });
+        document.body.innerHTML = '<div style="width:900px;height:760px"><aparte-chat></aparte-chat></div>';
+        const thread = document.querySelector('aparte-chat-viewport');
+        thread.appendMessage({ id: 'u1', role: 'user', content: 'A question', timestamp: at });
+        thread.appendMessage({ id: 'r1', role: 'assistant', timestamp: at, content: 'The second answer' });
+        document.querySelectorAll('aparte-chat-bubble')[1].setSiblingInfo?.(3, 1);
+    },
+    editing: async (_png, at) => {
+        window.A.aparteGlobalConfig.setBubbleActions({ copy: true, edit: true });
+        document.body.innerHTML = '<div style="width:900px;height:760px"><aparte-chat></aparte-chat></div>';
+        document.querySelector('aparte-chat-viewport').appendMessage({ id: 'u1', role: 'user', content: 'To be edited', timestamp: at });
+        await new Promise((r) => setTimeout(r, 60));
+        document.querySelector('[data-action="edit"]').click();
+    },
+    approval: () => {
+        document.body.innerHTML = '<div style="width:900px;height:760px"><aparte-chat></aparte-chat></div>';
+        window.A.requestUserInput({ message: 'Run delete_file?', kind: 'approval', details: '{"path":"/tmp/x"}',
+            options: [{ id: 'once', label: 'Yes, once', decision: 'approve' }, { id: 'no', label: 'No', decision: 'reject' }],
+            target: document.querySelector('aparte-chat') }).catch(() => {});
+    },
+    questions: () => {
+        document.body.innerHTML = '<div style="width:900px;height:760px"><aparte-chat></aparte-chat></div>';
+        window.A.requestUserInput({ message: 'Two questions', target: document.querySelector('aparte-chat'), schema: { type: 'object', properties: {
+            a: { type: 'string', title: 'Choice', oneOf: [{ const: 'x', title: 'Option X', description: 'more' }, { const: 'y', title: 'Option Y' }] },
+            b: { type: 'string', title: 'In your words' } }, required: ['a', 'b'] } }).catch(() => {});
+    },
+    several: () => {
+        document.body.innerHTML = '<div style="width:900px;height:760px"><aparte-chat></aparte-chat></div>';
+        window.A.requestUserInput({ message: 'Several', target: document.querySelector('aparte-chat'), schema: { type: 'enum', multiple: true, allowOther: true,
+            options: [{ value: 'x', label: 'Option X', description: 'more', recommended: true }, { value: 'y', label: 'Option Y' }] } }).catch(() => {});
+    },
+    one: () => {
+        document.body.innerHTML = '<div style="width:900px;height:760px"><aparte-chat></aparte-chat></div>';
+        window.A.requestUserInput({ message: 'Only one', target: document.querySelector('aparte-chat'), schema: { type: 'enum',
+            options: [{ value: 'x', label: 'Option X' }, { value: 'y', label: 'Option Y' }] } }).catch(() => {});
+    },
+    shell: (_png, at) => {
+        document.body.innerHTML = '<div style="width:1000px;height:760px"><div class="aparte-app-shell">'
+            + '<aparte-sidebar><div class="aparte-sidebar__header"><span class="aparte-sidebar__brand">brand</span></div>'
+            + '<div class="aparte-sidebar__body"><aparte-conversation-list></aparte-conversation-list></div><div class="aparte-sidebar__footer">foot</div></aparte-sidebar>'
+            + '<header class="aparte-app-header"><span class="aparte-app-header__title">Title</span></header>'
+            + '<div class="aparte-app-shell__main"><aparte-chat center-empty></aparte-chat></div></div></div>';
+        document.querySelector('aparte-conversation-list').conversations = [
+            { id: '1', title: 'A first conversation whose title is long enough to be cut', updatedAt: at }, { id: '2', title: 'Two', updatedAt: at }];
+    },
+    'row menu': async (_png, at) => {
+        document.body.innerHTML = '<div style="width:1000px;height:760px"><div class="aparte-app-shell"><aparte-sidebar><div class="aparte-sidebar__body"><aparte-conversation-list></aparte-conversation-list></div></aparte-sidebar>'
+            + '<div class="aparte-app-shell__main"><aparte-chat></aparte-chat></div></div></div>';
+        document.querySelector('aparte-conversation-list').conversations = [{ id: '1', title: 'A conversation', updatedAt: at }, { id: '2', title: 'Two', updatedAt: at }];
+        await new Promise((r) => setTimeout(r, 80));
+        document.querySelector('.aparte-conv-item__more').click();
+    },
+    launcher: () => {
+        document.body.innerHTML = '<aparte-launcher open heading="Help"><aparte-chat></aparte-chat></aparte-launcher>';
+    },
+    'launcher closed': () => {
+        document.body.innerHTML = '<aparte-launcher heading="Help"><aparte-chat></aparte-chat></aparte-launcher>';
+    },
+    around: async () => {
+        document.body.innerHTML = '<div style="width:900px;height:500px"><aparte-suggestions></aparte-suggestions><aparte-context window="1000" used="800"></aparte-context>'
+            + '<aparte-select><aparte-option value="a" selected>Model A</aparte-option><aparte-option value="b">B</aparte-option></aparte-select></div>';
+        document.querySelector('aparte-suggestions').suggestions = ['An idea', 'Another'];
+        window.A.showToast('Hello', { tone: 'info' });
+        await new Promise((r) => setTimeout(r, 60));
+        document.querySelector('.aparte-context__toggle')?.click();
+    },
+    'open list': async () => {
+        document.body.innerHTML = '<div style="width:900px;height:500px;padding-top:40px"><aparte-select searchable><aparte-option value="a" selected>Model A</aparte-option><aparte-option value="b">B</aparte-option></aparte-select></div>';
+        await new Promise((r) => setTimeout(r, 60));
+        document.querySelector('.aparte-select-trigger').click();
+    },
+    states: async (png, at) => {
+        document.body.innerHTML = '<div style="width:900px;height:760px"><aparte-chat></aparte-chat></div>';
+        const thread = document.querySelector('aparte-chat-viewport');
+        thread.appendMessage({ id: 'u1', role: 'user', content: 'x', timestamp: at, attachments: [{ id: 'a1', name: 'photo.png', type: 'image/png', url: png }] });
+        thread.appendMessage({ id: 'r1', role: 'assistant', timestamp: at, content: '', segments: [
+            { id: 's4', type: 'tool_call', status: 'pending', toolCall: { id: 't1', name: 'search_web', arguments: { q: 'x' } } }] });
+    },
+    loading: () => {
+        document.body.innerHTML = '<div style="width:900px;height:760px"><aparte-chat></aparte-chat></div>';
+        document.querySelector('aparte-chat-viewport').setAttribute('loading', '');
+    },
+    scrolled: async (_png, at) => {
+        document.body.innerHTML = '<div style="width:900px;height:500px"><aparte-chat></aparte-chat></div>';
+        const thread = document.querySelector('aparte-chat-viewport');
+        for (let i = 0; i < 14; i++) thread.appendMessage({ id: `m${i}`, role: i % 2 ? 'assistant' : 'user', timestamp: at, content: `Message ${i} ${'word '.repeat(60)}` });
+        await new Promise((r) => setTimeout(r, 300));
+        const scroller = document.querySelector('.aparte-viewport-container');
+        scroller.dispatchEvent(new WheelEvent('wheel', { deltaY: -400, bubbles: true }));
+        scroller.scrollTop = 0;
+        scroller.dispatchEvent(new Event('scroll'));
+    },
+};
+
+/** What a person does on the `branches` scene, one state each. */
+export const STATES = {
+    'reply hovered': (page) => page.locator('.aparte-message').last().hover(),
+    'action hovered': (page) => page.locator('.aparte-action-bar button').first().hover({ force: true }),
+    copied: async (page) => { await page.locator('[data-action="copy"]').last().click({ force: true }); await page.waitForTimeout(80); },
+    'thumb up': async (page) => { await page.locator('[data-action="feedback-positive"]').last().click({ force: true }); await page.mouse.move(2, 2); await page.waitForTimeout(80); },
+    'edit opened': async (page) => { await page.locator('[data-action="edit"]').first().click({ force: true }); await page.waitForTimeout(80); },
+    typed: async (page) => { await page.locator('aparte-composer [contenteditable]').first().click(); await page.keyboard.type('abc'); await page.waitForTimeout(60); },
+};
+
+const esbuild = createRequire(path.join(root, 'packages/core/package.json'))('esbuild');
+
+/** One build of core, as a script that leaves it on the page as `window.A`. */
+export async function coreInPage(core = path.join(root, 'packages/core/dist'), engine = path.join(root, 'packages/engine/dist')) {
+    const made = await esbuild.build({
+        stdin: { contents: "import * as A from '@aparte/core'; window.A = A;", resolveDir: root, loader: 'js' },
+        bundle: true, format: 'iife', write: false, target: 'es2022', logLevel: 'error', loader: { '.css': 'empty' },
+        alias: { '@aparte/core': path.join(core, 'index.js'), '@aparte/engine': path.join(engine, 'index.js') },
+    });
+    return made.outputFiles[0].text;
+}
+
+const STILL = 'html{background:var(--aparte-bg)}*,*::before,*::after{caret-color:transparent!important;animation:none!important;transition:none!important}';
+
+/** Draw a scene on an empty page, under one sheet; `setSheet` puts another in its place. */
+export async function drawScene(page, js, css, scene) {
+    await page.setContent(`<!doctype html><style>${STILL}</style><style id="sheet"></style><body></body>`);
+    await setSheet(page, css);
+    await page.addScriptTag({ content: js });
+    await page.evaluate(`(${SCENES[scene].toString()})(${JSON.stringify(PNG)}, ${AT})`);
+    await page.waitForTimeout(250);
+    // A panel refuses the pointer while a double click could still land on it.
+    await page.waitForFunction(() => ![...document.querySelectorAll('.aparte-elic-body, .aparte-elic-options')]
+        .some((el) => getComputedStyle(el).pointerEvents === 'none'));
+}
+
+/** Give the page another sheet, and let what measures the page answer it. */
+export const setSheet = (page, css) => page.evaluate(async (text) => {
+    document.getElementById('sheet').textContent = text;
+    for (let i = 0; i < 3; i++) await new Promise((done) => requestAnimationFrame(done));
+}, css);
+
+/** Every computed style of every element, and of what it draws before and after itself. */
+export const readStyles = (page) => page.evaluate(() => {
+    const read = (el, pseudo) => {
+        const style = getComputedStyle(el, pseudo);
+        if (pseudo && (style.content === 'none' || style.content === 'normal')) return null;
+        const all = {};
+        for (const name of style) if (!name.startsWith('--')) all[name] = style.getPropertyValue(name);
+        return all;
+    };
+    return [...document.body.querySelectorAll('*:not(svg *)')].map((el) => {
+        const classes = (el.getAttribute('class') ?? '').trim().split(/\s+/).filter(Boolean);
+        return { name: [el.localName, ...classes].join('.'), styles: { '': read(el), '::before': read(el, '::before'), '::after': read(el, '::after') } };
+    });
+});
+
+/** What differs from one reading to the other: `button.aparte-btn::before { color: a -> b }`. */
+export function styleChanges(before, after) {
+    if (before.length !== after.length) return [`${before.length} elements became ${after.length}`];
+    return before.flatMap((was, i) => Object.keys(was.styles).flatMap((pseudo) => {
+        const [a, b] = [was.styles[pseudo] ?? {}, after[i].styles[pseudo] ?? {}];
+        const moved = Object.keys({ ...a, ...b }).filter((name) => a[name] !== b[name]);
+        return moved.length ? [`${was.name}${pseudo} { ${moved.slice(0, 4).map((name) => `${name}: ${a[name]} -> ${b[name]}`).join('; ')}${moved.length > 4 ? `; and ${moved.length - 4} more` : ''} }`] : [];
+    }));
+}

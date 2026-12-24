@@ -15,7 +15,11 @@ export default defineConfig(({ mode }) => ({
                   // pull the BUILT dist/index.css (stale on anything edited since the
                   // last build) while main.ts ran on source. One alias, same source as
                   // the JS. Production has no alias and resolves the package's default.
-                  alias: [{ find: '@aparte/core/styles.css', replacement: fileURLToPath(new URL('../../../packages/core/src/styles/bundle.css', import.meta.url)) }],
+                  alias: [
+                      { find: '@aparte/kit/styles.css', replacement: fileURLToPath(new URL('../../../packages/plugins/kit/src/styles/bundle.css', import.meta.url)) },
+                      // The sheet it ends with.
+                      { find: '@aparte/core/styles.css', replacement: fileURLToPath(new URL('../../../packages/core/src/styles/bundle.css', import.meta.url)) },
+                  ],
               },
           }
         : {}),

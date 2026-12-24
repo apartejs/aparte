@@ -1,4 +1,5 @@
 import { aparteGlobalConfig, escapeAttr, escapeHtml, renderCodeLanguages, type AparteConfig, type AparteCodeLanguageContext } from '@aparte/core';
+import { watchTheme } from '@aparte/core/drawing';
 import { cssFetches, fetchesImage, parsedFetchesImage, type ParsedDiagram } from './shape-data.js';
 
 /**
@@ -537,21 +538,4 @@ function contrast(a: string, b: string): number | null {
         return linear ? 0.2126 * linear[0]! + 0.7152 * linear[1]! + 0.0722 * linear[2]! : null;
     });
     return x == null || y == null ? null : (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
-}
-
-/**
- * Call `changed` when the chat's theme or the system's colour scheme changes — on the
- * page, and in each shadow root handed to `add`.
- */
-function watchTheme(changed: () => void): { add: (root: ShadowRoot) => void; stop: () => void } {
-    if (typeof MutationObserver === 'undefined' || typeof document === 'undefined') return { add: () => {}, stop: () => {} };
-    const observer = new MutationObserver(changed);
-    const options: MutationObserverInit = { attributes: true, subtree: true, attributeFilter: ['data-aparte-theme'] };
-    observer.observe(document.documentElement, options);
-    const media = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null;
-    media?.addEventListener('change', changed);
-    return {
-        add: (root) => observer.observe(root, options),
-        stop: () => { observer.disconnect(); media?.removeEventListener('change', changed); },
-    };
 }

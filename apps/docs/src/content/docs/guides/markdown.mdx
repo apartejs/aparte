@@ -377,7 +377,7 @@ function onLinkClick(detail: AparteLinkClickEventDetail, event: CustomEvent<Apar
 
 ```svelte
 <script lang="ts">
-  import { AparteChat } from '@aparte/svelte/runes';
+  import { AparteChat } from '@aparte/svelte';
   import type { AparteLinkClickEventDetail } from '@aparte/core';
 
   declare const router: { push(path: string): void };   // your app's router
@@ -433,9 +433,7 @@ Before the browser follows a link, the chat fires `aparte-link-click`, and one l
 covers every message, the sources' card, and a document or a sub-agent's conversation shown in a
 pane beside it. Cancel it with `preventDefault()` and the navigation is yours: your router, a pane
 that opens the file, the system browser in an Electron app, a question first. The detail is
-`{ href, anchor, messageId }`. Svelte 4's `<AparteChat>` (`@aparte/svelte`) takes
-`on:linkClick`, which hands you the event, so read `e.detail.href` and call `e.preventDefault()` on
-it. In Angular, `(aparte-link-click)` binds the DOM event on the chat's host, which is the one that
+`{ href, anchor, messageId }`. In Angular, `(aparte-link-click)` binds the DOM event on the chat's host, which is the one that
 cancels; the `(linkClick)` output hands you the detail alone, for a link you only watch.
 
 Two settings, one line each:

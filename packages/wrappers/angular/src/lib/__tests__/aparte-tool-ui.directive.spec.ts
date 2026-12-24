@@ -6,7 +6,7 @@ import {
     PLATFORM_ID,
     inject,
     input,
-    provideExperimentalZonelessChangeDetection,
+    provideZonelessChangeDetection,
     signal,
     type OnDestroy,
 } from '@angular/core';
@@ -92,7 +92,7 @@ async function settle(fixture: ComponentFixture<unknown>): Promise<void> {
 function create<T>(component: new () => T): ComponentFixture<T> {
     TestBed.configureTestingModule({
         imports: [component],
-        providers: [provideExperimentalZonelessChangeDetection()],
+        providers: [provideZonelessChangeDetection()],
     });
     return TestBed.createComponent(component);
 }
@@ -206,7 +206,7 @@ describe('aparteToolUI / aparteSegmentUI with a config, and on a server platform
     it('declares nothing on a server platform', async () => {
         TestBed.configureTestingModule({
             imports: [ScopedPageComponent],
-            providers: [provideExperimentalZonelessChangeDetection(), { provide: PLATFORM_ID, useValue: 'server' }],
+            providers: [provideZonelessChangeDetection(), { provide: PLATFORM_ID, useValue: 'server' }],
         });
         const fixture = TestBed.createComponent(ScopedPageComponent);
         await settle(fixture);

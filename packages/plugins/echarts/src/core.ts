@@ -7,6 +7,7 @@ import {
     type AparteToolMatcher,
     type AparteToolRenderer,
 } from '@aparte/core';
+import { watchTheme } from '@aparte/core/drawing';
 import { drawable, parseOption, sanitizeEChartsOption, tableOf, titleOf, type EChartsOption } from './option.js';
 import { echartsTheme, readTokens } from './theme.js';
 import { languageOf, word, type WordKey } from './strings.js';
@@ -679,22 +680,5 @@ function createToolRenderer(setupId: string, options: EChartsOptions, config: Ap
         cleanup(root) {
             for (const el of Array.from(root.querySelectorAll<HTMLElement>(TAG))) charts.dispose(el);
         },
-    };
-}
-
-/**
- * Call `changed` when the chat's theme or the system's colour scheme changes — on the
- * page, and in each shadow root handed to `add`.
- */
-function watchTheme(changed: () => void): { add: (root: ShadowRoot) => void; stop: () => void } {
-    if (typeof MutationObserver === 'undefined' || typeof document === 'undefined') return { add: () => {}, stop: () => {} };
-    const observer = new MutationObserver(changed);
-    const init: MutationObserverInit = { attributes: true, subtree: true, attributeFilter: ['data-aparte-theme'] };
-    observer.observe(document.documentElement, init);
-    const media = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null;
-    media?.addEventListener?.('change', changed);
-    return {
-        add: (root) => observer.observe(root, init),
-        stop: () => { observer.disconnect(); media?.removeEventListener?.('change', changed); },
     };
 }

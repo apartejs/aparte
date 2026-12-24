@@ -1,7 +1,7 @@
 /** A parent that changes `[conversationId]` and `[messages]` in one render: see the story it plays. */
 import { it } from 'vitest';
 import '@angular/compiler';
-import { Component, provideExperimentalZonelessChangeDetection, signal, viewChild } from '@angular/core';
+import { Component, provideZonelessChangeDetection, signal, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { registerAllComponents } from '@aparte/core';
 import type { AparteConfig, AparteMessage } from '@aparte/core';
@@ -30,7 +30,7 @@ class Page {
 }
 
 it('each conversation keeps its own messages', async () => {
-    TestBed.configureTestingModule({ providers: [provideExperimentalZonelessChangeDetection()] });
+    TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
     const page = TestBed.createComponent(Page);
     document.body.append(page.nativeElement as HTMLElement);
     await aListPerConversation(async (config) => {

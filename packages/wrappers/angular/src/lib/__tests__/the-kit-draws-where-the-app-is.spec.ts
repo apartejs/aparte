@@ -5,8 +5,9 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '@angular/compiler';
-import { Component, InjectionToken, Injector, computed, inject, input, provideExperimentalZonelessChangeDetection, signal, type OnDestroy, type Type, type WritableSignal } from '@angular/core';
+import { Component, InjectionToken, Injector, ViewEncapsulation, computed, inject, input, provideZonelessChangeDetection, signal, type OnDestroy, type Type, type WritableSignal } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import { ɵSharedStylesHost } from '@angular/platform-browser';
 import { AparteConfig, aparteGlobalConfig, mountButton, mountDialog, mountMenu, registerAllComponents, type AparteKit } from '@aparte/core';
 import { mountedRoles, type RoleProps } from '@aparte/core/kit';
 import { defineKit, ROLE_SLOT, type RoleView } from '../../../kit/src/index';
@@ -90,7 +91,7 @@ function leave(page: ComponentFixture<Page>): void {
 const theme = signal('day');
 beforeEach(() => {
     theme.set('day');
-    TestBed.configureTestingModule({ imports: [Page], providers: [provideExperimentalZonelessChangeDetection(), { provide: THEME, useValue: theme }] });
+    TestBed.configureTestingModule({ imports: [Page], providers: [provideZonelessChangeDetection(), { provide: THEME, useValue: theme }] });
     aparteGlobalConfig.setKit(kit());
 });
 afterEach(async () => {
@@ -221,5 +222,24 @@ describe('a component', () => {
             handle.destroy();
         }
         expect(mine()).toBe(1);
+    });
+
+    it('leaves a shadow root the app draws in to the app: its styles outlive the last role', async () => {
+        @Component({ selector: 'app-shadow', standalone: true, encapsulation: ViewEncapsulation.ShadowDom, template: `<div></div>`, styles: [`div { outline: 3px solid blue }`] })
+        class Shadow {}
+        @Component({ selector: 'kit-plain', standalone: true, template: `<button data-aparte-part="root">x</button>` })
+        class Plain implements RoleView<'button'> { readonly props = input.required<RoleProps<HTMLElement>['button']>(); }
+        aparteGlobalConfig.setKit(kit('plain', Plain));
+        const page = TestBed.createComponent(Shadow);
+        page.detectChanges();
+        const styles = TestBed.inject(ɵSharedStylesHost) as unknown as { hosts: Set<Node> };
+        const root = (page.nativeElement as HTMLElement).shadowRoot!;
+        expect(styles.hosts.has(root)).toBe(true);
+        // What a wrapper's element leaves for the kit: the way into the app it stands in.
+        (page.nativeElement as unknown as Record<symbol, Injector>)[Symbol.for('aparte.angular')] = TestBed.inject(Injector);
+        const { box, handle } = ask(root.querySelector('div')!);
+        await vi.waitFor(() => expect(box.querySelector('kit-plain')).not.toBeNull());
+        handle.destroy();
+        expect(styles.hosts.has(root), 'Angular still writes the app\'s styles there').toBe(true);
     });
 });

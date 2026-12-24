@@ -1,6 +1,6 @@
 ---
 title: Upgrading
-description: What to change when an app moves to a new major of aparté. To 2.0, one Markdown package, messages that no longer change under you, two chats that answer at the same time, a reply that goes on in another conversation, an approval that survives a reload, the import map, the copied files and the test alias; to 1.0, one version for every package, pictures that wait for a click, the names the beta deprecated and 1.0 removes, and the few behaviours that changed with them.
+description: What to change when an app moves to a new major of aparté. To 2.0, the look in a package of its own, one set of Svelte components, one Markdown package, messages that no longer change under you, two chats that answer at the same time, a reply that goes on in another conversation, an approval that survives a reload, the import map, the copied files and the test alias; to 1.0, one version for every package, pictures that wait for a click, the names the beta deprecated and 1.0 removes, and the few behaviours that changed with them.
 sidebar:
   order: 3
 guide:
@@ -10,6 +10,50 @@ guide:
 One section for each major, the newest first.
 
 ## Upgrading to 2.0
+
+### Load the look from `@aparte/kit`
+
+aparté's buttons, fields, menus, dialogs, tabs, tooltips and searchable select are a package of their own,
+so an app that draws them with another UI kit no longer downloads ours. To keep the look you have:
+
+```bash
+npm install @aparte/kit
+```
+
+```diff lang="ts"
+- import '@aparte/core/styles.css';
++ import '@aparte/kit/styles.css';
+```
+
+It is one stylesheet, with core's in it: load it in place of the other, not beside it. No class and no
+variable changes its name, and nothing moves on the page.
+
+### Svelte 5, and one set of components
+
+`@aparte/svelte` needs Svelte 5.29 or later. The components that were at `@aparte/svelte/runes` are the
+package now, and the one written in Svelte 4's syntax is gone. If you import `@aparte/svelte/runes`, change
+nothing: it still works, and is another name for the same components.
+
+If you import `@aparte/svelte`:
+
+| In 1.x | In 2.0 |
+| --- | --- |
+| `on:messageSent={(e) => send(e.detail)}` | `onmessageSent={(detail) => send(detail)}`, and so for every event |
+| `on:linkClick={(e) => e.preventDefault()}` | `onlinkClick={(detail, event) => event.preventDefault()}`: the DOM event comes second |
+| `<p slot="empty-state">…</p>` | `{#snippet emptyState()}<p>…</p>{/snippet}` |
+| `slot="toolbar"`, `slot="above-composer"`, `slot="composer"` | `{#snippet toolbar()}`, `{#snippet aboveComposer()}`, `{#snippet composer()}` |
+| `<svelte:fragment slot="bubble" let:message>` | `{#snippet bubble(message)}` |
+| `createAparteChat()`, its store and `connect()` | `let messages = $state<AparteMessage[]>([])` and `<AparteChat bind:messages />`; `bind:this` for the methods |
+| `createConversationManager()`, its stores | `const cm = createConversations()`, and `cm.activeConversations` where you wrote `$activeConversations`: taken out of `cm`, a list no longer changes |
+
+`svelte-check` shows each place: nothing does at run time, where an `on:` handler or a slot of the old
+component is simply not heard or not drawn.
+
+Move the file that holds the chat to runes whole, `$props` in place of `export let` and `$derived` in
+place of `$:`: in a file that stays in the old syntax, the lists of `createConversations()` can be drawn
+once and never again.
+The other files of an app can keep Svelte 4's syntax, which Svelte 5 still reads. An app that stays on
+Svelte 4 keeps every `@aparte/*` package at 1.x.
 
 ### One Markdown package is enough
 
@@ -267,7 +311,8 @@ An element of yours, with its own `appendMessage`, is written through its method
 
 The providers and the runners take what they need from `@aparte/core/logic`, core's logic without
 the elements. A bundler, Node and a CDN's `/+esm` find it by themselves; a page that names its
-modules in an import map adds the line.
+modules in an import map adds the line. The charts and the diagrams (`@aparte/plugin-chartjs`,
+`-echarts`, `-mermaid`) need one more, `"@aparte/core/drawing"`, to `dist/drawing.js`.
 
 ### Copy the whole `dist/` folder
 
@@ -301,6 +346,22 @@ One that names a single preset can import it alone and leave the others out of i
 
 `requestUserInput()` still rejects with an `AparteElicitationAbortError` named `AbortError` when a
 question ends without an answer. It is a plain `Error` now, not a `DOMException`.
+
+### Node 22, on a server and in tests
+
+The packages ask for Node 22 or later, where 1.x took Node 18. A server that passed `crypto` to
+`createAparteAgentHandler` for Node 18 can drop the line.
+
+### Angular 21 or 22
+
+`@aparte/angular` takes Angular 21 and 22, where 1.x began at 19.2. Move the app with `ng update` first; no
+name of the wrapper changes with it. An app on Angular 19 or 20 keeps every `@aparte/*` package at 1.x.
+
+### Newer browsers
+
+2.0 asks for Chrome and Edge 114, Safari 17 (18.3 on an iPhone), Firefox 125 or Samsung Internet 23, where 1.x
+asked for Chrome 111, Safari 16.2 and Firefox 121. In an older one a menu can be cut by what holds the
+chat. [The support matrix](/reference/support/#browsers) says what each floor is for.
 
 ### Code follows the chat
 

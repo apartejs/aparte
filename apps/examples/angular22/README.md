@@ -4,7 +4,7 @@ The same app as [`../angular`](../angular), its very sources, compiled by **Angu
 instead of 21. This folder holds no code: `angular.json` and the tsconfigs point at
 `../angular/src`. Read that one to learn from; this one is a test bench.
 
-It holds one claim: `@aparte/angular`, compiled once on Angular 19, runs on the newest major
+It holds one claim: `@aparte/angular`, compiled once on Angular 21, runs on the newest major
 its peer range accepts. The browser suite gives it every spec the Angular 21 app gets, and
 `e2e/ssr/angular22` does the same for a server render.
 

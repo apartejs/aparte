@@ -58,10 +58,11 @@ function sheetsIn(dir: string): string[] {
 
 /**
  * One sheet by its name under `styles/`, whichever package has it: `sheet('surface/menu.css')`.
- * Both have a `theme.css`, each with the values its own sheets read: that one is the two, together.
+ * Both have a `theme.css`, each with the values its own sheets read: that one is the two, core's
+ * first, which holds the palette.
  */
 export function sheet(name: string): string {
-    const found = styleDirs().map((dir) => join(dir, name)).filter((path) => existsSync(path));
+    const found = styleDirs().reverse().map((dir) => join(dir, name)).filter((path) => existsSync(path));
     if (!found.length) throw new Error(`no sheet named ${name} in ${styleDirs().join(' nor in ')}`);
     return found.map((path) => readFileSync(path, 'utf8')).join('\n');
 }

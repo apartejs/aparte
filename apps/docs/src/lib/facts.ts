@@ -103,10 +103,13 @@ export const CI_BROWSERS = (() => {
     return { chromium: version('chromium', 1), webkit: version('webkit', 2), firefox: version('firefox', 1) };
 })();
 
-/** The TypeScript the packages' declarations are emitted with, as major.minor. */
-export const TYPESCRIPT = (() => {
-    const spec = json<{ devDependencies?: Record<string, string> }>('package.json').devDependencies?.typescript ?? '';
+/** The TypeScript a manifest's packages are built with, as major.minor. */
+const typescriptOf = (manifest: string): string => {
+    const spec = json<{ devDependencies?: Record<string, string> }>(manifest).devDependencies?.typescript ?? '';
     const version = /(\d+\.\d+)/.exec(spec)?.[1];
-    if (!version) throw new Error('facts: no typescript devDependency in the root package.json.');
+    if (!version) throw new Error(`facts: no typescript devDependency in ${manifest}.`);
     return version;
-})();
+};
+/** What the declarations are emitted with: Angular's compiler asks for its own. */
+export const TYPESCRIPT = typescriptOf('package.json');
+export const TYPESCRIPT_ANGULAR = typescriptOf('packages/wrappers/angular/package.json');

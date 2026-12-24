@@ -3,7 +3,8 @@ import { bundled } from '../lib/bundled-model';
 // The titler model, measured — a hand-typed figure here once disagreed with the model page's own.
 const TITLER = bundled('@aparte/titler-latin');
 import { readFileSync, readdirSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { coreStylesheets } from '../../../../scripts/core-stylesheets.mjs';
 import Landing from '../layouts/Landing.astro';
 
 /*
@@ -66,8 +67,8 @@ const EVENTS = count(() =>
     (readFileSync(at('packages/core/src/types/event-map.ts'), 'utf8').match(/^\s*'aparte-[a-z-]+'/gm) ?? []).length, 40);
 const CSS_VARS = count(() =>
     (readFileSync(at('apps/docs/src/content/docs/reference/css-variables.md'), 'utf8').match(/^\| `--aparte-/gm) ?? []).length, 469);
-const SHEETS = count(() =>
-    (readFileSync(at('packages/core/src/index.ts'), 'utf8').match(/^import '\.\/styles\//gm) ?? []).length, 44);
+// Core's and the kit's, from the one list every reader of the sheets takes.
+const SHEETS = count(() => coreStylesheets(false, fileURLToPath(REPO)).length, 55);
 const CSS_CLASSES = count(() => {
     const md = readFileSync(at('apps/docs/src/content/docs/reference/classes.mdx'), 'utf8');
     return new Set(md.match(/`\.?aparte-[a-z0-9_-]+`/g) ?? []).size;

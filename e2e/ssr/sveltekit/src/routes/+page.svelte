@@ -18,7 +18,7 @@
 
 <script lang="ts">
   // Server-rendered — no `export const ssr = false` anywhere. The client starts in the browser.
-  import { AparteChat, AparteToolUI, createAparteClient } from '@aparte/svelte/runes';
+  import { AparteChat, AparteToolUI, createAparteClient } from '@aparte/svelte';
 
   createAparteClient();
 </script>

@@ -104,7 +104,7 @@ document.querySelector('aparte-chat')?.addEventListener('aparte-send', (event) =
 <TabItem label="Svelte">
 
 ```svelte
-<AparteChat attachments on:messageSent={(e) => { if (e.detail.files) upload(e.detail.files); }} />
+<AparteChat attachments onmessageSent={(detail) => { if (detail.files) upload(detail.files); }} />
 ```
 
 </TabItem>
@@ -117,9 +117,8 @@ document.querySelector('aparte-chat')?.addEventListener('aparte-send', (event) =
 </TabItem>
 </Tabs>
 
-The files leave with the message, on `aparte-send`. React, Vue and Angular hand you its detail;
-Svelte's `on:messageSent` hands you an event, as the DOM does, hence `e.detail`. To follow the
-files while they wait — to enable a button, say — listen for `aparte-composer-change`, whose
+The files leave with the message, on `aparte-send`, whose detail each framework hands you. To follow
+the files while they wait — to enable a button, say — listen for `aparte-composer-change`, whose
 `detail.state.attachments` is the current list. The composer element also takes them from code:
 `addAttachments(files)`, `removeAttachment(file)`, `clearAttachments()`, and `attachments` to
 read them.

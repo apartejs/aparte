@@ -1,6 +1,6 @@
 /**
  * A page without zone.js, and a chat no wrapper holds: the kit draws in an application of its own,
- * which has to draw again by itself. Angular 19 and 20 schedule nothing without zone.js unless told.
+ * which has to draw again by itself.
  */
 import { expect, it, vi } from 'vitest';
 import '@angular/compiler';

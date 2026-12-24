@@ -560,6 +560,7 @@
       "toolRefusal",
       "unansweredTail"
     ],
+    "@aparte/kit": [],
     "@aparte/locales": [
       "de",
       "es",
@@ -911,10 +912,15 @@
     ],
     "@aparte/svelte": [
       "AparteChat",
+      "AparteConversations",
+      "AparteSegmentUI",
+      "AparteToolUI",
       "AparteUi",
-      "createAparteChat",
       "createAparteClient",
-      "createConversationManager"
+      "createAparteSession",
+      "createConversations",
+      "sessionMessage",
+      "sessionSnapshot"
     ],
     "@aparte/svelte/runes": [
       "AparteChat",
@@ -1771,73 +1777,6 @@
           "@stop",
           "@tool-approval-request",
           "@transcript-change"
-        ]
-      },
-      "svelte": {
-        "slots": [
-          "above-composer",
-          "composer",
-          "empty-state",
-          "toolbar"
-        ],
-        "dataProps": [
-          "attachments",
-          "bubble",
-          "centerWhenEmpty",
-          "class",
-          "config",
-          "conversationId",
-          "disabled",
-          "editLastKey",
-          "elicitation",
-          "isTyping",
-          "layoutTransitionMs",
-          "loading",
-          "messages",
-          "overlayComposer",
-          "placeholder",
-          "session",
-          "stopKey",
-          "style",
-          "submitOnEnter",
-          "typeToFocus",
-          "typingText"
-        ],
-        "hostCallbacks": [
-          "on:conversationCreated",
-          "on:messageAppended",
-          "on:messagesChange",
-          "on:typingChange"
-        ],
-        "chatEvents": [
-          "on:action",
-          "on:actionClick",
-          "on:attachmentPreview",
-          "on:beforeSend",
-          "on:composerChange",
-          "on:continue",
-          "on:conversationLoaded",
-          "on:edit",
-          "on:feedback",
-          "on:feedbackReason",
-          "on:linkClick",
-          "on:messageAborted",
-          "on:messageDone",
-          "on:messageError",
-          "on:messageInfo",
-          "on:messagePaused",
-          "on:messageResumed",
-          "on:messageSent",
-          "on:messageStart",
-          "on:pathChanged",
-          "on:resetDone",
-          "on:retry",
-          "on:segmentUpdate",
-          "on:stop",
-          "on:toolApprovalRequest",
-          "on:transcriptChange",
-          "onaction",
-          "onmessageSent"
         ]
       },
       "angular": {

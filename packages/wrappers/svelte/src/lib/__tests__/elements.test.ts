@@ -7,8 +7,8 @@ import ElementsHost from './ElementsHost.svelte';
 
 /*
  * The raw `<aparte-conversation-list>` in a Svelte template, mounted: the rows are bound as a
- * PROPERTY, the active conversation as an attribute, the events as `on:` handlers — what the
- * issue asks of React, and what Svelte already does, because it sets a property the element has.
+ * PROPERTY, the active conversation as an attribute, the events as event attributes, because
+ * Svelte sets a property the element has.
  * The same template is checked by `typecheck:tests` (`ElementsHost.svelte`), and the tag's types are
  * asserted at the bottom of this file: a template has no `@ts-expect-error`, a `.ts` file does.
  */
@@ -17,10 +17,10 @@ registerAllComponents();
 afterEach(() => cleanup());
 
 const mount = () => {
-    const { container, component } = render(ElementsHost);
+    const { container, component, rerender } = render(ElementsHost);
     const list = container.querySelector('aparte-conversation-list') as HTMLElement & { conversations: Array<{ id: string }> };
-    const host = component as unknown as { events(): { picked: unknown[]; deleted: string[] }; setActive(id: string | null): void };
-    return { container, list, events: () => host.events(), setActive: (id: string | null) => host.setActive(id) };
+    const host = component as unknown as { events(): { picked: unknown[]; deleted: string[] } };
+    return { list, events: () => host.events(), setActive: (activeId: string | null) => rerender({ activeId }) };
 };
 
 describe('the raw tag in a Svelte template', () => {
@@ -36,15 +36,13 @@ describe('the raw tag in a Svelte template', () => {
         const { list, setActive } = mount();
         await tick();
         expect(list.hasAttribute('active-id')).toBe(false);
-        setActive('c2');
-        await tick();
+        await setActive('c2');
         expect(list.getAttribute('active-id')).toBe('c2');
-        setActive(null);
-        await tick();
+        await setActive(null);
         expect(list.hasAttribute('active-id')).toBe(false);
     });
 
-    it('calls `on:aparte-conversation-select` once with the event, whose detail is the row', async () => {
+    it('calls `onaparte-conversation-select` once with the event, whose detail is the row', async () => {
         const { list, events } = mount();
         await tick();
         list.querySelector<HTMLElement>('[data-select-id="c2"]')!.click();
@@ -52,7 +50,7 @@ describe('the raw tag in a Svelte template', () => {
         expect(events().picked).toEqual([{ id: 'c2' }]);
     });
 
-    it('calls `on:aparte-conversation-delete` with an inline handler', async () => {
+    it('calls `onaparte-conversation-delete` with an inline handler', async () => {
         const { list, events } = mount();
         list.dispatchEvent(new CustomEvent('aparte-conversation-delete', { detail: { id: 'c1' }, bubbles: true, composed: true, cancelable: true }));
         await tick();
