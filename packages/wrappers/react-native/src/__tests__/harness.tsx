@@ -2,10 +2,17 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { AppState, type AppStateStatus } from 'react-native';
 import type { ReactNode } from 'react';
-import { AparteConversationManager, AparteDirectTransport, AparteLogicConfig } from '@aparte/core/logic';
-import type { AparteChatSession, AparteToolCallSegment } from '@aparte/core/logic';
+import { APARTE_DEFAULT_LOCALE, AparteConversationManager, AparteDirectTransport, AparteLogicConfig } from '@aparte/core/logic';
+import type { AparteChatSession, AparteLocale, AparteToolCallSegment } from '@aparte/core/logic';
 import { createScenarioProvider } from '@aparte/provider-scenario';
 import { AparteChat, keyValueStorage, useChatSession, type AparteChatProps, type AparteKeyValue } from '../index.js';
+
+/** The words on the screen, by their key. A test writes none of them: they are the dictionary's to change. */
+export const W = APARTE_DEFAULT_LOCALE as Required<AparteLocale>;
+export const asks = (tool: string, agent?: string): string =>
+    (agent ? W.approvalAskBy : W.approvalAsk).replace('{tool}', tool).replace('{agent}', agent ?? '');
+/** The line of a tool: its name, and what became of it. */
+export const row = (tool: string, state: string): RegExp => new RegExp(`^${tool}\\s+${state}$`);
 
 export const wait = (ms: number): Promise<void> => new Promise((r) => { setTimeout(r, ms); });
 export const settle = async (ms = 30): Promise<void> => { await act(async () => { await wait(ms); }); };
@@ -71,8 +78,8 @@ export function App({ store, id = null, hold, bench, ...chat }: { store: AparteK
 }
 
 export async function say(text: string): Promise<void> {
-    await fireEvent.changeText(screen.getByLabelText('Type a message...'), text);
-    await fireEvent.press(screen.getByLabelText('Send'));
+    await fireEvent.changeText(screen.getByLabelText(W.inputPlaceholder), text);
+    await fireEvent.press(screen.getByLabelText(W.sendButton));
 }
 export const press = async (label: string): Promise<void> => { await fireEvent.press(await screen.findByLabelText(label)); };
 

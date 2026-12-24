@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import { FlatList, Text } from 'react-native';
 import { APARTE_DEFAULT_LOCALE, createChatSession, type AparteChatSession, type AparteMessage } from '@aparte/core/logic';
 import { AparteChat, type AparteMarkdownProps } from '../index.js';
-import { config, press, say, settle, wait, type Bench } from './harness.js';
+import { W, config, press, say, settle, wait, type Bench } from './harness.js';
 
 const open = async (bench?: Bench, initial?: readonly Partial<AparteMessage>[]): Promise<AparteChatSession> => {
     const session = createChatSession({ config: config(bench), ...(initial ? { initial: initial as AparteMessage[] } : {}) });
@@ -14,25 +14,25 @@ const open = async (bench?: Bench, initial?: readonly Partial<AparteMessage>[]):
 
 test('a reply is written, and its text is drawn', async () => {
     await open({ pacing: { chunk: 4, delay: 4 } });
-    expect(screen.getByLabelText('Send')).toBeDisabled();
+    expect(screen.getByLabelText(W.sendButton)).toBeDisabled();
     await say('hi');
-    await screen.findByLabelText('Stop');
-    expect(screen.queryByLabelText('Send')).toBeNull();
+    await screen.findByLabelText(W.stopButton);
+    expect(screen.queryByLabelText(W.sendButton)).toBeNull();
     await screen.findByText('End.');
     expect(screen.getByText('hi')).toBeOnTheScreen();
     expect(screen.getByRole('header', { name: 'Hello' })).toBeOnTheScreen();
-    expect(await screen.findByLabelText('Send')).toBeDisabled();
+    expect(await screen.findByLabelText(W.sendButton)).toBeDisabled();
 });
 
 test('stop keeps what came and says so', async () => {
     const session = await open();
     await say('slow');
     await screen.findByText(/Start/);
-    await press('Stop');
-    await screen.findByLabelText('Send');
+    await press(W.stopButton);
+    await screen.findByLabelText(W.sendButton);
     expect(screen.getByText(/Start/)).toBeOnTheScreen();
     expect(session.getMessages().at(-1)).toMatchObject({ interrupted: 'user' });
-    expect(screen.getByText('Stopped')).toBeOnTheScreen();
+    expect(screen.getByText(W.toolStopped)).toBeOnTheScreen();
 });
 
 test('a failed reply is retried, and both versions can be read', async () => {
@@ -44,10 +44,10 @@ test('a failed reply is retried, and both versions can be read', async () => {
     expect(screen.getByText(config().t('error'))).toBeOnTheScreen();
     expect(screen.queryByText(/10\.0\.0\.1/)).toBeNull();
     expect(screen.getByText('Half.')).toBeOnTheScreen();
-    await press('Retry');
+    await press(W.retry);
     await screen.findByText('2/2');
-    expect(screen.getByLabelText('Next response')).toBeDisabled();
-    await press('Previous response');
+    expect(screen.getByLabelText(W.nextResponse)).toBeDisabled();
+    await press(W.previousResponse);
     await screen.findByText('1/2');
     expect(screen.getByText('Half.')).toBeOnTheScreen();
     warn.mockRestore();
@@ -58,17 +58,17 @@ test('a reply the phone cut can go on', async () => {
         { id: 'q', role: 'user', content: 'hi', timestamp: 1 },
         { id: 'r', role: 'assistant', content: '', segments: [{ id: 's', type: 'text', content: 'Half a ' }], interrupted: 'page', timestamp: 2, status: 'completed' },
     ]);
-    expect(screen.getByText('This reply was interrupted.')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByText('Continue'));
+    expect(screen.getByText(W.responseInterrupted)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByText(W.continueReply));
     await screen.findByText('End.');
     expect(session.getMessages()).toHaveLength(2);
-    expect(screen.queryByText('This reply was interrupted.')).toBeNull();
+    expect(screen.queryByText(W.responseInterrupted)).toBeNull();
 });
 
 test("a reply cut at the model's length says so", async () => {
     await open();
     await say('cut short');
-    expect(await screen.findByText("Cut off at the model's length limit.")).toBeOnTheScreen();
+    expect(await screen.findByText(W.responseCutOff)).toBeOnTheScreen();
 });
 
 test('a message that is refused stays in the box', async () => {
@@ -81,15 +81,15 @@ test('a message that is refused stays in the box', async () => {
     await say('a long message I typed');
     await settle();
     expect(session.getMessages()).toHaveLength(0);
-    expect(screen.getByLabelText('Type a message...')).toHaveDisplayValue('a long message I typed');
-    expect(screen.getByLabelText('Send')).toBeEnabled();
+    expect(screen.getByLabelText(W.inputPlaceholder)).toHaveDisplayValue('a long message I typed');
+    expect(screen.getByLabelText(W.sendButton)).toBeEnabled();
     warn.mockRestore();
 });
 
 test('two presses before anything is drawn again send one message', async () => {
     const session = await open();
-    await fireEvent.changeText(screen.getByLabelText('Type a message...'), 'hello');
-    const send = screen.getByLabelText('Send');
+    await fireEvent.changeText(screen.getByLabelText(W.inputPlaceholder), 'hello');
+    const send = screen.getByLabelText(W.sendButton);
     await act(async () => { send.props.onClick(); send.props.onClick(); await wait(30); });
     await screen.findByText('End.');
     expect(session.getMessages().filter(({ role }) => role === 'user')).toHaveLength(1);
@@ -98,7 +98,7 @@ test('two presses before anything is drawn again send one message', async () => 
 
 test('a last question with no reply, left by an app that died, can be asked again', async () => {
     const session = await open(undefined, [{ id: 'q', role: 'user', content: 'hi', timestamp: 1 }]);
-    await press('Retry');
+    await press(W.retry);
     await screen.findByText('End.');
     expect(session.getMessages().map(({ role }) => role)).toEqual(['user', 'assistant']);
 });
@@ -106,9 +106,9 @@ test('a last question with no reply, left by an app that died, can be asked agai
 test('two sessions of one name keep each its own words', async () => {
     const [one, two] = [1, 2].map(() => createChatSession({ config: config(), id: 'main' })) as [AparteChatSession, AparteChatSession];
     const view = await render(<AparteChat session={one} />);
-    await fireEvent.changeText(screen.getByLabelText('Type a message...'), 'for the first');
+    await fireEvent.changeText(screen.getByLabelText(W.inputPlaceholder), 'for the first');
     await view.rerender(<AparteChat session={two} />);
-    expect(screen.getByLabelText('Type a message...')).toHaveDisplayValue('');
+    expect(screen.getByLabelText(W.inputPlaceholder)).toHaveDisplayValue('');
 });
 
 test('sending goes back to the end, and so does the arrow', async () => {
@@ -116,11 +116,11 @@ test('sending goes back to the end, and so does the arrow', async () => {
     await open(undefined, Array.from({ length: 12 }, (_, i) => ({ id: `${i}`, role: 'user' as const, content: `line ${i}`, timestamp: i })));
     const list = screen.getByTestId('aparte-thread');
     const scrollTo = (y: number): Promise<unknown> => fireEvent.scroll(list, { nativeEvent: { contentOffset: { y, x: 0 }, contentSize: { height: 2000, width: 300 }, layoutMeasurement: { height: 600, width: 300 } } });
-    expect(screen.queryByLabelText('Scroll to bottom')).toBeNull();
+    expect(screen.queryByLabelText(W.scrollToBottom)).toBeNull();
     await scrollTo(400);
-    await press('Scroll to bottom');
+    await press(W.scrollToBottom);
     expect(toOffset).toHaveBeenLastCalledWith({ offset: 0, animated: false });
-    expect(screen.queryByLabelText('Scroll to bottom')).toBeNull();
+    expect(screen.queryByLabelText(W.scrollToBottom)).toBeNull();
     toOffset.mockClear();
     await scrollTo(400);
     await say('hi');
@@ -131,7 +131,7 @@ test('sending goes back to the end, and so does the arrow', async () => {
 test('what is typed stays with its session', async () => {
     const [one, two] = [createChatSession({ config: config() }), createChatSession({ config: config() })];
     const view = await render(<AparteChat session={one} />);
-    const field = (): ReturnType<typeof screen.getByLabelText> => screen.getByLabelText('Type a message...');
+    const field = (): ReturnType<typeof screen.getByLabelText> => screen.getByLabelText(W.inputPlaceholder);
     await fireEvent.changeText(field(), 'half a tho');
     await view.rerender(<AparteChat session={two} />);
     expect(field()).toHaveDisplayValue('');
@@ -144,7 +144,7 @@ test('an empty thread shows what the app gave, and no list; a message takes its 
     await render(<AparteChat session={session} empty={<Text>Ask away</Text>} placeholder="Your question" />);
     expect(screen.getByText('Ask away')).toBeOnTheScreen();
     expect(screen.queryByTestId('aparte-thread')).toBeNull();
-    expect(screen.getByLabelText('Type a message...')).toHaveProp('placeholder', 'Your question');
+    expect(screen.getByLabelText(W.inputPlaceholder)).toHaveProp('placeholder', 'Your question');
     await say('hi');
     await screen.findByText('End.');
     expect(screen.queryByText('Ask away')).toBeNull();
@@ -155,7 +155,7 @@ test('what the model thought is behind its line', async () => {
     await say('think');
     await screen.findByText('Yes.');
     expect(screen.queryByText('Because of the wind.')).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'Thought' }));
+    await fireEvent.press(screen.getByRole('button', { name: W.thought }));
     expect(screen.getByText('Because of the wind.')).toBeOnTheScreen();
 });
 
@@ -189,9 +189,9 @@ describe('a text that arrives', () => {
         const session = createChatSession({ config: config({ pacing: { chunk: 2, delay: 6 } }), initial: history as AparteMessage[] });
         await render(<AparteChat session={session} markdown={Count} />);
         await say('hi');
-        await screen.findByLabelText('Stop');
+        await screen.findByLabelText(W.stopButton);
         drawn.clear();
-        await screen.findByLabelText('Send');
+        await screen.findByLabelText(W.sendButton);
         await settle();
         for (const old of ['old-1', 'old-3', 'old-5', 'old-7']) expect(drawn.get(old) ?? 0).toBeLessThanOrEqual(1);
         expect(drawn.get('A rep') ?? 0).toBeGreaterThan(5);
@@ -206,7 +206,7 @@ describe('a text that arrives', () => {
         await screen.findByText(/^A rep/);
         const during = keys();
         await screen.findByText('End.');
-        await screen.findByLabelText('Send');
+        await screen.findByLabelText(W.sendButton);
         const after = keys();
         const reply = session.getMessages().at(-1)!.id;
         expect(after.filter((key) => key.startsWith(reply))).toHaveLength(4);
@@ -222,5 +222,5 @@ test('the language is the one of the settings', async () => {
     await render(<AparteChat session={createChatSession({ config: french })} />);
     expect(screen.getByLabelText('Envoyer')).toBeOnTheScreen();
     expect(screen.getByLabelText('Écrivez…')).toBeOnTheScreen();
-    await waitFor(() => expect(screen.queryByText('Send')).toBeNull());
+    await waitFor(() => expect(screen.queryByText(W.sendButton)).toBeNull());
 });

@@ -6,7 +6,7 @@ import { createChatSession, type AparteMessage } from '@aparte/core/logic';
 import { createScenarioProvider } from '@aparte/provider-scenario';
 import { AparteChat, aparteDarkTheme, aparteLightTheme } from '../index.js';
 import { spoken } from '../markdown-parse.js';
-import { App, config, killed, memory, onDisk, only, press, say, settle } from './harness.js';
+import { W, asks, App, config, killed, memory, onDisk, only, press, say, settle } from './harness.js';
 
 declare const __dirname: string;
 /** The module the screen reads its hooks and components from, to answer in its place. */
@@ -30,7 +30,7 @@ describe('a voice', () => {
         expect(said).toHaveBeenCalledTimes(0);
         await say('hi');
         await screen.findByText('End.');
-        await screen.findByLabelText('Send');
+        await screen.findByLabelText(W.sendButton);
         expect(said.mock.calls).toEqual([['Hello A reply with bold and bad good. End.']]);
     });
 
@@ -52,7 +52,7 @@ describe('a voice', () => {
         const session = createChatSession({ config: config() });
         await render(<AparteChat session={session} />);
         await say('down');
-        await screen.findByLabelText('Retry');
+        await screen.findByLabelText(W.retry);
         expect(said.mock.calls).toEqual([[session.config.t('errorNoAnswer')]]);
     });
 
@@ -62,20 +62,20 @@ describe('a voice', () => {
         await render(<App store={store} />);
         await settle();
         await say('weather');
-        await screen.findByLabelText('Approve');
+        await screen.findByLabelText(W.approveTool);
         await settle();
-        expect(said.mock.calls).toEqual([['Allow weather?']]);
+        expect(said.mock.calls).toEqual([[asks('weather')]]);
         await waitFor(() => expect(onDisk(store)).toContain('awaiting-approval'));
         const disk = killed(store);
         await screen.unmount();
         said.mockClear();
         await render(<App store={disk} id={only(disk)} />);
-        await screen.findByLabelText('Approve');
+        await screen.findByLabelText(W.approveTool);
         await settle();
-        expect(said.mock.calls).toEqual([['Allow weather?']]);
-        await press('Approve');
+        expect(said.mock.calls).toEqual([[asks('weather')]]);
+        await press(W.approveTool);
         await screen.findByText('It is 14 °C.');
-        await screen.findByLabelText('Send');
+        await screen.findByLabelText(W.sendButton);
         expect(said).toHaveBeenCalledTimes(2);
     });
 
@@ -87,7 +87,7 @@ describe('a voice', () => {
         await waitFor(() => expect(session.getSnapshot().waiting).toHaveLength(1));
         await render(<StrictMode><AparteChat session={session} /></StrictMode>);
         await settle();
-        expect(said.mock.calls).toEqual([['Allow weather?']]);
+        expect(said.mock.calls).toEqual([[asks('weather')]]);
         session.stop();
     });
 
@@ -99,11 +99,11 @@ describe('a voice', () => {
         await render(<AparteChat session={createChatSession({ config: chat })} />);
         for (const answer of ['One.', 'Two.']) {
             await say('go');
-            await press('Approve');
+            await press(W.approveTool);
             await screen.findByText(answer);
-            await screen.findByLabelText('Send');
+            await screen.findByLabelText(W.sendButton);
         }
-        expect(said.mock.calls.flat()).toEqual(['Allow weather?', 'One.', 'Allow weather?', 'Two.']);
+        expect(said.mock.calls.flat()).toEqual([asks('weather'), 'One.', asks('weather'), 'Two.']);
     });
 
     test('is given what it can listen to', () => {
@@ -124,9 +124,9 @@ describe('a voice', () => {
     test('has a name for every button', async () => {
         await render(<AparteChat session={createChatSession({ config: config() })} />);
         await say('weather');
-        await press('Approve');
+        await press(W.approveTool);
         await screen.findByText('It is 14 °C.');
-        await screen.findByLabelText('Send');
+        await screen.findByLabelText(W.sendButton);
         for (const button of screen.getAllByRole('button')) expect(button.props.accessibilityLabel).toBeTruthy();
     });
 });
@@ -179,14 +179,14 @@ describe('the keyboard', () => {
     test("is the app's own affair when it says so", async () => {
         const Mine = ({ children }: { children: ReactNode }): ReactNode => <View testID="mine">{children}</View>;
         await render(<AparteChat session={createChatSession({ config: config() })} keyboard={Mine} />);
-        expect(screen.getByTestId('mine')).toContainElement(screen.getByLabelText('Type a message...'));
+        expect(screen.getByTestId('mine')).toContainElement(screen.getByLabelText(W.inputPlaceholder));
     });
 });
 
 test('the box grows with the size the person reads at, and no text refuses that size', async () => {
     answer('useWindowDimensions', () => ({ width: 400, height: 800, scale: 2, fontScale: 1.5 }));
     await render(<AparteChat session={createChatSession({ config: config() })} />);
-    expect(screen.getByLabelText('Type a message...')).toHaveStyle({ maxHeight: 240 });
+    expect(screen.getByLabelText(W.inputPlaceholder)).toHaveStyle({ maxHeight: 240 });
 });
 
 test('nothing is placed on the left or on the right, only at the start and at the end', () => {

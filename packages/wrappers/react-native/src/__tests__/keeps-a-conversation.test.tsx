@@ -3,7 +3,7 @@ import { Activity, StrictMode, useState, type ReactNode } from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { createChatSession, linkConversation, type AparteChatSession, type AparteConversation } from '@aparte/core/logic';
 import { keyValueStorage } from '../index.js';
-import { App, appState, config, killed, managerOn, memory, onDisk, only, say, settle, wait } from './harness.js';
+import { W, App, appState, config, killed, managerOn, memory, onDisk, only, say, settle, wait } from './harness.js';
 
 const talk = (id: string, updatedAt = 1): AparteConversation => ({ id, title: id, createdAt: 1, updatedAt, messages: [] });
 
@@ -102,8 +102,8 @@ describe('a session kept on the phone', () => {
         await render(<App store={disk} id={only(disk)} />);
         await screen.findByText('slow');
         await screen.findByText(/Start/);
-        expect(screen.getByText('This reply was interrupted.')).toBeOnTheScreen();
-        expect(await screen.findByLabelText('Retry')).toBeOnTheScreen();
+        expect(screen.getByText(W.responseInterrupted)).toBeOnTheScreen();
+        expect(await screen.findByLabelText(W.retry)).toBeOnTheScreen();
     });
 
     test('an app that leaves the screen does not stop the reply', async () => {
@@ -117,7 +117,7 @@ describe('a session kept on the phone', () => {
         await appState('background');
         await appState('active');
         await screen.findByText(/End\./);
-        await screen.findByLabelText('Send');
+        await screen.findByLabelText(W.sendButton);
         expect(signals.map(({ aborted }) => aborted)).toEqual([false]);
         expect(session.getMessages().at(-1)).toMatchObject({ status: 'completed' });
         expect(session.getMessages().at(-1)!.interrupted).toBeUndefined();
@@ -171,11 +171,11 @@ describe('a session kept on the phone', () => {
         await say('hi');
         await screen.findByText('End.');
         await settle();
-        await fireEvent.changeText(screen.getByLabelText('Type a message...'), 'half typed');
+        await fireEvent.changeText(screen.getByLabelText(W.inputPlaceholder), 'half typed');
         await act(async () => { flip('hidden'); await wait(20); });
         await act(async () => { flip('visible'); await wait(40); });
         await screen.findByText('End.');
-        expect(screen.getByLabelText('Type a message...')).toHaveDisplayValue('half typed');
+        expect(screen.getByLabelText(W.inputPlaceholder)).toHaveDisplayValue('half typed');
         expect(JSON.parse(store.rows.get('aparte:index')!)).toHaveLength(1);
     });
 
@@ -191,16 +191,16 @@ describe('a session kept on the phone', () => {
         const slow = memory(60, new Map(store.rows));
         let session!: AparteChatSession;
         await render(<App store={slow} id={only(store)} hold={(one) => { session = one; }} />);
-        await fireEvent.changeText(screen.getByLabelText('Type a message...'), 'before');
-        const send = screen.getByLabelText('Send');
+        await fireEvent.changeText(screen.getByLabelText(W.inputPlaceholder), 'before');
+        const send = screen.getByLabelText(W.sendButton);
         await act(async () => { send.props.onClick(); send.props.onClick(); await Promise.resolve(); });
         expect(session.getMessages()).toHaveLength(0);
-        expect(screen.getByLabelText('Type a message...')).toHaveDisplayValue('before');
-        expect(screen.getByLabelText('Send')).toBeDisabled();
+        expect(screen.getByLabelText(W.inputPlaceholder)).toHaveDisplayValue('before');
+        expect(screen.getByLabelText(W.sendButton)).toBeDisabled();
         await waitFor(() => expect(session.getMessages().filter(({ role }) => role === 'user').map(({ content }) => content)).toEqual(['hi', 'before']), { timeout: 3000 });
         expect(screen.getByText('before')).toBeOnTheScreen();
-        expect(screen.getByLabelText('Type a message...')).toHaveDisplayValue('');
-        await screen.findByLabelText('Send');
+        expect(screen.getByLabelText(W.inputPlaceholder)).toHaveDisplayValue('');
+        await screen.findByLabelText(W.sendButton);
         await settle(150);
         expect(session.getMessages().filter(({ content }) => content === 'before')).toHaveLength(1);
     });

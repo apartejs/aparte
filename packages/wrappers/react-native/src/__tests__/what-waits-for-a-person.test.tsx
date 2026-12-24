@@ -5,7 +5,7 @@ import { StyleSheet, Text } from 'react-native';
 import { createScenarioProvider, scenarioSubagentTool, type ScenarioTurn } from '@aparte/provider-scenario';
 import { createChatSession, linkConversation, type AparteChatSession, type AparteLogicConfig, type AparteSegment, type AparteWaitingQuestion } from '@aparte/core/logic';
 import { AparteChat, useChatSession } from '../index.js';
-import { App, config, killed, managerOn, memory, onDisk, only, press, say, settle, toolRow } from './harness.js';
+import { W, asks, row, App, config, killed, managerOn, memory, onDisk, only, press, say, settle, toolRow } from './harness.js';
 
 /** The app opens a second time, on what the first left on the disk. */
 const reopen = async (disk: ReturnType<typeof memory>, onRun: () => void): Promise<void> => {
@@ -20,17 +20,17 @@ test('an approval is refused, then given', async () => {
     await render(<AparteChat session={session} />);
     await say('weather');
     // What the tool will be given is on the screen before the answer.
-    await screen.findByLabelText('Reject');
+    await screen.findByLabelText(W.rejectTool);
     expect(screen.getByText(/"city": "Lille"/)).toBeOnTheScreen();
-    await press('Reject');
-    await screen.findByLabelText('Send');
+    await press(W.rejectTool);
+    await screen.findByLabelText(W.sendButton);
     expect(onRun).toHaveBeenCalledTimes(0);
-    expect(screen.getByText(/^weather\s+Rejected$/)).toBeOnTheScreen();
+    expect(screen.getByText(row('weather', W.toolRejected))).toBeOnTheScreen();
     await say('weather again');
-    await press('Approve');
-    await screen.findByLabelText('Send');
+    await press(W.approveTool);
+    await screen.findByLabelText(W.sendButton);
     expect(onRun).toHaveBeenCalledTimes(1);
-    expect(screen.getByText(/^weather\s+Done$/)).toBeOnTheScreen();
+    expect(screen.getByText(row('weather', W.toolCompleted))).toBeOnTheScreen();
 });
 
 test('the app is killed while it waits: the question comes back, and a yes runs the tool once', async () => {
@@ -39,11 +39,11 @@ test('the app is killed while it waits: the question comes back, and a yes runs 
     await render(<App store={store} bench={{ onRun }} />);
     await settle();
     await say('weather');
-    await screen.findByLabelText('Approve');
+    await screen.findByLabelText(W.approveTool);
     await waitFor(() => expect(onDisk(store)).toContain('awaiting-approval'));
     const disk = killed(store);
     await reopen(disk, onRun);
-    await press('Approve');
+    await press(W.approveTool);
     await screen.findByText('It is 14 °C.');
     expect(onRun).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(onDisk(disk)).toContain('It is 14'));
@@ -60,22 +60,22 @@ test('killed after the yes, before the end: it says the tool may have run, and a
     await render(<AparteChat session={session} />);
     await link.ready;
     await say('weather');
-    await press('Approve');
+    await press(W.approveTool);
     await waitFor(() => expect(onDisk(store)).toContain('"approved":true'));
     const disk = killed(store);
     session.dispose();
     await reopen(disk, never);
-    await screen.findByLabelText('Approve');
-    expect(screen.getByText('It was allowed before the page closed, and may have run already.')).toBeOnTheScreen();
-    await press('Reject');
-    await screen.findByLabelText('Send');
+    await screen.findByLabelText(W.approveTool);
+    expect(screen.getByText(W.approvalMayHaveRun)).toBeOnTheScreen();
+    await press(W.rejectTool);
+    await screen.findByLabelText(W.sendButton);
 });
 
 test('two presses on Approve: one run', async () => {
     const onRun = jest.fn();
     await render(<AparteChat session={createChatSession({ config: config({ onRun }) })} />);
     await say('weather');
-    const approve = await screen.findByLabelText('Approve');
+    const approve = await screen.findByLabelText(W.approveTool);
     await act(async () => { approve.props.onClick?.(); approve.props.onClick?.(); });
     await screen.findByText('It is 14 °C.');
     expect(onRun).toHaveBeenCalledTimes(1);
@@ -86,12 +86,12 @@ test('stop while it waits: no run', async () => {
     const session = createChatSession({ config: config({ onRun }) });
     await render(<AparteChat session={session} />);
     await say('weather');
-    await screen.findByLabelText('Approve');
-    await press('Stop');
-    await screen.findByLabelText('Send');
+    await screen.findByLabelText(W.approveTool);
+    await press(W.stopButton);
+    await screen.findByLabelText(W.sendButton);
     await settle();
     expect(onRun).toHaveBeenCalledTimes(0);
-    expect(screen.queryByLabelText('Approve')).toBeNull();
+    expect(screen.queryByLabelText(W.approveTool)).toBeNull();
     expect(toolRow(session).status).toBe('aborted');
 });
 
@@ -111,7 +111,7 @@ test('a splash drawn before the chat does not lose the question', async () => {
     await link.ready;
     await settle();
     await view.rerender(<AparteChat session={session} />);
-    await press('Approve');
+    await press(W.approveTool);
     await screen.findByText('It is 14 °C.');
     expect(onRun).toHaveBeenCalledTimes(1);
 });
@@ -127,7 +127,7 @@ test('a tool that asks before the chat is drawn waits for it', async () => {
     const view = await render(<Early ready={false} />);
     await settle(60);
     await view.rerender(<Early ready />);
-    await press('Approve');
+    await press(W.approveTool);
     await screen.findByText('It is 14 °C.');
     expect(onRun).toHaveBeenCalledTimes(1);
 });
@@ -136,9 +136,9 @@ test("the app draws a tool's result, and what waits for a yes stays ours", async
     const session = createChatSession({ config: config() });
     await render(<AparteChat session={session} renderSegment={(segment) => (segment.type === 'tool_call' ? <Text>{`sky: ${(segment.structuredResult as { sky: string } | undefined)?.sky}`}</Text> : undefined)} />);
     await say('weather');
-    expect(await screen.findByLabelText('Approve')).toBeOnTheScreen();
+    expect(await screen.findByLabelText(W.approveTool)).toBeOnTheScreen();
     expect(screen.queryByText(/sky:/)).toBeNull();
-    await press('Approve');
+    await press(W.approveTool);
     await screen.findByText('sky: grey');
     // `undefined` for the text: ours.
     await screen.findByText('It is 14 °C.');
@@ -147,7 +147,7 @@ test("the app draws a tool's result, and what waits for a yes stays ours", async
 test('the app draws a whole text itself, once, though ours is cut in blocks', async () => {
     await render(<AparteChat session={createChatSession({ config: config() })} renderSegment={(segment) => (segment.type === 'text' ? <Text>{`[all] ${segment.content}`}</Text> : undefined)} />);
     await say('hi');
-    await screen.findByLabelText('Stop').catch(() => undefined);
+    await screen.findByLabelText(W.stopButton).catch(() => undefined);
     await screen.findByText(/^\[all\] # Hello[\s\S]*End\.$/);
     expect(screen.getAllByText(/^\[all\]/)).toHaveLength(1);
 });
@@ -158,13 +158,13 @@ test("a tool's line says what became of it, and shows nothing raw", async () => 
     const session = createChatSession({ config: chat });
     await render(<AparteChat session={session} />);
     await say('weather');
-    await press('Approve');
+    await press(W.approveTool);
     await screen.findByText('It is 14 °C.');
-    expect(screen.getByText(/^weather\s+Done$/)).toBeOnTheScreen();
+    expect(screen.getByText(row('weather', W.toolCompleted))).toBeOnTheScreen();
     expect(screen.queryByText(/grey|Lille/)).toBeNull();
     chat.registerTool({ name: 'weather', description: 'w', inputSchema: { type: 'object', properties: {} } }, () => Promise.reject(new Error('no such city')));
     await say('weather, broken');
-    expect(await screen.findByText(/^weather\s+Failed$/)).toBeOnTheScreen();
+    expect(await screen.findByText(row('weather', W.toolFailed))).toBeOnTheScreen();
     expect(screen.queryByText(/no such city/)).toBeNull();
     warn.mockRestore();
 });
@@ -181,12 +181,12 @@ test("a sub-agent's call has no row in the thread: it is asked under it, with th
     chat.registerTool(delegate.tool, delegate.handler);
     await render(<AparteChat session={createChatSession({ config: chat })} />);
     await say('go');
-    await screen.findByText('Allow weather for Scout?');
+    await screen.findByText(asks('weather', 'Scout'));
     expect(screen.getByText(/"city": "Nice"/)).toBeOnTheScreen();
-    await press('Approve');
+    await press(W.approveTool);
     await screen.findByText('The scout is back.');
     expect(onRun).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText('Allow weather for Scout?')).toBeNull();
+    expect(screen.queryByText(asks('weather', 'Scout'))).toBeNull();
 });
 
 describe('a call whose id is taken', () => {
@@ -210,9 +210,9 @@ describe('a call whose id is taken', () => {
             ], onRun);
             await render(<AparteChat session={session} {...(renderSegment ? { renderSegment } : {})} />);
             await say('go');
-            await screen.findByText('Allow weather for Scout?');
-            expect(screen.getAllByLabelText('Approve')).toHaveLength(1);
-            await press('Approve');
+            await screen.findByText(asks('weather', 'Scout'));
+            expect(screen.getAllByLabelText(W.approveTool)).toHaveLength(1);
+            await press(W.approveTool);
             await screen.findByText('The scout is back.');
             expect(onRun).toHaveBeenCalledTimes(1);
         });
@@ -222,13 +222,13 @@ describe('a call whose id is taken', () => {
         const session = chatOf([weather('Lille'), 'One.', weather('Nice'), 'Two.']);
         await render(<AparteChat session={session} />);
         await say('go');
-        await press('Approve');
+        await press(W.approveTool);
         await screen.findByText('One.');
-        await screen.findByLabelText('Send');
+        await screen.findByLabelText(W.sendButton);
         await say('again');
         await screen.findByText(/"city": "Nice"/);
-        expect(screen.getAllByLabelText('Approve')).toHaveLength(1);
-        await press('Approve');
+        expect(screen.getAllByLabelText(W.approveTool)).toHaveLength(1);
+        await press(W.approveTool);
         await screen.findByText('Two.');
     });
 });
@@ -244,11 +244,11 @@ test('however much is asked under the thread, it scrolls in its half: the answer
     const session = createChatSession({ config: chat });
     await render(<AparteChat session={session} />);
     await say('go');
-    await screen.findByText('Allow weather for Scout?');
+    await screen.findByText(asks('weather', 'Scout'));
     const asked = screen.getByTestId('aparte-questions');
     expect(asked).toHaveStyle({ flexGrow: 0, flexShrink: 1, maxHeight: '50%' });
-    expect(asked).toContainElement(screen.getByLabelText('Approve'));
-    expect(asked).not.toContainElement(screen.getByLabelText('Stop'));
+    expect(asked).toContainElement(screen.getByLabelText(W.approveTool));
+    expect(asked).not.toContainElement(screen.getByLabelText(W.stopButton));
     session.stop();
     await settle();
     warn.mockRestore();
@@ -258,11 +258,11 @@ test('an approval has a frame while it waits, and its two answers weigh the same
     const session = createChatSession({ config: config() });
     await render(<AparteChat session={session} />);
     await say('weather');
-    const [yes, no] = [await screen.findByLabelText('Approve'), screen.getByLabelText('Reject')];
+    const [yes, no] = [await screen.findByLabelText(W.approveTool), screen.getByLabelText(W.rejectTool)];
     expect(StyleSheet.flatten(yes.props.style as never)).toEqual(StyleSheet.flatten(no.props.style as never));
-    expect(StyleSheet.flatten(within(yes).getByText('Approve').props.style as never)).toEqual(StyleSheet.flatten(within(no).getByText('Reject').props.style as never));
-    await press('Reject');
-    await screen.findByLabelText('Send');
+    expect(StyleSheet.flatten(within(yes).getByText(W.approveTool).props.style as never)).toEqual(StyleSheet.flatten(within(no).getByText(W.rejectTool).props.style as never));
+    await press(W.rejectTool);
+    await screen.findByLabelText(W.sendButton);
 });
 
 describe('a question of a tool', () => {
@@ -283,7 +283,7 @@ describe('a question of a tool', () => {
         await render(<AparteChat session={session} />);
         await say('weather');
         await screen.findByText('Which city?');
-        await press('Skip');
+        await press(W.elicitationSkip);
         await screen.findByText('It is 14 °C.');
         expect(answers).toEqual([{ action: 'decline' }]);
         expect(screen.queryByText('Which city?')).toBeNull();
@@ -297,6 +297,6 @@ describe('a question of a tool', () => {
         await fireEvent.press(await screen.findByText('[mine] Which city?'));
         await screen.findByText('It is 14 °C.');
         expect(answers).toEqual([{ action: 'accept', content: 'lille' }]);
-        expect(screen.queryByLabelText('Skip')).toBeNull();
+        expect(screen.queryByLabelText(W.elicitationSkip)).toBeNull();
     });
 });

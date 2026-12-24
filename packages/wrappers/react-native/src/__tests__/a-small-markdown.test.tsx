@@ -4,7 +4,7 @@ import { Linking, StyleSheet, Text } from 'react-native';
 import { createChatSession } from '@aparte/core/logic';
 import { AparteChat, AparteMarkdown, type AparteMarkdownProps } from '../index.js';
 import * as parse from '../markdown-parse.js';
-import { config, say } from './harness.js';
+import { W, config, say } from './harness.js';
 
 declare const performance: { now(): number };
 
@@ -144,7 +144,7 @@ test("the app's own Markdown is given a block of the text, and whether it is sti
     await render(<AparteChat session={session} markdown={Mine} />);
     await say('hi');
     await screen.findByText('[mine] End.');
-    await screen.findByLabelText('Send');
+    await screen.findByLabelText(W.sendButton);
     expect(given.some(({ streaming }) => streaming)).toBe(true);
     expect(given.at(-1)).toEqual({ text: 'End.', streaming: false });
     expect(screen.getByText('[mine] # Hello')).toBeOnTheScreen();

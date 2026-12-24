@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import { AparteDirectTransport, AparteLogicConfig, createChatSession, type AparteChatSession, type AparteErrorSegment } from '@aparte/core/logic';
 import { createOpenAICompatProvider } from '@aparte/provider-openai-compat';
 import { AparteChat } from '../index.js';
-import { press, say } from './harness.js';
+import { W, press, say } from './harness.js';
 
 declare const TextEncoder: { new(): { encode(text: string): Uint8Array } };
 type Fetch = (url: string, init: { signal?: AbortSignal }) => Promise<unknown>;
@@ -34,7 +34,7 @@ async function unreachable(session: AparteChatSession): Promise<void> {
     expect(await screen.findByRole('alert')).toHaveTextContent(session.config.t('errorUnreachable'));
     expect(codeOf(session)).toBe('NET_ERROR');
     expect(session.can(session.getMessages().at(-1)!.id).retry).toBe(true);
-    expect(await screen.findByLabelText('Retry')).toBeOnTheScreen();
+    expect(await screen.findByLabelText(W.retry)).toBeOnTheScreen();
 }
 
 let warn: jest.SpyInstance;
@@ -44,10 +44,10 @@ afterEach(() => { warn.mockRestore(); });
 test('stop before the headers: a plain Error, and it is still a stop', async () => {
     const session = await chatOn((_url, { signal }) => new Promise((_resolve, reject) => { signal!.addEventListener('abort', () => reject(new Error('fetch failed: The operation was canceled.'))); }));
     await say('hi');
-    await press('Stop');
-    await screen.findByLabelText('Send');
+    await press(W.stopButton);
+    await screen.findByLabelText(W.sendButton);
     expect(screen.queryByRole('alert')).toBeNull();
-    expect(screen.getByText('Stopped')).toBeOnTheScreen();
+    expect(screen.getByText(W.toolStopped)).toBeOnTheScreen();
     expect(session.getMessages().at(-1)).toMatchObject({ interrupted: 'user' });
 });
 
@@ -74,7 +74,7 @@ test('nobody answers, then somebody does', async () => {
     await say('hi');
     await unreachable(session);
     up = true;
-    await fireEvent.press(screen.getByLabelText('Retry'));
+    await fireEvent.press(screen.getByLabelText(W.retry));
     await screen.findByText('Here.');
     await waitFor(() => expect(session.getSnapshot().status).toBe('idle'));
 });
