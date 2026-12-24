@@ -28,6 +28,8 @@ async function clicks(page: Page, target: Locator, times = 2, gap = 110): Promis
     }
 }
 
+/** Two buttons to choose from, or an answer already there that the composer's button submits. */
+type Kind = 'approval' | 'question' | 'ready answer';
 type Asking = { __answers: string[]; __answeredAt: number };
 const answers = (page: Page): Promise<string[]> => page.evaluate(() => (window as unknown as Asking).__answers);
 
@@ -36,7 +38,7 @@ const answers = (page: Page): Promise<string[]> => page.evaluate(() => (window a
  * is answered. Asked of the page's own copy of core, not through a reply: a chat that keeps its
  * conversations writes the answer first, and what is under the second click would depend on the disk.
  */
-async function askTwice(page: Page, kind: 'approval' | 'question'): Promise<void> {
+async function askTwice(page: Page, kind: Kind): Promise<void> {
     await openChat(page);
     await ask(page, kind);
     await expect(page.locator(ASKED)).toHaveText('Read the mail?');
@@ -47,7 +49,7 @@ async function openChat(page: Page): Promise<void> {
     await expect(page.locator('aparte-composer')).toBeVisible();
 }
 
-async function ask(page: Page, kind: 'approval' | 'question'): Promise<void> {
+async function ask(page: Page, kind: Kind): Promise<void> {
     await page.evaluate(async (kind) => {
         const url = performance.getEntriesByType('resource').map((e) => e.name).find((name) => /\/core\/src\/index\.ts(\?|$)/.test(name))!;
         const { requestUserInput } = await import(/* @vite-ignore */ url) as typeof import('@aparte/core');
@@ -57,8 +59,8 @@ async function ask(page: Page, kind: 'approval' | 'question'): Promise<void> {
                 message, target: document.querySelector<HTMLElement>('aparte-composer'),
                 ...(kind === 'approval'
                     ? { kind, options: [{ value: 'yes', label: 'Approve', tone: 'affirm' as const }, { value: 'no', label: 'Reject', tone: 'deny' as const }] }
-                    : { schema: { type: 'enum' as const, options: [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }] } }),
-            }).then((answer) => { given.push(`${message} ${answer.action}`); (window as unknown as Asking).__answeredAt = performance.now(); });
+                    : { schema: kind === 'question' ? { type: 'enum' as const, options: [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }], allowOther: false } : { type: 'boolean' as const, default: true } }),
+            }).then((answer) => { given.push(`${message} ${(answer as { content?: { option?: string } }).content?.option ?? answer.action}`); (window as unknown as Asking).__answeredAt = performance.now(); });
         }
     }, kind);
 }
@@ -76,12 +78,12 @@ for (const gap of [60, 110, 350, 700]) {
         await clicks(page, page.locator(FIRST).first(), 2, gap);
 
         await read(page);
-        expect(await answers(page)).toEqual(['Read the mail? accept']);
+        expect(await answers(page)).toEqual(['Read the mail? yes']);
         await expect(page.locator(ASKED)).toHaveText('Wire the money?');
 
         // And a person who has read it answers it with one click.
         await clicks(page, page.locator(FIRST).first(), 1);
-        await expect.poll(() => answers(page)).toEqual(['Read the mail? accept', 'Wire the money? accept']);
+        await expect.poll(() => answers(page)).toEqual(['Read the mail? yes', 'Wire the money? yes']);
     });
 }
 
@@ -91,6 +93,60 @@ test('a double click on an answer does not answer the next question', async ({ p
     await clicks(page, page.locator(FIRST).first());
     await read(page);
     expect(await answers(page)).toEqual(['Read the mail? accept']);
+});
+
+for (const gap of [110, 350, 700]) {
+    test(`a double click on Submit does not submit the next question (${gap} ms)`, async ({ page }) => {
+        await askTwice(page, 'ready answer');
+        const submit = page.locator('aparte-composer-send[data-act="submit"] button');
+        await read(page);
+        await clicks(page, submit, 2, gap);
+        await read(page);
+        expect(await answers(page)).toEqual(['Read the mail? accept']);
+        await expect(page.locator(ASKED)).toHaveText('Wire the money?');
+        await submit.click();
+        await expect.poll(() => answers(page)).toHaveLength(2);
+    });
+}
+
+test('the end of a double click on an answer does not stop the reply', async ({ page }) => {
+    await installLlmMock(page, { scenario: 'slow', delayMs: 4000 });
+    const chat = new ChatPage(page);
+    await openChat(page);
+    await chat.waitUngated();
+    // Sent from the keyboard: the button has not been pressed yet, in this chat.
+    for (const text of ['hello', 'and then?']) {
+        await expect(chat.sendAct).toHaveAttribute('data-act', 'send', { timeout: 15_000 });
+        await chat.editor.fill(text);
+        await chat.editor.press('Enter');
+        await expect(chat.sendAct).toHaveAttribute('data-act', 'stop');
+    }
+    const stop = (await chat.sendButton.boundingBox())!;
+    await ask(page, 'question');
+    // The option covers the place the composer's button comes back to, as a narrow window has it.
+    await page.addStyleTag({ content: '.aparte-elic-option--command:first-of-type { position: fixed; inset: 0; z-index: 9999; }' });
+    await page.locator(FIRST).first().press('Enter');
+    await expect(page.locator(ASKED)).toHaveText('Wire the money?');
+    await read(page);
+
+    await page.mouse.move(stop.x + stop.width / 2, stop.y + stop.height / 2);
+    await page.mouse.down({ clickCount: 1 });
+    await page.mouse.up({ clickCount: 1 });
+    await expect(page.locator(ASKED)).toHaveCount(0);
+    await page.mouse.down({ clickCount: 2 });
+    await page.mouse.up({ clickCount: 2 });
+
+    await expect(chat.bubbles('assistant')).toHaveCount(2);
+    await expect(chat.lastReply).toContainText(MOCK_REPLY_MARK);
+});
+
+test('after a double click on Approve, Escape still refuses the next question', async ({ page }) => {
+    await askTwice(page, 'approval');
+    await read(page);
+    await clicks(page, page.locator(FIRST).first());
+    await read(page);
+    await page.keyboard.press('Escape');
+    await expect.poll(() => answers(page)).toEqual(['Read the mail? yes', 'Wire the money? no']);
 });
 
 test('a double click on Skip does not skip the next question', async ({ page }) => {
@@ -120,7 +176,7 @@ test('a click made too early is the only one lost', async ({ page }) => {
     await read(page);
     // The second question is there, a click comes at once, and the person clicks again and again.
     await clicks(page, page.locator(FIRST).first(), 5, 200);
-    await expect.poll(() => answers(page)).toEqual(['Read the mail? accept', 'Wire the money? accept']);
+    await expect.poll(() => answers(page)).toEqual(['Read the mail? yes', 'Wire the money? yes']);
 });
 
 test('the keyboard and a screen reader answer a question at once', async ({ page }) => {

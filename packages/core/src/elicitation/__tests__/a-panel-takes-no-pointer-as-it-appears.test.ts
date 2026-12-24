@@ -23,16 +23,25 @@ describe.each([['an approval', approval, '.aparte-approval-option'], ['a questio
         panel.onSettle(settled as never);
         document.body.append(panel.el);
         const option = panel.el.querySelector<HTMLElement>(first)!;
-        return { panel, settled, click: (detail: number) => option.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail })) };
+        const send = (target: Element, type: string, detail: number) => target.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, detail }));
+        return { panel, settled, click: (detail: number) => send(option, 'click', detail), press: (type: string, detail: number) => send(panel.el, type, detail) };
     };
 
     it('takes no pointer for half a second, then takes it', () => {
         const { panel } = mount();
-        expect(panel.el.style.pointerEvents).toBe('none');
+        const held = () => Array.from(panel.el.children, (part) => (part as HTMLElement).style.pointerEvents);
+        expect(new Set(held())).toEqual(new Set(['none']));
         vi.advanceTimersByTime(499);
-        expect(panel.el.style.pointerEvents).toBe('none');
+        expect(new Set(held())).toEqual(new Set(['none']));
         vi.advanceTimersByTime(1);
-        expect(panel.el.style.pointerEvents).toBe('');
+        expect(new Set(held())).toEqual(new Set(['']));
+    });
+
+    it('keeps the focus where opening it put it, under an early press', () => {
+        const { press } = mount();
+        expect(press('mousedown', 2), 'the browser moves the focus unless the press is prevented').toBe(false);
+        vi.advanceTimersByTime(500);
+        expect(press('mousedown', 1)).toBe(true);
     });
 
     it('answers the keyboard and a screen reader at once: a click with no count', () => {
@@ -49,5 +58,13 @@ describe.each([['an approval', approval, '.aparte-approval-option'], ['a questio
         // Only that one: a person who goes on clicking is on this panel now.
         click(3);
         expect(settled).toHaveBeenCalledTimes(1);
+    });
+
+    it('is not taken in by a series whose second click came early', () => {
+        const { settled, click, press } = mount();
+        press('click', 2);
+        vi.advanceTimersByTime(600);
+        click(3);
+        expect(settled).not.toHaveBeenCalled();
     });
 });

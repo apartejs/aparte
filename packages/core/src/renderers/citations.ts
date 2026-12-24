@@ -127,38 +127,27 @@ interface Read { text: string; before: Uint32Array }
 /** Read `markdown` once, for all its citations. A code span shows what it holds, `<` included. */
 function read(markdown: string): Read {
     const source = markdown.replace(/^ {0,3}(?:`{3,}|~{3,})[^\n]*$/gm, blank);
-    // A run of backticks closes at the next one of its length: found from the end, in one pass.
-    const next = new Map<number, number>();
-    const runs = Array.from(source.matchAll(/`+/g), (m) => ({ from: m.index, to: m.index + m[0].length, close: -1 }));
-    for (let i = runs.length - 1; i >= 0; i--) {
-        const run = runs[i]!;
-        run.close = next.get(run.to - run.from) ?? -1;
-        next.set(run.to - run.from, i);
-    }
-    const spans: Array<[number, number]> = [];
-    for (let i = 0; i < runs.length; i++) {
-        const { to, close } = runs[i]!;
-        if (close < 0) continue;
-        spans.push([to, runs[close]!.from]);
-        i = close;
-    }
-    /** `under` with what `over` says of the code spans. */
-    const lay = (under: string, over: (from: number, to: number) => string): string => {
-        let out = '';
-        let at = 0;
-        for (const [from, to] of spans) { out += under.slice(at, from) + over(from, to); at = to; }
-        return out + under.slice(at);
-    };
-    const drawn = lay(shown(lay(source, (from, to) => ' '.repeat(to - from))), (from, to) => source.slice(from, to));
-    let text = '';
+    let prose = '';
+    let code = '';
     let at = 0;
+    // A run of backticks closes at the next one of its length in the same paragraph; one that never
+    // does is taken whole, and an escaped one is a character like another.
+    for (const m of source.matchAll(/\\[\\`]|(`+)([^`](?:(?:(?!\n[ \t]*\n)[^])*?[^`])?)\1(?!`)|`+/g)) {
+        const outside = source.slice(at, m.index);
+        const ticks = blank(m[1] ?? '');
+        prose += outside + blank(m[0]);
+        code += blank(outside) + (m[2] ? ticks + m[2] + ticks : blank(m[0]));
+        at = m.index + m[0].length;
+    }
+    prose = shown(prose + source.slice(at));
+    let text = '';
     const before = new Uint32Array(markdown.length + 1);
-    for (const ch of drawn) {
-        // An offset in the middle of a pair is before it.
-        if (ch.length > 1) before[at + 1] = text.length;
-        if (WORD.test(ch)) text += ch;
-        at += ch.length;
-        before[at] = text.length;
+    for (let i = 0; i <= markdown.length; i++) {
+        before[i] = text.length;
+        for (const layer of [prose, code]) {
+            const ch = String.fromCodePoint(layer.codePointAt(i) ?? 32);
+            if (WORD.test(ch)) text += ch;
+        }
     }
     return { text, before };
 }

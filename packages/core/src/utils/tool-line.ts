@@ -35,7 +35,7 @@ export function toolLineOf(segment: AparteToolCallSegment, config: AparteConfig)
  * A field as the row and the question write it: trimmed text, its hidden characters spelled out
  * (the model chose what it reads); `''` for anything else.
  */
-const textOf = (value: unknown): string => (typeof value === 'string' ? showHidden(value.trim()) : '');
+const textOf = (value: unknown): string => (typeof value === 'string' ? showHidden(value.trim(), true) : '');
 
 /**
  * The name a call goes by: the label its display declares (`registerToolDisplay`), else the

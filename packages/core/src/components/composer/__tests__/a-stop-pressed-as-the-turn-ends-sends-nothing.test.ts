@@ -117,6 +117,31 @@ describe('a double click on a button that turns under it', () => {
         expect(sent).toEqual(['next question']);
     });
 
+    it('begun elsewhere, on an answer that left this button in its place, means nothing here', async () => {
+        const { button } = await mount();
+        const stopped = vi.fn();
+        window.addEventListener('aparte-abort', stopped, { signal: test.signal });
+        start();
+        press(button, 2);
+        expect(stopped).not.toHaveBeenCalled();
+    });
+
+    it('does not answer the next question: the button is held as it opens', async () => {
+        const { composer } = await mount();
+        const box = document.querySelector<HTMLElement>('.aparte-send-box')!;
+        const ask = () => composer.showPanel(document.createElement('div'), { submitEnabled: true, mode: 'submit', onSubmit: () => {} });
+        ask();
+        expect(box.style.pointerEvents).toBe('none');
+        await vi.waitFor(() => expect(box.style.pointerEvents).toBe(''));
+        // More to write in the same question is not another one.
+        composer.setPanelSubmitEnabled(false, 'submit');
+        composer.setPanelSubmitEnabled(true, 'submit');
+        expect(box.style.pointerEvents).toBe('');
+        composer.hidePanel();
+        ask();
+        expect(box.style.pointerEvents).toBe('none');
+    });
+
     it('answers a question, and leaves the reply it lets go on alone', async () => {
         const { composer, button } = await mount();
         const stopped = vi.fn();

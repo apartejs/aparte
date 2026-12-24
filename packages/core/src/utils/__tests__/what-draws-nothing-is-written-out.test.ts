@@ -17,6 +17,12 @@ describe('showHidden', () => {
         ['a control character', 'a\u0007b\u009bc\u007f', 'a\\u0007b\\u009Bc\\u007F'],
         ['text hidden in tag characters', 'ok\u{E0072}\u{E006D}', 'ok\\uDB40\\uDC72\\uDB40\\uDC6D'],
         ['a carriage return alone', 'echo ok\rrm', 'echo ok\\u000Drm'],
+        ['joiners that join nothing', 'Paris\u200c\u200d\u200c', 'Paris\\u200C\\u200D\\u200C'],
+        ['a joiner in a Latin word', 'bank.com\u200d.evil.test', 'bank.com\\u200D.evil.test'],
+        ['a selector after a letter, and a second one after an emoji', 'a\ufe0f ❤\ufe0f\ufe0f', 'a\\uFE0F ❤\ufe0f\\uFE0F'],
+        ['a hole of unusual spaces', 'echo hello \u00a0 \u00a0 \u00a0; rm', 'echo hello \\u00A0 \\u00A0 \u00a0; rm'],
+        ['the thinnest space, and a line separator', 'a\u200ab\u2028c', 'a\\u200Ab\\u2028c'],
+        ['a direction mark that turns an amount around', '\u200f100 000 5', '\\u200F100 000 5'],
     ])('writes %s', (_, text, shown) => {
         expect(showHidden(text)).toBe(shown);
         // What it wrote is plain text: a second pass changes nothing.
@@ -28,10 +34,31 @@ describe('showHidden', () => {
         ['emoji, a skin tone, a family, a flag', '👋🏽 👨‍👩‍👧 ❤️ 🇫🇷 1️⃣'],
         ['the flag of Scotland, spelt with tag characters', '🏴\u{E0067}\u{E0062}\u{E0073}\u{E0063}\u{E0074}\u{E007F}'],
         ['scripts written with joiners', 'می‌خواهم क्‍ष'],
+        ['a chillu that ends a word, before a quote', '"ന്\u200d"'],
         ['a right-to-left word and an accent on its own', 'שלום e\u0301'],
-        ['spaces of other scripts', 'a\u00a0b\u3000c'],
+        ['a direction mark beside a right-to-left letter', 'שלום\u200f! \u200eسلام'],
+        ['spaces of other scripts', 'a\u00a0b\u3000\u3000c 1\u202f234'],
+        ['a name written with its own variant of a character', '葛\u{E0100}城 ᠠ\u180b'],
     ])('leaves %s as they are', (_, text) => {
         expect(showHidden(text)).toBe(text);
+    });
+});
+
+describe('showHidden, in the app\'s own words', () => {
+    // What `Intl` writes: a date and an amount in Arabic and in Hebrew hold direction marks.
+    it.each([
+        ['a date in Arabic', new Intl.DateTimeFormat('ar-EG', { timeZone: 'UTC' }).format(0)],
+        ['an amount in Hebrew', `Pay ${new Intl.NumberFormat('he', { style: 'currency', currency: 'ILS' }).format(-1200)} now`],
+        ['an amount in Arabic', new Intl.NumberFormat('ar-SA', { style: 'currency', currency: 'SAR' }).format(1200)],
+        ['a value a translation library set apart', 'Open \u2068notes.md\u2069?'],
+    ])('leaves %s as it is', (_, text) => {
+        expect(showHidden(text, true)).toBe(text);
+    });
+
+    it('still writes what turns a text around', () => {
+        expect(showHidden('invoice_\u202efdp.exe', true)).toBe('invoice_\\u202Efdp.exe');
+        expect(showHidden('\u2067a\u2069', true)).toBe('\\u2067a\u2069');
+        expect(showHidden('\u2068\u200fpdf.\u200fexe\u2069', true)).toBe('\\u2068\u200fpdf.\u200fexe\u2069');
     });
 });
 

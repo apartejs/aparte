@@ -599,7 +599,7 @@ export function buildElicitationPanel(
     _relabels = relabels;
     try {
         const built = buildPanel(message, schema, onChange);
-        holdPointer(built.el);
+        holdPointer(built.el, built.el.children);
         return { ...built, relabel: () => { for (const fn of relabels) fn(); } };
     } finally {
         _relabels = outer;

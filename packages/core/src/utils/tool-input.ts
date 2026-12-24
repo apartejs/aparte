@@ -24,25 +24,24 @@ import { showHidden } from './hidden-text.js';
  * `textContent` or an escaped interpolation, because the arguments are model-authored.
  */
 export function describeToolInput(input: unknown, format?: (input: Record<string, unknown>) => string): string {
-    return showHidden(written(input, format));
-}
-
-function written(input: unknown, format?: (input: Record<string, unknown>) => string): string {
     const isObject = typeof input === 'object';
     if (input == null || (isObject && Object.keys(input).length === 0)) return '';
-    // A host's own reading of its tool's arguments (`registerToolInputFormatter`); one that
-    // throws, or returns something other than text, falls back to what the model sent.
-    if (format && isObject) {
+    // A host's own reading of its tool's arguments (`registerToolInputFormatter`), written for an
+    // object. One that throws, or returns no text to read, falls back to what the model sent; `''` is
+    // the host saying "show none".
+    if (format && isObject && !Array.isArray(input)) {
         try {
             const text = format(input as Record<string, unknown>);
-            if (typeof text === 'string') return text;
+            if (text === '' || (typeof text === 'string' && text.trim())) return showHidden(text, true);
         } catch { /* the JSON below */ }
     }
+    let json: string;
     try {
-        return JSON.stringify(input, null, 2);
+        json = JSON.stringify(input, null, 2);
     } catch {
-        return onOneLine(input);
+        json = onOneLine(input);
     }
+    return showHidden(json);
 }
 
 /**
@@ -55,23 +54,24 @@ function onOneLine(input: unknown): string {
     let out = '';
     /** The objects being written: what a value inside them may not be again. */
     const open = new Set<unknown>();
-    /** What is left to write, last first: text as it is, a value, or the end of an object. */
-    const left: Array<string | { value: unknown } | { end: unknown }> = [{ value: input }];
-    for (let next = left.pop(); next !== undefined; next = left.pop()) {
-        if (typeof next === 'string') { out += next; continue; }
-        if ('end' in next) { open.delete(next.end); continue; }
-        const { value } = next;
-        if (value === null || typeof value !== 'object') { out += typeof value === 'string' ? JSON.stringify(value) : String(value); continue; }
-        if (open.has(value)) { out += '"[circular]"'; continue; }
-        open.add(value);
-        const list = Array.isArray(value);
-        const entries = Object.entries(value);
-        out += list ? '[' : '{';
-        left.push({ end: value }, list ? ']' : '}');
-        for (let i = entries.length - 1; i >= 0; i--) {
-            const [key, item] = entries[i]!;
-            left.push({ value: item }, (i ? ',' : '') + (list ? '' : `${JSON.stringify(key)}:`));
+    /** What is left to write, last first. */
+    const left: Array<() => void> = [];
+    const write = (value: unknown): void => {
+        if (typeof value === 'string') out += JSON.stringify(value);
+        else if (value === null || typeof value !== 'object') out += String(value);
+        else if (open.has(value)) out += '"[circular]"';
+        else {
+            const list = Array.isArray(value);
+            open.add(value);
+            out += list ? '[' : '{';
+            left.push(() => { open.delete(value); out += list ? ']' : '}'; });
+            Object.entries(value).reverse().forEach(([key, item], i, all) => left.push(() => {
+                out += (i < all.length - 1 ? ',' : '') + (list ? '' : `${JSON.stringify(key)}:`);
+                write(item);
+            }));
         }
-    }
+    };
+    write(input);
+    for (let next = left.pop(); next; next = left.pop()) next();
     return out;
 }

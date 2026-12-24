@@ -22,7 +22,7 @@
  */
 import { aparteGlobalConfig, type AparteConfig } from '../../config/index.js';
 import { escapeAttr, escapeHtml } from '../../utils/escape.js';
-import { DRAWS_NOTHING, SUBDIVISION_FLAG } from '../../utils/hidden-text.js';
+import { DRAWS_NOTHING, joinerBelongs, JOINERS, SUBDIVISION_FLAG } from '../../utils/hidden-text.js';
 
 /** The language the block is written in. */
 export const SUGGESTIONS_BLOCK_LANGUAGE = 'suggestions';
@@ -37,53 +37,6 @@ const SPACES = /[\p{Z}\s]+/gu;
  * in a row, three of them spacing).
  */
 const OVERPRINTS = /(?:^| )\p{M}|\p{Mn}{5,}/u;
-const JOINERS = new Set(['\u200C', '\u200D', '\uFE0E', '\uFE0F']);
-const KEYCAP_BASE = /^[0-9#*]$/;
-const EMOJI = /^\p{Emoji}$/u;
-const PICTOGRAPH = /^\p{Extended_Pictographic}$/u;
-const EMOJI_MODIFIER = /^\p{Emoji_Modifier}$/u;
-/** The scripts that are written with a joiner or a non-joiner inside a word. */
-const SHAPES_WITH_JOINERS = /^[\p{scx=Arab}\p{scx=Syrc}\p{scx=Thaa}\p{scx=Nkoo}\p{scx=Adlm}\p{scx=Rohg}\p{scx=Mong}\p{scx=Deva}\p{scx=Beng}\p{scx=Guru}\p{scx=Gujr}\p{scx=Orya}\p{scx=Taml}\p{scx=Telu}\p{scx=Knda}\p{scx=Mlym}\p{scx=Sinh}\p{scx=Mymr}\p{scx=Khmr}]$/u;
-/** A virama: the sign that ends a consonant, after which a joiner may close the word (the Malayalam chillu). */
-const VIRAMA = /^[\u094D\u09CD\u0A4D\u0ACD\u0B4D\u0BCD\u0C4D\u0CCD\u0D4D\u0DCA\u1039\u17D2]$/;
-
-/**
- * True when every joiner and variation selector of `label` sits where a reader sees what it does.
- * Anywhere else it draws nothing, and four invisible symbols between the letters of an ordinary
- * label carry a message the person never sees and the chip sends.
- *
- * - A variation selector follows an emoji (and after a digit, `#` or `*` only to make a keycap).
- * - A zero-width joiner sits inside an emoji sequence: a pictograph (or its skin tone, or the
- *   selector that follows one) before it and a pictograph after it.
- * - Either joiner otherwise sits between two letters of a script that is written with them
- *   (Arabic, Persian, the Indic scripts, Sinhala, Myanmar, Khmer…), or ends a word after a virama.
- *   In a Latin, Greek, Cyrillic or CJK label it draws nothing, so it is refused.
- *
- * What stays: in a script that uses a joiner, one is still invisible to a reader who does not read
- * that script. The 100-character cap on a label bounds it.
- */
-function joinersBelong(label: string): boolean {
-    const cps = Array.from(label);
-    for (let i = 0; i < cps.length; i++) {
-        const c = cps[i]!;
-        if (!JOINERS.has(c)) continue;
-        const prev = cps[i - 1] ?? '';
-        const next = cps[i + 1] ?? '';
-        if (c === '\uFE0E' || c === '\uFE0F') {
-            if (KEYCAP_BASE.test(prev)) { if (c !== '\uFE0F' || next !== '\u20E3') return false; }
-            else if (!EMOJI.test(prev)) return false;
-            continue;
-        }
-        if (c === '\u200D') {
-            const base = prev === '\uFE0F' ? (cps[i - 2] ?? '') : prev;
-            if ((PICTOGRAPH.test(base) || EMOJI_MODIFIER.test(base)) && PICTOGRAPH.test(next)) continue;
-        }
-        if (SHAPES_WITH_JOINERS.test(prev) && (SHAPES_WITH_JOINERS.test(next) || (VIRAMA.test(prev) && (next === '' || next === ' ')))) continue;
-        return false;
-    }
-    return true;
-}
-
 /** The longest label a chip shows. A longer one is a paragraph, and the click would send all of it. */
 const MAX_LABEL = 100;
 
@@ -100,7 +53,7 @@ export function visibleReply(reply: Reply): string | null {
     // The three tag-sequence flags are read as the flag they draw, before the tag characters are refused.
     const drawn = label.replace(SUBDIVISION_FLAG, '\u{1F3F4}');
     if (DRAWS_NOTHING.test(drawn)) return null;
-    if (OVERPRINTS.test(drawn) || !joinersBelong(drawn)) return null;
+    if (OVERPRINTS.test(drawn) || Array.from(drawn.matchAll(JOINERS)).some((m) => !joinerBelongs(drawn, m.index))) return null;
     return label;
 }
 

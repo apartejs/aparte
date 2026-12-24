@@ -115,7 +115,7 @@ function addRetract(panelEl: HTMLElement, corner: HTMLElement, cfg: AparteConfig
     reveal.addEventListener('click', () => {
         panelEl.removeAttribute('data-collapsed');
         // It appears again, under the pointer that asked for it.
-        holdPointer(panelEl);
+        holdPointer(panelEl, panelEl.children);
         onToggle();
         reopen();
     });

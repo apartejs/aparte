@@ -58,5 +58,12 @@ describe('describeToolInput', () => {
         const format = (input: Record<string, unknown>) => `the command ${String(input['command'])}`;
         expect(describeToolInput({ command: 'ls' }, format)).toBe('the command ls');
         expect(describeToolInput('ls', format)).toBe('"ls"');
+        expect(describeToolInput(['ls'], format)).toBe('[\n  "ls"\n]');
+    });
+
+    it('takes a blank reading for no reading: only `\'\'` is the app showing none', () => {
+        const format = (input: Record<string, unknown>) => String(input['command']);
+        expect(describeToolInput({ command: ' \n ' }, format)).toBe('{\n  "command": " \\n "\n}');
+        expect(describeToolInput({ command: 'ls' }, () => '')).toBe('');
     });
 });

@@ -68,7 +68,6 @@ export function buildApprovalPanel(
 ): BuiltApprovalPanel {
     const cfg = contextConfig();
     const panel = el('div', 'aparte-elic-panel aparte-approval-panel');
-    holdPointer(panel);
     // Everything but the corner goes in a body that SCROLLS, as the question panel's does.
     // The panel is capped at half the viewport and does not scroll itself, so with the
     // parts as its direct flex children the arguments — the shrinkable one — were what
@@ -77,7 +76,8 @@ export function buildApprovalPanel(
     const body = el('div', 'aparte-elic-body');
     panel.appendChild(body);
 
-    const askText = (): string => (typeof message === 'function' ? message() : message);
+    // Whoever asks: core's own question has spelled out what cannot be seen, one from the app has not.
+    const askText = (): string => showHidden(typeof message === 'function' ? message() : message, true);
     // `textContent`, never innerHTML: the message names a tool the MODEL chose and can
     // carry its arguments. The string arm of a render hook is a model-to-DOM XSS.
     const ask = askText() ? Object.assign(el('p', 'aparte-elic-message', askText()), { dir: 'auto' }) : null;
@@ -105,8 +105,7 @@ export function buildApprovalPanel(
         argsLabel = el('div', 'aparte-approval-args-label', cfg.t('approvalArgsLabel'));
         argsLabel.id = 'aparte-approval-args-' + (++labelSeq);
         const pre = el('pre', 'aparte-approval-args');
-        // Core's own question has done it already; one that comes from the app has not.
-        pre.textContent = showHidden(details);
+        pre.textContent = showHidden(details, true);
         pre.setAttribute('role', 'group');
         pre.setAttribute('aria-labelledby', argsLabel.id);
         // The block scrolls, and in WebKit a scrollable box that is not focusable
@@ -159,7 +158,7 @@ export function buildApprovalPanel(
      * command" can say `git status` under it and "Always allow any git command" can
      * say `git *`, which is the whole difference between the two.
      */
-    const bodyOf = (option: AparteApprovalOption): HTMLElement => optionBody(textOf(option), descriptionOf(option));
+    const bodyOf = (option: AparteApprovalOption): HTMLElement => optionBody(showHidden(textOf(option), true), showHidden(descriptionOf(option) ?? '', true) || undefined);
     /*
      * The button recipe, and nothing else. An option used to carry a 2px coloured edge
      * down its inline start — green for affirm, red for deny — and that was custom CSS
@@ -210,6 +209,7 @@ export function buildApprovalPanel(
     }
 
     const typed = (): string => instruction?.value.trim() ?? '';
+    holdPointer(panel, panel.children);
 
     return {
         el: panel,

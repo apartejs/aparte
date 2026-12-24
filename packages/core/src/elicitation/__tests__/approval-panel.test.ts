@@ -203,6 +203,13 @@ describe('buildApprovalPanel — the arguments under the question', () => {
         expect(panel.el.querySelector('.aparte-approval-args')!.textContent).toBe('invoice_\\u202Efdp.exe\n--force');
     });
 
+    it('writes it out in the question and in an option too', () => {
+        const panel = buildApprovalPanel('Open a\u202Eb?', [{ value: 'yes', label: 'Always\u200b', description: 'open a\u202Eb' }], NOOP);
+        expect(panel.el.querySelector('.aparte-elic-message')!.textContent).toBe('Open a\\u202Eb?');
+        expect(panel.el.querySelector('.aparte-elic-option-title')!.textContent).toBe('Always\\u200B');
+        expect(panel.el.querySelector('.aparte-elic-option-desc')!.textContent).toBe('open a\\u202Eb');
+    });
+
     it('is named, and the name follows a language switch', () => {
         const panel = buildApprovalPanel('Run delete_file?', OPTIONS, NOOP, JSON_ARGS);
         const label = panel.el.querySelector<HTMLElement>('.aparte-approval-args-label')!;

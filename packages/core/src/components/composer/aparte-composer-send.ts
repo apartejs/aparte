@@ -3,6 +3,7 @@ import type { AparteComposer, AparteComposerPanelMode } from './aparte-composer.
 import { mountButton, releaseRoles, type RoleHandle } from '../../roles/index.js';
 import { subscribeConfigChange } from '../../config/config-subscribe.js';
 import { deferHydrationOf } from '../../interop/defer-hydration.js';
+import { holdPointer } from '../../elicitation/hold-pointer.js';
 
 /**
  * Submit button primitive for `<aparte-composer>`.
@@ -91,16 +92,21 @@ export class AparteComposerSend extends HTMLElement {
      *
      * The clicks of one series, a double click and more, all mean what the first one did: the
      * button turns from Send to Stop and back under them, and the second half of a pair sent the
-     * draft, or cut the reply it had just asked for.
+     * draft, or cut the reply it had just asked for. A series begun elsewhere, on an answer that left
+     * this button in its place, means nothing here.
      */
     private _pressedAct: string | null = null;
     private _meant: string | null = null;
     /** Which click of its series this one is; 0 for the keyboard, and once the click is over. */
     private _click = 0;
+    private _clickedAt = 0;
     private _onPress = (): void => { this._pressedAct = this.getAttribute('data-act'); };
     private _onClick = (e: MouseEvent): void => {
         this._click = e.detail;
         if (e.detail < 2) { this._meant = this._pressedAct; this._pressedAct = null; }
+        // No system waits a second for the next click of a series: this one did not begin here.
+        else if (e.timeStamp - this._clickedAt > 1000) this._meant = '';
+        this._clickedAt = e.timeStamp;
         setTimeout(() => { this._click = 0; }, 0);
     };
 
@@ -140,7 +146,13 @@ export class AparteComposerSend extends HTMLElement {
             root._on('streaming-change', sync),
             root._on('attachments-change', sync),
             root._on('stop-label-change', sync),
-            root._on('panel-change', (payload) => { this._panel = payload; this._sync(); }),
+            root._on('panel-change', (payload) => {
+                // A question has just opened, and this button is its answer: held as the panel is,
+                // under a pointer that was on Stop, or on Submit for the question before.
+                if (payload.active && !this._panel?.active) holdPointer(this._box!);
+                this._panel = payload;
+                this._sync();
+            }),
             // A new icon set, another language.
             subscribeConfigChange(this, sync),
         );
@@ -178,7 +190,7 @@ export class AparteComposerSend extends HTMLElement {
         const act = this.getAttribute('data-act');
         // Not what the person pressed: a reply ended under the press, or this is the rest of a
         // double click. A third press on what is now Stop is somebody who wants it to stop.
-        if (this._click && this._meant && this._meant !== act && !(act === 'stop' && this._click > 2)) return;
+        if (this._click && this._meant !== null && this._meant !== act && !(act === 'stop' && this._click > 2)) return;
         this._getRoot()?.submit();
     };
 }
