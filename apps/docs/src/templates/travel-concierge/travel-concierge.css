@@ -207,13 +207,13 @@
 }
 
 .tc-stay__calendar {
+    --aparte-icon-size: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--aparte-space-1);
     color: var(--aparte-success-ink);
     font-size: var(--aparte-font-size-xs);
     font-weight: var(--aparte-font-weight-medium);
-}
-
-.tc-stay__calendar::before {
-    content: "✓ ";
 }
 
 .tc-saved {
