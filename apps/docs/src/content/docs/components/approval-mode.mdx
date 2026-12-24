@@ -135,8 +135,8 @@ Write the test tight: `git log; rm -rf .` starts with `git log` too.
 
 The yes holds in the conversation it was given in, a reply that goes on out of sight included, and never in
 another. It is kept in memory: after a reload, everything is asked again. In *Plan* it counts for nothing, and a
-call that may have run before the page closed is always asked about. `approval.grants` lists what was allowed
-(`{ conversationId, tool, covers }`), for a settings screen, and `approval.forget(conversationId)` takes it back; with no argument, everywhere.
+call that may have run before the page closed is always asked about. `approval.grants` lists what was allowed,
+each an `ApprovalGrant` (`{ conversationId, tool, covers }`), for a settings screen, and `approval.forget(conversationId)` takes it back; with no argument, everywhere.
 
 A chat that keeps no [conversations](/guides/conversation-persistence/) offers no third answer, and says so in
 the console: nothing would say when "this conversation" ends. Nor does the plugin offer "always": that one

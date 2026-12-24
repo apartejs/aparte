@@ -414,8 +414,8 @@ each call before anyone is asked: `allow` runs it, `ask` asks the person as
 know from agent apps — plan, ask, auto-edit, auto — with a switch in the composer's toolbar, are
 [`@aparte/plugin-approval`](/components/approval-mode/).
 
-A ruling that asks may also offer a yes that covers more than the call. Each of its `scopes` is an answer of
-its own, between yes and no, and `granted` is told which one the person took. Core keeps none of it: your
+A ruling that asks may also offer a yes that covers more than the call. Each of its `scopes`
+(`AparteApprovalScope`: an `id`, a `label`, a `description`) is an answer of its own, between yes and no, and `granted` is told which one the person took. Core keeps none of it: your
 policy answers `allow` from then on.
 
 ```ts
