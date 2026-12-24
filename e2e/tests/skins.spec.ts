@@ -36,11 +36,41 @@ const colour = (page: Page, selector: string, name: string): Promise<string> => 
 /** Red, green and blue of a drawn colour, from 0 to 255. */
 const channels = (drawn: string): number[] => (drawn.match(/[\d.]+/g) ?? []).slice(0, 3).map((n) => Number(n) * (/^color/.test(drawn) ? 255 : 1));
 
-test('a light-only skin stays light on a dark machine', async ({ page }) => {
+/** How far apart two colours are to the eye, as WCAG counts it. */
+const contrast = (one: string, other: string): number => {
+    const light = (drawn: string): number => {
+        const [r, g, b] = channels(drawn).map((c) => c / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    };
+    const [low, high] = [light(one), light(other)].sort((a, b) => a - b);
+    return (high! + 0.05) / (low! + 0.05);
+};
+
+test('a light-only skin with the light theme beside it is read on a dark machine, inks included', async ({ page }) => {
+    await show(page, '<aparte-chat></aparte-chat>', { html: 'data-aparte-skin="paper" data-aparte-theme="light"' });
+    const ground = await colour(page, 'aparte-chat', '--aparte-surface-1');
+    expect(ground).toBe('rgb(255, 255, 255)');
+    for (const ink of ['--aparte-link-color', '--aparte-success-ink', '--aparte-error-ink', '--aparte-secondary-ink', '--aparte-text-muted']) {
+        const drawn = await page.evaluate((name) => {
+            const probe = document.querySelector('aparte-chat')!.appendChild(document.createElement('canvas'));
+            probe.style.color = `var(${name})`;
+            const pen = probe.getContext('2d')!;
+            pen.fillStyle = getComputedStyle(probe).color;
+            pen.fillRect(0, 0, 1, 1);
+            const [r, g, b] = pen.getImageData(0, 0, 1, 1).data;
+            probe.remove();
+            return `rgb(${r}, ${g}, ${b})`;
+        }, ink);
+        expect(contrast(drawn, ground), `${ink} on the surface`).toBeGreaterThan(4.5);
+    }
+});
+
+test("a skin's own colours win over the machine's dark ones", async ({ page }) => {
     await show(page, '<aparte-chat></aparte-chat>', { html: 'data-aparte-skin="paper"' });
     expect(await colour(page, 'aparte-chat', '--aparte-bg')).toBe('rgb(250, 250, 240)');
     expect(await colour(page, 'aparte-chat', '--aparte-text')).toBe('rgb(20, 20, 20)');
-    // What it leaves out follows the machine, and the attribute still has the last word on that.
+    // What it leaves out follows the machine, the inks too: a skin that is light alone says so with
+    // the theme beside it.
     const left = await colour(page, 'aparte-chat', '--aparte-error-bg');
     await show(page, '<aparte-chat></aparte-chat>', { html: 'data-aparte-skin="paper" data-aparte-theme="light"' });
     expect(await colour(page, 'aparte-chat', '--aparte-error-bg')).not.toBe(left);

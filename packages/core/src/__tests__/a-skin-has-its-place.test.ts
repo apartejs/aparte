@@ -5,7 +5,7 @@
  *   • the layer of derived values is computed again on the element that carries it, so a skin that
  *     changes a surface changes what is worked out from it;
  *   • the system's dark values weigh nothing once a skin is on the page: what the skin says wins,
- *     so one that is light alone stays light on a dark machine, and what it leaves out goes dark.
+ *     and what it leaves out goes dark. One that is light alone wears the light theme beside it.
  *
  * What a browser makes of it is in `e2e/tests/skins.spec.ts`.
  */

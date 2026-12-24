@@ -15,6 +15,6 @@ Name a look of your own with `data-aparte-skin`, on `<html>`, on the chat or on 
 }
 ```
 
-What is worked out from your values follows them inside that element. A skin that is light alone stays light on a dark machine; what it leaves out follows the machine, and `data-aparte-theme` still forces either way. A toast wears the skin of the chat it speaks for. Charts and diagrams draw again when the skin changes.
+What is worked out from your values follows them inside that element. What the skin leaves out follows the machine: put `data-aparte-theme="light"` beside one that is light alone. A toast wears the skin of the chat it speaks for. Charts and diagrams draw again when the skin changes.
 
 `watchTheme()`, in the new entry `@aparte/core/drawing`, tells a renderer of yours that the look may have changed.

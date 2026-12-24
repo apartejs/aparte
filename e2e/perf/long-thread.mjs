@@ -95,7 +95,10 @@ async function bundle(contents, core) {
             react: folderOf('react'), 'react-dom': folderOf('react-dom'),
         },
     });
-    return { js: out.outputFiles[0].text, css: readFileSync(path.resolve(core, 'index.css'), 'utf8') };
+    // A build from before the look had a package holds it in core's own sheet.
+    const here = path.resolve(core) === path.dirname(dist('core'));
+    const sheet = path.join(here ? path.dirname(dist('plugins/kit')) : path.resolve(core), 'index.css');
+    return { js: out.outputFiles[0].text, css: readFileSync(sheet, 'utf8') };
 }
 
 const sorted = (values) => [...values].sort((a, b) => a - b);

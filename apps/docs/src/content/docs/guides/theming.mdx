@@ -132,13 +132,19 @@ around one, and change the name to change the look:
 ```
 
 ```html
-<html data-aparte-skin="ocean">
+<html data-aparte-skin="ocean" data-aparte-theme="light">
 ```
 
-Every value core works out from yours follows, inside that element alone. A skin that is light alone
-stays light on a dark machine. What it leaves out follows the machine, so a skin with a dark side
-gives it as [the section above](#give-dark-its-own-colours) does, and `data-aparte-theme` beside it
-still forces light or dark. A rule of yours on the chat itself wins over the skin.
+Every value core works out from yours follows, inside that element alone. A skin that is light alone,
+like this one, says so with `data-aparte-theme="light"` beside it. What a skin leaves out follows the
+theme or the machine, the colour of links and of coloured text first: without the attribute, a dark
+machine writes them pale on your light ground. A skin with a dark side gives it as
+[the section above](#give-dark-its-own-colours) does. A rule of yours on the chat itself wins over the
+skin.
+
+A value core works out, `--aparte-btn-radius` or `--aparte-surface-3`, is worked out again on each chat:
+to set one of those by name, put the skin on the chat, or write
+`[data-aparte-skin="ocean"] aparte-chat { … }`.
 
 A drawing with colours of its own has to be told. Ours are, charts and diagrams both; a renderer you
 write asks for it:

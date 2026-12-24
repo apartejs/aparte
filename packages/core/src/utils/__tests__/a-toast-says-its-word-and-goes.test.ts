@@ -142,11 +142,16 @@ describe('a toast for an element', () => {
         expect(inRoot?.textContent).toContain('Saved.');
     });
 
-    it('wears the skin its target wears, wherever each of the two is set', () => {
-        document.body.innerHTML = '<div data-aparte-skin="ocean"><div data-aparte-theme="dark"><div class="chat"></div></div></div>';
+    it.each([
+        ['a skin in a dark page', '<div data-aparte-theme="dark"><div data-aparte-skin="ocean"><div class="chat"></div></div></div>', 'ocean'],
+        ['both on one box', '<div data-aparte-theme="dark" data-aparte-skin="ocean"><div class="chat"></div></div>', 'ocean'],
+        // The nearer one puts the palette back: with both on the toast, the skin would win.
+        ['a dark box inside a skin', '<div data-aparte-skin="ocean"><div data-aparte-theme="dark"><div class="chat"></div></div></div>', null],
+    ])('wears what its target is drawn in: %s', (_name, html, skin) => {
+        document.body.innerHTML = html;
         showToast('Saved.', { target: document.querySelector('.chat')! });
         vi.advanceTimersByTime(50);
-        expect(toasts()[0]!.getAttribute('data-aparte-skin')).toBe('ocean');
+        expect(toasts()[0]!.getAttribute('data-aparte-skin')).toBe(skin);
         expect(toasts()[0]!.getAttribute('data-aparte-theme')).toBe('dark');
     });
 

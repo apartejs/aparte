@@ -185,10 +185,11 @@ export function showToast(text: string, options: AparteToastOptions = {}): Apart
     const toast = document.createElement('div');
     toast.className = `aparte-alert aparte-alert--${tone}`;
     toast.setAttribute('role', tone === 'danger' ? 'alert' : 'status');
-    for (const look of ['data-aparte-theme', 'data-aparte-skin']) {
-        const worn = options.target?.closest(`[${look}]`)?.getAttribute(look);
-        if (worn) toast.setAttribute(look, worn);
-    }
+    const theme = options.target?.closest('[data-aparte-theme]');
+    const skin = options.target?.closest('[data-aparte-skin]');
+    if (theme) toast.setAttribute('data-aparte-theme', theme.getAttribute('data-aparte-theme')!);
+    // A theme set inside a skin puts the palette back: on one element, the skin would win.
+    if (skin && (!theme || theme.contains(skin))) toast.setAttribute('data-aparte-skin', skin.getAttribute('data-aparte-skin')!);
     const body = document.createElement('div');
     body.className = 'aparte-alert__body';
     const message = document.createElement('p');

@@ -277,7 +277,8 @@ An element of yours, with its own `appendMessage`, is written through its method
 
 The providers and the runners take what they need from `@aparte/core/logic`, core's logic without
 the elements. A bundler, Node and a CDN's `/+esm` find it by themselves; a page that names its
-modules in an import map adds the line.
+modules in an import map adds the line. The charts and the diagrams (`@aparte/plugin-chartjs`,
+`-echarts`, `-mermaid`) need one more, `"@aparte/core/drawing"`, to `dist/drawing.js`.
 
 ### Copy the whole `dist/` folder
 

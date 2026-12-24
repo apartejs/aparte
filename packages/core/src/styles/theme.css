@@ -509,8 +509,8 @@
    the OS with a dark palette of its own.
 
    A SKIN on the root, `data-aparte-skin`, takes the same values at zero weight, by the
-   second selector: every value it gives wins, so one that is light alone stays light on a
-   dark machine, and what it leaves out goes dark.
+   second selector: every value it gives wins, and what it leaves out goes dark, the inks
+   included. One that is light alone wears `data-aparte-theme="light"` beside it.
 
    A duplicate on purpose (CSS cannot share one block between a media query and an
    attribute selector): `check:derived-vars` holds the two byte-identical, so
