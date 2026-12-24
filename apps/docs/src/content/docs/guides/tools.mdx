@@ -323,10 +323,19 @@ aparteGlobalConfig.registerToolInputFormatter('write_file', (input) =>
 ```
 
 The approval panel shows a call's arguments under its question, and the row behind its
-disclosure; both show the JSON the model sent, until the tool has a formatter. Then both show its
-text, so a person approves the call the row describes. It is written as text; an empty string
-shows no arguments, and a formatter that throws falls back to the JSON. The panel reads the
+disclosure: a line for each in the panel, the JSON the model sent in the row. With a formatter, both show
+its text, so a person approves the call the row describes. It is written as text; an empty string
+shows no arguments, and a formatter that throws is passed over. The panel reads the
 client's configuration and the row the chat's, so register it on the one the chat uses.
+
+Return an object instead, and the approval writes one line for each key, in your words:
+
+```ts
+aparteGlobalConfig.registerToolInputFormatter('book_trip', ({ from, to }) => ({ From: from, To: to }));
+```
+
+With no formatter the approval does the same with the arguments' own names. An argument named `command` is
+written first, as code.
 
 Like the summary, it is a field of the tool's display (`formatInput`), takes a name, a `RegExp`
 or `'*'`, and `unregisterToolInputFormatter` drops only that field.

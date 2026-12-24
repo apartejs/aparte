@@ -579,6 +579,21 @@ aparte-composer[data-panel-active] .aparte-composer-shell:focus-within {
   margin-inline-start: calc((var(--aparte-btn-size-md) - var(--aparte-composer-row-control-size)) / 2);
 }
 
+/* The row that holds a panel: the panel has its own air, on the edges the text had. What sends a
+   written answer stays at its end, where Send was. */
+.aparte-composer-row:has(> [data-aparte-panel]) {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0;
+  padding: 0;
+}
+
+.aparte-composer-row:has(> [data-aparte-panel]) > aparte-composer-send > .aparte-send-box {
+  display: block;
+  margin: 0 0 var(--aparte-space-4);
+  margin-inline-end: var(--aparte-space-4);
+}
+
 /* The composer's bottom row (mode picker, model selector, token counter…).
    `aparte-composer-toolbar` is the element consumers write — one name for vanilla and
    every wrapper. `.aparte-composer-footer` is the class the same row used to be built

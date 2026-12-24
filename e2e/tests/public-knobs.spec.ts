@@ -20,9 +20,8 @@ const packages = fileURLToPath(new URL('../../packages', import.meta.url));
 const listed = JSON.parse(readFileSync(fileURLToPath(new URL('./public-knobs.json', import.meta.url)), 'utf8')) as { acted: string[] };
 const sheet = readFileSync(path.join(packages, 'plugins/kit/dist/index.css'), 'utf8');
 
-/** Names nothing has read since the 1.x: the first five are kept for the parts still to be redrawn, the others leave with the 2.0. */
+/** Names nothing has read since the 1.x: they leave with the 2.0. */
 const UNREAD = [
-    '--aparte-attachment-chip-color', '--aparte-attachment-chip-radius', '--aparte-cursor-color', '--aparte-radius-error', '--aparte-radius-thinking',
     '--aparte-error-border-soft', '--aparte-info-surface', '--aparte-radius-input-footer', '--aparte-status-bg', '--aparte-success-border', '--aparte-warning-surface',
 ];
 

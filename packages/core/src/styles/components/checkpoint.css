@@ -85,7 +85,7 @@
    panel, they do not restyle what is inside it. */
 .aparte-checkpoint__summary {
   box-sizing: border-box;
-  margin-block: var(--aparte-space-5) calc(var(--aparte-space-unit) * 10);
+  margin-block: var(--aparte-space-5) var(--aparte-space-10);
   padding: var(--aparte-space-7) calc(var(--aparte-space-unit) * 9);
   max-block-size: 40vh;
   overflow-y: auto;

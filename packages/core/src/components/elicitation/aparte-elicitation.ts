@@ -155,33 +155,33 @@ function addRetract(panelEl: HTMLElement, corner: HTMLElement, cfg: AparteConfig
  *
  * @element aparte-elicitation
  *
- * @cssprop [--aparte-elic-gap=var(--aparte-space-3)] - Vertical gap between the panel's rows (message, body, tabs).
- * @cssprop [--aparte-elic-padding=max(var(--aparte-space-3), calc(var(--aparte-focus-outline-width) + var(--aparte-focus-outline-offset))) max(var(--aparte-space-2), calc(var(--aparte-focus-outline-width) + var(--aparte-focus-outline-offset)))] - Padding inside the panel; never less than the focus ring's reach, so a focused option's ring is not cut.
- * @cssprop [--aparte-elic-max-height=50vh] - Cap on the panel's height; its body scrolls, the panel does not.
+ * @cssprop [--aparte-elic-gap=var(--aparte-space-4)] - Vertical gap between the panel's rows (message, body, tabs).
+ * @cssprop [--aparte-elic-padding=max(calc(var(--aparte-space-8) - var(--aparte-border-width)), calc(var(--aparte-focus-outline-width) + var(--aparte-focus-outline-offset)))] - Padding inside the panel; never less than the focus ring's reach, so a focused option's ring is not cut.
+ * @cssprop [--aparte-elic-max-height=62vh] - Cap on the panel's height; its body scrolls, the panel does not.
  * @cssprop [--aparte-elic-field-gap=var(--aparte-space-4)] - Space and separator padding between two fields of an object schema.
  * @cssprop [--aparte-elic-message-size=var(--aparte-font-size-base)] - Font size of the question text at the top of the panel.
- * @cssprop [--aparte-elic-title-size=var(--aparte-font-size-base)] - Font size of a field's title.
+ * @cssprop [--aparte-elic-title-size=var(--aparte-font-size-md)] - Font size of a field's title.
  * @cssprop [--aparte-elic-desc-size=var(--aparte-font-size-sm)] - Font size of a field's description.
- * @cssprop [--aparte-elic-option-padding=var(--aparte-space-4) var(--aparte-space-5)] - Padding of one enum/boolean option row.
+ * @cssprop [--aparte-elic-option-padding=calc(var(--aparte-space-unit) * 3.5) var(--aparte-space-4)] - Padding of one enum/boolean option row.
  * @cssprop [--aparte-elic-option-radius=var(--aparte-radius-md)] - Corner radius of an option row.
  * @cssprop [--aparte-elic-option-title-size=var(--aparte-font-size-md)] - Font size of an option's label, and of the text inputs.
  * @cssprop [--aparte-elic-option-desc-size=var(--aparte-font-size-sm)] - Font size of an option's secondary line.
- * @cssprop [--aparte-elic-control-size=15px] - Size of the radio/checkbox control in an option row.
+ * @cssprop [--aparte-elic-control-size=16px] - Size of the radio/checkbox control in an option row.
  * @cssprop [--aparte-elic-input-radius=var(--aparte-radius-md)] - Corner radius of the text inputs and of the Skip button.
  * @cssprop [--aparte-elic-textarea-min-height=64px] - Minimum height of a multi-line string field.
- * @cssprop [--aparte-elic-input-size=0.85rem] - Font size of the approval panel's instruction field (the free-text note the user writes).
+ * @cssprop [--aparte-elic-input-size=var(--aparte-font-size-md)] - Font size of the approval panel's instruction field (the free-text note the user writes).
  * @cssprop [--aparte-elic-skip-size=var(--aparte-font-size-md)] - Font size of the corner "Skip" affordance (the decline).
  * @cssprop [--aparte-elic-step-size=var(--aparte-font-size-sm)] - Font size of a step tab, when the schema is asked one field at a time.
- * @cssprop [--aparte-elic-step-padding=var(--aparte-space-2) var(--aparte-space-1)] - Padding of a step tab.
- * @cssprop [--aparte-elic-step-gap=var(--aparte-space-7)] - Gap between step tabs.
+ * @cssprop [--aparte-elic-step-padding=0 var(--aparte-border-width)] - Padding of a step tab.
+ * @cssprop [--aparte-elic-step-gap=var(--aparte-space-8)] - Gap between step tabs.
  * @cssprop [--aparte-elic-step-underline=2px] - Thickness of the current step's underline (a tab, not a pill).
- * @cssprop [--aparte-elic-dismiss-room=104px] - Space the tab rail and the question message keep clear for the corner: the hide button and, on a question, Skip. Widen it for a locale whose "Skip" word is wider.
+ * @cssprop [--aparte-elic-dismiss-room=6rem] - Space the tab rail and the question message keep clear for the corner: the hide button and, on a question, Skip. Widen it for a locale whose "Skip" word is wider.
  * @cssprop [--aparte-approval-gap=calc(var(--aparte-focus-outline-width) + var(--aparte-focus-outline-offset) + var(--aparte-space-1))] - Gap between the stacked options of an approval request; by default wider than the focus ring's reach.
- * @cssprop [--aparte-approval-option-size=0.85rem] - Font size of an approval option button.
- * @cssprop [--aparte-approval-option-padding=8px 10px] - Padding of an approval option button.
- * @cssprop [--aparte-approval-option-radius=8px] - Corner radius of an approval option button.
+ * @cssprop [--aparte-approval-option-size=var(--aparte-font-size-md)] - Font size of an approval option button.
+ * @cssprop [--aparte-approval-option-padding=calc(var(--aparte-space-unit) * 2.5) var(--aparte-space-3)] - Padding of an approval option button.
+ * @cssprop [--aparte-approval-option-radius=var(--aparte-radius-md)] - Corner radius of an approval option button.
  * @cssprop [--aparte-approval-args-max-height=8.5rem] - Height cap of the arguments block before it scrolls.
- * @cssprop [--aparte-approval-args-size=var(--aparte-font-size-sm)] - Font size of the arguments block.
+ * @cssprop [--aparte-approval-args-size=var(--aparte-font-size-md)] - Font size of the arguments block.
  *
  * @example
  * <!-- Renders nothing by itself: it registers as the presenter for its subtree, so a
@@ -500,7 +500,7 @@ export class AparteElicitation extends HTMLElement implements AparteConfigAware 
                 const approvalMode = (): AparteComposerPanelMode => (sendable() ? 'submit' : 'none');
                 const syncSubmit = (): void => composer.setPanelSubmitEnabled(sendable(), approvalMode());
                 const panel = runWithConfig(cfg, () =>
-                    buildApprovalPanel(request.message, request.options ?? [], syncSubmit, request.details, request.allowOther ?? true, request.preview));
+                    buildApprovalPanel(request.message, request.options ?? [], syncSubmit, request.details, request.allowOther ?? true, request.preview, request.detailLines));
                 // 1-9 and Escape, on the options drawn as buttons.
                 numberOptions(panel.el);
                 bindOptionKeys(panel.el);

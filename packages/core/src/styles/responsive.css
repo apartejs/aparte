@@ -181,6 +181,13 @@
     }
   }
 
+  /* An answer to a question, or to an approval. */
+  .aparte-approval-option,
+  .aparte-elic-option--command,
+  .aparte-elic-option:not(.aparte-elic-option--command) {
+    min-block-size: var(--aparte-touch-target-size);
+  }
+
   /* A 4px seam is no target for a finger — the same modality rule the buttons above
      follow. The seam keeps its width; only the invisible grab zone grows. */
   .aparte-split__handle {

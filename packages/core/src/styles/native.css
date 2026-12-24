@@ -17,6 +17,14 @@
 :where(button.aparte-btn--sm.aparte-btn--icon) { min-inline-size: var(--aparte-btn-size-sm); }
 :where(button.aparte-btn--surface) { background: var(--aparte-surface-1); border-color: var(--aparte-border-control); }
 :where(button.aparte-btn:disabled) { opacity: .55; cursor: default; }
+/* And the fields and tabs of a question. */
+:where(input.aparte-field, textarea.aparte-field) {
+  box-sizing: border-box; inline-size: 100%; min-inline-size: 0; min-block-size: var(--aparte-btn-size-lg); padding: var(--aparte-space-2) var(--aparte-space-6);
+  font: inherit; color: inherit; background: var(--aparte-surface-1); border: var(--aparte-border-width) solid var(--aparte-border-control); border-radius: var(--aparte-radius-md);
+}
+:where(.aparte-tabs) { display: flex; }
+:where(button.aparte-tabs__tab) { padding: var(--aparte-space-2) 0; font: inherit; color: var(--aparte-text-muted); background: none; border: 0; border-block-end: 2px solid transparent; cursor: pointer; }
+:where(button.aparte-tabs__tab[aria-selected='true']) { color: var(--aparte-text); border-block-end-color: currentColor; }
 @media (hover: hover) { :where(button.aparte-btn:hover:not(:disabled)) { background: var(--aparte-tint-strong); } }
 
 .aparte-n-row { display: flex; align-items: center; gap: var(--aparte-space-1); }

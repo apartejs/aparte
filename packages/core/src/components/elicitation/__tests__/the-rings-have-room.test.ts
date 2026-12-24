@@ -3,8 +3,8 @@
  *
  * At 2px with a 2px gap the ring reaches 4px out. Two things were sized for the 1px flush
  * ring: the gap between approval options (4px, so a focused ring touched the next option's
- * border) and the panel's inline padding (the space unit's 2 steps, 3px at a denser unit,
- * under the 4px the body borrows with its negative margin — the panel cut 1px off each side).
+ * border) and the panel's inline padding (3px at a denser unit, under the 4px the body borrows
+ * with its negative margin — the panel cut 1px off each side).
  */
 import { describe, it, expect } from 'vitest';
 import { readAparteStylesheet } from '../../../__tests__/read-stylesheet.js';
@@ -19,6 +19,6 @@ describe('the approval panel leaves the focus ring room', () => {
     });
 
     it("pads every side by at least the ring's reach, at any space unit", () => {
-        expect(sheet).toContain(`--aparte-elic-padding: max(var(--aparte-space-3), ${REACH})) max(var(--aparte-space-2), ${REACH}));`);
+        expect(sheet).toContain(`--aparte-elic-padding: max(calc(var(--aparte-space-8) - var(--aparte-border-width)), ${REACH}));`);
     });
 });

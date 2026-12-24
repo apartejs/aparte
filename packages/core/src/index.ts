@@ -198,6 +198,7 @@ export type {
     AparteToolRenderer,
     AparteToolSummary,
     AparteToolInputFormatter,
+    AparteToolInputLine,
     AparteToolMatcher,
     AparteToolDisplay,
     AparteToolDetails,

@@ -293,8 +293,8 @@
      These exist because the panel's CSS used to be a \3c style> injected from JS with
      every value hardcoded, so it was the one surface in the library that could not
      be themed and did not appear in the generated CSS reference. */
-  --aparte-elic-max-height: 50vh;
-  --aparte-elic-control-size: 15px;
+  --aparte-elic-max-height: 62vh;
+  --aparte-elic-control-size: 16px;
   /* The tool-call row's corner. Declared here rather than left as an inline
      fallback in the renderer: an undeclared custom property still WORKS, which is
      what makes it dangerous — it is absent from the generated CSS reference, so a
@@ -309,7 +309,7 @@
      underline. No box, no fill, no border. */
   --aparte-elic-step-underline: 2px;
   /* Space kept clear at the end of the tab rail for the corner escape. */
-  --aparte-elic-dismiss-room: 104px;
+  --aparte-elic-dismiss-room: 6rem;
 
   /* Code Blocks */
   --aparte-code-copy-icon-size: 14px;
@@ -821,14 +821,14 @@
   --aparte-message-content-padding: var(--aparte-space-5) var(--aparte-space-8);
   --aparte-action-bar-gap: var(--aparte-space-1);
   --aparte-waiting-dot-gap: var(--aparte-space-2);
-  --aparte-elic-gap: var(--aparte-space-3);
+  --aparte-elic-gap: var(--aparte-space-4);
   /* Never less than the focus ring's reach, on either side: the body gives its options that
      much room with a negative margin, and a panel padded thinner (a denser space unit) cut
      the rings of its options. */
-  --aparte-elic-padding: max(var(--aparte-space-3), calc(var(--aparte-focus-outline-width) + var(--aparte-focus-outline-offset))) max(var(--aparte-space-2), calc(var(--aparte-focus-outline-width) + var(--aparte-focus-outline-offset)));
+  --aparte-elic-padding: max(calc(var(--aparte-space-8) - var(--aparte-border-width)), calc(var(--aparte-focus-outline-width) + var(--aparte-focus-outline-offset)));
   --aparte-elic-field-gap: var(--aparte-space-4);
-  --aparte-elic-step-padding: var(--aparte-space-2) var(--aparte-space-1);
-  --aparte-elic-step-gap: var(--aparte-space-7);
+  --aparte-elic-step-padding: 0 var(--aparte-border-width);
+  --aparte-elic-step-gap: var(--aparte-space-8);
   --aparte-viewport-padding: var(--aparte-space-8);
   --aparte-scrollbar-thumb: var(--aparte-neutral);
   --aparte-input-padding-x: calc(var(--aparte-space-8) - var(--aparte-border-width));
@@ -966,13 +966,13 @@
      15px of text and the coarse-pointer block had nothing left to enlarge. */
   --aparte-composer-control-size: var(--aparte-btn-size-md);
   --aparte-elic-message-size: var(--aparte-font-size-base);
-  --aparte-elic-title-size: var(--aparte-font-size-base);
+  --aparte-elic-title-size: var(--aparte-font-size-md);
   --aparte-elic-desc-size: var(--aparte-font-size-sm);
   --aparte-elic-option-title-size: var(--aparte-font-size-md);
   --aparte-elic-option-desc-size: var(--aparte-font-size-sm);
   --aparte-elic-skip-size: var(--aparte-font-size-md);
   --aparte-elic-step-size: var(--aparte-font-size-sm);
-  --aparte-elic-option-padding: var(--aparte-space-4) var(--aparte-space-5);
+  --aparte-elic-option-padding: calc(var(--aparte-space-unit) * 3.5) var(--aparte-space-4);
   --aparte-conv-item-padding: var(--aparte-space-4) var(--aparte-space-5);
   --aparte-conv-item-font-size: var(--aparte-font-size-md);
 

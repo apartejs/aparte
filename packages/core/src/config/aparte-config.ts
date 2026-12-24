@@ -1535,14 +1535,16 @@ export class AparteConfig extends AparteLogicConfig {
 
     /**
      * Show a tool's arguments as a person reads them, in the approval panel and in the
-     * default tool row's disclosure — one formatter for both. Without one, both show the
-     * JSON the model sent. The `formatInput` field of {@link registerToolDisplay}, on its
+     * default tool row's disclosure — one formatter for both. Without one, the panel writes a
+     * line for each argument, a `command` as code, and the row shows the JSON the model sent. The `formatInput` field of {@link registerToolDisplay}, on its
      * own: same matcher, same entry.
      *
      * @example
      * // Approve "write_file notes.md (2 KB)" rather than a JSON object.
      * aparteGlobalConfig.registerToolInputFormatter('write_file', (input) =>
      *     `${String(input['path'] ?? '')} (${Math.ceil(String(input['content'] ?? '').length / 1024)} KB)`);
+     * // Or an object: the panel writes one line for each key, in your words.
+     * aparteGlobalConfig.registerToolInputFormatter('book_trip', ({ from, to }) => ({ From: from, To: to }));
      */
     registerToolInputFormatter(match: AparteToolMatcher, formatter: AparteToolInputFormatter): void {
         this.registerToolDisplay(match, { formatInput: formatter });
