@@ -261,3 +261,29 @@ describe('the question names the call as its row does', () => {
         expect(await asked((cfg) => cfg.registerToolSummary('delete_file', path))).toBe('Allow delete_file a.ts?');
     });
 });
+
+describe('a rule that offers a yes that covers more', () => {
+    const asked = async () => {
+        const handler = vi.fn(), granted = vi.fn();
+        const { cfg, target } = harness(handler);
+        cfg.setApprovalPolicy(() => ({ verdict: 'ask', scopes: [{ id: 'talk', label: () => 'Allow in this conversation', description: 'a.ts' }], granted }));
+        const turn = run(cfg, target);
+        await vi.waitFor(() => expect(document.querySelector('.aparte-approval-panel')).not.toBeNull());
+        return { handler, granted, turn, options: [...document.querySelectorAll<HTMLButtonElement>('.aparte-approval-option')] };
+    };
+
+    it('shows it between yes and no, with what it covers, and numbers the three in that order', async () => {
+        const { options, handler, granted, turn } = await asked();
+        expect(options.map((o) => [o.getAttribute('data-shortcut'), o.textContent])).toEqual([['1', 'Approve'], ['2', 'Allow in this conversationa.ts'], ['3', 'Reject']]);
+        options[1]!.click();
+        await turn;
+        expect([handler.mock.calls.length, granted.mock.calls]).toEqual([1, [['talk']]]);
+    });
+
+    it('Escape is still the no', async () => {
+        const { options, handler, granted, turn } = await asked();
+        options[1]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+        await turn;
+        expect([handler.mock.calls.length, granted.mock.calls.length]).toEqual([0, 0]);
+    });
+});

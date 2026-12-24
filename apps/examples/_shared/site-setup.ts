@@ -375,6 +375,8 @@ async function run(): Promise<SiteSetup> {
             exec: ['run_command'],
         },
         mode: 'ask',
+        // `?remember`: a third answer, « Allow in this conversation ».
+        ...(new URLSearchParams(location.search).has('remember') ? { remember: true as const } : {}),
     });
 
     // 3. Browser talks to the provider directly; the key (if any) stays in the browser.

@@ -126,6 +126,27 @@ export interface AparteToolCall {
 export interface AparteApprovalRuling {
     verdict: 'allow' | 'ask' | 'deny';
     reason?: string;
+    /**
+     * With `ask`: what a yes may cover beyond this call, each an answer of its own between yes and no.
+     * Offer only what you keep: core remembers none of it, it tells `granted` and asks again next time.
+     * For the policy of a page: a server handler's `approvalPolicy` offers none, the page that answers does.
+     */
+    scopes?: readonly AparteApprovalScope[];
+    /**
+     * The person took the scope of this id: answer `allow` yourself to the calls it covers, from the moment
+     * this is called. What it returns is not waited for. Not called for a yes that changed the call's input.
+     */
+    granted?(scope: string): void | Promise<void>;
+}
+
+/** A yes that covers more than the call it is given on: "for this conversation", "always". */
+export interface AparteApprovalScope {
+    /** What `granted` and an answer name it by. */
+    readonly id: string;
+    /** What the person reads on it. A function is read again when the language changes. */
+    readonly label: string | (() => string);
+    /** What it covers, under the label (`npm test`): two that reach differently must read differently. */
+    readonly description?: string | (() => string);
 }
 
 /**

@@ -1503,7 +1503,7 @@ export class ChatSession {
         // asked twice can answer twice differently (the page navigated, a cache expired), and
         // the second answer used to decide, so a call the first one refused could run. Kept
         // with the call's input, the very object the channel is handed for that call.
-        const ruled = new Map<string, { input: unknown; ruling: AparteApprovalRuling | Promise<AparteApprovalRuling> }>();
+        const ruled = new Map<string, { input: unknown; ruling: AparteApprovalRuling | Promise<AparteApprovalRuling>; yeses?: number }>();
         const toolConfigLookup = (name: string) => {
             const tool = this._config.getTools().find(t => t.name === name);
             if (!tool) return undefined;
@@ -1520,9 +1520,9 @@ export class ChatSession {
                         // A policy that rules asynchronously hands a promise on: the loop waits for it,
                         // holding the calls after this one. A synchronous one stays synchronous.
                         const today = this._config.ruleOnToolCallNow(call, turn, this._policy);
-                        const asked = (r: AparteApprovalRuling): AparteApprovalRuling => (r.verdict === 'deny' ? r : { verdict: 'ask' });
+                        const asked = (r: AparteApprovalRuling): AparteApprovalRuling => (r.verdict === 'allow' ? { verdict: 'ask' } : r);
                         const ruling = !this._reopened.has(call.id) ? today : today instanceof Promise ? today.then(asked) : asked(today);
-                        ruled.set(call.id, { input: call.input, ruling });
+                        ruled.set(call.id, { input: call.input, ruling, yeses: this._yeses });
                         const gate = (r: AparteApprovalRuling) => (r.verdict === 'allow' ? false : r.verdict);
                         return ruling instanceof Promise ? ruling.then(gate) : gate(ruling);
                     },
@@ -1618,7 +1618,7 @@ export class ChatSession {
     private _approvalResolverFor(
         turn: AparteTurnContext,
         gatedElsewhere = false,
-        ruled?: Map<string, { input: unknown; ruling: AparteApprovalRuling | Promise<AparteApprovalRuling> }>,
+        ruled?: Map<string, { input: unknown; ruling: AparteApprovalRuling | Promise<AparteApprovalRuling>; yeses?: number }>,
     ): StreamApprovalResolver {
         // The host's own resolver is told the turn; the loop that calls it knows none.
         const host = this._options.approvalResolver;
@@ -1645,10 +1645,16 @@ export class ChatSession {
                     // `tool` message, or fall through to "the user rejected this" downstream.
                     return { approved: false, reason: ruling.reason?.trim() || 'Tool execution was refused by the approval policy.', by: 'policy' };
                 }
-                return this._ask(call, sig, turn);
+                // It waited its turn behind another call, and the person said yes to more than that one: it may
+                // be covered by now. Never one a closed page left open, which is theirs to answer.
+                if (gateRuled && known.yeses !== undefined && known.yeses !== this._yeses && !this._reopened.has(call.id)
+                    && (await ruledUntil(this._config.ruleOnToolCallNow(call, turn, this._policy), sig)).verdict === 'allow') return { approved: true };
+                return this._ask(call, sig, turn, ruling);
             });
     }
 
+    /** How many times a person said yes to more than one call. */
+    private _yeses = 0;
     /** By call: those a closed page left open, asked about again here. */
     private readonly _reopened = new Map<string, LeftOpenCall>();
     /** By call: what was taken to act on it, given back once its end is written. */
@@ -1671,8 +1677,9 @@ export class ChatSession {
      * counts once this page has the right to act on the call and the disk says it was given: a page
      * closed from there on asks again, it never runs the tool a second time on its own.
      */
-    private async _ask(call: Parameters<StreamApprovalResolver>[0], signal: AbortSignal, turn: AparteTurnContext): Promise<Awaited<ReturnType<StreamApprovalResolver>>> {
+    private async _ask(call: Parameters<StreamApprovalResolver>[0], signal: AbortSignal, turn: AparteTurnContext, ruling?: AparteApprovalRuling): Promise<Awaited<ReturnType<StreamApprovalResolver>>> {
         const { id, name, input, agent } = call;
+        const scopes = ruling?.scopes ?? [];
         const messageId = turn.messageId ?? '';
         const again = this._reopened.get(id);
         const { keeper } = this._store;
@@ -1684,6 +1691,7 @@ export class ChatSession {
                 kind: 'approval', id, messageId, name, input, ...(agent ? { agent } : {}),
                 origin: again ? 'saved' : 'live',
                 ...(again?.state === 'may-have-run' ? { mayHaveRun: true as const } : {}),
+                ...(scopes.length ? { scopes } : {}),
             }, { signal, request: turn, claim: (given) => this._take(call, messageId, given.action === 'accept', signal) });
         } catch (error: unknown) {
             const { reason } = error as { reason?: unknown };
@@ -1702,7 +1710,15 @@ export class ChatSession {
             const instruction = answer.reason?.trim();
             return { approved: false, by: 'person', ...(instruction ? { instruction } : {}) };
         }
-        return { approved: true, ...(answer.content && typeof answer.content === 'object' ? { payload: answer.content } : {}) };
+        const { scope } = answer, payload = answer.content && typeof answer.content === 'object' ? answer.content : undefined;
+        // What was offered was for the call as asked: one the person changed is allowed alone, as is one with a scope nobody offered.
+        if (scope !== undefined && scopes.some((s) => s.id === scope) && !(payload && Object.keys(payload).length)) {
+            const lost = (error: unknown): void => this._ports.warn(`[aparte] The approval policy failed to keep the yes given to "${name}": it may be asked again.`, error);
+            this._yeses++;
+            // Not waited for: a store that hangs does not hold the call the person allowed.
+            try { void Promise.resolve(ruling?.granted?.(scope)).catch(lost); } catch (error) { lost(error); }
+        }
+        return { approved: true, ...(payload ? { payload } : {}) };
     }
 
     private _isLost(messageId: string): void {

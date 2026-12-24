@@ -381,6 +381,30 @@ each call before anyone is asked: `allow` runs it, `ask` asks the person as
 know from agent apps — plan, ask, auto-edit, auto — with a switch in the composer's toolbar, are
 [`@aparte/plugin-approval`](/components/approval-mode/).
 
+A ruling that asks may also offer a yes that covers more than the call. Each of its `scopes` is an answer of
+its own, between yes and no, and `granted` is told which one the person took. Core keeps none of it: your
+policy answers `allow` from then on.
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+
+declare const allowed: Set<string>;   // yours: saved with the workspace
+
+aparteGlobalConfig.setApprovalPolicy((call) => {
+  if (call.name !== 'run_command') return undefined;
+  const cmd = String(call.input['cmd']);
+  if (allowed.has(cmd)) return { verdict: 'allow' };
+  return {
+    verdict: 'ask',
+    scopes: [{ id: 'workspace', label: 'Always allow in this workspace', description: cmd }],
+    granted: () => { allowed.add(cmd); },
+  };
+});
+```
+
+Say in `description` what it reaches: that is what the person signs. For "in this conversation", the
+[approval modes](/components/approval-mode/#a-yes-for-the-whole-conversation) do it with one option.
+
 A policy may rule asynchronously, for a ruling that needs a lookup: the page a browser tool acts on,
 a rules file, a policy service. While it rules, the calls the model made after this one wait, as
 they wait for a person's answer, so nothing overtakes it. A promise that rejects asks the person
