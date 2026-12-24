@@ -1,10 +1,10 @@
-/* Core first, then the ChatGPT skin, then the site's own rules — the same three
-   sheets as every example. The bare `@aparte/core/styles.css` specifier resolves
+/* The kit first, then the ChatGPT skin, then the site's own rules — the same three
+   sheets as every example. The bare `@aparte/kit/styles.css` specifier resolves
    through the package's "exports" map (to dist/index.css); the Angular builder's
    CSS pipeline follows that map the same way Vite does, so — unlike the old
    `node_modules/@aparte/core/dist/index.css` entry angular.json used to carry
    ahead of this file — one `@import` here is enough. */
-@import '@aparte/core/styles.css';
+@import '@aparte/kit/styles.css';
 @import '../../_shared/theme-chatgpt.css';
 @import '../../_shared/site.css';
 

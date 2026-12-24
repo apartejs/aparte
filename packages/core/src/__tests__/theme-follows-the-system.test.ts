@@ -19,11 +19,11 @@
  * prove forever); here we pin that each piece EXISTS and carries `color-scheme`.
  */
 import { describe, it, expect } from 'vitest';
-import { readAparteStylesheet } from './read-stylesheet.js';
+import { sheet } from './read-stylesheet.js';
 
-// The whole corpus, as the browser reads it — the selectors below are unique to
-// theme.css (no other sheet declares a palette or a prefers-color-scheme block).
-const theme = readAparteStylesheet();
+// Core's sheet of tokens comes first in it, and the palette is there: each selector below is
+// matched where it is first written. The kit's own blocks are held by `check:derived-vars`.
+const theme = sheet('theme.css');
 
 /**
  * Each palette block names TWO anchors: the document selector and its `:host(...)`
@@ -36,7 +36,7 @@ const theme = readAparteStylesheet();
  * so dropping a twin is a red test and not a silent light island.
  */
 const DARK_ATTR = /:where\(\[data-aparte-theme="dark"\]\),\s*:host\(\[data-aparte-theme="dark"\]\)\s*\{([^}]*)\}/;
-const DARK_MEDIA = /@media \(prefers-color-scheme: dark\)[^{]*\{\s*html:not\(\[data-aparte-theme\]\),\s*:host\(:not\(\[data-aparte-theme\]\)\)\s*\{([^}]*)\}/;
+const DARK_MEDIA = /@media \(prefers-color-scheme: dark\)[^{]*\{\s*html:not\(\[data-aparte-theme\], \[data-aparte-skin\]\),\s*:where\(html\[data-aparte-skin\]:not\(\[data-aparte-theme\]\)\),\s*:host\(:not\(\[data-aparte-theme\]\)\)\s*\{([^}]*)\}/;
 const LIGHT_VETO = /:where\(\[data-aparte-theme="light"\]\),\s*:host\(\[data-aparte-theme="light"\]\)\s*\{([^}]*)\}/;
 
 /** The declarations of one block, comments stripped, matched from a selector. */
@@ -50,7 +50,7 @@ describe('the theme follows the system by default', () => {
         expect(theme).toMatch(/@media \(prefers-color-scheme: dark\)/);
         // The attribute, when set, decides: light beats a dark OS, and dark is the
         // attribute block's alone, where a host's rebrand can win (#95).
-        expect(theme).toMatch(/html:not\(\[data-aparte-theme\]\)/);
+        expect(theme).toMatch(/html:not\(\[data-aparte-theme\], \[data-aparte-skin\]\)/);
     });
 
     it("core's palette yields to a host's rule, whichever sheet loads last (#95)", () => {
@@ -62,7 +62,7 @@ describe('the theme follows the system by default', () => {
         expect(css).toMatch(/^:where\(\[data-aparte-theme="light"\]\),/m);
         // (0,1,1) for the OS: above a bare \`:root\`, so a light-only rebrand stays light on
         // a dark OS; below \`:root:not(...)\`, the guide's selector for a host's own dark.
-        expect(css).toMatch(/^\s+html:not\(\[data-aparte-theme\]\),/m);
+        expect(css).toMatch(/^\s+html:not\(\[data-aparte-theme\], \[data-aparte-skin\]\),/m);
     });
 
     it('every palette block reaches a shadow host as well as the document root', () => {

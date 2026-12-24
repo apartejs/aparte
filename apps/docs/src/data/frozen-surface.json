@@ -560,6 +560,7 @@
       "toolRefusal",
       "unansweredTail"
     ],
+    "@aparte/kit": [],
     "@aparte/locales": [
       "de",
       "es",

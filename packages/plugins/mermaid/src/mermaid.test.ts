@@ -249,6 +249,24 @@ describe('the theme', () => {
         expect(aparteGlobalConfig.hasCodeLanguageRenderer('mermaid')).toBe(false);
     });
 
+    it('changing the skin redraws: on the page, and on the chat around the diagram', async () => {
+        const { mermaid, rendered } = fakeMermaid();
+        setupMermaidWith(mermaid);
+        const chat = document.body.appendChild(document.createElement('div'));
+        chat.innerHTML = '<pre><code class="language-mermaid">flowchart TD</code></pre>';
+        renderCodeLanguages(chat);
+        await vi.waitFor(() => expect(rendered).toHaveLength(1));
+        let drawn = 1;
+        for (const [el, skin, primary] of [[document.documentElement, 'ocean', '#010203'], [document.documentElement, 'night', '#040506'], [chat, 'ocean', '#070809']] as const) {
+            chat.style.setProperty('--aparte-primary', primary);
+            el.setAttribute('data-aparte-skin', skin);
+            await vi.waitFor(() => expect(rendered).toHaveLength(drawn + 1));
+            drawn = rendered.length;
+        }
+        document.documentElement.removeAttribute('data-aparte-skin');
+        chat.remove();
+    });
+
     it('loads Mermaid on the first diagram, not before', async () => {
         const load = vi.fn(() => Promise.resolve(fakeMermaid().mermaid));
         setupMermaidWith(load);

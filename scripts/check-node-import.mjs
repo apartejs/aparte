@@ -269,13 +269,14 @@ const publishedFile = {
         return id.startsWith('.') ? resolve(from, '..', id) : null;
     },
 };
-for (const entry of ['@aparte/core', '@aparte/core/all', '@aparte/core/elements', '@aparte/core/logic', '@aparte/core/kit', '@aparte/core/icons']) {
+for (const entry of ['@aparte/core', '@aparte/core/all', '@aparte/core/elements', '@aparte/core/logic', '@aparte/core/kit', '@aparte/core/drawing', '@aparte/core/icons']) {
     check(`${entry} builds into one file: a worker, a widget in a script`, async () => {
         const app = { name: 'app', load: (id) => (id === '\0app' ? `import * as all from '${entry}'; console.log(all);` : id === '\0nothing' ? '' : null) };
         const bundle = await rollup({ input: 'app', plugins: [publishedFile, app], logLevel: 'silent' });
         const { output } = await bundle.generate({ format: 'iife' });
         assert.equal(output.length, 1);
-        assert.ok(output[0].code.length > 1000, 'the bundle holds nothing: the reader went blind');
+        // `drawing` is one function, and the smallest.
+        assert.ok(output[0].code.length > 500, 'the bundle holds nothing: the reader went blind');
     });
 }
 

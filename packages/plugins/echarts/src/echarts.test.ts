@@ -604,6 +604,17 @@ describe('the theme', () => {
         expect(chart.themes).toHaveLength(1);
         expect(chart.themes[0]!['textStyle'].color).toBe('rgb(1, 2, 3)');
         expect(chart.options).toHaveLength(1);
+        // A skin is a set of colours too: put on, then changed.
+        for (const [skin, ink] of [['ocean', 'rgb(4, 5, 6)'], ['night', 'rgb(7, 8, 9)']] as const) {
+            vi.mocked(window.getComputedStyle).mockImplementation((el) => {
+                const style = real(el);
+                return new Proxy(style, { get: (t, k) => (k === 'color' ? ink : typeof Reflect.get(t, k) === 'function' ? (Reflect.get(t, k) as (...args: unknown[]) => unknown).bind(t) : Reflect.get(t, k)) });
+            });
+            document.documentElement.setAttribute('data-aparte-skin', skin);
+            await flush();
+            expect(chart.themes.at(-1)!['textStyle'].color).toBe(ink);
+        }
+        document.documentElement.removeAttribute('data-aparte-skin');
         // And the system's colour scheme is watched too.
         expect(media.listeners).toHaveLength(1);
     });
@@ -620,7 +631,7 @@ describe('the theme', () => {
         const observe = vi.spyOn(MutationObserver.prototype, 'observe');
         renderCodeLanguages(root);
         await flush();
-        expect(observe).toHaveBeenCalledWith(shadow, expect.objectContaining({ attributeFilter: ['data-aparte-theme'] }));
+        expect(observe).toHaveBeenCalledWith(shadow, expect.objectContaining({ attributeFilter: ['data-aparte-theme', 'data-aparte-skin'] }));
         dispose();
         expect(media.listeners).toHaveLength(0);
     });

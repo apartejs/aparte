@@ -46,6 +46,7 @@ const DOCS = 'apps/docs/src/content/docs';
 const BARRELS = [
     { pkg: '@aparte/core', types: 'packages/core/dist/index.d.ts', readme: 'packages/core/README.md' },
     { pkg: '@aparte/core/kit', types: 'packages/core/dist/kit.d.ts', readme: 'packages/core/README.md' },
+    { pkg: '@aparte/core/drawing', types: 'packages/core/dist/drawing.d.ts', readme: 'packages/core/README.md' },
     { pkg: '@aparte/core/elements', types: 'packages/core/dist/elements.d.ts', readme: 'packages/core/README.md' },
     { pkg: '@aparte/core/logic', types: 'packages/core/dist/logic.d.ts', readme: 'packages/core/README.md' },
     { pkg: '@aparte/engine', types: 'packages/engine/dist/index.d.ts', readme: 'packages/engine/README.md' },

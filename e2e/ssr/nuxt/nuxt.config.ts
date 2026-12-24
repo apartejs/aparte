@@ -5,7 +5,7 @@ export default defineNuxtConfig({
     compatibilityDate: '2025-01-01',
     devtools: { enabled: false },
     telemetry: false,
-    css: ['@aparte/core/styles.css'],
+    css: ['@aparte/kit/styles.css'],
     // The aparte-* tags are core's elements, not Vue components.
     vue: { compilerOptions: { isCustomElement: isAparteElement } },
     app: { head: { title: 'aparté · Nuxt' } },

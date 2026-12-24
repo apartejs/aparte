@@ -9,7 +9,7 @@
  * the same lines, each with an Open button that shows that sub-agent's conversation in a pane
  * beside the chat, and the router's plan drawn by the plan card, ticked as they finish.
  */
-import '@aparte/core/styles.css';
+import '@aparte/kit/styles.css';
 import { AparteClient } from '@aparte/core';
 import { setupPlanCard } from '@aparte/plugin-cards/plan';
 import { connectSubagentView, setupSubagents } from '@aparte/plugin-subagents';

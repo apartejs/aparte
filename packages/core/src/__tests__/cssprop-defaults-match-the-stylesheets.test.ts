@@ -21,10 +21,9 @@
 import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
-import { coreRoot } from './read-stylesheet.js';
+import { coreRoot, styleDirs } from './read-stylesheet.js';
 
 const SRC = resolve(coreRoot(), 'src');
-const STYLES = join(SRC, 'styles');
 const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, ' ');
 const norm = (s: string) => s.trim().replace(/\s+/g, ' ');
 
@@ -62,7 +61,7 @@ const fallback = new Map<string, string>();
 /** The sheet of each knob's first scoped declaration, and of its first fallback. */
 const scopedIn = new Map<string, string>();
 const fallbackIn = new Map<string, string>();
-for (const file of walk(STYLES, '.css')) {
+for (const file of styleDirs().flatMap((dir) => walk(dir, '.css'))) {
     const css = strip(readFileSync(file, 'utf8'));
     for (const block of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
         const selector = norm(block[1]!);

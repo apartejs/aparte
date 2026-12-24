@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@aparte/core": "workspace:*",
+    "@aparte/kit": "workspace:*",
     "@aparte/provider-scenario": "workspace:*",
     "@aparte/vue": "workspace:*",
     "nuxt": "^3.17.0",

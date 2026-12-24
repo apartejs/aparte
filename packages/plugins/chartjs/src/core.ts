@@ -8,6 +8,7 @@ import {
     type AparteToolMatcher,
     type AparteToolRenderer,
 } from '@aparte/core';
+import { watchTheme } from '@aparte/core/drawing';
 import styles from './chartjs.css?raw';
 import { MAX_POINTS, dataTable, hasPoints, parseFence, readChartConfig, titleOf, type ChartjsConfig } from './source.js';
 import { readTokens, themeChartjsConfig } from './theme.js';
@@ -584,22 +585,5 @@ function createToolRenderer(charts: Charts, options: ChartjsOptions, config: Apa
         cleanup(element) {
             charts.releaseIn(element);
         },
-    };
-}
-
-/**
- * Call `changed` when the chat's theme or the system's colour scheme changes — on the
- * page, and in each shadow root handed to `add`.
- */
-function watchTheme(changed: () => void): { add: (root: ShadowRoot) => void; stop: () => void } {
-    if (typeof MutationObserver === 'undefined' || typeof document === 'undefined') return { add: () => {}, stop: () => {} };
-    const observer = new MutationObserver(changed);
-    const init: MutationObserverInit = { attributes: true, subtree: true, attributeFilter: ['data-aparte-theme'] };
-    observer.observe(document.documentElement, init);
-    const media = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null;
-    media?.addEventListener('change', changed);
-    return {
-        add: (root) => observer.observe(root, init),
-        stop: () => { observer.disconnect(); media?.removeEventListener('change', changed); },
     };
 }

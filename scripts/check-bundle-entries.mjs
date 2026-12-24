@@ -109,6 +109,13 @@ const CONTRACTS = [
             + 'config, and a mobile app or a worker would load it all to hold a conversation',
     },
     {
+        file: 'packages/core/dist/drawing.js',
+        bareOnly: true,
+        allowed: [],
+        never: /\/core\/dist\/(?!drawing\.js)/,
+        why: 'one function a renderer of charts hears the look by: another file of core would come with every chart',
+    },
+    {
         file: 'packages/core/dist/kit.js',
         bareOnly: true,
         allowed: [],
@@ -185,7 +192,8 @@ const CONTRACTS = [
     },
     {
         file: 'packages/plugins/mermaid/dist/core.js',
-        allowed: ['@aparte/core'],
+        // The second: what tells a drawing that the look changed.
+        allowed: ['@aparte/core', '@aparte/core/drawing'],
         why: 'the entry that takes the Mermaid you hand it: mermaid itself must not be pulled in',
     },
     {
@@ -279,7 +287,8 @@ const CONTRACTS = [
     },
     {
         file: 'packages/plugins/echarts/dist/core.js',
-        allowed: ['@aparte/core'],
+        // The second: what tells a drawing that the look changed.
+        allowed: ['@aparte/core', '@aparte/core/drawing'],
         why: 'the entry that takes the ECharts you hand it: echarts itself must not be pulled in',
     },
     {
@@ -289,7 +298,8 @@ const CONTRACTS = [
     },
     {
         file: 'packages/plugins/chartjs/dist/core.js',
-        allowed: ['@aparte/core'],
+        // The second: what tells a drawing that the look changed.
+        allowed: ['@aparte/core', '@aparte/core/drawing'],
         why: 'the entry that takes the Chart.js you hand it: chart.js itself must not be pulled in',
     },
     {

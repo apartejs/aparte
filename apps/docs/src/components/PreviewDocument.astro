@@ -228,7 +228,7 @@ const { title, markup, scripts, plugins = [] } = Astro.props;
             // The real package, resolved exactly as a consumer's bundler resolves it: source in
             // `pnpm run docs`, the published `dist` in a build.
             import '@aparte/core';
-            import '@aparte/core/styles.css';
+            import '@aparte/kit/styles.css';
             import * as aparte from '@aparte/core';
             /*
              * The module, for the examples' classic scripts: they cannot `import`, and a few

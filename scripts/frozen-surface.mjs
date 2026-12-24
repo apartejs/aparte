@@ -127,8 +127,8 @@ function readElements() {
     /** @type {Record<string, {package: string, attributes: string[]}>} */
     const found = {};
     for (const [pkg, file] of MANIFESTS) {
-        // A package that is not in the tree has no element to miss.
-        if (!existsSync(at(dirname(dirname(file))))) continue;
+        // A package that says it has no manifest has no element to miss.
+        if (!('customElements' in JSON.parse(read(join(dirname(dirname(file)), 'package.json'))))) continue;
         if (!existsSync(at(file))) {
             notes.push(`${pkg}: no manifest at ${file}, so its elements are not in this run — \`pnpm build\` generates it.`);
             continue;

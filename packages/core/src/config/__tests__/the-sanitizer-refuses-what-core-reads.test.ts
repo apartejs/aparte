@@ -18,7 +18,7 @@ const attrsOf = (html: string): string[] =>
 
 describe('attributes core reads as a command or a boundary', () => {
     const forged = [
-        'data-aparte-chat', 'data-aparte-host', 'data-aparte-theme',
+        'data-aparte-chat', 'data-aparte-host', 'data-aparte-theme', 'data-aparte-skin',
         'data-aparte-dialog-open', 'data-aparte-dialog-close', 'data-aparte-dialog-static',
         'data-aparte-sidebar-toggle', 'data-aparte-sidebar-search',
         'data-aparte-split-pane', 'data-aparte-launcher-close', 'data-aparte-launcher-maximize', 'data-aparte-suggestions',
