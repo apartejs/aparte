@@ -18,7 +18,7 @@
   --aparte-order-kind-bg: var(--aparte-tint-strong);
   --aparte-order-kind-ink: var(--aparte-primary-ink);
   --aparte-order-rule: var(--aparte-border);
-  --aparte-order-soft-rule: var(--aparte-border);
+  --aparte-order-soft-rule: transparent;
   --aparte-order-tile-bg: transparent;
   /* A product photo is shot on white: the thumbnail's plate is near-white in both
      schemes, and the photo is multiplied into it (the product card's rule). */
@@ -136,6 +136,9 @@
   border: 0;
   row-gap: 0;
 }
+
+/* No line between two articles, unless `--aparte-order-soft-rule` gives it a colour. */
+.aparte-order__line + .aparte-order__line { box-shadow: 0 calc(-1 * var(--aparte-border-width)) 0 var(--aparte-order-soft-rule); }
 
 [data-thumbs] > .aparte-order__line {
   grid-template-columns: var(--aparte-order-thumb-size) minmax(0, 1fr) auto auto;

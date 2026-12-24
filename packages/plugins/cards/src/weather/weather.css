@@ -353,7 +353,7 @@
   margin: 0;
   font-size: var(--aparte-font-size-2xs);
   font-weight: var(--aparte-font-weight-normal);
-  color: #cfe5ff;
+  color: var(--aparte-weather-on-sky);
   order: 1;
 }
 
