@@ -188,7 +188,8 @@ const config = defineConfig({
         // left for `@aparte/plugin-artifacts`, and what stays measures 95.53% lines /
         // statements, 97.67% functions, 81.55% branches. 75/75/85/72 -> 94/94/96/80, each
         // ~1.5 points under the measurement, as the ratchet asked.
-        'packages/core/src/renderers/**': { lines: 96, statements: 96, functions: 98, branches: 87 },
+        // Branches 87 -> 89 (2026-12-24): the tests of what a message draws as it now is.
+        'packages/core/src/renderers/**': { lines: 96, statements: 96, functions: 98, branches: 89 },
 
         // ── A floor per PUBLISHED PACKAGE ────────────────────────────────────
         //
