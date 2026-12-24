@@ -324,7 +324,8 @@ export class AparteChatComponent extends AparteChatEvents implements AfterViewIn
     readonly messages = linkedSignal<{ list: AparteMessage[]; id: string | null }, AparteMessage[]>({
         source: () => ({ list: this.messagesInput(), id: this.conversationIdInput() ?? null }),
         computation: (next, previous) => {
-            if (!previous) return next.list;
+            // A session given from the start says what the first render holds, a server's included.
+            if (!previous) return next.list.length > 0 ? next.list : [...(untracked(() => this.session()?.getMessages()) ?? next.list)];
             if (next.list === previous.source.list) return previous.value;
             const echo = this._host?.takeEcho(next.list) ?? false;
             return echo || (this._host && next.id !== previous.source.id) ? previous.value : next.list;

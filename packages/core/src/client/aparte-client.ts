@@ -9,6 +9,7 @@ import type { SessionPorts } from '../session/ports.js';
 import type { AparteAbortEventDetail, AparteContinueEventDetail, AparteRetryEventDetail } from '../types/index.js';
 import { eventOrigin, rootOf } from '../utils/event-target.js';
 import { hasPageEvents } from '../utils/page-events.js';
+import { isHeld } from '../utils/held-chats.js';
 import { askOnPage } from './approval-request.js';
 import { answers, givenSession, sessionsMade, startedClients, type StartedClient } from './chat-parts.js';
 import { standIn } from '../session/stand-in.js';
@@ -395,9 +396,9 @@ export class AparteClient {
         else this.abort();
     }
 
-    /** A chat that left the page has no Stop any more, and no name: it ends with the next act of another. */
+    /** A chat that left the page has no Stop any more, and no name: it ends with the next act of another. Not one its framework holds, which it puts back. */
     private _stopTheGone(but?: ChatSession): void {
-        for (const [session, { seat, inPage }] of [...this._busy]) if (session !== but && inPage && !seat.away && !seat.at.isConnected) session.stop('page');
+        for (const [session, { seat, inPage }] of [...this._busy]) if (session !== but && inPage && !seat.away && !seat.at.isConnected && !isHeld(seat.at)) session.stop('page');
     }
 
     // ── from an event to its chat ──────────────────────────────────────────

@@ -1,6 +1,7 @@
 import React from 'react';
 import { describe, it, expect } from 'vitest';
 import { renderToString } from 'react-dom/server';
+import { AparteLogicConfig, createChatSession } from '@aparte/core/logic';
 import { AparteChat } from '../components/AparteChat';
 
 describe('<AparteChat> on the server', () => {
@@ -18,6 +19,13 @@ describe('<AparteChat> on the server', () => {
             <AparteChat messages={[{ id: 'm1', role: 'assistant', content: 'Rendered on the server', timestamp: 0 }]} />,
         );
         expect(html).toContain('<aparte-chat-bubble');
+    });
+
+    it('renders the messages of the session it is given, and not the empty state', () => {
+        const session = createChatSession({ config: new AparteLogicConfig(), initial: [{ id: 's1', role: 'user', content: 'Said before', timestamp: 0 }] });
+        const html = renderToString(<AparteChat session={session} centerWhenEmpty emptyState={<p>Ask me anything…</p>} />);
+        expect(html).toContain('<aparte-chat-bubble');
+        expect(html).not.toContain('Ask me anything…');
     });
 
     it('draws who wrote a message, and a notice, in the HTML it sends', () => {

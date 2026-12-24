@@ -264,8 +264,10 @@ export const AparteChat = /* @__PURE__ */ Object.assign(/* @__PURE__ */ forwardR
 
     // Authoritative message list lives in a ref (the host reads it synchronously);
     // `renderMessages` state drives the declarative bubble list.
-    const messagesRef = useRef<AparteMessage[]>(messages);
-    const [renderMessages, setRenderMessages] = useState<AparteMessage[]>(messages);
+    // A session given from the start says what the first render holds, a server's included.
+    const [first] = useState<AparteMessage[]>(() => (session && messages.length === 0 ? [...session.getMessages()] : messages));
+    const messagesRef = useRef<AparteMessage[]>(first);
+    const [renderMessages, setRenderMessages] = useState<AparteMessage[]>(first);
     const [typingActive, setTypingActive] = useState(isTyping);
     // The controller's wait (a conversation fetched through the adapter) OR the consumer's.
     const [hostLoading, setHostLoading] = useState(false);
@@ -301,10 +303,31 @@ export const AparteChat = /* @__PURE__ */ Object.assign(/* @__PURE__ */ forwardR
 
     // Create the host once after mount — after the elements a server render left waiting are
     // upgraded, since the host talks to them.
+    //
+    // React runs effects again without unmounting: an `<Activity>` shown again, StrictMode, a keyed
+    // element moved under it. The same host is bound again then, which knows the conversation it showed
+    // and leaves the draft alone; and one asked for in the same flush never lets go, so a reply goes on.
+    const keptRef = useRef<{ readonly h: AparteChatHost; readonly host: HTMLElement; readonly hostId: string; off: (() => void) | null; leaving: boolean } | null>(null);
     useEffect(() => {
         const host = hostElRef.current;
         if (!host) return;
         releaseDeferredHydration(host);
+        const leave = (kept: NonNullable<typeof keptRef.current>) => { kept.off?.(); kept.off = null; };
+        const release = (kept: NonNullable<typeof keptRef.current>) => () => {
+            hostRef.current = null;
+            // Out of the page, it is unmounted: let go now, before what takes its place reads the conversation.
+            if (!kept.host.isConnected) { leave(kept); return; }
+            kept.leaving = true;
+            queueMicrotask(() => { if (kept.leaving) leave(kept); });
+        };
+        const before = keptRef.current;
+        if (before?.host === host && before.hostId === hostId) {
+            before.leaving = false;
+            before.off ??= before.h.bind();
+            hostRef.current = before.h;
+            return release(before);
+        }
+        if (before) leave(before);
         const binding: AparteChatHostBinding = {
             hostId,
             host,
@@ -327,8 +350,8 @@ export const AparteChat = /* @__PURE__ */ Object.assign(/* @__PURE__ */ forwardR
             session,
         });
         hostRef.current = h;
-        const teardown = h.bind();
-        return () => { teardown(); hostRef.current = null; };
+        const kept = keptRef.current = { h, host, hostId, off: h.bind(), leaving: false };
+        return release(kept);
         // The host is created once per mount (keyed by the stable hostId); prop
         // changes flow through cbRef / dedicated effects, not by recreating it.
     }, [hostId]);

@@ -1359,7 +1359,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     // Before the content: a rewritten message is drawn with the tokens it now has.
     if ('tokens' in updates) this._tokens = updates.tokens;
     if ('content' in updates) {
-      this._content = updates.content!;
+      this._content = updates.content ?? '';
       this._updateContent();
     }
     if ('segments' in updates) {
@@ -1368,7 +1368,9 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
       // forwarding it here, so adopting it by reference leaves one array with two
       // writers — the doubling documented on `setSegments` above. The same segments in
       // their final state (the viewport's update when a turn ends) keep their cards.
-      this._replaceSegments(updates.segments!);
+      this._replaceSegments(updates.segments ?? []);
+      // None any more: the content is what the message shows.
+      if (this._segments.length === 0) this._updateContent();
     }
     if ('timestamp' in updates) {
       this._updateTimestamp(updates.timestamp!);

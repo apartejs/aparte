@@ -6,6 +6,7 @@ import { AparteBubbleDirective } from '../aparte-bubble.directive';
 import { AparteSegmentUIDirective, AparteToolUIDirective } from '../aparte-tool-ui.directive';
 import { AparteUiComponent } from '../aparte-ui.component';
 import { aparteGlobalConfig } from '@aparte/core';
+import { AparteLogicConfig, createChatSession } from '@aparte/core/logic';
 
 @Component({
     selector: 'app-root',
@@ -71,7 +72,17 @@ class ChatWithToolUIPage {}
 class ChatWithUiPage {}
 
 // The context argument is what a server bootstrap needs since Angular 19.2's patch line (NG0401).
-const render = (root: typeof ChatPage | typeof ChatWithMessagesPage | typeof ChatWithToolUIPage | typeof ChatWithUiPage | typeof ChatWithHumansPage) =>
+@Component({
+    selector: 'app-root',
+    standalone: true,
+    imports: [AparteChatComponent],
+    template: `<aparte-chat [session]="session" />`,
+})
+class ChatWithSessionPage {
+    session = createChatSession({ config: new AparteLogicConfig(), initial: [{ id: 's1', role: 'user', content: 'Said before', timestamp: 0 }] });
+}
+
+const render = (root: typeof ChatPage | typeof ChatWithMessagesPage | typeof ChatWithToolUIPage | typeof ChatWithUiPage | typeof ChatWithHumansPage | typeof ChatWithSessionPage) =>
     renderApplication(
         (context: BootstrapContext) => bootstrapApplication(root, {
             providers: [provideServerRendering(), provideExperimentalZonelessChangeDetection()],
@@ -118,6 +129,10 @@ describe('AparteChatComponent on the server', () => {
         const html = await render(ChatWithMessagesPage);
         expect(html).toContain('Rendered on the server');
         expect(html).not.toContain('<aparte-chat-bubble');
+    });
+
+    it('renders the messages of the session it is given', async () => {
+        expect(await render(ChatWithSessionPage)).toContain('<aparte-chat-bubble');
     });
 
     it('draws who wrote a message, and a notice, in the HTML it sends', async () => {

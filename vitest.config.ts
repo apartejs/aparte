@@ -106,7 +106,7 @@ const config = defineConfig({
         // exercises the whole surface rather than a sample.
         // Functions 81 -> 83 with D7 (2026-08-29): the artifact code that left core was
         // its least-covered; measured 84.09% after. The ratchet asked for it.
-        functions: 93,
+        functions: 95,
         // Branches 85 -> 87 with the echo lot (2026-08-31): the client-echo suite
         // (both echo modes, the unreadable-file failure path) and the scenario
         // orphan-tool warning moved the global to 88.05%; the ratchet asked.
@@ -219,10 +219,10 @@ const config = defineConfig({
         // suite measured 96.64%, and the ratchet asked.
         // Core functions 92 -> 94 (2026-10-25): the wrappers-native lot's renderer-lifecycle,
         // defer-hydration and echo tests; the ratchet asked.
-        'packages/core/src/**': { lines: 97, statements: 97, functions: 96, branches: 92 },
+        'packages/core/src/**': { lines: 97, statements: 97, functions: 96, branches: 94 },
         'packages/engine/src/**': { lines: 99, statements: 99, functions: 99, branches: 95 },
         'packages/locales/all/src/**': { lines: 99, statements: 99, functions: 99, branches: 99 },
-        'packages/plugins/approval/src/**': { lines: 97, statements: 97, functions: 95, branches: 97 },
+        'packages/plugins/approval/src/**': { lines: 97, statements: 97, functions: 99, branches: 97 },
         'packages/plugins/artifacts/src/**': { lines: 93, statements: 93, functions: 96, branches: 84 },
         'packages/plugins/ask-user/src/**': { lines: 96, statements: 96, functions: 94, branches: 89 },
         // plugin-cards (2026-10-31): measured 99.07 / 94.87 / 98.84 over the kit and eleven cards.
@@ -269,7 +269,7 @@ const config = defineConfig({
         // sequence) reach the host binding's emit path; measured 58.90%, and the ratchet asked.
         'packages/wrappers/react/src/**': { lines: 98, statements: 98, functions: 87, branches: 96 },
         // Svelte functions 54 -> 56 (2026-10-25): the runes chat's echo and server-render tests.
-        'packages/wrappers/svelte/src/**': { lines: 97, statements: 97, functions: 67, branches: 90 },
+        'packages/wrappers/svelte/src/**': { lines: 97, statements: 97, functions: 67, branches: 92 },
         'packages/wrappers/vue/src/**': { lines: 97, statements: 97, functions: 71, branches: 97 },
       },
     },

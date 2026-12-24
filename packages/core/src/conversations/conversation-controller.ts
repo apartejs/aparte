@@ -741,6 +741,10 @@ export class AparteConversationController {
         this._persistActive(this._midStreamWorthSaving());
         const store = chatStoreNear(this._binding.host);
         if (store?.keeper === this._keeper) store.keeper = null;
+        // It has left (`utils/held-chats.ts`): what came is saved, by the line above, and nobody would answer
+        // what its tools ask. Now, and not a moment later: another controller may take the chat over at once.
+        // The reply of a session the app gave goes on: it is the app's.
+        if (!givenSession(this._binding.host)) store?.stop('page');
         this._stopHearing?.();
         this._stopHearing = null;
         // The replies this chat left go with it: nobody shows them, and nobody would come back to them here.
@@ -926,6 +930,9 @@ export class AparteConversationController {
     }
 
     private async _openConversation(id: string | null): Promise<void> {
+        // One that waited for the manager's list is not to open over this.
+        this._stopHydrationRetry?.();
+        this._stopHydrationRetry = null;
         const isSwitch = id !== this._activeId;
         if (isSwitch && this._keptManager && !chatStoreNear(this._binding.host)?.busy) {
             // Leaving the conversation a config change could not take along: saved where it
@@ -1023,7 +1030,6 @@ export class AparteConversationController {
                 // manager is still hydrating used to leave this subscription
                 // alive, and the later emit then called `setConversationId` on an
                 // unbound controller — writing messages into a torn-down binding.
-                this._stopHydrationRetry?.();
                 const stop = manager.subscribe(() => {
                     stop();
                     this._stopHydrationRetry = null;

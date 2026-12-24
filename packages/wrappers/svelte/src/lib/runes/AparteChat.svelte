@@ -66,7 +66,8 @@
 
   // The list the transcript draws. Raw, not deep state: the host replaces it whole, and a
   // proxy around the messages would be handed to core on every read.
-  let internalMessages = $state.raw<AparteMessage[]>(untrack(() => [...messages]));
+  // A session given from the start says what the first render holds, a server's included.
+  let internalMessages = $state.raw<AparteMessage[]>(untrack(() => [...(session && messages.length === 0 ? session.getMessages() : messages)]));
   let typingActive = $state(untrack(() => isTyping));
   // The controller's wait (a conversation fetched through the adapter), or the caller's.
   let hostLoading = $state(false);
@@ -104,6 +105,13 @@
     pendingEchoes.splice(0, i + 1);
     return true;
   }
+  // A new `config`: the host moves the chat to it once the turn in flight has ended (the first
+  // run comes before onMount's, with no host yet: the host is created with it). Before the
+  // conversation: one of the new config's own is asked of the manager that holds it.
+  $effect.pre(() => {
+    const next = config;
+    untrack(() => host?.setConfig(next));
+  });
   // The conversation id drives the host; the initial one is handed over at bind. The host opens a
   // new id, unless it is the conversation the chat already shows or is creating: the id handed back
   // from `onconversationCreated`, or from `createConversations().activeId`, which names the new
@@ -122,7 +130,8 @@
     const items = [...next];
     untrack(() => {
       const ids = items.map((m) => m?.id);
-      if (takeEcho(next, ids) || moved) { lastProp = next; return; }
+      // `moved` first: what the chat reported as it left is on its way back, and asking would forget it.
+      if (moved || takeEcho(next, ids)) { lastProp = next; return; }
       if (next === lastProp && sameIds(ids, internalMessages.map((m) => m.id))) return;
       lastProp = next;
       internalMessages = items;
@@ -138,13 +147,7 @@
     typingActive = isTyping;
   });
 
-  // A new `config`: the host moves the chat to it once the turn in flight has ended (the first
-  // run comes before onMount's, with no host yet: the host is created with it).
-  $effect(() => {
-    const next = config;
-    untrack(() => host?.setConfig(next));
-  });
-  // And the session, the same way.
+  // Another session: the host shows it in place of the one before.
   $effect(() => {
     const next = session;
     untrack(() => host?.setSession(next));

@@ -19,7 +19,7 @@ type Composer = HTMLElement & { value: string; setValue(value: string): void; re
 
 /** What takes a session off the chat it is on, by chat and by session. */
 const shownIn = new WeakMap<Element, () => void>();
-const places = new WeakMap<AparteChatSession, { readonly chat: Element; leave(): void }>();
+const places = new WeakMap<AparteChatSession, { readonly chat: Element; leave(): void; readonly letGo: () => boolean }>();
 /** The files picked beside a session's draft, which go with it. */
 const picked = new WeakMap<AparteChatSession, File[]>();
 let ids = 0;
@@ -37,8 +37,12 @@ export function attachSession(root: Element, session: AparteChatSession): Aparte
     shownIn.get(chat)?.();
     const before = places.get(session);
     if (before && before.chat !== chat) {
-        // One that left the page with its framework has nobody to take it back.
-        if (before.chat.isConnected) console.warn('[aparte] This session is shown in another chat of the page: it leaves that one. One session shows in one chat at a time.');
+        // Once whoever changes both chats is done: one that takes another session, or is asked for none, held this
+        // one no longer. One that left the page with its framework has nobody to take it back.
+        queueMicrotask(() => {
+            if (!before.chat.isConnected || shownIn.has(before.chat) || before.letGo()) return;
+            console.warn('[aparte] This session is shown in another chat of the page: it leaves that one. One session shows in one chat at a time.');
+        });
         before.leave();
     }
     const { store, turn, sit, onDispose } = internalsOf(session);
@@ -142,9 +146,10 @@ export function attachSession(root: Element, session: AparteChatSession): Aparte
         }
         keeps?.back();
     };
+    let letGo = false;
     shownIn.set(chat, leave);
-    places.set(session, { chat, leave });
+    places.set(session, { chat, leave, letGo: () => letGo });
     // Ended by whoever made it: the chat is free again.
     off.push(onDispose(leave));
-    return leave;
+    return () => { letGo = true; leave(); };
 }
