@@ -266,6 +266,10 @@ function createMermaidRenderer(load: () => Promise<MermaidLike>, options: Mermai
 /** The configuration every render runs with: the caller's, under the keys the plugin keeps. */
 function mermaidConfig(user: Record<string, unknown>, host: HTMLElement): Record<string, unknown> {
     const palette = paletteOf(host);
+    const own = user['themeVariables'] as Record<string, unknown> | undefined;
+    const { background, textColor, gridColor } = palette as Record<string, string | undefined>;
+    // A caller's own primary is what Mermaid makes its slices and branches from: it still is.
+    const hues = background && textColor && own?.['primaryColor'] === undefined ? series(background, textColor) : {};
     return {
         ...user,
         startOnLoad: false,
@@ -275,12 +279,14 @@ function mermaidConfig(user: Record<string, unknown>, host: HTMLElement): Record
         theme: 'base',
         fontFamily: SYSTEM_FONTS,
         flowchart: { ...(user['flowchart'] as Record<string, unknown> | undefined), htmlLabels: false },
-        themeVariables: { ...palette, ...(user['themeVariables'] as Record<string, unknown> | undefined), fontFamily: SYSTEM_FONTS },
+        themeVariables: { ...palette, ...hues, ...own, fontFamily: SYSTEM_FONTS },
         // With SVG labels, Mermaid's own sheet draws an edge label's background at half
         // opacity, so the edge runs through the words and they read as struck through.
         // Opaque, it is the drawing's own surface (`edgeLabelBackground` is `--aparte-bg`, the
         // colour prose.css puts behind a drawing), and the line stops at the label.
-        themeCSS: `${(user['themeCSS'] as string | undefined) ?? ''}\n.edgeLabel rect { opacity: 1; }`,
+        // And a Gantt chart's grid takes the axis's `currentColor`, black in an image, over the
+        // `gridColor` it declares.
+        themeCSS: `${(user['themeCSS'] as string | undefined) ?? ''}\n.edgeLabel rect { opacity: 1; }${gridColor ? `\n.grid .tick line { stroke: ${gridColor}; }` : ''}`,
         maxTextSize: 50_000,
         maxEdges: 500,
         // A label Mermaid still writes as HTML — an architecture service's `iconText` is one,
@@ -368,7 +374,32 @@ const TOKENS = {
     surface: ['--aparte-surface-2', '#f4f4f4'],
     surfaceLow: ['--aparte-surface-1', '#fafafa'],
     primary: ['--aparte-primary', '#3b5bdb'],
+    error: ['--aparte-error', '#cf222e'],
 } as const;
+
+/**
+ * What tells one slice, one branch, one column from the next: the eight hues the chart plugins
+ * draw their series in. Mermaid makes its own out of the surfaces it is given, and darkens them
+ * by 75 points for a dark page: a pie, a mind map, a timeline came out black on near-black.
+ */
+const HUES = ['#2a78d6', '#d95926', '#199e70', '#c98500', '#d55181', '#008300', '#9085e9', '#e34948'] as const;
+
+/** Each hue laid over the page as strongly as the chat's own ink still reads on it, so words need no ink of their own. */
+function series(ground: string, ink: string): Record<string, string> {
+    if (contrast(ground, ink) === null) return {};
+    const colours = HUES.map((hue) => {
+        let share = 1;
+        while (share > 0.4 && contrast(mix(hue, ground, share), ink)! < 4.6) share -= 0.05;
+        return mix(hue, ground, share);
+    });
+    const out: Record<string, string> = { pieOpacity: '1' };
+    for (let i = 0; i < 12; i++) {
+        const colour = colours[i % colours.length]!;
+        Object.assign(out, { [`pie${i + 1}`]: colour, [`cScale${i}`]: colour, [`cScalePeer${i}`]: colour, [`cScaleLabel${i}`]: ink });
+        if (i < 8) Object.assign(out, { [`git${i}`]: colour, [`gitBranchLabel${i}`]: ink });
+    }
+    return out;
+}
 
 /**
  * What a diagram's colours depend on at `host`: the theme, the colour scheme, and the
@@ -410,6 +441,7 @@ function paletteOf(host: HTMLElement): Record<string, unknown> {
         const surface = read(...TOKENS.surface);
         const surfaceLow = read(...TOKENS.surfaceLow);
         const primary = read(...TOKENS.primary);
+        const error = read(...TOKENS.error);
         return {
             darkMode: luminance(bg) < 0.5,
             background: bg,
@@ -434,17 +466,57 @@ function paletteOf(host: HTMLElement): Record<string, unknown> {
             actorTextColor: text,
             signalColor: muted,
             signalTextColor: text,
+            // The seam between two slices is the page showing through; Mermaid's own is black.
+            pieStrokeColor: bg,
+            pieOuterStrokeColor: border,
+            // A Gantt chart: Mermaid's own are `lightgrey` (under pale letters in a dark chat),
+            // pure `red`, `navy`, and white bands.
+            sectionBkgColor: surfaceLow,
+            altSectionBkgColor: bg,
+            sectionBkgColor2: surface,
+            excludeBkgColor: surface,
+            gridColor: border,
+            vertLineColor: muted,
+            todayLineColor: error,
+            activeTaskBkgColor: mix(primary, bg, 0.35),
+            activeTaskBorderColor: primary,
+            doneTaskBkgColor: mix(muted, bg, 0.25),
+            doneTaskBorderColor: border,
+            critBkgColor: mix(error, bg, 0.3),
+            critBorderColor: error,
+            taskTextClickableColor: text,
+            // The rule under a timeline's event, and what a git graph highlights.
+            ...Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`cScaleInv${i}`, muted])),
         };
     } finally {
         probe.remove();
     }
 }
 
+/** `share` of `color` over `ground`, both as the hex a canvas gives back; `ground` when either is not. */
+function mix(color: string, ground: string, share: number): string {
+    const [top, under] = [channels(color), channels(ground)];
+    if (!top || !under) return ground;
+    return `#${top.map((c, i) => Math.round(c * share + under[i]! * (1 - share)).toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** The channels of the hex a canvas gives back, 0–255; `null` for anything else. */
+function channels(color: string): number[] | null {
+    return /^#[0-9a-f]{6}$/i.test(color) ? [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16)) : null;
+}
+
 function luminance(color: string): number {
-    const hex = /^#([0-9a-f]{6})$/i.exec(color)?.[1];
-    if (!hex) return 1;
-    const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
-    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    const rgb = channels(color);
+    return rgb ? (0.2126 * rgb[0]! + 0.7152 * rgb[1]! + 0.0722 * rgb[2]!) / 255 : 1;
+}
+
+/** WCAG's contrast ratio between two colours; `null` when either cannot be read. */
+function contrast(a: string, b: string): number | null {
+    const [x, y] = [a, b].map((color) => {
+        const linear = channels(color)?.map((c) => c / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+        return linear ? 0.2126 * linear[0]! + 0.7152 * linear[1]! + 0.0722 * linear[2]! : null;
+    });
+    return x == null || y == null ? null : (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 }
 
 /**
