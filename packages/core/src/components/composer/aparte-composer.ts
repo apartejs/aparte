@@ -1141,7 +1141,8 @@ export class AparteComposer extends HTMLElement {
         this._emit('streaming-change', { streaming: false });
         // Always hide any active panel when a message lifecycle ends
         if (this._panelActive) this._evictPanel();
-        if (this._queue.items.length === 0) return;
+        // The reply goes on, out of sight: what waits for it stays with its conversation.
+        if ((e as CustomEvent<{ switched?: true }>).detail?.switched || this._queue.items.length === 0) return;
         if (e.type === 'aparte-message-done') {
             setTimeout(() => this._sendNextQueued(), 0);
         } else {

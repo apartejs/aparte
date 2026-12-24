@@ -56,10 +56,20 @@ The edit button opens the message in an editor: <kbd>Enter</kbd> saves,
 <kbd>Shift</kbd>+<kbd>Enter</kbd> starts a new line and <kbd>Escape</kbd> cancels, whatever the
 composer's `submit-on-enter`. Saving a changed text sends `aparte-edit` with
 `{ messageId, content, targetId }` — an unchanged or empty one just closes the editor — and
-`AparteClient` changes the message in place, drops the replies under it and asks again. An edit
-does not branch: the old text and its answers are gone. To keep them, handle `aparte-edit` yourself
-and keep the old text in your own data; the built-in picker shows only on replies, so a switch
-between versions of a question is yours to draw.
+`AparteClient` asks again.
+
+**The old message stays, as another version**, with the answers it had. The message shows the same
+`‹ 2 / 2 ›` picker as a reply, and going back brings both. To change it in place instead and drop what
+answered it, edit from code:
+
+```ts
+import { sessionOf } from '@aparte/core';
+
+declare const chat: HTMLElement;   // your <aparte-chat>, or a wrapper's element
+declare const messageId: string;
+
+await sessionOf(chat)?.edit(messageId, 'The new wording', { mode: 'replace' });
+```
 
 ## With your own loop
 

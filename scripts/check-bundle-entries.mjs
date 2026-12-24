@@ -16,6 +16,7 @@
  * Run by `pnpm gate`.
  */
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { publishable } from './publishable.mjs';
@@ -458,6 +459,26 @@ for (const pkg of publishable(ROOT)) {
 }
 if (mapped < COPY_FLOOR) problems.push(`only ${mapped} package(s) read for a copy of core, expected at least ${COPY_FLOOR}.`);
 
+/**
+ * A plain chat carries no session object.
+ *
+ * The public session (`createChatSession`) is made on demand: `client/session-of.ts` is the only file of
+ * the page that imports it. One import more, from the client or an element, and every chat downloads it.
+ */
+const SESSION = 'session/create-chat-session.js';
+const { build } = createRequire(join(ROOT, 'packages/core/package.json'))('esbuild');
+const carried = async (source) => {
+    const { metafile } = await build({
+        stdin: { contents: source, resolveDir: ROOT, loader: 'js' }, bundle: true, write: false, metafile: true, format: 'esm', platform: 'browser',
+        logLevel: 'error', loader: { '.css': 'empty' }, alias: { '@aparte/core': join(ROOT, CORE_DIST, 'index.js'), '@aparte/engine': join(ROOT, 'packages/engine/dist/index.js') },
+    });
+    const [{ inputs }] = Object.values(metafile.outputs);
+    return Object.entries(inputs).some(([file, { bytesInOutput }]) => bytesInOutput > 0 && file.replace(/\\/g, '/').endsWith(SESSION));
+};
+const CHAT = "import { AparteClient } from '@aparte/core'; new AparteClient().start(); document.body.innerHTML = '<aparte-chat></aparte-chat>';";
+if (await carried(CHAT)) problems.push(`an app with a chat and a client carries ${SESSION}: something of the page imports it beside client/session-of.ts.`);
+if (!await carried(`${CHAT} import { sessionOf } from '@aparte/core'; console.log(sessionOf);`)) problems.push(`an app that calls sessionOf does not carry ${SESSION}: this check reads nothing any more.`);
+
 if (problems.length) {
     console.error(`\n[bundle-entries] ${problems.length} problem(s):\n`);
     for (const p of problems) console.error(`  ${p}\n`);
@@ -469,5 +490,5 @@ if (problems.length) {
 }
 
 console.log(
-    `[bundle-entries] OK: ${CONTRACTS.length} entry points import only what their contract allows, none of ${mapped} packages copies core, and no import cycle in core's ${coreModules.length} modules.`,
+    `[bundle-entries] OK: ${CONTRACTS.length} entry points import only what their contract allows, none of ${mapped} packages copies core, no import cycle in core's ${coreModules.length} modules, and a plain chat carries no session object.`,
 );

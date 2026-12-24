@@ -23,6 +23,7 @@
 import {
     createSegmentList,
     createStreamAdapter,
+    sessionOf,
     type AparteMessage,
     type AparteRunEventContext,
     type AparteSegment,
@@ -156,6 +157,8 @@ interface Lane {
 
 interface Run {
     readonly messageId: string;
+    /** As the run named it: what a view beside the chat compares. */
+    readonly given: AparteRunEventContext['target'];
     readonly target: StreamAdapterTarget;
     readonly targetId?: string;
     readonly lanes: Map<string, Lane>;
@@ -195,6 +198,39 @@ function freeOwnId(segments: readonly AparteSegment[] | undefined, agentId: stri
     for (let n = 2; segments?.some((s) => s.id === id); n += 1) id = `${base}-${n}`;
     return id;
 }
+
+/**
+ * The chat a run writes in: its session when it has one, which stays that conversation's while the
+ * element shows another. An element of the app's own is written through its own methods.
+ */
+const chats = new WeakMap<object, StreamAdapterTarget>();
+function chatOfRun(ctx: AparteRunEventContext): StreamAdapterTarget {
+    const session = sessionOf(ctx.target as unknown as Element);
+    if (!session) return ctx.target as StreamAdapterTarget;
+    const known = chats.get(session);
+    if (known) return known;
+    const { target } = ctx;
+    const reply = (id: string): string => session.getMessages().find((m) => m.segments?.some((s) => s.id === id))?.id ?? '';
+    const ears = new Map<unknown, () => void>();
+    const chat = {
+        id: ctx.targetId ?? '',
+        getMessage: (id: string) => session.getMessage(id),
+        getMessages: () => [...session.getMessages()],
+        addSegment: (s: AparteSegment) => session.addSegment(session.getSnapshot().runningId ?? '', s),
+        updateSegment: (id: string, u: Partial<AparteSegment>) => session.updateSegment(reply(id), id, u),
+        removeSegment: (id: string) => session.removeSegment(reply(id), id),
+        // A chat nothing shows says nothing on the page.
+        dispatchEvent: (e: Event) => (sessionOf(target as unknown as Element) === session ? (target as unknown as EventTarget).dispatchEvent(e) : true),
+        addEventListener(type: string, run: (e: Event) => void) {
+            const name = type.replace('aparte-', '') as 'message-done';
+            ears.set(run, chain(ears.get(run), session.on(name, (detail) => run({ detail } as unknown as Event))));
+        },
+        removeEventListener(_type: string, run: (e: Event) => void) { ears.get(run)?.(); ears.delete(run); },
+    } as unknown as StreamAdapterTarget;
+    chats.set(session, chat);
+    return chat;
+}
+const chain = (a: (() => void) | undefined, b: () => void) => (): void => { a?.(); b(); };
 
 /** The observer of one setup, and what forgets everything it follows. */
 export function createLanes(): { observe: (event: AparteStreamRunEvent, ctx: AparteRunEventContext) => void; dispose: () => void } {
@@ -283,7 +319,7 @@ export function createLanes(): { observe: (event: AparteStreamRunEvent, ctx: Apa
             id: lane.anchorId, type: SUBAGENT_SEGMENT_TYPE, subagent: updates['subagent'], isStreaming: lane.streaming,
         } as AparteSubagentSegment;
         const note: LaneWrite = {
-            target: run.target,
+            target: run.given,
             ...(run.targetId !== undefined ? { targetId: run.targetId } : {}),
             messageId: run.messageId,
             agentId: lane.id,
@@ -442,14 +478,15 @@ export function createLanes(): { observe: (event: AparteStreamRunEvent, ctx: Apa
     };
 
     const openRun = (ctx: AparteRunEventContext): Run | undefined => {
-        if (!claim(ctx.target, ctx.messageId, owner)) return undefined;
+        if (!claim(chatOfRun(ctx), ctx.messageId, owner)) return undefined;
         if (runs.size >= MAX_RUNS) {
             const oldest = runs.values().next().value;
             if (oldest) forget(oldest);
         }
         const run: Run = {
             messageId: ctx.messageId,
-            target: ctx.target,
+            target: chatOfRun(ctx),
+            given: ctx.target,
             ...(ctx.targetId !== undefined ? { targetId: ctx.targetId } : {}),
             lanes: new Map(),
             callAgents: new Map(),
@@ -746,7 +783,8 @@ export function createLanes(): { observe: (event: AparteStreamRunEvent, ctx: Apa
         const agentId = (event as { agentId?: unknown }).agentId;
         const attributed = typeof agentId === 'string' || event.type === 'agent-start' || event.type === 'agent-end';
         let run = runs.get(ctx.messageId);
-        if (run && run.target !== ctx.target) return;
+        // The same reply, whoever shows it now: a chat answered by another client has a session of its own over it.
+        if (run && run.given !== ctx.target && run.target.getMessage?.(run.messageId) !== chatOfRun(ctx).getMessage?.(run.messageId)) return;
         if (!run) {
             if (!attributed || over.has(ctx.messageId)) return;
             run = openRun(ctx);

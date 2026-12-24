@@ -17,6 +17,7 @@ import {
     type AparteConversationStatus,
 } from '../../conversations/conversation-status.js';
 import { deferHydrationOf } from '../../interop/defer-hydration.js';
+import type { AparteAbortEventDetail } from '../../types/events.js';
 import { APARTE_CONVERSATION_DRAG_TYPE } from './drag-type.js';
 
 export interface AparteConversationListItem {
@@ -130,7 +131,7 @@ type ListLocaleKey =
     | 'pinConversation' | 'unpinConversation' | 'deleteConversationConfirm' | 'cancel'
     | 'conversationGroupPinned' | 'conversationGroupToday' | 'conversationGroupYesterday'
     | 'conversationGroupWeek' | 'conversationGroupMonth' | 'conversationSearchEmpty'
-    | 'conversationRunning' | 'conversationWaiting' | 'conversationQueued'
+    | 'conversationRunning' | 'conversationWaiting' | 'conversationQueued' | 'conversationUnread' | 'stopButton'
     | 'moveConversation' | 'moveConversationTo' | 'removeFromGroup';
 
 /** A selector for the row button carrying `id` on `attr`. */
@@ -224,6 +225,7 @@ interface RowMenu {
  * @fires {CustomEvent<AparteConversationArchiveDetail>} aparte-conversation-archive - The archive item was chosen on a live conversation. Cancelable: `preventDefault()` takes the gesture back from `manage`.
  * @fires {CustomEvent<AparteConversationArchiveDetail>} aparte-conversation-unarchive - The same item on an already-archived one; same detail shape, opposite intent. Cancelable, like the rest.
  * @fires {CustomEvent<AparteConversationDeleteDetail>} aparte-conversation-delete - The delete was confirmed. Cancelable: `preventDefault()` takes the gesture back from `manage`.
+ * @fires {CustomEvent<AparteAbortEventDetail>} aparte-abort - *Stop* was chosen on a conversation whose reply is being written: `conversationId` names it. On `window`, where whoever writes the reply listens.
  * @fires {CustomEvent<AparteConversationMoveDetail>} aparte-conversation-move - A conversation was moved to another group of `moveTargets` (`to`), or out of its group (`to: null`), by its menu or by a drop. The list moves nothing: assign `conversations` again with the new group. `manage` does not carry it out either, since a group is the app's, so there is nothing for `preventDefault()` to take back.
  *
  * @cssprop [--aparte-conv-list-gap=var(--aparte-space-1)] - Vertical gap between rows, and between a group's heading and its rows.
@@ -487,6 +489,7 @@ export class AparteConversationList extends HTMLElement {
         if (status === 'running') return this._t('conversationRunning');
         if (status === 'waiting') return this._t('conversationWaiting');
         if (status === 'queued') return this._t('conversationQueued');
+        if (status === 'unread') return this._t('conversationUnread');
         return '';
     }
 
@@ -955,10 +958,15 @@ export class AparteConversationList extends HTMLElement {
     // ─── The row's menu ───────────────────────────────────────────────────
 
     private _menuEntries(conv: AparteConversationListItem): MenuEntryAsk[] {
-        const entries: MenuEntryAsk[] = [
+        const entries: MenuEntryAsk[] = [];
+        // A reply costs until it ends, shown or not: it is stopped from here without opening it.
+        // One that waits for the person costs nothing: opening it is what it asks for.
+        const status = conversationStatusOf(conv.id);
+        if (status === 'running' || status === 'queued') entries.push({ id: 'stop', label: this._t('stopButton'), icon: 'stop' });
+        entries.push(
             { id: 'rename', label: this._t('renameConversation'), icon: 'edit' },
             { id: 'pin', label: this._t(conv.pinnedAt ? 'unpinConversation' : 'pinConversation'), icon: 'pin' },
-        ];
+        );
         // With `moveTargets`: "Move to…" when there is another group to go to, and "Remove
         // from …" for a row that is in one, where the market puts them.
         const groups = this._targets().filter((t) => t.key !== this._groupOf(conv));
@@ -1130,6 +1138,10 @@ export class AparteConversationList extends HTMLElement {
             return;
         }
         switch (action) {
+            case 'stop':
+                // `targetId` names no chat: a listener that only knows chats leaves the one on screen alone.
+                window.dispatchEvent(new CustomEvent<AparteAbortEventDetail>('aparte-abort', { detail: { conversationId: id, targetId: `conversation:${id}` } }));
+                return;
             case 'ungroup':
                 this._move(conv, null);
                 return;

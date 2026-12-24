@@ -15,22 +15,31 @@ import { dispatchLifecycleEvent } from './lifecycle-events.js';
 import { runEventObservers } from './run-event-observers.js';
 import type { StreamAdapterTarget } from './run-events.js';
 
+/** Where a chat is on the page, now: a conversation may be shown by another one later, or by none. */
+export interface Seat {
+    /** The element it is written through. While none shows it, the one that did. */
+    at: HTMLElement;
+    /** What stands for that element while none shows it. */
+    away: HTMLElement | null;
+}
+
 /** `config` is the client's; the chat may resolve another, its own. `client`: what only it knows. */
-export function pagePorts(target: HTMLElement, config: AparteConfig, client: Pick<SessionPorts, 'turnDone' | 'runsElsewhere'>): SessionPorts {
+export function pagePorts(seat: Seat, config: AparteConfig, client: Pick<SessionPorts, 'turnDone' | 'runsElsewhere'>): SessionPorts {
+    const store = storeOf(seat.at);
     // A target may be a stand-in and no element: the client's config is then the chat's.
-    const chatConfig = (): AparteConfig => (target instanceof Element ? resolveConfig(target) : config);
+    const chatConfig = (): AparteConfig => (seat.at instanceof Element ? resolveConfig(seat.at) : config);
     // One per reply, so an observer that throws is reported once for each. A chat writes one
     // reply at a time, or nearly.
     let observed: { messageId: string; tell: ReturnType<typeof runEventObservers> } | undefined;
     return {
-        target,
+        get target() { return seat.away ?? seat.at; },
         files: pageFiles,
         chatConfig,
-        chatId: () => targetIdOf(target),
-        conversationId: () => openConversationOf(target) ?? undefined,
-        canAsk: () => chatConfig().canAskNear(target),
+        chatId: () => targetIdOf(seat.at),
+        conversationId: () => (seat.away ? store?.conversationId : openConversationOf(seat.at)) ?? undefined,
+        canAsk: () => !seat.away && chatConfig().canAskNear(seat.at),
         /**
-         * Whether the AI answers in a conversation of `target` (`setAutoReply`): the client's
+         * Whether the AI answers in a conversation of this chat (`setAutoReply`): the client's
          * config and the chat's must both say so. A chat with its own config answered by the
          * page's client is turned off on its own config — the one its bubbles and composer read,
          * so the buttons they disable and the turns refused here never disagree.
@@ -41,12 +50,13 @@ export function pagePorts(target: HTMLElement, config: AparteConfig, client: Pic
             return chat === config || chat.getAutoReply(conversationId);
         },
         // Said by the chat when it is one of aparté's, from the element that speaks for it.
-        emitLifecycleEvent: storeOf(target)?.say ?? ((type, detail) => dispatchLifecycleEvent(target, type, detail, targetIdOf(target))),
+        emitLifecycleEvent: store?.say ?? ((type, detail) => dispatchLifecycleEvent(seat.at, type, detail, targetIdOf(seat.at))),
         observe(event, messageId) {
             if (observed?.messageId !== messageId) {
-                const targetId = targetIdOf(target);
-                const about: Omit<AparteRunEventContext, 'config'> = { messageId, target: target as unknown as StreamAdapterTarget, ...(targetId !== undefined ? { targetId } : {}) };
-                observed = { messageId, tell: runEventObservers(() => [chatConfig(), config, aparteGlobalConfig], about) };
+                observed = { messageId, tell: runEventObservers(() => [chatConfig(), config, aparteGlobalConfig], (): Omit<AparteRunEventContext, 'config'> => {
+                    const targetId = targetIdOf(seat.at);
+                    return { messageId, target: (seat.away ?? seat.at) as unknown as StreamAdapterTarget, ...(targetId !== undefined ? { targetId } : {}) };
+                }) };
             }
             return observed.tell(event);
         },
@@ -103,6 +113,6 @@ const pageFiles: SessionFiles = {
  * boundary whether or not it is identified, and an id-less boundary must fall
  * through to the next one up rather than answer "no id".
  */
-function targetIdOf(el: HTMLElement): string | undefined {
+export function targetIdOf(el: HTMLElement): string | undefined {
     return chatIdOf(el) ?? (el.id || undefined);
 }

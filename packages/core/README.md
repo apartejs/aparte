@@ -86,7 +86,7 @@ Import it by that name where nothing is drawn by aparté, a worker included
   yourself (`<aparte-chat-viewport>`, `<aparte-composer>`, `<aparte-chat-bubble>`, …).
 - **`AparteClient`** — an optional driver that turns composer events into a streamed reply,
   and the host that makes the retry / edit buttons real: retry forks the conversation into a
-  **branch** (with a built-in `‹ 1/2 ›` picker), edit rewrites the message in place. Both
+  **branch** (with a built-in `‹ 1/2 ›` picker), edit keeps the old wording as another version. Both
   buttons are **off by default** — without a host they would answer to nobody — so switch
   them on next to the client: `aparteGlobalConfig.setBubbleActions({ retry: true, edit: true })`.
 - **Transports** — `AparteDirectTransport` (browser → provider, BYOK / local model) or
