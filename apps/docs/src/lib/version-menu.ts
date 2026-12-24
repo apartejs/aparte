@@ -1,9 +1,12 @@
+/*
+ * What a page of these docs can say about their other versions. The page carries each function as
+ * text, in an inline script, and only on a site that may need it: so they read nothing outside
+ * themselves.
+ */
+
 /**
  * The version chip of the header, turned into a menu when the domain serves more than one
  * version of these docs (src/components/site/SiteHeader.astro).
- *
- * The page carries this function as text, in an inline script, only where there may be a second
- * version to name: so it reads nothing outside itself.
  *
  * @param chip the version chip, a link to its release notes
  * @param base the folder this site is served from, `/` or `/v1/`
@@ -53,4 +56,16 @@ export async function versionMenu(chip: HTMLAnchorElement, base: string): Promis
         menu.open = false;
         summary.focus();
     });
+}
+
+/**
+ * The banner's link to the same page of the stable site (channel-banner.ts).
+ * A page that is new in the next version, or gone since the archived one, is not there: the link
+ * then leads to the stable site's home, and its `data-home` is what it says.
+ */
+export async function stableLink(link: HTMLAnchorElement): Promise<void> {
+    const missing = await fetch(link.href, { method: 'HEAD' }).then((r) => r.status === 404, () => false);
+    if (!missing) return;
+    link.href = '/';
+    link.textContent = link.dataset['home'] ?? link.textContent;
 }

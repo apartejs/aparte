@@ -49,15 +49,18 @@ const move = (value, { site, base }) => {
     return domain ? site + withBase(value.slice(domain.length) || '/', base) : withBase(value, base);
 };
 
-/** The site's own addresses on a page that are not under `base`, as written. */
-export function outsideBase(html, base) {
+/** The addresses of a page, as written, that belong to the site and are not under `base` of `site`. */
+export function outsideBase(html, base, site = HOME) {
     const out = [];
     for (const [match] of html.matchAll(TAG)) {
         const tag = START_TAG.exec(match)?.[0];
         if (!tag || isStable(tag)) continue;
         for (const [, , name, , double, single, bare] of tag.matchAll(ATTRIBUTE)) {
             const value = double ?? single ?? bare ?? '';
-            if (isOfTheSite(name.toLowerCase(), value) && !value.replace(HOME, '').startsWith(base)) out.push(value);
+            if (!isOfTheSite(name.toLowerCase(), value, site)) continue;
+            const domain = domainOf(value, site);
+            const stays = (domain ?? site) === site && value.slice(domain?.length ?? 0).startsWith(base);
+            if (!stays) out.push(value);
         }
     }
     return out;
@@ -78,9 +81,13 @@ export function moveAddresses(html, where) {
     });
 }
 
-/** The same for a page's markdown: the target of each link, never a path the text only names. */
+/** A fenced block, a code span, or the start of a link up to the end of its target. */
+const CODE_OR_LINK = /^[ \t]*(`{3,}|~{3,})[^\n]*\n[\s\S]*?^[ \t]*\1[^\n]*$|`[^`\n]*`|(\]\()([^)\s]+)/gm;
+
+/** The same for a page's markdown: the target of each link, not a path the text names nor a link in a code example. */
 export function moveLinks(markdown, where) {
-    return markdown.replace(/(\]\()([^)\s]+)/g, (all, open, value) => (isOfTheSite('href', value, where.site) ? open + move(value, where) : all));
+    return markdown.replace(CODE_OR_LINK, (all, _fence, open, value) =>
+        (open && isOfTheSite('href', value, where.site) ? open + move(value, where) : all));
 }
 
 /** For a text that names pages by their bare path (the introduction of `/llms.txt`). */

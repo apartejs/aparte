@@ -5,7 +5,8 @@
  */
 import { describe, it, expect } from 'vitest';
 import { hideFromSearch } from '../../apps/docs/src/lib/addresses.mjs';
-import { pinInstalls, rehypeInstalls, unpinnedInstalls } from '../../apps/docs/src/lib/installs.mjs';
+import { channelBanner, withBanner } from '../../apps/docs/src/lib/channel-banner';
+import { installCommands, pinInstalls, rehypeInstalls, textOf, unpinnedInstalls } from '../../apps/docs/src/lib/installs.mjs';
 import { readSite } from '../../apps/docs/src/lib/site.mjs';
 
 describe('readSite: the channel', () => {
@@ -40,6 +41,34 @@ describe('hideFromSearch', () => {
         expect(hideFromSearch('<head></head><pre>&lt;meta name="robots" content="noindex"&gt;</pre>')).toContain(`<head>${NOINDEX}`);
         expect(hideFromSearch('<head><meta name="robots" content="index"></head>')).toContain(NOINDEX);
         expect(hideFromSearch('<header>x</header><head></head>')).toBe(`<header>x</header><head>${NOINDEX}</head>`);
+    });
+});
+
+describe('channelBanner: the line above a site that is not the stable one', () => {
+    const banner = (over = {}) => channelBanner({ path: '/guides/tools/', channel: 'archive', version: '1.22.3', site: 'https://apartejs.dev', ...over });
+    const link = (html: string) => /<a href="([^"]*)" data-stable/.exec(html)?.[1];
+
+    it('says which version this is, and leads to the same page of the stable site', () => {
+        expect(banner()).toContain('the docs of aparté 1.22.3');
+        expect(link(banner())).toBe('/guides/tools/');
+        expect(banner({ channel: 'next' })).toContain('not released yet');
+        expect(link(banner({ channel: 'next' }))).toBe('/guides/tools/');
+    });
+
+    it('leads home from the 404 page, which answers for every address that does not exist', () => {
+        expect(link(banner({ path: '/404/' }))).toBe('/');
+        expect(link(banner({ path: '/404.html' }))).toBe('/');
+    });
+
+    it('leads to apartejs.dev from a site built for another domain', () => {
+        expect(link(banner({ site: 'https://preview.test' }))).toBe('https://apartejs.dev/guides/tools/');
+    });
+
+    it('stands before the header of the page, whatever draws it, and not in a page without one', () => {
+        const page = '<html><head><title>a</title></head><body>{}<div class="frame">\n    <header class="x">h</header><article><header>later</header></article></div></body></html>';
+        expect(withBanner(page.replace('{}', ''), '<p>B</p>')).toBe(page.replace('{}', '').replace('<header class="x">', '<p>B</p><header class="x">'));
+        const frame = '<html><head></head><body><aparte-chat></aparte-chat><pre>&lt;header&gt;</pre></body></html>';
+        expect(withBanner(frame, '<p>B</p>')).toBe(frame);
     });
 });
 
@@ -84,6 +113,15 @@ describe('pinInstalls: a command of the archive installs the archived major', ()
             'npm install @aparte/titler-latin @aparte/core-extras',
             "import '@aparte/core/styles.css';\nimport { AparteChat } from '@aparte/react';",
         ]) expect(pin(code)).toBe(code);
+    });
+
+    it('is found on a page as built: the language of the block stands right before the command', () => {
+        const block = (code: string) => `<div class="aparte-code-header"><span class="aparte-code-language">bash</span><button><svg><path d=""/></svg></button></div>`
+            + `<div><pre><code><span class="line"><span>npm</span><span> install</span><span> ${code}</span></span></code></pre></div>`;
+        expect(textOf(block('@aparte/core'))).not.toMatch(/\wnpm/);
+        expect(unpinnedInstalls(textOf(block('@aparte/core')), packages)).toEqual(['npm install @aparte/core']);
+        expect(installCommands(textOf(block('@aparte/core@1') + block('marked')), packages)).toEqual(['npm install @aparte/core@1']);
+        expect(textOf('<p>say &quot;hi&quot; &amp; <em>go</em></p><script>x</script>').trim()).toBe('say "hi" & go');
     });
 
     it('is what unpinnedInstalls looks for on a built page', () => {

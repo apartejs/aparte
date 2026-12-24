@@ -21,10 +21,25 @@ export function pinInstalls(code, packages) {
     return code.replace(COMMAND, (command) => command.replace(BARE, (name) => (majors.has(name) ? `${name}@${majors.get(name)}` : name)));
 }
 
-/** The commands of a text that name one of `packages` without a version. */
+/** The commands of a text that name one of `packages`, with a version or without. */
+export function installCommands(text, packages) {
+    const names = new Set(packages.map(({ name }) => name));
+    return (text.match(COMMAND) ?? []).filter((command) => (command.match(/@aparte\/[\w-]+/g) ?? []).some((name) => names.has(name)));
+}
+
+/** Those that name one without a version. */
 export function unpinnedInstalls(text, packages) {
     const names = new Set(packages.map(({ name }) => name));
-    return (text.match(COMMAND) ?? []).filter((command) => (command.match(BARE) ?? []).some((name) => names.has(name)));
+    return installCommands(text, packages).filter((command) => (command.match(BARE) ?? []).some((name) => names.has(name)));
+}
+
+/** What a built page reads as. Only a tag that sits inside a line joins what it separates; any other ends the line. */
+export function textOf(html) {
+    return html
+        .replace(/<(script|style)\b[\s\S]*?<\/\1>|<!--[\s\S]*?-->/g, '')
+        .replace(/<\/?(?:a|abbr|b|code|em|i|kbd|mark|small|strong|sub|sup)\b[^>]*>|<\/?span(?: style="[^"]*"| class="line")?>/g, '')
+        .replace(/<[^>]*>/g, '\n')
+        .replace(/&quot;|&#34;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 }
 
 /** A rehype plugin: the same for a command written inside a sentence, in `inline code`. */

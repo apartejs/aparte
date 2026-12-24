@@ -18,6 +18,9 @@ const run = `(${versionMenu.toString()})(document.currentScript.previousElementS
         margin-inline-end: var(--aparte-space-3);
     }
     .site-versions summary {
+        /* On a phone too, where the chip alone is hidden: there it only says a version, here it is the way to the others. */
+        display: inline-flex;
+        align-items: center;
         margin: 0;
         cursor: pointer;
         list-style: none;
@@ -46,5 +49,14 @@ const run = `(${versionMenu.toString()})(document.currentScript.previousElementS
     }
     .site-versions__list [aria-current] {
         font-weight: var(--aparte-font-weight-semibold);
+    }
+    /* Where the row is short of room for the chip, the search field gives it its own, as an icon. */
+    @media (min-width: 48.01rem) and (max-width: 60rem) {
+        .site-header:has(.site-versions) .site-search__open {
+            display: none;
+        }
+        .site-header:has(.site-versions) .site-search__open-icon {
+            display: inline-flex;
+        }
     }
 </style>

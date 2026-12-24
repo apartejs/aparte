@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { versionMenu } from '../../apps/docs/src/lib/version-menu';
+import { stableLink, versionMenu } from '../../apps/docs/src/lib/version-menu';
 
 const TWO = [{ label: '2.x', base: '/' }, { label: '1.x', base: '/v1/' }];
 
@@ -97,6 +97,35 @@ describe('versionMenu', () => {
         serve(TWO, []);
         await new Function('chip', 'base', `return (${versionMenu.toString()})(chip, base)`)(chip(), '/');
         expect(links()).toHaveLength(3);
+    });
+});
+
+describe('stableLink: the banner of a site that is not the stable one', () => {
+    const banner = () => {
+        document.body.innerHTML = '<p>Docs of 1.x. <a href="/guides/gone/" data-stable data-home="Open the current docs">Read this page for the current version</a></p>';
+        return document.querySelector('a')!;
+    };
+    afterEach(() => { vi.unstubAllGlobals(); });
+
+    it('leads to the same page when the stable site has it', async () => {
+        serve([], ['/guides/gone/']);
+        const link = banner();
+        await stableLink(link);
+        expect([link.getAttribute('href'), link.textContent]).toEqual(['/guides/gone/', 'Read this page for the current version']);
+    });
+
+    it('leads to its home, and says so, when it has no such page', async () => {
+        serve([]);
+        const link = banner();
+        await stableLink(link);
+        expect([link.getAttribute('href'), link.textContent]).toEqual(['/', 'Open the current docs']);
+    });
+
+    it('stays as it is when nobody answers', async () => {
+        vi.stubGlobal('fetch', () => Promise.reject(new Error('offline')));
+        const link = banner();
+        await stableLink(link);
+        expect(link.getAttribute('href')).toBe('/guides/gone/');
     });
 });
 

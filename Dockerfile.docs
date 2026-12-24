@@ -10,7 +10,8 @@
 #
 # The same image can serve another version of the site from a folder of the domain: build
 # arguments DOCS_BASE (`/next/`, `/v1/`) and DOCS_CHANNEL (`next`, `archive`), Domain =
-# https://apartejs.dev/next, and the path kept as it is. Nothing set: the site itself.
+# https://apartejs.dev/next, and the path kept as it is. DOCS_SITE is for another domain than
+# apartejs.dev. Nothing set: the site itself.
 FROM node:22-slim AS build
 ENV NX_DAEMON=false CI=true
 RUN corepack enable && corepack prepare pnpm@10.4.1 --activate
@@ -20,6 +21,7 @@ RUN pnpm install --frozen-lockfile
 # Read by the docs' build (apps/docs/src/lib/site.mjs says what they do) and by the steps after it.
 ARG DOCS_BASE=/
 ARG DOCS_CHANNEL=stable
+ARG DOCS_SITE=
 # `pnpm build` is `nx run-many -t build`, and the docs are one of its projects: after the
 # @aparte/* packages they import, it runs their `gen` (CSS vars / CEM / engine API) and the
 # astro build -> apps/docs/dist. A second `pnpm --filter @aparte-workspace/docs build` here

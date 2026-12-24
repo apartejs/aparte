@@ -17,27 +17,25 @@
  */
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
-import { hideFromSearch, outsideBase } from '../apps/docs/src/lib/addresses.mjs';
-import { unpinnedInstalls } from '../apps/docs/src/lib/installs.mjs';
+import { parseArgs } from 'node:util';
+import { HOME, hideFromSearch, outsideBase } from '../apps/docs/src/lib/addresses.mjs';
+import { installCommands, textOf, unpinnedInstalls } from '../apps/docs/src/lib/installs.mjs';
 import { readSite } from '../apps/docs/src/lib/site.mjs';
 import { publishable } from './publishable.mjs';
 
 const DIST = 'apps/docs/dist';
 
-/** The value after `--name`: `undefined` without the option, `nothing` (which no option accepts) without a value. */
-const option = (name) => {
-    const at = process.argv.indexOf(name);
-    return at === -1 ? undefined : process.argv[at + 1] || 'nothing';
-};
 let site;
 try {
-    // The build's own reading of the two settings, so neither can be spelled here in a way the build refuses.
-    site = readSite({ DOCS_BASE: option('--base'), DOCS_CHANNEL: option('--channel') });
+    const { values } = parseArgs({ options: { base: { type: 'string' }, channel: { type: 'string' } } });
+    // The build's own reading of the settings, so none can be spelled here in a way the build refuses.
+    site = readSite({ DOCS_BASE: values.base, DOCS_CHANNEL: values.channel, DOCS_SITE: process.env.DOCS_SITE });
 } catch (error) {
     console.error(`\n[doc-links] ${error.message}\n`);
     process.exit(1);
 }
-const { base: BASE, channel: CHANNEL } = site;
+const { base: BASE, channel: CHANNEL, site: SITE } = site;
+const AS_BUILT = BASE === '/' && CHANNEL === 'stable' ? '' : ` (${CHANNEL} site, under ${BASE})`;
 /** An address of the built site, as the route it is in `dist`: the folder is only in the links. */
 const fromBase = (href) => (href.startsWith(BASE) ? `/${href.slice(BASE.length)}` : href);
 
@@ -56,17 +54,17 @@ function* walk(dir, wanted = /\.html$/) {
 
 const pages = [...walk(DIST)];
 
-if (BASE !== '/') {
+if (BASE !== '/' || SITE !== HOME) {
     const strays = new Map();
     for (const file of pages) {
-        for (const address of outsideBase(readFileSync(file, 'utf8'), BASE)) {
+        for (const address of outsideBase(readFileSync(file, 'utf8'), BASE, SITE)) {
             const seen = strays.get(address) ?? { count: 0, page: relative(DIST, file).split(sep).join('/') };
             strays.set(address, { ...seen, count: seen.count + 1 });
         }
     }
     if (strays.size) {
         const list = [...strays].sort((a, b) => b[1].count - a[1].count);
-        console.error(`\n[doc-links] ${strays.size} address(es) leave ${BASE}, ${list.reduce((n, [, s]) => n + s.count, 0)} times:\n`);
+        console.error(`\n[doc-links] ${strays.size} address(es) leave ${SITE}${BASE}, ${list.reduce((n, [, s]) => n + s.count, 0)} times:\n`);
         for (const [address, { count, page }] of list.slice(0, 40)) console.error(`  ${address} — ${count} time(s), first in ${page}`);
         if (list.length > 40) console.error(`  … and ${list.length - 40} more`);
         console.error('\nA link meant for the site at the root says so with `data-stable`.\n');
@@ -97,23 +95,29 @@ if (CHANNEL !== 'stable') {
     for (const file of pages) {
         const html = readFileSync(file, 'utf8');
         if (hideFromSearch(html) !== html) problems.push(`${relative(DIST, file)} lets a search engine list it`);
-        if (/<script[^>]*\sdata-website-id=/.test(html)) problems.push(`${relative(DIST, file)} counts its visits with the stable site's`);
+        // The tag, or the script of a template's page that adds it.
+        if (/<script[^>]*\sdata-website-id=|dataset\.websiteId/.test(html)) problems.push(`${relative(DIST, file)} counts its visits with the stable site's`);
     }
+    // Counted rather than asked of each page: a demo's frame and a moved page are not pages to read.
+    const bannered = pages.filter((file) => /<a [^>]*\sdata-stable[\s>]/.test(readFileSync(file, 'utf8'))).length;
+    if (bannered < 200) problems.push(`only ${bannered} pages lead back to the stable site`);
     for (const name of readdirSync(DIST)) if (/^sitemap.*\.xml$/.test(name)) problems.push(`${name} lists pages that ask not to be listed`);
     if (CHANNEL === 'archive') {
         const packages = publishable('.');
-        const text = (html) => html
-            .replace(/<(script|style)\b[\s\S]*?<\/\1>|<[^>]*>/g, '')
-            .replace(/&quot;|&#34;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
-        let read = 0;
+        const read = { html: 0, text: 0 };
         // The changelog says what a release brought, in its own words: history, not a command to copy.
         for (const file of [...pages, ...walk(DIST, /\.(?:md|txt)$/)].filter((f) => !relative(DIST, f).startsWith('changelog'))) {
             const body = readFileSync(file, 'utf8');
-            const page = file.endsWith('.html') ? text(body) : body;
-            read += (page.match(/@aparte\/core@\d/g) ?? []).length;
+            const isHtml = file.endsWith('.html');
+            const page = isHtml ? textOf(body) : body;
+            read[isHtml ? 'html' : 'text'] += installCommands(page, packages).length;
             for (const command of unpinnedInstalls(page, packages)) problems.push(`${relative(DIST, file)} → ${command.trim()}`);
         }
-        if (read < 20) problems.push(`only ${read} numbered installs of @aparte/core found: this pass is reading nothing`);
+        // Measured at 63 on the pages and more in their text versions: a floor under each, since one read
+        // as nothing would leave the other to pass for both.
+        for (const [kind, count] of Object.entries(read)) {
+            if (count < 30) problems.push(`only ${count} install commands found in the ${kind} files: this pass is reading nothing`);
+        }
     }
     if (problems.length) {
         console.error(`\n[doc-links] ${problems.length} thing(s) a site on the "${CHANNEL}" channel must not carry:\n`);
@@ -308,4 +312,4 @@ if (checked < CHECKED_FLOOR || pages.length < PAGES_FLOOR) {
     process.exit(1);
 }
 
-console.log(`[doc-links] OK: ${checked} internal links and anchors across ${pages.length} built pages all resolve, and every page is reachable.`);
+console.log(`[doc-links] OK: ${checked} internal links and anchors across ${pages.length} built pages all resolve, and every page is reachable${AS_BUILT}.`);

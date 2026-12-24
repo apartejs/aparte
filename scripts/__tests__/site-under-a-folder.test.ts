@@ -41,6 +41,12 @@ describe('outsideBase: what a page under a folder still sends to the root', () =
         `)).toEqual([]);
     });
 
+    it('for a site on another domain, takes an address left on apartejs.dev for one that leaves', () => {
+        const page = '<a href="https://preview.test/next/why/">a</a><a href="https://preview.test/why/">b</a><a href="https://apartejs.dev/next/why/">c</a>';
+        expect(outsideBase(page, '/next/', 'https://preview.test')).toEqual(['https://preview.test/why/', 'https://apartejs.dev/next/why/']);
+        expect(outsideBase('<a href="/why/">a</a><link rel="canonical" href="https://apartejs.dev/why/">', '/', 'https://preview.test')).toEqual(['https://apartejs.dev/why/']);
+    });
+
     it('does not take a folder that starts with the same letters for the folder', () => {
         expect(under('<a href="/nextra/">x</a>')).toEqual(['/nextra/']);
     });
@@ -128,6 +134,11 @@ describe('moveLinks: the same pages as markdown, for an agent', () => {
         expect(moved('See [Tools](/guides/tools/#a) and [Why](https://apartejs.dev/why/index.md), not [npm](https://npmjs.com/x).'))
             .toBe('See [Tools](/v1/guides/tools/#a) and [Why](https://apartejs.dev/v1/why/index.md), not [npm](https://npmjs.com/x).');
         expect(moved('[a](/v1/x/) [b](https://apartejs.dev/v1/_llms-txt/x.txt)')).toBe('[a](/v1/x/) [b](https://apartejs.dev/v1/_llms-txt/x.txt)');
+    });
+
+    it('leaves the code a page shows, and still moves a link whose text is code', () => {
+        const page = 'See [`setX()`](/reference/).\n\n```md\n[report.pdf](/files/12)\n```\n\n  ~~~\n  [a](/b/)\n  ~~~\nWrite `[a](/b/)`, then [Why](/why/).';
+        expect(moved(page)).toBe(page.replace('(/reference/)', '(/v1/reference/)').replace('(/why/)', '(/v1/why/)'));
     });
 
     it('leaves a path that is not a link: an endpoint, a file', () => {
