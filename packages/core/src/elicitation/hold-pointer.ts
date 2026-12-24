@@ -18,8 +18,8 @@ const HOLD_MS = 500;
  * `parts` of `box` are what is held. For a panel they are its children, so an early press falls on
  * the panel itself, which keeps the focus where opening it put it.
  */
-export function holdPointer(box: HTMLElement, parts?: Iterable<Element>): void {
-    const held = Array.from(parts ?? [box]) as HTMLElement[];
+export function holdPointer(box: HTMLElement, parts: Iterable<Element> = [box]): void {
+    const held = Array.from(parts) as HTMLElement[];
     const set = (value: string): void => { for (const part of held) part.style.pointerEvents = value; };
     let early = true;
     set('none');
@@ -29,9 +29,9 @@ export function holdPointer(box: HTMLElement, parts?: Iterable<Element>): void {
     // a series: the first one that lands here, when it is not the first of its own, began elsewhere.
     const onClick = (e: MouseEvent): void => {
         if (!early) box.removeEventListener('click', onClick, true);
-        // Early, a pointer still reaches a piece of a panel whose kit gives it a `pointer-events` of
-        // its own, as Material does its tabs.
-        if (early ? !parts || !e.detail : e.detail < 2) return;
+        // Early, a pointer still reaches what a kit gives a `pointer-events` of its own, as Material
+        // does its tabs. A script's click passes: a unit test makes it, and no hand slipped.
+        if (early ? !e.isTrusted || !e.detail : e.detail < 2) return;
         e.preventDefault();
         e.stopPropagation();
     };

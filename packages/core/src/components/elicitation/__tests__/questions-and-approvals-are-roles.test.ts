@@ -51,7 +51,6 @@ const APPROVAL = { kind: 'approval' as const, message: 'Allow delete_file?', opt
 beforeEach(() => { asked = []; aparteGlobalConfig.setKit(recording()); chat = newChat(); });
 afterEach(() => {
     for (const end of ended.splice(0)) end.abort();
-    vi.useRealTimers();
     vi.restoreAllMocks();
     document.body.innerHTML = '';
     aparteGlobalConfig.reset();
@@ -208,19 +207,11 @@ describe('what goes wrong costs no answer', () => {
         letGo();
     });
 
-    it('a kit whose buttons take the pointer again does not answer a click meant for what was there', () => {
-        vi.useFakeTimers();
+    it('a unit test\'s click answers at once, counted as user-event counts it', async () => {
         aparteGlobalConfig.setKit(aparteKit);
-        const built = buildApprovalPanel('Allow it?', APPROVAL.options, () => { /* read on submit */ });
-        const settled = vi.fn();
-        built.onSettle(settled);
-        document.body.append(built.el);
-        const click = (detail: number): void => { byName(built.el, 'button', 'Go on').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail })); };
-        click(1);
-        expect(settled).not.toHaveBeenCalled();
-        vi.advanceTimersByTime(500);
-        click(1);
-        expect(settled).toHaveBeenCalledTimes(1);
+        const answer = ask(APPROVAL);
+        byName(panel(), 'button', 'Go on').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+        expect(await answer).toEqual({ action: 'accept', content: { option: 'yes' } });
     });
 
     it('closed, it leaves no role behind', async () => {

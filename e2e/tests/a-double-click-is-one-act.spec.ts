@@ -171,6 +171,18 @@ test('a double click that brings a question back does not answer it', async ({ p
     expect(await answers(page)).toEqual([]);
 });
 
+test('a kit that gives its buttons the pointer back is answered no sooner', async ({ page }) => {
+    await openChat(page);
+    // As Material does inside its tabs: `pointer-events: none` around them stops nothing there.
+    await page.addStyleTag({ content: '.aparte-approval-option button { pointer-events: auto !important; }' });
+    await ask(page, 'approval');
+    await clicks(page, page.locator(FIRST).first(), 1);
+    await read(page);
+    expect(await answers(page)).toEqual([]);
+    await clicks(page, page.locator(FIRST).first(), 1);
+    await expect.poll(() => answers(page)).toEqual(['Read the mail? yes']);
+});
+
 test('a click made too early is the only one lost', async ({ page }) => {
     await askTwice(page, 'approval');
     await read(page);
