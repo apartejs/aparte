@@ -120,15 +120,24 @@ aparte-diff[hidden] {
     grid-template-columns: subgrid;
 }
 
-.aparte-diff-line[data-kind='add'] {
-    background: var(--aparte-diff-added-bg, var(--aparte-success-surface));
+/* A line's tint, laid on each of its cells and not on the row: highlighted code may have a ground
+   of its own (one dark theme in a light chat, or the chat's code background), and a tint under it
+   stopped at the marker. An image, so it lies over that ground. */
+.aparte-diff-line[data-kind='add'] > * {
+    background-image: linear-gradient(var(--aparte-diff-added-bg, var(--aparte-success-surface)) 0 0);
 }
 
-.aparte-diff-line[data-kind='del'] {
-    background: var(--aparte-diff-removed-bg, var(--aparte-error-surface));
+.aparte-diff-line[data-kind='del'] > * {
+    background-image: linear-gradient(var(--aparte-diff-removed-bg, var(--aparte-error-surface)) 0 0);
 }
 
-/* Picked for a comment: its own tint, and a bar on the leading edge of the code. */
+/* Picked for a comment: its own tint in place of the line's, and a bar on the leading edge of the
+   code. Under the cells, not over them: it is a solid surface, and code with a ground of its own
+   has letters made for that one. */
+.aparte-diff-line[data-selected] > * {
+    background-image: none;
+}
+
 .aparte-diff-line[data-selected] {
     background: var(--aparte-diff-selected-bg, var(--aparte-surface-hover));
     box-shadow: inset var(--aparte-space-1) 0 0 var(--aparte-primary);

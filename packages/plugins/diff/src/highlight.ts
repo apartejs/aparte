@@ -42,6 +42,11 @@ export interface HighlightedLines {
      * (Shiki's light/dark pair reads `.shiki span`), so each line wears them too.
      */
     className: string;
+    /**
+     * What the `<pre>` says of itself in its `style`: the ground and the ink its colours are made
+     * for (Shiki's single theme), or both schemes' as variables (its pair). Each line wears it.
+     */
+    style?: string;
 }
 
 /**
@@ -61,5 +66,7 @@ export async function highlightLines(config: AparteConfig, lines: readonly strin
     box.innerHTML = html; // safe-text: highlightCode returns the config sanitizer's output
     const cut = box.querySelectorAll('.line');
     if (cut.length !== lines.length) return null;
-    return { lines: [...cut].map((line) => line.innerHTML), className: box.querySelector('pre')?.className.trim() ?? '' };
+    const pre = box.querySelector('pre');
+    const style = pre?.style.cssText;
+    return { lines: [...cut].map((line) => line.innerHTML), className: pre?.className.trim() ?? '', ...(style ? { style } : {}) };
 }

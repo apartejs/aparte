@@ -60,6 +60,14 @@ describe('the stylesheet', () => {
         }
     });
 
+    it('lays the tint of a line over its code, whatever ground the highlighter gave it', () => {
+        // On the row it stopped at the marker: a highlighted line's code has a ground of its own.
+        for (const [state, knob] of [["data-kind='add'", 'added'], ["data-kind='del'", 'removed']]) {
+            const rule = css.slice(css.indexOf(`.aparte-diff-line[${state}] > * {`)).split('}')[0]!;
+            expect(rule, state).toMatch(new RegExp(`background-image:\\s*linear-gradient\\(var\\(--aparte-diff-${knob}-bg, `));
+        }
+    });
+
     it('uses logical properties, so a right-to-left page holds', () => {
         expect(css).not.toMatch(/(?:margin|padding|border)-(?:left|right)\b|(?:^|[;{\s])(?:left|right)\s*:|text-align\s*:\s*(?:left|right)/);
     });
