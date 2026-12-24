@@ -38,6 +38,9 @@
 
   /* Backgrounds & Surfaces: the page, what is laid on it, what is hollowed out of it. */
   --aparte-bg: #f3f1f8;
+  /* Under a picture with no ground of its own (a product shot on white, a logo): a paper,
+     in the dark too, where white would glare. */
+  --aparte-photo-bg: #f2f2f3;
   --aparte-surface-1: #fbfafd;
   --aparte-surface-2: #e8e4f0;
   /* `--aparte-surface-3` (code blocks, headers) and `--aparte-text-inverse` are no
@@ -554,6 +557,7 @@
   :where(html[data-aparte-skin]:not([data-aparte-theme])),
   :host(:not([data-aparte-theme])) {
     --aparte-bg: #15111c;
+    --aparte-photo-bg: #dedad5;
     --aparte-surface-1: #201a2a;
     --aparte-surface-2: #2b2338;
     --aparte-message-content-bg-assistant: transparent;
@@ -605,6 +609,7 @@
 :host([data-aparte-theme="light"]) {
   color-scheme: light;
   --aparte-bg: #f3f1f8;
+  --aparte-photo-bg: #f2f2f3;
   --aparte-surface-1: #fbfafd;
   --aparte-surface-2: #e8e4f0;
   --aparte-message-content-bg-assistant: transparent;
@@ -651,6 +656,7 @@
 :host([data-aparte-theme="dark"]) {
   color-scheme: dark;
   --aparte-bg: #15111c;
+  --aparte-photo-bg: #dedad5;
   --aparte-surface-1: #201a2a;
   --aparte-surface-2: #2b2338;
   /* `--aparte-surface-3`, `--aparte-text-inverse` and the user bubble's ground are not

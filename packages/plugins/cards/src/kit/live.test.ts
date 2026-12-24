@@ -61,7 +61,7 @@ describe('a live card', () => {
         expect(card.querySelector('.name')!.textContent).toBe('Lamp on 40');
         expect(card.hasAttribute('data-busy')).toBe(false);
         expect(document.activeElement).toBe(card.querySelector('[role="switch"]'));
-        expect(card.querySelector('[role="switch"]')!.getAttribute('aria-checked')).toBe('true');
+        expect(card.querySelector<HTMLInputElement>('[role="switch"]')!.checked).toBe(true);
     });
 
     it('names the chat the change came from', async () => {
@@ -89,7 +89,7 @@ describe('a live card', () => {
         // The message saved, a turn ending: core draws the segment again from what it holds.
         const again = draw({ name: 'Lamp', on: false, level: 40 });
         expect(again.querySelector('.name')!.textContent).toBe('Lamp on 40');
-        expect(again.querySelector('[role="switch"]')!.getAttribute('aria-checked')).toBe('true');
+        expect(again.querySelector<HTMLInputElement>('[role="switch"]')!.checked).toBe(true);
 
         // The segment sent again with a new result is drawn as it is…
         const fresh = draw({ name: 'Lamp', on: false, level: 70 });
@@ -153,7 +153,7 @@ describe('a live card', () => {
         answers[1]!();
         await flush();
         expect(card.querySelector('.name')!.textContent).toBe('Lamp on 70');
-        expect(card.querySelector('[role="switch"]')!.getAttribute('aria-checked')).toBe('true');
+        expect(card.querySelector<HTMLInputElement>('[role="switch"]')!.checked).toBe(true);
         expect(card.hasAttribute('data-busy')).toBe(false);
     });
 

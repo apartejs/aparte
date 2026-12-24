@@ -11,3 +11,5 @@ export function drawScene(page: Page, js: string, css: string, scene: string, op
 export function setSheet(page: Page, css: string): Promise<void>;
 export function readStyles(page: Page): Promise<ReadElement[]>;
 export function styleChanges(before: ReadElement[], after: ReadElement[]): string[];
+/** The same page, with cards of `@aparte/plugin-cards` as `window.cards`, by name. */
+export function cardsInPage(names: string[]): Promise<string>;

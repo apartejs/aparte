@@ -14,27 +14,22 @@
 
 .aparte-items-card {
   /* The picture's box in a tile; a single item's is wider. */
-  --aparte-items-media-ratio: 4 / 3;
+  --aparte-items-media-ratio: 3 / 2;
   /* A tile's width in the carousel (the kit's slide size reads it). */
-  --aparte-items-tile-size: 13.5rem;
+  --aparte-items-tile-size: 11.75rem;
   /* The thumbnail's side in a list row. */
-  --aparte-items-thumb-size: 4.5rem;
-  --aparte-items-tile-radius: var(--aparte-radius-lg);
+  --aparte-items-thumb-size: 4rem;
+  --aparte-items-tile-radius: var(--aparte-card-radius);
   /* Behind a missing picture: a wash of the accent on the surface, in either theme. */
-  --aparte-items-placeholder: linear-gradient(
-    135deg,
-    color-mix(in oklab, var(--aparte-primary) 16%, var(--aparte-surface-2)) 0%,
-    var(--aparte-surface-2) 55%,
-    color-mix(in oklab, var(--aparte-text) 6%, var(--aparte-surface-2)) 100%
-  );
+  --aparte-items-placeholder: var(--aparte-surface-2);
   --aparte-items-placeholder-ink: color-mix(in oklab, var(--aparte-text) 32%, transparent);
-  --aparte-items-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 8px 20px -14px rgb(0 0 0 / 0.35);
-  --aparte-items-shadow-hover: 0 2px 4px rgb(0 0 0 / 0.06), 0 14px 28px -14px rgb(0 0 0 / 0.42);
+  --aparte-items-shadow: var(--aparte-shadow-rest);
+  --aparte-items-shadow-hover: var(--aparte-shadow-float);
 }
 
-.aparte-items-card[data-variant="carousel"] { --aparte-rich-card-max-inline-size: 34rem; }
-.aparte-items-card[data-variant="grid"] { --aparte-rich-card-max-inline-size: 30rem; }
-.aparte-items-card[data-variant="list"] { --aparte-rich-card-max-inline-size: 28rem; }
+.aparte-items-card[data-variant="carousel"] { --aparte-rich-card-max-inline-size: 42rem; }
+.aparte-items-card[data-variant="grid"] { --aparte-rich-card-max-inline-size: 36rem; }
+.aparte-items-card[data-variant="list"] { --aparte-rich-card-max-inline-size: 26rem; }
 
 /* One item is one card, as wide as a card reads well — not as wide as a row of tiles. */
 .aparte-items-card:not([data-variant="list"]):has(> .aparte-items[data-count="1"]) {
@@ -69,21 +64,22 @@
   align-items: baseline;
   justify-content: space-between;
   gap: var(--aparte-space-4);
-  padding-block-end: var(--aparte-space-4);
+  padding: 0 0 var(--aparte-space-6);
+  line-height: var(--aparte-line-height-snug);
 }
 
 .aparte-items-card[data-variant="list"] .aparte-items__header {
-  padding: var(--aparte-space-5) var(--aparte-space-6) var(--aparte-space-3);
+  padding: var(--aparte-space-8) var(--aparte-space-8) var(--aparte-space-2);
 }
 
 .aparte-items__heading {
   min-inline-size: 0;
   overflow: hidden;
-  font-size: var(--aparte-font-size-md);
+  font-size: var(--aparte-font-size-base);
   font-weight: var(--aparte-font-weight-semibold);
-  letter-spacing: -0.005em;
+  letter-spacing: 0;
   text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
 }
 
 .aparte-items__count {
@@ -114,6 +110,7 @@
     transform var(--aparte-duration-slow) var(--aparte-ease),
     box-shadow var(--aparte-duration-slow) var(--aparte-ease),
     border-color var(--aparte-duration-slow) var(--aparte-ease);
+  border-color: var(--aparte-border);
 }
 
 /* The picture: a fixed box, so a slow or missing image moves nothing below it. */
@@ -145,11 +142,8 @@
 /* The badge over the picture's corner: the solid badge recipe, lifted off the photo. */
 .aparte-items__media .aparte-items__badge {
   position: absolute;
-  inset-block-start: var(--aparte-space-4);
-  inset-inline-start: var(--aparte-space-4);
   max-inline-size: calc(100% - var(--aparte-space-8));
   overflow: hidden;
-  box-shadow: 0 1px 4px rgb(0 0 0 / 0.22);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -167,10 +161,10 @@
   display: -webkit-box;
   overflow: hidden;
   color: var(--aparte-text);
-  font-size: var(--aparte-font-size-base);
+  font-size: var(--aparte-font-size-md);
   font-weight: var(--aparte-font-weight-semibold);
-  line-height: 1.3;
-  letter-spacing: -0.01em;
+  line-height: var(--aparte-line-height-snug);
+  letter-spacing: 0;
   text-decoration: none;
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
@@ -192,7 +186,7 @@
   overflow: hidden;
   color: var(--aparte-text-muted);
   font-size: var(--aparte-font-size-sm);
-  line-height: 1.45;
+  line-height: var(--aparte-line-height-snug);
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
@@ -204,12 +198,14 @@
 .aparte-items__meta {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 0;
   margin: auto 0 0;
   padding: var(--aparte-space-3) 0 0;
   list-style: none;
   color: var(--aparte-text-muted);
-  font-size: var(--aparte-font-size-xs);
+  font-size: var(--aparte-font-size-sm);
+  flex-flow: row wrap;
+  align-self: end;
 }
 
 .aparte-items__meta > li {
@@ -219,9 +215,9 @@
 }
 
 .aparte-items__meta > li:first-child {
-  color: var(--aparte-text);
+  color: inherit;
   font-size: var(--aparte-font-size-sm);
-  font-weight: var(--aparte-font-weight-semibold);
+  font-weight: var(--aparte-font-weight-normal);
 }
 
 /* The buttons sit above the stretched link, so a click on one is the button's. */
@@ -231,7 +227,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--aparte-space-3);
-  padding: 0 var(--aparte-space-6) var(--aparte-space-6);
+  padding: 0 var(--aparte-space-8) var(--aparte-space-8);
 }
 
 .aparte-items__tile .aparte-items__action {
@@ -288,7 +284,7 @@
 /* ── Carousel ─────────────────────────────────────────────────────────── */
 
 .aparte-items .aparte-rich-card__carousel {
-  --aparte-rich-card-slide-size: var(--aparte-items-tile-size);
+  --_least: var(--aparte-items-tile-size);
 }
 
 /* A deeper shadow than the kit's room below the tiles allows. */
@@ -307,25 +303,23 @@
 .aparte-items__grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--aparte-space-5);
+  gap: 0 var(--aparte-space-6);
+  margin-block-end: calc(var(--aparte-space-6) * -1);
 }
 
 .aparte-items__grid > .aparte-items__entry {
   display: flex;
   min-inline-size: 0;
+  margin-block-end: var(--aparte-space-6);
 }
 
 .aparte-items__grid > .aparte-items__entry > .aparte-items__tile { flex: 1; }
 
 @container aparte-items (max-width: 420px) {
-  .aparte-items__grid { grid-template-columns: minmax(0, 1fr); }
+  .aparte-items__grid { grid-template-columns: minmax(0, 1fr); --aparte-items-media-ratio: 16 / 9; }
 }
 
 /* ── List ─────────────────────────────────────────────────────────────── */
-
-.aparte-items__rows > .aparte-items__entry + .aparte-items__entry {
-  border-block-start: var(--aparte-border-width) solid var(--aparte-border);
-}
 
 .aparte-items-card[data-variant="list"] .aparte-items__header + .aparte-items__rows {
   border-block-start: var(--aparte-border-width) solid var(--aparte-border);
@@ -334,10 +328,11 @@
 .aparte-items__row {
   display: grid;
   grid-template-columns: var(--aparte-items-thumb-size) minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--aparte-space-5);
-  padding: var(--aparte-space-4) var(--aparte-space-6);
+  align-items: start;
+  gap: var(--aparte-space-6);
+  padding: var(--aparte-space-4);
   transition: background-color var(--aparte-duration-base) var(--aparte-ease);
+  border-radius: var(--aparte-radius-md);
 }
 
 /* No item of the list has a picture: no thumbnail column. */
@@ -351,7 +346,7 @@
 
 /* A hairline round the thumbnail, so a white product shot does not melt into the card. */
 .aparte-items__row .aparte-items__media::after {
-  content: "";
+  content: none;
   position: absolute;
   inset: 0;
   border-radius: inherit;
@@ -360,14 +355,15 @@
 }
 
 .aparte-items__row .aparte-items__body {
-  gap: 2px;
+  gap: 0;
   padding: 0;
+  flex-flow: row wrap;
 }
 
 .aparte-items__title-line {
   display: flex;
   align-items: baseline;
-  gap: var(--aparte-space-3);
+  gap: var(--aparte-space-6);
   min-inline-size: 0;
 }
 
@@ -413,8 +409,9 @@
     align-items: start;
   }
   .aparte-items__row .aparte-items__actions { grid-column: 2; }
-  .aparte-items__row,
-  .aparte-items-card[data-variant="list"] .aparte-items__header { padding-inline: var(--aparte-space-5); }
+    .aparte-items__row .aparte-items__subtitle {
+        flex: 1 0 100%;
+    }
 }
 
 /* ── Skeleton ─────────────────────────────────────────────────────────── */
@@ -422,15 +419,16 @@
 .aparte-items__skeleton--carousel {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: var(--aparte-items-tile-size);
-  gap: var(--aparte-space-4);
+  grid-auto-columns: max(11.75rem, (100% - 2 * var(--aparte-space-6)) / 2.75);
+  gap: var(--aparte-space-6);
   overflow: hidden;
+  mask-image: linear-gradient(var(--_towards-end), #000 calc(100% - 56px), transparent);
 }
 
 .aparte-items__skeleton--grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--aparte-space-5);
+  gap: var(--aparte-space-6);
 }
 
 .aparte-items__skeleton--list > .aparte-items__row + .aparte-items__row {
@@ -459,7 +457,153 @@
 }
 
 @media (max-width: 380px) {
-  .aparte-items-card { --aparte-items-tile-size: 12rem; }
   .aparte-items__body { padding: var(--aparte-space-4) var(--aparte-space-5) var(--aparte-space-5); }
   .aparte-items__actions { padding: 0 var(--aparte-space-5) var(--aparte-space-5); }
+}
+
+.aparte-items__tile > .aparte-items__body {
+    gap: 0;
+    padding: var(--aparte-space-6) var(--aparte-space-8) var(--aparte-space-8);
+}
+
+.aparte-items__tile .aparte-items__subtitle {
+    order: -1;
+    margin-block-end: var(--aparte-space-1);
+    grid-row: 1;
+}
+
+.aparte-items__tile .aparte-items__description {
+    margin-block-start: var(--aparte-space-2);
+    line-height: var(--aparte-line-height-snug);
+    grid-row: 3;
+    align-self: start;
+}
+
+.aparte-items-card[data-variant="carousel"] .aparte-items__description {
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+}
+
+.aparte-items__meta > li + li::before {
+    content: "·";
+    margin-inline: var(--aparte-space-2);
+    color: var(--aparte-text-muted);
+}
+
+.aparte-items-card .aparte-rich-card__track {
+    grid-template-rows: repeat(6, auto);
+    --aparte-rich-card-track-inset-end: var(--aparte-space-6);
+}
+
+:is(.aparte-items__grid > .aparte-items__entry, .aparte-rich-card__slide) {
+    display: grid;
+    grid-row: span 6;
+    grid-template: subgrid / minmax(0, 1fr);
+}
+
+:is(.aparte-items__entry, .aparte-rich-card__slide) > .aparte-items__tile {
+    display: grid;
+    grid-row: 1 / -1;
+    grid-template: subgrid / minmax(0, 1fr);
+}
+
+.aparte-items__tile > .aparte-items__media {
+    grid-row: 1;
+}
+
+:is(.aparte-items__entry, .aparte-rich-card__slide) > .aparte-items__tile > .aparte-items__body {
+    display: grid;
+    grid-row: 2 / 6;
+    grid-template: subgrid / minmax(0, 1fr);
+}
+
+.aparte-items__tile .aparte-items__title {
+    grid-row: 2;
+    align-self: start;
+}
+
+.aparte-items__tile .aparte-items__meta {
+    grid-row: 4;
+    padding-block-start: var(--aparte-space-4);
+}
+
+.aparte-items__tile > .aparte-items__actions {
+    grid-row: 6;
+}
+
+.aparte-items-card .aparte-rich-card__carousel {
+    --_ratio: 1.5;
+}
+
+.aparte-items-card[data-variant] .aparte-items > :is(.aparte-items__rows, .aparte-items__skeleton--list) {
+    padding: var(--aparte-space-2) var(--aparte-space-4) var(--aparte-space-4);
+    border: 0;
+}
+
+:is(.aparte-items__rows, .aparte-items__skeleton--list) > * + * {
+    border: 0;
+}
+
+.aparte-items__row:not([data-bare], :has(> .aparte-items__actions)) {
+    grid-template-columns: var(--aparte-items-thumb-size) minmax(0, 1fr);
+}
+
+.aparte-items__row[data-link]:hover {
+    background: var(--aparte-tint);
+}
+
+.aparte-items__row :is(.aparte-items__title-line, .aparte-items__description) {
+    flex: 1 0 100%;
+    line-height: var(--aparte-line-height-snug);
+}
+
+.aparte-items__title-line > .aparte-items__title {
+    flex: 1;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+}
+
+.aparte-items__title-line > .aparte-items__badge {
+    min-block-size: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--aparte-text-muted);
+    font-weight: var(--aparte-font-weight-normal);
+    line-height: var(--aparte-line-height-snug);
+}
+
+.aparte-items__row :is(.aparte-items__subtitle, .aparte-items__meta) {
+    order: 1;
+    line-height: var(--aparte-line-height-snug);
+    padding: 0;
+    margin: 0;
+}
+
+@container aparte-items (min-width: 360.02px) {
+    .aparte-items__row .aparte-items__subtitle ~ .aparte-items__meta > li:first-child::before {
+        content: "·";
+        margin-inline: var(--aparte-space-2);
+    }
+}
+
+.aparte-items__skeleton .aparte-items__body {
+    display: flex;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: var(--aparte-space-4);
+}
+
+.aparte-items__skeleton .aparte-skeleton--text {
+    margin: 0;
+}
+
+.aparte-items__row .aparte-items__sk-media {
+    border-radius: var(--aparte-radius-md);
+}
+
+/* A phone shows less than two: each is a little wider. */
+
+@media (max-width: 480px) {
+  .aparte-items-card { --aparte-items-tile-size: 12.5rem; }
 }

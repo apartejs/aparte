@@ -5,9 +5,7 @@
  * Drawn on a 24 × 24 grid in `currentColor` strokes, so the sheet colours them through
  * `color` and a theme follows. Constants of this package — the only markup the card parses.
  */
-
-const svg = (body: string) =>
-    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">${body}</svg>`; // safe-text: this package's own SVG, built from its glyph constants
+import { CLOCK, STAR, svg } from '../kit/glyphs.js';
 
 /** A coin stack: revenue, spend, a price. */
 const MONEY = svg('<ellipse cx="12" cy="6.5" rx="6.5" ry="2.7"/><path d="M5.5 6.5v5c0 1.5 2.9 2.7 6.5 2.7s6.5-1.2 6.5-2.7v-5"/><path d="M5.5 11.5v5c0 1.5 2.9 2.7 6.5 2.7s6.5-1.2 6.5-2.7v-5"/>');
@@ -20,12 +18,6 @@ const CART = svg('<path d="M3 4h2.2l2.1 10.4a1.6 1.6 0 0 0 1.6 1.3h8a1.6 1.6 0 0
 
 /** A rising line on its axes: growth, a rate, anything charted. */
 const CHART = svg('<path d="M4 4v15.5a.5.5 0 0 0 .5.5H20"/><path d="M7.5 15.5l3.6-4.2 3 2.6 5.1-6.4"/><path d="M16.3 7.5h2.9v2.9"/>');
-
-/** A clock: a duration, a response time, an uptime. */
-const CLOCK = svg('<circle cx="12" cy="12" r="8.2"/><path d="M12 7.6V12l2.9 1.9"/>');
-
-/** A star: a rating, a score, a favourite. */
-const STAR = svg('<path d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.6L12 16.5l-5.1 2.7 1-5.6-4.1-4 5.7-.8z"/>');
 
 /** The glyphs a figure may name in its `icon`. */
 export const STAT_ICONS = { money: MONEY, users: USERS, cart: CART, chart: CHART, clock: CLOCK, star: STAR } as const;

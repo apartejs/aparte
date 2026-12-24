@@ -35,9 +35,9 @@ const suggestions = JSON.stringify(STARTERS);
         <aside class="tc-trip" id="tc-trip" aria-label="Your trip">
             <figure class="tc-hero">
                 <img class="tc-hero__img" src={riverside} alt="" width="640" height="400" />
-                <figcaption class="tc-hero__text">
-                    <!-- Dated in the browser, from today (trip.ts): a date written here at build time would go stale. -->
-                    <span class="tc-hero__eyebrow" data-tc="countdown"><span class="aparte-skeleton aparte-skeleton--text tc-hero__sk"></span></span>
+                <!-- Dated in the browser, from today (trip.ts): a date written here at build time would go stale. -->
+                <span class="aparte-on-photo aparte-on-photo--tag" data-tc="countdown"><span class="aparte-skeleton aparte-skeleton--text tc-hero__sk"></span></span>
+                <figcaption class="aparte-on-photo tc-hero__text">
                     <h2 class="tc-hero__city">{DESTINATION.city}</h2>
                     <p class="tc-hero__dates" data-tc="dates">{DESTINATION.country}</p>
                 </figcaption>

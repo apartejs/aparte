@@ -9,6 +9,8 @@
  * rule from the house doc: `glyphs.ts` is the set core draws; core's documented markup
  * is core's drawing.
  */
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { APARTE_ICON_GLYPHS } from '../glyphs.js';
 import { APARTE_EXTENDED_ICON_GLYPHS, panelLeftIcon, panelRightIcon } from '../extended.js';
@@ -50,5 +52,32 @@ describe('the panel glyphs of the extended set', () => {
         expect(APARTE_EXTENDED_ICON_GLYPHS).toHaveProperty('panelRight', panelRightIcon);
         expect(panelLeftIcon).toContain('<path d="M9 3v18"/>');
         expect(panelRightIcon).toBe(panelLeftIcon.replace('<path d="M9 3v18"/>', '<path d="M15 3v18"/>'));
+    });
+});
+
+/** What draws glyphs outside core: the cards, and the marks of the vendors in the model list. */
+describe('the glyphs of the packages around core', () => {
+    // Up from where the suite runs, the package or the root: under Vite `import.meta.url` is no file.
+    const packages = [resolve(process.cwd(), 'packages'), resolve(process.cwd(), '..')].find((at) => existsSync(resolve(at, 'plugins/cards')))!;
+    const cards = resolve(packages, 'plugins/cards/src');
+    const files = [
+        ...readdirSync(cards, { withFileTypes: true }).filter((entry) => entry.isDirectory()).flatMap(({ name }) => readdirSync(resolve(cards, name)).filter((file) => /^(icons|glyphs)\.ts$/.test(file)).map((file) => `plugins/cards/src/${name}/${file}`)),
+        'providers/ai/openai-compat/src/vendors.ts',
+    ];
+    const source = (file: string): string => readFileSync(resolve(packages, file), 'utf8');
+
+    it('are where this looks for them', () => {
+        expect(files.length).toBeGreaterThan(11);
+        expect(files.reduce((count, file) => count + (source(file).match(/\bsvg\(|\bsolid\(|<svg/g)?.length ?? 0), 0)).toBeGreaterThan(60);
+    });
+
+    it.each(files)('%s: on the 24-unit grid, at 2 units, with no size of its own', (file) => {
+        for (const open of source(file).match(/<svg[^>]*>/g) ?? []) {
+            // Two drawings are pictures, not glyphs: the sky of the weather, the seal of an order.
+            if (/viewBox="0 0 64 64"/.test(open)) { expect(file).toMatch(/(weather|order)\/icons\.ts$/); continue; }
+            expect(open).toContain('viewBox="0 0 24 24"');
+            if (/stroke="currentColor"/.test(open)) expect(open).toContain('stroke-width="2"');
+            expect(open).not.toMatch(/\s(width|height)=/);
+        }
     });
 });

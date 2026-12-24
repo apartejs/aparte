@@ -7,9 +7,8 @@
  * card's surface (`.aparte-plan__mark`), so they read in light and dark alike. Constants
  * of this package — the only markup the card parses.
  */
-
-const svg = (body: string, className?: string) =>
-    `<svg${className ? ` class="${className}"` : ''} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">${body}</svg>`; // safe-attr: a class name this file passes, a constant, never data // safe-text: this package's own SVG, built from its glyph constants
+import { svg } from '../kit/glyphs.js';
+export { CLOCK } from '../kit/glyphs.js';
 
 /** An empty ring: not started yet. */
 const PENDING = svg('<circle cx="12" cy="12" r="8"/>');
@@ -41,9 +40,6 @@ export const STATUS_GLYPHS = {
 
 /** The timeline's node for the step under way: a ring round a dot, which the sheet makes pulse. */
 export const NODE_CURRENT = svg('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/>');
-
-/** A clock, beside the elapsed time. */
-export const CLOCK = svg('<circle cx="12" cy="12" r="8.2"/><path d="M12 7.6V12l2.9 1.9"/>');
 
 /** A clipboard with two ticked lines: the card's own glyph, for its one-line states. */
 export const PLAN = svg('<rect x="5" y="4.5" width="14" height="16.5" rx="2.2"/><path d="M9.2 4.5V3.8a1 1 0 0 1 1-1h3.6a1 1 0 0 1 1 1v.7"/><path d="M8.4 10.6l1.4 1.4 2.4-2.6"/><path d="M14.2 10.6h1.8"/><path d="M8.4 16.1l1.4 1.4 2.4-2.6"/><path d="M14.2 16.1h1.8"/>');

@@ -205,3 +205,43 @@ aparte-composer-attachments .aparte-thumb--file {
   right: var(--aparte-focus-outline-width);
   bottom: var(--aparte-focus-outline-width);
 }
+
+/* =========================================
+   aparte-on-photo — words on a picture
+   =========================================
+   A line at the foot of a picture, over a veil that is dark by the time the words start,
+   whatever the picture has there. `--tag` is a label in its corner, on a ground of its own.
+   What holds the picture is `position: relative` and clips.
+
+       <figure class="aparte-card" style="position: relative; block-size: 12rem; margin: 0; background: var(--aparte-photo-bg)">
+         <span class="aparte-on-photo aparte-on-photo--tag">New</span>
+         <figcaption class="aparte-on-photo">Lisbon, three days</figcaption>
+       </figure>
+   ========================================= */
+
+.aparte-on-photo {
+  position: absolute;
+  inset: auto 0 0;
+  padding: calc(var(--aparte-space-unit) * 36) var(--aparte-space-8) var(--aparte-space-7);
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.62) 55%, rgb(0 0 0 / 0.78));
+  color: #fff;
+  font-size: var(--aparte-font-size-md);
+  line-height: var(--aparte-line-height-snug);
+}
+
+.aparte-on-photo--tag {
+  inset: var(--aparte-space-4) auto auto var(--aparte-space-4);
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--aparte-btn-size-sm);
+  padding: 0 var(--aparte-space-4);
+  border-radius: var(--aparte-radius-sm);
+  background: var(--aparte-surface-1);
+  color: var(--aparte-text);
+  font-size: var(--aparte-font-size-sm);
+  font-weight: var(--aparte-font-weight-medium);
+}
+
+.aparte-on-photo--tag:dir(rtl) {
+  inset: var(--aparte-space-4) var(--aparte-space-4) auto auto;
+}

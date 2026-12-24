@@ -185,6 +185,21 @@ export async function coreInPage(core = path.join(root, 'packages/core/dist'), e
     return made.outputFiles[0].text;
 }
 
+/** The same, with cards of `@aparte/plugin-cards` as `window.cards`, by name. */
+export async function cardsInPage(names) {
+    const dist = path.join(root, 'packages/plugins/cards/dist');
+    const made = await esbuild.build({
+        stdin: { contents: `import * as A from '@aparte/core'; ${names.map((name) => `import * as ${name} from '@aparte/plugin-cards/${name}';`).join(' ')} window.A = A; window.cards = { ${names.join(', ')} };`, resolveDir: root, loader: 'js' },
+        bundle: true, format: 'iife', write: false, target: 'es2022', logLevel: 'error', loader: { '.css': 'empty' },
+        alias: {
+            ...Object.fromEntries(names.map((name) => [`@aparte/plugin-cards/${name}`, path.join(dist, `${name}.js`)])),
+            '@aparte/core/icons': path.join(root, 'packages/core/dist/icons.js'),
+            '@aparte/core': path.join(root, 'packages/core/dist/index.js'), '@aparte/engine': path.join(root, 'packages/engine/dist/index.js'),
+        },
+    });
+    return made.outputFiles[0].text;
+}
+
 const STILL = 'html{background:var(--aparte-bg)}*,*::before,*::after{caret-color:transparent!important;animation:none!important;transition:none!important}';
 
 /** Draw a scene on an empty page, under one sheet; `setSheet` puts another in its place. With `kit: false` the browser's own elements draw. */

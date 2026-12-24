@@ -217,7 +217,7 @@
     position: relative;
     aspect-ratio: 1;
     /* The product card's own photo ground, so a tile and a card show a product alike. */
-    background: color-mix(in oklab, var(--aparte-text) 5%, #fff);
+    background: var(--aparte-photo-bg);
 }
 
 .sa-tile__media img {
@@ -226,12 +226,6 @@
     padding: 8%;
     box-sizing: border-box;
     object-fit: contain;
-}
-
-.sa-tile__label {
-    position: absolute;
-    inset-block-start: var(--aparte-space-4);
-    inset-inline-start: var(--aparte-space-4);
 }
 
 .sa-tile__body {
@@ -392,7 +386,7 @@
     padding: 0.25rem;
     box-sizing: border-box;
     border-radius: var(--aparte-radius-md);
-    background: color-mix(in oklab, var(--aparte-text) 5%, #fff);
+    background: var(--aparte-photo-bg);
     object-fit: contain;
 }
 
