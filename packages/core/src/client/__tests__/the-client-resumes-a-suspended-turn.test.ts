@@ -438,6 +438,25 @@ describe('the client resumes a paused server run', () => {
         expect(wipe, 'refused when asked, so it never runs').not.toHaveBeenCalled();
     });
 
+    it('a yes for a sub-agent is not one for the reply, whose calls are numbered on their own', async () => {
+        const { el } = chat([
+            { id: 'u1', role: 'user', content: 'clean up', timestamp: 1 },
+            { id: 'a1', role: 'assistant', content: '', timestamp: 2, status: 'completed',
+                segments: [{ id: 'tool-c1', type: 'tool_call', status: 'pending', toolCall: { id: 'c1', name: 'wipe', input: { path: 'a' } } }] as AparteSegment[],
+                deferredCalls: [{ toolCallId: 'c1', name: 'wipe', input: { path: 'a' }, reason: 'approval', agentId: 'agent-1', ticket: 'T' }] },
+        ]);
+        const asked: unknown[] = [], ran: string[] = [];
+        const r = runner((opts) => {
+            opts.emitter({ type: 'run-start' });
+            opts.emitter({ type: 'run-suspended', pending: [{ toolCallId: 'c1', name: 'wipe', input: { path: 'a' }, reason: 'external' }], ticket: 'T2' } as never);
+        }, finish);
+        const { c, cfg } = client(el, r.run, { approvalResolver: async (call: { agent?: unknown }) => { asked.push(call.agent ? 'the sub-agent' : 'the reply'); return { approved: Boolean(call.agent) }; } });
+        cfg.registerTool({ name: 'wipe', description: 'Wipe', inputSchema: { type: 'object', properties: {} }, needsApproval: true }, async (call) => { ran.push(call.id); return { toolCallId: call.id, content: 'wiped' }; });
+        await c.resumeDeferred(el);
+        expect(asked).toEqual(['the sub-agent', 'the reply']);
+        expect(ran).toEqual([]);
+    });
+
     it('runs no later browser tool of the pause once one is refused', async () => {
         const { el } = chat();
         const r = runner(pauseOn({ id: 'w1', name: 'write_file', reason: 'external' }, { id: 'w2', name: 'write_file', reason: 'external' }), finish);
@@ -543,6 +562,53 @@ describe('the client resumes a paused server run', () => {
         expect(call.deferred).toBeUndefined();
         const history = r.calls[0]!.baseRequest.messages;
         expect(history.find((m) => m.role === 'tool')).toMatchObject({ toolCallId: 'c1', content: 'The tool call was stopped before it ran.' });
+    });
+
+    it('a new message over a pause: what a tool of the page had given is its answer, and one at work may have acted', async () => {
+        const { el, messages } = chat([
+            { id: 'u1', role: 'user', content: 'mail them, then delete a', timestamp: 1 },
+            { id: 'a1', role: 'assistant', content: '', timestamp: 2, status: 'completed', segments: [
+                { id: 'tool-c1', type: 'tool_call', status: 'pending', toolCall: { id: 'c1', name: 'send_mail', input: {} }, deferred: { reason: 'external', ticket: 'T', begun: true, outcome: { content: 'mail sent', structuredContent: { to: 'x' } } } },
+                { id: 'tool-c2', type: 'tool_call', status: 'pending', toolCall: { id: 'c2', name: 'send_mail', input: {} }, deferred: { reason: 'external', ticket: 'T', begun: true } },
+                { id: 'tool-c3', type: 'tool_call', status: 'awaiting-approval', toolCall: { id: 'c3', name: 'delete_file', input: {} }, deferred: { reason: 'approval', ticket: 'T' } },
+            ] as AparteSegment[] },
+        ]);
+        const r = runner(finish);
+        await send(client(el, r.run).c, 'never mind');
+        expect(messages[1]!.segments).toEqual([
+            { id: 'tool-c1', type: 'tool_call', status: 'resolved', result: 'mail sent', structuredResult: { to: 'x' }, toolCall: { id: 'c1', name: 'send_mail', input: {} } },
+            { id: 'tool-c2', type: 'tool_call', status: 'aborted', mayHaveRun: true, toolCall: { id: 'c2', name: 'send_mail', input: {} } },
+            { id: 'tool-c3', type: 'tool_call', status: 'aborted', toolCall: { id: 'c3', name: 'delete_file', input: {} } },
+        ]);
+        expect(r.calls[0]!.baseRequest.messages.filter((m) => m.role === 'tool').map((m) => m.content)).toEqual([
+            'mail sent', 'The tool call was stopped while it was running; it may have changed something.', 'The tool call was stopped before it ran.',
+        ]);
+    });
+
+    it('a tool a sub-agent asked the page for runs once too: the reply keeps what it gave', async () => {
+        const { el, messages } = chat([
+            { id: 'u1', role: 'user', content: 'ask them', timestamp: 1 },
+            { id: 'a1', role: 'assistant', content: '', timestamp: 2, status: 'completed', deferredCalls: [
+                { toolCallId: 'x1', name: 'locate', input: {}, reason: 'external', agentId: 'agent-1', ticket: 'T' },
+                { toolCallId: 'x2', name: 'delete_file', input: {}, reason: 'approval', agentId: 'agent-1', ticket: 'T' },
+            ] },
+        ]);
+        const open = async (approve: () => Promise<{ approved: boolean }>) => {
+            const r = runner(finish);
+            const { c, cfg } = client(el, r.run, { approvalResolver: approve });
+            cfg.registerTool({ name: 'locate', description: 'Locate', inputSchema: { type: 'object', properties: {} } }, async (call) => { ran.push(call.id); return { toolCallId: call.id, content: 'Paris' }; });
+            return { r, c };
+        };
+        const ran: string[] = [];
+        // The page is closed on the second call: nothing more is written.
+        const first = await open(() => new Promise(() => {}));
+        void first.c.resumeDeferred(el);
+        await vi.waitFor(() => expect(messages[1]!.deferredCalls![0]).toMatchObject({ outcome: { content: 'Paris' } }));
+        const again = await open(async () => ({ approved: true }));
+        await again.c.resumeDeferred(el);
+        expect(ran).toEqual(['x1']);
+        expect(again.r.calls[0]!.deferral!.outcomes).toEqual({ x1: { kind: 'result', content: 'Paris' }, x2: { kind: 'decision', approved: true } });
+        expect(messages[1]!.deferredCalls).toBeUndefined();
     });
 
     it('resumes a paused call in a restored conversation (resumeDeferred)', async () => {

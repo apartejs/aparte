@@ -6,7 +6,7 @@
  */
 import type { ExportedMessageRepository } from '../runtime/message-repository.js';
 import type { AparteMessage } from '../types/models.js';
-import { leftOpenOf, type ChatKeeper, type Claim } from '../session/chat-store.js';
+import { leftOpenOf, type ChatKeeper, type Claim, type PausedCall } from '../session/chat-store.js';
 import type { AparteSegment, AparteToolCallSegment } from '../types/segments.js';
 import { ownCopy } from '../utils/own-copy.js';
 import { takeLock, type TakeLock } from '../utils/page-lock.js';
@@ -52,7 +52,7 @@ function savedCopy(message: AparteMessage, interrupted: boolean): AparteMessage 
 }
 
 const isAskedAgain = (s: AparteSegment): s is AparteToolCallSegment =>
-    s.type === 'tool_call' && (s as AparteToolCallSegment).status === 'awaiting-approval' && (s as AparteToolCallSegment).approved === true;
+    s.type === 'tool_call' && (s as AparteToolCallSegment).status === 'awaiting-approval' && (s as AparteToolCallSegment).approved === true && !(s as AparteToolCallSegment).deferred;
 
 /**
  * The right to act on a call, taken once across the pages that share the store: nobody else holds it,
@@ -61,28 +61,21 @@ const isAskedAgain = (s: AparteSegment): s is AparteToolCallSegment =>
  */
 async function claimCall(
     manager: AparteConversationManager, id: string, messageId: string, toolCallId: string,
-    { mayHaveRun, allow, refused }: Claim, lock: TakeLock,
+    { mayHaveRun, allow, refused, kept }: Claim & { kept: boolean }, lock: TakeLock,
 ): Promise<(() => void) | null> {
     const release = await lock(`aparte:call:${id}:${toolCallId}`);
     if (!release) return null;
     let mine = false;
-    const isIt = (s: AparteSegment): s is AparteToolCallSegment => s.type === 'tool_call' && (s as AparteToolCallSegment).toolCall?.id === toolCallId;
     try {
         await manager.change(id, (stored) => {
             const message = stored && treeOf(stored).messages.find((n) => n.message.id === messageId)?.message;
-            const row = message?.segments?.find(isIt);
-            // Not written yet: only this page knows of it. A server's pause: its ticket lets one answer through.
-            if (!row || row.deferred) { mine = true; return null; }
+            const row = message?.segments?.find((s) => isCall(s, toolCallId)) as AparteToolCallSegment | undefined;
+            // Not written yet: only this page knows of it. Written, and gone from the conversation since: another
+            // page took it away, and may have answered it first. A server's pause: its ticket lets one answer through.
+            if (!row || row.deferred) { mine = row !== undefined || !stored || !kept; return null; }
             mine = leftOpenOf(message!).some((c) => c.toolCallId === toolCallId && (c.state === 'may-have-run') === mayHaveRun);
             if (!mine || !allow || mayHaveRun) return null;
-            const given = (m: AparteMessage): AparteMessage => (m.id !== messageId ? m : {
-                ...m, segments: m.segments!.map((s) => (isIt(s) ? { ...s, status: 'aborted' as const, abortCause: 'page' as const, approved: true as const } : s)),
-            });
-            const { tree } = stored!;
-            return {
-                ...stored!, messages: stored!.messages.map(given),
-                ...(tree ? { tree: { ...tree, messages: tree.messages.map((n) => ({ ...n, message: given(n.message) })) } } : {}),
-            };
+            return withCall(stored!, messageId, toolCallId, { status: 'aborted', abortCause: 'page', approved: true });
         });
     } catch (error) {
         // Nobody can tell. The person answered, and the lock keeps the other pages of this browser away meanwhile.
@@ -92,6 +85,19 @@ async function claimCall(
     if (mine) return release;
     release();
     return null;
+}
+
+/** A call stopped before it ran, whatever was written of its yes. */
+const STOPPED = { status: 'aborted', abortCause: 'stopped', approved: undefined, mayHaveRun: undefined } as unknown as Partial<AparteToolCallSegment>;
+const isCall = (s: AparteSegment, toolCallId: string): boolean => s.type === 'tool_call' && (s as AparteToolCallSegment).toolCall?.id === toolCallId;
+/** A conversation with one of its calls changed, on the path and in the tree. */
+function withCall<T extends Transcript>(record: T, messageId: string, toolCallId: string, change: Partial<AparteToolCallSegment>): T {
+    const put = (m: AparteMessage): AparteMessage => (m.id !== messageId ? m : { ...m, segments: (m.segments ?? []).map((s) => (isCall(s, toolCallId) ? { ...s, ...change } as AparteSegment : s)) });
+    const { tree } = record;
+    return {
+        ...record, messages: record.messages.map(put),
+        ...(tree ? { tree: { ...tree, messages: tree.messages.map((n) => ({ ...n, message: put(n.message) })) } } : {}),
+    };
 }
 
 /** What a keeper writes, read when it writes. */
@@ -124,6 +130,8 @@ export class ConversationKeeper implements ChatKeeper {
     loading = false;
     /** The conversation as this chat last read or saved it: a save writes what it changed since. */
     private _base: Transcript = { messages: [] };
+    /** The same, once the store said that it has it. */
+    private _stored: Transcript = this._base;
     private _timer: ReturnType<typeof setInterval> | undefined;
     /** Another page answered: what this chat holds is behind, and not worth writing. */
     private _behind = false;
@@ -152,7 +160,7 @@ export class ConversationKeeper implements ChatKeeper {
     /** The conversation as it was read: what the next save is compared with. */
     opened(id: string | null, { messages, tree }: Transcript = { messages: [] }): void {
         this.id = id;
-        this._base = { messages, tree };
+        this._base = this._stored = { messages, tree };
         this._behind = false;
     }
 
@@ -187,9 +195,10 @@ export class ConversationKeeper implements ChatKeeper {
         const saved = this._with(mine, this._record(id));
         const written = manager.updateMessages(id, saved.messages, saved.tree, { writing });
         const now = this._record(id);
-        this._base = saved !== mine || !now ? ownCopy(mine) : { messages: now.messages, tree: now.tree };
+        const base = this._base = saved !== mine || !now ? ownCopy(mine) : { messages: now.messages, tree: now.tree };
         try {
             await written;
+            this._stored = base;
         } catch (error) {
             if (!this._options.onError) throw error;
             this._options.onError(error);
@@ -256,7 +265,43 @@ export class ConversationKeeper implements ChatKeeper {
         await this._named();
         const manager = this._manager();
         if (!manager || !this._id) return () => { /* kept nowhere: nobody else has it */ };
-        return claimCall(manager, this._id, messageId, toolCallId, how, this._options.lock ?? takeLock);
+        const kept = Boolean(treeOf(this._stored).messages.find((n) => n.message.id === messageId)?.message.segments?.some((s) => isCall(s, toolCallId)));
+        return claimCall(manager, this._id, messageId, toolCallId, { ...how, kept }, this._options.lock ?? takeLock);
+    }
+    async reserve(messageId: string, { toolCallId, agentId }: PausedCall, begun = false): Promise<(() => void) | null> {
+        await this._named();
+        const id = this._id, manager = this._manager();
+        if (!manager || !id) return () => { /* kept nowhere: nobody else has it */ };
+        const release = await (this._options.lock ?? takeLock)(`aparte:call:${id}:${agentId === undefined ? '' : `${agentId}:`}${toolCallId}`);
+        if (!release || begun) return release;
+        let mine = true;
+        try {
+            await manager.change(id, (stored) => {
+                const message = stored && treeOf(stored).messages.find((n) => n.message.id === messageId)?.message;
+                const row = agentId === undefined ? message?.segments?.find((s) => isCall(s, toolCallId)) as AparteToolCallSegment | undefined : undefined;
+                const stands = row ? row.deferred : message?.deferredCalls?.find((c) => c.toolCallId === toolCallId && c.agentId === agentId);
+                // A save made before the pause shows it cut by the page: the disk is behind, nobody ended it.
+                const over = row && (row.status === 'resolved' || row.status === 'failed' || row.status === 'rejected' || (row.status === 'aborted' && row.abortCause !== 'page'));
+                mine = !stands?.begun && !stands?.outcome && !over;
+                return null;
+            });
+        } catch {
+            return release;
+        }
+        if (mine) return release;
+        release();
+        return null;
+    }
+    async takeBack(messageId: string, toolCallId: string): Promise<void> {
+        const id = this._id, manager = this._manager();
+        if (!manager || !id) return;
+        // After the save of the stop, which took the yes for another page's: neither page nor disk keeps it.
+        await manager.change(id, (stored) => {
+            const row = stored && treeOf(stored).messages.find((n) => n.message.id === messageId)?.message.segments?.find((s) => isCall(s, toolCallId)) as AparteToolCallSegment | undefined;
+            return row?.approved ? withCall(stored!, messageId, toolCallId, STOPPED) : null;
+        });
+        await manager.reload(id);
+        if (this._id === id) this._base = withCall(this._base, messageId, toolCallId, STOPPED);
     }
     async goOn(messageId: string): Promise<(() => void) | null> {
         await this._named();

@@ -6,7 +6,7 @@
 
 **A tool approval survives a reload: the person who comes back is asked again, and a yes runs the tool once.**
 
-It used to come back as *Stopped*. The question is asked where the reply was left, the same reply goes on, and two tabs that both say yes run the tool once. A page closed while the tool ran asks again and says that it may have run already.
+It used to come back as *Stopped*. The question is asked where the reply was left, the same reply goes on, and two tabs that both say yes run the tool once. A page closed while the tool ran asks again and says that it may have run already; a no then tells the model so too.
 
 **On a store of your own without `update`, a tool may run twice: a tab that still shows the question writes it back over the answer another gave.** Add `update` to the adapter, or make the tool safe to run again.
 

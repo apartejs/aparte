@@ -100,6 +100,8 @@ function hasDerivedSegments(message: AparteMessage): boolean {
 }
 
 export interface Claim { mayHaveRun: boolean; allow: boolean; refused?: (error: unknown) => void }
+/** A call under a server's pause. A sub-agent's calls are numbered on their own, and no row holds them. */
+export interface PausedCall { toolCallId: string; agentId?: string }
 /** What writes a reply on its own, and can be stopped. */
 export interface StoreWriter { stop(why: 'user' | 'page'): void }
 type SentDraft = Omit<QueuedMessage, 'id'> & { echoed: boolean };
@@ -116,6 +118,13 @@ export interface ChatKeeper {
      * right too, and says so to `refused`: the person did answer.
      */
     claim(messageId: string, toolCallId: string, how: Claim): Promise<(() => void) | null>;
+    /**
+     * Take a call of the page's own tool, under a server's pause: `null` when another page has it, or began
+     * or ended it. What it returns gives it back. `begun`: this one was, and only whoever is at work on it counts.
+     */
+    reserve(messageId: string, call: PausedCall, begun?: boolean): Promise<(() => void) | null>;
+    /** The yes that {@link claim} wrote is taken back: the reply was stopped before the tool ran. */
+    takeBack(messageId: string, toolCallId: string): Promise<void>;
     /**
      * Take the right to go on with a reply that failed: `null` when another page is going on with it, or has,
      * or wrote after it. What it returns gives the right back.
