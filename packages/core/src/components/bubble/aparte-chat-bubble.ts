@@ -76,6 +76,7 @@ import type { AparteAIProvider } from '../../types/model-provider.js';
 import { continuationOf, goesOnAfterFailure } from '../../client/wire-history.js';
 import type { AparteActionContext } from '../../config/action-provider.js';
 import { mountActions, releaseRoles, type ActionItemAsk, type MenuEntryAsk, type RoleHandle } from '../../roles/index.js';
+import { activeElementIn } from '../../utils/event-target.js';
 import { answersEscape, isComposing, opensInside } from '../../utils/escape-key.js';
 
 /**
@@ -1513,7 +1514,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
       // its element drops to the page, and a keyboard or screen-reader user loses their
       // place in the transcript; the message the checkpoint sat on is the nearest thing
       // that is still there.
-      const holdsFocus = current && document.activeElement && current.contains(document.activeElement);
+      const holdsFocus = current && current.contains(activeElementIn(this));
       current?.remove();
       this._checkpointDrawn = '';
       if (holdsFocus) {
@@ -1533,7 +1534,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     ]);
     if (current && !focus && signature === this._checkpointDrawn) return;
 
-    const active = document.activeElement;
+    const active = activeElementIn(this);
     const hadFocus = current && active && current.contains(active)
       ? (active as HTMLElement).getAttribute('data-checkpoint-action')
       : null;
@@ -2979,7 +2980,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     const offered = config.user ? config.user.includes('edit') : Boolean(config.edit);
     if (!offered || !this._cfg.getAutoReply(openConversationOf(this) ?? undefined)) return false;
     if (this._editing) return true;
-    const opener = document.activeElement;
+    const opener = activeElementIn(this);
     this._editReturnTo = opener instanceof HTMLElement && opener !== document.body && !this.contains(opener) ? opener : null;
     this._enterEditMode();
     if (!this._editing) this._editReturnTo = null;
@@ -2998,7 +2999,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
    */
   private _enterEditMode(from?: string): void {
     if (this._editing || !this._contentEl) return;
-    this._editReturnAction = from ?? (this.contains(document.activeElement) ? 'edit' : null);
+    this._editReturnAction = from ?? (this.contains(activeElementIn(this)) ? 'edit' : null);
     this._editing = true;
     this.querySelector('.aparte-message')?.setAttribute('data-editing', '');
 
@@ -3044,7 +3045,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     const newContent = this._editInput?.getValue() ?? '';
     const original = this._content;
     // Read before the editor goes: only a focus that was in it is handed back.
-    const focusWasHere = this.contains(document.activeElement);
+    const focusWasHere = this.contains(activeElementIn(this));
     const focusIsNowhere = document.activeElement === document.body;
     const returnToElement = this._editReturnTo;
     this._editReturnTo = null;
