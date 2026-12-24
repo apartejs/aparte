@@ -655,11 +655,15 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     try {
       return { el: segmentRenderResultToElement(runWithConfig(this._cfg, () => renderer.render(segment)), segment), by: renderer };
     } catch (error) {
-      console.error('[aparte] A segment could not be drawn, and is shown as text:', segment.type, segment.id, error);
-      const el = undrawnSegment(segment);
-      el.setAttribute('data-segment-id', segment.id);
-      return { el, by: undefined };
+      return { el: this._asText(segment, error), by: undefined };
     }
+  }
+
+  private _asText(segment: AparteSegment, error: unknown): HTMLElement {
+    console.error('[aparte] A segment could not be drawn, and is shown as text:', segment.type, segment.id, error);
+    const el = undrawnSegment(segment);
+    el.setAttribute('data-segment-id', segment.id);
+    return el;
   }
 
   /** One segment drawn again in place: its renderer cleans up, the current one draws. False when it was never drawn. */
@@ -1876,7 +1880,16 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     }
 
     if (renderer.update) {
-      runWithConfig(this._cfg, () => renderer.update!(el, segment));
+      try {
+        runWithConfig(this._cfg, () => renderer.update!(el, segment));
+      } catch (error) {
+        const text = this._asText(segment, error);
+        const was = this._drawn.get(segmentId)?.el ?? el;
+        this._release(segmentId);
+        was.replaceWith(text);
+        this._install(segment, text, undefined);
+        return;
+      }
       // A renderer may replace its own element in `update` (the tool row does when its
       // shape changes), cleaning up what it replaced: follow the element it left.
       const drawn = this._drawn.get(segmentId);

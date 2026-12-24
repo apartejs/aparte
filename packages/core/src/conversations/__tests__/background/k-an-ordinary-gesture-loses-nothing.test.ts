@@ -5,7 +5,7 @@
  * loses no word: neither on the screen, nor on the disk.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { sessionOf, type AparteConfig } from '../../../index.js';
+import { AparteConversationController, sessionOf, type AparteConfig, type AparteMessage } from '../../../index.js';
 import { asked, closePages, holdWrites, nth, page, tick, until, type Page } from './bench.js';
 
 beforeEach(() => { vi.spyOn(console, 'warn').mockImplementation(() => {}); });
@@ -53,6 +53,21 @@ describe('the open conversation is chosen again, during its reply', () => {
         expect(p.status(id)).toBeNull();
     });
 
+    it('and what the person types next, once another chat is open, leaves at once', async () => {
+        const p = await page();
+        const id = await asked(p, 'old');
+        await p.open(null);
+        p.manager.adapter.loadMeta = async () => [];
+        p.manager.adapter.loadFull = () => new Promise(() => { /* a store that never answers */ });
+        (p.manager as unknown as { _loaded: Set<string> })._loaded.delete(id);
+        void p.open(id);
+        await tick(5);
+        await p.open(null);
+        enter(p, 'my words');
+        await nth(p, 2);
+        expect(p.seen()[0]).toBe('u:my words');
+    });
+
     it('while it asks for an approval: the yes is given to the reply on the screen', async () => {
         let ran = 0;
         const p = await page({ tools: tool('pay', true, () => { ran++; }) });
@@ -69,6 +84,42 @@ describe('the open conversation is chosen again, during its reply', () => {
         await until(() => expect(ran).toBe(1));
         await (await nth(p, 3)).end();
         await until(() => expect(p.seen().at(-1)).toBe('a:I pay. |<pay:resolved>'));
+    });
+});
+
+describe('the open conversation is chosen again, at another bad moment', () => {
+    it('the app emptied the thread during the reply: it is read again, and comes back whole', async () => {
+        const p = await page();
+        const id = await asked(p, 'zero');
+        // What the store holds is what comes back: the emptied thread is not saved over it.
+        p.manager.adapter.save = async () => {};
+        p.send('one');
+        const reply = await nth(p, 2);
+        await reply.text('begun');
+        const { messages, tree } = structuredClone(p.manager.conversations.find((c) => c.id === id)!);
+        p.viewport.clearAll();
+        (p.manager as unknown as { _replace(c: object): void })._replace({ ...p.manager.conversations.find((c) => c.id === id)!, messages, tree });
+        await p.open(id);
+        expect(p.seen().slice(0, 2)).toEqual(['u:zero', 'a:re zero']);
+        await reply.end();
+    });
+
+    it('its first question is not saved yet, and its reply is over', async () => {
+        let titled!: (title: string) => void;
+        const p = await page({ manager: { titleProvider: () => new Promise<string>((resolve) => { titled = resolve; }) } });
+        const landed = holdWrites(p);
+        p.send('one');
+        const reply = await nth(p, 1);
+        await reply.text('whole');
+        await reply.end();
+        landed();
+        await until(() => expect(p.controller.activeId).not.toBeNull());
+        const id = p.controller.activeId!;
+        await p.open(id);
+        expect(p.seen()).toEqual(['u:one', 'a:whole']);
+        titled('One');
+        await until(() => expect(p.saved(id)).toEqual(['u:one', 'a:whole']));
+        expect(p.seen()).toEqual(['u:one', 'a:whole']);
     });
 });
 
@@ -139,6 +190,70 @@ describe('a new conversation left before the store has created it', () => {
             expect(p.manager.conversations.some((c) => c.id === id)).toBe(true);
         });
     }
+
+    for (const background of [true, false]) {
+        const manager = { backgroundReplies: background };
+        it(`left, then opened again before that: it is there${background ? '' : ' (nothing goes on out of sight)'}, and what is said next is added to it`, async () => {
+            const p = await page({ manager });
+            const landed = holdWrites(p);
+            p.send('one');
+            const reply = await nth(p, 1);
+            await reply.text('whole');
+            await reply.end();
+            const id = p.controller.pendingId!;
+            await p.open(null);
+            await p.open(id);
+            expect(p.seen()).toEqual(['u:one', 'a:whole']);
+            p.send('two');
+            const second = await nth(p, 2);
+            expect(second.request.messages.map((m) => m.content)).toEqual(['one', 'whole', 'two']);
+            await second.text('second');
+            await second.end();
+            landed();
+            await until(() => expect(p.saved(id)).toEqual(['u:one', 'a:whole', 'u:two', 'a:second']));
+            expect(p.seen()).toEqual(['u:one', 'a:whole', 'u:two', 'a:second']);
+        });
+    }
+
+    it('the store refuses the question, once: the reply is saved with it', async () => {
+        const p = await page();
+        const landed = holdWrites(p);
+        p.send('one');
+        const reply = await nth(p, 1);
+        await reply.text('whole');
+        await reply.end();
+        const id = p.controller.pendingId!;
+        await p.open(null);
+        const { adapter } = p.manager;
+        const save = adapter.save.bind(adapter);
+        let refuse = 1;
+        adapter.save = async (c) => { if (c.messages.length === 1 && refuse-- > 0) throw new Error('500'); return save(c); };
+        landed();
+        await until(() => expect(p.saved(id)).toEqual(['u:one', 'a:whole']));
+    });
+
+    it('a chat that keeps its own list, with no thread of ours: the list is what is kept', async () => {
+        const p = await page();
+        const landed = holdWrites(p);
+        const host = document.createElement('div');
+        document.body.append(host);
+        let list: AparteMessage[] = [];
+        const controller = new AparteConversationController({
+            hostId: 'own', host, getMessages: () => list, setMessages: (m) => { list = m; }, appendMessage: (m) => { list = [...list, m]; }, clearMessages: () => { list = []; }, setLoading: () => {},
+        }, { manager: p.manager });
+        const unbind = controller.bind();
+        const say = (type: string, detail: object): void => { host.dispatchEvent(new CustomEvent(type, { detail: { targetId: 'own', ...detail } })); };
+        say('aparte-send', { content: 'one' });
+        const id = controller.pendingId!;
+        say('aparte-message-start', { messageId: 'r' });
+        list = [...list, { id: 'r', role: 'assistant', content: 'half', timestamp: 2, isStreaming: true }];
+        await controller.setConversationId(null);
+        expect(list).toEqual([]);
+        landed();
+        // The app's own loop was writing it: it says that it was cut.
+        await until(() => expect(p.saved(id)).toEqual(['u:one', 'a:half!page']));
+        unbind();
+    });
 
     it('the next question of the new chat makes a conversation of its own', async () => {
         const p = await page();
@@ -215,7 +330,7 @@ describe('a chat is unbound during its reply', () => {
 
 describe('a message sent by code while the conversation is still being read', () => {
     /** A page whose store answers a conversation when told to. */
-    async function reading(): Promise<{ p: Page; id: string; other: string; answer: () => void; opened: Promise<void> }> {
+    async function reading(fails = false): Promise<{ p: Page; id: string; other: string; answer: () => void; opened: Promise<void> }> {
         const before = await page();
         const id = await asked(before, 'old');
         await before.open(null);
@@ -227,7 +342,7 @@ describe('a message sent by code while the conversation is still being read', ()
         let answer!: () => void;
         const wait = new Promise<void>((resolve) => { answer = resolve; });
         adapter.loadMeta = async () => [...disk.values()].map(({ messages: _m, tree: _t, ...meta }) => structuredClone(meta));
-        adapter.loadFull = async (one) => { await wait; return structuredClone(disk.get(one) ?? null); };
+        adapter.loadFull = async (one) => { if (fails) throw new Error('500'); await wait; return structuredClone(disk.get(one) ?? null); };
         // Read again through the list alone: the first `init()` had every message.
         (p.manager as unknown as { _loaded: Set<string> })._loaded.clear();
         await p.manager.init();
@@ -253,6 +368,15 @@ describe('a message sent by code while the conversation is still being read', ()
             await reply.end();
             await until(() => expect(p.saved(id)).toEqual(['u:old', 'a:re old', 'u:question', 'a:the answer']));
             expect(p.seen()).toEqual(['u:old', 'a:re old', 'u:question', 'a:the answer']);
+        });
+
+        it(`${how}, and it cannot be read: it is not sent to a new chat`, async () => {
+            const { p, id, opened } = await reading(true);
+            send(p);
+            await Promise.all([opened, tick(30)]);
+            expect(p.controller.activeId).toBeNull();
+            expect(p.replies).toHaveLength(0);
+            expect(p.saved(id)).toEqual(['u:old', 'a:re old']);
         });
 
         it(`${how}, and another conversation is opened before it is read: it is sent nowhere else`, async () => {

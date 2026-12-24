@@ -226,8 +226,8 @@ export class ChatStore implements ChatWrites {
 
     /** Set by whoever keeps this conversation. */
     keeper: ChatKeeper | null = null;
-    /** The messages of its conversation are on their way, and will take the place of what is here: what is sent waits for them. */
-    opening: Promise<unknown> | null = null;
+    /** The messages of its conversation are on their way, and will take the place of what is here: what is sent waits for them. `false`: they did not come. */
+    opening: Promise<boolean> | null = null;
     /** By message, the calls the load found open: taken once, by the chat that asks again. */
     readonly leftOpen = new Map<string, readonly LeftOpenCall[]>();
     private _conversationId: string | null = null;

@@ -42,4 +42,20 @@ describe('a message that cannot be drawn', () => {
             expect(said).toHaveBeenCalled();
         });
     }
+
+    it('during a reply too: a renderer that throws on the result leaves its words, and the reply goes on', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const p = await page({ tools: (config) => {
+            config.registerTool({ name: 'card', description: 'card', inputSchema: { type: 'object', properties: {} } }, async (call) => ({ toolCallId: call.id, content: 'x' }));
+            config.registerToolRenderer('card', { render: (s) => { if (s.status === 'resolved') throw new Error('no'); return '<div class="mine">waiting</div>'; } });
+        } });
+        p.send('show');
+        await (await nth(p, 1)).call('c', 'card');
+        void p.replies[0]!.end();
+        await (await nth(p, 2)).text('after it');
+        await p.replies[1]!.end();
+        await tick(20);
+        expect(p.screen()).not.toContain('waiting');
+        expect(p.screen()).toContain('after it');
+    });
 });

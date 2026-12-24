@@ -69,6 +69,37 @@ describe('the list is read again (`init()`) during a reply', () => {
         expect(p.manager.conversations.map((c) => c.id)).toEqual([id]);
     });
 
+    it('what the store refused is still there', async () => {
+        const p = await page();
+        const id = await asked(p, 'zero');
+        const { adapter } = p.manager;
+        const save = adapter.save.bind(adapter);
+        adapter.save = async () => { throw new Error('500'); };
+        p.send('one');
+        await (await nth(p, 2)).text('refused');
+        await p.replies[1]!.end();
+        await tick(20);
+        adapter.save = save;
+        await p.manager.init();
+        expect(p.manager.conversations.find((c) => c.id === id)!.messages).toHaveLength(4);
+    });
+
+    it('twice at once: the last list asked for is the one that stands', async () => {
+        const p = await page();
+        const a = await asked(p, 'a');
+        await p.open(null);
+        const b = await asked(p, 'b');
+        await p.open(null);
+        const answer = slowList(p);
+        const first = p.manager.init();
+        p.disk.delete(b);
+        p.disk.set(a, { ...p.disk.get(a), title: 'renamed elsewhere' });
+        const second = p.manager.init();
+        answer();
+        await Promise.all([first, second]);
+        expect(p.manager.conversations.map((c) => c.title)).toEqual(['renamed elsewhere']);
+    });
+
     it('one deleted meanwhile does not come back, and one deleted elsewhere goes', async () => {
         const p = await page();
         const here = await asked(p, 'here');
@@ -88,7 +119,7 @@ describe('the list is read again (`init()`) during a reply', () => {
 });
 
 describe('the store refuses to delete the open conversation', () => {
-    it('it is in the list again, where it was, and what comes next in it is kept', async () => {
+    it('it never left the list, and what comes next in it is kept', async () => {
         const p = await page();
         const first = await asked(p, 'first');
         await p.open(null);
@@ -99,12 +130,35 @@ describe('the store refuses to delete the open conversation', () => {
         p.manager.adapter.delete = async () => { throw new Error('500'); };
         await expect(p.manager.delete(id)).rejects.toThrow('500');
         expect(p.manager.conversations.map((c) => c.id)).toEqual(before);
-        expect(heard).toEqual([2]);
+        expect(heard).toEqual([]);
         expect(p.seen()).toEqual(['u:second', 'a:re second']);
         p.send('more');
         await (await nth(p, 3)).text('kept');
         await p.replies[2]!.end();
         await until(() => expect(p.saved(id)).toEqual(['u:second', 'a:re second', 'u:more', 'a:kept']));
         expect(p.saved(first)).toEqual(['u:first', 'a:re first']);
+    });
+
+    it('a reply that ends meanwhile is saved, and a change elsewhere in the list does not empty the chat', async () => {
+        const p = await page({ manager: { saveWhileStreaming: false } });
+        const other = await asked(p, 'other');
+        await p.open(null);
+        const id = await asked(p, 'zero');
+        p.send('one');
+        const reply = await nth(p, 2 + 1);
+        await reply.text('begun ');
+        let refuse!: () => void;
+        p.manager.adapter.delete = () => new Promise((_done, no) => { refuse = () => no(new Error('500')); });
+        const deleting = p.manager.delete(id);
+        await p.manager.pin(other);
+        await reply.text('and ended');
+        await reply.end();
+        await tick(20);
+        // Not written over the deletion under way.
+        expect(p.saved(id).join()).not.toContain('ended');
+        refuse();
+        await expect(deleting).rejects.toThrow('500');
+        await until(() => expect(p.saved(id).at(-1)).toBe('a:begun and ended'));
+        expect(p.seen().at(-1)).toBe('a:begun and ended');
     });
 });

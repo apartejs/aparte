@@ -293,13 +293,16 @@ export class AparteConversationManager {
             // A second init() reads the store again, and the page goes on meanwhile: a reply
             // ends, a first question creates its conversation. Nothing is let go of before the
             // list is there, then all of it changes at once, with nothing awaited in between.
-            const before = new Map(this._conversations.map((c) => [c.id, c] as const));
-            const written = new Set(this._writing.keys());
+            const before = new Set(this._conversations.map((c) => c.id));
+            const written = new Set(this._writing.keys()), since = this._changes, turn = ++this._reads;
             const read: AparteConversation[] = split
                 ? (await this._adapter.loadMeta!()).map((m) => ({ ...m, messages: [] }))
                 : (await this._adapter.loadAll()).map((c) => ({ ...c, messages: c.messages ?? [] }));
-            /** Changed here, or on its way to the store, while the list was read: the store answered with less. */
-            const newer = (id: string): boolean => this._find(id) !== before.get(id) || written.has(id) || this._writing.has(id) || this._owed.has(id);
+            // Asked for again meanwhile, and answered: that list is the fresher one.
+            if (turn < this._readUpTo) return;
+            this._readUpTo = turn;
+            /** Changed here while the list was read, on its way to the store, or refused by it: the store answered with less. */
+            const newer = (id: string): boolean => (this._changedAt.get(id) ?? 0) > since || written.has(id) || this._writing.has(id) || this._owed.has(id);
             const rows = read.flatMap((row): AparteConversation[] => {
                 const ours = this._find(row.id);
                 // Without one of ours, `newer` is a deletion the store had not heard of.
@@ -321,7 +324,7 @@ export class AparteConversationManager {
             this._conversations = unique;
             const kept = new Set(unique.map((c) => c.id));
             // One being created now is loaded already, and waits for this list to be put in it.
-            for (const id of before.keys()) if (!kept.has(id)) this._loaded.delete(id);
+            for (const id of before) if (!kept.has(id)) this._loaded.delete(id);
             if (!split) for (const id of kept) this._loaded.add(id);
             this._initialized = true;
             this._notify();
@@ -459,6 +462,7 @@ export class AparteConversationManager {
         // the active one.
         if (this._initPromise) await this._initPromise.catch(() => { /* init reports it */ });
         this._conversations = [conv, ...this._conversations];
+        this._changedAt.set(conv.id, ++this._changes);
         try {
             await this._write(conv, null);
         } catch (err) {
@@ -561,11 +565,12 @@ export class AparteConversationManager {
      */
     private _write(next: AparteConversation, base: AparteConversation | null): Promise<void> {
         const { id } = next;
-        if (!this._adapter.update) return this._inOrder(id, () => this._adapter.save(next));
+        // It is going: written now, it would come back. Refused, it is written then (`delete`).
+        if (this._going.has(id)) return Promise.resolve();
         return this._inOrder(id, async () => {
             const from = this._owed.has(id) ? this._owed.get(id)! : base;
             try {
-                await (from ? this._writeAmongTabs(next, from) : this._adapter.save(next));
+                await (from && this._adapter.update ? this._writeAmongTabs(next, from) : this._adapter.save(next));
                 this._owed.delete(id);
             } catch (err) {
                 this._owed.set(id, from);
@@ -722,27 +727,26 @@ export class AparteConversationManager {
         if (this._find(convId)?.autoTitle && await this._meta(convId, (c) => ({ ...c, title }), undefined)) this._notify();
     }
 
-    /** Permanently delete a conversation. Rejects when the store refuses, and the conversation is in the list again. */
+    /** Permanently delete a conversation. Rejects when the store refuses, and the conversation stays. */
     async delete(id: string): Promise<void> {
-        const at = this._conversations.findIndex((c) => c.id === id);
-        const row = this._conversations[at], loaded = this._loaded.has(id), owed = this._owed.get(id), active = this._activeId === id;
-        // Forgotten at once: a save of the reply under way would bring it back.
-        this._forget(id);
+        const row = this._find(id);
+        // Nothing of it is written from here on, and it is not gone before the store says so: the chat that
+        // shows it goes on, and what it wrote meanwhile is saved if the store refuses.
+        this._going.add(id);
         try {
             await this._inOrder(id, () => this._adapter.delete(id));
         } catch (error) {
-            // The store still has it, and so does the chat that shows it: what is written there next has to be saved.
-            if (row && !this._find(id)) {
-                this._conversations = [...this._conversations.slice(0, at), row, ...this._conversations.slice(at)];
-                if (loaded) this._loaded.add(id);
-                if (owed !== undefined) this._owed.set(id, owed);
-                if (active) this._activeId ??= id;
-                this._notify();
-            }
+            this._going.delete(id);
+            const now = this._find(id);
+            if (row && now && now !== row) await this._write(now, row).catch(() => { /* its next save carries it */ });
             throw error;
         }
+        this._going.delete(id);
+        this._forget(id);
         this._notify();
     }
+    /** Being deleted: the store has not answered yet. */
+    private readonly _going = new Set<string>();
 
     /** Archive a conversation (soft-delete). */
     async archive(id: string): Promise<void> {
@@ -765,7 +769,7 @@ export class AparteConversationManager {
         hook: ((id: string) => Promise<void>) | undefined,
     ): Promise<boolean> {
         if (hook) {
-            const conv = this._find(id);
+            const conv = this._going.has(id) ? undefined : this._find(id);
             if (!conv) return false;
             this._replace(change(conv));
             await this._inOrder(id, () => hook.call(this._adapter, id));
@@ -841,7 +845,14 @@ export class AparteConversationManager {
         return this._conversations.find(c => c.id === id);
     }
 
+    /** How many changes this page made, and which was the last of each conversation: a list read meanwhile is behind it. */
+    private _changes = 0;
+    private readonly _changedAt = new Map<string, number>();
+    private _reads = 0;
+    private _readUpTo = 0;
+
     private _forget(id: string): void {
+        this._changedAt.set(id, ++this._changes);
         this._conversations = this._conversations.filter(c => c.id !== id);
         this._loaded.delete(id);
         this._owed.delete(id);
@@ -849,6 +860,7 @@ export class AparteConversationManager {
     }
 
     private _replace(updated: AparteConversation): void {
+        this._changedAt.set(updated.id, ++this._changes);
         this._conversations = this._conversations.map(c =>
             c.id === updated.id ? updated : c
         );

@@ -512,12 +512,9 @@ export class AparteClient {
         // whoever hears the send after this.
         // One said on the window reaches no chat's own listener, which makes it wait for a conversation being read.
         const store = chatStoreNear(targetElement);
-        if (store?.opening) {
-            await store.opening;
-            if (store.hidden && !store.goesOn) {
-                console.warn('[AparteClient] a message sent to a conversation that was left before it was read is not sent.');
-                return;
-            }
+        if (store?.opening && !await store.opening) {
+            console.warn('[AparteClient] a message sent to a conversation that was left, or could not be read, is not sent.');
+            return;
         }
         await this._turnOf(targetElement).turn.send(event.detail as SessionDraft);
     }
