@@ -11,6 +11,7 @@ import { mountDialog, mountField, mountMenu } from '../../roles/index.js';
 import type { AparteChatBubble } from '../../components/bubble/aparte-chat-bubble.js';
 import type { AparteLauncher } from '../../components/launcher/aparte-launcher.js';
 import { bindOptionKeys } from '../../elicitation/option-keys.js';
+import { answersEscape } from '../escape-key.js';
 import { enhanceMenu } from '../menu.js';
 import { showToast } from '../toast.js';
 
@@ -117,6 +118,19 @@ describe.each([['document', () => document], ['window', () => window]] as const)
         escape({ isComposing: true });
         expect(open()).toBe(true);
     });
+});
+
+it('an element defined alone, without the chat\'s, brings the listener', () => {
+    const PAGE = Symbol.for('aparte.escape');
+    const page = globalThis as unknown as Record<symbol, unknown>;
+    const was = page[PAGE];
+    delete page[PAGE];
+    const add = vi.spyOn(window, 'addEventListener');
+    answersEscape(document.createElement('div'), () => false);
+    answersEscape(document.createElement('div'), () => false);
+    expect(add.mock.calls.filter(([name]) => name === 'keydown')).toHaveLength(1);
+    add.mockRestore();
+    page[PAGE] = was;
 });
 
 describe('what holds more than ours', () => {

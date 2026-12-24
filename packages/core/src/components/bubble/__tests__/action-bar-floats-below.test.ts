@@ -47,6 +47,13 @@ describe('#56 — the action bar floats below the message', () => {
         expect(rule(/^\.aparte-body/m)).toMatch(/position:\s*relative/);
     });
 
+    it('the reply that has just lost its row is still drawn, so it is measured at its new height', () => {
+        // A send appends two: the reply before them is the third from the end. Skipped as the row left
+        // the flow, it was held 30px too tall until somebody scrolled up to it (`chat-site.spec.ts`).
+        const drawn = /^aparte-chat-bubble:nth-last-of-type\(-n \+ (\d+)\)\s*\{\s*content-visibility:\s*visible/m.exec(css);
+        expect(Number(drawn?.[1])).toBeGreaterThanOrEqual(3);
+    });
+
     it('the message padding is split so the offset can be computed from tokens', () => {
         expect(css).toMatch(/--aparte-message-padding-block:\s*var\(--aparte-space-8\)/);
         // The composite that used to join the two parts on `:root` is gone: substituted

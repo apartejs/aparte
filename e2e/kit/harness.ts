@@ -183,7 +183,8 @@ export function startConformance(kit: AparteKit | null, options: ConformanceOpti
         const el = document.activeElement;
         if (!el || el === document.body || el === document.documentElement) return 'BODY';
         // Some libraries keep the focus on the box and name the piece it is on.
-        const on = document.getElementById(el.getAttribute('aria-activedescendant') ?? '');
+        const at = el.getAttribute('aria-activedescendant');
+        const on = at ? document.getElementById(at) : null;
         return on?.closest('[data-aparte-part]')?.getAttribute('data-aparte-part') ?? el.closest('[data-aparte-part]')?.getAttribute('data-aparte-part') ?? (el.id || el.tagName);
     };
 

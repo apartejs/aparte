@@ -113,7 +113,9 @@ async function sendMessage(page: Page, text: string): Promise<void> {
 
 /** What has the focus, by what one would read there. Some libraries keep it on the box and name the entry it is on. */
 const focused = (page: Page): Promise<string> => page.evaluate(() => {
-    const on = document.getElementById(document.activeElement?.getAttribute('aria-activedescendant') ?? '');
+    // Firefox warns about an empty id.
+    const at = document.activeElement?.getAttribute('aria-activedescendant');
+    const on = at ? document.getElementById(at) : null;
     const a = (on ?? document.activeElement) as (HTMLElement & { value?: string }) | null;
     if (!a || a === document.body || a === document.documentElement) return 'BODY';
     return (a.getAttribute('aria-label') || a.textContent?.trim() || a.value || a.tagName).slice(0, 40);
