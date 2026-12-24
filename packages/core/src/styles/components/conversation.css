@@ -148,6 +148,13 @@
   display: block;
   background: var(--aparte-text-muted);
 }
+/* A reply ended here while no chat showed it: the mark, and the title in the weight of what is new. */
+.aparte-conv-item[data-status="unread"] .aparte-conv-item__status {
+  display: block;
+}
+.aparte-conv-item[data-status="unread"] .aparte-conv-item__title {
+  font-weight: var(--aparte-font-weight-semibold);
+}
 /* A running title on a LIFTED row — active, hovered, focused: the shimmer's base is the
    muted ink, 4.23:1 on that ground (the AA failure the hover rule above exists to avoid),
    and the running conversation is almost always the active one. Its base moves toward

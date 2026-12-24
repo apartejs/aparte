@@ -7,7 +7,7 @@
  *   pnpm build
  *   node e2e/breakage/tabs.mjs [passes] [--browser firefox] [--ref <version>] [--beside <version>]
  *
- * Every pass plays eight cases, with `navigator.locks` and without it. `--ref` plays them on a
+ * Every pass plays ten cases, with `navigator.locks` and without it. `--ref` plays them on a
  * published release instead of this checkout. `--beside` adds one more, once: that release opens
  * what two tabs of this checkout wrote, goes on from it, and this checkout reads it all back.
  */
@@ -25,7 +25,7 @@ import { aparteGlobalConfig as config, AparteClient, AparteConversationManager, 
 import { createIdbStorage } from '@aparte/plugin-storage-idb';
 const query = new URLSearchParams(location.search);
 if (query.has('nolocks')) Object.defineProperty(Navigator.prototype, 'locks', { get: () => undefined });
-const manager = window.manager = new AparteConversationManager(createIdbStorage());
+const manager = window.manager = new AparteConversationManager(createIdbStorage(), { saveWhileStreaming: Number(query.get('every') ?? 5000) });
 await manager.init();
 config.setConversationManager(manager);
 config.registerAIProvider({ id: 'p', getMetadata: () => ({ id: 'p', name: 'P' }), getModels: () => [{ id: 'm', name: 'M' }], chat: async () => '' });
@@ -259,6 +259,41 @@ const CASES = {
             const asked = await reads(after);
             const said = (text) => (/may have run/.test(text) ? 'it may have run' : 'as a new one');
             return `meanwhile, elsewhere: ${during ? `asked, ${said(during)}` : 'nothing asked'}; afterwards: ${asked ? `asked again, ${said(asked)}` : 'nothing asked'}; paid ${times(await after.evaluate('paid()'))}`;
+        },
+    },
+    'a reply left out of sight, and the other tab writes in its conversation': {
+        expected: 'on disk: question A, one two three, question B, reply B',
+        async play(w, extra) {
+            const a = await w.open('', extra);
+            await a.evaluate(`send('question A')`);
+            await a.waitForFunction('asked === 1');
+            await a.evaluate(`say('one ')`);
+            await saved(a);
+            const id = await a.evaluate('controller.activeId');
+            await a.evaluate('controller.setConversationId(null)');
+            await a.evaluate(`say('two ')`);
+            await exchange(await w.open(id, extra), 'question B', 'reply B');
+            await a.evaluate(`say('three'); end()`);
+            await saved(a);
+            const { path } = await a.evaluate(`disk(${js(id)})`);
+            return `on disk: ${path.join(', ')}`;
+        },
+    },
+    'a tab closed while a reply goes on out of sight': {
+        expected: 'on disk: question A, one two',
+        async play(w, extra) {
+            const a = await w.open('', `&every=100${extra}`);
+            await a.evaluate(`send('question A')`);
+            await a.waitForFunction('asked === 1');
+            await a.evaluate(`say('one ')`);
+            await saved(a);
+            const id = await a.evaluate('controller.activeId');
+            await a.evaluate('controller.setConversationId(null)');
+            await a.evaluate(`say('two')`);
+            await a.waitForTimeout(300);
+            await a.close({ runBeforeUnload: true });
+            const { path } = await (await w.open('', extra)).evaluate(`disk(${js(id)})`);
+            return `on disk: ${path.join(', ')}`;
         },
     },
     'a picture sent from each tab': {

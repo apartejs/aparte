@@ -91,6 +91,8 @@ export default {
         'aparte-chat-bubble': ['aparte-compact', 'aparte-compact-done'],
         // The gauge's Retry, when no compactor is registered: the same page-wide request.
         'aparte-context': ['aparte-compact'],
+        // *Stop* in the row's menu: whoever writes that conversation's reply hears it, wherever it is.
+        'aparte-conversation-list': ['aparte-abort'],
     },
 
     /**

@@ -83,7 +83,8 @@ export function rulingFor(mode: ApprovalMode, cls: ToolClass | undefined, call: 
 
 /**
  * A core `AparteApprovalPolicy` that reads the CURRENT mode on every call — so a
- * switch flipped mid-run applies to the next tool call, not the next conversation.
+ * switch flipped mid-run applies to the next tool call, not the next conversation. A conversation
+ * left with its reply going on keeps the mode it was left in, whatever is switched on elsewhere.
  *
  * It rules at once, and its type says so: a core policy may answer with a promise, this one
  * never does, so code that calls it reads `.verdict` without an await.
@@ -91,6 +92,11 @@ export function rulingFor(mode: ApprovalMode, cls: ToolClass | undefined, call: 
 export function createApprovalPolicy(
     getMode: () => ApprovalMode,
     classification: ApprovalClassification,
-): (...args: Parameters<AparteApprovalPolicy>) => AparteApprovalRuling | undefined {
-    return (call) => rulingFor(getMode(), classifyTool(call.name, classification), call);
+): ((...args: Parameters<AparteApprovalPolicy>) => AparteApprovalRuling | undefined) & Required<Pick<AparteApprovalPolicy, 'leave'>> {
+    return Object.assign((call: AparteToolCall) => rulingFor(getMode(), classifyTool(call.name, classification), call), {
+        leave() {
+            const then = getMode();
+            return { rule: createApprovalPolicy(() => then, classification) };
+        },
+    });
 }

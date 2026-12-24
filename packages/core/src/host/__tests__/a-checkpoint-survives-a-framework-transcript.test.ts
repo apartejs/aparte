@@ -106,7 +106,9 @@ async function setup() {
         (viewport as unknown as { getMessage(id: string): AparteMessage | undefined }).getMessage(id)?.contextSummary;
     // What a save does before it serialises the tree: bring the framework's list into it.
     const treeAfterSync = (id: string) => { host.syncRepoFromMessages(); return treeSummaryOf(id); };
-    return { client, root, seen, teardown, summaryOf, treeSummaryOf, treeAfterSync };
+    /** The version of a question on screen: an edit makes another, and the first one stays beside it. */
+    const shownAs = (content: string) => messages.find((m) => m.content === content)!.id;
+    return { client, root, seen, teardown, summaryOf, treeSummaryOf, treeAfterSync, shownAs };
 }
 
 describe('a checkpoint on a transcript the framework owns', () => {
@@ -131,26 +133,28 @@ describe('a checkpoint on a transcript the framework owns', () => {
     });
 
     it('is read by an edit of the checkpoint message, which keeps the checkpoint', async () => {
-        const { client, root, seen, teardown, summaryOf, treeAfterSync } = await setup();
+        const { client, root, seen, teardown, summaryOf, treeAfterSync, shownAs } = await setup();
 
         await turnOf(client, root, 'aparte-edit', { messageId: 'u2', content: 'a reworded question' });
 
         expect(wire(seen[0]!)).toEqual([['user', `${summarised}\n\na reworded question`]]);
-        // An edit merges into the same node, so what the summary stands for is unchanged.
-        expect(summaryOf('u2'), 'still on the list after the edit').toEqual(contextSummary);
-        expect(treeAfterSync('u2'), 'in the tree once the list is synced after the edit').toEqual(contextSummary);
+        // The reworded version stands where the first did, so what the summary stands for is unchanged.
+        const u2 = shownAs('a reworded question');
+        expect(summaryOf(u2), 'still on the list after the edit').toEqual(contextSummary);
+        expect(treeAfterSync(u2), 'in the tree once the list is synced after the edit').toEqual(contextSummary);
         teardown();
     });
 
     it('is read by a retry and then an edit in a row', async () => {
-        const { client, root, seen, teardown, summaryOf, treeAfterSync } = await setup();
+        const { client, root, seen, teardown, summaryOf, treeAfterSync, shownAs } = await setup();
 
         await turnOf(client, root, 'aparte-retry', { messageId: 'a3' });
         await turnOf(client, root, 'aparte-edit', { messageId: 'u2', content: 'a reworded question' });
 
         expect(wire(seen[1]!)).toEqual([['user', `${summarised}\n\na reworded question`]]);
-        expect(summaryOf('u2')).toEqual(contextSummary);
-        expect(treeAfterSync('u2')).toEqual(contextSummary);
+        const u2 = shownAs('a reworded question');
+        expect(summaryOf(u2)).toEqual(contextSummary);
+        expect(treeAfterSync(u2)).toEqual(contextSummary);
         teardown();
     });
 });

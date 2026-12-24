@@ -8,7 +8,7 @@ import type { AparteStreamRunEvent } from './run-events.js';
  */
 export function runEventObservers(
     configs: () => [chat: AparteConfig, ...others: AparteConfig[]],
-    about: Omit<AparteRunEventContext, 'config'>,
+    about: () => Omit<AparteRunEventContext, 'config'>,
 ): (event: AparteStreamRunEvent) => boolean {
     // An observer that threw, reported once for this reply rather than once per token.
     const reported = new Set<AparteRunEventObserver>();
@@ -19,7 +19,7 @@ export function runEventObservers(
             for (const fn of config.getRunEventObservers()) observers.add(fn);
         }
         if (observers.size === 0) return false;
-        const context: AparteRunEventContext = { ...about, config: chat };
+        const context: AparteRunEventContext = { ...about(), config: chat };
         for (const fn of observers) {
             try {
                 fn(event, context);

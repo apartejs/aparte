@@ -9,7 +9,8 @@ import type { AparteUsage } from '../types/chat.js';
 import type { AparteMessage } from '../types/models.js';
 import type { AparteSegment } from '../types/segments.js';
 import type { ChatQueue } from './chat-queue.js';
-import { storeOf, type ChatKeeper, type LeftOpenCall } from './chat-store.js';
+import type { SessionDraft } from './chat-session.js';
+import { storeOf, type ChatKeeper, type LeftOpenCall, type StoreWriter } from './chat-store.js';
 import type { ChatWaits } from './chat-waits.js';
 
 export interface ChatWrites {
@@ -38,7 +39,15 @@ export interface ChatWrites {
     sent?(messageId: string): void;
     /** What this chat waits for from a person, and what waits for the reply. Absent where no store holds the chat. */
     readonly waits?: ChatWaits;
+    /** Something writes here on its own, whoever started it. */
+    readonly busy?: boolean;
+    /** Told when a chat of the page shows these messages, and when none does any more (`null`). */
+    onSeat?(listener: (chat: object | null) => void): () => void;
     readonly queue?: ChatQueue;
+    /** What sends in it, when code does. */
+    drivenBy?(turn: { send(draft: SessionDraft): unknown }): void;
+    /** What has something under way in it: whoever leaves the chat, or closes it, stops it through the store. */
+    atWork?(writer: StoreWriter): () => void;
     /** Where it is kept, and what a load found open in it. */
     readonly keeper?: ChatKeeper | null;
     readonly leftOpen?: Map<string, readonly LeftOpenCall[]>;

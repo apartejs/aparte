@@ -69,7 +69,13 @@ approval.subscribe((mode, previous) => console.info(previous, '→', mode));
 
 A name in a list matches exactly; a `RegExp` matches a pattern. A change of mode applies to the
 next tool call, in the middle of a run too. While a card is open the toolbar is hidden, so the
-switch cannot change under a question already asked. `setupApproval()` takes `ApprovalSetupOptions` and
+switch cannot change under a question already asked.
+
+A conversation [left while its reply goes on](/guides/conversation-persistence/#a-reply-goes-on-in-another-conversation)
+keeps the mode it was left in: *Auto* chosen in the conversation opened since runs nothing there without
+asking. Open it again before its end, and the switch goes back to that mode.
+
+`setupApproval()` takes `ApprovalSetupOptions` and
 returns an `ApprovalController` (`getMode`, `setMode`, `subscribe`), which
 `getApprovalController(config)` finds again from anywhere.
 
@@ -102,7 +108,8 @@ const ApprovalMode = createAparteElement(approvalModeElement);
 The labels are English; a translated app sets `element.labels = { plan: 'Planifier', … }`.
 
 If the mode already lives elsewhere (a settings page, a URL, a store), take the policy without
-the controller. It reads the mode on every call:
+the controller. It reads the mode on every call, and a conversation left with its reply going on keeps the
+one it was left in:
 
 ```ts
 import { aparteGlobalConfig } from '@aparte/core';

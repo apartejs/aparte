@@ -17,13 +17,14 @@
  * browser tool, the one state a conversation keeps after the person has gone elsewhere —
  * and `queued` while its turn is sent but waits behind another (a local engine that serves
  * one turn at a time, a backend's queue). Only the host knows a turn is queued: it says so,
- * and says `running` once the turn is served.
+ * and says `running` once the turn is served. `unread`: a reply ended while no chat showed the
+ * conversation, and nobody has opened it since. A reload forgets it.
  */
-export type AparteConversationStatus = 'running' | 'waiting' | 'queued';
+export type AparteConversationStatus = 'running' | 'waiting' | 'queued' | 'unread';
 
-/** A status from anyone's event: one of the three, anything else none. */
+/** A status from anyone's event: one of the four, anything else none. */
 export function conversationStatusFrom(value: unknown): AparteConversationStatus | null {
-    return value === 'running' || value === 'waiting' || value === 'queued' ? value : null;
+    return value === 'running' || value === 'waiting' || value === 'queued' || value === 'unread' ? value : null;
 }
 
 const known = new Map<string, AparteConversationStatus>();

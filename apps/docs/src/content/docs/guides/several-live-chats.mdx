@@ -1,6 +1,6 @@
 ---
 title: Keep several chats live beside one conversation list
-description: Let a reply go on streaming in one conversation while the person reads or writes in another — one chat per conversation, one conversation manager, one list.
+description: One chat per conversation, one conversation manager, one list — to show two conversations side by side, or to keep each one as it was left.
 since: "1.10"
 sidebar:
   order: 7
@@ -11,10 +11,10 @@ guide:
 
 import { Tabs, TabItem } from '../../../components/content/tabs';
 
-A chat answers one conversation at a time: open another one in it, and the reply on its way
-stops. For a reply that goes on streaming in conversation A while the person reads or writes in
-B — and is complete when they come back — keep one chat mounted per conversation, show one of
-them, and let the list choose which.
+One chat is enough for a reply to go on in conversation A while the person reads or writes in B
+([A reply goes on in another conversation](/guides/conversation-persistence/#a-reply-goes-on-in-another-conversation)).
+Keep one chat mounted per conversation to show two of them side by side, or to keep each one's scroll
+and its open folds as they were left: show the ones you want, and let the list choose which.
 
 It takes four things:
 

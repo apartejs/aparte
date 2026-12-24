@@ -342,6 +342,26 @@ aparteGlobalConfig.setApprovalPolicy(async (call) => {
 });
 ```
 
+A rule that reads a setting the person can switch has one more thing to say. A conversation
+[left while its reply goes on](/guides/conversation-persistence/#a-reply-goes-on-in-another-conversation) must
+stay under the setting it was left in: `leave()` returns the rule as it stands at that moment, and `back` puts
+the setting back when the person opens the conversation again. The approval modes do it already, and an app that
+registers another policy at each switch has nothing to write.
+
+```ts
+import { aparteGlobalConfig, type AparteApprovalPolicy } from '@aparte/core';
+
+let trusted = false;   // your switch
+const ruleOf = (get: () => boolean): AparteApprovalPolicy => () => ({ verdict: get() ? 'allow' : 'ask' });
+
+aparteGlobalConfig.setApprovalPolicy(Object.assign(ruleOf(() => trusted), {
+  leave() {
+    const then = trusted;
+    return { rule: ruleOf(() => then), back: () => { trusted = then; } };
+  },
+}));
+```
+
 To answer with no panel at all — from a command line, a webhook, a team channel — give the client
 an `approvalResolver`. It answers every call of a `needsApproval` tool, and a policy set with
 `setApprovalPolicy`, the approval modes included, is then not consulted: rule on the call in the
