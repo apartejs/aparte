@@ -109,14 +109,16 @@
     justify-items: start;
     gap: var(--aparte-space-1);
     padding: calc(var(--aparte-space-8) * 2) var(--aparte-space-7) var(--aparte-space-7);
-    background: linear-gradient(to top, rgb(12 18 24 / 0.72), rgb(12 18 24 / 0));
+    /* Dark up to the first word, whatever the picture has there: the veil used to be half gone by
+       the label, and the words under 3:1 on a pale sky. */
+    background: linear-gradient(to top, rgb(12 18 24 / 0.86), rgb(12 18 24 / 0.7) 62%, rgb(12 18 24 / 0));
     color: #fff;
 }
 
 .tc-hero__eyebrow {
     padding: var(--aparte-space-1) var(--aparte-space-4);
     border-radius: var(--aparte-radius-full);
-    background: rgb(255 255 255 / 0.2);
+    background: rgb(12 18 24 / 0.72);
     font-size: var(--aparte-font-size-xs);
     font-weight: var(--aparte-font-weight-semibold);
     letter-spacing: 0.04em;
@@ -205,13 +207,13 @@
 }
 
 .tc-stay__calendar {
+    --aparte-icon-size: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--aparte-space-1);
     color: var(--aparte-success-ink);
     font-size: var(--aparte-font-size-xs);
     font-weight: var(--aparte-font-weight-medium);
-}
-
-.tc-stay__calendar::before {
-    content: "✓ ";
 }
 
 .tc-saved {

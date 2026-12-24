@@ -55,7 +55,9 @@ does not parse shows a note and its source.
 ## The chat's colours
 
 The diagram takes its colours from the chat's theme (`--aparte-bg`, `--aparte-text`,
-`--aparte-primary`…) and is drawn again when the theme changes. Its alt text is the diagram's own
+`--aparte-primary`…) and is drawn again when the theme changes. Slices, branches and columns take eight
+fixed hues, each as strong as the chat's text still reads on it; a `primaryColor`, `secondaryColor` or
+`tertiaryColor` of your own, in `themeVariables` or in a diagram's `%%{init}%%`, leaves Mermaid to make them. Its alt text is the diagram's own
 `accTitle` or `accDescr`, else "Diagram"; set `diagramAlt` and `diagramError` with
 `extendLocale()` to translate the fallback and the error note.
 

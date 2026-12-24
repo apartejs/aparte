@@ -24,7 +24,7 @@
   pointer-events: auto;
   background: var(--aparte-surface-1);
   box-shadow: var(--aparte-popover-shadow);
-  animation: aparte-fade-in 160ms ease-out;
+  animation: aparte-fade-in var(--aparte-duration-base) var(--aparte-ease);
 }
 
 @media (prefers-reduced-motion: reduce) {

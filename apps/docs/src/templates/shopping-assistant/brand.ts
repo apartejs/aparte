@@ -12,7 +12,7 @@ export const MARK_SVG =
 
 /** The cart button's glyph: core's icon set has no bag, and a shop's cart is its own anyway. */
 export const BAG_SVG =
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+    '<svg class="aparte-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
     + '<path d="M5.5 8h13l-1 12.5h-11z"/><path d="M9 10.5V7a3 3 0 0 1 6 0v3.5"/></svg>';
 
 /** The assistant, as the transcript and the panel's header name it. */

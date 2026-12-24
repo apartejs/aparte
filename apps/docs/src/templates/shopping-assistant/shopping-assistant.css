@@ -74,15 +74,6 @@
     gap: var(--aparte-space-3);
 }
 
-.sa-cart-button__icon {
-    display: inline-grid;
-}
-
-.sa-cart-button__icon svg {
-    inline-size: 1.125rem;
-    block-size: 1.125rem;
-}
-
 /* The count says it changed: one small bounce, none under reduced motion. */
 .sa-cart-count.sa-bump {
     animation: shopping-assistant-bump var(--aparte-duration-slow) var(--aparte-ease);
@@ -384,12 +375,7 @@
 
 /* ── The cart ────────────────────────────────────────────────────────────────────────────── */
 /* A native popover, so it opens from its button with no script and closes on Escape or a
-   click outside. The recipe draws the box with `display: flex`, which outranks the browser's
-   `display: none` for a closed popover: this rule hands that back. */
-.sa-cart:not(:popover-open) {
-    display: none;
-}
-
+   click outside. */
 .sa-cart {
     --aparte-popover-max-width: 22rem;
     position: fixed;

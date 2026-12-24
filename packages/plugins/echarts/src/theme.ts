@@ -23,6 +23,9 @@ export interface EChartsTokens {
     background: string;
     /** The first series' colour (`--aparte-primary`). */
     primary: string;
+    /** A candlestick's rise (`--aparte-success`) and fall (`--aparte-error`). Left out, ECharts' own: a rise in red. */
+    success?: string;
+    error?: string;
     /** The chat's font (`--aparte-font-family`). Left out, ECharts' own. */
     fontFamily?: string;
     /** Dark or light; left out, read from `background`. */
@@ -177,6 +180,10 @@ export function echartsTheme(tokens: EChartsTokens): Record<string, unknown> {
         pie: { itemStyle: { borderColor: background } },
         funnel: { itemStyle: { borderColor: background } },
         sunburst: { itemStyle: { borderColor: background } },
+        // `color` is a day that closed above its open. ECharts' own is the Chinese market's: a rise in red.
+        ...(tokens.success && tokens.error
+            ? { candlestick: { itemStyle: { color: tokens.success, color0: tokens.error, borderColor: tokens.success, borderColor0: tokens.error } } }
+            : {}),
         map: { label: { color: text }, itemStyle: { areaColor: surface, borderColor: border } },
         geo: { label: { color: text }, itemStyle: { areaColor: surface, borderColor: border } },
     };
@@ -190,6 +197,8 @@ const TOKENS = {
     surface: ['--aparte-surface-1', '#fafafa'],
     background: ['--aparte-bg', '#ffffff'],
     primary: ['--aparte-primary', '#3b5bdb'],
+    success: ['--aparte-success', '#1a7f37'],
+    error: ['--aparte-error', '#cf222e'],
 } as const;
 
 /**

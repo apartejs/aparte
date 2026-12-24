@@ -302,6 +302,18 @@ One that names a single preset can import it alone and leave the others out of i
 `requestUserInput()` still rejects with an `AparteElicitationAbortError` named `AbortError` when a
 question ends without an answer. It is a plain `Error` now, not a `DOMException`.
 
+### Code follows the chat
+
+`setupShikiProvider()` with no `theme` colours code light in a light chat and dark in a dark one. It
+used one dark theme in both. To keep it:
+
+```ts
+setupShikiProvider({ theme: 'github-dark' });
+```
+
+Inside a shadow root of your own, name one theme too: a pair's colours come from a sheet in the
+document's head, which does not reach there, and the code would show in one colour.
+
 ### Anchor a test alias on `@aparte/core`
 
 ```diff lang="ts"

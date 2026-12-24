@@ -327,6 +327,7 @@
    that knew nothing else about it. */
 .aparte-art-card__pane[data-pane="code"] pre {
     margin: 0; padding: var(--aparte-space-6);
+    font-family: var(--aparte-code-font-family);
     font-size: var(--aparte-font-size-md);
     background: var(--aparte-code-bg);
 }
@@ -334,6 +335,10 @@
     margin: 0; padding: var(--aparte-space-6);
     font-size: var(--aparte-font-size-md);
     font-family: var(--aparte-code-font-family);
+}
+/* The browser gives <code> a `monospace` of its own: the pane's face stopped at the <pre>. */
+:where(.aparte-art-card__pane[data-pane="code"] pre code, .aparte-art-file__code-pane pre code) {
+    font: inherit;
 }
 .aparte-art-file__preview-pane table {
     border-collapse: collapse;

@@ -36,6 +36,6 @@ describe('@aparte/plugin-shiki — resilience', () => {
         // creation and highlights successfully.
         const html = await captured!('const x = 1;', 'javascript');
         expect(html).toContain('<span');
-        expect(html).toContain('color:');
+        expect(html).toContain('--shiki-light:');
     });
 });

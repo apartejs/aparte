@@ -65,7 +65,8 @@ approval, refused, stopped or failed, a one-line note says so.
 
 The chart takes its look from the chat's tokens — text (`--aparte-text`), axis labels
 (`--aparte-text-muted`), axis and grid lines (`--aparte-border`), the tooltip's ground
-(`--aparte-surface-1`), the font (`--aparte-font-family`), a transparent background — as an
+(`--aparte-surface-1`), a candlestick's rise (`--aparte-success`) and fall (`--aparte-error`),
+the font (`--aparte-font-family`), a transparent background — as an
 ECharts **theme**, so anything the option sets itself wins over it. A light/dark switch recolours
 the chart in place (`setTheme`), without drawing it again.
 

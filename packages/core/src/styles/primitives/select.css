@@ -27,7 +27,7 @@ aparte-select {
     border: var(--aparte-border-width) solid var(--aparte-select-border, var(--aparte-border-control));
     border-radius: var(--aparte-radius-select);
     cursor: pointer;
-    transition: border-color var(--aparte-duration-base), box-shadow var(--aparte-duration-base);
+    transition: border-color var(--aparte-duration-base) var(--aparte-ease), box-shadow var(--aparte-duration-base) var(--aparte-ease);
 }
 
 .aparte-select-trigger:hover {
@@ -103,7 +103,7 @@ aparte-select[disabled] .aparte-select-trigger {
     --aparte-icon-size: var(--aparte-icon-size-sm);
     flex-shrink: 0;
     color: var(--aparte-select-chevron, var(--aparte-text-muted));
-    transition: transform var(--aparte-duration-slow);
+    transition: transform var(--aparte-duration-slow) var(--aparte-ease);
 }
 
 aparte-select[open] .aparte-select-chevron {
@@ -161,7 +161,7 @@ aparte-option {
     padding: var(--aparte-space-4) var(--aparte-space-6);
     border-radius: var(--aparte-radius-sm);
     cursor: pointer;
-    transition: background-color 0.1s;
+    transition: background-color var(--aparte-duration-fast) var(--aparte-ease);
     color: var(--aparte-select-text, var(--aparte-text));
 }
 
@@ -271,7 +271,7 @@ aparte-optgroup {
     flex: none;
     width: var(--aparte-space-8);
     height: var(--aparte-space-8);
-    transition: transform var(--aparte-duration-slow);
+    transition: transform var(--aparte-duration-slow) var(--aparte-ease);
 }
 .aparte-optgroup-chevron svg { width: 100%; height: 100%; display: block; }
 
