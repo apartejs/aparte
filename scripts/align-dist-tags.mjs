@@ -16,11 +16,13 @@
  *
  * Usage (part of `pnpm release`):
  *   node scripts/align-dist-tags.mjs [--dry]
+ *   node scripts/align-dist-tags.mjs --own <name…>   the packages with a number of their own, once
+ *                                                    the others are out (see `publish.mjs`)
  */
 import { execSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { channelRefusal, lower, publishable, tagsToAlign } from './publishable.mjs';
+import { askedByName, channelRefusal, lower, ownTagsToAlign, tagsToAlign, train } from './publishable.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const dry = process.argv.includes('--dry');
@@ -37,7 +39,9 @@ const dry = process.argv.includes('--dry');
  */
 const npm = (args) => execSync(`npm ${args.join(' ')}`, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true });
 
-const packages = publishable(root);
+const own = askedByName(root);
+const packages = own ?? train(root);
+const wanted = own ? ownTagsToAlign : tagsToAlign;
 if (packages.length === 0) {
     console.error('[align-dist-tags] FAIL: found no publishable package.');
     process.exit(1);
@@ -68,7 +72,7 @@ for (const pkg of packages) {
         failed.push(`${pkg.name} (not on npm yet?)`);
         continue;
     }
-    for (const tag of tagsToAlign(root, current)) {
+    for (const tag of wanted(root, current)) {
         if (current[tag] === pkg.version) {
             already++;
             continue;

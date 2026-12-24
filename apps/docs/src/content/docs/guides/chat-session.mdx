@@ -92,6 +92,9 @@ session.subscribe(() => {
 });
 ```
 
+Show what the call receives with `describeToolInput(item.input)` from `@aparte/core/logic`: it leaves nothing out,
+and [spells out the characters nobody sees](/guides/bring-your-own-loop/).
+
 An approval may carry `scopes`, a yes that covers more than the call: answer
 `{ action: 'accept', scope: item.scopes[0].id }` to take one. Its `label` and `description` are each a text, or a
 function that returns it in the language of the moment.

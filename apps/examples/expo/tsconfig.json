@@ -1,0 +1,5 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": { "strict": true, "skipLibCheck": true, "customConditions": ["react-native"], "types": ["react-native", "expo/types"] },
+  "include": ["*.ts", "*.tsx"]
+}
