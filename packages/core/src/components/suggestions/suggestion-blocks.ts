@@ -22,6 +22,7 @@
  */
 import { aparteGlobalConfig, type AparteConfig } from '../../config/index.js';
 import { escapeAttr, escapeHtml } from '../../utils/escape.js';
+import { DRAWS_NOTHING, joinerBelongs, JOINERS, SUBDIVISION_FLAG } from '../../utils/hidden-text.js';
 
 /** The language the block is written in. */
 export const SUGGESTIONS_BLOCK_LANGUAGE = 'suggestions';
@@ -31,73 +32,11 @@ type Reply = string | { label: string; prompt?: string };
 /** Runs of whitespace, in any script (a no-break space does not collapse under `nowrap`). */
 const SPACES = /[\p{Z}\s]+/gu;
 /**
- * What a chip cannot be allowed to hold, because it draws nothing or draws something other than
- * what is sent: controls, private-use and unassigned code points, lone surrogates, a blank
- * braille cell, and every default-ignorable code point (zero-width and bidi controls, soft
- * hyphen, fillers, variation selectors, the tag characters a model reads as hidden text) except
- * the joiners and the two emoji variation selectors, whose place `joinersBelong` checks.
- */
-const DRAWS_NOTHING = /[\p{Cc}\p{Co}\p{Cn}\p{Cs}\u2800]|(?!(?:\u200C|\u200D|\uFE0E|\uFE0F))\p{Default_Ignorable_Code_Point}/u;
-/**
- * The three flags written as a tag sequence (England, Scotland, Wales): a black flag, tag
- * characters spelling a region, and a cancel tag. The tag characters are default-ignorable, so
- * they are read as the flag they draw, and only these three: any other run of tag characters is
- * hidden text.
- */
-const SUBDIVISION_FLAG = /\u{1F3F4}\u{E0067}\u{E0062}(?:\u{E0065}\u{E006E}\u{E0067}|\u{E0073}\u{E0063}\u{E0074}|\u{E0077}\u{E006C}\u{E0073})\u{E007F}/gu;
-/**
  * A mark with no letter before it, or five non-spacing marks in a row: a label that overprints.
  * Spacing marks take up their own width and cannot overprint (a Burmese syllable has five marks
  * in a row, three of them spacing).
  */
 const OVERPRINTS = /(?:^| )\p{M}|\p{Mn}{5,}/u;
-const JOINERS = new Set(['\u200C', '\u200D', '\uFE0E', '\uFE0F']);
-const KEYCAP_BASE = /^[0-9#*]$/;
-const EMOJI = /^\p{Emoji}$/u;
-const PICTOGRAPH = /^\p{Extended_Pictographic}$/u;
-const EMOJI_MODIFIER = /^\p{Emoji_Modifier}$/u;
-/** The scripts that are written with a joiner or a non-joiner inside a word. */
-const SHAPES_WITH_JOINERS = /^[\p{scx=Arab}\p{scx=Syrc}\p{scx=Thaa}\p{scx=Nkoo}\p{scx=Adlm}\p{scx=Rohg}\p{scx=Mong}\p{scx=Deva}\p{scx=Beng}\p{scx=Guru}\p{scx=Gujr}\p{scx=Orya}\p{scx=Taml}\p{scx=Telu}\p{scx=Knda}\p{scx=Mlym}\p{scx=Sinh}\p{scx=Mymr}\p{scx=Khmr}]$/u;
-/** A virama: the sign that ends a consonant, after which a joiner may close the word (the Malayalam chillu). */
-const VIRAMA = /^[\u094D\u09CD\u0A4D\u0ACD\u0B4D\u0BCD\u0C4D\u0CCD\u0D4D\u0DCA\u1039\u17D2]$/;
-
-/**
- * True when every joiner and variation selector of `label` sits where a reader sees what it does.
- * Anywhere else it draws nothing, and four invisible symbols between the letters of an ordinary
- * label carry a message the person never sees and the chip sends.
- *
- * - A variation selector follows an emoji (and after a digit, `#` or `*` only to make a keycap).
- * - A zero-width joiner sits inside an emoji sequence: a pictograph (or its skin tone, or the
- *   selector that follows one) before it and a pictograph after it.
- * - Either joiner otherwise sits between two letters of a script that is written with them
- *   (Arabic, Persian, the Indic scripts, Sinhala, Myanmar, Khmer…), or ends a word after a virama.
- *   In a Latin, Greek, Cyrillic or CJK label it draws nothing, so it is refused.
- *
- * What stays: in a script that uses a joiner, one is still invisible to a reader who does not read
- * that script. The 100-character cap on a label bounds it.
- */
-function joinersBelong(label: string): boolean {
-    const cps = Array.from(label);
-    for (let i = 0; i < cps.length; i++) {
-        const c = cps[i]!;
-        if (!JOINERS.has(c)) continue;
-        const prev = cps[i - 1] ?? '';
-        const next = cps[i + 1] ?? '';
-        if (c === '\uFE0E' || c === '\uFE0F') {
-            if (KEYCAP_BASE.test(prev)) { if (c !== '\uFE0F' || next !== '\u20E3') return false; }
-            else if (!EMOJI.test(prev)) return false;
-            continue;
-        }
-        if (c === '\u200D') {
-            const base = prev === '\uFE0F' ? (cps[i - 2] ?? '') : prev;
-            if ((PICTOGRAPH.test(base) || EMOJI_MODIFIER.test(base)) && PICTOGRAPH.test(next)) continue;
-        }
-        if (SHAPES_WITH_JOINERS.test(prev) && (SHAPES_WITH_JOINERS.test(next) || (VIRAMA.test(prev) && (next === '' || next === ' ')))) continue;
-        return false;
-    }
-    return true;
-}
-
 /** The longest label a chip shows. A longer one is a paragraph, and the click would send all of it. */
 const MAX_LABEL = 100;
 
@@ -114,7 +53,7 @@ export function visibleReply(reply: Reply): string | null {
     // The three tag-sequence flags are read as the flag they draw, before the tag characters are refused.
     const drawn = label.replace(SUBDIVISION_FLAG, '\u{1F3F4}');
     if (DRAWS_NOTHING.test(drawn)) return null;
-    if (OVERPRINTS.test(drawn) || !joinersBelong(drawn)) return null;
+    if (OVERPRINTS.test(drawn) || Array.from(drawn.matchAll(JOINERS)).some((m) => !joinerBelongs(drawn, m.index))) return null;
     return label;
 }
 
