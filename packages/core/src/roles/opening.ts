@@ -185,8 +185,25 @@ export class Opening<R extends Role> extends Live<R> {
         const inside = super.lost() !== undefined || (!!s && !!this.drawing?.layer?.contains(focused()));
         return inside ? (s?.opener && s.opener.live !== this ? s.opener : null) : undefined;
     }
+    /**
+     * The role ends with something of it open. Its component is on the screen until the library takes
+     * it away, a turn later, and until then it may pull back into itself the focus that was given
+     * elsewhere: whatever got it meanwhile has it again once the component is gone.
+     */
+    private follow(): void {
+        const layer = this.drawing?.layer;
+        const heard = (e: FocusEvent): void => {
+            const to = e.composedPath()[0];
+            if (to instanceof HTMLElement && !layer?.contains(to)) this.back = whereIs(to);
+        };
+        // Its own window, not the global: the page may be gone by then (a test runner takes it down).
+        const view = this.box.ownerDocument.defaultView;
+        view?.addEventListener('focusin', heard, true);
+        setTimeout(() => view?.removeEventListener('focusin', heard, true), CLOSED_AT_MOST_MS);
+    }
     override leave(): void {
         if (this.gone) return;
+        if (this.open && this.drawing?.mounted) this.follow();
         super.leave();
         this.shutBefore = new Set([...this.surfaces].filter(([, s]) => !s.open && !s.due).map(([key]) => key));
         for (const s of this.surfaces.values()) this.drop(s);

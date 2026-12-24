@@ -11,6 +11,7 @@ import React, {
     useImperativeHandle,
 } from 'react';
 import { afterReactRender } from '../internal/after-render.js';
+import { useOutlet } from '../internal/outlet.js';
 import { AparteChatHost, aparteGlobalConfig, authorTypeOf, isAwaitingReply, releaseDeferredHydration, type AparteChatHostBinding, type AparteConfig, type AparteChatSession, type AparteChatImperativeApi, type AparteComposer, type AparteTypeToFocus } from '@aparte/core';
 import type { AparteMessage } from '../types.js';
 import { APARTE_CHAT_EVENT_BINDINGS, type AparteChatEventProps } from '../generated/chat-events.js';
@@ -253,6 +254,7 @@ export const AparteChat = /* @__PURE__ */ Object.assign(/* @__PURE__ */ forwardR
     const generatedId = `aparte-chat-${useId().replace(/:/g, '')}`;
     const hostId = providedId ?? generatedId;
     const hostElRef = useRef<HTMLDivElement>(null);
+    const drawn = useOutlet(hostElRef);
     // True in the server render and in the render that hydrates it, false in every client render
     // after — and from the first one in an app with no server render. While true the root carries
     // `defer-hydration`, so core's elements leave the server's DOM alone until React has it.
@@ -518,6 +520,7 @@ export const AparteChat = /* @__PURE__ */ Object.assign(/* @__PURE__ */ forwardR
                     </div>
                 )}
             </aparte-composer>
+            {drawn}
         </div>
     );
 }), { displayName: 'AparteChat' });
