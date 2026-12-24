@@ -172,28 +172,9 @@
 
 /* ── The widget ─────────────────────────────────────────────────────────────────────────── */
 /* <aparte-launcher> floats over the window; this page is a template inside a page, under the
-   docs' bar, so it floats over Kilnhouse's site instead: the box below is its window. It
-   keeps clear of the site's header, and on a phone its sheet fills the site, not the bar.
-   The height cap is the card's only: core's sheet lifts its own, but the docs import core in
-   a cascade layer, which this unlayered rule would beat whatever its weight. */
+   docs' bar, so it floats over Kilnhouse's site instead: the box below is its window. */
 .sw-widget {
     position: absolute;
-}
-
-.sw-widget:not([data-sheet], [maximized]) {
-    max-block-size: calc(100% - var(--aparte-space-8) - var(--aparte-launcher-offset));
-}
-
-/* The chat takes what the header leaves, in a widget's smaller type. The question panel gets
-   room for its options, and the gap under the composer is a compact one. */
-.sw-chat {
-    --aparte-content-font-size: var(--aparte-font-size-md);
-    --aparte-content-line-height: var(--aparte-line-height-normal);
-    --aparte-chat-bottom-gap: var(--aparte-space-5);
-    --aparte-elic-max-height: 24rem;
-    --aparte-avatar-size: var(--aparte-avatar-size-sm);
-    flex: 1;
-    min-block-size: 0;
 }
 
 /* A face in an avatar: the assistant's mark, or the person's initials. Each fills the

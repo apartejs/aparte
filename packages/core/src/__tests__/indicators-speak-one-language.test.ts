@@ -43,10 +43,11 @@ describe('the two rings', () => {
         expect(rule(spinner, '.aparte-spinner-track')).toMatch(/stroke:\s*var\(--aparte-spinner-track,\s*var\(--aparte-border-control\)\)/);
     });
 
-    it('the context gauge’s ring is as heavy as its bar, in screen pixels', () => {
+    it('the context gauge’s ring fills as much as it says: its line and its dash are in the units of its box', () => {
         const ring = rule(read('components/context.css'), '.aparte-context__track');
-        expect(ring).toMatch(/stroke-width:\s*var\(--aparte-progress-height\)/);
-        expect(ring).toMatch(/vector-effect:\s*non-scaling-stroke/);
+        // Held to the screen's pixels, the dash was too: a window at 41 % was drawn at 67.
+        expect(ring).toMatch(/stroke-width:\s*4;/);
+        expect(read('components/context.css')).not.toMatch(/non-scaling-stroke/);
         expect(theme).not.toMatch(/--aparte-context-ring-stroke\s*:/);
     });
 });

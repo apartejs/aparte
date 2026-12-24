@@ -158,7 +158,9 @@ test('the approval panel shows its arguments left to right, and the question in 
     await expect(args).toContainText('Lille');
     // The composer takes the panel out of <aparte-elicitation> to show it: the code rule
     // has to reach it there, or the JSON reads `}` first.
-    expect(await args.evaluate((el) => getComputedStyle(el).direction)).toBe('ltr');
+    // One line for each argument: its value reads in its own direction, its name where the page's does.
+    const said = args.locator('dd, code').first();
+    expect(await said.evaluate((el) => getComputedStyle(el).direction)).toBe('ltr');
     await expect(panel.locator('.aparte-elic-message')).toHaveAttribute('dir', 'auto');
 });
 

@@ -50,6 +50,12 @@ aparte-chat,
    what a consumer renders inside (a tool card, a slot) inherits the palette's ink rather
    than the page's. At zero weight: `aparte-chat { background: none }` lets a page show
    through again, whichever sheet loads last. */
+/* Under a bar of the app's, in a column, the chat takes what is left: it gives way, and the bar does not. */
+:where(aparte-chat, [data-aparte-chat], .aparte-chat-container) {
+  flex-shrink: 9999;
+  min-block-size: 0;
+}
+
 :where(aparte-chat, [data-aparte-chat]) {
   background: var(--aparte-bg);
   color: var(--aparte-text);
@@ -459,6 +465,12 @@ aparte-chat-status {
    framework-managed viewport) even on the empty/welcome screen. */
 aparte-chat-status:not([visible]) {
   display: none;
+}
+
+/* Put under the thread by an app, it keeps its place once the conversation has started: it comes and
+   goes with each call, and the reply moved by its height each time. */
+aparte-chat:not([data-empty]) > aparte-chat-status:not([visible]) {
+  display: block;
 }
 
 .aparte-status-container {

@@ -20,7 +20,9 @@ aparte-launcher {
   align-items: flex-end;
   gap: var(--aparte-launcher-gap);
   box-sizing: border-box;
-  max-block-size: calc(100dvh - 2 * var(--aparte-launcher-offset));
+  /* `100%` is the window's height for a fixed box, and the frame's for one an app positions in a frame
+     of its own (`position: absolute`): the card stays inside it. */
+  max-block-size: calc(min(100%, 100dvh) - 2 * var(--aparte-launcher-offset));
   /* The box is as wide as the open card: the space around the button must not take the
      page's clicks. Only what is drawn takes the pointer. */
   pointer-events: none;
@@ -78,6 +80,8 @@ aparte-launcher > :where(:not(.aparte-launcher__button, .aparte-launcher__header
   border: var(--aparte-border-width) solid var(--aparte-border);
   border-start-start-radius: var(--aparte-launcher-radius);
   border-start-end-radius: var(--aparte-launcher-radius);
+  /* The chat starts right under it, on the same ground: no line between the two. */
+  border-block-end-color: transparent;
 }
 
 /* The title sits on the chat's inset, wider than the recipe's; the end keeps the recipe's,
@@ -97,6 +101,13 @@ aparte-launcher > .aparte-launcher__header {
   /* The focus ring in the header's ink too: the theme's ring colour is lost on a brand fill
      (1.4:1 on a mid blue), and the ink is the one colour the header guarantees reads on it. */
   --aparte-border-focus: currentColor;
+  --aparte-btn-icon-size: 1rem;
+  /* Quieter than the title, in its ink. */
+  color: color-mix(in srgb, currentColor 72%, transparent);
+}
+
+.aparte-launcher__header .aparte-btn:hover {
+  color: inherit;
 }
 
 /* The assistant's avatar, as the avatar provider draws it in the messages; no provider, or
@@ -113,6 +124,7 @@ aparte-launcher > .aparte-launcher__header {
   display: grid;
   flex: 1;
   min-inline-size: 0;
+  gap: 1px;
 }
 
 /* The line under the title is quieter by its size and weight, not by a fainter colour: a
@@ -125,6 +137,11 @@ aparte-launcher > .aparte-launcher__header {
   text-overflow: ellipsis;
 }
 
+.aparte-launcher__heading > :first-child {
+  font-weight: var(--aparte-title-weight, var(--aparte-font-weight-semibold));
+  line-height: var(--aparte-line-height-tight);
+}
+
 /* As a card under its header, the launcher itself holds the window's height — the header
    and the card under it — plus the gap and the button below them. The header takes what it
    holds, which a theme may make taller (a larger title, a line that wraps, more padding), and
@@ -134,8 +151,8 @@ aparte-launcher > .aparte-launcher__header {
    shortens the card. */
 aparte-launcher[open]:not([data-sheet], [maximized]):has(> .aparte-launcher__header) {
   block-size: min(
-    calc(var(--aparte-launcher-height) + var(--aparte-launcher-gap) + var(--aparte-btn-size-lg)),
-    calc(100dvh - 2 * var(--aparte-launcher-offset))
+    calc(var(--aparte-launcher-height) + var(--aparte-launcher-gap) + var(--aparte-space-unit) * 24),
+    calc(min(100%, 100dvh) - 2 * var(--aparte-launcher-offset))
   );
 }
 
@@ -148,7 +165,7 @@ aparte-launcher[open]:not([data-sheet], [maximized]):has(> .aparte-launcher__hea
   content: '';
   position: absolute;
   z-index: -1;
-  inset-block: 0 calc(var(--aparte-launcher-gap) + var(--aparte-btn-size-lg));
+  inset-block: 0 calc(var(--aparte-launcher-gap) + var(--aparte-space-unit) * 24);
   inset-inline-end: 0;
   inline-size: min(var(--aparte-launcher-width), calc(100vw - 2 * var(--aparte-launcher-offset)));
   border-radius: var(--aparte-launcher-radius);
@@ -178,6 +195,30 @@ aparte-launcher:where(:has(> .aparte-launcher__header)) > :where(:not(.aparte-la
   flex: none;
   order: 1;
   box-shadow: var(--aparte-popover-shadow);
+  /* One size, open or closed: the window over it does not move by the difference. */
+  --aparte-btn-padding: 0 var(--aparte-space-8);
+  --aparte-btn-gap: var(--aparte-space-4);
+  --aparte-btn-icon-size: var(--aparte-icon-size-lg);
+
+  min-block-size: calc(var(--aparte-space-unit) * 24);
+  min-inline-size: calc(var(--aparte-space-unit) * 24);
+  font-size: var(--aparte-font-size-base);
+  transition: transform var(--aparte-duration-fast) var(--aparte-ease);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  aparte-launcher:not([open]) > .aparte-launcher__button:hover {
+    transform: translateY(-1px);
+  }
+}
+
+/* Open, the act is the window's: the button only folds it back, so it gives the brand up. */
+aparte-launcher[open] > .aparte-launcher__button {
+  inline-size: calc(var(--aparte-space-unit) * 24);
+  padding: 0;
+  border-color: var(--aparte-border);
+  background: var(--aparte-surface-1);
+  color: var(--aparte-text);
 }
 
 .aparte-launcher__icon {
@@ -278,4 +319,16 @@ aparte-launcher[open][maximized][maximizable='panel']:not([data-sheet]) {
    yours included. A maximized one keeps its control, which brings the card back. */
 aparte-launcher[data-sheet] [data-aparte-launcher-maximize] {
   display: none;
+}
+
+/* A chat in a launcher is a small chat: a step less everywhere, as `.aparte-chat--compact` asks for by
+   hand. Weightless, and after the block of the theme that sets the same names at the same weight: a
+   size the app sets on its chat wins. */
+:where(aparte-launcher) :where(aparte-chat, [data-aparte-chat]) {
+  --aparte-content-font-size: var(--aparte-font-size-md);
+  --aparte-content-line-height: var(--aparte-line-height-normal);
+  --aparte-input-font-size: var(--aparte-font-size-md);
+  --aparte-chat-bottom-gap: var(--aparte-space-5);
+  --aparte-elic-max-height: 24rem;
+  --aparte-avatar-size: var(--aparte-avatar-size-sm);
 }

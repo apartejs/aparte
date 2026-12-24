@@ -51,6 +51,7 @@
   color: var(--aparte-conv-item-color);
   font-size: var(--aparte-conv-item-font-size);
   cursor: default;
+  min-block-size: var(--aparte-btn-size-md);
 }
 
 /* Hover moves the ground UP, so the label has to move with it.
@@ -84,6 +85,7 @@
   font: inherit;
   text-align: start;
   cursor: pointer;
+  align-self: stretch;
 }
 
 /* Keyboard focus is drawn on the ROW, not on the title button inside it: the button's
@@ -210,8 +212,8 @@
 }
 
 .aparte-conv-item--archived .aparte-conv-item__title {
-  font-style: italic;
-  opacity: 0.85;
+  font-style: normal;
+  opacity: .65;
 }
 
 /* What the app draws after a title (`renderMeta`): a mark, a count. It keeps its own
@@ -264,9 +266,20 @@
    by that overflow. */
 .aparte-conv-menu {
   position: fixed;
-  --aparte-icon-size: var(--aparte-icon-size-sm);
+  --aparte-icon-size: 1rem;
   /* It opens inside its row, and the open conversation's row is drawn heavier. */
   font-weight: var(--aparte-font-weight-normal);
+  --aparte-menu-min-width: 176px;
+}
+
+/* What asks before a row goes, in the menu. */
+.aparte-conv-menu__confirm {
+  gap: var(--aparte-space-6);
+  padding: var(--aparte-space-4);
+}
+
+.aparte-conv-menu__question {
+  font-size: var(--aparte-font-size-md);
 }
 
 .aparte-conv-menu__item--danger {
@@ -289,9 +302,9 @@
    announced. */
 .aparte-conv-list-no-match {
   margin: 0;
-  padding: var(--aparte-conv-item-padding);
+  padding: var(--aparte-space-3) var(--aparte-space-4);
   color: var(--aparte-text-muted);
-  font-size: var(--aparte-font-size-sm);
+  font-size: var(--aparte-font-size-md);
 }
 .aparte-conv-list-no-match:empty {
   padding: 0;
@@ -311,4 +324,39 @@
 }
 .aparte-conv-list-loading .aparte-skeleton--text:nth-child(3n) {
   max-inline-size: 85%;
+}
+
+/* The open one stays the open one under the pointer: the hover's ground is the lighter of the two. */
+.aparte-conv-item--active:hover:not(:disabled):not([aria-disabled='true']) {
+  background: var(--aparte-conv-item-bg-active, var(--aparte-tint-strong));
+}
+
+/* In a sidebar the rows reach its edges by their ring and their bar, not their words. */
+.aparte-sidebar .aparte-conv-list {
+  margin-inline: calc(var(--aparte-sidebar-inset) * -1);
+  padding-inline: var(--aparte-sidebar-inset);
+}
+
+/* A date over its rows: a word in the quiet ink, on their edge. */
+.aparte-conv-group > .aparte-conv-group__label {
+  padding: var(--aparte-space-4) var(--aparte-space-4) var(--aparte-space-2);
+  font-size: var(--aparte-font-size-xs);
+  font-weight: var(--aparte-font-weight-medium);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* The field takes the place of the title, letter over letter. */
+.aparte-conv-item .aparte-conv-item__input {
+  margin: 0;
+  margin-inline-start: calc(var(--aparte-border-width) * -1);
+  min-block-size: var(--aparte-btn-size-md);
+  padding: 0 var(--aparte-space-4);
+  font-size: inherit;
+}
+
+/* Inside its own edge: outside, the sidebar cut two pixels of the ring. */
+.aparte-conv-item .aparte-conv-item__input:focus-visible {
+  outline: var(--aparte-focus-outline-width) solid var(--aparte-border-focus);
+  outline-offset: calc(-1 * var(--aparte-focus-outline-width));
 }

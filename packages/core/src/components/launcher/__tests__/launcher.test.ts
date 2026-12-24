@@ -1027,7 +1027,7 @@ describe('launcher.css', () => {
     });
 
     it("holds the window's height on the launcher under its header, so a taller header shortens the card", () => {
-        expect(css).toMatch(/aparte-launcher\[open\]:not\(\[data-sheet\], \[maximized\]\):has\(> \.aparte-launcher__header\) \{\s*block-size: min\(\s*calc\(var\(--aparte-launcher-height\) \+ var\(--aparte-launcher-gap\) \+ var\(--aparte-btn-size-lg\)\)/);
+        expect(css).toMatch(/aparte-launcher\[open\]:not\(\[data-sheet\], \[maximized\]\):has\(> \.aparte-launcher__header\) \{\s*block-size: min\(\s*calc\(var\(--aparte-launcher-height\) \+ var\(--aparte-launcher-gap\) \+ var\(--aparte-space-unit\) \* 24\)/);
         expect(css).toMatch(/aparte-launcher:where\(:has\(> \.aparte-launcher__header\)\) > :where\(:not\(\.aparte-launcher__button, \.aparte-launcher__header\)\) \{\s*flex: 1 1 0;\s*block-size: auto;/);
     });
 

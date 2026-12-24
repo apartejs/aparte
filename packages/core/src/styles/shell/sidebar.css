@@ -103,11 +103,15 @@ aparte-sidebar,
 .aparte-sidebar__header {
   display: flex;
   align-items: center;
-  gap: var(--aparte-space-3);
+  gap: var(--aparte-space-4);
   /* Inline, every region reads `--aparte-sidebar-inset`: the header and footer padded
      16 while the search and the body padded 12, and the column's content stood on two
      vertical axes 4px apart — measured as four left edges on the app-shell demo. */
-  padding: var(--aparte-space-4) var(--aparte-sidebar-inset) var(--aparte-space-2);
+  /* The mark, the search, the groups, the rows and the foot start on one edge: the inset, then the
+     padding a row has. As high as the header beside it, so one line runs under the two. */
+  min-block-size: calc(var(--aparte-app-header-height) + var(--aparte-border-width));
+  padding: 0;
+  padding-inline: calc(var(--aparte-sidebar-inset) + var(--aparte-space-4)) calc(var(--aparte-sidebar-inset) + var(--aparte-space-2));
 }
 
 .aparte-sidebar__brand {
@@ -124,6 +128,28 @@ aparte-sidebar,
   min-width: calc(var(--aparte-sidebar-width) - 2 * var(--aparte-sidebar-inset));
 }
 
+/* A field on the ground of the column, not a box on it: a tint, and its mark before what is typed. */
+.aparte-sidebar__search.aparte-field-group {
+  border-color: transparent;
+  background: var(--aparte-tint);
+}
+
+.aparte-sidebar__search.aparte-field-group::before {
+  content: '';
+  flex: none;
+  align-self: center;
+  inline-size: 15px;
+  block-size: 15px;
+  margin-inline-start: calc(var(--aparte-space-4) - var(--aparte-border-width));
+  background: var(--aparte-text-muted);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.8-3.8'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.8-3.8'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.aparte-sidebar__search.aparte-field-group input {
+  padding-inline: var(--aparte-space-3) var(--aparte-space-4);
+}
+
 /* The body is the one region that scrolls; the list inside keeps its own gap. */
 .aparte-sidebar__body {
   flex: 1 1 auto;
@@ -138,10 +164,12 @@ aparte-sidebar,
 .aparte-sidebar__footer {
   display: flex;
   align-items: center;
-  gap: var(--aparte-space-3);
-  padding: var(--aparte-space-3) var(--aparte-sidebar-inset);
+  gap: var(--aparte-space-4);
+  padding: var(--aparte-space-5) 0;
+  padding-inline: calc(var(--aparte-sidebar-inset) + var(--aparte-space-4)) var(--aparte-sidebar-inset);
   border-block-start: var(--aparte-border-width) solid var(--aparte-border);
   font-size: var(--aparte-font-size-sm);
+  font-weight: var(--aparte-font-weight-medium);
 }
 
 /* The drawer: the same element, out of the flow, over the page. `inset-inline-start`

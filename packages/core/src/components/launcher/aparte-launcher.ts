@@ -107,7 +107,7 @@ const FOCUSABLE = [
  * @cssprop [--aparte-launcher-width=23.75rem] - Width of the open card.
  * @cssprop [--aparte-launcher-height=37.5rem] - Height of the open card, the element's header included, shortened to fit a short window.
  * @cssprop [--aparte-launcher-panel-width=36rem] - Width of the maximized chat with `maximizable="panel"`, never wider than the window.
- * @cssprop [--aparte-launcher-header-height=3.5rem] - Least height of the element's header, which grows with what a theme puts in it (a larger title, more padding); the card's height includes it.
+ * @cssprop [--aparte-launcher-header-height=3.75rem] - Least height of the element's header, which grows with what a theme puts in it (a larger title, more padding); the card's height includes it.
  * @cssprop [--aparte-launcher-offset=1.25rem] - Distance from the window's edges to the button and the card.
  * @cssprop [--aparte-launcher-gap=var(--aparte-space-5)] - Space between the open card and the button.
  * @cssprop [--aparte-launcher-radius=var(--aparte-radius-xl)] - Corner radius of the open card.

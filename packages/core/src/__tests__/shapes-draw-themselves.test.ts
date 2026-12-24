@@ -78,8 +78,8 @@ describe('the scroll rail', () => {
             /--aparte-scroll-rail-width:\s*max\(var\(--aparte-scroll-rail-hit-size\),\s*calc\(var\(--aparte-scroll-rail-tick-size\)\s*\*\s*1\.6\)\)/,
         );
     });
-    it('rests its ticks in the control-edge colour', () => {
-        expect(rule(read('components/scroll-rail.css'), '.aparte-scroll-rail__tick')).toMatch(/background:\s*var\(--aparte-border-control\)/);
+    it('rests its ticks where they are seen, and lights the current one', () => {
+        expect(rule(read('components/scroll-rail.css'), '.aparte-scroll-rail__tick')).toMatch(/background:\s*color-mix\(in srgb, var\(--aparte-text\) 34%, var\(--aparte-bg\)\)/);
     });
 
     /*

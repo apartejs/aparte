@@ -66,6 +66,8 @@
   grid-template-rows: auto minmax(0, 1fr);
   height: 100%;
   overflow: hidden;
+  /* The ink that reads on the ground below: what an app writes in the page took the browser's black at night. */
+  color: var(--aparte-text);
   /* A lamp above the page, off until `--aparte-lamp` gives it a colour. */
   background: radial-gradient(52% 27rem at 50% -8rem, var(--aparte-lamp, transparent), transparent), var(--aparte-surface);
 }

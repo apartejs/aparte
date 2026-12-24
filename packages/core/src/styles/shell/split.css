@@ -109,7 +109,6 @@ aparte-split > [data-aparte-chat],
   transition: background-color var(--aparte-duration-fast) var(--aparte-ease);
 }
 
-.aparte-split__handle:hover::before,
 .aparte-split__handle[data-dragging]::before {
   background: var(--aparte-primary);
 }
@@ -260,6 +259,16 @@ aparte-split[data-stacked] > .aparte-split__handle,
 aparte-split[single]:not([data-moving]) > .aparte-split__handle,
 .aparte-split--only-start > .aparte-split__handle,
 .aparte-split--only-end > .aparte-split__handle {
+  display: none;
+}
+
+/* With both panes in view, two buttons that switch from one to the other switch nothing: the split
+   marks them (`data-aparte-idle`), and their group goes with them. */
+[data-aparte-split-pane][data-aparte-idle] {
+  display: none;
+}
+
+.aparte-btn-group:has(> [data-aparte-split-pane][data-aparte-idle]) {
   display: none;
 }
 

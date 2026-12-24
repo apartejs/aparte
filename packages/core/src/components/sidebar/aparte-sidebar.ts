@@ -75,7 +75,7 @@ const DRAWER_QUERY = '(max-width: 48rem)';
  *
  * @cssprop [--aparte-sidebar-width=260px] - Width of the column, and of the drawer.
  * @cssprop [--aparte-sidebar-rail-width=56px] - Width of the column folded to a rail (`collapsed="rail"`).
- * @cssprop [--aparte-sidebar-inset=var(--aparte-space-3)] - The inline inset of the four
+ * @cssprop [--aparte-sidebar-inset=var(--aparte-space-4)] - The inline inset of the four
  *   regions (header, search, body, footer): one value, so their content stands on one axis.
  * @cssprop [--aparte-sidebar-bg=var(--aparte-surface-2)] - Its ground.
  *

@@ -100,16 +100,9 @@
 }
 
 /* <aparte-launcher> floats over the window; this page is a template inside a page, under the
-   docs' bar, so it floats over Pinecrate's site instead: the box above is its window. It keeps
-   clear of the shop's header, and on a phone its sheet fills the shop. The height cap is the
-   card's only: core's sheet lifts its own, but the docs import core in a cascade layer, which
-   this unlayered rule would beat whatever its weight. */
+   docs' bar, so it floats over Pinecrate's site instead: the box above is its window. */
 .sa-widget {
     position: absolute;
-}
-
-.sa-widget:not([data-sheet]) {
-    max-block-size: calc(100% - var(--aparte-space-8) - var(--aparte-launcher-offset));
 }
 
 .sa-hero,
@@ -344,18 +337,6 @@
     margin: 0;
     color: var(--aparte-text-muted);
     font-size: var(--aparte-font-size-sm);
-}
-
-/* The chat takes what the header leaves, in a panel's smaller type. The question panel gets
-   room for its three reasons, and the gap under the composer is a compact one. */
-.sa-chat {
-    --aparte-content-font-size: var(--aparte-font-size-md);
-    --aparte-content-line-height: var(--aparte-line-height-normal);
-    --aparte-chat-bottom-gap: var(--aparte-space-5);
-    --aparte-elic-max-height: 24rem;
-    --aparte-avatar-size: var(--aparte-avatar-size-sm);
-    flex: 1;
-    min-block-size: 0;
 }
 
 /* The Pinecrate mark, filling the avatar it sits in: the panel's header and the transcript. */

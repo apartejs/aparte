@@ -373,7 +373,7 @@
 
   /* Context gauge, ring variant — a diameter, and a stroke in the ring's own 36-unit
      box. Literals like the rail's: a 22px ring is a toolbar's measure, not a spacing step. */
-  --aparte-context-ring-size: 22px;
+  --aparte-context-ring-size: 18px;
 
   /* The launcher — the card a floating chat opens, and how far from the window's edges it
      floats. The template it was lifted from measured them: a phone-width card, 600px tall. */
@@ -383,7 +383,7 @@
   /* The launcher's header: at least tall enough for a title and the line under it, and it
      grows with what it holds. Maximized as a panel, half again the card's width and more:
      enough to read a table, and on a laptop the page keeps the larger part of the window. */
-  --aparte-launcher-header-height: 3.5rem;
+  --aparte-launcher-header-height: 3.75rem;
   --aparte-launcher-panel-width: 36rem;
 
   /* Shell — the sidebar's column, the header's row and the split's seam. */
@@ -973,7 +973,7 @@
   --aparte-elic-skip-size: var(--aparte-font-size-md);
   --aparte-elic-step-size: var(--aparte-font-size-sm);
   --aparte-elic-option-padding: calc(var(--aparte-space-unit) * 3.5) var(--aparte-space-4);
-  --aparte-conv-item-padding: var(--aparte-space-4) var(--aparte-space-5);
+  --aparte-conv-item-padding: 0 var(--aparte-space-4);
   --aparte-conv-item-font-size: var(--aparte-font-size-md);
 
   /* Borders */
@@ -1118,7 +1118,7 @@
   /* Shell */
   /* The one inline inset of the column's four regions — header, search, body, footer.
      They used to carry three (16 / 12 / 12 / 16) and the content sat on two axes. */
-  --aparte-sidebar-inset: var(--aparte-space-3);
+  --aparte-sidebar-inset: var(--aparte-space-4);
 
   /* Launcher — between the open card and its button, and the card's corners. */
   --aparte-launcher-gap: var(--aparte-space-5);

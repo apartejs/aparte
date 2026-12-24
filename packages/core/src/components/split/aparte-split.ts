@@ -1087,6 +1087,9 @@ export class AparteSplit extends HTMLElement {
                 if (target !== this) continue;
                 if (this.stacked) control.setAttribute('aria-pressed', String(which === this.pane));
                 else control.removeAttribute('aria-pressed');
+                // Nothing to switch: the sheet takes it out. Said rather than guessed from `aria-pressed`,
+                // which a button drawn after the split does not have yet, on a phone too.
+                control.toggleAttribute('data-aparte-idle', !this.stacked);
             }
         }
     }

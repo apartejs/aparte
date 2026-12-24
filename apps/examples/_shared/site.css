@@ -88,16 +88,6 @@ aparte-chat:not([framework-managed]):not([data-empty]) .welcome,
     font-size: 0.9rem;
 }
 
-/* The chat fills the main area under the header: core's height:100% fights flex:1 in
-   a column with a header. Both shell shapes. */
-aparte-chat,
-.aparte-chat-container {
-    flex: 1;
-    min-height: 0;
-    height: auto;
-    overflow: hidden;
-}
-
 /* The attachment lightbox this site opens when core asks for a preview
    (aparte-attachment-preview). Core owns no modal — this is ours. */
 .lightbox {

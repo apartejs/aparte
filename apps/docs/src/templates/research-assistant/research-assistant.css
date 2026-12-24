@@ -9,18 +9,6 @@
     --aparte-split-max: 64%;
 }
 
-/* The header's Chat / Report pair: only on a window narrow enough that the split shows one
-   pane, the split's own 48rem breakpoint. Above it there is nothing to switch. */
-.research__panes {
-    display: none;
-}
-
-@media (max-width: 48rem) {
-    .research__panes {
-        display: inline-flex;
-    }
-}
-
 .research__gauge {
     flex: 1;
     max-inline-size: 18rem;

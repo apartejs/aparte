@@ -84,6 +84,8 @@ const INSET_ALLOWED = new Set([
     ".aparte-thumbnail__image[role='button']:focus-visible",
     // The list clips horizontally; a ring outside the row was cut on both edges.
     '.aparte-conv-item:has(.aparte-conv-item__select:focus-visible)',
+    // The name being changed: the list clips it as it does the row.
+    '.aparte-conv-item .aparte-conv-item__input:focus-visible',
     // The tick's pressable zone spans the rail, and the rail clips: an outward ring lost
     // both verticals (and a third side on the first and last tick).
     '.aparte-scroll-rail__tick:focus-visible::before',
