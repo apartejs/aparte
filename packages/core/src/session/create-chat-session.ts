@@ -263,7 +263,8 @@ export function sessionOver(options: AparteSessionOptions, given?: ChatParts): A
             act(async () => (turn.can(messageId).edit ? turn.edit(messageId, content, mode) : null)),
         continue: (messageId: string) => act(() => turn.continue(messageId)),
         switchVersion(messageId: string, to: 'prev' | 'next') {
-            if (disposed || turn.busy) return false;
+            // As the arrows: not under a reply being written, or one whose question would be left behind.
+            if (disposed || turn.busy || store.asks) return false;
             const versions = store.getBranches(messageId);
             const at = versions.indexOf(messageId);
             const next = at < 0 ? undefined : versions[at + (to === 'next' ? 1 : -1)];

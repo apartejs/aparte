@@ -26,9 +26,13 @@ export function useChatSession(options: UseChatSessionOptions): AparteChatSessio
     const [session, renew] = useState(() => createChatSession(options));
     const linked = useRef<AparteChatSession | null>(null);
     useEffect(() => {
-        // Mounted again after it was closed (`<Activity>` shown again): a new one, on the same conversation.
+        // Mounted again after it was closed (`<Activity>` shown again): a new one, on the same conversation,
+        // or with the same messages where none keeps them; and what was typed.
         if (session.disposed) {
-            renew(createChatSession(kept.current));
+            const { conversation, ...options } = kept.current;
+            const next = createChatSession(conversation ? options : { ...options, initial: session.exportTree() });
+            next.draft = session.draft;
+            renew(next);
             return undefined;
         }
         const { conversation } = kept.current;

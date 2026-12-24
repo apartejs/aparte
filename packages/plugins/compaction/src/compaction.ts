@@ -362,6 +362,16 @@ const pageChat = (targetId?: string): Element | null => {
 /** The session of the conversation `at` shows, or stands for: it stays that conversation's when the chat opens another. */
 const sessionAt = (at: Element | null): AparteChatSession | null => (typeof at?.closest === 'function' ? sessionOf(at) : null);
 
+/** Settles with `done`, or as soon as `signal` aborts. */
+const untilDone = (done: Promise<void>, signal?: AbortSignal): Promise<void> => new Promise((resolve) => {
+    const over = (): void => {
+        signal?.removeEventListener('abort', over);
+        resolve();
+    };
+    signal?.addEventListener('abort', over);
+    void done.then(over);
+});
+
 /** A conversation, wherever it is shown, as something to compact. */
 interface HeldTarget extends CompactionTarget { readonly session: AparteChatSession }
 const heldBy = (session: AparteChatSession): HeldTarget => ({
@@ -693,11 +703,29 @@ export function setupCompaction(options: CompactionSetupOptions = {}, config: Ap
         return session ? heldBy(session) : asTarget(at);
     };
 
-    /** The summaries being written, by chat: two chats on one setup compact independently. */
-    const running = new Map<string, { abort: AbortController; done: Promise<void>; target: CompactionTarget; at: Element | null }>();
+    /** The summaries being written: one for a conversation at most, and two conversations compact independently, in one chat or in two. */
+    interface Summary {
+        /** The id the chat goes by, `''` for one with none. */
+        readonly chat: string;
+        readonly target: CompactionTarget;
+        readonly at: Element | null;
+        readonly abort: AbortController;
+        readonly done: Promise<void>;
+    }
+    const running = new Set<Summary>();
+    const sessionIn = (target: CompactionTarget | null): AparteChatSession | undefined => (target as Partial<HeldTarget> | null)?.session;
+    /** The summary being written for the conversation of `target`; of its chat, for one that names no conversation. */
+    const summaryOf = (chat: string, target: CompactionTarget | null): Summary | undefined => [...running].find((one) => {
+        const [theirs, ours] = [sessionIn(one.target), sessionIn(target)];
+        return theirs && ours ? theirs === ours : one.chat === chat;
+    });
+    /** Wait for it, or for the Stop of whoever waits. */
+    const settledFor = async (chat: string, target: CompactionTarget | null, signal?: AbortSignal): Promise<void> => {
+        for (let busy = summaryOf(chat, target); busy && !signal?.aborted; busy = summaryOf(chat, target)) await untilDone(busy.done, signal);
+    };
     /** Whether the chat a summary was asked from shows another conversation by now: what is done there is not about this one. */
-    const left = ({ target, at }: { target: CompactionTarget; at: Element | null }): boolean => {
-        const { session } = target as Partial<HeldTarget>;
+    const left = ({ target, at }: Summary): boolean => {
+        const session = sessionIn(target);
         // Asked for with no element of the page: it was out of sight from the start, and is until one shows it.
         return session !== undefined && (typeof Element !== 'undefined' && at instanceof Element ? sessionAt(at) !== session : sessionAt(at) === session);
     };
@@ -771,13 +799,13 @@ export function setupCompaction(options: CompactionSetupOptions = {}, config: Ap
         // An unnamed abort stops whatever runs. One that names a chat stops ours when it is
         // the chat we compact — or, compacting an unnamed one, when it is a chat we answer.
         const { targetId, conversationId } = (e as CustomEvent<{ targetId?: string; conversationId?: string } | undefined>).detail ?? {};
-        for (const [key, entry] of running) {
+        for (const entry of [...running]) {
             // One that names a conversation stops that one, wherever it is.
             if (conversationId !== undefined) {
-                if ((entry.target as Partial<HeldTarget>).session?.getSnapshot().conversationId === conversationId) entry.abort.abort();
+                if (sessionIn(entry.target)?.getSnapshot().conversationId === conversationId) entry.abort.abort();
                 continue;
             }
-            if ((targetId && (key ? targetId !== key : !addressed(e))) || left(entry)) continue;
+            if ((targetId && (entry.chat ? targetId !== entry.chat : !addressed(e))) || left(entry)) continue;
             entry.abort.abort();
         }
     };
@@ -869,8 +897,7 @@ export function setupCompaction(options: CompactionSetupOptions = {}, config: Ap
         // A summary still being written for this chat was built on a checkpoint the person has
         // just taken off: finishing it would put that checkpoint back, seconds after they
         // confirmed the Restore. The run turns the abort into a failed outcome and writes nothing.
-        const entry = running.get(key);
-        if (entry && !left(entry)) entry.abort.abort();
+        for (const entry of [...running]) if (entry.chat === key && !left(entry)) entry.abort.abort();
     };
     /** A conversation switch (or a reset): nothing remembered was about this one. */
     const onSwitch = (): void => policies.clear();
@@ -1038,10 +1065,11 @@ export function setupCompaction(options: CompactionSetupOptions = {}, config: Ap
         }
         // An overflow waits for the summary already being written for its chat — the retry is
         // measured against the history that summary leaves — where anything else is told to wait.
-        if (reason === 'overflow') for (let busy = running.get(key); busy; busy = running.get(key)) await busy.done;
+        const asked = resolveFor(request.target, targetId, request.session);
+        if (reason === 'overflow') await settledFor(key, asked, request.signal);
         // The turn that asked was stopped: no summary is paid for it.
         if (request.signal?.aborted) return fail(ABORTED);
-        if (running.has(key)) return skip('running');
+        if (summaryOf(key, asked)) return skip('running');
         // Nobody asked, and the policy has said not now. Reported as nothing to do — a skip is
         // the one answer every caller already handles — and `force` overrides it.
         if (reason === 'auto' && !request.force && (policy.failures >= MAX_FAILURES || policy.suspended || (policy.cooling && !request.beforeSend))) {
@@ -1088,7 +1116,8 @@ export function setupCompaction(options: CompactionSetupOptions = {}, config: Ap
         const onSignal = (): void => abort.abort();
         request.signal?.addEventListener('abort', onSignal, { once: true });
         let finished!: () => void;
-        running.set(key, { abort, done: new Promise<void>((resolve) => { finished = resolve; }), target, at: request.target ?? pageChat(targetId) });
+        const summary: Summary = { chat: key, target, at: request.target ?? pageChat(targetId), abort, done: new Promise<void>((resolve) => { finished = resolve; }) };
+        running.add(summary);
         if (hasWindow()) window.dispatchEvent(new CustomEvent<AparteCompactStartEventDetail>('aparte-compact-start', { detail: { targetId, messageId } }));
 
         try {
@@ -1141,7 +1170,7 @@ export function setupCompaction(options: CompactionSetupOptions = {}, config: Ap
             return fail(aborted ? ABORTED : err instanceof Error ? err.message : String(err));
         } finally {
             request.signal?.removeEventListener('abort', onSignal);
-            running.delete(key);
+            running.delete(summary);
             finished();
         }
     };
@@ -1152,7 +1181,7 @@ export function setupCompaction(options: CompactionSetupOptions = {}, config: Ap
         },
 
         abort() {
-            for (const entry of running.values()) entry.abort.abort();
+            for (const entry of [...running]) entry.abort.abort();
         },
 
         dispose() {
@@ -1193,22 +1222,24 @@ export function setupCompaction(options: CompactionSetupOptions = {}, config: Ap
             // The chat's own summary — and an unnamed chat's, which may be the same one. Loops: a
             // compaction that ends may be followed by one queued behind it.
             const pending = (): Promise<void>[] => [...running]
-                .filter(([key]) => targetId === undefined || key === '' || key === targetId)
-                .map(([, entry]) => entry.done);
+                .filter(({ chat }) => targetId === undefined || chat === '' || chat === targetId)
+                .map(({ done }) => done);
             for (let waiting = pending(); waiting.length > 0; waiting = pending()) await Promise.all(waiting);
         },
 
         async beforeSend({ target, session, targetId, exclude, requestTokens, signal }) {
             // A send never races a summary: whatever is running for its chat finishes first, and
             // the request is measured against the conversation it left behind.
-            await controller.settled(targetId);
+            // Its own conversation's, that is: one the person left has its summary written on its own.
             const id = targetId ?? scope ?? (target?.id || undefined);
+            const chat = resolveFor(target, id, session);
+            await settledFor(id ?? '', chat, signal);
+            if (signal?.aborted) return false;
             const policy = policyOf(id ?? '');
             const size = windowFor();
             if (!size || !mayAct(policy, true)) return false;
             // The request's estimate is the raw heuristic's; the model counts in its own tokens,
             // and the measure has calibrated how far apart the two are for this conversation.
-            const chat = resolveFor(target, id, session);
             const scale = chat ? scaleOf(chat.getMessages(), size) : 1;
             // The room the model keeps for its reply, as the budget everywhere else reads it.
             if (scale * requestTokens + DEFAULT_COMPACTION_CONFIG.reservedGeneration <= size) return false;
@@ -1222,7 +1253,7 @@ export function setupCompaction(options: CompactionSetupOptions = {}, config: Ap
         preview(request) {
             if (scope && request.targetId !== undefined && request.targetId !== scope) return null;
             const id = request.targetId ?? scope ?? (request.target?.id || undefined);
-            if (disposed || running.has(id ?? '') || !canSummarise()) return null;
+            if (disposed || summaryOf(id ?? '', resolveFor(request.target, id, request.session)) || !canSummarise()) return null;
             // What a person asking now would get: a manual request, no turn being prepared.
             const planned = plan(request.target, id, new Set(), 'manual');
             if (planned.kind !== 'plan') return null;

@@ -1,11 +1,15 @@
 /** A session shown by `<AparteChat session>`, made by the component that shows it or kept by the app. */
-import { StrictMode, useState } from 'react';
+import * as React from 'react';
+import { StrictMode, useState, type ComponentType, type ReactNode } from 'react';
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createChatSession, sessionOf, type AparteChatSession, type AparteMessage } from '@aparte/core';
 import { AparteChat } from '../components/AparteChat';
 import { useChatMessage, useChatSession, useSessionSnapshot } from '../hooks/useChatSession';
 import { said, sessionBench } from './a-session-bench';
+
+/** React 19.2's; none in 18. */
+const Activity = (React as unknown as { Activity?: ComponentType<{ mode: 'visible' | 'hidden'; children: ReactNode }> }).Activity;
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 const settle = (ms = 20) => act(() => new Promise<void>((r) => { setTimeout(r, ms); }));
@@ -60,6 +64,29 @@ describe('a session the component makes', () => {
         act(() => open(other));
         await until(() => expect(shown(ui.container)).toEqual(['before']));
         expect(bench.kept(first)).toEqual(['first', 'whole']);
+    });
+
+    it.skipIf(!Activity).each([['kept', true], ['kept nowhere', false]] as const)('hidden by an <Activity> and shown again, its thread and its draft are there: %s', async (_what, saved) => {
+        const bench = sessionBench();
+        await bench.manager.init();
+        let session!: AparteChatSession, show!: (on: boolean) => void;
+        const Own = () => { session = useChatSession({ config: bench.config, ...(saved ? { conversation: { manager: bench.manager } } : {}) }); return <AparteChat session={session} />; };
+        const Hidden = Activity!;
+        const App = () => { const [on, set] = useState(true); show = set; return <Hidden mode={on ? 'visible' : 'hidden'}><Own /></Hidden>; };
+        const ui = render(<App />);
+        await type(ui.container, 'hello');
+        await until(() => expect(bench.replies).toHaveLength(1));
+        bench.replies[0]!.say('whole');
+        bench.replies[0]!.end();
+        await until(() => expect(session.getSnapshot().status).toBe('idle'));
+        act(() => ui.container.querySelector<Composer>('aparte-composer')!.setValue('not sent yet'));
+        const before = session;
+        act(() => show(false));
+        await until(() => expect(before.disposed).toBe(true));
+        act(() => show(true));
+        await until(() => expect(shown(ui.container)).toEqual(['hello', 'whole']));
+        expect(session).not.toBe(before);
+        await until(() => expect(ui.container.querySelector<HTMLElement & { value: string }>('aparte-composer')!.value).toBe('not sent yet'));
     });
 
     it('a view of your own draws nothing again while a text arrives, but the message that grows', async () => {
@@ -136,7 +163,7 @@ describe('a session the app keeps', () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
         const session = createChatSession({ config: sessionBench().config });
         const ui = render(<AparteChat session={session} conversationId="c1" messages={[{ id: 'a', role: 'user', content: 'mine', timestamp: 1 }]} />);
-        await until(() => expect(warn.mock.calls.flat().join(' ')).toContain('its conversationId and its messages beside it are not read'));
+        await until(() => expect(warn.mock.calls.flat().join(' ')).toContain('does not read what is given beside it: conversationId, messages'));
         expect(shown(ui.container)).toEqual([]);
     });
 });

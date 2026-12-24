@@ -94,3 +94,40 @@ it('a stop that names the conversation stops its summary, wherever it is; one on
     window.dispatchEvent(new CustomEvent('aparte-abort', { detail: { targetId: 'a' } }));
     expect(await second).toMatchObject({ ok: false });
 });
+
+it.each(['stays away', 'is back before it ends'] as const)('asked with no reply under way, and the person %s: it is on the disk, and there when they open the conversation', async (how) => {
+    const p = await page();
+    const asked = p.compaction.compact({ target: p.chat, targetId: 'a', reason: 'manual' });
+    await vi.waitFor(() => expect(p.signals).toHaveLength(1));
+    await p.controller.setConversationId(null);
+    if (how !== 'stays away') await p.controller.setConversationId('long');
+    p.write('SUMMARY');
+    expect(await asked).toMatchObject({ ok: true });
+    await vi.waitFor(() => expect(summed(p.rows.get('long')?.messages)).toBe(1));
+    await p.controller.setConversationId('long');
+    await vi.waitFor(() => expect(summed(p.chat.viewport!.getMessages())).toBe(1));
+    expect(p.chat.viewport!.getMessages()).toHaveLength(long.length);
+});
+
+it('a message sent in the conversation opened meanwhile does not wait for it, and Stop is the chat’s own', async () => {
+    const p = await page();
+    void p.compaction.compact({ target: p.chat, targetId: 'a', reason: 'manual' });
+    await vi.waitFor(() => expect(p.signals).toHaveLength(1));
+    await p.controller.setConversationId(null);
+    await sessionOf(p.chat)!.send('something else');
+    expect(p.calls).toHaveLength(1);
+    expect(p.signals[0]!.aborted).toBe(false);
+});
+
+it('one that waits for its own conversation’s summary is stopped at once', async () => {
+    const p = await page();
+    void p.compaction.compact({ target: p.chat, targetId: 'a', reason: 'manual' });
+    await vi.waitFor(() => expect(p.signals).toHaveLength(1));
+    const session = sessionOf(p.chat)!;
+    const turn = session.send('and then?');
+    await vi.waitFor(() => expect(session.getSnapshot().status).toBe('running'));
+    session.stop();
+    await turn;
+    expect(session.getSnapshot().status).toBe('idle');
+    expect(p.calls).toHaveLength(0);
+});

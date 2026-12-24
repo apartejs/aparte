@@ -10,6 +10,7 @@ import type { AparteChatViewport } from '../../components/viewport/aparte-chat-v
 import type { AparteMessage } from '../../types/models.js';
 import type { AparteToolCallSegment } from '../../types/segments.js';
 import { settle } from '../../conversations/__tests__/saved-pages.js';
+import { chatStoreNear } from '../../utils/chat-boundary.js';
 import { sessionOf } from '../session-of.js';
 import { chatPage, closePages } from './chat-page.js';
 
@@ -65,6 +66,8 @@ describe('a call that waits, in a reply the app writes', () => {
         } as never, { config: page.config });
         const unbind = host.bind();
         // The list a framework hands on, then what a wrapper calls once it is drawn.
+        list = thread('awaiting-approval').slice(0, 1);
+        host.syncBubbles();
         list = thread('awaiting-approval');
         host.syncBubbles();
         await settle();
@@ -74,5 +77,24 @@ describe('a call that waits, in a reply the app writes', () => {
         await settle();
         expect(viewport.hasAttribute('data-busy')).toBe(false);
         unbind();
+    });
+
+    it('not in a list given back after a reload: nobody is there to answer, so Retry is what it takes', async () => {
+        const page = await chatPage({ kept: false, id: 'saved' });
+        const store = chatStoreNear(page.chat)!;
+        store.adopt(thread('awaiting-approval'));
+        expect(sessionOf(page.chat)!.can('r').retry).toBe(true);
+        expect(store.asks).toBe(false);
+    });
+
+    it('nor can code go to another version of it', async () => {
+        const page = await chatPage({ kept: false });
+        for (const message of thread('awaiting-approval')) page.viewport.appendMessage(message);
+        page.viewport.addSiblingOf('r', { id: 'r2', role: 'assistant', content: 'another', timestamp: 3, status: 'completed' });
+        page.viewport.navigateBranch('r2', 'prev');
+        const session = sessionOf(page.chat)!;
+        expect(session.switchVersion('r', 'next')).toBe(false);
+        page.viewport.updateSegment('r', 's1', { status: 'resolved' } as never);
+        expect(session.switchVersion('r', 'next')).toBe(true);
     });
 });
