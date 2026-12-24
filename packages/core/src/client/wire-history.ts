@@ -377,12 +377,13 @@ const errorOf = (reply: AparteMessage): AparteErrorSegment | undefined =>
 const didWork = (reply: AparteMessage): boolean => Boolean(reply.segments?.some((s) => s.type === 'tool_call'));
 
 /**
- * Whether a reply was cut before the model went on from what its last call gave: it failed, or somebody
- * stopped it there. Nobody knows yet that a provider accepts those results. One that ended on a call, for
- * want of anything to add, was accepted.
+ * Whether a reply was cut, maybe before the model went on from what its calls gave: it failed, somebody
+ * stopped it, or one of its calls ended it (its time, its turns). Nobody knows yet that a provider accepts
+ * those results. One that ended on a call for want of anything to add was accepted.
  */
 const wasNotRead = (reply: AparteMessage): boolean =>
-    didWork(reply) && (reply.status === 'error' || (reply.interrupted !== undefined && reply.segments!.at(-1)!.type === 'tool_call'));
+    didWork(reply) && (reply.status === 'error' || reply.interrupted !== undefined
+        || (reply.segments!.at(-1)!.type === 'tool_call' && reply.segments!.some((s) => s.type === 'tool_call' && (s as AparteToolCallSegment).status === 'aborted')));
 
 /**
  * Whether a reply that failed can go on from where it stands: it had called tools, every call has its
@@ -467,9 +468,9 @@ export function withoutAbandonedTurns(messages: readonly AparteMessage[]): Apart
  * names of its calls, and after a third refusal the turn, or no message would ever pass again. That
  * message may have been refused for its own words, so what was done stays known as long as it can.
  *
- * `failed`: a reply to the last of them, which failed and is asked again.
+ * `failed`: the replies to the last of them that failed, asked again one after the other.
  */
-function sift(messages: readonly AparteMessage[], failed?: AparteMessage): { messages: AparteMessage[]; without: Map<AparteMessage, string | null> } {
+function sift(messages: readonly AparteMessage[], failed: readonly AparteMessage[] = []): { messages: AparteMessage[]; without: Map<AparteMessage, string | null> } {
     const dropped = new Set<AparteMessage>();
     const without = new Map<AparteMessage, string | null>();
     let asked: AparteMessage[] = [];
@@ -514,7 +515,7 @@ function sift(messages: readonly AparteMessage[], failed?: AparteMessage): { mes
             }
         }
     }
-    if (failed?.status === 'error' && !didWork(failed) && !messageWireText(failed)) refusedWith(failed);
+    for (const m of failed) if (m.status === 'error' && !didWork(m) && !messageWireText(m)) refusedWith(m);
     return { messages: dropped.size === 0 ? [...messages] : messages.filter((m) => !dropped.has(m)), without };
 }
 
@@ -546,8 +547,8 @@ export function wireMessages(
      * back for the message it sends again. Every other message goes as its text.
      */
     resent?: ReadonlyMap<string, readonly AparteContentPart[]>,
-    /** The reply to the last of them that failed, when it is asked again. */
-    failed?: AparteMessage,
+    /** The replies to the last of them that failed, one after the other, when it is asked again. */
+    failed?: readonly AparteMessage[],
 ): AparteChatMessage[] {
     // A notice ("Marie joined") is shown, never said to the model.
     const { messages: kept, without } = sift(messages.filter((m) => m.kind === undefined), failed);
@@ -578,24 +579,26 @@ export function wireMessages(
 /**
  * Each call under an id of its own. A conversation saved before the loop saw to it may hold the same one in
  * two replies: a server that sends none has them numbered anew in each, and some vendors refuse two alike.
+ * `elsewhere`: ids that others of the request keep.
  */
-function ownIds(messages: AparteChatMessage[]): AparteChatMessage[] {
-    const taken = new Set<string>();
-    let renamed = new Map<string, string>();
+export function ownIds(messages: AparteChatMessage[], elsewhere: readonly string[] = []): AparteChatMessage[] {
+    const taken = new Set<string>(elsewhere);
+    /** By the id each had: those it goes under, in the order of the calls, as their answers come. */
+    let now = new Map<string, string[]>();
     return messages.map((m) => {
         if (!m.toolCalls?.length) {
-            const id = m.toolCallId === undefined ? undefined : renamed.get(m.toolCallId);
-            return id === undefined ? m : { ...m, toolCallId: id };
+            const id = m.toolCallId === undefined ? undefined : now.get(m.toolCallId)?.shift();
+            return id === undefined || id === m.toolCallId ? m : { ...m, toolCallId: id };
         }
-        renamed = new Map();
+        now = new Map();
         const toolCalls = m.toolCalls.map((call) => {
             let { id } = call;
             for (let n = 2; taken.has(id); n++) id = `${call.id}_${n}`;
             taken.add(id);
-            if (id !== call.id) renamed.set(call.id, id);
+            now.set(call.id, [...(now.get(call.id) ?? []), id]);
             return id === call.id ? call : { ...call, id };
         });
-        return renamed.size > 0 ? { ...m, toolCalls } : m;
+        return toolCalls.some((call, i) => call !== m.toolCalls![i]) ? { ...m, toolCalls } : m;
     });
 }
 

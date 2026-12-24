@@ -1,6 +1,7 @@
 // @vitest-environment node
 /** Going on after a failure sends the request that failed, as it was, and takes back only what the failed step had begun. */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { AparteLogicConfig } from '../../config/logic-config.js';
 import type { AparteStreamEvent } from '../../types/chat.js';
 import { chat, says, words, type Turn } from './a-chat-in-node.js';
 
@@ -25,6 +26,40 @@ it.each([['a picture', file('plan.png', 'image/png', new Uint8Array([1, 2, 3])),
     // The very messages of the step that failed.
     expect(requests[2]!.messages).toEqual(requests[1]!.messages);
     expect(session.getMessages().at(-1)!.status).toBe('completed');
+});
+
+it('a pause of a server answered after a reload sends the question with its picture', async () => {
+    const runs: { baseRequest: { messages: unknown[] } }[] = [];
+    const readFile = async (): Promise<Blob> => new Blob([new Uint8Array([1, 2, 3])], { type: 'image/png' });
+    const { session } = chat([], { ports: { readFile: readFile as never }, approvalResolver: async () => ({ approved: true }), streamRunner: (async (run: never) => { runs.push(run); return undefined; }) as never });
+    session.setMessages([{ id: 'u', role: 'user', content: 'pay this', timestamp: 1, attachments: [{ id: 'f', name: 'bill.png', type: 'image/png', size: 3, url: 'https://files.example/bill.png' }] },
+        { id: 'r', role: 'assistant', content: '', timestamp: 2, status: 'completed', segments: [{ id: 'tool-c1', type: 'tool_call', status: 'awaiting-approval', toolCall: { id: 'c1', name: 'pay', input: {} }, deferred: { reason: 'approval', ticket: 'T' } }] as never }] as never);
+    await session.resume();
+    expect(runs).toHaveLength(1);
+    expect(JSON.stringify(runs[0]!.baseRequest.messages)).toContain('image/png');
+});
+
+it('a file that never answers does not hold Continue for ever, and a Stop is heard meanwhile', async () => {
+    vi.useFakeTimers();
+    try {
+        const reads: string[] = [];
+        const config = new AparteLogicConfig();
+        config.registerTool({ name: 'look', description: 'Look', inputSchema: { type: 'object', properties: {} } }, async (c) => ({ toolCallId: c.id, content: 'seen' }));
+        const { session, requests } = chat([[says('done')]], { maxRetries: 0, ports: { readFile: ((url: string) => { reads.push(url); return new Promise(() => {}); }) as never } }, config);
+        session.setMessages([{ id: 'u', role: 'user', content: 'build this page', timestamp: 1, attachments: [{ id: 'f', name: 'plan.png', type: 'image/png', size: 3, url: 'https://files.example/plan.png' }] },
+            { id: 'r', role: 'assistant', content: '', timestamp: 2, status: 'error', segments: [{ id: 'tool-c1', type: 'tool_call', status: 'resolved', result: 'seen', toolCall: { id: 'c1', name: 'look', input: {} } }, { id: 'e', type: 'error', content: 'no', code: 'NET_ERROR' }] as never }] as never);
+        const stopped = session.continue('r');
+        await vi.advanceTimersByTimeAsync(50);
+        expect(session.getSnapshot().status).not.toBe('idle');
+        session.stop();
+        await vi.advanceTimersByTimeAsync(0);
+        await stopped;
+        expect([session.getSnapshot().status, requests.length]).toEqual(['idle', 0]);
+        const goes = session.continue('r');
+        await vi.advanceTimersByTimeAsync(10_100);
+        await goes;
+        expect(requests).toHaveLength(1);
+    } finally { vi.useRealTimers(); }
 });
 
 it('Continue keeps what the step before had written after its call, and takes back what the failed one had begun', async () => {

@@ -610,7 +610,8 @@ model with the words typed; a Stop ends the question for good, unless another ta
 - **A rule that allows everything today does not answer for the person.** A question they were asked is
   theirs: opening a conversation, however old, runs nothing. They are asked in the panel, or by a session
   that reads its list, even where an `approvalResolver` of yours decides; with nobody to ask, the call stays
-  as the page left it. A rule that now refuses the call comes first.
+  as the page left it. A rule that now refuses the call comes first. Under a [loop on a
+  server](/guides/server-loop/) your resolver still answers, as it did: the server's ticket runs out.
 
 Four things do not come back: a question from [`ask_user`](/guides/elicitation/), an approval of a
 [sub-agent](/guides/sub-agents/), a call of a loop you wrapped yourself

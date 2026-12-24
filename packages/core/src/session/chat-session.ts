@@ -11,7 +11,7 @@ import type { StreamApprovalResolver, StreamDeferral, StreamDeferredCall, Stream
 import { tryAgain } from '../client/try-again.js';
 import { readableToAsyncIterable } from '../client/readable.js';
 import type { AparteStreamRunEmitter, AparteStreamRunOptions } from '../client/run-events.js';
-import { attachedNote, continuationOf, goesOnAfterFailure, historySummaryOf, INTERRUPTED_TOOL_TEXT, isInFlight, isOpenDeferred, mergeAdjacentMessages, messageWireText, NOT_AGAIN_TOOL_TEXT, noToolText, segmentsToWireText, userContent, wireTurns } from '../client/wire-history.js';
+import { attachedNote, continuationOf, goesOnAfterFailure, historySummaryOf, INTERRUPTED_TOOL_TEXT, isInFlight, isOpenDeferred, mergeAdjacentMessages, messageWireText, NOT_AGAIN_TOOL_TEXT, noToolText, ownIds, segmentsToWireText, userContent, wireTurns } from '../client/wire-history.js';
 import type { AparteLogicConfig } from '../config/logic-config.js';
 import { carriesNonTextParts, estimateRequestTokens } from '../context/measure.js';
 import type { AparteChatMessage, AparteChatRequest, AparteContentPart, AparteFinishReason, AparteReasoning, AparteRequestMeta, AparteStreamEvent, AparteUsage } from '../types/chat.js';
@@ -66,6 +66,15 @@ interface AparteRunResult {
 /** How long a store may keep silent about an answer. Past it, it is one that failed: the person did answer. */
 const STORE_SILENCE_MS = 10_000;
 
+
+/** `run`, or nothing after a while, or once the person stopped waiting for it. */
+const soon = <T>(run: Promise<T>, signal: AbortSignal): Promise<T | undefined> => new Promise((resolve, reject) => {
+    const over = (): void => { clearTimeout(timer); signal.removeEventListener('abort', giveUp); };
+    const giveUp = (): void => { over(); resolve(undefined); };
+    const timer = setTimeout(giveUp, STORE_SILENCE_MS);
+    signal.addEventListener('abort', giveUp);
+    run.then((value) => { over(); resolve(value); }, (error: unknown) => { over(); reject(error); });
+});
 
 /** Above this a timer fires at once (a 32-bit delay): such a time limit, or `Infinity`, is none. */
 const MAX_TIMER_MS = 2 ** 31 - 1;
@@ -556,6 +565,8 @@ export class ChatSession {
         };
         const newMessageId = this._store.addSiblingOf(messageId, newMsg) ?? newMsg.id;
         this._starting.set(own, newMessageId);
+        const failed = retryMsg?.role === 'assistant' ? [...(this._before.get(retryMsg.id) ?? []), retryMsg] : [];
+        this._before.set(newMessageId, failed);
 
         const config = this._config.getModelConfig();
         // A retry may name the model to answer with ("Regenerate with…"), for this turn only.
@@ -576,7 +587,7 @@ export class ChatSession {
             return { messageId: newMessageId };
         }
 
-        const chatMessages = this._prompt.again(this._current(historyMessages), resent.byId, retryMsg);
+        const chatMessages = this._prompt.again(this._current(historyMessages), resent.byId, failed);
 
         const systemMessages = this._prompt.systemMessages();
 
@@ -596,7 +607,7 @@ export class ChatSession {
                 ...(resent.files.length > 0 ? { files: resent.files } : {}),
                 rebuild: async () => [
                     ...this._prompt.systemMessages(),
-                    ...mergeAdjacentMessages(this._prompt.again(this._current(historyMessages), resent.byId, retryMsg)),
+                    ...mergeAdjacentMessages(this._prompt.again(this._current(historyMessages), resent.byId, failed)),
                 ],
             },
         );
@@ -809,7 +820,7 @@ export class ChatSession {
             // A tool of the page is at work, in another page: it is that page's to go on from.
             const begun = [...open.map((s) => ({ toolCallId: s.toolCall.id, ...s.deferred })), ...kept].filter((c) => c.begun && !c.outcome);
             for (const call of begun) {
-                const free = await this._inTime(this._store.keeper?.reserve(last.id, call, true) ?? Promise.resolve(undefined), own.signal).catch(() => undefined);
+                const free = this._store.keeper && await this._right(this._store.keeper.reserve(last.id, call, true), own.signal);
                 if (free === null) return null;
                 free?.();
             }
@@ -824,7 +835,7 @@ export class ChatSession {
                     ...(c.agentId !== undefined ? { agentId: c.agentId } : {}),
                 })),
             ];
-            const { byId } = await this._filesOfQuestion(messages, last);
+            const { byId } = await this._filesOfQuestion(messages, last, own.signal);
             const agentNames = new Map(kept.flatMap((c) => (c.agentId !== undefined && c.agentName ? [[c.agentId, c.agentName] as const] : [])));
             const base = async (): Promise<AparteChatMessage[]> => {
                 const now = this._store.getMessages();
@@ -890,20 +901,22 @@ export class ChatSession {
             const authConfig = provider.id ? await this._resolveAuth(provider.id) : undefined;
             // The next step is somebody's to do once: not where another page is doing it, or has.
             if (calls.length === 0 && keeper) {
-                release = await keeper.goOn(last.id).catch(() => () => { /* a store that fails keeps nobody away */ });
-                if (!release) {
-                    await this._readAgain(() => [...this._live.keys()].every((other) => other === own)).catch(() => { /* what is here stays */ });
+                const mine = await this._right(keeper.goOn(last.id), own.signal);
+                if (mine === null) {
+                    await this._inTime(this._readAgain(() => [...this._live.keys()].every((other) => other === own)), own.signal).catch(() => { /* what is here stays */ });
                     return null;
                 }
+                // A store that fails, or keeps silent, keeps nobody away.
+                release = mine ?? null;
             }
             for (const { toolCallId, state } of calls) {
                 if (state !== 'may-have-run' || !keeper) continue;
                 // Another page may be running it this very moment: then it is that page's to end.
-                const free = await keeper.claim(last.id, toolCallId, { mayHaveRun: true, allow: false }).catch(() => () => { /* a store that fails keeps nobody away */ });
-                if (!free) return null;
-                free();
+                const free = await this._right(keeper.claim(last.id, toolCallId, { mayHaveRun: true, allow: false }), own.signal);
+                if (free === null) return null;
+                free?.();
             }
-            const { byId } = await this._filesOfQuestion(messages, last);
+            const { byId } = await this._filesOfQuestion(messages, last, own.signal);
             if (own.signal.aborted) return null;
             this._store.leftOpen?.delete(last.id);
             for (const c of calls) if (c.state !== 'queued') this._reopened.set(c.toolCallId, c);
@@ -922,11 +935,11 @@ export class ChatSession {
         return { messageId: last.id };
     }
 
-    /** The files of the question a reply answers, to go again with it. One that cannot be read is left out: the reply goes on. */
-    private async _filesOfQuestion(messages: readonly AparteMessage[], reply: AparteMessage): Promise<Pick<Resent, 'byId'>> {
+    /** The files of the question a reply answers, to go again with it. One that cannot be read, or not in time, is left out: the reply goes on. */
+    private async _filesOfQuestion(messages: readonly AparteMessage[], reply: AparteMessage, signal: AbortSignal): Promise<Pick<Resent, 'byId'>> {
         const asked = messages.slice(0, messages.indexOf(reply)).reverse().find((m) => m.role === 'user');
         try {
-            return await this._prompt.resend(asked);
+            return await soon(this._prompt.resend(asked), signal) ?? {};
         } catch (error: unknown) {
             this._ports.warn('[aparte] The files of the question could not be read again.', error);
             return {};
@@ -1394,7 +1407,7 @@ export class ChatSession {
             for (const toolCallId of [...this._claims.keys()]) this._settleClaim(toolCallId);
             this._changed();
             this._agentNames.delete(messageId);
-            if (this._store.getMessage(messageId)?.status !== 'error') this._begun.delete(messageId);
+            if (this._store.getMessage(messageId)?.status !== 'error') { this._begun.delete(messageId); this._before.delete(messageId); }
             // Not under a message sent meanwhile: its reply would be written nowhere.
             if (this._lost.delete(messageId)) await this._inTime(this._readAgain(() => [...this._live.keys()].every((other) => other === own)), own.signal).catch(() => { /* the store failed: what is here stays */ });
             if (this._unanswered.delete(messageId)) void this._seeWhoAnswered(messageId);
@@ -1692,10 +1705,18 @@ export class ChatSession {
             });
     }
 
+    /** By reply: those to the same question that a Retry asked again, one after the other, before it. */
+    private readonly _before = new Map<string, readonly AparteMessage[]>();
     /** By reply: where the step being written began in its segments. `null`: the last one ended, and none began since. */
     private readonly _begun = new Map<string, number | null>();
     /** By call: those a closed page left open, asked about again here. */
     private readonly _reopened = new Map<string, LeftOpenCall>();
+    /** A right asked of the store. `null`: another page has it. `undefined`: the store failed, or kept silent; the right it gives later is given back. */
+    private async _right(asked: Promise<(() => void) | null>, signal: AbortSignal): Promise<(() => void) | null | undefined> {
+        const given = await this._inTime(asked, signal).catch(() => undefined);
+        if (given === undefined) void asked.then((late) => late?.(), () => { /* it failed: nothing to give back */ });
+        return given;
+    }
     /** By call: what was taken to act on it, given back once its end is written. */
     private readonly _claims = new Map<string, () => void>();
     /** The calls this page is taking, while the store has not answered. */
@@ -2208,7 +2229,9 @@ export class ChatSession {
      */
     private _resumeMessages(messageId: string, sent: AparteChatMessage[]): AparteChatMessage[] {
         const reply = this._store.getMessages().find((m) => m.id === messageId);
-        return [...sent, ...(reply ? wireTurns(reply, segmentsToWireText, { openDeferred: true, goesOn: true }) : [])];
+        const own = reply ? wireTurns(reply, segmentsToWireText, { openDeferred: true, goesOn: true }) : [];
+        // Its calls keep the ids of its rows, which a server's ticket names too: an earlier reply's give way.
+        return [...ownIds(sent, own.flatMap((m) => (m.toolCalls ?? []).map((call) => call.id))), ...own];
     }
 
     /**

@@ -90,7 +90,7 @@ describe('a name core does not draw', () => {
         bubble.setAttribute('message-id', 'm1');
         bubble.setAttribute('data-role', 'assistant');
         document.body.appendChild(bubble);
-        expect(bubble.querySelector('.aparte-action-custom')?.innerHTML).toBe(SHARE);
+        expect(bubble.querySelector('.aparte-action-custom svg[data-icon="share"]')).not.toBeNull();
     });
 
     it("reaches a bubble action from the app's own provider too", () => {
@@ -99,7 +99,7 @@ describe('a name core does not draw', () => {
         const bubble = document.createElement('aparte-chat-bubble');
         bubble.setAttribute('message-id', 'm1');
         document.body.appendChild(bubble);
-        expect(bubble.querySelector('.aparte-action-custom')?.innerHTML).toBe(SHARE);
+        expect(bubble.querySelector('.aparte-action-custom svg[data-icon="share"]')).not.toBeNull();
     });
 
     it('reaches <aparte-composer-action icon> and <aparte-icon name>', () => {

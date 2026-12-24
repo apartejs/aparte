@@ -129,8 +129,8 @@ export class TurnPrompt {
     again(
         messages: AparteMessage[],
         resent?: ReadonlyMap<string, readonly AparteContentPart[]>,
-        /** The reply asked again, when it failed: what it was refused for is not sent again whole. */
-        failed?: AparteMessage,
+        /** The replies that failed, when it is asked again: what they were refused for is not sent again whole. */
+        failed?: readonly AparteMessage[],
     ): AparteChatMessage[] {
         const { summary, messages: kept } = historyFromCheckpoint(messages);
         return [...this._summary(summary), ...wireMessages(kept, resent, failed)];

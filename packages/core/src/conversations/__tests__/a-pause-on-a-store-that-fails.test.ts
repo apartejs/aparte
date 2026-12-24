@@ -177,6 +177,32 @@ describe('the store', () => {
     });
 });
 
+describe('a page opened again on what may have run already, the store silent from there', () => {
+    it.each(['a call allowed before', 'a reply that failed after its tools'])('%s: a Stop is heard, and the chat is not held for ever', async (which) => {
+        const disk = new Disk(), sent: string[] = [];
+        const use: AparteStreamEvent = { type: 'tool_use', id: 'c1', name: 'mail', input: {} } as AparteStreamEvent;
+        const allowed = which.startsWith('a call');
+        const first = await openPage(disk, [[use], () => { throw new TypeError('Failed to fetch'); }], { maxRetries: 0, tools: mail(sent, allowed ? () => never : async () => {}, { needsApproval: allowed }) });
+        void first.session.send('mail them');
+        if (allowed) {
+            await first.until((now) => now.waiting.length === 1);
+            await first.session.answer('c1', { action: 'accept' });
+            await vi.waitFor(() => expect(sent).toHaveLength(1));
+        } else await first.until((now) => now.status === 'idle' && first.session.getMessages().at(-1)?.status === 'error');
+        await settle(20);
+        const id = idOf(first);
+        first.close();
+        const again = await openPage(disk, [[says('ok')]], { tools: mail(sent, async () => {}, { needsApproval: allowed }), link: { id } });
+        disk.mute = true;
+        await again.link.ready;
+        if (!allowed) void again.session.continue(again.session.getMessages().at(-1)!.id);
+        await settle(20);
+        again.session.stop();
+        await settle(20);
+        expect(again.session.getSnapshot().status).toBe('idle');
+    });
+});
+
 describe('the page is killed once the answers have left', () => {
     /** The server is at work on the answers, and says nothing yet. */
     async function killed(...calls: Paused[]) {
@@ -250,6 +276,43 @@ describe('an agent', () => {
         }
         const last = await openPage(disk, [], { ...agent(finish), tools, link: { id } });
         await last.until((now) => now.waiting.length === 1);
+    });
+
+    it('whose sub-agent asked for a tool that needs a yes: two tabs that say it run it once', async () => {
+        const disk = new Disk(), sent: string[] = [];
+        const tools = mail(sent, async () => {}, { needsApproval: true });
+        const first = await openPage(disk, [], { ...agent(pause(['x1', 'mail', 'external', 'agent-1']), finish), tools });
+        void first.session.send('ask them');
+        await first.until((now) => now.waiting.length === 1);
+        await first.link.save();
+        const second = await openPage(disk, [], { ...agent(finish), tools, link: { id: idOf(first) } });
+        await second.until((now) => now.waiting.length === 1);
+        await first.session.answer('x1', { action: 'accept' });
+        await first.until((now) => now.status === 'idle');
+        await first.link.save();
+        await second.session.answer('x1', { action: 'accept' });
+        await settle(40);
+        expect(sent).toEqual(['x1']);
+    });
+
+    it('is not answered by a Stop given while the answers were written down: what ran is told, and what was allowed never left', async () => {
+        const disk = new Disk(), sent: string[] = [];
+        const { streamRunner, runs } = agent(hello, pause(['c1', 'mail', 'external'], ['c2', 'pay', 'approval']), finish);
+        const page = await openPage(disk, [], { streamRunner, tools: mail(sent) });
+        await page.session.send('hi');
+        void page.session.send('mail them, then pay');
+        await page.until((now) => now.waiting.length === 1);
+        await page.link.save();
+        // Taken at once, and the store is slow from the write that says that the answers leave.
+        void page.session.answer('c2', { action: 'accept' });
+        disk.slow = 80;
+        await vi.waitFor(() => expect(row(page, 'c2').deferred).toBeUndefined(), { interval: 1 });
+        page.session.stop();
+        await page.until((now) => now.status === 'idle');
+        expect(runs).toHaveLength(2);
+        disk.slow = 0;
+        await page.session.send('and?');
+        expect(runs.at(-1)!.baseRequest.messages.filter((m) => m.role === 'tool').map((m) => m.content)).toEqual(['sent', STOPPED_TOOL_TEXT]);
     });
 
     it('whose sub-agent asked for a tool of the page, at work in another tab: that tab answers, alone', async () => {

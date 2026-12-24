@@ -4,6 +4,7 @@ import { presenceOn } from '../../utils/presence.js';
 import { activeElementIn, eventOrigin } from '../../utils/event-target.js';
 import { inRenderedContent } from '../../utils/rendered-content.js';
 import { deferHydrationOf } from '../../interop/defer-hydration.js';
+import { answersEscape, isComposing, mustAnswerFirst } from '../../utils/escape-key.js';
 
 /** Detail of `aparte-launcher-toggle`: the state just entered. */
 export interface AparteLauncherToggleDetail {
@@ -251,6 +252,7 @@ export class AparteLauncher extends HTMLElement {
         }
         this.addEventListener('click', this._onClick);
         this.addEventListener('keydown', this._onKeydown);
+        answersEscape(this, (e) => mustAnswerFirst(e, this) && this._escape(e));
         window.addEventListener('aparte-config-change', this._onConfigChange);
         this._watchBreakpoint();
         this._lastOpen = this.open;
@@ -735,6 +737,16 @@ export class AparteLauncher extends HTMLElement {
         return this.querySelector('aparte-sidebar[data-drawer]:not([collapsed])') !== null;
     }
 
+    private _escape(e: KeyboardEvent): boolean {
+        if (!this.open || this._inModalDialog(e) || this._drawerOpen()) return false;
+        // Maximized, Escape brings the card back first, the way it leaves a full screen: a
+        // way out that needs no control on the page — a restore button may be gone with the
+        // header, or never drawn. Under the breakpoint there is nothing to bring back.
+        if (this.maximized && !this.sheet) this.maximized = false;
+        else this.close();
+        return true;
+    }
+
     private _onKeydown = (e: KeyboardEvent): void => {
         if (!this.open) return;
         if (e.key === 'Escape') {
@@ -746,14 +758,9 @@ export class AparteLauncher extends HTMLElement {
             // A drawer open in the card is the one layer that answers from the DOCUMENT, after
             // this handler, since the focus may be anywhere in the card: it is left the key, or
             // the chat closed with its list of conversations.
-            if (e.defaultPrevented || e.isComposing || e.keyCode === 229 || this._inModalDialog(e) || this._drawerOpen()) return;
+            if (e.defaultPrevented || isComposing(e) || !this._escape(e)) return;
             e.preventDefault();
             e.stopPropagation();
-            // Maximized, Escape brings the card back first, the way it leaves a full screen: a
-            // way out that needs no control on the page — a restore button may be gone with the
-            // header, or never drawn. Under the breakpoint there is nothing to bring back.
-            if (this.maximized && !this.sheet) this.maximized = false;
-            else this.close();
             return;
         }
         // A chat that covers the page keeps Tab inside it: from the last control back to the

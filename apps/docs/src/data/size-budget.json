@@ -1,22 +1,22 @@
 {
     "@aparte/angular": {
-        "js": 42496,
+        "js": 44288,
         "css": 0
     },
     "@aparte/core": {
-        "js": 379904,
-        "css": 27648
+        "js": 396288,
+        "css": 28160
     },
     "@aparte/docs-mcp": {
         "js": 4096,
         "css": 0
     },
     "@aparte/engine": {
-        "js": 10496,
+        "js": 11008,
         "css": 0
     },
     "@aparte/locales": {
-        "js": 30464,
+        "js": 24320,
         "css": 0
     },
     "@aparte/plugin-a2ui": {
@@ -24,55 +24,55 @@
         "css": 0
     },
     "@aparte/plugin-approval": {
-        "js": 3840,
+        "js": 3328,
         "css": 0
     },
     "@aparte/plugin-artifacts": {
-        "js": 28160,
+        "js": 26112,
         "css": 0
     },
     "@aparte/plugin-ask-user": {
-        "js": 7680,
+        "js": 7168,
         "css": 0
     },
     "@aparte/plugin-cards": {
-        "js": 193280,
+        "js": 186624,
         "css": 0
     },
     "@aparte/plugin-chartjs": {
-        "js": 12288,
+        "js": 12032,
         "css": 0
     },
     "@aparte/plugin-compaction": {
-        "js": 10496,
+        "js": 11008,
         "css": 0
     },
     "@aparte/plugin-diff": {
-        "js": 23808,
+        "js": 23296,
         "css": 0
     },
     "@aparte/plugin-echarts": {
-        "js": 13312,
+        "js": 13056,
         "css": 0
     },
     "@aparte/plugin-katex": {
-        "js": 2304,
+        "js": 2048,
         "css": 0
     },
     "@aparte/plugin-marked": {
-        "js": 5120,
+        "js": 4608,
         "css": 0
     },
     "@aparte/plugin-mermaid": {
-        "js": 6400,
+        "js": 6144,
         "css": 0
     },
     "@aparte/plugin-model-selector": {
-        "js": 14838,
+        "js": 12032,
         "css": 0
     },
     "@aparte/plugin-shiki": {
-        "js": 2048,
+        "js": 1792,
         "css": 0
     },
     "@aparte/plugin-storage-idb": {
@@ -84,7 +84,7 @@
         "css": 0
     },
     "@aparte/plugin-subagents": {
-        "js": 20480,
+        "js": 21504,
         "css": 0
     },
     "@aparte/plugin-titler": {
@@ -92,15 +92,15 @@
         "css": 0
     },
     "@aparte/plugin-triggers": {
-        "js": 10240,
+        "js": 9984,
         "css": 0
     },
     "@aparte/provider-ai-sdk": {
-        "js": 4864,
+        "js": 5120,
         "css": 0
     },
     "@aparte/provider-openai-compat": {
-        "js": 10752,
+        "js": 11264,
         "css": 0
     },
     "@aparte/provider-scenario": {
@@ -108,15 +108,15 @@
         "css": 0
     },
     "@aparte/provider-transformers": {
-        "js": 11008,
+        "js": 9728,
         "css": 0
     },
     "@aparte/react": {
-        "js": 11264,
+        "js": 11520,
         "css": 0
     },
     "@aparte/runner-ag-ui": {
-        "js": 15104,
+        "js": 15360,
         "css": 0
     },
     "@aparte/runner-n8n": {
@@ -124,7 +124,7 @@
         "css": 0
     },
     "@aparte/svelte": {
-        "js": 6400,
+        "js": 6656,
         "css": 0
     },
     "@aparte/vue": {

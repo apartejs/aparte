@@ -15,6 +15,7 @@ import type { AparteApprovalAnswer, AparteElicitationRequest, AparteElicitationR
 import type { AparteWaitingAnswer, AparteWaitingApproval, ChatWaits } from '../session/chat-waits.js';
 import type { AparteToolCallSegment } from '../types/segments.js';
 import type { AparteTurnContext } from '../types/tools.js';
+import { showHidden } from '../utils/hidden-text.js';
 import { describeToolInput } from '../utils/tool-input.js';
 import { toolNameOf, toolTargetOf } from '../utils/tool-line.js';
 
@@ -44,7 +45,7 @@ function previewOf({ id, name, input }: AparteWaitingApproval, chat: AparteConfi
  */
 function approvalRequest(item: AparteWaitingApproval, words: AparteConfig, chat: AparteConfig): AparteElicitationRequest {
     // Who asks, when it is a sub-agent with a name: an id is not a word for a person.
-    const agentName = item.agent?.name?.trim();
+    const agentName = showHidden(item.agent?.name?.trim() ?? '');
     const input = item.input as Record<string, unknown>;
     const preview = previewOf(item, chat);
     return {

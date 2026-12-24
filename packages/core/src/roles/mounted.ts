@@ -25,9 +25,11 @@ class Level {
     private side: 'ltr' | 'rtl' | null = null;
     /** Components that live in it: the last one takes the layer away. */
     users = 0;
-    constructor(private readonly root: Element) {}
+    constructor(public root: Element) {}
 
     get dir(): 'ltr' | 'rtl' { return this.side ??= getComputedStyle(this.root).direction === 'rtl' ? 'rtl' : 'ltr'; }
+    /** Read again at the next drawing: a page may change its reading direction. */
+    turn(): void { this.side = null; }
     get made(): HTMLElement | null { return this.el; }
     get layer(): HTMLElement {
         if (!this.el) {
@@ -56,9 +58,17 @@ class Level {
         if (el?.isConnected && 'showPopover' in el && el.matches(':popover-open')) el.hidePopover();
         this.show();
     }
-    leave(): void { if (--this.users === 0) { this.el?.remove(); this.el = null; levels.delete(this.root); } }
+    leave(): void { if (--this.users === 0) { this.el?.remove(); this.el = null; this.out(); } }
+    private out(): void { if (levels.get(this.root) === this) levels.delete(this.root); }
+    /** What holds it is another element now. The layer stays the same one: a kit may have kept it. */
+    move(root: Element): void {
+        this.out();
+        this.root = root;
+        this.side = null;
+        if (!levels.has(root)) levels.set(root, this);
+    }
 
-    static of(box: Element, owner: Element): Level {
+    static rootOf(box: Element, owner: Element): Element {
         let root: Element | null = null;
         // The content of a dialog, or the nearest chat; for a list or a launcher, the outermost of
         // our elements. Never out of a shadow root: a kit's sheet is in it.
@@ -66,7 +76,10 @@ class Level {
             if (at.matches('aparte-chat, [data-aparte-chat], [data-aparte-host]') || (at as Placed)[ORIGIN]) { root = at; break; }
             if (at.localName.startsWith('aparte-')) root = at;
         }
-        root ??= owner === box ? box.parentElement ?? box : owner;
+        return root ?? (owner === box ? box.parentElement ?? box : owner);
+    }
+    static of(box: Element, owner: Element): Level {
+        const root = Level.rootOf(box, owner);
         let level = levels.get(root);
         if (!level) levels.set(root, (level = new Level(root)));
         return level;
@@ -133,10 +146,12 @@ function pump(): void {
     const again = (): number => requestAnimationFrame(() => { pumping = false; pump(); });
     const roots = new Set([...queue].map((m) => scrollerOf(m.watched!)).filter((r) => r?.isConnected) as Element[]);
     for (const root of roots) if (![...shown].some((m) => root.contains(m.host.box))) still.delete(root);
-    if ([...roots].some((r) => !holdsStill(r))) { again(); return; }
+    // Each thread is looked at in each frame, and waits for itself alone.
+    const moving = new Set<Element | null>([...roots].filter((r) => !holdsStill(r)));
+    const calm = [...queue].filter((m) => !moving.has(scrollerOf(m.watched!)));
     const middle = innerHeight / 2;
-    const far = new Map([...queue].map((m) => { const r = m.watched!.getBoundingClientRect(); return [m, Math.max(r.top - middle, middle - r.bottom, 0)]; }));
-    for (const m of [...queue].sort((a, b) => far.get(a)! - far.get(b)!).slice(0, MOUNTS_PER_FRAME)) m.now();
+    const far = new Map(calm.map((m) => { const r = m.watched!.getBoundingClientRect(); return [m, Math.max(r.top - middle, middle - r.bottom, 0)]; }));
+    for (const m of calm.sort((a, b) => far.get(a)! - far.get(b)!).slice(0, MOUNTS_PER_FRAME)) m.now();
     again();
 }
 
@@ -167,19 +182,28 @@ class Mounted implements Drawing {
     private far: ReturnType<typeof setTimeout> | null = null;
     /** A choice made in it is acting (`slot.picked`). */
     private acting = false;
+    private cutting = false;
+    private over = false;
 
     constructor(readonly host: RoleHost, private readonly how: RoleMount<Role>, private readonly kit: AparteKit) {}
 
     get mounted(): boolean { return this.slot !== null; }
     get layer(): HTMLElement | null { return this.level?.made ?? null; }
+    /** Where what it opens floats. If its element was moved out of what held the layer, and nothing of ours is left there, the layer follows. */
+    private get here(): Level {
+        const level = this.level!;
+        const { box, owner } = this.host;
+        const { root } = level;
+        if (box.isConnected && !root.contains(box) && !(root.isConnected && [...shown].some((m) => m.level === level && root.contains(m.host.box)))) level.move(Level.rootOf(box, owner));
+        return level;
+    }
 
     start(): void {
         page.moved.add(cameOrLeft);
         if (this.host.box.isConnected) this.approach(); else offPage.add(this);
     }
     arrived(): void {
-        if (!this.host.box.isConnected) return;
-        offPage.delete(this);
+        if (!this.host.box.isConnected || !offPage.delete(this)) return;
         if (this.host.kitMoved) { this.host.undraw(); this.host.draw(); } else this.approach();
     }
     /** At once, but in a thread or in the list of conversations: there, once it is near the screen. */
@@ -189,7 +213,7 @@ class Mounted implements Drawing {
         // The message, not the box: the browser skips the inside of a message far away.
         const el = (this.watched = waits ? box.closest('aparte-chat-bubble') ?? box : null);
         if (!el || busy) this.now(); else box.classList.add(WAITS);
-        if (!el) return;
+        if (!el || this.over) return; // or it failed, and the browser's element is there
         const set = watched.get(el) ?? new Set();
         watched.set(el, set.add(this));
         this.watcher = watcherFor(scrollerOf(el));
@@ -231,12 +255,13 @@ class Mounted implements Drawing {
         let broken: { error: unknown } | null = null;
         let mounting = true;
         const mine = (): boolean => this.slot === slot;
+        const here = (): Level => (mine() ? this.here : level);
         const acting = (): boolean => this.acting;
         const slot: RoleSlot = (this.slot = {
             role: host.kind.role,
             // One that was taken down and draws once more has nowhere to float.
-            get layer() { return mine() ? level.layer : box.ownerDocument.createElement('div'); },
-            get dir() { return level.dir; },
+            get layer() { return mine() ? here().layer : box.ownerDocument.createElement('div'); },
+            get dir() { return here().dir; },
             get parent() { return parentOf(box); },
             get outlet() { return outletOf(box, kit); },
             get picked() { return acting(); },
@@ -259,23 +284,34 @@ class Mounted implements Drawing {
         // Waiting far from the screen, and something of it opens: the person is to see it now.
         if (!this.view) { if (this.host.open) this.now(); return; }
         this.ready = false;
+        this.level!.turn();
         try { this.view.update(props); } catch (error) { this.host.failed(error); }
     }
     surface(what: 'open' | 'picked' | 'acted' | 'closed'): void {
         this.acting = what === 'picked';
-        if (what === 'open') { if (this.slot) this.level!.raise(); return; }
+        if (what === 'open') { if (this.slot) this.here.raise(); return; }
         if (what === 'acted') return;
         this.layer?.toggleAttribute('data-aparte-picked', what === 'picked');
         if (what === 'closed') this.checkFar();
     }
     /**
      * A choice was made in it: it leaves at once, so what is typed next goes where the choice led.
-     * The stylesheet cuts what a kit animates with CSS, whenever it starts; this, what it has
-     * started by the time it is drawn, a script's animations included.
+     * Its exit is ended as soon as it starts, at each frame until it has closed: by a stylesheet or
+     * by a script, in the page or in the shadow root of a component.
      */
     private cut(): void {
-        if (!this.layer?.hasAttribute('data-aparte-picked')) return;
-        for (const a of this.layer.getAnimations({ subtree: true })) if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish();
+        // jsdom, where an app tests its kit, has no animation to end.
+        if (!this.layer?.hasAttribute('data-aparte-picked') || !this.layer.getAnimations) return;
+        const end = (root: Element | ShadowRoot): void => {
+            const all = root instanceof Element ? root.getAnimations({ subtree: true }) : root.getAnimations();
+            for (const a of all) if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish();
+            for (const el of root.querySelectorAll('*')) if (el.shadowRoot) end(el.shadowRoot);
+        };
+        end(this.layer);
+        if (!this.cutting) {
+            this.cutting = true;
+            requestAnimationFrame(() => { this.cutting = false; this.cut(); });
+        }
     }
     private takeDown(): void {
         const { view } = this;
@@ -293,6 +329,7 @@ class Mounted implements Drawing {
     }
     rest(): void { this.takeDown(); offPage.add(this); }
     destroy(): void {
+        this.over = true;
         this.takeDown();
         offPage.delete(this);
         queue.delete(this);
