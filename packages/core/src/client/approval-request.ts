@@ -14,7 +14,7 @@ import { resolveConfig } from '../config/config-context.js';
 import type { AparteApprovalAnswer, AparteElicitationRequest, AparteElicitationResult } from '../elicitation/types.js';
 import type { AparteWaitingAnswer, AparteWaitingApproval, ChatWaits } from '../session/chat-waits.js';
 import type { AparteToolCallSegment } from '../types/segments.js';
-import type { AparteTurnContext } from '../types/tools.js';
+import type { AparteApprovalScope, AparteTurnContext } from '../types/tools.js';
 import { showHidden } from '../utils/hidden-text.js';
 import { describeToolInput } from '../utils/tool-input.js';
 import { toolNameOf, toolTargetOf } from '../utils/tool-line.js';
@@ -33,6 +33,9 @@ function previewOf({ id, name, input }: AparteWaitingApproval, chat: AparteConfi
         return undefined;
     }
 }
+
+/** A wider yes among the panel's options: no id an app chose reads as a plain yes or no. */
+const scopeOption = ({ id }: AparteApprovalScope): string => `allow:${id}`;
 
 /**
  * The tool NAME is the question and its ARGUMENTS are the body, because the arguments are what is
@@ -82,6 +85,10 @@ function approvalRequest(item: AparteWaitingApproval, words: AparteConfig, chat:
         // switch while the request is open, which a resolved string cannot.
         options: [
             { value: 'allow', label: () => words.getLocale().approveTool ?? 'Approve', tone: 'affirm' },
+            ...(item.scopes ?? []).map((scope) => ({
+                value: scopeOption(scope), label: scope.label, tone: 'affirm' as const,
+                ...(scope.description ? { description: scope.description } : {}),
+            })),
             { value: 'deny', label: () => words.getLocale().rejectTool ?? 'Reject', tone: 'deny' },
         ],
         ...(preview !== undefined ? { preview } : {}),
@@ -89,7 +96,7 @@ function approvalRequest(item: AparteWaitingApproval, words: AparteConfig, chat:
 }
 
 /** What the panel says of an approval, as an answer to it. */
-function approvalAnswer(answer: AparteElicitationResult): AparteWaitingAnswer {
+function approvalAnswer(answer: AparteElicitationResult, { scopes = [] }: AparteWaitingApproval): AparteWaitingAnswer {
     // `decline` is the corner escape, which for a decision means "not this": the
     // safe reading of an unanswered approval is never "go ahead".
     if (answer.action !== 'accept') return { action: 'decline' };
@@ -98,6 +105,8 @@ function approvalAnswer(answer: AparteElicitationResult): AparteWaitingAnswer {
     // the instruction alone denies. An option decides on its own.
     const reason = content?.instruction?.trim();
     if (reason) return { action: 'decline', reason };
+    const scope = scopes.find((s) => scopeOption(s) === content?.option);
+    if (scope) return { action: 'accept', scope: scope.id };
     return content?.option === 'allow' ? { action: 'accept' } : { action: 'decline' };
 }
 
@@ -115,6 +124,6 @@ export function askOnPage(waits: ChatWaits, target: HTMLElement, words: AparteCo
             // Which turn asks: a presenter of the app's own files the request under it.
             messageId: item.messageId,
             ...(conversationId ? { conversationId } : {}),
-        }).then(approvalAnswer);
+        }).then((answer) => approvalAnswer(answer, item));
     });
 }
