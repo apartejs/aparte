@@ -45,7 +45,7 @@ chat.addEventListener('aparte-send', async (event) => {
 import { useCallback } from 'react';
 import { AparteChat, useAparteChat } from '@aparte/react';
 import { uuid } from '@aparte/core';
-import '@aparte/core/styles.css';
+import '@aparte/kit/styles.css';
 
 export function Chat() {
   const chat = useAparteChat();
@@ -69,7 +69,7 @@ export function Chat() {
 <script setup lang="ts">
 import { AparteChat, useAparteChat } from '@aparte/vue';
 import { uuid } from '@aparte/core';
-import '@aparte/core/styles.css';
+import '@aparte/kit/styles.css';
 
 const chat = useAparteChat();
 
@@ -92,7 +92,7 @@ async function onMessageSent(event: { content: string }) {
 <script lang="ts">
   import { AparteChat, type AparteChatImperativeApi } from '@aparte/svelte';
   import { uuid } from '@aparte/core';
-  import '@aparte/core/styles.css';
+  import '@aparte/kit/styles.css';
 
   let chat = $state<AparteChatImperativeApi>();
 

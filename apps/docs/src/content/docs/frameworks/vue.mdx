@@ -18,7 +18,7 @@ Tested in CI with Vue {T.vue}: in the example a browser drives, and in a Nuxt {T
 ## Install
 
 ```bash
-npm install @aparte/vue @aparte/core
+npm install @aparte/vue @aparte/core @aparte/kit
 npm install @aparte/provider-scenario   # a scripted model, to stream with no key
 ```
 
@@ -49,7 +49,7 @@ import { createApp } from 'vue';
 import { aparteGlobalConfig } from '@aparte/core';
 import { createScenarioProvider } from '@aparte/provider-scenario';
 import { showcase } from '@aparte/provider-scenario/showcase';
-import '@aparte/core/styles.css';
+import '@aparte/kit/styles.css';
 import App from './App.vue';
 
 aparteGlobalConfig.registerAIProvider(createScenarioProvider({ scenarios: showcase }));

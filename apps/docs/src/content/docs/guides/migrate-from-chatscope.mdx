@@ -19,7 +19,7 @@ You can move in two steps: change the view and keep your own backend call, then 
 
 ```bash
 npm uninstall @chatscope/chat-ui-kit-react @chatscope/chat-ui-kit-styles
-npm install @aparte/react @aparte/core
+npm install @aparte/react @aparte/core @aparte/kit
 ```
 
 ## Change the view, keep your backend call
@@ -66,7 +66,7 @@ With aparté, the person's message is added for you and the waiting dots show un
 import { useCallback } from 'react';
 import { uuid } from '@aparte/core';
 import { AparteChat, useAparteChat } from '@aparte/react';
-import '@aparte/core/styles.css';
+import '@aparte/kit/styles.css';
 
 async function* reply(text: string) {
   yield await askMyServer(text);
@@ -120,7 +120,7 @@ export function Chat() {
 
 ## Styles
 
-`@chatscope/chat-ui-kit-styles` is replaced by `@aparte/core/styles.css`. Where you set Sass variables,
+`@chatscope/chat-ui-kit-styles` is replaced by `@aparte/kit/styles.css`. Where you set Sass variables,
 set CSS variables instead ([Theme](/guides/theming/)):
 
 ```css
@@ -155,7 +155,7 @@ If you have no loop worth keeping, remove `onMessageSent` and start a client. Re
 
 ```tsx
 import { AparteChat, useAparteClient } from '@aparte/react';
-import '@aparte/core/styles.css';
+import '@aparte/kit/styles.css';
 
 export function Chat() {
   useAparteClient();

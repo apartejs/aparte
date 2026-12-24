@@ -320,7 +320,7 @@ against it:
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
-const sheet = readFileSync(createRequire(import.meta.url).resolve('@aparte/core/styles.css'), 'utf8');
+const sheet = readFileSync(createRequire(import.meta.url).resolve('@aparte/kit/styles.css'), 'utf8');
 const known = new Set(sheet.match(/--aparte-[\w-]+/g));
 let bad = 0;
 for (const file of process.argv.slice(2)) {
@@ -336,7 +336,7 @@ your own reads better under a prefix of your own.
 
 ## Inside a shadow root of your own
 
-Load `@aparte/core/styles.css` inside the shadow root — a `<link>` in it, or
+Load `@aparte/kit/styles.css` inside the shadow root — a `<link>` in it, or
 `adoptedStyleSheets` — since a document's stylesheet does not cross into it. The stylesheet
 declares its tokens on `:host` as well as `:root`, so the chat themes the same way: set the
 variables on the host or on any element inside, and put `data-aparte-theme` on the host itself,
@@ -352,7 +352,7 @@ the code itself, a light and dark pair reads them from its sheet.
 
 A sandboxed `<iframe>` does not see the page's stylesheets, so it needs the sheet as text or as a
 URL. The sheet is one file, with no `@import` and no `url()` to follow. In a bundled page,
-import it with your bundler's query: `import css from '@aparte/core/styles.css?inline'` in Vite,
+import it with your bundler's query: `import css from '@aparte/kit/styles.css?inline'` in Vite,
 or `?url` for a URL to put in the frame's `<link>`. In Node (a server, or an Electron main process,
 whose build keeps packages external, so a `?raw` import stays an import and fails), resolve the
 package's own export:
@@ -361,7 +361,7 @@ package's own export:
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
-const css = readFileSync(createRequire(import.meta.url).resolve('@aparte/core/styles.css'), 'utf8');
+const css = readFileSync(createRequire(import.meta.url).resolve('@aparte/kit/styles.css'), 'utf8');
 ```
 
 The frame follows a theme the same way a page does: `data-aparte-theme` on its root, set when your

@@ -18,7 +18,7 @@ Tested in CI with React {T.react}: in the example a browser drives, and in a Nex
 ## Install
 
 ```bash
-npm install @aparte/react @aparte/core
+npm install @aparte/react @aparte/core @aparte/kit
 npm install @aparte/provider-scenario   # a scripted model, to stream with no key
 ```
 
@@ -31,7 +31,7 @@ import { aparteGlobalConfig } from '@aparte/core';
 import { createScenarioProvider } from '@aparte/provider-scenario';
 import { showcase } from '@aparte/provider-scenario/showcase';
 import { AparteChat, useAparteClient } from '@aparte/react';
-import '@aparte/core/styles.css';
+import '@aparte/kit/styles.css';
 
 aparteGlobalConfig.registerAIProvider(createScenarioProvider({ scenarios: showcase }));
 

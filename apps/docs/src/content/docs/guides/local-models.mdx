@@ -14,7 +14,7 @@ import { Tabs, TabItem } from '../../../components/content/tabs';
 ## Start the server and wire the chat
 
 ```bash
-npm install @aparte/core @aparte/provider-openai-compat
+npm install @aparte/core @aparte/kit @aparte/provider-openai-compat
 ```
 
 <Tabs syncKey="local-server">
@@ -28,7 +28,7 @@ ollama pull llama3.2               # in a second terminal
 ```ts
 import { aparteGlobalConfig, AparteClient } from '@aparte/core';
 import { createOpenAICompatProvider, presets } from '@aparte/provider-openai-compat';
-import '@aparte/core/styles.css';
+import '@aparte/kit/styles.css';
 
 aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider(presets.OLLAMA));   // http://localhost:11434/v1
 aparteGlobalConfig.setModelConfig({ defaultProvider: 'ollama', defaultModel: 'llama3.2:latest' });
@@ -43,7 +43,7 @@ Load a model, start the server in the Developer tab, and turn on **Enable CORS**
 ```ts
 import { aparteGlobalConfig, AparteClient } from '@aparte/core';
 import { createOpenAICompatProvider, presets } from '@aparte/provider-openai-compat';
-import '@aparte/core/styles.css';
+import '@aparte/kit/styles.css';
 
 aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider(presets.LMSTUDIO));   // http://localhost:1234/v1
 aparteGlobalConfig.setModelConfig({ defaultProvider: 'lmstudio', defaultModel: 'qwen2.5-7b-instruct' });   // the id LM Studio shows
@@ -60,7 +60,7 @@ llama-server -m ./models/qwen2.5-7b-instruct-q4_k_m.gguf
 ```ts
 import { aparteGlobalConfig, AparteClient } from '@aparte/core';
 import { createOpenAICompatProvider, presets } from '@aparte/provider-openai-compat';
-import '@aparte/core/styles.css';
+import '@aparte/kit/styles.css';
 
 aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider(presets.LLAMACPP));   // http://localhost:8080/v1
 aparteGlobalConfig.setModelConfig({ defaultProvider: 'llamacpp', defaultModel: 'default' });   // it answers with the model it loaded

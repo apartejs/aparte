@@ -132,7 +132,7 @@ In React, Vue, Svelte and Angular it is the chat component's `className` or `cla
 
 <script type="module">
   import '@aparte/core';
-  import '@aparte/core/styles.css';
+  import '@aparte/kit/styles.css';
 
   const split = document.getElementById('workspace');
   const saved = localStorage.getItem('split-position');
@@ -416,7 +416,7 @@ header is what closes it on a wide one. None of it needs script. A split goes in
 way as a chat. Settings belong in the kit's [dialog](/components/dialog/), and where the
 conversations come from is [Save conversations](/guides/conversation-persistence/).
 
-When the shell is static HTML, link `@aparte/core/styles.css` from the `<head>` so it never paints
+When the shell is static HTML, link `@aparte/kit/styles.css` from the `<head>` so it never paints
 bare — [Register the components](/guides/getting-started/#register-the-components) shows the line.
 
 ## Next

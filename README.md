@@ -76,7 +76,7 @@ support widget, a research assistant, a shopping assistant, a travel concierge �
 ## Quick start — no framework
 
 ```bash
-npm install @aparte/core @aparte/provider-openai-compat @aparte/plugin-streaming-markdown
+npm install @aparte/core @aparte/kit @aparte/provider-openai-compat @aparte/plugin-streaming-markdown
 ```
 
 ```html
@@ -85,7 +85,7 @@ npm install @aparte/core @aparte/provider-openai-compat @aparte/plugin-streaming
 
 ```ts
 import '@aparte/core';                 // registers the <aparte-*> custom elements
-import '@aparte/core/styles.css';      // theme variables + component styles
+import '@aparte/kit/styles.css';       // aparté's look; or give the chat your own components
 import { registerDefaultRenderers, aparteGlobalConfig, AparteClient, AparteDirectTransport } from '@aparte/core';
 import { createOpenAICompatProvider, presets } from '@aparte/provider-openai-compat';
 import { setupStreamingMarkdownProvider } from '@aparte/plugin-streaming-markdown';
@@ -113,7 +113,7 @@ list of messages, your components inside tool calls — and the chat keeps its o
 there's even less to wire:
 
 ```bash
-npm install @aparte/react @aparte/core @aparte/provider-openai-compat @aparte/plugin-streaming-markdown react react-dom
+npm install @aparte/react @aparte/core @aparte/kit @aparte/provider-openai-compat @aparte/plugin-streaming-markdown react react-dom
 ```
 
 ```tsx
@@ -121,7 +121,7 @@ import { AparteChat, useAparteClient } from '@aparte/react';
 import { aparteGlobalConfig, AparteDirectTransport } from '@aparte/core';
 import { createOpenAICompatProvider, presets } from '@aparte/provider-openai-compat';
 import { setupStreamingMarkdownProvider } from '@aparte/plugin-streaming-markdown';
-import '@aparte/core/styles.css';
+import '@aparte/kit/styles.css';
 
 setupStreamingMarkdownProvider();
 aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider(presets.OPENROUTER));

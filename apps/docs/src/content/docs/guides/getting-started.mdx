@@ -25,8 +25,11 @@ Your framework's page has the same steps in its own syntax: [React](/frameworks/
 ## Install
 
 ```bash
-npm install @aparte/core @aparte/provider-scenario
+npm install @aparte/core @aparte/kit @aparte/provider-scenario
 ```
+
+`@aparte/kit` is aparté's look: its colours, its buttons, its menus and its dialogs. An app that has components of
+its own can give them to the chat instead, and leave the kit out: [Your own kit](/guides/your-own-kit/).
 
 `@aparte/provider-scenario` is a scripted model for the first reply; drop it once a real model
 answers. In TypeScript, set `moduleResolution` to `bundler`, `node16` or `nodenext`: those read
@@ -36,12 +39,12 @@ the package's `exports` map. No build step at all? See [From a CDN](#from-a-cdn)
 
 ```ts
 import '@aparte/core';
-import '@aparte/core/styles.css';
+import '@aparte/kit/styles.css';
 ```
 
-The first import defines the `<aparte-*>` elements, the second brings their styles. When your
+The first import defines the `<aparte-*>` elements, the second brings the look. When your
 page's markup is static HTML, import the styles from a stylesheet the `<head>` links instead —
-`@import '@aparte/core/styles.css';` — so the page never paints without them.
+`@import '@aparte/kit/styles.css';` — so the page never paints without them.
 
 ## Add the markup
 
@@ -156,7 +159,7 @@ shows the versions of a reply that retry keeps.
 
 ## From a CDN
 
-<Code lang="html" code={`<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@aparte/core@${CORE_VERSION}/dist/index.css">
+<Code lang="html" code={`<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@aparte/kit@${CORE_VERSION}/dist/index.css">
 <aparte-chat style="height: 32rem"></aparte-chat>
 <script type="module">
   import { aparteGlobalConfig, AparteClient }

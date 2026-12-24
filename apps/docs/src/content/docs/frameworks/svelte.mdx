@@ -18,7 +18,7 @@ Tested in CI with Svelte {T.svelte}: in the example a browser drives, and in a S
 ## Install
 
 ```bash
-npm install @aparte/svelte @aparte/core
+npm install @aparte/svelte @aparte/core @aparte/kit
 npm install @aparte/provider-scenario   # a scripted model, to stream with no key
 ```
 
@@ -42,7 +42,7 @@ An app that imports `@aparte/svelte/runes`, the name this entry had beside a Sve
 
 <script lang="ts">
   import { AparteChat, createAparteClient } from '@aparte/svelte';
-  import '@aparte/core/styles.css';
+  import '@aparte/kit/styles.css';
 
   createAparteClient();
 </script>
