@@ -3,7 +3,7 @@
  * A chat moved in its page, or put aside and taken back: its avatars are there, and it reads what changed meanwhile (a language, in
  * the settings behind another tab).
  */
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../../../index.js';
 import { AparteConfig, attachConfig } from '../../../index.js';
 import type { AparteChatViewport } from '../../viewport/aparte-chat-viewport.js';
@@ -51,6 +51,26 @@ describe('avatars a component draws (setAvatarProvider, with a cleanup)', () => 
         await tick();
         expect(avatars(v)).toEqual(['user', 'assistant']);
     });
+});
+
+it('nothing changed meanwhile: a long thread that comes back is not read again', async () => {
+    const { host, v, config } = chat(() => {});
+    const reads = vi.spyOn(config, 'getLocale');
+    v.querySelectorAll('aparte-chat-bubble').forEach((b) => { (b as HTMLElement).setAttribute('data-seen', ''); });
+    host.remove();
+    await tick();
+    reads.mockClear();
+    document.body.append(host);
+    await tick();
+    const same = reads.mock.calls.length;
+    host.remove();
+    await tick();
+    config.setLocale({ ...config.getLocale(), roleNameUser: 'Vous' } as never);
+    reads.mockClear();
+    document.body.append(host);
+    await tick();
+    expect(names(v)).toEqual(['Vous', 'Assistant']);
+    expect(same).toBeLessThan(reads.mock.calls.length / 2);
 });
 
 describe('the language is changed while the chat is put aside', () => {

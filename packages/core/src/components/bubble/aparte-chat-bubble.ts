@@ -47,7 +47,7 @@ function innerRendererThatDrew(segment: AparteSegment, el: Element): AparteToolR
 import { writeStreamedMarkdown, replaceHighlighted, drawAppend, type AparteMarkdownStreamHost } from '../../renderers/markdown-stream.js';
 import { relabelCodeLanguages } from '../../renderers/code-languages.js';
 import { relabelCitations, renderSourceList } from '../../renderers/citations.js';
-import { AparteConfig, aparteGlobalConfig, onRenderersChange, renderingVersionOf } from '../../config/aparte-config.js';
+import { AparteConfig, aparteGlobalConfig, configChanges, onRenderersChange, renderingVersionOf } from '../../config/aparte-config.js';
 import { isMountedRenderer } from '../../renderers/mounted-renderer.js';
 import { toolCallRenderer, toolRendererThatDrew } from '../../renderers/segments/tool-call.js';
 import { activityRenderer, activityRendererThatDrew } from '../../renderers/segments/activity.js';
@@ -842,8 +842,10 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
       this._updateAttachments();
       this._updateBranchPicker();
     } else if (this._leftPage) {
-      // What is drawn stays, an app's own files included: only what the config says of it is read again.
-      this._readConfigAgain();
+      // What is drawn stays, an app's own files included: only what the config says of it is read again, if it may
+      // have changed since. The avatar in any case: what its provider mounted was taken down as it left.
+      if (this._readFrom !== this._cfg || this._readAt !== configChanges()) this._readConfigAgain();
+      else this._renderAvatar();
     }
     window.addEventListener('aparte-config-change', this._onConfigChange);
     this._offRenderers ??= onRenderersChange(this._onRenderersChange);
@@ -933,6 +935,8 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     }
     this._scheduleReleaseCheck();
     this._leftPage = true;
+    this._readFrom = this._cfg;
+    this._readAt = configChanges();
     this._followersChanged(this._home);
     this._home = null;
     releaseRoles(this);
@@ -1095,7 +1099,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
   /** A whole new list, from `setSegments` or `updateMessage({ segments })`: copied in, then drawn. */
   private _replaceSegments(segments: AparteSegment[]): void {
     const next = [...segments];
-    if (this._resyncKeepingCards(next)) { this._syncSources(); return; }
+    if (this._resyncKeepingCards(next)) { this._syncSources(); this._updateWaiting(); this._updateFinishNote(); return; }
     this._segments = next;
     this._renderSegments();
   }
@@ -2902,6 +2906,9 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
   /** Where the message is, kept for when it leaves: nobody tells the ones before it otherwise. */
   private _home: Element | null = null;
   private _leftPage = false;
+  /** The config what is drawn was read from, and when. */
+  private _readFrom: AparteConfig | null = null;
+  private _readAt = -1;
 
   /** A notice, or a person who answered in the assistant's place: the messages before it are closed. */
   private _closesWhatPrecedes(): boolean {

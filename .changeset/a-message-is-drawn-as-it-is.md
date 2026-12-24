@@ -10,3 +10,4 @@
 - A stored message with a hole in its parts, or a file your own renderer no longer reads, costs that part. Under React the whole page went.
 - In Angular, a card that throws on an old result leaves its tool's name in its place. It froze the chat and the rest of the app.
 - A conversation opened while the chat is behind a tab is drawn when the chat is back. Its replies were blank.
+- Beside a card your framework draws, the waiting dots and *Continue* follow a call that was answered.
