@@ -164,7 +164,8 @@ them all, and the [engine reference](/reference/engine/) lists every field.
 
 ## When the steps run out
 
-After `maxTurns` steps, or the same step three times in a row with the same results, the loop asks
+After `maxTurns` steps, or the same step three times in a row with the same results (unless one of its
+tools has a `maxTurns` of its own), the loop asks
 the model once more, with `toolChoice: 'none'` and a note: it says what is done, what is left and
 what it is unsure of. `turn-limit-exceeded` follows its last word, then `run-done`. The note is the
 loop's own: `onHistoryAppend` is never handed it. A sub-agent still at work in the background is stopped

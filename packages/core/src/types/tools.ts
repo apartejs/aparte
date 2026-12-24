@@ -20,6 +20,10 @@ export interface AparteTool {
     /**
      * Maximum number of agentic loop turns before aborting.
      * Overrides the global `maxTurns` in AparteClientOptions for this specific tool.
+     *
+     * A tool that has one may also be asked the same thing again and again, for the same answer, until
+     * some work ends (`job_status`): without it, three times in a row is a model that repeats itself,
+     * and the reply ends there.
      */
     maxTurns?: number;
     /**

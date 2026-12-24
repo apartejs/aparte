@@ -11,7 +11,7 @@ import type { StreamApprovalResolver, StreamDeferral, StreamDeferredCall, Stream
 import { tryAgain } from '../client/try-again.js';
 import { readableToAsyncIterable } from '../client/readable.js';
 import type { AparteStreamRunEmitter, AparteStreamRunOptions } from '../client/run-events.js';
-import { attachedNote, continuationOf, goesOnAfterFailure, historySummaryOf, INTERRUPTED_TOOL_TEXT, isInFlight, isOpenDeferred, mergeAdjacentMessages, messageWireText, NOT_AGAIN_TOOL_TEXT, noToolText, segmentsToWireText, userContent, wireTurns } from '../client/wire-history.js';
+import { attachedNote, continuationOf, goesOnAfterFailure, historySummaryOf, INTERRUPTED_TOOL_TEXT, isInFlight, isOpenDeferred, mergeAdjacentMessages, messageWireText, NOT_AGAIN_TOOL_TEXT, noToolText, ownIds, segmentsToWireText, userContent, wireTurns } from '../client/wire-history.js';
 import type { AparteLogicConfig } from '../config/logic-config.js';
 import { carriesNonTextParts, estimateRequestTokens } from '../context/measure.js';
 import type { AparteChatMessage, AparteChatRequest, AparteContentPart, AparteFinishReason, AparteReasoning, AparteRequestMeta, AparteStreamEvent, AparteUsage } from '../types/chat.js';
@@ -66,6 +66,15 @@ interface AparteRunResult {
 /** How long a store may keep silent about an answer. Past it, it is one that failed: the person did answer. */
 const STORE_SILENCE_MS = 10_000;
 
+
+/** `run`, or nothing after a while, or once the person stopped waiting for it. */
+const soon = <T>(run: Promise<T>, signal: AbortSignal): Promise<T | undefined> => new Promise((resolve, reject) => {
+    const over = (): void => { clearTimeout(timer); signal.removeEventListener('abort', giveUp); };
+    const giveUp = (): void => { over(); resolve(undefined); };
+    const timer = setTimeout(giveUp, STORE_SILENCE_MS);
+    signal.addEventListener('abort', giveUp);
+    run.then((value) => { over(); resolve(value); }, (error: unknown) => { over(); reject(error); });
+});
 
 /** Above this a timer fires at once (a 32-bit delay): such a time limit, or `Infinity`, is none. */
 const MAX_TIMER_MS = 2 ** 31 - 1;
@@ -151,9 +160,12 @@ function tokensStillIn(content: string, tokens: readonly AparteMessageToken[]): 
     return kept;
 }
 
-/** The reply up to its last call: what a step that failed had begun to say is not done. */
-const stepsDone = (segments: readonly AparteSegment[], cut: boolean): readonly AparteSegment[] =>
-    (cut ? segments.slice(0, segments.map((s) => s.type).lastIndexOf('tool_call') + 1) : segments);
+/**
+ * A reply without what the step that failed had begun to say: from `begun` on, never a call, which ran.
+ * `null`: that step had said nothing. Not known (the page was opened since): all that follows the last call.
+ */
+const stepsDone = (segments: readonly AparteSegment[], begun: number | null | undefined): readonly AparteSegment[] =>
+    (begun === null ? segments : segments.slice(0, Math.max(begun ?? 0, segments.map((s) => s.type).lastIndexOf('tool_call') + 1)));
 
 /** A provider's `continueRequest` answered `null`: the reply it was asked to carry on stays as it is. */
 class NoContinuation extends Error {}
@@ -307,6 +319,8 @@ export class ChatSession {
                 const rest = this._rest;
                 this._rest = null;
                 rest?.();
+                // Written first, on what the other page wrote.
+                if (this._unseen && !this.busy) void this._store.keeper?.save().then(() => this._readAgain(() => !this.busy)).catch(() => { /* the store failed: what is here stays */ });
             }
         }
     }
@@ -551,6 +565,8 @@ export class ChatSession {
         };
         const newMessageId = this._store.addSiblingOf(messageId, newMsg) ?? newMsg.id;
         this._starting.set(own, newMessageId);
+        const failed = retryMsg?.role === 'assistant' ? [...(this._before.get(retryMsg.id) ?? []), retryMsg] : [];
+        this._before.set(newMessageId, failed);
 
         const config = this._config.getModelConfig();
         // A retry may name the model to answer with ("Regenerate with…"), for this turn only.
@@ -571,7 +587,7 @@ export class ChatSession {
             return { messageId: newMessageId };
         }
 
-        const chatMessages = this._prompt.again(this._current(historyMessages), resent.byId, retryMsg);
+        const chatMessages = this._prompt.again(this._current(historyMessages), resent.byId, failed);
 
         const systemMessages = this._prompt.systemMessages();
 
@@ -591,7 +607,7 @@ export class ChatSession {
                 ...(resent.files.length > 0 ? { files: resent.files } : {}),
                 rebuild: async () => [
                     ...this._prompt.systemMessages(),
-                    ...mergeAdjacentMessages(this._prompt.again(this._current(historyMessages), resent.byId, retryMsg)),
+                    ...mergeAdjacentMessages(this._prompt.again(this._current(historyMessages), resent.byId, failed)),
                 ],
             },
         );
@@ -819,11 +835,12 @@ export class ChatSession {
                     ...(c.agentId !== undefined ? { agentId: c.agentId } : {}),
                 })),
             ];
+            const { byId } = await this._filesOfQuestion(messages, last, own.signal);
             const agentNames = new Map(kept.flatMap((c) => (c.agentId !== undefined && c.agentName ? [[c.agentId, c.agentName] as const] : [])));
             const base = async (): Promise<AparteChatMessage[]> => {
                 const now = this._store.getMessages();
                 const at = now.findIndex((m) => m.id === last.id);
-                return at >= 0 ? this._prompt.resumed(now, at) : this._prompt.resumed(messages, messages.indexOf(last));
+                return at >= 0 ? this._prompt.resumed(now, at, byId) : this._prompt.resumed(messages, messages.indexOf(last), byId);
             };
             await this._turn(own, last.id, provider, await base(), recorded?.modelId ?? config.defaultModel ?? '', authConfig, {
                 resume: { pending, ticket },
@@ -858,10 +875,10 @@ export class ChatSession {
         if (!last || !open || messages.at(-1)?.role === 'user' || this.modelRunsElsewhere) return null;
         if (!this._ports.autoReplies(this._ports.conversationId())) return null;
         if (this.runsInto(last.id) || this._ports.runsElsewhere(last.id)) return null;
-        // The app's own resolver decides of a call nobody answered. Not of one that may have run: it is told
-        // of the call as of any other, and a rule that says yes to all would pay twice.
-        const asks = this._ports.canAsk() || this.waits.watched;
-        if (!asks && (!this._options.approvalResolver || open.some((c) => c.state === 'may-have-run'))) return null;
+        // A question a person was asked is theirs, in a page opened since too. The app's own resolver is not
+        // asked in their place: one that says yes to all would run, at the opening of an old conversation, what
+        // nobody had answered. With nobody to ask, the call stays as the page left it.
+        if (!this._ports.canAsk() && !this.waits.watched) return null;
         const calls = open.filter((c) => {
             const row = this._rowOf(last.id, c.toolCallId);
             return row && this._config.getToolHandler(row.toolCall.name);
@@ -886,7 +903,7 @@ export class ChatSession {
             if (calls.length === 0 && keeper) {
                 const mine = await this._right(keeper.goOn(last.id), own.signal);
                 if (mine === null) {
-                    await this._inTime(keeper.reload(), own.signal).catch(() => { /* what is here stays */ });
+                    await this._inTime(this._readAgain(() => [...this._live.keys()].every((other) => other === own)), own.signal).catch(() => { /* what is here stays */ });
                     return null;
                 }
                 // A store that fails, or keeps silent, keeps nobody away.
@@ -899,10 +916,11 @@ export class ChatSession {
                 if (free === null) return null;
                 free?.();
             }
+            const { byId } = await this._filesOfQuestion(messages, last, own.signal);
             if (own.signal.aborted) return null;
             this._store.leftOpen?.delete(last.id);
             for (const c of calls) if (c.state !== 'queued') this._reopened.set(c.toolCallId, c);
-            await this._turn(own, last.id, provider, this._prompt.resumed(messages, messages.indexOf(last)), recorded?.modelId ?? config.defaultModel ?? '', authConfig, {
+            await this._turn(own, last.id, provider, this._prompt.resumed(messages, messages.indexOf(last), byId), recorded?.modelId ?? config.defaultModel ?? '', authConfig, {
                 again: new Set(calls.map((c) => c.toolCallId)),
                 ...(recorded?.temperature !== undefined ? { temperature: recorded.temperature } : {}),
                 ...(recorded?.reasoning !== undefined ? { reasoning: recorded.reasoning } : {}),
@@ -915,6 +933,17 @@ export class ChatSession {
             if (release) void keeper!.save().catch(() => { /* the keeper says it */ }).then(release);
         }
         return { messageId: last.id };
+    }
+
+    /** The files of the question a reply answers, to go again with it. One that cannot be read, or not in time, is left out: the reply goes on. */
+    private async _filesOfQuestion(messages: readonly AparteMessage[], reply: AparteMessage, signal: AbortSignal): Promise<Pick<Resent, 'byId'>> {
+        const asked = messages.slice(0, messages.indexOf(reply)).reverse().find((m) => m.role === 'user');
+        try {
+            return await soon(this._prompt.resend(asked), signal) ?? {};
+        } catch (error: unknown) {
+            this._ports.warn('[aparte] The files of the question could not be read again.', error);
+            return {};
+        }
     }
 
     /**
@@ -1120,7 +1149,8 @@ export class ChatSession {
                 status: 'pending', interrupted: undefined,
                 // The error it had stopped on goes with the note under it. With no call to open, the step
                 // that failed is asked again whole: what it had begun to say goes too, or it would be said twice.
-                segments: stepsDone(this._store.getMessage(messageId)?.segments ?? [], again.size === 0).filter((s) => s.type !== 'error').map((segment) => {
+                segments: (again.size > 0 ? this._store.getMessage(messageId)?.segments ?? []
+                    : stepsDone(this._store.getMessage(messageId)?.segments ?? [], this._begun.get(messageId))).filter((s) => s.type !== 'error').map((segment) => {
                     const call = segment as AparteToolCallSegment;
                     if (segment.type !== 'tool_call' || !again.has(call.toolCall?.id)) return segment;
                     const { abortCause: _closed, ...row } = call;
@@ -1377,8 +1407,9 @@ export class ChatSession {
             for (const toolCallId of [...this._claims.keys()]) this._settleClaim(toolCallId);
             this._changed();
             this._agentNames.delete(messageId);
-            const { keeper } = this._store;
-            if (this._lost.delete(messageId)) await this._inTime(keeper?.reload() ?? Promise.resolve(), own.signal).catch(() => { /* the store failed: what is here stays */ });
+            if (this._store.getMessage(messageId)?.status !== 'error') { this._begun.delete(messageId); this._before.delete(messageId); }
+            // Not under a message sent meanwhile: its reply would be written nowhere.
+            if (this._lost.delete(messageId)) await this._inTime(this._readAgain(() => [...this._live.keys()].every((other) => other === own)), own.signal).catch(() => { /* the store failed: what is here stays */ });
             if (this._unanswered.delete(messageId)) void this._seeWhoAnswered(messageId);
         }
     }
@@ -1463,6 +1494,7 @@ export class ChatSession {
             if ((event as { agentId?: unknown }).agentId != null) return;
             if (event.type === 'tool-failed' && !event.read) toolCrash = event.error;
             if (event.type === 'tool-running') goingOn.add(event.toolCallId);
+            if (event.type === 'turn-start') this._begun.set(messageId, this._store.getMessage(messageId)?.segments?.length ?? 0);
             // After the writer: the end of the call is on the reply, so that is what is saved.
             if (event.type === 'tool-resolved' || event.type === 'tool-failed' || event.type === 'tool-aborted' || event.type === 'tool-rejected') {
                 this._settleClaim(event.toolCallId);
@@ -1481,6 +1513,8 @@ export class ChatSession {
 
         // `stop`: a sub-agent's own, which its call can end while the reply goes on.
         const transportCall = (request: AparteChatRequest, stop: AbortSignal = signal): Promise<AsyncIterable<AparteStreamEvent> | string> => tryAgain(async () => {
+            // The reply's own next step, and not a sub-agent's: the one before ended, and this one said nothing yet.
+            if (stop === signal) this._begun.set(messageId, null);
             const response = await this._config.getTransport().chat(provider, request, authConfig, { providerId: provider.id, signal: stop });
             return typeof response === 'string'
                 ? response
@@ -1646,7 +1680,7 @@ export class ChatSession {
         const host = this._options.approvalResolver;
         if (host) {
             return async (call, sig) => {
-                if (this._reopened.get(call.id)?.state === 'may-have-run') return this._ask(call, sig, turn);
+                if (this._reopened.has(call.id)) return this._ask(call, sig, turn);
                 const decision = await host(call, sig, turn);
                 // Said yes in two pages at once, it still runs in one.
                 if (decision?.approved && !await this._take(call, turn.messageId ?? '', true, sig)) throw new WaitAbortError('elsewhere');
@@ -1671,6 +1705,10 @@ export class ChatSession {
             });
     }
 
+    /** By reply: those to the same question that a Retry asked again, one after the other, before it. */
+    private readonly _before = new Map<string, readonly AparteMessage[]>();
+    /** By reply: where the step being written began in its segments. `null`: the last one ended, and none began since. */
+    private readonly _begun = new Map<string, number | null>();
     /** By call: those a closed page left open, asked about again here. */
     private readonly _reopened = new Map<string, LeftOpenCall>();
     /** A right asked of the store. `null`: another page has it. `undefined`: the store failed, or kept silent; the right it gives later is given back. */
@@ -1700,12 +1738,22 @@ export class ChatSession {
     private readonly _lost = new Set<string>();
     /** Replies that ended on a question nobody answered here: another page may have. */
     private readonly _unanswered = new Set<string>();
+    /** What another page wrote was read, and not shown: a reply was being written. It is shown once none is. */
+    private _unseen = false;
+    /** Read the conversation again and show it, if `free` still says so once it is read. */
+    private async _readAgain(free: () => boolean): Promise<void> {
+        const { keeper } = this._store;
+        if (!keeper) return;
+        this._unseen = !await keeper.reload(free);
+    }
     private async _seeWhoAnswered(messageId: string): Promise<void> {
         const { keeper } = this._store;
         try {
             await keeper?.save();
             // Its tool ran there, and its reply went on: this chat says "stopped" over it. Not under a reply being written.
-            if (!this.busy && keeper?.overtaken(messageId)) await keeper.reload();
+            if (!keeper?.overtaken(messageId)) return;
+            if (this.busy) this._unseen = true;
+            else await this._readAgain(() => !this.busy);
         } catch { /* the keeper says it */ }
     }
 
@@ -1797,7 +1845,9 @@ export class ChatSession {
         try {
             const mine = await this._inTime(claimed());
             if (mine === undefined) throw new Error('the store did not answer');
-            if (!mine) this._isLost(messageId);
+            // Heard once the reply was stopped: nothing of it is left to end, and what is written since is saved.
+            if (!mine && signal.aborted) void this._seeWhoAnswered(messageId);
+            else if (!mine) this._isLost(messageId);
             return mine;
         } catch (error) {
             refused(error);
@@ -2179,7 +2229,9 @@ export class ChatSession {
      */
     private _resumeMessages(messageId: string, sent: AparteChatMessage[]): AparteChatMessage[] {
         const reply = this._store.getMessages().find((m) => m.id === messageId);
-        return [...sent, ...(reply ? wireTurns(reply, segmentsToWireText, { openDeferred: true }) : [])];
+        const own = reply ? wireTurns(reply, segmentsToWireText, { openDeferred: true, goesOn: true }) : [];
+        // Its calls keep the ids of its rows, which a server's ticket names too: an earlier reply's give way.
+        return [...ownIds(sent, own.flatMap((m) => (m.toolCalls ?? []).map((call) => call.id))), ...own];
     }
 
     /**

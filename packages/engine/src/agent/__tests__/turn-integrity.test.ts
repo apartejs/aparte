@@ -161,7 +161,7 @@ describe('two calls of one reply are two calls, whichever model call made them',
         expect(starts(events)).not.toContain('aparte-call-1');
     });
 
-    it('an id an EARLIER reply used is left alone', async () => {
+    it('an id an EARLIER reply used is not taken again: one request carries both, and a vendor may refuse two alike', async () => {
         const t = scriptedTransport([
             [{ type: 'tool_use', id: 'aparte-call-1', name: 'get_weather', input: { city: 'Paris' } }, { type: 'done' }],
             [{ type: 'done' }],
@@ -177,7 +177,7 @@ describe('two calls of one reply are two calls, whichever model call made them',
             ] },
             transportCall: t.transportCall, toolLookup: weather, emitter: (e) => events.push(e),
         }));
-        expect(starts(events)).toEqual(['aparte-call-1']);
+        expect(starts(events)).toEqual(['aparte-call-1_2']);
     });
 });
 

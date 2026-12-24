@@ -74,6 +74,15 @@ describe('the result of a tool is refused for a reason nobody named', () => {
         expect(read(requests.at(-1))).toEqual(['user: one', 'assistant: read()', `tool: ${REFUSED_RESULT_TEXT}`, 'user: two']);
     });
 
+    it('Retry again and again takes one more thing out each time', async () => {
+        const { session, requests } = provider([[call('c1')], [says('ok')]], (r) => (r.messages.some((m) => m.toolCalls?.length) ? throws({}) : null), async () => 'short');
+        await session.send('one');
+        await session.send('two');
+        for (let n = 0; n < 2; n++) await session.retry(session.getMessages().at(-1)!.id);
+        expect(statuses(session)).toEqual(['error', 'completed']);
+        expect(read(requests.at(-1))[1]).toContain('Tools were called here: read.');
+    });
+
     it('a network that drops takes nothing out, however often', async () => {
         const down = (): never => { throw new TypeError('Failed to fetch'); };
         const { session, requests } = chat([[call('c1')], down, down, down, [says('ok')]], once, (() => {
