@@ -12,7 +12,7 @@ import { CI_BROWSERS, CI_NODE_VERSIONS, E2E_APPS, NODE_FLOOR, TYPESCRIPT } from 
 
 export const codeList = (names) => names.map((name, i) => (<span key={name}>{i > 0 ? (i === names.length - 1 ? ' and ' : ', ') : ''}<code>{name}</code></span>));
 
-These are the floors of **1.0.0**, November 2026. None of them rises in a patch, and a minor raises
+These are the floors of **2.0.0**. None of them rises in a patch, and a minor raises
 one only to drop a runtime its vendor no longer supports; the
 [stability page](/reference/stability/#the-promise) has the rule.
 
@@ -20,29 +20,28 @@ one only to drop a runtime its vendor no longer supports; the
 
 | Engine | Lowest version | What sets it | Run in CI |
 | --- | --- | --- | --- |
-| Chrome, Edge | **111** | `color-mix()` | Chromium <code>{CI_BROWSERS.chromium}</code> |
-| Safari, iOS Safari | **16.2** | `color-mix()` | WebKit <code>{CI_BROWSERS.webkit}</code> |
-| Firefox | **121** | `:has()` | Firefox <code>{CI_BROWSERS.firefox}</code> |
-| Samsung Internet | **22** | `color-mix()` | — |
+| Chrome, Edge | **114** | `popover` | Chromium <code>{CI_BROWSERS.chromium}</code> |
+| Safari | **17** | `popover` | WebKit <code>{CI_BROWSERS.webkit}</code> |
+| Safari on iPhone and iPad | **18.3** | `popover`, whose closing on a tap outside works from there | — |
+| Firefox | **125** | `popover` | Firefox <code>{CI_BROWSERS.firefox}</code> |
+| Samsung Internet | **23** | `popover` | — |
 
-The lowest version is declared from the features the code uses with no fallback: it is the oldest
-in which all of them draw. CI runs only the builds in the last column: every example app in
+The lowest version is the oldest in which everything below draws as it should. CI runs only the builds in the last column: every example app in
 Chromium, {codeList(E2E_APPS.webkit)} in WebKit, and {codeList(E2E_APPS.firefox)} in Firefox, each on
 a part of the suites. The JavaScript is ES2022 and is not compiled lower.
 
-- **`color-mix()`** draws the soft buttons, the alerts and badges, the person's message bubble and
-  the control borders.
-- **`:has()`** draws the focus ring and the checked mark on a choice row, the focus ring on a
-  conversation row, and the invalid border on a field group.
+- **`popover`** puts the menus, the questions in a window, the sources' card and the panels of a
+  [kit of yours](/guides/your-own-kit/) above everything on the page. Without it they are still drawn, and
+  whatever holds the chat can cut them.
+- **`:has()`** and **`color-mix()`**, which every browser of the table has, draw the focus ring of a choice
+  row, the soft buttons, the badges and the person's message bubble.
 
 What degrades instead:
 
 - **Each accent as text** — the active conversation's mark, a success sign, a button's text in
   its accent colour — keeps its accent's hue at a set lightness with relative colour syntax
-  (Chrome 119, Safari 16.4, Firefox 128); before, it is the accent mixed with the text colour,
+  (Chrome 119, Firefox 128, and Safari); before, it is the accent mixed with the text colour,
   which still reads at 4.5:1 or more on the default palette, washes included.
-- **The editor's padding** is worked out from its line height with the `lh` unit (Safari 16.4,
-  Firefox 120); before, from `em`, to the same pixel.
 - **A filled button's ink** — the text on a solid brand colour — is computed with relative colour
   syntax under `@supports`; without it, the fixed `--aparte-on-intent` is used, readable on the
   default palette except on the neutral fill (3.38:1 in light) ([the text on a fill](/guides/theming/#the-text-on-a-fill)).

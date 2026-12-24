@@ -299,6 +299,12 @@ question ends without an answer. It is a plain `Error` now, not a `DOMException`
 The packages ask for Node 22 or later, where 1.x took Node 18. A server that passed `crypto` to
 `createAparteAgentHandler` for Node 18 can drop the line.
 
+### Newer browsers
+
+2.0 asks for Chrome and Edge 114, Safari 17 (18.3 on an iPhone), Firefox 125 or Samsung Internet 23, where 1.x
+asked for Chrome 111, Safari 16.2 and Firefox 121. In an older one a menu or a window can be cut by what
+holds the chat. [The support matrix](/reference/support/#browsers) says what each floor is for.
+
 ### Anchor a test alias on `@aparte/core`
 
 ```diff lang="ts"
