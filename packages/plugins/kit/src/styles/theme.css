@@ -30,9 +30,9 @@
   /* Sizes for the five native controls the field sheet dresses. Literal, like every
      other control size. The date minimum width exists because a date field otherwise
      collapses to the intrinsic width of its digits, which differs per locale. */
-  --aparte-color-size: 32px;
+  --aparte-color-size: 36px;
   --aparte-datetime-min-width: 160px;
-  --aparte-meter-height: 8px;
+  --aparte-meter-height: 6px;
   --aparte-datetime-indicator-opacity: 0.6;
 
   /* The field family's literal sizes, beside the button's: the derived knobs
@@ -41,8 +41,8 @@
   --aparte-checkbox-size: 18px;
   --aparte-radio-size: 18px;
   --aparte-radio-dot-size: 8px;
-  --aparte-switch-width: 40px;
-  --aparte-switch-height: 22px;
+  --aparte-switch-width: 34px;
+  --aparte-switch-height: 20px;
   --aparte-switch-thumb-inset: 2px;
   --aparte-range-thumb-size: 16px;
   --aparte-range-track-height: 4px;
@@ -97,7 +97,7 @@
   /* A choice row: the whole line is the target, so it carries the padding a control
      alone would not. */
   --aparte-field-choice-gap: var(--aparte-space-5);
-  --aparte-field-choice-padding: var(--aparte-space-4) var(--aparte-space-5);
+  --aparte-field-choice-padding: var(--aparte-space-6) var(--aparte-space-7);
   --aparte-field-choice-radius: var(--aparte-radius-lg);
 
   /* A meter is judged against a range, so its three bands take the three status

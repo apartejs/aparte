@@ -56,12 +56,6 @@
     gap: var(--aparte-space-2);
 }
 
-/* The page the traveller is on, in the button recipe's own toggled wash. */
-.tc-nav [aria-current="page"] {
-    background: var(--aparte-btn-bg-toggled);
-    color: var(--aparte-text);
-}
-
 .tc-top__me {
     margin-inline-start: auto;
 }
@@ -301,36 +295,6 @@
     block-size: 62%;
 }
 
-/* What the app did after a card's button, over the top of the chat for a moment. */
-.tc-notice {
-    position: absolute;
-    z-index: 5;
-    inset-block-start: 4.75rem;
-    inset-inline: 0;
-    inline-size: fit-content;
-    max-inline-size: calc(100% - 2 * var(--tc-gutter));
-    margin-inline: auto;
-    box-shadow: var(--aparte-popover-shadow);
-    transition: opacity 0.2s ease, translate 0.2s ease;
-}
-
-@starting-style {
-    .tc-notice {
-        opacity: 0;
-        translate: 0 -0.5rem;
-    }
-}
-
-.tc-notice .aparte-alert__message {
-    margin: 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .tc-notice {
-        transition: none;
-    }
-}
-
 /* ── A phone: the panel folds to the destination's strip above the chat ─────────────────── */
 @media (max-width: 52rem) {
     .tc-nav,
@@ -362,9 +326,5 @@
 
     .tc-hero__city {
         font-size: var(--aparte-font-size-xl);
-    }
-
-    .tc-notice {
-        inset-block-start: var(--aparte-space-6);
     }
 }

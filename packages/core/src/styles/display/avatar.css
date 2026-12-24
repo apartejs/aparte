@@ -11,9 +11,13 @@
    same 11px initials as the 32px one, the corner drifted from squircle to square up
    the ramp, and a 6px overlap was a fifth of a small avatar and a tenth of a large one.
 
+   An avatar holds initials, a picture or an icon. `data-tone` (`primary`, `info`, `success`,
+   `danger`, `neutral`) tints it, for one that stands for a team, a bot or a state.
+
        <span class="aparte-avatar aparte-avatar--sm">AP</span>
        <span class="aparte-avatar">JD</span>
        <span class="aparte-avatar aparte-avatar--lg aparte-avatar--square">MK</span>
+       <span class="aparte-avatar" data-tone="success"><aparte-icon name="check"></aparte-icon></span>
        <span class="aparte-avatar-group">
          <span class="aparte-avatar">AP</span>
          <span class="aparte-avatar">JD</span>
@@ -34,13 +38,14 @@
   border-radius: calc(var(--aparte-avatar-size) * var(--aparte-avatar-radius-ratio));
   background: var(--aparte-avatar-fallback-bg);
   color: var(--aparte-avatar-fallback-color);
-  font-size: calc(var(--aparte-avatar-size) * var(--aparte-avatar-initials-ratio));
-  font-weight: var(--aparte-font-weight-semibold);
+  font-size: max(9px, calc(var(--aparte-avatar-size) * var(--aparte-avatar-initials-ratio)));
+  font-weight: var(--aparte-font-weight-medium);
   line-height: var(--aparte-line-height-none);
   text-transform: uppercase;
   -webkit-user-select: none;
   user-select: none;
   white-space: nowrap;
+  letter-spacing: .01em;
 }
 
 /* An <img>, present only when the consumer has a picture to show; the initials
@@ -59,7 +64,7 @@
 
 /* Square is the default shape and needs no class (it is what the message avatar
    already renders); named anyway so a square avatar can say so rather than omit. */
-.aparte-avatar--square { border-radius: calc(var(--aparte-avatar-size) * var(--aparte-avatar-radius-ratio)); }
+.aparte-avatar--square { border-radius: calc(var(--aparte-avatar-size) * min(var(--aparte-avatar-radius-ratio), 0.28)); }
 .aparte-avatar--circle { border-radius: var(--aparte-radius-full); }
 
 .aparte-avatar--xs { --aparte-avatar-size: var(--aparte-avatar-size-xs); }
@@ -84,4 +89,21 @@
 }
 .aparte-avatar-group > .aparte-avatar:hover {
   z-index: var(--aparte-z-raised);
+}
+
+/* A tone, for an avatar that stands for something the app names: a team, a bot, a state. */
+.aparte-avatar[data-tone] {
+  --aparte-avatar-tone: var(--aparte-neutral);
+
+  background: color-mix(in srgb, var(--aparte-avatar-tone) 18%, var(--aparte-surface-1));
+  color: color-mix(in oklab, var(--aparte-avatar-tone) 50%, var(--aparte-text));
+}
+.aparte-avatar[data-tone='primary'] { --aparte-avatar-tone: var(--aparte-primary); }
+.aparte-avatar[data-tone='info'] { --aparte-avatar-tone: var(--aparte-info); }
+.aparte-avatar[data-tone='success'] { --aparte-avatar-tone: var(--aparte-success); }
+.aparte-avatar[data-tone='danger'] { --aparte-avatar-tone: var(--aparte-error); }
+
+/* A glyph in the place of the initials. */
+.aparte-avatar:has(> :is(svg, aparte-icon)) {
+  --aparte-icon-size: calc(var(--aparte-avatar-size) * 0.48);
 }

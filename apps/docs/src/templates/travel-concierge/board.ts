@@ -8,6 +8,7 @@
  * It is the app's own panel, plain DOM over the kit's recipes. Everything written into it is
  * text (`textContent`), since names and addresses come from a tool's result.
  */
+import { showToast } from '@aparte/core';
 import type { Place } from '@aparte/plugin-cards/place';
 import type { BookingResult } from './porto';
 import { DAYS_TO_GO, TRIP, tripDates } from './trip';
@@ -93,19 +94,7 @@ export function markInCalendar(): void {
 
 // ── The notice ───────────────────────────────────────────────────────────────────────────────
 
-let noticeTimer: ReturnType<typeof setTimeout> | undefined;
-
-/**
- * A short line over the chat, gone after a few seconds. What a screen reader hears is a live
- * region that is always on the page (`announce`): one that appears with its text is often not read.
- */
+/** A short line over the chat, read out and gone after a few seconds. */
 export function notify(text: string): void {
-    const notice = part('notice');
-    part('notice-text').textContent = text;
-    part('announce').textContent = text;
-    notice.hidden = false;
-    clearTimeout(noticeTimer);
-    noticeTimer = setTimeout(() => {
-        notice.hidden = true;
-    }, 3200);
+    showToast(text, { tone: 'success', timeout: 3200, corner: 'top', target: root().querySelector('aparte-chat')! });
 }

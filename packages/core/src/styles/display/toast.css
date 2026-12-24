@@ -4,21 +4,26 @@
 
    The kit's alert, stacked in a fixed corner: it never moves the layout under the pointer, and
    the corner itself takes no click, only its toasts do. The newest is at the bottom, nearest
-   the edge it comes from. Placed on a page with a header or a composer there, override the
-   corner: `.aparte-toasts { inset-block-end: …; }`.
+   the edge it comes from. It stands above the message box when one is there. `corner: 'top'`
+   puts it at the top of the chat it is about. Another place is one rule:
+   `.aparte-toasts { inset-block-end: …; }`.
 */
 
 .aparte-toasts {
   font-family: var(--aparte-font-family);
   position: fixed;
-  inset-block-end: var(--aparte-space-4);
-  inset-inline-end: var(--aparte-space-4);
+  inset-block-end: calc(var(--aparte-space-10) + var(--aparte-toasts-clear, 0px));
+  inset-inline-end: calc(var(--aparte-space-10) + var(--aparte-toasts-aside, 0px));
   z-index: var(--aparte-z-dropdown);
   display: flex;
   flex-direction: column;
-  gap: var(--aparte-space-2);
-  inline-size: min(360px, calc(100vw - 2 * var(--aparte-space-4)));
+  gap: var(--aparte-space-5);
+  inline-size: min(360px, calc(100vw - 2 * var(--aparte-space-10)));
   pointer-events: none;
+}
+
+.aparte-toasts--top {
+  inset-block: calc(var(--aparte-space-10) + var(--aparte-toasts-clear, 0px)) auto;
 }
 
 .aparte-toasts > .aparte-alert {

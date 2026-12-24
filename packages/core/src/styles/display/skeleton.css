@@ -75,7 +75,7 @@
 .aparte-skeleton--rect {
   width: 100%;
   height: var(--aparte-skeleton-rect-height);
-  border-radius: var(--aparte-radius-md);
+  border-radius: var(--aparte-radius-lg);
 }
 
 /* A translucent white sweep lightens whatever sits under it in EITHER theme,
@@ -85,4 +85,12 @@
 @keyframes aparte-skeleton-shimmer {
   0%   { background-position: 200% 0; }
   100% { background-position: -200% 0; }
+}
+
+.aparte-skeleton--text:nth-of-type(3n+1) {
+  max-inline-size: 94%;
+}
+
+.aparte-skeleton--text:nth-of-type(3n) {
+  max-inline-size: 88%;
 }

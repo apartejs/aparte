@@ -56,8 +56,7 @@
 
 .agent-workshop__tabs {
     flex: none;
-    padding-inline: var(--aparte-space-3);
-    border-block-end: var(--aparte-border-width) solid var(--aparte-border);
+    padding-inline: var(--aparte-space-8);
 }
 
 .agent-workshop__panel {
@@ -110,11 +109,6 @@
     font-size: var(--aparte-font-size-sm);
 }
 
-.agent-workshop__file[aria-current='true'] {
-    background: var(--aparte-surface-2);
-    color: var(--aparte-text);
-}
-
 .agent-workshop__file-name {
     flex: 1;
     min-width: 0;
@@ -157,11 +151,6 @@
     font-family: var(--aparte-code-font-family);
     font-size: var(--aparte-code-block-font-size);
     line-height: var(--aparte-code-block-line-height);
-}
-
-.agent-workshop__code:focus-visible {
-    outline: var(--aparte-focus-outline-width) solid var(--aparte-border-focus);
-    outline-offset: calc(-1 * var(--aparte-focus-outline-width));
 }
 
 .agent-workshop__code pre {
@@ -236,11 +225,6 @@
     font-family: var(--aparte-code-font-family);
     font-size: var(--aparte-font-size-sm);
     line-height: var(--aparte-code-block-line-height);
-}
-
-.agent-workshop__terminal:focus-visible {
-    outline: var(--aparte-focus-outline-width) solid var(--aparte-border-focus);
-    outline-offset: calc(-1 * var(--aparte-focus-outline-width));
 }
 
 .agent-workshop__run + .agent-workshop__run {

@@ -249,9 +249,9 @@
   /* Fractions of the size, computed on the element (display/avatar.css): the initials'
      type, the corner and the group's overlap follow the ramp instead of sitting at one
      absolute value for 20px and 56px alike. */
-  --aparte-avatar-initials-ratio: 0.34;
-  --aparte-avatar-radius-ratio: 0.28;
-  --aparte-avatar-overlap-ratio: 0.28;
+  --aparte-avatar-initials-ratio: 0.38;
+  --aparte-avatar-radius-ratio: 0.5;
+  --aparte-avatar-overlap-ratio: 0.12;
   --aparte-avatar-image-user: none;
   --aparte-avatar-image-assistant: none;
   --aparte-avatar-image-size: 90%;
@@ -886,37 +886,37 @@
   --aparte-avatar-fallback-bg: var(--aparte-surface-3);
   --aparte-avatar-fallback-color: var(--aparte-text);
   --aparte-avatar-group-ring-width: calc(var(--aparte-border-width) * 2);
-  --aparte-avatar-group-ring-color: var(--aparte-surface-1);
+  --aparte-avatar-group-ring-color: var(--aparte-bg);
 
-  --aparte-badge-font-size: var(--aparte-font-size-2xs);
+  --aparte-badge-font-size: var(--aparte-font-size-xs);
   --aparte-badge-gap: var(--aparte-space-1);
-  --aparte-badge-padding: var(--aparte-space-1) var(--aparte-space-2);
-  --aparte-badge-radius: var(--aparte-radius-full);
+  --aparte-badge-padding: 0 var(--aparte-space-4);
+  --aparte-badge-radius: var(--aparte-radius-sm);
   --aparte-badge-min-width: var(--aparte-space-8);
   --aparte-badge-dot-size: var(--aparte-space-4);
 
   --aparte-tag-font-size: var(--aparte-font-size-sm);
   --aparte-tag-gap: var(--aparte-space-2);
-  --aparte-tag-padding: var(--aparte-space-1) var(--aparte-space-3);
+  --aparte-tag-padding: 0 var(--aparte-space-4);
   --aparte-tag-radius: var(--aparte-radius-sm);
-  --aparte-tag-remove-size: var(--aparte-space-6);
+  --aparte-tag-remove-size: var(--aparte-space-8);
   --aparte-tag-remove-icon-size: var(--aparte-space-5);
 
   --aparte-card-radius: var(--aparte-radius-xl);
-  --aparte-card-header-padding: var(--aparte-space-4) var(--aparte-space-5);
-  --aparte-card-body-padding: var(--aparte-space-5);
-  --aparte-card-footer-padding: var(--aparte-space-4) var(--aparte-space-5);
+  --aparte-card-header-padding: calc(var(--aparte-space-unit) * 9) var(--aparte-space-10) 0;
+  --aparte-card-body-padding: var(--aparte-space-4) var(--aparte-space-10) calc(var(--aparte-space-unit) * 9);
+  --aparte-card-footer-padding: 0 var(--aparte-space-10) calc(var(--aparte-space-unit) * 9);
   --aparte-card-header-font-size: var(--aparte-font-size-base);
 
   --aparte-divider-margin: var(--aparte-space-5);
   --aparte-divider-label-gap: var(--aparte-space-4);
   --aparte-divider-label-font-size: var(--aparte-font-size-sm);
 
-  --aparte-kbd-bg: var(--aparte-surface-2);
+  --aparte-kbd-bg: var(--aparte-surface-1);
   --aparte-kbd-radius: var(--aparte-radius-sm);
-  --aparte-kbd-padding: var(--aparte-space-1) var(--aparte-space-2);
-  --aparte-kbd-font-size: var(--aparte-font-size-2xs);
-  --aparte-kbd-min-width: var(--aparte-space-8);
+  --aparte-kbd-padding: 0 calc(var(--aparte-space-unit) * 2.5);
+  --aparte-kbd-font-size: var(--aparte-font-size-xs);
+  --aparte-kbd-min-width: var(--aparte-space-10);
 
   --aparte-progress-height: var(--aparte-space-2);
   --aparte-progress-fill: var(--aparte-primary);

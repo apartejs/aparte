@@ -394,7 +394,7 @@ export type { AparteFloatingOptions } from './utils/place-floating.js';
 // The keyboard of the kit's menu and tabs, written once (#198): functions over markup the
 // app already draws, so a wrapper, a template or a plain page calls them alike.
 export { enhanceMenu, enhanceContextMenu } from './utils/menu.js';
-export { showToast, type AparteToast, type AparteToastOptions, type AparteToastTone } from './utils/toast.js';
+export { showToast, type AparteToast, type AparteToastOptions, type AparteToastTone, type AparteToastCorner } from './utils/toast.js';
 export type { AparteMenuOptions, AparteContextMenuOptions, AparteMenuSelectDetail } from './utils/menu.js';
 export { enhanceTabs } from './utils/tabs.js';
 export type { AparteTabsOptions, AparteTabChangeDetail } from './utils/tabs.js';

@@ -389,12 +389,9 @@
   padding-inline: calc(var(--aparte-sidebar-inset) + 10px);
 }
 
-/* Group headings in the sidebar read "Today", not "TODAY": sentence case, 12px, muted. */
 /* Two classes, so this out-specifies the menu recipe the label also wears — core's
    sheets are injected after this file in development. */
 .aparte-sidebar .aparte-conv-group__label {
-  text-transform: none;
-  letter-spacing: 0;
   font-size: 12px;
   font-weight: 600;
   color: var(--aparte-text-muted);

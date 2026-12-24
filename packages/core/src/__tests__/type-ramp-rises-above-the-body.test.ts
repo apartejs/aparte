@@ -51,8 +51,8 @@ describe('the readers of the old lg landed on the step they meant', () => {
         expect(theme).toMatch(/--aparte-elic-message-size:\s*var\(--aparte-font-size-base\)/);
         expect(theme).toMatch(/--aparte-elic-option-title-size:\s*var\(--aparte-font-size-md\)/);
     });
-    it('a dialog title takes the new lg', () => {
-        expect(read('surface/dialog.css')).toMatch(/\.aparte-dialog__title\s*\{[^}]*font-size:\s*var\(--aparte-font-size-lg\)/);
+    it('a dialog title is the size of the body, in the display face', () => {
+        expect(read('surface/dialog.css')).toMatch(/\.aparte-dialog__title\s*\{[^}]*font-size:\s*var\(--aparte-font-size-base\)/);
     });
     it('the large field and the large buttons speak at the body size', () => {
         expect(read('field.css')).toMatch(/\.aparte-field--lg\s*\{[^}]*font-size:\s*var\(--aparte-font-size-base\)/);

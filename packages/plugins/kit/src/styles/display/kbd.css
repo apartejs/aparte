@@ -29,8 +29,10 @@
   border-radius: var(--aparte-kbd-radius);
   background: var(--aparte-kbd-bg);
   color: var(--aparte-text-secondary);
-  font-family: var(--aparte-code-font-family);
+  font-family: var(--aparte-font-family);
   font-size: var(--aparte-kbd-font-size);
   line-height: var(--aparte-line-height-none);
+  min-block-size: 20px;
+  font-weight: var(--aparte-font-weight-medium);
 }
 

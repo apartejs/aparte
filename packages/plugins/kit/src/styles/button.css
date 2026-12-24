@@ -272,10 +272,12 @@
   outline-offset: var(--aparte-focus-outline-offset);
 }
 
-/* Toggled — a disclosure that is open, a toggle that is on, a tab that is current. */
+/* Toggled — a disclosure that is open, a toggle that is on, a tab that is current, the link of
+   the page being read. */
 .aparte-btn[aria-expanded='true'],
 .aparte-btn[aria-pressed='true'],
-.aparte-btn[aria-selected='true'] {
+.aparte-btn[aria-selected='true'],
+.aparte-btn[aria-current]:not([aria-current='false']) {
   background: var(--aparte-btn-bg-toggled);
   color: var(--aparte-btn-color-toggled);
 }
@@ -286,7 +288,8 @@
 .aparte-btn--outline[aria-pressed='true'],
 .aparte-btn--soft[aria-pressed='true'],
 .aparte-btn--outline[aria-selected='true'],
-.aparte-btn--soft[aria-selected='true'] {
+.aparte-btn--soft[aria-selected='true'],
+.aparte-btn:is(.aparte-btn--outline, .aparte-btn--soft)[aria-current]:not([aria-current='false']) {
   background: color-mix(in srgb, var(--aparte-btn-intent) 30%, transparent);
 }
 
@@ -378,7 +381,7 @@
    a hollow track, and the chosen segment raised out of it, whatever fill the segments wear.
    Never painted in the intent: a chosen view is not the action of the page. Hover leaves it
    alone — the pointer must never be what makes a selection legible. */
-.aparte-btn-group:has(> :is([aria-pressed='true'], [aria-selected='true'], [aria-current])) {
+.aparte-btn-group:has(> :is([aria-pressed='true'], [aria-selected='true'], [aria-current]:not([aria-current='false']))) {
   --aparte-btn-radius: var(--aparte-radius-sm);
   /* What keeps the two corners parallel. */
   padding: calc(var(--aparte-radius-md) - var(--aparte-radius-sm));
@@ -386,7 +389,7 @@
   border-radius: var(--aparte-radius-md);
   box-shadow: none;
 }
-.aparte-btn-group:where(:has(> :is([aria-pressed='true'], [aria-selected='true'], [aria-current]))) > .aparte-btn {
+.aparte-btn-group:where(:has(> :is([aria-pressed='true'], [aria-selected='true'], [aria-current]:not([aria-current='false'])))) > .aparte-btn {
   block-size: auto;
   min-block-size: 26px;
   padding-block: 0;
@@ -395,14 +398,14 @@
   border-radius: var(--aparte-btn-radius);
   color: var(--aparte-text-muted);
 }
-.aparte-btn-group > .aparte-btn:is([aria-pressed='true'], [aria-selected='true'], [aria-current]) {
+.aparte-btn-group > .aparte-btn:is([aria-pressed='true'], [aria-selected='true'], [aria-current]:not([aria-current='false'])) {
   background: var(--aparte-raised);
   border-color: transparent;
   color: var(--aparte-text);
   box-shadow: var(--aparte-shadow-rest);
   z-index: var(--aparte-z-raised);
 }
-.aparte-btn-group > .aparte-btn:is([aria-pressed='true'], [aria-selected='true'], [aria-current]):hover:not(:disabled) {
+.aparte-btn-group > .aparte-btn:is([aria-pressed='true'], [aria-selected='true'], [aria-current]:not([aria-current='false'])):hover:not(:disabled) {
   background: var(--aparte-raised);
   filter: none;
 }
@@ -412,5 +415,5 @@
 @media (forced-colors: active) {
   .aparte-btn { border-color: currentColor; }
   .aparte-btn:focus-visible { outline-color: Highlight; }
-  .aparte-btn-group > .aparte-btn:is([aria-pressed='true'], [aria-selected='true'], [aria-current]) { border-color: Highlight; }
+  .aparte-btn-group > .aparte-btn:is([aria-pressed='true'], [aria-selected='true'], [aria-current]:not([aria-current='false'])) { border-color: Highlight; }
 }

@@ -29,7 +29,16 @@ export interface AparteToastOptions {
      * one). Without it, the page's.
      */
     target?: Element;
+    /**
+     * Its corner. `'bottom'` (the default) is the page's, above the message box when one is there.
+     * `'top'` is the top of `target`, or of the page without one: for what is said about the chat
+     * while the eye is on it.
+     */
+    corner?: AparteToastCorner;
 }
+
+/** Where a toast goes: the bottom corner of the page, or the top of what it is about. */
+export type AparteToastCorner = 'bottom' | 'top';
 
 export interface AparteToast {
     /** The toast's own element, an `.aparte-alert`. */
@@ -130,16 +139,50 @@ function modalAroundFocus(): { dialog: HTMLDialogElement; focused: Element | nul
     return null;
 }
 
+/** What a toast leaves free: the message box, and the button that opens a chat. */
+const KEPT_CLEAR = '.aparte-composer-shell, .aparte-launcher__button';
+/** Between a toast and what it leaves free. */
+const CLEARANCE = 8;
+
+/**
+ * Put the corner where nothing it must leave free is under it. Measured each time a toast is
+ * shown: the box grows with what is written in it. A corner the app placed itself, by its own
+ * rule, does not read what is measured here.
+ */
+function place(stack: HTMLElement, corner: AparteToastCorner, home: Home, target: Element | undefined): void {
+    const set = (name: string, px: number): void => stack.style.setProperty(name, `${Math.max(0, Math.round(px))}px`);
+    set('--aparte-toasts-clear', 0);
+    const view = stack.ownerDocument.defaultView;
+    if (home.dialog || !view) return;
+    if (corner === 'top') {
+        const about = target?.getBoundingClientRect();
+        if (!about?.width) return;
+        const end = getComputedStyle(stack).direction === 'rtl' ? about.left : stack.ownerDocument.documentElement.clientWidth - about.right;
+        set('--aparte-toasts-clear', about.top);
+        set('--aparte-toasts-aside', end);
+        return;
+    }
+    const own = stack.getBoundingClientRect();
+    let clear = 0;
+    for (const kept of (stack.getRootNode() as ParentNode).querySelectorAll(KEPT_CLEAR)) {
+        const box = kept.getBoundingClientRect();
+        const under = box.height > 0 && box.top < own.bottom && box.bottom > own.top && box.left < own.right && box.right > own.left;
+        if (under) clear = Math.max(clear, own.bottom - box.top + CLEARANCE);
+    }
+    // Not off the top of the page: a box as tall as a phone's screen is under it anyway.
+    if (own.top - clear >= 0) set('--aparte-toasts-clear', clear);
+}
+
 /** The corner the toasts stack in, at `home`: one per place, made the first time one is shown. */
-function stackIn(home: Home, target: Element | undefined): HTMLElement {
+function stackIn(home: Home, target: Element | undefined, corner: AparteToastCorner = 'bottom'): HTMLElement {
     const { at } = home;
     // Among its children: `:scope` names nothing on a shadow root.
     const found = [...at.children].find((child): child is HTMLElement =>
-        child.classList.contains('aparte-toasts') && (child.getAttribute('slot') ?? undefined) === home.slot);
+        child.classList.contains('aparte-toasts') && child.classList.contains('aparte-toasts--top') === (corner === 'top') && (child.getAttribute('slot') ?? undefined) === home.slot);
     if (found) return found;
     const doc = at.ownerDocument ?? document;
     const stack = doc.createElement('div');
-    stack.className = 'aparte-toasts';
+    stack.className = corner === 'top' ? 'aparte-toasts aparte-toasts--top' : 'aparte-toasts';
     if (home.slot) stack.setAttribute('slot', home.slot);
     stack.setAttribute('role', 'region');
     // Polite: a toast waits for what is being read to end, except an alert, which says so itself.
@@ -160,8 +203,10 @@ function stackIn(home: Home, target: Element | undefined): HTMLElement {
             stack.remove();
             if (left.length === 0) return;
             // Where a toast shown now would go: its target's place, or the page's.
-            const back = stackIn(homeOf(target), target);
+            const to = homeOf(target);
+            const back = stackIn(to, target, corner);
             back.append(...left);
+            place(back, corner, to, target);
         }, { once: true });
     }
     return stack;
@@ -180,6 +225,7 @@ export function showToast(text: string, options: AparteToastOptions = {}): Apart
     if (typeof document === 'undefined' || !document.body) return NOTHING;
     const tone = options.tone ?? 'info';
     const timeout = options.timeout ?? DEFAULT_TIMEOUT;
+    const corner = options.corner ?? 'bottom';
     const config = resolveConfig(options.target ?? document.body);
 
     const toast = document.createElement('div');
@@ -257,13 +303,15 @@ export function showToast(text: string, options: AparteToastOptions = {}): Apart
     // dialog, and the toast was put in a corner no longer on the page.
     const show = (): void => {
         if (closed) return;
-        const stack = stackIn(homeOf(options.target), options.target);
+        const home = homeOf(options.target);
+        const stack = stackIn(home, options.target, corner);
         const waiting = settling.get(stack);
         if (waiting) {
             waiting.push(show);
             return;
         }
         stack.append(toast);
+        place(stack, corner, home, options.target);
         start();
     };
     show();

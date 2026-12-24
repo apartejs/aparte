@@ -28,8 +28,9 @@ describe('the tabs recipe', () => {
         expect(segmented).toMatch(/display:\s*inline-flex|width:\s*max-content/);
     });
 
-    it('the panel shares the tab’s inline inset', () => {
-        expect(rule('.aparte-tabs__panel')).toMatch(/padding-inline:\s*var\(--aparte-space-5\)/);
+    it('the panel starts where the words of an underlined tab do', () => {
+        expect(rule('.aparte-tabs__panel')).toMatch(/padding-inline:\s*1px/);
+        expect(rule(':where(.aparte-tabs--underline) .aparte-tabs__tab')).toMatch(/padding:\s*0 1px/);
     });
 
     it('the selected chip is raised relative to its track, on both grounds', () => {

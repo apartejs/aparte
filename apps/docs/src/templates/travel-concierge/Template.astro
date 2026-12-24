@@ -74,13 +74,6 @@ const suggestions = JSON.stringify(STARTERS);
                 </div>
             </header>
 
-            <!-- What the app did after a card's button: shown a moment, read out through the live region below. -->
-            <div class="tc-notice aparte-alert aparte-alert--success" data-tc="notice" aria-hidden="true" hidden>
-                <span class="aparte-alert__icon"><aparte-icon name="check"></aparte-icon></span>
-                <div class="aparte-alert__body"><p class="aparte-alert__message" data-tc="notice-text"></p></div>
-            </div>
-            <p class="aparte-sr-only" role="status" data-tc="announce"></p>
-
             <aparte-chat class="tc-chat">
                 <aparte-chat-viewport></aparte-chat-viewport>
                 <aparte-composer placeholder={`Ask ${CONCIERGE} about your trip`}>

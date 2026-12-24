@@ -68,6 +68,11 @@
   .aparte-dot { animation: none; }
 }
 
+/* A dot is its ground alone, which forced colours take away. */
+@media (forced-colors: active) {
+  .aparte-dot { background: CanvasText; }
+}
+
 /* `hidden` means hidden. 71 recipes in these sheets set `display` on their base class,
    and an author declaration beats the browser's own `[hidden] { display: none }` — so a
    hidden `.aparte-btn` was out of the accessibility tree and still painted: the copy
@@ -131,6 +136,13 @@ aparte-conversation-list {
 .aparte-link:focus-visible {
   outline: var(--aparte-focus-outline-width) solid var(--aparte-border-focus);
   outline-offset: var(--aparte-focus-outline-offset);
+}
+
+/* A zone that scrolls takes the focus so the keyboard can scroll it. Its ring is inside: around
+   it, the panel it fills would cut it. */
+:where([data-aparte-chat], [data-aparte-host], aparte-chat, .aparte-app-shell) :where([tabindex='0']):where([role='region'], [role='log'], [role='group'], pre):focus-visible {
+  outline: var(--aparte-focus-outline-width) solid var(--aparte-border-focus);
+  outline-offset: calc(-1 * var(--aparte-focus-outline-width));
 }
 /* Quiet — for a link inside a dense row, where a coloured one would shout. It keeps
    the underline, which is the part that carries the meaning. */

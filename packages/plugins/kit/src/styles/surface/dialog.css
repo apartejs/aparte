@@ -56,7 +56,7 @@
   color: var(--aparte-text);
   border: var(--aparte-border-width) solid var(--aparte-border);
   border-radius: var(--aparte-radius-dialog);
-  box-shadow: var(--aparte-menu-shadow);
+  box-shadow: var(--aparte-shadow-float);
 }
 
 /* `display: flex` only while open: a closed <dialog> must stay `display: none`, and a
@@ -81,14 +81,14 @@
   display: flex;
   align-items: center;
   gap: var(--aparte-space-3);
-  padding: var(--aparte-space-5) var(--aparte-space-6) var(--aparte-space-3);
+  padding: var(--aparte-space-10) var(--aparte-space-10) 0;
 }
 
 .aparte-dialog__title {
   flex: 1;
   min-width: 0;
   margin: 0;
-  font-size: var(--aparte-font-size-lg);
+  font-size: var(--aparte-font-size-base);
   font-weight: var(--aparte-font-weight-semibold);
   line-height: var(--aparte-line-height-snug);
 }
@@ -96,6 +96,8 @@
 .aparte-dialog__close {
   flex-shrink: 0;
   color: var(--aparte-text-muted);
+  margin-block: calc(var(--aparte-space-unit) * -2);
+  margin-inline-end: calc(var(--aparte-space-unit) * -3);
 }
 
 /* The body is the one region that scrolls, so a long form never pushes the footer
@@ -104,17 +106,17 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  padding: var(--aparte-space-3) var(--aparte-space-6);
+  padding: var(--aparte-space-8) var(--aparte-space-10);
   display: flex;
   flex-direction: column;
-  gap: var(--aparte-space-4);
+  gap: var(--aparte-space-3);
 }
 
 .aparte-dialog__footer {
   display: flex;
   justify-content: flex-end;
-  gap: var(--aparte-space-3);
-  padding: var(--aparte-space-3) var(--aparte-space-6) var(--aparte-space-5);
+  gap: var(--aparte-space-4);
+  padding: var(--aparte-space-2) var(--aparte-space-10) var(--aparte-space-10);
 }
 
 /* The page behind a modal does not scroll — the browser inerts it, but does not
@@ -167,6 +169,16 @@ html[data-aparte-dialog-shown] body {
     opacity: 0;
     transform: translateY(var(--aparte-slide-distance));
   }
+}
+
+.aparte-dialog__body > p {
+  font-size: var(--aparte-font-size-md);
+  line-height: var(--aparte-line-height-relaxed);
+  color: var(--aparte-text-muted);
+}
+
+.aparte-dialog__body:has(> p:first-child) {
+  padding-block-start: var(--aparte-space-3);
 }
 
 

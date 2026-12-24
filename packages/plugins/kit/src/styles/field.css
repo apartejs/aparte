@@ -86,10 +86,6 @@
 
 /* ── States ──────────────────────────────────────────────────────────────────── */
 
-.aparte-field:hover:not(:disabled) {
-  background: var(--aparte-surface-hover);
-}
-
 .aparte-field:active:not(:disabled) {
   border-color: var(--aparte-border-focus);
 }
@@ -98,9 +94,7 @@
    colour. Opacity faded the text with its box and read under 3:1. */
 .aparte-field:disabled {
   cursor: not-allowed;
-  background: var(--aparte-surface-2);
   color: var(--aparte-text-muted);
-  border-color: var(--aparte-border);
 }
 
 .aparte-field[readonly] {
@@ -174,9 +168,11 @@
   flex: 1 1 auto;
   width: auto;
   min-inline-size: 0;
-  border: none;
+  border: 0;
   background: transparent;
   border-radius: 0;
+  box-shadow: none;
+  min-block-size: calc(var(--aparte-field-size) - 2 * var(--aparte-border-width));
 }
 
 /* The GROUP draws the ring (below): the field inside it draws none. */
@@ -197,20 +193,14 @@
   display: inline-flex;
   align-items: center;
   padding-inline: var(--aparte-space-3);
-  background: var(--aparte-surface-2);
-  font-size: var(--aparte-font-size-sm);
   color: var(--aparte-text-muted);
   white-space: nowrap;
 }
 .aparte-field-group__prefix {
-  border-inline-end: var(--aparte-border-width) solid var(--aparte-border);
+  padding-inline: var(--aparte-space-6) 0;
 }
 .aparte-field-group__suffix {
-  border-inline-start: var(--aparte-border-width) solid var(--aparte-border);
-}
-
-.aparte-field-group:hover:not(:has(.aparte-field:disabled)) {
-  background: var(--aparte-surface-hover);
+  padding-inline: 0 var(--aparte-space-6);
 }
 
 .aparte-field-group:focus-within {
@@ -260,13 +250,14 @@
   place-content: center;
   width: var(--aparte-checkbox-size);
   height: var(--aparte-checkbox-size);
-  border: var(--aparte-border-width) solid var(--aparte-border-control);
+  border: var(--aparte-border-width) solid color-mix(in srgb, var(--aparte-text) 20%, var(--aparte-border-control));
   border-radius: var(--aparte-radius-sm);
   background: var(--aparte-surface-1);
   cursor: pointer;
   transition:
     background var(--aparte-duration-fast) var(--aparte-ease),
     border-color var(--aparte-duration-fast) var(--aparte-ease);
+  box-shadow: var(--aparte-shadow-rest);
 }
 
 .aparte-checkbox::after {
@@ -279,6 +270,7 @@
 .aparte-checkbox:indeterminate {
   background: var(--aparte-checkbox-intent);
   border-color: var(--aparte-checkbox-intent);
+  box-shadow: var(--aparte-shadow-relief);
 }
 
 /* The checkmark: a rotated corner of a box, drawn from two borders rather than an
@@ -325,7 +317,7 @@
   }
 }
 
-.aparte-checkbox--primary   { --aparte-checkbox-intent: var(--aparte-primary); --aparte-checkbox-on-intent: var(--aparte-on-primary, var(--aparte-derived-ink)); }
+.aparte-checkbox--primary   { --aparte-checkbox-intent: var(--aparte-primary); --aparte-checkbox-on-intent: var(--aparte-on-intent); }
 .aparte-checkbox--secondary { --aparte-checkbox-intent: var(--aparte-secondary); --aparte-checkbox-on-intent: var(--aparte-on-secondary, var(--aparte-derived-ink)); }
 /* No forced ink on neutral: the checkmark now follows the fill, which flips with the
    theme. The old line pinned it white, so the check sat at 2.62 on the dark fill
@@ -385,11 +377,12 @@
   place-content: center;
   width: var(--aparte-radio-size);
   height: var(--aparte-radio-size);
-  border: var(--aparte-border-width) solid var(--aparte-border-control);
+  border: var(--aparte-border-width) solid color-mix(in srgb, var(--aparte-text) 20%, var(--aparte-border-control));
   border-radius: 50%;
   background: var(--aparte-surface-1);
   cursor: pointer;
   transition: border-color var(--aparte-duration-fast) var(--aparte-ease);
+  box-shadow: var(--aparte-shadow-rest);
 }
 
 .aparte-radio::after {
@@ -397,13 +390,15 @@
   width: var(--aparte-radio-dot-size);
   height: var(--aparte-radio-dot-size);
   border-radius: 50%;
-  background: var(--aparte-radio-intent);
+  background: var(--aparte-surface-1);
   transform: scale(0);
   transition: transform var(--aparte-duration-fast) var(--aparte-ease);
 }
 
 .aparte-radio:checked {
   border-color: var(--aparte-radio-intent);
+  background: var(--aparte-radio-intent);
+  box-shadow: var(--aparte-shadow-relief);
 }
 
 .aparte-radio:checked::after {
@@ -457,7 +452,7 @@
      neutral to `--aparte-switch-intent` on check), not a fixed structural value, so it
      has to live here where `:checked` can override it — a central default could never
      react to the class + state combo. */
-  --aparte-switch-track: var(--aparte-surface-3);
+  --aparte-switch-track: color-mix(in srgb, var(--aparte-text) 34%, var(--aparte-surface-1));
   /* DERIVED from the track, not a fourth literal to keep in step with the other three:
      the thumb used to be 16px in a 20px track with a 1px border and a 2px top inset —
      2px of air above it and none below, visibly low ("le cercle pas centré"). The
@@ -483,6 +478,7 @@
   transition:
     background var(--aparte-duration-fast) var(--aparte-ease),
     border-color var(--aparte-duration-fast) var(--aparte-ease);
+  border-color: transparent;
 }
 
 .aparte-switch::after {
@@ -643,16 +639,14 @@
 .aparte-field-label {
   display: inline-block;
   vertical-align: middle;
-  margin-block-end: var(--aparte-space-1);
-  font-size: var(--aparte-font-size-sm);
+  margin-block-end: var(--aparte-space-3);
+  font-size: var(--aparte-font-size-md);
   font-weight: var(--aparte-font-weight-medium);
   color: var(--aparte-text);
 }
 
 .aparte-field-hint {
   display: block;
-  margin-block-start: var(--aparte-space-1);
-  font-size: var(--aparte-font-size-xs);
   color: var(--aparte-text-muted);
 }
 
@@ -660,8 +654,6 @@
   display: flex;
   align-items: center;
   gap: var(--aparte-space-1);
-  margin-block-start: var(--aparte-space-1);
-  font-size: var(--aparte-font-size-xs);
   color: var(--aparte-error-text);
 }
 
@@ -673,8 +665,6 @@
   display: flex;
   align-items: center;
   gap: var(--aparte-space-1);
-  margin-block-start: var(--aparte-space-1);
-  font-size: var(--aparte-font-size-xs);
   color: var(--aparte-warning-ink);
 }
 
@@ -729,11 +719,13 @@
   -webkit-appearance: none;
   inline-size: var(--aparte-color-size);
   block-size: var(--aparte-color-size);
-  padding: 0;
+  padding: calc(var(--aparte-space-unit) * 1.5);
   border: var(--aparte-border-width) solid var(--aparte-border-control);
   border-radius: var(--aparte-field-radius);
-  background: none;
+  background: var(--aparte-surface-1);
   cursor: pointer;
+  border-color: var(--aparte-border-control);
+  box-shadow: var(--aparte-shadow-rest);
 }
 .aparte-color::-webkit-color-swatch-wrapper { padding: 0; }
 .aparte-color::-webkit-color-swatch { border: none; border-radius: var(--aparte-radius-sm); }
@@ -826,7 +818,7 @@
 
 /* Boxed — each row carries its own edge, for a list that must read as a set of
    separate targets rather than a menu. */
-.aparte-field-choice--boxed { border-color: var(--aparte-border); }
+.aparte-field-choice--boxed { border-color: var(--aparte-border); background: var(--aparte-surface-1); box-shadow: var(--aparte-shadow-rest); }
 
 /* Selected. `:has()` covers the native case with no class to toggle; the explicit
    modifier covers a row whose state lives elsewhere — a button acting as an option,
@@ -868,4 +860,64 @@
   outline-offset: var(--aparte-focus-outline-offset);
 }
 
-.aparte-field-choice__body { flex: 1 1 auto; min-width: 0; }
+.aparte-field-choice__body { flex: 1 1 auto; min-width: 0; font-size: var(--aparte-font-size-md); font-weight: var(--aparte-font-weight-medium); line-height: var(--aparte-line-height-snug); }
+
+.aparte-field,
+.aparte-field-group {
+  box-shadow: var(--aparte-shadow-rest);
+}
+
+/* Under the pointer its edge comes forward: a ground that changes is a field that is not one. */
+.aparte-field:hover:not(:disabled),
+.aparte-field-group:hover:not(:has(.aparte-field:disabled)) {
+  background: var(--aparte-surface-1);
+  border-color: color-mix(in srgb, var(--aparte-text) 20%, var(--aparte-border-control));
+}
+
+.aparte-field-group > .aparte-field:hover:not(:disabled) {
+  background: transparent;
+}
+
+.aparte-field:disabled {
+  box-shadow: none;
+  background: var(--aparte-tint);
+  border-color: transparent;
+}
+
+.aparte-field-group__prefix,
+.aparte-field-group__suffix {
+  background: transparent;
+  border: 0;
+  font-size: var(--aparte-font-size-md);
+}
+
+.aparte-field-group__prefix + .aparte-field {
+  padding-inline-start: 1px;
+}
+
+.aparte-field-hint,
+.aparte-field-error,
+.aparte-field-warning {
+  margin-block-start: var(--aparte-space-3);
+  font-size: var(--aparte-font-size-sm);
+  line-height: var(--aparte-line-height-snug);
+}
+
+.aparte-field-choice--boxed:has(:checked),
+.aparte-field-choice--boxed.aparte-field-choice--selected {
+  background: var(--aparte-tint);
+  border-color: var(--aparte-primary);
+}
+
+.aparte-field-choice__body .aparte-field-hint {
+  font-weight: var(--aparte-font-weight-normal);
+  margin-block-start: var(--aparte-space-1);
+}
+
+.aparte-field-choice > :is(.aparte-radio, .aparte-checkbox) {
+  margin-block-start: 1px;
+}
+
+.aparte-popover > .aparte-field-label {
+  margin-block-end: 0;
+}
