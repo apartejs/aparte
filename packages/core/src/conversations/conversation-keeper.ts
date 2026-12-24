@@ -118,6 +118,8 @@ export interface KeeperOptions {
 
 export class ConversationKeeper implements ChatKeeper {
     private _id: string | null = null;
+    /** The chat let go of it, and nothing goes on in it. */
+    over = false;
     /** Its messages are on their way into the chat: what the chat holds meanwhile is not worth writing. */
     loading = false;
     /** The conversation as this chat last read or saved it: a save writes what it changed since. */
@@ -128,10 +130,16 @@ export class ConversationKeeper implements ChatKeeper {
     private _creating: Promise<unknown> | null = null;
 
     constructor(
-        private readonly _chat: KeptChat,
-        private readonly _manager: () => AparteConversationManager | undefined,
+        private _chat: KeptChat,
+        private _manager: () => AparteConversationManager | undefined,
         private readonly _options: KeeperOptions = {},
     ) {}
+
+    /** The same messages are shown by another chat from now on, or by none. */
+    follow(chat: KeptChat, manager: () => AparteConversationManager | undefined): void {
+        this._chat = chat;
+        this._manager = manager;
+    }
 
     /** The conversation it writes. `null`: none yet, and nothing is written. */
     get id(): string | null { return this._id; }
@@ -148,6 +156,13 @@ export class ConversationKeeper implements ChatKeeper {
         this._behind = false;
     }
 
+    /** Let go of, for another: what the chat held is still that conversation, and says so to whoever kept its session. */
+    left(): void {
+        this.over = true;
+        this._id = null;
+        this.opened(null);
+    }
+
     /** The first message is on its way, with the conversation it creates: what must be on the disk waits for it. */
     creating(run: Promise<unknown>): void {
         const mine: Promise<unknown> = this._creating = run.catch(() => { /* whoever creates it says so */ }).then(() => { if (this._creating === mine) this._creating = null; });
@@ -155,12 +170,13 @@ export class ConversationKeeper implements ChatKeeper {
 
     /**
      * Save the conversation. `cut`: the reply being written, saved as interrupted
-     * (`AparteMessage.interrupted`) — the page is going, or the chat is.
+     * (`AparteMessage.interrupted`) — the page is going, or the chat is. `writing`: or it goes on, and
+     * is only written down on the way (see `updateMessages`).
      *
      * Everything up to the store's own write is done before this returns: a chat may be emptied, or
      * hand its messages to another conversation, on the very next line.
      */
-    async write(cut: string | null = null): Promise<void> {
+    async write(cut: string | null = null, writing = false): Promise<void> {
         const { id } = this;
         const manager = this._manager();
         // Not while the messages are on their way: the chat shows an empty transcript then, and a
@@ -169,7 +185,7 @@ export class ConversationKeeper implements ChatKeeper {
         if (!id || !manager || this.loading || this._behind || !manager.isLoaded(id)) return;
         const mine = this._mine(cut);
         const saved = this._with(mine, this._record(id));
-        const written = manager.updateMessages(id, saved.messages, saved.tree);
+        const written = manager.updateMessages(id, saved.messages, saved.tree, { writing });
         const now = this._record(id);
         this._base = saved !== mine || !now ? ownCopy(mine) : { messages: now.messages, tree: now.tree };
         try {
@@ -218,7 +234,7 @@ export class ConversationKeeper implements ChatKeeper {
     /** The reply being written, as it stands — unless `saveWhileStreaming` is `false`. */
     writeNow(): void {
         const cut = this._chat.writing();
-        if (cut && this._every() !== false) void this.write(cut);
+        if (cut && this._every() !== false) void this.write(cut, true);
     }
     turnStarted(): void {
         this.turnEnded();
@@ -232,7 +248,8 @@ export class ConversationKeeper implements ChatKeeper {
     private async _named(): Promise<void> { if (this._id === null) await this._creating; }
     async save(): Promise<void> {
         await this._named();
-        await this.write(this._chat.writing());
+        const cut = this._chat.writing();
+        await this.write(cut, cut !== null);
         if (this._id) await this._manager()?.written(this._id);
     }
     async claim(messageId: string, toolCallId: string, how: Claim): Promise<(() => void) | null> {

@@ -292,6 +292,19 @@ question or an approval. `respond()` takes what the panel would have resolved:
   `options`;
 - `{ action: 'decline' }` to decline either.
 
+To answer from anywhere, a conversation out of sight included, ask the chat's
+[session](/guides/chat-session/#answer-what-waits) for what waits, and give it the answer:
+
+```ts
+import { sessionOf } from '@aparte/core';
+
+declare const chat: HTMLElement;
+
+const session = sessionOf(chat);
+const [first] = session?.getSnapshot().waiting ?? [];
+if (first) await session?.answer(first.id, { action: 'decline' });
+```
+
 An approval a client's `approvalResolver` decides never reaches the chat, so never reaches here
 either. A question waiting behind another in the same chat reaches you when its turn comes.
 

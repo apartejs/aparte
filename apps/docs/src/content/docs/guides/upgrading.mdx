@@ -1,6 +1,6 @@
 ---
 title: Upgrading
-description: What to change when an app moves to a new major of aparté. To 2.0, one Markdown package, messages that no longer change under you, two chats that answer at the same time, the import map, the copied files and the test alias; to 1.0, one version for every package, pictures that wait for a click, the names the beta deprecated and 1.0 removes, and the few behaviours that changed with them.
+description: What to change when an app moves to a new major of aparté. To 2.0, one Markdown package, messages that no longer change under you, two chats that answer at the same time, a reply that goes on in another conversation, an approval that survives a reload, the import map, the copied files and the test alias; to 1.0, one version for every package, pictures that wait for a click, the names the beta deprecated and 1.0 removes, and the few behaviours that changed with them.
 sidebar:
   order: 3
 guide:
@@ -62,14 +62,72 @@ chat stopped the reply of the other. If your page relied on that, stop the repli
 you send:
 
 ```ts
-client.abort();   // every chat of this client
+client.abort();   // every chat of this client on the page
 ```
 
 - Two approvals can wait together, one in each chat.
 - An `aparte-abort` event whose `targetId` names a chat stops that chat only. Without a `targetId` it
-  stops them all, as before.
+  stops every chat on the page, as before.
 - A chat that has a client of its own (`scopeToTargetId`) is answered by that client alone. In 1.x the
   page's client answered it too when both used the same config.
+
+### A reply goes on when another conversation is opened
+
+In 1.x, opening another conversation stopped the reply. It is written to its end now, out of sight, and
+saved; its row in the list says so. To stop it as before:
+
+```diff lang="ts"
+- const manager = new AparteConversationManager(adapter);
++ const manager = new AparteConversationManager(adapter, { backgroundReplies: false });
+```
+
+- **Keep the chat mounted.** One that is rebuilt at each conversation (`key={id}`) cuts the replies it
+  leaves: remove the key.
+- An `aparte-abort` event with no detail, and `client.abort()`, stop what is on screen. Name a conversation
+  to stop the reply it left: `{ conversationId }`. A listener of yours that only reads `targetId` takes that
+  event for the whole page: let it pass when `conversationId` is there.
+- A tool that writes or asks in the chat reads `context.target` when it does so, not before: the
+  conversation it runs for may be out of sight by then.
+- The reply keeps the [approval mode](/components/approval-mode/) it was left in. A policy of yours that reads
+  a switch says so with [`leave()`](/guides/tools/#decide-in-code).
+- `aparte-message-aborted` and `aparte-message-start` carry `switched: true` when the chat only shows
+  another conversation. If you count stopped replies, leave those out.
+
+[A reply goes on in another conversation](/guides/conversation-persistence/#a-reply-goes-on-in-another-conversation)
+says the rest.
+
+### A chat taken off the page cuts its reply
+
+A chat unmounted in the middle of a reply stops it and saves what had arrived, marked as interrupted. In 1.x
+the reply went on, paid for, and its end was saved nowhere. For a reply that outlives the chat, hold the
+conversation yourself and [show it in the chat](/guides/chat-session/#the-session-of-a-chat-on-the-page).
+
+### Editing a message keeps the old one
+
+A message edited in the chat keeps its first wording, with its answers, as another version: it shows
+`‹ 2 / 2 ›`, as a reply asked again does. To drop it as 1.x did, edit from code:
+
+```ts
+import { sessionOf } from '@aparte/core';
+
+declare const chat: HTMLElement;
+declare const messageId: string;
+
+await sessionOf(chat)?.edit(messageId, 'The new wording', { mode: 'replace' });
+```
+
+An export of the whole tree (`exportTree()`) has both versions; `getMessages()` has the one shown.
+
+### An approval waits for the person, and survives a reload
+
+- A page closed on an approval asks it again when the conversation is opened, and a yes runs the tool once.
+  In 1.x the call came back as *Stopped*. A tool the page closed on **while it ran** is asked about again
+  too, with a line that says it may have run already.
+- **A store of your own needs `update`** to keep two tabs from running the same call: without it, two yeses
+  given at the same moment may both run the tool. [Your own store](/guides/conversation-persistence/) shows it.
+- An approval nobody can be asked for ends the reply with a warning in the console, where it waited for
+  ever: a chat with no composer, no `approvalResolver` and nobody who reads
+  [the list of what waits](/guides/chat-session/#answer-what-waits).
 
 ### Hear a turn by its events
 

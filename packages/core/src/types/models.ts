@@ -249,14 +249,12 @@ export interface AparteMessage {
     finishReason?: import('./chat.js').AparteFinishReason;
 
     /**
-     * `'page'`: the page stopped following this reply while it was being written — it closed,
-     * was hidden, or moved to another conversation — and what is here is what had arrived by
-     * then. The conversation controller writes it on the copy it
-     * saves mid-stream (never on the live message), and the bubble says so under the reply. The
-     * end of the turn saves the reply without it.
+     * `'page'`: the page stopped following this reply while it was being written — it closed, or its
+     * chat went, or opened another conversation where nothing goes on out of sight — and what is here is
+     * what had arrived by then. On the copy saved while it is written too, until its end. The bubble says
+     * so under the reply, and offers to go on where the provider can.
      *
-     * `'user'`: the person stopped it. Said by an {@link AparteChatSession}, on the live message; such
-     * a reply is over, so Continue is not offered under it.
+     * `'user'`: the person stopped it. Such a reply is over, so Continue is not offered under it.
      */
     interrupted?: 'page' | 'user';
 

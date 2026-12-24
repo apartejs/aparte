@@ -14,9 +14,9 @@ const until = (test: () => void) => vi.waitFor(test);
 const start = () => new Disk(conversation('X', asked('q0'), answered('r0')), conversation('Y', asked('y0')));
 
 describe('one conversation in two chats', () => {
-    it('A leaves it during its reply, B opens it and writes in it: the four messages are kept', async () => {
+    it('A leaves it during its reply, which is cut, B opens it and writes in it: the four messages are kept', async () => {
         const disk = start();
-        const page = await openPage(disk, { chats: ['a', 'b'] });
+        const page = await openPage(disk, { chats: ['a', 'b'], manager: { backgroundReplies: false } });
         const { a, b } = page.chats as never as Record<'a' | 'b', typeof page.chat>;
         await a.open('X');
         a.type('question A');

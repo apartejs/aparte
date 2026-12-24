@@ -146,15 +146,38 @@ export interface AparteApprovalRuling {
  * The third argument is the turn — `{ conversationId, messageId, targetId }` — for a rule
  * that depends on the conversation (a workspace that allows writes in one project only).
  */
-export type AparteApprovalPolicy = (
-    call: AparteToolCall,
-    tool: AparteTool | undefined,
+export interface AparteApprovalPolicy {
     /**
-     * The turn the call belongs to — its conversation, its reply, its chat. Absent when the
+     * `turn` is the turn the call belongs to — its conversation, its reply, its chat. Absent when the
      * call is ruled outside a turn (`config.ruleOnToolCall(call)` called by hand).
      */
-    turn?: AparteTurnContext,
-) => AparteApprovalRuling | undefined | Promise<AparteApprovalRuling | undefined>;
+    (call: AparteToolCall, tool: AparteTool | undefined, turn?: AparteTurnContext):
+        AparteApprovalRuling | undefined | Promise<AparteApprovalRuling | undefined>;
+    /**
+     * For a rule that reads a setting the person can switch. Called when a chat opens another
+     * conversation: the one it leaves goes on under the `rule` returned here, whatever is switched on
+     * elsewhere. `back` runs when the person opens it again with its reply still going, to put the
+     * setting they see back to the one that applies.
+     *
+     * Without it, a conversation out of sight keeps the policy that was registered when it was left:
+     * enough for an app that registers another policy at each switch, not for one policy that reads a
+     * variable.
+     *
+     * @example
+     * ```ts
+     * let mode: 'ask' | 'auto' = 'ask';
+     * const ruleOf = (get: () => typeof mode): AparteApprovalPolicy => () => ({ verdict: get() === 'auto' ? 'allow' : 'ask' });
+     *
+     * config.setApprovalPolicy(Object.assign(ruleOf(() => mode), {
+     *   leave() {
+     *     const then = mode;
+     *     return { rule: ruleOf(() => then), back: () => { mode = then; } };
+     *   },
+     * }));
+     * ```
+     */
+    leave?(): { rule: AparteApprovalPolicy; back?(): void };
+}
 
 /** Result returned after a tool handler resolves */
 export interface AparteToolResult {
@@ -215,6 +238,9 @@ export interface AparteToolContext {
      * The chat element this turn belongs to. Pass it as `target` to
      * `requestUserInput` (or to anything else that resolves a config from the DOM)
      * and the right instance answers.
+     *
+     * Read it when you use it: once the person opened another conversation, it is no element of the
+     * page any more, and what you write or ask through it is still this conversation's.
      */
     target?: HTMLElement;
     /**

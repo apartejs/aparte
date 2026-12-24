@@ -1,4 +1,5 @@
 import type {
+    AparteAbortEventDetail,
     AparteMessage,
     AparteSegment,
     AparteUsage,
@@ -20,6 +21,7 @@ import { cssEscape } from '../utils/css-escape.js';
 import { KeptBubble } from '../utils/kept-bubble.js';
 import { isAwaitingReply } from '../utils/is-awaiting-reply.js';
 import { chatIdOf, dispatchChatEvent } from '../interop/chat-events.js';
+import { givenSession } from '../client/chat-parts.js';
 import { dispatchLifecycleEvent } from '../client/lifecycle-events.js';
 import { gateGlide } from '../components/chat/glide-gate.js';
 import { CheckpointStateWatcher } from '../context/checkpoint-state.js';
@@ -170,6 +172,9 @@ const MAX_SIBLING_RETRIES = 6;
  */
 const RENDERED_FIELDS = ['content', 'segments', 'attachments', 'usage', 'finishReason', 'model', 'contextSummary', 'compaction', 'author', 'kind', 'note'] as const;
 
+/** The token stream each conversation has now. */
+const tokenStreams = new WeakMap<ChatStore, AbortController>();
+
 export class AparteChatHost {
     private readonly binding: AparteChatHostBinding;
     private readonly options: AparteChatHostOptions;
@@ -251,12 +256,17 @@ export class AparteChatHost {
 
     /** Another conversation shows here, in a store of its own: what the framework holds is still the one before's. */
     private _showStore(store: ChatStore): void {
+        // A token stream of the one before goes on where it writes, or was stopped with it.
+        this._streamAbort = undefined;
         this._beginConversationSwap();
         giveStore(this.binding.viewport, store);
         this._projected = this.binding.getMessages();
         this._draw(store);
-        // An empty one is about to be filled, or cleared, by whoever gave it: one list for the framework, not two.
-        if (store.headId !== null) this._project();
+        // A token stream that went on here is this host's to stop again.
+        this._streamAbort = tokenStreams.get(store);
+        // An empty one is about to be filled, or cleared, by whoever gave it: one list for the framework, not
+        // two. One that went on out of sight is news to a parent that holds the list, and so is an empty session.
+        if (store.headId !== null || givenSession(this.binding.host)) this._report(this._project());
     }
 
     /** The chat's events go out of the element the app listens to. */
@@ -340,11 +350,15 @@ export class AparteChatHost {
         if (!this._bound) return;
         this._bound = false;
         this.stopTokenStream();
+        const store = this._store;
         for (const off of this._teardown.splice(0)) {
             try { off(); } catch { /* ignore */ }
         }
         this._unbindController?.();
         this._unbindController = undefined;
+        // Nothing shows this reply any more, nor saves its end: what came is saved, by the line above. One
+        // of a session the app gave goes on: it is the app's.
+        if (!givenSession(this.binding.host)) store.stop('page');
         this._controller = undefined;
         if (this.options.config) detachConfig(this.binding.host);
     }
@@ -364,13 +378,20 @@ export class AparteChatHost {
         this._renderedIds.clear();
     }
 
-    private _setStreamingId(id: string | null): void {
+    private _takeNextConfig(): void {
+        const next = this._nextConfig;
+        this._nextConfig = null;
+        if (next) this._applyConfig(next.config);
+    }
+
+    private _setStreamingId(id: string | null, halfway = false): void {
         if (this._streamingId === id) return;
         this._streamingId = id;
         if (id === null && this._nextConfig) {
-            const { config } = this._nextConfig;
-            this._nextConfig = null;
-            this._applyConfig(config);
+            // A chat that opens another conversation says that its reply stopped halfway through: a config that
+            // opened one of its own there would empty the messages being left. Once it is done, then.
+            if (halfway) queueMicrotask(() => { if (this._streamingId === null) this._takeNextConfig(); });
+            else this._takeNextConfig();
         }
         this.binding.onStreamingChange?.(id);
         // The transcript's read-only-while-streaming flag has one writer per mode. In
@@ -535,7 +556,7 @@ export class AparteChatHost {
         // and its bubbles already show them.
         this._cancelFlush();
         this.stopTokenStream();
-        this._setStreamingId(null);
+        this._setStreamingId(null, true);
         this.binding.onTypingChange?.(false);
         this._renderedIds.clear();
         // The message a summary was being written onto belongs to the chat being left.
@@ -605,6 +626,9 @@ export class AparteChatHost {
                 if (!this._drawn()) this._report(this._project());
                 return;
             case 'cleared':
+                // By a session (`setMessages([])`), or one that was let go of. Through the host, the list is written by whoever clears.
+                if (this.binding.getMessages().length > 0) this._report(this._project());
+                return;
             case 'conversation':
             case 'usage':         // recorded with `aparte-message-done`
                 return;
@@ -805,10 +829,15 @@ export class AparteChatHost {
      */
     async streamTokens(messageId: string, tokens: AsyncIterable<string>): Promise<void> {
         this.stopTokenStream();
+        // The conversation it starts in: another may be opened before it ends.
+        const store = this._store;
         this._setStreamingId(messageId);
-        this._store.ensure(messageId);
+        store.ensure(messageId);
         const ac = new AbortController();
         this._streamAbort = ac;
+        // One at a time in a conversation, wherever the one before was started.
+        tokenStreams.get(store)?.abort();
+        tokenStreams.set(store, ac);
         const iterator = tokens[Symbol.asyncIterator]();
         // Resolve as soon as the stream is aborted, so an IDLE source (e.g. the
         // Angular Observable→AsyncIterable adapter parked on a pending next())
@@ -825,15 +854,16 @@ export class AparteChatHost {
         // end. And the composer's Stop (`aparte-abort` for this chat, or for every chat when
         // it names none) stops this stream.
         const { hostId } = this.binding;
-        // The conversation it started in: another may be opened before it ends.
-        const store = this._store;
         const emitLifecycleEvent = store.say;
+        const stop = (): void => { if (this._streamAbort === ac) this.stopTokenStream(); else ac.abort(); };
+        const over = store.atWork({ stop });
         const onAbort = (e: Event): void => {
-            const target = ((e as CustomEvent).detail as { targetId?: string } | undefined)?.targetId;
-            if ((!target || target === hostId) && this._streamAbort === ac) this.stopTokenStream();
+            const { targetId, conversationId } = ((e as CustomEvent).detail ?? {}) as AparteAbortEventDetail;
+            if (conversationId !== undefined ? conversationId === store.conversationId : (!targetId || targetId === hostId) && !store.hidden) stop();
         };
         window.addEventListener('aparte-abort', onAbort);
-        const replaced = (): boolean => this._streamAbort !== undefined && this._streamAbort !== ac;
+        const replaced = (): boolean => tokenStreams.get(store) !== ac;
+        const shown = (): boolean => this._store === store;
         emitLifecycleEvent('aparte-message-start', { messageId, role: 'assistant' });
         try {
             for (;;) {
@@ -844,7 +874,7 @@ export class AparteChatHost {
             // The state must carry the text BEFORE the message is marked complete —
             // completion is a structural change, and a consumer reacting to it would
             // otherwise read a message that is finished and empty.
-            this._flushStreamState();
+            if (shown()) this._flushStreamState();
             // Aborted or not: the message is FINISHED. It used to be completed only on
             // a clean end, so a stopped stream left a message the viewport still held
             // as streaming — and everything read-only that hangs off that (the branch
@@ -854,14 +884,14 @@ export class AparteChatHost {
             // turn in flight is the newer one. Clearing the streaming id, or ending a turn
             // the listeners now follow, would be this loop speaking for it.
             if (!replaced()) {
-                this._setStreamingId(null);
+                if (shown()) this._setStreamingId(null);
                 if (ac.signal.aborted) emitLifecycleEvent('aparte-message-aborted', { messageId });
                 else emitLifecycleEvent('aparte-message-done', { messageId, role: 'assistant' });
             }
         } catch (err) {
-            this._flushStreamState();
+            if (shown()) this._flushStreamState();
             if (!replaced()) {
-                this._setStreamingId(null);
+                if (shown()) this._setStreamingId(null);
                 emitLifecycleEvent('aparte-message-error', { messageId, error: err });
             }
             throw err;
@@ -871,6 +901,8 @@ export class AparteChatHost {
             // cleanup (generator finally / subscription teardown).
             if (ac.signal.aborted) { try { await iterator.return?.(); } catch { /* ignore */ } }
             if (this._streamAbort === ac) this._streamAbort = undefined;
+            if (!replaced()) tokenStreams.delete(store);
+            over();
         }
     }
 
@@ -882,7 +914,7 @@ export class AparteChatHost {
             // Keep whatever was already streamed: the bubble shows it, so the state
             // must agree — an aborted turn is truncated, not erased.
             this._flushStreamState();
-            this._setStreamingId(null);
+            this._setStreamingId(null, true);
         }
     }
 
@@ -1050,7 +1082,7 @@ export class AparteChatHost {
         const onEnd = (e: Event) => {
             if (!endsThisTurn(e)) return;
             this.binding.onTypingChange?.(false);
-            this._setStreamingId(null);
+            this._setStreamingId(null, e.type === 'aparte-message-aborted');
         };
         host.addEventListener('aparte-message-start', onStart);
         host.addEventListener('aparte-message-done', onDone);

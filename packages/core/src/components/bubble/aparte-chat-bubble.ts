@@ -22,6 +22,7 @@ import type {
   AparteActivitySegment,
   AparteAuthor,
 } from '../../types/index.js';
+import type { AparteLocale } from '../../config/locale.js';
 import { getSegmentRenderer, installDefaultRenderersOnce } from '../../renderers/index.js';
 import { authorTypeOf } from '../../utils/is-model-reply.js';
 
@@ -344,6 +345,12 @@ let checkpointIds = 0;
  * </script>
  */
 export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
+  /** What an arrow of the version picker is called: a reply's, or another wording of a person's message. */
+  private _versionLabel(locale: AparteLocale, to: 'previous' | 'next'): string {
+    if (this.getAttribute('data-role') === 'user') return to === 'previous' ? locale.previousVersion ?? 'Previous version' : locale.nextVersion ?? 'Next version';
+    return to === 'previous' ? locale.previousResponse ?? 'Previous response' : locale.nextResponse ?? 'Next response';
+  }
+
   private _contentEl: HTMLDivElement | null = null;
   private _segmentsEl: HTMLDivElement | null = null;
   private _attachmentsEl: HTMLDivElement | null = null;
@@ -737,8 +744,8 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
       this.querySelector(selector)?.setAttribute('aria-label', label);
     };
     if (this._wroteArrowLabels) {
-      set('.aparte-branch-prev', locale.previousResponse ?? 'Previous response');
-      set('.aparte-branch-next', locale.nextResponse ?? 'Next response');
+      set('.aparte-branch-prev', this._versionLabel(locale, 'previous'));
+      set('.aparte-branch-next', this._versionLabel(locale, 'next'));
     }
     if (this._wroteBarLabel) set('.aparte-action-bar', locale.messageActions ?? 'Message actions');
   }
@@ -1933,7 +1940,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
           </div>
           <div class="aparte-footer">
             <div class="aparte-branch-picker" hidden>
-              <button type="button" class="aparte-btn aparte-btn--icon aparte-btn--sm aparte-branch-prev" aria-label="${escapeAttr(this._cfg.getLocale().previousResponse ?? 'Previous response')}">${this._cfg.getIcon('prevBranch')}</button>
+              <button type="button" class="aparte-btn aparte-btn--icon aparte-btn--sm aparte-branch-prev" aria-label="${escapeAttr(this._versionLabel(this._cfg.getLocale(), 'previous'))}">${this._cfg.getIcon('prevBranch')}</button>
               <span class="aparte-branch-label">1 / 1</span>
               <!-- The move has to be ANNOUNCED. Pressing the arrows deliberately does not
                    take focus, so without a live region a screen-reader user gets the new
@@ -1942,7 +1949,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
                    dots, which reads as nothing. No new locale key — the position is
                    digits, and the buttons beside it already carry translated labels. -->
               <span class="aparte-sr-only aparte-branch-status" aria-live="polite"></span>
-              <button type="button" class="aparte-btn aparte-btn--icon aparte-btn--sm aparte-branch-next" aria-label="${escapeAttr(this._cfg.getLocale().nextResponse ?? 'Next response')}">${this._cfg.getIcon('nextBranch')}</button>
+              <button type="button" class="aparte-btn aparte-btn--icon aparte-btn--sm aparte-branch-next" aria-label="${escapeAttr(this._versionLabel(this._cfg.getLocale(), 'next'))}">${this._cfg.getIcon('nextBranch')}</button>
             </div>
             <div class="aparte-action-bar" role="toolbar" aria-label="${escapeAttr(this._cfg.getLocale().messageActions ?? 'Message actions')}"></div>
           </div>
@@ -2002,8 +2009,8 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
         || /\p{L}/u.test(audible(arrow)));
       if ((prev || next) && !named(prev) && !named(next)) {
         const locale = this._cfg.getLocale();
-        prev?.setAttribute('aria-label', locale.previousResponse ?? 'Previous response');
-        next?.setAttribute('aria-label', locale.nextResponse ?? 'Next response');
+        prev?.setAttribute('aria-label', this._versionLabel(locale, 'previous'));
+        next?.setAttribute('aria-label', this._versionLabel(locale, 'next'));
         this._wroteArrowLabels = true;
       }
     }
@@ -2620,7 +2627,8 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
 
   private _updateBranchPicker(): void {
     if (!this._branchPickerEl) return;
-    if (this._siblingCount <= 1 || this._role !== 'assistant') {
+    // A question has versions as a reply has: an edit keeps the one it changes.
+    if (this._siblingCount <= 1 || (this._role !== 'assistant' && this._role !== 'user')) {
       this._branchPickerEl.hidden = true;
       this._syncFooterVisibility();
       return;

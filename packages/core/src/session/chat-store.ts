@@ -24,7 +24,7 @@ import {
     stampSegmentOnInsert,
     stampSegmentOnUpdate,
 } from '../utils/segments.js';
-import { ChatQueue } from './chat-queue.js';
+import { ChatQueue, type QueuedMessage } from './chat-queue.js';
 import { ChatWaits } from './chat-waits.js';
 import type { ChatWrites } from './chat-writes.js';
 
@@ -100,6 +100,10 @@ function hasDerivedSegments(message: AparteMessage): boolean {
 }
 
 export interface Claim { mayHaveRun: boolean; allow: boolean; refused?: (error: unknown) => void }
+/** What writes a reply on its own, and can be stopped. */
+export interface StoreWriter { stop(why: 'user' | 'page'): void }
+type SentDraft = Omit<QueuedMessage, 'id'> & { echoed: boolean };
+
 /** Where a chat's conversation is kept, when it is: what must be on the disk before a turn goes on. */
 export interface ChatKeeper {
     /** Save what changed, and wait until it is written. */
@@ -171,6 +175,38 @@ export class ChatStore implements ChatWrites {
     readonly queue = new ChatQueue();
     /** What a person must answer before the reply goes on. */
     readonly waits = new ChatWaits();
+    private _turn: { send(draft: SentDraft): unknown } | null = null;
+    drivenBy(turn: { send(draft: SentDraft): unknown }): void { this._turn = turn; }
+    /** Send a message as code does: nothing on the page says it. */
+    send(draft: Omit<SentDraft, 'echoed'>): void { void this._turn?.send({ ...draft, echoed: false }); }
+
+    private readonly _writers = new Set<StoreWriter>();
+    private readonly _rests = new Set<() => void>();
+    /** Something writes here on its own: a client's turn, a token stream. An app's own loop is not one: it writes in an element. */
+    get busy(): boolean { return this._writers.size > 0; }
+    /** `writer` has something under way here, until what this returns is called. */
+    atWork(writer: StoreWriter): () => void {
+        this._writers.add(writer);
+        return () => { if (this._writers.delete(writer) && !this.busy) for (const rest of [...this._rests]) rest(); };
+    }
+    /** Told when nothing is under way any more. */
+    onRest(listener: () => void): () => void { this._rests.add(listener); return () => { this._rests.delete(listener); }; }
+    /** `'page'`: the chat is closed, or left where nothing goes on. The reply is cut, and says that nobody asked for it. */
+    stop(why: 'user' | 'page'): void { for (const writer of [...this._writers]) writer.stop(why); }
+
+    private _hidden = false;
+    private readonly _seats = new Set<(chat: object | null) => void>();
+    /** Hidden, and kept: its reply goes on, or a message waits for the person to come back. */
+    goesOn = false;
+    /** No chat of the page shows these messages any more. */
+    get hidden(): boolean { return this._hidden; }
+    /** `chat` shows these messages from now on. `null`: none does. */
+    seat(chat: object | null): void {
+        this._hidden = chat === null;
+        for (const listener of [...this._seats]) listener(chat);
+    }
+    onSeat(listener: (chat: object | null) => void): () => void { this._seats.add(listener); return () => { this._seats.delete(listener); }; }
+
     /** Set by whoever keeps this conversation. */
     keeper: ChatKeeper | null = null;
     /** By message, the calls the load found open: taken once, by the chat that asks again. */
@@ -217,6 +253,13 @@ export class ChatStore implements ChatWrites {
         return atHead;
     }
 
+    /** The reply being written, once it holds something to keep. */
+    get writing(): string | null {
+        const id = this.streamingId;
+        const reply = id === null ? undefined : this.getMessage(id);
+        return reply && ((reply.content ?? '').trim() || reply.segments?.length) ? id : null;
+    }
+
     /**
      * Something else holds a list its owner may replace at any time (a framework's state):
      * `catchUp` runs before every read and every write, and calls {@link adopt} when it changed.
@@ -249,6 +292,8 @@ export class ChatStore implements ChatWrites {
         for (const ear of [...this._ears]) ear(type, detail);
         this._voice?.(type, detail);
     };
+    /** To the page alone: not an event of the turn, which goes on. */
+    tellThePage(type: string, detail: Record<string, unknown>): void { this._voice?.(type, detail); }
     private readonly _ears = new Set<Say>();
     /** Hear this chat's events without being its voice, and before it: what a listener writes is there when the page hears. */
     hear(ear: Say): () => void {

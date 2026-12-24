@@ -18,6 +18,7 @@ import type { AparteConversationManager } from '../conversations/conversation-ma
 import { askOnList } from '../elicitation/ask-on-list.js';
 import { AparteElicitationAbortError, type AparteElicitationRequest, type AparteElicitationResult } from '../elicitation/types.js';
 import { storeOf } from '../session/chat-store.js';
+import { waitsOf } from '../session/chat-waits.js';
 
 export type AparteSystemPromptVarsProvider = () => Record<string, string>;
 
@@ -472,13 +473,14 @@ export class AparteLogicConfig {
     /**
      * The ruling as soon as it is known: at once for a synchronous policy, a promise for one
      * that rules asynchronously. Internal: the gate keeps a synchronous ruling synchronous, so a
-     * call nobody needed to ask about never waits a tick.
+     * call nobody needed to ask about never waits a tick. `policy`: the one of a conversation out
+     * of sight, where it is not the registered one.
      * @internal
      */
-    ruleOnToolCallNow(call: AparteToolCall, turn?: AparteTurnContext): AparteApprovalRuling | Promise<AparteApprovalRuling> {
+    ruleOnToolCallNow(call: AparteToolCall, turn?: AparteTurnContext, policy = this._approvalPolicy): AparteApprovalRuling | Promise<AparteApprovalRuling> {
         const tool = this._tools.get(call.name)?.tool;
         const fallback = (): AparteApprovalRuling => ({ verdict: tool?.needsApproval ? 'ask' : 'allow' });
-        const ruling = this._approvalPolicy?.(call, tool, turn);
+        const ruling = policy?.(call, tool, turn);
         if (isThenable(ruling)) {
             return Promise.resolve(ruling).then(
                 (r) => r ?? fallback(),
@@ -857,7 +859,7 @@ export class AparteLogicConfig {
      * `'no-presenter'` when nobody reads the list, or when `target` is no chat.
      */
     requestUserInput(request: AparteElicitationRequest): Promise<AparteElicitationResult> {
-        const waits = storeOf(request.target)?.waits;
+        const waits = waitsOf(request.signal) ?? storeOf(request.target)?.waits;
         return waits ? askOnList(waits, request) : Promise.reject(new AparteElicitationAbortError('no-presenter'));
     }
 

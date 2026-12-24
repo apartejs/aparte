@@ -135,6 +135,8 @@ export type AparteLocale = {
     conversationWaiting?: string;
     /** A conversation row's state, heard with its title, while its turn waits behind another conversation's (default: "Queued"). */
     conversationQueued?: string;
+    /** A conversation row's state, heard with its title, when a reply ended there and nobody has opened it since (default: "New reply"). */
+    conversationUnread?: string;
     /** The "Rename" item of a row's menu (default: "Rename") */
     renameConversation?: string;
     /** Accessible name of the inline input a rename opens (default: "Conversation title") */
@@ -574,9 +576,9 @@ export type AparteLocale = {
     closeArtifact?: string;
     /** Which version of a document the panel shows, for assistive technology: `{n}` is the version, `{total}` how many there are (default: "Version {n} of {total}") */
     artifactVersion?: string;
-    /** The document panel's button to the version before (default: "Previous version") */
+    /** The document panel's button to the version before, and the arrow under a message its person edited (default: "Previous version") */
     previousVersion?: string;
-    /** The document panel's button to the version after (default: "Next version") */
+    /** The document panel's button to the version after, and the arrow under a message its person edited (default: "Next version") */
     nextVersion?: string;
     /** A model's context window under its name in the model selector's `details` — `{n}` is the size (default: "{n} context") */
     modelContextWindow?: string;
@@ -843,6 +845,7 @@ export const APARTE_DEFAULT_LOCALE: AparteLocale = {
     conversationRunning: "Answering",
     conversationWaiting: "Waiting for you",
     conversationQueued: "Queued",
+    conversationUnread: "New reply",
     renameConversation: "Rename",
     conversationTitle: "Conversation title",
     pinConversation: "Pin",

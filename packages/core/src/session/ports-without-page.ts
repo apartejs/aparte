@@ -7,19 +7,27 @@ import type { ChatStore } from './chat-store.js';
 import type { SessionFiles, SessionPorts } from './ports.js';
 import { standIn } from './stand-in.js';
 
-export function portsWithoutPage(store: ChatStore, { config, id, ports = {} }: { config: AparteLogicConfig; id: string; ports?: ApartePorts | undefined }): SessionPorts {
+/** `sit`: a page shows this chat from now on, and answers for what only a page can. `null`: none does. */
+export interface SeatedPorts extends SessionPorts { sit(page: SessionPorts | null): void }
+
+export function portsWithoutPage(store: ChatStore, { config, id, ports = {} }: { config: AparteLogicConfig; id: string; ports?: ApartePorts | undefined }): SeatedPorts {
+    // A tool that asks through `context.target`, as `ask_user` does, and a compactor find this chat by it.
+    const nowhere = standIn(store, () => config, () => id);
+    const files = filesThrough(ports.readFile);
+    let page: SessionPorts | null = null;
     return {
-        // A tool that asks through `context.target`, as `ask_user` does, and a compactor find this chat by it.
-        target: standIn(store, () => config, () => id),
-        files: filesThrough(ports.readFile),
-        chatConfig: () => config,
-        chatId: () => id,
+        sit(next) { page = next; },
+        get target() { return page?.target ?? nowhere; },
+        // A page draws the picture that was sent: it needs an address.
+        get files() { return ports.readFile ? files : page?.files ?? files; },
+        chatConfig: () => page?.chatConfig() ?? config,
+        chatId: () => page?.chatId() ?? id,
         conversationId: () => store.conversationId ?? undefined,
-        canAsk: () => false,
+        canAsk: () => page?.canAsk() ?? false,
         autoReplies: (conversationId) => config.getAutoReply(conversationId),
         emitLifecycleEvent: store.say,
-        observe: () => false,
-        toolStarting: () => { /* a row is drawn by whoever reads the session */ },
+        observe: (event, messageId) => page?.observe(event, messageId) ?? false,
+        toolStarting: (name) => page?.toolStarting(name),
         turnDone: () => { /* the model's window is a gauge's to read */ },
         runsElsewhere: () => false,
         warn: ports.warn ?? ((message, ...error) => console.warn(message, ...error)),
