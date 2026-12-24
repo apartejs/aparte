@@ -230,6 +230,8 @@ export class AparteChatHost {
     private _loading = false;
     /** The messages of its conversation are on their way: the chat is empty meanwhile, and that is news to nobody. */
     private _waits = false;
+    /** It emptied under that wait, and its parent was not told. */
+    private _hushed = false;
     /** The store kept more than the parent's copy: it is the store that is read, until the framework has it. */
     private _refused = false;
     /**
@@ -735,6 +737,7 @@ export class AparteChatHost {
             // and there the attribute stays the host's to write.
             setLoading: (on) => {
                 this._waits = on;
+                if (!on && this._hushed) { this._hushed = false; if (this._bound && this._store.headId === null) this._report(this._project()); }
                 if (this.binding.onLoadingChange) this.binding.onLoadingChange(on);
                 else this._vp()?.setLoading?.(on);
             },
@@ -844,7 +847,7 @@ export class AparteChatHost {
             case 'cleared':
                 // By a session (`setMessages([])`), or one that was let go of. Through the host, the list is written by whoever clears.
                 // Nor while the messages of its conversation are on their way: the parent would hand an empty list back over them.
-                if (this.binding.getMessages().length > 0 && !this._waits) this._report(this._project());
+                if (this.binding.getMessages().length > 0) { if (this._waits) this._hushed = true; else this._report(this._project()); }
                 return;
             case 'conversation':
             case 'usage':         // recorded with `aparte-message-done`
