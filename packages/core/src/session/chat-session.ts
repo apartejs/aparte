@@ -198,16 +198,19 @@ export class ChatSession {
         this.waits = _store.waits ?? new ChatWaits();
         _store.drivenBy?.(this);
         // Somebody can be asked from now on: what a closed page left waiting comes back.
-        _store.onSeat?.((chat) => {
+        const seen = (here: boolean): void => {
             const under = this._leftUnder;
-            if (chat) this._leftUnder = null;
+            if (here) this._leftUnder = null;
             // Left twice, by a chat that shows a session and then goes: under the first rule still.
             else if (!under) {
                 const rule = _config.getApprovalPolicy();
                 this._leftUnder = rule?.leave?.() ?? { rule };
             }
-            if (chat && this.busy) under?.back?.();
-        });
+            if (here && this.busy) under?.back?.();
+        };
+        _store.onSeat?.((chat) => seen(chat !== null));
+        // Behind a tab, its reply goes on as one of a conversation that was left.
+        _store.onAside?.((away) => seen(!away));
         this.waits.onAsker = () => { if (_store.leftOpen?.size) void Promise.resolve().then(() => this.resume()); };
     }
 
@@ -255,6 +258,8 @@ export class ChatSession {
     runsInto(messageId: string): boolean {
         return this._turnsInFlight.has(messageId) || this._resuming.has(messageId) || this._continuing.has(messageId);
     }
+    /** The chat went, and what was under way only ends: the reply is for another chat to go on with. */
+    get ending(): boolean { return this._live.size > 0 && [...this._live.values()].every((why) => why === 'page'); }
     /** The reply being written. The last one, when an earlier one is still ending. */
     get runningId(): string | null { return [...this._turnsInFlight].at(-1) ?? [...this._starting.values()].at(-1) ?? null; }
     /**
@@ -267,6 +272,10 @@ export class ChatSession {
         this._store.queue?.hold(true);
         for (const own of [...this._live.keys()]) this._cut(own, why);
         this.waits.stop();
+        // Whoever opens the conversation next, in this very breath, may act on its calls.
+        if (why !== 'page') return;
+        for (const toolCallId of [...this._claims.keys()]) this._settleClaim(toolCallId);
+        this._changed();
     }
     private _cut(own: AbortController, why: 'user' | 'page'): void {
         if (this._live.get(own) === null) { this._live.set(own, why); if (why === 'page') this._left.add(own); }

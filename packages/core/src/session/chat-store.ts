@@ -245,6 +245,11 @@ export class ChatStore implements ChatWrites {
     }
     onSeat(listener: (chat: object | null) => void): () => void { this._seats.add(listener); return () => { this._seats.delete(listener); }; }
 
+    private readonly _asides = new Set<(away: boolean) => void>();
+    /** The chat that shows these messages is out of the page, and held (`utils/held-chats.ts`), or it is back. */
+    aside(away: boolean): void { for (const listener of [...this._asides]) listener(away); }
+    onAside(listener: (away: boolean) => void): () => void { this._asides.add(listener); return () => { this._asides.delete(listener); }; }
+
     /** Set by whoever keeps this conversation. */
     keeper: ChatKeeper | null = null;
     /** The messages of its conversation are on their way, and will take the place of what is here: what is sent waits for them. `false`: they did not come. */

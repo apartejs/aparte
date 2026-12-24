@@ -9,6 +9,7 @@ import type {
 } from '../../types/index.js';
 import { resolveConfig } from '../../config/index.js';
 import { ChatStore, copyOfMessage, offerStore, type ChatStoreChange } from '../../session/chat-store.js';
+import { isHeld } from '../../utils/held-chats.js';
 import { takeStore } from '../../session/show-store.js';
 import type { ExportedMessageRepository } from '../../runtime/message-repository.js';
 import { populateBubbleFromMessage, type SyncableBubble } from '../bubble/bubble-sync.js';
@@ -444,6 +445,7 @@ export class AparteChatViewport extends HTMLElement {
         // breaking its reconciliation (insertBefore NotFoundError on the next
         // append). See _setupFrameworkDOM().
         if (this.hasAttribute('framework-managed')) this._frameworkManagedDOM = true;
+        this._store.aside(false);
         this._render();
         this._setupEventListeners();
         this._setupObservers();
@@ -545,6 +547,8 @@ export class AparteChatViewport extends HTMLElement {
     disconnectedCallback(): void {
         // Moved, the viewport may land in another chat: its id is looked up again there.
         this._chatId = undefined;
+        // Behind a tab (`utils/held-chats.ts`): its reply goes on, under the rule the person left it with.
+        if (isHeld(this)) this._store.aside(true);
         window.removeEventListener('aparte-config-change', this._onConfigChange);
         if (this._boundResetHandler) {
             window.removeEventListener('aparte-reset', this._boundResetHandler);

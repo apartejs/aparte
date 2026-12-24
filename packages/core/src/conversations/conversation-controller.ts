@@ -381,6 +381,9 @@ export class AparteConversationController {
         }));
     }
 
+    /** @internal What came is in the manager from here on: whoever binds this chat lets go of it in a moment. */
+    saveAsItStands(): void { this._keeper.write(this._keeper.writing(), true).catch(notSaved); }
+
     /** The current active conversation id (null when none selected). */
     get activeId(): string | null {
         return this._activeId;
