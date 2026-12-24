@@ -80,6 +80,27 @@ const CONTRACTS = [
             + 'the chunks it points at',
     },
     {
+        file: 'packages/core/dist/all.js',
+        bareOnly: true,
+        allowed: ['@aparte/engine'],
+        never: /\/core\/dist\/(kit|roles\/mounted)\.js/,
+        why: 'the root with every element defined: it keeps the root\'s promises',
+    },
+    {
+        file: 'packages/core/dist/elements.js',
+        bareOnly: true,
+        allowed: ['@aparte/engine'],
+        never: /\/core\/dist\/(index(\.node)?\.js|all\.js|define-all\.js|kit\.js|roles\/(mounted|aparte-kit)\.js|primitives\/(select|progress-spinner)\/)/,
+        why: 'the elements by name: the root, which defines them all, would come back with the one an app takes',
+    },
+    {
+        file: 'packages/core/dist/elements.node.js',
+        bareOnly: true,
+        allowed: [],
+        never: /\/core\/dist\/(?!elements\.node\.js)/,
+        why: 'the same names where there is no page: functions that do nothing, and not one file more',
+    },
+    {
         file: 'packages/core/dist/logic.js',
         bareOnly: true,
         allowed: ['@aparte/engine'],
