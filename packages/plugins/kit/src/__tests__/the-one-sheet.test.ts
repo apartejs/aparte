@@ -17,6 +17,7 @@ it('holds every sheet of the package, but the skins, which an app picks one by o
     expect(imports.slice(0, -1).map((file) => file.slice(2)).sort()).toEqual(sheets.sort());
 });
 
-it('is loaded by its name: the module imports no sheet, which would come after core’s in development', () => {
+it('is loaded by its name: the module imports no sheet, which would come after core’s in development', async () => {
+    expect(Object.keys(await import('../index.js'))).toEqual([]);
     expect(readFileSync(at('index.ts'), 'utf8').replace(/\/\*[^]*?\*\//g, '')).not.toMatch(/import/);
 });

@@ -115,6 +115,46 @@ eight, `--aparte-neutral`, the shadows, the scrim behind dialogs and the error c
 any of those you leave out takes core's dark value rather than yours. Keep the selector of the
 third block as it is: a bare `:root` inside the media query loses to core's dark palette.
 
+## Give a look a name
+
+A skin is a set of values under a name. Put `data-aparte-skin` on `<html>`, on a chat, or on a box
+around one, and change the name to change the look:
+
+```css
+[data-aparte-skin="ocean"] {
+  --aparte-primary: #087ea4;
+  --aparte-bg: #f4fafc;
+  --aparte-surface-1: #ffffff;
+  --aparte-surface-2: #e3f1f6;
+  --aparte-text: #10242c;
+  --aparte-border: #c9dfe7;
+}
+```
+
+```html
+<html data-aparte-skin="ocean">
+```
+
+Every value core works out from yours follows, inside that element alone. A skin that is light alone
+stays light on a dark machine. What it leaves out follows the machine, so a skin with a dark side
+gives it as [the section above](#give-dark-its-own-colours) does, and `data-aparte-theme` beside it
+still forces light or dark. A rule of yours on the chat itself wins over the skin.
+
+A drawing with colours of its own has to be told. Ours are, charts and diagrams both; a renderer you
+write asks for it:
+
+```ts
+import { watchTheme } from '@aparte/core/drawing';
+
+const redraw = () => { /* read the colours again, and draw */ };
+// Called when the theme, the skin or the machine's colour scheme changes.
+const watch = watchTheme(redraw);
+// Once nothing is left to draw:
+watch.stop();
+```
+
+A chart inside a shadow root is out of the page's sight: hand that root over with `watch.add(root)`.
+
 ## Theme one chat, or part of the page
 
 ```html

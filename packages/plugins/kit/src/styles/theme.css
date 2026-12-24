@@ -6,7 +6,7 @@
  * Each block here is one of core's, on the same selectors and for the same reasons, which are
  * written there: the literals at zero weight, the dark values under the system's preference and
  * under the attribute, the veto that puts the light ones back, and the derived layer, declared
- * again at each anchor where a palette can change. `scripts/check-derived-vars.mjs` holds the two
+ * again at each anchor where a palette, or a skin, can change. `scripts/check-derived-vars.mjs` holds the two
  * sheets to the same rules.
  */
 :where(:root),
@@ -54,7 +54,8 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  html:not([data-aparte-theme]),
+  html:not([data-aparte-theme], [data-aparte-skin]),
+  :where(html[data-aparte-skin]:not([data-aparte-theme])),
   :host(:not([data-aparte-theme])) {
     --aparte-select-shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 10px 28px rgba(0, 0, 0, 0.55);
     --aparte-tooltip-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
@@ -82,6 +83,7 @@
 :where(:root),
 :host,
 :where([data-aparte-theme]),
+:where([data-aparte-skin]),
 :where([data-aparte-host]),
 :where([data-aparte-chat]),
 :where(aparte-chat) {
@@ -161,6 +163,7 @@
   :where(:root),
   :host,
   :where([data-aparte-theme]),
+  :where([data-aparte-skin]),
   :where([data-aparte-host]),
   :where([data-aparte-chat]),
   :where(aparte-chat) {

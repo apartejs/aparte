@@ -36,6 +36,8 @@ export default defineConfig({
                 all: resolve(__dirname, 'src/all.ts'),
                 elements: resolve(__dirname, 'src/elements.ts'),
                 'elements.node': resolve(__dirname, 'src/elements.node.ts'),
+                // What a chart or a diagram reads of the chat's look.
+                drawing: resolve(__dirname, 'src/drawing.ts'),
                 // What mounts a kit's components: a kit of classes never loads it.
                 kit: resolve(__dirname, 'src/kit.ts'),
             },

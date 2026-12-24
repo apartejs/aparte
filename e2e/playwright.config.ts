@@ -280,6 +280,8 @@ const THEMING = /theming\.spec\.ts/;
 const HIDDEN_ATTRIBUTE = /hidden-attribute\.spec\.ts/;
 // The one stylesheet of `@aparte/kit`, and core's beside it. `vanilla-dist`: the sheets as published.
 const KIT_SHEET = /[\\/]kit-sheet\.spec\.ts$/;
+// `data-aparte-skin` in the cascade: what a browser makes of it on a dark machine.
+const SKINS = /[\\/]skins\.spec\.ts$/;
 // The shell layouts: <aparte-split> dragged, arrowed and stacked, and the application
 // shell's drawer. `vanilla` only, because it is the app that HAS the layouts
 // (`?layout=split`, `?layout=shell`) — and it is the whole point of them: a pointer
@@ -419,7 +421,7 @@ const suiteFor = (k: AppKey): RegExp[] =>
     // `<aparte-chat>`, core's own default composition), which is exactly where the
     // dark-derivation assertion can go back to being exact (`toBe`, not `toContain`)
     // — see theming.spec.ts's own per-project branch (RA-14).
-    k === 'vanilla-dist' ? [DEMO, THEMING, HIDDEN_ATTRIBUTE, KIT_SHEET] :
+    k === 'vanilla-dist' ? [DEMO, THEMING, HIDDEN_ATTRIBUTE, KIT_SHEET, SKINS] :
     k === 'vanilla' ? [SMOKE, BACKGROUND_REPLY, TESTING_GUIDE, REAL, AXE, RTL, LAYOUT, SHELL_LAYOUT, LAUNCHER, TRANSCRIPT_KEYS, MULTICHAT, PENDING, TOOLBAR, TYPE_TO_FOCUS, ARROW_UP_EDIT, QUOTE, REGENERATE_WITH, CONTINUE, REASONING, SETTINGS, ELICITATION, SEGMENT_META, THEMING, SCROLL_RAIL, CHAT_SITE, AGENT_LOOP, PLUGIN_CARDS, SUBAGENTS, THREAD_STILL, SUBAGENT_TRANSCRIPT, NESTED_ROWS, CONVERSATION_MOVE, TOAST, ONE_KEY, DISPLAY, ACTIVITY, PLUGIN_DIFF, PLUGIN_A2UI, LINKS, HANDOFF, REPLY_RELOAD, ...DEEP] :
     k === 'react' ? [SMOKE, BACKGROUND_REPLY, TESTING_GUIDE, REAL, AXE, CONTROLLED, TOOLBAR, TYPE_TO_FOCUS, ARROW_UP_EDIT, QUOTE, REGENERATE_WITH, CONTINUE, REASONING, INSTANCE_CONFIG, SETTINGS, CHAT_SITE, AGENT_LOOP, FRAMEWORK_TOOL_UI, PLUGIN_CARDS, SUBAGENTS, THREAD_STILL, SUBAGENT_TRANSCRIPT, PLUGIN_DIFF, PLUGIN_A2UI, LINKS, HANDOFF, ...DEEP] :
     // svelte5 runs the chat from `@aparte/svelte/runes` — a second component, not the

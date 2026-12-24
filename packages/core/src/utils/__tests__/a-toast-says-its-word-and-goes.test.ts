@@ -142,6 +142,14 @@ describe('a toast for an element', () => {
         expect(inRoot?.textContent).toContain('Saved.');
     });
 
+    it('wears the skin its target wears, wherever each of the two is set', () => {
+        document.body.innerHTML = '<div data-aparte-skin="ocean"><div data-aparte-theme="dark"><div class="chat"></div></div></div>';
+        showToast('Saved.', { target: document.querySelector('.chat')! });
+        vi.advanceTimersByTime(50);
+        expect(toasts()[0]!.getAttribute('data-aparte-skin')).toBe('ocean');
+        expect(toasts()[0]!.getAttribute('data-aparte-theme')).toBe('dark');
+    });
+
     it('wears the theme its target wears', () => {
         document.body.innerHTML = '<div data-aparte-theme="dark"><div class="chat"></div></div>';
         showToast('Saved.', { target: document.querySelector('.chat')! });

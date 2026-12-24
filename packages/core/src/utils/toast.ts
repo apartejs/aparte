@@ -24,8 +24,9 @@ export interface AparteToastOptions {
     timeout?: number;
     /**
      * The element the message is about, usually the chat. The toast then goes in that element's
-     * tree (the shadow root it is in, where the kit's sheet was loaded) and wears its theme (the
-     * `data-aparte-theme` of its nearest ancestor that has one). Without it, the page's.
+     * tree (the shadow root it is in, where the kit's sheet was loaded) and wears its theme and its
+     * skin (the `data-aparte-theme` and the `data-aparte-skin` of its nearest ancestor that has
+     * one). Without it, the page's.
      */
     target?: Element;
 }
@@ -184,8 +185,10 @@ export function showToast(text: string, options: AparteToastOptions = {}): Apart
     const toast = document.createElement('div');
     toast.className = `aparte-alert aparte-alert--${tone}`;
     toast.setAttribute('role', tone === 'danger' ? 'alert' : 'status');
-    const theme = options.target?.closest('[data-aparte-theme]')?.getAttribute('data-aparte-theme');
-    if (theme) toast.setAttribute('data-aparte-theme', theme);
+    for (const look of ['data-aparte-theme', 'data-aparte-skin']) {
+        const worn = options.target?.closest(`[${look}]`)?.getAttribute(look);
+        if (worn) toast.setAttribute(look, worn);
+    }
     const body = document.createElement('div');
     body.className = 'aparte-alert__body';
     const message = document.createElement('p');

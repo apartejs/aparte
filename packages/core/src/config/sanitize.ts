@@ -146,7 +146,7 @@ const APARTE_CLASS = /^aparte-/i;
  * walking the DOM: a delegated click listener (`data-aparte-dialog-open`, the sidebar
  * and split toggles, the launcher's close and maximize), the chat that owns a card's `send`
  * (`data-aparte-chat`), the instance config a subtree resolves to (`data-aparte-host`),
- * the palette a subtree wears (`data-aparte-theme`), a checkpoint's Restore
+ * the palette and the skin a subtree wears (`data-aparte-theme`, `data-aparte-skin`), a checkpoint's Restore
  * (`data-checkpoint-action`), the row a segment update targets (`data-segment-id`).
  *
  * `data-*` is otherwise kept (see `copyAttributes`), so these are the exceptions: model
@@ -158,7 +158,7 @@ const APARTE_CLASS = /^aparte-/i;
  * added there cannot be forgotten here. Exported for that test; not from the barrel.
  */
 export const RESERVED_ATTRIBUTES = new Set([
-    'data-aparte-chat', 'data-aparte-host', 'data-aparte-theme',
+    'data-aparte-chat', 'data-aparte-host', 'data-aparte-theme', 'data-aparte-skin',
     'data-aparte-split-pane', 'data-aparte-launcher-close', 'data-aparte-launcher-maximize', 'data-aparte-suggestions',
     'data-aparte-bubble', 'data-aparte-empty', 'data-aparte-panel', 'data-aparte-panel-host',
     'data-aparte-card-part',
