@@ -9,6 +9,8 @@ export function enrol(manager: AparteConversationManager | null, chat: object, o
     chats.set(manager, set);
     if (on) set.add(chat); else set.delete(chat);
 }
+/** Every one of them. */
+export const chatsOn = (manager: AparteConversationManager): object[] => [...chats.get(manager) ?? []];
 /** Whether `chat` is the only one: the manager's one `activeId` is then about it. */
 export function aloneOn(manager: AparteConversationManager, chat: object): boolean {
     const set = chats.get(manager);

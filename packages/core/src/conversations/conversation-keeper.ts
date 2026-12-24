@@ -58,6 +58,9 @@ const isLeftOpen = (m: AparteMessage): boolean => m.interrupted === 'page' || is
 const isAskedAgain = (s: AparteSegment): s is AparteToolCallSegment =>
     s.type === 'tool_call' && (s as AparteToolCallSegment).status === 'awaiting-approval' && (s as AparteToolCallSegment).approved === true;
 
+/** By name, what a chat of this page that went still has: it gives it back once the store has answered it. */
+const ofTheGone = new Map<string, Promise<void>>();
+
 /** What a call is taken by, across the pages that share the store. Its id says it within one reply, and within one agent. */
 const callLock = (id: string, messageId: string, toolCallId: string, agentId = ''): string => `aparte:call:${id}:${messageId}:${agentId}:${toolCallId}`;
 
@@ -68,7 +71,7 @@ const callLock = (id: string, messageId: string, toolCallId: string, agentId = '
  */
 async function claimCall(
     manager: AparteConversationManager, id: string, messageId: string, toolCallId: string,
-    { mayHaveRun, allow, refused, kept }: Claim & { kept: boolean }, lock: TakeLock,
+    { mayHaveRun, allow, refused, kept }: Claim & { kept: boolean }, lock: (name: string) => Promise<(() => void) | null>,
 ): Promise<(() => void) | null> {
     const release = await lock(callLock(id, messageId, toolCallId));
     if (!release) return null;
@@ -180,6 +183,9 @@ export class ConversationKeeper implements ChatKeeper {
         this._behind = false;
     }
 
+    /** From what it holds now, which may be behind what another chat wrote: only what is written here from now on is new. */
+    fromHere(id: string): void { this.opened(id, ownCopy(this._mine(null))); }
+
     /** Let go of, for another: what the chat held is still that conversation, and says so to whoever kept its session. */
     left(): void {
         this.over = true;
@@ -194,6 +200,8 @@ export class ConversationKeeper implements ChatKeeper {
      */
     last(id: string, cut: string | null): Promise<void> {
         this.turnEnded();
+        this._gone = true;
+        for (const [name, over] of this._names) ofTheGone.set(name, over);
         const manager = this._manager(), { messages, tree } = this._mine(cut);
         this.follow({ ...this._chat, messages: () => messages, tree: () => tree, writing: () => null, show() { /* nobody shows it */ } }, () => manager);
         this.id ??= id;
@@ -206,10 +214,20 @@ export class ConversationKeeper implements ChatKeeper {
      * nobody's word: that reply is taken as it stands, and what was kept of it stays.
      */
     back(chat: KeptChat, manager: () => AparteConversationManager | undefined): void {
+        this._gone = false;
         this.follow(chat, manager);
         if (this._id === null || !treeOf(this._base).messages.some(({ message }) => isLeftOpen(message))) return;
         const now = new Map(treeOf(this._mine(null)).messages.map(({ message }) => [message.id, message] as const));
         this._base = withMessages(this._base, (m) => (isLeftOpen(m) ? now.get(m.id) ?? m : m));
+    }
+
+    /** The turn is cut under a chat that stays (its client goes, and another may come): its {@link last} word, until it is {@link back}. */
+    cut(): () => void {
+        const { _chat: chat, _manager: manager, _id: id } = this;
+        if (id === null) return () => { /* kept nowhere */ };
+        this.last(id, chat.writing()).catch((error: unknown) => console.warn('[aparte] The conversation could not be saved; the next save tries again.', error));
+        const held = this._chat;
+        return () => { if (this._chat === held) this.back(chat, manager); };
     }
 
     /** The question of the last message is on its way to the store: what is shown is ahead of what is saved. */
@@ -314,7 +332,33 @@ export class ConversationKeeper implements ChatKeeper {
         if (!manager || !this._id) return () => { /* kept nowhere: nobody else has it */ };
         this._claimed = { id: this._id, manager };
         const kept = !manager.owes(this._id) && Boolean(this._storedMessage(messageId)?.segments?.some((s) => isCall(s, toolCallId)));
-        return claimCall(manager, this._id, messageId, toolCallId, { ...how, kept }, this._options.lock ?? takeLock);
+        return claimCall(manager, this._id, messageId, toolCallId, { ...how, kept }, (name) => this._lock(name));
+    }
+    /** The names this keeper has, or is taking, each with what is over once it is given back. */
+    private readonly _names = new Map<string, Promise<void>>();
+    /** Its last word is said: what it takes from here on, it gives back. */
+    private _gone = false;
+    /** `name`, across the pages that share the store. A chat of this page that went is waited for: what it knows of it is on its way there. */
+    private async _lock(name: string): Promise<(() => void) | null> {
+        for (let theirs = ofTheGone.get(name); theirs; theirs = ofTheGone.get(name)) await theirs;
+        let back!: () => void;
+        const over = new Promise<void>((resolve) => { back = resolve; });
+        const free = (): void => {
+            if (this._names.get(name) === over) this._names.delete(name);
+            if (ofTheGone.get(name) === over) ofTheGone.delete(name);
+            back();
+        };
+        this._names.set(name, over);
+        if (this._gone) ofTheGone.set(name, over);
+        try {
+            const release = await (this._options.lock ?? takeLock)(name);
+            if (release) return () => { void Promise.resolve(release()).then(free, free); };
+        } catch (error) {
+            free();
+            throw error;
+        }
+        free();
+        return null;
     }
     /** A message as the store is known to have it. */
     private _storedMessage(messageId: string): AparteMessage | undefined { return treeOf(this._stored).messages.find((n) => n.message.id === messageId)?.message; }
@@ -322,7 +366,7 @@ export class ConversationKeeper implements ChatKeeper {
         await this._named();
         const id = this._id, manager = this._manager();
         if (!manager || !id) return () => { /* kept nowhere: nobody else has it */ };
-        const release = await (this._options.lock ?? takeLock)(callLock(id, messageId, toolCallId, agentId));
+        const release = await this._lock(callLock(id, messageId, toolCallId, agentId));
         if (!release || begun) return release;
         const paused = (m: AparteMessage | null | undefined) => m?.deferredCalls?.find((c) => c.toolCallId === toolCallId && c.agentId === agentId);
         /** A sub-agent's call the store had, and has no more: another page answered it. */
@@ -361,7 +405,7 @@ export class ConversationKeeper implements ChatKeeper {
         await this._named();
         const id = this._id, manager = this._manager();
         if (!manager || !id) return () => { /* kept nowhere: nobody else has it */ };
-        const release = await (this._options.lock ?? takeLock)(`aparte:reply:${id}:${messageId}`);
+        const release = await this._lock(`aparte:reply:${id}:${messageId}`);
         if (!release) return null;
         let mine = false;
         try {

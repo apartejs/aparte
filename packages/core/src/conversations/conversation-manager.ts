@@ -527,7 +527,7 @@ export class AparteConversationManager {
             try {
                 const next = change(await this._stored(id));
                 if (next) await this._adapter.save(next);
-            } finally { release?.(); }
+            } finally { void release?.(); }
         });
     }
     private async _stored(id: string): Promise<AparteConversation | null> {
@@ -555,7 +555,7 @@ export class AparteConversationManager {
     }
 
     /** @internal A write of it was refused by the store, and nothing has carried it since: the store is behind this page. */
-    owes(id: string): boolean { return this._owed.has(id); }
+    owes(id: string): boolean { return this._owed.has(id) || this._going.get(id)?.behind === true; }
 
     /** Runs `write` once the writes already made to `id` have landed; the caller sees its own outcome. */
     private _inOrder(id: string, write: () => Promise<void>): Promise<void> {
@@ -578,8 +578,9 @@ export class AparteConversationManager {
         const { id } = next;
         // It is going: written now, it would come back. Refused, it is written then (`delete`).
         // Until then the store is behind this page, and says so to whoever asks (`owes`).
-        if (this._going.has(id)) {
-            if (!this._owed.has(id)) this._owed.set(id, base);
+        const going = this._going.get(id);
+        if (going) {
+            going.behind = true;
             return Promise.resolve();
         }
         return this._inOrder(id, async () => {
@@ -748,7 +749,7 @@ export class AparteConversationManager {
     async delete(id: string): Promise<void> {
         // Nothing of it is written from here on, and it is not gone before the store says so: the chat that
         // shows it goes on, and what it wrote meanwhile is saved if the store refuses. No first message joins it.
-        const going = this._going.get(id) ?? { asked: 0, row: this._find(id) };
+        const going = this._going.get(id) ?? { asked: 0, row: this._find(id), behind: false };
         going.asked++;
         this._going.set(id, going);
         const active = this._activeId === id;
@@ -768,7 +769,7 @@ export class AparteConversationManager {
         this._notify();
     }
     /** Being deleted: the store has not answered yet. How many times it was asked, and the row it holds. */
-    private readonly _going = new Map<string, { asked: number; readonly row: AparteConversation | undefined }>();
+    private readonly _going = new Map<string, { asked: number; readonly row: AparteConversation | undefined; behind: boolean }>();
 
     /** Archive a conversation (soft-delete). */
     async archive(id: string): Promise<void> {

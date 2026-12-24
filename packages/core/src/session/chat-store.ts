@@ -171,6 +171,8 @@ export interface ChatKeeper {
     overtaken(messageId: string): boolean;
     /** Read the conversation again from where it is kept, and show it if `free` says so once it is read. `false`: it is not shown. */
     reload(free: () => boolean): Promise<boolean>;
+    /** The page cut the turn, and the chat stays: what stands now is kept, and not what the turn writes as it ends. Call what it returns once it has. */
+    cut?(): () => void;
 }
 
 /** A call a loaded conversation left open, before the load closed it (`adoptSegment`). */
