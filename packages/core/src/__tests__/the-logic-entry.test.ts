@@ -21,12 +21,14 @@ const VALUES = [
     'parseMarkdownToSegments', 'pluralize', 'readableToAsyncIterable', 'runSubAgent', 'segmentDuration', 'segmentTiming',
     'startSubAgent', 'toolRefusal', 'uuid', 'withoutAbandonedTurns',
 ];
+/** What a screen drawn without a page asks for: on a page, core reads these for it, and the root does not have them. */
+const FOR_A_NATIVE_SCREEN = ['errorSentence', 'fillActions', 'fillButton', 'fillField'];
 
 type Same<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;
 
 describe('@aparte/core/logic', () => {
     it('exports these values and no other', () => {
-        expect(Object.keys(logic).sort()).toEqual([...VALUES].sort());
+        expect(Object.keys(logic).sort()).toEqual([...VALUES, ...FOR_A_NATIVE_SCREEN].sort());
     });
 
     it("is the root's own code: an app that loads both holds one of each", () => {
@@ -38,6 +40,21 @@ describe('@aparte/core/logic', () => {
             expect(here[name], name).toBe(there[name]);
         }
         expect(new root.AparteConfig()).toBeInstanceOf(logic.AparteLogicConfig);
+    });
+
+    it('gives a native screen its roles filled in, and the sentence of an error', () => {
+        const onAct = (): void => undefined;
+        const button = logic.fillButton({ label: 'Send', onAct } satisfies logic.RoleAsk<unknown>['button']);
+        expect(button).toEqual({
+            label: 'Send', description: null, badge: null, icon: null, iconOnly: false, tone: 'neutral', emphasis: 'soft',
+            size: 'md', shape: 'auto', disabled: false, pressed: null, expanded: null, keys: null, onAct,
+        } satisfies logic.RoleProps<unknown>['button']);
+        expect(logic.fillActions({ label: 'Reply', items: [{ id: 'retry', label: 'Retry' }], onAct }).items[0]).toMatchObject({ id: 'retry', menu: null });
+        expect(logic.fillField({ label: 'Message', onValue: () => undefined })).toMatchObject({ value: '', onEnter: null });
+        const config = new logic.AparteLogicConfig();
+        expect(logic.errorSentence('NET_ERROR', (key) => config.t(key))).toBe(logic.APARTE_DEFAULT_LOCALE.errorUnreachable);
+        const icon: logic.IconName = 'send';
+        expect(icon).toBe('send');
     });
 
     it("names the page's own types where there is a page", () => {
