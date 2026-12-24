@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue';
-import { AparteChat, useAparteChat } from '@aparte/vue';
-import type { AparteConversationList, AparteConversationListItem, AparteLinkClickEventDetail } from '@aparte/core';
+import { AparteChat, AparteUi, useAparteChat } from '@aparte/vue';
+import type { AparteConversationListItem, AparteLinkClickEventDetail } from '@aparte/core';
 import { mountModelSelector } from '../../_shared/site-setup';
 import { routeLink } from '../../_shared/links';
 import {
@@ -33,7 +33,6 @@ const props = defineProps<{ scenarioMode: boolean }>();
 const SUGGESTIONS_JSON = JSON.stringify(WELCOME_SUGGESTIONS);
 
 const chat = useAparteChat();
-const listRef = ref<AparteConversationList | null>(null);
 const dialogRef = ref<HTMLDialogElement | null>(null);
 const themeRef = ref<HTMLButtonElement | null>(null);
 const searchIconRef = ref<HTMLSpanElement | null>(null);
@@ -134,7 +133,9 @@ function onLinkClick(detail: AparteLinkClickEventDetail, event: CustomEvent<Apar
                 </label>
             </div>
             <div class="aparte-sidebar__body">
-                <aparte-conversation-list ref="listRef" manage="" :conversations="items" :loading="listLoading ? '' : null" :active-id="activeId ?? null"></aparte-conversation-list>
+                <!-- By the component, not by the bare tag: a kit of Vue components drawn in the list
+                     then reads what this app provides. -->
+                <AparteUi name="aparte-conversation-list" :props="{ manage: true, conversations: items, loading: listLoading, 'active-id': activeId }" />
             </div>
             <div class="aparte-sidebar__footer">
                 <span class="aparte-avatar aparte-avatar--sm" aria-hidden="true">P</span>

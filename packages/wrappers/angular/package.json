@@ -17,6 +17,12 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/fesm2022/aparte-angular.mjs",
       "default": "./dist/fesm2022/aparte-angular.mjs"
+    },
+    "./kit": {
+      "@aparte-workspace/source": "./kit/src/index.ts",
+      "types": "./dist/kit/index.d.ts",
+      "import": "./dist/fesm2022/aparte-angular-kit.mjs",
+      "default": "./dist/fesm2022/aparte-angular-kit.mjs"
     }
   },
   "files": [
@@ -39,6 +45,7 @@
   "peerDependencies": {
     "@angular/common": "^19.2.0 || ^20.0.0 || ^21.0.0 || ^22.0.0",
     "@angular/core": "^19.2.0 || ^20.0.0 || ^21.0.0 || ^22.0.0",
+    "@angular/platform-browser": "^19.2.0 || ^20.0.0 || ^21.0.0 || ^22.0.0",
     "@aparte/core": ">=1.21.0 <2.0.0",
     "rxjs": "^7.8.0"
   },

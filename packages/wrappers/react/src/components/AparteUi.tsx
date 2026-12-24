@@ -1,5 +1,6 @@
 import { useEffect, useRef, forwardRef, useImperativeHandle } from 'react';
 import { applyElementProps, APARTE_DEFAULT_UI_EVENTS, type AparteUiHandle } from '@aparte/core';
+import { useOutlet } from '../internal/outlet.js';
 
 export interface AparteUiProps {
     /** The custom element tag name (e.g. 'aparte-model-selector'). */
@@ -50,6 +51,7 @@ export const AparteUi = /* @__PURE__ */ Object.assign(/* @__PURE__ */ forwardRef
     ref,
 ) {
     const hostRef = useRef<HTMLSpanElement>(null);
+    const drawn = useOutlet(hostRef);
     const elRef = useRef<HTMLElement | null>(null);
     const cbRef = useRef(onElementEvent);
     cbRef.current = onElementEvent;
@@ -98,5 +100,5 @@ export const AparteUi = /* @__PURE__ */ Object.assign(/* @__PURE__ */ forwardRef
         },
     }), []);
 
-    return <span ref={hostRef} style={{ display: 'contents' }} />;
+    return <><span ref={hostRef} style={{ display: 'contents' }} />{drawn}</>;
 }), { displayName: 'AparteUi' });

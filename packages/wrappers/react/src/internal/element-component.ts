@@ -1,6 +1,7 @@
 import {
     createElement,
     forwardRef,
+    Fragment,
     useCallback,
     useEffect,
     useLayoutEffect,
@@ -14,6 +15,7 @@ import {
     type RefAttributes,
 } from 'react';
 import { applyElementProps, releaseDeferredHydration, type AparteAttrValue } from '@aparte/core';
+import { useOutlet } from './outlet.js';
 
 /*
  * What every generated element component shares: `createAparteElement`, and the types its
@@ -157,6 +159,7 @@ export function createAparteElement<El extends HTMLElement, P extends object>(
         const element = useRef<El | null>(null);
         const latest = useRef(props);
         const applied = useRef<Record<string, unknown>>({});
+        const drawn = useOutlet(element);
 
         // One ref for two readers: the effects below, and whoever passed `ref`. The forwarded
         // callback's return is handed back as it is: React 19 calls a cleanup a ref callback
@@ -227,7 +230,7 @@ export function createAparteElement<El extends HTMLElement, P extends object>(
             if (value !== undefined && value !== null && value !== false) host[name] = value === true ? '' : String(value);
         }
         if (hydrating) host['defer-hydration'] = '';
-        return createElement(tag, host);
+        return createElement(Fragment, null, createElement(tag, host), drawn);
     }
 
     const component = forwardRef<El, P>(AparteElement as never);

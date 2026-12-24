@@ -28,6 +28,16 @@
             "types": "./dist/runes/index.d.ts",
             "import": "./dist/runes/index.js",
             "default": "./dist/runes/index.js"
+        },
+        "./kit": {
+            "@aparte-workspace/source": "./src/lib/kit/index.ts",
+            "svelte": {
+                "types": "./dist/kit/index.d.ts",
+                "default": "./dist/kit/index.js"
+            },
+            "types": "./dist/kit/index.d.ts",
+            "import": "./dist/kit/index.js",
+            "default": "./dist/kit/index.js"
         }
     },
     "files": [
