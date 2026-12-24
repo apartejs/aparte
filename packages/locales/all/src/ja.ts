@@ -176,6 +176,7 @@ export const ja: AparteLocale = {
     conversationRunning: "回答中",
     conversationWaiting: "あなたの返答待ち",
     conversationQueued: "順番待ち",
+    conversationUnread: "新しい返信",
     renameConversation: "名前を変更",
     conversationTitle: "会話のタイトル",
     pinConversation: "ピン留め",

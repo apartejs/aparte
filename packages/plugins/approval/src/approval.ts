@@ -49,7 +49,11 @@ export interface ApprovalController {
     /** The four modes, in the order a switch presents them. */
     readonly modes: readonly ApprovalMode[];
     getMode(): ApprovalMode;
-    /** Switch the mode; the next tool call is ruled under it. Unknown values are ignored. */
+    /**
+     * Switch the mode; the next tool call of the conversation on screen is ruled under it. One that goes on
+     * out of sight keeps the mode it was left in, and the switch goes back to that mode when it is opened
+     * again. Unknown values are ignored.
+     */
     setMode(mode: ApprovalMode): void;
     /** The class this setup gives a tool name, or `undefined`. */
     classify(name: string): ToolClass | undefined;
@@ -149,7 +153,14 @@ export function setupApproval(options: ApprovalSetupOptions, config: AparteConfi
     const answersCommands = options.commands !== false && typeof window !== 'undefined' && typeof window.addEventListener === 'function';
     if (answersCommands) window.addEventListener('aparte-collect-commands', onCollectCommands);
 
-    const policy = createApprovalPolicy(() => mode, options.classify);
+    const live = createApprovalPolicy(() => mode, options.classify);
+    // Open again, the conversation is ruled by the switch once more: it says the mode the reply went on under.
+    const policy: AparteApprovalPolicy = Object.assign((...args: Parameters<typeof live>) => live(...args), {
+        leave() {
+            const then = mode;
+            return { ...live.leave(), back: () => controller.setMode(then) };
+        },
+    });
     // Bookkeeping BEFORE the config is told: `setApprovalPolicy` notifies, and a mounted
     // switch re-resolves its controller on that notify — it must find this one.
     controllers.set(config, controller);

@@ -176,6 +176,7 @@ export const ptBR: AparteLocale = {
     conversationRunning: "Respondendo",
     conversationWaiting: "Aguardando você",
     conversationQueued: "Na fila",
+    conversationUnread: "Nova resposta",
     renameConversation: "Renomear",
     conversationTitle: "Título da conversa",
     pinConversation: "Fixar",

@@ -176,6 +176,7 @@ export const ru: AparteLocale = {
     conversationRunning: "Отвечает",
     conversationWaiting: "Ждёт вас",
     conversationQueued: "В очереди",
+    conversationUnread: "Новый ответ",
     renameConversation: "Переименовать",
     conversationTitle: "Название беседы",
     pinConversation: "Закрепить",

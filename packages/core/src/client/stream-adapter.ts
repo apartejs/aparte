@@ -93,7 +93,7 @@ export function createStreamAdapter(opts: CreateStreamAdapterOptions): AparteStr
         emit: (type, detail) => dispatchLifecycleEvent(target, type, detail, targetId),
         // With `observe: false` the caller holds the events: nothing counts as unheard either.
         observe: observe
-            ? runEventObservers(() => [chatConfig(), config, aparteGlobalConfig], { messageId, target, ...(targetId !== undefined ? { targetId } : {}) })
+            ? runEventObservers(() => [chatConfig(), config, aparteGlobalConfig], () => ({ messageId, target, ...(targetId !== undefined ? { targetId } : {}) }))
             : () => true,
         toolStarting: (name) => {
             const renderer = config.getToolRenderer(name);

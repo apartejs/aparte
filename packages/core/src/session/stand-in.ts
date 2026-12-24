@@ -15,6 +15,8 @@ export function standIn(store: ChatStore, config: () => AparteLogicConfig, id: (
         || store.streamingId || store.getMessages().at(-1)?.id || '';
     const target = {
         get id() { return id(); },
+        // Asked for its chat's name (`chatIdOf`), it is one, with the id of the chat that was left.
+        localName: 'aparte-chat', getAttribute: () => null, hasAttribute: () => false,
         isConnected: false, parentElement: null,
         get [CONFIG_SLOT]() { return config(); },
         // Asked for the boundary of its config, it is its own.

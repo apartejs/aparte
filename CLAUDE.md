@@ -76,7 +76,9 @@ apartejs/
   the session of its chat; the viewport and a wrapper's host draw the store. A chat that opens another
   conversation draws another store (`show-store.ts`). ONE file saves: `conversations/conversation-keeper.ts`,
   one keeper per conversation, holding its messages and never the element, for a session (`linkConversation`)
-  and for the page (the controller). Nothing in `session/`
+  and for the page (the controller). A reply left by its chat goes on with its store, its turn and its keeper
+  in `conversations/live-conversations.ts`, and is handed back when a chat opens that conversation; a chat
+  that keeps conversations lets go of its own when it is given a session (`offerKeeps`). Nothing in `session/`
   imports what draws (`the-session-knows-no-page.test.ts`), and it compiles without the DOM library.
 - A test of a turn uses `packages/core/src/__tests__/turn-harness.ts`: events in, requests and
   messages out. Never a private method of the client or the session.

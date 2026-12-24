@@ -21,7 +21,7 @@ afterEach(() => { for (const u of undo.splice(0).reverse()) u(); document.body.i
 
 async function page(disk = new Disk(), { slow = 0 } = {}) {
     disk.slow = slow;
-    const manager = new AparteConversationManager(disk.adapter() as never);
+    const manager = new AparteConversationManager(disk.adapter() as never, { backgroundReplies: false });
     await manager.init();
     const config = new AparteConfig();
     config.registerAIProvider({ id: 'p', getMetadata: () => ({ id: 'p', name: 'P' }), getModels: () => [{ id: 'm', name: 'M' }], chat: async () => '' } as never);
@@ -60,7 +60,7 @@ async function page(disk = new Disk(), { slow = 0 } = {}) {
     return { disk, chat, viewport, controller, heard, send, shown };
 }
 
-describe('a chat that leaves a conversation in the middle of a reply', () => {
+describe('a chat that leaves a conversation in the middle of a reply, where nothing goes on out of sight', () => {
     it('for a new one: both are on the disk, the first cut by the page, and its end is heard', async () => {
         const { disk, controller, heard, send, shown } = await page();
         const one = await send('one');
