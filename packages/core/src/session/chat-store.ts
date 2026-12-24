@@ -441,7 +441,8 @@ export class ChatStore implements ChatWrites {
         }
     }
 
-    private _read(given: AparteMessage, { historical }: { historical: boolean }): AparteMessage {
+    private _read(whole: AparteMessage, { historical }: { historical: boolean }): AparteMessage {
+        const given = readable(whole);
         const open = historical ? leftOpenOf(given) : [];
         if (open.length > 0) this.leftOpen.set(given.id, open);
         const message = withParsedSegments(given, this._config().getStreamBlocks());
@@ -500,7 +501,9 @@ export class ChatStore implements ChatWrites {
             : updates);
         // The path a completed turn takes: a loop reports its end with a status.
         if (updates.status && isTerminalStatus(updates.status)) this._settle(messageId);
-        this._emit({ type: 'message-updated', messageId, message: this._tree.getMessageById(messageId)!, updates });
+        // Its parts as they ended, not as they were handed over: a view heard the end of each just now.
+        const message = this._tree.getMessageById(messageId)!;
+        this._emit({ type: 'message-updated', messageId, message, updates: 'segments' in updates ? { ...updates, segments: message.segments } : updates });
     }
 
     complete(messageId: string): void {
