@@ -141,13 +141,15 @@ describe('<aparte-diff>', () => {
         // One dark theme in a light chat: its pale letters landed on the chat's own light ground,
         // 1.25:1. The block says its ground on itself, so each line's code wears it too.
         const block = (style: string) => (code: string) => `<pre class="shiki" style="${style}"><code>${code.split('\n').map((l) => `<span class="line"><b>${l}</b></span>`).join('\n')}</code></pre>`;
-        aparteGlobalConfig.setHighlightProvider(block('background-color:#24292e;color:#e1e4e8'));
+        aparteGlobalConfig.setHighlightProvider(block('background-color:#24292e;color:#e1e4e8;white-space:pre;font-size:20px'));
         const el = mount(EDIT);
         await flush();
         await flush();
         const codes = [...el.querySelectorAll<HTMLElement>('.aparte-diff-line__code')];
         expect(codes.map((c) => c.style.backgroundColor)).toEqual(Array(4).fill('rgb(36, 41, 46)'));
         expect(codes[0]!.style.color).toBe('rgb(225, 228, 232)');
+        // The rest of the block's style is not the line's: a long line still wraps.
+        expect(codes[0]!.style.whiteSpace + codes[0]!.style.fontSize).toBe('');
         // A pair says both schemes in variables, which its stylesheet reads.
         aparteGlobalConfig.setHighlightProvider(block('--shiki-light:#24292e;--shiki-dark-bg:#0d1117'));
         await flush();
