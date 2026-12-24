@@ -262,6 +262,38 @@ it('a label that shows the call is not what the yes covers: the button says the 
     expect(covers()).toBe('Every use of write_file');
 });
 
+it.each<[string, (() => string) | string]>([['throws', () => { throw new Error('no path'); }], ['is blank', ' ']])('a label that %s leaves the tool its name', async (_what, label) => {
+    await open(true);
+    config.registerToolDisplay('write_file', { label });
+    await calls('write_file', { path: 'a' });
+    expect(covers()).toBe('Every use of write_file');
+});
+
+it('nested values, lists and a language nobody translated', async () => {
+    await open(true);
+    config.setLocale({ tag: 'nl' } as never);
+    await calls('run_command', { args: ['b', 'a'], env: { B: 1, A: null } });
+    expect(covers()).toBe('{"args":["b","a"],"env":{"A":null,"B":1}}');
+    expect((waiting()[0]!.scopes![0]!.label as () => string)()).toBe('Allow in this conversation');
+    await yesForNow();
+    expect(await calls('run_command', { env: { A: null, B: 1 }, args: ['a', 'b'] })).toBe(true);
+});
+
+it('a tool in no list has the two answers of always: nothing says what a yes would reach', async () => {
+    await open(true);
+    expect(await calls('send_mail', { to: 'a' })).toBe(true);
+    expect(waiting()[0]!.scopes).toBeUndefined();
+});
+
+it('a call that came with no input at all is one command', async () => {
+    await open(true);
+    const rule = (): unknown => config.getApprovalPolicy()!({ id: 'x', name: 'run_command' } as never, undefined, { conversationId: 'k', messageId: 'm' });
+    const asked = rule() as { scopes: { description(): string }[]; granted(scope: string): void };
+    expect(asked.scopes[0]!.description()).toBe('run_command');
+    asked.granted('conversation');
+    expect(rule()).toEqual({ verdict: 'allow' });
+});
+
 it('what the app says a yes covers is read whole', async () => {
     const text = `npm, to install, test, build and lint in every package of this workspace,\nand to publish them`;
     await open(() => text);
