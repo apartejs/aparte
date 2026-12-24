@@ -355,6 +355,10 @@ pnpm run docs                # apps/docs (Starlight dev) — `run` required: bar
   `_name` the sources call `private`, nothing else. So a private name is read on `this` alone: another
   object may come from another copy of core, whose table is not this one. Ask it by a method.
   `scripts/__tests__/short-names.test.ts` holds that, for core and for the packages around it.
+- **A long `console.warn` ships as a number**, its words in `dist/later/words.js`, fetched when there
+  is something to say (`packages/core/scripts/words.mjs`). Write it in the sources as anywhere, in one
+  sentence: only a call to `console.warn` whose first argument is text is taken. `console.error` stays
+  whole: an error is said at once, offline too.
 - **`typeof window` is not "there is a page".** React Native has a `window` with no
   `addEventListener`. Test what you are about to call: `hasPageEvents()` in core.
 - **What an app downloads has a ceiling**: `apps/docs/src/data/scenario-budget.json`, in bytes, for

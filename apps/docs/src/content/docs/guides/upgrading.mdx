@@ -216,6 +216,18 @@ One that names a single preset can import it alone and leave the others out of i
 + aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider(OPENAI));
 ```
 
+### Wait for a warning in a test
+
+A long warning of core reaches the console a moment after the call that caused it: its words are
+fetched when they are needed. A test of yours that reads `console.warn` right after the call waits
+for it instead; `console.error` still speaks at once:
+
+```diff lang="ts"
+  new AparteClient().start();
+- expect(warn).toHaveBeenCalled();
++ await vi.waitFor(() => expect(warn).toHaveBeenCalled());
+```
+
 ### Test an unanswered question by its name
 
 ```diff lang="ts"

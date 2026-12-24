@@ -211,6 +211,17 @@ credentials, streaming nothing, answering without a text field or through respon
 into one by the same rules, and `AparteError.codeForStatus(status)` is the table above, for a
 provider of yours. To change how the error looks, use `aparteGlobalConfig.setErrorRenderer`.
 
+## `[aparte] message 19, whose text did not load`
+
+`@aparte/core` keeps the words of its long warnings in a file of their own, `later/words.js`, which
+the browser asks for when there is a warning to show. This line is the warning without its words:
+the file was not found, or the page was offline. What the sentence named, if anything, follows the
+colon.
+
+Open the page's Network panel to see what happened to that request. If you copy core's files to your
+server, copy the whole `dist/` folder; with a service worker, add the file to what it caches. Errors
+(`console.error`) never wait for a file.
+
 ## A stack trace names `_yd`
 
 `@aparte/core` publishes its private members under short names, the same in all its files, because

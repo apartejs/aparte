@@ -121,14 +121,20 @@ export async function scenarioWeight(source, { core } = {}) {
         core, minify: true, platform: 'browser', splitting: true, define: { 'process.env.NODE_ENV': '"production"' },
     });
     const { outputs } = result.metafile;
-    const first = new Set();
-    const queue = [Object.keys(outputs).find((key) => outputs[key].entryPoint === '<stdin>')];
-    while (queue.length) {
-        const key = queue.pop();
-        if (first.has(key)) continue;
-        first.add(key);
-        for (const link of outputs[key].imports) if (link.kind === 'import-statement' && !link.external) queue.push(link.path);
-    }
+    const reached = (kinds) => {
+        const found = new Set();
+        const queue = [Object.keys(outputs).find((key) => outputs[key].entryPoint === '<stdin>')];
+        while (queue.length) {
+            const key = queue.pop();
+            if (found.has(key)) continue;
+            found.add(key);
+            for (const link of outputs[key].imports) if (kinds.includes(link.kind) && !link.external) queue.push(link.path);
+        }
+        return found;
+    };
+    const first = reached(['import-statement']);
+    // esbuild writes a file for every `import()` it read, the ones it then dropped included.
+    const asked = reached(['import-statement', 'dynamic-import']);
     const kept = new Map();
     for (const key of first) {
         for (const [file, { bytesInOutput }] of Object.entries(outputs[key].inputs)) kept.set(file, (kept.get(file) ?? 0) + bytesInOutput);
@@ -138,7 +144,7 @@ export async function scenarioWeight(source, { core } = {}) {
         .filter((file) => /\.js$/.test(file.key));
     return {
         first: together(written.filter((file) => first.has(file.key)).map((file) => file.contents)),
-        later: together(written.filter((file) => !first.has(file.key)).map((file) => file.contents)),
+        later: together(written.filter((file) => asked.has(file.key) && !first.has(file.key)).map((file) => file.contents)),
         modules: [...kept].map(([file, bytes]) => ({ file, bytes })).filter(({ bytes }) => bytes > 0).sort((a, b) => b.bytes - a.bytes),
     };
 }

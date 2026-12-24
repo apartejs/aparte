@@ -74,6 +74,16 @@ describe('scenarioWeight', () => {
         expect(later).toBe(0);
     });
 
+    it('a file nothing that loads asks for is not in the later weight', async () => {
+        const dir = temp();
+        const [later, unused] = [join(dir, 'later.js'), join(dir, 'unused.js')];
+        writeFileSync(later, code(50 * KB));
+        writeFileSync(unused, `export const used = 'used'; export const unused = () => import('./later.js');`);
+        const { first, later: after } = await scenarioWeight(`import { used } from ${JSON.stringify(unused)}; console.log(used);`);
+        expect(first).toBeLessThan(KB);
+        expect(after).toBe(0);
+    });
+
     it('says which modules the first weight is made of, the heaviest first', async () => {
         const dir = temp();
         const [heavy, light, later] = ['heavy.js', 'light.js', 'later.js'].map((name) => join(dir, name));

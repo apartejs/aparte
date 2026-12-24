@@ -227,6 +227,8 @@ async function onReactNative(profile, source) {
     const context = reactNative(profile);
     vm.runInContext(outputFiles[0].text, context);
     const value = await vm.runInContext('app.go().then((value) => JSON.stringify(value))', context);
+    // A long warning's words are a file of their own, so they reach the console a moment after.
+    await new Promise((said) => setTimeout(said, 0));
     return { value: JSON.parse(value), warnings: [...context.warnings] };
 }
 
