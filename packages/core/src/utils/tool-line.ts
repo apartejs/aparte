@@ -5,6 +5,7 @@
  */
 import type { AparteConfig } from '../config/aparte-config.js';
 import type { AparteToolCallSegment, AparteToolLine } from '../types/index.js';
+import { showHidden } from './hidden-text.js';
 
 /** Providers that threw, each reported once: one throws on every token otherwise. */
 const reported = new WeakSet<object>();
@@ -30,8 +31,11 @@ export function toolLineOf(segment: AparteToolCallSegment, config: AparteConfig)
     return undefined;
 }
 
-/** A provider's field as the row writes it: trimmed text, `''` for anything else. */
-const textOf = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
+/**
+ * A field as the row and the question write it: trimmed text, its hidden characters spelled out
+ * (the model chose what it reads); `''` for anything else.
+ */
+const textOf = (value: unknown): string => (typeof value === 'string' ? showHidden(value.trim(), true) : '');
 
 /**
  * The name a call goes by: the label its display declares (`registerToolDisplay`), else the
@@ -51,13 +55,13 @@ export function toolNameOf(
     const label = config.getToolDisplay(identifier)?.label;
     if (label !== undefined) {
         try {
-            const text = typeof label === 'function' ? label(segment) : label;
-            if (typeof text === 'string' && text.trim()) return { text: text.trim(), isLabel: true };
+            const text = textOf(typeof label === 'function' ? label(segment) : label);
+            if (text) return { text, isLabel: true };
         } catch { /* the provider's, below */ }
     }
     const provided = textOf(line?.label);
     if (provided) return { text: provided, isLabel: true };
-    return { text: identifier, isLabel: false };
+    return { text: showHidden(identifier), isLabel: false };
 }
 
 /**
