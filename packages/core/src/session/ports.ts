@@ -1,18 +1,11 @@
 /**
  * What a chat's logic asks of the page it runs on, and the only way it asks: the config of its
- * chat, a person's answer, the events an app hears, the files a browser reads. A page answers with
+ * chat, the events an app hears, the files a browser reads. A page answers with
  * `client/page-ports.ts`; a test, a server or a mobile app writes its own.
  */
-import type { StreamApprovalResolver } from '@aparte/engine';
 import type { AparteStreamRunEvent } from '../client/run-events.js';
 import type { AparteLogicConfig } from '../config/logic-config.js';
 import type { AparteAttachment } from '../types/models.js';
-import type { AparteTurnContext } from '../types/tools.js';
-
-/** The call a person is asked about. */
-export type ApprovalCall = Parameters<StreamApprovalResolver>[0];
-/** What they answered. */
-export type ApprovalDecision = Awaited<ReturnType<StreamApprovalResolver>>;
 
 export interface SessionPorts {
     /** Handed as it is to a tool, a compactor and an observer. The session never reads it. */
@@ -24,16 +17,18 @@ export interface SessionPorts {
     chatId(): string | undefined;
     /** The conversation open in the chat. Read before a turn's first wait: a person may leave it. */
     conversationId(): string | undefined;
+    /** Whether a person can be asked here now. The app that reads the list is another way. */
+    canAsk(): boolean;
     /** Whether the assistant answers this conversation, or a person took it over. */
     autoReplies(conversationId: string | undefined): boolean;
-    /** Ask a person about a call. Rejects when nobody can be asked. */
-    ask(call: ApprovalCall, signal: AbortSignal, turn: AparteTurnContext): Promise<ApprovalDecision>;
     emitLifecycleEvent(type: string, detail: Record<string, unknown>): void;
     /** Hand a run's event to whoever observes runs: whether anyone does. */
     observe(event: AparteStreamRunEvent, messageId: string): boolean;
     /** A tool is about to get its row. */
     toolStarting(name: string): void;
     turnDone(): void;
+    /** For the developer: what a turn could not do, and why. */
+    warn(message: string, error?: unknown): void;
     /**
      * Whether another chat runs into that reply already. One conversation can be open in two, and
      * what carries its last reply on is done once: twice, a server would answer it twice.

@@ -80,6 +80,7 @@ export function nativeActions(box: HTMLElement, first: RoleProps<HTMLElement>['a
     redraw();
     return {
         update(next) { props = next; redraw(); },
+        get layer() { return [...drawn.values()].find((one) => one.menu?.layer)?.menu!.layer ?? null; },
         destroy() {
             box.removeEventListener('keydown', onKeydown);
             box.removeEventListener('focusin', onFocus);
