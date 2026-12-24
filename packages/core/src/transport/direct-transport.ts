@@ -1,6 +1,7 @@
 import type { AparteChatRequest, AparteChatResponse } from '../types/chat.js';
 import type { AparteAIProvider } from '../types/model-provider.js';
 import type { AparteTransport, AparteTransportContext } from './types.js';
+import { sendRequest } from './send-request.js';
 import { isFormatAdapter, readAuth, vendorError, parseNonStreamText } from './types.js';
 
 /** Options for {@link AparteDirectTransport}. */
@@ -82,9 +83,7 @@ export class AparteDirectTransport implements AparteTransport {
             url += (url.includes('?') ? '&' : '?') + qs;
         }
 
-        // Never `this.options.fetch(...)`: a browser's own refuses to be called as a method.
-        const doFetch = this.options.fetch ?? fetch;
-        const response = await doFetch(url, {
+        const response = await sendRequest(this.options.fetch, url, {
             method: 'POST',
             headers,
             body: JSON.stringify(built.body),

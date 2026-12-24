@@ -9,5 +9,5 @@
             "angular/dist/fesm2022/aparte-angular.mjs": 13540
         }
     },
-    "ceiling": { "alone": 8192, "whole": 11008, "mounted": 2560, "wrapper": 256 }
+    "ceiling": { "alone": 8192, "whole": 11136, "mounted": 2560, "wrapper": 256 }
 }

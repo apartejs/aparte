@@ -270,7 +270,7 @@ const config = defineConfig({
         'packages/wrappers/react/src/**': { lines: 98, statements: 98, functions: 87, branches: 96 },
         // Svelte functions 54 -> 56 (2026-10-25): the runes chat's echo and server-render tests.
         'packages/wrappers/svelte/src/**': { lines: 97, statements: 97, functions: 67, branches: 90 },
-        'packages/wrappers/vue/src/**': { lines: 97, statements: 97, functions: 68, branches: 97 },
+        'packages/wrappers/vue/src/**': { lines: 97, statements: 97, functions: 71, branches: 97 },
       },
     },
   },
