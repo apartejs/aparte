@@ -26,6 +26,10 @@ export interface Point { readonly x: number; readonly y: number }
 /** Shared by what opens. `open` is core's: the kit asks with `onOpenChange` and shows what it is told. */
 export interface Opens {
     open: boolean;
+    /**
+     * An Escape that closes it is cancelled AND stopped, as in a `field`. `'pick'` is what core tells
+     * whoever asked for the role: after a choice, a kit calls `onAct` and nothing else.
+     */
     onOpenChange(open: boolean, cause: OpenCause): void;
     /** The surface has left the screen, exit animation included. */
     onClosed(): void;
@@ -49,6 +53,7 @@ export interface MenuBody extends Opens {
     /** `null`: still loading. */
     entries: readonly MenuEntry[] | null;
     loadingLabel: string;
+    /** In the gesture, and alone: core closes the menu first, unless the entry says `keepOpen`. */
     onAct(id: string): void;
 }
 
@@ -85,8 +90,9 @@ export interface RoleProps<C> {
         /** Always its name; visible unless `iconOnly`, and then also its tooltip. */
         label: string;
         description: string | null;
-        /** One word beside the label ("Recommended"). */
+        /** One word beside the label ("Recommended"), read with it: it is in the name. */
         badge: string | null;
+        /** A name nobody has drawn does not come here: `null`, and `iconOnly` is `false`. */
         icon: IconName | null; iconOnly: boolean;
         tone: Tone; emphasis: Emphasis; size: Size;
         /** `block`: the whole width, its words start at the start and wrap. */
@@ -96,6 +102,7 @@ export interface RoleProps<C> {
         keys: string | null;
         onAct(): void;
     };
+    /** A toolbar named by `label`: one tab stop, the arrows, Home and End between its buttons, mirrored in `rtl`. */
     actions: { label: string; size: Size; items: readonly ActionItem[]; onAct(id: string): void };
     menu: MenuBody & {
         label: string;
@@ -104,11 +111,15 @@ export interface RoleProps<C> {
         at: Point | null;
     };
     dialog: Opens & {
-        /** `alert`: a question that must be answered. */
+        /** `alert`: a question. Escape closes it, a click beside it does not, and it has no close button. */
         kind: 'dialog' | 'alert';
-        title: string; description: string | null; closeLabel: string; size: Size;
+        title: string; description: string | null;
+        /** For a `dialog`: an `alert` has no close button. */
+        closeLabel: string;
+        size: Size;
         content: C | null;
         actions: readonly DialogAction[];
+        /** In the gesture, and alone: core closes an `alert` first. A `dialog` stays open until `open` says otherwise. */
         onAct(id: string): void;
     };
     field: {
@@ -123,6 +134,9 @@ export interface RoleProps<C> {
          * `null`: nobody listens, and the kit lets the key go on (a dialog around the field closes,
          * a form sends). A key it does answer to is cancelled, and an Escape is stopped too:
          * cancelled alone, an app's dialog around the chat closes on the same press.
+         *
+         * `onEnter` is always `null` with `multiline`: core hears Ctrl or ⌘ with Enter itself, and
+         * Enter alone writes a line.
          */
         onEnter: (() => void) | null;
         onEscape: (() => void) | null;
@@ -134,10 +148,12 @@ export interface RoleProps<C> {
         onValue(value: readonly string[]): void;
     };
     select: {
-        label: string; hideLabel: boolean; placeholder: string; loadingLabel: string; value: string | null;
+        label: string; hideLabel: boolean; placeholder: string; loadingLabel: string;
+        /** One of the options, or `null`: a value no option has is not told. */
+        value: string | null;
         groups: readonly SelectGroup[];
         search: { placeholder: string; empty: string } | null;
-        /** `quiet`: no frame, for a list that sits in the message box. */
+        /** `quiet`: no frame, for a list that sits in the message box. `soft`: a visible one. */
         emphasis: Emphasis;
         size: Size; disabled: boolean;
         onValue(value: string): void;
@@ -149,7 +165,9 @@ export interface RoleProps<C> {
     tabs: {
         label: string; value: string;
         items: readonly TabItem[];
-        /** A request: core may leave `value` as it is. */
+        /** Read with a tab whose `done` is `true` ("Answered"): its tick alone is silent. */
+        doneLabel: string | null;
+        /** A request: core may leave `value` as it is. An arrow asks for the tab it reaches. */
         onValue(id: string): void;
     };
 }

@@ -60,6 +60,8 @@ export interface RealChat {
     chat: HTMLElement;
     list: AparteConversationList;
     viewport: AparteChatViewport;
+    /** The app's column around the list: the first real box, whatever a wrapper puts between. */
+    readonly column: HTMLElement;
     errors: string[];
     config: typeof aparteGlobalConfig;
     mountedRoles: typeof mountedRoles;
@@ -159,7 +161,13 @@ export function startRealChat(kit: AparteKit | null, { root = document.body, dra
             config.setKit(own);
             attachConfig(el, config);
         },
-        chat, list, viewport, errors, config: aparteGlobalConfig, mountedRoles, frame, showToast,
+        chat, list, viewport,
+        get column() {
+            let at = list.parentElement!;
+            while (getComputedStyle(at).display === 'contents') at = at.parentElement!;
+            return at;
+        },
+        errors, config: aparteGlobalConfig, mountedRoles, frame, showToast,
         async load(n) {
             const start = performance.now();
             if (drawn) drawn.setMessages(thread(n)); else viewport.setMessages(thread(n));
