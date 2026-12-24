@@ -101,6 +101,10 @@ is drawn in, for a button that looks different in one place: `(button, box) => b
 The elements under those classes stay the browser's: a `<button>`, a `<dialog>`, a `<select>`, `<input>`
 radios. Their names, their states and their keyboard are aparté's work, not your kit's.
 
+A kit of components can still give classes: `classes: { button: { root: 'btn' } }`, beside `roles`. A few
+buttons, menus and dialogs stay the chat's own (the copy button of a code block, a hundred in one reply),
+and they wear those.
+
 ## Mount a component of your own
 
 When classes are not enough — your library has its own menu, with its own keyboard — a role is a
@@ -136,18 +140,62 @@ without components does not download it.
 
 | What the component does | Why |
 | --- | --- |
-| puts `data-aparte-part` on each piece that takes the focus: `root` for a button, the `id` of an action, an entry or a tab, the `value` of a choice, `trigger` for a menu or a list, `input` for a field | the chat finds a piece by that name, and gives it the focus |
+| puts `data-aparte-part` on each piece that takes the focus, or on a box around it: `root` for a button, the `id` of an action, an entry or a tab, the `value` of a choice, `trigger` for a menu or a list, `input` for a field, `close` for the close button of a dialog. A library that takes its options as data gives you no place for it: write it on the pieces as soon as they are drawn | the chat finds a piece by that name, and gives it the focus |
 | calls `slot.ready()` after the first drawing and after each update | the focus is given to a piece that is there |
 | floats its menus, lists and dialogs in `slot.layer` | it stays above the page, in the chat's colours and language |
-| calls `onAct` inside the click or the key press, never later | the browser lets a person's gesture copy or open a window, and nothing else |
-| says `onClosed()` when what it opened has left the screen, its exit animation included | what the choice opens next waits for it |
+| calls `onAct(id)` inside the click or the key press, and nothing else | the browser lets a person's gesture copy or open a window, and nothing later; the chat closes the menu or the question itself, before the choice acts, and leaves it open when the entry says `keepOpen` |
+| says `onClosed()` once what it opened has left the page, its exit animation included | what the choice opens next waits for it. A library's "exited" callback often comes one render too early |
+| on an Escape that closes something of its own, calls `preventDefault()` and `stopPropagation()` | an app's own dialog around the chat would close on the same press |
+| takes the focus when it opens, with the mouse too, and leaves it alone when it closes | the chat gives it back to what opened it, or to what the choice opened. A library that gives it back by itself is told not to |
+| shows the old value again when `update` says it | the chat may refuse a change, and your component may already have moved |
 | calls `slot.failed(error)` when it cannot draw | the browser's element takes its place |
 
+### What each role promises
+
+A person on a keyboard or with a screen reader counts on these, whatever library draws them.
+
+| Role | What the chat expects |
+| --- | --- |
+| `button` | Its name is `label`, and `badge` after it. `description` describes it (`aria-describedby`) and `keys` is its shortcut (`aria-keyshortcuts`): neither is in the name. With `iconOnly`, `label` is also its tooltip, and the pointer goes through that tooltip |
+| `actions` | A toolbar: `role="toolbar"` named by `label`, one tab stop, the arrows, Home and End between its buttons, the other way round when `slot.dir` is `rtl` |
+| `menu` | Named by `label`, also when it opens at a point. The focus is on its first entry. When `at` changes, it moves |
+| `dialog` | Named by `title`. An `alert` is an `alertdialog`: the focus is on the action marked `safe`, Escape closes it, a click beside it does not, and it has no close button. In a `dialog`, the focus is on the first field of `content`, and an action leaves it open: whoever asked for it closes it |
+| `field` | Enter calls `onEnter`. In a field of several lines `onEnter` is always `null`, and Enter writes a line: the chat hears Ctrl or ⌘ with Enter by itself |
+| `choice` | `badge` and `keys` as for a button |
+| `select` | `quiet` has no frame, `soft` has a visible one. With a `search`, the focus is on the search. If your library cannot fold a group, call `onGroupOpen(id)` for each one on opening |
+| `tabs` | The arrows ask for the tab they reach with `onValue`, and the focus follows what `value` becomes. `tabId` is the tab's `id`, `panelId` its `aria-controls`. `doneLabel` is read with a tab that is `done` |
+
 `open` is the chat's to decide: a component asks with `onOpenChange(open, cause)` and shows what the next
-`update` says. `slot.dir` is the reading direction, `slot.icon(name)` the SVG of an icon, and
-`slot.picked` is `true` while a choice is acting: what `update` says then has to be on the page when it
-returns. `filterGroups(groups, query)` is there for a list whose library has no search, and
-`mountedRoles()` counts what is mounted, to check that a page leaves nothing behind.
+`update` says. `slot.dir` is the reading direction and `slot.icon(name)` the SVG of an icon.
+
+`slot.picked` is `true` while a choice is acting: what `update` says then has to be on the page when
+it returns. If it closes your surface, take it away without its exit, and keep it so until it opens
+again: `picked` is `true` for that one call, and what the person types next goes where the choice led.
+The chat cuts an exit written in CSS, not one your library times in JavaScript.
+
+If your library never says that it has closed, put a component of yours inside the surface: when it is
+unmounted, the surface has left, and that is `onClosed()`. If it does not say why it closes, the cause
+is `'other'`.
+
+`filterGroups(groups, query)` is there for a list whose library has no search, and `mountedRoles()`
+counts what is mounted, to check that a page leaves nothing behind.
+
+### Menus, lists and dialogs in the layer
+
+`slot.layer` is above the page and nothing clips it. Tell your positioner so: the `fixed` strategy, and
+the window as its only boundary. Use the layer even if your library has a top layer of its own: a menu
+left in its box is in the chat for its shortcuts, and a letter typed in it goes to the message box.
+
+A library that needs its root, to find a piece by its id or to write its styles, reads
+`slot.layer.getRootNode()`: the document, or the shadow root the chat is in.
+
+If your components draw in a shadow root, put `data-aparte-part` on the host and the `aria-*` on the
+control inside. If they draw a turn later, make them draw at once in `update`.
+
+The dialogs of some libraries hear Escape before anything inside them does: Radix, those built on Zag,
+Mantine. The chat takes the key first for what it draws, and for your `field`. For a menu, a list or a
+dialog of yours, it is your library's to know that one is inside the other. With Mantine, put its
+`data-mantine-escape-popover` on what you open.
 
 ## Use the components of your app
 
@@ -182,6 +230,9 @@ aparteGlobalConfig.setKit(defineKit({ contract: 1, name: 'mine', roles: { button
 `useText(props)` holds the text of a field while somebody types, and takes what the chat writes in it.
 A dialog's `content` is a node: render it where your dialog has its body.
 
+An icon keeps its element if its object is the same one: `const svg = slot.icon(name)`, then
+`const html = useMemo(() => ({ __html: svg }), [svg])`.
+
 </TabItem>
 <TabItem label="Vue">
 
@@ -210,6 +261,8 @@ A dialog's `content` is a component: `<component :is="content" />` where your di
 the kit components that are there at once, not a `defineAsyncComponent`: the chat gives the focus to
 what is drawn.
 
+Keep one component for each icon, in a `Map`: Vue replaces the element when the component is new.
+
 </TabItem>
 <TabItem label="Svelte">
 
@@ -232,6 +285,8 @@ aparteGlobalConfig.setKit(defineKit({ contract: 1, name: 'mine', roles: { button
 ```
 
 Svelte 5, with the chat of `@aparte/svelte/runes`. A dialog's `content` is a snippet: `{@render content?.()}`.
+
+`let text = $derived(props.value)` holds what is typed in a field: write to it on input.
 
 </TabItem>
 <TabItem label="Angular">
@@ -257,6 +312,12 @@ aparteGlobalConfig.setKit(defineKit({ contract: 1, name: 'mine', roles: { button
 In a shadow root the styles of your components follow, by a class of Angular's that is not public: a
 test of ours says when it moves.
 
+A dialog's `content` is an `HTMLElement`: append it where your dialog has its body. A library built on
+the CDK opens in `OverlayContainer`. Provide your own beside the component: its `_createContainer()`
+appends to `inject(ROLE_SLOT).layer`, and a `Directionality` reads `slot.dir`. In a zoneless page, call
+`ApplicationRef.tick()` in a microtask once it is open: the CDK places it at the next tick, and it
+would be painted once in the corner.
+
 </TabItem>
 </Tabs>
 
@@ -266,8 +327,54 @@ have closed. In a component, `useRoleSlot()` (`inject(ROLE_SLOT)` in Angular) gi
 `layer`, `dir` and `icon(name)`.
 
 A chat or a list you write as a tag, `<aparte-conversation-list>` in a template, has no place in your
-tree: the kit draws there without your contexts. Write it with the component, `<AparteUi>` or
-Angular's directive.
+tree: the kit draws there without your contexts, and a component that throws without its provider is
+replaced by the browser's element. Write it with the component, `<AparteUi>` or Angular's directive, or
+wrap your roles in the provider yourself. In Vue, that wrapper can also install your library's plugin, once:
+`getCurrentInstance()!.appContext.app.use(plugin)`.
+
+## Give the chat your colours
+
+Your kit draws the controls. The chat still paints its bubbles, its message box and its list: point its
+variables at your library's, in one sheet, or the page has two palettes.
+
+```css
+:root:root,
+:root [data-aparte-theme] {
+  --aparte-bg: var(--your-background);
+  --aparte-surface-1: var(--your-card);
+  --aparte-surface-2: var(--your-muted);
+  --aparte-text: var(--your-text);
+  --aparte-text-muted: var(--your-muted-text);
+  --aparte-border: var(--your-border);
+  --aparte-primary: var(--your-primary);
+  --aparte-on-primary: var(--your-on-primary);
+  --aparte-font-family: inherit;
+  --aparte-font-scale: 1;        /* messages in 15 px; .9334 for a library that writes in 14 */
+  --aparte-radius-unit: 2px;     /* a third of your usual corner */
+  --aparte-actions-height: 32px; /* the height of your row of buttons */
+}
+```
+
+The doubled `:root` puts your colours in front of the chat's own. [Theme](/guides/theming/) has the whole
+list. `--aparte-actions-height` is the room a message keeps until its row is drawn: without it, the
+thread moves when the buttons come.
+
+If your library turns dark with a class or an attribute of its own, set `data-aparte-theme` with it, to
+`light` or to `dark`: with neither, the system's dark mode reaches a chat in a light app. A single chat
+forced dark needs both on it, `data-aparte-theme="dark"` and your library's own mark.
+
+Under a finger, make your buttons 44 px: `@media (pointer: coarse)`.
+
+## Icons
+
+`slot.icon(name)` returns markup, as text: core's SVG, or what the app registered. It carries no size of
+its own: set `--aparte-icon-size` on your button. The names are in [Icons](/reference/icons/); one that
+starts with `custom:` belongs to an action of the app. A button whose icon nobody gave comes with
+`iconOnly: false`, and writes its words. To put your library's icons in the whole chat, use
+[`aparteGlobalConfig.setIconProvider()`](/guides/customization/icons-and-avatars/).
+
+Keep the element while the text is the same. A new one at each drawing takes the icon from under the
+pointer between the press and the release, and the click is lost.
 
 ## Ask for a role yourself
 
@@ -324,3 +431,8 @@ mountActions(box, {
         { href: '/guides/customization/', title: 'Customize the chat', line: 'Replace one piece: an error card, an attachment, the frame of a message.' },
     ]}
 />
+
+## Check your kit
+
+Open the console first. A component that throws is replaced by the browser's element with one warning,
+and the page looks fine.
