@@ -100,6 +100,26 @@ test('a question that takes the focus from the composer draws no black frame aro
     await expect(panel).toHaveCSS('outline-style', 'solid');
 });
 
+test('a question longer than its panel scrolls by itself, and leaves its answers in sight', async ({ page }) => {
+    await page.goto('/');
+    const ask = (message: string) => page.evaluate((said) => {
+        type Config = { requestUserInput(request: unknown): Promise<unknown> };
+        const config = (window as unknown as Record<symbol, Config>)[Symbol.for('aparte.globalConfig.2')]!;
+        void config.requestUserInput({ message: said, schema: { type: 'boolean' }, target: document.querySelector('aparte-chat') });
+    }, message);
+    const question = page.locator('.aparte-elic-message'), answers = page.locator('.aparte-elic-option--command');
+    await ask('Read this first. '.repeat(200));
+    await expect(answers).toHaveCount(2);
+    for (const answer of await answers.all()) await expect(answer).toBeInViewport({ ratio: 1 });
+    expect(await question.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+    // WebKit scrolls from the keyboard only what can take the focus.
+    await expect(question).toHaveAttribute('tabindex', '0');
+    await answers.first().click();
+    await ask('Go on?');
+    await expect(question).toHaveText('Go on?');
+    await expect(question, 'a short one is no stop on the way').not.toHaveAttribute('tabindex');
+});
+
 test('a native popover wearing the popover recipe stays shut until it is opened', async ({ page }) => {
     await page.goto('/');
     await page.evaluate(() => {
@@ -148,9 +168,9 @@ test.describe('on a phone', () => {
         await expect(rail).toBeVisible();
         const cut = await rail.evaluate((el) => {
             const end = el.getBoundingClientRect().right;
-            return Array.from(el.children).filter((tab) => tab.getBoundingClientRect().right > end + 1).map((tab) => tab.textContent);
+            return Array.from(el.querySelectorAll('[role=tab]'), (tab) => tab.getBoundingClientRect().right > end + 1);
         });
-        expect(cut).toEqual([]);
+        expect(cut).toEqual([false, false]);
         // And the row gives them the room the buttons above it do not take.
         const [railBox, panelBox] = [await rail.boundingBox(), await page.locator('.aparte-elic-panel').boundingBox()];
         expect(panelBox!.x + panelBox!.width - (railBox!.x + railBox!.width)).toBeLessThan(40);

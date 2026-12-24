@@ -36,12 +36,13 @@ export type AparteComposerPanelMode = 'submit' | 'none';
 const ONE_LINE_INPUTS = new Set(['text', 'search', 'email', 'url', 'tel', 'number', 'password']);
 
 /**
- * Whether Enter in this element can mean "send": it is a field of one line. A `<textarea>`
- * with `rows="1"` is one (an approval's instruction); a taller one was drawn to hold several
- * lines, and in it Enter is the next line, as in any form.
+ * Whether Enter in this element can mean "send": it is a field of one line. An app's
+ * `<textarea rows="1">` is one; a taller one was drawn to hold several lines, and in it Enter
+ * is the next line, as in any form. So is one a kit draws: it was asked for several lines, and
+ * a field that grows starts at one row.
  */
 function isOneLineField(target: EventTarget | null): boolean {
-    if (target instanceof HTMLTextAreaElement) return target.rows === 1;
+    if (target instanceof HTMLTextAreaElement) return target.rows === 1 && !target.closest('[data-aparte-role]');
     return target instanceof HTMLInputElement && ONE_LINE_INPUTS.has(target.type);
 }
 

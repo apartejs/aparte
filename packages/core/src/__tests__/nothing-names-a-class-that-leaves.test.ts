@@ -27,9 +27,6 @@ const THEIR_OWN: Record<string, string> = {
 
 /** Not yet asked as a role, nor dressed by `roleClass()`: each goes with the work it names. */
 const STILL_TO_DO: Record<string, string> = {
-    'core/src/elicitation/panel.ts': 'the question',
-    'core/src/elicitation/approval-panel.ts': 'the approval',
-    'core/src/components/elicitation/aparte-elicitation.ts': 'the question',
     'core/src/components/composer/aparte-composer-add-attachment.ts': 'the message box',
     'core/src/components/composer/aparte-composer-cancel.ts': 'the message box',
     'core/src/components/composer/aparte-composer-action.ts': 'the message box',

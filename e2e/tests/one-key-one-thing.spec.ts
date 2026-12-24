@@ -106,7 +106,7 @@ test.describe('Escape closes one thing', () => {
     test('a question', async ({ page }) => {
         await ask(page, { type: 'enum', options: [{ value: 'a' }, { value: 'b' }] });
         const panel = appWindow(page).locator('.aparte-elic-panel');
-        await panel.locator('.aparte-elic-option--command').first().focus();
+        await panel.getByRole('button', { name: 'a', exact: true }).focus();
         await page.keyboard.press('Escape');
         await expect(panel).toHaveCount(0);
         await expect(appWindow(page)).toBeVisible();
@@ -116,18 +116,19 @@ test.describe('Escape closes one thing', () => {
 });
 
 test.describe('"Other…" takes the focus only when it is chosen', () => {
-    const other = (page: Page) => appWindow(page).locator('input[value="__other__"]');
-    const field = (page: Page) => appWindow(page).locator('.aparte-elic-other-input');
+    const answer = (page: Page, name: string) => appWindow(page).getByRole('radio', { name, exact: true }).or(appWindow(page).getByRole('checkbox', { name, exact: true }));
+    const other = (page: Page) => answer(page, 'Other…');
+    const field = (page: Page) => appWindow(page).getByRole('textbox', { name: 'Custom answer' });
 
     test('an arrow that lands on it opens the field and stays in the group', async ({ page }) => {
         await ask(page, { type: 'enum', options: [{ value: 'a' }, { value: 'b' }], default: 'b', allowOther: true });
-        await appWindow(page).locator('input[value="b"]').focus();
+        await answer(page, 'b').focus();
         await page.keyboard.press('ArrowDown');
         await expect(other(page)).toBeChecked();
         await expect(field(page)).toBeVisible();
         await expect(other(page)).toBeFocused();
         // Chosen with the mouse, it does take the focus.
-        await appWindow(page).locator('input[value="a"]').click();
+        await answer(page, 'a').click();
         await other(page).click();
         await expect(field(page)).toBeFocused();
     });
@@ -137,7 +138,7 @@ test.describe('"Other…" takes the focus only when it is chosen', () => {
         await other(page).focus();
         await page.keyboard.press('Space');
         await expect(field(page)).toBeFocused();
-        const box = appWindow(page).locator('input[value="a"]');
+        const box = answer(page, 'a');
         await box.focus();
         await page.keyboard.press('Space');
         await expect(box).toBeChecked();

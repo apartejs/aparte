@@ -17,20 +17,9 @@
  * modifier, and during IME composition — a digit or Escape there means something else.
  */
 import { answersEscape, mustAnswerFirst } from '../utils/escape-key.js';
+import { OPTION, press } from './pieces.js';
 
-/** The options a number can press. */
-const OPTION = '.aparte-elic-option--command, .aparte-approval-option';
 const TEXT_FIELD = 'input:not([type="checkbox"]):not([type="radio"]):not([type="button"]), textarea, select, [contenteditable]:not([contenteditable="false"])';
-
-/** Number the options (at most nine) and say so to assistive technology. Call after the panel is built. */
-export function numberOptions(panel: HTMLElement): void {
-    const options = [...panel.querySelectorAll<HTMLElement>(OPTION)];
-    options.forEach((option, i) => {
-        if (i >= 9) return;
-        option.setAttribute('data-shortcut', String(i + 1));
-        option.setAttribute('aria-keyshortcuts', String(i + 1));
-    });
-}
 
 const modified = (e: KeyboardEvent): boolean => e.ctrlKey || e.metaKey || e.altKey || e.shiftKey;
 
@@ -52,7 +41,7 @@ export function bindOptionKeys(panel: HTMLElement): () => void {
             const option = panel.querySelectorAll<HTMLElement>(OPTION)[Number(e.key) - 1];
             if (!option) return;
             e.preventDefault();
-            option.click();
+            press(option);
             return;
         }
 
@@ -66,7 +55,7 @@ export function bindOptionKeys(panel: HTMLElement): () => void {
         const skip = panel.querySelector<HTMLElement>('.aparte-elic-skip');
         const denies = panel.querySelectorAll<HTMLElement>('.aparte-approval-option--deny');
         const answer = skip ?? (denies.length === 1 ? denies[0]! : null);
-        answer?.click();
+        if (answer) press(answer);
         return !!answer;
     };
     answersEscape(panel, (e) => {

@@ -1,5 +1,5 @@
 import { expect, test as base, type Locator, type Page } from '@playwright/test';
-import type { AparteConversationListItem } from '@aparte/core';
+import type { AparteConversationListItem, AparteElicitationRequest } from '@aparte/core';
 import { gatedViolations } from '../helpers/axe.js';
 import { limits } from '../kit/limits';
 import type {} from '../kit/realchat';
@@ -30,6 +30,8 @@ declare global {
         scrolled?: number[];
         template?: string;
         kitBefore?: ReturnType<Window['realchat']['config']['getKit']>;
+        /** The last question put to the person, and how it stands. */
+        asked?: { stop: AbortController; state: 'open' | 'ended'; answer?: unknown };
         home?: HTMLElement;
     }
 }
@@ -848,8 +850,377 @@ const attacks: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
     },
 };
 
+// ─── A question, an approval ─────────────────────────────────────────────────
+
+const DAYS = [{ value: 'mo', label: 'Monday' }, { value: 'tu', label: 'Tuesday' }, { value: 'we', label: 'Wednesday' }];
+const CITY = { type: 'enum' as const, title: 'Which city?', header: 'City', allowOther: false, options: [{ value: 'li', label: 'Lille' }, { value: 'ly', label: 'Lyon', description: 'By train' }] };
+const DAY = { type: 'enum' as const, title: 'Which days?', header: 'Days', multiple: true, allowOther: false, options: DAYS };
+/** What a request says, without the elements it can carry: it goes to the page as data. */
+type Asks = Pick<AparteElicitationRequest, 'kind' | 'message' | 'schema' | 'details' | 'options'>;
+const REQUESTS = {
+    single: { message: 'Which browser do you use?', schema: { type: 'enum', options: [{ value: 'cr', label: 'Chromium', recommended: true }, { value: 'ff', label: 'Firefox', description: 'By Mozilla' }, { value: 'sf', label: 'Safari' }] } },
+    several: { message: 'Which days suit you?', schema: { type: 'enum', multiple: true, options: DAYS } },
+    chosen: { message: 'Which format?', schema: { type: 'enum', default: 'pdf', options: [{ value: 'pdf', label: 'PDF' }, { value: 'md', label: 'Markdown' }] } },
+    yesNo: { message: 'Go on?', schema: { type: 'boolean' } },
+    form: { message: 'Your trip', schema: { type: 'object', properties: { city: CITY, day: DAY } } },
+    untitled: { message: 'About you', schema: { type: 'object', required: ['name', 'ok'], properties: { name: { type: 'string', title: 'Your name', header: 'Name' }, ok: { type: 'boolean', title: 'Do you agree?' }, note: { type: 'string', title: 'A note', header: 'Note', required: false } } } },
+    line: { message: 'What is your name?', schema: { type: 'string' } },
+    text: { message: 'Tell us more', schema: { type: 'string', multiline: true, maxLength: 200 } },
+    approval: {
+        kind: 'approval', message: 'Allow delete_file?', details: '{\n  "path": "report-2026.md"\n}',
+        options: [{ value: 'yes', label: 'Go on' }, { value: 'always', label: 'Go on, here', description: 'In this conversation' }, { value: 'no', label: 'Do not', tone: 'deny' }],
+    },
+} satisfies Record<string, Asks>;
+
+const panel = (page: Page): Locator => page.locator('.aparte-elic-panel');
+const option = (page: Page, name: string | RegExp): Locator => panel(page).getByRole('button', { name });
+const answerField = (page: Page): Locator => panel(page).getByRole('textbox');
+
+/** Puts a request to the person. `typing`: the focus stays where the person is writing. */
+async function put(page: Page, asks: Asks, { typing = false }: { typing?: boolean } = {}): Promise<void> {
+    await page.evaluate(([request, keep]) => {
+        if (!keep) (document.activeElement as HTMLElement | null)?.blur();
+        const asked: NonNullable<Window['asked']> = window.asked = { stop: new AbortController(), state: 'open' };
+        const { core, chat } = window.realchat;
+        core.requestUserInput({ ...request, target: chat, signal: asked.stop.signal })
+            .then((answer) => { asked.answer = answer; }, () => { asked.answer = 'taken away'; })
+            .finally(() => { asked.state = 'ended'; });
+    }, [asks, typing] as const);
+    await expect(panel(page)).toBeVisible();
+    // Until then a click is not an answer, and some libraries' tabs let one through.
+    await page.waitForFunction(() => [...document.querySelector('.aparte-elic-panel')!.children].every((part) => (part as HTMLElement).style.pointerEvents !== 'none'));
+}
+/** Nothing has answered it. */
+async function expectOpen(page: Page, what: string): Promise<void> {
+    await page.waitForTimeout(120);
+    expect.soft(await page.evaluate(() => window.asked!.answer ?? window.asked!.state), what).toBe('open');
+}
+/** What it came to, and nothing of it is left. */
+async function expectAnswer(page: Page, answer: unknown): Promise<void> {
+    await expect.poll(() => page.evaluate(() => window.asked!.answer ?? window.asked!.state)).toEqual(answer);
+    await expect(panel(page)).toHaveCount(0);
+}
+const accepted = (content: unknown): object => ({ action: 'accept', content });
+const DECLINED = { action: 'decline' };
+/** The button that sends what is written: `null` while the panel has no use for it. */
+const sending = (page: Page): Promise<boolean | null> => page.locator('aparte-composer-send').evaluate((send) => {
+    const button = send.querySelector<HTMLButtonElement>('button, [role=button]');
+    return button?.checkVisibility() ? !button.disabled && button.getAttribute('aria-disabled') !== 'true' : null;
+});
+const submit = (page: Page): Promise<void> => page.locator('aparte-composer-send').getByRole('button').first().click();
+const isLanded = (page: Page): Promise<boolean> => page.evaluate(() => !!document.activeElement?.closest('[role=tabpanel]'));
+
+const questions: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
+    'a question: its answers are named, and a click on one answers': async (page, kit) => {
+        await open(page, kit);
+        await put(page, REQUESTS.single);
+        await expect.soft(option(page, /^Chromium/), 'the focus is on the first answer').toBeFocused();
+        await expect.soft(panel(page).getByRole('group', { name: 'Which browser do you use?' })).toHaveCount(1);
+        await expect.soft(option(page, /^Chromium\W+Recommended$/), 'what is recommended says so').toHaveCount(1);
+        await expect.soft(option(page, 'Firefox'), 'its second line is read after its name').toHaveAccessibleDescription('By Mozilla');
+        await expect.soft(panel(page).getByRole('button', { name: 'Safari', exact: true }), 'its number is not in its name').toHaveAttribute('aria-keyshortcuts', '3');
+        expect.soft(await sending(page), 'no button to send').toBeNull();
+        await option(page, /^Firefox/).click();
+        await expectAnswer(page, accepted('ff'));
+        await expect.soft(composer(page), 'the focus goes back to what one writes in').toBeFocused();
+    },
+    'a question: the keyboard answers it': async (page, kit) => {
+        await open(page, kit);
+        const at = async (name: RegExp): Promise<void> => { await expect(option(page, name)).toBeFocused(); };
+        await put(page, REQUESTS.single);
+        await at(/^Chromium/);
+        await page.keyboard.press('3');
+        await expectAnswer(page, accepted('sf'));
+        await put(page, REQUESTS.single);
+        await at(/^Chromium/);
+        await page.keyboard.press('Enter');
+        await expectAnswer(page, accepted('cr'));
+        await put(page, REQUESTS.yesNo);
+        await at(/^Yes/);
+        await page.keyboard.press('Tab');
+        await at(/^No/);
+        await page.keyboard.press('Space');
+        await expectAnswer(page, accepted(false));
+        await put(page, REQUESTS.single);
+        await at(/^Chromium/);
+        await page.keyboard.press('Control+2');
+        await page.keyboard.press('9');
+        await expectOpen(page, 'neither Ctrl+2 nor 9 answers');
+        await page.keyboard.press('Escape');
+        await expectAnswer(page, DECLINED);
+        await put(page, REQUESTS.single);
+        await option(page, 'Skip').click();
+        await expectAnswer(page, DECLINED);
+    },
+    'a question that comes while a message is typed takes none of its keys': async (page, kit) => {
+        await open(page, kit);
+        await composer(page).click();
+        await page.keyboard.type('I have ');
+        await put(page, REQUESTS.single, { typing: true });
+        await expect(panel(page)).toBeFocused();
+        await page.keyboard.press('2');
+        await page.keyboard.press('Enter');
+        await expectOpen(page, 'neither 2 nor Enter answers');
+        await page.keyboard.press('Tab');
+        await expect(option(page, /^Chromium/)).toBeFocused();
+        await page.keyboard.press('2');
+        await expectAnswer(page, accepted('ff'));
+        await expect.soft(composer(page), 'the message is still there').toHaveText(/^I have/);
+    },
+    'a question: "Other…" takes a free answer': async (page, kit) => {
+        await open(page, kit);
+        await put(page, REQUESTS.single);
+        const other = option(page, /^Other/);
+        await expect.soft(other).toHaveAttribute('aria-expanded', 'false');
+        await other.click();
+        const field = panel(page).getByRole('textbox', { name: 'Custom answer' });
+        await expect(field).toBeFocused();
+        await expect.soft(other).toHaveAttribute('aria-expanded', 'true');
+        expect.soft(await sending(page), 'the button is back, with nothing to send').toBe(false);
+        await page.keyboard.type('Lynx 2');
+        await page.keyboard.press('Escape');
+        await expectOpen(page, 'a number typed is text, and Escape in the field does not skip');
+        expect.soft(await sending(page)).toBe(true);
+        await page.keyboard.press('Enter');
+        await expectAnswer(page, accepted('Lynx 2'));
+    },
+    'several answers: some ticked, one written': async (page, kit) => {
+        await open(page, kit);
+        await put(page, REQUESTS.several);
+        const box = (name: RegExp): Locator => panel(page).getByRole('checkbox', { name });
+        await expect.soft(panel(page).getByRole('group', { name: 'Which days suit you?' })).toHaveCount(1);
+        await expect(box(/^Monday/)).toBeFocused();
+        expect.soft(await sending(page), 'nothing ticked').toBe(false);
+        await page.keyboard.press('Space');
+        await expect.soft(box(/^Monday/)).toBeChecked();
+        await panel(page).getByText('Tuesday').click();
+        await expect.soft(box(/^Tuesday/), 'its words tick it').toBeChecked();
+        await panel(page).getByText('Other…').click();
+        const field = panel(page).getByRole('textbox', { name: 'Custom answer' });
+        await expect(field).toBeFocused();
+        await page.keyboard.type('Sunday');
+        await panel(page).getByText('Wednesday').click();
+        await expect(box(/^Wednesday/)).toBeChecked();
+        await expect.soft(field, 'another day ticked is not asking to write').not.toBeFocused();
+        await box(/^Monday/).click();
+        await box(/^Other/).click();
+        await expect.soft(field).toBeHidden();
+        await box(/^Other/).click();
+        await expect.soft(field, 'what was written is kept').toHaveValue('Sunday');
+        await submit(page);
+        await expectAnswer(page, accepted(['tu', 'we', 'Sunday']));
+    },
+    'an answer already chosen: the arrows choose, and never leave the group': async (page, kit) => {
+        await open(page, kit);
+        await put(page, REQUESTS.chosen);
+        const radio = (name: RegExp): Locator => panel(page).getByRole('radio', { name });
+        await expect.soft(panel(page).getByRole('radiogroup', { name: 'Which format?' })).toHaveCount(1);
+        await expect(radio(/^PDF/)).toBeChecked();
+        await expect(radio(/^PDF/)).toBeFocused();
+        await page.keyboard.press('ArrowDown', { delay: 30 });
+        await expect(radio(/^Markdown/)).toBeChecked();
+        await page.keyboard.press('ArrowDown', { delay: 30 });
+        await expect(radio(/^Other/)).toBeChecked();
+        const field = panel(page).getByRole('textbox', { name: 'Custom answer' });
+        await expect(field).toBeVisible();
+        await page.waitForTimeout(120);
+        await expect.soft(field, 'the arrow opens it, and does not enter it').not.toBeFocused();
+        expect.soft(await sending(page), 'nothing written yet').toBe(false);
+        await field.click();
+        await page.keyboard.type('ODT');
+        await expect.soft(radio(/^Other/)).toBeChecked();
+        await page.keyboard.press('Enter');
+        await expectAnswer(page, accepted('ODT'));
+    },
+    'a form: one question at a time, a tab for each': async (page, kit) => {
+        await open(page, kit);
+        await put(page, REQUESTS.form);
+        const tab = (name: RegExp): Locator => panel(page).getByRole('tab', { name });
+        await expect(panel(page).getByRole('tab')).toHaveCount(2);
+        await expect(tab(/^City/)).toHaveAttribute('aria-selected', 'true');
+        await expect.soft(panel(page).getByRole('tabpanel'), 'the others are away').toHaveCount(1);
+        expect.soft(await page.evaluate(() => [...document.querySelectorAll('.aparte-elic-panel [role=tab]')].every((t) => {
+            const shown = document.getElementById(t.getAttribute('aria-controls') ?? '');
+            return shown?.getAttribute('role') === 'tabpanel' && shown.getAttribute('aria-labelledby') === t.id;
+        })), 'each tab says what it opens, and is said by it').toBe(true);
+        await tab(/^City/).focus();
+        await page.keyboard.press('ArrowRight');
+        await expect(tab(/^Days/)).toHaveAttribute('aria-selected', 'true');
+        await expect.soft(tab(/^Days/), 'an arrow stays among the tabs').toBeFocused();
+        await page.keyboard.press('Home');
+        await expect(tab(/^City/)).toHaveAttribute('aria-selected', 'true');
+        await panel(page).getByText('Lyon').click();
+        await expect(tab(/^City\W+Answered$/), 'answered, and it says so').toHaveCount(1);
+        expect.soft(await sending(page), 'one answer out of two').toBe(false);
+        await tab(/^Days/).click();
+        await expect.poll(() => isLanded(page), 'a click goes on into the question').toBe(true);
+        await page.keyboard.press('Space');
+        await expect(panel(page).getByRole('checkbox', { name: 'Monday' })).toBeChecked();
+        await expect.poll(() => sending(page)).toBe(true);
+        await tab(/^City/).click();
+        await expect.soft(panel(page).getByRole('radio', { name: /^Lyon/ }), 'the first answer is still there').toBeChecked();
+        await submit(page);
+        await expectAnswer(page, accepted({ city: 'ly', day: ['mo'] }));
+    },
+    'a form: a question with no short title, one that may stay empty': async (page, kit) => {
+        await open(page, kit);
+        await put(page, REQUESTS.untitled);
+        await expect(panel(page).getByRole('tab', { name: '2', exact: true }), 'its number stands for it').toHaveCount(1);
+        await expect(panel(page).getByRole('textbox', { name: 'Your name' })).toBeFocused();
+        await page.keyboard.type('Ada');
+        await panel(page).getByRole('tab', { name: '2', exact: true }).click();
+        await panel(page).getByText('Yes', { exact: true }).click();
+        await expect.poll(() => sending(page)).toBe(true);
+        await submit(page);
+        await expectAnswer(page, accepted({ name: 'Ada', ok: true, note: '' }));
+    },
+    'a text: on one line, then on several': async (page, kit) => {
+        await open(page, kit);
+        await put(page, REQUESTS.line);
+        await expect(panel(page).getByRole('textbox', { name: 'What is your name?' })).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expectOpen(page, 'empty, Enter sends nothing');
+        await page.keyboard.type('Ada');
+        await page.keyboard.press('Enter');
+        await expectAnswer(page, accepted('Ada'));
+        await put(page, REQUESTS.text);
+        await expect(answerField(page)).toBeFocused();
+        await page.keyboard.type('one');
+        await page.keyboard.press('Enter');
+        await page.keyboard.type('two');
+        await expect(answerField(page), 'there Enter is a new line').toHaveValue('one\ntwo');
+        await expect.soft(answerField(page)).toHaveAttribute('maxlength', '200');
+        await submit(page);
+        await expectAnswer(page, accepted('one\ntwo'));
+    },
+    'an approval of three answers: read, then given by a click, a number or Escape': async (page, kit) => {
+        await open(page, kit);
+        await put(page, REQUESTS.approval);
+        await expect(option(page, /^Go on$/)).toBeFocused();
+        const read = panel(page).getByRole('group', { name: 'Arguments' });
+        await expect.soft(read).toContainText('report-2026.md');
+        await expect.soft(read, 'scrolled from the keyboard').toHaveAttribute('tabindex', '0');
+        await expect.soft(option(page, 'Go on, here'), 'how far it goes is read with it').toHaveAccessibleDescription('In this conversation');
+        expect.soft(await page.evaluate(() => document.getElementById(document.querySelector('.aparte-approval-options')!.getAttribute('aria-describedby')!)!.textContent))
+            .toBe('Allow delete_file?');
+        await page.keyboard.press('2');
+        await expectAnswer(page, accepted({ option: 'always' }));
+        await put(page, REQUESTS.approval);
+        await expect(option(page, /^Go on$/)).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expectAnswer(page, accepted({ option: 'no' }));
+        await put(page, REQUESTS.approval);
+        await option(page, /^Go on$/).dblclick();
+        await expectAnswer(page, accepted({ option: 'yes' }));
+    },
+    'an approval answered by an instruction of two lines': async (page, kit) => {
+        await open(page, kit);
+        await put(page, REQUESTS.approval);
+        expect.soft(await sending(page), 'nothing to send yet').toBeNull();
+        await answerField(page).click();
+        await page.keyboard.type('Not this file,');
+        await page.keyboard.press('Shift+Enter');
+        await page.keyboard.type('the one beside it');
+        await expect(answerField(page)).toHaveValue('Not this file,\nthe one beside it');
+        expect.soft(await sending(page)).toBe(true);
+        await page.keyboard.press('Enter');
+        await expectAnswer(page, accepted({ instruction: 'Not this file,\nthe one beside it' }));
+    },
+    'an approval put aside answers nothing until it is back': async (page, kit) => {
+        await open(page, kit);
+        await put(page, REQUESTS.approval);
+        await option(page, 'Hide for now').click();
+        const bar = option(page, 'Waiting for your answer');
+        await expect(bar).toBeFocused();
+        await expect.soft(bar).toHaveAttribute('aria-expanded', 'false');
+        await expect.soft(option(page, /^Go on$/)).toBeHidden();
+        await page.keyboard.press('Escape');
+        await page.keyboard.press('1');
+        await expectOpen(page, 'neither Escape nor 1 answers what is out of sight');
+        await page.keyboard.press('Enter');
+        await expect(option(page, /^Go on$/)).toBeFocused();
+        await page.keyboard.press('1');
+        await expectAnswer(page, accepted({ option: 'yes' }));
+    },
+    'the language changes under a question': async (page, kit) => {
+        await open(page, kit);
+        await put(page, REQUESTS.single);
+        await option(page, /^Other/).click();
+        await expect(answerField(page)).toBeFocused();
+        await page.keyboard.type('Ly');
+        await page.evaluate(() => {
+            const { config } = window.realchat;
+            config.setLocale({ ...config.getLocale(), elicitationSkip: 'Passer', elicitationOther: 'Autre…', elicitationOtherLabel: 'Réponse libre' });
+        });
+        await expect(option(page, 'Passer')).toHaveCount(1);
+        await expect.soft(option(page, /^Autre/)).toHaveCount(1);
+        await expect.soft(panel(page).getByRole('textbox', { name: 'Réponse libre' })).toHaveValue('Ly');
+        await page.keyboard.type('nx');
+        await page.keyboard.press('Enter');
+        await expectAnswer(page, accepted('Lynx'));
+    },
+    'a question taken away leaves nothing of itself': async (page, kit) => {
+        await open(page, kit);
+        const live = (): Promise<number> => page.evaluate(() => window.realchat.mountedRoles().live);
+        const before = await settled(page, live);
+        await put(page, REQUESTS.form);
+        await page.evaluate(() => { window.asked!.stop.abort(); });
+        await expectAnswer(page, 'taken away');
+        await expect.poll(live, 'no role is kept').toBe(before);
+        await expectUsable(page);
+    },
+    'no serious axe violation on the panels, and nothing sticks out of them': async (page, kit) => {
+        test.slow(); // seven scans
+        await open(page, kit);
+        for (const name of ['single', 'several', 'chosen', 'yesNo', 'form', 'line', 'approval'] as const) {
+            await put(page, REQUESTS[name]);
+            expect.soft(await gatedViolations(page), name).toEqual([]);
+            expect.soft(await page.evaluate(() => {
+                const root = document.querySelector('.aparte-elic-panel')!;
+                const box = root.getBoundingClientRect();
+                return [...root.querySelectorAll('button, input, textarea, [role=radio], [role=checkbox]')].map((e) => e.getBoundingClientRect())
+                    .filter((r) => r.width > 1 && (r.right > box.right + 1 || r.left < box.left - 1)).length;
+            }), `${name}: within the panel`).toBe(0);
+            await page.evaluate(() => { window.asked!.stop.abort(); });
+            await expect(panel(page)).toHaveCount(0);
+        }
+    },
+    'in 320 px and in German, the title, the tabs and the corner do not touch': async (page, kit) => {
+        await page.setViewportSize({ width: 320, height: 640 });
+        await open(page, kit, { messages: 2 });
+        await page.evaluate(() => {
+            const { chat, column, config } = window.realchat;
+            // Without its column of conversations nor its list of models, as an app folds them away on a phone.
+            column.style.display = 'none';
+            column.parentElement!.style.gridTemplate = 'minmax(0, 1fr) / minmax(0, 1fr)';
+            chat.querySelector<HTMLElement>('aparte-model-selector')!.style.display = 'none';
+            config.setLocale({ ...config.getLocale(), elicitationSkip: 'Überspringen', elicitationHide: 'Vorerst ausblenden', elicitationAnswered: 'Beantwortet' });
+        });
+        for (const message of ['Wohin soll die nächste gemeinsame Reise gehen?', '']) {
+            await put(page, { message, schema: { type: 'object', properties: { a: { type: 'string', title: 'Reiseziel', header: 'Reiseziel' }, b: { type: 'string', title: 'Unterkunft', header: 'Unterkunft' } } } });
+            const what = message ? 'under a title' : 'with no title';
+            expect.soft(await page.evaluate((paged) => {
+                const root = document.querySelector('.aparte-elic-panel')!;
+                const box = (e: Element): DOMRect => e.getBoundingClientRect();
+                const corner = [...root.querySelectorAll('.aparte-elic-dismiss button')].map(box);
+                const tabs = [...root.querySelectorAll('[role=tab]')].map(box);
+                const title = [...root.querySelectorAll('.aparte-elic-message')].map((e) => { const words = document.createRange(); words.selectNodeContents(e); return words.getBoundingClientRect(); });
+                const touch = (a: DOMRect, b: DOMRect): boolean => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
+                const edge = box(root);
+                return {
+                    touching: [...title, ...tabs].filter((t) => corner.some((c) => touch(t, c))).length,
+                    cut: [...title, ...(paged ? [] : tabs), ...corner].filter((r) => r.left < edge.left - 0.5 || r.right > edge.right + 0.5).length,
+                    seen: tabs.length,
+                };
+            }, limits().tabsArePaged), what).toEqual({ touching: 0, cut: 0, seen: 2 });
+            await page.evaluate(() => { window.asked!.stop.abort(); });
+            await expect(panel(page)).toHaveCount(0);
+        }
+    },
+};
+
 for (const kit of KITS) {
-    for (const [title, play] of Object.entries({ ...gestures, ...attacks })) {
+    for (const [title, play] of Object.entries({ ...gestures, ...attacks, ...questions })) {
         test(`[${kit}] ${title}`, async ({ page }) => {
             await play(page, kit);
         });

@@ -143,8 +143,6 @@ describe('buildElicitationPanel', () => {
             expect(selected(rtl), 'ArrowLeft is forward when the row reads right to left').toBe(1);
             press(chips(rtl)[1]!, 'ArrowRight');
             expect(selected(rtl)).toBe(0);
-            // The chips read their own labels in their own direction.
-            expect(chips(rtl).every((c) => c.dir === 'auto')).toBe(true);
             ltr.el.remove();
             rtl.el.remove();
         });

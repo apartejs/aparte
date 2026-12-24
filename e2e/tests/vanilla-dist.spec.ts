@@ -70,7 +70,7 @@ test('a refusal can carry the words the user typed instead', async ({ page }) =>
     await ask(page, 'delete everything');
     await expect(option(page, 'Approve')).toBeVisible({ timeout: 15_000 });
 
-    await page.locator('.aparte-approval-instruction').fill('move them to the archive instead');
+    await page.locator('.aparte-approval-instruction').getByRole('textbox').fill('move them to the archive instead');
     // Written text is submitted by the composer's own button, which is the act it
     // already means; an option is its own click.
     await page.locator('aparte-composer-send button').click();

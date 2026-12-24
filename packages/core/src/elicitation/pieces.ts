@@ -1,0 +1,89 @@
+/**
+ * What the two panels at the composer are made of: roles, each in a box of its own, asked again
+ * when the language changes. A question, an approval and what presents them share it.
+ */
+import type { AparteConfig } from '../config/aparte-config.js';
+import { contextConfig, runWithConfig } from '../config/config-context.js';
+import type { AparteLocale } from '../config/locale.js';
+import { mountButton } from '../roles/button.js';
+import type { Role, RoleAsk } from '../roles/contract.js';
+import type { RoleHandle, RoleOptions } from '../roles/engine.js';
+import { PART } from '../roles/web.js';
+
+export function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+}
+
+/** The model's words read in their own direction, as a message does: an English question in a right-to-left panel read "?Blue". */
+export const said = <T extends HTMLElement>(node: T): T => Object.assign(node, { dir: 'auto' });
+
+/** A long question scrolls by itself, and takes the focus while it does: in WebKit a box that cannot is not scrolled from the keyboard. */
+export function scrollsAlone(text: HTMLElement): void {
+    if (typeof ResizeObserver !== 'function') return;
+    new ResizeObserver(() => {
+        if (text.scrollHeight > text.clientHeight + 1) text.tabIndex = 0;
+        else text.removeAttribute('tabindex');
+    }).observe(text);
+}
+
+/** The boxes of the options a number can press: an answer of a single question, or of an approval. */
+export const OPTION = '.aparte-elic-option--command, .aparte-approval-option';
+const drawnIn = (box: Element): HTMLElement | null => box.querySelector<HTMLElement>(`[${PART}="root"]`);
+/** Presses what is drawn in a box, or the element itself when an app wrote it. */
+export const press = (box: HTMLElement): void => (drawnIn(box) ?? box).click();
+
+type Ask<R extends Role> = RoleAsk<HTMLElement>[R];
+
+export interface Piece<R extends Role> {
+    readonly box: HTMLElement;
+    readonly handle: RoleHandle<R>;
+    /** What it says changed. */
+    redraw(): void;
+}
+
+/** One panel being made: the element its roles live and die with, and the config its words come from, the app's own too. */
+export class Making {
+    private cfg: AparteConfig = contextConfig();
+    private readonly again: (() => void)[] = [];
+
+    constructor(readonly root: HTMLElement) {}
+
+    t(key: keyof AparteLocale): string { return this.cfg.t(key); }
+
+    /** `write` now, and each time the language changes. */
+    words(write: () => void): void { write(); this.again.push(write); }
+
+    /** Another language or another config: every word said again, in place. */
+    relabel(): void { this.cfg = contextConfig(); this.redraw(); }
+
+    redraw(): void { runWithConfig(this.cfg, () => { for (const write of this.again) write(); }); }
+
+    /** A role in a box of its own: the last of `parent`, or in front of `before`. */
+    role<R extends Role>(
+        mount: (box: HTMLElement, ask: Ask<R>, options: RoleOptions) => RoleHandle<R>,
+        parent: HTMLElement, className: string, ask: () => Ask<R>, before: Element | null = null,
+    ): Piece<R> {
+        const box = el('div', className);
+        parent.insertBefore(box, before); // then the ask: a kit draws where the box is, and it is not moved after
+        const handle = mount(box, ask(), { owner: this.root });
+        const redraw = (): void => handle.update(ask());
+        this.again.push(redraw);
+        return { box, handle, redraw };
+    }
+
+    button(parent: HTMLElement, className: string, ask: () => Ask<'button'>): Piece<'button'> {
+        const piece = this.role(mountButton, parent, className, ask);
+        // The class was on the button itself: a click on what wears it still presses it, the padding an app gives it included.
+        piece.box.addEventListener('click', (e) => { if (e.target === piece.box) drawnIn(piece.box)?.click(); });
+        return piece;
+    }
+
+    /** An option that IS the answer: a button of the whole width, with the number that presses it. */
+    option(list: HTMLElement, className: string, ask: () => Omit<Ask<'button'>, 'onAct'>, onAct: () => void): Piece<'button'> {
+        const n = list.querySelectorAll(OPTION).length + 1;
+        return this.button(list, className, () => ({ shape: 'block', keys: n <= 9 ? String(n) : null, ...ask(), onAct }));
+    }
+}

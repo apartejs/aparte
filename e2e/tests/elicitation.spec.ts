@@ -142,7 +142,7 @@ test('two questions are asked one at a time, with a chip each', async ({ page })
     await expect(shown).toContainText(MOCK_ASK_TWO[0].question);
 
     // A chip per question, labelled by the model's short header.
-    const chips = panel.locator('.aparte-elic-step');
+    const chips = panel.getByRole('tab');
     await expect(chips).toHaveText(MOCK_ASK_TWO.map((q) => q.header));
 
     // NO next button: a tab is the navigation, and the same tab is how you go back.

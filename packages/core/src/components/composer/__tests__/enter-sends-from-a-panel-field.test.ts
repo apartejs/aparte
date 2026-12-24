@@ -17,6 +17,7 @@ import '../aparte-composer-input.js';
 import '../../elicitation/aparte-elicitation.js';
 import { aparteGlobalConfig } from '../../../config/aparte-config';
 import { requestUserInput } from '../../../elicitation/index';
+import { defineKit } from '../../../kit.js';
 import { byName, reachable, write } from '../../../__tests__/role-hooks.js';
 
 function mountChat(attrs: Record<string, string> = {}): HTMLElement {
@@ -142,6 +143,27 @@ describe('Enter in a panel field', () => {
     });
 
     it('leaves a multi-line answer alone: Enter there is the next line', async () => {
+        mountChat();
+        const { settled } = watch(requestUserInput({ message: 'Notes?', schema: { type: 'string', multiline: true } }));
+        const field = textField();
+        write(field, 'first line');
+
+        expect(press(field)).toBe(false);
+        await Promise.resolve();
+        expect(settled()).toBe(false);
+    });
+
+    it('leaves it alone when the kit draws it from one row, as a field that grows is', async () => {
+        aparteGlobalConfig.setKit(defineKit({ contract: 1, name: 'grows', roles: {
+            field: (box, props, slot) => {
+                const area = box.appendChild(document.createElement('textarea'));
+                area.rows = 1;
+                area.setAttribute('data-aparte-part', 'input');
+                area.addEventListener('input', () => props.onValue(area.value));
+                slot.ready();
+                return { update: () => slot.ready(), destroy: () => area.remove() };
+            },
+        } }));
         mountChat();
         const { settled } = watch(requestUserInput({ message: 'Notes?', schema: { type: 'string', multiline: true } }));
         const field = textField();

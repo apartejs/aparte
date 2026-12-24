@@ -34,7 +34,7 @@ describe('the elicitation options', () => {
     });
 
     it('the recommended one keeps its ground while it holds the focus', () => {
-        const focused = rule('.aparte-elic-option--recommended:focus-within');
+        const focused = rule('.aparte-elic-option--recommended:focus-within > .aparte-btn');
         expect(focused, 'the focus-within rule must exist: it is what steps the tinted border aside').not.toBe('');
         expect(focused).not.toMatch(/background\s*:\s*transparent/);
         expect(focused).toMatch(/border-color\s*:/);

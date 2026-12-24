@@ -6,7 +6,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { buildApprovalPanel } from '../approval-panel.js';
 import { buildElicitationPanel } from '../panel.js';
-import { bindOptionKeys, numberOptions } from '../option-keys.js';
+import { bindOptionKeys } from '../option-keys.js';
 import { aparteGlobalConfig } from '../../config/aparte-config.js';
 import { byName, lines, reachable } from '../../__tests__/role-hooks.js';
 
@@ -28,7 +28,6 @@ function approval(options = [
     const settled = vi.fn();
     panel.onSettle(settled);
     document.body.appendChild(panel.el);
-    numberOptions(panel.el);
     bindOptionKeys(panel.el);
     return { panel, settled, buttons: reachable(panel.el, 'button') };
 }
@@ -36,7 +35,7 @@ function approval(options = [
 describe('options of an approval', () => {
     it('are numbered, visibly and for assistive technology', () => {
         const { buttons } = approval();
-        expect(buttons.map((b) => b.dataset.shortcut)).toEqual(['1', '2', '3']);
+        expect(buttons.map((b) => b.querySelector('kbd')!.textContent)).toEqual(['1', '2', '3']);
         expect(buttons.map((b) => b.getAttribute('aria-keyshortcuts'))).toEqual(['1', '2', '3']);
         // The number is no part of what the option says.
         expect(lines(buttons[0]!)).toEqual(['Approve']);
@@ -120,7 +119,6 @@ describe('options of a single-choice question', () => {
         skip.addEventListener('click', declined);
         panel.dismiss.appendChild(skip);
         document.body.appendChild(panel.el);
-        numberOptions(panel.el);
         bindOptionKeys(panel.el);
         return { panel, settled, declined, buttons: reachable(panel.el.querySelector('.aparte-elic-options')!, 'button') };
     }
@@ -128,7 +126,7 @@ describe('options of a single-choice question', () => {
     it('digits choose, Escape skips', () => {
         const { buttons, settled, declined } = question();
         expect(buttons.length).toBeGreaterThanOrEqual(2);
-        expect(buttons[1]!.dataset.shortcut).toBe('2');
+        expect(buttons[1]!.getAttribute('aria-keyshortcuts')).toBe('2');
         key(buttons[0]!, { key: '2' });
         expect(settled).toHaveBeenCalledWith('green');
         const e = key(buttons[0]!, { key: 'Escape' });

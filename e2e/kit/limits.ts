@@ -11,9 +11,11 @@ export interface Limits {
     axeUnderneath: readonly string[];
     /** A menu may scroll inside the chat's own clip instead of leaving it. */
     menuKeepsToTheClip: boolean;
+    /** Tabs that do not all fit are turned over with two arrows, so one of them may be cut. */
+    tabsArePaged: boolean;
 }
 
-const NONE: Limits = { clicksOutside: [], axeUnderneath: [], menuKeepsToTheClip: false };
+const NONE: Limits = { clicksOutside: [], axeUnderneath: [], menuKeepsToTheClip: false, tabsArePaged: false };
 
 const BY_PROJECT: Record<string, Partial<Limits>> = {
     /**
@@ -28,6 +30,8 @@ const BY_PROJECT: Record<string, Partial<Limits>> = {
      * on elements that can take the focus.
      */
     'kit-shadcn-radix': { clicksOutside: ['click on the page itself'], axeUnderneath: ['aria-hidden-focus'] },
+    /** Material's tabs are 90 px wide at least, with 48 px of padding, and paged once they are wider than their row. */
+    'kit-material': { tabsArePaged: true },
 };
 
 /** The limits of the kit under test: a project is named `<kit>`, `<kit>-firefox` or `<kit>-webkit`. */

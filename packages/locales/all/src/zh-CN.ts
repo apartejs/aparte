@@ -27,6 +27,7 @@ export const zhCN: AparteLocale = {
     elicitationWaiting: "等待你的回答",
     elicitationYes: "是",
     elicitationNo: "否",
+    elicitationAnswered: "已回答",
     elicitationAnswerLabel: "你的回答",
     approvalInstructionPlaceholder: "或者告诉它改做什么…",
     approvalOptionsLabel: "你的决定",
