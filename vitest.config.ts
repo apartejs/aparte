@@ -264,7 +264,7 @@ const config = defineConfig({
         // point under that, as every floor here.
         'packages/providers/ai/transformers/src/**': { lines: 77, statements: 77, functions: 85, branches: 87 },
         'packages/tools/docs-mcp/src/**': { lines: 93, statements: 93, functions: 85, branches: 89 },
-        'packages/wrappers/angular/src/**': { lines: 91, statements: 91, functions: 80, branches: 87 },
+        'packages/wrappers/angular/src/**': { lines: 93, statements: 93, functions: 80, branches: 89 },
         // React functions 53 -> 57 (2026-10-11): the controlled-mode echo tests (#97's
         // sequence) reach the host binding's emit path; measured 58.90%, and the ratchet asked.
         'packages/wrappers/react/src/**': { lines: 98, statements: 98, functions: 87, branches: 96 },
