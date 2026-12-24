@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { render } from 'svelte/server';
 import { aparteGlobalConfig } from '@aparte/core';
+import { AparteLogicConfig, createChatSession } from '@aparte/core/logic';
 import AparteChat from '../../runes/AparteChat.svelte';
 import LegacyAparteChat from '../../AparteChat.svelte';
 import SnippetsHost from './SnippetsHost.svelte';
@@ -34,6 +35,12 @@ describe('<AparteChat> for Svelte 5, on the server', () => {
         expect(render(KeyedClientHost, { props: { resolve } }).body).toContain('data-aparte-chat');
         expect(await aparteGlobalConfig.getKey('openai')).not.toBe('request-secret');
         expect(asked).toEqual([]);
+    });
+
+    it.each([['Svelte 5', AparteChat], ['Svelte 4', LegacyAparteChat]] as const)('%s: renders the messages of the session it is given', (_name, Chat) => {
+        const session = createChatSession({ config: new AparteLogicConfig(), initial: [{ id: 's1', role: 'user', content: 'Said before', timestamp: 0 }] });
+        const { body } = render(Chat as typeof AparteChat, { props: { session } });
+        expect(body).toContain('<aparte-chat-bubble');
     });
 
     it('renders the snippets on the server', () => {

@@ -7,14 +7,23 @@ import {
 
 export interface InjectChatSessionOptions extends AparteSessionOptions {
     /** Where the conversation is kept: opened once the component is drawn, or created by the first message. */
-    conversation?: AparteConversationLinkOptions & { manager: AparteConversationManager };
+    conversation?: Omit<AparteConversationLinkOptions, 'id'> & {
+        manager: AparteConversationManager;
+        /**
+         * The conversation to open. A function for an id that comes by an input of the component,
+         * `() => this.id()`: an input has no value yet when a field is made, so it is read as the
+         * conversation opens. None: the first message creates one.
+         */
+        id?: AparteConversationLinkOptions['id'] | (() => AparteConversationLinkOptions['id']);
+    };
 }
 
 /**
  * A chat session that lives as long as the component (or the service) that injects it: made at once, and
  * closed when it is destroyed — the reply is cut, and what came is saved. The options are read once:
- * draw the component under `@for (id of [id]; track id)` to open another conversation. For a reply that
- * goes on after the component, make the session yourself (`createChatSession`) and keep it.
+ * draw the component under `@for (id of [id]; track id)` to open another conversation, and give it the id
+ * as `id: () => this.id()`. For a reply that goes on after the component, make the session yourself
+ * (`createChatSession`) and keep it.
  *
  * Give it to `<aparte-chat [session]="session">`, or draw it yourself with {@link sessionSnapshot} and
  * {@link chatMessage}. Call it in an injection context: a field, or a constructor.
@@ -25,8 +34,12 @@ export function injectChatSession({ conversation, ...options }: InjectChatSessio
     inject(DestroyRef).onDestroy(() => session.dispose());
     // Never on a server: a conversation is opened once there is somebody to show it to.
     if (conversation) {
-        const { manager, ...link } = conversation;
-        afterNextRender(() => { if (!session.disposed) linkConversation(session, manager, link); });
+        const { manager, id, ...link } = conversation;
+        afterNextRender(() => {
+            if (session.disposed) return;
+            const open = typeof id === 'function' ? id() : id;
+            linkConversation(session, manager, { ...link, ...(open === undefined ? {} : { id: open }) });
+        });
     }
     return session;
 }

@@ -466,6 +466,9 @@ it is whole. Nothing to wire: it takes a manager, and a reply written by `Aparte
   for the person instead.
 - **Keep the chat mounted.** A chat unmounted at each conversation — `key={id}`, a route that rebuilds it —
   takes its replies with it: they are cut, and what had arrived is saved.
+- **A chat put aside is still a chat.** Behind Vue's `<KeepAlive>`, or in a view Angular detaches and puts back, its
+  reply goes on and what it asks waits for the person to come back. React's `<Activity>` lets go of what it hides:
+  the reply stops there, and the conversation and the text being typed are back when it is shown again.
 - **A loop of your own**, which writes in the chat's element, is stopped as before: `aparte-abort` is sent
   when the conversation is left.
 

@@ -235,7 +235,7 @@ On Svelte 4, make the session yourself and give it to `<AparteChat {session}>`.
 <TabItem label="Angular">
 
 ```ts
-import { Component } from '@angular/core';
+import { Component, input } from '@angular/core';
 import type { AparteConfig, AparteConversationManager } from '@aparte/core';
 import { AparteChatComponent, injectChatSession } from '@aparte/angular';
 
@@ -249,9 +249,14 @@ declare const manager: AparteConversationManager;
   template: `<aparte-chat [session]="session" />`,
 })
 export class ConversationComponent {
-  readonly session = injectChatSession({ config, conversation: { manager, id: 'c-42' } });
+  readonly id = input.required<string>();
+  // A function: an input has no value yet when a field is made.
+  readonly session = injectChatSession({ config, conversation: { manager, id: () => this.id() } });
 }
 ```
+
+Draw it under `@for (id of [current]; track id) { <app-conversation [id]="id" /> }`: another id makes another
+component, and another session.
 
 </TabItem>
 </Tabs>

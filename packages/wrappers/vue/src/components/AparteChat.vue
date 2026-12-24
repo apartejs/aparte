@@ -141,7 +141,8 @@ function setRoot(el: Element | ComponentPublicInstance | null): void {
 }
 const viewportRef = ref<HTMLElement>();
 const composerRef = ref<HTMLElement>();
-const internalMessages = ref<AparteMessage[]>([...props.messages]);
+// A session given from the start says what the first render holds, a server's included.
+const internalMessages = ref<AparteMessage[]>([...(props.session && props.messages.length === 0 ? toRaw(props.session).getMessages() : props.messages)]);
 const typingActive = ref(props.isTyping);
 
 let host: AparteChatHost | null = null;
