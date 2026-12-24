@@ -180,8 +180,8 @@ export class ChatStore implements ChatWrites {
     readonly queue = new ChatQueue();
     /** What a person must answer before the reply goes on. */
     readonly waits = new ChatWaits();
-    private _turn: { send(draft: SentDraft): unknown; readonly modelRunsElsewhere?: boolean } | null = null;
-    drivenBy(turn: { send(draft: SentDraft): unknown; readonly modelRunsElsewhere?: boolean }): void { this._turn = turn; }
+    private _turn: { send(draft: SentDraft): unknown; readonly modelRunsElsewhere?: boolean; readonly runningId?: string | null } | null = null;
+    drivenBy(turn: NonNullable<ChatStore['_turn']>): void { this._turn = turn; }
     /** Its replies come from a server's loop, or an agent's: the page cannot go on with one that was cut. */
     get repliesFromElsewhere(): boolean { return this._turn?.modelRunsElsewhere === true; }
     /** Send a message as code does: nothing on the page says it. */
@@ -226,6 +226,8 @@ export class ChatStore implements ChatWrites {
 
     /** Set by whoever keeps this conversation. */
     keeper: ChatKeeper | null = null;
+    /** The messages of its conversation are on their way, and will take the place of what is here: what is sent waits for them. */
+    opening: Promise<unknown> | null = null;
     /** By message, the calls the load found open: taken once, by the chat that asks again. */
     readonly leftOpen = new Map<string, readonly LeftOpenCall[]>();
     private _conversationId: string | null = null;
@@ -269,6 +271,9 @@ export class ChatStore implements ChatWrites {
         }
         return atHead;
     }
+
+    /** The reply under way, whether the tree still holds it or not: a thread emptied meanwhile has a turn all the same. */
+    get runningId(): string | null { return this.streamingId ?? this._turn?.runningId ?? null; }
 
     /** The reply being written, once it holds something to keep. */
     get writing(): string | null {
@@ -331,8 +336,19 @@ export class ChatStore implements ChatWrites {
         return () => { this._listeners.delete(listener); };
     }
 
+    /**
+     * Each listener on its own: a view that throws (an app's renderer on a result it no longer reads) must
+     * stop neither the others nor whoever writes here. A conversation being loaded stopped at that message,
+     * and the next save wrote it without the ones after it.
+     */
     private _emit(change: ChatStoreChange): void {
-        for (const listener of [...this._listeners]) listener(change);
+        for (const listener of [...this._listeners]) {
+            try {
+                listener(change);
+            } catch (error) {
+                console.error('[aparte] A view of the chat threw:', error);
+            }
+        }
     }
 
     // ── write: messages ────────────────────────────────────────────────────
@@ -381,13 +397,23 @@ export class ChatStore implements ChatWrites {
         return next;
     }
 
+    /** One of a stored conversation. What cannot be read is held as it was kept: the next save must find it. */
+    private _prepareStored(given: AparteMessage): AparteMessage {
+        try {
+            return this._prepare(given, { historical: true });
+        } catch (error) {
+            console.error('[aparte] A stored message could not be read, and is kept as it is:', given.id, error);
+            return given;
+        }
+    }
+
     /** Add a message after the head. `historical`: it already happened, nothing of it starts now. */
     append(message: AparteMessage, options?: { historical?: boolean }): void {
         this._append(message, { historical: options?.historical === true, quiet: false });
     }
 
     private _append(message: AparteMessage, how: { historical: boolean; quiet: boolean }): void {
-        const stored = this._prepare(message, how);
+        const stored = how.historical ? this._prepareStored(message) : this._prepare(message, how);
         this._tree.addOrUpdateMessage(this._tree.headId, stored);
         this._emit({ type: 'message-added', message: stored, ...how });
     }
@@ -617,7 +643,7 @@ export class ChatStore implements ChatWrites {
     importTree(tree: ExportedMessageRepository): void {
         this._tree.import({
             ...tree,
-            messages: tree.messages.map((entry) => ({ ...entry, message: this._prepare(entry.message, { historical: true }) })),
+            messages: tree.messages.map((entry) => ({ ...entry, message: this._prepareStored(entry.message) })),
         });
         this._emit({ type: 'path' });
     }

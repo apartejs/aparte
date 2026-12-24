@@ -1350,7 +1350,12 @@ export class AparteChatViewport extends HTMLElement {
             // Reconcile content / segments / attachments / sibling-picker via
             // the shared helper — same code path the framework wrappers use,
             // so the contract stays in lockstep.
-            populateBubbleFromMessage(bubble as unknown as SyncableBubble, message, sibInfo);
+            try {
+                populateBubbleFromMessage(bubble as unknown as SyncableBubble, message, sibInfo);
+            } catch (error) {
+                // One message that cannot be drawn takes none of the next ones with it.
+                console.error('[aparte] A message could not be drawn:', message.id, error);
+            }
         }
 
         this._syncDateSeparators();
