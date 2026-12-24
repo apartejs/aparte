@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { aparteGlobalConfig } from '../../config/aparte-config.js';
 import { mountedRoles } from '../../kit.js';
 import { letGo } from '../engine.js';
-import { mountActions, mountButton, mountDialog, mountField, mountMenu, mountSelect, type AparteKit, type RoleSlot } from '../index.js';
+import { actionMenu, mountActions, mountButton, mountDialog, mountField, mountMenu, mountSelect, type AparteKit, type RoleSlot } from '../index.js';
 import { page } from '../page.js';
 import { component, forget, kit, part, seen, turn, type Any } from './fake-kit.js';
 
@@ -133,11 +133,11 @@ describe('`slot.picked`', () => {
         aparteGlobalConfig.setKit(kit());
         mountMenu(box(), { label: 'M', trigger: { label: 'T' }, entries: [{ id: 'a', label: 'A' }], onAct() {} }, { owner: chat });
         seen['menu']!.props['onOpenChange'](true, 'trigger');
-        const layer = seen['menu']!.slot.layer as HTMLElement & { getAnimations(): unknown[] };
+        const { layer } = seen['menu']!.slot;
         const host = layer.appendChild(document.createElement('div'));
         Object.assign(host.attachShadow({ mode: 'open' }), { getAnimations: () => [inside] });
         let running: unknown[] = [];
-        layer.getAnimations = () => running;
+        layer.getAnimations = () => running as Animation[];
         frames.length = 0;
         seen['menu']!.props['onAct']('a');
         running = [late];
@@ -157,7 +157,7 @@ describe('`slot.picked`', () => {
         const at = box();
         const row = (menu: boolean) => ({
             label: 'Row', onAct() {},
-            items: [{ id: 'more', label: 'More', ...(menu ? { menu: { entries: [{ id: 'a', label: 'A' }], onAct: leave } } : {}) }],
+            items: [{ id: 'more', label: 'More', ...(menu ? { menu: actionMenu({ entries: [{ id: 'a', label: 'A' }], onAct: leave }) } : {}) }],
         });
         const handle = mountActions(at, row(true), { owner: chat });
         function leave(): void { if (how.startsWith('is')) handle.update(row(false)); else handle.destroy(); }
