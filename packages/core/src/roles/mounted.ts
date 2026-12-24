@@ -109,7 +109,7 @@ function watcherFor(root: Element | null): IntersectionObserver {
 
 /** Threads that hold still. One just filled moves for a few frames while it finds its bottom: mounting then paints it out of place. */
 const still = new WeakSet<Element>();
-const settling = new Map<Element, { height: number; top: number; same: number; left: number }>();
+const settling = new WeakMap<Element, { height: number; top: number; same: number; left: number }>();
 const STILL_FRAMES = 3;
 const STILL_AT_MOST = 30;
 function holdsStill(root: Element): boolean {
@@ -240,13 +240,18 @@ class Mounted implements Drawing {
             failed: (error) => { if (!mine()) return; if (mounting) broken = { error }; else host.failed(error); },
         });
         const given = host.props;
-        try { this.view = (how as (b: HTMLElement, p: unknown, s: RoleSlot) => typeof this.view)(box, given, slot); } catch (error) { broken = { error }; }
+        let view: typeof this.view = null;
+        try { view = (how as (b: HTMLElement, p: unknown, s: RoleSlot) => typeof this.view)(box, given, slot); } catch (error) { broken = { error }; }
         mounting = false;
+        // What it did as it was mounted (the focus it took, say) ended this very role.
+        if (!mine()) { this.end(view); return; }
+        this.view = view;
         if (broken) host.failed((broken as { error: unknown }).error);
         else if (this.slot && host.props !== given) this.update(host.props);
     }
     update(props: RoleProps<HTMLElement>[Role]): void {
-        if (!this.view) return;
+        // Waiting far from the screen, and something of it opens: the person is to see it now.
+        if (!this.view) { if (this.host.open) this.now(); return; }
         this.ready = false;
         try { this.view.update(props); } catch (error) { this.host.failed(error); }
     }
@@ -267,14 +272,18 @@ class Mounted implements Drawing {
         for (const a of this.layer.getAnimations({ subtree: true })) if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish();
     }
     private takeDown(): void {
-        const { view, host } = this;
+        const { view } = this;
         if (!this.slot) return;
         this.view = this.slot = null;
         this.ready = this.acting = false;
         shown.delete(this);
-        try { view?.destroy(); } catch (error) { warnOnce(`the kit "${this.kit.name}" failed as it left "${host.kind.role}"`, error); host.box.replaceChildren(); }
+        this.end(view);
         this.level!.leave();
         this.level = null;
+    }
+    private end(view: typeof this.view): void {
+        const { kit, host } = this;
+        try { view?.destroy(); } catch (error) { warnOnce(`the kit "${kit.name}" failed as it left "${host.kind.role}"`, error); host.box.replaceChildren(); }
     }
     rest(): void { this.takeDown(); offPage.add(this); }
     destroy(): void {

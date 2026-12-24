@@ -231,16 +231,17 @@
    colour are the row's. */
 .aparte-conv-item__more {
   flex-shrink: 0;
-  opacity: 0;
   /* Fed to the recipe, not drawn here: the token names the size, the button draws it. */
   --aparte-btn-size: var(--aparte-conv-action-btn-size);
   color: var(--aparte-text-muted);
 }
 
-.aparte-conv-item:hover .aparte-conv-item__more,
-.aparte-conv-item:focus-within .aparte-conv-item__more,
-.aparte-conv-item--active .aparte-conv-item__more,
-.aparte-conv-item__more[aria-expanded="true"] {
+/* On core's box, not on the button: whoever draws it. */
+.aparte-conv-item .aparte-conv-item__menu { opacity: 0; }
+.aparte-conv-item:hover .aparte-conv-item__menu,
+.aparte-conv-item:focus-within .aparte-conv-item__menu,
+.aparte-conv-item--active .aparte-conv-item__menu,
+.aparte-conv-item .aparte-conv-item__menu[data-aparte-shown] {
   opacity: 1;
 }
 
@@ -269,27 +270,18 @@
 }
 
 .aparte-conv-menu__item--danger {
-  color: var(--aparte-error);
+  color: var(--aparte-error-ink);
 }
 
-/* The one question the menu asks. */
-.aparte-conv-menu__confirm {
+/* The places of the row's menu and of its rename field: what is drawn in them is what the row lays out. */
+.aparte-conv-item__menu {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+.aparte-conv-item__rename {
   display: flex;
-  flex-direction: column;
-  gap: var(--aparte-space-3);
-  padding: var(--aparte-space-2) var(--aparte-space-3);
-}
-
-.aparte-conv-menu__question {
-  margin: 0;
-  font-size: var(--aparte-font-size-sm);
-  line-height: var(--aparte-line-height-snug);
-}
-
-.aparte-conv-menu__actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--aparte-space-2);
+  flex: 1;
+  min-width: 0;
 }
 
 /* `filter()` matched nothing: the line that says so, where the rows would be. Empty, it

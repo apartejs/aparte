@@ -41,8 +41,8 @@ function mount(): { chat: HTMLElement; reply: HTMLElement; question: HTMLElement
 }
 
 const action = (el: HTMLElement) => el.querySelector<HTMLButtonElement>('[data-action="custom:regenerate-with"]');
-const menu = () => document.querySelector<HTMLElement>('[role="menu"].aparte-regenerate-menu');
-const items = () => Array.from(document.querySelectorAll<HTMLButtonElement>('.aparte-regenerate-menu [role="menuitem"]'));
+const menu = () => [...document.querySelectorAll<HTMLElement>('[role="menu"]')].find((el) => !el.hidden) ?? null;
+const items = () => Array.from(menu()?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? []);
 
 /** The two providers, Regenerate on, the plugin set up, and a reply with a question above it. */
 async function ready() {
@@ -181,7 +181,7 @@ describe('the menu', () => {
         expect(action(reply)!.getAttribute('aria-expanded')).toBe('true');
         action(reply)!.click();
         expect(menu()).toBeNull();
-        expect(action(reply)!.hasAttribute('aria-expanded')).toBe(false);
+        expect(action(reply)!.getAttribute('aria-expanded')).toBe('false');
     });
 
     it('jumps to the ends with Home and End, and closes when Tab leaves it', async () => {
@@ -215,11 +215,9 @@ describe('the menu', () => {
         const { chat, reply } = await ready();
         const sent: AparteRetryEventDetail[] = [];
         chat.addEventListener('aparte-retry', (e) => sent.push((e as CustomEvent<AparteRetryEventDetail>).detail));
-        const first = action(reply)!;
-        first.click();
+        action(reply)!.click();
         await vi.waitFor(() => expect(items()).toHaveLength(3));
         aparteGlobalConfig.extendLocale({ somethingElse: 'x' });
-        expect(first.isConnected, 'the row was drawn again').toBe(false);
         items()[1]!.click();
         expect(sent).toEqual([{ messageId: 'a1', targetId: 'chat-a', providerId: 'openai', modelId: 'gpt-b' }]);
         expect(document.activeElement).toBe(action(reply));
@@ -269,20 +267,17 @@ describe('the menu', () => {
         action(reply)!.click();
         await vi.waitFor(() => expect(items()).toHaveLength(3));
         action(second)!.click();
-        expect(document.querySelectorAll('.aparte-regenerate-menu')).toHaveLength(1);
-        expect(action(reply)!.hasAttribute('aria-expanded')).toBe(false);
+        expect([...document.querySelectorAll<HTMLElement>('[role="menu"]')].filter((el) => !el.hidden)).toHaveLength(1);
+        expect(action(reply)!.getAttribute('aria-expanded')).toBe('false');
         expect(action(second)!.getAttribute('aria-expanded')).toBe('true');
     });
 
     it('reads right to left where the transcript does', async () => {
         const { reply } = await ready();
-        document.documentElement.style.direction = 'rtl';
-        try {
-            action(reply)!.click();
-            expect(menu()!.dir).toBe('rtl');
-        } finally {
-            document.documentElement.style.direction = '';
-        }
+        action(reply)!.click();
+        // In the message, so it inherits the transcript's direction, and writes none of its own.
+        expect(reply.contains(menu())).toBe(true);
+        expect(menu()!.hasAttribute('dir')).toBe(false);
     });
 
     it('lists a model with no name by its id', async () => {

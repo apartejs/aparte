@@ -17,6 +17,7 @@ import { describe, it, expect, beforeAll, afterEach } from 'vitest';
 import '../../primitives/select/aparte-select.js';
 import '../../components/conversation-list/aparte-conversation-list.js';
 import { aparteGlobalConfig } from '../index.js';
+import { item, openMenu, part } from '../../__tests__/role-hooks.js';
 
 const MINE = '<svg data-mine="yes"></svg>';
 
@@ -49,7 +50,7 @@ describe('setIconProvider reaches every glyph core draws', () => {
         document.body.appendChild(el);
         el.conversations = [{ id: 'c1', title: 'Hello' }];
 
-        const more = el.querySelector<HTMLElement>('.aparte-conv-item__more')!;
+        const more = part(el, 'trigger');
         expect(more.innerHTML).toContain('data-mine="more"');
         more.click();
         const menu = el.querySelector('[role="menu"]')!;
@@ -64,7 +65,6 @@ describe('setIconProvider reaches every glyph core draws', () => {
         document.body.appendChild(el);
         el.conversations = [{ id: 'c1', title: 'Hello', archivedAt: Date.now() }];
 
-        el.querySelector<HTMLElement>('.aparte-conv-item__more')!.click();
-        expect(el.querySelector('[data-menu-action="archive"]')?.innerHTML).toContain('data-up');
+        expect(item(openMenu(el), 'Unarchive').innerHTML).toContain('data-up');
     });
 });

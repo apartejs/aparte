@@ -63,7 +63,7 @@ test.describe('Escape closes one thing', () => {
 
         await more.click();
         await menu.locator('[data-menu-action="rename"]').click();
-        const field = appWindow(page).locator('[data-rename-id]');
+        const field = appWindow(page).locator('[data-rename-id] input');
         await expect(field).toBeFocused();
         await page.keyboard.press('Escape');
         await expect(field).toHaveCount(0);

@@ -45,6 +45,8 @@ registerAllComponents();
                 [persist]="persist"
                 [autoSelect]="autoSelect"
                 [searchable]="searchable"
+                [disabled]="disabled"
+                [details]="details"
                 (modelChange)="last = $event"
             ></aparte-model-selector>
         }
@@ -55,6 +57,8 @@ class Host {
     persist = false;
     autoSelect = false;
     searchable = false;
+    disabled = false;
+    details = false;
     shown = true;
 
     last: AparteModelChangeEventDetail | null = null;
@@ -82,12 +86,16 @@ describe('the plugin\'s generated Angular directive', () => {
     it('turns a true boolean input into the empty presence attribute', () => {
         host.persist = true;
         host.searchable = true;
+        host.disabled = true;
+        host.details = true;
         fixture.detectChanges();
 
         // `persist=""`, never `persist="true"`: the element tests presence, and a literal
         // "false" would read as ON — the trap the whole typed surface exists to close.
         expect(at().getAttribute('persist')).toBe('');
         expect(at().getAttribute('searchable')).toBe('');
+        expect(at().getAttribute('disabled')).toBe('');
+        expect(at().getAttribute('details')).toBe('');
     });
 
     it('REMOVES the attribute when a boolean input goes false', () => {

@@ -127,7 +127,7 @@ export function startRealChat(kit: AparteKit | null, { root = document.body, dra
     });
     list.addEventListener('aparte-conversation-rename', ({ detail: { id, title } }) => change(id, { title }));
     list.addEventListener('aparte-conversation-pin', ({ detail: { id } }) => change(id, { pinnedAt: now }));
-    list.addEventListener('aparte-conversation-move', ({ detail: { id, to } }) => change(id, { group: to ? { key: to, label: to } : undefined }));
+    list.addEventListener('aparte-conversation-move', ({ detail: { id, to } }) => change(id, { group: list.moveTargets.find((t) => t.key === to) }));
 
     // A page of a framework writes the picker in its own toolbar.
     if (!drawn) {
