@@ -10,9 +10,12 @@ import type { AparteChatViewport } from '../aparte-chat-viewport.js';
 
 afterEach(() => { document.body.replaceChildren(); vi.restoreAllMocks(); });
 
-type Inside = AparteChatViewport & { _recalculateSpacer(): void; _lastQuestion(): Element | undefined };
+/** The thread, with what it keeps to itself: the public part first, or the private names would cancel each other out. */
+type Inside = HTMLElement & Pick<AparteChatViewport, 'setMessages' | 'appendMessage' | 'setAutoScroll'> & {
+    _recalculateSpacer(): void; _lastQuestion(): Element | undefined; _smoothScrollToBottom(): void; _isAutoScrollEnabled: boolean;
+};
 const thread = (n: number): Inside => {
-    const v = document.createElement('aparte-chat-viewport') as Inside;
+    const v = document.createElement('aparte-chat-viewport') as unknown as Inside;
     document.body.append(v);
     v.setMessages(Array.from({ length: n }, (_, i) => ({ id: `m${i}`, role: i % 2 ? 'assistant' : 'user', content: `${i}`, timestamp: i + 1 })));
     return v;
@@ -46,7 +49,7 @@ describe('the room under a reply, in a long thread', () => {
 
 describe('messages added in a loop', () => {
     it('leave the thread where the app stopped it from following', async () => {
-        const v = thread(2) as Inside & { _isAutoScrollEnabled: boolean; _smoothScrollToBottom(): void };
+        const v = thread(2);
         for (let i = 0; i < 3; i++) v.appendMessage({ id: `n${i}`, role: 'user', content: `${i}`, timestamp: 100 + i });
         v.setAutoScroll(false);
         const glided = vi.spyOn(v, '_smoothScrollToBottom');

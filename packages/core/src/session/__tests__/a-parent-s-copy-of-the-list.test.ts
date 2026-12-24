@@ -14,7 +14,7 @@ const question: AparteMessage = { id: 'u', role: 'user', content: 'go on', times
 const shell: AparteMessage = { id: 'r', role: 'assistant', content: '', timestamp: 2, status: 'pending' };
 const words = (store: ChatStore, id = 'r'): string => {
     const m = store.getMessage(id)!;
-    return (m.segments ?? []).map((s) => (s as { content?: string }).content ?? '').join('') || m.content;
+    return (m.segments ?? []).map((s) => (s as { content?: string }).content ?? '').join('') || (m.content ?? '');
 };
 function chat(): ChatStore {
     const config = new AparteLogicConfig();
