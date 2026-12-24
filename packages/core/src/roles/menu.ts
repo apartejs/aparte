@@ -80,6 +80,7 @@ export function menuPanel(draw: Draw, host: HTMLElement, trigger: HTMLElement | 
     };
     const session = menuSession(menu, {
         owns: (node) => !!trigger?.contains(node),
+        onEscape: () => { cause = 'escape'; },
         onClose: () => {
             shown = false;
             step = null;
@@ -130,7 +131,7 @@ export function menuPanel(draw: Draw, host: HTMLElement, trigger: HTMLElement | 
         if (stepOf(entries, id)) { step = id; fill(); place(); return; }
         get().onAct(id);
     });
-    menu.addEventListener('keydown', (e) => { if (e.key === 'Escape') cause = 'escape'; else if (e.key === 'Tab') cause = 'other'; }, true);
+    menu.addEventListener('keydown', (e) => { if (e.key === 'Tab') cause = 'other'; }, true);
 
     const ask = (): void => { const open = !get().open; get().onOpenChange(open, 'trigger'); };
     const onKeydown = (e: KeyboardEvent): void => {

@@ -520,7 +520,7 @@ export default defineConfig({
 
     // Boot only the selected apps' servers.
     // The sites, and the agent server the `?agent` spec talks to (one for all of them).
-    webServer: [...selected.map((k) => APPS[k].server), AGENT_SERVER, ...(runAgentsSdk ? [AGENTS_SDK_SERVER] : [])],
+    webServer: [...selected.map((k) => APPS[k].server), ...(selected.some((k) => !k.startsWith('kit-')) ? [AGENT_SERVER] : []), ...(runAgentsSdk ? [AGENTS_SDK_SERVER] : [])],
 
     // One project per app; the five framework apps share the smoke suite,
     // vanilla-dist runs its human-in-the-loop suite.

@@ -5,6 +5,7 @@ import { activeElementIn, eventOrigin, rootOf } from '../../utils/event-target.j
 import { inRenderedContent } from '../../utils/rendered-content.js';
 import { foldText, filterConversationRows } from '../../utils/fold-text.js';
 import { deferHydrationOf } from '../../interop/defer-hydration.js';
+import { answersEscape, mustAnswerFirst } from '../../utils/escape-key.js';
 
 /** Detail of `aparte-sidebar-toggle`: the state just entered. */
 export interface AparteSidebarToggleDetail {
@@ -213,6 +214,11 @@ export class AparteSidebar extends HTMLElement {
         // the focus is already inside it answers nobody — the focus is on the page the
         // drawer is covering.
         document.addEventListener('keydown', this._onKeydown);
+        answersEscape(this, (e) => {
+            if (!this.drawer || this.collapsed || this._inModalDialog(e) || !mustAnswerFirst(e, this)) return false;
+            this.close();
+            return true;
+        });
         document.addEventListener('click', this._onDocumentClick);
         window.addEventListener('aparte-config-change', this._onConfigChange);
         this._launcher = this.closest('aparte-launcher');

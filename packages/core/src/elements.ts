@@ -9,6 +9,7 @@
  */
 import './types/event-map.js';
 import './types/element-map.js';
+import { listenForEscape } from './utils/escape-key.js';
 import { defineIcon } from './primitives/icon/aparte-icon.js';
 import { defineElicitation } from './components/elicitation/aparte-elicitation.js';
 import { defineChat } from './components/chat/aparte-chat.js';
@@ -61,6 +62,8 @@ export { AparteLauncher, defineLauncher } from './components/launcher/aparte-lau
  * holds, so a chat finds its icons and its question panel upgraded.
  */
 export function defineChatElements(): void {
+    // Before an app opens the dialog it may put the chat in.
+    listenForEscape();
     defineIcon();
     defineElicitation();
     defineChat();

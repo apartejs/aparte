@@ -11,7 +11,7 @@ export interface Surface {
     shown: boolean;
     /** Asked to open while another one was still leaving. */
     due: boolean;
-    /** A choice was made in it: a second click on what is leaving is not a second choice. */
+    /** A choice was made in it, or it closed without one: a click on what is leaving is no choice. */
     picked: boolean;
     /** The choice is acting now. */
     acting: boolean;
@@ -61,7 +61,12 @@ export class Opening<R extends Role> extends Live<R> {
             if (wants !== s.open) this.turn(key, s, wants);
             told.open = s.open;
         }
-        for (const [key, s] of this.surfaces) if (!all.some(([k]) => k === key)) { this.drop(s); this.surfaces.delete(key); }
+        for (const [key, s] of this.surfaces) if (!all.some(([k]) => k === key)) {
+            // Its action goes with its menu open: the focus that is in it comes back to the row.
+            if (s.shown && this.drawing?.layer?.contains(focused())) this.held = '';
+            this.drop(s);
+            this.surfaces.delete(key);
+        }
     }
     protected override wire(at: Record<string, unknown>, key: string): void {
         super.wire(at, key);
@@ -97,6 +102,8 @@ export class Opening<R extends Role> extends Live<R> {
             page.opened.delete(s);
             page.leaving.add(s);
             s.owed = true;
+            // A click on what is leaving is no answer. Not at once: a library may say it closes just before what was chosen.
+            setTimeout(() => { if (!s.open) s.picked = true; }, 0);
             s.timer = setTimeout(() => this.closed(key, s), CLOSED_AT_MOST_MS);
         }
     }
@@ -118,8 +125,8 @@ export class Opening<R extends Role> extends Live<R> {
      * then, and not later. It is told to close first, and what it leaves with is cut short.
      */
     private pick(key: string, s: Surface, id: string, act: Fn): void {
-        if (this.kind.stays!(this.props, key, id)) { safe(act, id); this.sync(); return; }
         if (s.picked) return;
+        if (this.kind.stays!(this.props, key, id)) { safe(act, id); this.sync(); return; }
         s.picked = s.acting = true;
         if (s.shown) this.drawing?.surface?.('picked');
         if (s.open) {
@@ -168,9 +175,11 @@ export class Opening<R extends Role> extends Live<R> {
     }
     private drop(s: Surface): void {
         clearTimeout(s.timer);
+        // The layer is the whole chat's: what this one was leaving with is not left on it.
+        if (s.shown) this.drawing?.surface?.('closed');
         s.shown = s.open = false;
         page.opened.delete(s);
-        page.leaving.delete(s);
+        if (page.leaving.delete(s)) queueMicrotask(release); // what waited for it waits no more
         this.mark();
     }
 
@@ -181,8 +190,10 @@ export class Opening<R extends Role> extends Live<R> {
         this.shut();
     }
     protected override lost(): Place | null | undefined {
-        const s = [...this.surfaces.values()].find((o) => o.shown);
-        const inside = super.lost() !== undefined || (!!s && !!this.drawing?.layer?.contains(focused()));
+        const all = [...this.surfaces.values()];
+        // Or it has just closed, and what opened it has not had the focus back yet.
+        const s = all.find((o) => o.shown) ?? all.find((o) => o.owed);
+        const inside = super.lost() !== undefined || (!!s && (!!this.drawing?.layer?.contains(focused()) || (!s.shown && !focused())));
         return inside ? (s?.opener && s.opener.live !== this ? s.opener : null) : undefined;
     }
     /**
