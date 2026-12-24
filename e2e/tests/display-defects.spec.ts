@@ -100,6 +100,21 @@ test('a question that takes the focus from the composer draws no black frame aro
     await expect(panel).toHaveCSS('outline-style', 'solid');
 });
 
+test('a native popover wearing the popover recipe stays shut until it is opened', async ({ page }) => {
+    await page.goto('/');
+    await page.evaluate(() => {
+        document.body.insertAdjacentHTML('beforeend', '<button id="opens" popovertarget="native" style="position:fixed;inset:8px auto auto 8px;z-index:99">Open</button><div class="aparte-popover" id="native" popover>Filters</div><div class="aparte-popover" id="plain">Always</div>');
+    });
+    const native = page.locator('#native');
+    await expect(native).toBeHidden();
+    await expect(page.locator('#plain'), 'the recipe on a plain box is untouched').toBeVisible();
+    await page.locator('#opens').click();
+    await expect(native).toBeVisible();
+    await expect(native).toHaveCSS('display', 'flex');
+    await page.keyboard.press('Escape');
+    await expect(native).toBeHidden();
+});
+
 test.describe('on a phone', () => {
     test.use({ hasTouch: true, isMobile: true, viewport: { width: 375, height: 812 } });
 
