@@ -78,6 +78,28 @@ test('code in a block reads in the code typeface, the text inside the <code> inc
     expect(new Set(faces)).toEqual(new Set(['Georgia']));
 });
 
+test('a question that takes the focus from the composer draws no black frame around itself', async ({ page }) => {
+    await page.goto('/');
+    const chat = new ChatPage(page);
+    await chat.waitUngated();
+    await chat.editor.click();
+    await page.keyboard.type('Actually');
+    await page.evaluate(() => {
+        type Config = { requestUserInput(request: unknown): Promise<unknown> };
+        const config = (window as unknown as Record<symbol, Config>)[Symbol.for('aparte.globalConfig.2')]!;
+        void config.requestUserInput({
+            message: 'Where should it go?',
+            schema: { type: 'enum', options: [{ value: 'a' }, { value: 'b' }] },
+            target: document.querySelector('aparte-chat'),
+        });
+    });
+    const panel = page.locator('.aparte-elic-panel');
+    await expect(panel).toBeFocused();
+    // Transparent, not `none`: a page in forced colours still draws it.
+    await expect(panel).toHaveCSS('outline-color', 'rgba(0, 0, 0, 0)');
+    await expect(panel).toHaveCSS('outline-style', 'solid');
+});
+
 test.describe('on a phone', () => {
     test.use({ hasTouch: true, isMobile: true, viewport: { width: 375, height: 812 } });
 
