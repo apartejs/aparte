@@ -16,6 +16,8 @@ aparte-subagent-view {
     min-inline-size: 0;
 }
 
+aparte-subagent-view[hidden] { display: none; }
+
 /* Standalone (a canvas, a pane, a dialog): outside any message, so the conversation's
    type is set here, as core's segment container sets it in a reply. */
 aparte-subagent-view:not([data-inline]) {
