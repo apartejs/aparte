@@ -2,6 +2,7 @@
 /** What a role is when no kit draws it: the browser's element, its name, its state, and the same element from one ask to the next. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { aparteGlobalConfig } from '../../config/aparte-config.js';
+import { aparteKit } from '../aparte-kit.js';
 import { letGo } from '../engine.js';
 import {
     actionMenu, mountActions, mountButton, mountChoice, mountDialog, mountField, mountMenu, mountSelect, mountTabs, type AparteKit,
@@ -239,6 +240,16 @@ describe('what a person does on the native drawing, and what core does to it', (
         expect(el.open).toBe(true);
     });
 
+    it('a dialog another kit draws from now on was not closed', () => {
+        const asked = vi.fn();
+        mountDialog(box(), { title: 'D', closeLabel: 'x', open: true, onOpenChange: asked }, { owner: chat });
+        const old = one('dialog');
+        aparteGlobalConfig.setKit({ contract: 1, name: 'c', roles: { dialog: { root: 'mine' } } });
+        old.dispatchEvent(new Event('close')); // a browser's comes a turn after close(), off the page too
+        expect(asked).not.toHaveBeenCalled();
+        expect(one<HTMLDialogElement>('dialog.mine').open).toBe(true);
+    });
+
     it('a kit dialog a role drew is not closed behind its back by the dialog wiring', async () => {
         const { installDialogTriggersOnce } = await import('../../interop/dialog-triggers.js');
         installDialogTriggersOnce();
@@ -295,6 +306,9 @@ describe('what a person does on the native drawing, and what core does to it', (
     it('an icon nobody registered leaves the words, never an empty button', () => {
         mountButton(box(), { label: 'Share', icon: 'nobody', iconOnly: true, onAct: none }, { owner: chat });
         mountActions(box(), { label: 'R', items: [{ id: 'x', label: 'Export', icon: 'nobody' }], onAct: none }, { owner: chat });
-        expect([...chat.querySelectorAll('button')].map((b) => [b.textContent, b.classList.contains('aparte-n-btn--icon')])).toEqual([['Share', false], ['Export', false]]);
+        const drawn = (icon: string): [string | null, boolean][] => [...chat.querySelectorAll('button')].map((b) => [b.textContent, b.classList.contains(icon)]);
+        expect(drawn('aparte-n-btn--icon')).toEqual([['Share', false], ['Export', false]]);
+        aparteGlobalConfig.setKit(aparteKit);
+        expect(drawn('aparte-btn--icon'), 'nor in our kit a square too small for them').toEqual([['Share', false], ['Export', false]]);
     });
 });

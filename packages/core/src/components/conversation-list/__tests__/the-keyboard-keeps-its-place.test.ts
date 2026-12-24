@@ -19,6 +19,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import '../aparte-conversation-list.js';
 import type { AparteConversationListItem } from '../aparte-conversation-list.js';
+import { answer, choose, focusName, item, menuIn, part, questionIn } from '../../../__tests__/role-hooks.js';
 
 type ListEl = HTMLElement & { conversations: AparteConversationListItem[] };
 
@@ -30,11 +31,8 @@ function mount(items: AparteConversationListItem[]): ListEl {
 }
 
 const rowOf = (el: ListEl, id: string): HTMLElement => el.querySelector<HTMLElement>(`[data-conv-id="${id}"]`)!;
-const moreOf = (el: ListEl, id: string): HTMLElement => rowOf(el, id).querySelector<HTMLElement>('.aparte-conv-item__more')!;
+const moreOf = (el: ListEl, id: string): HTMLElement => part(rowOf(el, id), 'trigger');
 const selectOf = (el: ListEl, id: string): HTMLElement => el.querySelector<HTMLElement>(`[data-select-id="${id}"]`)!;
-const choose = (el: ListEl, action: string): void => {
-    el.querySelector<HTMLElement>(`[data-menu-action="${action}"]`)!.click();
-};
 
 /**
  * What Blink does and jsdom does not: a node about to be removed while it holds the
@@ -77,16 +75,16 @@ function withBrowserFocusFixup(): () => void {
 afterEach(() => { document.body.innerHTML = ''; });
 
 describe('the delete confirmation', () => {
-    it('never lets the focus leave the menu', () => {
+    it('takes the focus from the menu, on the safe answer', () => {
         const el = mount([{ id: 'c1', title: 'Hello' }]);
         moreOf(el, 'c1').click();
-        const menu = el.querySelector<HTMLElement>('[role="menu"]')!;
+        const menu = menuIn(el)!;
         expect(menu.contains(document.activeElement), 'the menu opens focused').toBe(true);
 
-        choose(el, 'delete');
+        choose(menu, 'Delete');
 
-        expect(menu.contains(document.activeElement), 'and the question keeps it').toBe(true);
-        expect((document.activeElement as HTMLElement).dataset['menuAction']).toBe('cancel');
+        expect(questionIn(el)!.contains(document.activeElement), 'and the question takes it').toBe(true);
+        expect(focusName()).toBe('Cancel');
     });
 
     it('survives the browser blurring the item it replaced, and deletes on confirm', () => {
@@ -97,12 +95,11 @@ describe('the delete confirmation', () => {
             el.addEventListener('aparte-conversation-delete', (e) => deleted.push((e as CustomEvent).detail));
 
             moreOf(el, 'c1').click();
-            choose(el, 'delete');
+            choose(menuIn(el)!, 'Delete');
 
-            expect(el.querySelector('[role="dialog"]'), 'the popover is still open, asking').not.toBeNull();
-            expect(el.querySelector('[data-menu-action="confirm-delete"]'), 'and the question is on screen').not.toBeNull();
+            expect(questionIn(el), 'the question is on screen').not.toBeNull();
 
-            choose(el, 'confirm-delete');
+            answer(el, 'Delete');
             expect(deleted).toEqual([{ id: 'c1' }]);
         } finally {
             stop();
@@ -116,17 +113,17 @@ describe('the delete confirmation', () => {
         // the press itself, so with a mouse no item could be chosen at all.
         const el = mount([{ id: 'c1', title: 'Hello' }]);
         moreOf(el, 'c1').click();
-        const menu = el.querySelector<HTMLElement>('[role="menu"]')!;
-        const item = menu.querySelector<HTMLElement>('[data-menu-action="delete"]')!;
+        const menu = menuIn(el)!;
+        const remove = item(menu, 'Delete');
         const held = document.activeElement as HTMLElement;
         expect(menu.contains(held), 'the menu opens focused').toBe(true);
 
-        item.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+        remove.dispatchEvent(new Event('pointerdown', { bubbles: true }));
         held.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null }));
-        expect(el.querySelector('[role="menu"]'), 'the press leaves the menu open').not.toBeNull();
+        expect(menuIn(el), 'the press leaves the menu open').not.toBeNull();
 
-        item.click();
-        expect(el.querySelector('[data-menu-action="confirm-delete"]'), 'and the click reaches the item').not.toBeNull();
+        remove.click();
+        expect(questionIn(el), 'and the click reaches the item').not.toBeNull();
     });
 });
 
@@ -184,8 +181,8 @@ describe('a confirmed delete', () => {
     const remove = (el: ListEl, id: string): void => {
         moreOf(el, id).focus();
         moreOf(el, id).click();
-        choose(el, 'delete');
-        choose(el, 'confirm-delete');
+        choose(menuIn(el)!, 'Delete');
+        answer(el, 'Delete');
     };
 
     it('hands the keyboard to the row that took the deleted one’s place', () => {
@@ -247,5 +244,64 @@ describe('a confirmed delete', () => {
         elsewhere.focus();
 
         expect(el.hasAttribute('tabindex')).toBe(false);
+    });
+});
+
+/**
+ * The focus goes to one place, and through no other: a list longer than its sidebar scrolls to
+ * whatever it passes by.
+ */
+describe('the focus, on its way back to a row', () => {
+    const three = (): AparteConversationListItem[] => ['c1', 'c2', 'c3'].map((id) => ({ id, title: id }));
+    const settled = (): Promise<void> => new Promise((r) => { setTimeout(r, 0); });
+    /** The rows the focus went through from now on. */
+    const trail = (el: ListEl): (string | undefined)[] => {
+        const seen: (string | undefined)[] = [];
+        el.addEventListener('focusin', (e) => { if (!(e.target as Element).matches('input')) seen.push((e.target as Element).closest<HTMLElement>('[data-conv-id]')?.dataset['convId']); });
+        return seen;
+    };
+    const rename = (el: ListEl, id: string): HTMLInputElement => {
+        moreOf(el, id).click();
+        choose(menuIn(el)!, 'Rename');
+        return el.querySelector('input')!;
+    };
+
+    it.each(['Enter', 'Escape'])('%s in a title passes by no other row', (key) => {
+        const el = mount(three());
+        const input = rename(el, 'c3');
+        const seen = trail(el);
+        input.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+        expect(document.activeElement).toBe(selectOf(el, 'c3'));
+        expect(new Set(seen)).toEqual(new Set(['c3']));
+    });
+
+    it('a title left for another window gives it to its own row', async () => {
+        const el = mount(three());
+        const input = rename(el, 'c3');
+        input.dispatchEvent(new FocusEvent('blur')); // the page's focus stays where it was
+        await settled();
+        expect(document.activeElement).toBe(selectOf(el, 'c3'));
+    });
+
+    it('the row of an open menu that leaves gives it to the row that took its place', () => {
+        const el = mount(three());
+        moreOf(el, 'c2').click();
+        const seen = trail(el);
+        el.conversations = three().filter((c) => c.id !== 'c2');
+        expect(document.activeElement).toBe(selectOf(el, 'c3'));
+        expect(seen, 'not through the first one').not.toContain('c1');
+    });
+
+    it('a question asked by a right click, then cancelled, gives it to its row, the list handed again meanwhile', async () => {
+        const el = mount(three());
+        selectOf(el, 'c2').focus();
+        selectOf(el, 'c2').dispatchEvent(new KeyboardEvent('keydown', { key: 'F10', shiftKey: true, bubbles: true, cancelable: true }));
+        choose(menuIn(el)!, 'Delete');
+        el.conversations = three().map((c) => (c.id === 'c1' ? { ...c, title: 'Saved' } : c));
+        expect(rowOf(el, 'c1').textContent, 'the rows wait for the answer').not.toContain('Saved');
+        answer(el, 'Cancel');
+        await settled();
+        expect(document.activeElement).toBe(selectOf(el, 'c2'));
+        expect(rowOf(el, 'c1').textContent).toContain('Saved');
     });
 });

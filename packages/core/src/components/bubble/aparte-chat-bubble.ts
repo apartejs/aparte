@@ -74,6 +74,8 @@ import { restoreContext } from '../../context/restore.js';
 import { buildCheckpointSeparator, type CheckpointKind } from './checkpoint-separator.js';
 import type { AparteAIProvider } from '../../types/model-provider.js';
 import { continuationOf, goesOnAfterFailure } from '../../client/wire-history.js';
+import type { AparteActionContext } from '../../config/action-provider.js';
+import { mountActions, releaseRoles, type ActionItemAsk, type MenuEntryAsk, type RoleHandle } from '../../roles/index.js';
 
 /**
  * Warn ONCE when a segment has no renderer — only for types core has never heard of,
@@ -185,6 +187,9 @@ function flushAvatarMarks(): void {
 
 /** Hands each bubble its own `id` for the separator's panel, so two bubbles' `aria-controls` never point at one element. */
 let checkpointIds = 0;
+
+/** The transcripts whose messages are being told, this turn, what stands after them. */
+const recounting = new Set<Element>();
 
 /**
  * One message: plain content or a list of rich segments, in light DOM.
@@ -407,7 +412,6 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
    * label of their own became "Assistant response" or "Message actions" at the first notify.
    */
   private _wroteRootLabel = false;
-  private _wroteBarLabel = false;
   private _wroteArrowLabels = false;
   /** The shell renderer the bubble was last drawn with (`null`: the default frame). */
   private _drawnShell: unknown = null;
@@ -417,12 +421,13 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
   private _editing = false;
   /** The live inline editor (the composer's contenteditable primitive), present only while `_editing`. */
   private _editInput: AparteComposerInput | null = null;
-  /**
-   * The `data-action` of the button the editor was opened from, so leaving it can hand
-   * the keyboard back. The STRING, not the node: entering and leaving edit mode rewrite
-   * the action bar's `innerHTML`, so the opener's identity is destroyed twice.
-   */
+  /** The action the editor was opened from, which gets the focus back. */
   private _editReturnAction: string | null = null;
+  /** The action row, while it is mounted: `null` in a frame with no bar, or off the page. */
+  private _bar: RoleHandle<'actions'> | null = null;
+  /** The words were just copied: the copy action says so for a moment. */
+  private _copied: ReturnType<typeof setTimeout> | null = null;
+  private _feedback: AparteFeedbackEventDetail['value'] | null = null;
   /** Where the focus was when `startEdit()` opened the editor from outside this bubble — the composer, for ↑. */
   private _editReturnTo: HTMLElement | null = null;
 
@@ -448,7 +453,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     // A bare dispatch (no detail.config) always rebuilds (e.g. manual notify).
     const detail = (e as CustomEvent).detail as { config?: unknown } | undefined;
     if (detail?.config && detail.config !== this._cfg) return;
-    this._updateActionBar();
+    this._applyTranscriptBusy();
     // Everything else the locale writes. A language switch is documented as live
     // ("mounted components re-render immediately"), and rebuilding only the action
     // bar delivered half of it: the labels changed language while the NAME still
@@ -748,7 +753,6 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
       set('.aparte-branch-prev', this._versionLabel(locale, 'previous'));
       set('.aparte-branch-next', this._versionLabel(locale, 'next'));
     }
-    if (this._wroteBarLabel) set('.aparte-action-bar', locale.messageActions ?? 'Message actions');
   }
 
   /**
@@ -781,6 +785,12 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     }
     window.addEventListener('aparte-config-change', this._onConfigChange);
     this._offRenderers ??= onRenderersChange(this._onRenderersChange);
+    // Drawn before it was in the page, or back after a while away: the row is asked for again.
+    if (!this._bar || this._leftPage) this._updateActionBar();
+    this._leftPage = false;
+    this._home = this.parentElement;
+    // A notice that comes, or an older message that comes before one: the row of somebody changes.
+    if (this._closesWhatPrecedes() || this.nextElementSibling) this._followersChanged(this._home);
     // Delegated, so a re-render cannot lose a click on the branch arrows.
     this.addEventListener('click', this._onBranchPickerClick);
     this.addEventListener('click', this._onLinkClick);
@@ -830,6 +840,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     this._resetMarkdownStream();
     // The segments go with the old frame: their renderers clean up before it is dropped.
     this._releaseAll();
+    this._releaseBar();
     this.replaceChildren();
     this._render();
     this._updateContent();
@@ -858,6 +869,10 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
       this._avatarCleanup = null;
     }
     this._scheduleReleaseCheck();
+    this._leftPage = true;
+    this._followersChanged(this._home);
+    this._home = null;
+    releaseRoles(this);
   }
 
   attributeChangedCallback(name: string, oldValue: string | null, newValue: string | null): void {
@@ -868,6 +883,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
         if (newValue === 'user' || newValue === 'assistant') {
           this._role = newValue as AparteBubbleRole;
           this._updateRole();
+          if (this._authorType() === 'human') this._followersChanged(this._home);
         }
         break;
       case 'content':
@@ -896,7 +912,10 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
         break;
       case 'data-kind':
         // A notice is another frame altogether: drawn again when it becomes one or stops.
-        if (this.isConnected && (oldValue === 'notice') !== (newValue === 'notice')) this._redrawFrame();
+        if (this.isConnected && (oldValue === 'notice') !== (newValue === 'notice')) {
+          this._redrawFrame();
+          this._followersChanged(this._home);
+        }
         break;
     }
   }
@@ -1248,6 +1267,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     this._renderAvatar();
     // The actions follow who wrote the message.
     this._updateActionBar();
+    this._followersChanged(this._home);
   }
 
   /** Who wrote the message, as core acts on it: the author's type, else the side it is on. */
@@ -1424,7 +1444,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     }
     note.firstElementChild!.textContent = said;
     button.textContent = locale.continueReply ?? 'Continue';
-    this._applyTranscriptBusy();
+    this._syncContinue();
   }
 
   /** The provider that wrote the reply, or would now. */
@@ -1904,7 +1924,8 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
       // A line across the transcript, the divider recipe's: no header, avatar or actions.
       this._drawnShell = this._cfg.getBubbleShellRenderer?.() ?? null;
       this._avatarFromProvider = false;
-      this._wroteRootLabel = this._wroteBarLabel = this._wroteArrowLabels = false;
+      this._wroteRootLabel = this._wroteArrowLabels = false;
+      this._releaseBar();
       this.innerHTML = '<div class="aparte-notice aparte-divider aparte-divider--label"><span class="aparte-divider__label aparte-notice__text"></span></div>';
       this._contentEl = this._segmentsEl = this._attachmentsEl = this._actionBarEl = null;
       this._branchPickerEl = this._footerEl = null;
@@ -1924,7 +1945,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     this._drawnShell = shell ?? null;
     this._avatarFromProvider = false;   // a new frame, a new slot
     // The default frame's names are all the bubble's; a custom one's, only those stamped below.
-    this._wroteRootLabel = this._wroteBarLabel = this._wroteArrowLabels = !shell;
+    this._wroteRootLabel = this._wroteArrowLabels = !shell;
     if (shell) {
       const out = runWithConfig(this._cfg, () => shell({ role: this._role, name: displayName, avatarInitial: initial }));
       if (out instanceof HTMLElement) this.replaceChildren(out);
@@ -1961,7 +1982,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
               <span class="aparte-sr-only aparte-branch-status" aria-live="polite"></span>
               <button type="button" class="aparte-btn aparte-btn--icon aparte-btn--sm aparte-branch-next" aria-label="${escapeAttr(this._versionLabel(this._cfg.getLocale(), 'next'))}">${this._cfg.getIcon('nextBranch')}</button>
             </div>
-            <div class="aparte-action-bar" role="toolbar" aria-label="${escapeAttr(this._cfg.getLocale().messageActions ?? 'Message actions')}"></div>
+            <div class="aparte-action-bar"></div>
           </div>
         </div>
       </div>
@@ -1985,16 +2006,10 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     this._segmentsEl = this.querySelector('.aparte-segments');
     this._attachmentsEl = this.querySelector('.aparte-attachments');
     this._actionBarEl = this.querySelector('.aparte-action-bar');
-    // A custom shell's bar gets the roving tab stop below; it gets the toolbar it implies
-    // too, as the root gets `article` above — the contract lists class hooks, so a shell
-    // written from it carries no ARIA. A bar that declares its own role keeps it.
-    if (this._actionBarEl && !this._actionBarEl.hasAttribute('role')) {
-      this._actionBarEl.setAttribute('role', 'toolbar');
-      if (!this._actionBarEl.hasAttribute('aria-label')) {
-        this._actionBarEl.setAttribute('aria-label', this._cfg.getLocale().messageActions ?? 'Message actions');
-        this._wroteBarLabel = true;
-      }
-    }
+    this._actionBarEl?.addEventListener('click', (e) => {
+      this._barClick = e;
+      setTimeout(() => { if (this._barClick === e) this._barClick = null; }, 0);
+    }, true);
     // The branch arrows are icon buttons, and the contract asks no ARIA of a shell's author:
     // unnamed ones get the locale's names, and keep them through a language switch. A shell
     // that named either arrow keeps both as it wrote them — by an attribute, or by words in
@@ -2024,11 +2039,6 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
         this._wroteArrowLabels = true;
       }
     }
-    // ONE listener on the bar, not one per button: every build path rewrites the bar's
-    // innerHTML, so a per-button listener would have to be re-attached three times and
-    // would be lost the first time somebody added a fourth path. The bar element itself
-    // outlives every rewrite.
-    this._actionBarEl?.addEventListener('keydown', this._onActionBarKeydown);
     this._branchPickerEl = this.querySelector('.aparte-branch-picker');
     this._footerEl = this.querySelector('.aparte-footer');
 
@@ -2617,22 +2627,18 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
   }
 
   private _applyTranscriptBusy(): void {
-    // Regenerate, edit and Continue each start a turn: none while the AI is off for this
-    // conversation (`setAutoReply(false)`). Re-read on every config change, which rebuilds the bar.
-    const aiOff = !this._cfg.getAutoReply(openConversationOf(this) ?? undefined);
+    this._updateActionBar();
+    this._syncContinue();
+  }
+
+  /** Continue starts a turn: not while one is written, nor while the AI is off for this conversation. */
+  private _syncContinue(): void {
     const carryOn = this.querySelector<HTMLButtonElement>('.aparte-finish-note [data-action="continue"]');
-    if (carryOn) carryOn.disabled = this._transcriptBusy || aiOff;
-    if (!this._actionBarEl) return;
-    for (const btn of this._actionBarEl.querySelectorAll<HTMLButtonElement>('[data-action="retry"], [data-action="edit"]')) {
-      btn.disabled = this._transcriptBusy || aiOff;
-    }
-    // A registered action that starts a turn asks for the same rule (`whileBusy: 'disable'`).
-    for (const action of this._cfg.getActions('bubble')) {
-      if (action.whileBusy !== 'disable') continue;
-      const btn = Array.from(this._actionBarEl.querySelectorAll<HTMLButtonElement>('[data-action]'))
-        .find((b) => b.getAttribute('data-action') === `custom:${action.id}`);
-      if (btn) btn.disabled = this._transcriptBusy || aiOff;
-    }
+    if (carryOn) carryOn.disabled = this._startsNoTurn();
+  }
+
+  private _startsNoTurn(): boolean {
+    return this._transcriptBusy || !this._cfg.getAutoReply(openConversationOf(this) ?? undefined);
   }
 
   private _updateBranchPicker(): void {
@@ -2692,144 +2698,168 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
       .join('\n')).trim();
   }
 
-  /**
-   * The copy button is for text. `hidden` rather than removed: the bar is rebuilt
-   * rarely and the text changes on every streamed token, so the button is toggled in
-   * place from each path that changes what a copy would paste.
-   */
+  /** The text changes on every streamed token; the row is told only when there starts, or stops, being some to copy. */
   private _syncCopyAction(): void {
-    const btn = this._actionBarEl?.querySelector<HTMLElement>('.aparte-action-copy');
-    const empty = this._copyableText() === '';
-    if (!btn || btn.hidden === empty) return;
-    btn.hidden = empty;
-    // The one tab stop of the bar moves off a button that hides.
-    this._setRovingIndex();
+    if (this._copyShown !== (this._copyableText() !== '')) this._updateActionBar();
+  }
+  private _copyShown = false;
+
+  /** The actions of this message, as the row draws them: one that is absent is not in the list. */
+  private _barItems(): ActionItemAsk[] {
+    const locale = this._cfg.getLocale();
+    // While the inline editor is open the bar shows save (✓) / cancel (✗).
+    if (this._editing) return [
+      { id: 'edit-save', tone: 'success', label: locale.editConfirm ?? 'Save', icon: 'check' },
+      { id: 'edit-cancel', tone: 'danger', label: locale.editCancel ?? 'Cancel', icon: 'close' },
+    ];
+    const config = this._cfg.getBubbleActions();
+    const human = this._role === 'assistant' && this._authorType() === 'human';
+    // Every built-in is off by default (APARTE_DEFAULT_BUBBLE_ACTIONS): each needs a host or a
+    // listener to mean anything. An explicit ordered set replaces the flags.
+    const wanted: readonly string[] = this._role === 'user'
+      ? config.user ?? [config.copy && 'copy', config.edit && 'edit'].filter((a) => !!a) as string[]
+      : config.assistant ?? [
+        config.copy && 'copy', config.retry && 'retry', config.feedback && 'thumbUp',
+        config.feedback && 'thumbDown', config.info && 'info',
+      ].filter((a) => !!a) as string[];
+    // Regenerate, edit, and an action that asks for the same rule, start a turn: not while one
+    // is written, nor while the AI is off for this conversation (`setAutoReply(false)`).
+    const disabled = this._startsNoTurn();
+    const items: ActionItemAsk[] = [];
+    for (const name of wanted) {
+      // Regenerate, the stats and the thumbs speak about a generation: a person who
+      // answered on the assistant's side (an advisor who took over) gets none of them.
+      if (human && ['retry', 'thumbUp', 'thumbDown', 'info'].includes(name)) continue;
+      // A message a person or a notice follows is neither regenerated nor edited: either would
+      // drop what the advisor wrote from the path (the client refuses them too).
+      if (this._followed && (name === 'retry' || name === 'edit')) continue;
+      switch (name) {
+        case 'copy':
+          if (this._copyShown) items.push(this._copied
+            ? { id: 'copy', label: locale.copied || (locale.copy ?? 'Copy'), icon: 'check', tone: 'success' }
+            : { id: 'copy', label: locale.copy ?? 'Copy', icon: 'copy' });
+          break;
+        case 'edit': items.push({ id: 'edit', label: locale.edit ?? 'Edit message', icon: 'edit', disabled }); break;
+        case 'retry': items.push({ id: 'retry', label: locale.retry ?? 'Retry', icon: 'retry', disabled }); break;
+        case 'thumbUp':
+          items.push({ id: 'feedback-positive', label: locale.feedbackPositive ?? 'Good response', icon: 'thumbUp', pressed: this._feedback === 'positive' });
+          break;
+        case 'thumbDown':
+          items.push({ id: 'feedback-negative', label: locale.feedbackNegative ?? 'Bad response', icon: 'thumbDown', pressed: this._feedback === 'negative' });
+          break;
+        case 'info':
+          // Only when there are numbers to show. The popover itself is the app's.
+          if (this._usage) items.push({ id: 'info', label: locale.messageInfo ?? 'Details', icon: 'info' });
+          break;
+      }
+    }
+    // The app's own (`registerAction`): `position: 'start'` before the built-ins, the rest after.
+    const start: ActionItemAsk[] = [];
+    for (const a of this._cfg.getActions('bubble')) {
+      if (!(a.bubble?.roles ?? ['user', 'assistant']).includes(this._role)) continue;
+      if (a.bubble?.authorTypes && !a.bubble.authorTypes.includes(this._authorType())) continue;
+      // A key of the locale when it has one, so the words follow the chat's language.
+      const word = Object.hasOwn(locale, a.label) ? (locale as Record<string, unknown>)[a.label] : undefined;
+      const drawn = a.display !== 'label' && !!a.icon && (a.icon.startsWith('<') || !!this._cfg.getIcon(a.icon) || !!a.iconFallback);
+      const id = `custom:${a.id}`;
+      (a.position === 'start' ? start : items).push({
+        id,
+        label: typeof word === 'string' ? word : a.label,
+        icon: drawn ? id : null,
+        // A button with no icon to draw writes its label rather than stay an empty box.
+        iconOnly: drawn && a.display !== 'both',
+        disabled: a.whileBusy === 'disable' && disabled,
+        menu: a.menu ? {
+          ...a.menu, // the mark `actionMenu()` left: whoever wrote the menu brought its drawing
+          entries: this._menus.get(a.id)?.entries ?? null,
+          loadingLabel: a.menu.loadingLabel?.(this._actionContext(id)) ?? '…',
+          onOpenChange: (open: boolean) => { if (open) this._fillMenu(a.id); },
+          onAct: (entry: string) => a.menu!.onAct(entry, this._actionContext(id)),
+        } : null,
+      });
+    }
+    return [...start, ...items];
+  }
+
+  /** What the menus of the app's actions list, by action: one a menu's opening, so an answer that comes late changes nothing. */
+  private _menus = new Map<string, { entries: readonly MenuEntryAsk[] | null }>();
+  /** Asked on every opening: its entries may take a moment, and depend on it. */
+  private _fillMenu(actionId: string): void {
+    const menu = this._cfg.getActions('bubble').find((a) => a.id === actionId)?.menu;
+    if (!menu) return;
+    const opening: { entries: readonly MenuEntryAsk[] | null } = { entries: null };
+    this._menus.set(actionId, opening);
+    this._updateActionBar(); // what the last opening listed is not this one's
+    const show = (entries: readonly MenuEntryAsk[]): void => {
+      opening.entries = entries;
+      this._updateActionBar();
+    };
+    try {
+      const got = menu.entries(this._actionContext(`custom:${actionId}`));
+      if (Array.isArray(got)) show(got as readonly MenuEntryAsk[]);
+      else void (got as Promise<readonly MenuEntryAsk[]>).then(show, () => show([]));
+    } catch (error) {
+      console.error(`[aparte] The menu of the action "${actionId}" could not list its entries`, error);
+      show([]);
+    }
+  }
+  private _actionContext(part: string): AparteActionContext {
+    return {
+      bubble: this, messageId: this.getAttribute('message-id') ?? '', targetId: this._resolveTargetId(),
+      rect: () => this._bar?.rect(part) ?? null,
+    };
+  }
+
+  /** A notice, or a person's answer, stands after this message. */
+  private _followed = false;
+  /** Where the message is, kept for when it leaves: nobody tells the ones before it otherwise. */
+  private _home: Element | null = null;
+  private _leftPage = false;
+
+  /** A notice, or a person who answered in the assistant's place: the messages before it are closed. */
+  private _closesWhatPrecedes(): boolean {
+    return this.getAttribute('data-kind') === 'notice' || (this._role === 'assistant' && this._authorType() === 'human');
+  }
+
+  /**
+   * Which messages of a transcript such a one follows, read again once the turn is over: a
+   * thread handed whole asks for it once, and one that leaves gives the others their actions back.
+   */
+  private _followersChanged(home: Element | null): void {
+    if (!home || recounting.has(home)) return;
+    recounting.add(home);
+    queueMicrotask(() => {
+      recounting.delete(home);
+      let followed = false;
+      for (let el = home.lastElementChild; el; el = el.previousElementSibling) {
+        if (!(el instanceof AparteChatBubble)) continue;
+        if (el._followed !== followed) {
+          el._followed = followed;
+          el._updateActionBar();
+        }
+        followed ||= el._closesWhatPrecedes();
+      }
+    });
   }
 
   private _updateActionBar(): void {
     if (!this._actionBarEl) return;
-    // While the inline editor is open the bar shows save (✓) / cancel (✗).
-    if (this._editing) {
-      this._renderEditActions();
-      return;
-    }
-    const config = this._cfg.getBubbleActions();
-    const icons = this._cfg.getIconProvider();
-    const locale = this._cfg.getLocale();
-    const buttons: string[] = [];
-
-    if (this._role === 'user') {
-      if (config.user) {
-        // Explicit ordered set replaces the flag defaults for user bubbles.
-        for (const a of config.user) buttons.push(this._actionButtonHtml(a, icons, locale));
-      } else {
-        // Flag-driven set, all off by default — see APARTE_DEFAULT_BUBBLE_ACTIONS:
-        // edit needs a host to keep the new text.
-        if (config.copy) buttons.push(this._actionButtonHtml('copy', icons, locale));
-        if (config.edit) buttons.push(this._actionButtonHtml('edit', icons, locale));
-      }
-    } else if (this._role === 'assistant') {
-      // Regenerate, the stats and the thumbs speak about a generation: a person who
-      // answered on the assistant's side (an advisor who took over) gets none of them.
-      const human = this._authorType() === 'human';
-      const forModel = (a: string): boolean => !human || !['retry', 'thumbUp', 'thumbDown', 'info'].includes(a);
-      if (config.assistant) {
-        // Explicit ordered set replaces the flag defaults (incl. the info button).
-        for (const a of config.assistant) if (forModel(a)) buttons.push(this._actionButtonHtml(a, icons, locale));
-      } else if (human) {
-        if (config.copy) buttons.push(this._actionButtonHtml('copy', icons, locale));
-      } else {
-        // Flag-driven set, all off by default — retry, feedback and info all need a
-        // host or a listener to mean anything. (Copy, once on, is rendered here
-        // and HIDDEN by `_syncCopyAction` while there is no text to copy — a tool-only
-        // turn used to offer a button that copied the empty string and said "Copied".)
-        if (config.copy) buttons.push(this._actionButtonHtml('copy', icons, locale));
-        if (config.retry) buttons.push(this._actionButtonHtml('retry', icons, locale));
-        if (config.feedback) {
-          buttons.push(this._actionButtonHtml('thumbUp', icons, locale));
-          buttons.push(this._actionButtonHtml('thumbDown', icons, locale));
-        }
-        if (config.info) buttons.push(this._actionButtonHtml('info', icons, locale));
-      }
-    }
-
-    this._actionBarEl.innerHTML = buttons.join('');
-    this._syncCopyAction();
-
-    // Custom actions registered via aparteGlobalConfig.registerAction — appended
-    // after the built-ins, built as DOM (label goes to attributes, never
-    // interpolated into innerHTML) so a consumer label can't inject markup.
-    this._appendCustomActions();
-    this._applyTranscriptBusy();
-
-    // Wire up button handlers — messageId read dynamically at click time
-    // so it's always correct even when Angular sets the attribute after connectedCallback
-    this._actionBarEl.querySelectorAll('.aparte-action-btn').forEach(btn => {
-      btn.addEventListener('click', (e) => this._handleActionClick(e as MouseEvent));
-    });
-
+    this._copyShown = this._copyableText() !== '';
+    const ask = { label: this._cfg.getLocale().messageActions ?? 'Message actions', items: this._barItems(), onAct: this._onAct };
+    this._actionBarEl.hidden = ask.items.length === 0;
+    if (this._bar) this._bar.update(ask);
+    // Nothing to draw yet: no handle for it, on every message of a chat with no action.
+    else if (this.isConnected && ask.items.length > 0) this._bar = mountActions(this._actionBarEl, ask, { owner: this });
     this._syncFooterVisibility();
   }
 
-  /**
-   * `role="toolbar"` promises a keyboard model. This is it.
-   *
-   * A toolbar is ONE tab stop whose members are reached with the arrow keys — that is
-   * the whole of what the role means to a screen-reader user. Without it, tabbing
-   * through a long transcript would walk every button of every message.
-   *
-   * The roving index is re-applied from `_syncFooterVisibility`, which is the single
-   * funnel all three build paths run through (the flag-driven bar, the edit bar, and
-   * the branch picker's own visibility pass). Re-deriving it there rather than in each
-   * builder keeps the invariant true after a `setBubbleActions` rebuild.
-   *
-   * DISABLED buttons are skipped, not merely un-tabbable: while the transcript is busy
-   * retry and edit are disabled, and a toolbar whose arrows stop on a dead control
-   * reads as broken. If every button is disabled the bar keeps one tab stop anyway, so
-   * focus sitting there when the turn ends is not thrown to the top of the page.
-   */
-  private _rovingButtons(): HTMLButtonElement[] {
-    if (!this._actionBarEl) return [];
-    return [...this._actionBarEl.querySelectorAll<HTMLButtonElement>('button')];
+  /** The frame goes, or the message left the page. */
+  private _releaseBar(): void {
+    if (this._copied) clearTimeout(this._copied);
+    this._copied = null;
+    this._bar?.destroy();
+    this._bar = null;
   }
-
-  private _setRovingIndex(): void {
-    const buttons = this._rovingButtons();
-    if (!buttons.length) return;
-    const usable = buttons.filter((b) => !b.disabled && !b.hidden);
-    const current = usable.find((b) => b.tabIndex === 0);
-    const stop = current ?? usable[0] ?? buttons[0];
-    for (const button of buttons) button.tabIndex = button === stop ? 0 : -1;
-  }
-
-  /**
-   * Left/Right walk the bar, Home/End jump to its ends, and both wrap.
-   *
-   * Arrow keys follow the READING direction, per the ARIA practices: in an RTL
-   * transcript Left is "next". `dir` is resolved from the nearest ancestor that sets
-   * it — the viewport writes it from `locale.direction` — because a bubble has none of
-   * its own and `getComputedStyle` is not something jsdom can answer.
-   */
-  private _onActionBarKeydown = (e: Event): void => {
-    const event = e as KeyboardEvent;
-    const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
-    if (!keys.includes(event.key)) return;
-    const buttons = this._rovingButtons().filter((b) => !b.disabled && !b.hidden);
-    if (buttons.length === 0) return;
-    const active = document.activeElement as HTMLElement | null;
-    const from = buttons.findIndex((b) => b === active);
-    if (from === -1 && event.key !== 'Home' && event.key !== 'End') return;
-    const rtl = (this.closest('[dir]')?.getAttribute('dir') ?? document.documentElement.dir) === 'rtl';
-    const forward = rtl ? 'ArrowLeft' : 'ArrowRight';
-    let next: number;
-    if (event.key === 'Home') next = 0;
-    else if (event.key === 'End') next = buttons.length - 1;
-    else if (event.key === forward) next = (from + 1) % buttons.length;
-    else next = (from - 1 + buttons.length) % buttons.length;
-    event.preventDefault();
-    for (const button of this._rovingButtons()) button.tabIndex = button === buttons[next] ? 0 : -1;
-    buttons[next]?.focus();
-  };
 
   /**
    * An empty action bar is not a bar: with every action off it would be a
@@ -2839,8 +2869,6 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
    * something to show.
    */
   private _syncFooterVisibility(): void {
-    if (this._actionBarEl) this._actionBarEl.hidden = this._actionBarEl.children.length === 0;
-    this._setRovingIndex();
     if (!this._footerEl) return;
     const barEmpty = !this._actionBarEl || this._actionBarEl.hidden;
     const pickerHidden = !this._branchPickerEl || this._branchPickerEl.hidden;
@@ -2852,114 +2880,15 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     this.querySelector('.aparte-message')?.toggleAttribute('data-branches', !pickerHidden);
   }
 
-  /**
-   * The actions the app registered for this bubble's role, on their side of the built-ins:
-   * `position: 'start'` before them, the rest after, each side in `order`.
-   */
-  private _appendCustomActions(): void {
-    if (!this._actionBarEl) return;
-    const locale = this._cfg.getLocale() as Record<string, unknown>;
-    const start: HTMLButtonElement[] = [];
-    for (const a of this._cfg.getActions('bubble')) {
-      const roles = a.bubble?.roles ?? ['user', 'assistant'];
-      if (!roles.includes(this._role)) continue;
-      const authorTypes = a.bubble?.authorTypes;
-      if (authorTypes && !authorTypes.includes(this._authorType())) continue;
-      // A key of the locale when it has one, so the words follow the chat's language.
-      const word = Object.hasOwn(locale, a.label) ? locale[a.label] : undefined;
-      const label = typeof word === 'string' ? word : a.label;
-      // Icon: raw inline SVG/HTML, else an icon-provider key (trusted output).
-      const icon = a.display === 'label' || !a.icon
-        ? ''
-        : a.icon.startsWith('<') ? a.icon : (this._cfg.getIcon(a.icon) ?? a.iconFallback ?? '');
-      // A button with no icon to draw writes its label rather than stay an empty box.
-      const written = a.display === 'label' || a.display === 'both' || icon === '';
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'aparte-btn aparte-btn--sm aparte-action-btn aparte-action-custom';
-      if (!written) btn.classList.add('aparte-btn--icon');
-      btn.dataset['action'] = `custom:${a.id}`;
-      btn.innerHTML = icon;
-      if (written) {
-        // The text is its name: no aria-label or tooltip saying it twice. A text node, so a
-        // consumer's string cannot inject markup.
-        btn.append(label);
-      } else {
-        btn.setAttribute('aria-label', label);
-        btn.setAttribute('title', label);
-      }
-      if (a.position === 'start') start.push(btn);
-      else this._actionBarEl.appendChild(btn);
-    }
-    this._actionBarEl.prepend(...start);
-  }
-
-  /** Build the `<button>` HTML for a single named action (shared by flag + per-role rendering). */
-  private _actionButtonHtml(
-    action: string,
-    icons: ReturnType<AparteConfig['getIconProvider']>,
-    locale: ReturnType<AparteConfig['getLocale']>,
-  ): string {
-    switch (action) {
-      case 'copy': {
-        const l = locale.copy ?? 'Copy';
-        return `<button type="button" class="aparte-btn aparte-btn--icon aparte-btn--sm aparte-action-btn aparte-action-copy" data-action="copy" aria-label="${escapeAttr(l)}" title="${escapeAttr(l)}">${icons.copy()}</button>`;
-      }
-      case 'edit': {
-        const l = locale.edit ?? 'Edit message';
-        return `<button type="button" class="aparte-btn aparte-btn--icon aparte-btn--sm aparte-action-btn aparte-action-edit" data-action="edit" aria-label="${escapeAttr(l)}" title="${escapeAttr(l)}">${icons.edit()}</button>`;
-      }
-      case 'retry': {
-        const l = locale.retry ?? 'Retry';
-        return `<button type="button" class="aparte-btn aparte-btn--icon aparte-btn--sm aparte-action-btn aparte-action-retry" data-action="retry" aria-label="${escapeAttr(l)}" title="${escapeAttr(l)}">${icons.retry()}</button>`;
-      }
-      case 'thumbUp': {
-        const l = locale.feedbackPositive ?? 'Good response';
-        return `<button type="button" class="aparte-btn aparte-btn--icon aparte-btn--sm aparte-action-btn aparte-action-feedback-pos" data-action="feedback-positive" aria-label="${escapeAttr(l)}" title="${escapeAttr(l)}">${icons.thumbUp()}</button>`;
-      }
-      case 'thumbDown': {
-        const l = locale.feedbackNegative ?? 'Bad response';
-        return `<button type="button" class="aparte-btn aparte-btn--icon aparte-btn--sm aparte-action-btn aparte-action-feedback-neg" data-action="feedback-negative" aria-label="${escapeAttr(l)}" title="${escapeAttr(l)}">${icons.thumbDown()}</button>`;
-      }
-      case 'info': {
-        // Only when there are numbers to show: a details button over nothing is a
-        // dead button. The popover itself is the app's (see `aparte-message-info`).
-        if (!this._usage) return '';
-        const l = locale.messageInfo ?? 'Details';
-        return `<button type="button" class="aparte-btn aparte-btn--icon aparte-btn--sm aparte-action-btn aparte-action-info" data-action="info" aria-label="${escapeAttr(l)}" title="${escapeAttr(l)}">${this._cfg.getIcon('info')}</button>`;
-      }
-      default:
-        return '';
-    }
-  }
-
-  /** Render the edit-mode action bar: ✓ save (green) + ✗ cancel (red). */
-  private _renderEditActions(): void {
-    if (!this._actionBarEl) return;
-    const locale = this._cfg.getLocale();
-    const saveLabel = locale.editConfirm ?? 'Save';
-    const cancelLabel = locale.editCancel ?? 'Cancel';
-    this._actionBarEl.innerHTML =
-      `<button type="button" class="aparte-btn aparte-btn--icon aparte-btn--sm aparte-btn--success aparte-action-btn aparte-action-edit-save" data-action="edit-save" ` +
-      `aria-label="${escapeAttr(saveLabel)}" title="${escapeAttr(saveLabel)}">${this._cfg.getIcon('check')}</button>` +
-      `<button type="button" class="aparte-btn aparte-btn--icon aparte-btn--sm aparte-btn--danger aparte-action-btn aparte-action-edit-cancel" data-action="edit-cancel" ` +
-      `aria-label="${escapeAttr(cancelLabel)}" title="${escapeAttr(cancelLabel)}">${this._cfg.getIcon('close')}</button>`;
-    this._actionBarEl.querySelectorAll('.aparte-action-btn').forEach(btn => {
-      btn.addEventListener('click', (e) => this._handleActionClick(e as MouseEvent));
-    });
-    // Save/cancel must show even when every action flag is off.
-    this._syncFooterVisibility();
-  }
-
-  private _handleActionClick(e: MouseEvent): void {
-    const btn = (e.currentTarget as HTMLElement);
-    const action = btn.dataset['action'];
+  /** The click an action came from, for an app's `onClick(event)`: a component's action has none. */
+  private _barClick: Event | null = null;
+  private _onAct = (action: string): void => {
     // Read dynamically — attribute may not be set yet at render time
     const messageId = this.getAttribute('message-id');
 
     // Custom actions (aparteGlobalConfig.registerAction) emit a generic aparte-action
     // event carrying the action id — same DOM-event contract as retry/feedback.
-    if (action?.startsWith('custom:') && messageId) {
+    if (action.startsWith('custom:') && messageId) {
       const actionId = action.slice('custom:'.length);
       const detail: AparteActionEventDetail = {
         actionId,
@@ -2969,28 +2898,17 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
         targetId: this._resolveTargetId(),
       };
       dispatchChatEvent(this, 'aparte-action', detail);
-      this._cfg.getActions('bubble').find(x => x.id === actionId)?.onClick?.(e);
+      this._cfg.getActions('bubble').find(x => x.id === actionId)?.onClick?.(this._barClick ?? new Event('aparte-action'), this._actionContext(action));
       return;
     }
 
     switch (action) {
       case 'copy': {
-        const text = this._copyableText();
-        const icons = this._cfg.getIconProvider();
-        const locale = this._cfg.getLocale();
-        copyText(text).then(() => {
-          btn.innerHTML = icons.check();
-          btn.setAttribute('data-copied', '');
-          const copiedLabel = locale.copied ?? locale.copy ?? 'Copied';
-          btn.setAttribute('title', copiedLabel);
-          btn.setAttribute('aria-label', copiedLabel);
-          setTimeout(() => {
-            btn.removeAttribute('data-copied');
-            btn.innerHTML = icons.copy();
-            const copyLabel = locale.copy ?? 'Copy';
-            btn.setAttribute('title', copyLabel);
-            btn.setAttribute('aria-label', copyLabel);
-          }, 2000);
+        copyText(this._copyableText()).then(() => {
+          if (!this._bar) return;
+          if (this._copied) clearTimeout(this._copied);
+          this._copied = setTimeout(() => { this._copied = null; this._updateActionBar(); }, 2000);
+          this._updateActionBar();
         }).catch(() => {
           console.warn('[aparte] Clipboard write failed');
         });
@@ -3007,7 +2925,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
         break;
       }
       case 'edit': {
-        this._enterEditMode();
+        this._enterEditMode(action);
         break;
       }
       case 'edit-save': {
@@ -3022,7 +2940,8 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
       case 'feedback-negative': {
         if (!messageId) break;
         const value: AparteFeedbackEventDetail['value'] = action === 'feedback-positive' ? 'positive' : 'negative';
-        btn.setAttribute('data-submitted', '');
+        this._feedback = value;
+        this._updateActionBar();
         const detail: AparteFeedbackEventDetail = { messageId, value };
         dispatchChatEvent(this, 'aparte-feedback', detail);
         if (value === 'negative') this._askFeedbackReason(messageId);
@@ -3039,7 +2958,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
         break;
       }
     }
-  }
+  };
 
   /**
    * Opens the inline editor, as the bar's edit button does, and only where that button is
@@ -3071,16 +2990,9 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
    * `Enter` (Shift+Enter = newline) surfaces as `aparte-composer-submit`, which we
    * treat as save; `Esc` cancels.
    */
-  private _enterEditMode(): void {
+  private _enterEditMode(from?: string): void {
     if (this._editing || !this._contentEl) return;
-    // Read the opener BEFORE the action bar is rebuilt — after it, the button is gone.
-    // Nothing is remembered when the focus is outside this bubble: pulling it back from
-    // wherever the reader actually is would be theft, not a restore.
-    const opener = document.activeElement;
-    this._editReturnAction =
-      opener instanceof HTMLElement && this.contains(opener)
-        ? (opener.getAttribute('data-action') ?? 'edit')
-        : null;
+    this._editReturnAction = from ?? (this.contains(document.activeElement) ? 'edit' : null);
     this._editing = true;
     this.querySelector('.aparte-message')?.setAttribute('data-editing', '');
 
@@ -3123,6 +3035,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     const original = this._content;
     // Read before the editor goes: only a focus that was in it is handed back.
     const focusWasHere = this.contains(document.activeElement);
+    const focusIsNowhere = document.activeElement === document.body;
     const returnToElement = this._editReturnTo;
     this._editReturnTo = null;
 
@@ -3136,31 +3049,14 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     this._redrawIfStale();
     this._updateActionBar();
 
-    // Both exits destroy the focused element — the editor is removed and the bar is
-    // rebuilt — so without this the keyboard lands on `<body>` and the next Tab
-    // restarts at the top of the page. Matched by attribute rather than by selector:
-    // a custom action's id (`custom:…`) is a consumer string.
+    // The editor held the focus and is gone: back to the action it was opened from, or to the
+    // row's first usable one when that one is off or was taken away meanwhile.
     const returnTo = this._editReturnAction;
     this._editReturnAction = null;
-    if (returnTo && this._actionBarEl) {
-      const back = Array.from(this._actionBarEl.querySelectorAll<HTMLButtonElement>('[data-action]'))
-        .find((btn) => btn.getAttribute('data-action') === returnTo);
-      // The remembered action can come back DISABLED (the reader sent from the composer
-      // mid-edit, so the transcript is busy) or gone (it was turned off while editing).
-      // `focus()` on a disabled button is a no-op, which drops the reader on `<body>` —
-      // the very bug this restore exists for, silently. So fall back to the bar's first
-      // enabled button.
-      const target = back && !back.disabled
-        ? back
-        : this._actionBarEl.querySelector<HTMLButtonElement>('button:not([disabled], [hidden])');
-      // The bar is one tab stop that the arrows move (`_onActionBarKeydown`), and
-      // `_updateActionBar` just parked it on the first button. Focusing without moving
-      // the stop leaves the reader on a `tabindex="-1"` member of a `role="toolbar"`:
-      // Shift+Tab out and Tab back returns them to copy, not to where they were.
-      if (target) {
-        for (const button of this._rovingButtons()) button.tabIndex = button === target ? 0 : -1;
-        target.focus();
-      }
+    if (returnTo && this._bar && (focusWasHere || focusIsNowhere)) {
+      const usable = this._barItems().filter((e) => !e.disabled);
+      const back = usable.find((e) => e.id === returnTo) ?? usable[0];
+      if (back) this._bar.focus(back.id);
     } else if (focusWasHere && returnToElement?.isConnected) {
       // Opened from outside (↑ in the composer): the reader goes back where they came from.
       returnToElement.focus();

@@ -16,6 +16,13 @@
  * by esbuild from the published files. `apps/docs/src/data/scenario-budget.json` holds each ceiling,
  * in bytes, for what loads before anything is drawn.
  *
+ * And, until 2.0 is out, THE ROLES: what the contract a UI kit is written against costs a chat that
+ * has no kit: the same chat, without aparté's own look. Twice: `alone`, the chat without the list of
+ * conversations, and `whole`, everything the root brings, where the list asks for a menu, a question
+ * and a field. Then what a kit that mounts one component adds (`mounted`). `kit-budget.json` holds
+ * what each weighed `before` the roles, and what it may take. A pull request about something else
+ * moves both `before` by its own delta, up or down.
+ *
  * Raising a ceiling is a decision, made in the pull request that needs it and visible in its
  * diff: rewrite the file with `--write`, which sets every ceiling to the measured size plus the
  * headroom below, and say in the PR why the package grew. A scenario's ceiling is written by hand,
@@ -40,6 +47,7 @@ import { publishable } from './publishable.mjs';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const BUDGET = join(root, 'apps/docs/src/data/size-budget.json');
 const SCENARIO_BUDGET = join(root, 'apps/docs/src/data/scenario-budget.json');
+const KIT_BUDGET = join(root, 'apps/docs/src/data/kit-budget.json');
 /** What `--write` adds above the measured size: room for a fix, not for a feature. */
 const HEADROOM = 0.05;
 const KB = 1024;
@@ -88,13 +96,59 @@ console.log(logic);`,
 console.log(escapeHtml('<b>'));`,
 };
 
+/** The chat without aparté's look: the root sets no kit, and the browser's elements are drawn. */
+const WITHOUT_OUR_KIT = {
+    name: 'without-our-kit',
+    setup(build) {
+        build.onLoad({ filter: /[\\/]roles[\\/]aparte-kit\.js$/ }, () => ({ contents: 'export const aparteKit = null;', loader: 'js' }));
+    },
+};
+/** The chat without the list of conversations, which most widgets do not show. */
+const WITHOUT_THE_LIST = {
+    name: 'without-the-list',
+    setup(build) {
+        build.onLoad({ filter: /[\\/]conversation-list[\\/]aparte-conversation-list\.js$/ }, () => ({
+            contents: 'export class AparteConversationList {} export function defineConversationList() {}', loader: 'js',
+        }));
+    },
+};
+const ONE_COMPONENT = `
+import { defineKit } from '@aparte/core/kit';
+aparteGlobalConfig.setKit(defineKit({ contract: 1, name: 'one', roles: { button: (box, props, slot) => {
+    const el = box.appendChild(document.createElement('button'));
+    const draw = (next) => { el.textContent = next.label; el.onclick = next.onAct; slot.ready(); };
+    draw(props);
+    return { update: draw, destroy: () => el.remove() };
+} } }));`;
+
+/** Core's files for the roles that a chat loads, the heaviest first. */
+const roleFiles = (inputs) => Object.entries(inputs)
+    .filter(([file, { bytes }]) => bytes > 0 && /core\/dist\/(roles|kit)\b/.test(file))
+    .sort((a, b) => b[1].bytes - a[1].bytes)
+    .map(([file, { bytes }]) => `${file.replace(/^.*core\/dist\//, '')} ${bytes}`);
+
+/** What the roles add to a chat, and which of their files it loads. */
+export async function rolesWeight() {
+    const [alone, whole, mounted] = await Promise.all([
+        scenarioWeight(SCENARIOS.chat, [WITHOUT_OUR_KIT, WITHOUT_THE_LIST]),
+        scenarioWeight(SCENARIOS.chat, [WITHOUT_OUR_KIT]),
+        scenarioWeight(SCENARIOS.chat + ONE_COMPONENT, [WITHOUT_OUR_KIT, WITHOUT_THE_LIST]),
+    ]);
+    return {
+        alone: { bytes: alone.first, files: roleFiles(alone.inputs) },
+        whole: { bytes: whole.first, files: roleFiles(whole.inputs) },
+        mounted: { bytes: mounted.first, files: roleFiles(mounted.inputs) },
+    };
+}
+
 /**
  * What an app made of `source` downloads, in gzip bytes: `first`, before anything is drawn (the
- * entry and every chunk it imports statically), and `later`, what an `import()` brings.
+ * entry and every chunk it imports statically), and `later`, what an `import()` brings. `inputs`: the
+ * files the first part is made of, with the bytes each takes in it, minified.
  */
-export async function scenarioWeight(source) {
+export async function scenarioWeight(source, plugins = []) {
     const result = await bundlePublished(source, {
-        minify: true, platform: 'browser', splitting: true, define: { 'process.env.NODE_ENV': '"production"' },
+        minify: true, platform: 'browser', splitting: true, define: { 'process.env.NODE_ENV': '"production"' }, plugins,
     });
     const { outputs } = result.metafile;
     const first = new Set();
@@ -111,6 +165,7 @@ export async function scenarioWeight(source) {
     return {
         first: together(written.filter((file) => first.has(file.key)).map((file) => file.contents)),
         later: together(written.filter((file) => !first.has(file.key)).map((file) => file.contents)),
+        inputs: Object.assign({}, ...[...first].map((key) => Object.fromEntries(Object.entries(outputs[key].inputs).map(([file, { bytesInOutput }]) => [file, { bytes: bytesInOutput }])))),
     };
 }
 
@@ -173,6 +228,21 @@ async function main() {
         if (!scenarios[name]) problems.push(`scenario-budget.json holds \`${name}\`, which nothing measures any more: remove it.`);
     }
 
+    const kit = JSON.parse(readFileSync(KIT_BUDGET, 'utf8'));
+    const roles = await rolesWeight();
+    const cost = {
+        alone: roles.alone.bytes - kit.before.alone,
+        whole: roles.whole.bytes - kit.before.whole,
+        mounted: roles.mounted.bytes - roles.alone.bytes,
+    };
+    for (const [name, what] of Object.entries({
+        alone: 'the roles cost a chat without a kit nor a list of conversations',
+        whole: 'the roles cost a chat without a kit, its list included',
+        mounted: 'a kit that mounts one component costs',
+    })) {
+        if (cost[name] > kit.ceiling[name]) problems.push(`${what} ${cost[name]} bytes gzip, over the ${kit.ceiling[name]} of kit-budget.json. Its files, in bytes: ${roles[name].files.join(', ')}.`);
+    }
+
     if (problems.length) {
         console.error(`[size-budget] ${problems.length} problem(s):\n  - ${problems.join('\n  - ')}`);
         console.error('  A ceiling rises on purpose: `node scripts/check-size-budget.mjs --write`, and the PR says why the package grew.');
@@ -183,6 +253,7 @@ async function main() {
     const total = Object.values(measured).reduce((sum, size) => sum + size.js + size.css, 0);
     console.log(`[size-budget] OK: ${Object.keys(measured).length} packages within their ceilings; @aparte/core ${kb(core.js)} JS + ${kb(core.css)} CSS gzip, all packages ${kb(total)}.`);
     console.log(`[size-budget] to draw: ${Object.entries(scenarios).map(([name, { first, later }]) => `${name} ${kb(first)}${later ? ` (then ${kb(later)})` : ''}`).join(', ')}.`);
+    console.log(`[size-budget] the roles: ${kb(cost.alone)} in a chat without a kit, ${kb(cost.whole)} with the list of conversations, ${kb(cost.mounted)} more for a kit that mounts components.`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();

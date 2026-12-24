@@ -194,7 +194,7 @@ test('a conversation can be deleted from its row menu', async ({ page }) => {
     const row = page.locator(`${LIST} [data-conv-id="c-weather"]`);
     await row.locator('.aparte-conv-item__more').click();
     await page.locator('[role="menu"] [data-menu-action="delete"]').click();
-    await page.locator('[data-menu-action="confirm-delete"]').click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
 
     await expect(row).toHaveCount(0);
     await expect(rows).toHaveCount(9);
@@ -253,7 +253,7 @@ test('Shift+F10 on a row opens its menu there, and Escape gives the focus back t
 
     await title.focus();
     await page.keyboard.press('Shift+F10');
-    const menu = row.locator('[role="menu"]');
+    const menu = page.locator(LIST).locator('[role="menu"]').filter({ visible: true });
     await expect(menu).toBeVisible();
     await expect(menu.locator('[data-menu-action="rename"]')).toBeFocused();
     // Against the row it was asked about (under it, or over it near the bottom of the
@@ -264,7 +264,7 @@ test('Shift+F10 on a row opens its menu there, and Escape gives the focus back t
     expect(gapY, 'against the row').toBeLessThan(16);
     expect(Math.abs(menuBox.x - rowBox.x), 'at its start edge').toBeLessThan(16);
     await page.keyboard.press('Escape');
-    await expect(row.locator('[role="menu"]')).toHaveCount(0);
+    await expect(menu).toHaveCount(0);
     await expect(title).toBeFocused();
 
     // A right click opens the same menu at the pointer; the browser's own stays away.

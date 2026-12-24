@@ -37,8 +37,12 @@ export type Placed = Node & { [ORIGIN]?: Element };
 export function upOf(node: Node): Node | null {
     return (node as Placed)[ORIGIN] ?? node.parentNode ?? (node as ShadowRoot).host ?? null;
 }
-/** On the page, or in a content that will be. */
+/**
+ * On the page, or in a content that will be. Asked a moment after an element left: the page itself
+ * may be gone by then (a test runner takes it down between two files), with nothing left to clean.
+ */
 export function belongs(node: Node): boolean {
+    if (typeof document === 'undefined') return true;
     for (let at: Node | null = node; at; at = upOf(at)) if (at.nodeType === Node.DOCUMENT_NODE) return true;
     return false;
 }

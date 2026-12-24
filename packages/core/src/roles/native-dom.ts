@@ -8,7 +8,12 @@ export interface Draw {
     readonly rtl: boolean;
     icon(name: string): string;
 }
-export interface View<P> { update(props: P): void; destroy(): void }
+export interface View<P> {
+    update(props: P): void;
+    destroy(): void;
+    /** What is open now and is not in the box. */
+    readonly layer?: HTMLElement | null;
+}
 
 /** The classes of one part: the kit's when it has this role, core's `aparte-n-*` when nobody does. */
 export function wear(draw: Draw, role: Role, part: string, own: string, props?: unknown, box?: HTMLElement): string {

@@ -482,7 +482,7 @@ const skipFirefox = !process.env.CI && process.env.E2E_NO_FIREFOX === '1';
 // What a UI kit must do (`e2e/kit/`), and which of the spec's titles each kit app runs: the
 // prefix is the kit. A kit of yours is `[app]`. The faults prove the suite, so one engine is
 // enough for them.
-const KIT_SUITE: RegExp[] = [/[\\/]kit-conformance\.spec\.ts$/];
+const KIT_SUITE: RegExp[] = [/[\\/]kit-(conformance|gestures)\.spec\.ts$/];
 const KIT_APPS: Record<KitApp, { chromium: RegExp; others: RegExp }> = {
     'kit-vanilla': { chromium: /\[(native|aparte|vanilla|mixed|fault)\] /, others: /\[(native|aparte|vanilla|mixed)\] / },
 };

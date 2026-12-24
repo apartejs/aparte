@@ -16,6 +16,7 @@ const mount = (role: 'user' | 'assistant' = 'user'): HTMLElement => {
     const bubble = document.createElement('aparte-chat-bubble');
     bubble.setAttribute('data-role', role);
     bubble.setAttribute('message-id', 'm1');
+    bubble.setAttribute('content', 'Some words');
     document.body.appendChild(bubble);
     return bubble;
 };

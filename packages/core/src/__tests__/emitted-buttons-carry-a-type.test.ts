@@ -60,7 +60,7 @@ for (const file of files) {
 describe('every button core emits is type="button"', () => {
     it('read the corpus: the sites are there', () => {
         expect(files.length).toBeGreaterThan(50);
-        expect(tags, 'fewer <button> templates than core is known to emit').toBeGreaterThanOrEqual(20);
+        expect(tags, 'fewer <button> templates than core is known to emit').toBeGreaterThanOrEqual(9);
         expect(created, 'fewer createElement("button") sites than core is known to have').toBeGreaterThanOrEqual(5);
     });
 
