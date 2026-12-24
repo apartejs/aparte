@@ -11,10 +11,11 @@ const DEFINES_ITS_OWN = [
     'drawer-a11y.test.ts',
     'chat-events.test.ts',
     'the-root-defines-every-element.test.ts',
+    'the-elements-entry-defines-nothing.test.ts',
 ];
 
 const file = expect.getState().testPath ?? '';
 if (typeof HTMLElement !== 'undefined' && !DEFINES_ITS_OWN.some((name) => file.endsWith(`/${name}`))) {
-    const { defineAll } = await import('./src/elements.js');
+    const { defineAll } = await import('./src/define-all.js');
     defineAll();
 }

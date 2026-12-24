@@ -22,6 +22,8 @@
  * sibling pins the DOM-less branch (a silent no-op); the two together are the contract.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 afterEach(() => {
     vi.restoreAllMocks();
@@ -57,5 +59,20 @@ describe('index.node — registerAllComponents with a DOM present', () => {
         const before = customElements.get('aparte-chat');
         mod.registerAllComponents();
         expect(customElements.get('aparte-chat')).toBe(before);
+    });
+});
+
+describe('the entry the docs alias a test runner to', () => {
+    it("is one where a list of conversations draws its rows", async () => {
+        const { exports } = JSON.parse(readFileSync(resolve(__dirname, '../../package.json'), 'utf8')) as { exports: Record<string, Record<string, string>> };
+        const named = exports['./browser']!['@aparte-workspace/source']!.replace('./src/', '../');
+        await import(/* @vite-ignore */ named);
+        const list = document.createElement('aparte-conversation-list') as HTMLElement & { conversations: { id: string; title: string }[] };
+        list.conversations = [{ id: 'a', title: 'Lisbon' }, { id: 'b', title: 'Porto' }];
+        document.body.append(list);
+        await Promise.resolve();
+        expect(list.textContent).toContain('Lisbon');
+        expect(list.textContent).toContain('Porto');
+        list.remove();
     });
 });

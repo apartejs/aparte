@@ -105,6 +105,34 @@ without `CUSTOM_ELEMENTS_SCHEMA`, inputs take a `boolean`, and outputs emit the 
 `<aparte-chat>` has none: `AparteChatComponent` is that tag. Each
 [component page](/components/) shows its element in the four frameworks.
 
+## Define one element, and no other
+
+```ts
+import { defineLauncher } from '@aparte/core/elements';
+import '@aparte/core/styles.css';
+
+defineLauncher();   // <aparte-launcher> now works on this page
+```
+
+`import '@aparte/core'` defines every element as it loads. `@aparte/core/elements` defines none: it
+exports each class (`AparteLauncher`) with the function that defines its tag, and your bundler keeps
+the ones you name. Take it on a page that shows one element without a chat. Calling a function twice
+is fine, and a tag something else has defined is left alone.
+
+| Function | Defines |
+| --- | --- |
+| `defineChatElements()` | the fourteen a chat is made of |
+| `defineAllElements()` | those fourteen, and the seven that go around a chat |
+| `defineChat()`, `defineChatViewport()`, `defineChatBubble()`, `defineChatStatus()`, `defineIcon()`, `defineElicitation()` | `<aparte-chat>` and what it holds: the transcript, a message, the waiting line, an icon, the question panel |
+| `defineComposer()`, `defineComposerInput()`, `defineComposerSend()`, `defineComposerCancel()`, `defineComposerAttachments()`, `defineComposerAddAttachment()`, `defineComposerAction()`, `defineComposerToolbar()` | the composer and its seven parts |
+| `defineConversationList()`, `defineSuggestions()`, `defineContext()`, `defineScrollRail()`, `defineSidebar()`, `defineSplit()`, `defineLauncher()` | one element each, around the chat |
+
+An element taken this way draws its buttons and menus with the browser's own, in the chat's colours:
+aparté's look comes with `@aparte/core`, and [a kit of yours](/guides/your-own-kit/) can take its
+place. On a server the same functions exist and do nothing.
+
+`@aparte/core/all` is `@aparte/core` with every element defined, under a name that says so.
+
 ## Presence attributes
 
 ```ts

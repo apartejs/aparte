@@ -1,12 +1,14 @@
 /**
- * The one place that defines core's elements. A class file defines nothing on import, so a
- * bundler may drop the ones an app does not name; the root calls this, and is the only module
- * `package.json` lists as having an effect.
+ * `@aparte/core/elements`: each element's class, and the function that defines its tag.
+ *
+ * Importing this file defines nothing, so a bundler keeps the elements an app names and drops the
+ * others. The root defines them all, by `define-all.ts`; a page that shows one takes it from here.
+ * A server and React Native resolve `elements.node.ts`, where the same functions do nothing.
+ *
+ * @packageDocumentation
  */
-import { defineOption } from './primitives/select/aparte-option.js';
-import { defineOptgroup } from './primitives/select/aparte-optgroup.js';
-import { defineSelect } from './primitives/select/aparte-select.js';
-import { defineProgressSpinner } from './primitives/progress-spinner/aparte-progress-spinner.js';
+import './types/event-map.js';
+import './types/element-map.js';
 import { defineIcon } from './primitives/icon/aparte-icon.js';
 import { defineElicitation } from './components/elicitation/aparte-elicitation.js';
 import { defineChat } from './components/chat/aparte-chat.js';
@@ -29,16 +31,36 @@ import { defineSidebar } from './components/sidebar/aparte-sidebar.js';
 import { defineSplit } from './components/split/aparte-split.js';
 import { defineLauncher } from './components/launcher/aparte-launcher.js';
 
+export { AparteIcon, defineIcon } from './primitives/icon/aparte-icon.js';
+export { AparteElicitation, defineElicitation } from './components/elicitation/aparte-elicitation.js';
+export { AparteChat, defineChat } from './components/chat/aparte-chat.js';
+export { AparteChatBubble, defineChatBubble } from './components/bubble/aparte-chat-bubble.js';
+export { AparteChatStatus, defineChatStatus } from './components/status/aparte-chat-status.js';
+export { AparteChatViewport, defineChatViewport } from './components/viewport/aparte-chat-viewport.js';
+export { AparteComposer, defineComposer } from './components/composer/aparte-composer.js';
+export { AparteComposerInput, defineComposerInput } from './components/composer/aparte-composer-input.js';
+export { AparteComposerSend, defineComposerSend } from './components/composer/aparte-composer-send.js';
+export { AparteComposerCancel, defineComposerCancel } from './components/composer/aparte-composer-cancel.js';
+export { AparteComposerAttachments, defineComposerAttachments } from './components/composer/aparte-composer-attachments.js';
+export { AparteComposerAddAttachment, defineComposerAddAttachment } from './components/composer/aparte-composer-add-attachment.js';
+export { AparteComposerAction, defineComposerAction } from './components/composer/aparte-composer-action.js';
+export { AparteComposerToolbar, defineComposerToolbar } from './components/composer/aparte-composer-toolbar.js';
+export { AparteConversationList, defineConversationList } from './components/conversation-list/aparte-conversation-list.js';
+export { AparteSuggestions, defineSuggestions } from './components/suggestions/aparte-suggestions.js';
+export { AparteContext, defineContext } from './components/context/aparte-context.js';
+export { AparteScrollRail, defineScrollRail } from './components/scroll-rail/aparte-scroll-rail.js';
+export { AparteSidebar, defineSidebar } from './components/sidebar/aparte-sidebar.js';
+export { AparteSplit, defineSplit } from './components/split/aparte-split.js';
+export { AparteLauncher, defineLauncher } from './components/launcher/aparte-launcher.js';
+
 /**
- * Define every element, leaving a tag that is already taken alone. The order is the one a page
- * has always seen: defining a tag upgrades what the page already holds, so a select finds its
- * options upgraded, and a chat its question panel.
+ * Define the fourteen elements a chat is made of. A tag that is already taken is left alone, so
+ * calling it twice, or beside another copy of core, is fine.
+ *
+ * The order is the one a page has always seen: defining a tag upgrades what the page already
+ * holds, so a chat finds its icons and its question panel upgraded.
  */
-export function defineAll(): void {
-    defineOption();
-    defineOptgroup();
-    defineSelect();
-    defineProgressSpinner();
+export function defineChatElements(): void {
     defineIcon();
     defineElicitation();
     defineChat();
@@ -53,6 +75,11 @@ export function defineAll(): void {
     defineComposerAddAttachment();
     defineComposerAction();
     defineComposerToolbar();
+}
+
+/** Define every element of core: a chat's, and what goes around it. */
+export function defineAllElements(): void {
+    defineChatElements();
     defineConversationList();
     defineSuggestions();
     defineContext();

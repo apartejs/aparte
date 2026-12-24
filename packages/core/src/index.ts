@@ -607,8 +607,8 @@ export { installDialogTriggersOnce };
 export { deferHydrationOf, releaseDeferredHydration } from './interop/defer-hydration.js';
 // A picture the image policy held loads on a plain click on its link, installed the same way.
 import { installImageHoldsOnce } from './interop/image-holds.js';
-// Every element, defined here and nowhere else: see `elements.ts`.
-import { defineAll } from './elements.js';
+// Every element, defined here and nowhere else: see `define-all.ts`.
+import { defineAll } from './define-all.js';
 defineAll();
 if (typeof document !== 'undefined') {
     installDialogTriggersOnce();
