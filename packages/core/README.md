@@ -80,6 +80,12 @@ branches, the saved conversations, the parser and the transports, compiled witho
 Import it by that name where nothing is drawn by aparté, a worker included
 ([an example](https://apartejs.dev/guides/bring-your-own-loop/#without-a-page)).
 
+`@aparte/core/elements` defines nothing by itself: it exports the class of an element with the
+function that defines its tag, for a page that shows one element without a chat. `defineLauncher()`
+from there bundles the launcher alone
+([the list, and what changes](https://apartejs.dev/frameworks/elements/#define-one-element-and-no-other)).
+`@aparte/core/all` is this package with every element defined, as `@aparte/core` itself does today.
+
 ## What's in it
 
 - **`<aparte-chat>`** — a drop-in shell (viewport + composer), or compose the primitives

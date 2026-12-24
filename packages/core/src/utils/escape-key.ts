@@ -26,6 +26,8 @@ const LAYER = 'data-aparte-layer';
 
 /** A key pressed inside `el` is first offered to `answer`. */
 export function answersEscape(el: EventTarget, answer: Answer): void {
+    // For an app that defines one element, and never called what defines a chat's.
+    listenForEscape();
     registry().answers.set(el, answer);
 }
 
@@ -78,7 +80,7 @@ function onKey(event: KeyboardEvent): void {
     }
 }
 
-/** Called by the module that defines core's elements. Once a page: a test runner may give this process several. */
+/** Called with the definition of a chat's elements. Once a page: a test runner may give this process several. */
 export function listenForEscape(): void {
     const page = registry();
     if (!hasPageEvents() || page.heard === document) return;

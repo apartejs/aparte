@@ -33,7 +33,7 @@ describe('defining the elements', () => {
 
     it('a second call defines nothing more, and leaves a tag another copy took', async () => {
         const define = vi.spyOn(customElements, 'define');
-        const { defineAll } = await import('../elements.js');
+        const { defineAll } = await import('../define-all.js');
         defineAll();
         expect(define).not.toHaveBeenCalled();
         define.mockRestore();

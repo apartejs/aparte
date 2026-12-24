@@ -39,11 +39,12 @@ async function viewport(): Promise<Viewport> {
     return vp;
 }
 
-async function setup(stored: AparteMessage[] = [], options: { saveWhileStreaming?: number | false } = {}) {
+/** `cut`: whether the browser cuts the script as it hands the store this write, which is lost. */
+async function setup(stored: AparteMessage[] = [], { cut, ...options }: { saveWhileStreaming?: number | false; cut?: () => boolean } = {}) {
     const saved: AparteConversation[] = [];
     const manager = new AparteConversationManager({
         loadAll: async () => [conv(stored)],
-        save: async (c) => { saved.push(structuredClone(c)); },
+        save: async (c) => { if (!cut?.()) saved.push(structuredClone(c)); },
         delete: async () => {},
     }, options);
     await manager.init();
@@ -136,6 +137,33 @@ describe('a reply saved while it streams', () => {
             await startTurn('Hidden');
             document.dispatchEvent(new Event('visibilitychange'));
             await vi.waitFor(() => expect(reply()?.interrupted).toBe('page'));
+        } finally {
+            Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
+            controller.unbind();
+        }
+    });
+
+    /**
+     * Firefox stops the script of a page that is going wherever it stands, and goes on with the next
+     * event. Stopped with the store's write begun (4 reloads in 48 with a store that takes 25 ms), the reply was
+     * lost: the manager already held it as saved, so the save asked by the next event found nothing new.
+     */
+    it('is saved by the next event when the browser cuts the script of the first', async () => {
+        let leaving = false;
+        const cut = (): boolean => {
+            if (!leaving) return false;
+            leaving = false;
+            document.dispatchEvent(new Event('visibilitychange'));
+            return true;
+        };
+        const { controller, startTurn, reply, replyInTree } = await setup([], { cut });
+        await startTurn('Once upon a time');
+        Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+        try {
+            leaving = true;
+            window.dispatchEvent(new Event('pagehide'));
+            expect(reply()).toMatchObject({ content: 'Once upon a time', interrupted: 'page' });
+            expect(replyInTree()).toMatchObject({ content: 'Once upon a time', interrupted: 'page' });
         } finally {
             Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
             controller.unbind();
