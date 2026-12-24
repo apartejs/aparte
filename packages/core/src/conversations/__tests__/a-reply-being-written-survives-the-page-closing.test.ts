@@ -145,7 +145,7 @@ describe('a reply saved while it streams', () => {
 
     /**
      * Firefox stops the script of a page that is going wherever it stands, and goes on with the next
-     * event. Stopped with the store's write begun (seen one reload in ten with a slow store), the reply was
+     * event. Stopped with the store's write begun (4 reloads in 48 with a store that takes 25 ms), the reply was
      * lost: the manager already held it as saved, so the save asked by the next event found nothing new.
      */
     it('is saved by the next event when the browser cuts the script of the first', async () => {

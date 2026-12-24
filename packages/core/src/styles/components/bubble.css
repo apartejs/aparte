@@ -27,7 +27,7 @@ aparte-chat-bubble {
   /* Each bubble is its own layout/paint boundary, and bubbles scrolled out
      of the viewport are skipped entirely (layout + paint) via
      content-visibility. While a message streams the user is pinned to the
-     bottom, so every bubble above the live one stops costing a paint on each
+     bottom, so the bubbles above the newest ones stop costing a paint on each
      token — that reclaimed GPU time goes back to the WebGPU decode.
      contain-intrinsic-size keeps the scrollbar stable: the `auto` keyword
      reuses a bubble's real height once it has been measured; the 320px is

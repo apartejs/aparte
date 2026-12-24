@@ -697,9 +697,10 @@ export class AparteConversationManager {
         };
         if (storedTree !== undefined) updated.tree = storedTree;
         if (retitled && !this._titleProvider) updated.title = this._autoTitle(retitled);
-        // Handed to the store, then held as written. A browser may stop the script of a page that is
-        // going between the two (Firefox does), and the save its next event asks for has to find
-        // something left to write. A store that throws is another matter: what it refused is held.
+        // Handed to the store (or queued behind its write in flight), then held as written. A browser may
+        // stop the script of a page that is going between the two (Firefox does), and the save its next
+        // event asks for has to find something left to write. A script stopped so runs no `finally`; a
+        // store that throws does, and what it refused is held.
         let written: Promise<void>;
         try { written = this._write(updated, conv); } finally { this._replace(updated); }
         await written;
