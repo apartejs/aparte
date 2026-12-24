@@ -278,11 +278,14 @@ const recounting = new Set<Element>();
  *
  * @cssprop [--aparte-message-gap=var(--aparte-space-6)] - Gap between the avatar column and the body (the viewport reuses it between messages).
  * @cssprop [--aparte-message-padding-block=var(--aparte-space-8)] - Vertical padding of one message row.
- * @cssprop [--aparte-message-padding-inline=var(--aparte-space-6)] - Horizontal padding of one message row.
+ * @cssprop [--aparte-message-padding-inline=var(--aparte-space-8)] - Horizontal padding of one message row.
  * @cssprop [--aparte-message-max-width=800px] - Width of the centred message row.
  *
+ * @cssprop [--aparte-message-user-align=flex-end] - The side of the column a person's message is on, with its files and its actions; `flex-start` puts it at the start.
+ * @cssprop [--aparte-message-user-header=none] - The row of the name and the hour above a person's message, while they have no name; `flex` shows it.
+ * @cssprop [--aparte-message-user-max-width=85%] - How wide a person's message gets before its words wrap.
  * @cssprop [--aparte-message-content-radius=var(--aparte-radius-bubble)] - Radius of the painted content box.
- * @cssprop [--aparte-message-content-padding=var(--aparte-space-5) var(--aparte-space-7)] - Padding of the user's box.
+ * @cssprop [--aparte-message-content-padding=var(--aparte-space-5) var(--aparte-space-8)] - Padding of the user's box.
  * @cssprop [--aparte-message-content-padding-assistant=0] - Padding of the assistant's box, none by default: its reply is plain prose across the column.
  * @cssprop [--aparte-message-content-bg-user=var(--aparte-surface-2)] - Background of the user box. in `theme.css` so a rebrand moves it (declare it to override).
  * @cssprop [--aparte-message-content-bg-assistant=transparent] - Background of the assistant box — transparent on purpose (AI-chat convention, not messaging).
@@ -300,8 +303,8 @@ const recounting = new Set<Element>();
  * @cssprop [--aparte-avatar-image-assistant=none] - `background-image` for the assistant avatar.
  * @cssprop [--aparte-avatar-image-size=90%] - `background-size` for both avatar images.
  *
- * @cssprop [--aparte-name-font-size=var(--aparte-font-size-md)] - Sender name in the header.
- * @cssprop [--aparte-name-color=var(--aparte-text)] - Sender name colour.
+ * @cssprop [--aparte-name-font-size=var(--aparte-font-size-sm)] - Sender name in the header.
+ * @cssprop [--aparte-name-color=var(--aparte-text-muted)] - Sender name colour.
  * @cssprop [--aparte-timestamp-font-size=var(--aparte-font-size-sm)] - Timestamp in the header.
  * @cssprop [--aparte-timestamp-color=var(--aparte-text-muted)] - Timestamp colour.
  * @cssprop [--aparte-content-font-size=var(--aparte-font-size-base)] - Body type size, applied to both the plain-content and the segments container.
@@ -315,13 +318,13 @@ const recounting = new Set<Element>();
  * @cssprop --aparte-thumb-name-scrim - Gradient behind that filename, so it stays legible over any image.
  * @cssprop [--aparte-thumb-name-padding=14px 5px 4px] - Padding of the filename overlay. On a coarse pointer, where the name is always shown, the stylesheet re-sets it to `6px 4px 3px` on `.aparte-thumb` itself, which wins over a value inherited from your theme: target `.aparte-thumb` to change it there.
  *
- * @cssprop [--aparte-action-bar-gap=var(--aparte-space-2)] - Gap between action buttons (and between the footer's two regions).
- * @cssprop [--aparte-action-bar-btn-size=var(--aparte-btn-size-sm)] - Square size of an action button (the recipe's small step); also the footer's reserved height.
+ * @cssprop [--aparte-action-bar-gap=var(--aparte-space-1)] - Gap between action buttons (and between the footer's two regions).
+ * @cssprop [--aparte-action-bar-btn-size=calc(var(--aparte-space-unit) * 14)] - Square size of an action button (the recipe's small step); also the footer's reserved height.
  * @cssprop [--aparte-action-bar-btn-color=var(--aparte-text-muted)] - Action icon colour at rest.
- * @cssprop [--aparte-action-bar-btn-hover-bg=var(--aparte-surface-2)] - Action button hover background (the branch arrows reuse it).
+ * @cssprop [--aparte-action-bar-btn-hover-bg=var(--aparte-tint-strong)] - Action button hover background (the branch arrows reuse it).
  * @cssprop [--aparte-action-bar-btn-hover-color=var(--aparte-text)] - Action icon colour on hover.
  *
- * @cssprop [--aparte-branch-picker-gap=var(--aparte-space-2)] - Gap between the arrows and the position label.
+ * @cssprop [--aparte-branch-picker-gap=0px] - Gap between the arrows and the position label.
  * @cssprop [--aparte-branch-picker-btn-color=var(--aparte-text-muted)] - Arrow colour at rest.
  * @cssprop [--aparte-branch-picker-btn-hover-color=var(--aparte-text)] - Arrow colour on hover (a disabled arrow is dimmed instead).
  * @cssprop [--aparte-branch-picker-label-size=var(--aparte-font-size-sm)] - Type size of the position label.

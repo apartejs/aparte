@@ -51,6 +51,15 @@
 .aparte-content h5, .aparte-segment-content h5, .aparte-thinking-content h5,
 .aparte-content h6, .aparte-segment-content h6, .aparte-thinking-content h6 { font-size: 1em; font-weight: var(--aparte-font-weight-semibold); margin: var(--aparte-prose-h4-margin); }
 
+:is(.aparte-content, .aparte-segment-content, .aparte-thinking-content) :is(h1, h2, h3) {
+  line-height: var(--aparte-line-height-snug);
+}
+
+/* The first and the last thing of a reply give their outer margin back: the room around the words is
+   the message's. */
+:is(.aparte-content, .aparte-segment-content, .aparte-thinking-content) > :first-child { margin-block-start: 0; }
+:is(.aparte-content, .aparte-segment-content, .aparte-thinking-content) > :last-child { margin-block-end: 0; }
+
 .aparte-content ul,
 .aparte-segment-content ul,
 .aparte-thinking-content ul {
@@ -80,7 +89,6 @@
   padding-inline-start: var(--aparte-prose-blockquote-indent);
   margin: var(--aparte-prose-blockquote-margin);
   color: var(--aparte-prose-blockquote-color, var(--aparte-text-muted));
-  font-style: italic;
 }
 
 .aparte-content strong,
@@ -106,7 +114,7 @@
   font-size: var(--aparte-code-inline-font-size);
   background: var(--aparte-prose-code-bg);
   padding: var(--aparte-prose-code-padding);
-  border-radius: var(--aparte-radius-xs);
+  border-radius: var(--aparte-radius-sm);
 }
 
 /* `:where(:not(…))` leaves out a held picture at no weight: the rule keeps one class and one
@@ -115,7 +123,8 @@
 .aparte-segment-content a:where(:not(.aparte-image-held)),
 .aparte-thinking-content a:where(:not(.aparte-image-held)) {
   color: var(--aparte-message-link, var(--aparte-primary-ink));
-  text-decoration: underline;
+  text-decoration: underline 1px color-mix(in srgb, currentColor 50%, transparent);
+  text-underline-offset: 3px;
 }
 
 /* A picture the image policy held (`config/image-policy.ts`): a link to it that wears the tag
@@ -167,8 +176,9 @@
   max-width: 100%;
   overflow-x: auto;
   border-collapse: collapse;
-  margin: var(--aparte-space-4) 0;
+  margin: var(--aparte-space-6) 0;
   font-size: var(--aparte-font-size-md);
+  font-variant-numeric: tabular-nums;
 }
 
 .aparte-content th,
@@ -177,9 +187,16 @@
 .aparte-content td,
 .aparte-segment-content td,
 .aparte-thinking-content td {
-  border: var(--aparte-border-width) solid var(--aparte-border);
-  padding: var(--aparte-space-2) var(--aparte-space-4);
+  /* A row ends on a line and a column on room: the first column starts with the text above it. */
+  border: 0;
+  border-block-end: var(--aparte-border-width) solid var(--aparte-border);
+  padding: calc(var(--aparte-space-unit) * 3.5) 0;
+  padding-inline-end: calc(var(--aparte-space-unit) * 12);
   vertical-align: top;
+}
+
+:is(.aparte-content, .aparte-segment-content, .aparte-thinking-content) :is(th, td):last-child {
+  padding-inline-end: 0;
 }
 
 /* A column the Markdown aligned (`---:`, `:---:`) carries `align`, which a browser reads as
@@ -193,8 +210,8 @@
 .aparte-content th,
 .aparte-segment-content th,
 .aparte-thinking-content th {
-  font-weight: var(--aparte-font-weight-semibold);
-  background: var(--aparte-surface-2);
+  color: var(--aparte-text-muted);
+  font-weight: var(--aparte-font-weight-medium);
 }
 
 .aparte-thinking-content {
@@ -233,7 +250,7 @@
 
 .aparte-code-content-wrapper pre {
   margin: 0;
-  padding: var(--aparte-space-6);
+  padding: var(--aparte-space-6) var(--aparte-space-7);
   /* The code typeface, at a code size. This rule declared neither and the block fell
      into the UA's generic `monospace` (Courier New on Windows) at the PROSE's size and
      leading; only inline code read the family. On the wrapper's `pre`, whatever class

@@ -22,15 +22,39 @@
   --aparte-alert-intent: var(--aparte-info);
 
   position: relative;
+  box-sizing: border-box;
   display: flex;
   align-items: flex-start;
   gap: var(--aparte-alert-gap);
   padding: var(--aparte-alert-padding);
-  border: var(--aparte-border-width) solid color-mix(in srgb, var(--aparte-alert-intent) 30%, transparent);
-  border-inline-start: var(--aparte-alert-rail-width) solid var(--aparte-alert-intent);
+  border: var(--aparte-border-width) solid color-mix(in srgb, var(--aparte-alert-intent) 18%, transparent);
   border-radius: var(--aparte-alert-radius);
-  background: color-mix(in srgb, var(--aparte-alert-intent) 8%, var(--aparte-surface-1));
+  background: color-mix(in srgb, var(--aparte-alert-intent) 4.5%, var(--aparte-surface-1));
   color: var(--aparte-text);
+}
+
+/* The rail an app asks for lies over the border: at 0 the box keeps its line on every side. */
+.aparte-alert::after {
+  content: '';
+  position: absolute;
+  inset-block: calc(var(--aparte-border-width) * -1);
+  inset-inline-start: calc(var(--aparte-border-width) * -1);
+  inline-size: var(--aparte-alert-rail-width);
+  border-start-start-radius: inherit;
+  border-end-start-radius: inherit;
+  background: var(--aparte-alert-intent);
+  pointer-events: none;
+}
+
+/* With no icon, a dot says the kind. */
+.aparte-alert:not(:has(> .aparte-alert__icon))::before {
+  content: '';
+  flex: none;
+  inline-size: 8px;
+  block-size: 8px;
+  margin-block-start: calc((var(--aparte-alert-message-font-size) * var(--aparte-line-height-snug) - 8px) / 2);
+  border-radius: 50%;
+  background: var(--aparte-alert-intent);
 }
 
 /* Seven intents, one uniform formula. Two of these already have bespoke central
@@ -51,6 +75,7 @@
   flex-shrink: 0;
   width: var(--aparte-alert-icon-size);
   height: var(--aparte-alert-icon-size);
+  margin-block-start: calc(var(--aparte-space-unit) * 0.75);
   color: var(--aparte-alert-intent);
 }
 .aparte-alert__icon > svg { width: 100%; height: 100%; }
@@ -58,9 +83,10 @@
 .aparte-alert__body { flex: 1; min-width: 0; }
 
 .aparte-alert__title {
-  margin: 0 0 var(--aparte-space-1);
+  margin: 0;
   color: var(--aparte-text);
   font-weight: var(--aparte-font-weight-semibold);
+  line-height: var(--aparte-line-height-snug);
   font-size: var(--aparte-alert-title-font-size);
 }
 /* Body text stays neutral rather than tinted by the intent: the accent rail and
@@ -69,11 +95,12 @@
    plain text does. */
 .aparte-alert__message {
   margin: 0;
-  color: var(--aparte-text-secondary);
+  color: var(--aparte-text);
   font-size: var(--aparte-alert-message-font-size);
-  line-height: var(--aparte-line-height-normal);
+  line-height: var(--aparte-line-height-snug);
 }
-.aparte-alert__body > .aparte-alert__message:only-child { margin: 0; }
+/* Under a title it is the second thing read. */
+.aparte-alert__title + .aparte-alert__message { color: var(--aparte-text-secondary); }
 
 .aparte-alert__dismiss {
   display: inline-flex;
@@ -83,7 +110,7 @@
   width: var(--aparte-alert-dismiss-size);
   height: var(--aparte-alert-dismiss-size);
   padding: 0;
-  margin-inline-start: auto;
+  margin: calc(var(--aparte-space-unit) * -1.5) calc(var(--aparte-space-unit) * -2.5) calc(var(--aparte-space-unit) * -1.5) auto;
   border: 0;
   border-radius: var(--aparte-radius-sm);
   background: transparent;

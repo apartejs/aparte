@@ -221,13 +221,13 @@ test('a tool row\'s detail and a reasoning block put their indent beside their r
     const sides = await page.evaluate(() => {
         const host = document.createElement('div');
         host.setAttribute('dir', 'rtl');
-        host.innerHTML = '<div class="aparte-tool-detail">x</div><div class="aparte-thinking-header">x</div><div class="aparte-thinking-content">x</div>';
+        host.innerHTML = '<div class="aparte-tool-detail">x</div><div class="aparte-thinking-content">x</div>';
         document.body.appendChild(host);
         const read = (sel: string) => {
             const style = getComputedStyle(host.querySelector(sel)!);
             return { right: parseFloat(style.paddingRight), left: parseFloat(style.paddingLeft) };
         };
-        return { detail: read('.aparte-tool-detail'), header: read('.aparte-thinking-header'), content: read('.aparte-thinking-content') };
+        return { detail: read('.aparte-tool-detail'), content: read('.aparte-thinking-content') };
     });
     for (const [part, { right, left }] of Object.entries(sides)) {
         expect(right, `${part}: the indent is on the side of the rule`).toBeGreaterThan(left);

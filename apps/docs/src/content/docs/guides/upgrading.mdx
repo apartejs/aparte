@@ -55,6 +55,22 @@ import '@aparte/kit/skins/classic.css';
 
 A skin of yours, named with `data-aparte-skin`, has neither: the parentheses and the serif stop at a skin.
 
+**What a person says is on the right**, at 85 % of the column at most, with no "You" and no hour above it.
+A person who has a name (`author`) keeps both. Three variables put it back at the start:
+
+```css
+aparte-chat {
+  --aparte-message-user-align: flex-start;
+  --aparte-message-user-header: flex;
+  --aparte-message-user-max-width: 100%;
+}
+```
+
+If you had moved it to the right yourself, with a `margin-inline-start: auto` of your own, remove that rule.
+
+**Code wears the chat's colours**, light and dark, where `setupShikiProvider()` with no theme used
+`github-dark` in both. `setupShikiProvider({ theme: 'github-dark' })` keeps it.
+
 ### Svelte 5, and one set of components
 
 `@aparte/svelte` needs Svelte 5.29 or later. The components that were at `@aparte/svelte/runes` are the

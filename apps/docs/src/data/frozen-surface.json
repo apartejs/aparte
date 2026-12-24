@@ -793,6 +793,7 @@
       "setupRegenerateWith"
     ],
     "@aparte/plugin-shiki": [
+      "aparteCodeTheme",
       "setupShikiProvider",
       "setupShikiProviderFromHighlighter"
     ],
@@ -1428,6 +1429,9 @@
     "--aparte-message-max-width",
     "--aparte-message-padding-block",
     "--aparte-message-padding-inline",
+    "--aparte-message-user-align",
+    "--aparte-message-user-header",
+    "--aparte-message-user-max-width",
     "--aparte-meter-height",
     "--aparte-meter-optimum",
     "--aparte-meter-poor",
@@ -1447,6 +1451,7 @@
     "--aparte-on-warning",
     "--aparte-output-bg",
     "--aparte-output-padding",
+    "--aparte-paper",
     "--aparte-paren",
     "--aparte-paren-width",
     "--aparte-popover-max-width",

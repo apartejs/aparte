@@ -41,8 +41,8 @@ describe('the readers of the old lg landed on the step they meant', () => {
     it('what a person types is the body size', () => {
         expect(theme).toMatch(/--aparte-input-font-size:\s*var\(--aparte-font-size-base\)/);
     });
-    it('a sender name sits one step under the prose', () => {
-        expect(theme).toMatch(/--aparte-name-font-size:\s*var\(--aparte-font-size-md\)/);
+    it('a sender name sits under the prose: it says who, and the words are what is read', () => {
+        expect(theme).toMatch(/--aparte-name-font-size:\s*var\(--aparte-font-size-sm\)/);
     });
     it('a card title is above its body', () => {
         expect(theme).toMatch(/--aparte-card-header-font-size:\s*var\(--aparte-font-size-base\)/);

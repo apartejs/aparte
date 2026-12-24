@@ -43,8 +43,8 @@ describe('the branch arrows', () => {
 });
 
 describe('the action bar', () => {
-    it('is 24px, the small step, with no exception for the last user turn', () => {
-        expect(theme).toMatch(/--aparte-action-bar-btn-size:\s*var\(--aparte-btn-size-sm\)/);
+    it('is 28px, with no exception for the last user turn', () => {
+        expect(theme).toMatch(/--aparte-action-bar-btn-size:\s*calc\(var\(--aparte-space-unit\) \* 14\)/);
         expect(bubble.match(/--aparte-action-bar-btn-size\s*:/g) ?? []).toHaveLength(0);
     });
 });

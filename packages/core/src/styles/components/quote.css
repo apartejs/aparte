@@ -18,8 +18,7 @@
   box-shadow: var(--aparte-popover-shadow);
 }
 
-/* A passage, not a name: set apart from a mention by its slant, and kept to a line. */
+/* A passage, not a name: kept to a line. */
 .aparte-inline-token[data-kind="quote"] .aparte-tag__label {
   max-width: 16em;
-  font-style: italic;
 }

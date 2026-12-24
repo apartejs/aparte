@@ -193,6 +193,11 @@
 
   /* Messages */
   --aparte-message-max-width: 800px;
+  /* What a person said: the side it is on, the row of its name and hour while nobody is named, and
+     the width it stops at. `flex-start`, `flex` and `100%` put it at the start, under "You". */
+  --aparte-message-user-align: flex-end;
+  --aparte-message-user-header: none;
+  --aparte-message-user-max-width: 85%;
 
   /* Bubbles. The user's bubble tint is DERIVED from the accent in the anchored layer
      below (it was a frozen plum hex that outlived every rebrand); the assistant is
@@ -240,6 +245,7 @@
 
   /* Branch Picker */
   --aparte-branch-picker-label-min-width: 32px;
+  --aparte-branch-picker-gap: 0px;
 
   /* Avatars */
   --aparte-avatar-size: 32px;
@@ -309,8 +315,9 @@
   --aparte-elic-dismiss-room: 104px;
 
   /* Code Blocks */
-  --aparte-code-copy-hover-bg: rgba(0, 0, 0, 0.05);
   --aparte-code-copy-icon-size: 14px;
+  /* A block of code has one ground, its header with it. */
+  --aparte-code-header-bg: transparent;
   --aparte-code-inline-font-size: 0.875em;
 
   /* Error segment */
@@ -318,28 +325,29 @@
   --aparte-error-border: #ebc8cf;
   --aparte-error-solid: #b3303f;
   --aparte-error-text: #8a1f2d;
-  --aparte-error-rail-width: 4px;
+  --aparte-error-rail-width: 0px;
+  --aparte-alert-rail-width: 0px;
 
   /* Prose (aparte-segment-content) */
-  --aparte-prose-p-margin: 0.4em 0;
-  --aparte-prose-h1-size: 1.4em;
-  --aparte-prose-h2-size: 1.25em;
-  --aparte-prose-h3-size: 1.1em;
+  --aparte-prose-p-margin: 0.65em 0;
+  --aparte-prose-h1-size: 1.6em;
+  --aparte-prose-h2-size: 1.3333em;
+  --aparte-prose-h3-size: 1.1333em;
   --aparte-prose-list-indent: 1.5em;
-  --aparte-prose-list-margin: 0.4em 0;
-  --aparte-prose-li-margin: 0.15em 0;
+  --aparte-prose-list-margin: 0.65em 0;
+  --aparte-prose-li-margin: 0.3em 0;
   /* Heading and block margins, in em so they scale with the heading's own size —
      the one place em beats the px scale. The family already named its sizes and
      weights; these were the only members still written out in the rules. */
-  --aparte-prose-h1-margin: 0.6em 0 0.2em;
-  --aparte-prose-h2-margin: 0.5em 0 0.2em;
-  --aparte-prose-h3-margin: 0.4em 0 0.15em;
-  --aparte-prose-h4-margin: 0.3em 0 0.1em;
-  --aparte-prose-blockquote-margin: 0.4em 0;
+  --aparte-prose-h1-margin: 1.2em 0 0.45em;
+  --aparte-prose-h2-margin: 1.2em 0 0.45em;
+  --aparte-prose-h3-margin: 1.2em 0 0.45em;
+  --aparte-prose-h4-margin: 1em 0 0.45em;
+  --aparte-prose-blockquote-margin: 0.9em 0;
   --aparte-prose-blockquote-indent: 1em;
   --aparte-prose-hr-margin: 0.75em 0;
-  --aparte-prose-code-padding: 0.1em 0.3em;
-  --aparte-prose-blockquote-border-width: 3px;
+  --aparte-prose-code-padding: 0.14em 0.38em;
+  --aparte-prose-blockquote-border-width: 2px;
 
   /* Viewport */
   /* Breathing room UNDER the composer, so it does not sit flush against the bottom
@@ -812,10 +820,9 @@
   /* Split, because the action bar's offset below a message is computed from the
      vertical half (#56) — a shorthand cannot be read by parts. */
   --aparte-message-padding-block: var(--aparte-space-8);
-  --aparte-message-padding-inline: var(--aparte-space-6);
-  --aparte-message-content-padding: var(--aparte-space-5) var(--aparte-space-7);
-  --aparte-action-bar-gap: var(--aparte-space-2);
-  --aparte-branch-picker-gap: var(--aparte-space-2);
+  --aparte-message-padding-inline: var(--aparte-space-8);
+  --aparte-message-content-padding: var(--aparte-space-5) var(--aparte-space-8);
+  --aparte-action-bar-gap: var(--aparte-space-1);
   --aparte-waiting-dot-gap: var(--aparte-space-2);
   --aparte-elic-gap: var(--aparte-space-3);
   /* Never less than the focus ring's reach, on either side: the body gives its options that
@@ -841,7 +848,7 @@
   --aparte-tool-row-radius: var(--aparte-radius-md);
   /* The split's painted seam: the kit's rule, inside a 12px track. */
   --aparte-split-seam-width: var(--aparte-border-width);
-  --aparte-name-font-size: var(--aparte-font-size-md);
+  --aparte-name-font-size: var(--aparte-font-size-sm);
   --aparte-timestamp-font-size: var(--aparte-font-size-sm);
   --aparte-branch-picker-label-size: var(--aparte-font-size-sm);
   --aparte-input-font-size: var(--aparte-font-size-base);
@@ -871,14 +878,13 @@
   --aparte-thumbnail-border: var(--aparte-border);
   --aparte-thumbnail-radius: var(--aparte-radius-lg);
 
-  --aparte-alert-gap: var(--aparte-space-3);
-  --aparte-alert-padding: var(--aparte-space-4) var(--aparte-space-5);
-  --aparte-alert-radius: var(--aparte-radius-md);
-  --aparte-alert-rail-width: var(--aparte-space-1);
+  --aparte-alert-gap: var(--aparte-space-5);
+  --aparte-alert-padding: var(--aparte-space-6) var(--aparte-space-7);
+  --aparte-alert-radius: var(--aparte-radius-lg);
   --aparte-alert-icon-size: var(--aparte-space-8);
   --aparte-alert-dismiss-size: var(--aparte-btn-size-sm);
   --aparte-alert-title-font-size: var(--aparte-font-size-md);
-  --aparte-alert-message-font-size: var(--aparte-font-size-sm);
+  --aparte-alert-message-font-size: var(--aparte-font-size-md);
 
   --aparte-avatar-fallback-bg: var(--aparte-surface-3);
   --aparte-avatar-fallback-color: var(--aparte-text);
@@ -995,13 +1001,13 @@
   --aparte-radius-input-footer: var(--aparte-radius-lg);
   --aparte-radius-send-btn: var(--aparte-radius-md);
   --aparte-radius-action-btn: var(--aparte-radius-sm);
-  --aparte-radius-bubble: var(--aparte-radius-lg);
+  --aparte-radius-bubble: var(--aparte-radius-xl);
   /* The bubble's corner IS the bubble radius above: it was a 14px literal off the scale,
      the most visible corner of the transcript, and the knob named for it drove nothing. */
   --aparte-message-content-radius: var(--aparte-radius-bubble);
   --aparte-radius-code: var(--aparte-radius-lg);
   --aparte-radius-thinking: var(--aparte-radius-lg);
-  --aparte-radius-error: var(--aparte-radius-md);
+  --aparte-radius-error: var(--aparte-radius-lg);
   /* A floating surface. It read a step of the scale directly, so a theme that wanted a
      square panel and round bubbles had to move the step — and every other reader of it. */
   --aparte-radius-popover: var(--aparte-radius-lg);
@@ -1031,9 +1037,9 @@
   --aparte-text-secondary:  var(--aparte-text-muted);
   --aparte-accent:          var(--aparte-primary);
   --aparte-success-border:  var(--aparte-success);
-  --aparte-success-surface: color-mix(in oklch, var(--aparte-success) 12%, transparent);
+  --aparte-success-surface: color-mix(in srgb, var(--aparte-success) 8%, transparent);
   --aparte-error-border-soft: var(--aparte-error);
-  --aparte-error-surface:   color-mix(in oklch, var(--aparte-error) 12%, transparent);
+  --aparte-error-surface:   color-mix(in srgb, var(--aparte-error) 8%, transparent);
   --aparte-warning-surface: color-mix(in oklch, var(--aparte-warning) 12%, transparent);
   --aparte-info-surface:    color-mix(in oklch, var(--aparte-info) 12%, transparent);
 
@@ -1051,10 +1057,10 @@
      (24px, the WCAG 2.5.8 floor). The action bar used to feed 28 with a 24 exception for
      the last user turn, the branch arrows redrew 20 over their own `--sm`, the row's
      `⋯` redrew 20: three control heights in one 14px row. */
-  --aparte-action-bar-btn-size: var(--aparte-btn-size-sm);
+  --aparte-action-bar-btn-size: calc(var(--aparte-space-unit) * 14);
   --aparte-conv-action-btn-size: var(--aparte-btn-size-sm);
   --aparte-action-bar-btn-color: var(--aparte-text-muted);
-  --aparte-action-bar-btn-hover-bg: var(--aparte-surface-2);
+  --aparte-action-bar-btn-hover-bg: var(--aparte-tint-strong);
   --aparte-action-bar-btn-hover-color: var(--aparte-text);
 
   /* Branch Picker */
@@ -1069,7 +1075,7 @@
   --aparte-avatar-text-assistant: var(--aparte-text);
 
   /* Text Sizes */
-  --aparte-name-color: var(--aparte-text);
+  --aparte-name-color: var(--aparte-text-muted);
   --aparte-timestamp-color: var(--aparte-text-muted);
   --aparte-content-color: var(--aparte-text);
 
@@ -1089,7 +1095,6 @@
 
   /* Code Blocks */
   --aparte-code-bg: var(--aparte-surface-1);
-  --aparte-code-header-bg: var(--aparte-surface-2);
   --aparte-code-border: var(--aparte-border);
   --aparte-code-header-text: var(--aparte-text-muted);
   /* The block's own type. It used to inherit the prose's size and leading (16px on 1.7)
@@ -1100,8 +1105,8 @@
   /* Scroll-to-bottom button */
 
   /* Prose (aparte-segment-content) */
-  --aparte-prose-blockquote-border: var(--aparte-border);
-  --aparte-prose-code-bg: var(--aparte-surface-2);
+  --aparte-prose-blockquote-border: color-mix(in srgb, var(--aparte-text) 18%, transparent);
+  --aparte-prose-code-bg: var(--aparte-tint-strong);
 
   /* Viewport */
   --aparte-chat-bottom-gap: var(--aparte-space-8);

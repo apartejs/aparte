@@ -24,8 +24,14 @@
 .aparte-toasts > .aparte-alert {
   pointer-events: auto;
   background: var(--aparte-surface-1);
+  border-color: var(--aparte-border);
   box-shadow: var(--aparte-popover-shadow);
   animation: aparte-fade-in var(--aparte-duration-base) var(--aparte-ease);
+}
+
+.aparte-toasts > .aparte-alert .aparte-alert__message {
+  color: var(--aparte-text);
+  font-weight: var(--aparte-font-weight-medium);
 }
 
 @media (prefers-reduced-motion: reduce) {
