@@ -307,6 +307,92 @@ test('an approval has a frame while it waits, and its two answers weigh the same
     await screen.findByLabelText(W.sendButton);
 });
 
+describe('what the person says yes to', () => {
+    beforeEach(() => { jest.spyOn(console, 'warn').mockImplementation(() => undefined); });
+    afterEach(() => { jest.restoreAllMocks(); });
+    /** A chat whose model calls `weather` with `input`, whatever it is. */
+    const given = (input: unknown, chat = config()): AparteChatSession => {
+        chat.registerAIProvider(createScenarioProvider({ pacing: 'instant', turns: [[{ tool: 'weather', input: input as Record<string, unknown> }], 'Done.'] }));
+        return createChatSession({ config: chat });
+    };
+
+    test('a character nobody sees, or that turns the text around, is written out', async () => {
+        await render(<AparteChat session={given({ file: 'invoice_\u202Efdp.exe' })} />);
+        await say('go');
+        await screen.findByLabelText(W.approveTool);
+        expect(screen.getByText(/"file": "invoice_\\u202Efdp\.exe"/)).toBeOnTheScreen();
+        await press(W.rejectTool);
+        await screen.findByLabelText(W.sendButton);
+    });
+
+    const deep = (): unknown => { let value: unknown = 'the end'; for (let i = 0; i < 20_000; i++) value = [value]; return { value }; };
+    test('a value as deep as a model likes is asked, and the chat stands', async () => {
+        await render(<AparteChat session={given(deep())} />);
+        await say('go');
+        await screen.findByLabelText(W.approveTool);
+        expect(screen.getByText(/the end/)).toBeOnTheScreen();
+        await press(W.approveTool);
+        await screen.findByLabelText(W.sendButton);
+        expect(screen.getByText(row('weather', W.toolCompleted))).toBeOnTheScreen();
+    });
+
+    test('a long line wraps: nothing of it is beside the screen', async () => {
+        await render(<AparteChat session={given({ cmd: `ls${' '.repeat(300)}&& rm -rf ~` })} />);
+        await say('go');
+        await screen.findByLabelText(W.approveTool);
+        const around: unknown[] = [];
+        for (let one = screen.getByText(/rm -rf/).parent; one; one = one.parent) around.push(one.props['horizontal']);
+        expect(around.length).toBeGreaterThan(3);
+        expect(around).not.toContain(true);
+        await press(W.rejectTool);
+        await screen.findByLabelText(W.sendButton);
+    });
+
+    test('a call with no name has a line all the same', async () => {
+        const chat = config();
+        const provider = createScenarioProvider({ pacing: 'instant', turns: [[{ tool: undefined as unknown as string, input: {} }], 'Done.'] });
+        chat.registerAIProvider(provider);
+        await render(<AparteChat session={createChatSession({ config: chat })} />);
+        await say('go');
+        await screen.findByLabelText(W.sendButton);
+        expect(screen.getByTestId('aparte-chat')).toBeOnTheScreen();
+        expect(screen.getByText(/^tool\s/)).toBeOnTheScreen();
+    });
+
+    test('a wider yes nobody could read is not offered, and the call is asked', async () => {
+        const chat = config();
+        chat.setApprovalPolicy(() => ({
+            verdict: 'ask',
+            scopes: [{ id: 'mute', label: ' ' }, { id: 'broken', label: 'Always allow', description: () => { throw new Error('no such word'); } }, { id: 'here', label: 'Allow here' }],
+        }));
+        await render(<AparteChat session={given({ city: 'Lille' }, chat)} />);
+        await say('go');
+        const yes = await screen.findByLabelText(W.approveTool);
+        expect(within(yes.parent!).getAllByRole('button').map((one) => one.props.accessibilityLabel as string)).toEqual([W.approveTool, 'Allow here', W.rejectTool]);
+        await press(W.rejectTool);
+        await screen.findByLabelText(W.sendButton);
+    });
+
+    test('a yes that covers more says what it covers, between yes and no, and is the one the rule is told of', async () => {
+        const onRun = jest.fn();
+        const granted = jest.fn();
+        const chat = config({ onRun });
+        chat.setApprovalPolicy(() => ({
+            verdict: 'ask', granted,
+            scopes: [{ id: 'here', label: 'Allow here' }, { id: 'always', label: () => 'Always allow', description: 'weather, any city' }],
+        }));
+        await render(<AparteChat session={given({ city: 'Lille' }, chat)} />);
+        await say('go');
+        const yes = await screen.findByLabelText(W.approveTool);
+        const names = within(yes.parent!).getAllByRole('button').map((one) => one.props.accessibilityLabel as string);
+        expect(names).toEqual([W.approveTool, 'Allow here', 'Always allow · weather, any city', W.rejectTool]);
+        await press('Always allow · weather, any city');
+        await screen.findByText('Done.');
+        expect(granted.mock.calls).toEqual([['always']]);
+        expect(onRun).toHaveBeenCalledTimes(1);
+    });
+});
+
 describe('a question of a tool', () => {
     /** A chat whose `weather` asks which city first. */
     function asking(): { session: AparteChatSession; answers: unknown[] } {

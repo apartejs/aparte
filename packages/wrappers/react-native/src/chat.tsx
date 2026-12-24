@@ -1,9 +1,9 @@
 import { createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { ComponentType, ReactNode, RefObject } from 'react';
 import { AccessibilityInfo, FlatList, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View, useColorScheme } from 'react-native';
-import { AparteErrorCode, errorSentence } from '@aparte/core/logic';
+import { AparteErrorCode, describeToolInput, errorSentence, showHidden } from '@aparte/core/logic';
 import type {
-    AparteChatSession, AparteLocale, AparteMessage, AparteSegment, AparteToolCallSegment, AparteWaiting, AparteWaitingApproval,
+    AparteApprovalScope, AparteChatSession, AparteLocale, AparteMessage, AparteSegment, AparteToolCallSegment, AparteWaiting, AparteWaitingApproval,
     AparteWaitingQuestion,
 } from '@aparte/core/logic';
 import { useChatMessage, useSessionSnapshot } from './hooks.js';
@@ -74,13 +74,29 @@ const isRowOf = (wait: AparteWaiting, messageId: string, segment: AparteSegment)
     wait.kind === 'approval' && !wait.agent && wait.messageId === messageId
     && segment.type === 'tool_call' && segment.toolCall.id === wait.id && segment.status === 'awaiting-approval';
 
-/** What the person says yes or no to: everything the tool will be given. The two answers weigh the same. */
+/** The name of a tool, as the model wrote it: some send none. */
+const nameOfTool = (name: string | undefined): string => showHidden(name || 'tool');
+
+/**
+ * The wider yeses, each by its name and what it covers: two that reach differently must read differently.
+ * One whose words are missing, or throw, is not offered: nobody could tell what they allow.
+ */
+const widerYeses = (scopes: readonly AparteApprovalScope[]): { id: string; label: string }[] => scopes.flatMap(({ id, label, description }) => {
+    const read = (text: string | (() => string) = ''): string => showHidden((typeof text === 'function' ? text() : text).trim(), true);
+    try {
+        const [name, covers] = [read(label), read(description)];
+        return name ? [{ id: `accept:${id}`, label: covers ? `${name} · ${covers}` : name }] : [];
+    } catch { return []; }
+});
+
+/** What the person says yes or no to: everything the tool will be given. The answers weigh the same. */
 function Approval({ wait }: { wait: AparteWaitingApproval }): ReactNode {
     const t = useTheme();
     const { session } = useShared();
+    const given = describeToolInput(wait.input);
     return (
         <>
-            {Object.keys(wait.input).length ? <Code text={JSON.stringify(wait.input, null, 2)} /> : null}
+            {given ? <Code text={given} whole /> : null}
             {wait.mayHaveRun ? <Text style={{ color: t.danger, fontSize: 14 }}>{word(session, 'approvalMayHaveRun')}</Text> : null}
             <Role
                 role="actions"
@@ -88,9 +104,13 @@ function Approval({ wait }: { wait: AparteWaitingApproval }): ReactNode {
                     label: questionOf(session, wait),
                     items: [
                         { id: 'accept', label: word(session, 'approveTool') },
+                        ...widerYeses(wait.scopes ?? []),
                         { id: 'decline', label: word(session, 'rejectTool') },
                     ],
-                    onAct: (act) => { void session.answer(wait.id, { action: act === 'accept' ? 'accept' : 'decline' }); },
+                    onAct: (act) => {
+                        const scope = wait.scopes?.find(({ id }) => act === `accept:${id}`)?.id;
+                        void session.answer(wait.id, act === 'accept' || scope !== undefined ? { action: 'accept', ...(scope !== undefined ? { scope } : {}) } : { action: 'decline' });
+                    },
                 }}
             />
         </>
@@ -99,9 +119,9 @@ function Approval({ wait }: { wait: AparteWaitingApproval }): ReactNode {
 
 function questionOf(session: AparteChatSession, wait: AparteWaiting): string {
     if (wait.kind === 'question') return wait.message;
-    return word(session, wait.agent?.name ? 'approvalAskBy' : 'approvalAsk')
-        .replace('{tool}', () => wait.name)
-        .replace('{agent}', () => wait.agent?.name ?? '');
+    const agent = showHidden(wait.agent?.name?.trim() ?? '');
+    return word(session, agent ? 'approvalAskBy' : 'approvalAsk')
+        .replace(/\{(tool|agent)\}/g, (_all, key) => (key === 'tool' ? nameOfTool(wait.name) : agent));
 }
 
 /** What a call has written, as a phone has room for: its last eight lines, never opening on half a character. */
@@ -120,7 +140,7 @@ function ToolCall({ messageId, segment }: { messageId: string; segment: AparteTo
     return (
         <View style={wait && [styles.box, { borderColor: t.accent }]}>
             <Text style={{ color: t.text, fontSize: 16 }}>
-                <Text style={styles.strong}>{segment.toolCall.name}</Text>{'  '}
+                <Text style={styles.strong}>{nameOfTool(segment.toolCall.name)}</Text>{'  '}
                 <Text style={{ color: segment.status === 'failed' ? t.danger : t.muted }}>{stateOf(session, segment)}</Text>
             </Text>
             {wait ? <Approval wait={wait} /> : null}
