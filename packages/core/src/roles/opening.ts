@@ -196,8 +196,10 @@ export class Opening<R extends Role> extends Live<R> {
             const to = e.composedPath()[0];
             if (to instanceof HTMLElement && !layer?.contains(to)) this.back = whereIs(to);
         };
-        addEventListener('focusin', heard, true);
-        setTimeout(() => removeEventListener('focusin', heard, true), CLOSED_AT_MOST_MS);
+        // Its own window, not the global: the page may be gone by then (a test runner takes it down).
+        const view = this.box.ownerDocument.defaultView;
+        view?.addEventListener('focusin', heard, true);
+        setTimeout(() => view?.removeEventListener('focusin', heard, true), CLOSED_AT_MOST_MS);
     }
     override leave(): void {
         if (this.gone) return;
