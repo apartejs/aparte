@@ -552,7 +552,9 @@ export class AparteTriggers extends HTMLElement {
             } else if (level.owner) {
                 // The menu it opens from may still be growing: measured then, it ends short of its place.
                 for (const entrance of level.owner.closest('.aparte-menu')?.getAnimations?.() ?? []) entrance.finish();
-                placeFloating(level.owner.getBoundingClientRect(), panel, { side: 'beside', gap: 4, rtl });
+                // On the edge of the list its row is in, whatever room a sheet leaves around the rows.
+                const row = level.owner.getBoundingClientRect(), list = level.owner.parentElement?.closest('[role="listbox"], [role="menu"]')?.getBoundingClientRect() ?? row;
+                placeFloating(row, panel, { side: 'beside', gap: rtl ? row.left - list.left : list.right - row.right, rtl });
             }
         });
     };
