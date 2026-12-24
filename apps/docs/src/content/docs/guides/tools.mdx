@@ -58,8 +58,9 @@ limit): a tool that runs a sub-agent on a slow local model sets a longer one, an
 the shared bound. A call past its turns or its time is stopped, and the reply ends with it.
 The client's `maxTurns` is how many steps one reply may take, 25 by default. A reply that has used
 them asks the model for one last answer, with no tool, then says it paused; the same happens
-sooner when the model makes the same calls three times in a row and reads the same results. The
-person writes to go on, and the model has everything it did. A model whose declared `capabilities` leave out
+sooner when the model makes the same calls three times in a row and reads the same results. A tool
+the model asks until some work ends (`job_status`) says so with a `maxTurns` of its own, and is then
+asked up to that turn. The person writes to go on, and the model has everything it did. A model whose declared `capabilities` leave out
 `function_calling` gets no tools; a model that declares nothing gets them.
 
 ## Several calls in one reply

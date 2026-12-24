@@ -186,6 +186,10 @@ with no tool, then a quiet line says the chat paused. The error card is gone for
 set with `setErrorRenderer` still receives `MAX_TURNS_EXCEEDED`. On a server that pays for its tokens,
 `createAparteAgentHandler({ maxTurns: 10 })` keeps the old limit.
 
+The same end comes after three steps that make the same calls and read the same results. A tool the model
+asks until some work ends (`job_status`, still running) needs a `maxTurns` of its own to be asked more often:
+`maxTurns: 40` on the tool.
+
 ### A tool's input and output stay out of sight
 
 The row of a call no longer opens on its raw arguments and result. An agent's chat, or an app for

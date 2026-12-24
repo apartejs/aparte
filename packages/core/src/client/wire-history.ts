@@ -188,6 +188,8 @@ export function wireTurns(
          * server to answer them.
          */
         openDeferred?: boolean;
+        /** The model is asked to go on from here: what this step wrote after its calls is said with them, or the request would end on the model's own words. */
+        goesOn?: boolean;
         /** What stands for each result longer than it: the reply filled the context, or was refused with them. */
         inPlaceOfResults?: string | undefined;
     } = {},
@@ -234,7 +236,9 @@ export function wireTurns(
             texts.push(segment);
         }
     }
-    flush();
+    const step = options.goesOn && calls.length === 0 ? out.filter((m) => m.toolCalls?.length).at(-1) : undefined;
+    if (step) step.content = [step.content, textOf(texts)].filter(Boolean).join('\n');
+    else flush();
     return out;
 }
 
@@ -547,7 +551,7 @@ export function wireMessages(
 ): AparteChatMessage[] {
     // A notice ("Marie joined") is shown, never said to the model.
     const { messages: kept, without } = sift(messages.filter((m) => m.kind === undefined), failed);
-    return kept
+    return ownIds(kept
         .filter((m) => {
             if (m.role !== 'user' && m.role !== 'assistant') return false;
             return (m.status !== 'error' || didWork(m)) && !isInFlight(m);
@@ -568,7 +572,31 @@ export function wireMessages(
                 if (!content && m.attachments?.length) return [named({ role: 'user', content: attachedNote(m.attachments) })];
             }
             return content ? [named({ role: m.role as 'user' | 'assistant', content })] : [];
+        }));
+}
+
+/**
+ * Each call under an id of its own. A conversation saved before the loop saw to it may hold the same one in
+ * two replies: a server that sends none has them numbered anew in each, and some vendors refuse two alike.
+ */
+function ownIds(messages: AparteChatMessage[]): AparteChatMessage[] {
+    const taken = new Set<string>();
+    let renamed = new Map<string, string>();
+    return messages.map((m) => {
+        if (!m.toolCalls?.length) {
+            const id = m.toolCallId === undefined ? undefined : renamed.get(m.toolCallId);
+            return id === undefined ? m : { ...m, toolCallId: id };
+        }
+        renamed = new Map();
+        const toolCalls = m.toolCalls.map((call) => {
+            let { id } = call;
+            for (let n = 2; taken.has(id); n++) id = `${call.id}_${n}`;
+            taken.add(id);
+            if (id !== call.id) renamed.set(call.id, id);
+            return id === call.id ? call : { ...call, id };
         });
+        return renamed.size > 0 ? { ...m, toolCalls } : m;
+    });
 }
 
 /**
