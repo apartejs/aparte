@@ -54,16 +54,14 @@ describe('a turn of the AI SDK whose network is lost', () => {
         expect(await lastEvent(fetch)).toMatchObject({ type: 'error', code: 'NET_ERROR' });
     });
 
-    it('is left as it is once the SDK gave up trying again: the chat would start those tries over', async () => {
+    it('is named once the SDK of an app gave up trying again', async () => {
         const call = Object.assign(new Error('Cannot connect to API: connect ECONNREFUSED'), { name: 'AI_APICallError', url: 'https://vendor.test/messages' });
         const gaveUp = Object.assign(new Error('Failed after 3 attempts.'), { name: 'AI_RetryError', lastError: call });
-        expect(await last((async function* () { yield { type: 'error', error: gaveUp }; })())).toEqual({ type: 'error', message: 'Failed after 3 attempts.' });
+        expect(await last((async function* () { yield { type: 'error', error: gaveUp }; })())).toEqual({ type: 'error', message: 'Failed after 3 attempts.', code: 'NET_ERROR' });
     });
 
-    it('is not a vendor that answered, a timeout, a bug, or an error of the SDK', async () => {
+    it('is not a bug, an error of the app or one of the SDK', async () => {
         const unnamed = [
-            async () => new Response('{"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}', { status: 401, headers: { 'content-type': 'application/json' } }),
-            async () => { throw Object.assign(new Error('signal timed out'), { name: 'TimeoutError' }); },
             async () => { throw new TypeError("Cannot read properties of undefined (reading 'token')"); },
             async () => { throw new Error('No key was found for this account.'); },
             cut(new Error('Blocked by our guardrail.')),

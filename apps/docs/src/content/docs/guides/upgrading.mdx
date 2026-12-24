@@ -204,7 +204,8 @@ not run. Four things to check:
 - **A tool that returned its failure as `content`** can say `isError: true` with it, and its row says
   Failed.
 - **An error of the model's provider that passes** (a 429, a 5xx, the network) is asked again twice
-  before the reply fails. `maxRetries: 0` is the 1.x.
+  before the reply fails. `maxRetries: 0` is the 1.x (under the AI SDK, which made three calls by itself,
+  it is now one).
 - **A reply that fails keeps what its tools did**: the model reads it at the next message, where the
   1.x sent nothing of it.
 
