@@ -392,7 +392,9 @@ test('the mark follows a reader who wheels up through long replies', async ({ pa
     });
     const marked = () => page.evaluate(() => (document.querySelector('aparte-scroll-rail [aria-current="true"]') as HTMLElement | null)?.dataset['messageId'] ?? null);
     const walked = new Set<string>();
-    for (let step = 0; step < 12; step++) {
+    // Twelve steps, and more until the walk has crossed what is asked of it below: a step is 265px in
+    // Firefox and 700 in Chromium, so a count of them says nothing of how far the reader went.
+    for (let step = 0; step < 12 || (walked.size <= 3 && step < 40); step++) {
         await page.mouse.wheel(0, -700);
         await waitForStill(page, { frames: 6 });
         const expected = await under();

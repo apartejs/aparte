@@ -69,8 +69,9 @@ for (const { store, query, idb } of [
         await page.locator(LIST).getByText(ASKED).click();
 
         await expect(chat.bubbles('user')).toHaveCount(1);
-        // Said with the failure: seen once in CI, on Firefox, the question there and the reply not. Was it never
-        // written as the page hid, or written and not shown?
+        // Said with the failure. Firefox stops the script of a page that is going, wherever it stands: with the
+        // write begun, the reply was lost and the question kept, once in a while (what core does about it is
+        // held by `a-reply-being-written-survives-the-page-closing.test.ts`).
         const kept = idb ? '' : await page.evaluate((asked) => {
             const rows = JSON.parse(sessionStorage.getItem('aparte-examples:conversations') ?? '[]') as [string, { messages: { role: string; content?: string; interrupted?: string }[] }][];
             return rows.map(([, c]) => c.messages).filter((m) => m[0]?.content === asked).map((m) => m.map((x) => `${x.role} ${x.interrupted ?? ''}`).join(', ')).join(' | ');

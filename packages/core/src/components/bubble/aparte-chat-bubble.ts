@@ -69,6 +69,7 @@ import type { AparteFeedbackReasonEventDetail } from '../../types/index.js';
 import { escapeAttr, escapeHtml } from '../../utils/escape.js';
 import { isSafeUrl } from '../../config/sanitize.js';
 import { deferHydrationOf } from '../../interop/defer-hydration.js';
+import { installImageHoldsOnce } from '../../interop/image-holds.js';
 import { chatIdOf, dispatchChatEvent } from '../../interop/chat-events.js';
 import { restoreContext } from '../../context/restore.js';
 import { buildCheckpointSeparator, type CheckpointKind } from './checkpoint-separator.js';
@@ -3169,6 +3170,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
 // Register the custom element
 /** Define `<aparte-chat-bubble>`, unless another copy of core already has. */
 export function defineChatBubble(): void {
+    installImageHoldsOnce(); // a held picture is in a message: its click comes with the message
     deferHydrationOf(AparteChatBubble);
     if (!customElements.get('aparte-chat-bubble')) customElements.define('aparte-chat-bubble', AparteChatBubble);
 }
