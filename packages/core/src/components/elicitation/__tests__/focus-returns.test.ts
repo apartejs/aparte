@@ -63,6 +63,25 @@ describe('elicitation focus (SC 2.4.3)', () => {
         expect(document.activeElement, 'and hands it back on close').toBe(trigger);
     });
 
+    it('gives it to the message box when the click on an answer left it to nobody, as Safari does', async () => {
+        mountChat();
+        const p = requestUserInput({ message: 'Go on?', schema: { type: 'boolean' } });
+        (document.activeElement as HTMLElement).blur();
+        clickOption('Yes');
+        await p;
+        expect(document.activeElement!.closest('aparte-composer-input')).not.toBeNull();
+    });
+
+    it('leaves it to nobody when the question is taken away', async () => {
+        mountChat();
+        const stop = new AbortController();
+        const p = requestUserInput({ message: 'Go on?', schema: { type: 'boolean' }, signal: stop.signal });
+        (document.activeElement as HTMLElement).blur();
+        stop.abort();
+        await p.catch(() => undefined);
+        expect(document.activeElement).toBe(document.body);
+    });
+
     it('does NOT pull the focus back if the reader has moved on', async () => {
         const trigger = mountChat();
         trigger.focus();

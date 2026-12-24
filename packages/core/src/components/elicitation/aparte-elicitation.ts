@@ -398,7 +398,7 @@ export class AparteElicitation extends HTMLElement implements AparteConfigAware 
                 }
                 if (fromNobody && (window.scrollX !== x || window.scrollY !== y)) window.scrollTo(x, y);
             };
-            const close = (): boolean => {
+            const close = (answered = false): boolean => {
                 if (done) return false;
                 done = true;
                 this._pending = null;
@@ -413,7 +413,9 @@ export class AparteElicitation extends HTMLElement implements AparteConfigAware 
                  * theft in the other direction.
                  */
                 const active = deepActiveElement(document);
-                const focusWasInPanel = active instanceof Node && isWithin(active, composer);
+                // Safari takes the focus from the page when a button is clicked: left to nobody
+                // by the click that answered, it was here.
+                const focusWasInPanel = !active || active === document.body ? answered : isWithin(active, composer);
 
                 // Scoped to our own panel: finishing late must not tear down the panel
                 // that replaced ours.
@@ -435,7 +437,7 @@ export class AparteElicitation extends HTMLElement implements AparteConfigAware 
                 return true;
             };
             const settle = (result: AparteElicitationResult): void => {
-                if (close()) resolve(result);
+                if (close(true)) resolve(result);
             };
             /**
              * End it without an answer.
