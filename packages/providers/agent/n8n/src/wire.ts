@@ -12,6 +12,7 @@
  * Which one it is shows on the first line: a frame has a known `type`. Read off
  * `@n8n/chat` 1.43.3, the widget n8n embeds, and recorded against n8n 2.35.7 and 2.44.6.
  */
+import { AparteError } from '@aparte/core/logic';
 
 /** One thing an answer carries, in order. */
 export type N8nReplyPart =
@@ -201,7 +202,7 @@ export async function* readN8nReply(body: ReadableStream<Uint8Array>, contentTyp
 
     try {
         for (;;) {
-            const { done, value } = await reader.read();
+            const { done, value } = await reader.read().catch((error: unknown) => { throw AparteError.fromFetch(error); });
             const chunk = done ? decoder.decode() : decoder.decode(value, { stream: true });
             raw += chunk;
             if (mode !== 'whole') {
