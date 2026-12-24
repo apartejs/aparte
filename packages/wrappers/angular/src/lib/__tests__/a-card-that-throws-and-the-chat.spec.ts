@@ -4,7 +4,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '@angular/compiler';
-import { type ApplicationRef, Component, ErrorHandler, provideExperimentalZonelessChangeDetection, signal } from '@angular/core';
+import { type ApplicationRef, Component, ErrorHandler, provideZonelessChangeDetection, signal } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { aparteGlobalConfig, registerAllComponents, registerDefaultRenderers, type AparteMessage } from '@aparte/core';
 import { AparteChatComponent } from '../aparte-chat.component';
@@ -51,7 +51,7 @@ describe('an old result a card no longer reads, in an app', () => {
         count.set(0); title.set('My app'); list.set([]);
         const errors: string[] = [];
         document.body.append(document.createElement('app-root'));
-        app = await bootstrapApplication(root, { providers: [provideExperimentalZonelessChangeDetection(), { provide: ErrorHandler, useValue: { handleError: (e: unknown) => { errors.push(String(e).slice(0, 90)); } } }] });
+        app = await bootstrapApplication(root, { providers: [provideZonelessChangeDetection(), { provide: ErrorHandler, useValue: { handleError: (e: unknown) => { errors.push(String(e).slice(0, 90)); } } }] });
         await wait();
         const page = document.querySelector('app-root')!;
         // The person opens an old conversation.
