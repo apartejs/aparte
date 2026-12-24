@@ -1,0 +1,426 @@
+import { createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import type { ComponentType, ReactNode, RefObject } from 'react';
+import { AccessibilityInfo, FlatList, KeyboardAvoidingView, Platform, StyleSheet, Text, View, useColorScheme } from 'react-native';
+import { AparteErrorCode, errorSentence } from '@aparte/core/logic';
+import type {
+    AparteChatSession, AparteLocale, AparteMessage, AparteSegment, AparteToolCallSegment, AparteWaiting, AparteWaitingApproval,
+    AparteWaitingQuestion,
+} from '@aparte/core/logic';
+import { useChatMessage, useSessionSnapshot } from './hooks.js';
+import { KitContext, Role, type AparteNativeKit } from './kit.js';
+import { AparteMarkdown, Code, type AparteMarkdownProps } from './markdown.js';
+import { spoken } from './markdown-parse.js';
+import { ThemeContext, aparteDarkTheme, aparteLightTheme, useTheme, type AparteTheme } from './theme.js';
+import { FOOT, partsOf, useRows, type Row } from './thread.js';
+
+export interface AparteChatProps {
+    /** From {@link useChatSession}, or one the app keeps itself (`createChatSession`). */
+    session: AparteChatSession;
+    /** The app's own components for the buttons, a message's actions and the field. */
+    kit?: AparteNativeKit;
+    /** Read over the light or the dark palette, whichever the phone is on. */
+    theme?: Partial<AparteTheme>;
+    /** The app's own drawing of a reply's text, one block at a time. */
+    markdown?: ComponentType<AparteMarkdownProps>;
+    /**
+     * The app's own drawing of a part of a reply: a tool's result, a card. `undefined`: ours. A tool
+     * call that waits for a yes is always ours, or nobody could answer it.
+     */
+    renderSegment?(segment: AparteSegment, message: AparteMessage): ReactNode | undefined;
+    /** The app's own way to ask a question (`ask_user`), answered with `session.answer(waiting.id, …)`. Without it: its text, and Skip. */
+    renderQuestion?(waiting: AparteWaitingQuestion, session: AparteChatSession): ReactNode;
+    /** Drawn in place of an empty thread. */
+    empty?: ReactNode;
+    /** In the empty field, in place of the language's own words. */
+    placeholder?: string;
+    /** What the status bar and the home indicator take: `useSafeAreaInsets()`. */
+    insets?: { top?: number; bottom?: number };
+    /** What makes room for the keyboard, in place of React Native's own `KeyboardAvoidingView`. */
+    keyboard?: ComponentType<{ children: ReactNode }>;
+    /** The height of what the app draws above the chat (a header), for the keyboard. */
+    keyboardOffset?: number;
+}
+
+interface Shared extends Pick<AparteChatProps, 'renderSegment' | 'renderQuestion'> {
+    readonly session: AparteChatSession;
+    readonly Markdown: ComponentType<AparteMarkdownProps>;
+}
+const SharedContext = createContext<Shared | null>(null);
+const useShared = (): Shared => useContext(SharedContext)!;
+
+const word = (session: AparteChatSession, key: keyof AparteLocale): string => session.config.t(key) as string;
+
+// ── A tool call, and what waits for a person ────────────────────────────────
+
+const STATE: Record<AparteToolCallSegment['status'], keyof AparteLocale> = {
+    'pending': 'toolRunning', 'awaiting-approval': 'approvalWaiting', 'resolved': 'toolCompleted',
+    'aborted': 'toolStopped', 'rejected': 'toolRejected', 'failed': 'toolFailed',
+};
+/** Why a call ended, when its state does not say it all. */
+const WHY: Readonly<Record<string, keyof AparteLocale>> = {
+    'policy': 'toolRefusedByPolicy', 'earlier-refusal': 'toolNotRunAfterRefusal',
+    'timeout': 'toolTimedOut', 'no-handler': 'toolUnavailable', 'no-resolver': 'toolNoApprover', 'turn-limit': 'toolTurnLimit', 'page': 'toolPageClosed',
+};
+function stateOf(session: AparteChatSession, { status, queued, refusal, abortCause }: AparteToolCallSegment): string {
+    const why = WHY[(status === 'rejected' ? refusal?.by : status === 'aborted' ? abortCause : undefined) ?? ''];
+    return [word(session, status === 'pending' && queued ? 'toolQueued' : STATE[status]), ...(why ? [word(session, why)] : [])].join(' · ');
+}
+/** What the person says yes or no to: everything the tool will be given. */
+function Approval({ wait }: { wait: AparteWaitingApproval }): ReactNode {
+    const t = useTheme();
+    const { session } = useShared();
+    return (
+        <>
+            {Object.keys(wait.input).length ? <Code text={JSON.stringify(wait.input, null, 2)} /> : null}
+            {wait.mayHaveRun ? <Text style={{ color: t.danger, fontSize: 15 }}>{word(session, 'approvalMayHaveRun')}</Text> : null}
+            <Role
+                role="actions"
+                ask={{
+                    label: questionOf(session, wait),
+                    items: [
+                        { id: 'accept', label: word(session, 'approveTool'), tone: 'primary' },
+                        { id: 'decline', label: word(session, 'rejectTool'), tone: 'danger' },
+                    ],
+                    onAct: (act) => { void session.answer(wait.id, { action: act === 'accept' ? 'accept' : 'decline' }); },
+                }}
+            />
+        </>
+    );
+}
+
+function questionOf(session: AparteChatSession, wait: AparteWaiting): string {
+    if (wait.kind === 'question') return wait.message;
+    return word(session, wait.agent?.name ? 'approvalAskBy' : 'approvalAsk')
+        .replace('{tool}', () => wait.name)
+        .replace('{agent}', () => wait.agent?.name ?? '');
+}
+
+/** One line: what is called, and what becomes of it. What it answered is for the app to draw (`renderSegment`), never shown raw. */
+function ToolCall({ segment }: { segment: AparteToolCallSegment }): ReactNode {
+    const t = useTheme();
+    const { session } = useShared();
+    const { id, name } = segment.toolCall;
+    const wait = useSessionSnapshot(session).waiting.find((one) => one.kind === 'approval' && one.id === id) as AparteWaitingApproval | undefined;
+    return (
+        <View style={[styles.box, { borderColor: wait ? t.accent : t.border }]}>
+            <Text style={{ color: t.text, fontSize: 16 }}>
+                <Text style={styles.strong}>{name}</Text>{'  '}
+                <Text style={{ color: segment.status === 'failed' ? t.danger : t.muted }}>{stateOf(session, segment)}</Text>
+            </Text>
+            {wait ? <Approval wait={wait} /> : null}
+        </View>
+    );
+}
+
+/** What waits and has no row in the thread: a question, or the approval of a call only a sub-agent made. Nothing that waits is left without an answer. */
+function Questions(): ReactNode {
+    const t = useTheme();
+    const { session, renderQuestion } = useShared();
+    const { waiting } = useSessionSnapshot(session);
+    const inThread = (wait: AparteWaiting): boolean => wait.kind === 'approval'
+        && !!session.getMessage(wait.messageId)?.segments?.some((segment) => segment.type === 'tool_call' && segment.toolCall.id === wait.id);
+    return waiting.filter((wait) => !inThread(wait)).map((wait) => {
+        const own = wait.kind === 'question' ? renderQuestion?.(wait, session) : undefined;
+        return (
+            <View key={wait.id} style={[styles.box, styles.question, { borderColor: t.accent }]}>
+                {own ?? (
+                    <>
+                        <Text style={{ color: t.text, fontSize: 16 }}>{questionOf(session, wait)}</Text>
+                        {wait.kind === 'approval' ? <Approval wait={wait} />
+                            : <Role role="button" ask={{ label: word(session, 'elicitationSkip'), onAct: () => { void session.answer(wait.id, { action: 'decline' }); } }} />}
+                    </>
+                )}
+            </View>
+        );
+    });
+}
+
+// ── The thread ──────────────────────────────────────────────────────────────
+
+/** What the model thought, behind its line. */
+function Thinking({ content, streaming }: { content: string; streaming: boolean }): ReactNode {
+    const t = useTheme();
+    const { session } = useShared();
+    const [open, show] = useState(false);
+    return (
+        <View>
+            <Role role="button" ask={{ label: word(session, streaming ? 'thinking' : 'thought'), emphasis: 'quiet', expanded: open, onAct: () => show(!open) }} />
+            {open ? <Text selectable style={{ color: t.muted, fontSize: 15, lineHeight: 22 }}>{content}</Text> : null}
+        </View>
+    );
+}
+
+function Segment({ segment, streaming }: { segment: AparteSegment; streaming: boolean }): ReactNode {
+    const t = useTheme();
+    const { session } = useShared();
+    switch (segment.type) {
+        case 'tool_call': return <ToolCall segment={segment} />;
+        case 'thinking': return segment.content ? <Thinking content={segment.content} streaming={streaming} /> : null;
+        case 'code': return segment.content ? <Code text={segment.content} /> : null;
+        // The loop's own limit is where it paused, not something that broke.
+        case 'error': return segment.code === AparteErrorCode.MAX_TURNS_EXCEEDED
+            ? <Text selectable style={{ color: t.muted, fontSize: 15 }}>{segment.content}</Text>
+            : <Text accessibilityRole="alert" selectable style={{ color: t.danger, fontSize: 16 }}>{errorSentence(segment.code, (key) => word(session, key)) ?? segment.content}</Text>;
+        // A part this screen does not draw: the sentence its author wrote for that, or nothing.
+        default: return segment.fallback ? <Text selectable style={{ color: t.text, fontSize: 16 }}>{segment.fallback}</Text> : null;
+    }
+}
+
+/** One part of a message. Drawn again when that part changes, never for a word written elsewhere. */
+const Piece = memo(function Piece({ id, part, streaming }: { id: string; part: number; streaming: boolean }): ReactNode {
+    const t = useTheme();
+    const { session, renderSegment, Markdown } = useShared();
+    const listen = useCallback((run: () => void) => session.subscribeMessage(id, run), [session, id]);
+    const read = useCallback(() => {
+        const message = session.getMessage(id);
+        if (!message || message.role !== 'assistant') return message;
+        const here = partsOf(message)[part];
+        // An app that draws segments itself follows the whole segment, and we follow this block of it.
+        return here && (renderSegment || here.text === null) ? here.segment : here?.text;
+    }, [session, id, part, renderSegment]);
+    useSyncExternalStore(listen, read, read);
+    const message = session.getMessage(id);
+    if (!message) return null;
+    if (message.role === 'user' && !message.kind && !message.compaction) {
+        return <View style={[styles.mine, { backgroundColor: t.surface }]}><Text selectable style={{ color: t.text, fontSize: 16, lineHeight: 24 }}>{message.content}</Text></View>;
+    }
+    // Something that happened in the conversation, said by nobody.
+    if (message.role !== 'assistant') {
+        const note = message.compaction ? word(session, 'checkpointLegacy') : message.content;
+        return <Text style={[styles.note, { color: t.muted }]}>{note}</Text>;
+    }
+    const here = partsOf(message)[part];
+    if (!here) return null;
+    const { segment, text, first } = here;
+    const waits = segment.type === 'tool_call' && segment.status === 'awaiting-approval';
+    const own = waits ? undefined : renderSegment?.(segment, message);
+    if (own !== undefined) return first ? <View style={styles.piece}>{own}</View> : null;
+    return <View style={styles.piece}>{text === null ? <Segment segment={segment} streaming={streaming} /> : <Markdown text={text} streaming={streaming} />}</View>;
+});
+
+/** Under a reply: what became of it, its versions, and what can be done with it now. */
+const Foot = memo(function Foot({ id, live, newest }: { id: string; live: boolean; newest: boolean }): ReactNode {
+    const t = useTheme();
+    const { session } = useShared();
+    const message = useChatMessage(session, id);
+    // What may be done changes with the session, not with the message: read as one word, so the row follows it.
+    const able = useSyncExternalStore(session.subscribe, useCallback(() => {
+        const { retry, continue: goOn, versions } = session.can(id);
+        const busy = session.getSnapshot().status !== 'idle';
+        return [busy, retry, goOn, versions.index, versions.count].map(Number).join();
+    }, [session, id]));
+    if (!message) return null;
+    const [busy, retry, goOn, index = 0, count = 1] = able.split(',').map(Number);
+    const note = live ? (partsOf(message).length ? null : 'typing')
+        : message.interrupted === 'user' ? 'toolStopped'
+            : message.interrupted ? 'responseInterrupted'
+                : message.finishReason === 'length' ? 'responseCutOff' : null;
+    const items = busy ? [] : [
+        ...(count > 1 ? [
+            { id: 'prev', label: word(session, 'previousResponse'), icon: 'prevBranch', iconOnly: true, disabled: index === 0 },
+            { id: 'next', label: word(session, 'nextResponse'), icon: 'nextBranch', iconOnly: true, disabled: index === count - 1 },
+        ] : []),
+        ...(newest && goOn ? [{ id: 'continue', label: word(session, 'continueReply') }] : []),
+        ...(newest && retry ? [{ id: 'retry', label: word(session, 'retry'), icon: 'retry', iconOnly: true }] : []),
+    ];
+    const act = (what: string): void => {
+        if (what === 'prev' || what === 'next') session.switchVersion(id, what);
+        else void (what === 'retry' ? session.retry(id) : session.continue(id));
+    };
+    return (
+        <>
+            {note ? <Text style={[styles.piece, { color: t.muted, fontSize: 15 }]}>{word(session, note)}</Text> : null}
+            {items.length ? (
+                <View style={styles.foot}>
+                    {count > 1 ? <Text style={{ color: t.muted, fontSize: 15 }}>{`${index + 1}/${count}`}</Text> : null}
+                    <Role role="actions" ask={{ label: word(session, 'messageActions'), size: 'sm', items, onAct: act }} />
+                </View>
+            ) : null}
+        </>
+    );
+});
+
+/** Whether a voice reads the screen. It goes from one row to the next, and may take a list drawn from its end backwards. */
+function useScreenReader(): boolean {
+    const [on, set] = useState(false);
+    useEffect(() => {
+        let gone = false;
+        void AccessibilityInfo.isScreenReaderEnabled().then((is) => { if (!gone) set(is); }, () => undefined);
+        const watch = AccessibilityInfo.addEventListener('screenReaderChanged', set);
+        return () => {
+            gone = true;
+            watch.remove();
+        };
+    }, []);
+    return on;
+}
+
+function Thread({ empty, end }: { empty: ReactNode; end: RefObject<(() => void) | null> }): ReactNode {
+    const { session } = useShared();
+    const rows = useRows(session);
+    const { runningId, messageIds } = useSessionSnapshot(session);
+    const newest = messageIds.at(-1);
+    const list = useRef<FlatList<Row>>(null);
+    const [away, setAway] = useState(false);
+    /*
+     * Drawn from its end: the last line is where the list starts, so a long thread opens there and a
+     * reply grows there with nothing to catch up. With a voice, drawn from its beginning, and brought
+     * to its end by hand while the person is there.
+     */
+    const fromEnd = !useScreenReader();
+    const data = useMemo(() => (fromEnd ? [...rows].reverse() : rows), [rows, fromEnd]);
+    const toEnd = useCallback(() => {
+        setAway(false);
+        if (fromEnd) list.current?.scrollToOffset({ offset: 0, animated: false });
+        else list.current?.scrollToEnd({ animated: false });
+    }, [fromEnd]);
+    useEffect(() => { end.current = toEnd; }, [end, toEnd]);
+    const draw = useCallback(({ item: { id, part, last } }: { item: Row }) => (part === FOOT
+        ? <Foot id={id} live={id === runningId} newest={id === newest} />
+        : <Piece id={id} part={part} streaming={last && id === runningId} />), [runningId, newest]);
+    // Not a list with nothing in it: drawn from its end, what stands there would be upside down.
+    if (rows.length === 0) return <View style={styles.empty}>{empty}</View>;
+    return (
+        <View style={styles.fill}>
+            <FlatList
+                testID="aparte-thread" key={fromEnd ? 'end' : 'start'} ref={list} data={data} renderItem={draw} keyExtractor={(row) => row.key}
+                inverted={fromEnd} initialNumToRender={16} style={styles.fill} contentContainerStyle={styles.thread}
+                // What is being read stays in place while rows come after it; at the end, the end is followed.
+                maintainVisibleContentPosition={fromEnd ? { minIndexForVisible: 0, autoscrollToTopThreshold: 24 } : undefined}
+                onContentSizeChange={fromEnd || away ? undefined : toEnd}
+                keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'} keyboardShouldPersistTaps="handled"
+                scrollEventThrottle={32}
+                onScroll={({ nativeEvent: { contentOffset, contentSize, layoutMeasurement } }) => {
+                    setAway((fromEnd ? contentOffset.y : contentSize.height - layoutMeasurement.height - contentOffset.y) > 80);
+                }}
+            />
+            {away ? (
+                <View style={styles.down}>
+                    <Role role="button" ask={{ label: word(session, 'scrollToBottom'), icon: 'scrollDown', iconOnly: true, shape: 'round', emphasis: 'solid', onAct: toEnd }} />
+                </View>
+            ) : null}
+        </View>
+    );
+}
+
+// ── The message box, the voice, the keyboard ────────────────────────────────
+
+function Composer({ placeholder, toEnd }: { placeholder: string | undefined; toEnd(): void }): ReactNode {
+    const t = useTheme();
+    const { session } = useShared();
+    const busy = useSessionSnapshot(session).status !== 'idle';
+    const [text, setText] = useState(session.draft);
+    const write = (value: string): void => {
+        session.draft = value;
+        setText(value);
+    };
+    const send = (): void => {
+        if (busy || !text.trim()) return;
+        write('');
+        toEnd();
+        void session.send(text);
+    };
+    const label = word(session, 'inputPlaceholder');
+    return (
+        <View style={[styles.composer, { borderColor: t.border }]}>
+            <Role role="field" ask={{ label, hideLabel: true, placeholder: placeholder ?? label, value: text, multiline: true, onValue: write, onEnter: send }} />
+            {busy
+                ? <Role role="button" ask={{ label: word(session, 'stopButton'), icon: 'stop', iconOnly: true, shape: 'round', onAct: () => session.stop() }} />
+                : <Role role="button" ask={{ label: word(session, 'sendButton'), icon: 'send', iconOnly: true, shape: 'round', tone: 'primary', emphasis: 'solid', disabled: !text.trim(), onAct: send }} />}
+        </View>
+    );
+}
+
+/** The words of a reply, for a voice. */
+function said(session: AparteChatSession, id: string): string {
+    const message = session.getMessage(id);
+    if (!message) return '';
+    const failed = message.segments?.findLast((segment) => segment.type === 'error');
+    if (failed) return errorSentence(failed.code, (key) => word(session, key)) ?? failed.content;
+    return spoken(partsOf(message).flatMap(({ text }) => (text === null ? [] : [text])).join('\n'));
+}
+
+/**
+ * For a person who hears the chat: how a reply ended, once, and what waits for them, once, also when
+ * a kept thread opens on it. Never a word of a reply while it is written, nor a thread that opens.
+ */
+function Voice({ session }: { session: AparteChatSession }): ReactNode {
+    const [heard, setHeard] = useState('');
+    const asked = useRef(new Set<string>());
+    const { waiting } = useSessionSnapshot(session);
+    const say = useCallback((text: string): void => {
+        if (!text) return;
+        // Android reads a region that changes, and may ignore an announcement (since its API 36); iOS has no such region.
+        if (Platform.OS === 'android') setHeard((before) => (before === text ? `${text}\u00a0` : text));
+        else AccessibilityInfo.announceForAccessibility(text);
+    }, []);
+    useEffect(() => {
+        const done = session.on('message-done', ({ messageId }) => say(said(session, messageId)));
+        const failed = session.on('message-error', ({ messageId }) => say(said(session, messageId)));
+        return () => {
+            done();
+            failed();
+        };
+    }, [session, say]);
+    useEffect(() => {
+        const fresh = waiting.filter(({ id }) => !asked.current.has(id));
+        for (const { id } of fresh) asked.current.add(id);
+        say(fresh.map((wait) => questionOf(session, wait)).join(' '));
+    }, [waiting, session, say]);
+    return Platform.OS === 'android' ? <Text testID="aparte-voice" accessibilityLiveRegion="polite" style={styles.unseen}>{heard}</Text> : null;
+}
+
+/** No kit: every role is drawn bare. */
+const BARE: AparteNativeKit = {};
+
+/**
+ * The chat: the thread, what waits for the person, and the message box. It fills the room it is given.
+ *
+ * Every word comes from the session's config (`config.setLocale`), and what is typed stays in the
+ * session: another one shown here brings its own.
+ */
+export function AparteChat({
+    session, kit = BARE, theme, markdown = AparteMarkdown, renderSegment, renderQuestion, empty, placeholder, insets, keyboard: Own,
+    keyboardOffset = 0,
+}: AparteChatProps): ReactNode {
+    const dark = useColorScheme() === 'dark';
+    const colors = useMemo(() => ({ ...(dark ? aparteDarkTheme : aparteLightTheme), ...theme }), [dark, theme]);
+    const Markdown = useMemo(() => memo(markdown), [markdown]);
+    const shared = useMemo(() => ({ session, Markdown, renderSegment, renderQuestion }), [session, Markdown, renderSegment, renderQuestion]);
+    const end = useRef<(() => void) | null>(null);
+    const bottom = insets?.bottom ?? 0;
+    const chat = (
+        <View testID="aparte-chat" style={[styles.fill, { backgroundColor: colors.background, paddingTop: insets?.top ?? 0, paddingBottom: bottom }]}>
+            <Thread key={`thread-${session.id}`} empty={empty} end={end} />
+            <Questions />
+            <Composer key={`composer-${session.id}`} placeholder={placeholder} toEnd={() => end.current?.()} />
+            <Voice key={`voice-${session.id}`} session={session} />
+        </View>
+    );
+    return (
+        <ThemeContext.Provider value={colors}>
+            <KitContext.Provider value={kit}>
+                <SharedContext.Provider value={shared}>
+                    {/* The keyboard covers the home indicator's room too: without that, a hole as high would stay over it. */}
+                    {Own ? <Own>{chat}</Own> : <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={keyboardOffset - bottom} style={styles.fill}>{chat}</KeyboardAvoidingView>}
+                </SharedContext.Provider>
+            </KitContext.Provider>
+        </ThemeContext.Provider>
+    );
+}
+
+const styles = StyleSheet.create({
+    fill: { flex: 1 },
+    thread: { paddingHorizontal: 16, paddingVertical: 8 },
+    mine: { alignSelf: 'flex-end', maxWidth: '85%', borderRadius: 18, paddingHorizontal: 14, paddingVertical: 10, marginTop: 8, marginBottom: 16 },
+    note: { alignSelf: 'center', textAlign: 'center', fontSize: 15, marginVertical: 12 },
+    piece: { paddingBottom: 12 },
+    foot: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingBottom: 12 },
+    box: { borderWidth: 1, borderRadius: 12, padding: 12, gap: 8 },
+    question: { marginHorizontal: 12, marginBottom: 12 },
+    strong: { fontWeight: '600' },
+    composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, padding: 12, borderTopWidth: StyleSheet.hairlineWidth },
+    empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
+    down: { position: 'absolute', alignSelf: 'center', bottom: 12 },
+    unseen: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', color: 'transparent' },
+});

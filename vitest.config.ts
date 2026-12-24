@@ -49,6 +49,8 @@ const config = defineConfig({
         // Wrapper glue that only a browser can execute meaningfully (SFC/APF
         // templates, Angular DI wiring) — the E2E suite is what covers it.
         'packages/wrappers/**/*.svelte',
+        // Tested by Jest, the only runner React Native supports (`pnpm test:native`): Vitest runs none of it.
+        'packages/wrappers/react-native/**',
       ],
       // `json-summary` is what `check:coverage-floors` reads. Without it the per-glob
       // numbers are printed only when a threshold FAILS — which is exactly the moment

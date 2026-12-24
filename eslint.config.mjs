@@ -10,6 +10,8 @@ export default tseslint.config(
   { ignores: ['**/dist/**', '**/node_modules/**', '.nx/**', '**/.astro/**', '**/.angular/**', '**/.svelte-kit/**', '**/*.tsbuildinfo', '.doc-snippets/**',
     // The meta-framework fixtures' builds (e2e/ssr/*).
     'e2e/ssr/*/.next/**', 'e2e/ssr/*/.nuxt/**', 'e2e/ssr/*/.output/**', 'e2e/ssr/*/build/**', 'e2e/ssr/*/next-env.d.ts',
+    // Expo's own folder in an app, and what the native proof installs and exports.
+    '**/.expo/**', 'e2e/native/dist/**',
     // Playwright's output. A trace recorded under CI=1 ships the trace viewer's own
     // bundles into playwright-report/trace/assets, and one local e2e run then failed
     // every pre-commit on files nobody wrote. The flat config does not read .gitignore.
@@ -66,6 +68,9 @@ export default tseslint.config(
       },
     },
   },
+
+  // A CommonJS file: a tool that reads its configuration that way.
+  { files: ['**/*.cjs'], languageOptions: { globals: { module: 'readonly', require: 'readonly' } } },
 
   // Library source (non-test): type-aware linting so the async-heavy streaming
   // code is guarded against unhandled promise rejections (`no-floating-promises`

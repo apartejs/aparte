@@ -1,0 +1,226 @@
+/** An approval, a question: asked, answered once, and still there after the app was killed. */
+import { useEffect, type ReactNode } from 'react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { Text } from 'react-native';
+import { createScenarioProvider, scenarioSubagentTool } from '@aparte/provider-scenario';
+import { createChatSession, linkConversation, type AparteChatSession, type AparteLogicConfig, type AparteWaitingQuestion } from '@aparte/core/logic';
+import { AparteChat, useChatSession } from '../index.js';
+import { App, config, killed, managerOn, memory, onDisk, only, press, say, settle, toolRow } from './harness.js';
+
+/** The app opens a second time, on what the first left on the disk. */
+const reopen = async (disk: ReturnType<typeof memory>, onRun: () => void): Promise<void> => {
+    await screen.unmount();
+    await settle();
+    await render(<App store={disk} id={only(disk)} bench={{ onRun }} />);
+};
+
+test('an approval is refused, then given', async () => {
+    const onRun = jest.fn();
+    const session = createChatSession({ config: config({ onRun }) });
+    await render(<AparteChat session={session} />);
+    await say('weather');
+    // What the tool will be given is on the screen before the answer.
+    await screen.findByLabelText('Reject');
+    expect(screen.getByText(/"city": "Lille"/)).toBeOnTheScreen();
+    await press('Reject');
+    await screen.findByLabelText('Send');
+    expect(onRun).toHaveBeenCalledTimes(0);
+    expect(screen.getByText(/^weather\s+Rejected$/)).toBeOnTheScreen();
+    await say('weather again');
+    await press('Approve');
+    await screen.findByLabelText('Send');
+    expect(onRun).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(/^weather\s+Done$/)).toBeOnTheScreen();
+});
+
+test('the app is killed while it waits: the question comes back, and a yes runs the tool once', async () => {
+    const store = memory(1);
+    const onRun = jest.fn();
+    await render(<App store={store} bench={{ onRun }} />);
+    await settle();
+    await say('weather');
+    await screen.findByLabelText('Approve');
+    await waitFor(() => expect(onDisk(store)).toContain('awaiting-approval'));
+    const disk = killed(store);
+    await reopen(disk, onRun);
+    await press('Approve');
+    await screen.findByText('It is 14 °C.');
+    expect(onRun).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(onDisk(disk)).toContain('It is 14'));
+});
+
+test('killed after the yes, before the end: it says the tool may have run, and asks', async () => {
+    const store = memory(1);
+    const never = (): void => { throw new Error('unused'); };
+    const chat = config();
+    // It never answers: the app dies while it runs.
+    chat.registerTool({ name: 'weather', description: 'w', inputSchema: { type: 'object', properties: {} }, needsApproval: true }, () => new Promise(() => undefined));
+    const session = createChatSession({ config: chat });
+    const link = linkConversation(session, managerOn(store));
+    await render(<AparteChat session={session} />);
+    await link.ready;
+    await say('weather');
+    await press('Approve');
+    await waitFor(() => expect(onDisk(store)).toContain('"approved":true'));
+    const disk = killed(store);
+    session.dispose();
+    await reopen(disk, never);
+    await screen.findByLabelText('Approve');
+    expect(screen.getByText('It was allowed before the page closed, and may have run already.')).toBeOnTheScreen();
+    await press('Reject');
+    await screen.findByLabelText('Send');
+});
+
+test('two presses on Approve: one run', async () => {
+    const onRun = jest.fn();
+    await render(<AparteChat session={createChatSession({ config: config({ onRun }) })} />);
+    await say('weather');
+    const approve = await screen.findByLabelText('Approve');
+    await act(async () => { approve.props.onClick?.(); approve.props.onClick?.(); });
+    await screen.findByText('It is 14 °C.');
+    expect(onRun).toHaveBeenCalledTimes(1);
+});
+
+test('stop while it waits: no run', async () => {
+    const onRun = jest.fn();
+    const session = createChatSession({ config: config({ onRun }) });
+    await render(<AparteChat session={session} />);
+    await say('weather');
+    await screen.findByLabelText('Approve');
+    await press('Stop');
+    await screen.findByLabelText('Send');
+    await settle();
+    expect(onRun).toHaveBeenCalledTimes(0);
+    expect(screen.queryByLabelText('Approve')).toBeNull();
+    expect(toolRow(session).status).toBe('aborted');
+});
+
+test('a splash drawn before the chat does not lose the question', async () => {
+    const store = memory(1);
+    const onRun = jest.fn();
+    await render(<App store={store} bench={{ onRun }} />);
+    await settle();
+    await say('weather');
+    await waitFor(() => expect(onDisk(store)).toContain('awaiting-approval'));
+    const disk = killed(store);
+    await screen.unmount();
+    // The session is open, and nothing shows it yet.
+    const session = createChatSession({ config: config({ onRun }) });
+    const link = linkConversation(session, managerOn(disk), { id: only(disk) });
+    const view = await render(<Text>Loading</Text>);
+    await link.ready;
+    await settle();
+    await view.rerender(<AparteChat session={session} />);
+    await press('Approve');
+    await screen.findByText('It is 14 °C.');
+    expect(onRun).toHaveBeenCalledTimes(1);
+});
+
+test('a tool that asks before the chat is drawn waits for it', async () => {
+    const onRun = jest.fn();
+    const store = memory();
+    function Early({ ready }: { ready: boolean }): ReactNode {
+        const session = useChatSession({ config: config({ onRun }), conversation: { manager: managerOn(store) } });
+        useEffect(() => { void session.send('weather'); }, [session]);
+        return ready ? <AparteChat session={session} /> : <Text>Loading</Text>;
+    }
+    const view = await render(<Early ready={false} />);
+    await settle(60);
+    await view.rerender(<Early ready />);
+    await press('Approve');
+    await screen.findByText('It is 14 °C.');
+    expect(onRun).toHaveBeenCalledTimes(1);
+});
+
+test("the app draws a tool's result, and what waits for a yes stays ours", async () => {
+    const session = createChatSession({ config: config() });
+    await render(<AparteChat session={session} renderSegment={(segment) => (segment.type === 'tool_call' ? <Text>{`sky: ${(segment.structuredResult as { sky: string } | undefined)?.sky}`}</Text> : undefined)} />);
+    await say('weather');
+    expect(await screen.findByLabelText('Approve')).toBeOnTheScreen();
+    expect(screen.queryByText(/sky:/)).toBeNull();
+    await press('Approve');
+    await screen.findByText('sky: grey');
+    // `undefined` for the text: ours.
+    await screen.findByText('It is 14 °C.');
+});
+
+test('the app draws a whole text itself, once, though ours is cut in blocks', async () => {
+    await render(<AparteChat session={createChatSession({ config: config() })} renderSegment={(segment) => (segment.type === 'text' ? <Text>{`[all] ${segment.content}`}</Text> : undefined)} />);
+    await say('hi');
+    await screen.findByLabelText('Stop').catch(() => undefined);
+    await screen.findByText(/^\[all\] # Hello[\s\S]*End\.$/);
+    expect(screen.getAllByText(/^\[all\]/)).toHaveLength(1);
+});
+
+test("a tool's line says what became of it, and shows nothing raw", async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const chat = config();
+    const session = createChatSession({ config: chat });
+    await render(<AparteChat session={session} />);
+    await say('weather');
+    await press('Approve');
+    await screen.findByText('It is 14 °C.');
+    expect(screen.getByText(/^weather\s+Done$/)).toBeOnTheScreen();
+    expect(screen.queryByText(/grey|Lille/)).toBeNull();
+    chat.registerTool({ name: 'weather', description: 'w', inputSchema: { type: 'object', properties: {} } }, () => Promise.reject(new Error('no such city')));
+    await say('weather, broken');
+    expect(await screen.findByText(/^weather\s+Failed$/)).toBeOnTheScreen();
+    expect(screen.queryByText(/no such city/)).toBeNull();
+    warn.mockRestore();
+});
+
+test("a sub-agent's call has no row in the thread: it is asked under it, with the sub-agent's name", async () => {
+    const onRun = jest.fn();
+    const chat = config({ onRun });
+    const provider = createScenarioProvider({ pacing: 'instant', turns: [
+        [{ subagents: [{ name: 'Scout', task: 'Look outside', turns: [[{ tool: 'weather', input: { city: 'Nice' } }], 'Grey.'] }] }],
+        'The scout is back.',
+    ] });
+    const delegate = scenarioSubagentTool(provider);
+    chat.registerAIProvider(provider);
+    chat.registerTool(delegate.tool, delegate.handler);
+    await render(<AparteChat session={createChatSession({ config: chat })} />);
+    await say('go');
+    await screen.findByText('Allow weather for Scout?');
+    expect(screen.getByText(/"city": "Nice"/)).toBeOnTheScreen();
+    await press('Approve');
+    await screen.findByText('The scout is back.');
+    expect(onRun).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Allow weather for Scout?')).toBeNull();
+});
+
+describe('a question of a tool', () => {
+    /** A chat whose `weather` asks which city first. */
+    function asking(): { session: AparteChatSession; answers: unknown[] } {
+        const chat = config();
+        const answers: unknown[] = [];
+        chat.registerTool({ name: 'weather', description: 'w', inputSchema: { type: 'object', properties: {} } }, async (call, signal, context) => {
+            const answer = await (context!.config as AparteLogicConfig).requestUserInput({ message: 'Which city?', options: [{ value: 'lille', label: 'Lille' }], target: context!.target!, signal });
+            answers.push(answer);
+            return { toolCallId: call.id, content: 'ok' };
+        });
+        return { session: createChatSession({ config: chat }), answers };
+    }
+
+    test('its text, and Skip, which refuses it: nothing waits for ever', async () => {
+        const { session, answers } = asking();
+        await render(<AparteChat session={session} />);
+        await say('weather');
+        await screen.findByText('Which city?');
+        await press('Skip');
+        await screen.findByText('It is 14 °C.');
+        expect(answers).toEqual([{ action: 'decline' }]);
+        expect(screen.queryByText('Which city?')).toBeNull();
+    });
+
+    test('asked by the app in its own way', async () => {
+        const { session, answers } = asking();
+        const ask = (waiting: AparteWaitingQuestion, chat: AparteChatSession): ReactNode => <Text onPress={() => void chat.answer(waiting.id, { action: 'accept', content: 'lille' })}>{`[mine] ${waiting.message}`}</Text>;
+        await render(<AparteChat session={session} renderQuestion={ask} />);
+        await say('weather');
+        await fireEvent.press(await screen.findByText('[mine] Which city?'));
+        await screen.findByText('It is 14 °C.');
+        expect(answers).toEqual([{ action: 'accept', content: 'lille' }]);
+        expect(screen.queryByLabelText('Skip')).toBeNull();
+    });
+});

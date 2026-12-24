@@ -7,7 +7,7 @@
   "packageManager": "pnpm@10.4.1+sha512.c753b6c3ad7afa13af388fa6d808035a008e30ea9993f58c6663e2bc5ff21679aa834db094987129aa4d488b86df57f7b634981b2f827cdcacc698cc0cfb88af",
   "scripts": {
     "prepare": "node scripts/install-hooks.mjs",
-    "gate": "pnpm check:lockfile && pnpm check:peer-ranges && pnpm check:mdx && pnpm check:wrapper-slots && pnpm check:attr-escaping && pnpm check:text-escaping && pnpm check:secure-context && pnpm check:segment-stamp && pnpm check:derived-vars && pnpm check:locale-keys && pnpm check:engine-consumer && pnpm check:cross-refs && pnpm check:gate-in-ci && pnpm check:e2e-projects && pnpm lint && pnpm typecheck && pnpm typecheck:tests && pnpm typecheck:matrix && pnpm test:react18 && pnpm build && pnpm check:dist-freshness && pnpm check:examples && pnpm check:export-mentions && pnpm check:node-barrel-types && pnpm check:bundle-entries && pnpm check:event-map && pnpm check:frozen-surface && pnpm check:since && pnpm check:doc-snippets && pnpm check:doc-frameworks && pnpm check:readmes && pnpm check:node-import && pnpm check:catalogue && pnpm check:doc-links && pnpm check:legacy-urls && pnpm check-packaging && pnpm check:size-budget && pnpm test:coverage && pnpm check:coverage-floors",
+    "gate": "pnpm check:lockfile && pnpm check:peer-ranges && pnpm check:mdx && pnpm check:wrapper-slots && pnpm check:attr-escaping && pnpm check:text-escaping && pnpm check:secure-context && pnpm check:segment-stamp && pnpm check:derived-vars && pnpm check:locale-keys && pnpm check:engine-consumer && pnpm check:cross-refs && pnpm check:gate-in-ci && pnpm check:e2e-projects && pnpm lint && pnpm typecheck && pnpm typecheck:tests && pnpm typecheck:matrix && pnpm test:react18 && pnpm build && pnpm check:dist-freshness && pnpm check:examples && pnpm check:export-mentions && pnpm check:node-barrel-types && pnpm check:bundle-entries && pnpm check:event-map && pnpm check:frozen-surface && pnpm check:since && pnpm check:doc-snippets && pnpm check:doc-frameworks && pnpm check:readmes && pnpm check:node-import && pnpm check:catalogue && pnpm check:doc-links && pnpm check:legacy-urls && pnpm check-packaging && pnpm check:size-budget && pnpm test:coverage && pnpm check:coverage-floors && pnpm test:native",
     "check:readmes": "node scripts/check-published-readmes.mjs",
     "check:node-import": "node scripts/check-node-import.mjs",
     "check:wrapper-slots": "node scripts/check-wrapper-slots.mjs",
@@ -29,6 +29,7 @@
     "test:watch": "vitest",
     "test:ui": "vitest --ui",
     "test:coverage": "node scripts/test-coverage.mjs && node scripts/stamp-test-count.mjs",
+    "test:native": "pnpm --filter @aparte/react-native run test",
     "docs": "pnpm --filter @aparte-workspace/docs dev",
     "example:vanilla": "pnpm --filter @aparte-workspace/example-vanilla dev",
     "example:react": "pnpm --filter @aparte-workspace/example-react dev",
@@ -107,6 +108,11 @@
       "nx"
     ],
     "packageExtensions": {
+      "mermaid": {
+        "dependencies": {
+          "type-fest": "^5.10.0"
+        }
+      },
       "@angular/core@19": {
         "peerDependencies": {
           "@angular/compiler": "19.x"

@@ -253,6 +253,7 @@ function workspacePaths() {
     }
     const RP = '../apps/examples/react/node_modules';
     const AP = '../apps/examples/angular/node_modules';
+    const XP = '../apps/examples/expo/node_modules';
     // Optional peers a plugin/provider page legitimately imports. Resolved from the
     // package that declares the peer, so the snippet is checked against the same
     // version a consumer following that page would install.
@@ -292,6 +293,11 @@ function workspacePaths() {
         '@angular/core': [`${AP}/@angular/core`],
         '@angular/common': [`${AP}/@angular/common`],
         rxjs: [`${AP}/rxjs`],
+        // Its types are named by its own `exports`, which `paths` does not read.
+        'react-native': [`${XP}/react-native/types_generated/index.d.ts`],
+        expo: [`${XP}/expo`],
+        'react-native-safe-area-context': [`${XP}/react-native-safe-area-context`],
+        '@react-native-async-storage/async-storage': [`${XP}/@react-native-async-storage/async-storage`],
     });
     return paths;
 }
