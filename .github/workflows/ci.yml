@@ -224,13 +224,14 @@ jobs:
           # The root CHANGELOG.md is the signal: nothing writes it except
           # `scripts/gen-root-changelog.mjs`, which only `pnpm version-packages` runs.
           # If this PR touches it, the versions moved inside it and the changesets are
-          # already spent.
+          # already spent. A package with a number of its own (`OWN_NUMBERS`) released alone
+          # moves its own CHANGELOG and not the root's: the same signal, for it.
           #
           # And a PR that touches no package needs no changeset: a workflow, a script,
           # a docs page, the site.
           changed="$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")"
-          if printf '%s\n' "$changed" | grep -qx 'CHANGELOG.md'; then
-            echo "release PR (root CHANGELOG.md moved) — the changesets were consumed here"
+          if printf '%s\n' "$changed" | grep -qxE 'CHANGELOG\.md|packages/wrappers/react-native/CHANGELOG\.md'; then
+            echo "release PR (its CHANGELOG.md moved) — the changesets were consumed here"
           elif ! printf '%s\n' "$changed" | grep -q '^packages/'; then
             echo "no package changed — no changeset needed"
           else

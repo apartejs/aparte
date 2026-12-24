@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { ALLOWED_MAJOR, OWN_NUMBERS, majorRefusal, offMajor, onTheirOwn, train } from '../publishable.mjs';
-import { git, tree, type Registry, type Versions } from './release-tree.js';
+import { git, setVersions, tree, type Registry, type Versions } from './release-tree.js';
 
 const M = ALLOWED_MAJOR;
 const NATIVE = '@aparte/react-native';
@@ -73,6 +73,32 @@ describe('release-pending.mjs', () => {
         expect(answers(t.run('release-pending.mjs', [], { HAS_RELEASE: '1' }).out)).toMatchObject({ own: NATIVE });
         tagged(t.root, `${NATIVE}@0.1.0`);
         expect(answers(t.run('release-pending.mjs', [], { HAS_RELEASE: '1' }).out)).toMatchObject({ own: '', release: 'false' });
+    });
+
+    it('without its GitHub Release, it is not whole: a run that stopped there is finished by running it again', () => {
+        const t = tree(at(stable, '0.1.0'), null, npm(stable, served('0.1.0')), 'main', at(stable, '0.0.0'));
+        tagged(t.root, ...TRAIN, `${NATIVE}@0.1.0`);
+        expect(answers(t.run('release-pending.mjs').out)).toMatchObject({ own: NATIVE });
+    });
+
+    it('waits for a core that is not out, which its real tag would ask for', () => {
+        const t = tree(at(stable, '0.1.0'), null, npm(`${M}.3.0`, EMPTY), 'main', at(`${M}.3.0`, '0.0.0'));
+        // Core's own run failed; this push changes the native number alone.
+        setVersions(t.root, { 'react-native': '0.1.1' });
+        git(t.root, 'commit', '-qam', 'native alone');
+        const { code, out } = t.run('release-pending.mjs');
+        expect(out).toContain(`::warning::${NATIVE}@0.1.1 waits`);
+        expect(answers(out)).toMatchObject({ own: '', release: 'false' });
+        expect(code).toBe(0);
+    });
+
+    it('left on the waiting tag, a later push says so, and releases nothing', () => {
+        const waiting = { versions: ['0.0.0', '0.1.0'], tags: { latest: '0.0.0', staged: '0.1.0' } };
+        const t = tree(at(stable, '0.1.0'), null, npm(stable, waiting), 'main', at(stable, '0.1.0'));
+        tagged(t.root, ...TRAIN);
+        const { out } = t.run('release-pending.mjs', [], { HAS_RELEASE: '1' });
+        expect(out).toContain(`::warning::${NATIVE}@0.1.0 is not fully released`);
+        expect(answers(out)).toMatchObject({ own: '', release: 'false' });
     });
 
     it('arrives in the repository at 0.0.0, which is no release', () => {
