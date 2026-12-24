@@ -10,7 +10,7 @@
  * Inside a link of the reply's own the held picture is a `<span role="button">`, which gets the
  * same click, and Enter or Space from the keyboard, without following the link around it.
  *
- * Installed by the browser entry at import, like the dialog triggers, and idempotent.
+ * Installed as `<aparte-chat-bubble>` is defined, whichever entry defines it, and idempotent.
  * Internal: not exported from the package barrel.
  */
 
