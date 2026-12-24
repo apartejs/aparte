@@ -25,7 +25,7 @@ function limitReached(config: AparteConfig): AparteErrorSegment | undefined {
 
 describe('the turn-limit message', () => {
     it('reads the default locale, with the limit in it', () => {
-        expect(limitReached(new AparteConfig())?.content).toBe('Stopped after 3 turns to avoid an endless loop.');
+        expect(limitReached(new AparteConfig())?.content).toBe('Paused after 3 steps. Write to go on.');
     });
 
     it('speaks the chat\'s language', () => {

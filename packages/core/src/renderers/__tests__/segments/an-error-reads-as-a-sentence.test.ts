@@ -57,12 +57,18 @@ describe('the sentence an error code reads as', () => {
     });
 
     it.each([
-        ['MAX_TURNS_EXCEEDED', 'Stopped after 10 turns to avoid an endless loop.'],
         ['CONFIG_NO_PROVIDER', 'No provider selected. Please configure a provider.'],
         ['CONFIG_MISSING_KEY', "Provider 'x' is not registered."],
         ['APP_OUT_OF_STOCK', 'That bread is sold out today.'],
     ])('%s keeps its own words: they were written for the reader or the developer', (code, content) => {
         expect(said(draw(error(code, content)))).toBe(content);
+    });
+
+    it('MAX_TURNS_EXCEEDED is a pause, in its own words: a quiet line, and nothing of an alert', () => {
+        const el = draw(error('MAX_TURNS_EXCEEDED', 'Paused after 25 steps. Write to go on.'));
+        expect(el.className).toBe('aparte-segment aparte-segment-pause');
+        expect(el.textContent).toBe('Paused after 25 steps. Write to go on.');
+        expect(el.getAttribute('role')).toBeNull();
     });
 
     it('an error with no code keeps its own words: an app or a plugin wrote them', () => {
@@ -93,10 +99,10 @@ describe('the sentence an error code reads as', () => {
     });
 
     it('a language switch leaves an error that keeps its own words alone', () => {
-        const el = draw(error('MAX_TURNS_EXCEEDED', 'Stopped after 10 turns to avoid an endless loop.'));
+        const el = draw(error('APP_OUT_OF_STOCK', 'That bread is sold out today.'));
         aparteGlobalConfig.extendLocale({ errorFailed: 'Échec.' });
-        getSegmentRenderer('error')!.relabel!(el, error('MAX_TURNS_EXCEEDED', 'Stopped after 10 turns to avoid an endless loop.') as never);
-        expect(said(el)).toBe('Stopped after 10 turns to avoid an endless loop.');
+        getSegmentRenderer('error')!.relabel!(el, error('APP_OUT_OF_STOCK', 'That bread is sold out today.') as never);
+        expect(said(el)).toBe('That bread is sold out today.');
     });
 
     it('a custom error renderer receives the message, the code and the sentence', () => {
@@ -138,7 +144,7 @@ describe('the message a sentence replaces', () => {
             }),
         } as never);
         config.setModelConfig({ defaultProvider: 'mock', defaultModel: 'm' });
-        const client = new AparteClient({ config, autoRegister: false });
+        const client = new AparteClient({ config, autoRegister: false, maxRetries: 0 });
         client.start();
 
         viewport.dispatchEvent(new CustomEvent('aparte-send', {
@@ -154,7 +160,7 @@ describe('the message a sentence replaces', () => {
     });
 });
 
-describe("a tool's crash is the tool's, not the network's or the provider's", () => {
+describe("a tool's crash the app ends the reply on is the tool's, not the network's or the provider's", () => {
     const tool = (name: string): AparteTool => ({ name, description: name, inputSchema: { type: 'object', properties: {} } });
 
     /** One tool call, a handler that throws `crash`, and the error segment the turn ends on. */
@@ -186,7 +192,7 @@ describe("a tool's crash is the tool's, not the network's or the provider's", ()
             for (const s of patch.segments ?? []) if (s.type === 'error') segments.push(s as AparteErrorSegment);
         };
         vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-        const client = new AparteClient({ config: cfg, autoRegister: false, targetResolver: () => el });
+        const client = new AparteClient({ config: cfg, autoRegister: false, targetResolver: () => el, onToolError: () => undefined });
         document.body.appendChild(el);
         client.start();
         const ended = new Promise<void>((resolve) => {

@@ -16,6 +16,7 @@
 
 import { AparteStreamParser } from '../parsers/aparte-stream-parser.js';
 import { segmentContentUpdate } from '../utils/segments.js';
+import { rowIdOf } from './row-of-a-call.js';
 import type { AparteLogicConfig } from '../config/logic-config.js';
 import type {
     AparteActivitySegment,
@@ -77,6 +78,8 @@ export function createReplyWriter(opts: ReplyWriterOptions): AparteStreamRunEmit
     // Each call's segment as `tool-start` built it: a call this run did not start is one a
     // paused run left (see `settle`).
     const toolSegments = new Map<string, AparteToolCallSegment>();
+    const rowsNow = () => (target.getMessage ? target.getMessage(messageId)?.segments : target.segments);
+    const rowOf = (toolCallId: string): string => rowIdOf(rowsNow(), toolCallId);
     // The rows drawn `queued` that have not gone on yet: the first change of each takes the
     // mark off. Only theirs, so a step where nothing waits writes what it always wrote.
     const queued = new Set<string>();
@@ -86,7 +89,7 @@ export function createReplyWriter(opts: ReplyWriterOptions): AparteStreamRunEmit
     // `tool-start`. Settling it ends the pause, so its row drops `deferred`, and the
     // server's ticket with it: a saved conversation keeps no answered call "paused".
     const settle = (toolCallId: string, update: Partial<AparteToolCallSegment>): void => {
-        const id = `tool-${toolCallId}`;
+        const id = rowOf(toolCallId);
         target.updateSegment?.(id, unqueued(id, toolSegments.has(id) ? update : { ...update, deferred: undefined }) as Partial<AparteSegment>);
     };
     let thinkingContent = '';
@@ -226,8 +229,7 @@ export function createReplyWriter(opts: ReplyWriterOptions): AparteStreamRunEmit
     const activities = new Set<string>();
     const placed = (id: string): boolean => {
         if (activities.has(id)) return true;
-        const existing = target.getMessage ? target.getMessage(messageId)?.segments : target.segments;
-        if (!existing?.some((s) => s.id === id)) return false;
+        if (!rowsNow()?.some((s) => s.id === id)) return false;
         activities.add(id);
         return true;
     };
@@ -422,13 +424,13 @@ export function createReplyWriter(opts: ReplyWriterOptions): AparteStreamRunEmit
 
             case 'tool-running': {
                 // A queued call goes on: it is a running row from here.
-                const id = `tool-${e.toolCallId}`;
+                const id = rowOf(e.toolCallId);
                 if (queued.delete(id)) target.updateSegment?.(id, { queued: undefined } as Partial<AparteSegment>);
                 break;
             }
 
             case 'tool-awaiting-approval':
-                target.updateSegment?.(`tool-${e.toolCallId}`, unqueued(`tool-${e.toolCallId}`, { status: 'awaiting-approval' as const }) as Partial<AparteSegment>);
+                target.updateSegment?.(rowOf(e.toolCallId), unqueued(rowOf(e.toolCallId), { status: 'awaiting-approval' as const }) as Partial<AparteSegment>);
                 emitLifecycleEvent('aparte-tool-approval-request', { toolCallId: e.toolCallId, toolName: e.name, input: e.input, ...turnOf });
                 break;
 
@@ -452,15 +454,17 @@ export function createReplyWriter(opts: ReplyWriterOptions): AparteStreamRunEmit
                 });
                 break;
 
-            case 'tool-aborted':
-                settle(e.toolCallId, e.cause ? { status: 'aborted', abortCause: e.cause } : { status: 'aborted' });
+            case 'tool-aborted': {
+                // Allowed before its page closed, and asked about again since: it may have run then.
+                const allowed = (rowsNow()?.find((s) => s.id === rowOf(e.toolCallId)) as AparteToolCallSegment | undefined)?.approved;
+                settle(e.toolCallId, { status: 'aborted', ...(e.cause ? { abortCause: e.cause } : {}), ...(e.mayHaveRun || allowed ? { mayHaveRun: true as const } : {}) });
                 break;
+            }
 
             case 'tool-failed':
-                // The call ended in an error: the row settles on its one line, with the facts
-                // behind it when the runner sent some, as a resolved call keeps them. In
-                // aparté's loop the handler threw and the run ends on the same error (the
-                // message's error card follows); an agent's own loop may go on.
+                // The call failed: the row settles on its one line, with the facts behind it when
+                // the runner sent some, as a resolved call keeps them. The run goes on, unless the
+                // app ends it there (`onToolError`): the message's error card follows then.
                 settle(e.toolCallId, {
                     status: 'failed',
                     result: e.error,
@@ -476,7 +480,7 @@ export function createReplyWriter(opts: ReplyWriterOptions): AparteStreamRunEmit
                         // The CHAT's text, in its language — resolved from the target, as the
                         // reasoning default is: a client on the global config also answers a
                         // chat with its own.
-                        content: opts.chatConfig().t('maxTurnsReached').replace('{n}', () => String(e.limit)),
+                        content: opts.chatConfig().t(e.reason === 'repeat' ? 'turnsRepeating' : 'maxTurnsReached').replace('{n}', () => String(e.limit)),
                         code: AparteErrorCode.MAX_TURNS_EXCEEDED,
                     });
                 } else if (e.toolCallId) {
@@ -504,7 +508,7 @@ export function createReplyWriter(opts: ReplyWriterOptions): AparteStreamRunEmit
                     // A sub-agent's call is not a row of the reply: nothing here to mark, and a
                     // row of the reply that shared its id must not take its ticket.
                     if (p.agentId != null) continue;
-                    const id = `tool-${p.toolCallId}`;
+                    const id = rowOf(p.toolCallId);
                     const deferred = { reason: p.reason, ...(typeof ticket === 'string' ? { ticket } : {}) };
                     // Every call is in the message — started here at `tool-start`, or by the run
                     // that paused first — so a pause is always an update of its row. A queued one

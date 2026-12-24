@@ -249,6 +249,8 @@ export class AparteElicitation extends HTMLElement implements AparteConfigAware 
         // composer input is restored.
         window.addEventListener('aparte-message-aborted', this._onTurnEnd);
         window.addEventListener('aparte-message-error', this._onTurnEnd);
+        // Moved with its question open: it may stand under another config now.
+        this._relabelPending();
     }
 
     /**
@@ -280,7 +282,11 @@ export class AparteElicitation extends HTMLElement implements AparteConfigAware 
         window.removeEventListener('aparte-message-error', this._onTurnEnd);
         this._unsubscribeConfig?.();
         this._unsubscribeConfig = null;
-        this._cancelPending();
+        // An app that moves its chat (full screen, and back) takes it out and puts it in again in one
+        // gesture: the question stays, as long as its panel is still in this chat's composer.
+        queueMicrotask(() => {
+            if (this._pending && !(this.isConnected && this._getComposer() === this._pending.composer)) this._cancelPending();
+        });
     }
 
     /**

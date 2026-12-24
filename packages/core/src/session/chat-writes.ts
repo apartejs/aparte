@@ -47,7 +47,7 @@ export interface ChatWrites {
     onSeat?(listener: (chat: object | null) => void): () => void;
     readonly queue?: ChatQueue;
     /** What sends in it, when code does. */
-    drivenBy?(turn: { send(draft: SessionDraft): unknown }): void;
+    drivenBy?(turn: { send(draft: SessionDraft): unknown; readonly modelRunsElsewhere?: boolean }): void;
     /** What has something under way in it: whoever leaves the chat, or closes it, stops it through the store. */
     atWork?(writer: StoreWriter): () => void;
     /** Where it is kept, and what a load found open in it. */

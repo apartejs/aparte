@@ -8,7 +8,7 @@
  * for approval, a refusal, a failure, a stop. The state word a quiet row does not show is
  * still read by a screen reader, and shown where the sweep cannot say "running".
  */
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { getSegmentRenderer, registerDefaultRenderers } from '../../segment-renderers.js';
 import { aparteGlobalConfig } from '../../../config/aparte-config.js';
 import { readAparteStylesheet } from '../../../__tests__/read-stylesheet.js';
@@ -41,6 +41,8 @@ const spinner = (el: HTMLElement) => el.querySelector<HTMLElement>('.aparte-tool
 const name = (el: HTMLElement) => el.querySelector<HTMLElement>('.aparte-tool-name')!;
 const shown = (node: HTMLElement) => !node.classList.contains('aparte-sr-only');
 
+// The raw input and output are what these tests read: an app asks for them (`details: true`).
+beforeEach(() => aparteGlobalConfig.setToolLineProvider(() => ({ details: true })));
 afterEach(() => {
     aparteGlobalConfig.unregisterToolDisplay('web_search');
     aparteGlobalConfig.resetLocale();

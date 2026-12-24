@@ -236,6 +236,7 @@ describe('what waits its turn', () => {
         first.end();
         await vi.waitFor(() => expect(replies).toHaveLength(2));
         replies[1]!.say('begun');
+        await settle(5);
         await send('three');
         expect(replies[1]!.cut).toBe(true);
         expect(shown()).toEqual(['one', 'whole', 'two', 'begun', 'three', '']);

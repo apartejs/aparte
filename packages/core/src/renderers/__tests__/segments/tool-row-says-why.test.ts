@@ -7,7 +7,7 @@
  * note after the state word, and the policy's own reason under "Reason". A segment saved
  * before that (no `refusal`) keeps the old Output.
  */
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { getSegmentRenderer, registerDefaultRenderers } from '../../segment-renderers.js';
 import { aparteGlobalConfig } from '../../../config/aparte-config.js';
 import type { AparteToolCallSegment } from '../../../types/index.js';
@@ -36,6 +36,8 @@ const note = (el: Element) => el.querySelector<HTMLElement>('.aparte-tool-note')
 const part = (el: Element, name: string) => el.querySelector<HTMLElement>(`[data-part="${name}"]`);
 const MODEL_SENTENCE = 'The user rejected this tool call and said: use the staging bucket';
 
+// The raw input and output are what these tests read: an app asks for them (`details: true`).
+beforeEach(() => aparteGlobalConfig.setToolLineProvider(() => ({ details: true })));
 afterEach(() => {
     aparteGlobalConfig.resetLocale();
     document.body.innerHTML = '';

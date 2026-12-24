@@ -9,6 +9,7 @@
 import { describe, it, expect } from 'vitest';
 import { readAparteStylesheet } from '../../../__tests__/read-stylesheet.js';
 import { getSegmentRenderer, registerDefaultRenderers } from '../../segment-renderers.js';
+import { aparteGlobalConfig } from '../../../config/index.js';
 import type { AparteToolCallSegment } from '../../../types/index.js';
 
 registerDefaultRenderers();
@@ -24,6 +25,7 @@ describe('a long tool part', () => {
     });
 
     it('is a focusable, named region, so a keyboard can scroll it', () => {
+        aparteGlobalConfig.registerToolDisplay('read_file', { details: true });
         const host = document.createElement('div');
         host.innerHTML = String(getSegmentRenderer('tool_call')!.render(call)).trim();
         const body = host.querySelector<HTMLElement>('[data-part="output"] .aparte-tool-part-body')!;

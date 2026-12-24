@@ -7,6 +7,7 @@ import type { AparteTransport } from './types.js';
 import { AparteDirectTransport } from './direct-transport.js';
 import { AparteError, AparteErrorCode } from '../types/errors.js';
 import { readableToAsyncIterable } from '../client/readable.js';
+import { tryAgain } from '../client/try-again.js';
 import { sameCalls, signTicket, verifyTicket, type AparteTicketCall } from './agent-ticket.js';
 import { refuseUnsafeRequest } from './request-guard.js';
 import { uuid } from '../utils/uuid.js';
@@ -70,8 +71,18 @@ export interface AparteAgentHandlerOptions {
      * sent them: the conversation names one, it proves nothing about who owns it.
      */
     prepareRequest?: (request: AparteChatRequest, req: Request, turn: AparteTurnContext) => AparteChatRequest | Promise<AparteChatRequest>;
-    /** How many model turns one run may take before it stops. @default 10 */
+    /**
+     * How many steps of tools one run may take. At the last, the model is asked once more, without
+     * tools, to say where it stands: `maxTurns: 25` is 26 calls you pay for. Set it on a route open to
+     * anyone. @default 25
+     */
     maxTurns?: number;
+    /**
+     * How many more times a model call is made when it fails before it says a word, for a reason that
+     * passes: a rate limit, a server error, the network. It waits 1 s, then 4 s, then 16 s each time.
+     * @default 2
+     */
+    maxRetries?: number;
     /**
      * How long one tool call may run, in milliseconds, unless its tool sets its own (`tool.timeoutMs`).
      * When it fires, the call is abandoned and the run stops: the model reads nothing for that
@@ -79,6 +90,14 @@ export interface AparteAgentHandlerOptions {
      * @default 300000 (5 minutes)
      */
     toolTimeoutMs?: number;
+    /**
+     * What the model reads when a tool's handler throws, and the page with it: it may repeat it to the
+     * person, so never a path, a host or a key. Return `undefined` to end the run on the error. The
+     * error itself goes to this server's console. A handler that answers `isError: true` speaks for
+     * itself: its `content` goes out as it is.
+     * @default "The tool failed."
+     */
+    onToolError?: (error: unknown, call: AparteToolCall) => string | undefined;
     /**
      * Run together the calls of one reply whose tools say `parallel: true` (`tool.parallel`).
      * `false` runs every call one after another, whatever its tool says. A tool that says
@@ -302,7 +321,8 @@ export function createAparteAgentHandler(options: AparteAgentHandlerOptions): (r
                 // and its own HTTP status (an upload API's 413) is the tool's, not the model call's.
                 let toolCrash: string | undefined;
                 const emitter = (event: StreamRunEvent): void => {
-                    if (event.type === 'tool-failed') {
+                    // Said for the model (`onToolError`, `isError`): the page reads the same words.
+                    if (event.type === 'tool-failed' && !event.read) {
                         toolCrash = event.error;
                         // A server tool's error can name a path, a host, a connection
                         // string: the page hears that it failed, the log hears why. The
@@ -331,12 +351,12 @@ export function createAparteAgentHandler(options: AparteAgentHandlerOptions): (r
                     messageId: body.messageId,
                     providerId,
                     baseRequest: request as StreamChatRequest,
-                    transportCall: async (r) => {
-                        const response = await transport.chat(provider, r as AparteChatRequest, key, { providerId, signal: run.signal });
+                    transportCall: (r, stop = run.signal) => tryAgain(async () => {
+                        const response = await transport.chat(provider, r as AparteChatRequest, key, { providerId, signal: stop });
                         return typeof response === 'string'
                             ? response
-                            : readableToAsyncIterable(response as ReadableStream<AparteStreamEvent>, run.signal);
-                    },
+                            : readableToAsyncIterable(response as ReadableStream<AparteStreamEvent>, stop);
+                    }, stop, options.maxRetries),
                     toolLookup: (name) => {
                         const t = offered.has(name) ? tools.get(name) : undefined;
                         // The request rides along: a tool checks the caller's rights itself,
@@ -395,6 +415,10 @@ export function createAparteAgentHandler(options: AparteAgentHandlerOptions): (r
                     signal: run.signal,
                     ...(options.maxTurns !== undefined ? { maxTurns: options.maxTurns } : {}),
                     ...(options.toolTimeoutMs !== undefined ? { toolTimeoutMs: options.toolTimeoutMs } : {}),
+                    onToolError: (error, call) => {
+                        console.error(`[aparte] tool "${call.name}" (${call.id}) failed:`, error);
+                        return options.onToolError ? options.onToolError(error, call as AparteToolCall) : 'The tool failed.';
+                    },
                     ...(options.parallelTools !== undefined ? { parallelTools: options.parallelTools } : {}),
                     // Ids that cannot repeat from one request to the next, as the browser
                     // client mints them. The engine's default is a counter per run, and every

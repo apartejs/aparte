@@ -7,7 +7,7 @@
  * array; it is then pretty-printed, as the input already is, and coloured. Anything else
  * is shown as the text it is, and the highlighter is not asked.
  */
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { getSegmentRenderer, registerDefaultRenderers } from '../../segment-renderers.js';
 import { aparteGlobalConfig } from '../../../config/aparte-config.js';
 import type { AparteToolCallSegment } from '../../../types/index.js';
@@ -32,6 +32,8 @@ function mount(segment: AparteToolCallSegment): HTMLElement {
 
 const text = (el: Element, part: string) => el.querySelector(`[data-part="${part}"] .aparte-tool-part-body`)?.textContent;
 
+// The raw input and output are what these tests read: an app asks for them (`details: true`).
+beforeEach(() => aparteGlobalConfig.setToolLineProvider(() => ({ details: true })));
 afterEach(() => {
     vi.restoreAllMocks();
     aparteGlobalConfig.unregisterToolInputFormatter('search');
