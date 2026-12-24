@@ -234,8 +234,10 @@ describe('a first message whose conversation is still being created', () => {
         const zero = await answered(p);
         const { adapter } = p.manager;
         const save = adapter.save.bind(adapter);
-        let slow = true;
-        adapter.save = async (c) => { if (slow) await tick(80); return save(c); };
+        // Held, not timed: a busy machine finds a write of 80 ms already over.
+        let landed!: () => void;
+        const held = new Promise<void>((resolve) => { landed = resolve; });
+        adapter.save = async (c) => { await held; return save(c); };
         p.send('one');
         await until(() => expect(p.replies).toHaveLength(2));
         const id = p.controller.pendingId!;
@@ -245,7 +247,7 @@ describe('a first message whose conversation is still being created', () => {
         expect(p.seen()).toEqual(['u:one', 'a:begun~']);
         await p.open(where === 'a new chat' ? null : zero);
         expect(p.seen()).toEqual(where === 'a new chat' ? [] : ['u:zero', 'a:a0']);
-        slow = false;
+        landed();
         await tick(150);
         expect(p.replies[1]!.cut).toBe(false);
         await p.replies[1]!.text(', ended');
