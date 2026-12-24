@@ -360,8 +360,9 @@ export class AparteChatHost {
             if (list.length !== shown.size || list.some((m) => !shown.has(m.id))) this._tellAgain();
             return true;
         }
-        // It comes with another conversation. Or it is empty as it was, while the store creates this one: the parent does not know of it yet.
-        if (this._followingId || (list.length === 0 && gave === 0 && this._controller?.pendingId != null)) return true;
+        // It comes with another conversation. Or it is empty as it was, while the store creates this one, or just after: the parent's
+        // render may have begun before it was told.
+        if (this._followingId || (list.length === 0 && gave === 0 && (this._controller?.pendingId != null || Date.now() - this._madeAt < LATE))) return true;
         if (this._ofAnother(list)) {
             this._tellAgain();
             return true;
@@ -374,6 +375,8 @@ export class AparteChatHost {
         if (list.length === 0 ? gave > 0 : !list.some((m) => shown.has(m.id))) this._unheard.clear();
         return false;
     }
+    /** When the store created the conversation shown, until the parent names it. */
+    private _madeAt = 0;
     /** The parent holds another list than this one, which was not applied: its next word would bring it along. */
     private _tellAgain(): void { queueMicrotask(() => { if (this._bound && !this._waits) this._report(this._project()); }); }
     /** The parent's list is a copy, with no message of ours in it. */
@@ -736,6 +739,7 @@ export class AparteChatHost {
             this._conversationId = id;
             return Promise.resolve();
         }
+        this._madeAt = 0;
         this._followingId = true;
         queueMicrotask(() => { this._followingId = false; });
         const { activeId, pendingId } = controller;
@@ -826,6 +830,7 @@ export class AparteChatHost {
         this._controller = new AparteConversationController(convBinding, {
             onConversationCreated: (id) => {
                 this._conversationId = id;
+                this._madeAt = Date.now();
                 this.options.onConversationCreated?.(id);
             },
         });
