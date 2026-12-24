@@ -124,6 +124,10 @@ for (const pkg of packages) {
     if (state.misaligned) misaligned.push(pkg.name);
 }
 
+const repo = process.env.GITHUB_REPOSITORY || 'apartejs/aparte';
+const auth = process.env.GH_TOKEN ? { authorization: `Bearer ${process.env.GH_TOKEN}` } : {};
+const hasRelease = async (of) => (await json(`https://api.github.com/repos/${repo}/releases/tags/${encodeURIComponent(of)}`, auth)) !== null;
+
 const onOrigin = new Set(git('ls-remote', '--tags', 'origin').split('\n')
     .map((line) => line.split('refs/tags/')[1]?.replace(/\^\{\}$/, '')).filter(Boolean));
 
@@ -131,10 +135,16 @@ const onOrigin = new Set(git('ls-remote', '--tags', 'origin').split('\n')
 // does. 0.0.0 is a package nothing has released yet, and in pre mode a number without a suffix is
 // the one the branch started from.
 for (const pkg of onTheirOwn(root)) {
-    if (pkg.version === '0.0.0' || versionAt(before, pkg.dir) === pkg.version) continue;
-    if (inPreMode(root) && !pkg.version.includes('-')) continue;
+    if (pkg.version === '0.0.0' || (inPreMode(root) && !pkg.version.includes('-'))) continue;
+    const spec = `${pkg.name}@${pkg.version}`;
     const state = await onNpm(pkg, ownTagsToAlign);
-    if (state.missing || state.misaligned || !onOrigin.has(`${pkg.name}@${pkg.version}`)) own.push(pkg);
+    if (!state.missing && !state.misaligned && onOrigin.has(spec) && await hasRelease(spec)) continue;
+    if (versionAt(before, pkg.dir) === pkg.version) {
+        console.log(`::warning::${spec} is not fully released, and this push did not bring it, so it releases nothing of it. Re-run the release jobs of the push that did.`);
+    } else if (missing.length && versionCommit !== head) {
+        // Its tag would ask for a core npm does not have, and nothing here publishes that core.
+        console.log(`::warning::${spec} waits: ${missing.length} package(s) at ${version} are not on npm yet. Finish that release, then re-run these jobs.`);
+    } else own.push(pkg);
 }
 if (own.length) {
     const refused = channelRefusal(root, own, process.env.GITHUB_REF_NAME);
@@ -143,9 +153,7 @@ if (own.length) {
 }
 const missingTags = [tag, ...packages.map((pkg) => `${pkg.name}@${pkg.version}`)].filter((t) => !onOrigin.has(t));
 
-const repo = process.env.GITHUB_REPOSITORY || 'apartejs/aparte';
-const auth = process.env.GH_TOKEN ? { authorization: `Bearer ${process.env.GH_TOKEN}` } : {};
-const released = (await json(`https://api.github.com/repos/${repo}/releases/tags/${tag}`, auth)) !== null;
+const released = await hasRelease(tag);
 
 console.log(`${packages.length} packages at ${version}.`);
 console.log(`  npm: ${missing.length ? `missing ${missing.join(', ')}` : 'all published'}; dist-tags: ${misaligned.length ? `behind on ${misaligned.join(', ')}` : 'aligned'}.`);
