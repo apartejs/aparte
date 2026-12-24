@@ -16,7 +16,11 @@ export default defineConfig(({ mode }) => ({
         dedupe: ['react', 'react-dom', '@aparte/core', '@aparte/plugin-model-selector', '@aparte/plugin-streaming-markdown', '@aparte/provider-scenario'],
         alias: [
             { find: /^@\//, replacement: `${page('./src')}/` },
-            ...(mode === 'development' ? [{ find: '@aparte/core/styles.css', replacement: page('../../../packages/core/src/styles/bundle.css') }] : []),
+            ...(mode === 'development' ? [
+                { find: '@aparte/kit/styles.css', replacement: page('../../../packages/plugins/kit/src/styles/bundle.css') },
+                // The sheet it ends with.
+                { find: '@aparte/core/styles.css', replacement: page('../../../packages/core/src/styles/bundle.css') },
+            ] : []),
         ],
         ...(mode === 'development' ? { conditions: ['@aparte-workspace/source', 'module', 'browser', 'development|production'] } : {}),
     },
