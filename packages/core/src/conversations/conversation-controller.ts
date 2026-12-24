@@ -262,7 +262,7 @@ export class AparteConversationController {
         const { id } = this._keeper, store = this._binding.exportTree && chatStoreNear(this._binding.host);
         this._keeper.turnEnded();
         this._keeper.left();
-        showFreshStore(this._binding.host, { over: true });
+        showFreshStore(this._binding.host, { over: true, toFill: true });
         if (manager && id !== null && store && !cut) saveLeft(manager, id, store);
         this._keeper = this._newKeeper();
         this._keepIt();
@@ -316,7 +316,7 @@ export class AparteConversationController {
             // Its own manager from here on: this chat may be given another config meanwhile.
             keeper.follow(unseen(ours, manager), () => manager);
         }
-        showFreshStore(host, { over: !answers });
+        showFreshStore(host, { over: !answers, toFill: true });
         // An app's own loop writes in the element, not in what is left: nothing else would end its reply there.
         const open = ours && !ours.busy ? ours.streamingId : null;
         if (open) ours!.update(open, { status: 'completed', interrupted: 'page' });
@@ -328,6 +328,7 @@ export class AparteConversationController {
                 content, timestamp: Date.now(), targetId: hostId, conversationId: id,
                 ...(files?.length ? { files } : {}), ...(tokens?.length ? { tokens } : {}), ...(meta ? { meta } : {}),
             }, { cancelable: true }),
+            putAway: (waiting) => { this._queues.set(id, waiting); },
         });
         return true;
     }
@@ -696,9 +697,15 @@ export class AparteConversationController {
 
         // What the app writes outside a turn — an advisor's reply, a notice, a note — is
         // saved now: during a human takeover no turn runs to save it, and a reload lost it.
+        // Once for all that is written in the same breath: an app may add a hundred messages in a loop.
+        let soon = false;
         this._onTranscriptChange = () => {
-            if (this._isLoadingConversation || this._isStreaming) return;
-            queueMicrotask(() => this._persistActive());
+            if (soon || this._isLoadingConversation || this._isStreaming) return;
+            soon = true;
+            queueMicrotask(() => {
+                soon = false;
+                this._persistActive();
+            });
         };
         host.addEventListener('aparte-transcript-change', this._onTranscriptChange);
 
@@ -898,10 +905,11 @@ export class AparteConversationController {
         this._draftAway = true;
         try {
             await this._openConversation(id);
+            // Its draft may come later than its messages: until then the field shows the other one's.
+            if (call === this._draftCalls) await this._restoreDraft(call);
         } finally {
             if (call === this._draftCalls) this._draftAway = false;
         }
-        if (call === this._draftCalls) await this._restoreDraft(call);
         if (call === this._draftCalls) this._giveQueueBack(id);
     }
 

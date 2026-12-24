@@ -26,6 +26,8 @@ export interface Left {
     readonly creating: Promise<unknown> | null;
     /** Ask the app whether a message that waited may go (`aparte-before-send`). */
     maySend(message: QueuedMessage): boolean;
+    /** Cut, nothing sends what waited: it is put away for the next time the conversation is opened there. */
+    putAway(waiting: QueuedMessage[]): void;
 }
 
 export interface Live extends Left {
@@ -145,6 +147,8 @@ export function keepLive(manager: AparteConversationManager, left: Left): Live {
             // A pause is saved, and its conversation goes on waiting.
             const waits = paused;
             leave();
+            const waiting = store.queue.take();
+            if (waiting.length > 0) left.putAway(waiting);
             store.stop('page');
             if (!waits && conversationStatusOf(id) !== null) tellConversationStatus(id, null);
         },
