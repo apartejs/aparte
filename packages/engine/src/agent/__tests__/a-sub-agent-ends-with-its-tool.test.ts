@@ -30,7 +30,7 @@ describe('a sub-agent ends with its tool', () => {
                 run!.startAgent({ name: 'helper' });
                 throw new Error('boom');
             },
-            emitter, signal: new AbortController().signal,
+            emitter, signal: new AbortController().signal, onToolError: () => undefined,
         })).rejects.toThrow('boom');
 
         const end = indexOf(events, (e) => e.type === 'agent-end');

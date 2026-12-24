@@ -299,12 +299,13 @@ describe('the calls of one step run at the same time', () => {
     });
 
     it('stops the calls already running when another call of the step stops the run', async () => {
-        const { transportCall, requests } = scripted({ parent: [[toolUse('a', 'x'), toolUse('b', 'missing'), toolUse('c', 'x'), done]] });
-        const r = run({ transportCall, toolLookup: (n) => (n === 'x' ? hangs : undefined) });
+        const { transportCall, requests } = scripted({ parent: [[toolUse('a', 'x'), toolUse('b', 'gated'), toolUse('c', 'x'), done]] });
+        // Nobody can be asked here: the one thing left that ends a run on its own.
+        const r = run({ transportCall, toolLookup: () => hangs, toolConfigLookup: (n) => ({ parallel: true, needsApproval: n === 'gated' }) });
         await r.done;
 
         expect(of(r.events, 'tool-aborted').map((e) => [(e as { toolCallId: string }).toolCallId, (e as { cause?: string }).cause]))
-            .toEqual([['b', 'no-handler'], ['a', 'stopped']]);
+            .toEqual([['b', 'no-resolver'], ['a', 'stopped']]);
         // What came after the stop was never read.
         expect(of(r.events, 'tool-start', 'c')).toHaveLength(0);
         expect(requests).toHaveLength(1);
@@ -312,10 +313,10 @@ describe('the calls of one step run at the same time', () => {
         expect(of(r.events, 'run-aborted')).toHaveLength(0);
     });
 
-    it('stops the calls still running when one crashes, then fails on the crash', async () => {
+    it('stops the calls still running when one crashes and `onToolError` says nothing, then fails on the crash', async () => {
         const crash: StreamToolHandler = async () => { await settle(); throw new Error('disk on fire'); };
         const { transportCall } = scripted({ parent: [[toolUse('a', 'x'), toolUse('b', 'crash'), done]] });
-        const r = run({ transportCall, toolLookup: (n) => (n === 'x' ? hangs : crash) });
+        const r = run({ transportCall, toolLookup: (n) => (n === 'x' ? hangs : crash), onToolError: () => undefined });
 
         await expect(r.done).rejects.toThrow('disk on fire');
         expect(r.events.filter((e) => e.type === 'tool-failed' || e.type === 'tool-aborted').map((e) => `${e.type}:${(e as { toolCallId: string }).toolCallId}`))

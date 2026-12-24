@@ -88,12 +88,12 @@ export const SUBAGENT_SCENARIOS: Record<string, Scenario> = {
                 subagents: [{
                     name: LEAD.files,
                     task: 'Check that both files are there',
-                    // A call whose handler throws ends the sub-agent's run, as it ends a turn, so
-                    // the failed read is its last act. The pause before it leaves a call under
-                    // the line while the line still works.
+                    // It reads that the file is not there, and says so. The pause before that call
+                    // leaves one under the line while the line still works.
                     turns: [
                         [...SLOW_REASONING, { tool: 'read_file', input: { path: 'CHANGELOG.md' } }],
                         [{ wait: 1500 }, { tool: 'read_file', input: { path: MISSING_FILE } }],
+                        `CHANGELOG.md is there, ${MISSING_FILE} is not.`,
                     ],
                 }],
             },

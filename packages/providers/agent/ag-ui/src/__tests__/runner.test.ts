@@ -562,6 +562,12 @@ describe('createAgUiRunner: pauses and resumes', () => {
         const failed = fakeFetch(sse({ type: 'RUN_STARTED' }, { type: 'RUN_FINISHED' }));
         await run(failed.fetch, { deferral: { token: ticket, outcomes: { q1: { kind: 'failed', error: 'No answer.' } } } } as never).done;
         expect(failed.bodies[0]!['resume']).toEqual([{ interruptId: 'i9', status: 'resolved', payload: { error: 'No answer.' }, metadata: { tanstack: { state: 'output-error' } } }]);
+        // A tool of the page that says it failed (`isError`), or threw: the same, in the words the page gives.
+        const said = fakeFetch(sse({ type: 'RUN_STARTED' }, { type: 'RUN_FINISHED' }));
+        const c = run(said.fetch, { deferral: { token: ticket, outcomes: { q1: { kind: 'result', content: 'No such date.', isError: true } } } } as never);
+        await c.done;
+        expect(said.bodies[0]!['resume']).toEqual([{ interruptId: 'i9', status: 'resolved', payload: { error: 'No such date.' }, metadata: { tanstack: { state: 'output-error' } } }]);
+        expect(c.events.find((e) => e.type === 'tool-failed')).toMatchObject({ toolCallId: 'q1', error: 'No such date.', read: true });
     });
 
     it('names a call paused again in a later run, from the history or from the interrupt', async () => {

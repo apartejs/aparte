@@ -258,6 +258,8 @@ export type StreamToolHandler = (
     content: string;
     /** The same result as a value, forwarded on `tool-resolved` as `structuredResult`; the model never sees it. */
     structuredContent?: unknown;
+    /** The call failed: its row says so, and the model reads `content` and goes on. MCP's name for it. */
+    isError?: boolean;
 }>;
 
 /** Per-tool loop configuration (mirrors the `AparteTool` subset the loop reads). */
@@ -333,9 +335,10 @@ export interface StreamDeferredCall {
 /**
  * Who refused a call, for the row: the model reads one sentence whoever it was from, the
  * person reading the transcript needs to know. `'earlier-refusal'` is a call the loop did
- * not run because another call of the same step had been refused.
+ * not run because another call of the same step had been refused, `'earlier-failure'` because
+ * one had failed.
  */
-export type StreamRefusalOrigin = 'person' | 'policy' | 'earlier-refusal';
+export type StreamRefusalOrigin = 'person' | 'policy' | 'earlier-refusal' | 'earlier-failure';
 
 /**
  * Why a call was aborted: a Stop, its handler's timeout, no handler for it here, or a gate
@@ -346,7 +349,7 @@ export type StreamAbortCause = 'stopped' | 'timeout' | 'no-handler' | 'no-resolv
 /** The answer to a deferred call, handed to the run that resumes it. */
 export type StreamDeferredOutcome =
     | { kind: 'decision'; approved: boolean; reason?: string; instruction?: string; by?: StreamRefusalOrigin; payload?: unknown }
-    | { kind: 'result'; content: string; structuredContent?: unknown }
+    | { kind: 'result'; content: string; structuredContent?: unknown; /** It failed, and `content` says how: read by the model like any failure. */ isError?: boolean }
     | { kind: 'failed'; error: string };
 
 /**
@@ -480,21 +483,23 @@ export type StreamRunEvent =
      */
     | { type: 'tool-rejected'; toolCallId: string; reason: string; by?: StreamRefusalOrigin; instruction?: string; agentId?: string }
     /**
-     * The call ended in an error, not an answer: `error` is its one line. In this loop the
-     * handler threw (not an abort), and the run ends on it; an agent running its own loop (an
-     * AG-UI agent, a server of yours) may go on after one, its model having read the error.
+     * The call ended in an error, not an answer: `error` is its one line. `read`: the model reads it
+     * and the run goes on, because the handler threw (`onToolError` says what is read) or answered
+     * `isError`. Without it the run ends on the error, or an agent runs its own loop (an AG-UI agent, a
+     * server of yours) and says what it wants.
      * `structuredResult` carries the facts behind it, as on `tool-resolved`, so a row can say
      * why in the reader's language rather than repeat the sentence written for the model.
      */
-    | { type: 'tool-failed'; toolCallId: string; error: string; structuredResult?: unknown; agentId?: string }
+    | { type: 'tool-failed'; toolCallId: string; error: string; structuredResult?: unknown; read?: true; agentId?: string }
     | { type: 'tool-resolved'; toolCallId: string; result: string; structuredResult?: unknown; agentId?: string }
     /**
      * The call did not run to an answer. `cause` says why, for the row: `'no-handler'` and
      * `'no-resolver'` are the page's setup, not anything the person did. Absent on the calls
      * a run ended before reaching.
      */
-    | { type: 'tool-aborted'; toolCallId: string; cause?: StreamAbortCause; agentId?: string }
-    | { type: 'turn-limit-exceeded'; scope: 'global' | 'tool'; limit: number; toolCallId?: string; agentId?: string }
+    | { type: 'tool-aborted'; toolCallId: string; cause?: StreamAbortCause; /** Its handler had started. */ mayHaveRun?: true; agentId?: string }
+    /** `reason: 'repeat'`: not the number of steps, the same step `limit` times in a row. */
+    | { type: 'turn-limit-exceeded'; scope: 'global' | 'tool'; limit: number; reason?: 'repeat'; toolCallId?: string; agentId?: string }
     /**
      * A sub-agent begins. `toolCallId` is the call that opened it, when one did;
      * `parentAgentId` the sub-agent that opened it, when it is not the run's own.
@@ -589,6 +594,8 @@ export interface StreamToolRun {
     readonly approvalResolver?: StreamApprovalResolver;
     readonly maxTurns: number;
     readonly toolTimeoutMs: number;
+    /** What the model reads when a handler throws: a nested loop says it in the run's own words. */
+    readonly onToolError?: (error: unknown, call: StreamToolCall) => string | undefined;
     /**
      * Whether the calls of tools that say `parallel: true` run together in this run (its
      * `parallelTools`). A sub-agent's loop does as its run does. Absent means the default,

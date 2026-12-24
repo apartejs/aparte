@@ -258,6 +258,29 @@ export class ConversationKeeper implements ChatKeeper {
         if (!manager || !this._id) return () => { /* kept nowhere: nobody else has it */ };
         return claimCall(manager, this._id, messageId, toolCallId, how, this._options.lock ?? takeLock);
     }
+    async goOn(messageId: string): Promise<(() => void) | null> {
+        await this._named();
+        const id = this._id, manager = this._manager();
+        if (!manager || !id) return () => { /* kept nowhere: nobody else has it */ };
+        const release = await (this._options.lock ?? takeLock)(`aparte:reply:${id}:${messageId}`);
+        if (!release) return null;
+        let mine = false;
+        try {
+            // The store's own copy, not the one this page read when it opened.
+            await manager.change(id, (stored) => {
+                const nodes = stored ? treeOf(stored).messages : [];
+                const theirs = nodes.find((n) => n.message.id === messageId)?.message.segments?.at(-1);
+                const here = this._chat.messages().find((m) => m.id === messageId)?.segments?.at(-1);
+                mine = !theirs || (theirs.id === here?.id && !nodes.some((n) => n.parentId === messageId));
+                return null;
+            });
+        } catch {
+            return release;
+        }
+        if (mine) return release;
+        release();
+        return null;
+    }
     lost(): void { this._behind = true; }
     overtaken(messageId: string): boolean {
         const calls = (tree: ExportedMessageRepository | undefined): string => JSON.stringify((tree?.messages.find((n) => n.message.id === messageId)?.message.segments ?? [])

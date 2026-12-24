@@ -15,6 +15,7 @@ export function open() {
     const reply = {
         cut: false,
         turn: () => new ReadableStream({ start(c) { out = c; }, cancel() { reply.cut = true; } }),
+        put: (event: AparteStreamEvent) => out.enqueue(event),
         say: (text: string) => out.enqueue(says(text)),
         end: () => { out.enqueue({ type: 'done' }); out.close(); },
         fail: (error: Error) => out.error(error),

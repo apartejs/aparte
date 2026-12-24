@@ -53,7 +53,7 @@ import { toolCallRenderer, toolRendererThatDrew } from '../../renderers/segments
 import { activityRenderer, activityRendererThatDrew } from '../../renderers/segments/activity.js';
 import { resolveConfig, runWithConfig, type AparteConfigAware } from '../../config/config-context.js';
 import { openConversationOf } from '../../conversations/open-conversation.js';
-import { chatBoundaryOf } from '../../utils/chat-boundary.js';
+import { chatBoundaryOf, chatStoreNear } from '../../utils/chat-boundary.js';
 import { cssEscape } from '../../utils/css-escape.js';
 import { copyText } from '../../utils/copy-text.js';
 import { mergeSegmentUpdate, isSegmentSettled } from '../../utils/segments.js';
@@ -72,7 +72,8 @@ import { deferHydrationOf } from '../../interop/defer-hydration.js';
 import { chatIdOf, dispatchChatEvent } from '../../interop/chat-events.js';
 import { restoreContext } from '../../context/restore.js';
 import { buildCheckpointSeparator, type CheckpointKind } from './checkpoint-separator.js';
-import { continuationOf } from '../../client/wire-history.js';
+import type { AparteAIProvider } from '../../types/model-provider.js';
+import { continuationOf, goesOnAfterFailure } from '../../client/wire-history.js';
 import type { AparteActionContext } from '../../config/action-provider.js';
 import { mountActions, releaseRoles, type ActionItemAsk, type MenuEntryAsk, type RoleHandle } from '../../roles/index.js';
 
@@ -1400,7 +1401,11 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
    * the other regions).
    */
   private _updateFinishNote(): void {
-    const show = (this._interrupted || this._finishReason === 'length') && !this._streaming && this._role !== 'user';
+    // One that failed after its tools had worked goes on from there: its error says the rest.
+    // Neither where the replies come from a server's loop: the page has no step to ask for.
+    const here = this._role === 'assistant' && this._authorType() === 'ai' && !chatStoreNear(this)?.repliesFromElsewhere;
+    const failed = here && this._provider() !== undefined && goesOnAfterFailure(this._segments);
+    const show = (this._interrupted || this._finishReason === 'length' || failed) && !this._streaming && this._role !== 'user';
     let note = this.querySelector<HTMLElement>('.aparte-finish-note');
     if (!show) {
       note?.remove();
@@ -1414,16 +1419,15 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
       region.after(note);
     }
     const locale = this._cfg.getLocale();
-    const said = this._interrupted
+    const said = failed ? '' : this._interrupted
       ? locale.responseInterrupted ?? 'This reply was interrupted.'
       : locale.responseCutOff ?? "Cut off at the model's length limit.";
     // Continue, where the provider that wrote the reply can carry it on, and nowhere else: a
     // button nothing honours is not drawn. The reply itself must be one the client carries on
     // (`continuationOf`: words written, no tool call). Only the last reply shows it (`bubble.css`).
-    const providerId = this._providerId ?? this._cfg.getModelConfig().defaultProvider;
-    const continues = this._role === 'assistant' && this._authorType() === 'ai'
-      && !!providerId && typeof this._cfg.getAIProvider(providerId)?.continueRequest === 'function'
-      && continuationOf(this._segments) !== null;
+    const continues = failed || (here
+      && typeof this._provider()?.continueRequest === 'function'
+      && continuationOf(this._segments) !== null);
     if (!continues) {
       note.textContent = said;
       return;
@@ -1441,6 +1445,12 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     note.firstElementChild!.textContent = said;
     button.textContent = locale.continueReply ?? 'Continue';
     this._syncContinue();
+  }
+
+  /** The provider that wrote the reply, or would now. */
+  private _provider(): AparteAIProvider | undefined {
+    const providerId = this._providerId ?? this._cfg.getModelConfig().defaultProvider;
+    return providerId ? this._cfg.getAIProvider(providerId) : undefined;
   }
 
   private _onContinueClick = (): void => {

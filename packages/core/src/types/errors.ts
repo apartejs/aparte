@@ -31,7 +31,7 @@ export enum AparteErrorCode {
     PROVIDER_MISCONFIGURED = 'PROVIDER_MISCONFIGURED',
 
     // The loop
-    /** The turn reached `maxTurns`: the loop stopped asking the model, to avoid an endless loop. */
+    /** The reply used its steps (`maxTurns`), or repeated one: the model said its last word, and the chat paused. No failure. */
     MAX_TURNS_EXCEEDED = 'MAX_TURNS_EXCEEDED',
 
     // Internal

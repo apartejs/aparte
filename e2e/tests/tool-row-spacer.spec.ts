@@ -53,7 +53,7 @@ async function settled(page: Page): Promise<{ length: number; spacer: number; co
 test('opening a tool row does not lengthen the transcript while the spacer has room', async ({ page }) => {
     const errors = collectPageErrors(page);
     const chat = new ChatPage(page);
-    await page.goto('/?scenario');
+    await page.goto('/?scenario&details');
     await expect(chat.approvalMode.locator('aparte-select')).toBeVisible();
     // No panel in the way: the call runs, and the row settles on its result.
     await chat.setApprovalMode('auto');
