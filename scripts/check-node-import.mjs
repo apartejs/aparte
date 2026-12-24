@@ -212,6 +212,37 @@ check('only the root of core acts on import, and it defines every element', asyn
 });
 
 /**
+ * Core still builds into ONE file.
+ *
+ * Rollup refuses to write a single file (`iife`, `umd`, an `output.file`) as soon as anything it
+ * reads calls `import()`, and that is what Vite writes a worker with until its version 8: one such
+ * call in core, wherever it is, stops the build of an app that has a worker or ships a widget as a
+ * script. A bundle that splits says nothing of it, which is how it nearly shipped.
+ */
+const VITE = createRequire(resolve(ROOT, 'packages/core/package.json')).resolve('vite');
+const { rollup } = await import(pathToFileURL(createRequire(VITE).resolve('rollup')).href);
+/** The published file an entry of core or of engine names, and nothing for a stylesheet. */
+const publishedFile = {
+    name: 'published-file',
+    resolveId(id, from) {
+        if (id === 'app') return '\0app';
+        if (id.endsWith('.css')) return '\0nothing';
+        const entry = id.match(/^@aparte\/(core|engine)(?:\/(\w+))?$/);
+        if (entry) return resolve(ROOT, 'packages', entry[1], 'dist', `${entry[2] ?? 'index'}.js`);
+        return id.startsWith('.') ? resolve(from, '..', id) : null;
+    },
+};
+for (const entry of ['@aparte/core', '@aparte/core/logic', '@aparte/core/kit', '@aparte/core/icons']) {
+    check(`${entry} builds into one file: a worker, a widget in a script`, async () => {
+        const app = { name: 'app', load: (id) => (id === '\0app' ? `import * as all from '${entry}'; console.log(all);` : id === '\0nothing' ? '' : null) };
+        const bundle = await rollup({ input: 'app', plugins: [publishedFile, app], logLevel: 'silent' });
+        const { output } = await bundle.generate({ format: 'iife' });
+        assert.equal(output.length, 1);
+        assert.ok(output[0].code.length > 1000, 'the bundle holds nothing: the reader went blind');
+    });
+}
+
+/**
  * React Native, run.
  *
  * Metro resolves `react-native` on a phone, where nothing here ever ran: the browser entry
@@ -401,6 +432,27 @@ check('@aparte/engine imports and exposes the headless loop', async () => {
     assert.equal(typeof engine.runStreamAgent, 'function');
 });
 
+/**
+ * One endpoint, not nine: the presets are data, and an app that talks to OpenAI has no use for the
+ * icon and the address of the eight others. Measured on the built package with esbuild, which keeps
+ * every property of an object it is handed: that is what the entry of its own is for.
+ */
+check('one preset brings no other', async () => {
+    const app = (lines) => bundlePublished(`${lines}\nconsole.log(createOpenAICompatProvider(preset));`, { minify: true, platform: 'browser' })
+        .then(({ outputFiles }) => outputFiles[0].text);
+    const one = await app("import { createOpenAICompatProvider } from '@aparte/provider-openai-compat'; import { OPENAI as preset } from '@aparte/provider-openai-compat/presets';");
+    assert.ok(one.includes('api.openai.com'), 'the preset that was asked for is there');
+    for (const other of ['perplexity.ai', 'bigmodel.cn', 'openrouter.ai', 'mistral.ai', 'lmstudio', 'llama.cpp']) {
+        assert.ok(!one.includes(`${other}/`) && !one.includes(`name:"${other}"`), `${other} came with it`);
+    }
+});
+
+check('the presets of the entry are the ones of the package, name for name', async () => {
+    const [{ presets }, entry] = await Promise.all([import('@aparte/provider-openai-compat'), import('@aparte/provider-openai-compat/presets')]);
+    assert.deepEqual(Object.keys(entry).sort(), Object.keys(presets).sort());
+    for (const [name, preset] of Object.entries(entry)) assert.equal(presets[name], preset, name);
+});
+
 check('@aparte/provider-openai-compat is usable from Node', async () => {
     // The whole point of the friction that started this: reusing the library's
     // provider from an Electron main process instead of re-writing an adapter.
@@ -493,6 +545,7 @@ const SATELLITES = [
     ['@aparte/plugin-model-selector', 'packages/plugins/model-selector'],
     ['@aparte/plugin-marked', 'packages/plugins/marked'],
     ['@aparte/plugin-marked/streaming', 'packages/plugins/marked'],
+    ['@aparte/provider-openai-compat/presets', 'packages/providers/ai/openai-compat'],
     ['@aparte/plugin-shiki', 'packages/plugins/shiki'],
     ['@aparte/plugin-katex', 'packages/plugins/katex'],
     ['@aparte/plugin-katex/core', 'packages/plugins/katex'],

@@ -1482,7 +1482,8 @@ export class AparteConfig extends AparteLogicConfig {
     /** The tool-line provider `setToolLineProvider` set: this config's own, else the page's. */
     getToolLineProvider(): ((segment: AparteToolCallSegment) => AparteToolLine | undefined) | null {
         if (this._toolLineProvider || this === aparteGlobalConfig) return this._toolLineProvider;
-        return aparteGlobalConfig._toolLineProvider;
+        // Asked, not read: the page's config may be another copy of core's, with its own private names.
+        return aparteGlobalConfig.getToolLineProvider();
     }
 
     /** Drop one field of the entry under `match`, and the entry when nothing is left. */
