@@ -36,8 +36,7 @@ export interface ShikiProviderOptions {
     theme?: BundledTheme | string | ShikiThemePair;
 }
 
-import { PLAINTEXT, renderOptions, ensureThemeStyles, shareCodeBackground, type ShikiThemePair } from './core.js';
-import { APARTE_THEME, aparteCodeTheme } from './theme.js';
+import { APARTE_THEME, PLAINTEXT, aparteCodeTheme, renderOptions, ensureThemeStyles, shareCodeBackground, type ShikiThemePair } from './core.js';
 
 export { setupShikiProviderFromHighlighter, aparteCodeTheme } from './core.js';
 export type { ShikiCoreProviderOptions, ShikiHighlighterLike, ShikiThemePair, ShikiRenderOptions } from './core.js';

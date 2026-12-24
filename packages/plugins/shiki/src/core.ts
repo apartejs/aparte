@@ -1,7 +1,7 @@
 import { aparteGlobalConfig , type AparteConfig} from '@aparte/core';
 import { APARTE_THEME, ensureCodeThemeStyles } from './theme.js';
 
-export { aparteCodeTheme } from './theme.js';
+export { APARTE_THEME, aparteCodeTheme } from './theme.js';
 
 /**
  * The slice of a shiki highlighter this plugin actually uses — declared here rather
