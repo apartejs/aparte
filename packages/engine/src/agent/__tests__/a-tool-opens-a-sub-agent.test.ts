@@ -130,7 +130,7 @@ describe('a tool opens a sub-agent', () => {
             emitter, signal: new AbortController().signal,
         });
 
-        expect(seen?.maxTurns).toBe(10);
+        expect(seen?.maxTurns).toBe(25);
         const mine = events.filter((e) => agentIdOf(e) !== undefined);
         expect(mine).toEqual<StreamRunEvent[]>([
             { type: 'agent-start', agentId: expect.any(String), name: 'manual', toolCallId: 'c1' },
