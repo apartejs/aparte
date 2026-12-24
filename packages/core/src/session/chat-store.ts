@@ -94,15 +94,31 @@ const waitingIn = (m: AparteMessage): string[] => [
     ...(m.deferredCalls ?? []).map((c) => `${c.agentId ?? ''}:${c.toolCallId}`),
     ...(m.segments ?? []).flatMap((s) => (s.type === 'tool_call' && ((s as AparteToolCallSegment).status === 'awaiting-approval' || (s as AparteToolCallSegment).deferred) ? [s.id] : [])),
 ];
+/** How far a call has come: not asked about, asked, allowed, ended. */
+const reached = (s: AparteSegment | undefined): number => {
+    const call = s as AparteToolCallSegment | undefined;
+    if (call?.type !== 'tool_call') return 0;
+    return call.status === 'awaiting-approval' ? 1 : call.status === 'pending' ? (call.approved ? 2 : 0) : 3;
+};
 /**
  * Whether `given` is `ours` as it stood earlier, while it was being written: the same words and parts, or their
- * beginning. A copy of a reply under way says `isStreaming`: one that says it is not is its owner writing it again.
- * One paused on a call reads as finished: it is behind once that call was answered here.
+ * beginning. A copy of a reply under way says `isStreaming`: one that says it is not is its owner writing it again,
+ * and so is one that says more than is here. One paused on a call reads as finished: it is behind once that call was
+ * answered here.
  */
 function isBehind(given: AparteMessage, ours: AparteMessage): boolean {
-    const here = waitingIn(ours);
-    const underWay = given.isStreaming ?? (given.status === 'streaming' || given.status === 'pending');
-    if (!underWay && !waitingIn(given).some((id) => !here.includes(id))) return false;
+    const waits = waitingIn(ours);
+    const theirs = new Map(given.segments?.map((s) => [s.id, s])), mine = new Map(ours.segments?.map((s) => [s.id, s]));
+    const answeredHere = waitingIn(given).some((id) => !waits.includes(id)
+        && (!mine.has(id) || reached(mine.get(id)) > 1 || (theirs.get(id) as AparteToolCallSegment | undefined)?.deferred !== undefined));
+    if (!answeredHere) {
+        // That the reply is over, that a call is further on.
+        if (isTerminalStatus(given.status) && !isTerminalStatus(ours.status)) return false;
+        if (given.segments?.some((s) => reached(s) > reached(mine.get(s.id)))) return false;
+        // One that says neither is a row of the app's, which keeps the words alone: older, if the reply goes on here.
+        const goesOn = given.isStreaming ?? (given.status === undefined ? ours.isStreaming === true : given.status === 'streaming' || given.status === 'pending');
+        if (!goesOn) return false;
+    }
     const starts = (now: unknown, then: unknown): boolean => (typeof now === 'string' && typeof then === 'string' ? now.startsWith(then) : (now ?? '') === (then ?? ''));
     return starts(ours.content, given.content)
         && (given.segments ?? []).every((s, i) => ours.segments?.[i]?.id === s.id && starts(textOf(ours.segments[i]), textOf(s)));
@@ -171,6 +187,8 @@ export interface ChatKeeper {
     overtaken(messageId: string): boolean;
     /** Read the conversation again from where it is kept, and show it if `free` says so once it is read. `false`: it is not shown. */
     reload(free: () => boolean): Promise<boolean>;
+    /** The page cut the turn, and the chat stays: what stands now is kept, and not what the turn writes as it ends. Call what it returns once it has. */
+    cut?(): () => void;
 }
 
 /** A call a loaded conversation left open, before the load closed it (`adoptSegment`). */
@@ -405,7 +423,7 @@ export class ChatStore implements ChatWrites {
 
     // ── write: messages ────────────────────────────────────────────────────
 
-    /** The messages whose words were last written here, and not by the parent's list. */
+    /** The messages whose words were last written here, or read from where they are kept, and not by the parent's list. */
     private readonly _written = new Set<string>();
 
     /** Every change of a message goes through here: another object takes its place. */
@@ -678,8 +696,8 @@ export class ChatStore implements ChatWrites {
             } else {
                 // Whether it streams is the tree's to say: a parent's copy may be a write behind. Not once its
                 // owner says that it is over, in a chat where nothing writes.
-                const over = isTerminalStatus(given.status) && !given.isStreaming && !this.busy;
-                const isStreaming = over ? given.isStreaming : known.message.isStreaming;
+                const over = isTerminalStatus(given.status) && !this.busy;
+                const isStreaming = over ? (given.isStreaming === undefined ? undefined : false) : known.message.isStreaming;
                 let message = given;
                 const written = this._written.has(given.id);
                 if (written && isBehind(given, known.message)) {
@@ -721,11 +739,12 @@ export class ChatStore implements ChatWrites {
 
     /** Another conversation, as a list. The caller cleared the store. */
     load(messages: readonly AparteMessage[]): void {
-        for (const message of messages) this._append(message, { historical: true, quiet: true });
+        for (const message of messages) { this._append(message, { historical: true, quiet: true }); this._written.add(message.id); }
     }
 
     /** Another conversation, as a tree. The caller cleared the store. */
     importTree(tree: ExportedMessageRepository): void {
+        for (const { message } of tree.messages) this._written.add(message.id);
         this._tree.import({
             ...tree,
             messages: tree.messages.map((entry) => ({ ...entry, message: this._prepare(entry.message, { historical: true }) })),

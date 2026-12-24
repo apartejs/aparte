@@ -114,7 +114,7 @@ async function run(seed: number): Promise<{ trace: string[]; problems: string[] 
             await tick(pick([0, 5]));
             chat.c = new AparteConversationController({
                 hostId: chat.el.id, host: chat.el, getMessages: () => v.getMessages(), setMessages: (m) => v.setMessages(m), appendMessage: (m) => v.appendMessage(m),
-                clearMessages: () => v.clearAll(), exportTree: () => v.exportTree(), importTree: (t) => v.importTree(t), setLoading: (on) => v.setLoading?.(on),
+                clearMessages: (o) => v.clearAll(o), exportTree: () => v.exportTree(), importTree: (t) => v.importTree(t), setLoading: (on) => v.setLoading?.(on),
             }, { manager: p.manager });
             chat.off = chat.c.bind();
             await Promise.race([chat.c.setConversationId(id), tick(15)]);

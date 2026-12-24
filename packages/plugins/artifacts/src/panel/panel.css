@@ -34,6 +34,8 @@ aparte-artifact-panel {
     --aparte-card-radius: 0;
 }
 
+aparte-artifact-panel[hidden] { display: none; }
+
 /* Nothing to show, nothing drawn: no header over an empty pane. */
 aparte-artifact-panel[data-empty] {
     display: none;

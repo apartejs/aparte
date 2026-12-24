@@ -71,6 +71,22 @@ test('hidden hides a kit element whose class comes first', async ({ page }) => {
     expect(await displayOf(page, `${RECIPE} my-footer`, '')).toBe('none');
 });
 
+test('hidden hides an element of ours, which has no class to be known by', async ({ page }) => {
+    // The sheet reaches it: shown, it paints the display its sheet gives it.
+    for (const [tag, display] of [['aparte-chat', 'flex'], ['aparte-composer', 'block'], ['aparte-conversation-list', 'flex'], ['aparte-select', 'inline-block']] as const) {
+        const seen = await page.evaluate((name) => {
+            const el = document.createElement(name);
+            document.body.append(el);
+            const shown = getComputedStyle(el).display;
+            el.hidden = true;
+            const hidden = getComputedStyle(el).display;
+            el.remove();
+            return { shown, hidden };
+        }, tag);
+        expect(seen, tag).toEqual({ shown: display, hidden: 'none' });
+    }
+});
+
 test('hidden="until-found" is left to the browser, so find-in-page can still reveal it', async ({ page }) => {
     // The recipe's own `display` shows through: the browser hides this state with
     // `content-visibility: hidden`, not `display: none`, and the kit must not force it.

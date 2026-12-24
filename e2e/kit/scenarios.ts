@@ -1607,7 +1607,7 @@ export const scenarios: readonly Scenario[] = [
     },
     {
         title: 'what the act opens or focuses waits, what the app took stays with it',
-        async play({ page, ok, box, item, seen, rest, part, calls, partIs }) {
+        async play({ page, ok, box, item, seen, rest, part, calls, partIs, until }) {
             await page.evaluate((menu) => {
                 const c = window.conformance;
                 const input = document.createElement('input');
@@ -1636,6 +1636,8 @@ export const scenarios: readonly Scenario[] = [
             await item('Delete').dblclick();
             const question = page.getByRole('alertdialog', { name: 'Really?' });
             ok(await seen(question), 'the question opens');
+            // The focus comes when the menu has left, however long that takes here; a second click would act after it.
+            await until(() => [...document.querySelectorAll('[role=alertdialog]')].some((e) => e.contains(document.activeElement)), undefined, 4000);
             await rest(300);
             ok(await question.isVisible() && await question.evaluate((e) => e.contains(document.activeElement)), `double click: it stays, the focus inside (${await part()})`);
             ok((await calls('m', 'onAct')).filter((l) => l.args[0] === 'delete').length === 1, 'a single act');

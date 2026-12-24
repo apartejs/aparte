@@ -249,11 +249,24 @@ export class ChatSession {
     resume(): Promise<ActEnd> {
         // Another client of the page still holds it: its question is shown here, and it is the one that goes on.
         if (this._store.busy && !this.busy) return Promise.resolve(null);
-        const paused = this._paused();
-        if (paused) return this._act((own) => this._resume(paused, own));
-        const left = this._leftOpen();
-        return left ? this._act((own) => this._goOn(left, own)) : Promise.resolve(null);
+        const paused = this._paused(), left = paused ? null : this._leftOpen();
+        if (!paused && !left) return Promise.resolve(null);
+        return this._goingOn = this._act((own) => (paused ? this._resume(paused, own) : this._goOn(left!, own)));
     }
+    /** The last {@link resume}. `null` once it is over: somebody else had what was left. */
+    private _goingOn: Promise<ActEnd> | undefined;
+    /** The chat that held this reply goes. What it leaves is read first: this copy may be behind it. `here`: this one stays. */
+    async takeUp(here: () => boolean): Promise<void> {
+        const free = (): boolean => !this.busy && here();
+        // It says that it goes before it writes its last word.
+        await Promise.resolve();
+        // This one was going on with it by itself, and may be about to find that the other still had it.
+        if (this.busy && await this._goingOn !== null) return;
+        if (free()) await this._readAgain(free).catch(() => { /* the store failed: from what is here */ });
+        if (free()) await this.resume();
+    }
+    /** Whether what it writes is in that store: the chat's own, whichever client asks. */
+    isIn(store: unknown): boolean { return this._store === store; }
     /** Whether a turn of this chat runs into that reply, or is about to: a pause it waits on included. */
     runsInto(messageId: string): boolean {
         return this._turnsInFlight.has(messageId) || this._resuming.has(messageId) || this._continuing.has(messageId);
@@ -274,7 +287,12 @@ export class ChatSession {
         this.waits.stop();
         // Whoever opens the conversation next, in this very breath, may act on its calls.
         if (why !== 'page') return;
-        for (const toolCallId of [...this._claims.keys()]) this._settleClaim(toolCallId);
+        // At once, and not after a save: what they stand for is on the disk since before the tool ran.
+        for (const [toolCallId, release] of [...this._claims]) { this._claims.delete(toolCallId); this._reopened.delete(toolCallId); release(); }
+        const back = this.busy ? this._store.keeper?.cut?.() : undefined;
+        if (back) {
+            const off = this.subscribe(() => { if (!this.busy) { off(); back(); } });
+        }
         this._changed();
     }
     private _cut(own: AbortController, why: 'user' | 'page'): void {
@@ -1272,7 +1290,8 @@ export class ChatSession {
                 if (!outcomes) {
                     // Nobody will answer them — a Stop, or a channel that gave up: the calls
                     // do not run. And no run is left to say the turn stopped, so say it here.
-                    this._closeOpenCalls(messageId);
+                    // Not in a copy that is behind: it is read again, and what is closed here would be written there.
+                    if (!this._lost.has(messageId)) this._closeOpenCalls(messageId);
                     if (own.signal.aborted) {
                         this._ports.emitLifecycleEvent('aparte-message-aborted', { messageId });
                     }
@@ -1609,7 +1628,11 @@ export class ChatSession {
                     // Its row says that it waits its turn until it is known that it leaves, or that a person is asked.
                     const goes = <T,>(ruled: T): T | Promise<T> => {
                         if (!this.modelRunsElsewhere) write({ type: 'tool-running', toolCallId: call.id });
-                        return ruled ? ruled : this._told(signal).then(() => ruled);
+                        if (ruled) return ruled;
+                        // Until it is written it has not left: cut before, its row waits its turn again, at once.
+                        const putBack = (): void => { if (!this.modelRunsElsewhere) this._store.updateSegment(messageId, rowIdOf(this._store.getMessage(messageId)?.segments, call.id), { queued: true } as Partial<AparteSegment>); };
+                        signal.addEventListener('abort', putBack, { once: true });
+                        return this._told(signal).then(() => { signal.removeEventListener('abort', putBack); return ruled; });
                     };
                     return ruling instanceof Promise ? ruling.then(goes) : goes(ruling);
                 },
@@ -1858,8 +1881,17 @@ export class ChatSession {
      */
     private async _take({ id, name, agent }: Parameters<StreamApprovalResolver>[0], messageId: string, allow: boolean, signal: AbortSignal): Promise<boolean> {
         const { keeper } = this._store;
-        // A sub-agent's question lives in this page alone, and its calls are numbered on their own.
-        if (!keeper || agent) return true;
+        if (!keeper) return true;
+        if (agent) {
+            const call = { toolCallId: id, agentId: agent.id };
+            // A sub-agent of this page: its question lives here alone. Under a server's pause the reply holds it, every
+            // page that shows the reply asks, and the server's ticket is good twice.
+            if (!this._standing(messageId, call as StreamDeferredCall)) return true;
+            const release = await this._right(keeper.reserve(messageId, call), signal);
+            if (release === null) { this._isLost(messageId); return false; }
+            if (release) this._claims.set(`${agent.id}:${id}`, release);
+            return true;
+        }
         // The store does not answer: the person did, and the chat goes on as with none at all.
         const refused = (error: unknown): void => this._ports.warn(`[aparte] The answer about "${name}" could not be written; a reload may ask again.`, error);
         const mayHaveRun = this._reopened.get(id)?.state === 'may-have-run';

@@ -327,3 +327,6 @@ client answers the turn, the reply is written into its transcript and saved when
 and `aparte-conversation-loaded` is sent once a conversation's messages are in it, shown or not.
 What a hidden chat cannot do is measure itself: call `scrollToBottom()` on it when you show it,
 if it should open at the end of the reply.
+
+It keeps the [approval mode](/components/approval-mode/) it was left in, as a chat behind a `<KeepAlive>` does:
+*Auto* chosen in the chat on screen runs nothing in the others without asking.

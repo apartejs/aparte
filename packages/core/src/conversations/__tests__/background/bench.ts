@@ -68,7 +68,7 @@ export async function page(options: PageOptions = {}) {
         const v = el.viewport;
         const controller = new AparteConversationController({
             hostId: id, host: el, getMessages: () => v.getMessages(), setMessages: (m) => v.setMessages(m), appendMessage: (m) => v.appendMessage(m),
-            clearMessages: () => v.clearAll(), exportTree: () => v.exportTree(), importTree: (t) => v.importTree(t), setLoading: (on) => v.setLoading?.(on),
+            clearMessages: (o) => v.clearAll(o), exportTree: () => v.exportTree(), importTree: (t) => v.importTree(t), setLoading: (on) => v.setLoading?.(on),
         }, { manager, ...(options.drafts ? { keepDrafts: true } : {}), onConversationCreated: (c) => created.push(c) });
         const created: string[] = [];
         const unbind = controller.bind();

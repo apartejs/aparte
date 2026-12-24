@@ -7,7 +7,9 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 
-const SHEET = readFileSync(fileURLToPath(new URL('../../packages/plugins/kit/dist/index.css', import.meta.url)), 'utf8');
+// Read when a test runs: the list of the tests is asked for where nothing is built.
+let sheet = '';
+test.beforeAll(() => { sheet = readFileSync(fileURLToPath(new URL('../../packages/plugins/kit/dist/index.css', import.meta.url)), 'utf8'); });
 /** `<html data-aparte-skin="paper">`, or any box. */
 const PAPER = `
   [data-aparte-skin="paper"] {
@@ -23,7 +25,7 @@ const PAPER = `
 test.use({ colorScheme: 'dark' });
 
 async function show(page: Page, body: string, { html = '', app = '' } = {}): Promise<void> {
-    await page.setContent(`<!doctype html><html ${html}><head>${[SHEET, PAPER, app].map((css) => `<style>${css}</style>`).join('')}</head><body>${body}</body></html>`);
+    await page.setContent(`<!doctype html><html ${html}><head>${[sheet, PAPER, app].map((css) => `<style>${css}</style>`).join('')}</head><body>${body}</body></html>`);
 }
 /** What a variable is worth there, as a colour the browser drew. */
 const colour = (page: Page, selector: string, name: string): Promise<string> => page.evaluate(([where, variable]) => {
