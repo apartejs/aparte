@@ -22,7 +22,7 @@ import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { publishable } from './publishable.mjs';
+import { train } from './publishable.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const { version } = JSON.parse(readFileSync(join(root, 'packages/core/package.json'), 'utf8'));
@@ -31,7 +31,7 @@ const tag = `v${version}`;
 const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
 
 if (process.argv.includes('--packages')) {
-    for (const pkg of publishable(root)) {
+    for (const pkg of train(root)) {
         const name = `${pkg.name}@${pkg.version}`;
         if (git('tag', '--list', name) === name) continue;
         git('tag', '-a', name, '-m', name);
@@ -59,6 +59,6 @@ if (onRemote.includes(tag)) {
     console.log(`from the "## ${version}" section of CHANGELOG.md.`);
     console.log('');
     console.log('Push it ALONE. GitHub drops the tag-push event past three tags in one push, so');
-    console.log(`\`git push --tags\` (${publishable(root).length + 1} tags here) publishes them and triggers nothing — silently.`);
+    console.log(`\`git push --tags\` (${train(root).length + 1} tags here) publishes them and triggers nothing — silently.`);
     console.log('The per-package tags can go after, in their own push.');
 }

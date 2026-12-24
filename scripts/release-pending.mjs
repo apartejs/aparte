@@ -6,7 +6,9 @@
  *   align     a dist-tag of this branch's channel still on a lower version
  *   tags      the release tag or a package tag missing from GitHub
  *   notes     the GitHub Release missing
- *   release   any of the four
+ *   own       the packages with a number of their own (`OWN_NUMBERS`) that this push changed and
+ *             that npm, a dist-tag or a git tag lacks, by name
+ *   release   any of the five
  *   tag       `v<version>`
  *
  * Every piece is asked of npm and GitHub for every package, because a release can stop
@@ -35,7 +37,7 @@ import { appendFileSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { channelRefusal, channelTags, inPreMode, lower, majorRefusal, offMajor, publishable, tagsToAlign } from './publishable.mjs';
+import { channelRefusal, channelTags, inPreMode, lower, majorRefusal, offMajor, onTheirOwn, ownTagsToAlign, publishable, tagsToAlign, train } from './publishable.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] }).trim();
@@ -50,9 +52,9 @@ function fail(message) {
     process.exit(1);
 }
 
-/** Core's version at a commit, or `null` where the file does not exist. */
-function versionAt(rev) {
-    try { return JSON.parse(git('show', `${rev}:packages/core/package.json`)).version; } catch { return null; }
+/** A package's version at a commit, core's by default, or `null` where the file does not exist. */
+function versionAt(rev, dir = 'packages/core') {
+    try { return JSON.parse(git('show', `${rev}:${dir}/package.json`)).version; } catch { return null; }
 }
 
 async function json(url, headers = {}) {
@@ -78,15 +80,20 @@ const versionCommit = versionAt(before) === version
         .find((sha) => versionAt(sha) === version && versionAt(`${sha}^1`) !== version) ?? null
     : head;
 
-/** Every answer `false`, and the reason on the line above it. */
+/** The packages with a number of their own that are left to release. */
+let own = [];
+
+/** Every answer `false` for the packages released together, and the reason on the line above it. */
 function nothing() {
-    for (const key of ['publish', 'align', 'tags', 'notes', 'release']) output(key, 'false');
+    for (const key of ['publish', 'align', 'tags', 'notes']) output(key, 'false');
+    output('own', own.map((pkg) => pkg.name).join(' '));
+    output('release', String(own.length > 0));
     process.exit(0);
 }
 
-let packages = publishable(root);
+let packages = train(root);
 if (packages.length === 0) fail('no publishable package found under packages/: the walk went blind.');
-const off = offMajor(packages);
+const off = offMajor(publishable(root));
 if (off.length) fail(majorRefusal(off));
 if (inPreMode(root) && !version.includes('-')) {
     console.log(`${version} is the stable release this branch started from: its first pre-release comes with the next version commit.`);
@@ -100,19 +107,40 @@ if (versionCommit && versionCommit !== head) {
 
 const missing = [];
 const misaligned = [];
-for (const pkg of packages) {
+/** What npm lacks of a package: its version, or one of the tags `wanted` names. */
+async function onNpm(pkg, wanted) {
     const name = pkg.name.replace('/', '%2F');
     const published = (await json(`https://registry.npmjs.org/${name}`)) !== null;
-    if (!published || !(await json(`https://registry.npmjs.org/${name}/${pkg.version}`))) missing.push(`${pkg.name}@${pkg.version}`);
+    const there = published && (await json(`https://registry.npmjs.org/${name}/${pkg.version}`)) !== null;
     // A package npm has never seen has no dist-tags to read — the registry answers that
     // endpoint 401, not 404, for an unknown scoped name (0.29.0's three new plugins stopped
     // the release here). It is published below, and its tags aligned after that.
     const tags = published ? (await json(`https://registry.npmjs.org/-/package/${name}/dist-tags`)) ?? {} : {};
-    if (tagsToAlign(root, tags).some((t) => !tags[t] || lower(tags[t], pkg.version))) misaligned.push(pkg.name);
+    return { missing: !there, misaligned: wanted(root, tags).some((t) => !tags[t] || lower(tags[t], pkg.version)) };
+}
+for (const pkg of packages) {
+    const state = await onNpm(pkg, tagsToAlign);
+    if (state.missing) missing.push(`${pkg.name}@${pkg.version}`);
+    if (state.misaligned) misaligned.push(pkg.name);
 }
 
 const onOrigin = new Set(git('ls-remote', '--tags', 'origin').split('\n')
     .map((line) => line.split('refs/tags/')[1]?.replace(/\^\{\}$/, '')).filter(Boolean));
+
+// Each stands on its own: only the push that changed its number may publish it, whatever core's
+// does. 0.0.0 is a package nothing has released yet, and in pre mode a number without a suffix is
+// the one the branch started from.
+for (const pkg of onTheirOwn(root)) {
+    if (pkg.version === '0.0.0' || versionAt(before, pkg.dir) === pkg.version) continue;
+    if (inPreMode(root) && !pkg.version.includes('-')) continue;
+    const state = await onNpm(pkg, ownTagsToAlign);
+    if (state.missing || state.misaligned || !onOrigin.has(`${pkg.name}@${pkg.version}`)) own.push(pkg);
+}
+if (own.length) {
+    const refused = channelRefusal(root, own, process.env.GITHUB_REF_NAME);
+    if (refused) fail(`${refused}.`);
+    console.log(`On its own number, to release: ${own.map((pkg) => `${pkg.name}@${pkg.version}`).join(', ')}.`);
+}
 const missingTags = [tag, ...packages.map((pkg) => `${pkg.name}@${pkg.version}`)].filter((t) => !onOrigin.has(t));
 
 const repo = process.env.GITHUB_REPOSITORY || 'apartejs/aparte';
@@ -139,4 +167,5 @@ const served = (await json('https://registry.npmjs.org/-/package/@aparte%2Fcore/
 if (served && lower(version, served)) fail(`${version} is below the ${served} npm serves as ${channel}: releasing it would move ${channel} backwards.`);
 
 for (const [key, value] of Object.entries(pending)) output(key, String(value));
+output('own', own.map((pkg) => pkg.name).join(' '));
 output('release', 'true');
