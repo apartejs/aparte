@@ -98,6 +98,34 @@ describe('AparteChatHost.setConfig and the conversation manager', () => {
         c.stop();
     });
 
+    it('a new manager that answers during a reply takes nothing of it away, and saves its end', async () => {
+        const a = await configWith([conversation('first')]);
+        // It holds what another device wrote there, which this chat never showed.
+        const elsewhere = said('x1', 'said on another device');
+        const { rows, adapter } = store([{ ...conversation('first'), messages: [said('u1', 'first'), elsewhere] }]);
+        // Its list is one thing, its messages another: nothing is saved in a conversation it has not read.
+        const late = new AparteConversationManager({
+            ...adapter,
+            loadMeta: async () => rows.map(({ messages: _m, ...meta }) => meta),
+            loadFull: async (id) => structuredClone(rows.find((c) => c.id === id) ?? null),
+        });
+        const b = new AparteConfig();
+        b.setConversationManager(late);
+        const c = await chat(a.config);
+        c.host.setConfig(b);
+        await settle();
+
+        c.root.dispatchEvent(new CustomEvent('aparte-message-start', { detail: { messageId: 'r1' } }));
+        await c.say('begun');
+        await late.init();
+        await settle();
+        expect(c.messages()).toEqual(['first', 'begun']);
+        await c.say('and its end');
+        c.root.dispatchEvent(new CustomEvent('aparte-message-done', { detail: { messageId: 'r1' } }));
+        await vi.waitFor(() => expect(rows[0]!.messages.map((m) => m.content)).toEqual(expect.arrayContaining(['first', 'said on another device', 'begun', 'and its end'])));
+        c.stop();
+    });
+
     it('keeps the transcript, and saves to the manager it had, when the new one does not hold the conversation', async () => {
         const a = await configWith([conversation('first')]);
         const b = await configWith([]);

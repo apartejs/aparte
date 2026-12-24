@@ -24,7 +24,7 @@ export function giveStore(element: object | null | undefined, store: ChatStore):
 
 /** The words of a turn that goes on elsewhere, for whoever follows one here: the composer's button, a gauge. */
 const tellTheTurn = (store: ChatStore, type: 'aparte-message-start' | 'aparte-message-aborted', over = false): void => {
-    const messageId = store.streamingId;
+    const messageId = store.runningId;
     if (messageId !== null) store.tellThePage(type, { messageId, ...(type === 'aparte-message-start' ? { role: 'assistant' } : {}), ...(over ? {} : { switched: true }) });
 };
 

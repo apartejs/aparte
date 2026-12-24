@@ -43,7 +43,8 @@ describe('an attachment on its way to the storage adapter', () => {
         host.dispatchEvent(new CustomEvent('aparte-send', {
             detail: { content: 'look', files: [file], timestamp: 1, targetId: 'host' }, bubbles: true,
         }));
-        await expect.poll(() => saved.length).toBeGreaterThan(0);
+        // The conversation is created first, empty.
+        await expect.poll(() => saved.at(-1)?.messages.length).toBeGreaterThan(0);
 
         const attachment = saved.at(-1)!.messages.find((m) => m.role === 'user')?.attachments?.[0];
         expect(attachment?.blob).toBe(file);

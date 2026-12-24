@@ -180,8 +180,8 @@ export class ChatStore implements ChatWrites {
     readonly queue = new ChatQueue();
     /** What a person must answer before the reply goes on. */
     readonly waits = new ChatWaits();
-    private _turn: { send(draft: SentDraft): unknown; readonly modelRunsElsewhere?: boolean } | null = null;
-    drivenBy(turn: { send(draft: SentDraft): unknown; readonly modelRunsElsewhere?: boolean }): void { this._turn = turn; }
+    private _turn: { send(draft: SentDraft): unknown; readonly modelRunsElsewhere?: boolean; readonly runningId?: string | null } | null = null;
+    drivenBy(turn: NonNullable<ChatStore['_turn']>): void { this._turn = turn; }
     /** Its replies come from a server's loop, or an agent's: the page cannot go on with one that was cut. */
     get repliesFromElsewhere(): boolean { return this._turn?.modelRunsElsewhere === true; }
     /** Send a message as code does: nothing on the page says it. */
@@ -226,6 +226,8 @@ export class ChatStore implements ChatWrites {
 
     /** Set by whoever keeps this conversation. */
     keeper: ChatKeeper | null = null;
+    /** The messages of its conversation are on their way, and will take the place of what is here: what is sent waits for them. `false`: they did not come. */
+    opening: Promise<boolean> | null = null;
     /** By message, the calls the load found open: taken once, by the chat that asks again. */
     readonly leftOpen = new Map<string, readonly LeftOpenCall[]>();
     private _conversationId: string | null = null;
@@ -269,6 +271,9 @@ export class ChatStore implements ChatWrites {
         }
         return atHead;
     }
+
+    /** The reply under way, whether the tree still holds it or not: a thread emptied meanwhile has a turn all the same. */
+    get runningId(): string | null { return this.streamingId ?? this._turn?.runningId ?? null; }
 
     /** The reply being written, once it holds something to keep. */
     get writing(): string | null {
@@ -331,8 +336,19 @@ export class ChatStore implements ChatWrites {
         return () => { this._listeners.delete(listener); };
     }
 
+    /**
+     * Each listener on its own: a view that throws (an app's renderer on a result it no longer reads) must
+     * stop neither the others nor whoever writes here. A conversation being loaded stopped at that message,
+     * and the next save wrote it without the ones after it.
+     */
     private _emit(change: ChatStoreChange): void {
-        for (const listener of [...this._listeners]) listener(change);
+        for (const listener of [...this._listeners]) {
+            try {
+                listener(change);
+            } catch (error) {
+                console.error('[aparte] A view of the chat threw:', error);
+            }
+        }
     }
 
     // ── write: messages ────────────────────────────────────────────────────
@@ -358,7 +374,18 @@ export class ChatStore implements ChatWrites {
      * producing something NOW, while a conversation handed back already happened — stamped live,
      * one from three weeks ago claimed that each of its segments had started this second.
      */
-    private _prepare(given: AparteMessage, { historical }: { historical: boolean }): AparteMessage {
+    private _prepare(given: AparteMessage, how: { historical: boolean }): AparteMessage {
+        try {
+            return this._read(given, how);
+        } catch (error) {
+            if (!how.historical) throw error;
+            // A stored one that cannot be read is held as it was kept: the next save must find it.
+            console.error('[aparte] A stored message could not be read, and is kept as it is:', given.id, error);
+            return given;
+        }
+    }
+
+    private _read(given: AparteMessage, { historical }: { historical: boolean }): AparteMessage {
         const open = historical ? leftOpenOf(given) : [];
         if (open.length > 0) this.leftOpen.set(given.id, open);
         const message = withParsedSegments(given, this._config().getStreamBlocks());

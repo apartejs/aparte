@@ -1,5 +1,5 @@
 /** A page with one chat, a manager on a store in memory, and replies driven by hand. */
-import { vi } from 'vitest';
+import { expect, vi } from 'vitest';
 import { AparteClient, AparteConfig, AparteConversationController, AparteConversationManager, attachConfig } from '../../../index.js';
 import { conversationStatusOf, forgetConversationStatuses } from '../../conversation-status.js';
 
@@ -102,4 +102,29 @@ export async function page(options: PageOptions = {}) {
 export function brief(m: any): string {
     const body = (m.segments ?? []).map((s: any) => (s.type === 'tool_call' ? `<${s.toolCall.name}:${s.status}>` : s.type === 'error' ? '<error>' : s.content)).join('|') || m.content || '';
     return `${m.role[0]}:${body}${m.interrupted ? `!${m.interrupted}` : ''}${m.isStreaming ? '~' : ''}`;
+}
+
+export type Page = Awaited<ReturnType<typeof page>>;
+/** The nth request of the page, once it is made. */
+export const nth = async (p: Page, n: number): Promise<Reply> => { await until(() => expect(p.replies.length).toBeGreaterThanOrEqual(n)); return p.replies[n - 1]!; };
+/** Ask, and let the reply end. Returns the conversation. */
+export async function asked(p: Page, text: string): Promise<string> {
+    const n = p.replies.length + 1;
+    p.send(text);
+    const reply = await nth(p, n);
+    await reply.text(`re ${text}`);
+    await reply.end();
+    await until(() => expect(p.controller.activeId).not.toBeNull());
+    const id = p.controller.activeId!;
+    await until(() => expect(p.saved(id).at(-1)).toBe(`a:re ${text}`));
+    return id;
+}
+/** The store's writes wait until the function returned is called: a busy machine finds one that takes 80 ms already over. */
+export function holdWrites(p: Page): () => void {
+    const { adapter } = p.manager;
+    const save = adapter.save.bind(adapter);
+    let landed!: () => void;
+    const held = new Promise<void>((resolve) => { landed = resolve; });
+    adapter.save = async (c) => { await held; return save(c); };
+    return landed;
 }

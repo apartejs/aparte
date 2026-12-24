@@ -115,6 +115,16 @@ function unrenderedSegment(segment: { type: string; fallback?: unknown }): HTMLE
   return el;
 }
 
+/** What stands for a segment whose renderer threw: its words or its tool's name, as text. */
+function undrawnSegment(segment: AparteSegment): HTMLElement {
+  const { fallback, content, toolCall } = segment as { fallback?: unknown; content?: unknown; toolCall?: { name?: unknown } };
+  const words = [fallback, content, toolCall?.name].find((one): one is string => typeof one === 'string' && one.trim() !== '');
+  const el = document.createElement('div');
+  el.className = 'aparte-segment aparte-segment-fallback';
+  el.textContent = words ?? '';
+  return el;
+}
+
 /**
  * The renderer for `type`, installing core's built-ins the first time a segment
  * finds the registry empty of its type. `registerDefaultRenderers()` therefore
@@ -559,7 +569,12 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     // Drawn into a bubble that is out of the page (a late write after its removal): decide
     // again, so what was just mounted cannot outlive it.
     if (!this.isConnected) this._scheduleReleaseCheck();
-    if (renderer?.setup) runWithConfig(this._cfg, () => renderer.setup!(el, drawnAs));
+    try {
+      if (renderer?.setup) runWithConfig(this._cfg, () => renderer.setup!(el, drawnAs));
+    } catch (error) {
+      // What it drew stays, and so does all that comes after it.
+      console.error('[aparte] A segment could not be set up:', segment.type, segment.id, error);
+    }
     drawn.tool = innerRendererThatDrew(segment, el);
   }
 
@@ -632,21 +647,39 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     });
   }
 
+  /**
+   * A segment's element, and the renderer it is to be set up and updated by. An app's renderer may throw on a
+   * stored shape it no longer reads: that segment leaves its words in place, and the rest of the message, and
+   * of the conversation, is drawn. It is asked again at the segment's next update.
+   */
+  private _elementOf(segment: AparteSegment, renderer: AparteSegmentRenderer | undefined): { el: HTMLElement | null; by: AparteSegmentRenderer | undefined } {
+    if (!renderer) return { el: unrenderedSegment(segment), by: undefined };
+    try {
+      return { el: segmentRenderResultToElement(runWithConfig(this._cfg, () => renderer.render(segment)), segment), by: renderer };
+    } catch (error) {
+      return { el: this._asText(segment, error), by: undefined };
+    }
+  }
+
+  private _asText(segment: AparteSegment, error: unknown): HTMLElement {
+    console.error('[aparte] A segment could not be drawn, and is shown as text:', segment.type, segment.id, error);
+    const el = undrawnSegment(segment);
+    el.setAttribute('data-segment-id', segment.id);
+    return el;
+  }
+
   /** One segment drawn again in place: its renderer cleans up, the current one draws. False when it was never drawn. */
   private _redrawSegment(segment: AparteSegment): boolean {
     const drawn = this._drawn.get(segment.id);
     if (!drawn) return false;
-    const cfg = this._cfg;
-    const renderer = resolveSegmentRenderer(segment.type, cfg);
+    const renderer = resolveSegmentRenderer(segment.type, this._cfg);
     const old = drawn.el;
     this._release(segment.id);
     const drawnAs = renderer ? this._drawnAs(segment) : segment;
-    const el = renderer
-      ? segmentRenderResultToElement(runWithConfig(cfg, () => renderer.render(segment)), segment)
-      : unrenderedSegment(segment);
+    const { el, by } = this._elementOf(segment, renderer);
     if (!el) { old.remove(); return true; }
     old.replaceWith(el);
-    this._install(segment, el, renderer, drawnAs);
+    this._install(segment, el, by, drawnAs);
     return true;
   }
 
@@ -1654,19 +1687,13 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     // The first segment of a message drawn piece by piece sets the count it is drawn with.
     if (this._segments.length === 1) this._drawnWithVersion = renderingVersionOf(this._cfg);
     const renderer = resolveSegmentRenderer(segment.type, this._cfg);
-    if (renderer) {
-      const drawnAs = this._drawnAs(segment, true);
-      // Renderers are plain functions with no element to resolve from — expose
-      // this bubble's config as the ambient render config for the duration.
-      const el = segmentRenderResultToElement(runWithConfig(this._cfg, () => renderer.render(segment)), segment);
-      if (el) {
-        this._segmentsEl.appendChild(el);
-        this._install(segment, el, renderer, drawnAs);
-      }
-    } else {
-      const el = unrenderedSegment(segment);
+    const drawnAs = renderer ? this._drawnAs(segment, true) : segment;
+    // Renderers are plain functions with no element to resolve from — `_elementOf` exposes
+    // this bubble's config as the ambient render config for the duration.
+    const { el, by } = this._elementOf(segment, renderer);
+    if (el) {
       this._segmentsEl.appendChild(el);
-      this._install(segment, el, undefined);
+      this._install(segment, el, by, drawnAs);
     }
     if (this._contentEl) this._contentEl.style.display = 'none';
     this._reflectError();
@@ -1862,7 +1889,19 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     }
 
     if (renderer.update) {
-      runWithConfig(this._cfg, () => renderer.update!(el, segment));
+      try {
+        runWithConfig(this._cfg, () => renderer.update!(el, segment));
+      } catch (error) {
+        const text = this._asText(segment, error);
+        // The one on screen: a renderer may have replaced its own before it threw. It is that one that is cleaned up.
+        const drawn = this._drawn.get(segmentId);
+        const was = (this._segmentsEl && rowOf(this._segmentsEl, segmentId)) || drawn?.el || el;
+        if (drawn) drawn.el = was;
+        this._release(segmentId);
+        was.replaceWith(text);
+        this._install(segment, text, undefined);
+        return;
+      }
       // A renderer may replace its own element in `update` (the tool row does when its
       // shape changes), cleaning up what it replaced: follow the element it left.
       const drawn = this._drawn.get(segmentId);
@@ -1875,11 +1914,11 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
         }
       }
     } else {
-      const newEl = segmentRenderResultToElement(runWithConfig(this._cfg, () => renderer.render(segment)), segment);
+      const { el: newEl, by } = this._elementOf(segment, renderer);
       if (newEl) {
         this._release(segmentId);
         el.replaceWith(newEl);
-        this._install(segment, newEl, renderer);
+        this._install(segment, newEl, by);
       }
     }
 
@@ -2395,18 +2434,11 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
 
     for (const segment of this._segments) {
       const renderer = resolveSegmentRenderer(segment.type, this._cfg);
-      if (renderer) {
-        const drawnAs = this._drawnAs(segment);
-        const el = segmentRenderResultToElement(runWithConfig(this._cfg, () => renderer.render(segment)), segment);
-        if (el) {
-          this._segmentsEl.appendChild(el);
-          this._install(segment, el, renderer, drawnAs);
-        }
-      } else {
-        const el = unrenderedSegment(segment);
-        this._segmentsEl.appendChild(el);
-        this._install(segment, el, undefined);
-      }
+      const drawnAs = renderer ? this._drawnAs(segment) : segment;
+      const { el, by } = this._elementOf(segment, renderer);
+      if (!el) continue;
+      this._segmentsEl.appendChild(el);
+      this._install(segment, el, by, drawnAs);
     }
     this._syncTurns();
 
