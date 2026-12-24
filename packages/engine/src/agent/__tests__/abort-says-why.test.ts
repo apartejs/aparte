@@ -90,6 +90,6 @@ describe('tool-aborted says why', () => {
         const aborted = await abortOf({
             toolLookup: () => async () => { throw Object.assign(new Error('fetch aborted'), { name: 'AbortError' }); },
         });
-        expect(aborted).toEqual({ type: 'tool-aborted', toolCallId: 'c1' });
+        expect(aborted).toEqual({ type: 'tool-aborted', toolCallId: 'c1', mayHaveRun: true });
     });
 });

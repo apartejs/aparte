@@ -185,12 +185,13 @@ describe('deferral: the resume', () => {
         expect(types(events)).not.toContain('run-suspended');
     });
 
-    it('fails the run on an external failure, like a crashing handler', async () => {
+    it('fails the run on an external failure, like a crashing handler, where `onToolError` says nothing', async () => {
         const t = scripted();
         const { done, events } = run({
             transportCall: t.call,
             baseRequest: { messages: [user, envelope([{ id: 'q1', name: 'ask_user', input: {} }])] } as StreamChatRequest,
             deferral: { outcomes: { q1: { kind: 'failed', error: 'The page closed the question.' } } },
+            onToolError: () => undefined,
         });
         await expect(done).rejects.toThrow('The page closed the question.');
         expect(events.find((e) => e.type === 'tool-failed')).toMatchObject({ toolCallId: 'q1', error: 'The page closed the question.' });
@@ -320,9 +321,8 @@ describe('deferral: the resume', () => {
         expect(t.requests[0]!.messages.at(-1)).toMatchObject({ role: 'tool', content: 'Refused by policy.', toolCallId: 'd2' });
     });
 
-    it('tells every call after one that ends the run that it will not run, instead of leaving its row waiting', async () => {
-        // x1 has no handler here, so it ends the run; d1 has a row from the paused run.
-        const t = scripted();
+    it('goes on past a name no tool has here: the model reads that, and that the call after it did not run', async () => {
+        const t = scripted([{ type: 'text', delta: 'Done.' }, { type: 'done' }] as StreamChatEvent[]);
         const { done, events } = run({
             transportCall: t.call,
             baseRequest: { messages: [user, envelope([
@@ -332,9 +332,8 @@ describe('deferral: the resume', () => {
             deferral: { outcomes: { d1: { kind: 'decision', approved: true } } },
         });
         await done;
-        expect(events.filter((e) => e.type === 'tool-aborted').map((e) => (e as { toolCallId: string }).toolCallId)).toEqual(['x1', 'd1']);
-        expect(types(events)).not.toContain('tool-resolved');
-        expect(t.requests).toHaveLength(0);
+        expect(events.filter((e) => e.type === 'tool-aborted').map((e) => (e as { toolCallId: string }).toolCallId)).toEqual(['x1']);
+        expect(t.requests[0]!.messages.slice(-2).map((m) => [m.toolCallId, m.content])).toEqual([['x1', 'There is no tool named gone_tool here.'], ['d1', 'Not run: an earlier call of the same step failed.']]);
     });
 
     it('tells the calls after one that CRASHES the run, too — the run fails, their rows do not wait', async () => {
@@ -346,6 +345,7 @@ describe('deferral: the resume', () => {
                 { id: 'd1', name: 'delete_file', input: {} },
             ])] } as StreamChatRequest,
             deferral: { outcomes: { q1: { kind: 'failed', error: 'boom' }, d1: { kind: 'decision', approved: true } } },
+            onToolError: () => undefined,
         });
         await expect(done).rejects.toThrow('boom');
         expect(events.filter((e) => e.type === 'tool-aborted').map((e) => (e as { toolCallId: string }).toolCallId)).toEqual(['d1']);

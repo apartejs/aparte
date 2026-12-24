@@ -164,6 +164,41 @@ An export of the whole tree (`exportTree()`) has both versions; `getMessages()` 
   ever: a chat with no composer, no `approvalResolver` and nobody who reads
   [the list of what waits](/guides/chat-session/#answer-what-waits).
 
+### A tool that fails no longer ends the reply
+
+The model reads the failure and goes on, and the calls it wrote after that one, in the same step, do
+not run. Four things to check:
+
+- **An app that ended the reply by throwing** returns `undefined` from `onToolError`, an option of
+  `AparteClient` and `createAparteAgentHandler`: the reply ends on the error, as before.
+- **A tool that returned its failure as `content`** can say `isError: true` with it, and its row says
+  Failed.
+- **An error of the model's provider that passes** (a 429, a 5xx, the network) is asked again twice
+  before the reply fails. `maxRetries: 0` is the 1.x.
+- **A reply that fails keeps what its tools did**: the model reads it at the next message, where the
+  1.x sent nothing of it.
+
+### A reply may take 25 steps, and ends on the model's word
+
+`maxTurns` is 25 by default, where it was 10. At the limit the model is asked for one last answer,
+with no tool, then a quiet line says the chat paused. The error card is gone for that case; a renderer
+set with `setErrorRenderer` still receives `MAX_TURNS_EXCEEDED`. On a server that pays for its tokens,
+`createAparteAgentHandler({ maxTurns: 10 })` keeps the old limit.
+
+### A tool's input and output stay out of sight
+
+The row of a call no longer opens on its raw arguments and result. An agent's chat, or an app for
+developers, shows them again:
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+
+aparteGlobalConfig.registerToolDisplay('*', { details: true });
+```
+
+An entry is used whole: a tool with a display of its own says `details: true` there. The approval
+panel shows the arguments as before.
+
 ### Hear a turn by its events
 
 In 1.x some apps replaced a method of the transcript, `viewport.appendMessage = …`, to see each write

@@ -50,6 +50,7 @@ describe('a display registered after the rows are drawn', () => {
     });
 
     it('opens a row already on screen', async () => {
+        aparteGlobalConfig.registerToolDisplay('web_search', { details: true });
         const el = drawn();
         expect((row(el) as HTMLDetailsElement).open).toBe(false);
         aparteGlobalConfig.registerToolDisplay('web_search', { open: true });
@@ -57,16 +58,16 @@ describe('a display registered after the rows are drawn', () => {
         expect((row(el) as HTMLDetailsElement).open).toBe(true);
     });
 
-    it('takes the detail off a row already on screen, and gives it back when unregistered', async () => {
+    it('puts the raw input and output behind a row already on screen, and takes them off when unregistered', async () => {
         const el = drawn();
-        expect(row(el).querySelector('.aparte-tool-part')).not.toBeNull();
-        aparteGlobalConfig.registerToolDisplay('*', { details: false });
+        expect(row(el).tagName).toBe('DIV');
+        aparteGlobalConfig.registerToolDisplay('*', { details: true });
+        await settle();
+        expect(row(el).querySelectorAll('.aparte-tool-part')).toHaveLength(2);
+        aparteGlobalConfig.unregisterToolDisplay('*');
         await settle();
         expect(row(el).tagName).toBe('DIV');
         expect(row(el).querySelector('.aparte-tool-part')).toBeNull();
-        aparteGlobalConfig.unregisterToolDisplay('*');
-        await settle();
-        expect(row(el).querySelector('.aparte-tool-part')).not.toBeNull();
     });
 
     it('draws an app\'s detail on a row already on screen', async () => {
@@ -90,6 +91,7 @@ describe('a display registered after the rows are drawn', () => {
     });
 
     it('a label change only relabels: the element the reader opened stays', async () => {
+        aparteGlobalConfig.registerToolDisplay('web_search', { details: true });
         const el = drawn();
         const before = row(el) as HTMLDetailsElement;
         before.open = true;

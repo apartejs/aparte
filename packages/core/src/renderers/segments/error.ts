@@ -7,6 +7,7 @@
 import { escapeHtml, escapeAttr } from '../../utils/escape.js';
 import { errorSentence } from '../../utils/error-sentence.js';
 import { contextConfig } from '../../config/index.js';
+import { AparteErrorCode } from '../../types/errors.js';
 import type {
     AparteSegmentRenderer,
     AparteErrorSegment,
@@ -17,6 +18,10 @@ function defaultCard(segment: AparteErrorSegment, sentence: string | undefined, 
     // A sentence for the person, chosen by the code; the message stays on the segment
     // (and went to the console when the turn failed) for the developer.
     const message = sentence ?? segment.content;
+    // The steps are used up and the model has said where it stands: a pause, and nothing went wrong.
+    if (segment.code === AparteErrorCode.MAX_TURNS_EXCEEDED) {
+        return `<div class="aparte-segment aparte-segment-pause" data-segment-id="${escapeHtml(segment.id)}" data-error-code="${escapeAttr(segment.code)}">${escapeHtml(message)}</div>`;
+    }
     return `
         <div class="aparte-segment aparte-alert aparte-alert--danger aparte-segment-error" data-segment-id="${escapeHtml(segment.id)}"${segment.code ? ` data-error-code="${escapeAttr(segment.code)}"` : ''}>
             <span class="aparte-alert__icon">${cfg.getIcon('error') || '⚠'}</span>
