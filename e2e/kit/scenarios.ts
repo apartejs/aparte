@@ -1706,11 +1706,14 @@ export const scenarios: readonly Scenario[] = [
             for (const turn of ['first', 'second']) {
                 await box('m').getByRole('button').click();
                 await seen(item('Rename'));
-                await rest(120);
-                ok(await item('Rename').evaluate((e) => {
-                    const r = e.getBoundingClientRect();
-                    const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-                    return e === top || e.contains(top);
+                // Once its entrance has run: a menu still at its first picture answers for its panel.
+                ok(await item('Rename').evaluate(async (e) => {
+                    for (let i = 0; i < 20; i++) {
+                        const r = e.getBoundingClientRect();
+                        if (e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))) return true;
+                        await new Promise((next) => { setTimeout(next, 100); });
+                    }
+                    return false;
                 }), `${turn} opening of the window: the menu is in front`);
                 await page.keyboard.press('Escape');
                 await rest(250);
