@@ -149,6 +149,12 @@ const cameOrLeft = (): void => {
     for (const level of levels.values()) if (level.made) level.show();
 };
 
+/**
+ * WebKit can leave an entrance at its first picture, which is often invisible, until something asks
+ * for a frame.
+ */
+const wake = (): void => { globalThis.requestAnimationFrame?.(() => requestAnimationFrame(() => {})); };
+
 class Mounted implements Drawing {
     ready = false;
     slot: RoleSlot | null = null;
@@ -235,7 +241,7 @@ class Mounted implements Drawing {
             get outlet() { return outletOf(box, kit); },
             get picked() { return acting(); },
             icon: (name) => host.icon(name),
-            ready: () => { if (!mine()) return; this.ready = true; this.cut(); host.flush(); },
+            ready: () => { if (!mine()) return; this.ready = true; this.cut(); if (host.open) wake(); host.flush(); },
             gone: () => host.left(),
             failed: (error) => { if (!mine()) return; if (mounting) broken = { error }; else host.failed(error); },
         });

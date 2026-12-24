@@ -2,7 +2,7 @@
 /**
  * An app pays for the exports it imports.
  *
- * The package ships ONE file, so `sideEffects: false` cannot drop a module of it: the app's
+ * The main entry is ONE file, so `sideEffects: false` cannot drop a module of it: the app's
  * bundler prunes statement by statement, and can only drop `<AparteChat>` (and the event table
  * behind its props) when defining it touches nothing. A module-level
  * `AparteChat.displayName = …` is a side effect that keeps it. So the package is built with its
@@ -21,14 +21,15 @@ interface Esbuild {
 interface EsbuildPlugin {
     name: string;
     setup(b: {
-        onResolve(options: { filter: RegExp }, callback: () => { path: string; namespace: string }): void;
-        onLoad(options: { filter: RegExp; namespace: string }, callback: () => { contents: string; loader: string; resolveDir: string }): void;
+        onResolve(options: { filter: RegExp }, callback: (args: { path: string }) => { path: string; namespace: string }): void;
+        onLoad(options: { filter: RegExp; namespace: string }, callback: (args: { path: string }) => { contents: string; loader: string; resolveDir: string }): void;
     }): void;
 }
 const esbuild = createRequire(createRequire(import.meta.url).resolve('vite'))('esbuild') as Esbuild;
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-let shipped = '';
+/** What the build wrote, by file name. */
+let shipped = new Map<string, string>();
 
 beforeAll(async () => {
     const env = process.env['NODE_ENV'];
@@ -41,7 +42,7 @@ beforeAll(async () => {
             build: { write: false, sourcemap: false },
         });
         const outputs = (Array.isArray(result) ? result : [result]).flatMap((r) => ('output' in r ? r.output : []));
-        shipped = outputs.map((o) => ('code' in o ? o.code : '')).join('\n');
+        shipped = new Map(outputs.flatMap((o) => ('code' in o ? [[o.fileName, o.code]] : [])));
     } finally {
         if (env === undefined) delete process.env['NODE_ENV'];
         else process.env['NODE_ENV'] = env;
@@ -60,8 +61,9 @@ async function bundle(names: string): Promise<string> {
         plugins: [<EsbuildPlugin>{
             name: 'shipped',
             setup(b) {
-                b.onResolve({ filter: /^aparte-react$/ }, () => ({ path: 'aparte-react', namespace: 'shipped' }));
-                b.onLoad({ filter: /.*/, namespace: 'shipped' }, () => ({ contents: shipped, loader: 'js', resolveDir: root }));
+                b.onResolve({ filter: /^aparte-react$/ }, () => ({ path: 'index.js', namespace: 'shipped' }));
+                b.onResolve({ filter: /^\.\// }, ({ path }) => ({ path: path.slice(2), namespace: 'shipped' }));
+                b.onLoad({ filter: /.*/, namespace: 'shipped' }, ({ path }) => ({ contents: shipped.get(path)!, loader: 'js', resolveDir: root }));
             },
         }],
     });

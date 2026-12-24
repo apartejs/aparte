@@ -10,7 +10,7 @@ import { mountedRoles } from '../../kit.js';
 import { actionMenu, mountActions, mountButton, mountDialog, mountField, mountMenu, releaseRoles, type RoleSlot } from '../index.js';
 import { letGo } from '../engine.js';
 import { page } from '../page.js';
-import { component, forget, kit, part, seen, turn } from './fake-kit.js';
+import { component, forget, kit, part, seen, turn, type Any } from './fake-kit.js';
 
 let chat: HTMLElement;
 const box = (into: Element = chat): HTMLElement => into.appendChild(document.createElement('div'));
@@ -409,6 +409,29 @@ describe('the focus', () => {
         await turn(30);
         expect(document.querySelector('[role="menu"]')).toBeNull();
         expect((document.activeElement as HTMLElement).textContent).toBe('Before');
+    });
+    it('given elsewhere as an open menu ends, pulled back by the library, is there again once it is gone', async () => {
+        const next = box().appendChild(document.createElement('button'));
+        // A focus trap that lives until its component leaves, a turn after it was told to.
+        const menu = ((_box: HTMLElement, props: Any, slot: RoleSlot) => {
+            if (!props['open']) return { update() {}, destroy() {} };
+            const entry = slot.layer.appendChild(document.createElement('button'));
+            const trap = (e: Event): void => { if (e.target !== entry) entry.focus(); };
+            document.addEventListener('focusin', trap);
+            entry.focus();
+            slot.ready();
+            return { update() {}, destroy: () => { setTimeout(() => { document.removeEventListener('focusin', trap); entry.remove(); slot.gone(); }, 5); } };
+        }) as never;
+        aparteGlobalConfig.setKit(kit({ roles: { menu } }));
+        // Another row's menu: the layer they share stays.
+        mountMenu(box(), { label: 'N', entries: [], onAct() {} }, { owner: chat });
+        const handle = mountMenu(box(), { label: 'M', open: true, entries: [], onAct() {} }, { owner: chat });
+        (document.activeElement as HTMLElement).blur();
+        handle.destroy();
+        next.focus();
+        expect(document.activeElement, 'the trap has it back').not.toBe(next);
+        await turn(30);
+        expect(document.activeElement).toBe(next);
     });
     it('taken by a library that removes its component a turn late, comes back at `gone()`', async () => {
         const next = box().appendChild(document.createElement('button'));

@@ -29,9 +29,8 @@ export default defineConfig(async ({ mode }) => {
             emptyOutDir: true,
             outDir: resolve(__dirname, 'dist'),
             lib: {
-                entry: resolve(__dirname, 'src/index.ts'),
+                entry: { index: resolve(__dirname, 'src/index.ts'), kit: resolve(__dirname, 'src/kit.ts') },
                 formats: ['es'],
-                fileName: 'index',
             },
             target: 'es2022',
             minify: false,

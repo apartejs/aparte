@@ -5,9 +5,9 @@
   // were then emitted without `strictNullChecks`, and an inferred
   // `input<string | null | undefined>()` was published as `InputSignal<string>` (#124).
   // With `-c` it takes this file as it is, without merging its defaults, so the options
-  // below ARE that built-in config (ng-packagr's `tsconfig.ngc.json`), unchanged, plus the
-  // strict family. The emitted JavaScript stays the same; the declarations keep their
-  // `null` and `undefined`.
+  // below ARE that built-in config (ng-packagr's `tsconfig.ngc.json`), plus the strict
+  // family and the resolution. The emitted JavaScript stays the same; the declarations
+  // keep their `null` and `undefined`.
   //
   // It does not extend `./tsconfig.json` on purpose: that one extends the repo's base,
   // made for development (`composite`, and the `@aparte-workspace/source` condition that
@@ -16,7 +16,9 @@
   "compilerOptions": {
     "target": "es2022",
     "module": "es2022",
-    "moduleResolution": "node",
+    // The one line that is not the built-in config's ("node"): it reads the entries of a package,
+    // and `@aparte/core/kit` is one.
+    "moduleResolution": "bundler",
     "lib": ["dom", "es2018"],
     "declaration": true,
     "inlineSourceMap": true,

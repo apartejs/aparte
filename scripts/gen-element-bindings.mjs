@@ -404,7 +404,7 @@ function renderAngular(elements, config, { native, configPath, sources }) {
     const symbols = ['Directive'];
     if (anyAttrs) symbols.push('ElementRef');
     if (anyEvents) symbols.push('EventEmitter', 'HostListener');
-    if (anyAttrs) symbols.push('Input');
+    if (anyAttrs) symbols.push('Injector', 'Input');
     if (anyEvents) symbols.push('Output');
     if (usedTypes.has('boolean')) symbols.push('booleanAttribute');
     if (anyAttrs) symbols.push('inject');
@@ -443,6 +443,11 @@ function keepUnset(v: unknown): boolean | undefined {
 @Directive()
 abstract class AparteElementBase {
     protected readonly host = inject(ElementRef<HTMLElement>);
+
+    constructor() {
+        // The place a kit of Angular components draws from (\`@aparte/angular/kit\`).
+        (this.host.nativeElement as unknown as Record<symbol, unknown>)[Symbol.for('aparte.angular')] = inject(Injector);
+    }
 
     protected write(name: string, value: unknown): void {
         applyElementProps(this.host.nativeElement, { [name]: value });
