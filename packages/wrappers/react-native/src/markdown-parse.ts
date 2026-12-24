@@ -1,9 +1,10 @@
 /** Markdown read as text: blocks, then what a line holds. No component here. */
 
-const FENCE = /^(\s*)(`{3,}|~{3,})/;
-const HEADING = /^#{1,6}\s/;
+/** Not a line that closes its own marks: `` ```npm i``` `` is code in a line. */
+const FENCE = /^(\s*)(`{3,}(?!.*`)|~{3,})/;
+const HEADING = /^(#{1,6})\s+(.*)$/;
 const RULE = /^\s*([-*_])(\s*\1){2,}\s*$/;
-const ITEM = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
+const ITEM = /^(\s*)([-*+]|\d+[.)])(?:\s+(.*))?$/;
 
 type Kind = 'item' | 'quote' | 'table' | 'text';
 const kindOf = (line: string): Kind => (ITEM.test(line) ? 'item' : /^\s*>/.test(line) ? 'quote' : /^\s*\|/.test(line) ? 'table' : 'text');
@@ -22,7 +23,8 @@ export function blocksOf(source: string): string[] {
         if (block.length) blocks.push(block.join('\n'));
         block = [];
     };
-    for (const line of source.split('\n')) {
+    const lines = source.split(/\r?\n/);
+    for (const [i, line] of lines.entries()) {
         if (fence) {
             block.push(line.startsWith(fence.indent) ? line.slice(fence.indent.length) : line);
             const [, , mark = ''] = FENCE.exec(line) ?? [];
@@ -49,8 +51,11 @@ export function blocksOf(source: string): string[] {
             close();
             continue;
         }
-        const next = kindOf(line);
-        const under = kind === 'item' && next === 'text' && /^\s/.test(line);
+        let next = kindOf(line);
+        // A lone mark begins a list, and never cuts a paragraph.
+        if (next === 'item' && !ITEM.exec(line)![3] && block.length && kind === 'text') next = 'text';
+        // Under its item; or the number of the next one, still being written.
+        const under = kind === 'item' && next === 'text' && (/^\s/.test(line) || (i === lines.length - 1 && /^\d+$/.test(line)));
         if (next !== kind && !under) close();
         if (!block.length) kind = next;
         block.push(line);
@@ -77,10 +82,8 @@ export function readBlock(source: string): Block {
         const closed = lines.length > 1 && lines.at(-1)!.trim().startsWith(fence);
         return { kind: 'code', text: lines.slice(1, closed ? -1 : undefined).join('\n') };
     }
-    if (HEADING.test(first)) {
-        const level = first.indexOf(' ');
-        return { kind: 'heading', level, text: first.slice(level).trim().replace(/\s#+$/, '') };
-    }
+    const heading = HEADING.exec(first);
+    if (heading) return { kind: 'heading', level: heading[1]!.length, text: heading[2]!.trim().replace(/\s#+$/, '') };
     if (RULE.test(first)) return { kind: 'rule' };
     if (first.includes('|') && lines.length > 1 && /^[\s|:-]*$/.test(lines[1]!) && lines[1]!.includes('-')) return { kind: 'table', heads: cells(first), rows: lines.slice(2).map(cells) };
     if (ITEM.test(first)) {

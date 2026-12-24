@@ -46,7 +46,7 @@ config.setModelConfig({ defaultProvider: 'house', defaultModel: 'house-model' })
 config.setTransport(new AparteBackendTransport({ endpoint: 'https://api.example.com/chat' }));
 
 const manager = new AparteConversationManager(keyValueStorage(AsyncStorage));
-const last = manager.init().then(() => manager.conversations[0]?.id ?? null);
+const last = manager.init().then(() => manager.conversations[0]?.id ?? null, () => null);
 
 function Chat() {
     const session = useChatSession({ config, conversation: { manager, id: use(last) } });
@@ -132,7 +132,7 @@ export function Chat({ session }: { session: AparteChatSession }) {
 - **`markdown`** — the text. It is given one block at a time (a paragraph, a list, a code block), so what
   is being read stays in place while the rest arrives. Ours draws headings, lists, tables as lines, quotes,
   code, bold, italic, and links to the web or to an e-mail address.
-- **`theme`** — the colours, over the light or the dark palette (`aparteLightTheme`, `aparteDarkTheme`).
+- **`theme`** — ten colours, over the light or the dark palette (`aparteLightTheme`, `aparteDarkTheme`).
 - **`empty`**, **`placeholder`** — an empty thread, and an empty message box.
 
 TypeScript has them all: `AparteChatProps`, `AparteNativeKit`, `AparteMarkdownProps`, `AparteTheme`, and

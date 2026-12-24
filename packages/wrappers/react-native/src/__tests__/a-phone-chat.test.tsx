@@ -1,10 +1,10 @@
 /** The thread, a message and the message box. */
 import type { ReactNode } from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { FlatList, Text } from 'react-native';
 import { APARTE_DEFAULT_LOCALE, createChatSession, type AparteChatSession, type AparteMessage } from '@aparte/core/logic';
 import { AparteChat, type AparteMarkdownProps } from '../index.js';
-import { config, press, say, settle, type Bench } from './harness.js';
+import { config, press, say, settle, wait, type Bench } from './harness.js';
 
 const open = async (bench?: Bench, initial?: readonly Partial<AparteMessage>[]): Promise<AparteChatSession> => {
     const session = createChatSession({ config: config(bench), ...(initial ? { initial: initial as AparteMessage[] } : {}) });
@@ -41,6 +41,7 @@ test('a failed reply is retried, and both versions can be read', async () => {
     await say('down');
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(config().t('errorNoAnswer'));
+    expect(screen.getByText(config().t('error'))).toBeOnTheScreen();
     expect(screen.queryByText(/10\.0\.0\.1/)).toBeNull();
     expect(screen.getByText('Half.')).toBeOnTheScreen();
     await press('Retry');
@@ -68,6 +69,46 @@ test("a reply cut at the model's length says so", async () => {
     await open();
     await say('cut short');
     expect(await screen.findByText("Cut off at the model's length limit.")).toBeOnTheScreen();
+});
+
+test('a message that is refused stays in the box', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const chat = config();
+    chat.setModelConfig({ defaultProvider: undefined, defaultModel: undefined });
+    chat.setRequireModelSelection(true);
+    const session = createChatSession({ config: chat });
+    await render(<AparteChat session={session} />);
+    await say('a long message I typed');
+    await settle();
+    expect(session.getMessages()).toHaveLength(0);
+    expect(screen.getByLabelText('Type a message...')).toHaveDisplayValue('a long message I typed');
+    expect(screen.getByLabelText('Send')).toBeEnabled();
+    warn.mockRestore();
+});
+
+test('two presses before anything is drawn again send one message', async () => {
+    const session = await open();
+    await fireEvent.changeText(screen.getByLabelText('Type a message...'), 'hello');
+    const send = screen.getByLabelText('Send');
+    await act(async () => { send.props.onClick(); send.props.onClick(); await wait(30); });
+    await screen.findByText('End.');
+    expect(session.getMessages().filter(({ role }) => role === 'user')).toHaveLength(1);
+    expect(session.getSnapshot().queue).toHaveLength(0);
+});
+
+test('a last question with no reply, left by an app that died, can be asked again', async () => {
+    const session = await open(undefined, [{ id: 'q', role: 'user', content: 'hi', timestamp: 1 }]);
+    await press('Retry');
+    await screen.findByText('End.');
+    expect(session.getMessages().map(({ role }) => role)).toEqual(['user', 'assistant']);
+});
+
+test('two sessions of one name keep each its own words', async () => {
+    const [one, two] = [1, 2].map(() => createChatSession({ config: config(), id: 'main' })) as [AparteChatSession, AparteChatSession];
+    const view = await render(<AparteChat session={one} />);
+    await fireEvent.changeText(screen.getByLabelText('Type a message...'), 'for the first');
+    await view.rerender(<AparteChat session={two} />);
+    expect(screen.getByLabelText('Type a message...')).toHaveDisplayValue('');
 });
 
 test('sending goes back to the end, and so does the arrow', async () => {

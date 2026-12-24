@@ -20,7 +20,7 @@ const GLYPHS: Readonly<Record<string, string>> = {
     prevBranch: I18nManager.isRTL ? '→' : '←', nextBranch: I18nManager.isRTL ? '←' : '→',
 };
 
-function Button({ label, description, icon, iconOnly, tone, emphasis, disabled, pressed, expanded, onAct }: RoleProps<ReactNode>['button']): ReactNode {
+function Button({ label, description, icon, iconOnly, tone, emphasis, shape, disabled, pressed, expanded, onAct }: RoleProps<ReactNode>['button']): ReactNode {
     const t = useTheme();
     const solid = emphasis === 'solid';
     const glyph = icon === null ? undefined : GLYPHS[icon];
@@ -31,7 +31,8 @@ function Button({ label, description, icon, iconOnly, tone, emphasis, disabled, 
             disabled={disabled} onPress={onAct}
             style={(touch) => [
                 styles.button,
-                { borderColor: t.border, opacity: disabled ? 0.4 : touch.pressed ? 0.6 : 1 },
+                { borderColor: t.border, backgroundColor: t.field, opacity: disabled ? 0.4 : touch.pressed ? 0.6 : 1 },
+                shape === 'round' && styles.round,
                 solid && { backgroundColor: t.accent, borderColor: t.accent },
                 pressed === true && { backgroundColor: t.surface },
                 emphasis === 'quiet' && styles.quiet,
@@ -62,7 +63,7 @@ function Field({ label, help, error, placeholder, value, multiline, maxLength, d
             value={value} onChangeText={onValue} onBlur={onLeave} editable={!disabled} maxLength={maxLength ?? undefined}
             multiline={multiline} submitBehavior={multiline ? 'newline' : 'submit'} onSubmitEditing={multiline ? undefined : () => onEnter?.()}
             // It grows with the text, and with the size the person reads at.
-            style={[styles.field, { maxHeight: 160 * fontScale, color: t.text, borderColor: error ? t.danger : t.border, backgroundColor: t.surface }]}
+            style={[styles.field, { maxHeight: 160 * fontScale, color: t.text, borderColor: error ? t.danger : t.border, backgroundColor: t.field }]}
         />
     );
 }
@@ -106,8 +107,9 @@ export function Role<R extends NativeRole>({ role, ask }: { role: R; ask: RoleAs
 
 const styles = StyleSheet.create({
     // 44 points: what a finger hits.
-    button: { minHeight: 44, minWidth: 44, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-    quiet: { borderColor: 'transparent', paddingHorizontal: 0, alignItems: 'flex-start' },
+    button: { minHeight: 44, minWidth: 44, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+    round: { borderRadius: 22 },
+    quiet: { borderColor: 'transparent', backgroundColor: 'transparent', paddingHorizontal: 0, alignItems: 'flex-start' },
     actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-    field: { flex: 1, minHeight: 44, fontSize: 16, paddingHorizontal: 14, paddingVertical: 11, borderRadius: 22, borderWidth: 1 },
+    field: { flex: 1, minHeight: 44, fontSize: 16, paddingHorizontal: 14, paddingVertical: 11, borderRadius: 18, borderWidth: 1 },
 });

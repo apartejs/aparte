@@ -1,6 +1,6 @@
 import { createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { ComponentType, ReactNode, RefObject } from 'react';
-import { AccessibilityInfo, FlatList, KeyboardAvoidingView, Platform, StyleSheet, Text, View, useColorScheme } from 'react-native';
+import { AccessibilityInfo, FlatList, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View, useColorScheme } from 'react-native';
 import { AparteErrorCode, errorSentence } from '@aparte/core/logic';
 import type {
     AparteChatSession, AparteLocale, AparteMessage, AparteSegment, AparteToolCallSegment, AparteWaiting, AparteWaitingApproval,
@@ -65,21 +65,30 @@ function stateOf(session: AparteChatSession, { status, queued, refusal, abortCau
     const why = WHY[(status === 'rejected' ? refusal?.by : status === 'aborted' ? abortCause : undefined) ?? ''];
     return [word(session, status === 'pending' && queued ? 'toolQueued' : STATE[status]), ...(why ? [word(session, why)] : [])].join(' · ');
 }
-/** What the person says yes or no to: everything the tool will be given. */
+/**
+ * Whether this segment is the row an approval belongs to. Its id alone does not say so: a sub-agent
+ * numbers its calls on its own, and some models start again at each reply. An approval with no row in
+ * the thread is asked under it.
+ */
+const isRowOf = (wait: AparteWaiting, messageId: string, segment: AparteSegment): wait is AparteWaitingApproval =>
+    wait.kind === 'approval' && !wait.agent && wait.messageId === messageId
+    && segment.type === 'tool_call' && segment.toolCall.id === wait.id && segment.status === 'awaiting-approval';
+
+/** What the person says yes or no to: everything the tool will be given. The two answers weigh the same. */
 function Approval({ wait }: { wait: AparteWaitingApproval }): ReactNode {
     const t = useTheme();
     const { session } = useShared();
     return (
         <>
             {Object.keys(wait.input).length ? <Code text={JSON.stringify(wait.input, null, 2)} /> : null}
-            {wait.mayHaveRun ? <Text style={{ color: t.danger, fontSize: 15 }}>{word(session, 'approvalMayHaveRun')}</Text> : null}
+            {wait.mayHaveRun ? <Text style={{ color: t.danger, fontSize: 14 }}>{word(session, 'approvalMayHaveRun')}</Text> : null}
             <Role
                 role="actions"
                 ask={{
                     label: questionOf(session, wait),
                     items: [
-                        { id: 'accept', label: word(session, 'approveTool'), tone: 'primary' },
-                        { id: 'decline', label: word(session, 'rejectTool'), tone: 'danger' },
+                        { id: 'accept', label: word(session, 'approveTool') },
+                        { id: 'decline', label: word(session, 'rejectTool') },
                     ],
                     onAct: (act) => { void session.answer(wait.id, { action: act === 'accept' ? 'accept' : 'decline' }); },
                 }}
@@ -96,15 +105,14 @@ function questionOf(session: AparteChatSession, wait: AparteWaiting): string {
 }
 
 /** One line: what is called, and what becomes of it. What it answered is for the app to draw (`renderSegment`), never shown raw. */
-function ToolCall({ segment }: { segment: AparteToolCallSegment }): ReactNode {
+function ToolCall({ messageId, segment }: { messageId: string; segment: AparteToolCallSegment }): ReactNode {
     const t = useTheme();
     const { session } = useShared();
-    const { id, name } = segment.toolCall;
-    const wait = useSessionSnapshot(session).waiting.find((one) => one.kind === 'approval' && one.id === id) as AparteWaitingApproval | undefined;
+    const wait = useSessionSnapshot(session).waiting.find((one) => isRowOf(one, messageId, segment)) as AparteWaitingApproval | undefined;
     return (
-        <View style={[styles.box, { borderColor: wait ? t.accent : t.border }]}>
+        <View style={wait && [styles.box, { borderColor: t.accent }]}>
             <Text style={{ color: t.text, fontSize: 16 }}>
-                <Text style={styles.strong}>{name}</Text>{'  '}
+                <Text style={styles.strong}>{segment.toolCall.name}</Text>{'  '}
                 <Text style={{ color: segment.status === 'failed' ? t.danger : t.muted }}>{stateOf(session, segment)}</Text>
             </Text>
             {wait ? <Approval wait={wait} /> : null}
@@ -112,27 +120,37 @@ function ToolCall({ segment }: { segment: AparteToolCallSegment }): ReactNode {
     );
 }
 
-/** What waits and has no row in the thread: a question, or the approval of a call only a sub-agent made. Nothing that waits is left without an answer. */
+/**
+ * What waits and has no row in the thread: a question, or the approval of a call only a sub-agent made.
+ * Nothing that waits is left without an answer. It scrolls in at most half the chat, however much is
+ * asked: the answers and Stop stay within reach.
+ */
 function Questions(): ReactNode {
     const t = useTheme();
     const { session, renderQuestion } = useShared();
-    const { waiting } = useSessionSnapshot(session);
-    const inThread = (wait: AparteWaiting): boolean => wait.kind === 'approval'
-        && !!session.getMessage(wait.messageId)?.segments?.some((segment) => segment.type === 'tool_call' && segment.toolCall.id === wait.id);
-    return waiting.filter((wait) => !inThread(wait)).map((wait) => {
-        const own = wait.kind === 'question' ? renderQuestion?.(wait, session) : undefined;
-        return (
-            <View key={wait.id} style={[styles.box, styles.question, { borderColor: t.accent }]}>
-                {own ?? (
-                    <>
-                        <Text style={{ color: t.text, fontSize: 16 }}>{questionOf(session, wait)}</Text>
-                        {wait.kind === 'approval' ? <Approval wait={wait} />
-                            : <Role role="button" ask={{ label: word(session, 'elicitationSkip'), onAct: () => { void session.answer(wait.id, { action: 'decline' }); } }} />}
-                    </>
-                )}
-            </View>
-        );
-    });
+    const { waiting, messageIds } = useSessionSnapshot(session);
+    const inThread = (wait: AparteWaiting): boolean => !!wait.messageId && messageIds.includes(wait.messageId)
+        && !!session.getMessage(wait.messageId)?.segments?.some((segment) => isRowOf(wait, wait.messageId!, segment));
+    const asked = waiting.filter((wait) => !inThread(wait));
+    if (!asked.length) return null;
+    return (
+        <ScrollView testID="aparte-questions" style={styles.questions} keyboardShouldPersistTaps="handled">
+            {asked.map((wait) => {
+                const own = wait.kind === 'question' ? renderQuestion?.(wait, session) : undefined;
+                return (
+                    <View key={`${wait.messageId}/${wait.id}`} style={[styles.box, styles.question, { borderColor: t.accent }]}>
+                        {own ?? (
+                            <>
+                                <Text style={{ color: t.text, fontSize: 16 }}>{questionOf(session, wait)}</Text>
+                                {wait.kind === 'approval' ? <Approval wait={wait} />
+                                    : <Role role="button" ask={{ label: word(session, 'elicitationSkip'), onAct: () => { void session.answer(wait.id, { action: 'decline' }); } }} />}
+                            </>
+                        )}
+                    </View>
+                );
+            })}
+        </ScrollView>
+    );
 }
 
 // ── The thread ──────────────────────────────────────────────────────────────
@@ -145,22 +163,28 @@ function Thinking({ content, streaming }: { content: string; streaming: boolean 
     return (
         <View>
             <Role role="button" ask={{ label: word(session, streaming ? 'thinking' : 'thought'), emphasis: 'quiet', expanded: open, onAct: () => show(!open) }} />
-            {open ? <Text selectable style={{ color: t.muted, fontSize: 15, lineHeight: 22 }}>{content}</Text> : null}
+            {open ? <Text selectable style={{ color: t.muted, fontSize: 14, lineHeight: 22 }}>{content}</Text> : null}
         </View>
     );
 }
 
-function Segment({ segment, streaming }: { segment: AparteSegment; streaming: boolean }): ReactNode {
+function Segment({ messageId, segment, streaming }: { messageId: string; segment: AparteSegment; streaming: boolean }): ReactNode {
     const t = useTheme();
     const { session } = useShared();
     switch (segment.type) {
-        case 'tool_call': return <ToolCall segment={segment} />;
+        case 'tool_call': return <ToolCall messageId={messageId} segment={segment} />;
         case 'thinking': return segment.content ? <Thinking content={segment.content} streaming={streaming} /> : null;
         case 'code': return segment.content ? <Code text={segment.content} /> : null;
         // The loop's own limit is where it paused, not something that broke.
         case 'error': return segment.code === AparteErrorCode.MAX_TURNS_EXCEEDED
-            ? <Text selectable style={{ color: t.muted, fontSize: 15 }}>{segment.content}</Text>
-            : <Text accessibilityRole="alert" selectable style={{ color: t.danger, fontSize: 16 }}>{errorSentence(segment.code, (key) => word(session, key)) ?? segment.content}</Text>;
+            ? <Text selectable style={{ color: t.muted, fontSize: 14 }}>{segment.content}</Text>
+            : (
+                <View style={styles.box}>
+                    <View style={[StyleSheet.absoluteFill, styles.tint, { backgroundColor: t.danger, borderColor: t.danger }]} />
+                    <Text style={[styles.strong, { color: t.danger, fontSize: 14 }]}>{word(session, 'error')}</Text>
+                    <Text accessibilityRole="alert" selectable style={{ color: t.text, fontSize: 16 }}>{errorSentence(segment.code, (key) => word(session, key)) ?? segment.content}</Text>
+                </View>
+            );
         // A part this screen does not draw: the sentence its author wrote for that, or nothing.
         default: return segment.fallback ? <Text selectable style={{ color: t.text, fontSize: 16 }}>{segment.fallback}</Text> : null;
     }
@@ -195,10 +219,10 @@ const Piece = memo(function Piece({ id, part, streaming }: { id: string; part: n
     const waits = segment.type === 'tool_call' && segment.status === 'awaiting-approval';
     const own = waits ? undefined : renderSegment?.(segment, message);
     if (own !== undefined) return first ? <View style={styles.piece}>{own}</View> : null;
-    return <View style={styles.piece}>{text === null ? <Segment segment={segment} streaming={streaming} /> : <Markdown text={text} streaming={streaming} />}</View>;
+    return <View style={styles.piece}>{text === null ? <Segment messageId={id} segment={segment} streaming={streaming} /> : <Markdown text={text} streaming={streaming} />}</View>;
 });
 
-/** Under a reply: what became of it, its versions, and what can be done with it now. */
+/** Under a reply, or a last question that has none: what became of it, its versions, and what can be done with it now. */
 const Foot = memo(function Foot({ id, live, newest }: { id: string; live: boolean; newest: boolean }): ReactNode {
     const t = useTheme();
     const { session } = useShared();
@@ -229,10 +253,10 @@ const Foot = memo(function Foot({ id, live, newest }: { id: string; live: boolea
     };
     return (
         <>
-            {note ? <Text style={[styles.piece, { color: t.muted, fontSize: 15 }]}>{word(session, note)}</Text> : null}
+            {note ? <Text style={[styles.piece, { color: t.muted, fontSize: 14 }]}>{word(session, note)}</Text> : null}
             {items.length ? (
                 <View style={styles.foot}>
-                    {count > 1 ? <Text style={{ color: t.muted, fontSize: 15 }}>{`${index + 1}/${count}`}</Text> : null}
+                    {count > 1 ? <Text style={{ color: t.muted, fontSize: 14 }}>{`${index + 1}/${count}`}</Text> : null}
                     <Role role="actions" ask={{ label: word(session, 'messageActions'), size: 'sm', items, onAct: act }} />
                 </View>
             ) : null}
@@ -296,7 +320,7 @@ function Thread({ empty, end }: { empty: ReactNode; end: RefObject<(() => void) 
             />
             {away ? (
                 <View style={styles.down}>
-                    <Role role="button" ask={{ label: word(session, 'scrollToBottom'), icon: 'scrollDown', iconOnly: true, shape: 'round', emphasis: 'solid', onAct: toEnd }} />
+                    <Role role="button" ask={{ label: word(session, 'scrollToBottom'), icon: 'scrollDown', iconOnly: true, onAct: toEnd }} />
                 </View>
             ) : null}
         </View>
@@ -310,15 +334,32 @@ function Composer({ placeholder, toEnd }: { placeholder: string | undefined; toE
     const { session } = useShared();
     const busy = useSessionSnapshot(session).status !== 'idle';
     const [text, setText] = useState(session.draft);
+    const [sending, setSending] = useState(false);
+    const leaving = useRef(false);
     const write = (value: string): void => {
         session.draft = value;
         setText(value);
     };
+    /*
+     * The box is emptied once the message is in the thread, not before: while a conversation is still
+     * being read it waits, and it may be refused (no model chosen yet). Until then what was typed stays
+     * where it can be seen, and a second press sends nothing.
+     */
     const send = (): void => {
-        if (busy || !text.trim()) return;
-        write('');
-        toEnd();
-        void session.send(text);
+        const said = session.draft;
+        if (busy || leaving.current || !said.trim()) return;
+        const done = (sent: boolean): void => {
+            if (!leaving.current) return;
+            leaving.current = false;
+            off();
+            setSending(false);
+            if (sent && session.draft === said) write('');
+            if (sent) toEnd();
+        };
+        leaving.current = true;
+        setSending(true);
+        const off = session.on('sent', () => done(true));
+        void session.send(said).then(({ outcome }) => done(outcome !== 'refused'));
     };
     const label = word(session, 'inputPlaceholder');
     return (
@@ -326,7 +367,7 @@ function Composer({ placeholder, toEnd }: { placeholder: string | undefined; toE
             <Role role="field" ask={{ label, hideLabel: true, placeholder: placeholder ?? label, value: text, multiline: true, onValue: write, onEnter: send }} />
             {busy
                 ? <Role role="button" ask={{ label: word(session, 'stopButton'), icon: 'stop', iconOnly: true, shape: 'round', onAct: () => session.stop() }} />
-                : <Role role="button" ask={{ label: word(session, 'sendButton'), icon: 'send', iconOnly: true, shape: 'round', tone: 'primary', emphasis: 'solid', disabled: !text.trim(), onAct: send }} />}
+                : <Role role="button" ask={{ label: word(session, 'sendButton'), icon: 'send', iconOnly: true, shape: 'round', tone: 'primary', emphasis: 'solid', disabled: sending || !text.trim(), onAct: send }} />}
         </View>
     );
 }
@@ -346,6 +387,7 @@ function said(session: AparteChatSession, id: string): string {
  */
 function Voice({ session }: { session: AparteChatSession }): ReactNode {
     const [heard, setHeard] = useState('');
+    /** What waited at the last look. Only that: an id may come again, in another reply. */
     const asked = useRef(new Set<string>());
     const { waiting } = useSessionSnapshot(session);
     const say = useCallback((text: string): void => {
@@ -363,8 +405,9 @@ function Voice({ session }: { session: AparteChatSession }): ReactNode {
         };
     }, [session, say]);
     useEffect(() => {
-        const fresh = waiting.filter(({ id }) => !asked.current.has(id));
-        for (const { id } of fresh) asked.current.add(id);
+        const nameOf = (wait: AparteWaiting): string => `${wait.messageId}/${wait.id}`;
+        const fresh = waiting.filter((wait) => !asked.current.has(nameOf(wait)));
+        asked.current = new Set(waiting.map(nameOf));
         say(fresh.map((wait) => questionOf(session, wait)).join(' '));
     }, [waiting, session, say]);
     return Platform.OS === 'android' ? <Text testID="aparte-voice" accessibilityLiveRegion="polite" style={styles.unseen}>{heard}</Text> : null;
@@ -372,6 +415,14 @@ function Voice({ session }: { session: AparteChatSession }): ReactNode {
 
 /** No kit: every role is drawn bare. */
 const BARE: AparteNativeKit = {};
+
+/** A name for each session object: its `id` is the app's to choose, and two may share one. */
+const names = new WeakMap<AparteChatSession, number>();
+let named = 0;
+function nameOf(session: AparteChatSession): number {
+    if (!names.has(session)) names.set(session, ++named);
+    return names.get(session)!;
+}
 
 /**
  * The chat: the thread, what waits for the person, and the message box. It fills the room it is given.
@@ -389,12 +440,13 @@ export function AparteChat({
     const shared = useMemo(() => ({ session, Markdown, renderSegment, renderQuestion }), [session, Markdown, renderSegment, renderQuestion]);
     const end = useRef<(() => void) | null>(null);
     const bottom = insets?.bottom ?? 0;
+    const name = nameOf(session);
     const chat = (
         <View testID="aparte-chat" style={[styles.fill, { backgroundColor: colors.background, paddingTop: insets?.top ?? 0, paddingBottom: bottom }]}>
-            <Thread key={`thread-${session.id}`} empty={empty} end={end} />
+            <Thread key={`thread-${name}`} empty={empty} end={end} />
             <Questions />
-            <Composer key={`composer-${session.id}`} placeholder={placeholder} toEnd={() => end.current?.()} />
-            <Voice key={`voice-${session.id}`} session={session} />
+            <Composer key={`composer-${name}`} placeholder={placeholder} toEnd={() => end.current?.()} />
+            <Voice key={`voice-${name}`} session={session} />
         </View>
     );
     return (
@@ -412,12 +464,14 @@ export function AparteChat({
 const styles = StyleSheet.create({
     fill: { flex: 1 },
     thread: { paddingHorizontal: 16, paddingVertical: 8 },
-    mine: { alignSelf: 'flex-end', maxWidth: '85%', borderRadius: 18, paddingHorizontal: 14, paddingVertical: 10, marginTop: 8, marginBottom: 16 },
-    note: { alignSelf: 'center', textAlign: 'center', fontSize: 15, marginVertical: 12 },
+    mine: { alignSelf: 'flex-end', maxWidth: '85%', borderRadius: 18, borderEndEndRadius: 6, paddingHorizontal: 14, paddingVertical: 10, marginTop: 8, marginBottom: 16 },
+    note: { alignSelf: 'center', textAlign: 'center', fontSize: 14, marginVertical: 12 },
     piece: { paddingBottom: 12 },
     foot: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingBottom: 12 },
-    box: { borderWidth: 1, borderRadius: 12, padding: 12, gap: 8 },
+    box: { borderWidth: 1, borderColor: 'transparent', borderRadius: 12, padding: 12, gap: 8 },
+    questions: { flexGrow: 0, flexShrink: 1, maxHeight: '50%' },
     question: { marginHorizontal: 12, marginBottom: 12 },
+    tint: { opacity: 0.08, borderRadius: 12 },
     strong: { fontWeight: '600' },
     composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, padding: 12, borderTopWidth: StyleSheet.hairlineWidth },
     empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },

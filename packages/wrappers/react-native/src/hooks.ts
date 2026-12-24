@@ -37,9 +37,11 @@ export function useChatSession(options: UseChatSessionOptions): AparteChatSessio
     const [session, renew] = useState(() => open(options));
     const link = useRef<{ of: AparteChatSession; saved: AparteConversationLink } | null>(null);
     useEffect(() => {
-        // Mounted again after it was closed: a new one, on the same conversation.
+        // Mounted again after it was closed: a new one, on the same conversation, with what was being typed.
         if (session.disposed) {
-            renew(open(kept.current));
+            const next = open(kept.current);
+            next.draft = session.draft;
+            renew(next);
             return undefined;
         }
         const { conversation } = kept.current;

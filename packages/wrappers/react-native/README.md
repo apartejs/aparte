@@ -6,17 +6,24 @@ that wait for a yes, a conversation kept on the phone, your own components where
 **Experimental.** It needs Expo 58.1 or later, and a name may change in a 0.x.
 
 ```tsx
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Suspense, use } from 'react';
 import { AparteConversationManager, AparteLogicConfig } from '@aparte/core/logic';
 import { AparteChat, keyValueStorage, useChatSession } from '@aparte/react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // Your model and your tools, as on the web.
 const config = new AparteLogicConfig();
 const manager = new AparteConversationManager(keyValueStorage(AsyncStorage));
+/** The conversation the app was left on, or none. */
+const last = manager.init().then(() => manager.conversations[0]?.id ?? null, () => null);
 
-export default function Chat() {
-    const session = useChatSession({ config, conversation: { manager } });
+function Chat() {
+    const session = useChatSession({ config, conversation: { manager, id: use(last) } });
     return <AparteChat session={session} />;
+}
+
+export default function App() {
+    return <Suspense><Chat /></Suspense>;
 }
 ```
 

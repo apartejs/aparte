@@ -1,9 +1,9 @@
 /** An approval, a question: asked, answered once, and still there after the app was killed. */
 import { useEffect, type ReactNode } from 'react';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { Text } from 'react-native';
-import { createScenarioProvider, scenarioSubagentTool } from '@aparte/provider-scenario';
-import { createChatSession, linkConversation, type AparteChatSession, type AparteLogicConfig, type AparteWaitingQuestion } from '@aparte/core/logic';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { StyleSheet, Text } from 'react-native';
+import { createScenarioProvider, scenarioSubagentTool, type ScenarioTurn } from '@aparte/provider-scenario';
+import { createChatSession, linkConversation, type AparteChatSession, type AparteLogicConfig, type AparteSegment, type AparteWaitingQuestion } from '@aparte/core/logic';
 import { AparteChat, useChatSession } from '../index.js';
 import { App, config, killed, managerOn, memory, onDisk, only, press, say, settle, toolRow } from './harness.js';
 
@@ -187,6 +187,82 @@ test("a sub-agent's call has no row in the thread: it is asked under it, with th
     await screen.findByText('The scout is back.');
     expect(onRun).toHaveBeenCalledTimes(1);
     expect(screen.queryByText('Allow weather for Scout?')).toBeNull();
+});
+
+describe('a call whose id is taken', () => {
+    const chatOf = (turns: ScenarioTurn[], onRun?: () => void): AparteChatSession => {
+        const chat = config({ ...(onRun ? { onRun } : {}) });
+        const provider = createScenarioProvider({ pacing: 'instant', turns });
+        const delegate = scenarioSubagentTool(provider);
+        chat.registerAIProvider(provider);
+        chat.registerTool(delegate.tool, delegate.handler);
+        return createChatSession({ config: chat });
+    };
+    beforeEach(() => { jest.spyOn(console, 'warn').mockImplementation(() => undefined); });
+    afterEach(() => { jest.restoreAllMocks(); });
+
+    test.each([['drawn by us', undefined], ['drawn by the app', (segment: AparteSegment) => (segment.type === 'tool_call' ? <Text>{`mine: ${segment.toolCall.name}`}</Text> : undefined)]])(
+        'by the row of its sub-agent (%s): it is asked by its own name', async (_how, renderSegment) => {
+            const onRun = jest.fn();
+            const session = chatOf([
+                [{ subagents: [{ name: 'Scout', task: 'Look outside', turns: [[{ tool: 'weather', id: 'call_1', input: { city: 'Nice' } }], 'Grey.'] }], id: 'call_1' }],
+                'The scout is back.',
+            ], onRun);
+            await render(<AparteChat session={session} {...(renderSegment ? { renderSegment } : {})} />);
+            await say('go');
+            await screen.findByText('Allow weather for Scout?');
+            expect(screen.getAllByLabelText('Approve')).toHaveLength(1);
+            await press('Approve');
+            await screen.findByText('The scout is back.');
+            expect(onRun).toHaveBeenCalledTimes(1);
+        });
+
+    test('by a call of the reply before: only the one that waits asks', async () => {
+        const weather = (city: string): ScenarioTurn => [{ tool: 'weather', id: 'call_0', input: { city } }];
+        const session = chatOf([weather('Lille'), 'One.', weather('Nice'), 'Two.']);
+        await render(<AparteChat session={session} />);
+        await say('go');
+        await press('Approve');
+        await screen.findByText('One.');
+        await screen.findByLabelText('Send');
+        await say('again');
+        await screen.findByText(/"city": "Nice"/);
+        expect(screen.getAllByLabelText('Approve')).toHaveLength(1);
+        await press('Approve');
+        await screen.findByText('Two.');
+    });
+});
+
+test('however much is asked under the thread, it scrolls in its half: the answers and Stop stay within reach', async () => {
+    const chat = config();
+    const long = Object.fromEntries(Array.from({ length: 80 }, (_, i) => [`line ${i}`, i]));
+    const provider = createScenarioProvider({ pacing: 'instant', turns: [[{ subagents: [{ name: 'Scout', task: 't', turns: [[{ tool: 'weather', input: long }], 'ok'] }] }], 'done'] });
+    const delegate = scenarioSubagentTool(provider);
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    chat.registerAIProvider(provider);
+    chat.registerTool(delegate.tool, delegate.handler);
+    const session = createChatSession({ config: chat });
+    await render(<AparteChat session={session} />);
+    await say('go');
+    await screen.findByText('Allow weather for Scout?');
+    const asked = screen.getByTestId('aparte-questions');
+    expect(asked).toHaveStyle({ flexGrow: 0, flexShrink: 1, maxHeight: '50%' });
+    expect(asked).toContainElement(screen.getByLabelText('Approve'));
+    expect(asked).not.toContainElement(screen.getByLabelText('Stop'));
+    session.stop();
+    await settle();
+    warn.mockRestore();
+});
+
+test('an approval has a frame while it waits, and its two answers weigh the same', async () => {
+    const session = createChatSession({ config: config() });
+    await render(<AparteChat session={session} />);
+    await say('weather');
+    const [yes, no] = [await screen.findByLabelText('Approve'), screen.getByLabelText('Reject')];
+    expect(StyleSheet.flatten(yes.props.style as never)).toEqual(StyleSheet.flatten(no.props.style as never));
+    expect(StyleSheet.flatten(within(yes).getByText('Approve').props.style as never)).toEqual(StyleSheet.flatten(within(no).getByText('Reject').props.style as never));
+    await press('Reject');
+    await screen.findByLabelText('Send');
 });
 
 describe('a question of a tool', () => {

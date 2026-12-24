@@ -4,8 +4,10 @@ import { createContext, useContext } from 'react';
 export interface AparteTheme {
     /** Behind the thread. */
     background: string;
-    /** The person's bubbles, and the field. */
+    /** The person's bubbles. */
     surface: string;
+    /** The message box, and the buttons. */
+    field: string;
     text: string;
     /** What is said beside the text: a state, a note, a heading in a table. */
     muted: string;
@@ -20,12 +22,12 @@ export interface AparteTheme {
 }
 
 export const aparteLightTheme: AparteTheme = {
-    background: '#f3f1f8', surface: '#fbfafd', text: '#1f1a2b', muted: '#5e566f', border: '#d3cde0',
-    accent: '#7a4d08', onAccent: '#ffffff', danger: '#8a1f2d', code: '#e8e4f0',
+    background: '#f3f1f8', surface: '#e8e4f0', field: '#fbfafd', text: '#1f1a2b', muted: '#5e566f', border: 'rgba(31,26,43,.11)',
+    accent: '#7a4d08', onAccent: '#ffffff', danger: '#b3303f', code: '#fbfafd',
 };
 export const aparteDarkTheme: AparteTheme = {
-    background: '#15111c', surface: '#201a2a', text: '#f3efe8', muted: '#b8adc8', border: '#3a304a',
-    accent: '#e4b160', onAccent: '#15111c', danger: '#ee8790', code: '#2b2338',
+    background: '#15111c', surface: '#2b2338', field: '#201a2a', text: '#f3efe8', muted: '#b8adc8', border: 'rgba(243,239,232,.11)',
+    accent: '#e4b160', onAccent: '#1a1409', danger: '#ee8790', code: '#201a2a',
 };
 
 export const ThemeContext = createContext<AparteTheme>(aparteLightTheme);

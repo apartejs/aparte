@@ -38,6 +38,31 @@ test('a code block, its language and its marks left out; one that is not closed 
     expect(screen.getByText('const x')).toBeOnTheScreen();
 });
 
+test('three marks that close on their own line are code in the text, not a block that swallows the rest', async () => {
+    await show('1. Install:\n   ```npm i```\n2. Run **it**');
+    expect(screen.getByText(/npm i/)).toBeOnTheScreen();
+    expect(styleOf('npm i').fontFamily).toBeTruthy();
+    expect(screen.getByText('2.')).toBeOnTheScreen();
+    expect(styleOf('it')).toMatchObject({ fontWeight: '700' });
+});
+
+test('any space after the marks of a heading, and the line ends of Windows', async () => {
+    await show('##\tHello big world\r\n\r\n- one\r\n- two\r\n\r\n###\u00a0Third ###');
+    expect(screen.getByRole('header', { name: 'Hello big world' })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Third' })).toBeOnTheScreen();
+    expect(screen.getByText('one')).toBeOnTheScreen();
+    expect(screen.getAllByText('•')).toHaveLength(2);
+});
+
+test('a list that is being written never leaves its block', () => {
+    const list = '- one\n- two';
+    for (let end = 6; end <= list.length; end++) expect(parse.blocksOf(list.slice(0, end))).toHaveLength(1);
+    const steps = '1. one\n2. two';
+    for (let end = 7; end <= steps.length; end++) expect(parse.blocksOf(steps.slice(0, end))).toHaveLength(1);
+    // A dash on its own under a paragraph is no list.
+    expect(parse.blocksOf('Some text\n-')).toHaveLength(1);
+});
+
 test('a list stuck to its paragraph, one inside the other, and a code block in an item', async () => {
     await show('To do:\n- one\n  goes on\n  - inside\n- two\n\n1. First:\n   ```\n   run\n     it\n   ```\n2. Second');
     expect(screen.getByText('To do:')).toBeOnTheScreen();

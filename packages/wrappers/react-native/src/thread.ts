@@ -27,7 +27,7 @@ export function partsOf(message: AparteMessage): readonly Part[] {
     return parts;
 }
 
-/** What stands under a reply: its notes, its versions, its actions. */
+/** What stands under a reply: its notes, its versions, its actions. Under a last question that has none too: the app may have died before the reply. */
 export const FOOT = -1;
 
 /**
@@ -37,13 +37,14 @@ export const FOOT = -1;
 export interface Row { readonly key: string; readonly id: string; readonly part: number; readonly last: boolean }
 
 function rowsOf(session: AparteChatSession): Row[] {
-    return session.getMessages().flatMap((message): Row[] => {
+    return session.getMessages().flatMap((message, i, all): Row[] => {
         const { id } = message;
-        if (message.role !== 'assistant') return [{ key: id, id, part: 0, last: true }];
+        const foot = { key: `${id}/foot`, id, part: FOOT, last: false };
+        if (message.role !== 'assistant') return [{ key: id, id, part: 0, last: true }, ...(i === all.length - 1 ? [foot] : [])];
         const parts = partsOf(message);
         return [
             ...parts.map(({ key }, part) => ({ key: `${id}/${key}`, id, part, last: part === parts.length - 1 })),
-            { key: `${id}/foot`, id, part: FOOT, last: false },
+            foot,
         ];
     });
 }

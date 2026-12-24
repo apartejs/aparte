@@ -30,8 +30,9 @@ export function keyValueStorage(store: AparteKeyValue, prefix = 'aparte'): Apart
     const ids = async (): Promise<string[]> => JSON.parse((await store.getItem(index)) ?? '[]') as string[];
     /** `null`: the store has it no more. A row that is there and cannot be read rejects: the two are never taken for each other. */
     const read = async (id: string): Promise<AparteConversation | null> => {
-        const row = await store.getItem(key(id));
-        return row === null ? null : JSON.parse(row) as AparteConversation;
+        // Some stores say `undefined`.
+        const row = await store.getItem(key(id)) as string | null | undefined;
+        return row == null ? null : JSON.parse(row) as AparteConversation;
     };
     const write = async (conversation: AparteConversation): Promise<void> => {
         await store.setItem(key(conversation.id), JSON.stringify(conversation));

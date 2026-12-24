@@ -9,7 +9,7 @@ import { makeConfig } from './config';
 const config = makeConfig();
 const manager = new AparteConversationManager(keyValueStorage(AsyncStorage));
 /** The conversation the app was left on, or none. */
-const last = manager.init().then(() => manager.conversations[0]?.id ?? null);
+const last = manager.init().then(() => manager.conversations[0]?.id ?? null, () => null);
 
 function Chat() {
     const session = useChatSession({ config, conversation: { manager, id: use(last) } });

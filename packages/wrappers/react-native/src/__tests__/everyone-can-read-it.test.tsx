@@ -3,6 +3,7 @@ import { StrictMode, type ReactNode } from 'react';
 import { render, screen, waitFor } from '@testing-library/react-native';
 import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native';
 import { createChatSession, type AparteMessage } from '@aparte/core/logic';
+import { createScenarioProvider } from '@aparte/provider-scenario';
 import { AparteChat, aparteDarkTheme, aparteLightTheme } from '../index.js';
 import { spoken } from '../markdown-parse.js';
 import { App, config, killed, memory, onDisk, only, press, say, settle } from './harness.js';
@@ -90,6 +91,21 @@ describe('a voice', () => {
         session.stop();
     });
 
+    test('hears a second request whose id was used before', async () => {
+        jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+        const said = listen();
+        const chat = config();
+        chat.registerAIProvider(createScenarioProvider({ pacing: 'instant', turns: [[{ tool: 'weather', id: 'call_0' }], 'One.', [{ tool: 'weather', id: 'call_0' }], 'Two.'] }));
+        await render(<AparteChat session={createChatSession({ config: chat })} />);
+        for (const answer of ['One.', 'Two.']) {
+            await say('go');
+            await press('Approve');
+            await screen.findByText(answer);
+            await screen.findByLabelText('Send');
+        }
+        expect(said.mock.calls.flat()).toEqual(['Allow weather?', 'One.', 'Allow weather?', 'Two.']);
+    });
+
     test('is given what it can listen to', () => {
         expect(spoken('# Title\n\n- **one** `two` [three](https://x.y)\n\n| a | b |')).toBe('Title - one two three a b');
         expect(spoken('word '.repeat(200))).toHaveLength(400);
@@ -145,7 +161,7 @@ describe('the colours', () => {
         return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
     };
     test.each([['light', aparteLightTheme], ['dark', aparteDarkTheme]] as const)('can be read, in %s', (_name, t) => {
-        for (const ink of [t.text, t.muted, t.accent, t.danger]) for (const paper of [t.background, t.surface]) expect(contrast(ink, paper)).toBeGreaterThanOrEqual(4.5);
+        for (const ink of [t.text, t.muted, t.accent, t.danger]) for (const paper of [t.background, t.surface, t.field]) expect(contrast(ink, paper)).toBeGreaterThanOrEqual(4.5);
         expect(contrast(t.onAccent, t.accent)).toBeGreaterThanOrEqual(4.5);
         expect(contrast(t.text, t.code)).toBeGreaterThanOrEqual(4.5);
     });

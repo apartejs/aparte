@@ -4,6 +4,8 @@ module.exports = {
     setupFilesAfterEnv: ['<rootDir>/src/__tests__/setup.ts'],
     // The first screen of a file is translated while its first test runs.
     testTimeout: 30_000,
+    // A test that fails in the middle leaves its chat waiting for a person: the run ends all the same.
+    forceExit: true,
     // Published as ES modules: these are translated, everything else is read as it is.
     transformIgnorePatterns: ['/node_modules/(?!(.pnpm|react-native|@react-native|expo|@expo|@aparte|test-renderer))'],
     moduleNameMapper: {

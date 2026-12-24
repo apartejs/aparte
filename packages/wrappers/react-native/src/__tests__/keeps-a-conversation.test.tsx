@@ -1,6 +1,6 @@
 /** A conversation on the phone: what is written, what an app that dies leaves, what comes back. */
-import { StrictMode } from 'react';
-import { render, screen, waitFor } from '@testing-library/react-native';
+import { Activity, StrictMode, useState, type ReactNode } from 'react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { createChatSession, linkConversation, type AparteChatSession, type AparteConversation } from '@aparte/core/logic';
 import { keyValueStorage } from '../index.js';
 import { App, appState, config, killed, managerOn, memory, onDisk, only, say, settle, wait } from './harness.js';
@@ -48,11 +48,14 @@ describe('the store', () => {
     });
 
     test('a conversation the store has no more: `change` is told so, and what it answers is written', async () => {
-        const adapter = keyValueStorage(memory());
-        const change = jest.fn(() => null);
-        await adapter.update!('gone', change);
-        expect(change).toHaveBeenCalledWith(null);
-        expect(await adapter.loadAll()).toEqual([]);
+        // MMKV, behind the three functions, says `undefined`.
+        for (const nothing of [null, undefined]) {
+            const adapter = keyValueStorage({ ...memory(), getItem: async () => nothing as null });
+            const change = jest.fn(() => null);
+            await adapter.update!('gone', change);
+            expect(change).toHaveBeenCalledWith(null);
+            expect(await adapter.loadAll()).toEqual([]);
+        }
     });
 
     test('deleting removes the index first', async () => {
@@ -155,7 +158,28 @@ describe('a session kept on the phone', () => {
         listened.mockRestore();
     });
 
-    test('a message sent before the conversation is read comes after it', async () => {
+    test('hidden, then shown again: the same conversation, and what was being typed', async () => {
+        const store = memory();
+        let flip!: (mode: 'visible' | 'hidden') => void;
+        const Tabs = (): ReactNode => {
+            const [mode, set] = useState<'visible' | 'hidden'>('visible');
+            flip = set;
+            return <Activity mode={mode}><App store={store} /></Activity>;
+        };
+        await render(<Tabs />);
+        await settle();
+        await say('hi');
+        await screen.findByText('End.');
+        await settle();
+        await fireEvent.changeText(screen.getByLabelText('Type a message...'), 'half typed');
+        await act(async () => { flip('hidden'); await wait(20); });
+        await act(async () => { flip('visible'); await wait(40); });
+        await screen.findByText('End.');
+        expect(screen.getByLabelText('Type a message...')).toHaveDisplayValue('half typed');
+        expect(JSON.parse(store.rows.get('aparte:index')!)).toHaveLength(1);
+    });
+
+    test('a message sent before the conversation is read comes after it, and stays in the box until then', async () => {
         const store = memory();
         await render(<App store={store} />);
         await settle();
@@ -167,8 +191,17 @@ describe('a session kept on the phone', () => {
         const slow = memory(60, new Map(store.rows));
         let session!: AparteChatSession;
         await render(<App store={slow} id={only(store)} hold={(one) => { session = one; }} />);
-        await say('before');
+        await fireEvent.changeText(screen.getByLabelText('Type a message...'), 'before');
+        const send = screen.getByLabelText('Send');
+        await act(async () => { send.props.onClick(); send.props.onClick(); await Promise.resolve(); });
+        expect(session.getMessages()).toHaveLength(0);
+        expect(screen.getByLabelText('Type a message...')).toHaveDisplayValue('before');
+        expect(screen.getByLabelText('Send')).toBeDisabled();
         await waitFor(() => expect(session.getMessages().filter(({ role }) => role === 'user').map(({ content }) => content)).toEqual(['hi', 'before']), { timeout: 3000 });
         expect(screen.getByText('before')).toBeOnTheScreen();
+        expect(screen.getByLabelText('Type a message...')).toHaveDisplayValue('');
+        await screen.findByLabelText('Send');
+        await settle(150);
+        expect(session.getMessages().filter(({ content }) => content === 'before')).toHaveLength(1);
     });
 });
