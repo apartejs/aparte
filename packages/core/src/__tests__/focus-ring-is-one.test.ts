@@ -104,7 +104,7 @@ const NO_RING_ALLOWED = new Set([
 // The question's panel takes the focus so that no option is pressed by the next key of someone
 // typing: it is a container, not a control, and the composer around it already draws its active
 // border. Transparent, never `none`: in forced colours the system paints it.
-const FORCED_COLORS_ONLY = new Set(['.aparte-elic-panel:focus']);
+const FORCED_COLORS_ONLY = new Set(['.aparte-composer-shell .aparte-elic-panel:focus']);
 
 describe('the tokens', () => {
     it('the ring is 2px, 2px outside the box; the soft ring and the private offsets are gone', () => {

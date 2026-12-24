@@ -247,7 +247,7 @@
    `monospace` (Courier New on Windows), so the face the <pre> asked for reached the box and
    never the letters. Without weight (`:where()`): it only has the browser's rule to beat, and
    a rule of the app's, or of a highlighter's theme, still wins. */
-:where(aparte-chat-bubble, aparte-elicitation, .aparte-elic-panel, .aparte-segment, .aparte-code-content-wrapper) pre code {
+:where(:is(aparte-chat-bubble, aparte-elicitation, .aparte-elic-panel, .aparte-segment, .aparte-code-content-wrapper) pre code) {
   font: inherit;
 }
 

@@ -32,9 +32,9 @@
 
 /* The panel takes the focus itself when it interrupts someone typing, so that no option is
    pressed by the next key. The browser framed it in black, square corners inside a rounded
-   composer, whose own border already says where the focus is. Transparent rather than `none`:
+   composer, whose own border already says where the focus is; without that shell, the browser's stays. Transparent rather than `none`:
    in forced colours the system draws it. */
-.aparte-elic-panel:focus {
+.aparte-composer-shell .aparte-elic-panel:focus {
   outline: var(--aparte-focus-outline-width) solid transparent;
 }
 
