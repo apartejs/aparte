@@ -75,7 +75,8 @@ function iconsOf(v: unknown, into: string[] = []): string[] {
 function inWords(v: unknown, drawn: (name: string) => string): void {
     if (!plain(v)) return;
     const p = v as { icon?: string | null; iconOnly?: boolean };
-    if (p.iconOnly && !(p.icon && drawn(p.icon))) { p.icon = null; p.iconOnly = false; }
+    if (p.icon && !drawn(p.icon)) p.icon = null;
+    if (p.iconOnly && !p.icon) p.iconOnly = false;
     for (const x of Object.values(v)) if (typeof x === 'object') inWords(x, drawn);
 }
 function iconOf(config: AparteConfig, name: string): string {

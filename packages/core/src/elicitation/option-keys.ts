@@ -32,14 +32,15 @@ export function numberOptions(panel: HTMLElement): void {
     });
 }
 
+const modified = (e: KeyboardEvent): boolean => e.ctrlKey || e.metaKey || e.altKey || e.shiftKey;
+
 /**
  * Listen on `panel` for the keys above. Returns the function that stops listening (the panel
  * is removed on close, so a caller may ignore it).
  */
 export function bindOptionKeys(panel: HTMLElement): () => void {
     const onKeyDown = (e: KeyboardEvent): void => {
-        if (e.defaultPrevented || e.repeat || e.isComposing || e.keyCode === 229) return;
-        if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+        if (e.defaultPrevented || e.repeat || e.isComposing || e.keyCode === 229 || modified(e)) return;
         // A panel put aside (`data-collapsed`) is not the thing the person is looking at.
         if (panel.hasAttribute('data-collapsed')) return;
         const target = e.target instanceof Element ? e.target : null;
@@ -70,7 +71,7 @@ export function bindOptionKeys(panel: HTMLElement): () => void {
     };
     answersEscape(panel, (e) => {
         const from = e.composedPath()[0];
-        if (e.repeat || panel.hasAttribute('data-collapsed') || !(from instanceof Element) || from.closest(TEXT_FIELD)) return false;
+        if (e.repeat || modified(e) || panel.hasAttribute('data-collapsed') || !(from instanceof Element) || from.closest(TEXT_FIELD)) return false;
         return mustAnswerFirst(e, panel) && escape();
     });
     panel.addEventListener('keydown', onKeyDown);

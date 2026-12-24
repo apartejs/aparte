@@ -150,6 +150,28 @@ describe('`slot.picked`', () => {
         expect(frames, 'and no longer').toHaveLength(0);
         ask.mockRestore();
     });
+    it.each(['is taken off its row by its own choice', 'has its role taken away'])('nothing of an exit is left on the chat when the menu %s', (how) => {
+        const frames: FrameRequestCallback[] = [];
+        const ask = vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((f) => frames.push(f));
+        aparteGlobalConfig.setKit(kit());
+        const at = box();
+        const row = (menu: boolean) => ({
+            label: 'Row', onAct() {},
+            items: [{ id: 'more', label: 'More', ...(menu ? { menu: { entries: [{ id: 'a', label: 'A' }], onAct: leave } } : {}) }],
+        });
+        const handle = mountActions(at, row(true), { owner: chat });
+        function leave(): void { if (how.startsWith('is')) handle.update(row(false)); else handle.destroy(); }
+        const menu = (seen['actions']!.props['items'] as Any[])[0]!['menu'] as Any;
+        const layer = seen['actions']!.slot.layer;
+        layer.getAnimations = () => [];
+        (menu['onOpenChange'] as (open: boolean, cause: string) => void)(true, 'trigger');
+        (menu['onAct'] as (id: string) => void)('a');
+        expect(layer.hasAttribute('data-aparte-picked')).toBe(false);
+        for (const frame of frames.splice(0)) frame(0);
+        for (const frame of frames.splice(0)) frame(0);
+        expect(frames, 'nor on the clock').toHaveLength(0);
+        ask.mockRestore();
+    });
     it('what opens asks for two frames once drawn: WebKit may keep its entrance waiting for one', () => {
         const frames: FrameRequestCallback[] = [];
         const ask = vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((f) => frames.push(f));
@@ -169,6 +191,8 @@ describe('what every kit is told', () => {
         aparteGlobalConfig.setKit(kit());
         mountButton(box(), { label: 'Copy', icon: 'nobody-drew-it', iconOnly: true, onAct() {} }, { owner: chat });
         expect(seen['button']!.props).toMatchObject({ icon: null, iconOnly: false });
+        mountButton(box(), { label: 'Copy', icon: 'nobody-drew-it', iconOnly: false, onAct() {} }, { owner: chat });
+        expect(seen['button']!.props, 'nor beside its words').toMatchObject({ icon: null });
         mountActions(box(), { label: 'Row', items: [{ id: 'a', label: 'A', icon: 'nobody-drew-it', iconOnly: true }, { id: 'b', label: 'B', icon: 'copy', iconOnly: true }], onAct() {} }, { owner: chat });
         expect((seen['actions']!.props['items'] as Any[]).map((i) => [i['icon'], i['iconOnly']])).toEqual([[null, false], ['copy', true]]);
     });

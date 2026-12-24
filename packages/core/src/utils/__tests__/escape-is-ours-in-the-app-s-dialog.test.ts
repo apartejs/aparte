@@ -10,6 +10,8 @@ import { component, forget, kit, turn } from '../../roles/__tests__/fake-kit.js'
 import { mountDialog, mountField, mountMenu } from '../../roles/index.js';
 import type { AparteChatBubble } from '../../components/bubble/aparte-chat-bubble.js';
 import type { AparteLauncher } from '../../components/launcher/aparte-launcher.js';
+import { bindOptionKeys } from '../../elicitation/option-keys.js';
+import { enhanceMenu } from '../menu.js';
 import { showToast } from '../toast.js';
 
 let app: HTMLElement;
@@ -118,18 +120,64 @@ describe.each([['document', () => document], ['window', () => window]] as const)
 });
 
 describe('what holds more than ours', () => {
-    it('leaves the key to a list the app has open inside', async () => {
+    it.each([
+        ['a list', '<input role="combobox" aria-expanded="true">'],
+        ['a menu, from the button that opened it', '<button aria-haspopup="menu" aria-expanded="true">x</button>'],
+        ['a menu, from inside', '<div role="menu"><button role="menuitem">x</button></div>'],
+    ])('leaves the key to %s the app has open inside', async (_what, html) => {
         const at = box();
         const content = document.createElement('div');
-        content.innerHTML = '<input role="combobox" aria-expanded="true">';
+        content.innerHTML = html;
         const heard = vi.fn((e: Event) => e.preventDefault());
         content.addEventListener('keydown', heard);
         mountDialog(at, { title: 'Settings', closeLabel: 'Close', content }, { owner: chat });
         await turn();
-        content.querySelector('input')!.focus();
+        content.querySelector<HTMLElement>('input, button')!.focus();
         escape();
         expect(heard).toHaveBeenCalled();
         expect(at.querySelector('dialog')).not.toBeNull();
+    });
+
+    it('answers from the button of a section that is unfolded: that is not something open', async () => {
+        const at = box();
+        const content = document.createElement('div');
+        content.innerHTML = '<button aria-expanded="true">Details</button>';
+        const outside = vi.fn();
+        document.addEventListener('keydown', outside, true);
+        mountDialog(at, { title: 'Settings', closeLabel: 'Close', content }, { owner: chat });
+        await turn();
+        content.querySelector('button')!.focus();
+        escape();
+        document.removeEventListener('keydown', outside, true);
+        expect(at.querySelector('dialog')).toBeNull();
+        expect(outside).not.toHaveBeenCalled();
+    });
+
+    it('a panel of options refuses on Escape alone, not with another key held', () => {
+        const panel = box();
+        panel.innerHTML = '<button class="aparte-approval-option--deny">Deny</button>';
+        const denied = vi.fn();
+        panel.firstElementChild!.addEventListener('click', denied);
+        bindOptionKeys(panel);
+        panel.querySelector('button')!.focus();
+        escape({ shiftKey: true });
+        expect(denied).not.toHaveBeenCalled();
+        escape();
+        expect(denied).toHaveBeenCalledOnce();
+    });
+
+    it('a menu of the app leaves the key to what the app has in it, on a page without a dialog', () => {
+        document.body.innerHTML = '<button>Open</button><div role="menu" hidden><input type="search"></div>';
+        const [trigger, menu] = [document.querySelector('button')!, document.querySelector<HTMLElement>('[role=menu]')!];
+        const stop = enhanceMenu(trigger, menu);
+        const cleared = vi.fn((e: Event) => e.stopPropagation());
+        menu.querySelector('input')!.addEventListener('keydown', cleared);
+        trigger.click();
+        menu.querySelector('input')!.focus();
+        escape();
+        expect(cleared).toHaveBeenCalled();
+        expect(menu.hidden).toBe(false);
+        stop();
     });
 
     it('is not asked before a component of a kit open in its layer', async () => {

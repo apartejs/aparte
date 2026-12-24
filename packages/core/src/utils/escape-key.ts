@@ -32,11 +32,14 @@ export function answersEscape(el: EventTarget, answer: Answer): void {
 /** An Escape that cancels a word being composed is the composition's: Safari sends it afterwards, with 229 and no `isComposing`. */
 export const isComposing = (event: KeyboardEvent): boolean => event.isComposing || event.keyCode === 229;
 
+/** What opens: its trigger or its search box while it is open, or itself. A section that unfolds is not. */
+const OPENED = '[role="combobox"][aria-expanded="true"], [aria-haspopup][aria-expanded="true"], [role="menu"], [role="listbox"], [role="dialog"], [role="alertdialog"], dialog';
+
 /** Something is open between the key and `el`, by what it says of itself. */
 export function opensInside(event: KeyboardEvent, el: Element): boolean {
     for (const at of event.composedPath()) {
         if (at === el) return false;
-        if (at instanceof Element && at.getAttribute('aria-expanded') === 'true') return true;
+        if (at instanceof Element && at.matches(OPENED)) return true;
     }
     return false;
 }
@@ -44,7 +47,7 @@ export function opensInside(event: KeyboardEvent, el: Element): boolean {
 /**
  * For what holds more than ours (a dialog with the app's content, a panel): whether to answer before
  * what is inside has heard the key. Only in somebody else's dialog, which would take it first, and
- * never while something open inside says so (`aria-expanded`): that Escape closes it.
+ * never while something is open inside: that Escape closes it.
  */
 export function mustAnswerFirst(event: KeyboardEvent, el: Element): boolean {
     if (opensInside(event, el)) return false;

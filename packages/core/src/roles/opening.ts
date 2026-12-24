@@ -168,6 +168,8 @@ export class Opening<R extends Role> extends Live<R> {
     }
     private drop(s: Surface): void {
         clearTimeout(s.timer);
+        // The layer is the whole chat's: what this one was leaving with is not left on it.
+        if (s.shown) this.drawing?.surface?.('closed');
         s.shown = s.open = false;
         page.opened.delete(s);
         page.leaving.delete(s);

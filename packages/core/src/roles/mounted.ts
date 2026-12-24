@@ -278,7 +278,8 @@ class Mounted implements Drawing {
      * by a script, in the page or in the shadow root of a component.
      */
     private cut(): void {
-        if (!this.layer?.hasAttribute('data-aparte-picked')) return;
+        // jsdom, where an app tests its kit, has no animation to end.
+        if (!this.layer?.hasAttribute('data-aparte-picked') || !this.layer.getAnimations) return;
         const end = (root: Element | ShadowRoot): void => {
             const all = root instanceof Element ? root.getAnimations({ subtree: true }) : root.getAnimations();
             for (const a of all) if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish();

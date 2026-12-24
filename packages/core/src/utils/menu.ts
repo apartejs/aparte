@@ -1,6 +1,6 @@
 import { placeFloating, type AparteFloatingOptions } from './place-floating.js';
 import { activeElementIn, eventOrigin } from './event-target.js';
-import { answersEscape } from './escape-key.js';
+import { answersEscape, mustAnswerFirst } from './escape-key.js';
 
 /** What `enhanceMenu` takes besides its two elements: where the menu goes, and two hooks. */
 export interface AparteMenuOptions extends AparteFloatingOptions {
@@ -217,7 +217,8 @@ export function menuSession(
         session.close(true);
         return true;
     };
-    answersEscape(menu, escape);
+    // A role's menu holds our entries alone. An app's may hold a field that has its own use for the key.
+    answersEscape(menu, (e) => (!!hooks.onEscape || mustAnswerFirst(e, menu)) && escape());
 
     const onKeydown = (e: KeyboardEvent): void => {
         if (!open || e.isComposing) return;
