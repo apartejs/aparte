@@ -493,6 +493,11 @@ export type StreamRunEvent =
     | { type: 'tool-failed'; toolCallId: string; error: string; structuredResult?: unknown; read?: true; agentId?: string }
     | { type: 'tool-resolved'; toolCallId: string; result: string; structuredResult?: unknown; agentId?: string }
     /**
+     * What a running call has written since the last one (`StreamToolRun.output`): text to add to what it
+     * wrote before, at most every 50 ms, and always before the call's end. Never read by the model.
+     */
+    | { type: 'tool-output'; toolCallId: string; delta: string; agentId?: string }
+    /**
      * The call did not run to an answer. `cause` says why, for the row: `'no-handler'` and
      * `'no-resolver'` are the page's setup, not anything the person did. Absent on the calls
      * a run ended before reaching.
@@ -588,6 +593,15 @@ export interface StreamToolRun {
      * `startSubAgent` opens; only where `canBackground` says so.
      */
     startAgent(info: { name?: string; description?: string; detached?: boolean; background?: boolean; model?: string }): StreamAgentHandle;
+    /**
+     * Show what the call writes while it runs: a command's output, the pages read so far. For the
+     * person who watches: the model reads the call's result. (Core also gives it the end of this for a
+     * call that was cut while it ran.) Sent a few times a second whatever the pace, as `tool-output`, the
+     * last of it before the call's own end, and nothing once it has ended; on a Stop, a sub-agent's call
+     * may lose what it wrote in the last 50 ms. A tool on a server shows it to the page as it is:
+     * write nothing here that the page must not read.
+     */
+    output(text: string): void;
     readonly transportCall: StreamRunOptions['transportCall'];
     readonly toolLookup: StreamRunOptions['toolLookup'];
     readonly toolConfigLookup?: StreamRunOptions['toolConfigLookup'];

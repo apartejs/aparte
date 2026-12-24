@@ -46,12 +46,17 @@ const DOCS = 'apps/docs/src/content/docs';
 const BARRELS = [
     { pkg: '@aparte/core', types: 'packages/core/dist/index.d.ts', readme: 'packages/core/README.md' },
     { pkg: '@aparte/core/kit', types: 'packages/core/dist/kit.d.ts', readme: 'packages/core/README.md' },
+    { pkg: '@aparte/core/elements', types: 'packages/core/dist/elements.d.ts', readme: 'packages/core/README.md' },
     { pkg: '@aparte/core/logic', types: 'packages/core/dist/logic.d.ts', readme: 'packages/core/README.md' },
     { pkg: '@aparte/engine', types: 'packages/engine/dist/index.d.ts', readme: 'packages/engine/README.md' },
     { pkg: '@aparte/react', types: 'packages/wrappers/react/dist/index.d.ts', readme: 'packages/wrappers/react/README.md' },
+    { pkg: '@aparte/react/kit', types: 'packages/wrappers/react/dist/kit.d.ts', readme: 'packages/wrappers/react/README.md' },
     { pkg: '@aparte/vue', types: 'packages/wrappers/vue/dist/index.d.ts', readme: 'packages/wrappers/vue/README.md' },
+    { pkg: '@aparte/vue/kit', types: 'packages/wrappers/vue/dist/kit.d.ts', readme: 'packages/wrappers/vue/README.md' },
     { pkg: '@aparte/svelte', types: 'packages/wrappers/svelte/dist/index.d.ts', readme: 'packages/wrappers/svelte/README.md' },
+    { pkg: '@aparte/svelte/kit', types: 'packages/wrappers/svelte/dist/kit/index.d.ts', readme: 'packages/wrappers/svelte/README.md' },
     { pkg: '@aparte/angular', types: 'packages/wrappers/angular/dist/index.d.ts', readme: 'packages/wrappers/angular/README.md' },
+    { pkg: '@aparte/angular/kit', types: 'packages/wrappers/angular/dist/kit/index.d.ts', readme: 'packages/wrappers/angular/README.md' },
     // The plugins, providers and locales, which were not measured at all — so
     // Tier 1's "a value export must be named somewhere" applied to core alone.
     { pkg: '@aparte/plugin-marked', types: 'packages/plugins/marked/dist/index.d.ts', readme: 'packages/plugins/marked/README.md' },
@@ -82,6 +87,7 @@ const BARRELS = [
     { pkg: '@aparte/plugin-ask-user', types: 'packages/plugins/ask-user/dist/index.d.ts', readme: 'packages/plugins/ask-user/README.md' },
     { pkg: '@aparte/plugin-artifacts', types: 'packages/plugins/artifacts/dist/index.d.ts', readme: 'packages/plugins/artifacts/README.md' },
     { pkg: '@aparte/provider-openai-compat', types: 'packages/providers/ai/openai-compat/dist/index.d.ts', readme: 'packages/providers/ai/openai-compat/README.md' },
+    { pkg: '@aparte/provider-openai-compat/presets', types: 'packages/providers/ai/openai-compat/dist/vendors.d.ts', readme: 'packages/providers/ai/openai-compat/README.md' },
     { pkg: '@aparte/provider-ai-sdk', types: 'packages/providers/ai/ai-sdk/dist/index.d.ts', readme: 'packages/providers/ai/ai-sdk/README.md' },
     { pkg: '@aparte/provider-transformers', types: 'packages/providers/ai/transformers/dist/index.d.ts', readme: 'packages/providers/ai/transformers/README.md' },
     // Three published packages the list had simply missed — the same hand-maintained-list
@@ -154,6 +160,7 @@ const MAX_UNMENTIONED = new Map([
     // Ratcheted 44 → 0 by the generated core API reference (reference/core/, TypeDoc), the
     // same credit the engine's reference gets; see the note below.
     ['@aparte/core', 0],       // of 220 exports checked
+    ['@aparte/core/elements', 0],
     ['@aparte/react', 6],
     ['@aparte/vue', 2],
     ['@aparte/svelte', 3],
@@ -165,6 +172,7 @@ const MAX_UNMENTIONED = new Map([
     // visible and stops it growing. Writing the pages is a lot of its own.
     ['@aparte/plugin-marked', 0],
     ['@aparte/plugin-marked/streaming', 0],
+    ['@aparte/provider-openai-compat/presets', 0],
     ['@aparte/plugin-shiki', 0],   // its five types are named on the Markdown and code guide
     ['@aparte/plugin-katex', 0],
     ['@aparte/plugin-katex/core', 0],

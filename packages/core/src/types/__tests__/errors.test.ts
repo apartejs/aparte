@@ -62,6 +62,9 @@ describe('AparteError.from', () => {
         expect(AparteError.from(new TypeError('Failed to fetch')).code).toBe(AparteErrorCode.NET_ERROR);
         expect(AparteError.from(new TypeError('NetworkError when attempting to fetch resource.')).code).toBe(AparteErrorCode.NET_ERROR);
         expect(AparteError.from(new TypeError('Load failed')).code).toBe(AparteErrorCode.NET_ERROR);
+        // An answer cut in the middle: Chrome, Firefox, Node.
+        for (const cut of ['network error', 'Error in input stream', 'terminated']) expect(AparteError.from(new TypeError(cut)).code).toBe(AparteErrorCode.NET_ERROR);
+        expect(AparteError.from(new TypeError('The worker was terminated')).code).toBe(AparteErrorCode.UNKNOWN_ERROR);
         expect(AparteError.from(new TypeError("Cannot read properties of undefined (reading 'x')")).code).toBe(AparteErrorCode.UNKNOWN_ERROR);
     });
 
@@ -75,5 +78,32 @@ describe('AparteError.from', () => {
         const e = AparteError.from('plain string');
         expect(e.message).toBe('plain string');
         expect(e.code).toBe(AparteErrorCode.UNKNOWN_ERROR);
+    });
+});
+
+describe('AparteError.fromFetch', () => {
+    const lost = new Error('fetch failed: Could not connect to the server.');
+
+    it("names the network in a phone's words, and keeps them", () => {
+        const e = AparteError.fromFetch(lost, new AbortController().signal) as AparteError;
+        expect(e).toMatchObject({ code: AparteErrorCode.NET_ERROR, message: lost.message, originalError: lost });
+        expect(AparteError.fromFetch('offline')).toMatchObject({ code: AparteErrorCode.NET_ERROR, message: 'offline' });
+    });
+
+    it('hands back a stop, whatever it is called', () => {
+        expect(AparteError.fromFetch(lost, AbortSignal.abort())).toBe(lost);
+        const named = Object.assign(new Error('The operation was aborted.'), { name: 'AbortError' });
+        expect(AparteError.fromFetch(named)).toBe(named);
+    });
+
+    it.each([
+        ['a browser, already read by `from`', new TypeError('Failed to fetch')],
+        ['an app that named it', new AparteError('Our server is down for the night.', AparteErrorCode.UNKNOWN_ERROR)],
+        ['an answer, by its status', withStatus('no such model', 404)],
+        ['a timeout', Object.assign(new Error('signal timed out'), { name: 'TimeoutError' })],
+        ['a mistake in the code', new RangeError('Invalid array length')],
+        ['Firefox, for a reply cut in the middle', new TypeError('Error in input stream')],
+    ])('hands back what speaks for itself: %s', (_what, error) => {
+        expect(AparteError.fromFetch(error)).toBe(error);
     });
 });

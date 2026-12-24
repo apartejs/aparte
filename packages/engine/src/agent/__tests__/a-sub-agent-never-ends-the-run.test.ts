@@ -66,6 +66,7 @@ describe('a sub-agent never ends the run', () => {
         const run = {
             canAsk: true, canBackground: true, transportCall, toolLookup: () => undefined, maxTurns: 10, toolTimeoutMs: 1000,
             idGen: (p: string) => `${p}-0`,
+            output: () => {},
             startAgent: () => { throw new Error('must not open'); },
         };
         const answer = await runSubAgent(run, { request: ask('child') }, controller.signal);
