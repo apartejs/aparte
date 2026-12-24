@@ -249,16 +249,19 @@ export class ChatSession {
     resume(): Promise<ActEnd> {
         // Another client of the page still holds it: its question is shown here, and it is the one that goes on.
         if (this._store.busy && !this.busy) return Promise.resolve(null);
-        const paused = this._paused();
-        if (paused) return this._act((own) => this._resume(paused, own));
-        const left = this._leftOpen();
-        return left ? this._act((own) => this._goOn(left, own)) : Promise.resolve(null);
+        const paused = this._paused(), left = paused ? null : this._leftOpen();
+        if (!paused && !left) return Promise.resolve(null);
+        return this._goingOn = this._act((own) => (paused ? this._resume(paused, own) : this._goOn(left!, own)));
     }
+    /** The last {@link resume}. `null` once it is over: somebody else had what was left. */
+    private _goingOn: Promise<ActEnd> | undefined;
     /** The chat that held this reply goes. What it leaves is read first: this copy may be behind it. `here`: this one stays. */
     async takeUp(here: () => boolean): Promise<void> {
         const free = (): boolean => !this.busy && here();
         // It says that it goes before it writes its last word.
         await Promise.resolve();
+        // This one was going on with it by itself, and may be about to find that the other still had it.
+        if (this.busy && await this._goingOn !== null) return;
         if (free()) await this._readAgain(free).catch(() => { /* the store failed: from what is here */ });
         if (free()) await this.resume();
     }

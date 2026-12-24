@@ -17,7 +17,7 @@ async function closedThenOpened(p: Page, options: object = {}): Promise<() => vo
     document.body.append(p.el);
     const again = new AparteConversationController({
         hostId: p.el.id, host: p.el, getMessages: () => v.getMessages(), setMessages: (m) => v.setMessages(m), appendMessage: (m) => v.appendMessage(m),
-        clearMessages: () => v.clearAll(), exportTree: () => v.exportTree(), importTree: (t) => v.importTree(t),
+        clearMessages: (o) => v.clearAll(o), exportTree: () => v.exportTree(), importTree: (t) => v.importTree(t),
     }, { manager: p.manager, ...options });
     const off = again.bind();
     await again.setConversationId(id);

@@ -5,6 +5,7 @@
  */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { chatPage, closePages } from '../../client/__tests__/chat-page.js';
+import { AparteConversationManager } from '../conversation-manager.js';
 import { Disk, saved, settle } from './saved-pages.js';
 
 beforeEach(() => { vi.spyOn(console, 'warn').mockImplementation(() => {}); });
@@ -30,4 +31,21 @@ it.each([['asked for, then closed', false], ['closed, then asked for', true]] as
     await settle(60);
     off();
     expect({ shown, open, kept: disk.said('a'), conversations: disk.rows.size }).toEqual({ shown: ['start a'], open: 'a', kept: ['start a', 'and then?', 'Then.'], conversations: 1 });
+});
+
+it.each([['before the list is there', 5], ['once it is', 100]] as const)('a link is opened while the list of conversations is read; let go of, and bound again %s: it opens', async (_when, after) => {
+    const disk = new Disk();
+    disk.rows.set('a', saved('a', 'start a'));
+    const p = await chatPage({ disk });
+    const manager = new AparteConversationManager(disk.adapter() as never);
+    p.config.setConversationManager(manager);
+    disk.slow = 40;
+    void manager.init();
+    void p.controller.setConversationId('a');
+    p.controller.unbind();
+    await settle(after);
+    const off = p.controller.bind();
+    await settle(150);
+    off();
+    expect({ shown: p.shown(), open: p.controller.activeId }).toEqual({ shown: ['start a'], open: 'a' });
 });

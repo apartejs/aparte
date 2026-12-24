@@ -55,8 +55,9 @@ const isPaused = (m: AparteMessage): boolean =>
     Boolean(m.deferredCalls?.length) || Boolean(m.segments?.some((s) => s.type === 'tool_call' && (s as AparteToolCallSegment).deferred));
 /** A reply a chat left with something still to answer, or cut halfway. */
 const isLeftOpen = (m: AparteMessage): boolean => m.interrupted === 'page' || isPaused(m) || leftOpenOf(m).length > 0;
+/** Allowed before, and asked about again. Not one at work, whose sub-agent asks: nobody is asked about the call itself. */
 const isAskedAgain = (s: AparteSegment): s is AparteToolCallSegment =>
-    s.type === 'tool_call' && (s as AparteToolCallSegment).status === 'awaiting-approval' && (s as AparteToolCallSegment).approved === true;
+    s.type === 'tool_call' && (s as AparteToolCallSegment).status === 'awaiting-approval' && (s as AparteToolCallSegment).approved === true && !(s as AparteToolCallSegment).mayHaveRun;
 
 /** By name, what a chat of this page that went still has: it gives it back once the store has answered it. */
 const ofTheGone = new Map<string, Promise<void>>();
