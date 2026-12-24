@@ -36,6 +36,8 @@ export type {
     MenuEntryAsk, MenuItem, OpenCause, Opens, Point, Role, RoleAsk, RoleProps, SelectGroup, SelectOption, Size, TabItem,
     Tone,
 } from './roles/contract.js';
+// The three a native screen asks for. On a page, core fills an ask itself: `mountButton()` and its siblings, on the root.
+export { fillActions, fillButton, fillField } from './roles/fill.js';
 
 // ── A conversation: its messages, its parser, its storage, what the model reads of it ──
 export { AparteMessageRepository, type ExportedMessageRepository } from './runtime/message-repository.js';
@@ -86,6 +88,8 @@ export type {
 } from './transport/types.js';
 export { APARTE_STREAM_END_HEADER } from './transport/stream-end.js';
 export { AparteError, AparteErrorCode } from './types/errors.js';
+/** What a person reads for a failed reply. On a page, core's own error card says it. */
+export { errorSentence } from './utils/error-sentence.js';
 
 // ── Reading a message ───────────────────────────────────────────────────────
 export { contentToText } from './types/chat.js';

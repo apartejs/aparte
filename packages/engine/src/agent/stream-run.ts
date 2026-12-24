@@ -51,6 +51,9 @@ const DEFAULT_TOOL_TIMEOUT_MS = 5 * 60 * 1000;
 const DEFAULT_MAX_TURNS = 25;
 /** The same calls with the same results, this many steps in a row: the model learns nothing from them. */
 const SAME_STEP_LIMIT = 3;
+/** What a call writes goes out this often at most, and holds its last characters when it writes more. */
+const OUTPUT_EVERY_MS = 50;
+const OUTPUT_KEPT = 100_000;
 /** What the model reads of a handler that threw, unless the caller says more: an error can name a path, a host or a key, and this loop also runs on servers. */
 const TOOL_FAILED = 'The tool failed.';
 /** What the model reads when it may call no more tools. */
@@ -1647,7 +1650,7 @@ async function invokeToolHandler(
 
     // The call's own signal, not the run's: a sub-agent the handler opens ends with the
     // call, on a Stop and on this timeout alike.
-    const { run, closeOpen } = createToolRun(runBase, call.id, controller.signal, toolTimeoutMs);
+    const { run, closeOpen, endOutput } = createToolRun(runBase, call.id, controller.signal, toolTimeoutMs);
     // What the handler threw, when it crashed: the sub-agents it left open end `failed` with it.
     let crash: { error: unknown } | undefined;
 
@@ -1684,12 +1687,13 @@ async function invokeToolHandler(
          * on emitting after its call, after the run itself. Here, before the caller emits the
          * call's own `tool-failed` / `tool-resolved`, as `agent-end` precedes `tool-aborted`.
          */
+        endOutput();
         closeOpen(crash ? 'failed' : 'stopped', crash ? { error: errorText(crash.error) } : undefined);
     }
 }
 
 /** What a run hands each of its tool calls, before the call's own id and signal. */
-interface ToolRunBase extends Omit<StreamToolRun, 'startAgent'> {
+interface ToolRunBase extends Omit<StreamToolRun, 'startAgent' | 'output'> {
     emitter: StreamRunEmitter;
     background: Background;
 }
@@ -1707,12 +1711,38 @@ const isRunLevel = (event: StreamRunEvent): event is RunLevelEvent => RUN_LEVEL.
 function createToolRun(base: ToolRunBase, toolCallId: string, callSignal: AbortSignal, boundMs?: number): {
     run: StreamToolRun;
     closeOpen: StreamAgentHandle['end'];
+    /** What the call wrote and is not out yet goes now, before its end; what it writes from here is nobody's. */
+    endOutput(): void;
 } {
     const { emitter, background, ...parts } = base;
     const opened: StreamAgentHandle[] = [];
+    let held = '';
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let over = false;
+    const send = (): void => {
+        clearTimeout(timer);
+        timer = undefined;
+        const delta = held;
+        held = '';
+        if (delta) emitter({ type: 'tool-output', toolCallId, delta });
+    };
     return {
+        endOutput: () => {
+            if (over) return;
+            over = true;
+            // As on the timer: what a call shows never costs it its end.
+            try { send(); } catch { /* nobody to tell */ }
+        },
         run: {
             ...parts,
+            output: (text) => {
+                if (over || !text) return;
+                held += text;
+                // The end, and never half a character first.
+                if (held.length > OUTPUT_KEPT) held = held.slice(-OUTPUT_KEPT).replace(/^[\uDC00-\uDFFF]/, '');
+                // On a timer nobody awaits: an emitter that throws there ends the output, not the process.
+                timer ??= setTimeout(() => { try { send(); } catch { over = true; } }, OUTPUT_EVERY_MS);
+            },
             startAgent: (info) => {
                 // Not this call's: it outlives it, and the run ends it.
                 if (info.background) return background.open(info, boundMs);

@@ -1730,7 +1730,8 @@ export class ChatSession {
             // A server's call keeps its ticket until the resume leaves.
             const row = this._rowOf(messageId, id);
             if (allow && row && !row.deferred) {
-                this._store.updateSegment(messageId, row.id, { status: 'pending', approved: true } as Partial<AparteSegment>);
+                // What it had written before a reload was another run's.
+                this._store.updateSegment(messageId, row.id, { status: 'pending', approved: true, result: undefined } as Partial<AparteSegment>);
                 await keeper.save();
             }
             return true;
