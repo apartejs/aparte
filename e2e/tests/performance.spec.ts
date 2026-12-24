@@ -9,12 +9,14 @@
  *   draw nothing new on their own (a held-back Markdown token) are counted with the frame that does.
  * - A long conversation: 500 messages set at once, then the JavaScript heap after a forced garbage
  *   collection, against the same page before them, and the time the call took.
+ * - A reply made to freeze the page: 20 KB of marks never closed, and the longest time the page
+ *   answered nothing while it streamed and ended.
  *
  * Chromium only: the heap is read through the DevTools protocol. The budgets are the ones the
  * performance reference page publishes; the numbers measured are printed in the log and kept as
  * annotations, so a run shows where it sits under them.
  *
- * Measured ALONE, or not at all: its own project (`performance`), one worker, the two tests in
+ * Measured ALONE, or not at all: its own project (`performance`), one worker, the tests in
  * turn. Inside the vanilla suite it shared a four-core runner with three other browsers, and the
  * chunk-to-paint p95 swung across its 50 ms ceiling with nothing changed in what it measures:
  * under it on three runs, 52.2 and 55.1 ms on main after an unrelated merge. A time measured
@@ -37,6 +39,9 @@ const BUDGET = JSON.parse(readFileSync(new URL('../../apps/docs/src/data/perform
     heap500Mb: number;
     render500Ms: number;
 };
+
+/** The longest time a 20 KB reply may hold the page, wide of what a slow runner takes: it is a freeze this looks for. */
+const HELD_MS = 3000;
 
 const percentile = (values: number[], p: number): number => {
     const sorted = [...values].sort((a, b) => a - b);
@@ -128,4 +133,47 @@ test.describe('the performance budget', () => {
         expect(grownMb).toBeLessThan(BUDGET.heap500Mb);
         expect(renderMs).toBeLessThan(BUDGET.render500Ms);
     });
+
+    /*
+     * A mark never closed goes back to text when its paragraph ends, and all it held moves. Under the
+     * bubble's `dir="auto"`, Chromium looked for the text's direction again for each node moved, at
+     * each level: the first text held the page 14 seconds. The second one crashed the tab in 1.21.
+     */
+    for (const [name, head, unit] of [
+        ['marks never closed', '*a **b '.repeat(14), '`a` '],
+        ['stars and underscores in words', '', 'price is 2*3 and a**b or _x '],
+    ] as const) {
+        test(`20 KB of ${name} does not freeze the page`, async ({ page }) => {
+            const end = 'That is all.';
+            await installLlmMock(page, { reply: head + unit.repeat((20_000 - head.length) / unit.length) + end, pace: 0 });
+            const chat = new ChatPage(page);
+            await page.goto('/');
+            // Until a beat after the reply is done: the freeze comes as the last paragraph ends.
+            await page.evaluate(() => {
+                const w = window as unknown as { __held: Promise<number> };
+                w.__held = new Promise((resolve) => {
+                    let [held, last, done] = [0, performance.now(), false];
+                    window.addEventListener('aparte-message-done', () => setTimeout(() => { done = true; }, 300), { once: true });
+                    const beat = (): void => {
+                        const now = performance.now();
+                        held = Math.max(held, now - last);
+                        last = now;
+                        if (done) resolve(held);
+                        else setTimeout(beat, 0);
+                    };
+                    beat();
+                });
+            });
+            await chat.send('Write something long.');
+            const held = await page.evaluate(() => (window as unknown as { __held: Promise<number> }).__held);
+            const measured = `${held.toFixed(0)} ms`;
+            console.log(`[performance] ${name}: the page was held ${measured} (ceiling ${HELD_MS} ms)`);
+            test.info().annotations.push({ type: name, description: measured });
+            expect(held).toBeLessThan(HELD_MS);
+
+            // The marks are back as they were typed.
+            await expect(chat.lastReply).toContainText(head ? '*a **b *a **b a a a' : 'price is 2*3 and a**b or _x price');
+            await expect(chat.lastReply).toContainText(end);
+        });
+    }
 });

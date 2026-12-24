@@ -1451,8 +1451,8 @@ importers:
   packages/plugins/streaming-markdown:
     dependencies:
       '@paulrichez/streaming-markdown':
-        specifier: ^0.4.2
-        version: 0.4.2
+        specifier: ^0.4.3
+        version: 0.4.3
     devDependencies:
       '@aparte/core':
         specifier: workspace:*
@@ -6452,8 +6452,8 @@ packages:
     resolution: {integrity: sha512-7FNeNl8NCE7aINx7WXiKQrPYZWC/hvrTsmk6zmxbI7LTXE7hVek/n8AfVgpe2y82zl3w0HvCHN0bVKMBoJcC0w==}
     engines: {node: '>= 10.0.0'}
 
-  '@paulrichez/streaming-markdown@0.4.2':
-    resolution: {integrity: sha512-Y+sU06jLLNFLD/GfBnFzLyp4RV0RmEAQG1IRI6yJZEFqYXfgshPDx/61D9sGKfldaWFpCWJ1Ess1uxNN2G/nZw==}
+  '@paulrichez/streaming-markdown@0.4.3':
+    resolution: {integrity: sha512-xivmEqCIO4mnf599rt+CY2wCSPdXibuflXAreLBOP5xaWon4ri3Qvh4NGs4pOSZ3eeEELetzAGXOkbmeHeh0Qw==}
     engines: {node: '>=20'}
 
   '@peculiar/asn1-cms@2.11.0':
@@ -21067,7 +21067,7 @@ snapshots:
       '@parcel/watcher-win32-arm64': 2.6.0
       '@parcel/watcher-win32-x64': 2.6.0
 
-  '@paulrichez/streaming-markdown@0.4.2': {}
+  '@paulrichez/streaming-markdown@0.4.3': {}
 
   '@peculiar/asn1-cms@2.11.0':
     dependencies:
