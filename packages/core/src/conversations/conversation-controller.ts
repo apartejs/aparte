@@ -104,6 +104,14 @@ export interface AparteConversationControllerOptions {
     onConversationCreated?: (id: string) => void;
 }
 
+/** By chat, then by conversation, the messages that waited for a reply it left: a chat taken back has another controller. */
+const putAway = new WeakMap<Element, Map<string, AparteQueuedMessage[]>>();
+const putAwayOf = (chat: Element): Map<string, AparteQueuedMessage[]> => {
+    const kept = putAway.get(chat) ?? new Map<string, AparteQueuedMessage[]>();
+    putAway.set(chat, kept);
+    return kept;
+};
+
 /** The store refused: the manager holds what it held, and the next save carries it. */
 const notSaved = (error: unknown): void => console.warn('[ConversationController] the conversation could not be saved; the next save tries again.', error);
 
@@ -166,6 +174,8 @@ export class AparteConversationController {
     private _subscribedTo: AparteConversationManager | null = null;
     /** Between bind() and unbind(): the only time a manager subscription may be installed. */
     private _bound = false;
+    /** Bound once, and let go of: what it had asked for lands nowhere until it is taken back. */
+    private _letGo = false;
     /** The binding shows the wait this controller asked for — see `_showWait`. */
     private _waitShown = false;
 
@@ -178,20 +188,20 @@ export class AparteConversationController {
         if (!this._activeId) return;
         const row = convs.find((c) => c.id === this._activeId);
         if (row && !row.archivedAt) return;
+        // Whatever runs in it is cut before the binding is cleared, a turn that still reads a key or a file
+        // included: left alone, it would ask the model, run its tools and put its questions in the emptied chat.
+        const cut = this._midStreamWorthSaving();
+        if (this._isStreaming || chatStoreNear(this._binding.host)?.busy) this._cut();
         // Archived, it can be opened again: the reply under way is saved as it stands, as when the chat is left.
         // And what waits, or is being typed, is put away with it.
         if (row) {
-            this._persistActive(this._midStreamWorthSaving());
+            this._persistActive(cut);
             this._leaveQueue();
             if (this._options.keepDrafts) {
                 this._stashDraft();
                 this._composer?.setValue('');
             }
         }
-        // If a stream is in flight, kill it before clearing the binding.
-        // Without this, deleting the active conv leaves the orchestrator
-        // and AI provider running until they finish naturally.
-        if (this._isStreaming) this._cut();
         this._keeper.opened(null);
         this._binding.clearMessages();
         // Deleted while its messages were on their way: the fetch sees the id gone
@@ -371,6 +381,9 @@ export class AparteConversationController {
         }));
     }
 
+    /** @internal What came is in the manager from here on: whoever binds this chat lets go of it in a moment. */
+    saveAsItStands(): void { this._keeper.write(this._keeper.writing(), true).catch(notSaved); }
+
     /** The current active conversation id (null when none selected). */
     get activeId(): string | null {
         return this._activeId;
@@ -479,6 +492,7 @@ export class AparteConversationController {
             return;
         }
         const stop = next.subscribe(() => {
+            if (!next.initialized) return;
             stop();
             this._stopConfigWait = null;
             decide();
@@ -719,7 +733,10 @@ export class AparteConversationController {
 
         // The page hidden (a tab switched, a phone locked: the system may kill it there) or
         // closing (a reload): the reply being written is saved as it stands.
-        this._stopHearingThePage = onPageLeaves(() => this._keeper.writeNow());
+        this._stopHearingThePage = onPageLeaves(() => {
+            this._keeper.writeNow();
+            this._stashOpenDraft();
+        });
 
         // App-level selection bus. Lets sidebars / nav menus drive the
         // active conversation without going through Angular @Input bindings,
@@ -758,6 +775,10 @@ export class AparteConversationController {
         // vanilla path (manager registered first) exactly as it was.
         this._bound = true;
         this._manager();
+        // Taken back: it writes what this chat holds from now on, and what it was reading lands here again.
+        if (this._letGo) this._keeper.back(this._shown(), () => this._manager());
+        this._letGo = false;
+        if (this._reading) this._showWait(true);
         this._keepIt();
         // So the client, which sits beside the chat and not in it, can say which
         // conversation a turn belongs to (`StreamRunOptions.conversationId`).
@@ -787,34 +808,36 @@ export class AparteConversationController {
     private _stopHydrationRetry: (() => void) | null = null;
 
     unbind(): void {
+        if (!this._bound) return;
+        this._stashOpenDraft();
         this._withdrawOpenConversation?.();
         this._withdrawOpenConversation = null;
         this._withdrawKeeps?.();
         this._withdrawKeeps = null;
-        // Unbound FIRST: `_persistActive()` below resolves the manager, and while
+        // Unbound FIRST: the save below resolves the manager, and while
         // bound that resolution would re-subscribe during teardown.
         this._bound = false;
         enrol(this._subscribedTo, this, false);
         this._subscribedTo = null;
-        // Persist current state before tearing down. This covers the case where
-        // the host component is destroyed mid-stream (e.g. "New Chat" navigates
-        // to a new route instance): _persistActive() would never be called
-        // otherwise, losing the partially-written assistant message.
-        // _persistActive() is a no-op when _activeId is null, so this is safe
-        // for new instances that were never given a conversation id. A reply still being
-        // written is saved as interrupted: nothing here will save its end.
-        this._keeper.turnEnded();
-        this._persistActive(this._midStreamWorthSaving());
         const store = chatStoreNear(this._binding.host);
         if (store?.keeper === this._keeper) store.keeper = null;
-        // It has left (`utils/held-chats.ts`): what came is saved, by the line above, and nobody would answer
-        // what its tools ask. Now, and not a moment later: another controller may take the chat over at once.
-        // The reply of a session the app gave goes on: it is the app's.
-        if (!givenSession(this._binding.host)) store?.stop('page');
+        // The reply of a session the app gave goes on, and is kept by it: it is the app's.
+        if (!givenSession(this._binding.host)) {
+            const id = this._openId(), cut = this._midStreamWorthSaving() ? this._turnMessage : null;
+            // It has left (`utils/held-chats.ts`), and nobody would answer what its tools ask. Now, and not a moment
+            // later: another controller may take the chat over at once.
+            store?.stop('page');
+            // Then what stands here is the last word of this conversation, still being created or not: a reply being
+            // written is saved as interrupted, a question open as asked, and what the turn writes as it ends is not.
+            if (id !== null) this._keeper.last(id, cut).catch(notSaved);
+        }
         this._stopHearing?.();
         this._stopHearing = null;
         // The replies this chat left go with it: nobody shows them, and nobody would come back to them here.
         for (const live of livesOf(this)) live.cut();
+        // What it was reading lands in nobody's chat, and the next controller knows nothing of the wait shown here.
+        this._letGo = true;
+        this._showWait(false);
         // A turn still running when the chat goes (a route change, a remount) ends here as
         // far as the lists know: its end event will come after these listeners are gone,
         // and a sidebar that outlives the chat would shimmer "Answering" for good. One the host
@@ -823,6 +846,7 @@ export class AparteConversationController {
         if (this._turn && this._turn.status !== 'waiting') this._setTurn(null);
         this._turn = null;
         this._turnMessage = null;
+        this._isStreaming = false;
         this._stopHydrationRetry?.();
         this._stopHydrationRetry = null;
         this._stopConfigWait?.();
@@ -925,12 +949,12 @@ export class AparteConversationController {
 
     /** Something is being written here, or on its way to the store. Not in a thread the app emptied: there, the saved copy has more. */
     private _ahead(): boolean {
-        return (this._activeId === null || this._saving.includes(this._keeper) || this._isStreaming || chatStoreNear(this._binding.host)?.busy === true)
+        return (this._activeId === null || this._keeper.arriving || this._isStreaming || chatStoreNear(this._binding.host)?.busy === true)
             && this._binding.getMessages().length > 0;
     }
 
     /** By conversation, the messages that waited for a reply this chat left; the empty key as for {@link _drafts}. */
-    private readonly _queues = new Map<string, AparteQueuedMessage[]>();
+    private get _queues(): Map<string, AparteQueuedMessage[]> { return putAwayOf(this._binding.host); }
 
     /** They belong to the conversation they were written in, not to the field: leaving takes them along… */
     private _leaveQueue(): void {
@@ -941,7 +965,7 @@ export class AparteConversationController {
 
     /** …and coming back puts them in its field, unsent, as a Stop does. Not for an opening the person left meanwhile. */
     private _giveQueueBack(id: string | null): void {
-        const waiting = this._activeId === id ? this._queues.get(id ?? '') : undefined;
+        const waiting = this._openId() === id ? this._queues.get(id ?? '') : undefined;
         const composer = this._composer;
         if (!waiting || !composer) return;
         this._queues.delete(id ?? '');
@@ -960,6 +984,8 @@ export class AparteConversationController {
             ?? document.querySelector<AparteComposer>(`aparte-composer[target="${cssEscape(hostId)}"]`); // safe-attr: a selector, through cssEscape
     }
 
+    /** The page, or the chat, goes: what is being typed is the open conversation's, unless the field still shows another one's. */
+    private _stashOpenDraft(): void { if (this._options.keepDrafts && this._composer?.value !== this._draftAway) this._stashDraft(); }
     private _stashDraft(): void {
         if (!this._options.keepDrafts) return;
         const composer = this._composer;
@@ -1030,16 +1056,13 @@ export class AparteConversationController {
         this._stopHydrationRetry = null;
         // The one its first message is still creating is one to leave, too.
         const isSwitch = id !== this._openId();
-        if (isSwitch && this._keptManager && !chatStoreNear(this._binding.host)?.busy) {
-            // Leaving the conversation a config change could not take along: saved where it
-            // lives, and what opens now comes from the config's own manager.
-            this._persistActive();
-            this._keptManager = null;
-        }
-        const live = id !== null && isSwitch ? liveOf(this._manager(), id) : undefined;
+        // Leaving the conversation a config change could not take along: saved, and left, where it
+        // lives; what opens now comes from the config's own manager.
+        if (isSwitch && this._keptManager && !chatStoreNear(this._binding.host)?.busy) this._persistActive();
         const left = isSwitch && this._leaveAnswering(this._keptManager ?? this._manager());
         if (isSwitch) this._keptManager = null;
         const manager = this._manager();
+        const live = id !== null && isSwitch ? liveOf(manager, id) : undefined;
         if (isSwitch && !left) this._leaveQueue();
         // Abort any in-flight stream tied to this binding only when actually
         // switching to a different conversation.
@@ -1053,13 +1076,12 @@ export class AparteConversationController {
             const cut = this._midStreamWorthSaving();
             if (this._turn?.status === 'waiting') this._turn = null;
             else this._setTurn(null);
-            // Persist the current state (user message + partial assistant reply)
-            // BEFORE aborting. The abort event fires asynchronously; if we
-            // persist after it, the binding may already be cleared/replaced. The reply's
-            // end is not saved here — the abort lands once this chat shows another
-            // conversation — so a running reply is saved as interrupted, as when the page goes.
-            this._persistActive(cut);
+            // Cut, then saved at once (user message + partial assistant reply): what had not left yet is put
+            // back by the cut, in this very step, and the turn's own end comes later — once this chat
+            // shows another conversation — so it is not saved here. A running reply is saved as interrupted,
+            // as when the page goes.
             this._cut();
+            this._persistActive(cut);
         }
 
         // What was written in this very breath, a note, is saved in the conversation it is in. A reply cut
@@ -1105,9 +1127,14 @@ export class AparteConversationController {
                 // manager is still hydrating used to leave this subscription
                 // alive, and the later emit then called `setConversationId` on an
                 // unbound controller — writing messages into a torn-down binding.
+                const shown = this._openId();
                 const stop = manager.subscribe(() => {
+                    // Somebody else speaking on this manager says nothing of its list.
+                    if (!manager.initialized && !manager.conversations.some((c: AparteConversation) => c.id === id)) return;
                     stop();
                     this._stopHydrationRetry = null;
+                    // A message sent meanwhile has a conversation of its own, on screen: nothing opens over it.
+                    if (this._openId() !== shown) return;
                     // Only retry if the id has become known. Otherwise let the
                     // next emit (or a later setConversationId call) handle it.
                     if (manager.conversations.some((c: AparteConversation) => c.id === id)) {
@@ -1174,10 +1201,16 @@ export class AparteConversationController {
                 console.warn('[ConversationController] the conversation could not be loaded:', id, err);
             }
             // Heard once this call has put them in the chat, or found that it will not: nothing below waits.
-            read(loaded && this._activeId === id);
+            read(loaded && this._activeId === id && !this._letGo);
             // The user moved on while this was on its way: the newer call owns the
             // binding now, loading flag included. Nothing of this reply may land.
             if (this._activeId !== id) return;
+            // Let go of, and not taken back: another controller may show another conversation here. Whoever takes
+            // the chat back reads it again, and its turn starts there.
+            if (this._letGo) {
+                this._keeper.opened(null);
+                return;
+            }
             if (!loaded) {
                 // The store failed, or has no such record: home, the wait over, and
                 // nothing written — an emptied binding left active would be persisted
@@ -1320,18 +1353,7 @@ export class AparteConversationController {
         return id;
     }
 
-    /** Messages on their way to the store: until they are there, what is shown is ahead of what is saved. */
-    private readonly _saving: ConversationKeeper[] = [];
     private async _ensureConversationAndPersist(userMsg: AparteMessage): Promise<void> {
-        const keeper = this._keeper;
-        this._saving.push(keeper);
-        try {
-            await this._saveQuestion(userMsg);
-        } finally {
-            this._saving.splice(this._saving.indexOf(keeper), 1);
-        }
-    }
-    private async _saveQuestion(userMsg: AparteMessage): Promise<void> {
         const manager = this._manager();
         const keeper = this._keeper;
         if (!manager) {
@@ -1383,7 +1405,6 @@ export class AparteConversationController {
             // Left meanwhile, or gone with the chat: it is its keeper's, which saves the question and all that came of
             // it, whatever the store answers to the question alone. The app is not told to show it.
             if (!this._bound || this._keeper !== keeper) {
-                if (this._keeper === keeper) keeper.follow(this._shown(shown), () => manager);
                 keeper.id = convId;
                 try {
                     await manager.addMessage(convId, userMsg);

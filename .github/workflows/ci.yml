@@ -624,6 +624,9 @@ jobs:
           - { name: kit-vanilla, app: 'kit-vanilla', projects: --project=kit-vanilla, shard: '' }
           - { name: kit-vanilla-firefox, app: 'kit-vanilla', projects: --project=kit-vanilla-firefox, shard: '' }
           - { name: kit-vanilla-webkit, app: 'kit-vanilla', projects: --project=kit-vanilla-webkit, shard: '' }
+          - { name: kits, app: 'kit-shadcn,kit-shadcn-radix,kit-material', projects: --project=kit-shadcn --project=kit-shadcn-radix --project=kit-material, shard: '' }
+          - { name: kits-firefox, app: 'kit-shadcn,kit-shadcn-radix,kit-material', projects: --project=kit-shadcn-firefox --project=kit-shadcn-radix-firefox --project=kit-material-firefox, shard: '' }
+          - { name: kits-webkit, app: 'kit-shadcn,kit-shadcn-radix,kit-material', projects: --project=kit-shadcn-webkit --project=kit-shadcn-radix-webkit --project=kit-material-webkit, shard: '' }
     # Runs INSIDE Playwright's own image: the browsers and the system libraries
     # WebKit needs are already there, so this job stops apt-getting them on every
     # run (0.9 to 20+ minutes, depending on the Ubuntu mirror).

@@ -3,7 +3,7 @@
  * artifact tool, the approval modes, a scripted model behind the real client, its sub-agents, the workspace panel,
  * and the three modes (src/templates/runtime.ts).
  */
-import { aparteGlobalConfig, AparteClient, AparteDirectTransport, type AparteMessage, type AparteSegment } from '@aparte/core';
+import { aparteGlobalConfig, AparteClient, AparteDirectTransport, sessionOf, type AparteMessage, type AparteSegment } from '@aparte/core';
 import { setupApproval } from '@aparte/plugin-approval';
 import { setupArtifacts } from '@aparte/plugin-artifacts';
 import { setupPlanCard } from '@aparte/plugin-cards/plan';
@@ -25,7 +25,7 @@ import { createToolbox, PLAN_TOOL, planReceipt, statusOf, summaryOf, TOOLS, type
 import { createWorkspace } from './workspace';
 
 type Viewport = HTMLElement & { setMessages(messages: AparteMessage[]): void };
-type Composer = HTMLElement & { value: string; streaming: boolean; panelActive: boolean; setValue(value: string): void; submit(): void };
+type Composer = HTMLElement & { setValue(value: string): void; submit(): void };
 
 /** How long each tool takes, so the row and the status line are seen running. */
 const LATENCY: Record<ToolName, number> = { read_file: 350, search: 450, write_file: 400, run_command: 900 };
@@ -47,17 +47,13 @@ async function main(): Promise<void> {
     setupArtifacts();
 
     const root = document.querySelector<HTMLElement>('.agent-workshop')!;
-    // A review from Changes goes to the agent as the person's next message, through the composer;
-    // what the person was writing comes back after it. Not while a reply streams or a question
-    // holds the composer: there, a send would stop the reply or answer the question.
+    // A review from Changes goes to the agent as the person's next message, through the chat's
+    // session: what the person was writing stays where it is, and during a reply it waits its turn.
     const workspace = createWorkspace(root.querySelector('.agent-workshop__workspace')!, initialFiles(), {
         sendReview(text) {
-            const composer = root.querySelector<Composer>('aparte-composer')!;
-            if (composer.streaming || composer.panelActive) return false;
-            const draft = composer.value;
-            composer.setValue(text);
-            composer.submit();
-            if (draft.trim()) composer.setValue(draft);
+            const session = sessionOf(root.querySelector<HTMLElement>('aparte-chat')!);
+            if (!session) return false;
+            void session.send(text);
             // On a phone, where one pane shows at a time, the answer is in the chat.
             root.querySelector<HTMLElement & { pane: 'start' | 'end' }>('aparte-split')!.pane = 'start';
             return true;

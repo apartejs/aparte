@@ -12,6 +12,9 @@
          <button class="aparte-btn aparte-btn--primary aparte-btn--solid">Apply</button>
        </div>
 
+   With the native attribute (`<div class="aparte-popover" id="f" popover>`), a button's
+   `popovertarget="f"` opens it with no script, and it stays shut until then.
+
    `--aparte-popover-max-width` is the one cap it imposes, so arbitrary content cannot
    grow the box unbounded. */
 .aparte-popover {
@@ -37,4 +40,10 @@
   font-size: var(--aparte-font-size-md);
   line-height: var(--aparte-line-height-normal);
   z-index: var(--aparte-z-dropdown);
+}
+
+/* The recipe's `display: flex` outranks the browser's `display: none` for a closed native
+   popover: this hands it back. Ours only: another popover of the page is not touched. */
+.aparte-popover[popover]:not(:popover-open) {
+  display: none;
 }

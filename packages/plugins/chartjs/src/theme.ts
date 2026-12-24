@@ -77,7 +77,8 @@ function colourDataset(dataset: Obj, type: string, colour: string, palette: (i: 
  *
  * - text in `text`, axis ticks and titles in `muted`, grid and axis lines in `border`;
  * - the tooltip on `surface`, with a `border` outline;
- * - the chat's font;
+ * - the chat's font, on every text: Chart.js resolves a legend's, a title's or an axis's font
+ *   against its own defaults, never against `options.font`;
  * - each dataset with no colour of its own in its series colour: the primary, then the
  *   fixed hues (`seriesPalette`) — solid lines and borders, translucent fills for bars,
  *   areas and points; one colour per slice for a pie, a doughnut or a polar area, with
@@ -93,14 +94,26 @@ export function themeChartjsConfig(config: ChartjsConfig, tokens: ChartjsTokens)
     const out = JSON.parse(JSON.stringify(config)) as ChartjsConfig;
     const options = child(out as unknown as Obj, 'options')!;
     fill(options, { color: tokens.text, borderColor: tokens.border });
-    fill(child(options, 'font'), { family: tokens.fontFamily });
+    const chartFont = child(options, 'font');
+    fill(chartFont, { family: tokens.fontFamily });
+    // A font set for the whole chart is the one its texts take.
+    const family = chartFont?.['family'] ?? tokens.fontFamily;
+    const inFont = (text: Obj | null, ...keys: string[]): void => {
+        if (text) for (const key of keys) fill(child(text, key), { family });
+    };
 
     const plugins = child(options, 'plugins');
     if (plugins) {
         const legend = child(plugins, 'legend');
-        if (legend) fill(child(legend, 'labels'), { color: tokens.text });
+        if (legend) {
+            fill(child(legend, 'labels'), { color: tokens.text });
+            inFont(child(legend, 'labels'), 'font');
+        }
         fill(child(plugins, 'title'), { color: tokens.text });
+        inFont(child(plugins, 'title'), 'font');
         fill(child(plugins, 'subtitle'), { color: tokens.muted });
+        inFont(child(plugins, 'subtitle'), 'font');
+        inFont(child(plugins, 'tooltip'), 'titleFont', 'bodyFont', 'footerFont');
         fill(child(plugins, 'tooltip'), {
             backgroundColor: tokens.surface, titleColor: tokens.text, bodyColor: tokens.text,
             footerColor: tokens.muted, borderColor: tokens.border, borderWidth: 1,
@@ -117,9 +130,12 @@ export function themeChartjsConfig(config: ChartjsConfig, tokens: ChartjsTokens)
             fill(child(scale, 'border'), { color: tokens.border });
             fill(child(scale, 'ticks'), { color: tokens.muted, backdropColor: tokens.background });
             fill(child(scale, 'title'), { color: tokens.muted });
+            inFont(child(scale, 'ticks'), 'font');
+            inFont(child(scale, 'title'), 'font');
             if (id === 'r' || scale['type'] === 'radialLinear') {
                 fill(child(scale, 'angleLines'), { color: tokens.border });
                 fill(child(scale, 'pointLabels'), { color: tokens.text });
+                inFont(child(scale, 'pointLabels'), 'font');
             }
         }
         // A pie with no scales of its own gets none: every key here is drawn as an axis.

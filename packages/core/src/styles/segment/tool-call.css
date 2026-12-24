@@ -64,7 +64,7 @@
        WCAG floor exactly — and it is the control that reveals a `delete_file`'s
        arguments. The muted ink at rest, the full ink under the pointer. */
     color: var(--aparte-text-muted);
-    transition: transform var(--aparte-duration-base), color var(--aparte-duration-base);
+    transition: transform var(--aparte-duration-base) var(--aparte-ease), color var(--aparte-duration-base) var(--aparte-ease);
 }
 .aparte-tool-toggle svg { width: 100%; height: 100%; display: block; }
 .aparte-tool-summary:hover .aparte-tool-toggle { color: var(--aparte-text); }

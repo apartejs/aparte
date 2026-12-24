@@ -320,6 +320,10 @@ since an attribute on an element outside the shadow root does not reach the chat
 `<aparte-suggestions target>` and `<aparte-scroll-rail target>` look their partner up in the
 document; inside a shadow root, put them in the chat and leave `target` out.
 
+A plugin puts its sheet in the document's head, so give the shadow root a copy of the ones you use.
+For code, `setupShikiProvider({ theme: 'github-dark' })` needs none: one theme writes its colours on
+the code itself, a light and dark pair reads them from its sheet.
+
 ## In a frame you serve yourself
 
 A sandboxed `<iframe>` does not see the page's stylesheets, so it needs the sheet as text or as a

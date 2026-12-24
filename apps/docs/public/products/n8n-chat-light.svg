@@ -7,12 +7,10 @@
   <title>aparté chat for n8n</title>
   <!-- Derived from n8n-chat-site/public/favicon.svg: its device-scheme switch removed, so the products page shows the one that matches its own theme. -->
   <style>
-    .ground { fill: #f6f2ea; }
     .face { fill: #b07d33; }
     .node { fill: #d93d63; }
     .wire { stroke: #d93d63; }
   </style>
-  <rect class="ground" width="128" height="128" rx="28" fill="#17141c"/>
   <rect class="node" x="8" y="53" width="20" height="20" rx="6" fill="#ea4b71"/>
   <rect class="node" x="100" y="53" width="20" height="20" rx="6" fill="#ea4b71"/>
   <path class="wire" d="M28 63 H39" fill="none" stroke="#ea4b71" stroke-width="5" stroke-linecap="round"/>

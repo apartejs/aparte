@@ -7,7 +7,7 @@
  * message, and the model answers it. The comment then shows under its line as sent. Each hunk
  * carries a "Revert" at its head, which undoes that hunk in what the diff shows.
  */
-import { aparteGlobalConfig } from '@aparte/core';
+import { aparteGlobalConfig, sessionOf } from '@aparte/core';
 import { revertHunk, setupDiff, type AparteDiff, type AparteDiffComment } from '@aparte/plugin-diff';
 import type { Scenario } from '@aparte/provider-scenario';
 
@@ -51,17 +51,16 @@ export function setupDiffReview(): void {
     // A comment goes to the model at once, through the chat the diff is in, and shows as sent.
     document.addEventListener('aparte-diff-comment', (event) => {
         const view = event.target as AparteDiff;
-        const chat = view.closest('aparte-chat-bubble')?.parentElement?.closest('aparte-chat, [data-aparte-chat]');
-        type Composer = HTMLElement & { value: string; streaming: boolean; panelActive: boolean; setValue(value: string): void; submit(): void };
-        const composer = chat?.querySelector<Composer>('aparte-composer');
-        if (!composer || composer.streaming || composer.panelActive) {
+        const chat = view.closest('aparte-chat-bubble')?.parentElement?.closest<HTMLElement>('aparte-chat, [data-aparte-chat]');
+        const session = chat ? sessionOf(chat) : null;
+        // No chat to say it in: the reader keeps what they wrote.
+        if (!session) {
             event.preventDefault();
             return;
         }
         const { path, startLine, endLine, text } = event.detail;
         const lines = startLine === endLine ? `line ${startLine}` : `lines ${startLine}–${endLine}`;
-        composer.setValue(`${REVIEW_HEADING} ${path}, ${lines}: ${text}`);
-        composer.submit();
+        void session.send(`${REVIEW_HEADING} ${path}, ${lines}: ${text}`);
         const comment: AparteDiffComment = { ...event.detail, state: 'sent' };
         view.comments = [...view.comments, comment];
     });

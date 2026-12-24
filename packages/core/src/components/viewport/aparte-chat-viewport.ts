@@ -9,6 +9,7 @@ import type {
 } from '../../types/index.js';
 import { resolveConfig } from '../../config/index.js';
 import { ChatStore, copyOfMessage, offerStore, type ChatStoreChange } from '../../session/chat-store.js';
+import { isHeld } from '../../utils/held-chats.js';
 import { takeStore } from '../../session/show-store.js';
 import type { ExportedMessageRepository } from '../../runtime/message-repository.js';
 import { populateBubbleFromMessage, type SyncableBubble } from '../bubble/bubble-sync.js';
@@ -219,6 +220,7 @@ export class AparteChatViewport extends HTMLElement {
                 break;
             case 'segment-removed':
                 this._notifyBubble(change.messageId, 'removeSegment', change.segmentId);
+                this._syncBusy();
                 break;
             case 'usage':
                 this._notifyBubble(change.messageId, 'setUsage', change.usage);
@@ -233,7 +235,7 @@ export class AparteChatViewport extends HTMLElement {
                 break;
             case 'message-updated':
                 this._notifyBubble(change.messageId, 'update', change.updates);
-                if (change.updates.status || change.updates.segments) this._syncBusy();
+                if ('status' in change.updates || 'segments' in change.updates) this._syncBusy();
                 this._autoScroll();
                 this._announceWrite(change.message, 'update');
                 break;
@@ -444,6 +446,7 @@ export class AparteChatViewport extends HTMLElement {
         // breaking its reconciliation (insertBefore NotFoundError on the next
         // append). See _setupFrameworkDOM().
         if (this.hasAttribute('framework-managed')) this._frameworkManagedDOM = true;
+        this._store.aside(false);
         this._render();
         this._setupEventListeners();
         this._setupObservers();
@@ -545,6 +548,8 @@ export class AparteChatViewport extends HTMLElement {
     disconnectedCallback(): void {
         // Moved, the viewport may land in another chat: its id is looked up again there.
         this._chatId = undefined;
+        // Behind a tab (`utils/held-chats.ts`): its reply goes on, under the rule the person left it with.
+        if (isHeld(this)) this._store.aside(true);
         window.removeEventListener('aparte-config-change', this._onConfigChange);
         if (this._boundResetHandler) {
             window.removeEventListener('aparte-reset', this._boundResetHandler);
@@ -1370,12 +1375,10 @@ export class AparteChatViewport extends HTMLElement {
             // Reconcile content / segments / attachments / sibling-picker via
             // the shared helper — same code path the framework wrappers use,
             // so the contract stays in lockstep.
-            try {
-                populateBubbleFromMessage(bubble as unknown as SyncableBubble, message, sibInfo);
-            } catch (error) {
-                // One message that cannot be drawn takes none of the next ones with it.
-                console.error('[aparte] A message could not be drawn:', message.id, error);
-            }
+            populateBubbleFromMessage(bubble as unknown as SyncableBubble, message, sibInfo);
+            // The text a message holds beside its parts, as `_drawAdded` gives it: after them, so that its
+            // Markdown is not read for nothing.
+            if (message.content) bubble.setAttribute('content', message.content);
         }
 
         this._syncDateSeparators();

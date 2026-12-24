@@ -204,6 +204,9 @@ In TypeScript, a `Record` with a key for each value has one to add, and the comp
 `interrupted`, and `unread` for `AparteConversationStatus`, the conversation whose reply ended while another
 one was open.
 
+`client.stop()` is the page that goes, so a reply it cuts reads `'page'`, and what waited for an answer is asked
+again. A Stop button of yours calls `client.abort()`.
+
 ### A chat taken off the page cuts its reply
 
 A chat unmounted in the middle of a reply stops it and saves what had arrived, marked as interrupted. So does a
@@ -359,6 +362,18 @@ name of the wrapper changes with it. An app on Angular 19 or 20 keeps every `@ap
 2.0 asks for Chrome and Edge 114, Safari 17 (18.3 on an iPhone), Firefox 125 or Samsung Internet 23, where 1.x
 asked for Chrome 111, Safari 16.2 and Firefox 121. In an older one a menu can be cut by what holds the
 chat. [The support matrix](/reference/support/#browsers) says what each floor is for.
+
+### Code follows the chat
+
+`setupShikiProvider()` with no `theme` colours code light in a light chat and dark in a dark one. It
+used one dark theme in both. To keep it:
+
+```ts
+setupShikiProvider({ theme: 'github-dark' });
+```
+
+Inside a shadow root of your own, name one theme too: a pair's colours come from a sheet in the
+document's head, which does not reach there, and the code would show in one colour.
 
 ### Anchor a test alias on `@aparte/core`
 

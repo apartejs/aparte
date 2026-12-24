@@ -50,7 +50,6 @@
   --brand-brass-soft: #e7c588;   /* the second accent tone */
   --brand-brass-text: #d9a24b;   /* the accent as TEXT — see the note above */
   --brand-plum: #a48fc0;         /* secondary voice */
-  --brand-user-bubble: #2f2740;
   /* Type, shared by the landing and the docs. ONE sans for everything a reader reads —
      headings, prose, the UI — because a single face held with care is what makes the
      docs this site is measured against look finished; Georgia was a proxy that rendered
@@ -65,7 +64,6 @@
   --brand-brass-soft: #7d6440;
   --brand-brass-text: #8a6228;
   --brand-plum: #6e5a8a;
-  --brand-user-bubble: #efe7f6;
 }
 /* Same light values before/without JS, when the OS prefers light and no explicit
    theme has been chosen. */
@@ -74,6 +72,5 @@
     --brand-brass-soft: #7d6440;
     --brand-brass-text: #8a6228;
     --brand-plum: #6e5a8a;
-    --brand-user-bubble: #efe7f6;
   }
 }

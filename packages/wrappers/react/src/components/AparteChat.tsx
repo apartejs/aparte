@@ -317,6 +317,8 @@ export const AparteChat = /* @__PURE__ */ Object.assign(/* @__PURE__ */ forwardR
             hostRef.current = null;
             // Out of the page, it is unmounted: let go now, before what takes its place reads the conversation.
             if (!kept.host.isConnected) { leave(kept); return; }
+            // Hidden (`<Activity>`), it lets go in a moment: what came is where the view that takes its place reads it.
+            kept.h.conversationController?.saveAsItStands();
             kept.leaving = true;
             queueMicrotask(() => { if (kept.leaving) leave(kept); });
         };

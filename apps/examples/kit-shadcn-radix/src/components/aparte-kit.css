@@ -1,0 +1,36 @@
+/* aparté reads your theme: every colour of the chat comes from the shadcn variables, light and dark. */
+:root:root, :root [data-aparte-theme] {
+  --aparte-font-family: inherit; --aparte-actions-height: 32px; --aparte-radius-unit: calc(var(--radius) / 4);
+  --aparte-bg: var(--background); --aparte-text: var(--foreground); --aparte-text-muted: var(--muted-foreground); --aparte-neutral: var(--muted-foreground);
+  --aparte-surface-1: var(--card); --aparte-surface-2: var(--muted); --aparte-surface-3: var(--accent); --aparte-border: var(--border);
+  --aparte-primary: var(--primary); --aparte-primary-hover: var(--primary); --aparte-on-primary: var(--primary-foreground);
+  --aparte-error: var(--destructive); --aparte-error-solid: var(--destructive); --aparte-error-text: color-mix(in oklab, var(--destructive) 80%, var(--foreground));
+  --aparte-error-bg: color-mix(in oklab, var(--destructive) 10%, var(--background)); --aparte-error-border: color-mix(in oklab, var(--destructive) 40%, var(--background));
+}
+/* Not colours of a theme: written for each side of YOUR switch, the `dark` class. */
+:root:root {
+  --aparte-scroll-btn-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  --aparte-select-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 10px 28px rgba(0, 0, 0, 0.16);
+  --aparte-menu-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  --aparte-composer-overlay-shadow: 0 -4px 16px rgba(0, 0, 0, 0.06);
+  --aparte-scrim: rgba(0, 0, 0, 0.35);
+  --aparte-popover-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 10px 28px rgba(0, 0, 0, 0.16);
+  --aparte-tooltip-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  --aparte-switch-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+  --aparte-range-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+  --aparte-ink-l: 0.40;
+}
+:root:root.dark {
+  --aparte-scroll-btn-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+  --aparte-select-shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 10px 28px rgba(0, 0, 0, 0.55);
+  --aparte-menu-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  --aparte-composer-overlay-shadow: 0 -4px 16px rgba(0, 0, 0, 0.4);
+  --aparte-scrim: rgba(0, 0, 0, 0.6);
+  --aparte-popover-shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 10px 28px rgba(0, 0, 0, 0.55);
+  --aparte-tooltip-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  --aparte-switch-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --aparte-range-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --aparte-ink-l: 0.85;
+}
+/* A tooltip never takes the click meant for the button beside it. */
+[data-aparte-layer] :is([data-radix-popper-content-wrapper]:has([data-slot=tooltip-content]), :has(> [data-slot=tooltip-content]), [data-slot=tooltip-content]) { pointer-events: none; }

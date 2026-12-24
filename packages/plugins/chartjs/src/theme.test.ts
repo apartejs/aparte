@@ -36,6 +36,32 @@ describe('themeChartjsConfig', () => {
         expect(o['scales'].x.title.color).toBe('#666666');
     });
 
+    it('hands every text its font, which Chart.js does not pass down from `options.font`', () => {
+        // Chart.js resolves a legend's font against its own defaults, not the config's
+        // `options.font`: the canvas drew every word in Helvetica, whatever the chat's font.
+        const family = { family: 'Inter, sans-serif' };
+        const o = themeChartjsConfig(config('bar'), tokens).options as Record<string, any>;
+        expect(o['plugins'].legend.labels.font).toEqual(family);
+        expect(o['plugins'].title.font).toEqual(family);
+        expect(o['plugins'].subtitle.font).toEqual(family);
+        expect(o['plugins'].tooltip.titleFont).toEqual(family);
+        expect(o['plugins'].tooltip.bodyFont).toEqual(family);
+        expect(o['plugins'].tooltip.footerFont).toEqual(family);
+        expect(o['scales'].x.ticks.font).toEqual(family);
+        expect(o['scales'].y.title.font).toEqual(family);
+        const radar = themeChartjsConfig(config('radar'), tokens).options as Record<string, any>;
+        expect(radar['scales'].r.pointLabels.font).toEqual(family);
+    });
+
+    it('fills in only the family of a font the config sets in part', () => {
+        const own = config('bar', [{ data: [1] }], { font: { family: 'Georgia' }, plugins: { title: { font: { size: 20 } } }, scales: { x: { ticks: { font: { family: 'Courier' } } } } });
+        const o = themeChartjsConfig(own, tokens).options as Record<string, any>;
+        // The config's own `options.font` is its font for the whole chart.
+        expect(o['plugins'].title.font).toEqual({ size: 20, family: 'Georgia' });
+        expect(o['scales'].x.ticks.font).toEqual({ family: 'Courier' });
+        expect(o['scales'].y.ticks.font).toEqual({ family: 'Georgia' });
+    });
+
     it('keeps every value the config sets itself', () => {
         const own = config('line', [{ data: [1], borderColor: 'red' }], {
             color: 'navy',

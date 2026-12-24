@@ -35,7 +35,7 @@ const hero = ['ember-kettle', 'cone-dripper', 'fold-mugs'].map((id) => findItem(
         </form>
         <div class="sa-header__actions">
             <button class="aparte-btn aparte-btn--surface aparte-btn--sm sa-cart-button" type="button" popovertarget="sa-cart" aria-label="Cart" data-sa-cart-button>
-                <span class="sa-cart-button__icon" set:html={BAG_SVG} />
+                <Fragment set:html={BAG_SVG} />
                 <span class="sa-cart-button__label">Cart</span>
                 <span class="aparte-badge aparte-badge--primary aparte-badge--solid aparte-badge--sm sa-cart-count" data-sa-cart-count hidden>0</span>
             </button>

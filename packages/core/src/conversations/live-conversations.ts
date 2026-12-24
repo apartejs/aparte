@@ -140,8 +140,7 @@ export function keepLive(manager: AparteConversationManager, left: Left): Live {
         take() { leave(); return live; },
         cut() {
             if (!here) return;
-            keeper.turnEnded();
-            void save(keeper.write(keeper.writing()));
+            const reply = keeper.writing();
             // What was open stays open there, for the next page: the turn that ends now has nothing more to save.
             if (store.keeper === keeper) store.keeper = null;
             // A pause is saved, and its conversation goes on waiting.
@@ -150,6 +149,7 @@ export function keepLive(manager: AparteConversationManager, left: Left): Live {
             const waiting = store.queue.take();
             if (waiting.length > 0) left.putAway(waiting);
             store.stop('page');
+            void save(keeper.last(id, reply));
             if (!waits && conversationStatusOf(id) !== null) tellConversationStatus(id, null);
         },
     };

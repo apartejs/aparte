@@ -242,7 +242,7 @@ const config = defineConfig({
         'packages/plugins/katex/src/**': { lines: 99, statements: 99, functions: 99, branches: 92 },
         'packages/plugins/marked/src/**': { lines: 99, statements: 99, functions: 99, branches: 99 },
         // plugin-mermaid (2026-10-27): measured 97.42 / 76.92 / 91.66 on a stand-in Mermaid (jsdom lays nothing out).
-        'packages/plugins/mermaid/src/**': { lines: 99, statements: 99, functions: 92, branches: 85 },
+        'packages/plugins/mermaid/src/**': { lines: 99, statements: 99, functions: 94, branches: 85 },
         'packages/plugins/model-selector/src/**': { lines: 95, statements: 95, functions: 92, branches: 95 },
         'packages/plugins/shiki/src/**': { lines: 99, statements: 99, functions: 99, branches: 96 },
         'packages/plugins/streaming-markdown/src/**': { lines: 99, statements: 99, functions: 99, branches: 99 },
@@ -266,7 +266,7 @@ const config = defineConfig({
         // point under that, as every floor here.
         'packages/providers/ai/transformers/src/**': { lines: 77, statements: 77, functions: 85, branches: 87 },
         'packages/tools/docs-mcp/src/**': { lines: 93, statements: 93, functions: 85, branches: 89 },
-        'packages/wrappers/angular/src/**': { lines: 91, statements: 91, functions: 80, branches: 87 },
+        'packages/wrappers/angular/src/**': { lines: 93, statements: 93, functions: 80, branches: 89 },
         // React functions 53 -> 57 (2026-10-11): the controlled-mode echo tests (#97's
         // sequence) reach the host binding's emit path; measured 58.90%, and the ratchet asked.
         'packages/wrappers/react/src/**': { lines: 98, statements: 98, functions: 87, branches: 96 },

@@ -71,6 +71,9 @@ export function showStay(booking: BookingResult): void {
         node('span', 'tc-stay__line', `Ref. ${booking.confirmation_code} · check-in from ${booking.check_in_from}`),
     );
     const calendar = node('span', 'tc-stay__calendar', 'In your calendar');
+    const check = document.createElement('aparte-icon');
+    check.setAttribute('name', 'check');
+    calendar.prepend(check);
     calendar.dataset['tc'] = 'stay-calendar';
     calendar.hidden = true;
     body.append(calendar);

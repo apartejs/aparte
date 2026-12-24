@@ -28,7 +28,7 @@
         "css": 0
     },
     "@aparte/plugin-approval": {
-        "js": 3328,
+        "js": 5120,
         "css": 0
     },
     "@aparte/plugin-artifacts": {
@@ -68,7 +68,7 @@
         "css": 0
     },
     "@aparte/plugin-mermaid": {
-        "js": 6144,
+        "js": 7424,
         "css": 0
     },
     "@aparte/plugin-model-selector": {

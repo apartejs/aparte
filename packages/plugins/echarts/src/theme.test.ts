@@ -65,6 +65,17 @@ describe('echartsTheme', () => {
         expect(theme['pie'].itemStyle.borderColor).toBe('#f6f2ea');
     });
 
+    it('draws a rise in the success colour and a fall in the error one', () => {
+        // ECharts' own candlestick is the Chinese market's: a rise is red, a fall green.
+        const theme = echartsTheme({ ...LIGHT, success: '#0b6b3a', error: '#b3261e' }) as Record<string, any>;
+        // `color` is the body of a day that closed above its open, `color0` of one below.
+        expect(theme['candlestick'].itemStyle).toEqual({ color: '#0b6b3a', color0: '#b3261e', borderColor: '#0b6b3a', borderColor0: '#b3261e' });
+    });
+
+    it('leaves a candlestick to ECharts when the tokens carry no success and error', () => {
+        expect((echartsTheme(LIGHT) as Record<string, any>)['candlestick']).toBeUndefined();
+    });
+
     it('reads dark from the ground, unless told', () => {
         const dark = echartsTheme(DARK) as Record<string, any>;
         expect(dark['darkMode']).toBe(true);
@@ -121,7 +132,7 @@ describe('readTokens', () => {
         vi.spyOn(window, 'getComputedStyle').mockImplementation(() => ({ color: '', fontFamily: '', getPropertyValue: () => '' }) as unknown as CSSStyleDeclaration);
         const el = document.createElement('div');
         const tokens = readTokens(el);
-        expect(tokens).toEqual({ text: '#1a1a1a', muted: '#666666', border: '#d0d0d0', surface: '#fafafa', background: '#ffffff', primary: '#3b5bdb' });
+        expect(tokens).toEqual({ text: '#1a1a1a', muted: '#666666', border: '#d0d0d0', surface: '#fafafa', background: '#ffffff', primary: '#3b5bdb', success: '#1a7f37', error: '#cf222e' });
     });
 });
 

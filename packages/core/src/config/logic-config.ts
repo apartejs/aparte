@@ -843,6 +843,7 @@ export class AparteLogicConfig {
      */
     setConversationManager(manager: AparteConversationManager): void {
         this._conversationManager = manager;
+        this._notify();
     }
 
     /** Returns the registered AparteConversationManager, or undefined if none. */

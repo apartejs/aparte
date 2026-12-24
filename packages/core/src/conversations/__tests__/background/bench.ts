@@ -14,6 +14,8 @@ export interface Reply {
     end(): Promise<void>;
     fail(message?: string): Promise<void>;
     cut: boolean;
+    /** Any event of the stream, as it is. */
+    put(event: object): Promise<void>;
 }
 export interface PageOptions { save?: number; manager?: object; client?: object; tools?: (config: AparteConfig) => void; disk?: Map<string, any>; host?: string; elicitation?: boolean; drafts?: boolean }
 
@@ -42,7 +44,7 @@ export async function page(options: PageOptions = {}) {
             start(c) {
                 const put = async (event: unknown): Promise<void> => { c.enqueue(event); await tick(0); await tick(0); };
                 const reply: Reply = {
-                    request: structuredClone(request), signal: how?.signal, cut: false,
+                    request: structuredClone(request), signal: how?.signal, cut: false, put,
                     text: (delta) => put({ type: 'text', delta }),
                     call: (id, name, input = {}) => put({ type: 'tool_use', id, name, input }),
                     async end() { try { c.enqueue({ type: 'done' }); c.close(); } catch { /* cut */ } await tick(); },

@@ -98,23 +98,12 @@
   font-size: 0.86em;
 }
 
-/* Asides: a neutral card with a coloured edge. Starlight paints the whole box in the
-   variant's colour, so a page that opens on two of them (getting-started) opened on a
-   purple block and an orange one before its first instruction. */
-.starlight-aside {
-  background-color: var(--sl-color-gray-6);
-  border-inline-start-width: 2px;
-  border-radius: 0 0.4rem 0.4rem 0;
-}
-/* Starlight's note is an electric blue and its tip a violet: two colours this palette
-   does not have. A note is the quiet one; a tip speaks in the brand's brass. */
-.starlight-aside--note {
-  --sl-color-asides-border: var(--sl-color-gray-4);
-  --sl-color-asides-text-accent: var(--sl-color-white);
-}
-.starlight-aside--tip {
-  --sl-color-asides-border: var(--sl-color-accent);
-  --sl-color-asides-text-accent: var(--sl-color-accent-high);
+/* The changelog's "Latest" wears Starlight's note badge, an electric blue this palette does not
+   have: it speaks in the brand's brass. */
+:root {
+  --sl-badge-note-bg: color-mix(in oklab, var(--brand-brass) 18%, var(--brand-ground));
+  --sl-badge-note-border: color-mix(in oklab, var(--brand-brass) 45%, var(--brand-ground));
+  --sl-badge-note-text: var(--brand-text);
 }
 
 /* Text selection in brass. */

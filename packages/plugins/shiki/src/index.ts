@@ -27,11 +27,15 @@ const createHighlighter = createBundledHighlighter<BundledLanguage, BundledTheme
 
 type Highlighter = HighlighterGeneric<BundledLanguage, BundledTheme>;
 
+/** Light code in a light chat, dark in a dark one. The `/core` entry has no such default: its highlighter is yours, and may not carry these. */
+const DEFAULT_THEMES: ShikiThemePair = { light: 'github-light-high-contrast', dark: 'github-dark-default' };
+
 export interface ShikiProviderOptions {
     /**
      * Theme to render with — a bundled theme name (e.g. `'github-dark'`) or a loaded
      * custom theme name — or a `{ light, dark }` pair of them, which follows core's
-     * `[data-aparte-theme="dark"]` switch. Default `'github-dark'`.
+     * `[data-aparte-theme="dark"]` switch. Default: `'github-light-high-contrast'` and
+     * `'github-dark-default'`, whose every colour keeps 4.5:1 on the chat's code background.
      */
     theme?: BundledTheme | string | ShikiThemePair;
 }
@@ -66,7 +70,7 @@ export type { ShikiCoreProviderOptions, ShikiHighlighterLike, ShikiThemePair, Sh
  * Framework-agnostic — vanilla, no framework imports. Call once at startup.
  */
 export async function setupShikiProvider(options: ShikiProviderOptions = {}, config: AparteConfig = aparteGlobalConfig): Promise<void> {
-    const theme = options.theme ?? 'github-dark';
+    const theme = options.theme ?? DEFAULT_THEMES;
     const themes = (typeof theme === 'string' ? [theme] : [theme.light, theme.dark]) as BundledTheme[];
     if (typeof theme !== 'string') ensureThemePairStyles();
 
