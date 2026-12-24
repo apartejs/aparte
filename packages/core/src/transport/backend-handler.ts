@@ -34,7 +34,7 @@ export interface AparteChatHandlerOptions {
     resolveKey?: (providerId: string) => string | undefined | Promise<string | undefined>;
     /**
      * The `fetch` that calls the vendor. Defaults to the global `fetch`
-     * (Node 18+, Deno, Bun, Workers). Override in tests or to add a proxy.
+     * (Node, Deno, Bun, Workers). Override in tests or to add a proxy.
      */
     fetchImpl?: typeof fetch;
     /**

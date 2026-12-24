@@ -294,6 +294,11 @@ One that names a single preset can import it alone and leave the others out of i
 `requestUserInput()` still rejects with an `AparteElicitationAbortError` named `AbortError` when a
 question ends without an answer. It is a plain `Error` now, not a `DOMException`.
 
+### Node 22, on a server and in tests
+
+The packages ask for Node 22 or later, where 1.x took Node 18. A server that passed `crypto` to
+`createAparteAgentHandler` for Node 18 can drop the line.
+
 ### Anchor a test alias on `@aparte/core`
 
 ```diff lang="ts"

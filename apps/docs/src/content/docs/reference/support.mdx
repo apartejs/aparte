@@ -86,7 +86,7 @@ optional peers.
 ## Bundlers and TypeScript
 
 The packages are ES modules only, with no CommonJS build: a `require()` of one works only where
-Node loads ES modules synchronously — 20.19 and 22.12 onwards — and not on Node 18. Each ships an
+Node loads ES modules synchronously, from 22.12. Each ships an
 `exports` map, which Vite, webpack 5, Rollup and esbuild follow, and Parcel 2 with
 `packageExports` on. Core's `sideEffects` names its CSS and its element entry, so a bundler keeps
 those and drops what you do not import; most other packages declare none, and the approval,

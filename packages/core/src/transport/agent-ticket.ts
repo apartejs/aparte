@@ -11,8 +11,7 @@
  * single-use, because a server that stores nothing cannot tell a replay from a first use
  * (the handler's `onTicket` is the hook for a host that can).
  *
- * Web Crypto only: present in browsers, Node ≥ 19, Deno, Bun and Workers. Node 18 passes
- * its own `SubtleCrypto` to the handler.
+ * Web Crypto only: browsers, Node, Deno, Bun and Workers all have it.
  */
 
 /** A call the ticket vouches for, as the model emitted it. */

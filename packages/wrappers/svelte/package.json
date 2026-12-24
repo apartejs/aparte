@@ -46,7 +46,7 @@
         "LICENSE"
     ],
     "engines": {
-        "node": ">=18"
+        "node": ">=22"
     },
     "//packaging": [
         "svelte-package copies the .svelte components and compiles the .ts to .js; tsc emits index.d.ts.",
