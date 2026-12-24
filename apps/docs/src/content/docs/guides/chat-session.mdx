@@ -212,6 +212,8 @@ const session = useChatSession({ config, conversation: { manager, id: props.id }
 </template>
 ```
 
+A session of your own goes in a `shallowRef`: a `ref` would type it as a plain object, which it is not.
+
 </TabItem>
 <TabItem label="Svelte">
 
@@ -264,7 +266,8 @@ arrives, but the message that grows.
 | Svelte 5 | `sessionSnapshot(session).current` | `sessionMessage(session, () => id).current` |
 | Angular | `sessionSnapshot(session)`, a signal | `chatMessage(session, () => id)`, a signal |
 
-Beside a `session`, the chat reads neither `conversationId` nor a first `messages`: the session holds both. A
+Beside a `session`, the chat reads neither `conversationId` nor a first `messages`: the session holds both. Change the
+session and a list you bind in the same render, and the list is not read either: the new session's comes back in it. A
 list you bind afterwards stays an order, as without one: a message you take out of it is out of the chat, and of
 the next request.
 

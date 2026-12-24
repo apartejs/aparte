@@ -17,7 +17,7 @@ export interface UseChatSessionOptions extends AparteSessionOptions {
  * make the session yourself (`createChatSession`) and keep it.
  *
  * Give it to `<AparteChat :session="session">`, or draw it yourself with {@link useSessionSnapshot} and
- * {@link useChatMessage}.
+ * {@link useChatMessage}. One you make yourself and keep goes in a `shallowRef`: a `ref` types it as a plain object.
  */
 export function useChatSession({ conversation, ...options }: UseChatSessionOptions): AparteChatSession {
     const session = createChatSession(options);
@@ -30,11 +30,14 @@ export function useChatSession({ conversation, ...options }: UseChatSessionOptio
     return session;
 }
 
+/** A server draws once and never unmounts: a listener left there would be kept for ever. */
+const onServer = typeof document === 'undefined';
+
 /** What the session is doing: its messages' ids, what waits, whether a reply is written. Not its text, so nothing is drawn again while one arrives. */
 export function useSessionSnapshot(session: AparteChatSession): Readonly<ShallowRef<AparteSessionSnapshot>> {
     const held = toRaw(session);
     const snapshot = shallowRef(held.getSnapshot());
-    onScopeDispose(held.subscribe(() => { snapshot.value = held.getSnapshot(); }));
+    if (!onServer) onScopeDispose(held.subscribe(() => { snapshot.value = held.getSnapshot(); }));
     return snapshot;
 }
 
@@ -45,7 +48,7 @@ export function useChatMessage(session: AparteChatSession, id: MaybeRefOrGetter<
     watch(() => toValue(id), (now, _before, onCleanup) => {
         const read = (): void => { message.value = held.getMessage(now); };
         read();
-        onCleanup(held.subscribeMessage(now, read));
+        if (!onServer) onCleanup(held.subscribeMessage(now, read));
     }, { immediate: true });
     return message;
 }

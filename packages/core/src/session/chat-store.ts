@@ -191,12 +191,15 @@ export class ChatStore implements ChatWrites {
     }
     /** Told when nothing is under way any more. */
     onRest(listener: () => void): () => void { this._rests.add(listener); return () => { this._rests.delete(listener); }; }
+    private _givenHead: string | null = null;
     /**
      * The last message shown has a call that waits for a person, whoever runs the loop it came from: to answer
-     * again, or to go to another version, would leave a question nobody can see.
+     * again, or to go to another version, would leave a question nobody can see. Not one of a list the app gave
+     * an empty chat, saved before a reload: nothing says that anybody still waits for its answer.
      */
     get asks(): boolean {
-        return (this.headId === null ? undefined : this.getMessage(this.headId))?.segments?.some((s) => s.type === 'tool_call' && s.status === 'awaiting-approval') ?? false;
+        if (this.headId === null || this.headId === this._givenHead) return false;
+        return this.getMessage(this.headId)?.segments?.some((s) => s.type === 'tool_call' && s.status === 'awaiting-approval') ?? false;
     }
     /** `'page'`: the chat is closed, or left where nothing goes on. The reply is cut, and says that nobody asked for it. */
     stop(why: 'user' | 'page'): void { for (const writer of [...this._writers]) writer.stop(why); }
@@ -567,6 +570,7 @@ export class ChatStore implements ChatWrites {
     adopt(list: readonly AparteMessage[]): void {
         const path = this._repo.getMessages();
         const kept = new Set(list.map((m) => m.id));
+        if (path.length === 0) this._givenHead = list.at(-1)?.id ?? null;
         if (path.length > 0 && !path.some((m) => kept.has(m.id))) this._repo.clear();
         let parentId: string | null = null;
         for (const given of list) {
