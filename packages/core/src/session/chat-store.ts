@@ -88,13 +88,39 @@ function markDerivedSegments<T extends object>(message: T): T {
     return message;
 }
 
-/** Whether `given` is `ours` as it stood earlier, while it was being written: the same words and parts, or their beginning. */
+const textOf = (s: AparteSegment | undefined): unknown => (s as { content?: unknown } | undefined)?.content;
+/** The calls of a message that wait for an answer: a person's, or the page's to a server's pause. */
+const waitingIn = (m: AparteMessage): string[] => [
+    ...(m.deferredCalls ?? []).map((c) => `${c.agentId ?? ''}:${c.toolCallId}`),
+    ...(m.segments ?? []).flatMap((s) => (s.type === 'tool_call' && ((s as AparteToolCallSegment).status === 'awaiting-approval' || (s as AparteToolCallSegment).deferred) ? [s.id] : [])),
+];
+/**
+ * Whether `given` is `ours` as it stood earlier, while it was being written: the same words and parts, or their
+ * beginning. A copy of a reply under way says `isStreaming`: one that says it is not is its owner writing it again.
+ * One paused on a call reads as finished: it is behind once that call was answered here.
+ */
 function isBehind(given: AparteMessage, ours: AparteMessage): boolean {
-    if (!given.isStreaming && given.status !== 'streaming' && given.status !== 'pending') return false;
+    const here = waitingIn(ours);
+    const underWay = given.isStreaming ?? (given.status === 'streaming' || given.status === 'pending');
+    if (!underWay && !waitingIn(given).some((id) => !here.includes(id))) return false;
     const starts = (now: unknown, then: unknown): boolean => (typeof now === 'string' && typeof then === 'string' ? now.startsWith(then) : (now ?? '') === (then ?? ''));
-    const text = (s: AparteSegment | undefined): unknown => (s as { content?: unknown } | undefined)?.content;
     return starts(ours.content, given.content)
-        && (given.segments ?? []).every((s, i) => ours.segments?.[i]?.id === s.id && starts(text(ours.segments[i]), text(s)));
+        && (given.segments ?? []).every((s, i) => ours.segments?.[i]?.id === s.id && starts(textOf(ours.segments[i]), textOf(s)));
+}
+/** The words of a message: a copy that has the same is no word of its owner's, whatever order its keys come in. */
+const wordsOf = (m: AparteMessage): string => JSON.stringify([m.content ?? '', (m.segments ?? []).map((s) => [s.id, textOf(s)])]);
+
+/**
+ * `message` without the parts nothing can read: a hole in the list, or a list that came back as an object (what PHP
+ * writes of one with a gap). The very object when all of them can be: a framework's list is compared by it.
+ */
+function readable(message: AparteMessage): AparteMessage {
+    const segments = message.segments as unknown;
+    if (segments === undefined || segments === null) return message;
+    const isPart = (part: unknown): boolean => part !== null && typeof part === 'object';
+    if (Array.isArray(segments) && segments.every(isPart)) return message;
+    console.error('[aparte] A message has parts nothing can read, and is taken without them:', message.id);
+    return { ...message, segments: Object.values(segments as object).filter(isPart) as AparteSegment[] };
 }
 
 /** A copy of a message, for a caller whose object must stay its own. */
@@ -630,30 +656,40 @@ export class ChatStore implements ChatWrites {
      *
      * Silent: that owner draws it. A list with nothing in common with the path is another
      * conversation, and nothing of this one stays.
+     *
+     * Decided message by message, here and nowhere else: a copy older than what this chat wrote takes nothing back,
+     * and any other is its owner's word. `true`: more was kept than the list says, and it is this store that is read.
      */
-    adopt(list: readonly AparteMessage[]): void {
+    adopt(list: readonly AparteMessage[]): boolean {
+        let refused = false;
         const path = this._repo.getMessages();
         const kept = new Set(list.map((m) => m.id));
         if (path.length === 0) this._givenHead = list.at(-1)?.id ?? null;
         if (path.length > 0 && !path.some((m) => kept.has(m.id))) this._repo.clear();
         let parentId: string | null = null;
-        for (const given of list) {
+        for (const one of list) {
+            const given = readable(one);
             const known = this._repo.getMessage(given.id);
             if (!known) {
                 this._repo.addOrUpdateMessage(parentId, isAwaitingReply(given) ? { ...given, isStreaming: true } : given);
             } else {
-                // Whether it streams is the tree's to say: a parent's copy may be a write behind.
-                const { isStreaming } = known.message;
+                // Whether it streams is the tree's to say: a parent's copy may be a write behind. Not once its
+                // owner says that it is over, in a chat where nothing writes.
+                const over = isTerminalStatus(given.status) && !given.isStreaming && !this.busy;
+                const isStreaming = over ? given.isStreaming : known.message.isStreaming;
                 let message = given;
-                if (this._written.has(given.id) && isBehind(given, known.message)) {
+                const written = this._written.has(given.id);
+                if (written && isBehind(given, known.message)) {
+                    refused = true;
                     // A copy of the reply as it stood while it was being written: what came since stays, with
                     // what the parent put on it. A parent that has more, or other words, is taken at its word.
                     message = { ...given, ...known.message, ...(given.metadata ? { metadata: given.metadata } : {}) };
-                } else {
+                } else if (written && wordsOf(given) !== wordsOf(known.message)) {
+                    // The same words back are not its own: an older copy may still come after this one.
                     this._written.delete(given.id);
                 }
                 if (message.isStreaming !== isStreaming) {
-                    message = { ...given };
+                    message = { ...message };
                     if (isStreaming === undefined) delete message.isStreaming;
                     else message.isStreaming = isStreaming;
                 }
@@ -670,6 +706,7 @@ export class ChatStore implements ChatWrites {
             this._written.delete(gone.id);
             this._repo.resetHead(gone.id);
         }
+        return refused;
     }
 
     clear(): void {

@@ -131,7 +131,7 @@
     untrack(() => {
       const ids = items.map((m) => m?.id);
       // `moved` first: what the chat reported as it left is on its way back, and asking would forget it.
-      if (moved || takeEcho(next, ids)) { lastProp = next; return; }
+      if (moved || takeEcho(next, ids) || host?.ofOneLeft(items)) { lastProp = next; return; }
       if (next === lastProp && sameIds(ids, internalMessages.map((m) => m.id))) return;
       lastProp = next;
       internalMessages = items;
