@@ -2,6 +2,7 @@
 import { expect, vi } from 'vitest';
 import { AparteClient, AparteConfig, AparteConversationController, AparteConversationManager, attachConfig } from '../../../index.js';
 import { conversationStatusOf, forgetConversationStatuses } from '../../conversation-status.js';
+import { byName } from '../../../__tests__/role-hooks.js';
 
 export const tick = (ms = 10): Promise<void> => new Promise((r) => setTimeout(r, ms));
 export const until = <T>(run: () => T): Promise<T> => vi.waitFor(run, { timeout: 2000, interval: 5 });
@@ -81,7 +82,7 @@ export async function page(options: PageOptions = {}) {
             seen: (): string[] => v.getMessages().map(brief),
             screen: (): string => [...el.querySelectorAll('aparte-chat-bubble')].map((b) => b.textContent!.replace(/\s+/g, ' ').trim()).join(' // '),
             panel: (): string => el.querySelector('[data-aparte-panel]')?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
-            press: (label: string): void => { const b = [...el.querySelectorAll('button')].find((x) => x.textContent!.trim() === label); if (!b) throw new Error('no button ' + label); b.click(); },
+            press: (label: string): void => byName(el, 'button', label).click(),
             stopShown: (): boolean => composer().getState().streaming as boolean,
         };
     };
