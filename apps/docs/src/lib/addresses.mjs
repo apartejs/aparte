@@ -87,3 +87,14 @@ export function moveLinks(markdown, where) {
 export function moveRoutes(prose, base) {
     return prose.replace(/(^|[\s(])(\/(?:[a-z0-9-]+\/)+)(?=[#.,;:)\s]|$)/g, (_all, before, path) => before + withBase(path, base));
 }
+
+/** A page that asks search engines not to list it. One that already does (a demo's frame, a moved page) is left alone. */
+export function hideFromSearch(html) {
+    const head = /<head(?:\s[^>]*)?>/i.exec(html);
+    if (!head) return html;
+    const start = head.index + head[0].length;
+    const end = html.indexOf('</head>', start);
+    const hidden = [...html.slice(start, end === -1 ? undefined : end).matchAll(/<meta\s[^>]*>/gi)]
+        .some(([meta]) => /\sname="robots"/i.test(meta) && /\scontent="[^"]*noindex/i.test(meta));
+    return hidden ? html : `${html.slice(0, start)}<meta name="robots" content="noindex, follow">${html.slice(start)}`;
+}

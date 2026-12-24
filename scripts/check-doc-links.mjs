@@ -11,19 +11,33 @@
  * A site built for a folder of its domain (`DOCS_BASE=/next/`) is checked with the same folder,
  * `--base /next/`: the links are the same ones, and nothing on a page may leave the folder. A
  * link that forgot it works all the same, on the site at the root, so nobody would report it.
+ * `--channel next` or `--channel archive` adds what a site that is not the stable one owes its
+ * readers: no page a search engine may list, and in the archive no command that would install
+ * another major than the one the page describes.
  */
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
-import { outsideBase } from '../apps/docs/src/lib/addresses.mjs';
+import { hideFromSearch, outsideBase } from '../apps/docs/src/lib/addresses.mjs';
+import { unpinnedInstalls } from '../apps/docs/src/lib/installs.mjs';
+import { readSite } from '../apps/docs/src/lib/site.mjs';
+import { publishable } from './publishable.mjs';
 
 const DIST = 'apps/docs/dist';
 
-const at = process.argv.indexOf('--base');
-const BASE = at === -1 ? '/' : process.argv[at + 1] ?? '';
-if (!/^\/(?:[\w.-]+\/)*$/.test(BASE)) {
-    console.error(`\n[doc-links] --base takes a folder with both its slashes, like /next/ (got ${BASE || 'nothing'}).\n`);
+/** The value after `--name`: `undefined` without the option, `nothing` (which no option accepts) without a value. */
+const option = (name) => {
+    const at = process.argv.indexOf(name);
+    return at === -1 ? undefined : process.argv[at + 1] || 'nothing';
+};
+let site;
+try {
+    // The build's own reading of the two settings, so neither can be spelled here in a way the build refuses.
+    site = readSite({ DOCS_BASE: option('--base'), DOCS_CHANNEL: option('--channel') });
+} catch (error) {
+    console.error(`\n[doc-links] ${error.message}\n`);
     process.exit(1);
 }
+const { base: BASE, channel: CHANNEL } = site;
 /** An address of the built site, as the route it is in `dist`: the folder is only in the links. */
 const fromBase = (href) => (href.startsWith(BASE) ? `/${href.slice(BASE.length)}` : href);
 
@@ -32,11 +46,11 @@ if (!existsSync(DIST)) {
     process.exit(1);
 }
 
-function* walk(dir) {
+function* walk(dir, wanted = /\.html$/) {
     for (const name of readdirSync(dir)) {
         const path = join(dir, name);
-        if (statSync(path).isDirectory()) yield* walk(path);
-        else if (path.endsWith('.html')) yield path;
+        if (statSync(path).isDirectory()) yield* walk(path, wanted);
+        else if (wanted.test(path)) yield path;
     }
 }
 
@@ -76,6 +90,37 @@ for (const file of pages) {
     for (const m of html.matchAll(/\sid="([^"]+)"/g)) ids.add(m[1]);
     for (const m of html.matchAll(/\sname="([^"]+)"/g)) ids.add(m[1]);
     idsByRoute.set(routeOf(file), ids);
+}
+
+if (CHANNEL !== 'stable') {
+    const problems = [];
+    for (const file of pages) {
+        const html = readFileSync(file, 'utf8');
+        if (hideFromSearch(html) !== html) problems.push(`${relative(DIST, file)} lets a search engine list it`);
+        if (/<script[^>]*\sdata-website-id=/.test(html)) problems.push(`${relative(DIST, file)} counts its visits with the stable site's`);
+    }
+    for (const name of readdirSync(DIST)) if (/^sitemap.*\.xml$/.test(name)) problems.push(`${name} lists pages that ask not to be listed`);
+    if (CHANNEL === 'archive') {
+        const packages = publishable('.');
+        const text = (html) => html
+            .replace(/<(script|style)\b[\s\S]*?<\/\1>|<[^>]*>/g, '')
+            .replace(/&quot;|&#34;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+        let read = 0;
+        // The changelog says what a release brought, in its own words: history, not a command to copy.
+        for (const file of [...pages, ...walk(DIST, /\.(?:md|txt)$/)].filter((f) => !relative(DIST, f).startsWith('changelog'))) {
+            const body = readFileSync(file, 'utf8');
+            const page = file.endsWith('.html') ? text(body) : body;
+            read += (page.match(/@aparte\/core@\d/g) ?? []).length;
+            for (const command of unpinnedInstalls(page, packages)) problems.push(`${relative(DIST, file)} → ${command.trim()}`);
+        }
+        if (read < 20) problems.push(`only ${read} numbered installs of @aparte/core found: this pass is reading nothing`);
+    }
+    if (problems.length) {
+        console.error(`\n[doc-links] ${problems.length} thing(s) a site on the "${CHANNEL}" channel must not carry:\n`);
+        for (const p of [...new Set(problems)].slice(0, 40)) console.error(`  ${p}`);
+        console.error('');
+        process.exit(1);
+    }
 }
 
 /*

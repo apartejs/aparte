@@ -12,17 +12,19 @@ import { catalogueSidebar } from './scripts/lib/catalogue.mjs';
 import { guideGroups } from './scripts/lib/guides.mjs';
 import { CHANGELOG_COMPARE } from './src/lib/changelog-compare.mjs';
 import { HOME, moveRoutes, withoutBase } from './src/lib/addresses.mjs';
+import { installPlugins } from './src/lib/installs.mjs';
 import { aparteCodeBlock, rehypeAparteAsides } from './src/lib/markdown.mjs';
-import { readSite } from './src/lib/site.mjs';
+import { THIS_BUILD } from './src/lib/site.mjs';
 import { LLMS_SETS } from './src/data/llms-sets.mjs';
 import { llmsPageIndex } from './scripts/lib/llms-pages.mjs';
 
 /** Page path → the day its source last changed, kept by scripts/gen-lastmod.mjs and the pre-commit hook. */
 const LASTMOD = JSON.parse(readFileSync(new URL('./src/data/lastmod.json', import.meta.url), 'utf8'));
 
-// Where this build is served: the root of apartejs.dev unless DOCS_BASE or DOCS_SITE say otherwise.
-const { site: SITE, base: BASE } = readSite(process.env);
-const AT_HOME = SITE === HOME && BASE === '/';
+// What this build is: the stable site at the root of apartejs.dev unless the environment says otherwise.
+const { site: SITE, base: BASE, channel: CHANNEL } = THIS_BUILD;
+const STABLE = CHANNEL === 'stable';
+const AT_HOME = SITE === HOME && BASE === '/' && STABLE;
 
 /** Installed only for a build that is not the site itself: see src/lib/folder-middleware.mjs. */
 const servedElsewhere = {
@@ -104,7 +106,7 @@ export default defineConfig({
   // favour of naming the processor: the pipeline is now an object you build, not a set of
   // loose keys Astro assembles. Warned only at build time, not by `astro check`.
   markdown: {
-    processor: unified({ rehypePlugins: [rehypeExternalLinksInOwnTab, rehypeAparteAsides] }),
+    processor: unified({ rehypePlugins: [rehypeExternalLinksInOwnTab, rehypeAparteAsides, ...installPlugins] }),
     // Code blocks come out as the code segment's own markup (src/lib/markdown.mjs), coloured at
     // build time for both themes: `defaultColor: false` writes `--shiki-light`/`--shiki-dark`
     // on every token and the site's CSS picks one per theme.
@@ -120,8 +122,8 @@ export default defineConfig({
   // `HOME` (src/lib/addresses.mjs) is the string to change if the docs move to another domain.
   site: SITE,
   base: BASE,
-  // The content a build has rendered is kept between builds: not the same one for each address.
-  ...(AT_HOME ? {} : { cacheDir: `./node_modules/.astro/${new URL(SITE).host}${BASE}` }),
+  // The content a build has rendered is kept between builds: not the same one for each address, nor for the archive.
+  ...(AT_HOME ? {} : { cacheDir: `./node_modules/.astro/${CHANNEL}/${new URL(SITE).host}${BASE}` }),
   // Moved pages are NOT Astro `redirects`: those emit a meta refresh to a fixed URL and drop
   // the `#anchor` published links carry. Each old address gets its own page instead —
   // src/data/redirects.mjs (the map) and src/pages/[...moved].astro (the page).
@@ -138,8 +140,11 @@ export default defineConfig({
      * far less. A moved page is `noindex` too. Listing a noindex URL in a sitemap is a
      * contradiction a crawler reports back: 227 URLs were submitted, 59 of them asking
      * not to be indexed.
+     *
+     * A site that is not the stable one is `noindex` whole: no list at all, and the empty
+     * integration is what keeps Starlight from adding its own.
      */
-    sitemap({
+    !STABLE ? { name: '@astrojs/sitemap', hooks: {} } : sitemap({
       filter: (page) => {
         const path = withoutBase(new URL(page).pathname, BASE);
         return !PREVIEW_FRAME.test(path) && !CHANGELOG_COMPARE.test(path) && !(path in REDIRECTS);

@@ -41,7 +41,8 @@
         "{workspaceRoot}/package.json",
         "{workspaceRoot}/CHANGELOG.md",
         { "env": "DOCS_BASE" },
-        { "env": "DOCS_SITE" }
+        { "env": "DOCS_SITE" },
+        { "env": "DOCS_CHANNEL" }
       ]
     }
   }

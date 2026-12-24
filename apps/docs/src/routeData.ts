@@ -15,6 +15,7 @@ import { getCollection } from 'astro:content';
 import { withoutBase } from './lib/base';
 import { CHANGELOG_COMPARE } from './lib/changelog-compare.mjs';
 import { pageLabel } from './lib/since';
+import { THIS_BUILD } from './lib/site.mjs';
 
 /** The ids that have a markdown twin: the same filter as the twins' own `getStaticPaths`. */
 let twins: Promise<Set<string>> | undefined;
@@ -45,6 +46,8 @@ export const onRequest = defineRouteMiddleware(async (context) => {
     const route = context.locals.starlightRoute;
     const path = withoutBase(context.url.pathname);
     route.head.push({ tag: 'link', attrs: { rel: 'describedby', href: '/llms.txt' } });
+    // Starlight names a sitemap on every page; only the stable site has one (astro.config.mjs).
+    if (THIS_BUILD.channel !== 'stable') route.head = route.head.filter((tag) => tag.attrs?.['rel'] !== 'sitemap');
     badge(route.sidebar, await pageBadges());
     if (await hasTwin(route.entry.id)) {
         route.head.push({ tag: 'link', attrs: { rel: 'alternate', type: 'text/markdown', href: `/${route.entry.id}/index.md` } });

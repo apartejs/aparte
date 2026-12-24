@@ -16,6 +16,14 @@
  * instance means editing both files, and the symptom of editing only this one is
  * silent — it shows in the visitor's console and nowhere else.
  */
+import { THIS_BUILD } from '../lib/site.mjs';
+
+/**
+ * Whether this build counts its visits: the stable site, built. `astro dev` never files a visit
+ * from localhost, and the next version's docs or an archive's would mix with the site's own numbers.
+ */
+export const COUNTED = import.meta.env.PROD && THIS_BUILD.channel === 'stable';
+
 export const UMAMI_SRC = 'https://analytics.paulrichez.fr/script.js';
 
 /** The `apartejs.dev` website in Umami. Public: it ships in the page. */

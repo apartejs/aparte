@@ -5,6 +5,7 @@ const TITLER = bundled('@aparte/titler-latin');
 import { readFileSync, readdirSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import Landing from '../layouts/Landing.astro';
+import { INSTALL } from '../lib/facts';
 
 /*
  * The roadmap.
@@ -265,7 +266,7 @@ const ROADMAP_IMAGE_ALT =
               exports of each package&#8217;s main entry, locale keys and CSS token names &#8212; was
               <a href="/reference/stability/">frozen</a>, and a name left only after a notice
               release. The alpha broke cleanly; the beta warned. Since 1.0.0 a bare
-              <code>npm i @aparte/core</code> installs the stable line, and the <code>beta</code>
+              <code>{INSTALL}</code> installs the stable line, and the <code>beta</code>
               tag follows it.
             </p>
             <p class="st-sub">The barrier, item by item</p>
