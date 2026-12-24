@@ -30,10 +30,11 @@ const step = (name) => console.log(`\n[native] ${name}`);
 
 /**
  * What the chat may add to the app, in bytes of compressed Hermes bytecode, on Android. It rises in a
- * commit of its own. Metro takes a module whole: of the 261,000 measured on 24 December 2026, 204,000
- * are `@aparte/core/logic` and the engine, 29,000 the two providers of the example, the rest the screen.
+ * commit of its own. Metro takes a module whole: of the 272,000 measured on 24 December 2026, some
+ * 212,000 are `@aparte/core/logic` and the engine, 29,000 the two providers of the example, the rest the
+ * screen.
  */
-const CEILING = 266_240;
+const CEILING = 276_480;
 /** What the app installs of aparté: the example's packages, and the engine core stands on. */
 const PACKAGES = {
     'core': 'packages/core', 'engine': 'packages/engine', 'react-native': 'packages/wrappers/react-native',
