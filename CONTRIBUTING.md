@@ -70,7 +70,7 @@ suite: the checks that read only the source (MDX parsing included), then lint an
 typecheck, then the build (every package and the docs site) and the checks that read what it
 made, then the coverage run. One step fixes rather than fails locally, and fails in CI: a
 coverage floor more than three points under its measurement is raised in
-`vitest.config.ts` (commit it). And every package build records the source it was built
+`vitest.config.ts` (commit it; on the way to `next`, CI only says so). And every package build records the source it was built
 from, so `check:dist-freshness` compares against that record, whichever command ran the
 build.
 
