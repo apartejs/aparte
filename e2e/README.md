@@ -67,8 +67,8 @@ Not in the suite, nor in CI. All read the built packages, headless, each in unde
 it. It exports it for Android and iOS, plays its chat from each bundle in Node, with the globals a phone
 has and no other, and weighs what aparté adds.
 
-What it does not prove: nothing runs on a phone, nor in Hermes, nor through the real `expo/fetch`. The
-keyboard, scrolling by hand, VoiceOver and TalkBack are looked at on a device.
+What it does not prove: nothing runs on a phone, nor in Hermes, nor through the real `expo/fetch`, and
+React Native without Expo is not supported. The keyboard, scrolling by hand, VoiceOver and TalkBack are looked at on a device.
 
 ## Angular runs twice
 

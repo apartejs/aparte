@@ -481,7 +481,8 @@ jobs:
       - name: Native chat tests
         run: pnpm test:native
 
-      - name: A whole turn in an Expo app
+      - name: A whole turn in an Expo app, Android and iOS
+        if: needs.scope.outputs.source == 'true'
         run: node e2e/native/run.mjs
 
   # The unit suite in three shards; each writes a blob report with its coverage, and
@@ -761,7 +762,7 @@ jobs:
   # expires, the publish step says so; update the secret and re-run the failed jobs.
   # CONTEXT7_API_KEY is optional: without it, the release skips the Context7 refresh and says so.
   release-check:
-    needs: [ci, node-floor, scope, e2e, e2e-ssr]
+    needs: [ci, node-floor, scope, e2e, e2e-ssr, native]
     # `always()` so a tree already judged on its pull request — every job above skipped —
     # still reaches the release; a failed or cancelled one still stops it.
     if: >-
