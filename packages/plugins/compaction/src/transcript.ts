@@ -110,9 +110,10 @@ export function transcriptForSummary(message: AparteMessage): string {
             const input = clip(safeJson(call.input), 300);
             // What a call had written when it was cut is not what it returned: said as such, and by its end.
             const ended = segment.status === 'resolved' || segment.status === 'failed' || segment.status === 'rejected';
-            const outcome = segment.result === undefined ? `(${segment.status})`
-                : ended ? `→ ${clip(segment.result, 600)}`
-                : `(${segment.status} while it ran, it may have acted; it had written: …${segment.result.slice(-300)})`;
+            const wrote = segment.result ? `; it had written: …${segment.result.slice(-300)}` : '';
+            const acted = segment.mayHaveRun || segment.abortCause === 'page' || Boolean(segment.result);
+            const outcome = ended && segment.result !== undefined ? `→ ${clip(segment.result, 600)}`
+                : `(${segment.status}${!ended && acted ? ` while it ran, it may have acted${wrote}` : ''})`;
             lines.push(`[tool ${call.name}] ${input} ${outcome}`);
         } else if (segment.type === 'error') {
             const content = (segment as { content?: string }).content;
