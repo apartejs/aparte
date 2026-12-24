@@ -15,13 +15,15 @@ import {
     AparteConversationController,
     type AparteChatBinding,
 } from '../conversations/conversation-controller.js';
-import type { AparteConfig } from '../config/aparte-config.js';
-import { resolveConfig, attachConfig, detachConfig } from '../config/config-context.js';
+import { AparteConfig } from '../config/aparte-config.js';
+import { resolveConfig, attachConfig, configOn, detachConfig } from '../config/config-context.js';
 import { cssEscape } from '../utils/css-escape.js';
 import { KeptBubble } from '../utils/kept-bubble.js';
 import { isAwaitingReply } from '../utils/is-awaiting-reply.js';
 import { chatIdOf, dispatchChatEvent } from '../interop/chat-events.js';
 import { givenSession } from '../client/chat-parts.js';
+import { attachSession } from '../client/attach-session.js';
+import type { AparteChatSession } from '../types/session.js';
 import { dispatchLifecycleEvent } from '../client/lifecycle-events.js';
 import { gateGlide } from '../components/chat/glide-gate.js';
 import { CheckpointStateWatcher } from '../context/checkpoint-state.js';
@@ -131,6 +133,8 @@ export interface AparteChatHostOptions {
      * coexist on one page. Omit to keep the global-config behaviour.
      */
     config?: AparteConfig;
+    /** The session this chat shows from the start: see {@link AparteChatHost.setSession}. */
+    session?: AparteChatSession | undefined;
 }
 
 /**
@@ -262,10 +266,11 @@ export class AparteChatHost {
         giveStore(this.binding.viewport, store);
         this._projected = this.binding.getMessages();
         this._draw(store);
+        if (this._gone) return;
         // A token stream that went on here is this host's to stop again.
         this._streamAbort = tokenStreams.get(store);
         // An empty one is about to be filled, or cleared, by whoever gave it: one list for the framework, not
-        // two. One that went on out of sight is news to a parent that holds the list, and so is an empty session.
+        // two. One that went on out of sight, or a session of the app's, an empty one too, is news to a parent that holds the list.
         if (store.headId !== null || givenSession(this.binding.host)) this._report(this._project());
     }
 
@@ -341,6 +346,8 @@ export class AparteChatHost {
         // `centerWhenEmpty` slides only once a person is in the page (see glide-gate.ts).
         this._teardown.push(gateGlide(host));
         this._installViewportListeners();
+        // Before the controller, which would open a conversation in a chat that shows a session.
+        this._attach();
         this._createController(host);
 
         return () => this.unbind();
@@ -359,6 +366,11 @@ export class AparteChatHost {
         // Nothing shows this reply any more, nor saves its end: what came is saved, by the line above. One
         // of a session the app gave goes on: it is the app's.
         if (!givenSession(this.binding.host)) store.stop('page');
+        // It empties the chat, and the parent's list is not the chat's to empty any more.
+        this._gone = true;
+        this._detach?.();
+        this._detach = undefined;
+        this._gone = false;
         this._controller = undefined;
         if (this.options.config) detachConfig(this.binding.host);
     }
@@ -434,10 +446,52 @@ export class AparteChatHost {
     private _applyConfig(config: AparteConfig | undefined): void {
         if (config === this.options.config) return;
         this.options.config = config;
-        if (!this._bound) return;
-        if (config) attachConfig(this.binding.host, config);
-        else detachConfig(this.binding.host);
+        // A session of the app's brings its own to draw with: this one is for the chat it leaves behind.
+        if (!this._bound || this.options.session?.config instanceof AparteConfig) return;
+        this._followConfig();
         this._controller?.followConfig();
+    }
+
+    private _followConfig(): void {
+        const { host } = this.binding, { config } = this.options;
+        if (configOn(host) === config) return;
+        if (config) attachConfig(host, config);
+        else detachConfig(host);
+    }
+
+    // ── session ────────────────────────────────────────────────────────────
+
+    private _detach: (() => void) | undefined;
+    /** Being unbound: what leaves the chat is told to nobody. */
+    private _gone = false;
+
+    /**
+     * Show `session` in this chat (`attachSession`), in place of the one before; `undefined`: none of the
+     * app's any more. A wrapper hands on its `session` prop, the first value in the options and each new
+     * one here. The session says what the chat holds and where it is kept: a `conversationId` and a first
+     * list given beside it are not applied, and the developer is told.
+     */
+    setSession(session: AparteChatSession | undefined): void {
+        if (session === this.options.session) return;
+        this.options.session = session;
+        if (!this._bound) return;
+        // A parent that changes both in one render: its list is not written in the session that is left.
+        this._projected = this.binding.getMessages();
+        this._detach?.();
+        this._detach = undefined;
+        this._followConfig();
+        this._attach();
+    }
+
+    private _attach(): void {
+        const { session } = this.options;
+        if (!session) return;
+        const list = this.binding.getMessages();
+        // The parent's own, and not what this chat drew before, or this session in a mount before this one.
+        const theirs = list !== this._projected && list.some((message) => !session.getMessage(message.id));
+        const beside = [...(this._conversationId !== null ? ['conversationId'] : []), ...(theirs ? ['messages'] : [])];
+        if (beside.length > 0) console.warn(`[aparte] This chat shows a session, and does not read what is given beside it: ${beside.join(', ')}. The session holds the messages; give it a conversation with linkConversation().`);
+        this._detach = attachSession(this.binding.host, session);
     }
 
     // ── conversation ───────────────────────────────────────────────────────
@@ -600,6 +654,8 @@ export class AparteChatHost {
         if (list === this._projected) return;
         this._projected = list;
         this._store.adopt(list);
+        // The app wrote it: its last reply may have a call that waits, or no longer.
+        this._vp()?.setTranscriptBusy?.(this._streamingId !== null);
     }
 
     /** Hand the path to the framework. */
@@ -619,7 +675,7 @@ export class AparteChatHost {
 
     /** What a change of the store does to the framework: its list, and what it is told. */
     private _onChange(change: ChatStoreChange): void {
-        if (this._loading) return;
+        if (this._loading || this._gone) return;
         switch (change.type) {
             case 'path':
                 // The viewport says it with the siblings (`aparte-path-changed`).

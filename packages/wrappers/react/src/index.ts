@@ -19,6 +19,8 @@ export { useAparteEvent } from './hooks/useAparteEvent.js';
 
 // Annex: client lifecycle, reactive conversation manager, universal proxy.
 export { useAparteClient } from './hooks/useAparteClient.js';
+export { useChatSession, useSessionSnapshot, useChatMessage } from './hooks/useChatSession.js';
+export type { UseChatSessionOptions } from './hooks/useChatSession.js';
 export type { UseAparteClient } from './hooks/useAparteClient.js';
 export { useConversationManager } from './hooks/useConversationManager.js';
 export type { UseConversationManager } from './hooks/useConversationManager.js';

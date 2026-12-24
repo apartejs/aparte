@@ -1,4 +1,5 @@
 import type { Element } from './dom.js';
+import type { AparteChatSession } from './session.js';
 
 /**
  * Why a compactor was asked.
@@ -14,6 +15,8 @@ export type AparteCompactorReason = 'manual' | 'retry' | 'overflow' | 'auto';
 export interface AparteCompactorRequest {
     /** The chat's element. Passed, not only its id: a chat inside a shadow root is not found by id. */
     target: Element | null;
+    /** The chat's session, when the app holds one. It stays this conversation's when the chat shows another. */
+    session?: AparteChatSession;
     /** The chat's id, when it has one. */
     targetId?: string;
     /** Compact even when the policy would not (below the threshold, after repeated failures). */
@@ -82,6 +85,7 @@ export interface AparteCompactor {
      */
     beforeSend?(request: {
         target: Element | null;
+        session?: AparteChatSession;
         targetId?: string;
         /** The turn being prepared: its user message and reply placeholder. */
         exclude: string[];
@@ -95,7 +99,7 @@ export interface AparteCompactor {
      * would free, or `null` when there is nothing to do. The gauge offers "Compact now" only
      * when this returns something.
      */
-    preview?(request: { target: Element | null; targetId?: string }): { messages: number; tokens: number } | null;
+    preview?(request: { target: Element | null; session?: AparteChatSession; targetId?: string }): { messages: number; tokens: number } | null;
 }
 
 /**

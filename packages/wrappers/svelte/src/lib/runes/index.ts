@@ -13,6 +13,8 @@ export type { AparteUiProps, AparteUiHandle } from '../types.js';
 export type { AparteChatProps } from './types.js';
 export type { AparteChatImperativeApi } from '@aparte/core';
 export { createAparteClient } from '../stores/aparteClient.js';
+export { createAparteSession, sessionMessage, sessionSnapshot } from './chat-session.svelte.js';
+export type { AparteSessionSetup } from './chat-session.svelte.js';
 export type {
     AparteMessage,
     AparteSendEventDetail,

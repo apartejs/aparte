@@ -12,7 +12,7 @@ import React, {
 } from 'react';
 import { afterReactRender } from '../internal/after-render.js';
 import { useOutlet } from '../internal/outlet.js';
-import { AparteChatHost, aparteGlobalConfig, authorTypeOf, isAwaitingReply, releaseDeferredHydration, type AparteChatHostBinding, type AparteConfig, type AparteChatImperativeApi, type AparteComposer, type AparteTypeToFocus } from '@aparte/core';
+import { AparteChatHost, aparteGlobalConfig, authorTypeOf, isAwaitingReply, releaseDeferredHydration, type AparteChatHostBinding, type AparteConfig, type AparteChatSession, type AparteChatImperativeApi, type AparteComposer, type AparteTypeToFocus } from '@aparte/core';
 import type { AparteMessage } from '../types.js';
 import { APARTE_CHAT_EVENT_BINDINGS, type AparteChatEventProps } from '../generated/chat-events.js';
 
@@ -186,6 +186,13 @@ export interface AparteChatProps extends AparteChatEventProps {
      * messages kept.
      */
     config?: AparteConfig;
+    /**
+     * The session this chat shows, from `useChatSession`, or one the app made and
+     * keeps. It answers in place of an `AparteClient`, and holds the messages and the conversation: a
+     * `conversationId` and a first list given beside it are not read. Another one given here takes its
+     * place, and the one before goes on, unseen.
+     */
+    session?: AparteChatSession;
 }
 
 /**
@@ -230,6 +237,7 @@ export const AparteChat = /* @__PURE__ */ Object.assign(/* @__PURE__ */ forwardR
         aboveComposer,
         toolbar,
         config,
+        session,
         onMessagesChange,
         onMessageAppended,
         onTypingChange,
@@ -316,6 +324,7 @@ export const AparteChat = /* @__PURE__ */ Object.assign(/* @__PURE__ */ forwardR
             conversationId: conversationId ?? null,
             onConversationCreated: (id) => cbRef.current.onConversationCreated?.(id),
             config,
+            session,
         });
         hostRef.current = h;
         const teardown = h.bind();
@@ -327,6 +336,8 @@ export const AparteChat = /* @__PURE__ */ Object.assign(/* @__PURE__ */ forwardR
     // A new `config`: the host moves the chat to it once the turn in flight has ended. On mount
     // it is the one the host was created with, which changes nothing.
     useEffect(() => { hostRef.current?.setConfig(config); }, [config]);
+    // And the session, the same way.
+    useEffect(() => { hostRef.current?.setSession(session); }, [session]);
 
     // Conversation id changes (the initial value is loaded by the host on bind). The host opens
     // it, unless it is the conversation the chat already shows or is creating — the id handed

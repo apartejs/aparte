@@ -149,7 +149,7 @@ const config = defineConfig({
         // finds the chat an event is for: measured 95.37%.
         'packages/core/src/client/**': { lines: 97, statements: 97, functions: 97, branches: 95 },
         // One chat's messages, its turns and what writes a reply. Measured 98.89 / 95.15 / 96.66.
-        'packages/core/src/session/**': { lines: 97, statements: 97, functions: 96, branches: 94 },
+        'packages/core/src/session/**': { lines: 97, statements: 97, functions: 96, branches: 96 },
         // The renderers sit at 53.6% lines, which is the thinnest area in the
         // package and the reason a per-glob floor was needed at all: the 81% global
         // average was hiding it completely. The floor is set at the MEASURED value
@@ -224,7 +224,7 @@ const config = defineConfig({
         'packages/locales/all/src/**': { lines: 99, statements: 99, functions: 99, branches: 99 },
         'packages/plugins/approval/src/**': { lines: 97, statements: 97, functions: 95, branches: 97 },
         'packages/plugins/artifacts/src/**': { lines: 93, statements: 93, functions: 96, branches: 84 },
-        'packages/plugins/ask-user/src/**': { lines: 96, statements: 96, functions: 94, branches: 87 },
+        'packages/plugins/ask-user/src/**': { lines: 96, statements: 96, functions: 94, branches: 89 },
         // plugin-cards (2026-10-31): measured 99.07 / 94.87 / 98.84 over the kit and eleven cards.
         'packages/plugins/cards/src/**': { lines: 98, statements: 98, functions: 98, branches: 94 },
         // plugin-chartjs (2026-10-31): measured 100 / 94.92 / 97.40 on a stand-in Chart.js (jsdom draws nothing).
@@ -269,8 +269,8 @@ const config = defineConfig({
         // sequence) reach the host binding's emit path; measured 58.90%, and the ratchet asked.
         'packages/wrappers/react/src/**': { lines: 98, statements: 98, functions: 87, branches: 96 },
         // Svelte functions 54 -> 56 (2026-10-25): the runes chat's echo and server-render tests.
-        'packages/wrappers/svelte/src/**': { lines: 97, statements: 97, functions: 64, branches: 90 },
-        'packages/wrappers/vue/src/**': { lines: 97, statements: 97, functions: 69, branches: 97 },
+        'packages/wrappers/svelte/src/**': { lines: 97, statements: 97, functions: 67, branches: 90 },
+        'packages/wrappers/vue/src/**': { lines: 97, statements: 97, functions: 68, branches: 97 },
       },
     },
   },

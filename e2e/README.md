@@ -59,6 +59,14 @@ Not in the suite, nor in CI. All read the built packages, headless, each in unde
 - `node e2e/perf/long-thread.mjs <dist of core, before>`, after a change to what a streamed chunk
   does: a reply of 2,000 chunks at the end of 500 messages, before and after.
 
+## On a phone
+
+`node e2e/native/run.mjs`, after `pnpm build`: an Expo app of its own, outside the workspace, with aparté's
+packages packed and unpacked in it as npm would. It type-checks, exports for iOS and Android, then plays a
+whole turn on each platform's bundle: a tool waits for a yes, the app is killed and opened again, the tool
+runs once. CI runs it (job `native`). It is not a phone and not Hermes, and React Native without Expo is
+not supported.
+
 ## Angular runs twice
 
 `angular` (21) and `angular22` are one app over the same sources, and get the same specs; so are

@@ -34,6 +34,7 @@
     style,
     conversationId = null,
     config,
+    session,
     emptyState,
     aboveComposer,
     composer,
@@ -143,6 +144,11 @@
     const next = config;
     untrack(() => host?.setConfig(next));
   });
+  // And the session, the same way.
+  $effect(() => {
+    const next = session;
+    untrack(() => host?.setSession(next));
+  });
   // The two labels follow the config's language, the new one's after a change.
   $effect(() => {
     const source = config ?? aparteGlobalConfig;
@@ -234,6 +240,7 @@
       conversationId: conversationId ?? null,
       onConversationCreated: (createdId) => { onconversationCreated?.(createdId); },
       config,
+      session,
     });
     const unbind = host.bind();
     host.syncBubbles();

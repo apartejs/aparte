@@ -5,7 +5,7 @@
 import { AparteConfig, aparteGlobalConfig } from '../config/aparte-config.js';
 import { attachConfig, configOn, detachConfig, resolveConfig } from '../config/config-context.js';
 import { chatIdOf } from '../interop/chat-events.js';
-import { internalsOf } from '../session/create-chat-session.js';
+import { internalsOf } from '../session/session-internals.js';
 import { showFreshStore, showStore } from '../session/show-store.js';
 import type { AparteAbortEventDetail, AparteContinueEventDetail, AparteEditEventDetail, AparteRetryEventDetail, AparteSendEventDetail } from '../types/events.js';
 import type { AparteChatSession, AparteUnsubscribe } from '../types/session.js';
@@ -69,6 +69,7 @@ export function attachSession(root: Element, session: AparteChatSession): Aparte
     sit(pagePorts({ at: (chat.viewport ?? chat.querySelector('aparte-chat-viewport') ?? chat) as HTMLElement, away: null }, words(), {
         turnDone: () => { /* the model's window is the client's to read */ },
         runsElsewhere: () => false,
+        session: () => session,
         // The composer sends what waits its turn, through the page's own events; the session does where there is none.
     }), () => composer() === null);
     store.waits.later = false;

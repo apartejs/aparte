@@ -9,8 +9,9 @@
  */
 import {
     aparteGlobalConfig, dispatchChatEvent, type AparteApprovalModeChangeEventDetail, type AparteCollectCommandsEventDetail,
-    type AparteConfig, type AparteApprovalPolicy,
+    type AparteApprovalPolicy,
 } from '@aparte/core';
+import type { AparteLogicConfig } from '@aparte/core/logic';
 import type { AparteApprovalMode } from './aparte-approval-mode.js';
 import {
     APPROVAL_MODES, APPROVAL_MODE_LABELS, createApprovalPolicy, classifyTool,
@@ -63,13 +64,13 @@ export interface ApprovalController {
     dispose(): void;
 }
 
-const controllers = new WeakMap<AparteConfig, ApprovalController>();
+const controllers = new WeakMap<AparteLogicConfig, ApprovalController>();
 // The policy each controller installed, so a controller whose policy is gone — a
 // `config.reset()`, a `setApprovalPolicy(null)` from elsewhere — reads as no setup
 // rather than as a switch wired to nothing.
-const installed = new WeakMap<AparteConfig, AparteApprovalPolicy>();
+const installed = new WeakMap<AparteLogicConfig, AparteApprovalPolicy>();
 /** Whether the policy on `config` is still the one this module installed there. */
-const isInstalled = (config: AparteConfig): boolean =>
+const isInstalled = (config: AparteLogicConfig): boolean =>
     config.getApprovalPolicy() === installed.get(config);
 
 /**
@@ -93,7 +94,7 @@ const isInstalled = (config: AparteConfig): boolean =>
  * approval.setMode('plan');   // or drop <aparte-approval-mode> in the composer's toolbar
  * ```
  */
-export function setupApproval(options: ApprovalSetupOptions, config: AparteConfig = aparteGlobalConfig): ApprovalController {
+export function setupApproval(options: ApprovalSetupOptions, config: AparteLogicConfig = aparteGlobalConfig): ApprovalController {
     controllers.get(config)?.dispose();
 
     let mode: ApprovalMode = options.mode ?? 'ask';
@@ -175,7 +176,7 @@ export function setupApproval(options: ApprovalSetupOptions, config: AparteConfi
  * `setApprovalPolicy(null)`): a switch must not look wired to a policy that is gone.
  * What a `<aparte-approval-mode>` element resolves through the config it sits in.
  */
-export function getApprovalController(config: AparteConfig = aparteGlobalConfig): ApprovalController | undefined {
+export function getApprovalController(config: AparteLogicConfig = aparteGlobalConfig): ApprovalController | undefined {
     const controller = controllers.get(config);
     if (!controller) return undefined;
     return isInstalled(config) ? controller : undefined;

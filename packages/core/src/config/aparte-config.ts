@@ -46,6 +46,7 @@ import { AparteElicitationAbortError } from '../elicitation/types.js';
 import { escapeHtml } from '../utils/escape.js';
 import { hasPageEvents } from '../utils/page-events.js';
 import { configNear } from './config-slot.js';
+import type { AparteChatSession } from '../types/session.js';
 import { waitsOf } from '../session/chat-waits.js';
 import { chatBoundaryOf, chatStoreNear } from '../utils/chat-boundary.js';
 import { ToolTable } from './tool-table.js';
@@ -286,6 +287,8 @@ export interface AparteRunEventContext {
     messageId: string;
     /** What the reply is drawn on: the chat's element, or the target an app drives itself. */
     target: StreamAdapterTarget;
+    /** The chat's session, when the app holds one. It stays this conversation's when the chat shows another. */
+    session?: AparteChatSession;
     /** The id of the chat, when the adapter was given one. */
     targetId?: string;
     /** The chat's config: the one its element resolves, else the adapter's. */
@@ -1733,7 +1736,7 @@ export class AparteConfig extends AparteLogicConfig {
      */
     override requestUserInput(request: AparteElicitationRequest): Promise<AparteElicitationResult> {
         // On the list of what its chat waits for, where a panel, an app's inbox or a script answers it.
-        const waits = waitsOf(request.signal) ?? chatStoreNear(request.target)?.waits;
+        const waits = waitsOf(request) ?? chatStoreNear(request.target)?.waits;
         if (!waits) return this.askNear(request);
         // A chat nobody answers for yet (an app's own loop, no client), or one that draws with another
         // config: the request goes to the presenter of the config it was asked on.
