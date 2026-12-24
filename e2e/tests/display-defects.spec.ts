@@ -63,6 +63,21 @@ test('the composer wears the focus colour set for it', async ({ page }) => {
     await expect(page.locator('.aparte-composer-shell').first()).toHaveCSS('border-top-color', RED);
 });
 
+test('code in a block reads in the code typeface, the text inside the <code> included', async ({ page }) => {
+    // The browser sets its own “monospace” on the <code> of a <pre>: Courier New on Windows,
+    // whatever face the block asked for, in a code segment and in a tool's input alike.
+    await reply(page, [
+        { id: 's1', type: 'code', language: 'text', content: 'const a = 1;' },
+        { id: 's2', type: 'text', content: 'A fence:\n\n```\nconst b = 2;\n```' },
+        { id: 's3', type: 'tool_call', status: 'resolved', collapsed: false, toolCall: { id: 't1', name: 'read_file', input: { path: 'a.ts' } }, result: '{"lines":2}' },
+    ]);
+    const bubble = page.locator('aparte-chat-bubble[data-role="assistant"]');
+    await bubble.evaluate((el) => (el as HTMLElement).style.setProperty('--aparte-code-font-family', 'Georgia'));
+    const faces = await bubble.locator('pre, pre code').evaluateAll((all) => all.map((el) => getComputedStyle(el).fontFamily));
+    expect(faces.length).toBeGreaterThan(3);
+    expect(new Set(faces)).toEqual(new Set(['Georgia']));
+});
+
 test.describe('on a phone', () => {
     test.use({ hasTouch: true, isMobile: true, viewport: { width: 375, height: 812 } });
 

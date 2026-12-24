@@ -232,14 +232,23 @@
    `scrollWidth` was a CONSTANT 963px at chat widths 1500, 800, 600, 512 and 380, against
    client widths 776 / 724 / 524 / 460 / 328. It overflowed even at 1500.
 
-   Only the two wrapping declarations are shared, not the surface: the padding and the
+   The wrapping and the typeface are shared, not the surface: the padding and the
    background below are the code CARD's, and a markdown block has no card. Giving it one
    is a look decision, not this fix. */
 .aparte-content pre,
 .aparte-segment-content pre,
 .aparte-thinking-content pre {
+  font-family: var(--aparte-code-font-family);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+/* The <code> inside a block takes the block's font. The browser gives every <code> its own
+   `monospace` (Courier New on Windows), so the face the <pre> asked for reached the box and
+   never the letters. Without weight (`:where()`): it only has the browser's rule to beat, and
+   a rule of the app's, or of a highlighter's theme, still wins. */
+:where(aparte-chat-bubble, aparte-elicitation, .aparte-elic-panel, .aparte-segment, .aparte-code-content-wrapper) pre code {
+  font: inherit;
 }
 
 .aparte-code-content-wrapper pre {
