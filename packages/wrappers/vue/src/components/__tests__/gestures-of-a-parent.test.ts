@@ -4,7 +4,7 @@ import { mount } from '@vue/test-utils';
 import { defineComponent, h, nextTick, shallowReactive, shallowRef } from 'vue';
 import { registerAllComponents, type AparteMessage } from '@aparte/core';
 import AparteChat from '../AparteChat.vue';
-import { aLateCopyOfTheOneLeft, aListBuiltAtEachRender, aNewChatWhileOneIsRead, aNoticeAfterALateCopy, oneListEach, theOpenOneClickedAgain, twoCuts, type Open } from './gestures-of-a-parent';
+import { aLateCopyOfTheOneLeft, aListBuiltAtEachRender, aNewChatWhileOneIsRead, aNoticeAfterALateCopy, anotherListBeforeTheReply, oneListEach, theOpenOneClickedAgain, twoCuts, type Open } from './gestures-of-a-parent';
 
 registerAllComponents();
 afterEach(() => { document.body.innerHTML = ''; });
@@ -34,3 +34,4 @@ it('a list built at each render keeps a question asked meanwhile, and its reply'
 it('a new chat asked for while another conversation is read is empty for its parent too', () => aNewChatWhileOneIsRead(open));
 it('a list per conversation, empty for the one just opened, does not empty it', () => oneListEach(open));
 it('what the app adds after a late copy goes in the conversation on the screen', () => aNoticeAfterALateCopy(open));
+it('another list is given before the reply begins: the question is not in it', () => anotherListBeforeTheReply(open));

@@ -175,3 +175,25 @@ export async function aNoticeAfterALateCopy(open: Open): Promise<void> {
     w.client.stop();
     expect(shown).toEqual(['two', 'TWO', 'a notice']);
 }
+
+/** An app with no manager, a list per conversation: another one is opened before the reply begins. The question is not in it. */
+export async function anotherListBeforeTheReply(open: Open): Promise<void> {
+    const w = slowBench();
+    w.client.start();
+    w.config.setKeyProvider(async () => { await wait(80); return 'k'; });
+    const page = await open({ config: w.config, id: 'A', at: 0, late: 0, lists: true });
+    const talk = (id: string): AparteMessage[] => [{ id: `${id}-q`, role: 'user', content: id, timestamp: 1 }, { id: `${id}-a`, role: 'assistant', content: `about ${id}`, status: 'completed', timestamp: 2 }];
+    await page.write(() => talk('A'));
+    await wait();
+    composerOf(page.root).setValue('q');
+    composerOf(page.root).submit();
+    await wait(10);
+    const asked = read(page.root).filter(Boolean);
+    await page.give({ id: 'B' });
+    await page.write(() => talk('B'));
+    await wait(20);
+    const shown = read(page.root).filter(Boolean);
+    page.close();
+    w.client.stop();
+    expect({ asked, shown }).toEqual({ asked: ['A', 'about A', 'q'], shown: ['B', 'about B'] });
+}

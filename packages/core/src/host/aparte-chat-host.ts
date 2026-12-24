@@ -300,12 +300,11 @@ export class AparteChatHost {
     private readonly _unheard = new Set<string>();
     /** The list to read next is one the parent pushed, and not one its wrapper changed. */
     private _parentSpoke = false;
-    /** How many messages the list the parent was told, or gave, last had. */
-    private _heard = 0;
+    /** How many messages the parent's list had, the last time it handed one. */
+    private _gave = 0;
     /** Every report goes through here, so {@link takeEcho} knows what the parent may hand back. */
     private _report(next: AparteMessage[]): void {
         for (const { id } of next) this._unheard.delete(id);
-        this._heard = next.length;
         this._pendingEchoes.push(next);
         if (this._pendingEchoes.length > 64) this._pendingEchoes.shift();
         this.binding.onMessagesChange?.(next);
@@ -329,18 +328,20 @@ export class AparteChatHost {
      */
     takeEcho(list: AparteMessage[]): boolean {
         const i = this._pendingEchoes.indexOf(list);
-        if (i < 0) return this.leavesOut(list);
-        this._pendingEchoes.splice(0, i + 1);
-        return true;
+        if (i >= 0) this._pendingEchoes.splice(0, i + 1);
+        return this.leavesOut(list, i >= 0);
     }
 
     /**
-     * @internal Whether a list of the parent's own, no report coming back, is not to be applied. Svelte 5 asks here:
-     * it knows a report by its values, and not by the list.
+     * @internal Whether a list the parent hands is not to be applied. `back`: it is a report coming back. Svelte 5 asks
+     * here: it knows a report by its values, and not by the list.
      */
-    leavesOut(list: readonly AparteMessage[]): boolean {
-        // It comes with another conversation. Or it is empty, while the store creates this one: the parent does not know of it yet.
-        if (this._followingId || (list.length === 0 && this._controller?.pendingId != null)) return true;
+    leavesOut(list: readonly AparteMessage[], back = false): boolean {
+        const gave = this._gave;
+        this._gave = list.length;
+        if (back) return true;
+        // It comes with another conversation. Or it is empty as it was, while the store creates this one: the parent does not know of it yet.
+        if (this._followingId || (list.length === 0 && gave === 0 && this._controller?.pendingId != null)) return true;
         if (this._ofAnother(list)) {
             // Its parent holds it, and is told what is here: its next word would bring the other conversation along.
             queueMicrotask(() => { if (this._bound && !this._waits) this._report(this._project()); });
@@ -348,7 +349,24 @@ export class AparteChatHost {
         }
         this._pendingEchoes.length = 0;
         this._parentSpoke = true;
+        // An app that empties its list means it. And one with nothing of what is shown is another conversation, in an app that has no manager.
+        const shown = new Set(this._projected?.map((m) => m.id));
+        if (list.length === 0 ? gave > 0 : !list.some((m) => shown.has(m.id))) this._unheard.clear();
         return false;
+    }
+    /**
+     * `list` as the parent handed it, with what was added here since and it never heard of, each in its place: before
+     * what the parent added itself. Not a message the app wrote on its own side too, a question for one.
+     */
+    private _withUnheard(list: AparteMessage[]): AparteMessage[] {
+        if (!this._parentSpoke || this._unheard.size === 0) return list;
+        const theirs = new Set(list.map((m) => m.id)), known = new Set(this._store.getAllMessages().map((m) => m.id));
+        const added = list.filter((m) => !known.has(m.id)).map((m) => `${m.role}:${saidIn(m).trim()}`);
+        const ours = this._store.getMessages().filter((m) => this._unheard.has(m.id) && !theirs.has(m.id) && !added.includes(`${m.role}:${saidIn(m).trim()}`));
+        if (ours.length === 0) return list;
+        let at = list.length;
+        while (at > 0 && !known.has(list[at - 1]!.id)) at--;
+        return [...list.slice(0, at), ...ours, ...list.slice(at)];
     }
 
     /**
@@ -836,12 +854,9 @@ export class AparteChatHost {
         const list = this.binding.getMessages();
         if (list === this._projected) return;
         this._projected = list;
-        // An app that empties its list means it.
-        if (list.length === 0 && this._heard > 0) this._unheard.clear();
-        this._heard = list.length;
-        const unheard = this._unheard.size === 0 || !this._parentSpoke ? [] : this._store.getMessages().filter((m) => this._unheard.has(m.id) && !list.some((one) => one.id === m.id));
+        const all = this._withUnheard(list);
         this._parentSpoke = false;
-        this._refused = this._store.adopt([...list, ...unheard]) || unheard.length > 0;
+        this._refused = this._store.adopt(all) || all !== list;
         // The framework draws what the store kept, and not the older copy. Its parent is not told of it, or it would
         // hand the copy back for ever; of a word that waits for its frame, it is, as ever.
         if (this._refused) queueMicrotask(() => {

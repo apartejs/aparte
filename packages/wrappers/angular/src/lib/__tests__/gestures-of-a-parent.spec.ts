@@ -5,7 +5,7 @@ import { Component, computed, provideZonelessChangeDetection, signal } from '@an
 import { TestBed } from '@angular/core/testing';
 import { registerAllComponents, type AparteMessage } from '@aparte/core';
 import { AparteChatComponent } from '../aparte-chat.component';
-import { aLateCopyOfTheOneLeft, aListBuiltAtEachRender, aNewChatWhileOneIsRead, aNoticeAfterALateCopy, oneListEach, theOpenOneClickedAgain, twoCuts, type Given, type Open } from './gestures-of-a-parent';
+import { aLateCopyOfTheOneLeft, aListBuiltAtEachRender, aNewChatWhileOneIsRead, aNoticeAfterALateCopy, anotherListBeforeTheReply, oneListEach, theOpenOneClickedAgain, twoCuts, type Given, type Open } from './gestures-of-a-parent';
 
 registerAllComponents();
 let first: Given;
@@ -49,3 +49,4 @@ it('a list built at each render keeps a question asked meanwhile, and its reply'
 it('a new chat asked for while another conversation is read is empty for its parent too', () => aNewChatWhileOneIsRead(open));
 it('a list per conversation, empty for the one just opened, does not empty it', () => oneListEach(open));
 it('what the app adds after a late copy goes in the conversation on the screen', () => aNoticeAfterALateCopy(open));
+it('another list is given before the reply begins: the question is not in it', () => anotherListBeforeTheReply(open));
