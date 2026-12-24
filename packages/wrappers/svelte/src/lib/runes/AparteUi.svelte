@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { onMount, untrack } from 'svelte';
+  import { getAllContexts, onMount, untrack } from 'svelte';
   import { applyElementProps, APARTE_DEFAULT_UI_EVENTS } from '@aparte/core';
+  import { leaveOutlet } from '../outlet.js';
 
   /**
    * Mounts any element by tag name, sets its props and forwards its events — for an element
@@ -29,6 +30,7 @@
   // inline `events` array with the same names does not recreate it.
   const eventsKey = $derived((events ?? APARTE_DEFAULT_UI_EVENTS).join('|'));
 
+  const contexts = getAllContexts();
   let mounted = $state(false);
   onMount(() => { mounted = true; });
 
@@ -37,6 +39,7 @@
     const tag = name;
     const names = eventsKey.split('|');
     const created = document.createElement(tag);
+    leaveOutlet(created, contexts);
     const listener = (e: Event) => onelementEvent?.(e as CustomEvent);
     for (const ev of names) created.addEventListener(ev, listener);
     untrack(() => applyElementProps(created, props, undefined, { replace: true }));

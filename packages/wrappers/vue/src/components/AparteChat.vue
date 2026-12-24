@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick, useId, toRaw, type ComponentPublicInstance } from 'vue';
+import { getCurrentInstance, ref, computed, watch, onMounted, onBeforeUnmount, nextTick, useId, toRaw, type ComponentPublicInstance } from 'vue';
 import { AparteChatHost, aparteGlobalConfig, authorTypeOf, isAwaitingReply, releaseDeferredHydration, type AparteChatHostBinding, type AparteConfig, type AparteChatSession, type AparteChatImperativeApi, type AparteComposer, type AparteTypeToFocus } from '@aparte/core';
 import type { AparteMessage, AparteSegment } from '../types.js';
 import { APARTE_CHAT_EVENT_BINDINGS, type AparteChatEventEmits } from '../generated/chat-events.js';
+import { leaveOutlet } from '../internal/outlet.js';
 
 interface Props {
   /**
@@ -131,9 +132,11 @@ const hydrating = ref(true);
 // and BEFORE any onMounted, a slot component's included: a slot's own mount hook runs before
 // the chat's, so the elements a server render left waiting are released here, not there, and
 // whatever a slot does on mount talks to live elements. A client-only render holds nothing.
+const self = getCurrentInstance();
 function setRoot(el: Element | ComponentPublicInstance | null): void {
   if (!(el instanceof HTMLElement)) return;
   rootRef.value = el;
+  leaveOutlet(el, self);
   releaseDeferredHydration(el);
 }
 const viewportRef = ref<HTMLElement>();
