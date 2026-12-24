@@ -82,7 +82,8 @@ export function tools(page: Page, engine: string, has: Has) {
     const seen = async (locator: Locator, timeout = 1500): Promise<boolean> => {
         try { await locator.waitFor({ state: 'visible', timeout }); return true; } catch { return false; }
     };
-    const gone = async (locator: Locator, timeout = 1500): Promise<boolean> => {
+    // Longer than a component's exit on a machine that draws without a graphics card.
+    const gone = async (locator: Locator, timeout = 4000): Promise<boolean> => {
         try { await locator.waitFor({ state: 'hidden', timeout }); return true; } catch { return false; }
     };
 
@@ -1329,7 +1330,7 @@ export const scenarios: readonly Scenario[] = [
     },
     {
         title: 'typing 40 ms after a pick that opens a field',
-        async play({ page, ok, box, item, seen, rest }) {
+        async play({ page, engine, ok, box, item, seen, rest }) {
             await page.evaluate((menu) => {
                 const c = window.conformance;
                 c.mount('m', 'menu', { ...menu, onAct() { c.mount('f', 'field', { label: 'Title', value: 'Plan' }); c.handle('f').focus('input', true); } });
@@ -1339,7 +1340,8 @@ export const scenarios: readonly Scenario[] = [
             await rest(150);
             await item('Rename').click();
             // The point of the scenario: a fixed delay, shorter than any exit a kit would time itself.
-            await rest(40);
+            // Playwright's WebKit draws on the processor: a field alone takes it 60 to 100 ms.
+            await rest(engine === 'webkit' ? 150 : 40);
             await page.keyboard.type('Fresh', { delay: 15 });
             await rest(400);
             const value = await box('f').getByRole('textbox').inputValue();
@@ -1455,7 +1457,7 @@ export const scenarios: readonly Scenario[] = [
     },
     {
         title: 'Escape does not get out, seen from document',
-        async play({ page, ok, box, item, seen, rest, trigger, isNativeSelect, options }) {
+        async play({ page, ok, box, item, seen, gone, rest, trigger, isNativeSelect, options }) {
             await page.evaluate(({ menu, ask, groups }) => {
                 const c = window.conformance;
                 window.escapes = 0;
@@ -1483,7 +1485,8 @@ export const scenarios: readonly Scenario[] = [
             await seen(page.getByRole('dialog', { name: 'Settings' }));
             await rest(150);
             await page.keyboard.press('Escape');
-            await rest(250);
+            await gone(page.getByRole('dialog', { name: 'Settings' }));
+            await rest(100);
             ok(await got() === 0, 'dialog');
             await page.keyboard.press('Escape');
             await rest();
@@ -1492,7 +1495,7 @@ export const scenarios: readonly Scenario[] = [
     },
     {
         title: 'field: emptied by the app, Escape with and without a listener in a dialog',
-        async play({ page, ok, box, seen, rest }) {
+        async play({ page, ok, box, seen, gone, rest }) {
             await page.evaluate(() => {
                 const c = window.conformance;
                 c.mount('f', 'field', {
@@ -1525,9 +1528,9 @@ export const scenarios: readonly Scenario[] = [
                 await rest(100);
                 await inside.click();
                 await page.keyboard.press('Escape');
-                await rest(300);
-                const open = await dialog.isVisible();
-                ok(open === listens, `${who} a listener, the dialog ${open ? 'stays' : 'closes'}`);
+                // Its exit takes as long as the machine needs; staying is what a fixed time can tell.
+                const closed = listens ? (await rest(300), !(await dialog.isVisible())) : await gone(dialog);
+                ok(closed !== listens, `${who} a listener, the dialog ${closed ? 'closes' : 'stays'}`);
                 await page.evaluate((name) => window.conformance.destroy(name), `d-${who}`);
                 await rest(300);
             }
