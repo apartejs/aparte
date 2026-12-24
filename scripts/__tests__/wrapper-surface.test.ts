@@ -123,10 +123,10 @@ describe('the wrapper data-prop and render-hook proofs', () => {
             'id', 'messages', 'placeholder', 'disabled', 'isTyping', 'typingText',
             'submitOnEnter', 'typeToFocus', 'stopKey', 'editLastKey', 'layoutTransitionMs', 'centerWhenEmpty',
             'loading', 'overlayComposer', 'attachments', 'elicitation', 'className',
-            'style', 'conversationId', 'renderBubble', 'config',
+            'style', 'conversationId', 'renderBubble', 'config', 'session',
         ]);
         expect(PROPS.find((p) => p.react === 'renderBubble')?.kind).toBe('render-hook');
-        expect(PROPS.filter((p) => p.kind === 'data')).toHaveLength(20);
+        expect(PROPS.filter((p) => p.kind === 'data')).toHaveLength(21);
     });
 
     const sources = {
