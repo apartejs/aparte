@@ -572,6 +572,11 @@ describe('@aparte/plugin-streaming-markdown — maths, with a maths renderer reg
         const cited = streamDrawn('As \\[12\\] shows, and \\(3\\) too.');
         expect(cited.querySelector('code.language-math')).toBeNull();
         expect(cited.textContent).toContain('As [12] shows, and (3) too.');
+        // A long number a blank line ends, in a mark never closed: a reference too, and the reply goes on.
+        const long = `1.${'0'.repeat(300)}`;
+        const ended = streamDrawn(`**Total: $$\n${long}\n\nThe rest.`);
+        expect(ended.textContent).toContain(`**Total: $$\n${long}`);
+        expect(ended.lastElementChild!.textContent).toBe('The rest.');
     });
 });
 
