@@ -12,6 +12,7 @@ const DEFINES_ITS_OWN = [
     'chat-events.test.ts',
     'the-root-defines-every-element.test.ts',
     'the-elements-entry-defines-nothing.test.ts',
+    'node-entry-under-a-dom.test.ts',
 ];
 
 const file = expect.getState().testPath ?? '';

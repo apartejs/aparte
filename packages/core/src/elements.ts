@@ -77,7 +77,7 @@ export function defineChatElements(): void {
     defineComposerToolbar();
 }
 
-/** Define every element of core: a chat's, and what goes around it. */
+/** Define the twenty-one elements of this entry: a chat's, and what goes around it. */
 export function defineAllElements(): void {
     defineChatElements();
     defineConversationList();

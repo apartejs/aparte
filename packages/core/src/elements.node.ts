@@ -1,9 +1,8 @@
 /**
  * `@aparte/core/elements` where there is no page: a server, a worker, React Native.
  *
- * The same names, so that one import line works on both sides: the functions do nothing, since there
- * is no `customElements` to define a tag in, and the classes are types, since each extends
- * `HTMLElement`.
+ * The same names, so that a call works on both sides: the functions do nothing, since there is no
+ * `customElements` to define a tag in, and the classes are types, since each extends `HTMLElement`.
  *
  * @packageDocumentation
  */
@@ -32,28 +31,42 @@ export type { AparteSidebar } from './components/sidebar/aparte-sidebar.js';
 export type { AparteSplit } from './components/split/aparte-split.js';
 export type { AparteLauncher } from './components/launcher/aparte-launcher.js';
 
-const noPage = (): void => {};
+let said = false;
 
-export const defineIcon: () => void = noPage;
-export const defineElicitation: () => void = noPage;
-export const defineChat: () => void = noPage;
-export const defineChatBubble: () => void = noPage;
-export const defineChatStatus: () => void = noPage;
-export const defineChatViewport: () => void = noPage;
-export const defineComposer: () => void = noPage;
-export const defineComposerInput: () => void = noPage;
-export const defineComposerSend: () => void = noPage;
-export const defineComposerCancel: () => void = noPage;
-export const defineComposerAttachments: () => void = noPage;
-export const defineComposerAddAttachment: () => void = noPage;
-export const defineComposerAction: () => void = noPage;
-export const defineComposerToolbar: () => void = noPage;
-export const defineConversationList: () => void = noPage;
-export const defineSuggestions: () => void = noPage;
-export const defineContext: () => void = noPage;
-export const defineScrollRail: () => void = noPage;
-export const defineSidebar: () => void = noPage;
-export const defineSplit: () => void = noPage;
-export const defineLauncher: () => void = noPage;
-export const defineChatElements: () => void = noPage;
-export const defineAllElements: () => void = noPage;
+/**
+ * Nothing to do without a page. A `customElements` here is a test runner's: it runs on Node, so it
+ * took this file, and jsdom brought the DOM. Said once, unless the tag exists already.
+ */
+const noPage = (tag: string) => (): void => {
+    if (said || typeof customElements === 'undefined' || customElements.get(tag)) return;
+    said = true;
+    console.warn(
+        `[aparte] A DOM is present but '@aparte/core/elements' resolved to its DOM-free entry, so <${tag}> stays undefined. `
+            + "Test runners hit this: they run on Node. Write `import '@aparte/core/browser'` in the setup file of your tests: "
+            + 'it defines every element.',
+    );
+};
+
+export const defineIcon: () => void = noPage('aparte-icon');
+export const defineElicitation: () => void = noPage('aparte-elicitation');
+export const defineChat: () => void = noPage('aparte-chat');
+export const defineChatBubble: () => void = noPage('aparte-chat-bubble');
+export const defineChatStatus: () => void = noPage('aparte-chat-status');
+export const defineChatViewport: () => void = noPage('aparte-chat-viewport');
+export const defineComposer: () => void = noPage('aparte-composer');
+export const defineComposerInput: () => void = noPage('aparte-composer-input');
+export const defineComposerSend: () => void = noPage('aparte-composer-send');
+export const defineComposerCancel: () => void = noPage('aparte-composer-cancel');
+export const defineComposerAttachments: () => void = noPage('aparte-composer-attachments');
+export const defineComposerAddAttachment: () => void = noPage('aparte-composer-add-attachment');
+export const defineComposerAction: () => void = noPage('aparte-composer-action');
+export const defineComposerToolbar: () => void = noPage('aparte-composer-toolbar');
+export const defineConversationList: () => void = noPage('aparte-conversation-list');
+export const defineSuggestions: () => void = noPage('aparte-suggestions');
+export const defineContext: () => void = noPage('aparte-context');
+export const defineScrollRail: () => void = noPage('aparte-scroll-rail');
+export const defineSidebar: () => void = noPage('aparte-sidebar');
+export const defineSplit: () => void = noPage('aparte-split');
+export const defineLauncher: () => void = noPage('aparte-launcher');
+export const defineChatElements: () => void = noPage('aparte-chat');
+export const defineAllElements: () => void = noPage('aparte-chat');

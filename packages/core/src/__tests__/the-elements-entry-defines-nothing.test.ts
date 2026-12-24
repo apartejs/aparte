@@ -37,6 +37,16 @@ describe('@aparte/core/elements', () => {
         expect(defined()).toEqual([...CHAT, 'aparte-launcher']);
     });
 
+    it('a chat taken this way loads a picture its policy held, in place', async () => {
+        const { defineChatElements } = await import('../elements.js');
+        defineChatElements();
+        document.body.innerHTML = '<a class="aparte-image-held" data-aparte-image="https://example.com/a.png" href="https://example.com/a.png" target="_blank">Load the image</a>';
+        document.querySelector('a')!.click();
+        expect(document.querySelector('a')).toBeNull();
+        expect(document.querySelector('img')?.getAttribute('src')).toBe('https://example.com/a.png');
+        document.body.innerHTML = '';
+    });
+
     it('defineAllElements() adds the seven around it, and a second call does nothing more', async () => {
         const { defineAllElements } = await import('../elements.js');
         defineAllElements();

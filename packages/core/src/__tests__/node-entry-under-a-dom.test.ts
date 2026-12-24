@@ -62,6 +62,20 @@ describe('index.node — registerAllComponents with a DOM present', () => {
     });
 });
 
+describe('elements.node — a function that defines a tag, with a DOM present', () => {
+    it('warns once, and names the entry that defines them', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const { defineLauncher, defineAllElements } = await import('../elements.node.js');
+        defineLauncher();
+        defineAllElements();
+        expect(warn).toHaveBeenCalledTimes(1);
+        const message = String(warn.mock.calls[0]?.[0]);
+        expect(message).toContain('@aparte/core/elements');
+        expect(message).toContain("import '@aparte/core/browser'");
+        expect(customElements.get('aparte-launcher')).toBeUndefined();
+    });
+});
+
 describe('the entry the docs alias a test runner to', () => {
     it("is one where a list of conversations draws its rows", async () => {
         const { exports } = JSON.parse(readFileSync(resolve(__dirname, '../../package.json'), 'utf8')) as { exports: Record<string, Record<string, string>> };
@@ -74,5 +88,14 @@ describe('the entry the docs alias a test runner to', () => {
         expect(list.textContent).toContain('Lisbon');
         expect(list.textContent).toContain('Porto');
         list.remove();
+    });
+
+    it('once it is loaded, a function of the elements entry has nothing to say', async () => {
+        vi.resetModules();
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const { defineLauncher } = await import('../elements.node.js');
+        defineLauncher();
+        expect(warn).not.toHaveBeenCalled();
+        expect(customElements.get('aparte-launcher')).toBeTypeOf('function');
     });
 });

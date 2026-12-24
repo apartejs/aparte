@@ -75,21 +75,25 @@ function packageDirs(dir) {
     return out;
 }
 
-check('a worker or an edge route resolves the DOM-free entry of every package that ships one', async () => {
+check('a worker, an edge route or a phone resolves the DOM-free entry wherever a package ships one', async () => {
     let seen = 0;
     for (const dir of packageDirs(resolve(ROOT, 'packages'))) {
         const pkg = JSON.parse(readFileSync(resolve(dir, 'package.json'), 'utf8'));
-        const dot = pkg.exports?.['.'];
-        if (!dot || typeof dot !== 'object' || !dot.node) continue;
-        seen++;
-        const domFree = resolveExport(dot.node, ['default']);
-        for (const [where, conditions] of Object.entries(DOM_FREE_RUNTIMES)) {
-            assert.equal(resolveExport(dot, conditions), domFree, `${pkg.name} in ${where} must resolve ${domFree}`);
+        for (const [entry, map] of Object.entries(pkg.exports ?? {})) {
+            if (typeof map !== 'object' || !map.node) continue;
+            seen++;
+            const name = entry.replace(/^\./, pkg.name);
+            const domFree = resolveExport(map.node, ['default']);
+            for (const [where, conditions] of Object.entries(DOM_FREE_RUNTIMES)) {
+                assert.equal(resolveExport(map, conditions), domFree, `${name} in ${where} must resolve ${domFree}`);
+            }
+            // Metro names no other condition than these two, and core is what a phone imports.
+            if (pkg.name === '@aparte/core') assert.equal(resolveExport(map, ['react-native', 'import', 'default']), domFree, `${name} on a phone must resolve ${domFree}`);
+            assert.notEqual(resolveExport(map, ['browser', 'import', 'default']), domFree, `${name} in a browser keeps its elements`);
         }
-        assert.notEqual(resolveExport(dot, ['browser', 'import', 'default']), domFree, `${pkg.name} in a browser keeps its elements`);
     }
-    // Core and four plugins ship one; a walk that finds none has stopped looking.
-    assert.ok(seen >= 5, `found ${seen} packages with a DOM-free entry, expected at least 5`);
+    // Core ships three and four plugins one; a walk that finds none has stopped looking.
+    assert.ok(seen >= 7, `found ${seen} DOM-free entries, expected at least 7`);
 });
 
 check('@aparte/core resolves its DOM-free node entry', async () => {
@@ -208,7 +212,7 @@ check('@aparte/core/headless is the DOM-free entry, whatever the conditions', as
 check('only the root of core and `/all` act on import, and the root defines every element', async () => {
     const { sideEffects } = JSON.parse(readFileSync(resolve(ROOT, 'packages/core/package.json'), 'utf8'));
     assert.deepEqual(sideEffects.filter((path) => path.endsWith('.js')), ['./dist/index.js', './dist/all.js']);
-    const bundled = await bundlePublished("import '@aparte/core/browser';", { platform: 'browser' });
+    const bundled = await bundlePublished("import '@aparte/core';", { platform: 'browser' });
     const tags = new Set([...bundled.outputFiles[0].text.matchAll(/customElements\.define\(\s*["'](aparte-[\w-]+)["']/g)].map((m) => m[1]));
     assert.equal(tags.size, 25, `an app's bundle defines ${tags.size} elements: ${[...tags].sort().join(', ')}`);
 });
