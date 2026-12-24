@@ -73,7 +73,9 @@ switch cannot change under a question already asked.
 
 A conversation [left while its reply goes on](/guides/conversation-persistence/#a-reply-goes-on-in-another-conversation)
 keeps the mode it was left in: *Auto* chosen in the conversation opened since runs nothing there without
-asking. Open it again before its end, and the switch goes back to that mode.
+asking. Open it again before its end, and the switch goes back to that mode if it asks more than the one
+chosen since. It never moves to one that asks less: left in *Auto* and opened again under *Ask*, the reply
+asks from there on, and so does every other chat on the page.
 
 `setupApproval()` takes `ApprovalSetupOptions` and
 returns an `ApprovalController` (`getMode`, `setMode`, `subscribe`), which

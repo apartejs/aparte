@@ -158,7 +158,8 @@ export interface AparteApprovalPolicy {
      * For a rule that reads a setting the person can switch. Called when a chat opens another
      * conversation: the one it leaves goes on under the `rule` returned here, whatever is switched on
      * elsewhere. `back` runs when the person opens it again with its reply still going, to put the
-     * setting they see back to the one that applies.
+     * setting they see back to the one that applies. Only ever to a stricter one: other chats read the
+     * same setting, and the person did not touch it.
      *
      * Without it, a conversation out of sight keeps the policy that was registered when it was left:
      * enough for an app that registers another policy at each switch, not for one policy that reads a
@@ -172,7 +173,7 @@ export interface AparteApprovalPolicy {
      * config.setApprovalPolicy(Object.assign(ruleOf(() => mode), {
      *   leave() {
      *     const then = mode;
-     *     return { rule: ruleOf(() => then), back: () => { mode = then; } };
+     *     return { rule: ruleOf(() => then), back: () => { if (then === 'ask') mode = then; } };
      *   },
      * }));
      * ```

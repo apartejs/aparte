@@ -460,7 +460,8 @@ it is whole. Nothing to wire: it takes a manager, and a reply written by `Aparte
 - **A question waits for the person.** An approval, or a tool's question, opens no panel elsewhere: the row
   says *Waiting for you*, and the panel is there when they come back.
 - **What it may do without asking does not change.** It goes on under the [approval mode](/components/approval-mode/)
-  it was left in, whatever the person switches on elsewhere, and the switch goes back to it when they return.
+  it was left in, whatever the person switches on elsewhere. When they return, the switch goes back to that
+  mode if it asks more than the one they chose since, never if it asks less.
 - **A message queued behind the reply leaves when it ends**, with the model chosen when it was written. It
   goes through `aparte-before-send`, whose detail then has the `conversationId`: prevent it, and it waits
   for the person instead.
