@@ -53,6 +53,20 @@ describe('leaving the inline editor returns the focus to the action bar', () => 
         expect(document.activeElement).toBe(editButton(el));
     });
 
+    it('in a chat inside a shadow root too, whoever opened the editor', () => {
+        const root = document.body.appendChild(document.createElement('div')).attachShadow({ mode: 'open' });
+        const el = mountUserBubble();
+        const outside = document.createElement('button');
+        root.append(el, outside);
+        openEditor(el).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        expect(root.activeElement).toBe(editButton(el));
+
+        outside.focus();
+        expect((el as HTMLElement & { startEdit(): boolean }).startEdit()).toBe(true);
+        el.querySelector('aparte-composer-input')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        expect(root.activeElement).toBe(outside);
+    });
+
     it('the ✓ button saves and hands the keyboard back to the edit button', () => {
         const el = mountUserBubble();
         openEditor(el);

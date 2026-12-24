@@ -71,6 +71,14 @@ function iconsOf(v: unknown, into: string[] = []): string[] {
     }
     return into;
 }
+/** An icon nobody registered is no icon: whatever draws the button writes its words. */
+function inWords(v: unknown, drawn: (name: string) => string): void {
+    if (!plain(v)) return;
+    const p = v as { icon?: string | null; iconOnly?: boolean };
+    if (p.icon && !drawn(p.icon)) p.icon = null;
+    if (p.iconOnly && !p.icon) p.iconOnly = false;
+    for (const x of Object.values(v)) if (typeof x === 'object') inWords(x, drawn);
+}
 function iconOf(config: AparteConfig, name: string): string {
     if (!name.startsWith('custom:')) return config.getIcon(name) ?? '';
     // An app's action: its own drawing, else a name of the icon set, else its fallback.
@@ -108,12 +116,15 @@ export class Live<R extends Role = Role> implements RoleHost {
     private undrawing = false;
     protected readonly raw = new Map<string, Fn>();
     private readonly calls = new Map<string, Fn>();
+    /** Which drawing this is: what the one before it still says is not heard. */
+    private drawings = 0;
     /** The part the focus was on when the drawing was told to change. */
-    private held: string | null = null;
+    protected held: string | null = null;
     private wanted: { part: string | null; select: boolean; from: Place; timer: ReturnType<typeof setTimeout> } | null = null;
     /** Where the focus goes if the drawing is gone and took it. */
     protected back: Place | null | undefined;
     private around: Element | null = null;
+    private placed = false;
 
     constructor(readonly kind: RoleKind<R>, readonly box: HTMLElement, protected ask: Asked<R>, readonly owner: Element) {}
 
@@ -129,8 +140,15 @@ export class Live<R extends Role = Role> implements RoleHost {
         if (!set) page.owners.set(this.owner, (set = new Set()));
         set.add(this);
         this.around = this.owner.closest('aparte-chat, [data-aparte-chat]') ?? this.owner.parentElement;
+        this.placed = this.box.isConnected;
         watchPage(this.owner);
         this.draw();
+    }
+    /** Asked for before its element was in the page, a list filled first: what is around it is known now. */
+    private arrive(): void {
+        this.placed = true;
+        watchPage(this.owner);
+        if (this.kitMoved) { this.undraw(); this.draw(); } else this.drawing?.arrived?.();
     }
 
     // ── what is asked ──
@@ -140,23 +158,29 @@ export class Live<R extends Role = Role> implements RoleHost {
     private take(): void {
         const props = this.kind.fill(this.ask);
         this.complete(props);
+        inWords(props, (name) => this.icon(name));
         this.wire(props as unknown as Record<string, unknown>, '');
         this.props = share(this.props, props);
     }
-    /** One function per callback for the life of the role: it calls what was asked last. */
+    /** One function per callback for the life of a drawing: it calls what was asked last. One that was taken down says nothing more. */
     protected wire(at: Record<string, unknown>, key: string): void {
         for (const [name, fn] of Object.entries(at)) {
             if (typeof fn !== 'function') continue;
             const path = `${key}/${name}`;
             this.raw.set(path, fn as Fn);
             let one = this.calls.get(path);
-            if (!one) this.calls.set(path, (one = (...args: unknown[]) => { if (!this.gone && !(this.undrawing && name === 'onLeave')) this.heard(key, name, this.raw.get(path)!, args); }));
+            if (!one) {
+                const drawing = this.drawings;
+                this.calls.set(path, (one = (...args: unknown[]) => {
+                    if (!this.gone && this.drawings === drawing && !(this.undrawing && name === 'onLeave')) this.heard(key, name, this.raw.get(path)!, args);
+                }));
+            }
             at[name] = one;
         }
     }
     update(ask: Asked<R>): void {
         this.ask = ask;
-        if (!this.gone) this.sync();
+        if (!this.gone) { if (!this.placed && this.box.isConnected) this.arrive(); this.sync(); }
         // Its owner left the page and came back (a tab kept in memory): the role comes back with it.
         else if (belongs(this.owner) && !page.boxes.has(this.box)) this.start();
     }
@@ -254,7 +278,11 @@ export class Live<R extends Role = Role> implements RoleHost {
     }
     /** The first thing around that takes the focus: the transcript or the field beside, never the page. */
     private focusAround(): void {
-        for (let at: Node | null = this.owner.isConnected ? this.owner : this.around; at; at = upOf(at)) {
+        const from = this.owner.isConnected ? this.owner : this.around;
+        // In the composer, what one writes in: beside Send there may be the list of models, where a letter picks one.
+        const input = from?.closest('aparte-composer')?.querySelector('aparte-composer-input');
+        if (input && give(focusIn(input))) return;
+        for (let at: Node | null = from; at; at = upOf(at)) {
             if (!(at instanceof Element) || at === document.body) continue;
             if (give(at.querySelector<HTMLElement>('.aparte-viewport-container[tabindex]')) || give(focusIn(at))) return;
         }
@@ -325,6 +353,7 @@ export class Live<R extends Role = Role> implements RoleHost {
         warnOnce(`the kit "${this.kit!.name}" failed on "${this.kind.role}": drawn with the browser's element`, error);
         this.undraw();
         this.box.replaceChildren();
+        this.take();
         this.drawing = this.natively(null);
         this.flush();
     }
@@ -335,6 +364,8 @@ export class Live<R extends Role = Role> implements RoleHost {
         this.drawing?.destroy();
         this.undrawing = false;
         this.drawing = null;
+        this.drawings++;
+        this.calls.clear();
     }
     /** The dialog around it closed: no component lives in a dialog that is not there. */
     rest(): void { this.drawing?.rest?.(); }

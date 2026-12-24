@@ -11,6 +11,7 @@ import { defineKit, type KitProps } from '../../kit/index.js';
 import KitButton from './KitButton.svelte';
 import KitDialog from './KitDialog.svelte';
 import KitHost from './KitHost.svelte';
+import KitIcon from './KitIcon.svelte';
 import KitKeptDialog from './KitKeptDialog.svelte';
 import KitMenu from './KitMenu.svelte';
 
@@ -120,6 +121,35 @@ describe('a component', () => {
         expect(bad.box.querySelector('.aparte-n-btn')!.textContent).toBe('Bad');
         expect(good.box.textContent).toBe('Good, day');
         for (const spy of heard) spy.mockRestore();
+    });
+
+    it('draws again with the icons and the reading direction of the moment', async () => {
+        aparteGlobalConfig.setKit(defineKit({ contract: 1, name: 'svelte', roles: { button: KitIcon as Component<KitProps<'button'>> } }));
+        show();
+        const box = chatOf().appendChild(document.createElement('div'));
+        const asked = (label: string) => ({ label, icon: 'copy', iconOnly: true, onAct() {} });
+        const handle = mountButton(box, asked('Copy'), { owner: box });
+        await settle();
+        expect(box.querySelector('[data-mine]')).toBeNull();
+        const before = aparteGlobalConfig.getIconProvider();
+        aparteGlobalConfig.setIconProvider({ copy: () => '<svg data-mine></svg>' });
+        await settle();
+        expect(box.querySelector('[data-mine]')).not.toBeNull();
+        chatOf().style.direction = 'rtl';
+        handle.update(asked('Copy this'));
+        await settle();
+        expect(box.querySelector('button')!.dataset['dir']).toBe('rtl');
+        aparteGlobalConfig.setIconProvider(before);
+    });
+
+    it('is drawn with the rest of the page when nothing is being chosen: a library places its menu a turn later', async () => {
+        show();
+        const { box, handle } = ask(chatOf());
+        await settle();
+        handle.update({ label: 'Copied', onAct() {} });
+        expect(box.textContent).toBe('Copy, day');
+        await settle();
+        expect(box.textContent).toBe('Copied, day');
     });
 
     it('that keeps the body of a closed dialog has it back when it opens again', async () => {

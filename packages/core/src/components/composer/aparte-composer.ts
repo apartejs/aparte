@@ -10,6 +10,7 @@ import type { AparteSendEventDetail, AparteMessageToken } from '../../types/inde
 import { type AparteConfig } from '../../config/aparte-config.js';
 import { resolveConfig } from '../../config/config-context.js';
 import { openConversationOf } from '../../conversations/open-conversation.js';
+import { activeElementIn } from '../../utils/event-target.js';
 import { presenceOn } from '../../utils/presence.js';
 import { deferHydrationOf } from '../../interop/defer-hydration.js';
 import { chatIdOf, dispatchChatEvent } from '../../interop/chat-events.js';
@@ -789,8 +790,7 @@ export class AparteComposer extends HTMLElement {
          * another chat's field, a search box or a link was yanked back mid-keystroke.
          * The panel may hand back the focus it took; it may not take focus it never had.
          */
-        const active = document.activeElement;
-        const hadFocus = active instanceof Node && this.contains(active);
+        const hadFocus = this.contains(activeElementIn(this));
         const existing = this.querySelector('[data-aparte-panel]') as HTMLElement | null;
         if (existing) existing.remove();
         this.removeAttribute('data-panel-active');

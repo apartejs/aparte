@@ -12,6 +12,7 @@
  */
 import { resolveConfig } from '../config/config-context.js';
 import { activeElementIn } from './event-target.js';
+import { answersEscape } from './escape-key.js';
 
 /** A toast's colour, as the kit's alert tones: `danger` is also announced at once. */
 export type AparteToastTone = 'info' | 'success' | 'warning' | 'danger' | 'neutral';
@@ -237,6 +238,7 @@ export function showToast(text: string, options: AparteToastOptions = {}): Apart
     toast.addEventListener('focusout', (e) => {
         if (!toast.contains(e.relatedTarget as Node | null) && !hovered(toast)) start();
     });
+    answersEscape(toast, () => { close(); return true; });
     toast.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape') return;
         e.preventDefault();

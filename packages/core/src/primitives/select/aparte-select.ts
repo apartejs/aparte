@@ -2,6 +2,7 @@ import { presenceOn } from '../../utils/presence.js';
 import { resolveConfig } from '../../config/config-context.js';
 import { activeElementIn, eventOrigin } from '../../utils/event-target.js';
 import { deferHydrationOf } from '../../interop/defer-hydration.js';
+import { answersEscape } from '../../utils/escape-key.js';
 
 export interface AparteSelectChangeDetail {
     value: string;
@@ -523,6 +524,7 @@ export class AparteSelect extends HTMLElement {
         // up: a launcher closed the chat on the Escape meant for the list.
         this.removeEventListener('keydown', this._boundHandleKeydown);
         this.addEventListener('keydown', this._boundHandleKeydown);
+        answersEscape(this, () => this._escape());
         document.removeEventListener('keydown', this._boundHandleStrayKeydown, true);
         // Captured: the list's before any listener on the page, a drawer's Escape among them.
         document.addEventListener('keydown', this._boundHandleStrayKeydown, true);
@@ -543,6 +545,13 @@ export class AparteSelect extends HTMLElement {
         if (!origin || !this.contains(origin)) {
             this._closeDropdown();
         }
+    }
+
+    private _escape(): boolean {
+        if (!this._isOpen) return false;
+        this._closeDropdown();
+        this._trigger?.focus();
+        return true;
     }
 
     private _handleKeydown(e: KeyboardEvent): void {
@@ -569,8 +578,7 @@ export class AparteSelect extends HTMLElement {
             case 'Escape':
                 e.preventDefault();
                 e.stopPropagation();
-                this._closeDropdown();
-                this._trigger?.focus();
+                this._escape();
                 break;
             case 'ArrowDown':
                 e.preventDefault();

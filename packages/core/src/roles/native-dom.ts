@@ -1,5 +1,6 @@
 /** What the native drawings share. A drawing keeps its elements from one update to the next: the focus stays. */
 import type { Role } from './contract.js';
+import { warnOnce } from './page.js';
 import type { RoleClasses } from './web.js';
 
 export interface Draw {
@@ -19,8 +20,13 @@ export interface View<P> {
 export function wear(draw: Draw, role: Role, part: string, own: string, props?: unknown, box?: HTMLElement): string {
     const table = draw.classes?.[role];
     if (!table || typeof table === 'function') return own;
-    const it = (table as Record<string, unknown>)[part];
-    return (typeof it === 'function' ? (it as (p: unknown, b?: HTMLElement) => string)(props, box) : (it as string | undefined)) ?? '';
+    let it = (table as Record<string, unknown>)[part];
+    // The app's code, called while a message is drawn: what it throws would stop the reply.
+    if (typeof it === 'function') try { it = (it as (p: unknown, b?: HTMLElement) => unknown)(props, box); } catch (error) {
+        warnOnce(`the kit failed on the class of "${role}.${part}": it wears the browser's`, error);
+        return own;
+    }
+    return typeof it === 'string' ? it : '';
 }
 export const styled = (draw: Draw, role: Role): boolean => !!draw.classes?.[role] && typeof draw.classes[role] !== 'function';
 
@@ -54,6 +60,7 @@ export function face(el: HTMLElement, svg: string, words: readonly (string | HTM
     if (faces.get(el) === now) return;
     faces.set(el, now);
     el.innerHTML = svg;  // safe-text: the icon provider's SVG — markup by contract.
+    el.firstElementChild?.setAttribute('aria-hidden', 'true'); // the words say it, or the name does
     el.append(...words);
 }
 /** Children in this order, moving only what is out of place. */

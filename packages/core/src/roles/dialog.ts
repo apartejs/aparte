@@ -7,6 +7,7 @@ import { Opening } from './opening.js';
 import { fillDialog } from './fill.js';
 import { ORIGIN, page, type Placed } from './page.js';
 import { PART } from './web.js';
+import { answersEscape, isComposing, mustAnswerFirst } from '../utils/escape-key.js';
 
 export function nativeDialog(box: HTMLElement, first: RoleProps<HTMLElement>['dialog'], draw: Draw): View<RoleProps<HTMLElement>['dialog']> {
     let props = first;
@@ -66,11 +67,18 @@ export function nativeDialog(box: HTMLElement, first: RoleProps<HTMLElement>['di
         }
     };
     // Caught at the key: asked three times, the browser closes a dialog whatever `cancel` says.
+    const escape = (): boolean => {
+        if (!shown) return false;
+        props.onOpenChange(false, 'escape');
+        return true;
+    };
+    // A question holds nothing but ours. A dialog holds the app's content, which may want the key.
+    answersEscape(el, (e) => (props.kind === 'alert' || mustAnswerFirst(e, el)) && escape());
     el.addEventListener('keydown', (e) => {
-        if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing) return;
+        if (e.key !== 'Escape' || e.defaultPrevented || isComposing(e)) return;
         e.preventDefault();
         e.stopPropagation();
-        props.onOpenChange(false, 'escape');
+        escape();
     });
     el.addEventListener('cancel', (e) => { if (e.target === el) { e.preventDefault(); props.onOpenChange(false, 'escape'); } });
     // Outside is the veil, pressed and released: the dialog is also the target of a click in its own

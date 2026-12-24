@@ -5,7 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '@angular/compiler';
-import { Component, InjectionToken, computed, inject, input, provideExperimentalZonelessChangeDetection, signal, type Type, type WritableSignal } from '@angular/core';
+import { Component, InjectionToken, Injector, computed, inject, input, provideExperimentalZonelessChangeDetection, signal, type OnDestroy, type Type, type WritableSignal } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { AparteConfig, aparteGlobalConfig, mountButton, mountDialog, mountMenu, registerAllComponents, type AparteKit } from '@aparte/core';
 import { mountedRoles, type RoleProps } from '@aparte/core/kit';
@@ -172,6 +172,25 @@ describe('a component', () => {
         expect(text(bad.box.querySelector('.aparte-n-btn')!)).toBe('Bad');
         expect(text(good.box)).toBe('Good, day');
         for (const spy of heard) spy.mockRestore();
+    });
+
+    it('taken away still reads its injector a turn later, as `animate.leave` does', async () => {
+        const late: unknown[] = [];
+        @Component({ selector: 'kit-leaving', standalone: true, template: '<button data-aparte-part="root">x</button>' })
+        class Leaving implements RoleView<'button'>, OnDestroy {
+            readonly props = input.required<RoleProps<HTMLElement>['button']>();
+            private readonly injector = inject(Injector);
+            ngOnDestroy(): void {
+                queueMicrotask(() => { try { late.push(this.injector.get(ROLE_SLOT).role); } catch (error) { late.push(error); } });
+            }
+        }
+        aparteGlobalConfig.setKit(kit('angular', Leaving));
+        const { handle } = ask(chatOf(await show()));
+        await settle();
+        handle.destroy();
+        await settle();
+        expect(late).toContain('button');
+        expect(late.filter((one) => one instanceof Error)).toEqual([]);
     });
 
     it('has let go of what is open when a choice acts, inside the same call', async () => {
