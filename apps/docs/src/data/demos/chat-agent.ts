@@ -220,7 +220,7 @@ export const CHAT_AGENT_DEMOS: DemoEntry[] = [
         title: 'A question with choices, asked at the composer',
         html: `<!-- import { requestUserInput } from '@aparte/core' in your app; with
      @aparte/plugin-ask-user the MODEL asks it through its ask_user tool. -->
-<aparte-chat style="height: 24rem; --aparte-elic-max-height: 20rem"></aparte-chat>
+<aparte-chat style="height: 27rem; --aparte-elic-max-height: 23rem"></aparte-chat>
 
 <script>
   const { requestUserInput } = window.aparte;

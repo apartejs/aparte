@@ -5,17 +5,19 @@
    focus. With `aria-current` or `aria-expanded="true"`, what it opens is open: its edge
    says so.
 
-       <div class="aparte-card">
-         <div class="aparte-card__header">Usage this month</div>
-         <div class="aparte-card__body">
-           <p>412 000 tokens across 38 conversations.</p>
+       <div style="display: grid; gap: var(--aparte-space-6)">
+         <div class="aparte-card">
+           <div class="aparte-card__header">Usage this month</div>
+           <div class="aparte-card__body">
+             <p>412 000 tokens across 38 conversations.</p>
+           </div>
+           <div class="aparte-card__footer">Resets on the 1st.</div>
          </div>
-         <div class="aparte-card__footer">Resets on the 1st.</div>
+         <a class="aparte-card" href="#usage">
+           <div class="aparte-card__header">Usage by model</div>
+           <div class="aparte-card__body">Three models this month.</div>
+         </a>
        </div>
-       <a class="aparte-card" href="#usage">
-         <div class="aparte-card__header">Usage by model</div>
-         <div class="aparte-card__body">Three models this month.</div>
-       </a>
    */
 
 .aparte-card {

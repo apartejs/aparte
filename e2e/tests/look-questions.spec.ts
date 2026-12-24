@@ -97,4 +97,16 @@ test.describe('under a finger', () => {
             for (const height of heights) expect(height).toBeGreaterThanOrEqual(44);
         }
     });
+    test('its number and its first line keep one centre', async ({ page }) => {
+        await ask(page, approval([YES, NO]));
+        const apart = await page.evaluate(() => [...document.querySelectorAll('.aparte-approval-option')].map((el) => {
+            // The number is drawn by the sheet, at the start of the row's own room.
+            const row = getComputedStyle(el), number = getComputedStyle(el, '::before');
+            const title = el.querySelector('.aparte-elic-option-title')!.getBoundingClientRect();
+            const first = el.getBoundingClientRect().top + parseFloat(row.borderTopWidth) + parseFloat(row.paddingTop) + parseFloat(number.height) / 2;
+            return Math.abs(first - (title.top + title.height / 2));
+        }));
+        expect(apart.length).toBe(2);
+        for (const gap of apart) expect(gap).toBeLessThanOrEqual(1);
+    });
 });

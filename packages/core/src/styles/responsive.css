@@ -187,6 +187,10 @@
   .aparte-elic-option:not(.aparte-elic-option--command) {
     min-block-size: var(--aparte-touch-target-size);
   }
+  /* Its number and its first line stay on one centre in the taller row. */
+  :is(.aparte-approval-option, .aparte-elic-option--command):not(:has(.aparte-elic-option-desc)) {
+    padding-block: calc((var(--aparte-touch-target-size) - 22px) / 2 - var(--aparte-border-width));
+  }
 
   /* A 4px seam is no target for a finger — the same modality rule the buttons above
      follow. The seam keeps its width; only the invisible grab zone grows. */
