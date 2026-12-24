@@ -93,7 +93,7 @@ for (const motion of ['no-preference', 'reduce'] as const) {
     test(`a folded block opens ${motion === 'reduce' ? 'at once with reduced motion' : 'in 480ms'}`, async ({ browser }) => {
         const page = await browser.newPage({ reducedMotion: motion });
         await page.setContent(`<!doctype html><style>${whole}</style><details class="aparte-accordion__item"><summary class="aparte-accordion__header">More</summary><div class="aparte-accordion__panel" style="height:200px">What it hides <button type="button">Inside</button></div></details>`);
-        test.skip(!(await page.evaluate(() => CSS.supports('selector(::details-content)'))), 'this browser opens it at once');
+        test.skip(!(await page.evaluate(() => CSS.supports('selector(::details-content)') && CSS.supports('interpolate-size', 'allow-keywords'))), 'this browser opens it at once');
         const height = () => page.evaluate(() => document.querySelector('details')!.getBoundingClientRect().height);
         const folded = await height();
         const later = await page.evaluate(async () => {

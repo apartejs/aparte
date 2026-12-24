@@ -50,8 +50,8 @@ for (const [width, dir] of [[1000, undefined], [375, undefined], [1000, 'rtl'], 
     test(`a person's words, files and actions end the column at ${width}px${dir ? ', right to left' : ''}`, async ({ page }) => {
         await thread(page, [ASKED, REPLY], { width, ...(dir && { dir }) });
         const read = await edges(page);
-        expect(read.words).toBe(0);
-        expect(read.files).toBe(0);
+        expect(Math.abs(read.words)).toBe(0);
+        expect(Math.abs(read.files)).toBe(0);
         // The glyph, or the edge the round of its button leaves it.
         expect(Math.abs(read.actions)).toBeLessThanOrEqual(1);
         expect(read.header, 'nobody is named: neither "You" nor an hour').toBe(0);

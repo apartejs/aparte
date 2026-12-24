@@ -94,7 +94,8 @@ test.describe('under a finger', () => {
             await ask(page, request);
             const heights = await page.evaluate(() => [...document.querySelectorAll('.aparte-approval-option, .aparte-elic-option')].map((el) => el.getBoundingClientRect().height));
             expect(heights.length).toBeGreaterThan(0);
-            for (const height of heights) expect(height).toBeGreaterThanOrEqual(44);
+            // WebKit lays out in 64ths of a pixel.
+            for (const height of heights) expect(height).toBeGreaterThan(43.9);
         }
     });
     test('its number and its first line keep one centre', async ({ page }) => {

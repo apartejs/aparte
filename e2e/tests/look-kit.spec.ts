@@ -55,10 +55,11 @@ test('a card that is a link has one hover and one focus', async ({ page }) => {
     expect(read['#link']!.hover!.edge).toBe(read['#button']!.hover!.edge);
     expect(read['#link']!.rest!.ink).toBe((await look(page, '#plain')).ink);
     await page.mouse.move(0, 0);
-    await page.locator('#before').focus();
+    // The keyboard is the last thing used; Safari's own Tab passes over a link, so each is focused by name.
+    await page.locator('#before').press('Shift');
     const rings: string[] = [];
     for (const id of ['#link', '#button']) {
-        await page.keyboard.press('Tab');
+        await page.locator(id).focus();
         rings.push((await look(page, id)).ring);
     }
     expect(rings).toEqual(['solid 2px 2px', 'solid 2px 2px']);
