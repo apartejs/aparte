@@ -314,6 +314,10 @@ export interface AparteToolCallSegment extends AparteSegmentBase {
      * error its model read and went on from).
      */
     status: 'pending' | 'resolved' | 'aborted' | 'awaiting-approval' | 'rejected' | 'failed';
+    /**
+     * What the tool returned, or how it failed. While the call runs, and once it was cut, what it had
+     * written (`context.run.output`), its last 100,000 characters: read `status` before you parse it.
+     */
     result?: string;
     /**
      * The value behind `result`'s prose: the handler's `structuredContent` on a resolved call,

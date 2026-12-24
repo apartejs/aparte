@@ -18,9 +18,10 @@ npm install @aparte/core @aparte/provider-openai-compat
 
 ```ts
 import { aparteGlobalConfig } from '@aparte/core';
-import { createOpenAICompatProvider, presets } from '@aparte/provider-openai-compat';
+import { createOpenAICompatProvider } from '@aparte/provider-openai-compat';
+import { MISTRAL } from '@aparte/provider-openai-compat/presets';
 
-aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider(presets.MISTRAL));
+aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider(MISTRAL));
 
 aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider({
   id: 'groq',
@@ -31,7 +32,7 @@ aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider({
 
 `createOpenAICompatProvider` takes an `OpenAICompatProviderOptions`. A preset is one filled in —
 a vendor's base URL and branding — and any other endpoint takes an `id` and its `baseURL`.
-Spread a preset to change a field: `{ ...presets.OPENAI, baseURL: 'https://my-proxy.example/v1' }`.
+Spread a preset to change a field: `{ ...OPENAI, baseURL: 'https://my-proxy.example/v1' }`.
 The key goes through the [key resolver](/providers/#the-key). Nothing is selected until you name
 a model — `aparteGlobalConfig.setModelConfig({ defaultProvider: 'mistral', defaultModel:
 'mistral-small-latest' })` — or the person picks one in the
@@ -44,7 +45,7 @@ a model — `aparteGlobalConfig.setModelConfig({ defaultProvider: 'mistral', def
   <tbody>
     {OPENAI_PRESETS.map((p) => (
       <tr>
-        <td><code>presets.{p.key}</code> — {p.name}</td>
+        <td><code>{p.key}</code> — {p.name}</td>
         <td><code>{p.baseURL}</code></td>
         <td>{p.local ? 'none, a server on your machine' : 'yours'}</td>
       </tr>
@@ -52,9 +53,14 @@ a model — `aparteGlobalConfig.setModelConfig({ defaultProvider: 'mistral', def
   </tbody>
 </table>
 
-`presets.OPENROUTER` sends OpenRouter's attribution headers, `HTTP-Referer` with the page's origin
+Each preset is an export of `@aparte/provider-openai-compat/presets`, so the one you import is the
+only one your visitors download. The package itself also exports them together, as `presets`:
+`presets.MISTRAL` is the same object, for an app that picks one by its name. Vite and webpack leave
+out the presets you do not name; esbuild and the Angular CLI keep all nine, about 1 KB compressed.
+
+`OPENROUTER` sends OpenRouter's attribution headers, `HTTP-Referer` with the page's origin
 and `X-Title: aparté`; name your app with
-`{ ...presets.OPENROUTER, extraHeaders: { 'HTTP-Referer': location.origin, 'X-Title': 'My app' } }`.
+`{ ...OPENROUTER, extraHeaders: { 'HTTP-Referer': location.origin, 'X-Title': 'My app' } }`.
 
 ## The list of models
 

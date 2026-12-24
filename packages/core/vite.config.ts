@@ -8,11 +8,14 @@
 import { defineConfig } from 'vite';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
+import { shortNamesPlugin } from './scripts/short-names.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
     plugins: [
+        // The one name the bundler of an app cannot shorten for us: a property's.
+        shortNamesPlugin(resolve(__dirname, 'src')),
     ],
 
     build: {

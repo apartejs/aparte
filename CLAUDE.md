@@ -354,11 +354,21 @@ pnpm run docs                # apps/docs (Starlight dev) — `run` required: bar
   file runs first, and a cycle then reads a constant before it exists: webpack's production build
   once loaded core with no element at all, with every test here green. `check:bundle-entries`
   refuses one; the fix is a file of its own for what both sides need, never a lazy read.
+- **Core's private members ship under short names** (`packages/core/scripts/short-names.mjs`): every
+  `_name` the sources call `private`, nothing else. So a private name is read on `this` alone: another
+  object may come from another copy of core, whose table is not this one. Ask it by a method.
+  `scripts/__tests__/short-names.test.ts` holds that, for core and for the packages around it.
+- **No `import()` in core, nor in engine.** A bundler that writes one file refuses it: Vite builds a
+  worker that way until its version 8, and a widget shipped as a script is one. `check:node-import`
+  builds each entry into one file. Core's long warnings were moved to a file of their own once, and
+  an app with a worker no longer built.
 - **`typeof window` is not "there is a page".** React Native has a `window` with no
   `addEventListener`. Test what you are about to call: `hasPageEvents()` in core.
 - **What an app downloads has a ceiling**: `apps/docs/src/data/scenario-budget.json`, in bytes, for
-  a whole chat, the logic and one helper. A package's own ceiling follows `--write`; a scenario's is
-  edited by hand and rises only in a commit of its own, `budget: …`.
+  a whole chat, a chat's elements alone, the logic and one helper. Two numbers each: `first`, what
+  loads before anything is drawn, and `later`, what an `import()` brings. A package's own ceiling
+  follows `--write`; a scenario's is edited by hand, and rises only in a commit of its own,
+  `budget: …`. `node scripts/check-size-budget.mjs --explain chat` says what the first load is made of.
 - **A built-in's CSS goes in `packages/core/src/styles/`, never in a
   `getStyles()` template literal.** Forty-three sheets there, one family each — count
   them, don't trust this line:
