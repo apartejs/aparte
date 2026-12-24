@@ -344,7 +344,7 @@ function image(svg: string, diagramType?: string, arriving = false): string | nu
     root.removeAttribute('style');
     const src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(root))}`;
     const type = diagramType ? ` data-diagram-type="${escapeHtml(diagramType)}"` : '';
-    return `<img class="aparte-diagram" src="${escapeAttr(src)}" width="${escapeAttr(String(width))}" height="${escapeAttr(String(height))}" alt=""${type} decoding="async" draggable="false" style="min-inline-size: ${Math.round(width * SMALLEST)}px">`;
+    return `<img class="aparte-diagram" src="${escapeAttr(src)}" width="${escapeAttr(String(width))}" height="${escapeAttr(String(height))}" alt=""${type} decoding="async" draggable="false" style="min-inline-size: ${escapeAttr(String(Math.round(width * SMALLEST)))}px">`;
 }
 
 /** Whether an SVG paints anything beyond its definitions: a header alone draws no shape. */
