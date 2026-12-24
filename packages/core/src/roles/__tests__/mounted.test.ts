@@ -66,6 +66,40 @@ describe('the layer', () => {
         expect(slot.layer.isConnected).toBe(false);
         expect(chat.querySelector('[data-aparte-layer]')).toBeNull();
     });
+    it.each([['still there', false], ['taken away', true]])('follows a list that is moved out of what it was in, which is %s', (_what, gone) => {
+        const bar = document.body.appendChild(document.createElement('aparte-outer'));
+        const list = bar.appendChild(document.createElement('div'));
+        mountMenu(box(list), { label: 'M', entries: [], onAct() {} }, { owner: list });
+        const { layer } = seen['menu']!.slot; // read once, as a portal does
+        expect(layer.parentElement).toBe(bar);
+        document.body.append(list);
+        if (gone) bar.remove();
+        say('menu').onOpenChange(true);
+        expect(list.contains(layer), 'the same layer, with the list').toBe(true);
+        expect(document.querySelectorAll('[data-aparte-layer]')).toHaveLength(1);
+        // Another role that comes there finds it.
+        mountSelect(box(list), { label: 'S', value: null, groups: [], onValue() {} }, { owner: list });
+        expect(seen['select']!.slot.layer).toBe(layer);
+        letGo(list);
+        expect(document.querySelector('[data-aparte-layer]')).toBeNull();
+        list.remove();
+        bar.remove();
+    });
+    it('stays where another role still needs it', () => {
+        const bar = document.body.appendChild(document.createElement('aparte-outer'));
+        const list = bar.appendChild(document.createElement('div'));
+        mountMenu(box(list), { label: 'M', entries: [], onAct() {} }, { owner: list });
+        const rest = mountSelect(box(bar), { label: 'S', value: null, groups: [], onValue() {} }, { owner: bar });
+        const { layer } = seen['menu']!.slot;
+        document.body.append(list);
+        say('menu').onOpenChange(true);
+        expect([bar.contains(layer), layer.isConnected]).toEqual([true, true]);
+        letGo(list);
+        rest.destroy();
+        expect(document.querySelector('[data-aparte-layer]')).toBeNull();
+        list.remove();
+        bar.remove();
+    });
     it('two chats have one each', () => {
         const other = document.body.appendChild(document.createElement('div'));
         other.setAttribute('data-aparte-chat', '');
@@ -350,6 +384,19 @@ describe('near the screen', () => {
         mountActions(box(thread), { label: 'R', items: [{ id: 'a', label: 'A' }], onAct() {} }, { owner: chat }).focus('a');
         expect(part()).toBe('a');
         expect(watch).toHaveLength(1);
+    });
+    it('one that fails as it is mounted under the focus is not mounted again when the screen comes', () => {
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const thread = chat.appendChild(document.createElement('div'));
+        thread.className = 'aparte-viewport-container';
+        aparteGlobalConfig.setKit(null);
+        mountActions(box(thread), { label: 'R', items: [{ id: 'a', label: 'A' }], onAct() {} }, { owner: chat }).focus('a');
+        let first = true;
+        const good = component('actions') as unknown as (b: HTMLElement, p: Any, s: RoleSlot) => unknown;
+        aparteGlobalConfig.setKit(kit({ roles: { actions: ((b: HTMLElement, p: Any, s: RoleSlot) => { if (first) { first = false; throw new Error('once'); } return good(b, p, s); }) as never } }));
+        expect(thread.querySelectorAll('[data-aparte-part="a"]')).toHaveLength(1);
+        expect(watch).toHaveLength(0);
+        expect(mountedRoles().mounted).toBe(0);
     });
     it('so does what the app opens on one far away', () => {
         const thread = chat.appendChild(document.createElement('div'));

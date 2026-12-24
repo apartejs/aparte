@@ -199,6 +199,16 @@ const gestures: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
         await sendMessage(page, 'Hello');
         await expect.soft(page.getByRole('article', { name: 'Your message' }).last()).toContainText('Hello');
     },
+    'Send is clicked, and what is typed next is the next message': async (page, kit) => {
+        // The list of models beside Send: a browser's own takes a letter for a choice.
+        await open(page, kit);
+        await composer(page).click();
+        await page.keyboard.type('hello');
+        await send(page).click();
+        await expect(composer(page)).toBeFocused();
+        await page.keyboard.type('better');
+        await expect(composer(page)).toHaveText('better');
+    },
     'the reply ends and Stop becomes Send again': async (page, kit) => {
         await open(page, kit);
         await composer(page).click();
