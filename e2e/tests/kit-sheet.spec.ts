@@ -35,6 +35,18 @@ for (const scene of Object.keys(SCENES)) {
     });
 }
 
+test("with core's sheet alone, as an app with a kit of its own loads it, a conversation is one line", async ({ page }) => {
+    await drawScene(page, js, core, 'shell');
+    const rows = await page.evaluate(() => [...document.querySelectorAll('.aparte-conv-item')].map((row) => {
+        const box = (el: Element | null): DOMRect => el!.getBoundingClientRect();
+        const [all, title, more] = [box(row), box(row.querySelector('.aparte-conv-item__select')), box(row.querySelector('[data-aparte-part="trigger"]'))];
+        const middle = (r: DOMRect): number => r.top + r.height / 2;
+        return { besideTheTitle: Math.abs(middle(title) - middle(more)) < 2 && more.left >= title.right - 1, within: more.right <= all.right + 0.5, width: all.width - box(row.parentElement).width };
+    }));
+    expect(rows).toEqual([1, 2].map(() => ({ besideTheTitle: true, within: true, width: 0 })));
+    await expect(page.locator('.aparte-conv-group__label').first()).toHaveCSS('text-transform', 'uppercase');
+});
+
 test("the kit's rules alone, after core's, are another cascade: this comparison sees it", async ({ page }) => {
     // Core's palette opens its part of the file.
     const kitOnly = whole.slice(0, whole.indexOf(':where(:root),:host{--aparte-primary:'));

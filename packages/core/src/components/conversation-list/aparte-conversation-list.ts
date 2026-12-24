@@ -920,7 +920,7 @@ export class AparteConversationList extends HTMLElement {
         const key = group.app ? ` data-group-key="${escapeAttr(group.key)}"` : '';
         return `
 <div class="aparte-conv-group"${key} role="group" aria-label="${escapeAttr(group.label)}">
-  <div class="aparte-menu__label aparte-conv-group__label" aria-hidden="true">${label}</div>
+  <div class="aparte-conv-group__label" aria-hidden="true">${label}</div>
   ${rows}
 </div>`;
     }
@@ -928,7 +928,7 @@ export class AparteConversationList extends HTMLElement {
     private _renderItem(conv: AparteConversationListItem): string {
         const isActive = conv.id === this._activeId;
         const classes = [
-            'aparte-menu__item aparte-conv-item',
+            'aparte-conv-item',
             isActive ? 'aparte-conv-item--active' : '',
             conv.archivedAt ? 'aparte-conv-item--archived' : '',
             conv.pinnedAt ? 'aparte-conv-item--pinned' : '',

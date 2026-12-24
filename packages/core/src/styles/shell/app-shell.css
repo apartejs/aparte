@@ -25,13 +25,13 @@
  *         </div>
  *         <div class="aparte-sidebar__body">
  *           <div class="aparte-conv-group" role="group" aria-label="Today">
- *             <div class="aparte-menu__label aparte-conv-group__label" aria-hidden="true">Today</div>
- *             <div class="aparte-menu__item aparte-conv-item aparte-conv-item--active"><button class="aparte-conv-item__select" type="button"><span class="aparte-conv-item__title">Deploy checklist</span></button></div>
- *             <div class="aparte-menu__item aparte-conv-item"><button class="aparte-conv-item__select" type="button"><span class="aparte-conv-item__title">Rename the staging bucket</span></button></div>
+ *             <div class="aparte-conv-group__label" aria-hidden="true">Today</div>
+ *             <div class="aparte-conv-item aparte-conv-item--active"><button class="aparte-conv-item__select" type="button"><span class="aparte-conv-item__title">Deploy checklist</span></button></div>
+ *             <div class="aparte-conv-item"><button class="aparte-conv-item__select" type="button"><span class="aparte-conv-item__title">Rename the staging bucket</span></button></div>
  *           </div>
  *           <div class="aparte-conv-group" role="group" aria-label="Yesterday">
- *             <div class="aparte-menu__label aparte-conv-group__label" aria-hidden="true">Yesterday</div>
- *             <div class="aparte-menu__item aparte-conv-item"><button class="aparte-conv-item__select" type="button"><span class="aparte-conv-item__title">Why is total a float?</span></button></div>
+ *             <div class="aparte-conv-group__label" aria-hidden="true">Yesterday</div>
+ *             <div class="aparte-conv-item"><button class="aparte-conv-item__select" type="button"><span class="aparte-conv-item__title">Why is total a float?</span></button></div>
  *           </div>
  *         </div>
  *         <div class="aparte-sidebar__footer"><span class="aparte-avatar aparte-avatar--sm">P</span> Paul</div>
