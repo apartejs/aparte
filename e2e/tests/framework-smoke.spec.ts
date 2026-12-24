@@ -125,6 +125,20 @@ test('a sent message streams a reply, ordered after the user bubble, with the se
     expect(JSON.stringify(request?.messages), 'the typed message must be sent').toContain('ordering probe');
 });
 
+test('an app dressed as another product wears no parenthesis', async ({ page }) => {
+    const chat = new ChatPage(page);
+    await page.goto('/');
+    await chat.sendAndSettle('Hello there', { expect: MOCK_REPLY_MARK });
+    const drawn = await chat.bubbles('user').first().locator('.aparte-message-content').evaluate((box) => ({
+        strokes: [getComputedStyle(box, '::before').borderInlineStartWidth, getComputedStyle(box, '::after').borderInlineEndWidth].filter((width) => parseFloat(width) > 0),
+        family: getComputedStyle(box.querySelector('.aparte-content, .aparte-segments')!).fontFamily,
+        ground: getComputedStyle(box).backgroundColor,
+    }));
+    expect(drawn.strokes).toEqual([]);
+    expect(drawn.family).not.toMatch(/Palatino/);
+    expect(drawn.ground, 'its own bubble').not.toBe('rgba(0, 0, 0, 0)');
+});
+
 test('the transcript scrolls once messages overflow', async ({ page }) => {
     // The only test here that drives SEVEN full turns; under WebKit + all six dev
     // servers in parallel it was measured at 41s against a 45s default, and failed
