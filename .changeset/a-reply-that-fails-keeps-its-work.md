@@ -16,4 +16,4 @@ A call cut while it ran (Stop, its time, a lost connection) tells the model that
 read "stopped before it ran" and did it again.
 
 When a conversation no longer fits, or a provider refuses it for what it holds, the long results of the reply that
-failed leave the history, so the next message goes through.
+failed leave the history, so the next message goes through. A provider that does not say why costs one message more.

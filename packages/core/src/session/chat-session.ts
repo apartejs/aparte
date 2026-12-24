@@ -578,7 +578,7 @@ export class ChatSession {
             return { messageId: newMessageId };
         }
 
-        const chatMessages = this._prompt.again(this._current(historyMessages), resent.byId);
+        const chatMessages = this._prompt.again(this._current(historyMessages), resent.byId, retryMsg);
 
         const systemMessages = this._prompt.systemMessages();
 
@@ -598,7 +598,7 @@ export class ChatSession {
                 ...(resent.files.length > 0 ? { files: resent.files } : {}),
                 rebuild: async () => [
                     ...this._prompt.systemMessages(),
-                    ...mergeAdjacentMessages(this._prompt.again(this._current(historyMessages), resent.byId)),
+                    ...mergeAdjacentMessages(this._prompt.again(this._current(historyMessages), resent.byId, retryMsg)),
                 ],
             },
         );

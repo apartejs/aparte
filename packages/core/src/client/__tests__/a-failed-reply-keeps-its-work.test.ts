@@ -8,7 +8,7 @@ import { measureContext } from '../../context/measure.js';
 import type { AparteChatRequest, AparteStreamEvent } from '../../types/chat.js';
 import type { AparteChatSession } from '../../types/session.js';
 import { chat, open, says, settle, type Turn } from '../../session/__tests__/a-chat-in-node.js';
-import { CUT_TOOL_TEXT, DROPPED_RESULT_TEXT, REFUSED_RESULT_TEXT } from '../wire-history.js';
+import { callsLeftOut, CUT_TOOL_TEXT, DROPPED_RESULT_TEXT, REFUSED_RESULT_TEXT } from '../wire-history.js';
 
 const LONG = 'line\n'.repeat(400).trim();
 const call = (id: string, name = 'read'): AparteStreamEvent => ({ type: 'tool_use', id, name, input: {} }) as AparteStreamEvent;
@@ -49,13 +49,16 @@ describe('what the model reads after a reply that failed', () => {
         expect(read(requests[2])).toEqual(['user: Fix the bug.', 'assistant: read() write()', `tool: ${DROPPED_RESULT_TEXT}`, 'tool: written', 'user: continue']);
     });
 
-    it('refused for what it holds: kept once without its results, then gone, so the conversation is never stuck', async () => {
-        const { session, requests } = chat([[call('c1')], fails(400), fails(400), [says('ok')]], once, withTools());
+    it('refused for what it holds: kept without its results, then with its calls only named, then gone, so the conversation is never stuck', async () => {
+        const { session, requests } = chat([[call('c1')], fails(400), fails(400), fails(400), [says('ok')]], once, withTools());
         await session.send('one');
         await session.send('two');
         expect(read(requests[2])).toEqual(['user: one', 'assistant: read()', `tool: ${REFUSED_RESULT_TEXT}`, 'user: two']);
         await session.send('three');
-        expect(read(requests[3])).toEqual(['user: three']);
+        expect(read(requests[3])).toEqual(['user: one', `assistant: ${callsLeftOut(session.getMessages()[1]!)}`, 'user: three']);
+        expect(callsLeftOut(session.getMessages()[1]!)).toContain('read.');
+        await session.send('four');
+        expect(read(requests[4])).toEqual(['user: four']);
     });
 
     it.each([
