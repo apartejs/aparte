@@ -1,9 +1,10 @@
 <script lang="ts">
-  import { onMount, tick, untrack } from 'svelte';
+  import { getAllContexts, onMount, tick, untrack } from 'svelte';
   import { AparteChatHost, aparteGlobalConfig, authorTypeOf, isAwaitingReply, releaseDeferredHydration, type AparteChatHostBinding, type AparteChatImperativeApi, type AparteComposer } from '@aparte/core';
   import type { AparteMessage, AparteSegment } from '../types.js';
   import type { AparteChatProps } from './types.js';
   import { APARTE_CHAT_EVENT_BINDINGS } from '../generated/chat-events.js';
+  import { leaveOutlet } from '../outlet.js';
 
   /*
    * The Svelte 5 chat: the same host, the same markup and the same rules as the
@@ -202,7 +203,9 @@
   const own = new Set<string>(APARTE_CHAT_EVENT_BINDINGS.map((b) => b.callback));
   const rootAttrs = $derived(Object.fromEntries(Object.entries(rest).filter(([key]) => !own.has(key))));
 
+  const contexts = getAllContexts();
   onMount(() => {
+    leaveOutlet(rootRef!, contexts);
     // The elements a server render left waiting are upgraded first: the host talks to them.
     releaseDeferredHydration(rootRef);
     const binding: AparteChatHostBinding = {

@@ -375,7 +375,7 @@ export function createAgUiRunner(options: AgUiRunnerOptions): AparteStreamRunner
             body: JSON.stringify(body),
             signal: opts.signal,
             ...(options.credentials ? { credentials: options.credentials } : {}),
-        });
+        }).catch((error: unknown) => { throw AparteError.fromFetch(error, opts.signal); });
         if (!response.ok || !response.body) {
             const text = await response.text().catch(() => '');
             throw new AparteError(
@@ -613,7 +613,7 @@ export function createAgUiRunner(options: AgUiRunnerOptions): AparteStreamRunner
         // Older shapes are translated first; then what 1.0 does not describe is dropped or
         // stripped, with a warning — the order the protocol requires of a consumer.
         async function* incoming(body: ReadableStream<Uint8Array>, contentType: string | null) {
-            for await (const raw of readAgUiEvents(body, contentType)) {
+            for await (const raw of readAgUiEvents(body, contentType, opts.signal)) {
                 for (const translated of translate(raw)) {
                     const event = enforce(translated, warn);
                     if (event) yield event;

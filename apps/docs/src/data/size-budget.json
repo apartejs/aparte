@@ -1,6 +1,6 @@
 {
     "@aparte/angular": {
-        "js": 39936,
+        "js": 42496,
         "css": 0
     },
     "@aparte/core": {
@@ -96,7 +96,7 @@
         "css": 0
     },
     "@aparte/provider-ai-sdk": {
-        "js": 4352,
+        "js": 4864,
         "css": 0
     },
     "@aparte/provider-openai-compat": {
@@ -112,7 +112,7 @@
         "css": 0
     },
     "@aparte/react": {
-        "js": 8960,
+        "js": 11264,
         "css": 0
     },
     "@aparte/runner-ag-ui": {
@@ -128,7 +128,7 @@
         "css": 0
     },
     "@aparte/vue": {
-        "js": 6912,
+        "js": 8448,
         "css": 0
     }
 }

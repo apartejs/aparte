@@ -89,19 +89,10 @@ aparteGlobalConfig.setTransport(new AparteDirectTransport({ byok: true }));
 new AparteClient().start();
 document.body.innerHTML = '<aparte-chat></aparte-chat>';`;
 
-/** The elements a chat is made of: no sidebar, no launcher, no select. */
-const CHAT_ELEMENTS = ['Icon', 'Elicitation', 'Chat', 'ChatBubble', 'ChatStatus', 'ChatViewport', 'Composer', 'ComposerInput',
-    'ComposerSend', 'ComposerCancel', 'ComposerAttachments', 'ComposerAddAttachment', 'ComposerAction', 'ComposerToolbar'];
-
-/** Core's root with those elements alone: its functions, and one call for each element. */
-function chatElementsRoot() {
-    const elements = readFileSync(join(root, 'packages/core/dist/elements.js'), 'utf8');
-    return ["export * from './packages/core/dist/index.node.js';", ...CHAT_ELEMENTS.map((name) => {
-        const file = elements.match(new RegExp(`\\{ define${name} \\} from ["']\\./([^"']+)["']`))?.[1];
-        if (!file) throw new Error(`[size-budget] core defines no element with define${name}() any more: say which one replaces it in CHAT_ELEMENTS.`);
-        return `import { define${name} } from './packages/core/dist/${file}'; define${name}();`;
-    })].join('\n');
-}
+/** Core's root with a chat's elements alone: its functions, and those fourteen defined. */
+const CHAT_ELEMENTS_ROOT = `export * from '@aparte/core/headless';
+import { defineChatElements } from '@aparte/core/elements';
+defineChatElements();`;
 
 /**
  * The scenarios: what an app writes, and the one name each keeps. `chat` is an app that imports
@@ -214,7 +205,7 @@ export function overCeiling(name, weight, ceiling) {
         .map(([part, words]) => `the scenario \`${name}\` ${words} ${kb(weight[part])} gzip (${weight[part]} bytes), over its ${kb(ceiling[part])} ceiling (+${weight[part] - ceiling[part]} bytes).`);
 }
 
-const measure = (name) => scenarioWeight(SCENARIOS[name], name === 'chat-elements' ? { core: chatElementsRoot() } : {});
+const measure = (name) => scenarioWeight(SCENARIOS[name], name === 'chat-elements' ? { core: CHAT_ELEMENTS_ROOT } : {});
 
 /** `--explain chat`: the files its first load is made of, and what each keeps once minified. */
 async function explain(name) {

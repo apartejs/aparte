@@ -14,7 +14,8 @@
             "options": {
                 "commands": [
                     "vitest run",
-                    { "command": "vitest run --config vitest.server.config.ts", "forwardAllArgs": false }
+                    { "command": "vitest run --config vitest.server.config.ts", "forwardAllArgs": false },
+                    { "command": "vitest run --config vitest.zoneless.config.ts", "forwardAllArgs": false }
                 ],
                 "parallel": false,
                 "cwd": "{projectRoot}"

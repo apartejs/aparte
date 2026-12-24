@@ -18,8 +18,8 @@
    * shared helpers.
    */
   import { onMount } from 'svelte';
-  import { AparteChat, type AparteChatImperativeApi } from '@aparte/svelte/runes';
-  import type { AparteConversationList, AparteConversationListItem, AparteLinkClickEventDetail } from '@aparte/core';
+  import { AparteChat, AparteUi, type AparteChatImperativeApi } from '@aparte/svelte/runes';
+  import type { AparteConversationListItem, AparteLinkClickEventDetail } from '@aparte/core';
   import { mountModelSelector } from '../../_shared/site-setup';
   import { routeLink } from '../../_shared/links';
   import {
@@ -56,7 +56,6 @@
 
   let comp = $state<AparteChatImperativeApi>();
 
-  let listEl: AparteConversationList | null = $state(null);
   let dialogEl: HTMLDialogElement | null = $state(null);
   let themeEl: HTMLButtonElement | null = $state(null);
   let searchIconEl: HTMLSpanElement | null = $state(null);
@@ -65,16 +64,6 @@
   let items = $state<AparteConversationListItem[]>([]);
   let activeId = $state<string | null>(null);
   let listLoading = $state(true);
-
-  // `conversations` and `loading` have no plain-string attribute form (an array, and
-  // a boolean with no HTML-boolean equivalent svelte-check will accept on a custom
-  // element) — set as PROPERTIES, imperatively, the same way the React example does
-  // through a ref effect.
-  $effect(() => {
-    if (!listEl) return;
-    listEl.conversations = items;
-    listEl.loading = listLoading;
-  });
 
   // `?view=overlay` (this example's name) or `?layout=page` (the vanilla example's)
   // — the overlay-composer anatomy.
@@ -159,7 +148,9 @@
       </label>
     </div>
     <div class="aparte-sidebar__body">
-      <aparte-conversation-list bind:this={listEl} manage="" active-id={activeId ?? undefined}></aparte-conversation-list>
+      <!-- By the component, not by the bare tag: a kit of Svelte components drawn in the list
+           then reads the contexts of this app. -->
+      <AparteUi name="aparte-conversation-list" props={{ manage: true, conversations: items, loading: listLoading, 'active-id': activeId }} />
     </div>
     <div class="aparte-sidebar__footer">
       <span class="aparte-avatar aparte-avatar--sm" aria-hidden="true">P</span>

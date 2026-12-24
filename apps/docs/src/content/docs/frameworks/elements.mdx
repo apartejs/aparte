@@ -105,6 +105,43 @@ without `CUSTOM_ELEMENTS_SCHEMA`, inputs take a `boolean`, and outputs emit the 
 `<aparte-chat>` has none: `AparteChatComponent` is that tag. Each
 [component page](/components/) shows its element in the four frameworks.
 
+## Define one element, and no other
+
+```ts
+import { defineLauncher } from '@aparte/core/elements';
+import '@aparte/core/styles.css';
+
+defineLauncher();   // <aparte-launcher> now works on this page
+```
+
+`import '@aparte/core'` defines every element as it loads. `@aparte/core/elements` defines none: it
+exports the class of an element (`AparteLauncher`) with the function that defines its tag, and your
+bundler keeps the ones you name. Take it on a page that shows one element without a chat. Calling a
+function twice is fine, and a tag something else has defined is left alone.
+
+| Function | Defines |
+| --- | --- |
+| `defineChatElements()` | the fourteen a chat is made of: what `<aparte-chat>` needs to draw |
+| `defineAllElements()` | those fourteen, and the seven that go around a chat |
+| `defineChat()`, `defineChatViewport()`, `defineChatBubble()`, `defineChatStatus()`, `defineIcon()`, `defineElicitation()` | one part of the chat each: the shell, the transcript, a message, the waiting line, an icon, the question panel |
+| `defineComposer()`, `defineComposerInput()`, `defineComposerSend()`, `defineComposerCancel()`, `defineComposerAttachments()`, `defineComposerAddAttachment()`, `defineComposerAction()`, `defineComposerToolbar()` | the composer, and each of its seven parts |
+| `defineConversationList()`, `defineSuggestions()`, `defineContext()`, `defineScrollRail()`, `defineSidebar()`, `defineSplit()`, `defineLauncher()` | one element each, around the chat |
+
+`<aparte-select>`, its options and `<aparte-progress-spinner>` are not in this entry: they come with
+`@aparte/core`.
+
+Three things change when nothing on the page imports `@aparte/core`:
+
+- **Take the settings from `@aparte/core/headless`** (`aparteGlobalConfig`, `AparteClient`). The same
+  names imported from `@aparte/core` bring every element back, and so does a plugin that imports it.
+- **Some controls are the browser's own**, in the chat's colours: Send, a message's actions, a
+  question's answers, the menu and the rename field of the conversation list. aparté's look for them
+  comes with `@aparte/core`; [a kit of yours](/guides/your-own-kit/) can take its place.
+- **On a server** the functions exist and do nothing, and the classes are types: write
+  `import type { AparteLauncher }`.
+
+`@aparte/core/all` is `@aparte/core` with every element defined, under a name that says so.
+
 ## Presence attributes
 
 ```ts
@@ -481,7 +518,9 @@ export default defineConfig({
 A test runner on Node takes the `node` condition, so no element upgrades: under jsdom,
 `document.createElement('aparte-chat')` is a plain `HTMLElement`. `@aparte/core/browser` is the
 entry with the elements in it. Alias the bare specifier to it with a regular expression, as above,
-so `@aparte/core/icons` and `@aparte/core/styles.css` keep their own paths. Call
+so `@aparte/core/icons` and `@aparte/core/styles.css` keep their own paths. If your code takes its
+elements from `@aparte/core/elements`, write `import '@aparte/core/browser'` in your setup file: the
+functions of that entry do nothing on Node, and warn. Call
 `registerAllComponents()` in your setup file to be told when the alias is missing: it warns.
 
 ## Next
