@@ -114,3 +114,40 @@ describe.each(['1.0.0', '1.10.0', '1.20.0'])('a conversation saved by %s', (vers
         page.close();
     });
 });
+
+/** The keys `after` no longer has, or holds another value for, each by its path. */
+function changed(before: unknown, after: unknown, at = ''): string[] {
+    if (before === null || typeof before !== 'object') return before === after ? [] : [`${at}: ${String(before)} → ${String(after)}`];
+    return Object.entries(before).flatMap(([key, value]) => changed(value, (after as Record<string, unknown> | undefined)?.[key], at ? `${at}.${key}` : key));
+}
+
+/**
+ * The other way: what this version leaves on the disk — a question nobody answered, a yes whose
+ * tool nobody saw end, a stopped reply whose question was edited — opened, gone on from and saved
+ * by a real 1.20.0, as a second tab or a rollback does (`gen-saved-corpus.mjs --read-with`).
+ */
+describe('a conversation of this version that 1.20.0 went on from', () => {
+    const { written, after } = JSON.parse(readFileSync(resolve(__dirname, '../__fixtures__/gone-on-with-1.20.0.json'), 'utf8')) as Record<'written' | 'after', AparteConversation[]>;
+
+    it.each([
+        ['a question nobody answered', 0, ['message.segments.1.status: awaiting-approval → aborted']],
+        ['a yes whose tool nobody saw end', 1, []],
+        ['a stopped reply, and its question edited', 2, []],
+    ])('%s: no message lost, and no field', (_name, at, expected) => {
+        const kept = after[at]!.tree!.messages;
+        const nodes = written[at]!.tree!.messages;
+        expect(nodes.flatMap((node) => changed(node, kept.find((n) => n.message.id === node.message.id)))).toEqual(expected);
+        expect(kept).toHaveLength(nodes.length + 2);
+    });
+
+    it.each([0, 1, 2])('comes back here whole, and asks nothing the thread has gone past (%i)', async (at) => {
+        const saved = after[at]!;
+        const page = await openPage(new Disk(saved));
+        await page.chat.open(saved.id);
+        expect(page.chat.viewport.getMessages().map((m) => m.id)).toEqual(saved.messages.map((m) => m.id));
+        expect(page.chat.viewport.getMessages().flatMap(told).slice(-3)).toEqual(['user: One more', 'assistant (completed)', '  text: Here it is.']);
+        expect(page.chat.el.querySelector('[data-aparte-panel]')).toBeNull();
+        expect(page.chat.requests).toHaveLength(0);
+        page.close();
+    });
+});

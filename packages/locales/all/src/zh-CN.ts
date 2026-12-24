@@ -32,6 +32,7 @@ export const zhCN: AparteLocale = {
     approvalOptionsLabel: "你的决定",
     approvalArgsLabel: "参数",
     approvalAsk: "允许 {tool}？",
+    approvalMayHaveRun: "页面关闭前已获允许，可能已经运行过。",
     approvalAskBy: "为 {agent} 允许 {tool}？",
     approvalWaiting: "等待中",
     scrollToBottom: "滚动到底部",

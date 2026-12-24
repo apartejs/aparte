@@ -8,7 +8,7 @@
 import type { AparteLogicConfig } from '../config/logic-config.js';
 import type { AparteUsage } from '../types/chat.js';
 import { APARTE_DERIVED_SEGMENTS, type AparteMessage } from '../types/models.js';
-import type { AparteSegment } from '../types/segments.js';
+import type { AparteSegment, AparteToolCallSegment } from '../types/segments.js';
 import type { AparteStreamBlock } from '../types/stream-blocks.js';
 import { parseMarkdownToSegments } from '../parsers/index.js';
 import { AparteMessageRepository, replaceMessage, type ExportedMessageRepository } from '../runtime/message-repository.js';
@@ -25,6 +25,7 @@ import {
     stampSegmentOnUpdate,
 } from '../utils/segments.js';
 import { ChatQueue } from './chat-queue.js';
+import { ChatWaits } from './chat-waits.js';
 import type { ChatWrites } from './chat-writes.js';
 
 /** Says an event of the chat (`aparte-message-start`, …) where an app listens for it. */
@@ -43,6 +44,8 @@ export type ChatStoreChange =
     | { type: 'segment-removed'; messageId: string; segmentId: string }
     | { type: 'usage'; messageId: string; usage: AparteUsage }
     | { type: 'step'; messageId: string; name: string | null; detail?: Record<string, unknown> }
+    /** Kept in a conversation from now on, or in none. */
+    | { type: 'conversation' }
     /** The path is another one: a version was added or chosen, a tree was read. */
     | { type: 'path' }
     | { type: 'removed'; messageIds: string[] }
@@ -96,6 +99,49 @@ function hasDerivedSegments(message: AparteMessage): boolean {
     return (message as unknown as Record<symbol, unknown>)[APARTE_DERIVED_SEGMENTS] === true;
 }
 
+export interface Claim { mayHaveRun: boolean; allow: boolean; refused?: (error: unknown) => void }
+/** Where a chat's conversation is kept, when it is: what must be on the disk before a turn goes on. */
+export interface ChatKeeper {
+    /** Save what changed, and wait until it is written. */
+    save(): Promise<void>;
+    /**
+     * Take the right to act on a call: `null` when another page has it, or has answered already.
+     * `allow`: the store says so in the same step, so no other page can take it too. `mayHaveRun`:
+     * this page asked about a call allowed before; else about one nobody had answered. What it
+     * returns gives the right back, once the end of the call is written. A store that fails gives the
+     * right too, and says so to `refused`: the person did answer.
+     */
+    claim(messageId: string, toolCallId: string, how: Claim): Promise<(() => void) | null>;
+    /** Another page was first: this copy is behind, and nothing more of it is saved until {@link reload}. */
+    lost(): void;
+    /** Whether the reply was answered and went on in another page, while this one left it unanswered. */
+    overtaken(messageId: string): boolean;
+    /** Read the conversation again from where it is kept, and show it. */
+    reload(): Promise<void>;
+}
+
+/** A call a loaded conversation left open, before the load closed it (`adoptSegment`). */
+export interface LeftOpenCall {
+    readonly toolCallId: string;
+    /** Nobody answered; allowed, and nobody saw it end; or behind one of these. */
+    readonly state: 'waiting' | 'may-have-run' | 'queued';
+}
+
+/** The calls of a message as it was saved that no page answered, or that a person allowed and nobody saw end. */
+export function leftOpenOf(message: AparteMessage): LeftOpenCall[] {
+    const open = (message.segments ?? []).flatMap((segment): LeftOpenCall[] => {
+        const call = segment as AparteToolCallSegment;
+        // A server's pause is the server's to go on from (`resumeDeferred`).
+        if (segment.type !== 'tool_call' || !call.toolCall || call.deferred) return [];
+        const toolCallId = call.toolCall.id;
+        if (call.status === 'awaiting-approval') return [{ toolCallId, state: 'waiting' }];
+        if (call.status === 'pending' && call.queued) return [{ toolCallId, state: 'queued' }];
+        const cut = call.status === 'pending' || (call.status === 'aborted' && call.abortCause === 'page');
+        return call.approved && cut ? [{ toolCallId, state: 'may-have-run' }] : [];
+    });
+    return open.some((c) => c.state !== 'queued') ? open : [];
+}
+
 /**
  * Where an element leaves the store it draws. `Symbol.for`, so two copies of core on one page agree;
  * numbered by the major version: an element of a 1.x has no such store, and is written through its
@@ -123,6 +169,20 @@ export class ChatStore implements ChatWrites {
     private _catchUp: (() => void) | null = null;
     /** What was written during a reply, and waits for it to end. */
     readonly queue = new ChatQueue();
+    /** What a person must answer before the reply goes on. */
+    readonly waits = new ChatWaits();
+    /** Set by whoever keeps this conversation. */
+    keeper: ChatKeeper | null = null;
+    /** By message, the calls the load found open: taken once, by the chat that asks again. */
+    readonly leftOpen = new Map<string, readonly LeftOpenCall[]>();
+    private _conversationId: string | null = null;
+    /** The conversation these messages are kept in. Written by whoever keeps it. */
+    get conversationId(): string | null { return this._conversationId; }
+    set conversationId(id: string | null) {
+        if (id === this._conversationId) return;
+        this._conversationId = id;
+        this._emit({ type: 'conversation' });
+    }
     private readonly _listeners = new Set<(change: ChatStoreChange) => void>();
 
     /** `config`: asked again at each use, so a chat given another config parses and stamps with it. */
@@ -185,7 +245,24 @@ export class ChatStore implements ChatWrites {
         this._voice = say;
         return () => { if (this._voice === say) this._voice = before; };
     }
-    readonly say: Say = (type, detail) => this._voice?.(type, detail);
+    readonly say: Say = (type, detail) => {
+        for (const ear of [...this._ears]) ear(type, detail);
+        this._voice?.(type, detail);
+    };
+    private readonly _ears = new Set<Say>();
+    /** Hear this chat's events without being its voice, and before it: what a listener writes is there when the page hears. */
+    hear(ear: Say): () => void {
+        this._ears.add(ear);
+        return () => { this._ears.delete(ear); };
+    }
+
+    private readonly _onSent = new Set<(messageId: string) => void>();
+    /** Told of each message the person sends, once the chat holds it. */
+    onSent(listener: (messageId: string) => void): () => void {
+        this._onSent.add(listener);
+        return () => { this._onSent.delete(listener); };
+    }
+    sent(messageId: string): void { for (const listener of [...this._onSent]) listener(messageId); }
 
     subscribe(listener: (change: ChatStoreChange) => void): () => void {
         this._listeners.add(listener);
@@ -220,6 +297,8 @@ export class ChatStore implements ChatWrites {
      * one from three weeks ago claimed that each of its segments had started this second.
      */
     private _prepare(given: AparteMessage, { historical }: { historical: boolean }): AparteMessage {
+        const open = historical ? leftOpenOf(given) : [];
+        if (open.length > 0) this.leftOpen.set(given.id, open);
         const message = withParsedSegments(given, this._config().getStreamBlocks());
         const stored: AparteMessage = historical
             ? adoptMessageSegments(message)
@@ -462,6 +541,7 @@ export class ChatStore implements ChatWrites {
 
     clear(): void {
         this._tree.clear();
+        this.leftOpen.clear();
         this._emit({ type: 'cleared' });
     }
 

@@ -7,6 +7,7 @@
  * of that reply written there are both kept. When both changed the same field, `mine` is the last word.
  */
 import type { AparteMessage } from '../types/models.js';
+import type { AparteToolCallSegment } from '../types/segments.js';
 import type { ExportedMessageRepository } from '../runtime/message-repository.js';
 import type { AparteConversation } from './types.js';
 import { isModelReply } from '../utils/is-model-reply.js';
@@ -30,7 +31,7 @@ function byId(tree: Tree): Map<string, Node> {
 }
 
 /** A transcript as a tree: a flat list is one path. */
-function treeOf({ messages, tree }: Transcript): Tree {
+export function treeOf({ messages, tree }: Transcript): Tree {
     return tree ?? {
         headId: messages.at(-1)?.id ?? null,
         messages: messages.map((message, i) => ({ message, parentId: messages[i - 1]?.id ?? null })),
@@ -55,8 +56,26 @@ function take<T extends object>(into: T, from: T, keys: (keyof T)[]): T {
     return out;
 }
 
+type Call = AparteToolCallSegment;
+const callsOf = (message: AparteMessage): Map<string, Call> =>
+    new Map((message.segments ?? []).flatMap((s) => (s.type === 'tool_call' && (s as Call).toolCall ? [[(s as Call).toolCall.id, s as Call] as const] : [])));
+/** A yes, a refusal or an end came to a call that was open. */
+const answered = (was: Call, is: Call | undefined): boolean =>
+    is !== undefined && (is.status === 'resolved' || is.status === 'failed' || is.status === 'rejected' || (is.approved === true && !was.approved));
+/**
+ * Whether `theirs` answered a call that `mine` only left unanswered: stopped, or a message was sent past
+ * it. The tool ran there, or was refused there, and the reply went on: what this chat drew over its own
+ * copy says nothing of that.
+ */
+export function answeredElsewhere(base: AparteMessage, mine: AparteMessage, theirs: AparteMessage): boolean {
+    const [here, there] = [callsOf(mine), callsOf(theirs)];
+    return [...callsOf(base)].some(([id, was]) =>
+        (was.status === 'awaiting-approval' || was.approved === true || Boolean(was.queued)) && !answered(was, was) && !answered(was, here.get(id)) && answered(was, there.get(id)));
+}
+
 /** `mine`, with the fields only `theirs` changed; `mine` itself when there is none. */
 function mergeMessage(base: AparteMessage | undefined, mine: AparteMessage, theirs: AparteMessage): AparteMessage {
+    if (base !== undefined && answeredElsewhere(base, mine, theirs)) return theirs;
     const written = changedInMessage(base, theirs);
     if (written.length === 0) return mine;
     const kept = new Set(changedInMessage(base, mine));

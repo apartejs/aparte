@@ -76,7 +76,8 @@ export function packageWeight(dist) {
 
 /**
  * The scenarios: what an app writes, and the one name each keeps. `chat` is an app that imports
- * core's root and draws a model's reply as Markdown with the one package the guide installs.
+ * core's root and draws a model's reply as Markdown with the one package the guide installs;
+ * `session`, one that holds a chat with no page under it.
  */
 const SCENARIOS = {
     chat: `import { aparteGlobalConfig, AparteClient, AparteDirectTransport } from '@aparte/core';
@@ -87,6 +88,8 @@ aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider(presets.OPENAI)
 aparteGlobalConfig.setTransport(new AparteDirectTransport({ byok: true }));
 new AparteClient().start();
 document.body.innerHTML = '<aparte-chat></aparte-chat>';`,
+    session: `import { AparteLogicConfig, createChatSession } from '@aparte/core/logic';
+createChatSession({ config: new AparteLogicConfig() }).send('hi');`,
     logic: `import * as logic from '@aparte/core/logic';
 console.log(logic);`,
     helper: `import { escapeHtml } from '@aparte/core/headless';

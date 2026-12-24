@@ -32,6 +32,7 @@ export const ptBR: AparteLocale = {
     approvalOptionsLabel: "Sua decisão",
     approvalArgsLabel: "Argumentos",
     approvalAsk: "Permitir {tool}?",
+    approvalMayHaveRun: "Foi permitido antes de a página ser fechada e talvez já tenha sido executado.",
     approvalAskBy: "Permitir {tool} para {agent}?",
     approvalWaiting: "Aguardando",
     scrollToBottom: "Ir para o fim",
