@@ -2394,7 +2394,8 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     }
     this._drawnWithVersion = renderingVersionOf(this._cfg);
 
-    this._contentEl.style.display = '';
+    // Behind the editor, while its words are being edited.
+    this._contentEl.style.display = this._editing ? 'none' : '';
     /*
      * The SAME incremental seam the text and thinking segment renderers use.
      *
@@ -2482,7 +2483,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
 
     // Hide simple content when segments are present
     if (this._contentEl) {
-      this._contentEl.style.display = this._segments.length > 0 ? 'none' : '';
+      this._contentEl.style.display = this._editing || this._segments.length > 0 ? 'none' : '';
     }
     this._reflectError();
     this._syncCopyAction();

@@ -11,3 +11,4 @@
 - In Angular, a card that throws on an old result leaves its tool's name in its place. It froze the chat and the rest of the app.
 - A conversation opened while the chat is behind a tab is drawn when the chat is back. Its replies were blank.
 - Beside a card your framework draws, the waiting dots and *Continue* follow a call that was answered.
+- A message being edited is not drawn beside its editor when the chat is moved in the page.

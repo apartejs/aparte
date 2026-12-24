@@ -31,6 +31,19 @@ function chat(tune: (c: AparteConfig) => void) {
 const names = (v: Element): string[] => [...v.querySelectorAll('.aparte-name')].map((n) => n.textContent!);
 const labels = (v: Element): (string | null)[] => [...v.querySelectorAll('.aparte-message')].map((n) => n.getAttribute('aria-label'));
 
+it('words being edited stay in their field when the chat is moved, and the message is not drawn beside them', async () => {
+    const { host, v } = chat(() => {});
+    const bubble = v.querySelector('[message-id="u"]') as HTMLElement & { startEdit(): boolean };
+    expect(bubble.startEdit()).toBe(true);
+    const field = (): { getValue(): string; setValue(text: string): void } => bubble.querySelector('aparte-composer-input') as never;
+    field().setValue('q, and more');
+    const other = document.createElement('section');
+    document.body.append(other);
+    other.append(host);
+    await tick();
+    expect({ field: field().getValue(), message: bubble.querySelector<HTMLElement>('.aparte-content')!.style.display }).toEqual({ field: 'q, and more', message: 'none' });
+});
+
 describe('avatars a component draws (setAvatarProvider, with a cleanup)', () => {
     const live = (c: AparteConfig): void => c.setAvatarProvider({ render: (role, el) => { el.innerHTML = `<i>${role}</i>`; return () => { el.innerHTML = ''; }; } });
     const avatars = (v: Element): string[] => [...v.querySelectorAll('.aparte-avatar')].map((n) => n.textContent!);
