@@ -269,10 +269,10 @@
       "updatedAt": 1767269042000,
       "messages": [
         {
-          "id": "00000000-0000-4000-8000-000000000009",
+          "id": "00000000-0000-4000-8000-000000000014",
           "role": "user",
           "content": "Tell me a short story",
-          "timestamp": 1767268980000
+          "timestamp": 1767269041000
         },
         {
           "id": "00000000-0000-4000-8000-000000000013",
@@ -288,7 +288,7 @@
           "contextEstimate": 70,
           "segments": [
             {
-              "id": "seg-00000000-0000-4000-8000-000000000014",
+              "id": "seg-00000000-0000-4000-8000-000000000015",
               "type": "text",
               "content": "The end.",
               "messageId": "00000000-0000-4000-8000-000000000013",
@@ -318,8 +318,50 @@
             "message": {
               "id": "00000000-0000-4000-8000-000000000009",
               "role": "user",
-              "content": "Tell me a short story",
+              "content": "Tell me a long story",
               "timestamp": 1767268980000
+            },
+            "parentId": null
+          },
+          {
+            "message": {
+              "id": "00000000-0000-4000-8000-000000000011",
+              "role": "assistant",
+              "content": "",
+              "status": "completed",
+              "timestamp": 1767268980000,
+              "isStreaming": false,
+              "model": {
+                "providerId": "provider",
+                "modelId": "model"
+              },
+              "contextEstimate": 70,
+              "segments": [
+                {
+                  "id": "seg-00000000-0000-4000-8000-000000000012",
+                  "type": "text",
+                  "content": "Once upon a time",
+                  "messageId": "00000000-0000-4000-8000-000000000011",
+                  "index": 0,
+                  "meta": {
+                    "aparte": {
+                      "startedAt": 1767268981000,
+                      "endedAt": 1767268981000
+                    }
+                  },
+                  "isStreaming": false
+                }
+              ],
+              "interrupted": "user"
+            },
+            "parentId": "00000000-0000-4000-8000-000000000009"
+          },
+          {
+            "message": {
+              "id": "00000000-0000-4000-8000-000000000014",
+              "role": "user",
+              "content": "Tell me a short story",
+              "timestamp": 1767269041000
             },
             "parentId": null
           },
@@ -338,7 +380,7 @@
               "contextEstimate": 70,
               "segments": [
                 {
-                  "id": "seg-00000000-0000-4000-8000-000000000014",
+                  "id": "seg-00000000-0000-4000-8000-000000000015",
                   "type": "text",
                   "content": "The end.",
                   "messageId": "00000000-0000-4000-8000-000000000013",
@@ -358,7 +400,7 @@
                 "outputTokens": 5
               }
             },
-            "parentId": "00000000-0000-4000-8000-000000000009"
+            "parentId": "00000000-0000-4000-8000-000000000014"
           }
         ]
       }
@@ -810,10 +852,10 @@
       "updatedAt": 1767355383000,
       "messages": [
         {
-          "id": "00000000-0000-4000-8000-000000000009",
+          "id": "00000000-0000-4000-8000-000000000014",
           "role": "user",
           "content": "Tell me a short story",
-          "timestamp": 1767268980000
+          "timestamp": 1767269041000
         },
         {
           "id": "00000000-0000-4000-8000-000000000013",
@@ -829,7 +871,7 @@
           "contextEstimate": 70,
           "segments": [
             {
-              "id": "seg-00000000-0000-4000-8000-000000000014",
+              "id": "seg-00000000-0000-4000-8000-000000000015",
               "type": "text",
               "content": "The end.",
               "messageId": "00000000-0000-4000-8000-000000000013",
@@ -899,8 +941,50 @@
             "message": {
               "id": "00000000-0000-4000-8000-000000000009",
               "role": "user",
-              "content": "Tell me a short story",
+              "content": "Tell me a long story",
               "timestamp": 1767268980000
+            },
+            "parentId": null
+          },
+          {
+            "message": {
+              "id": "00000000-0000-4000-8000-000000000011",
+              "role": "assistant",
+              "content": "",
+              "status": "completed",
+              "timestamp": 1767268980000,
+              "isStreaming": false,
+              "model": {
+                "providerId": "provider",
+                "modelId": "model"
+              },
+              "contextEstimate": 70,
+              "segments": [
+                {
+                  "id": "seg-00000000-0000-4000-8000-000000000012",
+                  "type": "text",
+                  "content": "Once upon a time",
+                  "messageId": "00000000-0000-4000-8000-000000000011",
+                  "index": 0,
+                  "meta": {
+                    "aparte": {
+                      "startedAt": 1767268981000,
+                      "endedAt": 1767268981000
+                    }
+                  },
+                  "isStreaming": false
+                }
+              ],
+              "interrupted": "user"
+            },
+            "parentId": "00000000-0000-4000-8000-000000000009"
+          },
+          {
+            "message": {
+              "id": "00000000-0000-4000-8000-000000000014",
+              "role": "user",
+              "content": "Tell me a short story",
+              "timestamp": 1767269041000
             },
             "parentId": null
           },
@@ -919,7 +1003,7 @@
               "contextEstimate": 70,
               "segments": [
                 {
-                  "id": "seg-00000000-0000-4000-8000-000000000014",
+                  "id": "seg-00000000-0000-4000-8000-000000000015",
                   "type": "text",
                   "content": "The end.",
                   "messageId": "00000000-0000-4000-8000-000000000013",
@@ -939,7 +1023,7 @@
                 "outputTokens": 5
               }
             },
-            "parentId": "00000000-0000-4000-8000-000000000009"
+            "parentId": "00000000-0000-4000-8000-000000000014"
           },
           {
             "message": {
