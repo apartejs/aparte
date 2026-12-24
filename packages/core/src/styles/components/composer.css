@@ -43,6 +43,18 @@ aparte-composer[data-panel-active] aparte-composer-toolbar:not(:has(aparte-compo
   display: none;
 }
 
+/* In a row with other things — the text beside its model picker — the panel takes the whole of it: on
+   a phone, a question was asked in the half of the box the picker left. What answers it stays. */
+aparte-composer[data-panel-active] .aparte-composer-row:has(> [data-aparte-panel]) > :not([data-aparte-panel]):not(aparte-composer-send):not(:has(aparte-composer-send)) {
+  display: none;
+}
+
+/* The text stands over its row: a row whose panel answers by itself has nothing left in it, but a
+   toolbar an app put Send in. */
+aparte-composer[data-panel-mode='none'] [data-aparte-panel] ~ .aparte-composer-row:not(:has(aparte-composer-toolbar aparte-composer-send)) {
+  display: none;
+}
+
 /* And the send button goes too when the PANEL says it has no act for it.
    A panel whose options settle on the first click — a single-choice question, an
    approval — never routes through this button, so it used to sit beside them
@@ -89,44 +101,70 @@ aparte-chat-viewport.aparte-viewport--framework::-webkit-scrollbar-thumb {
   width: auto;
 }
 
-.aparte-thumb[data-failed] {
-  outline: var(--aparte-border-width) solid var(--aparte-error);
+.aparte-thumb--file > .aparte-thumb__progress {
+  --aparte-progress-height: 2px;
+
+  inset-inline: var(--aparte-space-6);
+  inset-block-end: 3px;
 }
 
+.aparte-thumb[data-failed] {
+  border-color: color-mix(in srgb, var(--aparte-error) 50%, transparent);
+  background: color-mix(in srgb, var(--aparte-error) 4.5%, var(--aparte-surface-1));
+}
+
+.aparte-thumb--file[data-failed] .aparte-thumb__name {
+  color: var(--aparte-error-ink);
+}
+
+/* On the corner of a picture, over its edge: the picture stays whole under it, and the ✕ is there
+   without a pointer to look for it. The recipe draws the box, the hover and the focus. */
 .aparte-thumb__remove {
-  /* Icon size comes from `--sm` — see `--aparte-btn-icon-size` in button.css. */
-  /* A scrim, not a ghost. This button sits ON the picture: the recipe rests
-     transparent, which left a muted glyph directly on the image and made it vanish
-     over anything light. The recipe still draws the box, the hover and the focus. */
-  background: var(--aparte-thumb-remove-bg);
-  color: var(--aparte-thumb-remove-color);
   position: absolute;
   top: var(--aparte-thumb-remove-inset);
   inset-inline-end: var(--aparte-thumb-remove-inset);
   /* The recipe's own size, not a width beside it: its minimum height stayed, and drew an oval. */
   --aparte-btn-size: var(--aparte-thumb-remove-size);
+  border: 2px solid var(--aparte-input-bg);
   border-radius: 50%;
-  opacity: 0;
+  background: var(--aparte-thumb-remove-bg, var(--aparte-text));
+  color: var(--aparte-thumb-remove-color, var(--aparte-surface-1));
 }
-/* Hover is not the only way in. The ✕ is the ONLY way to drop a pending attachment,
-   and at `opacity: 0` it was invisible to a keyboard user standing on it — a focus
-   ring drawn around nothing. `:focus-within` on the tile is the same pair the message
-   action bar (bubble.css) and the conversation row (conversation.css) already use;
-   this one had been written with the hover half alone. The touch half is in
-   responsive.css, beside the row's ⋯, for the same reason: a finger cannot hover. */
-.aparte-thumb:hover .aparte-thumb__remove,
-.aparte-thumb:focus-within .aparte-thumb__remove {
-  opacity: 1;
-}
-/* Inset, like the image beside it: the ✕ sits a few pixels inside a tile that clips
-   (`overflow: hidden`), so the ring outside its circle was cut along the top and the end.
-   Pulled in by its own width, it stays whole; the 12px glyph still fits inside. */
-.aparte-thumb__remove:focus-visible {
-  outline: var(--aparte-focus-outline-width) solid var(--aparte-border-focus);
-  outline-offset: calc(-1 * var(--aparte-focus-outline-width));
-}
+
 .aparte-thumb__remove:hover {
-  background: var(--aparte-thumb-remove-bg-hover);
+  background: var(--aparte-thumb-remove-bg-hover, var(--aparte-text-muted));
+  color: var(--aparte-thumb-remove-color, var(--aparte-surface-1));
+}
+
+aparte-composer-attachments .aparte-thumb--image {
+  overflow: visible;
+}
+
+aparte-composer-attachments .aparte-thumb--image > :is(img, .aparte-thumb__name) {
+  border-end-start-radius: inherit;
+  border-end-end-radius: inherit;
+}
+
+aparte-composer-attachments .aparte-thumb--image > img {
+  border-start-start-radius: inherit;
+  border-start-end-radius: inherit;
+}
+
+/* A chip has room for it at its end. */
+.aparte-thumb--file > .aparte-thumb__remove {
+  --aparte-btn-size: var(--aparte-btn-size-sm);
+
+  position: static;
+  order: 2;
+  border: 0;
+  border-radius: var(--aparte-radius-sm);
+  background: transparent;
+  color: var(--aparte-text-muted);
+}
+
+.aparte-thumb--file > .aparte-thumb__remove:hover {
+  background: var(--aparte-tint-strong);
+  color: var(--aparte-text);
 }
 
 /* =========================================
@@ -143,8 +181,10 @@ aparte-chat-viewport.aparte-viewport--framework::-webkit-scrollbar-thumb {
   border: var(--aparte-border-width) solid var(--aparte-input-border);
   border-radius: var(--aparte-radius-input);
   box-sizing: border-box;
-  transition: border-color var(--aparte-duration-slow) var(--aparte-ease);
+  box-shadow: var(--aparte-shadow-composer);
+  transition: border-color var(--aparte-duration-fast) var(--aparte-ease);
 }
+
 .aparte-message[data-editing] aparte-composer-input:focus-within {
   border-color: var(--aparte-input-focus-border);
 }
@@ -185,7 +225,7 @@ aparte-chat-viewport.aparte-viewport--framework::-webkit-scrollbar-thumb {
 
 .aparte-send-button:disabled {
   cursor: not-allowed;
-  background: var(--aparte-send-disabled-bg, var(--aparte-surface-2));
+  background: var(--aparte-send-disabled-bg, var(--aparte-tint-strong));
   color: var(--aparte-text-muted);
 }
 
@@ -250,6 +290,15 @@ aparte-composer {
      three left edges 12px apart on the reading-column demo. The fallback is for a
      composer with no viewport beside it. */
   padding-inline: var(--aparte-transcript-inset, var(--aparte-viewport-padding));
+}
+
+/* What an app puts above the message box (`aboveComposer`) has its edges: a notice ran from one side
+   of the window to the other over a box of 800px. */
+.aparte-above-composer {
+  flex: none;
+  box-sizing: border-box;
+  inline-size: 100%;
+  padding-inline: max(var(--aparte-transcript-inset, var(--aparte-viewport-padding)), calc((100% - var(--aparte-message-max-width)) / 2));
 }
 
 /* Before the element is defined the editor is not there yet, and the row was 16px on
@@ -327,11 +376,11 @@ aparte-composer-attachments {
   display: flex;
   flex-wrap: wrap;
   gap: var(--aparte-space-3);
-  padding: var(--aparte-space-4) var(--aparte-space-6);
+  /* On the edge of the text. */
+  padding: var(--aparte-space-7) var(--aparte-input-padding-x) 0;
   width: 100%;
   box-sizing: border-box;
-  border-bottom: var(--aparte-border-width) solid var(--aparte-border);
-  --aparte-attachment-image-size: 56px;
+  --aparte-attachment-image-size: 44px;
   /* Many attachments → cap the height and scroll. */
   max-height: var(--aparte-attachments-max-height);
   overflow-y: auto;
@@ -348,9 +397,11 @@ aparte-composer-attachments[hidden] {
 .aparte-composer-queue {
   display: flex;
   flex-direction: column;
-  gap: var(--aparte-space-2);
-  padding: var(--aparte-space-4) var(--aparte-space-6);
-  border-bottom: var(--aparte-border-width) solid var(--aparte-border);
+  margin: var(--aparte-space-4) var(--aparte-space-4) 0;
+  padding: var(--aparte-space-3);
+  padding-inline-start: calc(var(--aparte-input-padding-x) - var(--aparte-space-4));
+  border-radius: var(--aparte-radius-lg);
+  background: var(--aparte-tint);
 }
 
 .aparte-composer-queue[hidden] {
@@ -358,14 +409,14 @@ aparte-composer-attachments[hidden] {
 }
 
 .aparte-composer-queue__label {
-  font-size: var(--aparte-font-size-xs);
+  padding-block: calc(var(--aparte-space-unit) * 1.5) var(--aparte-space-1);
+  font-size: var(--aparte-font-size-sm);
   color: var(--aparte-text-muted);
 }
 
 .aparte-composer-queue__list {
   display: flex;
   flex-direction: column;
-  gap: var(--aparte-space-1);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -374,9 +425,14 @@ aparte-composer-attachments[hidden] {
 .aparte-composer-queue__item {
   display: flex;
   align-items: center;
-  gap: var(--aparte-space-2);
-  font-size: var(--aparte-font-size-sm);
+  gap: var(--aparte-space-1);
+  min-block-size: 28px;
+  font-size: var(--aparte-font-size-md);
   color: var(--aparte-text);
+}
+
+.aparte-composer-queue__item .aparte-btn {
+  color: var(--aparte-text-muted);
 }
 
 .aparte-composer-queue__text {
@@ -399,9 +455,9 @@ aparte-composer-action {
 
 /* ── Drag-over state on root ── */
 aparte-composer.aparte-is-dragover .aparte-composer-shell {
-  outline: var(--aparte-focus-outline-width) dashed var(--aparte-primary);
-  outline-offset: var(--aparte-focus-outline-offset);
-  border-radius: var(--aparte-radius-input);
+  border-color: var(--aparte-primary);
+  border-style: dashed;
+  box-shadow: none;
 }
 /* fallback: no shell */
 aparte-composer.aparte-is-dragover:not(:has(.aparte-composer-shell)) {
@@ -439,7 +495,10 @@ aparte-composer.aparte-is-dragover:not(:has(.aparte-composer-shell)) {
   margin: 0 auto;
   width: 100%;
   box-sizing: border-box;
-  transition: border-color var(--aparte-duration-slow) var(--aparte-ease);
+  box-shadow: var(--aparte-shadow-composer);
+  transition:
+    border-color var(--aparte-duration-fast) var(--aparte-ease),
+    box-shadow var(--aparte-duration-fast) var(--aparte-ease);
 }
 
 /* The field's own focus colour, which is the one every control reads
@@ -448,9 +507,14 @@ aparte-composer.aparte-is-dragover:not(:has(.aparte-composer-shell)) {
   border-color: var(--aparte-input-focus-border);
 }
 
+/* The focus is on an answer, which wears a ring of its own. */
+aparte-composer[data-panel-active] .aparte-composer-shell:focus-within {
+  border-color: var(--aparte-input-border);
+}
+
 /* Inner row — flex container for input + buttons */
 /* Action buttons sized to the input's single-line height — they derive from
-   --aparte-composer-control-size (default: the lg step, 36px; the touch target under a coarse pointer), so a theme resizes the whole
+   --aparte-composer-control-size (default: the md step, 32px; the touch target under a coarse pointer), so a theme resizes the whole
    composer control set with ONE variable and alignment holds. Combined with
    the row's `align-items: flex-end` this makes the buttons read as vertically
    centered against a single line of text, and keeps them anchored to the
@@ -480,14 +544,39 @@ aparte-composer.aparte-is-dragover:not(:has(.aparte-composer-shell)) {
 .aparte-composer-row {
   display: flex;
   align-items: flex-end;
-  gap: var(--aparte-space-4);
-  padding: var(--aparte-space-4) var(--aparte-space-6);
-  /* The lg step at rest — 36px, what `--aparte-send-btn-size` says — and the touch
-     target under a coarse pointer (responsive.css). It was 44 everywhere, which made
-     the send button the one control the coarse-pointer block could not enlarge because
-     it already was, and a 62px bar around 15px of text on a desktop. */
+  gap: var(--aparte-space-1);
+  padding: var(--aparte-space-4);
+  /* The md step at rest, what `--aparte-send-btn-size` says, and the touch target under a
+     coarse pointer (responsive.css). */
   --aparte-composer-row-control-size: var(--aparte-composer-control-size);
   --aparte-btn-size: var(--aparte-composer-row-control-size);
+}
+
+/* The text over its row (`composer-layout="stacked"`): what the DOM says, and Tab reads it in that
+   order. The text has the air of a page above it; the row starts on its edge and ends with Send. */
+.aparte-composer-shell > aparte-composer-input .aparte-ci-editor {
+  min-height: 0;
+  padding-block: max(var(--aparte-input-padding-y), var(--aparte-space-8)) var(--aparte-space-4);
+}
+
+.aparte-composer-shell > aparte-composer-input ~ .aparte-composer-row {
+  align-items: center;
+  padding-block-start: var(--aparte-space-1);
+}
+
+.aparte-composer-shell > aparte-composer-input ~ .aparte-composer-row > aparte-composer-send > .aparte-send-box {
+  display: block;
+  margin-inline-start: auto;
+}
+
+/* In the row, the text is as near its neighbour as a button is. */
+.aparte-composer-row > aparte-composer-input .aparte-ci-editor {
+  padding-inline: min(var(--aparte-input-padding-x), var(--aparte-space-4));
+}
+
+/* The mark of the first button stands under the first letter, whatever the size of the button. */
+.aparte-composer-row > aparte-composer-add-attachment:first-child .aparte-btn {
+  margin-inline-start: calc((var(--aparte-btn-size-md) - var(--aparte-composer-row-control-size)) / 2);
 }
 
 /* The composer's bottom row (mode picker, model selector, token counter…).
@@ -506,12 +595,38 @@ aparte-composer-toolbar,
      `margin-inline-start: auto` and lands at the end of the line it is on. */
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--aparte-space-4);
-  padding: var(--aparte-space-3) var(--aparte-space-6);
-  border-top: var(--aparte-border-width) solid var(--aparte-border);
+  gap: var(--aparte-space-1);
+  padding: 0 var(--aparte-space-4) var(--aparte-space-4);
 }
 
-/* A row with nothing in it must not draw its separator. The element reflects
+/* In the row, between the first button and Send. Under the text it takes what is left, so a
+   `margin-inline-start: auto` pushes to the end; on the text's line, no more than its content. */
+.aparte-composer-row > aparte-composer-toolbar {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  padding: 0;
+}
+
+.aparte-composer-shell > aparte-composer-input ~ .aparte-composer-row > aparte-composer-toolbar {
+  flex-grow: 1;
+}
+
+/* One line, and no room for all of it: what is after the text goes under it, in the same order. */
+@container (max-width: 520px) {
+  .aparte-composer-row:has(> aparte-composer-input ~ aparte-composer-toolbar:not([data-empty])) {
+    flex-wrap: wrap;
+  }
+
+  .aparte-composer-row > aparte-composer-input:has(~ aparte-composer-toolbar:not([data-empty])) {
+    flex-basis: calc(100% - var(--aparte-composer-row-control-size) - var(--aparte-space-1));
+  }
+
+  .aparte-composer-row > aparte-composer-input ~ aparte-composer-toolbar {
+    flex-grow: 1;
+  }
+}
+
+/* A row with nothing in it takes no room. The element reflects
    `data-empty` itself (see aparte-composer-toolbar.ts) because `:empty` is defeated by
    the whitespace text node an indented template leaves behind; the legacy class keeps
    `:empty`, which is all it ever had. */
@@ -525,8 +640,8 @@ aparte-composer-toolbar[data-empty],
 
    Its OWN rule, not a fourth selector in the list above: an invalid selector anywhere
    in a comma list voids the whole rule, so on an engine that does not know `:has()`
-   the two selectors that need no `:has()` were dropped with it and an empty row drew
-   its separator forever. Split, that engine loses only the first frame. */
+   the two selectors that need no `:has()` were dropped with it and an empty row kept
+   its room forever. Split, that engine loses only the first frame. */
 aparte-composer-toolbar:not(:defined):not(:has(*)) {
   display: none;
 }

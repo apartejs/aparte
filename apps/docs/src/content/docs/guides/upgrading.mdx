@@ -68,6 +68,15 @@ aparte-chat {
 
 If you had moved it to the right yourself, with a `margin-inline-start: auto` of your own, remove that rule.
 
+**The message box comes in two layouts.** With a `toolbar`, the text now stands over a row that holds
+Attach, your toolbar and Send, where the toolbar was a second row under both. `composerLayout="inline"`
+puts it on the text's line. In Angular, write `composerLayout="stacked"` to have the text over the row. A
+composer you wrote yourself keeps its order: to move the text over its row, put `<aparte-composer-input>`
+before `.aparte-composer-row`, and the toolbar inside it.
+
+What you pass to `aboveComposer` now stands on the edges of the message box: if you gave it a margin or a
+width of your own for that, remove them.
+
 **Code wears the chat's colours**, light and dark, where `setupShikiProvider()` with no theme used
 `github-dark` in both. `setupShikiProvider({ theme: 'github-dark' })` keeps it.
 

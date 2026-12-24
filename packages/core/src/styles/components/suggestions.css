@@ -27,8 +27,8 @@ aparte-suggestions[data-empty] {
 .aparte-suggestions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--aparte-space-2);
-  padding-block: var(--aparte-space-2);
+  gap: var(--aparte-space-4);
+  padding-block: var(--aparte-space-5);
   /* The composer's column: past its 800px cap the chips no longer followed the composer,
      188px of offset on a wide host. Same measure, same centring. */
   box-sizing: border-box;
@@ -40,8 +40,16 @@ aparte-suggestions[data-empty] {
    the click sends the whole label, so the chip has to show the whole label — a chip that ran
    past the chat's edge showed its first words and sent the rest. */
 .aparte-suggestion {
+  --aparte-btn-padding: var(--aparte-space-2) var(--aparte-space-7);
+
+  font-weight: var(--aparte-font-weight-normal);
   white-space: normal;
   overflow-wrap: anywhere;
   text-align: center;
   max-inline-size: 100%;
+}
+
+/* Under a welcome they are centred, as it is. */
+aparte-suggestions[empty-only] .aparte-suggestions {
+  justify-content: center;
 }

@@ -12,14 +12,14 @@ export const ANATOMY_DEMOS: DemoEntry[] = [
         html: `<aparte-composer placeholder="Ask about this file…">
   <div class="aparte-composer-shell">
     <aparte-composer-attachments></aparte-composer-attachments>
+    <aparte-composer-input></aparte-composer-input>
     <div class="aparte-composer-row">
       <aparte-composer-add-attachment accept="image/*,.pdf,.md"></aparte-composer-add-attachment>
-      <aparte-composer-input></aparte-composer-input>
+      <aparte-composer-toolbar>
+        <aparte-composer-action icon="tool" label="Use tools" action-id="tools"></aparte-composer-action>
+      </aparte-composer-toolbar>
       <aparte-composer-send></aparte-composer-send>
     </div>
-    <aparte-composer-toolbar>
-      <aparte-composer-action icon="tool" label="Use tools" action-id="tools"></aparte-composer-action>
-    </aparte-composer-toolbar>
   </div>
 </aparte-composer>
 

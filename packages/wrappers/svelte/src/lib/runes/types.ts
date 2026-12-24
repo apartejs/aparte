@@ -1,5 +1,5 @@
 import type { Snippet } from 'svelte';
-import type { AparteChatSession, AparteConfig, AparteTypeToFocus } from '@aparte/core';
+import type { AparteChatSession, AparteComposerLayout, AparteConfig, AparteTypeToFocus } from '@aparte/core';
 import type { AparteMessage } from '../types.js';
 import type { AparteChatEventCallbacks } from '../generated/chat-events.js';
 
@@ -50,6 +50,13 @@ export interface AparteChatProps extends AparteChatEventCallbacks, AparteElement
     loading?: boolean;
     /** Overlay the composer on the transcript. It can change after mount. */
     overlayComposer?: boolean;
+    /**
+     * The order of the parts of the message box: `'inline'`, one line, Attach, the text, the toolbar,
+     * then Send; `'stacked'`, the text over a row that holds the rest. It can change after mount: what
+     * is typed stays. Default: `'stacked'` with a `toolbar`, `'inline'` without. No effect
+     * with a `composer` of your own.
+     */
+    composerLayout?: AparteComposerLayout;
     /** The file picker and the chips strip in the default composer. Off by default: your loop must read `files`. */
     attachments?: boolean;
     /** The presenter for questions to the person (approvals, `ask_user`). On by default. */
@@ -76,7 +83,7 @@ export interface AparteChatProps extends AparteChatEventCallbacks, AparteElement
     aboveComposer?: Snippet;
     /** The composer, replaced by yours. */
     composer?: Snippet;
-    /** The composer's bottom row; not drawn when you fill `composer`. */
+    /** What sits beside Send, under the text, or on its line with `composerLayout="inline"`; not drawn when you fill `composer`. */
     toolbar?: Snippet;
     /** Each message, drawn by you. */
     bubble?: Snippet<[AparteMessage]>;

@@ -221,7 +221,7 @@ test('a tool row\'s detail and a reasoning block put their indent beside their r
     const sides = await page.evaluate(() => {
         const host = document.createElement('div');
         host.setAttribute('dir', 'rtl');
-        host.innerHTML = '<div class="aparte-tool-detail">x</div><div class="aparte-thinking-content">x</div>';
+        host.innerHTML = '<div class="aparte-tool-detail">x</div><div class="aparte-segment-thinking"><div class="aparte-thinking-content">x</div></div>';
         document.body.appendChild(host);
         const read = (sel: string) => {
             const style = getComputedStyle(host.querySelector(sel)!);

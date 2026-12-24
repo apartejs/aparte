@@ -116,6 +116,11 @@ import { deferHydrationOf } from '../../interop/defer-hydration.js';
  *   `--aparte-bottom-inset`; content, spacer and the scroll button clear it. Followed by
  *   the viewport: it can be set or removed after the chat mounts. Also honoured on a
  *   wrapper's `[data-aparte-chat]` root.
+ * @attr {string} composer-layout - The order of the parts of the message box: `inline`, one line,
+ *   Attach, the text, then Send; `stacked`, the text over a row that starts with Attach and ends with
+ *   Send. Can be changed after the chat mounts: what is typed, the files and the focus stay. The
+ *   default is `inline`, and `stacked` in a wrapper given a `toolbar` (`composerLayout` there). A
+ *   composer you write yourself is laid out by its own markup.
  * @attr {boolean} framework-managed - The wrapper's explicit hands-off signal: set it and this
  *   element composes none of its own children, because the framework owns them. Read once at
  *   connect (it is not observed), so it has to be in the initial markup. Angular's wrapper sets
@@ -208,7 +213,7 @@ import { deferHydrationOf } from '../../interop/defer-hydration.js';
  */
 export class AparteChat extends HTMLElement {
   static get observedAttributes(): string[] {
-    return ['placeholder', 'disabled', 'submit-on-enter', 'attachments', 'type-to-focus', 'stop-key', 'edit-last-key'];
+    return ['placeholder', 'disabled', 'submit-on-enter', 'attachments', 'composer-layout', 'type-to-focus', 'stop-key', 'edit-last-key'];
   }
 
   private _observer: MutationObserver | null = null;
@@ -261,6 +266,10 @@ export class AparteChat extends HTMLElement {
     if (oldValue === newValue) return;
     if (name === 'attachments') {
       this._syncAttachments();
+      return;
+    }
+    if (name === 'composer-layout') {
+      this._syncLayout();
       return;
     }
     // Where a typed key goes, and which key stops a reply, say nothing about the files already
@@ -320,6 +329,8 @@ export class AparteChat extends HTMLElement {
     // loop must read `event.detail.files`). Offering it unconditionally would show
     // a button that silently drops what the user attached.
     const attachments = this.hasAttribute('attachments');
+    const field = '<aparte-composer-input></aparte-composer-input>';
+    const stacked = this._isStacked();
 
     /*
      * The presenter ships in the default composition.
@@ -336,15 +347,37 @@ export class AparteChat extends HTMLElement {
       <aparte-composer${composerAttrs}>
         <div class="aparte-composer-shell">
           ${attachments ? '<aparte-composer-attachments></aparte-composer-attachments>' : ''}
+          ${stacked ? field : ''}
           <div class="aparte-composer-row">
             ${attachments ? '<aparte-composer-add-attachment></aparte-composer-add-attachment>' : ''}
-            <aparte-composer-input></aparte-composer-input>
+            ${stacked ? '' : field}
             <aparte-composer-send></aparte-composer-send>
           </div>
         </div>
       </aparte-composer>
     `;
     this._ownsShell = true;
+  }
+
+  private _isStacked(): boolean {
+    return this.getAttribute('composer-layout') === 'stacked';
+  }
+
+  /**
+   * Move the field where the layout has it, in the composition we injected. The same element: it
+   * keeps its text, and takes the focus back (`aparte-composer-input`'s `_takeOver`).
+   */
+  private _syncLayout(): void {
+    if (!this._ownsShell) return;
+    const field = this.composer?.querySelector('aparte-composer-input');
+    const row = this.composer?.querySelector('.aparte-composer-row');
+    if (!field || !row) return;
+    if (this._isStacked()) row.before(field);
+    else if (field.parentElement !== row) {
+      const picker = row.querySelector(':scope > aparte-composer-add-attachment');
+      if (picker) picker.after(field);
+      else row.prepend(field);
+    }
   }
 
   /**
@@ -363,8 +396,8 @@ export class AparteChat extends HTMLElement {
     const picker = row.querySelector('aparte-composer-add-attachment');
 
     if (this.hasAttribute('attachments')) {
-      if (!strip) shell.insertBefore(document.createElement('aparte-composer-attachments'), row);
-      if (!picker) row.insertBefore(document.createElement('aparte-composer-add-attachment'), row.firstChild);
+      if (!strip) shell.prepend(document.createElement('aparte-composer-attachments'));
+      if (!picker) row.prepend(document.createElement('aparte-composer-add-attachment'));
       return;
     }
 

@@ -49,6 +49,18 @@ export const CHAT_MESSAGE_DEMOS: DemoEntry[] = [
 </script>`,
     },
     {
+        id: 'chat-stacked',
+        title: 'A chat whose text stands over the row of its controls',
+        plugins: ['markdown'],
+        html: `<!-- composer-layout="stacked": the text, then a row that starts with Attach and ends with Send. -->
+<aparte-chat composer-layout="stacked" attachments style="height: 24rem"></aparte-chat>
+
+<script>
+  const chat = document.querySelector('aparte-chat');
+  for (const message of ${TURNS}) chat.viewport.appendMessage(message);
+</script>`,
+    },
+    {
         id: 'chat-composed',
         title: 'A chat composed by hand',
         plugins: ['scenario', 'markdown'],

@@ -28,6 +28,7 @@
     centerWhenEmpty = false,
     loading = false,
     overlayComposer = false,
+    composerLayout,
     attachments = false,
     elicitation = true,
     class: className = '',
@@ -72,6 +73,7 @@
   // The controller's wait (a conversation fetched through the adapter), or the caller's.
   let hostLoading = $state(false);
   const waiting = $derived(loading || hostLoading);
+  const layout = $derived(composerLayout ?? (toolbar ? 'stacked' : 'inline'));
 
   // Bumped on every config change: the two labels below are locale text.
   let localeTick = $state(0);
@@ -310,6 +312,7 @@
   data-aparte-chat
   {...(serverRender ? { 'defer-hydration': '' } : {})}
   {...(overlayComposer ? { 'overlay-composer': '' } : {})}
+  {...{ 'composer-layout': layout }}
   data-aparte-empty={centerWhenEmpty && internalMessages.length === 0 && !waiting ? '' : null}
   id={hostId}
   bind:this={rootRef}
@@ -348,7 +351,7 @@
 
   {#if elicitation}<aparte-elicitation></aparte-elicitation>{/if}
 
-  {@render aboveComposer?.()}
+  {#if aboveComposer}<div class="aparte-above-composer">{@render aboveComposer()}</div>{/if}
 
   <aparte-composer bind:this={composerRef} onaparte-send={handleSend}>
     {#if composer}
@@ -356,14 +359,15 @@
     {:else}
       <div class="aparte-composer-shell">
         {#if attachments}<aparte-composer-attachments></aparte-composer-attachments>{/if}
+        {#if layout === 'stacked'}<aparte-composer-input></aparte-composer-input>{/if}
         <div class="aparte-composer-row">
           {#if attachments}<aparte-composer-add-attachment></aparte-composer-add-attachment>{/if}
-          <aparte-composer-input></aparte-composer-input>
+          {#if layout !== 'stacked'}<aparte-composer-input></aparte-composer-input>{/if}
+          {#if toolbar}
+            <aparte-composer-toolbar>{@render toolbar()}</aparte-composer-toolbar>
+          {/if}
           <aparte-composer-send></aparte-composer-send>
         </div>
-        {#if toolbar}
-          <aparte-composer-toolbar>{@render toolbar()}</aparte-composer-toolbar>
-        {/if}
       </div>
     {/if}
   </aparte-composer>

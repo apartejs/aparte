@@ -229,11 +229,8 @@
   --aparte-thumb-name-color: #ffffff;
   --aparte-thumb-name-scrim: linear-gradient(to top, rgba(0, 0, 0, 0.82), rgba(0, 0, 0, 0));
   --aparte-thumb-name-padding: 14px 5px 4px;
-  --aparte-thumb-remove-size: 18px;
-  --aparte-thumb-remove-inset: 3px;
-  --aparte-thumb-remove-bg: rgba(0, 0, 0, 0.6);
-  --aparte-thumb-remove-bg-hover: rgba(0, 0, 0, 0.85);
-  --aparte-thumb-remove-color: #ffffff;
+  --aparte-thumb-remove-size: 22px;
+  --aparte-thumb-remove-inset: -8px;
 
   /* The mark (display/mark.css): how much of its intent a marked row's ground takes,
      and how wide the bar on its start edge is. One pair for the select's chosen option,
@@ -834,7 +831,7 @@
   --aparte-elic-step-gap: var(--aparte-space-7);
   --aparte-viewport-padding: var(--aparte-space-8);
   --aparte-scrollbar-thumb: var(--aparte-neutral);
-  --aparte-input-padding-x: var(--aparte-space-6);
+  --aparte-input-padding-x: calc(var(--aparte-space-8) - var(--aparte-border-width));
   /* The editor at rest is the control height: half of what the control size leaves once
      one line of its own text is taken out. It used to be a flat 10px, which made the editor
      44px beside 36px buttons and, the row aligning at the end, sat the send button 4px
@@ -876,7 +873,7 @@
 
   --aparte-thumbnail-bg: var(--aparte-surface-2);
   --aparte-thumbnail-border: var(--aparte-border);
-  --aparte-thumbnail-radius: var(--aparte-radius-lg);
+  --aparte-thumbnail-radius: var(--aparte-radius-md);
 
   --aparte-alert-gap: var(--aparte-space-5);
   --aparte-alert-padding: var(--aparte-space-6) var(--aparte-space-7);
@@ -956,8 +953,8 @@
   --aparte-spinner-thickness: var(--aparte-space-1);
 
   /* The 36px family, on the scale: named, not literal. */
-  --aparte-send-btn-size: var(--aparte-btn-size-lg);
-  --aparte-input-action-btn-size: var(--aparte-btn-size-lg);
+  --aparte-send-btn-size: var(--aparte-btn-size-md);
+  --aparte-input-action-btn-size: var(--aparte-btn-size-md);
   --aparte-scroll-btn-size: var(--aparte-btn-size-lg);
 
   --aparte-btn-icon-size: var(--aparte-icon-size);
@@ -967,7 +964,7 @@
      under a coarse pointer (responsive.css). It used to be undeclared, with `44px`
      written as a fallback at every reader, so a desktop composer was a 62px bar around
      15px of text and the coarse-pointer block had nothing left to enlarge. */
-  --aparte-composer-control-size: var(--aparte-btn-size-lg);
+  --aparte-composer-control-size: var(--aparte-btn-size-md);
   --aparte-elic-message-size: var(--aparte-font-size-base);
   --aparte-elic-title-size: var(--aparte-font-size-base);
   --aparte-elic-desc-size: var(--aparte-font-size-sm);
@@ -997,7 +994,7 @@
   --aparte-border-control: color-mix(in srgb, var(--aparte-text) 18%, var(--aparte-surface-1));
 
   /* Component-specific radius (overridable per app) */
-  --aparte-radius-input: var(--aparte-radius-lg);
+  --aparte-radius-input: var(--aparte-radius-xl);
   --aparte-radius-input-footer: var(--aparte-radius-lg);
   --aparte-radius-send-btn: var(--aparte-radius-md);
   --aparte-radius-action-btn: var(--aparte-radius-sm);
@@ -1044,13 +1041,13 @@
   --aparte-info-surface:    color-mix(in oklch, var(--aparte-info) 12%, transparent);
 
   /* Attachments */
-  --aparte-attachment-chip-bg: var(--aparte-surface-2);
+  --aparte-attachment-chip-bg: var(--aparte-surface-1);
   --aparte-attachment-chip-border: var(--aparte-border);
-  --aparte-attachment-chip-radius: var(--aparte-radius-sm);
+  --aparte-attachment-chip-radius: var(--aparte-radius-lg);
   --aparte-attachment-chip-color: var(--aparte-text);
 
   /* Attachment thumbnail tile (composer preview + sent-message strip) */
-  --aparte-thumb-radius: var(--aparte-radius-lg);
+  --aparte-thumb-radius: var(--aparte-radius-md);
 
   /* Action Bar */
   /* The small controls of a turn and of a conversation row are the recipe's small step
@@ -1083,7 +1080,7 @@
   --aparte-input-bg: var(--aparte-surface-1);
   --aparte-input-border: var(--aparte-border);
   --aparte-input-placeholder: var(--aparte-text-muted);
-  --aparte-input-focus-border: var(--aparte-border-focus);
+  --aparte-input-focus-border: color-mix(in srgb, var(--aparte-border-focus) 75%, var(--aparte-surface-1));
 
   /* Status Indicator */
   --aparte-status-color: var(--aparte-text-muted);

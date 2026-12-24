@@ -342,13 +342,13 @@ export const CHAT_AGENT_DEMOS: DemoEntry[] = [
      your config knows, one group per provider. -->
 <aparte-composer placeholder="Ask anything">
   <div class="aparte-composer-shell">
+    <aparte-composer-input></aparte-composer-input>
     <div class="aparte-composer-row">
-      <aparte-composer-input></aparte-composer-input>
+      <aparte-composer-toolbar>
+        <aparte-model-selector persist searchable></aparte-model-selector>
+      </aparte-composer-toolbar>
       <aparte-composer-send></aparte-composer-send>
     </div>
-    <aparte-composer-toolbar>
-      <aparte-model-selector persist searchable></aparte-model-selector>
-    </aparte-composer-toolbar>
   </div>
 </aparte-composer>
 
@@ -372,13 +372,13 @@ export const CHAT_AGENT_DEMOS: DemoEntry[] = [
         html: `<!-- In your app: import { setupApproval } from '@aparte/plugin-approval'. -->
 <aparte-composer placeholder="Ask the agent">
   <div class="aparte-composer-shell">
+    <aparte-composer-input></aparte-composer-input>
     <div class="aparte-composer-row">
-      <aparte-composer-input></aparte-composer-input>
+      <aparte-composer-toolbar>
+        <aparte-approval-mode></aparte-approval-mode>
+      </aparte-composer-toolbar>
       <aparte-composer-send></aparte-composer-send>
     </div>
-    <aparte-composer-toolbar>
-      <aparte-approval-mode></aparte-approval-mode>
-    </aparte-composer-toolbar>
   </div>
 </aparte-composer>
 
