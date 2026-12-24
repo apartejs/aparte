@@ -1,0 +1,2 @@
+/* The two scales the theming guide offers to a tighter chat. */
+:root, aparte-chat { --aparte-space-unit: 1.5px; --aparte-font-scale: 0.92; }
