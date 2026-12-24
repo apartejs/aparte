@@ -10,7 +10,7 @@ import { mountedRoles } from '../../kit.js';
 import { actionMenu, mountActions, mountButton, mountDialog, mountField, mountMenu, releaseRoles, type RoleSlot } from '../index.js';
 import { letGo } from '../engine.js';
 import { page } from '../page.js';
-import { component, forget, kit, part, seen, turn } from './fake-kit.js';
+import { component, forget, kit, part, seen, turn, type Any } from './fake-kit.js';
 
 let chat: HTMLElement;
 const box = (into: Element = chat): HTMLElement => into.appendChild(document.createElement('div'));

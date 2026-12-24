@@ -149,6 +149,12 @@ const cameOrLeft = (): void => {
     for (const level of levels.values()) if (level.made) level.show();
 };
 
+/**
+ * WebKit can leave an entrance at its first picture, which is often invisible, until something asks
+ * for a frame.
+ */
+const wake = (): void => { globalThis.requestAnimationFrame?.(() => requestAnimationFrame(() => {})); };
+
 class Mounted implements Drawing {
     ready = false;
     slot: RoleSlot | null = null;
@@ -235,7 +241,7 @@ class Mounted implements Drawing {
             get outlet() { return outletOf(box, kit); },
             get picked() { return acting(); },
             icon: (name) => host.icon(name),
-            ready: () => { if (!mine()) return; this.ready = true; this.cut(); host.flush(); },
+            ready: () => { if (!mine()) return; this.ready = true; this.cut(); if (host.open) wake(); host.flush(); },
             gone: () => host.left(),
             failed: (error) => { if (!mine()) return; if (mounting) broken = { error }; else host.failed(error); },
         });
@@ -264,12 +270,15 @@ class Mounted implements Drawing {
     }
     /**
      * A choice was made in it: it leaves at once, so what is typed next goes where the choice led.
-     * The stylesheet cuts what a kit animates with CSS, whenever it starts; this, what it has
-     * started by the time it is drawn, a script's animations included.
+     * The stylesheet cuts what a kit animates with CSS, whenever it starts; this, what a script has
+     * started by the time it is drawn. Never the first kind: WebKit tells nobody the end of a CSS
+     * animation finished by hand, and a library that waits for it keeps the focus meanwhile.
      */
     private cut(): void {
         if (!this.layer?.hasAttribute('data-aparte-picked')) return;
-        for (const a of this.layer.getAnimations({ subtree: true })) if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish();
+        for (const a of this.layer.getAnimations({ subtree: true })) {
+            if (!('animationName' in a || 'transitionProperty' in a) && a.effect?.getComputedTiming().endTime !== Infinity) a.finish();
+        }
     }
     private takeDown(): void {
         const { view } = this;

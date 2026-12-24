@@ -4,10 +4,10 @@
  */
 import React, { StrictMode, Suspense, createContext, useContext, useState, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { hydrateRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
-import { AparteConfig, aparteGlobalConfig, mountButton, mountDialog, releaseRoles, type AparteKit } from '@aparte/core';
+import { AparteConfig, aparteGlobalConfig, mountButton, mountDialog, mountField, releaseRoles, type AparteKit } from '@aparte/core';
 import { mountedRoles } from '@aparte/core/kit';
 import { AparteChat, AparteConversationList, AparteUi } from '../index';
 import { defineKit, useRoleSlot, useText, type KitProps } from '../kit';
@@ -182,6 +182,14 @@ describe('the kit', () => {
     });
 });
 
+describe('the classes of a kit', () => {
+    it('go with it, for the few elements core draws itself', () => {
+        const classes = { button: { root: 'mine' } };
+        expect(defineKit({ contract: 1, name: 'react', roles: {}, classes }).classes).toEqual(classes);
+        expect(kit().classes).toBeUndefined();
+    });
+});
+
 describe('a server', () => {
     it('draws no role in what it sends, and the page hydrates without a word', async () => {
         const page = <StrictMode><Theme.Provider value="day"><AparteChat messages={[{ id: 'm', role: 'assistant', content: 'Hello', timestamp: 0 }]} /></Theme.Provider></StrictMode>;
@@ -235,6 +243,38 @@ describe('a component', () => {
         }
         expect(box.querySelector('[role=dialog]')!.textContent).toBe('The body');
         act(() => handle.destroy());
+    });
+
+    it('types without waiting for core, and shows what core pushes after that', async () => {
+        render(<AparteChat />);
+        const box = chatOf().appendChild(document.createElement('div'));
+        const told: string[] = [];
+        const field = (value: string) => ({ label: 'Name', value, onValue: (text: string) => { told.push(text); } });
+        const handle = mountField(box, field('One'), { owner: box });
+        await settle();
+        const input = box.querySelector('input')!;
+        expect(input.value).toBe('One');
+        fireEvent.change(input, { target: { value: 'One two' } });
+        expect(input.value).toBe('One two');
+        expect(told).toEqual(['One two']);
+        act(() => handle.update(field('Three')));
+        await settle();
+        expect(input.value).toBe('Three');
+        act(() => handle.destroy());
+    });
+
+    it('asked for and taken back in the same turn was never there', async () => {
+        render(<AparteChat />);
+        const { box, handle } = ask(chatOf());
+        handle.destroy();
+        await settle();
+        expect(drawn(box)).toEqual([]);
+    });
+
+    it('outside a chat, a hook of the kit says where it belongs', () => {
+        const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+        expect(() => render(<Button {...({ label: 'Copy' } as KitProps<'button'>)} />)).toThrow(/for a component of a kit/);
+        error.mockRestore();
     });
 
     it('has let go of what is open when a choice acts, inside the same call', async () => {
