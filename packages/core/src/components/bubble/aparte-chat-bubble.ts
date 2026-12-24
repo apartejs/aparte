@@ -469,6 +469,11 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     // A bare dispatch (no detail.config) always rebuilds (e.g. manual notify).
     const detail = (e as CustomEvent).detail as { config?: unknown } | undefined;
     if (detail?.config && detail.config !== this._cfg) return;
+    this._readConfigAgain();
+  };
+
+  /** All that a bubble takes from its config: on a change of it, and back in the page, where one may have been missed. */
+  private _readConfigAgain(): void {
     this._applyTranscriptBusy();
     // Everything else the locale writes. A language switch is documented as live
     // ("mounted components re-render immediately"), and rebuilding only the action
@@ -508,7 +513,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
         if (this.isConnected) this._redrawIfStale();
       });
     }
-  };
+  }
 
   /** A {@link _redrawIfStale} is queued for the end of the current task. */
   private _redrawQueued = false;
@@ -577,6 +582,14 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     } catch (error) {
       // What it drew stays, and so does all that comes after it.
       console.error('[aparte] A segment could not be set up:', segment.type, segment.id, error);
+      // A card a framework mounts had drawn nothing yet: its words, or its tool's name, stand for it.
+      if (!el.firstChild) {
+        this._release(segment.id);
+        const text = this._asText(segment, error);
+        el.replaceWith(text);
+        this._install(segment, text, undefined);
+        return;
+      }
     }
     drawn.tool = innerRendererThatDrew(segment, el);
   }
@@ -656,7 +669,11 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
    * of the conversation, is drawn. It is asked again at the segment's next update.
    */
   private _elementOf(segment: AparteSegment, renderer: AparteSegmentRenderer | undefined): { el: HTMLElement | null; by: AparteSegmentRenderer | undefined } {
-    if (!renderer) return { el: unrenderedSegment(segment), by: undefined };
+    if (!renderer) {
+      const el = unrenderedSegment(segment);
+      el.setAttribute('data-segment-id', segment.id);
+      return { el, by: undefined };
+    }
     try {
       return { el: segmentRenderResultToElement(runWithConfig(this._cfg, () => renderer.render(segment)), segment), by: renderer };
     } catch (error) {
@@ -806,6 +823,8 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
   }
 
   connectedCallback(): void {
+    // Filled out of the page (a chat behind a tab, a transcript an app prepares): nothing of it is drawn yet.
+    const first = !this._segmentsEl;
     this._render();
     this._updateContent();
     // A note set before the bubble connected has nowhere to go until the frame is drawn.
@@ -818,9 +837,16 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     this._updateTimestamp(this.getAttribute('timestamp'));
     // Back after an absence long enough that its segments were cleaned up (a framework's
     // keep-alive cache, a reused route): draw them again. `_render()` kept the frame.
-    if (this._releasedWhileDetached) {
+    if (this._releasedWhileDetached || first) {
       this._releasedWhileDetached = false;
       if (this._segments.length > 0) this._renderSegments();
+    }
+    if (first) {
+      this._updateAttachments();
+      this._updateBranchPicker();
+    } else if (this._leftPage) {
+      // What is drawn stays, an app's own files included: only what the config says of it is read again.
+      this._readConfigAgain();
     }
     window.addEventListener('aparte-config-change', this._onConfigChange);
     this._offRenderers ??= onRenderersChange(this._onRenderersChange);
@@ -1110,6 +1136,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     if (segment.type === 'text' && segment.sources) this._syncSources();
     this._syncCopyAction();
     this._updateWaiting();
+    this._updateFinishNote();
   }
 
   /** Update a specific segment */
@@ -1200,14 +1227,20 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     this._release(segmentId);
     const el = this._segmentsEl ? rowOf(this._segmentsEl, segmentId) : null;
     el?.remove();
+    // None any more: the content is what the message shows.
+    if (this._segments.length === 0) this._updateContent();
     this._syncTurns();
     this._syncSources();
+    this._reflectError();
     this._updateWaiting();
+    this._updateFinishNote();
     this._syncCopyAction();
   }
 
   /** Set attachments (chips shown above message content, user role only) */
   setAttachments(attachments: AparteAttachment[]): void {
+    // None, and none before: asked at every sync of a reply being written.
+    if (attachments.length === 0 && this._attachments.length === 0) return;
     this._attachments = attachments;
     this._updateAttachments();
     // Attachments are content: a bubble that is only attachments must not be `data-empty`.
@@ -1879,7 +1912,8 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     // into an element nothing tracks, which nothing would ever release.
     if (this._releasedWhileDetached) return;
     const renderer = resolveSegmentRenderer(segment.type, this._cfg);
-    if (!renderer) return;
+    // A part nothing draws shows its own words, and follows them in its place.
+    if (!renderer) { this._redrawSegment(segment); return; }
 
     // Drawn by another renderer than the one in effect now (one registered since, on this
     // config or on the global one it inherits): its `update` never drew this markup, so
@@ -2452,6 +2486,9 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     this._reflectError();
     this._syncCopyAction();
     this._syncSources();
+    // Whoever draws the parts reads again whether there is something to show, and what is said under it.
+    this._updateWaiting();
+    this._updateFinishNote();
   }
 
   /**
@@ -2525,7 +2562,15 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     if (customAttachment) {
       this._attachmentsEl.replaceChildren();
       for (const a of this._attachments) {
-        const el = segmentRenderResultToElement(runWithConfig(this._cfg, () => customAttachment(a)));
+        let el: HTMLElement | null;
+        try {
+          el = segmentRenderResultToElement(runWithConfig(this._cfg, () => customAttachment(a)));
+        } catch (error) {
+          // A file the app's own renderer no longer reads is its name, and the rest of the message is drawn.
+          console.error('[aparte] A file could not be drawn, and is shown by its name:', a.id, error);
+          el = document.createElement('span');
+          el.textContent = a.name;
+        }
         if (el) this._attachmentsEl.appendChild(el);
       }
       return;
@@ -2533,7 +2578,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
 
     this._attachmentsEl.innerHTML = this._attachments.map(a => {
       const name = escapeHtml(a.name);
-      if (a.type.startsWith('image/') && this._isShowableUrl(a.url)) {
+      if (a.type?.startsWith('image/') && this._isShowableUrl(a.url)) {
         // `aparte-thumbnail` is the RECIPE (the box, the size, the ground); `aparte-thumb`
         // only maps the strip's measurements onto it. The bubble emitted the mapping
         // without the recipe, so its tiles had no box — a bare "PDF" beside a bare image.
@@ -2544,7 +2589,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
       // A file whose URL a browser can open in a tab (its own object URL, or a remote one)
       // carries it, so the tile can ask for it as an image tile does.
       const openable = this._isOpenableUrl(a.url) ? ` data-url="${escapeHtml(a.url)}"` : '';
-      return `<div class="aparte-thumbnail aparte-thumb aparte-thumb--file" title="${name}" data-type="${escapeHtml(a.type)}"${openable}>`
+      return `<div class="aparte-thumbnail aparte-thumb aparte-thumb--file" title="${name}" data-type="${escapeHtml(a.type ?? '')}"${openable}>`
         + `<span class="aparte-thumbnail__label">${escapeHtml(this._fileExt(a.name))}</span>`
         + `<span class="aparte-thumb__name">${name}</span></div>`;
     }).join('');

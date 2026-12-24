@@ -6,6 +6,7 @@
  * with the kit's recipes, the way an app draws A2UI's catalog in its own design. What the person
  * types goes into the surface's data model, and the button sends it as their next message.
  */
+import { sessionOf } from '@aparte/core';
 import { setupA2ui, type A2uiComponent, type A2uiRenderContext, type A2uiSurface } from '@aparte/plugin-a2ui';
 import type { Scenario } from '@aparte/provider-scenario';
 
@@ -96,13 +97,10 @@ export function setupA2uiBooking(): void {
     setupA2ui({
         render: (surface: A2uiSurface, ctx) => draw(surface.components.get('root')!, '', ctx) ?? document.createElement('div'),
         onAction: ({ action }, { element }) => {
-            const chat = element.closest('aparte-chat-bubble')?.parentElement?.closest('aparte-chat, [data-aparte-chat]');
-            type Composer = HTMLElement & { streaming: boolean; panelActive: boolean; setValue(value: string): void; submit(): void };
-            const composer = chat?.querySelector<Composer>('aparte-composer');
-            if (!composer || composer.streaming || composer.panelActive) return;
+            const chat = element.closest('aparte-chat-bubble')?.parentElement?.closest<HTMLElement>('aparte-chat, [data-aparte-chat]');
             const said = Object.entries(action.context).map(([key, value]) => `${key} ${String(value)}`).join(', ');
-            composer.setValue(`${action.userMessage ?? action.name}: ${said}`);
-            composer.submit();
+            // Whatever the person is writing stays where it is; during a reply, this waits its turn.
+            if (chat) void sessionOf(chat)?.send(`${action.userMessage ?? action.name}: ${said}`);
         },
     });
 }

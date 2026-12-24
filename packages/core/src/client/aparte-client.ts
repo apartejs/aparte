@@ -4,12 +4,14 @@ import { registerDefaultRenderers, declineDefaultRenderers } from '../renderers/
 import { ChatSession, type SessionDraft } from '../session/chat-session.js';
 import { storeOf } from '../session/chat-store.js';
 import { chatStoreNear } from '../utils/chat-boundary.js';
+import { isModelReply } from '../utils/is-model-reply.js';
 import { chatOf, type ForeignChatElement } from '../session/chat-writes.js';
 import type { SessionOptions } from '../session/options.js';
 import type { SessionPorts } from '../session/ports.js';
 import type { AparteAbortEventDetail, AparteContinueEventDetail, AparteRetryEventDetail } from '../types/index.js';
 import { eventOrigin, rootOf } from '../utils/event-target.js';
 import { hasPageEvents } from '../utils/page-events.js';
+import { openConversationOf } from '../conversations/open-conversation.js';
 import { isHeld } from '../utils/held-chats.js';
 import { askOnPage } from './approval-request.js';
 import { answers, givenSession, sessionsMade, startedClients, type StartedClient } from './chat-parts.js';
@@ -319,11 +321,20 @@ export class AparteClient {
         }
         window.addEventListener('aparte-conversation-loaded', this._boundLoadedHandler);
         this._listening = true;
+        // A conversation opened before this client listened (a framework runs a child's effects before its parent's,
+        // and one the manager holds in memory opens at once): what it waits for is asked now. React Native has no page.
+        if (typeof document === 'undefined') return;
+        for (const chat of document.querySelectorAll<HTMLElement>(CHAT_SELECTOR)) {
+            if (openConversationOf(chat) !== null && !givenSession(chat) && answers(this._started, chat, targetIdOf(chat))) void this.resumeDeferred(chat);
+        }
     }
 
     /**
      * Stop answering: abort the reply in flight, take this client's `keyResolver` off the
      * config, and remove the listeners.
+     *
+     * It is the page that goes, and not the person who presses Stop, which is {@link abort}: what a kept
+     * conversation left to answer is asked again when it is opened.
      */
     stop(): void {
         // Abort what is in flight, not just the listeners.
@@ -336,7 +347,8 @@ export class AparteClient {
         //
         // Before the early return: a client that was never `start()`ed can still
         // have a stream, because `_handleSend` can be invoked directly.
-        for (const session of [...this._busy.keys()]) session.stop();
+        // By the page: its client goes, often a breath before its chat, and nobody pressed Stop.
+        for (const session of [...this._busy.keys()]) session.stop('page');
         if (this._started) startedClients().delete(this._started);
         this._started = null;
         // Before the early return as well: the key source is put on the config in
@@ -418,7 +430,7 @@ export class AparteClient {
             const ports = pagePorts(seat, this._config, {
                 turnDone: () => { void this._readWindowAfterTurn(); },
                 session: () => sessionsMade.get(turn),
-                runsElsewhere: (messageId) => [...this._busy.keys()].some((other) => other !== turn && other.runsInto(messageId)),
+                runsElsewhere: (messageId) => [...this._busy.keys()].some((other) => other !== turn && !other.ending && other.runsInto(messageId)),
             });
             const turn = new ChatSession(chatOf(target), this._config, this.options, ports);
             turn.subscribe(() => {
@@ -565,7 +577,20 @@ export class AparteClient {
         const host = typeof target === 'string' ? this._byId(target) : target ?? this.options.targetResolver?.() ?? null;
         const chat = host ? this._asRenderTarget<ChatElement>(host) : this._scanForTarget<ChatElement>();
         if (!chat) return false;
-        return await this._turnOf(chat).turn.resume() !== null;
+        const { turn } = this._turnOf(chat);
+        // Another chat of the page still holds that reply. It may be about to go (a page that takes the place of
+        // another): what it leaves is then for this one to go on with.
+        const holds = storeOf(chat)?.getMessages().filter(isModelReply).at(-1)?.id;
+        for (const other of this._busy.keys()) {
+            if (holds === undefined || other === turn || other.ending || !other.runsInto(holds)) continue;
+            const off = other.subscribe(() => {
+                if (other.busy && !other.ending) return;
+                off();
+                // Not in a chat that went too, in the same breath.
+                if (other.ending && (chat.isConnected || isHeld(chat))) void turn.resume();
+            });
+        }
+        return await turn.resume() !== null;
     }
 
     /**

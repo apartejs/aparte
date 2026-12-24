@@ -63,6 +63,58 @@ test('the composer wears the focus colour set for it', async ({ page }) => {
     await expect(page.locator('.aparte-composer-shell').first()).toHaveCSS('border-top-color', RED);
 });
 
+test('code in a block reads in the code typeface, the text inside the <code> included', async ({ page }) => {
+    // The browser sets its own “monospace” on the <code> of a <pre>: Courier New on Windows,
+    // whatever face the block asked for, in a code segment and in a tool's input alike.
+    await reply(page, [
+        { id: 's1', type: 'code', language: 'text', content: 'const a = 1;' },
+        { id: 's2', type: 'text', content: 'A fence:\n\n```\nconst b = 2;\n```' },
+        { id: 's3', type: 'tool_call', status: 'resolved', collapsed: false, toolCall: { id: 't1', name: 'read_file', input: { path: 'a.ts' } }, result: '{"lines":2}' },
+    ]);
+    const bubble = page.locator('aparte-chat-bubble[data-role="assistant"]');
+    await bubble.evaluate((el) => (el as HTMLElement).style.setProperty('--aparte-code-font-family', 'Georgia'));
+    const faces = await bubble.locator('pre, pre code').evaluateAll((all) => all.map((el) => getComputedStyle(el).fontFamily));
+    expect(faces.length).toBeGreaterThan(3);
+    expect(new Set(faces)).toEqual(new Set(['Georgia']));
+});
+
+test('a question that takes the focus from the composer draws no black frame around itself', async ({ page }) => {
+    await page.goto('/');
+    const chat = new ChatPage(page);
+    await chat.waitUngated();
+    await chat.editor.click();
+    await page.keyboard.type('Actually');
+    await page.evaluate(() => {
+        type Config = { requestUserInput(request: unknown): Promise<unknown> };
+        const config = (window as unknown as Record<symbol, Config>)[Symbol.for('aparte.globalConfig.2')]!;
+        void config.requestUserInput({
+            message: 'Where should it go?',
+            schema: { type: 'enum', options: [{ value: 'a' }, { value: 'b' }] },
+            target: document.querySelector('aparte-chat'),
+        });
+    });
+    const panel = page.locator('.aparte-elic-panel');
+    await expect(panel).toBeFocused();
+    // Transparent, not `none`: a page in forced colours still draws it.
+    await expect(panel).toHaveCSS('outline-color', 'rgba(0, 0, 0, 0)');
+    await expect(panel).toHaveCSS('outline-style', 'solid');
+});
+
+test('a native popover wearing the popover recipe stays shut until it is opened', async ({ page }) => {
+    await page.goto('/');
+    await page.evaluate(() => {
+        document.body.insertAdjacentHTML('beforeend', '<button id="opens" popovertarget="native" style="position:fixed;inset:8px auto auto 8px;z-index:99">Open</button><div class="aparte-popover" id="native" popover>Filters</div><div class="aparte-popover" id="plain">Always</div>');
+    });
+    const native = page.locator('#native');
+    await expect(native).toBeHidden();
+    await expect(page.locator('#plain'), 'the recipe on a plain box is untouched').toBeVisible();
+    await page.locator('#opens').click();
+    await expect(native).toBeVisible();
+    await expect(native).toHaveCSS('display', 'flex');
+    await page.keyboard.press('Escape');
+    await expect(native).toBeHidden();
+});
+
 test.describe('on a phone', () => {
     test.use({ hasTouch: true, isMobile: true, viewport: { width: 375, height: 812 } });
 

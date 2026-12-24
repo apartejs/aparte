@@ -56,7 +56,8 @@ function stateBadge(segment: AparteToolCallSegment): string {
     // A stop square, not the cross rejected wears: stopped and declined are two
     // different outcomes, and they used to share the glyph and the colour.
     if (status === 'aborted') return `${cfg.getIcon('stop')}${word(cfg.t('toolStopped'))}`;
-    // A crash is a third outcome: not declined, not stopped — the handler threw. Its own mark too.
+    // A crash is a third outcome: not declined, not stopped — the handler threw. The mark every
+    // error of the chat wears, since the cross is the reader's own refusal.
     if (status === 'failed') return `${cfg.getIcon('error')}${word(cfg.t('toolFailed'))}`;
     return '';
 }

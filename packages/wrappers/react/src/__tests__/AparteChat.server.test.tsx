@@ -34,4 +34,9 @@ describe('<AparteChat> on the server', () => {
         expect(html).toMatch(/<aparte-chat-bubble[^>]*data-author-type="human"/);
         expect(html).toMatch(/<aparte-chat-bubble[^>]*data-kind="notice"/);
     });
+
+    it('says that a message is the summary of what came before it', () => {
+        const html = renderToString(<AparteChat messages={[{ id: 'k1', role: 'user' as const, compaction: true as const, content: 'They chose Lille.', timestamp: 0 }]} />);
+        expect(html).toMatch(/<aparte-chat-bubble[^>]*data-kind="compaction"/);
+    });
 });

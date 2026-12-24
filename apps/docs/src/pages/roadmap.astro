@@ -538,7 +538,7 @@ const ROADMAP_IMAGE_ALT =
       }
       .st-now .mark { font-size: 19px; }
 
-      .state { margin: 0 0 6px; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 10.5px; letter-spacing: .2em; text-transform: uppercase; color: var(--dim); }
+      .state { margin: 0 0 6px; font-family: var(--brand-font-mono); font-size: 10.5px; letter-spacing: .2em; text-transform: uppercase; color: var(--dim); }
       .state.is-now { color: var(--accent-text); }
       .state.is-done { color: color-mix(in oklab, var(--dim) 80%, var(--text)); }
 
@@ -556,7 +556,7 @@ const ROADMAP_IMAGE_ALT =
       /* A package name is a NAME, not an accent. Brass is spent on the present
          station and on links; forty package names in brass would spend it forty
          times over on one card. A warm ink keeps them legible and quiet. */
-      .station code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .86em; color: color-mix(in oklab, var(--text) 82%, var(--accent-text)); }
+      .station code { font-family: var(--brand-font-mono); font-size: .86em; color: color-mix(in oklab, var(--text) 82%, var(--accent-text)); }
 
       /* `a.brand { text-decoration: none }` and the `[aria-current]` mark for the
          current nav link used to be here. They moved to landing.css with the nav
@@ -593,7 +593,7 @@ const ROADMAP_IMAGE_ALT =
          tracks are invisible here — the tile paints the background, the cell does not. */
       .figures { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; }
       .fig { background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 12px 13px 13px; }
-      .fig b { display: block; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; font-size: 22px; font-weight: 500; letter-spacing: -.02em; color: var(--text); line-height: 1.15; }
+      .fig b { display: block; font-family: var(--brand-font-mono); font-variant-numeric: tabular-nums; font-size: 22px; font-weight: 500; letter-spacing: -.02em; color: var(--text); line-height: 1.15; }
       .fig span { display: block; margin-top: 4px; color: var(--dim); font-size: 12.5px; line-height: 1.35; }
       /* --dim at full strength, not faded: at 72% this measured 3.73:1 dark and
          2.83:1 light, and it is 11px text carrying whole sentences (the zero-dep

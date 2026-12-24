@@ -98,6 +98,12 @@ is added when they send, so do not add it yourself; `@message-sent` fires after,
 What you take out of the list is taken out of the conversation, and is not sent to the model again.
 To hide a message, hide it when you draw it.
 
+## Give it a session
+
+To send, stop or answer from your own code, or to let a reply go on while no component shows it, give the
+chat a session. `useChatSession` makes one that lives as long as the component, and
+[A chat as an object](/guides/chat-session/#in-a-framework) shows it with a conversation that is saved.
+
 ## Stream a model
 
 `useAparteClient` starts a client when the component mounts, stops it before it unmounts, and

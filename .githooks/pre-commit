@@ -30,19 +30,22 @@ if printf '%s\n' "$staged" | grep -qE '^apps/docs/src/(content/docs/.*\.mdx?|pag
     node apps/docs/scripts/gen-lastmod.mjs --staged
 fi
 
+# `node` on the tool itself, and not `pnpm exec`: on Windows that goes through cmd.exe, which refuses a command
+# of more than 8191 characters, about a hundred files. A merge has more, and could not be committed.
 # eslint's own config decides what it reads; files it ignores are skipped, not errors.
 lintable=$(printf '%s\n' "$staged" | grep -E '\.(ts|tsx|js|mjs|cjs|mts|cts|svelte|vue)$' || true)
 if [ -n "$lintable" ]; then
-    # shellcheck disable=SC2086 # one path per word; the repo has no path with a space
-    if ! pnpm exec eslint --max-warnings 0 --no-warn-ignored $lintable; then
+    # `xargs` runs it again for what one command cannot hold.
+    if ! printf '%s\n' "$lintable" | xargs node node_modules/eslint/bin/eslint.js --max-warnings 0 --no-warn-ignored; then
         printf '\n[aparte] FAIL: lint. Fix it before committing (not --no-verify).\n\n'
         exit 1
     fi
 fi
 
-# The projects the staged files belong to, and those that depend on them.
+# The projects the staged files belong to, and those that depend on them; all of them for a list too long to say.
 files=$(printf '%s\n' "$staged" | paste -sd, -)
-if ! pnpm exec nx affected -t typecheck --files="$files" --outputStyle=static; then
+if [ ${#files} -gt 30000 ]; then set -- run-many; else set -- affected --files="$files"; fi
+if ! node node_modules/nx/bin/nx.js "$@" -t typecheck --outputStyle=static; then
     printf '\n[aparte] FAIL: typecheck. Fix it before committing (not --no-verify).\n\n'
     exit 1
 fi

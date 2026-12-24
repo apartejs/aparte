@@ -45,6 +45,8 @@ export interface ChatWrites {
     readonly busy?: boolean;
     /** Told when a chat of the page shows these messages, and when none does any more (`null`). */
     onSeat?(listener: (chat: object | null) => void): () => void;
+    /** Told when the chat that shows these messages is put aside, and when it is back. */
+    onAside?(listener: (away: boolean) => void): () => void;
     readonly queue?: ChatQueue;
     /** What sends in it, when code does. */
     drivenBy?(turn: { send(draft: SessionDraft): unknown; readonly modelRunsElsewhere?: boolean }): void;

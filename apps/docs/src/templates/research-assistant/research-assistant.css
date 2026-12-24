@@ -7,7 +7,6 @@
     --aparte-font-family: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
     --aparte-split-min: 20rem;
     --aparte-split-max: 64%;
-    height: 100%;
 }
 
 /* The header's Chat / Report pair: only on a window narrow enough that the split shows one

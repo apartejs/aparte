@@ -189,6 +189,7 @@ export type {
     AparteToolCall,
     AparteApprovalPolicy,
     AparteApprovalRuling,
+    AparteApprovalScope,
     AparteToolResult,
     AparteToolHandler,
     AparteToolContext,

@@ -112,7 +112,7 @@
 .aparte-tooltip-anchor--hover > .aparte-tooltip {
   opacity: 0;
   visibility: hidden;
-  transition: opacity var(--aparte-duration-fast) ease, visibility 0s linear var(--aparte-duration-fast);
+  transition: opacity var(--aparte-duration-fast) var(--aparte-ease), visibility 0s linear var(--aparte-duration-fast);
 }
 
 .aparte-tooltip-anchor--hover:hover > .aparte-tooltip,

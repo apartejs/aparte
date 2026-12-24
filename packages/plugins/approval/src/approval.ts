@@ -3,13 +3,14 @@
  *
  * The plugin owns the MODE (a value the person switches) and the TABLE (policy.ts);
  * core owns the mechanism — `setApprovalPolicy`, the gate, the panel that asks, the
- * refusal the model reads. Nothing is executed here and nothing is stored: a mode
- * survives exactly as long as the page, and a host that wants it remembered reads
- * `getMode()` / `onModeChange` and writes wherever it keeps its preferences.
+ * refusal the model reads. Nothing is executed here and nothing is stored: a mode, and
+ * what a person allowed for a conversation, survive exactly as long as the page, and a host
+ * that wants the mode remembered reads `getMode()` / `onModeChange` and writes wherever it
+ * keeps its preferences.
  */
 import {
     aparteGlobalConfig, dispatchChatEvent, type AparteApprovalModeChangeEventDetail, type AparteCollectCommandsEventDetail,
-    type AparteApprovalPolicy,
+    type AparteApprovalPolicy, type AparteToolCall,
 } from '@aparte/core';
 import type { AparteLogicConfig } from '@aparte/core/logic';
 import type { AparteApprovalMode } from './aparte-approval-mode.js';
@@ -17,12 +18,34 @@ import {
     APPROVAL_MODES, APPROVAL_MODE_LABELS, createApprovalPolicy, classifyTool,
     type ApprovalMode, type ApprovalClassification, type ToolClass,
 } from './policy.js';
+import { createMemory, type ApprovalGrant } from './remember.js';
 
 export interface ApprovalSetupOptions {
     /** Your tool names, by what they do. Unlisted names keep their own `needsApproval`. */
     classify: ApprovalClassification;
     /** The starting mode. Default: `ask`. */
     mode?: ApprovalMode;
+    /**
+     * Offer a third answer, « Allow in this conversation », and say what it covers. `true`: that exact
+     * command for a tool in `exec` (its whole input), any call of that tool for one in `write`, and
+     * nothing for a tool in no list. A function answers for every call of a tool of this config that would
+     * be asked about, one in no list included: calls it gives the same text are covered by one yes, and that
+     * text is what the person reads (`git *`); `null` offers nothing.
+     *
+     * In `plan`, nothing is offered, and no yes given before answers.
+     *
+     * Kept in memory, per conversation: the page closed, everything is asked again. A chat that keeps
+     * no conversations offers nothing.
+     *
+     * @example
+     * ```ts
+     * setupApproval({
+     *   classify: { exec: ['run_command'] },
+     *   remember: ({ input }) => (/^git (status|log|diff)$/.test(String(input['command'])) ? 'git, to read' : null),
+     * });
+     * ```
+     */
+    remember?: true | ((call: AparteToolCall) => string | null);
     /**
      * Answer `@aparte/plugin-triggers`' menu with an `/approval` command. Default: `true`,
      * and with no menu on the page nothing asks.
@@ -58,6 +81,10 @@ export interface ApprovalController {
     setMode(mode: ApprovalMode): void;
     /** The class this setup gives a tool name, or `undefined`. */
     classify(name: string): ToolClass | undefined;
+    /** What the person allowed for the rest of a conversation since the page opened, in the order given. */
+    readonly grants: readonly ApprovalGrant[];
+    /** Ask again about what was allowed in this conversation, or in all of them. */
+    forget(conversationId?: string): void;
     /** Be told of every switch — from `setMode` or from a `<aparte-approval-mode>`. Returns the unsubscribe. */
     subscribe(listener: (mode: ApprovalMode, previous: ApprovalMode) => void): () => void;
     /** Remove the policy from the config and forget this controller. */
@@ -98,6 +125,8 @@ export function setupApproval(options: ApprovalSetupOptions, config: AparteLogic
     controllers.get(config)?.dispose();
 
     let mode: ApprovalMode = options.mode ?? 'ask';
+    const classify = (name: string): ToolClass | undefined => classifyTool(name, options.classify);
+    const memory = createMemory(config, options.remember, classify);
     const listeners = new Set<(mode: ApprovalMode, previous: ApprovalMode) => void>();
     if (options.onModeChange) listeners.add(options.onModeChange);
 
@@ -110,7 +139,9 @@ export function setupApproval(options: ApprovalSetupOptions, config: AparteLogic
             mode = next;
             for (const l of listeners) l(next, previous);
         },
-        classify: (name) => classifyTool(name, options.classify),
+        classify,
+        get grants() { return memory.list(); },
+        forget: (conversationId) => { memory.forget(conversationId); },
         subscribe(listener) {
             listeners.add(listener);
             return () => { listeners.delete(listener); };
@@ -125,6 +156,7 @@ export function setupApproval(options: ApprovalSetupOptions, config: AparteLogic
                 installed.delete(config);
             }
             listeners.clear();
+            memory.forget();
         },
     };
 
@@ -155,13 +187,17 @@ export function setupApproval(options: ApprovalSetupOptions, config: AparteLogic
     if (answersCommands) window.addEventListener('aparte-collect-commands', onCollectCommands);
 
     const live = createApprovalPolicy(() => mode, options.classify);
+    const rule = memory.over(live, () => mode);
     // Open again, the conversation is ruled by the switch once more, which goes back to the mode the reply
     // went on under. Never to one that asks less: the switch is every chat's of this config, and only the
     // person hands it more.
-    const policy: AparteApprovalPolicy = Object.assign((...args: Parameters<typeof live>) => live(...args), {
+    const policy: AparteApprovalPolicy = Object.assign((...args: Parameters<AparteApprovalPolicy>) => rule(...args), {
         leave() {
             const then = mode;
-            return { ...live.leave(), back: () => { if (APPROVAL_MODES.indexOf(then) < APPROVAL_MODES.indexOf(mode)) controller.setMode(then); } };
+            return {
+                rule: memory.over(live.leave().rule, () => then),
+                back: () => { if (APPROVAL_MODES.indexOf(then) < APPROVAL_MODES.indexOf(mode)) controller.setMode(then); },
+            };
         },
     });
     // Bookkeeping BEFORE the config is told: `setApprovalPolicy` notifies, and a mounted

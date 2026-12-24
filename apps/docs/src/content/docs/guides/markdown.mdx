@@ -149,7 +149,8 @@ anywhere in your app brings every grammar back. That entry loads each grammar th
 reply needs it, but your bundler cannot know which ones that will be, so it emits a file for every
 language shiki knows. The `/core` entry takes a highlighter you build with the grammars you choose,
 and your build carries those alone; a language it lacks shows as plain text. For themes of
-shiki's, install `@shikijs/themes` and load the ones you name into it: `themes: [githubLight, githubDark]`.
+shiki's, install `@shikijs/themes` and load the ones you name into it: `themes: [githubLight, githubDark]`. With no
+`theme`, this entry asks your highlighter for `github-dark`.
 
 The options are typed: `ShikiProviderOptions` for `setupShikiProvider`, `ShikiCoreProviderOptions`
 for the `/core` entry, `ShikiThemePair` for a light and a dark theme. A highlighter of your own
@@ -474,7 +475,7 @@ import { setupShikiProvider } from '@aparte/plugin-shiki';
 
 const support = new AparteConfig();
 setupStreamingMarkdownProvider(support);
-setupShikiProvider({ theme: 'github-dark' }, support);
+setupShikiProvider({}, support);
 
 const chat = document.querySelector<HTMLElement>('#support-chat');
 if (chat) attachConfig(chat, support);

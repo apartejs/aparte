@@ -6,8 +6,7 @@
 .agent-workshop {
     --aparte-font-family: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
     --aparte-code-font-family: "Geist Mono Variable", ui-monospace, monospace;
-    /* A reading column narrower than the pane, so a long line never runs under the scroll rail. */
-    --aparte-message-max-width: min(42rem, calc(100% - 3rem));
+    --aparte-message-max-width: 42rem;
     /* The approval panel shows the arguments it asks about in full, not folded. */
     --aparte-elic-max-height: 70vh;
     /* The mode switch's longest label is "Auto-edit": it needs less than a select's 200px. */
@@ -15,7 +14,6 @@
     /* The chat keeps room to read; the workspace takes what is left. */
     --aparte-split-min: 22rem;
     --aparte-split-max: 62%;
-    height: 100%;
 }
 
 /* ── Header ──────────────────────────────────────────────────────────────── */
@@ -32,10 +30,7 @@
 
 .agent-workshop__branch {
     min-width: 0;
-    overflow: hidden;
     font-family: var(--aparte-code-font-family);
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
 
 /* Above the split's breakpoint both panes show, so a switch between them would switch nothing. */

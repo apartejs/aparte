@@ -5,6 +5,7 @@
  * {@link ChatWaits.answer}, and the first one is the answer. No page here.
  */
 import type { AparteElicitationSchema } from '../elicitation/schema.js';
+import type { AparteApprovalScope } from '../types/tools.js';
 
 /**
  * Somebody must answer before the reply goes on. A new `kind` may be added in a minor: give your
@@ -28,6 +29,8 @@ export interface AparteWaitingApproval {
     readonly origin: 'live' | 'saved';
     /** The person had said yes and the page closed before the end was saved: the tool may have acted already. */
     readonly mayHaveRun?: true;
+    /** The wider yes the rule offers, in the order to show them, between yes and no. */
+    readonly scopes?: readonly AparteApprovalScope[];
 }
 
 /** A value a tool asks for (`ask_user`). */
@@ -44,11 +47,12 @@ export interface AparteWaitingQuestion {
 
 /**
  * `accept`: an approval runs the call, `content` (an object) merged into its input; a question
- * takes `content` as its value, in the shape its `schema` says. `decline`: a refusal. `reason`
- * is the person's own words, and the model reads them.
+ * takes `content` as its value, in the shape its `schema` says. `scope`: the id of the wider yes
+ * taken, one of the approval's `scopes`; with a `content` that changes the call, that call alone is
+ * allowed. `decline`: a refusal. `reason` is the person's own words, and the model reads them.
  */
 export type AparteWaitingAnswer =
-    | { readonly action: 'accept'; readonly content?: unknown }
+    | { readonly action: 'accept'; readonly content?: unknown; readonly scope?: string }
     | { readonly action: 'decline'; readonly reason?: string };
 
 /**

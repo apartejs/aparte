@@ -33,6 +33,13 @@ export function languageOfPath(path: string): string {
     return BY_EXTENSION[extension] ?? extension;
 }
 
+/** What a block says of its ground, its ink and its variables; how it wraps or is set stays the diff's own. */
+function groundOf(style: CSSStyleDeclaration): string {
+    const kept: Array<[string, string]> = [['background-color', style.backgroundColor], ['color', style.color]];
+    for (const name of Array.from(style)) if (name.startsWith('--')) kept.push([name, style.getPropertyValue(name)]);
+    return kept.filter(([, value]) => value).map(([name, value]) => `${name}:${value}`).join(';');
+}
+
 /** A side's lines as the highlighter coloured them, and the classes it put on its block. */
 export interface HighlightedLines {
     /** One HTML string per line. */
@@ -42,6 +49,11 @@ export interface HighlightedLines {
      * (Shiki's light/dark pair reads `.shiki span`), so each line wears them too.
      */
     className: string;
+    /**
+     * What the `<pre>` says of itself in its `style`: the ground and the ink its colours are made
+     * for (Shiki's single theme), or both schemes' as variables (its pair). Each line wears it.
+     */
+    style?: string;
 }
 
 /**
@@ -61,5 +73,7 @@ export async function highlightLines(config: AparteConfig, lines: readonly strin
     box.innerHTML = html; // safe-text: highlightCode returns the config sanitizer's output
     const cut = box.querySelectorAll('.line');
     if (cut.length !== lines.length) return null;
-    return { lines: [...cut].map((line) => line.innerHTML), className: box.querySelector('pre')?.className.trim() ?? '' };
+    const pre = box.querySelector('pre');
+    const style = pre ? groundOf(pre.style) : '';
+    return { lines: [...cut].map((line) => line.innerHTML), className: pre?.className.trim() ?? '', ...(style ? { style } : {}) };
 }

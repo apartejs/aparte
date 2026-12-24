@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
-import { AparteUi } from '../components/AparteUi';
+import { AparteUi, type AparteUiHandle } from '../components/AparteUi';
 import { registerAllComponents } from '@aparte/core';
 
 // Real aparté elements — the whole point is that they are attribute-driven.
@@ -16,6 +16,7 @@ class FxProbe extends HTMLElement {
     get items(): unknown { return this._items; }
     set items(value: unknown) { this._items = value; this.sets++; }
     attributeChangedCallback(name: string): void { this.heard.push(name); }
+    say(...words: unknown[]): string { return `${this.localName}: ${words.join(' ')}`; }
 }
 if (!customElements.get('fx-probe')) customElements.define('fx-probe', FxProbe);
 
@@ -37,6 +38,15 @@ describe('AparteUi', () => {
         expect((el as unknown as { placeholder: string }).placeholder).toBe('Ask…');
         // `--` keys stay CSS custom properties.
         expect(el.style.getPropertyValue('--glow-speed')).toBe('4s');
+    });
+
+    it('gives its element through the ref, and calls its methods', () => {
+        const ref = React.createRef<AparteUiHandle>();
+        const { container } = render(<AparteUi ref={ref} name="fx-probe" props={{}} />);
+        expect(ref.current!.getElement()).toBe(container.querySelector('fx-probe'));
+        expect(ref.current!.callMethod('say', 'one', 2)).toBe('fx-probe: one 2');
+        // One the element does not have is no crash.
+        expect(ref.current!.callMethod('nothing')).toBeUndefined();
     });
 
     it('maps true to a bare attribute and false/null to removal', () => {

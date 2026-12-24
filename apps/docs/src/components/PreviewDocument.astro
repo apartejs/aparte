@@ -18,10 +18,9 @@
  */
 import '@fontsource-variable/geist';
 import '@fontsource-variable/geist-mono';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import PluginRuntime from './demo/PluginRuntime.astro';
 import type { DemoPlugin } from './demo/plugins';
+import themeCss from '../../../../packages/core/src/styles/theme.css?raw';
 
 interface Props {
     /** The document title, which is also what the frame is announced as. */
@@ -39,15 +38,14 @@ interface Props {
 
 const { title, markup, scripts, plugins = [] } = Astro.props;
 
-/** The page's ground by day and by night, as core's sheet writes them: see where they are painted. */
-const theme = readFileSync(join(process.cwd(), '../../packages/core/src/styles/theme.css'), 'utf8');
-const [day, night] = [...theme.matchAll(/--aparte-bg: (#[0-9a-f]{6});/g)].map((m) => m[1]!);
-if (!day || !night || day === night) throw new Error('PreviewDocument: the two grounds were not read from theme.css');
-/* Painted BEFORE core's sheet arrives (it comes through the module import below), so the first frame
-   is not white in a dark page. `color-scheme` matters as much as the colour: a frame whose scheme
-   differs from its embedder's gets an OPAQUE canvas from the browser, which is the white flash a dark
-   reader saw on every page with a preview. */
-const ground = `html{color-scheme:light;background:${day}}html[data-aparte-theme='dark']{color-scheme:dark;background:${night}}`;
+/** The page ground theme.css gives a theme, read there so that the frame's first paint cannot fall behind it. */
+const ground = (theme: 'light' | 'dark'): string => {
+    const at = themeCss.indexOf(`:where([data-aparte-theme="${theme}"]),`);
+    const colour = /--aparte-bg:\s*(#[0-9a-f]{3,8});/i.exec(at < 0 ? '' : themeCss.slice(at))?.[1];
+    if (!colour) throw new Error(`PreviewDocument: no --aparte-bg for the ${theme} theme in core's theme.css`);
+    return colour;
+};
+const firstPaint = `html{color-scheme:light;background:${ground('light')}}html[data-aparte-theme="dark"]{color-scheme:dark;background:${ground('dark')}}`;
 ---
 
 <html lang="en">
@@ -121,7 +119,11 @@ const ground = `html{color-scheme:light;background:${day}}html[data-aparte-theme
                 if (engaged) nativeFocus.call(this, options);
             };
         </script>
-        <style is:inline set:html={ground}></style>
+        <!-- Painted BEFORE core's sheet arrives (it comes through the module import below), so the first
+             frame is not white in a dark page. `color-scheme` matters as much as the colour: a frame whose
+             scheme differs from its embedder's gets an OPAQUE canvas from the browser, which is the white
+             flash a dark reader saw on every page with a preview. -->
+        <style is:inline set:html={firstPaint}></style>
         <style is:global>
             /* `is:global`, and it is load-bearing rather than tidy.
 
