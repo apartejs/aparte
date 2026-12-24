@@ -160,23 +160,27 @@ export function keepLive(manager: AparteConversationManager, left: Left): Live {
 
 /**
  * A conversation left with nothing under way: what somebody who holds it writes there from now on (a summary
- * asked for while it was open) is saved in it, over what others wrote since. Nothing here holds it: with its
- * last holder, it is gone.
+ * asked for while it was open, the end of a reply that was cut) is saved in it, over what others wrote since.
+ * Nothing here holds it: with its last holder, it is gone. `now`: what it holds already is saved too.
  */
-export function saveLeft(manager: AparteConversationManager, id: string, store: ChatStore): void {
+export function saveLeft(manager: AparteConversationManager, id: string, store: ChatStore, now = false): void {
     const record = manager.conversations.find((c) => c.id === id);
     if (!record || !manager.isLoaded(id)) return;
     const keeper = new ConversationKeeper(unseen(store, manager), () => manager);
     keeper.opened(id, record);
+    const save = (): void => {
+        keeper.write().catch((error: unknown) => console.warn('[aparte] A conversation that is not on screen could not be saved:', id, error));
+    };
     let soon = false;
     store.subscribe(({ type }) => {
         if (soon || type === 'conversation' || type === 'step' || store.headId === null) return;
         soon = true;
         queueMicrotask(() => {
             soon = false;
-            keeper.write().catch((error: unknown) => console.warn('[aparte] A conversation that is not on screen could not be saved:', id, error));
+            save();
         });
     });
+    if (now && store.headId !== null) save();
 }
 
 /** What a keeper writes of a conversation no chat shows. */
