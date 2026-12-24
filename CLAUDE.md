@@ -351,6 +351,10 @@ pnpm run docs                # apps/docs (Starlight dev) — `run` required: bar
   file runs first, and a cycle then reads a constant before it exists: webpack's production build
   once loaded core with no element at all, with every test here green. `check:bundle-entries`
   refuses one; the fix is a file of its own for what both sides need, never a lazy read.
+- **Core's private members ship under short names** (`packages/core/scripts/short-names.mjs`): every
+  `_name` the sources call `private`, nothing else. So a private name is read on `this` alone: another
+  object may come from another copy of core, whose table is not this one. Ask it by a method.
+  `scripts/__tests__/short-names.test.ts` holds that, for core and for the packages around it.
 - **`typeof window` is not "there is a page".** React Native has a `window` with no
   `addEventListener`. Test what you are about to call: `hasPageEvents()` in core.
 - **What an app downloads has a ceiling**: `apps/docs/src/data/scenario-budget.json`, in bytes, for

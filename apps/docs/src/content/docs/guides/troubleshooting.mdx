@@ -1,6 +1,6 @@
 ---
 title: Troubleshooting
-description: The failures people meet first — a bare import the browser cannot resolve, a local model the browser refuses, no provider, the key warning, missing buttons — and what an error tells you.
+description: The failures people meet first — a bare import the browser cannot resolve, a local model the browser refuses, no provider, the key warning, missing buttons — and what an error or a stack trace tells you.
 sidebar:
   order: 2
 guide:
@@ -210,6 +210,26 @@ credentials, streaming nothing, answering without a text field or through respon
 `AparteError.from(error)` turns any error
 into one by the same rules, and `AparteError.codeForStatus(status)` is the table above, for a
 provider of yours. To change how the error looks, use `aparteGlobalConfig.setErrorRenderer`.
+
+## A stack trace names `_yd`
+
+`@aparte/core` publishes its private members under short names, the same in all its files, because
+no bundler can shorten them for you. A stack trace reads them:
+
+```
+at AparteStreamParser._yd (aparte-stream-parser.js:173:26)
+```
+
+The package ships its source maps, so the browser's devtools show the real name, the source file and
+the line. For a trace from Node, start it with `node --enable-source-maps`; for one your error
+tracker collects, give it your own build's source maps:
+
+```
+at AparteStreamParser._parseTextMode (aparte-stream-parser.ts:311:30)
+```
+
+The short names change from one release to the next. Read none of them in your code, nor a member
+that TypeScript calls `private`.
 
 ## Next
 
