@@ -143,7 +143,7 @@ aparte-chat-viewport.aparte-viewport--framework::-webkit-scrollbar-thumb {
   border: var(--aparte-border-width) solid var(--aparte-input-border);
   border-radius: var(--aparte-radius-input);
   box-sizing: border-box;
-  transition: border-color var(--aparte-duration-slow);
+  transition: border-color var(--aparte-duration-slow) var(--aparte-ease);
 }
 .aparte-message[data-editing] aparte-composer-input:focus-within {
   border-color: var(--aparte-input-focus-border);
@@ -441,7 +441,7 @@ aparte-composer.aparte-is-dragover:not(:has(.aparte-composer-shell)) {
   margin: 0 auto;
   width: 100%;
   box-sizing: border-box;
-  transition: border-color var(--aparte-duration-slow);
+  transition: border-color var(--aparte-duration-slow) var(--aparte-ease);
 }
 
 /* The field's own focus colour, which is the one every control reads

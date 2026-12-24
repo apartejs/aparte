@@ -58,7 +58,7 @@ aparte-diff[hidden] {
 .aparte-diff-file__chevron {
     display: inline-flex;
     flex: none;
-    transition: transform var(--aparte-duration-fast);
+    transition: transform var(--aparte-duration-fast) var(--aparte-ease);
 }
 
 .aparte-diff-file__toggle[aria-expanded='false'] > .aparte-diff-file__chevron {

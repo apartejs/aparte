@@ -41,7 +41,7 @@ aparte-progress-spinner svg {
     stroke-width: var(--aparte-spinner-thickness);
     vector-effect: non-scaling-stroke;
     stroke-linecap: round;
-    transition: stroke-dashoffset 0.25s var(--aparte-ease);
+    transition: stroke-dashoffset var(--aparte-duration-slow) var(--aparte-ease);
 }
 
 /* Indeterminate: rotate the whole SVG continuously */
