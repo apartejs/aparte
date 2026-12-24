@@ -2,6 +2,7 @@
  * What a person types stays in the field while they stay on the conversation, whatever is read from the store meanwhile: it is
  * emptied when they go to another conversation, and only then.
  */
+import { Activity, useState } from 'react';
 import { afterEach, expect, it } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
 import { registerAllComponents } from '@aparte/core';
@@ -61,4 +62,30 @@ it('the open conversation is deleted, and the store takes its time', async () =>
     await wait();
     expect(read(container)).toEqual([]);
     expect(composerOf(container).value).toBe('three paragraphs');
+});
+
+// `Activity` came with React 19.2: on an older one there is nothing to hide a chat with.
+it.runIf(typeof Activity !== 'undefined')('a chat is shown again, its conversation still being read, and a new chat is asked for: what was typed for the first stays behind', async () => {
+    const w = slowBench({ split: true });
+    w.put('c1', 'one', 'ONE');
+    await w.open();
+    undo.push(() => w.client.stop());
+    let show!: (on: boolean) => void;
+    const App = () => {
+        const [on, set] = useState(true);
+        show = set;
+        return <Activity mode={on ? 'visible' : 'hidden'}><AparteChat config={w.config} conversationId="c1" /></Activity>;
+    };
+    const go = w.hold('full');
+    const { container } = render(<App />);
+    await wait();
+    composerOf(container).setValue('about the first');
+    await act(async () => show(false));
+    await act(async () => show(true));
+    const back = composerOf(container).value;
+    await pick(null);
+    const fresh = composerOf(container).value;
+    go();
+    await wait();
+    expect({ back, fresh, shown: read(container) }).toEqual({ back: 'about the first', fresh: '', shown: [] });
 });
