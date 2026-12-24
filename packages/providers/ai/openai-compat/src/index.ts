@@ -648,10 +648,11 @@ export function createOpenAICompatProvider(opts: OpenAICompatProviderOptions): O
                  * passes straight through, since it intercepts only `{ name, input }`
                  * (the synthetic call it runs itself) — was silently downgraded to
                  * "the model decides", while the ai-sdk bridge honoured the same field.
-                 * `'none'` never reaches here: core strips the tools upstream.
+                 * `'none'` with tools is the last word of a reply that has used its steps: the list
+                 * stays, for the APIs that refuse a history of calls without it.
                  */
-                const forced = typeof request.toolChoice === 'object' ? request.toolChoice.name : undefined;
-                body['tool_choice'] = forced ? { type: 'function', function: { name: forced } } : 'auto';
+                const { toolChoice } = request;
+                body['tool_choice'] = typeof toolChoice === 'object' ? { type: 'function', function: { name: toolChoice.name } } : toolChoice === 'none' ? 'none' : 'auto';
             }
             return {
                 path: '/chat/completions',

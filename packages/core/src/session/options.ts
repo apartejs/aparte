@@ -6,7 +6,7 @@ import type { StreamApprovalResolver } from '@aparte/engine';
 import type { AparteStreamRunner } from '../client/run-events.js';
 import type { AparteChatMessage, AparteChatRequest } from '../types/chat.js';
 import type { AparteMessage } from '../types/models.js';
-import type { AparteTurnContext } from '../types/tools.js';
+import type { AparteToolCall, AparteTurnContext } from '../types/tools.js';
 
 /**
  * Resolves a human-in-the-loop tool approval for a `needsApproval` tool call.
@@ -104,12 +104,31 @@ export interface SessionOptions {
     history?: 'viewport' | 'none' | ((viewportMessages: AparteMessage[]) => AparteChatMessage[]);
 
     /**
-     * Maximum number of agentic tool-call loop turns before the loop is forcibly
-     * stopped and an error segment is shown. Prevents infinite loops.
+     * How many steps of tools one reply may take. At the last, the model is asked once more, with
+     * no tool, to say where it stands, then a quiet line says the chat paused. The same step three
+     * times in a row with the same results ends the same way, sooner.
      * Individual tools can override this via `AparteTool.maxTurns`.
-     * @default 10
+     * @default 25
      */
     maxTurns?: number;
+
+    /**
+     * How many more times a model call is made when it fails before it says a word, for a reason that
+     * passes: a rate limit (429), a server error (5xx), the network. It waits 1 s, then 4 s, then 16 s
+     * each time, and Stop ends the wait. Never a call that had begun to answer. `0`: the reply ends on
+     * the first failure.
+     * @default 2
+     */
+    maxRetries?: number;
+
+    /**
+     * What the model reads when a tool's handler throws: the reply goes on, and the model can try
+     * something else. The calls after it in the same step do not run, unless its tool says `parallel`.
+     * Return `undefined` to end the reply on the error instead. A handler that answers `isError: true`
+     * says it itself, and is not asked about here.
+     * @default "The tool failed: " and the error's message
+     */
+    onToolError?: (error: unknown, call: AparteToolCall) => string | undefined;
 
     /**
      * Per-call ceiling (ms) for a tool handler to resolve before its signal is

@@ -246,11 +246,11 @@ function resumeItem(interrupt: Ticket['interrupts'][number], outcome: Outcome | 
         const instruction = !outcome.approved && outcome.instruction ? { instruction: outcome.instruction } : {};
         return { interruptId: interrupt.id, status: 'resolved', payload: { approved: outcome.approved, ...instruction } };
     }
-    if (outcome.kind === 'failed') {
+    if (outcome.kind === 'failed' || outcome.isError) {
         return {
             interruptId: interrupt.id,
             status: 'resolved',
-            payload: { error: outcome.error },
+            payload: { error: outcome.kind === 'failed' ? outcome.error : outcome.content },
             metadata: { tanstack: { state: 'output-error' } },
         };
     }
@@ -585,13 +585,11 @@ export function createAgUiRunner(options: AgUiRunnerOptions): AparteStreamRunner
                 // a plain AG-UI agent never echoes a frontend tool's result, so nothing
                 // else would, and an echo that does come is not drawn twice.
                 if (outcome.kind === 'result') {
-                    emit({
-                        type: 'tool-resolved',
-                        toolCallId,
-                        result: outcome.content,
-                        ...(outcome.structuredContent !== undefined ? { structuredResult: outcome.structuredContent } : {}),
-                        ...by(owner),
-                    });
+                    const facts = { ...(outcome.structuredContent !== undefined ? { structuredResult: outcome.structuredContent } : {}), ...by(owner) };
+                    // One that says it failed (`isError`) is a failure on its row, and its words are the model's.
+                    emit(outcome.isError
+                        ? { type: 'tool-failed', toolCallId, error: outcome.content, read: true, ...facts }
+                        : { type: 'tool-resolved', toolCallId, result: outcome.content, ...facts });
                     settledByPage.add(toolCallId);
                     continue;
                 }

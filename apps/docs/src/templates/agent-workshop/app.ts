@@ -90,6 +90,8 @@ async function main(): Promise<void> {
         aparteGlobalConfig.registerToolDisplay(tool.name, {
             summary: (segment) => summaryOf(tool.name, segment.toolCall.input),
             quiet: false,
+            // A developer reads what the agent did: the raw input and output, one click away.
+            details: true,
         });
     }
 

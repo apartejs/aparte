@@ -54,7 +54,9 @@ the first signing and all verifying.
 | `clientTools` | whether the page's own tools are accepted: `true` (the default), `false`, or a list of names |
 | `prepareRequest(request, req, turn)` | rewrites the request before the run, on every request a resume included: a model, a temperature, a system prompt. A tool you remove from `request.tools` does not run, even if the model names it. `turn` is `{ messageId, conversationId }`, as the page sent them |
 | `allowedOrigins` | the origins of your pages, such as `['https://app.example.com']`: a request from any other `Origin` is refused with a 403, before `authorize` |
-| `maxTurns`, `toolTimeoutMs` | the model's turns in one run, ten by default — a resume after a pause counts again — and a tool's time, five minutes by default. A tool's own `maxTurns` and `timeoutMs` apply instead; `Infinity` is no limit. When a call outlives its time it is abandoned and the run stops: the model reads nothing for it, since a handler that ignores its signal may still be running |
+| `maxTurns`, `toolTimeoutMs` | the model's steps in one run, 25 by default, then one last answer with no tool — a resume after a pause counts again. On a server, this is what a reply may cost you: lower it for a public chat. And a tool's time, five minutes by default. A tool's own `maxTurns` and `timeoutMs` apply instead; `Infinity` is no limit. When a call outlives its time it is abandoned and the run stops: the model reads nothing for it, since a handler that ignores its signal may still be running |
+| `onToolError(error, call)` | what the model and the page read of a tool that threw: `The tool failed.` by default, with the error itself in your server's log. `undefined` ends the run |
+| `maxRetries` | how many more times a call to the model is made when it fails before its first word, for a reason that passes, 2 by default |
 | `parallelTools` | run together the calls of one reply whose tools say `parallel: true`, `true` by default; `false` runs every call one after another |
 | `ticketMaxAgeMs` | how long a paused run can wait, seven days by default |
 | `onTicket(id)` | a check on each resume; `false` refuses it with a 409 |
@@ -237,6 +239,10 @@ What it changes depends on the code of the turn's error, the one the reply's err
 - **The same request would fail again** — `USAGE_CONTEXT_EXCEEDED`, `PROVIDER_POLICY`,
   `USAGE_BAD_REQUEST`, `USAGE_TOO_LARGE` (a 413): the message is left out of every later request, with every message that went
   out with it, or the conversation could not go on.
+- **The reply had called tools**, whatever the code (since 2.0): it is sent as any reply is, its calls and
+  their results, with the message it answers, or the model would start the work again. When the same
+  request would fail again, one sentence stands in for its long results; refused once more, the turn
+  is left out.
 - **The message carried files**: it is left out too. The history sends a message's text and never
   the files a send read, so the next request would ask about a file the model is not shown.
 
@@ -440,9 +446,10 @@ createAparteAgentHandler({
 
 NDJSON, one event per line: the [engine's run events](/guides/engine/) as they are, a
 `run-suspended` line carrying the `ticket`, and a `run-error` line, never the vendor's own words,
-when the run fails after the stream began. A server tool that throws ends the run: the page shows
-the call as failed — `The tool failed.` — then the reply fails, and the error itself goes to your
-server's log; to let the model read a failure and go on, return it as `content`. An error before
+when the run fails after the stream began. A server tool that throws does not end the run: the page
+shows the call as failed, the model reads `The tool failed.` and goes on, and the error itself goes
+to your server's log. To say more, return the sentence as `content` with `isError: true`, or write it
+in `onToolError`: both the model and the page read it. An error before
 the stream is JSON with an HTTP status. The body is `{ v: 1, providerId?, messageId,
 conversationId?, request, clientTools, resume? }`, which the runner builds. Among the 400s, two
 concern tools: a `toolChoice` that names a tool, and a history ending on unanswered calls with no

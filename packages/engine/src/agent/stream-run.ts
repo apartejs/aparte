@@ -47,8 +47,16 @@ import { chainTurns, createTurnstile, gateOf, inTurn, type Turnstile } from './a
 
 /** Default per-tool-call handler timeout — mirrors `TOOL_HANDLER_TIMEOUT_MS`. */
 const DEFAULT_TOOL_TIMEOUT_MS = 5 * 60 * 1000;
-/** Default global turn cap — mirrors `AparteClientOptions.maxTurns ?? 10`. */
-const DEFAULT_MAX_TURNS = 10;
+/** How many steps one reply may take, here and in core. */
+const DEFAULT_MAX_TURNS = 25;
+/** The same calls with the same results, this many steps in a row: the model learns nothing from them. */
+const SAME_STEP_LIMIT = 3;
+/** What the model reads of a handler that threw, unless the caller says more: an error can name a path, a host or a key, and this loop also runs on servers. */
+const TOOL_FAILED = 'The tool failed.';
+/** What the model reads when it may call no more tools. */
+const lastWordNote = (repeats: boolean, steps: number): string => `${repeats
+    ? `You made the same tool calls ${SAME_STEP_LIMIT} times in a row and got the same results.`
+    : `You have used the ${steps} steps one reply allows.`} Do not call a tool now: say what is done, what is left, and what you need.`;
 
 export interface StreamRunOptions {
     /** Id of the assistant message being streamed (opaque; carried in events). */
@@ -59,9 +67,10 @@ export interface StreamRunOptions {
      * Calls the transport with the (possibly enriched) request. Returns the
      * structured stream, or a plain string for a non-streaming provider. Mirrors
      * `getTransport().chat(provider, request, auth, ctx)` with provider/auth/ctx
-     * closed over by the adapter.
+     * closed over by the adapter. `signal` ends when this very call is no longer wanted: a
+     * sub-agent's own, which its call can stop while the run goes on.
      */
-    transportCall: (request: StreamChatRequest) => Promise<AsyncIterable<StreamChatEvent> | string>;
+    transportCall: (request: StreamChatRequest, signal?: AbortSignal) => Promise<AsyncIterable<StreamChatEvent> | string>;
     /** Resolves a tool's handler by name (mirrors `aparteGlobalConfig.getToolHandler`). */
     toolLookup: (name: string) => StreamToolHandler | undefined;
     /** Resolves a tool's loop config by name (maxTurns / needsApproval). */
@@ -72,8 +81,18 @@ export interface StreamRunOptions {
     emitter: StreamRunEmitter;
     /** Single abort signal composing `_isAborted` + the stream controller. */
     signal: AbortSignal;
-    /** Global turn cap. @default 10 */
+    /**
+     * How many steps of tools one reply may take. At the last, the model is asked once more,
+     * without tools, to say where it stands. @default 25
+     */
     maxTurns?: number;
+    /**
+     * What the model reads when a handler throws, and what the call's row says. `undefined` ends
+     * the run on the error. One that throws itself counts as the default.
+     * @default "The tool failed.", without the error's own words: they can hold a path or a key,
+     * and what this loop reads may leave the machine. In a page, `AparteClient` adds the message.
+     */
+    onToolError?: (error: unknown, call: StreamToolCall) => string | undefined;
     /**
      * How long one tool call may run, in ms, unless its tool sets its own (`StreamToolConfig.timeoutMs`).
      * When it fires, the call is abandoned (`tool-aborted`, cause `timeout`) and the RUN stops:
@@ -109,13 +128,17 @@ export interface StreamRunOptions {
      *   calls made after the refused one are not run, and their results say so
      *   (`by: 'earlier-refusal'`); the rest of the reply is not read. The model then reads
      *   the refusal.
-     * - **A Stop, the turn limit, or a call that cannot run** (no handler, no resolver)
-     *   stops every call of the step, as `tool-aborted` with the cause `'stopped'` for
-     *   those still running and those still queued, and the run ends.
+     * - **A failure starts nothing more of the step** (the handler threw, answered
+     *   `isError`, or there is no such tool), as a refusal does (`by: 'earlier-failure'`):
+     *   what comes after may count on it. Except a tool that says `parallel`, which nothing
+     *   counts on.
+     * - **A Stop, the turn limit, a timeout, or a call nobody can be asked about** stops
+     *   every call of the step, as `tool-aborted` with the cause `'stopped'` for those still
+     *   running and those still queued, and the run ends.
      * - **With `deferral`**, a call that pauses does not stop the calls already running:
      *   the run is suspended once every call is settled or paused, and `run-suspended`
      *   lists every paused one. The calls made after the pause wait too, queued with it. A
-     *   call that stops the run meanwhile (a timeout, no handler) ends it, as one call after
+     *   call that stops the run meanwhile (a timeout) ends it, as one call after
      *   another would: the paused ones end as `tool-aborted` (`'stopped'`), nothing suspends.
      *
      * @default true
@@ -128,7 +151,8 @@ export interface StreamRunOptions {
      * are back, what the model said while it waited (a plain assistant message, when it
      * said something) then the user message telling it how they ended — in order, and
      * always before the transport call that would carry it. Never called for the messages
-     * you passed in `baseRequest`.
+     * you passed in `baseRequest`, nor for the note that asks for the last word (`maxTurns`):
+     * it is no part of the conversation, and is not to be sent again.
      *
      * For hosts that own their own transcript. The loop re-sends its `messages`
      * array every turn, which suits stateless message APIs but not a **prefix
@@ -248,9 +272,8 @@ function warnUnknownStreamEvent(event: unknown): void {
 /**
  * Run the structured-stream agent loop. Resolves the last turn's usage (the
  * `done{usage}` last-write-wins, mirroring `_streamLoop`'s return), or
- * `undefined`. Throws on a stream `error` event or a non-abort tool failure —
- * the caller (adapter) routes that to its lifecycle-error handler, exactly as
- * `_handleSend`/`_handleRetry`/`_handleEdit` catch `_streamLoop`.
+ * `undefined`. Throws on a stream `error` event, and on a handler's error when `onToolError`
+ * answers `undefined`: the caller routes that to its own error handling.
  *
  * This block has to stay ADJACENT to the function. It used to sit above
  * `warnUnknownStreamEvent`, six lines and a docblock away from what it describes, and a
@@ -268,6 +291,7 @@ export async function runStreamAgent(opts: StreamRunOptions): Promise<StreamUsag
         emitter,
         signal,
         maxTurns = DEFAULT_MAX_TURNS,
+        onToolError = (): string | undefined => TOOL_FAILED,
         toolTimeoutMs = DEFAULT_TOOL_TIMEOUT_MS,
         deferral,
         parallelTools = true,
@@ -297,7 +321,7 @@ export async function runStreamAgent(opts: StreamRunOptions): Promise<StreamUsag
         emitter, canAsk: !deferral && approvalResolver !== undefined, canBackground: !deferral,
         transportCall, toolLookup, toolConfigLookup,
         approvalResolver: parallelTools && approvalResolver ? inTurn(approvalTurn, approvalResolver) : approvalResolver,
-        maxTurns, toolTimeoutMs, parallelTools, idGen,
+        maxTurns, toolTimeoutMs, onToolError, parallelTools, idGen,
         background,
     };
 
@@ -312,6 +336,10 @@ export async function runStreamAgent(opts: StreamRunOptions): Promise<StreamUsag
 
     let continueLoop = true;
     let turns = 0;
+    // The model has used its steps, or repeats itself: one more call, without tools. The turn it is asked in.
+    let closing: number | undefined;
+    // Said once, at the end of the run.
+    let limit: Extract<StreamRunEvent, { type: 'turn-limit-exceeded' }> | undefined;
     let lastUsage: StreamUsage | undefined;
     // The CURRENT model call's, reset at the top of every turn: a step that reports none
     // must not inherit the one before it ('tool-calls' from a tool turn would otherwise
@@ -338,11 +366,13 @@ export async function runStreamAgent(opts: StreamRunOptions): Promise<StreamUsag
     const tail = deferral || opts.answers ? unansweredTail(messages) : [];
     if (tail.length > 0) {
         const stillPending: StreamDeferredCall[] = [];
-        const ctx: CallContext = { turns: 1, maxTurns, toolLookup, toolConfigLookup, approvalResolver, approvalTurn, emitter, signal, toolTimeoutMs, declareCall: () => {}, append, deferral, answers: opts.answers, runBase };
-        let refused = false;
+        const ctx: CallContext = { turns: 1, maxTurns, toolLookup, toolConfigLookup, approvalResolver, approvalTurn, emitter, signal, toolTimeoutMs, onToolError, declareCall: () => {}, append, deferral, answers: opts.answers, runBase };
+        let refused: 'earlier-refusal' | 'earlier-failure' | undefined;
         for (const [i, call] of tail.entries()) {
-            if (refused) {
-                refuse(ctx, call, { by: 'earlier-refusal' });
+            // Not one the resume brings an end for: it ran, or was refused, where it was asked.
+            const given = deferral?.outcomes?.[call.id];
+            if (refused && (!given || (given.kind === 'decision' && given.approved))) {
+                refuse(ctx, call, { by: refused });
                 continue;
             }
             if (stillPending.length > 0) {
@@ -358,7 +388,7 @@ export async function runStreamAgent(opts: StreamRunOptions): Promise<StreamUsag
                 for (const rest of tail.slice(i + 1)) emitter({ type: 'tool-aborted', toolCallId: rest.id });
                 throw error;
             }
-            if (typeof verdict === 'object') {
+            if (typeof verdict === 'object' && 'defer' in verdict) {
                 stillPending.push({ toolCallId: call.id, name: call.name, input: call.input, reason: verdict.defer });
                 continue;
             }
@@ -366,7 +396,9 @@ export async function runStreamAgent(opts: StreamRunOptions): Promise<StreamUsag
             // them is declared by the envelope, and a call left without a `tool` answer
             // makes the provider reject the next request. Each has its own outcome. Where this
             // run asks (`answers`), a refusal ends the step, as it did in the page that closed.
-            if (verdict === 'stop-turn' && !deferral) refused = true;
+            // A failure ends it everywhere: the calls after it have not run yet, and may count on it.
+            if (typeof verdict === 'object') refused ??= 'earlier-failure';
+            else if (!deferral && verdict === 'stop-turn') refused ??= 'earlier-refusal';
             if (verdict === 'stop-run') {
                 // Unlike a streamed turn too, the calls after it have rows already, from
                 // the run that paused: each is told it will not run, not left waiting.
@@ -405,6 +437,9 @@ export async function runStreamAgent(opts: StreamRunOptions): Promise<StreamUsag
         return id;
     };
 
+    let same = 0;
+    let lastPrint = '';
+
     // ── outer (turn) loop — one iteration = one transport call ────────────────
     while (continueLoop) {
         // Abort at the top of a turn: no stream open yet, so no cancel needed. The
@@ -413,10 +448,8 @@ export async function runStreamAgent(opts: StreamRunOptions): Promise<StreamUsag
 
         turns++;
         lastFinishReason = undefined;
-        if (turns > maxTurns) {
-            emitter({ type: 'turn-limit-exceeded', scope: 'global', limit: maxTurns });
-            break;
-        }
+        // Its last word was asked for, and it called a tool all the same: the run ends there.
+        if (turns > maxTurns + 1 || (closing !== undefined && turns > closing)) break;
 
         // ── Synthetic toolChoice bypass (mirrors _streamLoop) ──────
         // toolChoice = { name, input } (orchestrator-forced): skip the LLM for
@@ -440,26 +473,28 @@ export async function runStreamAgent(opts: StreamRunOptions): Promise<StreamUsag
             const syntheticId = idGen('synthetic-tool');
             emitter({ type: 'tool-start', toolCallId: syntheticId, name: tc.name, input: tc.input });
 
+            // Its end is the one of any other call: what the model reads of it, a failure included.
+            const forced: StreamToolCall = { id: syntheticId, name: tc.name, input: tc.input };
             const handler = toolLookup(tc.name);
+            let read: string;
             if (!handler) {
                 emitter({ type: 'tool-aborted', toolCallId: syntheticId, cause: 'no-handler' });
-                continueLoop = false;
-                continue;
+                read = noToolText(tc.name);
+            } else {
+                const outcome = await invokeToolHandler(handler, { id: syntheticId, name: tc.name, input: tc.input }, signal, toolConfigLookup?.(tc.name)?.timeoutMs ?? toolTimeoutMs, runBase);
+                if (outcome.status === 'aborted') {
+                    emitter(cutShort(syntheticId, outcome));
+                    continueLoop = false;
+                    continue;
+                }
+                if (outcome.status === 'failed') read = sayFailure({ onToolError, emitter }, forced, outcome.error);
+                else {
+                    emitter(ended(syntheticId, outcome));
+                    read = outcome.content;
+                }
             }
-
-            const outcome = await invokeToolHandler(handler, { id: syntheticId, name: tc.name, input: tc.input }, signal, toolConfigLookup?.(tc.name)?.timeoutMs ?? toolTimeoutMs, runBase);
-            if (outcome.status === 'aborted') {
-                emitter(outcome.cause ? { type: 'tool-aborted', toolCallId: syntheticId, cause: outcome.cause } : { type: 'tool-aborted', toolCallId: syntheticId });
-                continueLoop = false;
-                continue;
-            }
-            if (outcome.status === 'failed') {
-                emitter({ type: 'tool-failed', toolCallId: syntheticId, error: errorText(outcome.error) });
-                throw outcome.error;
-            }
-            emitter({ type: 'tool-resolved', toolCallId: syntheticId, result: outcome.content, structuredResult: outcome.structuredContent });
-            append({ role: 'assistant', content: '', toolCalls: [{ id: syntheticId, name: tc.name, input: tc.input }] });
-            append({ role: 'tool', content: outcome.content, toolCallId: syntheticId, toolName: tc.name });
+            append({ role: 'assistant', content: '', toolCalls: [forced] });
+            append({ role: 'tool', content: read, toolCallId: syntheticId, toolName: tc.name });
             baseRequest = { ...baseRequest, toolChoice: 'none', tools: undefined };
         }
 
@@ -470,7 +505,9 @@ export async function runStreamAgent(opts: StreamRunOptions): Promise<StreamUsag
         // driving this loop directly. (Core's `_streamTurn` has the mirror of this
         // guard; the browser suite is what found the path, after the two
         // event-level guards were already closed.)
-        const request: StreamChatRequest = { ...baseRequest, messages };
+        // The tools stay on the last request, which may call none: some APIs refuse a history of calls
+        // with no list of what was called.
+        const request: StreamChatRequest = closing !== undefined ? { ...baseRequest, messages, toolChoice: 'none' } : { ...baseRequest, messages };
         /*
          * Forcing a tool is a TURN-1 instruction, and only the loop can lift it: the
          * request is rebuilt from `baseRequest` every turn, so a `toolChoice` object
@@ -484,7 +521,7 @@ export async function runStreamAgent(opts: StreamRunOptions): Promise<StreamUsag
         if (forced && typeof forced === 'object') baseRequest = { ...baseRequest, toolChoice: 'auto' };
         let response: Awaited<ReturnType<typeof transportCall>>;
         try {
-            response = await transportCall(request);
+            response = await transportCall(request, signal);
         } catch (err: unknown) {
             if (signal.aborted || (err as { name?: string } | undefined)?.name === 'AbortError') {
                 // `break`, not `return`: the post-loop `run-done` below is documented
@@ -590,7 +627,7 @@ export async function runStreamAgent(opts: StreamRunOptions): Promise<StreamUsag
         // pending, never for a new call that carries the same id — and a vendor that sends
         // no ids has them minted per stream, so the next turn reuses them.
         const callContext: CallContext = {
-            turns, maxTurns, toolLookup, toolConfigLookup, approvalResolver, approvalTurn, emitter, signal, toolTimeoutMs, declareCall, append,
+            turns, maxTurns, closing: closing !== undefined, toolLookup, toolConfigLookup, approvalResolver, approvalTurn, emitter, signal, toolTimeoutMs, onToolError, declareCall, append,
             deferral: deferral && { ...deferral, outcomes: undefined },
             runBase,
         };
@@ -743,14 +780,14 @@ export async function runStreamAgent(opts: StreamRunOptions): Promise<StreamUsag
                     continue;
                 }
                 const verdict = await processCall(call, callContext);
-                if (typeof verdict === 'object') {
+                if (typeof verdict === 'object' && 'defer' in verdict) {
                     declareCall(call);
                     pending.push({ toolCallId: call.id, name: call.name, input: call.input, reason: verdict.defer });
                     continue;
                 }
                 if (verdict === 'stop-run') { continueLoop = false; break; }
                 // A refusal ends this turn's calls but not the run: see `processCall`.
-                if (verdict === 'stop-turn') break;
+                if (verdict !== 'continue') break;
             }
 
             // The step is over once every call of it is: its results enter the history in
@@ -799,6 +836,27 @@ export async function runStreamAgent(opts: StreamRunOptions): Promise<StreamUsag
             return lastUsage;
         }
 
+        // The step's calls and what they gave, against the step before.
+        if (sawToolUse && continueLoop && closing === undefined && !signal.aborted) {
+            const print = JSON.stringify([toolCallsThisTurn.map((c) => [c.name, c.input]), messages.slice(-toolCallsThisTurn.length).map((m) => m.content)]);
+            same = print === lastPrint ? same + 1 : 1;
+            lastPrint = print;
+            const repeats = same >= SAME_STEP_LIMIT;
+            if (repeats && turns < maxTurns && background.pending()) {
+                // It asks again and again while its sub-agents work: what they answer is what it waits for.
+                same = 0;
+                await reportBackground('');
+            } else if (repeats || turns >= maxTurns) {
+                closing = turns + 1;
+                limit = { type: 'turn-limit-exceeded', scope: 'global', limit: repeats ? SAME_STEP_LIMIT : maxTurns, ...(repeats ? { reason: 'repeat' as const } : {}) };
+                // Nobody will read what they answer later: they end now, and its last word knows of it.
+                background.stopAll();
+                const report = background.report();
+                if (report) opts.onHistoryAppend?.({ role: 'user', content: report });
+                messages.push({ role: 'user', content: [report, lastWordNote(repeats, maxTurns)].filter(Boolean).join('\n\n') });
+            }
+        }
+
         // No tool calls this turn → the final answer, unless sub-agents are still at work in
         // the background: then it is what the model says while it waits, and it is asked again
         // once they are back.
@@ -818,6 +876,7 @@ export async function runStreamAgent(opts: StreamRunOptions): Promise<StreamUsag
     // ends as done, unchanged.
     // A turn limit, or a Stop: what still works in the background ends before the run does.
     background.stopAll();
+    if (limit && !signal.aborted) emitter(limit);
     if (signal.aborted) emitter({ type: 'run-aborted' });
     emitter({ type: 'run-done', usage: lastUsage, ...(lastFinishReason ? { finishReason: lastFinishReason } : {}) });
     return lastUsage;
@@ -830,12 +889,12 @@ export async function runStreamAgent(opts: StreamRunOptions): Promise<StreamUsag
      * asks it again. `false` when there is nothing to tell it, or the run was stopped.
      */
     async function reportBackground(said: string): Promise<boolean> {
-        if (signal.aborted || !background.pending()) return false;
+        if (signal.aborted || !background.pending() || closing !== undefined) return false;
         // The model could not be asked again: they are stopped, and the run ends on the limit
         // rather than leave a question in its history nobody answers.
         if (turns >= maxTurns) {
             background.stopAll();
-            emitter({ type: 'turn-limit-exceeded', scope: 'global', limit: maxTurns });
+            limit = { type: 'turn-limit-exceeded', scope: 'global', limit: maxTurns };
             return false;
         }
         await background.settled();
@@ -915,11 +974,13 @@ function queuedReason(call: StreamToolCall, lookup: StreamRunOptions['toolConfig
 }
 
 /** What the caller does after a call: next event, end this turn's stream, end the run. */
-type CallVerdict = 'continue' | 'stop-turn' | 'stop-run' | { defer: 'approval' | 'external' };
+type CallVerdict = 'continue' | 'stop-turn' | 'stop-run' | { defer: 'approval' | 'external' } | { skip: 'earlier-failure' };
 
 interface CallContext {
     turns: number;
     maxTurns: number;
+    /** The model was asked for its last word: no call runs, whatever its tool's own limit says. */
+    closing?: boolean;
     toolLookup: StreamRunOptions['toolLookup'];
     toolConfigLookup: StreamRunOptions['toolConfigLookup'];
     approvalResolver: StreamRunOptions['approvalResolver'];
@@ -928,6 +989,7 @@ interface CallContext {
     emitter: StreamRunEmitter;
     signal: AbortSignal;
     toolTimeoutMs: number;
+    onToolError: NonNullable<StreamRunOptions['onToolError']>;
     /** Declares the call on the turn's envelope. */
     declareCall: (call: StreamToolCall) => void;
     append: (message: StreamAgentMessage) => void;
@@ -978,6 +1040,7 @@ export function toolRefusal(decision: { reason?: string; instruction?: string; b
     const sentence = reason
         || (by === 'policy' ? 'Tool execution was refused by the approval policy.'
             : by === 'earlier-refusal' ? 'Not run: an earlier call of the same step was refused.'
+            : by === 'earlier-failure' ? 'Not run: an earlier call of the same step failed.'
             : decision.instruction
                 ? `The user rejected this tool call and said: ${decision.instruction}`
                 : 'Tool execution was rejected by the user.');
@@ -999,6 +1062,46 @@ function refuse(
     ctx.declareCall(call);
     ctx.append({ role: 'tool', content: refusal.reason, toolCallId: call.id, toolName: call.name });
     return told(ctx, 'stop-turn');
+}
+
+/** What the model reads of a handler that threw, said on its row first. Throws the error itself where `onToolError` ends the run on it. */
+function sayFailure({ onToolError, emitter }: Pick<CallContext, 'onToolError' | 'emitter'>, call: StreamToolCall, error: unknown): string {
+    let said: string | undefined;
+    // One that throws in its turn still leaves the call its end, and the run goes on.
+    try { said = onToolError(error, call); } catch { said = TOOL_FAILED; }
+    emitter({ type: 'tool-failed', toolCallId: call.id, error: said ?? errorText(error), ...(said === undefined ? {} : { read: true as const }) });
+    if (said === undefined) throw error;
+    return said;
+}
+
+/** How a call that was stopped, or ran out of time, says its end: it may have acted when its handler had started. */
+const cutShort = (toolCallId: string, { cause, started }: { cause?: StreamAbortCause; started?: true }): StreamRunEvent =>
+    ({ type: 'tool-aborted', toolCallId, ...(cause ? { cause } : {}), ...(started ? { mayHaveRun: true as const } : {}) });
+
+/** How a call that answered says it: with its result, or as the failure its tool says it is. */
+const ended = (toolCallId: string, { content, structuredContent, isError }: { content: string; structuredContent?: unknown; isError?: boolean }): StreamRunEvent => (isError
+    ? { type: 'tool-failed', toolCallId, error: content, structuredResult: structuredContent, read: true }
+    : { type: 'tool-resolved', toolCallId, result: content, structuredResult: structuredContent });
+
+const noToolText = (name: string): string => `There is no tool named ${name} here.`;
+
+/**
+ * A handler threw. The model reads that it failed and goes on, and the calls after it, unless its tool
+ * says `parallel`, do not run: what they do may count on it (a backup, then a delete).
+ */
+function failed(ctx: CallContext, call: StreamToolCall, error: unknown, parallel?: boolean): CallVerdict {
+    const said = sayFailure(ctx, call, error);
+    ctx.declareCall(call);
+    ctx.append({ role: 'tool', content: said, toolCallId: call.id, toolName: call.name });
+    return parallel ? 'continue' : told(ctx, { skip: 'earlier-failure' });
+}
+
+/** A name no tool has here: the model made it up, or it runs elsewhere. It reads so, and goes on. */
+function noTool(ctx: CallContext, call: StreamToolCall): CallVerdict {
+    ctx.emitter({ type: 'tool-aborted', toolCallId: call.id, cause: 'no-handler' });
+    ctx.declareCall(call);
+    ctx.append({ role: 'tool', content: noToolText(call.name), toolCallId: call.id, toolName: call.name });
+    return told(ctx, { skip: 'earlier-failure' });
 }
 
 /**
@@ -1025,8 +1128,8 @@ async function processCall(call: StreamToolCall, ctx: CallContext): Promise<Call
     // tool made it un-callable on the very first turn, and `maxTurns: N`
     // allowed N-1 calls against the global option's N.
     const effectiveMaxTurns = cfg?.maxTurns ?? ctx.maxTurns;
-    if (ctx.turns > effectiveMaxTurns) {
-        ctx.emitter({ type: 'turn-limit-exceeded', scope: 'tool', limit: effectiveMaxTurns, toolCallId: call.id });
+    if (ctx.closing || ctx.turns > effectiveMaxTurns) {
+        ctx.emitter({ type: 'turn-limit-exceeded', scope: 'tool', limit: ctx.closing ? ctx.turns - 1 : effectiveMaxTurns, toolCallId: call.id });
         return told(ctx, 'stop-run');
     }
 
@@ -1036,27 +1139,16 @@ async function processCall(call: StreamToolCall, ctx: CallContext): Promise<Call
     // The page gates a browser tool as it would in its own loop (its `needsApproval`,
     // its policy), so an approval is no result yet, and a refusal was answered above.
     if (cfg?.external) {
-        if (!ctx.deferral) {
-            ctx.emitter({ type: 'tool-aborted', toolCallId: call.id, cause: 'no-handler' });
-            return told(ctx, 'stop-run');
-        }
+        if (!ctx.deferral) return noTool(ctx, call);
         if (!answer || answer.kind === 'decision') return told(ctx, { defer: 'external' });
         if (answer.kind === 'failed') {
-            // Like a crashing handler: the row hears it, then the run ends on it.
-            ctx.emitter({ type: 'tool-failed', toolCallId: call.id, error: answer.error });
-            throw new Error(answer.error);
+            return failed(ctx, call, new Error(answer.error), cfg.parallel);
         }
-        ctx.emitter({ type: 'tool-resolved', toolCallId: call.id, result: answer.content, structuredResult: answer.structuredContent });
-        ctx.declareCall(call);
-        ctx.append({ role: 'tool', content: answer.content, toolCallId: call.id, toolName: call.name });
-        return 'continue';
+        return answered(ctx, call, answer, cfg.parallel);
     }
 
     const handler = ctx.toolLookup(call.name);
-    if (!handler) {
-        ctx.emitter({ type: 'tool-aborted', toolCallId: call.id, cause: 'no-handler' });
-        return told(ctx, 'stop-run');
-    }
+    if (!handler) return noTool(ctx, call);
 
     let effectiveInput = call.input;
 
@@ -1228,19 +1320,18 @@ async function processCall(call: StreamToolCall, ctx: CallContext): Promise<Call
         // Same rule as the rejection / turn-limit / missing-handler
         // exits above, which this branch was missing: a stopped turn
         // must not go on running the tool calls that follow it.
-        ctx.emitter(outcome.cause ? { type: 'tool-aborted', toolCallId: call.id, cause: outcome.cause } : { type: 'tool-aborted', toolCallId: call.id });
+        ctx.emitter(cutShort(call.id, outcome));
         return told(ctx, 'stop-run');
-    } else if (outcome.status === 'failed') {
-        // A crash is the handler's, and the run ends on it as before —
-        // but the row hears about it first, instead of spinning for good.
-        ctx.emitter({ type: 'tool-failed', toolCallId: call.id, error: errorText(outcome.error) });
-        throw outcome.error;
-    } else {
-        ctx.emitter({ type: 'tool-resolved', toolCallId: call.id, result: outcome.content, structuredResult: outcome.structuredContent });
-        ctx.declareCall(call);
-        ctx.append({ role: 'tool', content: outcome.content, toolCallId: call.id, toolName: call.name });
     }
-    return 'continue';
+    return outcome.status === 'failed' ? failed(ctx, call, outcome.error, cfg?.parallel) : answered(ctx, call, outcome, cfg?.parallel);
+}
+
+/** A call answered, here or where it ran: its row and its `tool` message. One that says it failed ends the step as a throw does. */
+function answered(ctx: CallContext, call: StreamToolCall, answer: { content: string; structuredContent?: unknown; isError?: boolean }, parallel?: boolean): CallVerdict {
+    ctx.emitter(ended(call.id, answer));
+    ctx.declareCall(call);
+    ctx.append({ role: 'tool', content: answer.content, toolCallId: call.id, toolName: call.name });
+    return answer.isError && !parallel ? told(ctx, { skip: 'earlier-failure' }) : 'continue';
 }
 
 /** What a raced read resolves to when the step stopped first. */
@@ -1292,7 +1383,7 @@ function createStep(turn: CallContext) {
     let next = 0;
     let advancing = false;
     let paused = false;
-    let refused = false;
+    let refused: 'earlier-refusal' | 'earlier-failure' | undefined;
     let stopRun = false;
     let failure: { error: unknown } | undefined;
     let wake!: () => void;
@@ -1344,9 +1435,9 @@ function createStep(turn: CallContext) {
         append: (message) => { entry.messages.push(message); },
         decided: (verdict) => {
             entry.asking = false;
-            if (typeof verdict === 'object') paused = true;
+            if (typeof verdict === 'object' && 'defer' in verdict) paused = true;
             else if (verdict === 'stop-run') stopAll();
-            else { refused = true; wake(); }
+            else { refused ??= verdict === 'stop-turn' ? 'earlier-refusal' : 'earlier-failure'; wake(); }
             advance();
         },
         asking: (waiting) => {
@@ -1371,7 +1462,7 @@ function createStep(turn: CallContext) {
         else announce(entry);
         running.push(processCall(call, contextOf(entry)).then(
             (verdict) => {
-                if (typeof verdict !== 'object') return;
+                if (typeof verdict !== 'object' || !('defer' in verdict)) return;
                 entry.declared = true;
                 entry.pending = { toolCallId: call.id, name: call.name, input: call.input, reason: verdict.defer };
             },
@@ -1412,7 +1503,7 @@ function createStep(turn: CallContext) {
     /** After a refusal nothing more of the step runs: the call is answered as not run. */
     const skip = (entry: StepCall): void => {
         announce(entry, true);
-        refuse(contextOf(entry), entry.call, { by: 'earlier-refusal' });
+        refuse(contextOf(entry), entry.call, { by: refused! });
         entry.settled = true;
     };
 
@@ -1442,7 +1533,7 @@ function createStep(turn: CallContext) {
     return {
         /** Resolves once a call stopped the step: the reply is read no further. */
         onHalt,
-        halted: (): boolean => refused || stopRun,
+        halted: (): boolean => refused !== undefined || stopRun,
         /** Whether a call is unsettled: only then can the step stop while the reply is read. */
         busy: (): boolean => flushed < calls.length,
         start(call: StreamToolCall): void {
@@ -1499,9 +1590,9 @@ async function invokeToolHandler(
     toolTimeoutMs: number,
     runBase: ToolRunBase,
 ): Promise<
-    | { status: 'resolved'; content: string; structuredContent?: unknown }
+    | { status: 'resolved'; content: string; structuredContent?: unknown; isError?: boolean }
     /** `cause` is absent for a handler that aborted itself, with no Stop and no timeout. */
-    | { status: 'aborted'; cause?: Extract<StreamAbortCause, 'stopped' | 'timeout'> }
+    | { status: 'aborted'; cause?: Extract<StreamAbortCause, 'stopped' | 'timeout'>; started?: true }
     /** The handler threw something that is not an abort: a crash, reported by the caller then re-thrown. */
     | { status: 'failed'; error: unknown }
 > {
@@ -1526,8 +1617,8 @@ async function invokeToolHandler(
      * terms; this racer is what makes the Stop true when it does not.
      */
     let onParentAbortRace: (() => void) | undefined;
-    const parentAborted = new Promise<{ status: 'aborted'; cause: 'stopped' }>((resolve) => {
-        onParentAbortRace = () => resolve({ status: 'aborted', cause: 'stopped' });
+    const parentAborted = new Promise<{ status: 'aborted'; cause: 'stopped'; started: true }>((resolve) => {
+        onParentAbortRace = () => resolve({ status: 'aborted', cause: 'stopped', started: true });
         signal.addEventListener('abort', onParentAbortRace, { once: true });
     });
 
@@ -1546,11 +1637,11 @@ async function invokeToolHandler(
      */
     let timeout: ReturnType<typeof setTimeout> | undefined;
     let expired = false;
-    const timedOut = new Promise<{ status: 'aborted'; cause: 'timeout' }>((resolve) => {
+    const timedOut = new Promise<{ status: 'aborted'; cause: 'timeout'; started: true }>((resolve) => {
         timeout = afterBound(() => {
             expired = true;
             controller.abort();
-            resolve({ status: 'aborted', cause: 'timeout' });
+            resolve({ status: 'aborted', cause: 'timeout', started: true });
         }, toolTimeoutMs);
     });
 
@@ -1562,7 +1653,7 @@ async function invokeToolHandler(
 
     try {
         const result = await Promise.race([
-            handler(call, controller.signal, run).then((r) => ({ status: 'resolved' as const, content: r.content, structuredContent: r.structuredContent })),
+            handler(call, controller.signal, run).then((r) => ({ status: 'resolved' as const, content: r.content, structuredContent: r.structuredContent, ...(r.isError ? { isError: true } : {}) })),
             timedOut,
             parentAborted,
         ]);
@@ -1571,10 +1662,10 @@ async function invokeToolHandler(
         // A handler that honoured the signal rejects with its own AbortError: whichever
         // fired it is the cause.
         if ((err as { name?: string })?.name === 'AbortError') {
-            if (signal.aborted) return { status: 'aborted', cause: 'stopped' };
-            if (expired) return { status: 'aborted', cause: 'timeout' };
+            if (signal.aborted) return { status: 'aborted', cause: 'stopped', started: true };
+            if (expired) return { status: 'aborted', cause: 'timeout', started: true };
             // Its own abort — nobody pressed Stop and it did not run out of time.
-            return { status: 'aborted' };
+            return { status: 'aborted', started: true };
         }
         // Not thrown from here: the call was announced with `tool-start`, and the
         // loop's invariant is that an announced call gets exactly one terminal

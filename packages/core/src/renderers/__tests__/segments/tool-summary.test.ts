@@ -7,7 +7,7 @@
  * the disclosure and the relabel contract — for a line of text. `registerToolSummary`
  * keeps the row and adds the line after the name.
  */
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { getSegmentRenderer, registerDefaultRenderers } from '../../segment-renderers.js';
 import { aparteGlobalConfig } from '../../../config/aparte-config.js';
 import type { AparteToolCallSegment } from '../../../types/index.js';
@@ -36,6 +36,8 @@ const target = (root: Element = document.body): HTMLElement =>
 
 const byPath = (segment: AparteToolCallSegment): string => String(segment.toolCall.input['path'] ?? '');
 
+// The raw input and output are what these tests read: an app asks for them (`details: true`).
+beforeEach(() => aparteGlobalConfig.setToolLineProvider(() => ({ details: true })));
 afterEach(() => {
     aparteGlobalConfig.unregisterToolSummary('read_file');
     aparteGlobalConfig.unregisterToolRenderer('read_file');
