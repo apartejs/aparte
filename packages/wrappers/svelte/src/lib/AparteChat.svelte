@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, onDestroy, tick, createEventDispatcher } from 'svelte';
-  import { AparteChatHost, aparteGlobalConfig, authorTypeOf, isAwaitingReply, releaseDeferredHydration, type AparteChatHostBinding, type AparteConfig, type AparteChatImperativeApi, type AparteComposer, type AparteTypeToFocus, uuid } from '@aparte/core';
+  import { AparteChatHost, aparteGlobalConfig, authorTypeOf, isAwaitingReply, releaseDeferredHydration, type AparteChatHostBinding, type AparteConfig, type AparteChatSession, type AparteChatImperativeApi, type AparteComposer, type AparteTypeToFocus, uuid } from '@aparte/core';
   import type { AparteMessage, AparteSegment, AparteSendEventDetail, AparteActionEventDetail } from './types.js';
   import { APARTE_CHAT_EVENT_BINDINGS, type AparteChatEventDetails } from './generated/chat-events.js';
 
@@ -88,6 +88,13 @@
    * messages kept.
    */
   export let config: AparteConfig | undefined = undefined;
+  /**
+   * The session this chat shows, or one the app made and
+   * keeps. It answers in place of an `AparteClient`, and holds the messages and the conversation: a
+   * `conversationId` and a first list given beside it are not read. Another one given here takes its
+   * place, and the one before goes on, unseen.
+   */
+  export let session: AparteChatSession | undefined = undefined;
 
   /*
    * Callback props, called with the payload itself, alongside the events below (#47).
@@ -155,6 +162,9 @@
   // conversation it leaves.
   function followConversation(next: string | null) { void host?.syncConversationId(next ?? null); }
   $: followConversation(conversationId);
+  // Another session (before the mount there is no host: it is created with the first one).
+  $: showSession(session);
+  function showSession(next: AparteChatSession | undefined) { host?.setSession(next); }
 
   // Parent push → internal list, unless it is the host's own report coming back: a parent
   // that lands late hands back an EARLIER one, and applying it rolled the list back under the
@@ -265,6 +275,7 @@
     host = new AparteChatHost(binding, {
       layoutTransitionMs,
       conversationId: conversationId ?? null,
+      session,
       onConversationCreated: (id) => { onconversationCreated?.(id); dispatch('conversationCreated', id); },
       config,
     });

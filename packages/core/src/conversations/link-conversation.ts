@@ -3,7 +3,7 @@
  * when there is none, saved as it goes, and never written over what another chat or another tab wrote
  * in it.
  */
-import { internalsOf } from '../session/create-chat-session.js';
+import { internalsOf } from '../session/session-internals.js';
 import type { AparteChatSession, AparteUnsubscribe } from '../types/session.js';
 import { ownCopy } from '../utils/own-copy.js';
 import { onPageLeaves } from '../utils/page-leaves.js';
