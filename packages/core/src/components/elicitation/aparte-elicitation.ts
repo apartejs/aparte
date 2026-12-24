@@ -26,6 +26,7 @@ import type { AparteConfig } from '../../config/aparte-config.js';
 import type { AparteComposer, AparteComposerPanelMode } from '../composer/aparte-composer.js';
 import { buildElicitationPanel, type BuiltElicitationPanel } from '../../elicitation/panel.js';
 import { buildApprovalPanel } from '../../elicitation/approval-panel.js';
+import { holdPointer } from '../../elicitation/hold-pointer.js';
 import { bindOptionKeys, numberOptions } from '../../elicitation/option-keys.js';
 import { chatIdOf } from '../../interop/chat-events.js';
 import type { AparteElicitationRequest, AparteElicitationResult, AparteElicitationPresenter } from '../../elicitation/types.js';
@@ -113,6 +114,8 @@ function addRetract(panelEl: HTMLElement, corner: HTMLElement, cfg: AparteConfig
     });
     reveal.addEventListener('click', () => {
         panelEl.removeAttribute('data-collapsed');
+        // It appears again, under the pointer that asked for it.
+        holdPointer(panelEl);
         onToggle();
         reopen();
     });

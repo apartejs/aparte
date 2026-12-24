@@ -25,6 +25,7 @@
 
 import type { AparteApprovalOption, AparteApprovalAnswer } from './types.js';
 import { contextConfig } from '../config/config-context.js';
+import { holdPointer } from './hold-pointer.js';
 import { optionBody } from './panel.js';
 
 /** What the presenter drives. A superset of the question panel's useful half. */
@@ -66,6 +67,7 @@ export function buildApprovalPanel(
 ): BuiltApprovalPanel {
     const cfg = contextConfig();
     const panel = el('div', 'aparte-elic-panel aparte-approval-panel');
+    holdPointer(panel);
     // Everything but the corner goes in a body that SCROLLS, as the question panel's does.
     // The panel is capped at half the viewport and does not scroll itself, so with the
     // parts as its direct flex children the arguments — the shrinkable one — were what

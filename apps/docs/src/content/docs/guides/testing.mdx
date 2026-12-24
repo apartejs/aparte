@@ -83,6 +83,13 @@ await expect(chat.locator('aparte-composer-send[data-act="stop"]')).toBeVisible(
 After a press of Stop, the button says `send` again a moment before the reply stops being `aria-busy`:
 wait for the second, not only the first, before you ask what the reply holds.
 
+## An approval, or a question
+
+A panel that has just opened takes no pointer for half a second, so that the end of a double click does
+not answer a question nobody has read. `click()` of Playwright and of Cypress waits for that by itself.
+`user-event` refuses an element that takes no pointer: press the option from the keyboard, or give it
+`pointerEventsCheck: 0`. The keyboard answers at once.
+
 ## A message, and a reply still being written
 
 `aparte-chat-bubble[data-role]` is one message. Read its text with `toContainText` rather than an
