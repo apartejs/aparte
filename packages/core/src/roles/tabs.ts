@@ -19,7 +19,7 @@ export function nativeTabs(box: HTMLElement, first: RoleProps<HTMLElement>['tabs
             if (!el) { tabs.set(i.id, (el = make('button'))); el.setAttribute(PART, i.id); el.addEventListener('click', () => props.onValue(i.id)); }
             const selected = i.id === props.value;
             face(el, i.done ? draw.icon('check') : '', [i.label]);
-            put(el, { class: wear(draw, 'tabs', 'tab', 'aparte-n-tab', { ...i, selected }, box), role: 'tab', id: i.tabId, 'aria-controls': i.panelId, 'aria-selected': String(selected), 'data-answered': i.done });
+            put(el, { class: wear(draw, 'tabs', 'tab', 'aparte-n-tab', { ...i, selected }, box), role: 'tab', 'aria-label': i.done && props.doneLabel ? `${i.label}, ${props.doneLabel}` : null, id: i.tabId, 'aria-controls': i.panelId, 'aria-selected': String(selected), 'data-answered': i.done });
             el.tabIndex = selected ? 0 : -1;
             el.disabled = i.disabled;
         }

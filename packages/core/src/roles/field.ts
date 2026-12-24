@@ -4,7 +4,7 @@ import { Live, mount, type RoleHandle, type RoleKind, type RoleOptions } from '.
 import { fillField } from './fill.js';
 import { safe, type Fn } from './page.js';
 import { PART } from './web.js';
-import { answersEscape } from '../utils/escape-key.js';
+import { answersEscape, isComposing } from '../utils/escape-key.js';
 
 export function nativeField(box: HTMLElement, first: RoleProps<HTMLElement>['field'], draw: Draw): View<RoleProps<HTMLElement>['field']> {
     let props = first;
@@ -45,7 +45,7 @@ export function nativeField(box: HTMLElement, first: RoleProps<HTMLElement>['fie
     el.addEventListener('input', () => props.onValue(el.value));
     el.addEventListener('keydown', (e) => {
         if (e.isComposing || e.keyCode === 229 || e.defaultPrevented) return;
-        if (e.key === 'Enter' && props.onEnter && (!props.multiline || e.ctrlKey || e.metaKey)) { e.preventDefault(); props.onValue(el.value); props.onEnter(); }
+        if (e.key === 'Enter' && props.onEnter) { e.preventDefault(); props.onValue(el.value); props.onEnter(); }
         else if (e.key === 'Escape' && props.onEscape) { e.preventDefault(); e.stopPropagation(); props.onEscape(); }
     });
     el.addEventListener('blur', () => { if (moving) return; props.onValue(el.value); props.onLeave(); });
@@ -72,6 +72,13 @@ class FieldRole extends Live<'field'> {
             onEscape();
             return true;
         });
+        // Several lines: the kit is told nobody listens, and Enter writes one. The keys that answer are ours.
+        box.addEventListener('keydown', (e) => {
+            const { multiline, onEnter } = this.ask;
+            if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey) || !multiline || !onEnter || isComposing(e) || this.composing || e.defaultPrevented || this.gone) return;
+            e.preventDefault();
+            safe(onEnter as Fn);
+        });
         box.addEventListener('compositionstart', () => { this.composing = true; });
         box.addEventListener('compositionend', () => setTimeout(() => {
             this.composing = false;
@@ -85,6 +92,7 @@ class FieldRole extends Live<'field'> {
         if (props.value !== this.asked && props.value !== this.typed) this.typed = props.value;
         this.asked = props.value;
         props.value = this.typed ?? props.value;
+        if (props.multiline) props.onEnter = null;
     }
     override sync(force = false): void {
         this.behind = this.composing;

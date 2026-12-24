@@ -6,10 +6,6 @@ import { PART } from './web.js';
 
 type Like = Pick<ActionItem, 'label' | 'icon' | 'iconOnly' | 'disabled' | 'pressed'> & { menu: { open: boolean } | null; expanded?: boolean | null; description?: string | null; keys?: string | null; badge?: string | null };
 
-/** An icon nobody registered is no icon: the button writes its words, and its class says so. */
-export const drawable = <T extends Pick<ActionItem, 'icon' | 'iconOnly'>>(p: T, draw: Draw): T =>
-    (p.iconOnly && !(p.icon && draw.icon(p.icon)) ? { ...p, icon: null, iconOnly: false } : p);
-
 /** Everything a button says, on a browser's button that stays the same element. */
 export function button(el: HTMLButtonElement, p: Like, draw: Draw, className: string): void {
     const svg = p.icon ? draw.icon(p.icon) : '';
@@ -38,7 +34,7 @@ export function nativeButton(box: HTMLElement, first: RoleProps<HTMLElement>['bu
     let props = first;
     const el = make('button');
     const paint = (): void => {
-        const p = drawable(props, draw);
+        const p = props;
         button(el, { ...p, menu: null }, draw, wear(draw, 'button', 'root', [
             'aparte-n-btn', `aparte-n-btn--${p.emphasis}`, `aparte-n-btn--${p.size}`, p.iconOnly && 'aparte-n-btn--icon',
             p.shape !== 'auto' && `aparte-n-btn--${p.shape}`, p.tone !== 'neutral' && `aparte-n--${p.tone}`].filter(Boolean).join(' '), p, box));

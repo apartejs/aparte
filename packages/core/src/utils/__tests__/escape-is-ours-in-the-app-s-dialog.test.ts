@@ -8,8 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { aparteGlobalConfig } from '../../config/aparte-config.js';
 import { component, forget, kit, turn } from '../../roles/__tests__/fake-kit.js';
 import { mountDialog, mountField, mountMenu } from '../../roles/index.js';
-import { AparteChatBubble } from '../../components/bubble/aparte-chat-bubble.js';
-import { AparteLauncher } from '../../components/launcher/aparte-launcher.js';
+import type { AparteChatBubble } from '../../components/bubble/aparte-chat-bubble.js';
+import type { AparteLauncher } from '../../components/launcher/aparte-launcher.js';
 import { showToast } from '../toast.js';
 
 let app: HTMLElement;
@@ -72,7 +72,7 @@ const OPENED: Record<string, () => (() => boolean) | Promise<() => boolean>> = {
         return () => list.hasAttribute('open');
     },
     'a message being edited': () => {
-        const bubble = new AparteChatBubble();
+        const bubble = document.createElement('aparte-chat-bubble') as AparteChatBubble;
         bubble.setAttribute('data-role', 'user');
         bubble.setAttribute('message-id', 'm');
         chat.append(bubble);
@@ -133,8 +133,8 @@ describe('what holds more than ours', () => {
     });
 
     it('is not asked before a component of a kit open in its layer', async () => {
-        const launcher = new AparteLauncher();
-        document.body.replaceChildren(launcher);
+        const launcher = document.createElement('aparte-launcher') as AparteLauncher;
+        chat.append(launcher);
         launcher.open = true;
         const layer = launcher.appendChild(document.createElement('div'));
         layer.setAttribute('data-aparte-layer', '');

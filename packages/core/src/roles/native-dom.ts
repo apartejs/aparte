@@ -54,6 +54,7 @@ export function face(el: HTMLElement, svg: string, words: readonly (string | HTM
     if (faces.get(el) === now) return;
     faces.set(el, now);
     el.innerHTML = svg;  // safe-text: the icon provider's SVG — markup by contract.
+    el.firstElementChild?.setAttribute('aria-hidden', 'true'); // the words say it, or the name does
     el.append(...words);
 }
 /** Children in this order, moving only what is out of place. */

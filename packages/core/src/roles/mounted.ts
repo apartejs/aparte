@@ -28,6 +28,8 @@ class Level {
     constructor(private readonly root: Element) {}
 
     get dir(): 'ltr' | 'rtl' { return this.side ??= getComputedStyle(this.root).direction === 'rtl' ? 'rtl' : 'ltr'; }
+    /** Read again at the next drawing: a page may change its reading direction. */
+    turn(): void { this.side = null; }
     get made(): HTMLElement | null { return this.el; }
     get layer(): HTMLElement {
         if (!this.el) {
@@ -167,6 +169,7 @@ class Mounted implements Drawing {
     private far: ReturnType<typeof setTimeout> | null = null;
     /** A choice made in it is acting (`slot.picked`). */
     private acting = false;
+    private cutting = false;
 
     constructor(readonly host: RoleHost, private readonly how: RoleMount<Role>, private readonly kit: AparteKit) {}
 
@@ -259,6 +262,7 @@ class Mounted implements Drawing {
         // Waiting far from the screen, and something of it opens: the person is to see it now.
         if (!this.view) { if (this.host.open) this.now(); return; }
         this.ready = false;
+        this.level!.turn();
         try { this.view.update(props); } catch (error) { this.host.failed(error); }
     }
     surface(what: 'open' | 'picked' | 'acted' | 'closed'): void {
@@ -270,12 +274,21 @@ class Mounted implements Drawing {
     }
     /**
      * A choice was made in it: it leaves at once, so what is typed next goes where the choice led.
-     * The stylesheet cuts what a kit animates with CSS, whenever it starts; this, what it has
-     * started by the time it is drawn, a script's animations included.
+     * Its exit is ended as soon as it starts, at each frame until it has closed: by a stylesheet or
+     * by a script, in the page or in the shadow root of a component.
      */
     private cut(): void {
         if (!this.layer?.hasAttribute('data-aparte-picked')) return;
-        for (const a of this.layer.getAnimations({ subtree: true })) if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish();
+        const end = (root: Element | ShadowRoot): void => {
+            const all = root instanceof Element ? root.getAnimations({ subtree: true }) : root.getAnimations();
+            for (const a of all) if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish();
+            for (const el of root.querySelectorAll('*')) if (el.shadowRoot) end(el.shadowRoot);
+        };
+        end(this.layer);
+        if (!this.cutting) {
+            this.cutting = true;
+            requestAnimationFrame(() => { this.cutting = false; this.cut(); });
+        }
     }
     private takeDown(): void {
         const { view } = this;

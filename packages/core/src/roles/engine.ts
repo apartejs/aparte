@@ -71,6 +71,13 @@ function iconsOf(v: unknown, into: string[] = []): string[] {
     }
     return into;
 }
+/** An icon nobody registered is no icon: whatever draws the button writes its words. */
+function inWords(v: unknown, drawn: (name: string) => string): void {
+    if (!plain(v)) return;
+    const p = v as { icon?: string | null; iconOnly?: boolean };
+    if (p.iconOnly && !(p.icon && drawn(p.icon))) { p.icon = null; p.iconOnly = false; }
+    for (const x of Object.values(v)) if (typeof x === 'object') inWords(x, drawn);
+}
 function iconOf(config: AparteConfig, name: string): string {
     if (!name.startsWith('custom:')) return config.getIcon(name) ?? '';
     // An app's action: its own drawing, else a name of the icon set, else its fallback.
@@ -108,6 +115,8 @@ export class Live<R extends Role = Role> implements RoleHost {
     private undrawing = false;
     protected readonly raw = new Map<string, Fn>();
     private readonly calls = new Map<string, Fn>();
+    /** Which drawing this is: what the one before it still says is not heard. */
+    private drawings = 0;
     /** The part the focus was on when the drawing was told to change. */
     private held: string | null = null;
     private wanted: { part: string | null; select: boolean; from: Place; timer: ReturnType<typeof setTimeout> } | null = null;
@@ -140,17 +149,23 @@ export class Live<R extends Role = Role> implements RoleHost {
     private take(): void {
         const props = this.kind.fill(this.ask);
         this.complete(props);
+        inWords(props, (name) => this.icon(name));
         this.wire(props as unknown as Record<string, unknown>, '');
         this.props = share(this.props, props);
     }
-    /** One function per callback for the life of the role: it calls what was asked last. */
+    /** One function per callback for the life of a drawing: it calls what was asked last. One that was taken down says nothing more. */
     protected wire(at: Record<string, unknown>, key: string): void {
         for (const [name, fn] of Object.entries(at)) {
             if (typeof fn !== 'function') continue;
             const path = `${key}/${name}`;
             this.raw.set(path, fn as Fn);
             let one = this.calls.get(path);
-            if (!one) this.calls.set(path, (one = (...args: unknown[]) => { if (!this.gone && !(this.undrawing && name === 'onLeave')) this.heard(key, name, this.raw.get(path)!, args); }));
+            if (!one) {
+                const drawing = this.drawings;
+                this.calls.set(path, (one = (...args: unknown[]) => {
+                    if (!this.gone && this.drawings === drawing && !(this.undrawing && name === 'onLeave')) this.heard(key, name, this.raw.get(path)!, args);
+                }));
+            }
             at[name] = one;
         }
     }
@@ -325,6 +340,7 @@ export class Live<R extends Role = Role> implements RoleHost {
         warnOnce(`the kit "${this.kit!.name}" failed on "${this.kind.role}": drawn with the browser's element`, error);
         this.undraw();
         this.box.replaceChildren();
+        this.take();
         this.drawing = this.natively(null);
         this.flush();
     }
@@ -335,6 +351,8 @@ export class Live<R extends Role = Role> implements RoleHost {
         this.drawing?.destroy();
         this.undrawing = false;
         this.drawing = null;
+        this.drawings++;
+        this.calls.clear();
     }
     /** The dialog around it closed: no component lives in a dialog that is not there. */
     rest(): void { this.drawing?.rest?.(); }

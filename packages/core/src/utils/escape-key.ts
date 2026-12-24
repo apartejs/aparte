@@ -14,12 +14,12 @@ import { hasPageEvents } from './page-events.js';
 
 /** Answers, or says that this Escape is not its own. */
 type Answer = (event: KeyboardEvent) => boolean;
-interface Registry { answers: WeakMap<EventTarget, Answer>; heard: boolean }
+interface Registry { answers: WeakMap<EventTarget, Answer>; heard: Document | null }
 
 /** One for the page, however many copies of core it loads. */
 const PAGE = Symbol.for('aparte.escape');
 const registry = (): Registry =>
-    ((globalThis as unknown as Record<symbol, Registry | undefined>)[PAGE] ??= { answers: new WeakMap(), heard: false });
+    ((globalThis as unknown as Record<symbol, Registry | undefined>)[PAGE] ??= { answers: new WeakMap(), heard: null });
 
 /** What a kit floats. Written here too: the roles import this file. */
 const LAYER = 'data-aparte-layer';
@@ -75,10 +75,10 @@ function onKey(event: KeyboardEvent): void {
     }
 }
 
-/** Called once, by the module that defines core's elements. */
+/** Called by the module that defines core's elements. Once a page: a test runner may give this process several. */
 export function listenForEscape(): void {
     const page = registry();
-    if (page.heard || !hasPageEvents()) return;
-    page.heard = true;
+    if (!hasPageEvents() || page.heard === document) return;
+    page.heard = document;
     window.addEventListener('keydown', onKey, true);
 }

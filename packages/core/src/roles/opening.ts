@@ -181,8 +181,10 @@ export class Opening<R extends Role> extends Live<R> {
         this.shut();
     }
     protected override lost(): Place | null | undefined {
-        const s = [...this.surfaces.values()].find((o) => o.shown);
-        const inside = super.lost() !== undefined || (!!s && !!this.drawing?.layer?.contains(focused()));
+        const all = [...this.surfaces.values()];
+        // Or it has just closed, and what opened it has not had the focus back yet.
+        const s = all.find((o) => o.shown) ?? all.find((o) => o.owed);
+        const inside = super.lost() !== undefined || (!!s && (!!this.drawing?.layer?.contains(focused()) || (!s.shown && !focused())));
         return inside ? (s?.opener && s.opener.live !== this ? s.opener : null) : undefined;
     }
     /**

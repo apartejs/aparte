@@ -125,6 +125,31 @@ describe('`slot.picked`', () => {
         expect(during).toEqual([['update true', false], ['update false', true], ['act', true]]);
         expect(seen['menu']!.slot.picked).toBe(false);
     });
+    it('ends the exit at each frame until it has closed, in the shadow root of a component too', () => {
+        const frames: FrameRequestCallback[] = [];
+        const ask = vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((f) => frames.push(f));
+        const exit = () => ({ finish: vi.fn(), effect: { getComputedTiming: () => ({ endTime: 200 }) } });
+        const [late, inside] = [exit(), exit()];
+        aparteGlobalConfig.setKit(kit());
+        mountMenu(box(), { label: 'M', trigger: { label: 'T' }, entries: [{ id: 'a', label: 'A' }], onAct() {} }, { owner: chat });
+        seen['menu']!.props['onOpenChange'](true, 'trigger');
+        const layer = seen['menu']!.slot.layer as HTMLElement & { getAnimations(): unknown[] };
+        const host = layer.appendChild(document.createElement('div'));
+        Object.assign(host.attachShadow({ mode: 'open' }), { getAnimations: () => [inside] });
+        let running: unknown[] = [];
+        layer.getAnimations = () => running;
+        frames.length = 0;
+        seen['menu']!.props['onAct']('a');
+        running = [late];
+        expect(late.finish).not.toHaveBeenCalled();
+        for (const frame of frames.splice(0)) frame(0);
+        expect(late.finish).toHaveBeenCalled();
+        expect(inside.finish).toHaveBeenCalled();
+        (seen['menu']!.props['onClosed'] as () => void)();
+        for (const frame of frames.splice(0)) frame(0);
+        expect(frames, 'and no longer').toHaveLength(0);
+        ask.mockRestore();
+    });
     it('what opens asks for two frames once drawn: WebKit may keep its entrance waiting for one', () => {
         const frames: FrameRequestCallback[] = [];
         const ask = vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((f) => frames.push(f));
@@ -136,6 +161,59 @@ describe('`slot.picked`', () => {
         frames[0]!(0);
         expect(frames).toHaveLength(2);
         ask.mockRestore();
+    });
+});
+
+describe('what every kit is told', () => {
+    it('an icon nobody has drawn does not come: the button writes its words, in a row and in a menu too', () => {
+        aparteGlobalConfig.setKit(kit());
+        mountButton(box(), { label: 'Copy', icon: 'nobody-drew-it', iconOnly: true, onAct() {} }, { owner: chat });
+        expect(seen['button']!.props).toMatchObject({ icon: null, iconOnly: false });
+        mountActions(box(), { label: 'Row', items: [{ id: 'a', label: 'A', icon: 'nobody-drew-it', iconOnly: true }, { id: 'b', label: 'B', icon: 'copy', iconOnly: true }], onAct() {} }, { owner: chat });
+        expect((seen['actions']!.props['items'] as Any[]).map((i) => [i['icon'], i['iconOnly']])).toEqual([[null, false], ['copy', true]]);
+    });
+    it('a value no option has is nothing chosen, until an option has it', () => {
+        aparteGlobalConfig.setKit(kit());
+        const ask = (options: { value: string; label: string }[]) => ({ label: 'Model', value: 'retired', groups: [{ id: 'g', options }], onValue() {} });
+        const handle = mountSelect(box(), ask([{ value: 'a', label: 'A' }]), { owner: chat });
+        expect(seen['select']!.props['value']).toBeNull();
+        handle.update(ask([{ value: 'retired', label: 'Back' }]));
+        expect(seen['select']!.props['value']).toBe('retired');
+    });
+    it('a field of several lines has no `onEnter`: Ctrl or ⌘ with Enter is heard by core, Enter alone by nobody', () => {
+        aparteGlobalConfig.setKit(kit());
+        const onEnter = vi.fn();
+        mountField(box(), { label: 'Notes', value: '', multiline: true, onValue() {}, onEnter }, { owner: chat });
+        expect(seen['field']!.props['onEnter']).toBeNull();
+        const press = (more: KeyboardEventInit): boolean => chat.querySelector('input')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, ...more }));
+        expect(press({})).toBe(true);
+        expect(press({ ctrlKey: true, isComposing: true })).toBe(true);
+        expect(onEnter).not.toHaveBeenCalled();
+        expect(press({ ctrlKey: true })).toBe(false);
+        expect(press({ metaKey: true })).toBe(false);
+        expect(onEnter).toHaveBeenCalledTimes(2);
+    });
+    it('the reading direction of the moment, at each drawing', () => {
+        aparteGlobalConfig.setKit(kit());
+        const handle = mountButton(box(), { label: 'A', onAct() {} }, { owner: chat });
+        expect(seen['button']!.slot.dir).toBe('ltr');
+        chat.dir = 'rtl';
+        chat.style.direction = 'rtl';
+        handle.update({ label: 'B', onAct() {} });
+        expect(seen['button']!.slot.dir).toBe('rtl');
+    });
+    it('and what a drawing taken down still says is not heard by the one that replaced it', () => {
+        const onOpenChange = vi.fn();
+        aparteGlobalConfig.setKit(kit());
+        mountMenu(box(), { label: 'M', trigger: { label: 'T' }, entries: [{ id: 'a', label: 'A' }], onAct() {}, onOpenChange }, { owner: chat });
+        const old = seen['menu']!.props['onOpenChange'] as (open: boolean, cause: string) => void;
+        old(true, 'trigger');
+        aparteGlobalConfig.setKit(kit({ name: 'another' }));
+        onOpenChange.mockClear();
+        old(false, 'outside');
+        expect(onOpenChange).not.toHaveBeenCalled();
+        (seen['menu']!.props['onOpenChange'] as typeof old)(false, 'outside');
+        expect(onOpenChange).toHaveBeenCalledWith(false, 'outside');
     });
 });
 
