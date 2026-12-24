@@ -199,7 +199,8 @@ function drawnBy(def: RoleDef<Role>, shared: StaticProvider[]): RoleMount<Role> 
                     ref = null;
                     place.views.delete(gone);
                     gone.destroy();
-                    injector.destroy();
+                    // `animate.leave` still reads it at the next render.
+                    setTimeout(() => injector.destroy(), 0);
                     place.watch();
                 });
             },

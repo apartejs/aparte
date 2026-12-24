@@ -304,6 +304,9 @@ const TRANSCRIPT_KEYS = /transcript-keyboard\.spec\.ts/;
 // through DIFFERENT mechanisms (vanilla writes the tag, react passes `<AparteUi>` through
 // the toolbar prop), which is the half a unit test cannot reach.
 const APPROVAL = /approval\.spec\.ts/;
+// A real double click, on the controls that become something else under the pointer. On Firefox too:
+// each engine counts the clicks of a series by itself.
+const DOUBLE_CLICK = /[\\/]a-double-click-is-one-act\.spec\.ts$/;
 // A tool call drawn by a component of the page's framework (`?framework-card`): the wrapper's
 // declaration, its context, and the unmount. Every framework app with such a declaration —
 // not svelte4, whose component API has none (it is in `@aparte/svelte/runes`).
@@ -408,7 +411,7 @@ const ANGULAR_MAJOR = /angular-major\.spec\.ts/;
 //   viewport to assert core's CSS geometry, and in framework-managed mode the
 //   framework owns the DOM, so such an injection renders no bubble by design.
 // - vanilla-dist owns the human-in-the-loop suite and consumes core's built dist.
-const DEEP: RegExp[] = [TRIGGERS, TURN_SUMMARY, STREAMING, PROGRESSIVE, ERRORS, ACTIONS, SEGMENTS, ARTIFACTS, ATTACH, SELECTOR, RESPONSIVE, SCROLL_BTN, TOOL_ROW_SPACER, OVERLAY, SEND_GLIDE, ACTION_BAR_BELOW, APPROVAL, COMPACTION, MATH, ONE_MARKDOWN, CITATIONS];
+const DEEP: RegExp[] = [TRIGGERS, TURN_SUMMARY, STREAMING, PROGRESSIVE, ERRORS, ACTIONS, SEGMENTS, ARTIFACTS, ATTACH, SELECTOR, RESPONSIVE, SCROLL_BTN, TOOL_ROW_SPACER, OVERLAY, SEND_GLIDE, ACTION_BAR_BELOW, APPROVAL, DOUBLE_CLICK, COMPACTION, MATH, ONE_MARKDOWN, CITATIONS];
 const suiteFor = (k: AppKey): RegExp[] =>
     // vanilla-dist also runs THEMING: its page has no skin at all (a bare
     // `<aparte-chat>`, core's own default composition), which is exactly where the
@@ -476,7 +479,7 @@ const FIREFOX_SUITE: RegExp[] = [SMOKE, AXE];
 // reports 0 for a button that is still down (the reason the release check is in
 // `pointermove` and never on `pointerleave`).
 const firefoxSuiteFor = (k: AppKey): RegExp[] =>
-    k === 'vanilla' ? [...FIREFOX_SUITE, SHELL_LAYOUT, SCROLL_RAIL, MATH, CITATIONS, REPLY_RELOAD, ARROW_UP_EDIT, QUOTE, REGENERATE_WITH, CONTINUE, ONE_KEY] : FIREFOX_SUITE;
+    k === 'vanilla' ? [...FIREFOX_SUITE, SHELL_LAYOUT, SCROLL_RAIL, MATH, CITATIONS, REPLY_RELOAD, ARROW_UP_EDIT, QUOTE, REGENERATE_WITH, CONTINUE, ONE_KEY, DOUBLE_CLICK] : FIREFOX_SUITE;
 const skipFirefox = !process.env.CI && process.env.E2E_NO_FIREFOX === '1';
 
 // What a UI kit must do (`e2e/kit/`), and which of the spec's titles each kit app runs: the
@@ -520,7 +523,7 @@ export default defineConfig({
 
     // Boot only the selected apps' servers.
     // The sites, and the agent server the `?agent` spec talks to (one for all of them).
-    webServer: [...selected.map((k) => APPS[k].server), AGENT_SERVER, ...(runAgentsSdk ? [AGENTS_SDK_SERVER] : [])],
+    webServer: [...selected.map((k) => APPS[k].server), ...(selected.some((k) => !k.startsWith('kit-')) ? [AGENT_SERVER] : []), ...(runAgentsSdk ? [AGENTS_SDK_SERVER] : [])],
 
     // One project per app; the five framework apps share the smoke suite,
     // vanilla-dist runs its human-in-the-loop suite.

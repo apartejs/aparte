@@ -1,8 +1,7 @@
 /* What a role looks like when no kit draws it: the shapes and places a page needs, and the little
    paint without which a button is a grey box in the middle of a text. These classes are put by the
    native drawing alone, so a kit never meets them, whatever the order of the sheets. */
-.aparte-layer[popover] { position: fixed; inset: 0 auto auto 0; inline-size: 0; block-size: 0; max-inline-size: none; max-block-size: none; margin: 0; padding: 0; border: 0; background: none; color: inherit; overflow: visible; }
-.aparte-layer[data-aparte-picked] * { animation-duration: 1ms !important; animation-delay: 0s !important; transition-duration: 1ms !important; transition-delay: 0s !important; }
+.aparte-layer[popover] { position: fixed; inset: 0 auto auto 0; inline-size: 100vw; block-size: 0; max-inline-size: none; max-block-size: none; margin: 0; padding: 0; border: 0; background: none; color: inherit; overflow: visible; }
 .aparte-layer:not([popover]) { position: absolute; inset-block-start: 0; inset-inline: 0; block-size: 0; z-index: 2147483000; }
 /* A component's place before it is mounted: the kit says how high its rows are. */
 .aparte-role-waits { min-block-size: var(--aparte-actions-height); }

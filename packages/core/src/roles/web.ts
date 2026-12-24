@@ -98,6 +98,8 @@ export interface Drawing {
     readonly mounted?: boolean;
     readonly layer?: HTMLElement | null;
     start?(): void;
+    /** Its element is in the page now, and was not when it was asked for. */
+    arrived?(): void;
     /** Someone wants it on the screen. */
     now?(): void;
     update(props: P[Role]): void;

@@ -1,6 +1,6 @@
 import type { ActionItem, MenuBody, MenuBodyAsk, RoleAsk, RoleProps } from './contract.js';
 import { focused } from './focus.js';
-import { button, drawable } from './button.js';
+import { button } from './button.js';
 import { keepsOpen } from './entries.js';
 import type { menuPanel } from './menu.js';
 import { page, warnOnce } from './page.js';
@@ -43,8 +43,7 @@ export function nativeActions(box: HTMLElement, first: RoleProps<HTMLElement>['a
         setStop(list[next]);
         list[next]!.focus();
     };
-    const paint = (asked: ActionItem): void => {
-        const item = drawable(asked, draw);
+    const paint = (item: ActionItem): void => {
         let one = drawn.get(item.id);
         if (!one) {
             const el = make('button');
