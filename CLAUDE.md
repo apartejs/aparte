@@ -354,8 +354,10 @@ pnpm run docs                # apps/docs (Starlight dev) — `run` required: bar
 - **`typeof window` is not "there is a page".** React Native has a `window` with no
   `addEventListener`. Test what you are about to call: `hasPageEvents()` in core.
 - **What an app downloads has a ceiling**: `apps/docs/src/data/scenario-budget.json`, in bytes, for
-  a whole chat, the logic and one helper. A package's own ceiling follows `--write`; a scenario's is
-  edited by hand and rises only in a commit of its own, `budget: …`.
+  a whole chat, a chat's elements alone, the logic and one helper. Two numbers each: `first`, what
+  loads before anything is drawn, and `later`, what an `import()` brings. A package's own ceiling
+  follows `--write`; a scenario's is edited by hand, and rises only in a commit of its own,
+  `budget: …`. `node scripts/check-size-budget.mjs --explain chat` says what the first load is made of.
 - **A built-in's CSS goes in `packages/core/src/styles/`, never in a
   `getStyles()` template literal.** Forty-three sheets there, one family each — count
   them, don't trust this line:

@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { packageWeight, scenarioWeight } from '../check-size-budget.mjs';
+import { overCeiling, packageWeight, scenarioWeight } from '../check-size-budget.mjs';
 
 const KB = 1024;
 const temps: string[] = [];
@@ -72,5 +72,43 @@ describe('scenarioWeight', () => {
         const { first, later } = await scenarioWeight(`import * as m from ${JSON.stringify(now)}; console.log(m);`);
         expect(first).toBeGreaterThan(5 * KB);
         expect(later).toBe(0);
+    });
+
+    it('says which modules the first weight is made of, the heaviest first', async () => {
+        const dir = temp();
+        const [heavy, light, later] = ['heavy.js', 'light.js', 'later.js'].map((name) => join(dir, name));
+        writeFileSync(heavy, code(20 * KB));
+        writeFileSync(light, code(5 * KB, 'b'));
+        writeFileSync(later, code(50 * KB, 'c'));
+        const { modules } = await scenarioWeight(`import * as light from ${JSON.stringify(light)};
+import * as heavy from ${JSON.stringify(heavy)};
+console.log(light, heavy, import(${JSON.stringify(later)}));`);
+        expect(modules.map(({ file }) => file.split('/').pop()).slice(0, 2)).toEqual(['heavy.js', 'light.js']);
+        expect(modules.some(({ file }) => file.endsWith('later.js'))).toBe(false);
+        expect(modules[0]!.bytes).toBeGreaterThan(modules[1]!.bytes);
+    });
+
+    it('an app measured with another root for core has it everywhere, a plugin included', async () => {
+        const dir = temp();
+        const plugin = join(dir, 'plugin.js');
+        writeFileSync(plugin, `import { part } from '@aparte/core'; console.log(part);`);
+        const source = `import { part } from '@aparte/core'; import ${JSON.stringify(plugin)}; console.log(part);`;
+        const { modules, first } = await scenarioWeight(source, { core: `export const part = 'the part of core that is measured';` });
+        expect(first).toBeLessThan(KB);
+        expect(modules.some(({ file }) => file.includes('packages/core/'))).toBe(false);
+    });
+});
+
+describe('overCeiling', () => {
+    it('holds what loads first and what follows, each to its own number', () => {
+        const ceiling = { first: 1000, later: 100 };
+        expect(overCeiling('chat', { first: 1000, later: 100 }, ceiling)).toEqual([]);
+        expect(overCeiling('chat', { first: 1001, later: 0 }, ceiling)).toEqual([expect.stringMatching(/`chat`.*to draw.*\+1 bytes/)]);
+        expect(overCeiling('chat', { first: 0, later: 103 }, ceiling)).toEqual([expect.stringMatching(/`chat`.*later.*\+3 bytes/)]);
+    });
+
+    it('a scenario with no ceiling, or half of one, is a problem', () => {
+        expect(overCeiling('chat', { first: 10, later: 0 }, undefined)).toHaveLength(1);
+        expect(overCeiling('chat', { first: 10, later: 0 }, { first: 20 })).toHaveLength(1);
     });
 });

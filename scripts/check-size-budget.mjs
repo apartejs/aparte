@@ -13,13 +13,16 @@
  * ceiling for a package that no longer exists — a budget nobody reads is not a budget.
  *
  * A SCENARIO: what an app that writes these lines makes its visitor download, bundled and minified
- * by esbuild from the published files. `apps/docs/src/data/scenario-budget.json` holds each ceiling,
- * in bytes, for what loads before anything is drawn.
+ * by esbuild from the published files. `apps/docs/src/data/scenario-budget.json` holds two ceilings
+ * for each, in bytes: `first`, what loads before anything is drawn, and `later`, what an `import()`
+ * brings after it. `--explain` lists the modules a scenario's first load is made of.
  *
  * Raising a ceiling is a decision, made in the pull request that needs it and visible in its
  * diff: rewrite the file with `--write`, which sets every ceiling to the measured size plus the
  * headroom below, and say in the PR why the package grew. A scenario's ceiling is written by hand,
- * in a commit of its own: it is the promise made to an app, and it does not follow the code up.
+ * in a commit of its own when it goes up: it is the promise made to an app, and it does not follow
+ * the code. A change that makes a scenario lighter brings its ceiling down in the same commit, to the
+ * measure plus 512 bytes.
  *
  * Why it exists: the startup weight of a working chat went from 88 KB to 122 KB gzip between
  * 0.19.2 and 0.32.1, one feature at a time, and nothing said so until the comparison page was
@@ -29,6 +32,7 @@
  * Usage (part of `pnpm gate`, after the build — it reads `dist`):
  *   node scripts/check-size-budget.mjs            check
  *   node scripts/check-size-budget.mjs --write    set the ceilings from the current build
+ *   node scripts/check-size-budget.mjs --explain chat    what that scenario's first load is made of
  */
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -66,20 +70,38 @@ export function packageWeight(dist) {
     return { js: weigh(/\.m?js$/), css: weigh(/\.css$/) };
 }
 
-/**
- * The scenarios: what an app writes, and the one name each keeps. `chat` is an app that imports
- * core's root and draws a model's reply as Markdown with the one package the guide installs;
- * `session`, one that holds a chat with no page under it.
- */
-const SCENARIOS = {
-    chat: `import { aparteGlobalConfig, AparteClient, AparteDirectTransport } from '@aparte/core';
+/** An app that draws a model's reply as Markdown with the one package the guide installs. */
+const CHAT = `import { aparteGlobalConfig, AparteClient, AparteDirectTransport } from '@aparte/core';
 import { createOpenAICompatProvider, presets } from '@aparte/provider-openai-compat';
 import { setupStreamingMarkdownProvider } from '@aparte/plugin-streaming-markdown';
 setupStreamingMarkdownProvider();
 aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider(presets.OPENAI));
 aparteGlobalConfig.setTransport(new AparteDirectTransport({ byok: true }));
 new AparteClient().start();
-document.body.innerHTML = '<aparte-chat></aparte-chat>';`,
+document.body.innerHTML = '<aparte-chat></aparte-chat>';`;
+
+/** The elements a chat is made of: no sidebar, no launcher, no select. */
+const CHAT_ELEMENTS = ['Icon', 'Elicitation', 'Chat', 'ChatBubble', 'ChatStatus', 'ChatViewport', 'Composer', 'ComposerInput',
+    'ComposerSend', 'ComposerCancel', 'ComposerAttachments', 'ComposerAddAttachment', 'ComposerAction', 'ComposerToolbar'];
+
+/** Core's root with those elements alone: its functions, and one call for each element. */
+function chatElementsRoot() {
+    const elements = readFileSync(join(root, 'packages/core/dist/elements.js'), 'utf8');
+    return ["export * from './packages/core/dist/index.node.js';", ...CHAT_ELEMENTS.map((name) => {
+        const file = elements.match(new RegExp(`\\{ define${name} \\} from ["']\\./([^"']+)["']`))?.[1];
+        if (!file) throw new Error(`[size-budget] core defines no element with define${name}() any more: say which one replaces it in CHAT_ELEMENTS.`);
+        return `import { define${name} } from './packages/core/dist/${file}'; define${name}();`;
+    })].join('\n');
+}
+
+/**
+ * The scenarios: what an app writes, and the one name each keeps. `chat` is an app that imports
+ * core's root; `chat-elements`, the same app when that root defines the chat's elements and no
+ * other; `session`, one that holds a chat with no page under it.
+ */
+const SCENARIOS = {
+    chat: CHAT,
+    'chat-elements': CHAT,
     session: `import { AparteLogicConfig, createChatSession } from '@aparte/core/logic';
 createChatSession({ config: new AparteLogicConfig() }).send('hi');`,
     logic: `import * as logic from '@aparte/core/logic';
@@ -90,11 +112,12 @@ console.log(escapeHtml('<b>'));`,
 
 /**
  * What an app made of `source` downloads, in gzip bytes: `first`, before anything is drawn (the
- * entry and every chunk it imports statically), and `later`, what an `import()` brings.
+ * entry and every chunk it imports statically), and `later`, what an `import()` brings. `modules` are
+ * the files of the first, with what each keeps once minified. `core` replaces core's root.
  */
-export async function scenarioWeight(source) {
+export async function scenarioWeight(source, { core } = {}) {
     const result = await bundlePublished(source, {
-        minify: true, platform: 'browser', splitting: true, define: { 'process.env.NODE_ENV': '"production"' },
+        core, minify: true, platform: 'browser', splitting: true, define: { 'process.env.NODE_ENV': '"production"' },
     });
     const { outputs } = result.metafile;
     const first = new Set();
@@ -105,18 +128,49 @@ export async function scenarioWeight(source) {
         first.add(key);
         for (const link of outputs[key].imports) if (link.kind === 'import-statement' && !link.external) queue.push(link.path);
     }
+    const kept = new Map();
+    for (const key of first) {
+        for (const [file, { bytesInOutput }] of Object.entries(outputs[key].inputs)) kept.set(file, (kept.get(file) ?? 0) + bytesInOutput);
+    }
     const written = result.outputFiles
         .map((file) => ({ key: Object.keys(outputs).find((key) => resolve(root, key) === file.path), contents: file.contents }))
         .filter((file) => /\.js$/.test(file.key));
     return {
         first: together(written.filter((file) => first.has(file.key)).map((file) => file.contents)),
         later: together(written.filter((file) => !first.has(file.key)).map((file) => file.contents)),
+        modules: [...kept].map(([file, bytes]) => ({ file, bytes })).filter(({ bytes }) => bytes > 0).sort((a, b) => b.bytes - a.bytes),
     };
 }
 
 const kb = (bytes) => `${(bytes / KB).toFixed(1)} KB`;
 
+/** What a scenario weighs over its two ceilings, in words; nothing when it holds both. */
+export function overCeiling(name, weight, ceiling) {
+    if (typeof ceiling?.first !== 'number' || typeof ceiling.later !== 'number') {
+        return [`the scenario \`${name}\` has no ceiling in scenario-budget.json: it takes \`first\` and \`later\` (measured: ${weight.first} and ${weight.later} bytes).`];
+    }
+    return [['first', 'loads to draw'], ['later', 'loads later']]
+        .filter(([part]) => weight[part] > ceiling[part])
+        .map(([part, words]) => `the scenario \`${name}\` ${words} ${kb(weight[part])} gzip (${weight[part]} bytes), over its ${kb(ceiling[part])} ceiling (+${weight[part] - ceiling[part]} bytes).`);
+}
+
+const measure = (name) => scenarioWeight(SCENARIOS[name], name === 'chat-elements' ? { core: chatElementsRoot() } : {});
+
+/** `--explain chat`: the files its first load is made of, and what each keeps once minified. */
+async function explain(name) {
+    if (!SCENARIOS[name]) {
+        console.error(`[size-budget] --explain takes a scenario: ${Object.keys(SCENARIOS).join(', ')}.`);
+        process.exit(1);
+    }
+    const { first, later, modules } = await measure(name);
+    console.log(`[size-budget] ${name}: ${kb(first)} gzip to draw, ${kb(later)} later. Its first load, in minified bytes:`);
+    for (const { file, bytes } of modules) console.log(`${String(bytes).padStart(8)}  ${file}`);
+}
+
 async function main() {
+    const asked = process.argv.indexOf('--explain');
+    if (asked !== -1) return explain(process.argv[asked + 1]);
+
     const packages = publishable(root).sort((a, b) => a.name.localeCompare(b.name));
     if (packages.length === 0) {
         console.error('[size-budget] no publishable package found under packages/: the walk went blind.');
@@ -163,11 +217,9 @@ async function main() {
 
     const scenarioBudget = JSON.parse(readFileSync(SCENARIO_BUDGET, 'utf8'));
     const scenarios = {};
-    await Promise.all(Object.entries(SCENARIOS).map(async ([name, source]) => { scenarios[name] = await scenarioWeight(source); }));
-    for (const [name, { first }] of Object.entries(scenarios)) {
-        const ceiling = scenarioBudget[name];
-        if (!ceiling) problems.push(`the scenario \`${name}\` has no ceiling in scenario-budget.json (measured: ${first} bytes).`);
-        else if (first > ceiling) problems.push(`the scenario \`${name}\` is ${kb(first)} gzip (${first} bytes), over its ${kb(ceiling)} ceiling (+${first - ceiling} bytes).`);
+    for (const [name, weight] of await Promise.all(Object.keys(SCENARIOS).map(async (name) => [name, await measure(name)]))) {
+        scenarios[name] = weight;
+        problems.push(...overCeiling(name, weight, scenarioBudget[name]));
     }
     for (const name of Object.keys(scenarioBudget)) {
         if (!scenarios[name]) problems.push(`scenario-budget.json holds \`${name}\`, which nothing measures any more: remove it.`);
@@ -176,7 +228,7 @@ async function main() {
     if (problems.length) {
         console.error(`[size-budget] ${problems.length} problem(s):\n  - ${problems.join('\n  - ')}`);
         console.error('  A ceiling rises on purpose: `node scripts/check-size-budget.mjs --write`, and the PR says why the package grew.');
-        console.error('  A scenario\'s ceiling is edited by hand, in a commit of its own.');
+        console.error('  A scenario\'s ceiling is edited by hand, in a commit of its own; `--explain <scenario>` says what its first load is made of.');
         process.exit(1);
     }
     const core = measured['@aparte/core'];

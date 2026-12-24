@@ -1,6 +1,7 @@
 {
-    "chat": 159232,
-    "session": 41472,
-    "logic": 52224,
-    "helper": 1024
+    "chat": { "first": 159232, "later": 0 },
+    "chat-elements": { "first": 126752, "later": 0 },
+    "session": { "first": 41472, "later": 0 },
+    "logic": { "first": 52224, "later": 0 },
+    "helper": { "first": 1024, "later": 0 }
 }
