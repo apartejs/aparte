@@ -61,6 +61,73 @@ describe('a turn writes a reply, and the parent gives back an older copy of the 
         over();
     });
 
+    it('what the parent stamps on it is kept, and so is what came since', () => {
+        const store = chat();
+        const over = store.atWork({ stop() {} });
+        store.update('r', { status: 'streaming' });
+        store.appendText('r', 'one');
+        const [u, r] = copied(store);
+        store.appendText('r', ' two');
+        store.adopt([u!, { ...r!, metadata: { seen: true } }]);
+        expect(words(store)).toBe('one two');
+        expect(store.getMessage('r')!.metadata).toEqual({ seen: true });
+        over();
+    });
+
+    it('a list from before the reply takes it out; the copies that follow bring it back whole', () => {
+        const store = chat();
+        const over = store.atWork({ stop() {} });
+        const before = [copied(store)[0]!];
+        store.update('r', { status: 'streaming' });
+        const shellOnly = copied(store);
+        store.addSegment('r', { id: 's', type: 'text', content: 'one ' });
+        store.appendToSegment('r', 's', 'two');
+        const whole = copied(store);
+        store.adopt(before);
+        store.adopt(shellOnly);
+        store.adopt(whole);
+        expect(words(store)).toBe('one two');
+        over();
+    });
+
+    it('a second reply the parent writes itself goes on, during the turn of the first', () => {
+        const store = chat();
+        const over = store.atWork({ stop() {} });
+        store.update('r', { status: 'streaming' });
+        const list = copied(store);
+        for (const content of ['alpha', 'alpha beta']) store.adopt([...list, { id: 'p', role: 'assistant', content, timestamp: 3, isStreaming: true }]);
+        expect(words(store, 'p')).toBe('alpha beta');
+        over();
+    });
+
+    it('a copy made during the reply and given back after its end is refused; what the parent cuts then is its word', () => {
+        const store = chat();
+        const over = store.atWork({ stop() {} });
+        store.update('r', { status: 'streaming' });
+        store.appendText('r', 'one ');
+        const late = copied(store);
+        store.appendText('r', 'LAST');
+        store.complete('r');
+        over();
+        store.adopt(late);
+        expect(words(store)).toBe('one LAST');
+        expect(store.getMessage('r')!.isStreaming).toBe(false);
+        const [u, r] = copied(store);
+        store.adopt([u!, { ...r!, content: 'one' }]);
+        expect(words(store)).toBe('one');
+    });
+
+    it('written here with no turn (an app that calls the chat itself): what came since stays too', () => {
+        const store = chat();
+        store.update('r', { status: 'streaming' });
+        store.appendText('r', 'one ');
+        const before = copied(store);
+        store.appendText('r', 'two ');
+        store.adopt(before);
+        store.appendText('r', 'three');
+        expect(words(store)).toBe('one two three');
+    });
+
     it('once the reply is over, the parent may write in it', () => {
         const store = chat();
         const over = store.atWork({ stop() {} });
@@ -96,6 +163,14 @@ describe('a list read again', () => {
         looked.mockRestore();
     });
 
+    it('that names a message twice is read to its end', () => {
+        const store = chat();
+        const [u, r] = copied(store);
+        store.adopt([u!, r!, u!]);
+        expect(store.getAllMessages()).toHaveLength(2);
+        expect(store.exportTree().messages).toHaveLength(2);
+    });
+
     it('follows the versions the list names, at each step', () => {
         const store = chat();
         store.complete('r');
@@ -106,6 +181,9 @@ describe('a list read again', () => {
         const m = (id: string): AparteMessage => ({ ...store.getMessage(id)! });
         store.adopt([m('u'), m('r'), m('u2')]);
         expect(store.getMessages().map((x) => x.id)).toEqual(['u', 'r', 'u2']);
+        // And the tree remembers it: going back to the question goes to that version's end.
+        store.switchTo('u');
+        expect(store.headId).toBe('u2');
         store.adopt([m('u'), m('r')]);
         expect(store.getMessages().map((x) => x.id)).toEqual(['u', 'r']);
     });

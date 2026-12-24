@@ -179,7 +179,15 @@ export class AparteConversationController {
         const row = convs.find((c) => c.id === this._activeId);
         if (row && !row.archivedAt) return;
         // Archived, it can be opened again: the reply under way is saved as it stands, as when the chat is left.
-        if (row) this._persistActive(this._midStreamWorthSaving());
+        // And what waits, or is being typed, is put away with it.
+        if (row) {
+            this._persistActive(this._midStreamWorthSaving());
+            this._leaveQueue();
+            if (this._options.keepDrafts) {
+                this._stashDraft();
+                this._composer?.setValue('');
+            }
+        }
         // If a stream is in flight, kill it before clearing the binding.
         // Without this, deleting the active conv leaves the orchestrator
         // and AI provider running until they finish naturally.
@@ -900,15 +908,17 @@ export class AparteConversationController {
         }
         const call = ++this._draftCalls;
         // Until the next draft is back, the field still shows the one put away: a switch
-        // during that load must not file it under the conversation being opened.
-        if (!this._draftAway) this._stashDraft();
-        this._draftAway = true;
+        // during that load must not file it under the conversation being opened. What was
+        // typed there since is that conversation's.
+        const shown = this._composer?.value ?? '';
+        if (shown !== this._draftAway) this._stashDraft();
+        this._draftAway = shown;
         try {
             await this._openConversation(id);
             // Its draft may come later than its messages: until then the field shows the other one's.
             if (call === this._draftCalls) await this._restoreDraft(call);
         } finally {
-            if (call === this._draftCalls) this._draftAway = false;
+            if (call === this._draftCalls) this._draftAway = null;
         }
         if (call === this._draftCalls) this._giveQueueBack(id);
     }
@@ -941,7 +951,8 @@ export class AparteConversationController {
     /** Drafts by conversation; the empty key is a chat that has no conversation yet. */
     private readonly _drafts = new Map<string, string>();
     private _draftCalls = 0;
-    private _draftAway = false;
+    /** The text put away that the field still shows, while the next draft is read. */
+    private _draftAway: string | null = null;
 
     private get _composer(): AparteComposer | null {
         const { host, hostId } = this._binding;
@@ -988,7 +999,8 @@ export class AparteConversationController {
                 console.warn('[ConversationController] the draft could not be read:', key, error);
             }
         }
-        if (call === this._draftCalls) this._composer?.setValue(text ?? '');
+        // Not over what the person typed meanwhile.
+        if (call === this._draftCalls && this._composer?.value === this._draftAway) this._composer?.setValue(text ?? '');
     }
 
     private _draftAdapter(): AparteStorageAdapter | null {
@@ -1047,12 +1059,13 @@ export class AparteConversationController {
             this._cut();
         }
 
+        // What was written in this very breath, a note, is saved in the conversation it is in. A reply cut
+        // above is saved already, marked as cut: once more would take the mark off.
+        if (isSwitch && !left && !cutShort) this._persistActive();
         if (id === null) {
             // Always sync the manager to null so external observers (e.g. sidebar
             // active-id highlight) reflect the cleared state — even when this
             // controller instance already has _activeId = null (new mount on root).
-            // A reply cut above is saved already, marked as cut: once more would take the mark off.
-            if (isSwitch && !left && !cutShort) this._persistActive();
             if (isSwitch && !left) this._leaveShown(manager, cutShort);
             else this._keeper.opened(null);
             manager?.clearActive();

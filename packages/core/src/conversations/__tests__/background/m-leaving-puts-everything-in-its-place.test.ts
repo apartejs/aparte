@@ -41,6 +41,26 @@ describe('drafts, with a store that keeps them', () => {
         await p.open(b);
         expect(p.composer().value).toBe('the draft of b');
     });
+
+    it('what is typed before the draft was read is this conversation\'s, and the draft does not take its place', async () => {
+        const { p, a, b, kept, answer } = await drafts();
+        const passing = p.open(b);
+        await tick(5);
+        p.composer().setValue('typed in b');
+        // Back in the first, whose own draft is not read either: the field shows what it showed.
+        const back = p.open(a);
+        await tick(5);
+        const again = p.open(b);
+        await tick(5);
+        expect(p.composer().value).toBe('typed in b');
+        p.composer().setValue('typed in b, and more');
+        answer();
+        await Promise.all([passing, back, again]);
+        await tick(5);
+        expect(p.composer().value).toBe('typed in b, and more');
+        expect(kept.get(b)).toBe('typed in b');
+        expect(kept.has(a)).toBe(false);
+    });
 });
 
 describe('a message that waits for a reply, in a conversation left and then archived', () => {
@@ -59,6 +79,32 @@ describe('a message that waits for a reply, in a conversation left and then arch
         // Unsent: the person decides again.
         expect(p.replies).toHaveLength(2);
     });
+});
+
+it('what waits in the open conversation is put away with it when it is archived', async () => {
+    const p = await page();
+    const id = await asked(p, 'zero');
+    p.send('one');
+    await (await nth(p, 2)).text('begun');
+    p.type('and this, after');
+    await p.manager.archive(id);
+    await tick(10);
+    expect(p.composer().value).toBe('');
+    await p.manager.unarchive(id);
+    await p.open(id);
+    expect(p.composer().value).toBe('and this, after');
+});
+
+it('a note written just before another conversation is opened is saved in its own', async () => {
+    const p = await page();
+    const other = await asked(p, 'other');
+    await p.open(null);
+    const id = await asked(p, 'zero');
+    p.viewport.appendMessage({ id: 'n', role: 'assistant', content: 'a note', timestamp: 9, kind: 'notice' });
+    await p.open(other);
+    await tick(10);
+    expect(p.saved(id).at(-1)).toBe('a:a note');
+    expect(p.saved(other)).toHaveLength(2);
 });
 
 describe('`aparte-reset-done`', () => {

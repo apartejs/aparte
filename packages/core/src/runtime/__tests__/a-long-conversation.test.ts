@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AparteConfig, AparteConversationManager, createChatSession, linkConversation } from '../../index.js';
 import { ConversationKeeper } from '../../conversations/conversation-keeper.js';
 import { closePages, page, asked, tick } from '../../conversations/__tests__/background/bench.js';
-import { AparteMessageRepository, type ExportedMessageRepository } from '../message-repository.js';
+import { AparteMessageRepository } from '../message-repository.js';
 import type { AparteMessage } from '../../types/models.js';
 
 afterEach(() => { closePages(); vi.restoreAllMocks(); });
@@ -47,24 +47,19 @@ describe('the tree of a conversation of 20,000 messages', () => {
     });
 
     it('is written in the order it always was: a parent, then each of its answers and all that follows it', () => {
-        // The order of the recursive walk this replaced, on trees drawn at random.
-        const recursive = (tree: ExportedMessageRepository): string[] => {
-            const children = new Map<string | null, string[]>();
-            for (const { message: m, parentId } of tree.messages) children.set(parentId, [...children.get(parentId) ?? [], m.id]);
-            const walk = (id: string | null): string[] => (children.get(id) ?? []).flatMap((child) => [child, ...walk(child)]);
-            return walk(null);
-        };
+        // The order of the recursive walk this replaced, on trees drawn at random and written down as they grow.
         let seed = 7;
         const random = (n: number): number => (seed = (seed * 48_271) % 2_147_483_647) % n;
         for (let round = 0; round < 200; round++) {
-            const tree = new AparteMessageRepository(), ids: string[] = [];
+            const tree = new AparteMessageRepository(), ids: string[] = [], children = new Map<string | null, string[]>();
+            const walk = (id: string | null): string[] => (children.get(id) ?? []).flatMap((child) => [child, ...walk(child)]);
             for (let i = 0; i < 25; i++) {
                 const parent = ids.length === 0 || random(8) === 0 ? null : ids[random(ids.length)]!;
                 tree.addOrUpdateMessage(parent, message(i));
+                children.set(parent, [...children.get(parent) ?? [], `m${i}`]);
                 ids.push(`m${i}`);
             }
-            const out = tree.export();
-            expect(out.messages.map((e) => e.message.id)).toEqual(recursive(out));
+            expect(tree.export().messages.map((e) => e.message.id)).toEqual(walk(null));
         }
     });
 });

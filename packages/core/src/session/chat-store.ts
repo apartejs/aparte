@@ -88,6 +88,15 @@ function markDerivedSegments<T extends object>(message: T): T {
     return message;
 }
 
+/** Whether `given` is `ours` as it stood earlier, while it was being written: the same words and parts, or their beginning. */
+function isBehind(given: AparteMessage, ours: AparteMessage): boolean {
+    if (!given.isStreaming && given.status !== 'streaming' && given.status !== 'pending') return false;
+    const starts = (now: unknown, then: unknown): boolean => (typeof now === 'string' && typeof then === 'string' ? now.startsWith(then) : (now ?? '') === (then ?? ''));
+    const text = (s: AparteSegment | undefined): unknown => (s as { content?: unknown } | undefined)?.content;
+    return starts(ours.content, given.content)
+        && (given.segments ?? []).every((s, i) => ours.segments?.[i]?.id === s.id && starts(text(ours.segments[i]), text(s)));
+}
+
 /** A copy of a message, for a caller whose object must stay its own. */
 export function copyOfMessage(message: AparteMessage): AparteMessage {
     const copy = { ...message };
@@ -355,8 +364,12 @@ export class ChatStore implements ChatWrites {
 
     // ── write: messages ────────────────────────────────────────────────────
 
+    /** The messages whose words were last written here, and not by the parent's list. */
+    private readonly _written = new Set<string>();
+
     /** Every change of a message goes through here: another object takes its place. */
     private _put(before: AparteMessage, updates: Partial<AparteMessage>): void {
+        this._written.add(before.id);
         const next = { ...before, ...updates };
         if (hasDerivedSegments(before)) markDerivedSegments(next);
         replaceMessage(this._repo, before.id, next);
@@ -614,11 +627,16 @@ export class ChatStore implements ChatWrites {
             if (!known) {
                 this._repo.addOrUpdateMessage(parentId, isAwaitingReply(given) ? { ...given, isStreaming: true } : given);
             } else {
-                // Whether it streams is the tree's to say: a parent's copy may be a write behind. So is the whole
-                // of a reply a turn writes here, or the words that came since would go; an app's own loop writes
-                // in its list, and nothing works here.
+                // Whether it streams is the tree's to say: a parent's copy may be a write behind.
                 const { isStreaming } = known.message;
-                let message = isStreaming && this.busy ? known.message : given;
+                let message = given;
+                if (this._written.has(given.id) && isBehind(given, known.message)) {
+                    // A copy of the reply as it stood while it was being written: what came since stays, with
+                    // what the parent put on it. A parent that has more, or other words, is taken at its word.
+                    message = { ...given, ...known.message, ...(given.metadata ? { metadata: given.metadata } : {}) };
+                } else {
+                    this._written.delete(given.id);
+                }
                 if (message.isStreaming !== isStreaming) {
                     message = { ...given };
                     if (isStreaming === undefined) delete message.isStreaming;
@@ -632,12 +650,17 @@ export class ChatStore implements ChatWrites {
         }
         // The end of the path once, and not at each step: it is walked to.
         if (parentId !== null) this._repo.switchToBranch(parentId);
-        for (const gone of path.reverse()) if (!kept.has(gone.id)) this._repo.resetHead(gone.id);
+        for (const gone of path.reverse()) {
+            if (kept.has(gone.id)) continue;
+            this._written.delete(gone.id);
+            this._repo.resetHead(gone.id);
+        }
     }
 
     clear(): void {
         this._tree.clear();
         this.leftOpen.clear();
+        this._written.clear();
         this._emit({ type: 'cleared' });
     }
 

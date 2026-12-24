@@ -34,6 +34,9 @@ describe('the room under a reply, in a long thread', () => {
         const list = wrapped.querySelector('.aparte-messages-wrapper')!;
         list.innerHTML = '<div><aparte-chat-bubble data-role="user" message-id="in"></aparte-chat-bubble></div>';
         expect(wrapped._lastQuestion()!.getAttribute('message-id')).toBe('in');
+        // Some wrapped, some bare: the last question is the last one, wherever it is.
+        list.innerHTML = '<aparte-chat-bubble data-role="user" message-id="bare"></aparte-chat-bubble><div><aparte-chat-bubble data-role="user" message-id="in"></aparte-chat-bubble></div><aparte-chat-bubble data-role="assistant"></aparte-chat-bubble>';
+        expect(wrapped._lastQuestion()!.getAttribute('message-id')).toBe('in');
         const said = thread(0);
         said.appendMessage({ id: 'only', role: 'assistant', content: 'hello', timestamp: 1 });
         expect(said._lastQuestion()).toBeUndefined();
@@ -41,6 +44,16 @@ describe('the room under a reply, in a long thread', () => {
 });
 
 describe('messages added in a loop', () => {
+    it('leave the thread where the app stopped it from following', async () => {
+        const v = thread(2) as Inside & { _isAutoScrollEnabled: boolean; _smoothScrollToBottom(): void };
+        for (let i = 0; i < 3; i++) v.appendMessage({ id: `n${i}`, role: 'user', content: `${i}`, timestamp: 100 + i });
+        v.setAutoScroll(false);
+        const glided = vi.spyOn(v, '_smoothScrollToBottom');
+        await Promise.resolve();
+        expect(v._isAutoScrollEnabled).toBe(false);
+        expect(glided).not.toHaveBeenCalled();
+    });
+
     it('are laid out as the first comes, then once for all the others, before a frame', async () => {
         const v = thread(2);
         const laid = vi.spyOn(v, '_recalculateSpacer');

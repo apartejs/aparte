@@ -151,6 +151,8 @@ export class AparteMessageRepository {
 
         if (existing) {
             existing.current = message;
+            // Under itself it would be a circle, which nothing here could walk out of: it stays where it is.
+            for (let up = parent; up; up = up.prev) if (up === existing) return;
             this._relink(parent, existing);
             return;
         }

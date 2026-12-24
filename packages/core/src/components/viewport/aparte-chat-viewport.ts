@@ -173,6 +173,8 @@ export class AparteChatViewport extends HTMLElement {
 
     /** Draw another store from now on: another conversation of this chat. */
     private _showStore(store: ChatStore): void {
+        // What was added to the one before is not laid out in this one.
+        if (this._adding) this._adding.more = false;
         this._follow(store);
         this._afterClear(!store.toFill);
         store.toFill = false;
@@ -907,6 +909,8 @@ export class AparteChatViewport extends HTMLElement {
         this._pruneRenderedBubbles();
         this._syncBusy();
         const question = message.role === 'user';
+        // Now, and not once the loop is over: an app may stop the thread from following on the next line.
+        if (question) this._isAutoScrollEnabled = true;
         // The first is laid out as it comes. The ones added in the same breath, a reply under its question or a
         // hundred in a loop, are laid out together once it is over, before anything is painted.
         if (this._adding) {
@@ -930,10 +934,7 @@ export class AparteChatViewport extends HTMLElement {
         // scroll found the view already teleported (#57). Streaming auto-scroll stays
         // instant (via _autoScroll) so it can keep up with rapid token bursts — once the
         // glide has ended; inside it, every pin re-targets the glide.
-        if (question) {
-            this._isAutoScrollEnabled = true;
-            this._smoothScrollToBottom();
-        }
+        if (question && this._isAutoScrollEnabled) this._smoothScrollToBottom();
         this._recalculateSpacer();
         if (question) {
             requestAnimationFrame(() => { if (this._isAutoScrollEnabled) this._smoothScrollToBottom(); });
@@ -2304,23 +2305,6 @@ export class AparteChatViewport extends HTMLElement {
      * The spacer shrinks progressively as the assistant streams content, eventually
      * reaching 0 when the combined height fills the viewport.
      */
-    /**
-     * The bubble of the last question. From the end, bubble by bubble: it is next to the last one, and this is
-     * asked at every frame of a reply. Every bubble of a thread of 1,000, with all they hold gone through to
-     * find them, was 15% of a reply's work.
-     */
-    private _lastQuestion(): Element | undefined {
-        const isQuestion = (el: Element): boolean => el.getAttribute('data-role') === 'user';
-        let bubbles = false;
-        // The bubbles are side by side, in core's own list or in the one a framework keeps.
-        for (let el = (this.querySelector('.aparte-messages-wrapper') ?? this).lastElementChild; el; el = el.previousElementSibling) {
-            if (el.localName !== 'aparte-chat-bubble') continue;
-            if (isQuestion(el)) return el;
-            bubbles = true;
-        }
-        return bubbles ? undefined : Array.from(this.querySelectorAll('aparte-chat-bubble')).reverse().find(isQuestion);
-    }
-
     private _recalculateSpacer(): void {
         // Core mode needs the spacer element; framework mode uses host padding
         // (no element) — both need the scroll container.
@@ -2416,6 +2400,22 @@ export class AparteChatViewport extends HTMLElement {
      * spacer height. A double-RAF would put the spacer shrink one frame after the
      * scroll, causing a 1-frame layout jump during streaming.
      */
+    /**
+     * The bubble of the last question. From the end, child by child: it is next to the last one, and this is
+     * asked at every frame of a reply. Every bubble of a thread of 1,000, with all they hold gone through to
+     * find them, was 15% of a reply's work. A child that is no bubble (a date, an app's own wrapper) may hold some.
+     */
+    private _lastQuestion(): Element | undefined {
+        const isQuestion = (el: Element): boolean => el.localName === 'aparte-chat-bubble' && el.getAttribute('data-role') === 'user';
+        for (let el = (this.querySelector('.aparte-messages-wrapper') ?? this).lastElementChild; el; el = el.previousElementSibling) {
+            const found = isQuestion(el) ? el
+                : el.localName === 'aparte-chat-bubble' ? undefined
+                : Array.from(el.querySelectorAll('aparte-chat-bubble')).reverse().find(isQuestion);
+            if (found) return found;
+        }
+        return undefined;
+    }
+
     private _scheduleSpacerUpdate(): void {
         if (this._spacerRafId !== null) return;
         this._spacerRafId = requestAnimationFrame(() => {
