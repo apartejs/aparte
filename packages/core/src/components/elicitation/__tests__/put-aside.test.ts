@@ -55,9 +55,12 @@ describe('putting an open panel aside', () => {
         await Promise.resolve();
         expect(settled, 'putting it aside is not an answer').toBe(false);
 
+        const body = panel().querySelector<HTMLElement>('.aparte-elic-body')!;
+        body.style.pointerEvents = '';
         reveal().click();
         expect(panel().hasAttribute('data-collapsed')).toBe(false);
         expect(panel().contains(document.activeElement), 'and the panel has the focus again').toBe(true);
+        expect(body.style.pointerEvents, 'it appears under the pointer that asked for it: held again').toBe('none');
 
         document.querySelector<HTMLButtonElement>('.aparte-elic-option--command')!.click();
         expect(await p).toMatchObject({ action: 'accept' });
