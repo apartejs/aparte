@@ -39,44 +39,53 @@ import { dirname, join } from 'node:path';
  * imported because that helper resolves paths from its own location, and this file has
  * to work from two different working directories (see below).
  */
-const SHEET_FLOOR = 30;
-function sheetsFrom(coreSrc: string): string[] {
-    const entry = join(coreSrc, 'index.ts');
-    const names = [...readFileSync(entry, 'utf8').matchAll(/^import\s+'\.\/(styles\/[^']+)\.css';/gm)].map(
-        (m) => m[1].slice('styles/'.length),
-    );
-    if (names.length < SHEET_FLOOR) {
-        throw new Error(
-            `read-stylesheet: read only ${names.length} sheet imports from ${entry}, floor is ${SHEET_FLOOR}. ` +
-                'The imports moved or the matcher broke; either way every assertion below would be judging ' +
-                'a fraction of the CSS.',
-        );
-    }
-    return names;
+const SHEET_FLOOR = 50;
+
+/** Where the sheets are, in the order of the cascade: the kit's, once it is in the tree, then core's. */
+export function styleDirs(): string[] {
+    const core = coreRoot();
+    return [join(core, '../plugins/kit/src/styles'), join(core, 'src/styles')].filter((dir) => existsSync(dir));
 }
+
+/** The sheets one package lists: the kit in its bundle, core in its root's imports. */
+function sheetsIn(dir: string): string[] {
+    const bundle = join(dir, 'bundle.css');
+    const listed = dir === join(coreRoot(), 'src/styles')
+        ? [...readFileSync(join(dir, '../index.ts'), 'utf8').matchAll(/^import\s+'\.\/styles\/([^']+\.css)';/gm)]
+        : [...readFileSync(bundle, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/@import\s+['"]\.\/([^'"]+\.css)['"]/g)];
+    return listed.map((m) => join(dir, m[1]!));
+}
+
+/**
+ * One sheet by its name under `styles/`, whichever package has it: `sheet('surface/menu.css')`.
+ * Both have a `theme.css`, each with the values its own sheets read: that one is the two, together.
+ */
+export function sheet(name: string): string {
+    const found = styleDirs().map((dir) => join(dir, name)).filter((path) => existsSync(path));
+    if (!found.length) throw new Error(`no sheet named ${name} in ${styleDirs().join(' nor in ')}`);
+    return found.map((path) => readFileSync(path, 'utf8')).join('\n');
+}
+
 /** Below this, the corpus has collapsed and every assertion below is vacuous. */
 const MIN_LINES = 2500;
 
 export function readAparteStylesheet(): string {
-    for (let dir = process.cwd(), i = 0; i < 6; i++, dir = dirname(dir)) {
-        for (const root of ['packages/core/src/styles', 'src/styles']) {
-            const base = join(dir, root);
-            if (!existsSync(join(base, 'theme.css'))) continue;
-            const text = sheetsFrom(dirname(base))
-                .map((name) => join(base, name + '.css'))
-                .map((p) => readFileSync(p, 'utf8'))
-                .join('\n');
-            const lines = text.split('\n').length;
-            if (lines < MIN_LINES) {
-                throw new Error(
-                    `core's stylesheets read as only ${lines} lines from ${base}, floor is ${MIN_LINES}. `
-                    + 'A sheet was renamed or moved and this helper stopped seeing it.',
-                );
-            }
-            return text;
-        }
+    const sheets = styleDirs().flatMap(sheetsIn);
+    if (sheets.length < SHEET_FLOOR) {
+        throw new Error(
+            `read-stylesheet: read only ${sheets.length} sheets, floor is ${SHEET_FLOOR}. The imports moved or the `
+                + 'matcher broke; either way every assertion below would be judging a fraction of the CSS.',
+        );
     }
-    throw new Error(`core's styles/ not found from ${process.cwd()}`);
+    const text = sheets.map((path) => readFileSync(path, 'utf8')).join('\n');
+    const lines = text.split('\n').length;
+    if (lines < MIN_LINES) {
+        throw new Error(
+            `the stylesheets read as only ${lines} lines, floor is ${MIN_LINES}. `
+            + 'A sheet was renamed or moved and this helper stopped seeing it.',
+        );
+    }
+    return text;
 }
 
 /**
@@ -91,7 +100,8 @@ export function coreRoot(): string {
     for (let dir = process.cwd(), i = 0; i < 6; i++, dir = dirname(dir)) {
         for (const root of ['packages/core', '.']) {
             const base = join(dir, root);
-            if (existsSync(join(base, 'src', 'styles', 'theme.css'))) return base;
+            // `base.css`: the kit has a `theme.css` of its own.
+            if (existsSync(join(base, 'src', 'styles', 'base.css'))) return base;
         }
     }
     throw new Error(`core's package directory not found from ${process.cwd()}`);

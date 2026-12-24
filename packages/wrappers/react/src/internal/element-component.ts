@@ -6,6 +6,7 @@ import {
     useEffect,
     useLayoutEffect,
     useRef,
+    useState,
     useSyncExternalStore,
     type ForwardRefExoticComponent,
     type ForwardedRef,
@@ -97,6 +98,8 @@ export interface AparteElementSpec {
  *     latest render passed: `(detail, event)`, where `event.preventDefault()` reaches the
  *     sender. A callback that changes takes no new subscription.
  *   - What the spec calls `initial` is rendered with the element, as the string it is.
+ *   - `define` is called as the component first renders: it brings the element it draws, so an app
+ *     that uses one of core's calls nothing for it.
  *   - Everything else is React's, on the element: `className` becomes `class`, because React 18
  *     writes `className` on a custom element as an attribute of that name.
  *
@@ -115,7 +118,13 @@ const heldProps = new WeakMap<Element, Map<string, unknown>>();
  */
 function assignWhenDefined(el: Element, name: string, value: unknown): void {
     const tag = el.localName;
-    if (!tag.includes('-') || typeof customElements === 'undefined' || customElements.get(tag)) {
+    const custom = tag.includes('-') && typeof customElements !== 'undefined';
+    const definition = custom ? customElements.get(tag) : undefined;
+    if (!custom || definition) {
+        // Made before its tag was defined, and out of the page, it is not of its class yet.
+        if (definition && !(el instanceof definition)) customElements.upgrade?.(el);
+        // What waited for the definition is older than this.
+        heldProps.get(el)?.delete(name);
         (el as unknown as Record<string, unknown>)[name] = value;
         return;
     }
@@ -140,6 +149,7 @@ export function createAparteElement<El extends HTMLElement, P extends object>(
     tag: string,
     displayName: string,
     spec: AparteElementSpec,
+    define?: () => void,
 ): ForwardRefExoticComponent<PropsWithoutRef<P> & RefAttributes<El>> {
     /** Every prop the component handles, which therefore never reaches React as one. */
     const own = new Set<string>([
@@ -150,6 +160,10 @@ export function createAparteElement<El extends HTMLElement, P extends object>(
     ]);
 
     function AparteElement(props: Record<string, unknown>, forwarded: ForwardedRef<El>): ReactElement {
+        // Before React makes the element, so that it is made of its class: a ref, and an effect of
+        // what it holds, run before any effect of this component. Once an element; defining a tag
+        // twice does nothing, and on a server the function is empty.
+        useState(define);
         // True in the server render and in the render that hydrates it, false in every client
         // render after — and from the first one in an app with no server render. While true the
         // element carries `defer-hydration`: core's elements draw themselves the moment they

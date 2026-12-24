@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import '@angular/compiler';
-import { Component } from '@angular/core';
+import { Component, ElementRef, Injector, runInInjectionContext } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { registerAllComponents, type AparteConversationGroup, type AparteConversationListItem } from '@aparte/core';
 import {
@@ -561,7 +561,9 @@ describe('the element directives, across the whole surface', () => {
          */
         for (const D of [AparteComposerSendDirective, AparteComposerCancelDirective,
             AparteComposerToolbarDirective, AparteElicitationDirective]) {
-            expect(Object.keys(new D()), D.name).toEqual([]);
+            // On an element, as Angular makes it: each brings up the one it is on.
+            const host = Injector.create({ providers: [{ provide: ElementRef, useValue: new ElementRef(document.createElement('i')) }] });
+            expect(Object.keys(runInInjectionContext(host, () => new D())), D.name).toEqual([]);
         }
     });
 

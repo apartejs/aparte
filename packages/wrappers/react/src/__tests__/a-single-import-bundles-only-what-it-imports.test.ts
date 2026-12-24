@@ -49,6 +49,13 @@ beforeAll(async () => {
     }
 }, 120_000);
 
+/** A stand-in for `@aparte/core/elements`: every name the package takes from it, as a function that says it. */
+function elements(): string {
+    const named = /import \{([^}]*)\} from "@aparte\/core\/elements"/.exec(shipped.get('index.js')!);
+    if (!named) throw new Error('nothing is imported from @aparte/core/elements');
+    return named[1]!.split(',').map((one) => one.trim()).filter(Boolean).map((one) => `export function ${one}() { console.log('kept:${one}'); }`).join('\n');
+}
+
 async function bundle(names: string): Promise<string> {
     const result = await esbuild.build({
         stdin: { contents: `import { ${names} } from 'aparte-react'; console.log(${names});`, resolveDir: root, loader: 'js' },
@@ -62,6 +69,10 @@ async function bundle(names: string): Promise<string> {
             name: 'shipped',
             setup(b) {
                 b.onResolve({ filter: /^aparte-react$/ }, () => ({ path: 'index.js', namespace: 'shipped' }));
+                // Core's entry, one function an element: esbuild keeps every name of an import it
+                // leaves outside, so what an app would keep of it shows only when it is read.
+                b.onResolve({ filter: /^@aparte\/core\/elements$/ }, () => ({ path: 'elements', namespace: 'elements' }));
+                b.onLoad({ filter: /.*/, namespace: 'elements' }, () => ({ contents: elements(), loader: 'js', resolveDir: root }));
                 b.onResolve({ filter: /^\.\// }, ({ path }) => ({ path: path.slice(2), namespace: 'shipped' }));
                 b.onLoad({ filter: /.*/, namespace: 'shipped' }, ({ path }) => ({ contents: shipped.get(path)!, loader: 'js', resolveDir: root }));
             },
@@ -84,5 +95,14 @@ describe('a bundle of one import from @aparte/react', () => {
 
     it('does not hold <AparteChat> for AparteConversationList alone', async () => {
         expect(holdsChat(await bundle('AparteConversationList'))).toBe(false);
+    });
+
+    it('defines the element of each component it holds, and no other', async () => {
+        const defined = async (name: string): Promise<string[]> => [...(await bundle(name)).matchAll(/kept:(\w+)/g)].map((m) => m[1]!);
+        expect(await defined('AparteConversationList')).toEqual(['defineConversationList']);
+        expect(await defined('AparteLauncher')).toEqual(['defineLauncher']);
+        // The chat's own come with core's root.
+        expect(await defined('AparteChat')).toEqual([]);
+        expect(await defined('useAparteEvent')).toEqual([]);
     });
 });

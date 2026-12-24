@@ -338,6 +338,15 @@ describe('the file — explicit types, the manifest\'s own prose, one call per e
         expect(src).not.toContain('AparteModelPickerElement');
     });
 
+    it('hands the component what defines its element, for each element that has such a function', () => {
+        expect(src).not.toContain('@aparte/core/elements');
+        const own = renderReactElements(bind([...ELEMENTS, PLUGIN]), { defines: new Set(['defineConversationList', 'defineLauncher']) });
+        expect(own).toContain("import {\n    defineConversationList,\n} from '@aparte/core/elements';");
+        expect(own).toMatch(/'aparte-conversation-list',\n {4}'AparteConversationList',\n {4}\{[^]*?\n {4}\},\n {4}defineConversationList,\n\);/);
+        // One with no such function is as it was: its element is defined elsewhere.
+        expect(own).toContain("    'AparteComposerSend',\n    { attributes: [], properties: [], events: [], initial: [] },\n);");
+    });
+
     it('declares a props interface per element, over the attribute registry', () => {
         expect(src).toContain("export interface AparteConversationListProps extends AparteElementProps<AparteElementAttributes['aparte-conversation-list']> {");
         // No own member, so no empty interface: a type alias says the same.

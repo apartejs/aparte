@@ -17,13 +17,10 @@
  * below it.
  */
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { coreRoot } from './read-stylesheet.js';
+import { sheet } from './read-stylesheet.js';
 
-const STYLES = resolve(coreRoot(), 'src/styles');
 const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, ' ');
-const read = (rel: string) => strip(readFileSync(resolve(STYLES, rel), 'utf8'));
+const read = (rel: string) => strip(sheet(rel));
 const rule = (css: string, selector: string) => {
     for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
         if (m[1]!.split(',').map((s) => s.trim()).includes(selector)) return m[2]!;
