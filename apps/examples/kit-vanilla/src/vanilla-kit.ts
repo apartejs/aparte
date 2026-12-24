@@ -11,7 +11,7 @@ export const FAULT_NAMES = [
     'no-ready', 'no-part', 'deaf', 'leaves-everything', 'no-name', 'acts-twice', 'no-onclosed', 'loses-focus',
     'escape-leaks', 'outside-layer', 'keeps-removed', 'no-tab-stop', 'no-rtl', 'drops-focus', 'closes-itself',
     'hardcoded-text', 'duplicate-ids', 'ignores-ime', 'no-invalid', 'forces-value', 'no-filter', 'silent-groups',
-    'clock-exit',
+    'clock-exit', 'falls', 'nameless-at-a-point', 'swallows-enter', 'searches-the-choice', 'silent-done',
 ] as const;
 export type Fault = (typeof FAULT_NAMES)[number];
 
@@ -62,6 +62,7 @@ export function vanillaKit(fault: Fault | null = null): AparteKit {
     /** The protocol of a role, around a view: one paint per turn, then `ready()`. */
     function component<R extends Role>(setup: (box: HTMLElement, slot: RoleSlot, get: () => Props[R]) => View<Props[R]>): RoleMount<R> {
         return (box, firstProps, slot) => {
+            if (is('falls')) throw new Error('this kit never draws');
             let props = firstProps;
             let alive = true;
             let queued = false;
@@ -197,9 +198,9 @@ export function vanillaKit(fault: Fault | null = null): AparteKit {
                 document.addEventListener('pointerdown', outside, true);
             }
             const held = panel.contains(focused()) ? focused()?.getAttribute(PART) : null;
-            panel.setAttribute('aria-label', sub ? sub.label : body.label);
-            panel.replaceChildren(...(list ? entries(list) : [h('div', { role: 'status' }, body.loadingLabel)]));
             const { el: anchor, at } = getAnchor();
+            if (anchor || !is('nameless-at-a-point')) panel.setAttribute('aria-label', sub ? sub.label : body.label);
+            panel.replaceChildren(...(list ? entries(list) : [h('div', { role: 'status' }, body.loadingLabel)]));
             const r = anchor ? anchor.getBoundingClientRect() : { left: at?.x ?? 0, top: at?.y ?? 0, bottom: at?.y ?? 0 };
             const width = panel.offsetWidth;
             const height = panel.offsetHeight;
@@ -408,8 +409,8 @@ export function vanillaKit(fault: Fault | null = null): AparteKit {
             el.addEventListener('keydown', (event) => {
                 const e = event as KeyboardEvent;
                 if (e.isComposing && !is('ignores-ime')) return;
-                const { onEnter, onEscape, multiline } = get();
-                if (e.key === 'Enter' && !multiline && onEnter) { e.preventDefault(); onEnter(); }
+                const { onEnter, onEscape } = get();
+                if (e.key === 'Enter' && (onEnter || is('swallows-enter'))) { e.preventDefault(); onEnter?.(); }
                 if (e.key === 'Escape' && onEscape) { e.preventDefault(); e.stopPropagation(); onEscape(); }
             });
             el.addEventListener('blur', () => get().onLeave());
@@ -515,7 +516,7 @@ export function vanillaKit(fault: Fault | null = null): AparteKit {
             panel.append(list);
             (is('outside-layer') ? document.body : slot.layer).append(panel);
             document.addEventListener('pointerdown', outside, true);
-            query = search.value = '';
+            query = search.value = is('searches-the-choice') ? trigger.textContent! : '';
             search.placeholder = get().search?.placeholder ?? '';
             fill();
             const r = trigger.getBoundingClientRect();
@@ -580,7 +581,8 @@ export function vanillaKit(fault: Fault | null = null): AparteKit {
                 const tab = h('button', {
                     type: 'button', role: 'tab', class: 'kv-btn', id: item.tabId, 'aria-controls': item.panelId,
                     'aria-selected': String(item.id === p.value), tabindex: item.id === p.value ? '0' : '-1', [PART]: item.id,
-                }, item.done ? '✓ ' : '', item.label);
+                }, item.done ? h('span', { 'aria-hidden': 'true' }, '✓ ') : '', item.label,
+                item.done && p.doneLabel && !is('silent-done') ? h('span', { class: 'kv-sr' }, `, ${p.doneLabel}`) : '');
                 tab.disabled = item.disabled;
                 tab.addEventListener('click', () => get().onValue(item.id));
                 return tab;

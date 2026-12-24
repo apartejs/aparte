@@ -15,7 +15,7 @@ const KEYS: { [R in Role]: Keys<R> } = {
     field: { label: true, hideLabel: true, help: true, error: true, placeholder: true, value: true, multiline: true, maxLength: true, size: true, disabled: true, onValue: true, onLeave: true, onEnter: true, onEscape: true },
     choice: { label: true, hideLabel: true, error: true, multiple: true, options: true, value: true, disabled: true, onValue: true },
     select: { label: true, hideLabel: true, placeholder: true, loadingLabel: true, value: true, groups: true, search: true, emphasis: true, size: true, disabled: true, onValue: true, onOpenChange: true, onGroupOpen: true },
-    tabs: { label: true, value: true, items: true, onValue: true },
+    tabs: { label: true, value: true, doneLabel: true, items: true, onValue: true },
 };
 const nothing = (): void => {};
 const FILLED: { [R in Role]: RoleProps<string>[R] } = {

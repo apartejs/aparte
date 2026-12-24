@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import '../aparte-conversation-list.js';
 import type { AparteConversationListItem } from '../aparte-conversation-list.js';
 import { aparteGlobalConfig } from '../../../config/aparte-config.js';
@@ -31,6 +31,14 @@ const rowsUnder = (el: ListEl, heading: string): string[] => {
 afterEach(() => { document.body.innerHTML = ''; aparteGlobalConfig.reset(); });
 
 describe('aparte-conversation-list — date groups', () => {
+    it('asks for the words of a date twice at most, however many conversations are old', () => {
+        const Real = Intl.DateTimeFormat;
+        const made = vi.spyOn(Intl, 'DateTimeFormat').mockImplementation((...args) => new Real(...args));
+        const el = mount(Array.from({ length: 60 }, (_, i) => ({ id: String(i), title: 't', updatedAt: noon - (31 + i * 10) * DAY })));
+        expect(headings(el).length).toBeGreaterThan(10);
+        expect(made.mock.calls.length).toBeLessThanOrEqual(2);
+        made.mockRestore();
+    });
     it('groups by updatedAt: pinned, today, yesterday, the week, the month, then months', () => {
         const old = new Date(noon - 100 * DAY);
         const el = mount([
