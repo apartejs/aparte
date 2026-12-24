@@ -23,7 +23,7 @@ afterEach(() => {
 });
 
 /** The theme variables Mermaid ends up with, for a chat of these colours. */
-async function themeOf(colours: string[], options: Record<string, unknown> = {}): Promise<Record<string, string>> {
+async function themeOf(colours: string[], options: Record<string, unknown> = {}, source = 'pie'): Promise<Record<string, string>> {
     let canvas = '';
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
         get fillStyle() { return canvas; }, set fillStyle(v: string) { canvas = v; },
@@ -39,7 +39,7 @@ async function themeOf(colours: string[], options: Record<string, unknown> = {})
     };
     setupMermaidWith(stand, options);
     const host = document.body.appendChild(document.createElement('div')).appendChild(document.createElement('code'));
-    await aparteGlobalConfig.getCodeLanguageRenderer('mermaid')!.render({ language: 'mermaid', source: 'pie', display: true, open: false, host, config: aparteGlobalConfig });
+    await aparteGlobalConfig.getCodeLanguageRenderer('mermaid')!.render({ language: 'mermaid', source, display: true, open: false, host, config: aparteGlobalConfig });
     vi.restoreAllMocks();
     mermaid.initialize(given);
     return mermaid.mermaidAPI.getConfig().themeVariables as Record<string, string>;
@@ -83,6 +83,8 @@ describe.each([['light', LIGHT], ['dark', DARK]])('a diagram in a %s chat', (_na
             // A timeline draws its axis in the label's ink, on the page.
             expect(contrast(rgb(vars[`cScaleLabel${i}`]!), ground), `axis ${i}`).toBeGreaterThanOrEqual(4.5);
         }
+        // Mermaid brightens a timeline's events by a fifth: measured at 3.4:1 on a dark page.
+        expect(mermaid.mermaidAPI.getConfig().themeCSS).toContain('.eventWrapper { filter: none; }');
         for (let i = 0; i < 8; i++) expect(contrast(rgb(vars[`gitBranchLabel${i}`]!), rgb(vars[`git${i}`]!)), `git ${i}`).toBeGreaterThanOrEqual(4.5);
     });
 
@@ -102,10 +104,33 @@ describe.each([['light', LIGHT], ['dark', DARK]])('a diagram in a %s chat', (_na
 });
 
 describe('a caller who sets the colours', () => {
-    it('keeps the ones it names, and what Mermaid makes of its own primary', async () => {
+    it('keeps the ones it names', async () => {
         expect((await themeOf(DARK, { mermaid: { themeVariables: { pie1: '#123456' } } }))['pie1']).toBe('#123456');
-        // Its primary was the source of the slices and the branches: it still is.
-        const own = await themeOf(LIGHT, { mermaid: { themeVariables: { primaryColor: '#ffccaa' } } });
-        expect(own['pie1']).toBe('#ffccaa');
+        await themeOf(LIGHT, { mermaid: { themeVariables: { gridColor: '#ff0000' }, themeCSS: '.grid .tick line { stroke: #00ff00; }' } });
+        const css = String(mermaid.mermaidAPI.getConfig().themeCSS);
+        // Its variable, then its rule: the last word is the app's.
+        expect(css.indexOf('stroke: #ff0000')).toBeGreaterThan(-1);
+        expect(css.indexOf('stroke: #00ff00')).toBeGreaterThan(css.indexOf('stroke: #ff0000'));
+    });
+
+    it.each(['primaryColor', 'secondaryColor', 'tertiaryColor'])('keeps what Mermaid makes of its own %s', async (name) => {
+        const own = await themeOf(LIGHT, { mermaid: { themeVariables: { [name]: '#ffccaa' } } });
+        expect(own[{ primaryColor: 'pie1', secondaryColor: 'pie2', tertiaryColor: 'pie3' }[name]!]).toBe('#ffccaa');
+        // Nothing of the plugin's own in the middle of it.
+        expect(own['doneTaskBkgColor']).toBe('lightgrey');
+        expect(String(mermaid.mermaidAPI.getConfig().themeCSS)).not.toContain('.eventWrapper');
+    });
+
+    it("leaves a diagram its own `%%{init}%%`", async () => {
+        const own = await themeOf(LIGHT, {}, '%%{init: {"themeVariables": {"primaryColor": "#ff0000"}}}%%\npie');
+        expect(own['pie1']).toBe('#efe9dd');
+    });
+});
+
+describe('a chat whose tokens are see-through', () => {
+    it('still tells a finished task and an active one from the page', async () => {
+        const vars = await themeOf(['#0a0a0a', '#fafafa', 'rgba(255, 255, 255, 0.6)', '#333333', '#1a1a1a', '#111111', 'rgba(80, 160, 255, 0.8)', '#f87171']);
+        expect(contrast(rgb(vars['doneTaskBkgColor']!), rgb('#0a0a0a'))).toBeGreaterThan(1.1);
+        expect(contrast(rgb(vars['activeTaskBkgColor']!), rgb('#0a0a0a'))).toBeGreaterThan(1.1);
     });
 });
