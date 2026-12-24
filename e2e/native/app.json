@@ -1,0 +1,10 @@
+{
+  "expo": {
+    "name": "aparte-native-proof",
+    "slug": "aparte-native-proof",
+    "version": "1.0.0",
+    "platforms": ["ios", "android"],
+    "ios": { "bundleIdentifier": "dev.apartejs.proof" },
+    "android": { "package": "dev.apartejs.proof" }
+  }
+}

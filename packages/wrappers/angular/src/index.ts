@@ -30,6 +30,8 @@ export * from './generated/element.directives';
 // Annex: client lifecycle + reactive conversation manager.
 export { AparteAiService, APARTE_CLIENT_OPTIONS } from './lib/aparte-ai.service';
 export { ConversationManagerService } from './lib/conversation-manager.service';
+export { chatMessage, injectChatSession, sessionSnapshot } from './lib/chat-session';
+export type { InjectChatSessionOptions } from './lib/chat-session';
 
 // Public types — re-exported from `@aparte/core`, the single source of truth
 // (the component used to re-declare `AparteMessage`/`AparteSendEventDetail` locally).

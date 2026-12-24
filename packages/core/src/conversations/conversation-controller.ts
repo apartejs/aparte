@@ -28,7 +28,7 @@ import { ConversationKeeper } from './conversation-keeper.js';
 import type { ChatStore } from '../session/chat-store.js';
 import { showFreshStore, showStore } from '../session/show-store.js';
 import { dispatchChatEvent } from '../interop/chat-events.js';
-import { keepLive, liveOf, livesOf, unseen, type Live } from './live-conversations.js';
+import { keepLive, liveOf, livesOf, saveLeft, unseen, type Live } from './live-conversations.js';
 import { onPageLeaves } from '../utils/page-leaves.js';
 
 /**
@@ -250,10 +250,12 @@ export class AparteConversationController {
     private _echoed: string | null = null;
 
     /** Another conversation shows here from now on, in messages of its own. What this one held is saved already. */
-    private _leaveShown(): void {
+    private _leaveShown(manager: AparteConversationManager | undefined, cut = false): void {
+        const { id } = this._keeper, store = this._binding.exportTree && chatStoreNear(this._binding.host);
         this._keeper.turnEnded();
         this._keeper.left();
         showFreshStore(this._binding.host, { over: true });
+        if (manager && id !== null && store && !cut) saveLeft(manager, id, store);
         this._keeper = this._newKeeper();
         this._keepIt();
     }
@@ -985,7 +987,7 @@ export class AparteConversationController {
                 }
                 this._isStreaming = false;
             }
-            if (isSwitch && !left) this._leaveShown();
+            if (isSwitch && !left) this._leaveShown(manager, cutShort);
             else this._keeper.opened(null);
             manager?.clearActive();
             // The manager keeps the conversation being left, its files included: their URLs stay good.
@@ -1059,11 +1061,11 @@ export class AparteConversationController {
 
         if (conversationStatusOf(id) === 'unread') tellConversationStatus(id, null);
         if (live) {
-            if (!left) this._leaveShown();
+            if (!left) this._leaveShown(manager, cutShort);
             this._comeBack(live.take(), manager);
             return;
         }
-        if (isSwitch && !left) this._leaveShown();
+        if (isSwitch && !left) this._leaveShown(manager, cutShort);
         this._activeId = id;
         // The controller is the sole writer of `manager._activeId`. Other
         // components must dispatch `aparte-conversation-select` rather than

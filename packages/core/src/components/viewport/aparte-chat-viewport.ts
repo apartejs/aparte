@@ -208,9 +208,11 @@ export class AparteChatViewport extends HTMLElement {
             case 'segment-added':
                 this._notifyBubble(change.messageId, 'addSegment', change.segment);
                 this._autoScroll();
+                if (change.segment.type === 'tool_call') this._syncBusy();
                 break;
             case 'segment-updated':
                 this._notifyBubble(change.messageId, 'updateSegment', { segmentId: change.segmentId, updates: change.updates });
+                if ('status' in change.updates) this._syncBusy();
                 break;
             case 'segment-removed':
                 this._notifyBubble(change.messageId, 'removeSegment', change.segmentId);
@@ -228,7 +230,7 @@ export class AparteChatViewport extends HTMLElement {
                 break;
             case 'message-updated':
                 this._notifyBubble(change.messageId, 'update', change.updates);
-                if (change.updates.status) this._syncBusy();
+                if (change.updates.status || change.updates.segments) this._syncBusy();
                 this._autoScroll();
                 this._announceWrite(change.message, 'update');
                 break;
@@ -239,6 +241,7 @@ export class AparteChatViewport extends HTMLElement {
                 this._reRenderActivePath();
                 break;
             case 'removed':
+                this._syncBusy();
                 // In framework-managed mode the host (Angular @for, React, etc.) owns the bubble
                 // DOM. Removing nodes from under it triggers `NotFoundError: Failed to execute
                 // 'insertBefore'` on its next pass, because its view tree no longer matches the
@@ -690,11 +693,12 @@ export class AparteChatViewport extends HTMLElement {
         // a turn, so deriving it here could only ever say "not busy" — and did, under
         // all four wrappers: the host, which knows, writes it through
         // `setTranscriptBusy` instead, and this must not overwrite it from the repo.
-        if (this._frameworkManagedDOM) return;
-        this.setTranscriptBusy(this._streamingMessageId() !== null);
+        this.setTranscriptBusy(this._frameworkManagedDOM ? this._written : this._streamingMessageId() !== null);
     }
 
     private _busy = false;
+    /** A reply is being written, as last said. */
+    private _written = false;
 
     /**
      * The transcript's read-only-while-streaming flag — `data-busy` on this element and
@@ -703,6 +707,9 @@ export class AparteChatViewport extends HTMLElement {
      * repository during a turn, writes it directly from its own streaming id.
      */
     setTranscriptBusy(busy: boolean): void {
+        this._written = busy;
+        // One that waits for a person is not over either, an app's own loop included.
+        busy ||= this._store.asks;
         this._busy = busy;
         this.toggleAttribute('data-busy', busy);
         for (const bubble of this.querySelectorAll('aparte-chat-bubble')) {

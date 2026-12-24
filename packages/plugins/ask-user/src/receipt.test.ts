@@ -22,6 +22,17 @@ describe('the record a question leaves in the transcript', () => {
         expect(el.querySelector('.aparte-question-receipt')).toBeNull();
     });
 
+    it('ended with no answer: the question alone, and no word put in the person\'s mouth', () => {
+        const input = { questions: [{ question: 'Colour?' }, { question: 'Size?' }] };
+        expect(receiptRows({ input, unanswered: true, result: 'The tool failed.' })).toEqual([
+            { question: 'Colour?', answer: '', unanswered: true }, { question: 'Size?', answer: '', unanswered: true },
+        ]);
+        const card = buildReceipt({ input: { question: 'Colour?' }, unanswered: true });
+        expect(card.textContent).toBe('Colour?');
+        expect(card.querySelector('.aparte-mark--quiet')).not.toBeNull();
+        expect(card.querySelector('.aparte-question-receipt__answer, .aparte-question-receipt__sep')).toBeNull();
+    });
+
     it('pairs a single question with the answer', () => {
         const rows = receiptRows({ input: { question: 'Colour?' }, result: 'Blue' });
         expect(rows).toEqual([{ question: 'Colour?', answer: 'Blue' }]);

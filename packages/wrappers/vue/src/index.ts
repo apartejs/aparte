@@ -17,6 +17,8 @@ export type { AparteChatImperativeApi } from '@aparte/core';
 
 // Annex: client lifecycle, reactive conversation manager, universal proxy.
 export { useAparteClient } from './composables/useAparteClient.js';
+export { useChatSession, useSessionSnapshot, useChatMessage } from './composables/useChatSession.js';
+export type { UseChatSessionOptions } from './composables/useChatSession.js';
 export { useConversationManager } from './composables/useConversationManager.js';
 import AparteUi from './components/AparteUi.vue';
 export { AparteUi };

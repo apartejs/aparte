@@ -142,6 +142,30 @@ aparteGlobalConfig.setApprovalPolicy((call) =>
 );
 ```
 
+### A mode for each conversation
+
+The switch is one for the page. To give each conversation its own, keep the modes where you keep the
+conversations, and set the switch when one opens:
+
+```ts
+import { sessionOf } from '@aparte/core';
+import { getApprovalController, type ApprovalMode } from '@aparte/plugin-approval';
+
+declare const chat: HTMLElement;
+const modes = new Map<string, ApprovalMode>();   // yours: saved with the conversation
+
+const approval = getApprovalController()!;
+approval.subscribe((mode) => {
+  const id = sessionOf(chat)?.getSnapshot().conversationId;
+  if (id) modes.set(id, mode);
+});
+window.addEventListener('aparte-conversation-loaded', (event) => {
+  approval.setMode(modes.get(event.detail.conversationId) ?? 'ask');
+});
+```
+
+A new chat fires no such event: set the mode where your app opens one.
+
 ## API
 
 <ModeApi />

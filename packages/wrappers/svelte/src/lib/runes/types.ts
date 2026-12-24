@@ -1,5 +1,5 @@
 import type { Snippet } from 'svelte';
-import type { AparteConfig, AparteTypeToFocus } from '@aparte/core';
+import type { AparteChatSession, AparteConfig, AparteTypeToFocus } from '@aparte/core';
 import type { AparteMessage } from '../types.js';
 import type { AparteChatEventCallbacks } from '../generated/chat-events.js';
 
@@ -62,6 +62,13 @@ export interface AparteChatProps extends AparteChatEventCallbacks, AparteElement
     conversationId?: string | null;
     /** An instance config for this chat. A new one is applied once the turn in flight has ended, the messages kept. */
     config?: AparteConfig;
+    /**
+     * The session this chat shows, from `createAparteSession`, or one the app made and
+     * keeps. It answers in place of an `AparteClient`, and holds the messages and the conversation: a
+     * `conversationId` and a first list given beside it are not read. Another one given here takes its
+     * place, and the one before goes on, unseen.
+     */
+    session?: AparteChatSession;
 
     /** The chat before the first message. */
     emptyState?: Snippet;

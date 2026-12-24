@@ -859,7 +859,7 @@ export class AparteLogicConfig {
      * `'no-presenter'` when nobody reads the list, or when `target` is no chat.
      */
     requestUserInput(request: AparteElicitationRequest): Promise<AparteElicitationResult> {
-        const waits = waitsOf(request.signal) ?? storeOf(request.target)?.waits;
+        const waits = waitsOf(request) ?? storeOf(request.target)?.waits;
         return waits ? askOnList(waits, request) : Promise.reject(new AparteElicitationAbortError('no-presenter'));
     }
 
