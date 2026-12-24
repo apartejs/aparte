@@ -7,7 +7,6 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { aparteGlobalConfig, renderCodeLanguages, type AparteCodeLanguageContext, type AparteToolCallSegment, type AparteToolRenderer } from '@aparte/core';
 import { setupChartjsWith, type ChartjsConstructor } from './core.js';
-import { resetScratch } from './theme.js';
 
 /** A Chart that records what it was given, and what was asked of it since. */
 class FakeChart {
@@ -85,7 +84,6 @@ beforeEach(() => {
         removeEventListener: () => {},
     }));
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
-    resetScratch();
 });
 
 afterEach(() => {
@@ -107,7 +105,8 @@ describe('a fence', () => {
         expect(root.querySelector('.aparte-code-drawing canvas')).toBe(chart.canvas);
         expect(chart.config.options).toMatchObject({ responsive: false, maintainAspectRatio: false });
         expect(chart.resizes).toBe(1);
-        expect(chart.config.plugins).toBeUndefined();
+        // None of the JSON's own: the plugin's finishing touches alone.
+        expect(chart.config.plugins).toEqual([expect.objectContaining({ id: 'aparte-finish' })]);
         // Its frame is watched for its size.
         expect(FakeResizeObserver.all[0]!.observed.has(chart.canvas.parentElement!)).toBe(true);
         expect(document.head.querySelector('style[data-aparte-chartjs-styles]')).not.toBeNull();
@@ -224,14 +223,14 @@ describe('the theme', () => {
         setupChartjsWith(Chart);
         await drawFence();
         const chart = live()[0]!;
-        expect(chart.config.options.color).toBe('rgb(10, 10, 10)');
+        expect(chart.config.options.color).toBe('#0a0a0a');
         expect(chart.config.options.font.family).toBe('Inter');
 
         colour = 'rgb(240, 240, 240)';
         document.documentElement.setAttribute('data-aparte-theme', 'dark');
         await vi.waitFor(() => expect(chart.updates).toEqual(['none']));
-        expect(chart.options.color).toBe('rgb(240, 240, 240)');
-        expect(chart.data.datasets[0].borderColor).toBe('rgb(240, 240, 240)');
+        expect(chart.options.color).toBe('#f0f0f0');
+        expect(chart.data.datasets[0].borderColor).toBe('#f0f0f0');
         // The same chart, not a new one.
         expect(live()).toEqual([chart]);
     });
@@ -245,13 +244,13 @@ describe('the theme', () => {
         const chart = live()[0]!;
         colour = 'rgb(1, 2, 3)';
         document.documentElement.setAttribute('data-aparte-skin', 'ocean');
-        await vi.waitFor(() => expect(chart.options.color).toBe('rgb(1, 2, 3)'));
+        await vi.waitFor(() => expect(chart.options.color).toBe('#010203'));
         colour = 'rgb(4, 5, 6)';
         document.documentElement.setAttribute('data-aparte-skin', 'night');
-        await vi.waitFor(() => expect(chart.options.color).toBe('rgb(4, 5, 6)'));
+        await vi.waitFor(() => expect(chart.options.color).toBe('#040506'));
         colour = 'rgb(7, 8, 9)';
         document.querySelector('.aparte-chartjs')!.parentElement!.setAttribute('data-aparte-skin', 'ocean');
-        await vi.waitFor(() => expect(chart.options.color).toBe('rgb(7, 8, 9)'));
+        await vi.waitFor(() => expect(chart.options.color).toBe('#070809'));
         document.documentElement.removeAttribute('data-aparte-skin');
     });
 
@@ -278,7 +277,7 @@ describe('motion', () => {
     it('animates a chart that arrives whole, and none under reduced motion', async () => {
         setupChartjsWith(Chart);
         await drawFence();
-        expect(live()[0]!.config.options.animation).toBeUndefined();
+        expect(live()[0]!.config.options.animation).toMatchObject({ duration: 480 });
         reduced = true;
         await drawFence(json({ ...BAR, options: { animation: { duration: 3000 } } }));
         expect(live()[1]!.config.options.animation).toBe(false);

@@ -672,7 +672,7 @@ describe('a tool whose result is an option', () => {
         const el = toolRenderer().render(segment({ status: 'resolved', result: ` ${JSON.stringify(BAR)} ` })) as HTMLElement;
         document.body.append(el);
         await flush();
-        expect(instances[0]!.options[0]!.option['title']).toEqual({ text: 'Sales by month' });
+        expect(instances[0]!.options[0]!.option['title']).toMatchObject({ text: 'Sales by month' });
     });
 
     it('turns a tool\'s own data into the option with `map`', async () => {
@@ -726,5 +726,34 @@ describe('a tool whose result is an option', () => {
         aparteGlobalConfig.extendLocale({ tag: 'ja' });
         r.relabel!(el, segment({ status: 'resolved' }));
         expect(el.querySelector('aparte-echarts')!.getAttribute('aria-label')).toBe('グラフ');
+    });
+});
+
+describe('the title, the legend and the chart', () => {
+    const laid = async (option: Record<string, unknown>): Promise<Record<string, any>> => {
+        const { echarts, instances } = fakeECharts();
+        setupEChartsWith(echarts);
+        renderCodeLanguages(reply(JSON.stringify({ xAxis: { type: 'category', data: ['a'] }, yAxis: {}, series: [{ type: 'bar', data: [1] }], ...option })));
+        await flush();
+        return instances.at(-1)!.options[0]!.option as Record<string, any>;
+    };
+    it('stand one under the other, and make room for what is there', async () => {
+        const both = await laid({ title: { text: 'Trips' }, legend: {} });
+        expect(both['title'].top).toBe(0);
+        expect(both['legend'].top).toBeGreaterThan(both['title'].top);
+        expect(both['grid'].top).toBeGreaterThan(both['legend'].top);
+        expect((await laid({}))['grid'].top).toBeLessThan((await laid({ legend: {} }))['grid'].top);
+    });
+    it('stay where the option puts them', async () => {
+        const own = await laid({ title: { text: 'Trips', bottom: 4 }, legend: { bottom: 0 }, grid: { top: 80, left: 5 } });
+        expect(own['title'].top).toBeUndefined();
+        expect(own['legend']).toEqual({ bottom: 0 });
+        expect(own['grid']).toEqual({ top: 80, left: 5 });
+    });
+    it('leave a pie the room under the title and over a legend at the foot', async () => {
+        const pie = await laid({ xAxis: undefined, yAxis: undefined, title: { text: 'Visitors' }, legend: { bottom: 0 }, series: [{ type: 'pie', data: [1] }, { type: 'pie', center: ['20%', '50%'], data: [1] }] });
+        expect(pie['series'][0]).toMatchObject({ top: 38, bottom: 30 });
+        expect(pie['series'][1].top, 'one placed by the option').toBeUndefined();
+        expect(pie['grid']).toBeUndefined();
     });
 });

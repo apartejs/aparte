@@ -161,6 +161,28 @@ watch.stop();
 
 A chart inside a shadow root is out of the page's sight: hand that root over with `watch.add(root)`.
 
+The same entry has the colours our charts and diagrams draw their series in, so yours can match:
+
+```ts
+import { flat, seriesPalette } from '@aparte/core/drawing';
+
+const token = (name: string) => {
+  const probe = chat.appendChild(document.createElement('span'));
+  probe.style.color = `var(${name})`;
+  const color = getComputedStyle(probe).color;
+  probe.remove();
+  return color;
+};
+const page = flat(token('--aparte-bg'), '#ffffff');
+// The chat's own colour first, then up to seven that stand apart from it and from each other.
+const colors = seriesPalette(flat(token('--aparte-primary'), page), false); // true for a dark page
+// A see-through line, as the plain hex a canvas reads.
+const line = flat(token('--aparte-border'), page);
+```
+
+`SERIES_HUES` and `SERIES_HUES_DARK` are the eight hues it picks from, for a light page and for a
+dark one.
+
 ## Theme one chat, or part of the page
 
 ```html

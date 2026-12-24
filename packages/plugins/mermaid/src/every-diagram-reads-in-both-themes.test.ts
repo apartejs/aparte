@@ -10,11 +10,12 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import mermaid from 'mermaid';
 import { aparteGlobalConfig } from '@aparte/core';
+import { seriesPalette } from '@aparte/core/drawing';
 import { setupMermaidWith, type MermaidLike } from './core.js';
 
 /** The chat's colours, in the order the palette reads its tokens. */
-const LIGHT = ['#f6f2ea', '#241f2b', '#6d6479', '#e5ddce', '#efe9dd', '#fffdf8', '#b07d33', '#dc2626'];
-const DARK = ['#17141c', '#f2eee7', '#a89bb6', '#342a40', '#2a2333', '#211b28', '#d9a24b', '#f87171'];
+const LIGHT = ['#f3f1f8', '#1f1a2b', '#5e566f', '#dcd9e1', '#fbfafd', '#7a4d08', '#b3303f'];
+const DARK = ['#15111c', '#f3efe8', '#b8adc8', '#2d2933', '#201a2a', '#e4b160', '#ee8790'];
 
 afterEach(() => {
     aparteGlobalConfig.reset();
@@ -69,8 +70,8 @@ describe.each([['light', LIGHT], ['dark', DARK]])('a diagram in a %s chat', (_na
             expect(contrast(rgb(vars['pieSectionTextColor']!), slice), `figure on slice ${i}`).toBeGreaterThanOrEqual(4.5);
             expect(vars[`pie${i}`], `slice ${i} and the next`).not.toBe(vars[`pie${(i % 12) + 1}`]);
         }
-        expect(contrast(rgb(vars['pie1']!), ground)).toBeGreaterThanOrEqual(2);
-        expect([vars['pieStrokeColor'], vars['pieOuterStrokeColor']]).toEqual([colours[0], colours[3]]);
+        for (let i = 1; i <= 12; i++) expect(contrast(rgb(vars[`pie${i}`]!), ground), `slice ${i} on the page`).toBeGreaterThanOrEqual(3);
+        expect([vars['pieStrokeColor'], vars['pieOuterStrokeColor']]).toEqual([colours[0], colours[0]]);
     });
 
     it('writes on a mind map, a timeline and a git graph in an ink made for each colour', async () => {
@@ -79,10 +80,10 @@ describe.each([['light', LIGHT], ['dark', DARK]])('a diagram in a %s chat', (_na
             expect(contrast(rgb(vars[`cScaleLabel${i}`]!), rgb(vars[`cScale${i}`]!)), `branch ${i}`).toBeGreaterThanOrEqual(4.5);
             expect(contrast(rgb(vars[`cScaleLabel${i}`]!), rgb(vars[`cScalePeer${i}`]!)), `event ${i}`).toBeGreaterThanOrEqual(4.5);
             // The branch itself, a thick line on the page.
-            expect(contrast(rgb(vars[`cScale${i}`]!), ground), `line ${i}`).toBeGreaterThanOrEqual(2);
-            // A timeline draws its axis in the label's ink, on the page.
-            expect(contrast(rgb(vars[`cScaleLabel${i}`]!), ground), `axis ${i}`).toBeGreaterThanOrEqual(4.5);
+            expect(contrast(rgb(vars[`cScale${i}`]!), ground), `line ${i}`).toBeGreaterThanOrEqual(3);
         }
+        // A timeline draws its axis in the label's ink, which is the page's own colour here.
+        expect(mermaid.mermaidAPI.getConfig().themeCSS).toContain(`.lineWrapper line { stroke: ${colours[2]}; }`);
         // Mermaid brightens a timeline's events by a fifth: measured at 3.4:1 on a dark page.
         expect(mermaid.mermaidAPI.getConfig().themeCSS).toContain('.eventWrapper { filter: none; }');
         for (let i = 0; i < 8; i++) expect(contrast(rgb(vars[`gitBranchLabel${i}`]!), rgb(vars[`git${i}`]!)), `git ${i}`).toBeGreaterThanOrEqual(4.5);
@@ -93,13 +94,27 @@ describe.each([['light', LIGHT], ['dark', DARK]])('a diagram in a %s chat', (_na
         const words = rgb(vars['taskTextDarkColor']!);
         for (const task of ['taskBkgColor', 'activeTaskBkgColor', 'doneTaskBkgColor', 'critBkgColor']) {
             expect(contrast(words, rgb(vars[task]!)), task).toBeGreaterThanOrEqual(4.5);
+            expect(contrast(rgb(vars[task]!), ground), `${task} on the page`).toBeGreaterThanOrEqual(3);
         }
+        expect(contrast(rgb(vars['taskTextOutsideColor']!), ground), 'a name too long for its bar').toBeGreaterThanOrEqual(4.5);
         expect(contrast(rgb(vars['taskTextClickableColor']!), rgb(vars['taskBkgColor']!)), 'a task with a link').toBeGreaterThanOrEqual(4.5);
         expect(vars['gridColor']).toBe(colours[3]);
         // Its lines take the axis's `currentColor`, black in an image, unless told by a rule.
         expect(mermaid.mermaidAPI.getConfig().themeCSS).toContain(`.grid .tick line { stroke: ${colours[3]}; }`);
-        expect(vars['todayLineColor']).toBe(colours[7]);
-        expect(vars['critBorderColor']).toBe(colours[7]);
+        expect(vars['todayLineColor']).toBe(colours[6]);
+    });
+
+    it('draws a box on the paper, with an edge that is seen', async () => {
+        const vars = await themeOf(colours);
+        expect([vars['mainBkg'], vars['actorBkg']]).toEqual([colours[4], colours[4]]);
+        for (const edge of ['nodeBorder', 'actorBorder']) expect(contrast(rgb(vars[edge]!), rgb(colours[4]!)), edge).toBeGreaterThanOrEqual(3);
+    });
+
+    it('takes the colours the chart plugins give their series', async () => {
+        const vars = await themeOf(colours);
+        // The ones that already read are the same to the letter; the others go towards the ink.
+        const same = seriesPalette(colours[5]!, _name === 'dark').filter((colour, i) => vars[`pie${i + 1}`] === colour);
+        expect(same.length).toBeGreaterThanOrEqual(3);
     });
 });
 
@@ -123,14 +138,15 @@ describe('a caller who sets the colours', () => {
 
     it("leaves a diagram its own `%%{init}%%`", async () => {
         const own = await themeOf(LIGHT, {}, '%%{init: {"themeVariables": {"primaryColor": "#ff0000"}}}%%\npie');
-        expect(own['pie1']).toBe('#efe9dd');
+        expect(own['pie1']).toBe(LIGHT[4]);
     });
 });
 
 describe('a chat whose tokens are see-through', () => {
     it('still tells a finished task and an active one from the page', async () => {
-        const vars = await themeOf(['#0a0a0a', '#fafafa', 'rgba(255, 255, 255, 0.6)', '#333333', '#1a1a1a', '#111111', 'rgba(80, 160, 255, 0.8)', '#f87171']);
-        expect(contrast(rgb(vars['doneTaskBkgColor']!), rgb('#0a0a0a'))).toBeGreaterThan(1.1);
-        expect(contrast(rgb(vars['activeTaskBkgColor']!), rgb('#0a0a0a'))).toBeGreaterThan(1.1);
+        const vars = await themeOf(['#0a0a0a', '#fafafa', 'rgba(255, 255, 255, 0.6)', 'rgba(255, 255, 255, 0.1)', '#111111', 'rgba(80, 160, 255, 0.8)', '#f87171']);
+        expect(contrast(rgb(vars['doneTaskBkgColor']!), rgb('#0a0a0a'))).toBeGreaterThanOrEqual(3);
+        expect(contrast(rgb(vars['activeTaskBkgColor']!), rgb('#0a0a0a'))).toBeGreaterThanOrEqual(3);
+        expect(vars['gridColor'], 'a see-through line keeps its colour').toBe('#232323');
     });
 });

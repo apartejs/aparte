@@ -3,6 +3,7 @@
  * the tokens as the browser resolves them, stood in for where jsdom cannot.
  */
 import { describe, it, expect, afterEach, vi } from 'vitest';
+import { SERIES_HUES, SERIES_HUES_DARK, seriesPalette } from '@aparte/core/drawing';
 import { ECHARTS_SERIES_HUES, echartsPalette, echartsTheme, isDark, readTokens, rgbOf, type EChartsTokens } from './theme.js';
 
 const LIGHT: EChartsTokens = {
@@ -33,19 +34,11 @@ describe('isDark', () => {
 });
 
 describe('echartsPalette', () => {
-    it('puts the primary first, in place of the hue nearest to it, and reads the ring on from there', () => {
-        // aparté's brass sits nearest the yellow: it takes its place, so the two never stand side by side.
-        expect(echartsPalette('#b07d33')).toEqual(['#b07d33', '#e87ba4', '#008300', '#6250d6', '#e34948', '#2a78d6', '#eb6834', '#1baf7a']);
-        // A blue primary takes the blue's place: the validated order, unchanged.
-        expect(echartsPalette('#2a78d6')).toEqual(['#2a78d6', ...ECHARTS_SERIES_HUES.light.slice(1)]);
-    });
-
-    it('steps the hues for a dark ground', () => {
-        expect(echartsPalette('#3987e5', true)).toEqual(['#3987e5', ...ECHARTS_SERIES_HUES.dark.slice(1)]);
-    });
-
-    it('keeps the whole ring behind a primary it cannot read', () => {
-        expect(echartsPalette('oklch(0.7 0.1 80)')).toEqual(['oklch(0.7 0.1 80)', ...ECHARTS_SERIES_HUES.light]);
+    it('is core\'s, in the same order as Chart.js: a series keeps its colour from one to the other', () => {
+        for (const primary of ['#7a4d08', '#e4b160', '#2a78d6', 'oklch(0.7 0.1 80)']) {
+            for (const dark of [false, true]) expect(echartsPalette(primary, dark)).toBe(seriesPalette(primary, dark));
+        }
+        expect(ECHARTS_SERIES_HUES).toEqual({ light: SERIES_HUES, dark: SERIES_HUES_DARK });
     });
 });
 
@@ -57,12 +50,14 @@ describe('echartsTheme', () => {
         expect(theme['color'][0]).toBe('#b07d33');
         expect(theme['textStyle']).toEqual({ color: '#241f2b', fontFamily: 'system-ui, -apple-system, sans-serif' });
         expect(theme['title'].subtextStyle.color).toBe('#6d6479');
-        expect(theme['tooltip']).toEqual({ backgroundColor: '#fffdf8', borderColor: '#e5ddce', textStyle: { color: '#241f2b' } });
+        expect(theme['tooltip']).toMatchObject({ backgroundColor: '#fffdf8', borderColor: '#e5ddce', textStyle: { color: '#241f2b' } });
         expect(theme['valueAxis'].axisLabel.color).toBe('#6d6479');
         expect(theme['valueAxis'].splitLine).toEqual({ show: true, lineStyle: { color: '#e5ddce' } });
         expect(theme['categoryAxis'].splitLine.show).toBe(false);
         expect(theme['legend'].textStyle.color).toBe('#241f2b');
         expect(theme['pie'].itemStyle.borderColor).toBe('#f6f2ea');
+        expect(theme['pie'].label, 'the names of the slices, in the ink of the text, with no outline').toEqual({ color: '#241f2b', textBorderWidth: 0 });
+        expect([theme['animationDuration'], theme['animationEasing']]).toEqual([480, 'quarticOut']);
     });
 
     it('draws a rise in the success colour and a fall in the error one', () => {
@@ -79,7 +74,7 @@ describe('echartsTheme', () => {
     it('reads dark from the ground, unless told', () => {
         const dark = echartsTheme(DARK) as Record<string, any>;
         expect(dark['darkMode']).toBe(true);
-        expect(dark['color'].slice(1)).toEqual(expect.arrayContaining(['#9085e9']));
+        expect(dark['color']).toBe(echartsPalette(DARK.primary, true));
         expect((echartsTheme({ ...DARK, dark: false }) as Record<string, any>)['darkMode']).toBe(false);
     });
 
@@ -133,13 +128,5 @@ describe('readTokens', () => {
         const el = document.createElement('div');
         const tokens = readTokens(el);
         expect(tokens).toEqual({ text: '#1a1a1a', muted: '#666666', border: '#d0d0d0', surface: '#fafafa', background: '#ffffff', primary: '#3b5bdb', success: '#1a7f37', error: '#cf222e' });
-    });
-});
-
-describe('echartsPalette with a grey primary', () => {
-    it('places a hueless primary by plain distance', () => {
-        const palette = echartsPalette('#808080');
-        expect(palette[0]).toBe('#808080');
-        expect(palette).toHaveLength(8);
     });
 });

@@ -193,7 +193,43 @@ function finalOption(option: EChartsOption, width = 0): EChartsOption {
     const out: EChartsOption = { ...option, aria: { enabled: true, label: { enabled: true }, ...decal } };
     const title = fittedTitles(option, width);
     if (title !== undefined) out['title'] = title;
+    layOut(out);
     return prefersReducedMotion() ? motionless(out) : out;
+}
+
+/** The height a title takes, then a legend, each with the air beside it. */
+const TITLE_ROOM = 38, LEGEND_ROOM = 30;
+
+/**
+ * The title, the legend and the chart one under the other, from edge to edge. ECharts puts each at
+ * a place of its own whatever the others do, and keeps an eighth of the width empty on both sides.
+ * Only what the option leaves out is set: a chart it places itself, or a second grid, is its own
+ * layout. `outerBoundsMode` keeps the words of an axis inside that room, off a legend at the foot.
+ */
+function layOut(option: EChartsOption): void {
+    const { title, legend, grid, series } = option;
+    const placed = (o: Record<string, unknown>, ...sides: string[]): boolean => sides.some((side) => o[side] !== undefined);
+    const room = { top: 0, bottom: 0 };
+    if (isObject(title) && title['text'] && title['show'] !== false && !placed(title, 'top', 'bottom', 'y')) {
+        option['title'] = { ...title, top: 0 };
+        room.top = TITLE_ROOM + (title['subtext'] ? 20 : 0);
+    }
+    if (isObject(legend) && legend['show'] !== false && legend['orient'] !== 'vertical') {
+        if (!placed(legend, 'top', 'bottom', 'y')) {
+            option['legend'] = { ...legend, top: room.top };
+            room.top += LEGEND_ROOM;
+        } else if (legend['bottom'] === 0) {
+            room.bottom = LEGEND_ROOM;
+        }
+    }
+    if (option['xAxis'] !== undefined || option['yAxis'] !== undefined) {
+        if (Array.isArray(grid) || (isObject(grid) && placed(grid, 'top', 'bottom', 'left', 'right', 'width', 'height'))) return;
+        // Air for half a figure over the last line, and half a word after the last column.
+        option['grid'] = { outerBoundsMode: 'same', left: 0, right: 12, top: room.top + 8, bottom: room.bottom, ...(isObject(grid) ? grid : {}) };
+        return;
+    }
+    const pie = (one: unknown): unknown => (isObject(one) && one['type'] === 'pie' && !placed(one, 'top', 'bottom', 'center', 'height') ? { ...one, ...room } : one);
+    if (series !== undefined) option['series'] = Array.isArray(series) ? series.map(pie) : pie(series);
 }
 
 /**
