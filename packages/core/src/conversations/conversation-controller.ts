@@ -109,11 +109,12 @@ interface PutAway { readonly queues: Map<string, AparteQueuedMessage[]>; readonl
 /** By chat, which has another controller once it is taken back, and by manager: another account has its own. */
 const putAway = new WeakMap<Element, WeakMap<object, PutAway>>();
 const NO_MANAGER = {};
-const putAwayOf = (chat: Element, manager: object = NO_MANAGER): PutAway => {
-    const all = putAway.get(chat) ?? new WeakMap<object, PutAway>();
+/** `null`: an app that took its manager off the config. */
+const putAwayOf = (chat: Element, manager: object | null | undefined): PutAway => {
+    const all = putAway.get(chat) ?? new WeakMap<object, PutAway>(), whose = manager ?? NO_MANAGER;
     putAway.set(chat, all);
-    const kept = all.get(manager) ?? { queues: new Map(), drafts: new Map() };
-    all.set(manager, kept);
+    const kept = all.get(whose) ?? { queues: new Map(), drafts: new Map() };
+    all.set(whose, kept);
     return kept;
 };
 

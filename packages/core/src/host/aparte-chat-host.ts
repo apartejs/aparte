@@ -408,6 +408,7 @@ export class AparteChatHost {
         }
 
         this._projected = null;
+        this._gave = this.binding.getMessages().length;
         this._letGo = holdChat(this.binding.host);
         this._draw(storeOf(this.binding.viewport) ?? this._store);
         this._teardown.push(() => this._leaveStore());

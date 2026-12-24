@@ -32,3 +32,18 @@ it.each([['at rest', false], ['during a reply', true]] as const)('another manage
     await settle(60);
     expect({ shown: p.shown(), mine: mine.said('a'), theirs: theirs.rows.size }).toEqual({ shown: ['start a', 'and then?', 'Then.'], mine: ['start a', 'and then?', 'Then.'], theirs: 0 });
 });
+
+it('the person signs out, and the app takes its manager off the config: what is asked of the chat next is answered', async () => {
+    const mine = new Disk();
+    mine.rows.set('a', saved('a', 'start a'));
+    const p = await chatPage({ disk: mine });
+    await p.controller.setConversationId('a');
+    await settle();
+    p.config.setConversationManager(null as never);
+    await expect(p.controller.setConversationId(null)).resolves.toBeUndefined();
+    const reply = await p.send('with nobody signed in');
+    reply.say('Hello.');
+    reply.end();
+    await settle(40);
+    expect({ shown: p.shown(), mine: mine.said('a') }).toEqual({ shown: ['with nobody signed in', 'Hello.'], mine: ['start a'] });
+});
