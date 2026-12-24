@@ -51,7 +51,7 @@ const MAX_LANES = 512;
 const MAX_EARLY = 2000;
 
 /** Events written at the next frame: the ones that only grow what is already there. */
-const COALESCED = new Set<AparteStreamRunEvent['type']>(['text-delta', 'thinking-delta', 'sources', 'text-flush', 'turn-start']);
+const COALESCED = new Set<AparteStreamRunEvent['type']>(['text-delta', 'thinking-delta', 'sources', 'text-flush', 'turn-start', 'tool-output']);
 
 /** A call's state that a person or the turn is still waiting on. */
 const isOpen = (status: AparteToolCallSegment['status'] | undefined): boolean =>

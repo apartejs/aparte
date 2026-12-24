@@ -2,6 +2,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import '../aparte-conversation-list.js';
 import type { AparteConversationListItem } from '../aparte-conversation-list.js';
+import { choose, focusName, menuIn, part, questionIn } from '../../../__tests__/role-hooks.js';
 
 type ListEl = HTMLElement & { conversations: AparteConversationListItem[] };
 
@@ -32,7 +33,7 @@ describe('aparte-conversation-list — keyboard reachability (WCAG 2.1.1)', () =
         const el = mount([{ id: 'c1', title: 'Hello' }]);
         expect(el.querySelector('[role="button"]')).toBeNull();
         const select = el.querySelector<HTMLButtonElement>('.aparte-conv-item__select')!;
-        const more = el.querySelector<HTMLButtonElement>('.aparte-conv-item__more')!;
+        const more = part(el, 'trigger');
         expect(select.tagName).toBe('BUTTON');
         expect(more.tagName).toBe('BUTTON');
         expect(more.getAttribute('aria-haspopup')).toBe('menu');
@@ -44,7 +45,7 @@ describe('aparte-conversation-list — keyboard reachability (WCAG 2.1.1)', () =
         const selected: string[] = [];
         el.addEventListener('aparte-conversation-select', (e) => selected.push((e as CustomEvent).detail.id));
 
-        el.querySelector<HTMLElement>('.aparte-conv-item__more')!.click();
+        part(el, 'trigger').click();
         expect(selected, 'opening the menu is not a selection').toEqual([]);
 
         el.querySelector<HTMLElement>('.aparte-conv-item__select')!.click();
@@ -53,22 +54,22 @@ describe('aparte-conversation-list — keyboard reachability (WCAG 2.1.1)', () =
 
     it('Escape closes the menu and returns focus to the ⋯ button', () => {
         const el = mount([{ id: 'c1', title: 'Hello' }]);
-        const more = el.querySelector<HTMLElement>('.aparte-conv-item__more')!;
+        const more = part(el, 'trigger');
         more.click();
-        const menu = el.querySelector<HTMLElement>('[role="menu"]')!;
+        const menu = menuIn(el)!;
         expect(document.activeElement, 'focus moved into the menu').toBe(menu.querySelector('[role="menuitem"]'));
 
         const event = key(document.activeElement!, 'Escape');
 
         expect(event.defaultPrevented).toBe(true);
-        expect(el.querySelector('[role="menu"]')).toBeNull();
+        expect(menuIn(el)).toBeNull();
         expect(more.getAttribute('aria-expanded')).toBe('false');
         expect(document.activeElement).toBe(more);
     });
 
     it('ArrowDown / ArrowUp move through the items and wrap; Home and End jump', () => {
         const el = mount([{ id: 'c1', title: 'Hello' }]);
-        el.querySelector<HTMLElement>('.aparte-conv-item__more')!.click();
+        part(el, 'trigger').click();
         const items = Array.from(el.querySelectorAll<HTMLElement>('[role="menuitem"]'));
         expect(items.length).toBe(4);
 
@@ -85,20 +86,21 @@ describe('aparte-conversation-list — keyboard reachability (WCAG 2.1.1)', () =
 
     it('Tab leaves the menu: it closes and the ⋯ button takes the focus back', () => {
         const el = mount([{ id: 'c1', title: 'Hello' }]);
-        const more = el.querySelector<HTMLElement>('.aparte-conv-item__more')!;
+        const more = part(el, 'trigger');
         more.click();
 
         key(document.activeElement!, 'Tab');
 
-        expect(el.querySelector('[role="menu"]')).toBeNull();
+        expect(menuIn(el)).toBeNull();
         expect(document.activeElement).toBe(more);
     });
 
     it('the delete confirmation lands the focus on Cancel, the safe answer', () => {
         const el = mount([{ id: 'c1', title: 'Hello' }]);
-        el.querySelector<HTMLElement>('.aparte-conv-item__more')!.click();
-        el.querySelector<HTMLElement>('[data-menu-action="delete"]')!.click();
+        part(el, 'trigger').click();
+        choose(menuIn(el)!, 'Delete');
 
-        expect(document.activeElement).toBe(el.querySelector('[data-menu-action="cancel"]'));
+        expect(questionIn(el)!.contains(document.activeElement)).toBe(true);
+        expect(focusName()).toBe('Cancel');
     });
 });

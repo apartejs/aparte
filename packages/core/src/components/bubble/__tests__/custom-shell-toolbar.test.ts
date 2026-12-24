@@ -6,7 +6,7 @@
  * got the roving tab stop (arrow keys between its buttons) and nothing telling a screen
  * reader it is a toolbar, or what it is for. The root already gets `article` the same way.
  */
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, beforeEach } from 'vitest';
 import '../aparte-chat-bubble.js';
 import { aparteGlobalConfig } from '../../../config/index.js';
 
@@ -16,10 +16,13 @@ function mount(): HTMLElement {
     const el = document.createElement('aparte-chat-bubble');
     el.setAttribute('data-role', 'assistant');
     el.setAttribute('message-id', 'm1');
+    el.setAttribute('content', 'Some words');
     document.body.appendChild(el);
     return el;
 }
 
+// A bar with no action is no toolbar.
+beforeEach(() => aparteGlobalConfig.setBubbleActions({ copy: true }));
 afterEach(() => { document.body.innerHTML = ''; aparteGlobalConfig.reset(); });
 
 describe('a custom shell action bar', () => {

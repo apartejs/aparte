@@ -55,6 +55,41 @@ behind. Change a message with `updateMessage()`, and a segment with `updateSegme
 + chat.updateMessage(chat.getMessages().at(-1).id, { metadata: { rating: 'good' } });
 ```
 
+### Deleting a conversation asks in a small window
+
+The question used to take the place of the row's menu. It is a window of its own now, with the focus on
+"Cancel", and a click beside it does not close it. Nothing to change in an app; in a test, look for it
+by its role:
+
+```diff lang="ts"
+- await page.locator('[data-menu-action="confirm-delete"]').click();
++ await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
+```
+
+### Read what a message's button says, not `data-copied`
+
+Two attributes the buttons under a message carried for a moment are gone, `data-copied` and
+`data-submitted`. A copied message says so in the button's name, and a thumb that was given is pressed:
+
+```diff lang="ts"
+- await expect(copy).toHaveAttribute('data-copied', '');
++ await expect(copy).toHaveAccessibleName('Copied!');
+- await expect(thumb).toHaveAttribute('data-submitted', '');
++ await expect(thumb).toHaveAttribute('aria-pressed', 'true');
+```
+
+"Copy" is no longer hidden on a message with nothing to copy: it is not there.
+
+### Anchor to the place an action gives
+
+`onClick` of an action you registered receives a second argument. Use it to place something beside the
+button: when a kit draws the chat, the click may not come from a button of the browser.
+
+```diff lang="ts"
+- onClick: (event) => openPanel((event.currentTarget as HTMLElement).getBoundingClientRect()),
++ onClick: (_event, context) => openPanel(context.rect()),
+```
+
 ### Two chats on a page answer at the same time
 
 One client answers every chat of the page, and each has its own turn. In 1.x a message sent in one

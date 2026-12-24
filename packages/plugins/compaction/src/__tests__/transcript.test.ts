@@ -74,3 +74,8 @@ describe('transcriptForSummary', () => {
             .toBe('[error] The model timed out.');
     });
 });
+
+it('a call cut while it wrote is said as cut, with the end of what it wrote', () => {
+    const line = transcriptForSummary({ id: 'r', role: 'assistant', content: '', timestamp: 1, segments: [{ id: 'tool-c1', type: 'tool_call', status: 'aborted', mayHaveRun: true, toolCall: { id: 'c1', name: 'deploy', input: {} }, result: `${'x'.repeat(900)} uploading 3 of 10` } as never] });
+    expect(line).toMatch(/aborted while it ran, it may have acted.*uploading 3 of 10\)$/);
+});

@@ -64,8 +64,8 @@ test('opened again before its end, it is the same reply, still being written, an
 test('the row’s menu stops it without opening it', async ({ page }) => {
     const { errors, chat } = await leave(page);
     await row(page).hover();
-    await row(page).locator('[data-more-id]').click();
-    await page.locator('[data-menu-action="stop"]').click();
+    await row(page).locator('[data-aparte-part="trigger"]').click();
+    await page.getByRole('menuitem', { name: 'Stop' }).click();
     await expect(row(page)).not.toHaveAttribute('data-status');
     await expect(chat.bubbles()).toHaveCount(0);
     expect(errors, `uncaught page errors:\n${errors.join('\n')}`).toEqual([]);

@@ -13,13 +13,14 @@ const KITS = ['native', 'aparte', 'vanilla', 'mixed'] as const;
 
 test.use({ viewport: { width: 1000, height: 760 } });
 
-async function play(page: Page, engine: string, scenario: Scenario, query: string): Promise<void> {
+async function play(page: Page, engine: string, scenario: Scenario, query: string, ready?: () => void): Promise<void> {
     // A wrong kit fails on a missing element: soon enough for the test to say which.
     page.setDefaultTimeout(5000);
     // Loading is not what is timed: a cold dev server takes longer than any action.
     page.setDefaultNavigationTimeout(30_000);
     await page.goto(`/conformance/${query}`);
     await page.waitForFunction(() => document.documentElement.dataset['conformance'] === 'ready');
+    ready?.();
     const has = await page.evaluate(() => Object.fromEntries(
         (['button', 'actions', 'menu', 'dialog', 'field', 'choice', 'select', 'tabs'] as const)
             .map((role) => [role, window.conformance.has(role)]),
@@ -47,7 +48,7 @@ for (const [fault, { scenario: title }] of Object.entries(FAULTS)) {
     const scenario = scenarios.find((s) => s.title === title);
     if (!scenario) throw new Error(`fault '${fault}' names no scenario: '${title}'`);
     test(`[fault] ${fault} is seen by "${title}"`, async ({ page, browserName }) => {
-        test.fail();
-        await play(page, browserName, scenario, `?kit=vanilla&fault=${fault}`);
+        // Said once the page is there: a fault that does not load proves nothing.
+        await play(page, browserName, scenario, `?kit=vanilla&fault=${fault}`, () => test.fail());
     });
 }

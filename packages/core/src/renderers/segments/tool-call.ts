@@ -153,6 +153,11 @@ function disclosureOf(row: Element): HTMLDetailsElement | null {
     return row.querySelector<HTMLDetailsElement>(':scope > details.aparte-tool-disclosure');
 }
 
+/** A running call may be updated many times a second (what it writes): the row is written only where it changes. */
+const setStatus = (element: Element, status: string): void => {
+    if (element.getAttribute('data-status') !== status) element.setAttribute('data-status', status);
+};
+
 /** The container of an app's detail, when the row holds one (stamped when it is drawn). */
 const appDetailOf = (element: Element): Element | null =>
     element.querySelector(':scope > .aparte-tool-detail[data-details="app"], :scope > .aparte-tool-disclosure > .aparte-tool-detail[data-details="app"]');
@@ -919,7 +924,7 @@ export const toolCallRenderer: AparteSegmentRenderer<AparteToolCallSegment> = {
         const hidden = contextConfig().isToolHidden(segment.toolCall?.name ?? 'tool');
         // A hidden call stays hidden: its placeholder only follows the status.
         if (hidden && isPlaceholder(element)) {
-            element.setAttribute('data-status', status);
+            setStatus(element, status);
             return;
         }
         /*
@@ -996,9 +1001,14 @@ export const toolCallRenderer: AparteSegmentRenderer<AparteToolCallSegment> = {
             return;
         }
 
-        element.setAttribute('data-status', status);
+        setStatus(element, status);
         const badge = element.querySelector('.aparte-tool-state');
-        if (badge) badge.innerHTML = stateBadge(segment);
+        if (badge) {
+            // Read back as the page writes it, or the same badge drawn again would start its spinner over.
+            const now = document.createElement('template');
+            now.innerHTML = stateBadge(segment);  // safe-text: stateBadge() escapes the one word it interpolates
+            if (now.innerHTML !== badge.innerHTML) badge.replaceChildren(now.content);
+        }
         setQuiet(element, segment);
         setName(element, segment, line);
         setTarget(element, segment, line);
