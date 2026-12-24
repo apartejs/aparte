@@ -19,10 +19,9 @@
  */
 :where(:root),
 :host {
-  /* Empty, which is a value: the two above. And the sidebar lets the page and its lamp through. */
+  /* Empty, which is a value: the two above. */
   --aparte-message-content-bg-user: ;
   --aparte-conv-item-bg-active: ;
-  --aparte-sidebar-bg: transparent;
   /* The serif of the machine. It ends as the chat's own typeface does, never with `serif`: that
      word picks SimSun for Chinese and Times New Roman for Arabic and Hebrew. */
   --aparte-title-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'URW Palladio L', P052, Georgia, system-ui, sans-serif;
@@ -41,7 +40,6 @@
 :where([data-aparte-skin]) {
   --aparte-message-content-bg-user: initial;
   --aparte-conv-item-bg-active: initial;
-  --aparte-sidebar-bg: initial;
   --aparte-title-weight: initial;
   --aparte-title-scale: initial;
   --aparte-prose-blockquote-color: initial;
@@ -63,20 +61,26 @@
   --aparte-lamp: color-mix(in srgb, var(--aparte-primary) 21%, transparent);
 }
 
-/* ── Under the lamp ──────────────────────────────────────────────────────────── */
-.aparte-app-shell aparte-chat:not(:where([data-aparte-skin], [data-aparte-skin] *)),
-.aparte-app-shell [data-aparte-chat]:not(:where([data-aparte-skin], [data-aparte-skin] *)) {
-  background: none;
+/* ── Under the lamp ────────────────────────────────────────────────────────────
+   Said through values core reads where it paints, never as a ground of its own: a ground the app gives
+   its chat, its header or its sidebar, by one class or by the variable, is the one drawn. A chat with a
+   theme of its own is not lit by the page's lamp: it keeps the ground its ink was chosen for. */
+:where(.aparte-app-shell :is(aparte-chat, [data-aparte-chat]):not([data-aparte-theme])):not(:where([data-aparte-skin], [data-aparte-skin] *)) {
+  --_ground: none;
 }
 
-.aparte-app-shell > .aparte-app-header:not(:where([data-aparte-skin], [data-aparte-skin] *)) {
-  background: none;
-  border-color: transparent;
+:where(.aparte-app-shell > .aparte-app-header):not(:where([data-aparte-skin], [data-aparte-skin] *)) {
+  --_bar: none;
+  --_bar-line: transparent;
 }
 
-/* Over the page, a drawer has a ground of its own. */
-.aparte-sidebar[data-drawer]:not(:where([data-aparte-skin], [data-aparte-skin] *)) {
-  background: var(--aparte-bg);
+:where(.aparte-app-shell .aparte-sidebar):not(:where([data-aparte-skin], [data-aparte-skin] *)) {
+  --_side: transparent;
+}
+
+/* Over the page, a drawer has a ground. */
+:where(.aparte-sidebar[data-drawer]):not(:where([data-aparte-skin], [data-aparte-skin] *)) {
+  --_side: var(--aparte-bg);
 }
 
 .aparte-sidebar .aparte-sidebar__footer:not(:where([data-aparte-skin], [data-aparte-skin] *)) {
@@ -93,7 +97,7 @@ aparte-chat:not([overlay-composer], [data-empty]) > aparte-composer:not(:where([
   position: absolute;
   inset: auto 0 100%;
   block-size: 24px;
-  background: linear-gradient(transparent, var(--aparte-bg));
+  background: linear-gradient(transparent, var(--aparte-composer-fade, var(--aparte-bg)));
   pointer-events: none;
 }
 

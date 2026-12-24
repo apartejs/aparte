@@ -25,7 +25,7 @@ describe('the composer editor at rest', () => {
     });
 
     it('keeps the control size as its minimum, so a shorter line never makes it shorter than the buttons', () => {
-        const editor = composer.match(/aparte-composer-input \.aparte-ci-editor\s*\{([^}]*)\}/)?.[1] ?? '';
+        const editor = composer.match(/:where\(aparte-composer-input\) \.aparte-ci-editor\s*\{([^}]*)\}/)?.[1] ?? '';
         expect(editor).toMatch(/min-height:\s*var\(--aparte-composer-control-size\)/);
         expect(editor).toMatch(/padding:\s*var\(--aparte-input-padding-y\)\s+var\(--aparte-input-padding-x\)/);
     });

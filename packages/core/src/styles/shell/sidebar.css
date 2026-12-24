@@ -46,7 +46,7 @@ aparte-sidebar,
   min-width: 0;
   height: 100%;
   overflow: hidden;
-  background: var(--aparte-sidebar-bg, var(--aparte-surface-2));
+  background: var(--aparte-sidebar-bg, var(--_side, var(--aparte-surface-2)));
   border-inline-end: var(--aparte-border-width) solid var(--aparte-border);
   color: var(--aparte-text);
   transition: width var(--aparte-duration-slow) var(--aparte-ease);

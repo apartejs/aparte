@@ -120,6 +120,7 @@
   --aparte-conv-item-bg-active: var(--aparte-surface-3);
   /* A reader's message stood on the left, under its name. */
   --aparte-message-user-align: flex-start;
+  --aparte-message-user-direction: row;
   --aparte-message-user-header: flex;
   --aparte-message-user-max-width: 100%;
   /* The measures. */

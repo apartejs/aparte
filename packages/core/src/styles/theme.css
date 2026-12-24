@@ -199,6 +199,7 @@
   /* What a person said: the side it is on, the row of its name and hour while nobody is named, and
      the width it stops at. `flex-start`, `flex` and `100%` put it at the start, under "You". */
   --aparte-message-user-align: flex-end;
+  --aparte-message-user-direction: row-reverse;
   --aparte-message-user-header: none;
   --aparte-message-user-max-width: 85%;
 
@@ -293,7 +294,7 @@
   --aparte-thinking-rail-width: 0px;
 
   /* Elicitation — the panel a tool's question is asked in.
-     These exist because the panel's CSS used to be a \3c style> injected from JS with
+     These exist because the panel's CSS used to be a <style> injected from JS with
      every value hardcoded, so it was the one surface in the library that could not
      be themed and did not appear in the generated CSS reference. */
   --aparte-elic-max-height: 62vh;
@@ -1026,9 +1027,9 @@
   /* Three grounds are NOT here, and have their default where they are drawn: the person's
      bubble (`--aparte-message-content-bg-user`, neutral: the hollow of the palette, so it never
      fights a brand), the open conversation's (`--aparte-conv-item-bg-active`) and the sidebar's
-     (`--aparte-sidebar-bg`). The kit's signature empties them on the root, where it draws
-     parentheses and lets the page through; said again on each chat, they would come back, and a
-     colour an app sets on the root would never arrive. */
+     (`--aparte-sidebar-bg`). The kit's signature empties the first two on the root, where it draws
+     parentheses; said again on each chat, they would come back, and a colour an app sets on the
+     root would never arrive. */
   /* The third surface: the second, pulled 6 % toward the text. One rule, that follows the masters. */
   --aparte-surface-3: color-mix(in srgb, var(--aparte-text) 6%, var(--aparte-surface-2));
   /* Text on the text colour used as a fill (the tooltip, the avatar). The card
