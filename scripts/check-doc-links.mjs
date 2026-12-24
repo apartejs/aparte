@@ -7,11 +7,25 @@
  * into them as broken. The build is also where a rename actually lands.
  *
  * Run after `pnpm --filter @aparte-workspace/docs build` (CI does exactly that).
+ *
+ * A site built for a folder of its domain (`DOCS_BASE=/next/`) is checked with the same folder,
+ * `--base /next/`: the links are the same ones, and nothing on a page may leave the folder. A
+ * link that forgot it works all the same, on the site at the root, so nobody would report it.
  */
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
+import { outsideBase } from '../apps/docs/src/lib/addresses.mjs';
 
 const DIST = 'apps/docs/dist';
+
+const at = process.argv.indexOf('--base');
+const BASE = at === -1 ? '/' : process.argv[at + 1] ?? '';
+if (!/^\/(?:[\w.-]+\/)*$/.test(BASE)) {
+    console.error(`\n[doc-links] --base takes a folder with both its slashes, like /next/ (got ${BASE || 'nothing'}).\n`);
+    process.exit(1);
+}
+/** An address of the built site, as the route it is in `dist`: the folder is only in the links. */
+const fromBase = (href) => (href.startsWith(BASE) ? `/${href.slice(BASE.length)}` : href);
 
 if (!existsSync(DIST)) {
     console.error(`\n[doc-links] ${DIST} not found — build the docs first:\n  pnpm --filter @aparte-workspace/docs build\n`);
@@ -27,6 +41,25 @@ function* walk(dir) {
 }
 
 const pages = [...walk(DIST)];
+
+if (BASE !== '/') {
+    const strays = new Map();
+    for (const file of pages) {
+        for (const address of outsideBase(readFileSync(file, 'utf8'), BASE)) {
+            const seen = strays.get(address) ?? { count: 0, page: relative(DIST, file).split(sep).join('/') };
+            strays.set(address, { ...seen, count: seen.count + 1 });
+        }
+    }
+    if (strays.size) {
+        const list = [...strays].sort((a, b) => b[1].count - a[1].count);
+        console.error(`\n[doc-links] ${strays.size} address(es) leave ${BASE}, ${list.reduce((n, [, s]) => n + s.count, 0)} times:\n`);
+        for (const [address, { count, page }] of list.slice(0, 40)) console.error(`  ${address} — ${count} time(s), first in ${page}`);
+        if (list.length > 40) console.error(`  … and ${list.length - 40} more`);
+        console.error('\nA link meant for the site at the root says so with `data-stable`.\n');
+        process.exit(1);
+    }
+}
+
 /** url path (with trailing slash) -> the set of ids on that page */
 const idsByRoute = new Map();
 
@@ -60,7 +93,7 @@ const redirects = new Set(pages.filter(isRedirectStub).map(routeOf));
 const movedTo = new Map(pages.filter(isRedirectStub).map((file) => [
     routeOf(file),
     (readFileSync(file, 'utf8').match(/<link rel="canonical" href="([^"]+)"/)?.[1] ?? '').replace(/^https?:\/\/[^/]+/, ''),
-]));
+].map(fromBase)));
 
 const broken = [];
 let checked = 0;
@@ -74,8 +107,10 @@ for (const file of pages) {
     // but it does not make the destination REACHABLE: a hundred redirect pages pointing at a
     // page nothing else links to would otherwise hide exactly the orphan the pass below hunts.
     const countsAsInbound = !redirects.has(from);
-    for (const m of html.matchAll(/<a\b[^>]*\shref="([^"]+)"/g)) {
-        const href = m[1];
+    for (const m of html.matchAll(/<a\b[^>]*\shref="([^"]+)"[^>]*>/g)) {
+        // A link to the site at the root, from a build that is not it: no page here to check.
+        if (BASE !== '/' && /\sdata-stable[\s=>]/.test(m[0])) continue;
+        const href = fromBase(m[1]);
         // External, in-page-only, and non-navigational hrefs are out of scope.
         if (/^(?:[a-z]+:|\/\/)/i.test(href)) continue;
         if (href.startsWith('#')) {
