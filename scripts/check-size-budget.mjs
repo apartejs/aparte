@@ -72,10 +72,11 @@ export function packageWeight(dist) {
 
 /** An app that draws a model's reply as Markdown with the one package the guide installs. */
 const CHAT = `import { aparteGlobalConfig, AparteClient, AparteDirectTransport } from '@aparte/core';
-import { createOpenAICompatProvider, presets } from '@aparte/provider-openai-compat';
+import { createOpenAICompatProvider } from '@aparte/provider-openai-compat';
+import { OPENAI } from '@aparte/provider-openai-compat/presets';
 import { setupStreamingMarkdownProvider } from '@aparte/plugin-streaming-markdown';
 setupStreamingMarkdownProvider();
-aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider(presets.OPENAI));
+aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider(OPENAI));
 aparteGlobalConfig.setTransport(new AparteDirectTransport({ byok: true }));
 new AparteClient().start();
 document.body.innerHTML = '<aparte-chat></aparte-chat>';`;
@@ -163,7 +164,7 @@ async function explain(name) {
         process.exit(1);
     }
     const { first, later, modules } = await measure(name);
-    console.log(`[size-budget] ${name}: ${kb(first)} gzip to draw, ${kb(later)} later. Its first load, in minified bytes:`);
+    console.log(`[size-budget] ${name}: ${kb(first)} gzip to draw (${first} bytes), ${kb(later)} later (${later} bytes). Its first load, in minified bytes:`);
     for (const { file, bytes } of modules) console.log(`${String(bytes).padStart(8)}  ${file}`);
 }
 

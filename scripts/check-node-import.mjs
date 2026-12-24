@@ -401,6 +401,27 @@ check('@aparte/engine imports and exposes the headless loop', async () => {
     assert.equal(typeof engine.runStreamAgent, 'function');
 });
 
+/**
+ * One endpoint, not nine: the presets are data, and an app that talks to OpenAI has no use for the
+ * icon and the address of the eight others. Measured on the built package with esbuild, which keeps
+ * every property of an object it is handed: that is what the entry of its own is for.
+ */
+check('one preset brings no other', async () => {
+    const app = (lines) => bundlePublished(`${lines}\nconsole.log(createOpenAICompatProvider(preset));`, { minify: true, platform: 'browser' })
+        .then(({ outputFiles }) => outputFiles[0].text);
+    const one = await app("import { createOpenAICompatProvider } from '@aparte/provider-openai-compat'; import { OPENAI as preset } from '@aparte/provider-openai-compat/presets';");
+    assert.ok(one.includes('api.openai.com'), 'the preset that was asked for is there');
+    for (const other of ['perplexity.ai', 'bigmodel.cn', 'openrouter.ai', 'mistral.ai', 'lmstudio', 'llama.cpp']) {
+        assert.ok(!one.includes(`${other}/`) && !one.includes(`name:"${other}"`), `${other} came with it`);
+    }
+});
+
+check('the presets of the entry are the ones of the package, name for name', async () => {
+    const [{ presets }, entry] = await Promise.all([import('@aparte/provider-openai-compat'), import('@aparte/provider-openai-compat/presets')]);
+    assert.deepEqual(Object.keys(entry).sort(), Object.keys(presets).sort());
+    for (const [name, preset] of Object.entries(entry)) assert.equal(presets[name], preset, name);
+});
+
 check('@aparte/provider-openai-compat is usable from Node', async () => {
     // The whole point of the friction that started this: reusing the library's
     // provider from an Electron main process instead of re-writing an adapter.
@@ -493,6 +514,7 @@ const SATELLITES = [
     ['@aparte/plugin-model-selector', 'packages/plugins/model-selector'],
     ['@aparte/plugin-marked', 'packages/plugins/marked'],
     ['@aparte/plugin-marked/streaming', 'packages/plugins/marked'],
+    ['@aparte/provider-openai-compat/presets', 'packages/providers/ai/openai-compat'],
     ['@aparte/plugin-shiki', 'packages/plugins/shiki'],
     ['@aparte/plugin-katex', 'packages/plugins/katex'],
     ['@aparte/plugin-katex/core', 'packages/plugins/katex'],

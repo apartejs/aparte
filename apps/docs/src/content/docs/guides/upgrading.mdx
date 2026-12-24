@@ -201,6 +201,21 @@ modules in an import map adds the line.
 `dist/index.js` imports the others by relative paths: a page that copies files out of the package
 copies all of `dist/`, not the four files 1.x had. `dist/index.css` has not moved.
 
+### Name the presets you list in your own order
+
+`presets`, from `@aparte/provider-openai-compat`, holds the same nine endpoints under the same names,
+now in alphabetical order. An app that builds a menu from `Object.entries(presets)` sorts it itself.
+One that names a single preset can import it alone and leave the others out of its bundle:
+
+```diff lang="ts"
+- import { createOpenAICompatProvider, presets } from '@aparte/provider-openai-compat';
++ import { createOpenAICompatProvider } from '@aparte/provider-openai-compat';
++ import { OPENAI } from '@aparte/provider-openai-compat/presets';
+
+- aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider(presets.OPENAI));
++ aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider(OPENAI));
+```
+
 ### Test an unanswered question by its name
 
 ```diff lang="ts"

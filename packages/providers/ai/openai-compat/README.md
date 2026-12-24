@@ -12,13 +12,18 @@ npm install @aparte/provider-openai-compat @aparte/core
 `@aparte/core` is the only **peer dependency**; this adapter itself has none.
 
 ```ts
-import { createOpenAICompatProvider, presets } from '@aparte/provider-openai-compat';
+import { createOpenAICompatProvider } from '@aparte/provider-openai-compat';
+import { OPENROUTER } from '@aparte/provider-openai-compat/presets';
 import { aparteGlobalConfig } from '@aparte/core';
 
-aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider(presets.OPENROUTER));
+aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider(OPENROUTER));
 // …or any compat endpoint, no preset needed:
 aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider({ id: 'groq', baseURL: 'https://api.groq.com/openai/v1' }));
 ```
+
+`/presets` exports each preset on its own (`OPENAI`, `MISTRAL`, `ZAI`, `OPENROUTER`, `PERPLEXITY`,
+`LMSTUDIO`, `OLLAMA`, `LLAMACPP`, `VLLM`), so an app downloads the one it names. The package also
+exports them together as `presets`, for an app that picks one by its name.
 
 `@aparte/core` is a **peer dependency**. For vendors outside the OpenAI-compat family
 (Anthropic, Gemini, …) use [`@aparte/provider-ai-sdk`](../ai-sdk) instead.
