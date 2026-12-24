@@ -42,6 +42,7 @@
       "plugin": "@nx/vite/plugin",
       "exclude": [
         "e2e/ssr/**",
+        "apps/examples/kit-shadcn*/**",
         "vitest.config.ts"
       ],
       "options": {
