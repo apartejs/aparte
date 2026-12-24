@@ -1,14 +1,13 @@
 <script lang="ts">
   /**
-   * The chat site, in Svelte 5: the same page as the vanilla, React and Svelte 4
-   * examples — the sidebar with the conversation list, the header, the chat, the
-   * settings dialog — over the library's own conversation chain.
+   * The chat site, in Svelte: the same page as the vanilla and React examples — the
+   * sidebar with the conversation list, the header, the chat, the settings dialog — over
+   * the library's own conversation chain.
    *
    * Svelte 5 throughout: `$props`/`$state`/`$effect`, `onclick` instead of `on:click` on
-   * native elements, and the chat from `@aparte/svelte/runes` — snippets for its empty
-   * state and its toolbar, `bind:this` for the two calls this page makes. No store and no
-   * wiring: the conversation controller inside the chat does the rest. Its Svelte 4 twin
-   * keeps the Svelte-4-syntax component from the package root.
+   * native elements, snippets for the chat's empty state and its toolbar, `bind:this` for the
+   * two calls this page makes. No store and no wiring: the conversation controller inside the
+   * chat does the rest.
    *
    * The sidebar, the list and the header are core's elements and recipes, used as
    * they are; the chat is `<AparteChat>`, whose host runs the conversation controller
@@ -18,7 +17,7 @@
    * shared helpers.
    */
   import { onMount } from 'svelte';
-  import { AparteChat, AparteUi, type AparteChatImperativeApi } from '@aparte/svelte/runes';
+  import { AparteChat, AparteUi, type AparteChatImperativeApi } from '@aparte/svelte';
   import type { AparteConversationListItem, AparteLinkClickEventDetail } from '@aparte/core';
   import { mountModelSelector } from '../../_shared/site-setup';
   import { routeLink } from '../../_shared/links';

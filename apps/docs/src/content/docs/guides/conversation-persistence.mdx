@@ -139,11 +139,8 @@ the helper does not mirror (`setTitleProvider`, `ensureFull`). Read it as `cm.ma
 | --- | --- |
 | React | `useConversationManager()`, a hook |
 | Vue | `useConversationManager()`, a composable |
-| Svelte 5 | `createConversations()` from `@aparte/svelte/runes`, reactive state |
+| Svelte | `createConversations()` from `@aparte/svelte`, reactive state |
 | Angular | `ConversationManagerService`, provided in root |
-
-On Svelte 4, `createConversationManager()` from `@aparte/svelte` gives the same as stores; it is
-deprecated on Svelte 5, where `createConversations()` from `@aparte/svelte/runes` replaces it.
 
 ## Open a conversation
 
@@ -197,9 +194,6 @@ const [conversationId, setConversationId] = useState<string | null>(null);
 ```svelte
 <AparteChat {conversationId} onconversationCreated={(id) => (conversationId = id)} />
 ```
-
-From `@aparte/svelte/runes`. The Svelte 4 component takes the same prop, or the event:
-`on:conversationCreated={(e) => (conversationId = e.detail)}`.
 
 </TabItem>
 <TabItem label="Angular">
@@ -329,7 +323,7 @@ const cm = useConversationManager();   // after cm.init(adapter)
 
 ```svelte
 <script lang="ts">
-  import { createConversations } from '@aparte/svelte/runes';
+  import { createConversations } from '@aparte/svelte';
 
   const cm = createConversations();   // after cm.init(adapter)
 </script>
@@ -339,8 +333,6 @@ const cm = useConversationManager();   // after cm.init(adapter)
   onaparte-conversation-delete={(e) => cm.manager?.delete(e.detail.id)}
 ></aparte-conversation-list>
 ```
-
-On Svelte 4, write the same events as `on:aparte-conversation-rename={…}`.
 
 </TabItem>
 <TabItem label="Angular">

@@ -156,9 +156,6 @@ document.querySelector('aparte-chat')?.addEventListener('aparte-message-error', 
 <AparteChat onmessageError={({ error }) => console.error(error.code, error.message, error.httpStatus)} />
 ```
 
-From `@aparte/svelte/runes`. The Svelte 4 component sends it as an event, with the payload under
-`detail`: `on:messageError={(e) => console.error(e.detail.error.code)}`.
-
 </TabItem>
 <TabItem label="Angular">
 

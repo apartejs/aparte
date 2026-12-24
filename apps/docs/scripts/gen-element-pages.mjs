@@ -384,7 +384,7 @@ function frameworkTabs(decl, { bare = false, plugin = null } = {}) {
     ? `Declared through Vue's \`GlobalComponents\`${plugin ? ' by the import above' : ''}, so \`vue-tsc\` checks the tag in any template.`
     : `${noBinding('Vue')}: a template accepts the tag, and \`vue-tsc\` does not check its attributes.`;
   const svelteTyping = !plugin || plugin.svelte
-    ? `Declared through \`SvelteHTMLElements\`${plugin ? ' by the import above' : ''}, so \`svelte-check\` covers the attributes and the \`on:\` handlers.`
+    ? `Declared through \`SvelteHTMLElements\`${plugin ? ' by the import above' : ''}, so \`svelte-check\` covers the attributes and the events.`
     : `${noBinding('Svelte')}: a template accepts the tag, and \`svelte-check\` does not check its attributes.`;
 
   // A core element has a component: its tab shows that, because the raw tag leaves a property
@@ -412,7 +412,7 @@ function frameworkTabs(decl, { bare = false, plugin = null } = {}) {
 
   md += `<TabItem label="Vue">\n\n${subpath('vue')}\`\`\`vue\n<template>\n  ${openTag(ev ? `${plain}\n    @${ev.name}="${detail ? '(e) => use(e.detail)' : '() => onIt()'}"\n  ` : plain)}\n</template>\n\`\`\`\n\n${vueTyping}${bool ? ` A presence attribute takes \`''\` to set, or none at all (\`${attr.name}\`), and \`null\` to remove, never \`false\`.` : ''}\n\n</TabItem>\n`;
 
-  md += `<TabItem label="Svelte">\n\n${subpath('svelte')}\`\`\`svelte\n${openTag(ev ? `${plain}\n  on:${ev.name}={${detail ? '(e) => use(e.detail)' : '() => onIt()'}}\n` : plain)}\n\`\`\`\n\n${svelteTyping}${bool ? ` A presence attribute takes \`''\`, never \`false\`.` : ''}\n\n</TabItem>\n`;
+  md += `<TabItem label="Svelte">\n\n${subpath('svelte')}\`\`\`svelte\n${openTag(ev ? `${plain}\n  on${ev.name}={${detail ? '(e) => use(e.detail)' : '() => onIt()'}}\n` : plain)}\n\`\`\`\n\n${svelteTyping}${bool ? ` A presence attribute takes \`''\`, never \`false\`.` : ''}\n\n</TabItem>\n`;
 
   const ngSymbol = plugin ? plugin.angular : ANGULAR.get(tag);
   const ngKind = ngSymbol?.endsWith('Component') ? 'component' : 'directive';
@@ -462,8 +462,8 @@ function specTabs(decl, plugin, { attr, bool, ev, detail, openTag, plain }) {
     + `\`createAparteElement\` makes a component of the plugin's spec, once, at module level: the tag's attributes as props by their HTML names, its properties as props, each event an \`onXxx\` callback called with \`(detail, event)\` ${how}.\n\n</TabItem>\n`;
   md += `<TabItem label="Vue">\n\n\`\`\`ts\nimport type { AparteVueElement } from '@aparte/vue';\nimport type { ${name} } from '${from}';\n\ndeclare module 'vue' {\n  interface GlobalComponents { '${tag}': AparteVueElement<typeof ${name}> }\n}\n\`\`\`\n\n\`\`\`vue\n<template>\n  ${openTag(ev ? `${plain}\n    @${ev.name}="${detail ? '(e) => use(e.detail)' : '() => onIt()'}"\n  ` : plain)}\n</template>\n\`\`\`\n\n`
     + `Declared through Vue's \`GlobalComponents\` from the plugin's spec, so \`vue-tsc\` checks the tag, its properties and its events ${how}.\n\n</TabItem>\n`;
-  md += `<TabItem label="Svelte">\n\n\`\`\`ts\nimport type { AparteSvelteElement } from '@aparte/svelte';\nimport type { ${name} } from '${from}';\n\ndeclare module 'svelte/elements' {\n  interface SvelteHTMLElements { '${tag}': AparteSvelteElement<typeof ${name}> }\n}\n\`\`\`\n\n\`\`\`svelte\n${openTag(ev ? `${plain}\n  on:${ev.name}={${detail ? '(e) => use(e.detail)' : '() => onIt()'}}\n` : plain)}\n\`\`\`\n\n`
-    + `Declared through \`SvelteHTMLElements\` from the plugin's spec, so \`svelte-check\` covers the attributes, the properties and the \`on:\` handlers ${how}.\n\n</TabItem>\n`;
+  md += `<TabItem label="Svelte">\n\n\`\`\`ts\nimport type { AparteSvelteElement } from '@aparte/svelte';\nimport type { ${name} } from '${from}';\n\ndeclare module 'svelte/elements' {\n  interface SvelteHTMLElements { '${tag}': AparteSvelteElement<typeof ${name}> }\n}\n\`\`\`\n\n\`\`\`svelte\n${openTag(ev ? `${plain}\n  on${ev.name}={${detail ? '(e) => use(e.detail)' : '() => onIt()'}}\n` : plain)}\n\`\`\`\n\n`
+    + `Declared through \`SvelteHTMLElements\` from the plugin's spec, so \`svelte-check\` covers the attributes, the properties and the events ${how}.\n\n</TabItem>\n`;
   md += `<TabItem label="Angular">\n\n\`\`\`html\n<${tag}${attr ? ` ${bool ? `[attr.${attr.name}]="on ? '' : null"` : `${attr.name}="…"`}` : ''}${ev ? `\n  (${ev.name})="${detail ? 'use($event.detail)' : 'onIt()'}"` : ''}></${tag}>\n\`\`\`\n\n`
     + `The plugin's element takes \`CUSTOM_ELEMENTS_SCHEMA\` on the component that hosts it, as any custom element does: \`[x]="v"\` sets a property, \`(event)\` listens for the DOM event ${how}.\n\n</TabItem>\n`;
   md += `</Tabs>\n\nInstallation and the framework-specific traps: [React](/frameworks/react/) · [Vue](/frameworks/vue/) · [Svelte](/frameworks/svelte/) · [Angular](/frameworks/angular/).\n`;

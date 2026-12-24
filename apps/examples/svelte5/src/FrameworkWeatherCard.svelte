@@ -1,7 +1,7 @@
 <script lang="ts">
   /** `?framework-card`: the `get_weather` call drawn by a Svelte component (see `_shared/framework-card.ts`). */
   import { setContext } from 'svelte';
-  import { AparteToolUI } from '@aparte/svelte/runes';
+  import { AparteToolUI } from '@aparte/svelte';
   import { SITE_NAME } from '../../_shared/framework-card';
   import WeatherCard from './WeatherCard.svelte';
 

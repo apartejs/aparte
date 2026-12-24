@@ -76,7 +76,6 @@ import {
     IMPLEMENTATIONS,
     SOURCES,
     callbackRow,
-    readChatCallbacks,
     readWrapperCallbacks,
     readWrapperDataProps,
     readWrapperSlots,
@@ -209,9 +208,8 @@ const NOT_FROZEN = new Map([
  * says — but `@aparte/plugin-cards` puts every card behind its own entry (`/weather`,
  * `/stock`…) and its main entry holds only the kit: freezing that alone would lock the small
  * helpers and leave `setupWeatherCard` free to be renamed without a notice. The stability
- * page names this exception. `@aparte/svelte` is the second: its Svelte 5 components live at
- * `/runes`, a door of their own, and the main entry says nothing about them. The other three
- * wrappers are there for `/kit`, whose names an app writes in a file of its own.
+ * page names this exception. The four wrappers are there for `/kit`, whose names an app writes in a
+ * file of its own; `@aparte/svelte/runes`, the name of the main entry in 1.x, is frozen with it.
  */
 const SUBPATH_API = new Set(['@aparte/plugin-cards', '@aparte/svelte', '@aparte/react', '@aparte/vue', '@aparte/angular']);
 
@@ -419,10 +417,8 @@ function readTokens() {
 // ── wrappers ────────────────────────────────────────────────────────────────
 //
 // What a consumer of a framework wrapper writes: the slots, data props, host callbacks and
-// chat events of the five chat components, the imperative methods every one of them hands
-// out, and the inputs and outputs of the generated Angular element directives. (The Svelte 5
-// entry's exports are frozen with the rest of the exports: `@aparte/svelte` is in
-// `SUBPATH_API`.)
+// chat events of the four chat components, the imperative methods every one of them hands
+// out, and the inputs and outputs of the generated Angular element directives.
 //
 // Each component's lists are read the way the parity guard reads it (`wrapper-surface.mjs`),
 // so a wrapper that LOSES a name loses it from its own list alone: a slot is frozen for Vue
@@ -431,8 +427,8 @@ function readTokens() {
 // and `check-wrapper-slots` holds each component to forwarding all of them.
 //
 // Spelled as a consumer writes them, so a changeset that deprecates one names what the reader
-// of the release notes would search for: `onLinkClick`, `@link-click`, `on:linkClick`,
-// `onlinkClick`, `(linkClick)`.
+// of the release notes would search for: `onLinkClick`, `@link-click`, `onlinkClick`,
+// `(linkClick)`.
 const IMPERATIVE_API = 'packages/core/src/types/imperative-api.ts';
 const ANGULAR_DIRECTIVES = 'packages/wrappers/angular/src/generated/element.directives.ts';
 const CHAT_EVENT_FLOOR = 20;
@@ -479,12 +475,9 @@ function readWrappers() {
 
     // The chat's events, as the generator names them. Needs core built: the manifest.
     let chatRows = [];
-    // Svelte 4 also takes some of them as callback props (`export let onmessageSent`), beside `on:`.
-    let svelteCallbackProps = [];
     if (existsSync(at(CORE_CEM))) {
         const events = readChatEvents(readChatTree()).map((ev) => ({ ...ev, binding: bindingName(CHAT_TAG, ev.name, bindingConfig) }));
         chatRows = events.map((ev) => callbackRow({ name: ev.binding, payload: '', summary: '' }));
-        svelteCallbackProps = readChatCallbacks(events).map((r) => r.svelteRunes);
     } else {
         broken.push(`no manifest at ${CORE_CEM}, so the chat's events cannot be read — \`pnpm build\` generates it.`);
     }
@@ -501,10 +494,7 @@ function readWrappers() {
                 key === 'vue' && p.react === 'className' ? 'class' : resolveName(p, key)
             )))),
             hostCallbacks: sorted(new Set(hostCallbacks.filter((c) => CALLBACK_PROOFS[key].proves(src, c)).map((c) => CALLBACK_PROOFS[key].usage(c)))),
-            chatEvents: sorted(new Set([
-                ...chatRows.map((row) => CALLBACK_PROOFS[key].usage(row)),
-                ...(key === 'svelte' ? svelteCallbackProps : []),
-            ])),
+            chatEvents: sorted(new Set(chatRows.map((row) => CALLBACK_PROOFS[key].usage(row)))),
         };
     }
     return { components, imperativeApi: readImperativeApi(), angularDirectives: readAngularDirectives() };
@@ -622,7 +612,7 @@ for (const pkg of snapPkgs.filter((p) => surface.exports[p])) {
 diff('locale key', snapshot.locale, surface.locale);
 diff('token', snapshot.tokens, surface.tokens);
 
-// wrappers: the five chat components list by list, the imperative methods, and each Angular
+// wrappers: the four chat components list by list, the imperative methods, and each Angular
 // directive's inputs and outputs. A component or a directive that is gone is its own removal.
 const LISTS = [['slots', 'slot'], ['dataProps', 'data prop'], ['hostCallbacks', 'host callback'], ['chatEvents', 'chat event']];
 const snapComponents = snapshot.wrappers?.components ?? {};

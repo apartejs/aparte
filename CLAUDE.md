@@ -37,7 +37,7 @@
 apartejs/
 ├── apps/
 │   ├── docs/                 Starlight (Astro) — EN-first, docs + live showcase
-│   └── examples/             react · vue · svelte4 · svelte5 · angular · angular22 · vanilla (+ vanilla-dist)
+│   └── examples/             react · vue · svelte5 · angular · angular22 · vanilla (+ vanilla-dist)
 │                             + agents-sdk (an Agents SDK agent over AG-UI, the article's demo)
 ├── e2e/                      Playwright browser smoke tests — drives the examples
 ├── packages/

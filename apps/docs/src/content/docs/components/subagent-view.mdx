@@ -109,7 +109,7 @@ const shown = ref<{ messageId: string; agentId: string }>();
 
 ```svelte
 <script lang="ts">
-  import { AparteChat } from '@aparte/svelte/runes';
+  import { AparteChat } from '@aparte/svelte';
   import { setupSubagents } from '@aparte/plugin-subagents';
 
   setupSubagents();
@@ -124,9 +124,6 @@ const shown = ref<{ messageId: string; agentId: string }>();
   {/if}
 </aparte-split>
 ```
-
-On Svelte 4, `bind:this` the chat and listen on `chat.getElement()` in `onMount`
-([Svelte](/frameworks/svelte/#control-it-from-code)).
 
 </TabItem>
 <TabItem label="Angular">
@@ -297,7 +294,7 @@ const agents = reactive(new Map<string, { name?: string; status: AparteSubagentS
 ```svelte
 <script lang="ts">
   import { SvelteMap } from 'svelte/reactivity';
-  import { AparteChat } from '@aparte/svelte/runes';
+  import { AparteChat } from '@aparte/svelte';
   import type { AparteSubagentStatus } from '@aparte/plugin-subagents';
 
   const agents = new SvelteMap<string, { name?: string; status: AparteSubagentStatus }>();
@@ -311,8 +308,6 @@ const agents = reactive(new Map<string, { name?: string; status: AparteSubagentS
   }}
 />
 ```
-
-On Svelte 4, `bind:this` the chat and listen on `chat.getElement()` in `onMount`.
 
 </TabItem>
 <TabItem label="Angular">
@@ -423,7 +418,7 @@ function logSubagents() {
 
 ```svelte
 <script lang="ts">
-  import { AparteChat } from '@aparte/svelte/runes';
+  import { AparteChat } from '@aparte/svelte';
   import type { AparteMessage } from '@aparte/core';
   import { subagentOf, subagentStatus } from '@aparte/plugin-subagents';
 

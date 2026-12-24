@@ -1,6 +1,6 @@
 ---
 title: Add an AI chat to a Svelte app
-description: Install @aparte/svelte, render <AparteChat> from @aparte/svelte/runes and stream a model with createAparteClient, then bind its messages, fill its snippets and draw tool calls with your own components — on Svelte 5, SvelteKit included, with the Svelte 4 component beside it.
+description: Install @aparte/svelte, render <AparteChat> and stream a model with createAparteClient, then bind its messages, fill its snippets and draw tool calls with your own components — on Svelte 5, SvelteKit included.
 head:
   - tag: title
     content: Svelte AI chat component — @aparte/svelte | aparté
@@ -13,7 +13,7 @@ import Cards from '../../../components/content/Cards.astro';
 import { WRAPPER_PEERS } from '../../../data/wrapper-peers';
 import { TESTED_FRAMEWORKS as T } from '../../../data/tested-frameworks';
 
-Tested in CI with Svelte {T.svelte[0]} and {T.svelte[1]}: in the two examples a browser drives, and in a SvelteKit {T.sveltekit} page rendered on the server and hydrated.
+Tested in CI with Svelte {T.svelte}: in the example a browser drives, and in a SvelteKit {T.sveltekit} page rendered on the server and hydrated.
 
 ## Install
 
@@ -23,10 +23,11 @@ npm install @aparte/provider-scenario   # a scripted model, to stream with no ke
 ```
 
 `@aparte/core` and `svelte` are peer dependencies: Svelte <code>{WRAPPER_PEERS.svelte}</code>. The
-package ships its `.svelte` sources, which your build compiles. On Svelte 5, import from
-`@aparte/svelte/runes` — props, snippets, `bind:messages` and callback props, written in runes
-(Svelte <code>{WRAPPER_PEERS.svelteRunes}</code>). The package root keeps the component written in Svelte 4's syntax, which
-runs on both majors ([Svelte 4](#svelte-4)).
+package ships its `.svelte` sources, written in runes, which your build compiles.
+
+An app that imports `@aparte/svelte/runes`, the name this entry had beside a Svelte 4 component in
+1.x, can keep it: both names are the same components. Coming from the Svelte 4 one?
+[Upgrading](/guides/upgrading/#svelte-5-and-one-set-of-components) shows what to write instead.
 
 ## Render the chat
 
@@ -40,7 +41,7 @@ runs on both majors ([Svelte 4](#svelte-4)).
 </script>
 
 <script lang="ts">
-  import { AparteChat, createAparteClient } from '@aparte/svelte/runes';
+  import { AparteChat, createAparteClient } from '@aparte/svelte';
   import '@aparte/core/styles.css';
 
   createAparteClient();
@@ -59,7 +60,7 @@ runs once, however many times the component mounts.
 
 ```svelte
 <script lang="ts">
-  import { AparteChat, createAparteClient, type AparteMessage } from '@aparte/svelte/runes';
+  import { AparteChat, createAparteClient, type AparteMessage } from '@aparte/svelte';
 
   let messages = $state<AparteMessage[]>([]);
   createAparteClient();
@@ -116,7 +117,7 @@ gives a `dispatch('messageSent')`: `on`, then the event.
 
 ```svelte
 <script lang="ts">
-  import { AparteToolUI } from '@aparte/svelte/runes';
+  import { AparteToolUI } from '@aparte/svelte';
   import WeatherCard from './WeatherCard.svelte';
 </script>
 
@@ -152,7 +153,7 @@ page, each answered by its own client, give each an `id` and its client `scopeTo
 
 ```svelte
 <script lang="ts">
-  import { AparteChat, type AparteChatImperativeApi } from '@aparte/svelte/runes';
+  import { AparteChat, type AparteChatImperativeApi } from '@aparte/svelte';
 
   let chat = $state<AparteChatImperativeApi>();
 </script>
@@ -169,9 +170,8 @@ lists, creates, archives and pins saved conversations as reactive state once you
 `conversationId` ([Save conversations](/guides/conversation-persistence/)).
 
 `getElement()` is the chat's root element and `getComposer()` its `<aparte-composer>`. An event the
-chat has no callback for — a plugin's, such as `aparte-subagent-open` — is Svelte 5's event
-attribute on `<AparteChat>`, `onaparte-subagent-open={(event) => …}`, set on that root. In the
-Svelte 4 component, `bind:this` the chat and call `getElement()?.addEventListener(…)` in `onMount`.
+chat has no callback for — a plugin's, such as `aparte-subagent-open` — is Svelte's event
+attribute on `<AparteChat>`, `onaparte-subagent-open={(event) => …}`, set on that root.
 
 ## Any element, typed
 
@@ -209,33 +209,7 @@ Node, so alias
 ([Testing your components](/frameworks/elements/#testing-your-components)).
 
 A whole chat site in Svelte — the conversation sidebar, the header, settings, tools and the
-scripted model — is [the Svelte 5 example](https://github.com/apartejs/aparte/tree/main/apps/examples/svelte5),
-and [the Svelte 4 one](https://github.com/apartejs/aparte/tree/main/apps/examples/svelte4).
-
-## Svelte 4
-
-The package root, `@aparte/svelte`, keeps the component written in Svelte 4's syntax: slots
-(`<p slot="empty-state">`, `<svelte:fragment slot="bubble" let:message>`), each callback as a prop
-and as a component event (`on:messagesChange`, the payload under `event.detail`), and store helpers
-— `createAparteChat()` for the messages, `createConversationManager()` for saved conversations. It
-runs on Svelte 4 and on Svelte 5, and its surface is the same as the runes component's, checked on
-every build.
-
-```svelte
-<script lang="ts">
-  import { AparteChat, createAparteClient } from '@aparte/svelte';
-
-  createAparteClient();
-</script>
-
-<AparteChat centerWhenEmpty>
-  <p slot="empty-state">Ask me anything…</p>
-</AparteChat>
-```
-
-The package root stays this component, with `createAparteChat()` and `createConversationManager()`
-for it. The runes version of everything here lives in `@aparte/svelte/runes`: on Svelte 5, start
-there.
+scripted model — is [the Svelte example](https://github.com/apartejs/aparte/tree/main/apps/examples/svelte5).
 
 ## Next
 

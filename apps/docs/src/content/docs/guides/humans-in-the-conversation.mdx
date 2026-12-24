@@ -159,7 +159,7 @@ function onMessageSent(detail: AparteSendEventDetail) {
 
 ```svelte
 <script lang="ts">
-  import { AparteChat, type AparteChatImperativeApi } from '@aparte/svelte/runes';
+  import { AparteChat, type AparteChatImperativeApi } from '@aparte/svelte';
   import { aparteGlobalConfig, uuid } from '@aparte/core';
   import type { AparteAuthor, AparteSendEventDetail } from '@aparte/core';
 
@@ -191,9 +191,6 @@ function onMessageSent(detail: AparteSendEventDetail) {
 
 <AparteChat bind:this={chat} onmessageSent={onMessageSent} />
 ```
-
-On Svelte 4, the component from `@aparte/svelte` binds the same way, and the event is
-`on:messageSent`.
 
 </TabItem>
 <TabItem label="Angular">
@@ -392,7 +389,7 @@ function onLoaded({ conversationId }: AparteConversationLoadedDetail) {
 
 ```svelte
 <script lang="ts">
-  import { AparteChat } from '@aparte/svelte/runes';
+  import { AparteChat } from '@aparte/svelte';
   import { aparteGlobalConfig } from '@aparte/core';
   import type { AparteConversationLoadedDetail } from '@aparte/core';
 

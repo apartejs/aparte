@@ -6,7 +6,7 @@
   //
   // `noUnusedLocals` is off for this pass only: AparteChat.svelte carries a
   // deliberately never-called `_assertImperativeParity()` whose whole purpose is
-  // to type-check the exported surface against AparteChatImperativeApi (Svelte 4
+  // to type-check the exported surface against AparteChatImperativeApi (a component
   // can't annotate `export function`s generically). Real dead code is still
   // caught by ESLint's no-unused-vars on the `.ts` sources.
   "extends": "./tsconfig.json",

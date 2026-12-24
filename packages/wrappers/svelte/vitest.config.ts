@@ -12,12 +12,6 @@ export default defineConfig({
             // in the test env); only preprocess TypeScript, skip CSS.
             configFile: false,
             preprocess: vitePreprocess({ style: false }),
-            // The Svelte-4-syntax components and their tests drive instances through the
-            // Svelte 4 component API (`$set`, `$on`), which Svelte 5 keeps only behind this
-            // flag. The runes components under `runes/` and `kit/` are compiled without it: their tests
-            // must pass the way a Svelte 5 app uses them.
-            dynamicCompileOptions: ({ filename }) =>
-                /\/(runes|kit)\//.test(filename.replace(/\\/g, '/')) ? undefined : { compatibility: { componentApi: 4 } },
         }),
     ],
     // Svelte's BROWSER build, not its server one. Without this condition Vite hands

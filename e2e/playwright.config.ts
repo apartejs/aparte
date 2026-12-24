@@ -22,11 +22,9 @@ const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PORTS = {
     react: 5301,
     vue: 5302,
-    svelte4: 5303,
     angular: 5304,
     vanilla: 5305,
     'vanilla-dist': 5306,
-    // The same app as `svelte`, on Svelte 5 — see apps/examples/svelte5/README.
     svelte5: 5307,
     // The same app as `angular`, its very sources, on Angular 22 — see apps/examples/angular22/README.
     angular22: 5309,
@@ -42,7 +40,6 @@ const url = (app: AppKey) => `http://localhost:${PORTS[app]}`;
 const APP_DIRS: Record<AppKey, string> = {
     react: 'apps/examples/react',
     vue: 'apps/examples/vue',
-    svelte4: 'apps/examples/svelte4',
     svelte5: 'apps/examples/svelte5',
     vanilla: 'apps/examples/vanilla',
     'vanilla-dist': 'apps/examples/vanilla-dist',
@@ -130,7 +127,6 @@ const AGENT_SERVER = {
 const APPS: Record<AppKey, { server: ReturnType<typeof viteServer> }> = {
     react: { server: viteServer('react') },
     vue: { server: viteServer('vue') },
-    svelte4: { server: viteServer('svelte4') },
     svelte5: { server: viteServer('svelte5') },
     vanilla: { server: viteServer('vanilla') },
     'vanilla-dist': { server: viteServer('vanilla-dist') },
@@ -305,8 +301,7 @@ const TRANSCRIPT_KEYS = /transcript-keyboard\.spec\.ts/;
 // the toolbar prop), which is the half a unit test cannot reach.
 const APPROVAL = /approval\.spec\.ts/;
 // A tool call drawn by a component of the page's framework (`?framework-card`): the wrapper's
-// declaration, its context, and the unmount. Every framework app with such a declaration —
-// not svelte4, whose component API has none (it is in `@aparte/svelte/runes`).
+// declaration, its context, and the unmount. Every framework app.
 const FRAMEWORK_TOOL_UI = /framework-tool-ui\.spec\.ts/;
 // A live card of `@aparte/plugin-cards` (`?plugin-card=stock`): what its `onChange` returned must
 // outlive what each framework does to a message on screen — a save, a follow-up turn, the
@@ -417,18 +412,16 @@ const suiteFor = (k: AppKey): RegExp[] =>
     k === 'vanilla-dist' ? [DEMO, THEMING, HIDDEN_ATTRIBUTE] :
     k === 'vanilla' ? [SMOKE, BACKGROUND_REPLY, TESTING_GUIDE, REAL, AXE, RTL, LAYOUT, SHELL_LAYOUT, LAUNCHER, TRANSCRIPT_KEYS, MULTICHAT, PENDING, TOOLBAR, TYPE_TO_FOCUS, ARROW_UP_EDIT, QUOTE, REGENERATE_WITH, CONTINUE, REASONING, SETTINGS, ELICITATION, SEGMENT_META, THEMING, SCROLL_RAIL, CHAT_SITE, AGENT_LOOP, PLUGIN_CARDS, SUBAGENTS, THREAD_STILL, SUBAGENT_TRANSCRIPT, NESTED_ROWS, CONVERSATION_MOVE, TOAST, ONE_KEY, DISPLAY, ACTIVITY, PLUGIN_DIFF, PLUGIN_A2UI, LINKS, HANDOFF, REPLY_RELOAD, ...DEEP] :
     k === 'react' ? [SMOKE, BACKGROUND_REPLY, TESTING_GUIDE, REAL, AXE, CONTROLLED, TOOLBAR, TYPE_TO_FOCUS, ARROW_UP_EDIT, QUOTE, REGENERATE_WITH, CONTINUE, REASONING, INSTANCE_CONFIG, SETTINGS, CHAT_SITE, AGENT_LOOP, FRAMEWORK_TOOL_UI, PLUGIN_CARDS, SUBAGENTS, THREAD_STILL, SUBAGENT_TRANSCRIPT, PLUGIN_DIFF, PLUGIN_A2UI, LINKS, HANDOFF, ...DEEP] :
-    // svelte5 runs the chat from `@aparte/svelte/runes` — a second component, not the
-    // Svelte 4 one compiled by a newer major — so besides the boundary it runs the three
-    // deep suites whose path goes through what that component owns: the turn's lifecycle
+    // svelte5: besides the boundary, the three deep suites whose path goes through what the
+    // component itself owns, since its messages are bindable state: the turn's lifecycle
     // (the messages it mirrors), the segments it hands to core, and the approval switch
     // mounted through its `toolbar` snippet. Not ELICITATION: that suite drives
     // vanilla's own page.
     k === 'svelte5' ? [SMOKE, BACKGROUND_REPLY, TESTING_GUIDE, REAL, AXE, CONTROLLED, TOOLBAR, TYPE_TO_FOCUS, ARROW_UP_EDIT, CHAT_SITE, AGENT_LOOP, STREAMING, SEGMENTS, APPROVAL, FRAMEWORK_TOOL_UI, PLUGIN_CARDS, SUBAGENTS, THREAD_STILL, LINKS, HANDOFF] :
     // TOOLBAR runs on all five: it measures the same row rendered by five different
-    // mechanisms (hand-written markup, a React prop, a Vue/Svelte named slot, Angular
-    // content projection). Parity is exactly what it is for, so it does not get the
+    // mechanisms (hand-written markup, a React prop, a Vue named slot, a Svelte snippet,
+    // Angular content projection). Parity is exactly what it is for, so it does not get the
     // "prove it twice and trust the rest" treatment the deep suites get.
-    k === 'svelte4' ? [SMOKE, BACKGROUND_REPLY, TESTING_GUIDE, REAL, AXE, CONTROLLED, TOOLBAR, TYPE_TO_FOCUS, ARROW_UP_EDIT, CHAT_SITE, AGENT_LOOP, PLUGIN_CARDS, SUBAGENTS, THREAD_STILL, LINKS, HANDOFF] :
     // Angular, on both its majors, also runs OVERLAY: its wrapper binds `overlay-composer` in the
     // update pass, after the viewport has connected — the one binding that reaches core late.
     // React, Vue and Svelte set it before the element is inserted, so only Angular proves the
@@ -441,14 +434,14 @@ const suiteFor = (k: AppKey): RegExp[] =>
 // elements" is exactly the assumption that keeps being wrong at the framework
 // boundary, which is where every browser-only bug in this project has lived.
 // Angular stays Chromium-only (its dev server is slow enough to dominate the run).
-const WEBKIT_APPS: AppKey[] = ['vanilla', 'vanilla-dist', 'react', 'vue', 'svelte4', 'svelte5'];
+const WEBKIT_APPS: AppKey[] = ['vanilla', 'vanilla-dist', 'react', 'vue', 'svelte5'];
 
 // Under WebKit a framework example runs its SMOKE suite only — mounting, a send, a reply, the
 // rendering — which is where the framework boundary lives. The deep suites (cards, tools,
 // the chat site, accessibility) run under WebKit once, on vanilla, and on every framework in
 // Chromium: running them again per framework in WebKit was most of a CI run (~300 tests,
 // 2026-11-01) for an engine whose behaviour they do not change.
-const WEBKIT_SMOKE_ONLY: AppKey[] = ['react', 'vue', 'svelte4', 'svelte5'];
+const WEBKIT_SMOKE_ONLY: AppKey[] = ['react', 'vue', 'svelte5'];
 
 // Local escape hatch: `E2E_NO_WEBKIT=1 pnpm e2e` drops the WebKit projects. Playwright's
 // WebKit build on Windows creates a real OS window even headless, so a full run pops

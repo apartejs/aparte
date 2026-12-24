@@ -5,11 +5,11 @@
    */
   import './fx-widget-spec.js';
 
-  export let items: string[] = ['a'];
-  let picked: string[] = [];
+  let { items = ['a'] }: { items?: string[] } = $props();
+  let picked = $state.raw<string[]>([]);
   export function seen(): string[] {
     return picked;
   }
 </script>
 
-<fx-widget label="Hi" compact="" {items} on:fx-widget-pick={(e) => { picked = [...picked, e.detail.value]; }}></fx-widget>
+<fx-widget label="Hi" compact="" {items} onfx-widget-pick={(e) => { picked = [...picked, e.detail.value]; }}></fx-widget>

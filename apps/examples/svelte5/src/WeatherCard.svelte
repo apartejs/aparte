@@ -1,6 +1,6 @@
 <script lang="ts">
   import { getContext, onDestroy, onMount } from 'svelte';
-  import type { AparteToolCallView } from '@aparte/svelte/runes';
+  import type { AparteToolCallView } from '@aparte/svelte';
   import { noteCardMounted, noteCardUnmounted, weatherLine } from '../../_shared/framework-card';
 
   let { tool }: { tool: AparteToolCallView } = $props();

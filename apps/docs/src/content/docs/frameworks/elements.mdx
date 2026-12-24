@@ -58,13 +58,10 @@ It leaves the wrapper's own components to Vue — write them in PascalCase, `<Ap
 <TabItem label="Svelte">
 
 ```svelte
-<aparte-select placeholder="Pick a model" searchable="" on:aparte-select-change={(e) => pick(e.detail.value)}>
+<aparte-select placeholder="Pick a model" searchable="" onaparte-select-change={(e) => pick(e.detail.value)}>
   <aparte-option value="gpt-4o-mini">GPT-4o mini</aparte-option>
 </aparte-select>
 ```
-
-In Svelte 5's runes mode, write the event as an attribute and type it yourself:
-`onaparte-select-change={(e: CustomEvent<AparteSelectChangeDetail>) => pick(e.detail.value)}`.
 
 </TabItem>
 <TabItem label="Angular">
@@ -235,13 +232,13 @@ onUnmounted(() => document.removeEventListener('aparte-card-action', onAction as
 {/* doc-check: skip excerpt — a fragment of your component */}
 ```svelte
 <script lang="ts">
-  export let chatId: string;
+  let { chatId }: { chatId: string } = $props();
   function onAction(e: CustomEvent) {
     if (e.detail.targetId === chatId) runAction(e.detail.action);
   }
 </script>
 
-<svelte:document on:aparte-card-action={onAction} />
+<svelte:document onaparte-card-action={onAction} />
 ```
 
 </TabItem>
@@ -362,8 +359,8 @@ declare module 'svelte/elements' {
 }
 ```
 
-Then `<aparte-approval-mode labels={labels} on:aparte-approval-mode-change={(e) => save(e.detail.mode)} />`
-checks, in Svelte 4 and 5 (`onaparte-approval-mode-change` in runes mode).
+Then `<aparte-approval-mode {labels} onaparte-approval-mode-change={(e) => save(e.detail.mode)} />`
+checks, `e.detail` typed.
 
 </TabItem>
 <TabItem label="Angular">

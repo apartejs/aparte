@@ -119,8 +119,7 @@ const CONTRACTS = [
     ...[
         ['react/dist/index.js', ['@aparte/core', 'react', 'react-dom', 'react/jsx-runtime'], /\/react\/dist\/kit\.js/],
         ['vue/dist/index.js', ['@aparte/core', 'vue'], /\/vue\/dist\/kit\.js/],
-        ['svelte/dist/index.js', ['@aparte/core', 'svelte', 'svelte/store'], /\/svelte\/dist\/kit\//],
-        ['svelte/dist/runes/index.js', ['@aparte/core', 'svelte', 'svelte/store'], /\/svelte\/dist\/kit\//],
+        ['svelte/dist/index.js', ['@aparte/core', 'svelte'], /\/svelte\/dist\/kit\//],
         ['angular/dist/fesm2022/aparte-angular.mjs', ['@aparte/core', '@angular/core', '@angular/common', 'rxjs', 'tslib'], /aparte-angular-kit\.mjs/],
     ].map(([file, allowed, never]) => ({
         file: `packages/wrappers/${file}`,
@@ -139,7 +138,7 @@ const CONTRACTS = [
         file: `packages/wrappers/${file}`,
         bareOnly: true,
         allowed: ['@aparte/core/kit', ...allowed],
-        never: /\/(dist\/index|runes\/index|aparte-angular)\.m?js$/,
+        never: /\/(dist\/index|aparte-angular)\.m?js$/,
         why: 'a kit brings what mounts its components, on the framework the app already has: a copy of it '
             + 'in here would be a second one on the page',
     })),

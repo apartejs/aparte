@@ -173,11 +173,9 @@ list.addEventListener('aparte-conversation-move', (e) => {
 <aparte-conversation-list
   conversations={items}
   moveTargets={projects}
-  on:aparte-conversation-move={(e) => (items = store.setGroup(e.detail.id, e.detail.to))}
+  onaparte-conversation-move={(e) => (items = store.setGroup(e.detail.id, e.detail.to))}
 ></aparte-conversation-list>
 ```
-
-In Svelte 5's runes mode, `onaparte-conversation-move` in place of `on:aparte-conversation-move`.
 
 </TabItem>
 <TabItem label="Angular">

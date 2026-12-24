@@ -94,3 +94,36 @@ describe('AparteConversations (Svelte 5) with orderBy', () => {
         conversations.dispose();
     });
 });
+
+describe('AparteConversations.init', () => {
+    it('hands the manager its options', async () => {
+        const conversations = new AparteConversations();
+        await conversations.init(memoryAdapter(), new AparteConfig(), { titleProvider: () => 'Named' });
+        const { id } = await conversations.createNew();
+        await conversations.addMessage(id, { id: 'u1', role: 'user', content: 'hello there', timestamp: 1 });
+        flushSync();
+        expect(conversations.conversations[0]?.title).toBe('Named');
+        conversations.dispose();
+    });
+
+    it('called again, follows the manager it replaced no more', async () => {
+        const conversations = new AparteConversations();
+        const config = new AparteConfig();
+        await conversations.init(memoryAdapter(), config);
+        const first = conversations.manager!;
+        await conversations.init(memoryAdapter(), config);
+        await first.createNew('stale');
+        flushSync();
+        expect(conversations.conversations).toHaveLength(0);
+        conversations.dispose();
+    });
+
+    it('follows nothing once disposed', async () => {
+        const conversations = new AparteConversations();
+        await conversations.init(memoryAdapter(), new AparteConfig());
+        conversations.dispose();
+        await conversations.createNew('after');
+        flushSync();
+        expect(conversations.conversations).toHaveLength(0);
+    });
+});

@@ -97,7 +97,7 @@ function onMessageSent({ files = [] }: AparteSendEventDetail) {
 
 ```svelte
 <script lang="ts">
-  import { AparteChat } from '@aparte/svelte/runes';
+  import { AparteChat } from '@aparte/svelte';
   import { filesToAttachments } from '@aparte/core';
   import type { AparteSendEventDetail } from '@aparte/core';
 
@@ -108,8 +108,6 @@ function onMessageSent({ files = [] }: AparteSendEventDetail) {
 
 <AparteChat attachments onmessageSent={onMessageSent} />
 ```
-
-On Svelte 4, the event is `on:messageSent={(e) => onMessageSent(e.detail)}`.
 
 </TabItem>
 <TabItem label="Angular">

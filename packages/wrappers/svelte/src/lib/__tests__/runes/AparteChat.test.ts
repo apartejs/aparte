@@ -11,8 +11,7 @@ import type { AparteMessage } from '../../types.js';
 
 /**
  * The Svelte 5 chat, driven the way a Svelte 5 app drives it: no `$set`, no `on:` —
- * props, `bind:`, snippets and callback props. This file is compiled WITHOUT the
- * Svelte 4 component API (see vitest.config.ts), so nothing here can lean on it.
+ * props, `bind:`, snippets and callback props.
  */
 const two: AparteMessage[] = [
     { id: '1', role: 'user', content: 'Hello', timestamp: 1 },

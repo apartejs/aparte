@@ -1,6 +1,6 @@
 ---
 title: Upgrading
-description: What to change when an app moves to a new major of aparté. To 2.0, one Markdown package, messages that no longer change under you, two chats that answer at the same time, a reply that goes on in another conversation, an approval that survives a reload, the import map, the copied files and the test alias; to 1.0, one version for every package, pictures that wait for a click, the names the beta deprecated and 1.0 removes, and the few behaviours that changed with them.
+description: What to change when an app moves to a new major of aparté. To 2.0, one set of Svelte components, one Markdown package, messages that no longer change under you, two chats that answer at the same time, a reply that goes on in another conversation, an approval that survives a reload, the import map, the copied files and the test alias; to 1.0, one version for every package, pictures that wait for a click, the names the beta deprecated and 1.0 removes, and the few behaviours that changed with them.
 sidebar:
   order: 3
 guide:
@@ -10,6 +10,26 @@ guide:
 One section for each major, the newest first.
 
 ## Upgrading to 2.0
+
+### Svelte 5, and one set of components
+
+`@aparte/svelte` needs Svelte 5.29 or later. The components that were at `@aparte/svelte/runes` are the
+package now, and the one written in Svelte 4's syntax is gone. If you import `@aparte/svelte/runes`, change
+nothing: it still works, and is another name for the same components.
+
+If you import `@aparte/svelte`:
+
+| In 1.x | In 2.0 |
+| --- | --- |
+| `on:messageSent={(e) => send(e.detail)}` | `onmessageSent={(detail) => send(detail)}`, and so for every event |
+| `<p slot="empty-state">…</p>` | `{#snippet emptyState()}<p>…</p>{/snippet}` |
+| `<svelte:fragment slot="toolbar">`, `slot="above-composer"` | `{#snippet toolbar()}`, `{#snippet aboveComposer()}` |
+| `<svelte:fragment slot="bubble" let:message>` | `{#snippet bubble(message)}` |
+| `createAparteChat()`, its store and `connect()` | `let messages = $state([])` and `<AparteChat bind:messages />`; `bind:this` for the methods |
+| `createConversationManager()`, its stores | `createConversations()`, with the same names, read without `$` |
+
+An app on Svelte 4 stays on `@aparte/svelte@1`, or moves to Svelte 5 first: components in Svelte 4's syntax
+run there as they are, so only the file that holds the chat has to change.
 
 ### One Markdown package is enough
 

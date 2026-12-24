@@ -137,7 +137,7 @@ export function Chat() {
 |---|---|---|---|---|
 | React 18 / 19 | `@aparte/react` | React 19 | Next 15 App Router | [React](https://apartejs.dev/frameworks/react/) |
 | Vue 3.5 | `@aparte/vue` | Vue 3.5 | Nuxt 3 | [Vue](https://apartejs.dev/frameworks/vue/) |
-| Svelte 4 / 5 | `@aparte/svelte` (`/runes` on Svelte 5) | Svelte 4 and 5 | SvelteKit 2 | [Svelte](https://apartejs.dev/frameworks/svelte/) |
+| Svelte 5 | `@aparte/svelte` | Svelte 5 | SvelteKit 2 | [Svelte](https://apartejs.dev/frameworks/svelte/) |
 | Angular 19–22 | `@aparte/angular` | Angular 19, 21 and 22, zoneless | Angular 21 and 22 SSR, hydrated | [Angular](https://apartejs.dev/frameworks/angular/) |
 
 Each server-rendered page is built for production, served, and hydrated in a browser with no
@@ -196,7 +196,7 @@ site in [`apps/docs`](./apps/docs) (run `pnpm run docs` locally):
 
 1.0, built in the open. The core, engine, four wrappers, providers and plugins are
 **on npm**, and the runnable examples in [`apps/examples`](./apps/examples) — vanilla,
-React, Vue, Svelte 4 and 5, Angular — drive a browser E2E suite (Chromium, WebKit and
+React, Vue, Svelte, Angular — drive a browser E2E suite (Chromium, WebKit and
 Firefox, accessibility gated with axe-core) on top of the unit suite. The
 declared surface is frozen until 2.0; what comes next is on the
 [roadmap](https://apartejs.dev/roadmap/).

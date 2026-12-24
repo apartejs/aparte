@@ -43,9 +43,9 @@
  *
  * `<aparte-chat>`'s `@fires` are every event a listener on the chat's root hears
  * (`chat-surface.mjs`; `check-event-map` rule 5 holds them true). From them, one explicit
- * file per wrapper: React's callback props, Vue's emits, Svelte's dispatcher details and
- * runes callbacks, and an abstract Angular directive the chat component extends. So an
- * event added to core reaches the five chat components with no edit. Explicit literal
+ * file per wrapper: React's callback props, Vue's emits, Svelte's callback props, and an
+ * abstract Angular directive the chat component extends. So an event added to core reaches
+ * the four chat components with no edit. Explicit literal
  * types, never a mapped one: Vue's SFC compiler resolves no `keyof` in `defineEmits`.
  *
  * A binding's NAME is the one fact here that can break a framework, so it is checked
@@ -737,26 +737,10 @@ export interface AparteChatEventEmits {
     return out;
 }
 
-/** Svelte 4's component event is cancelable when dispatched so: its own `preventDefault()`. */
-const SVELTE4_CANCEL = (b) => `On \`on:${b.name}\`, call \`preventDefault()\` on the component event to cancel it.`;
-
 export function renderChatSvelte(bindings, { from = '@aparte/core' } = {}) {
     let out = `${CHAT_BANNER}\n${chatImports(bindings, from)}
 /**
- * Every event \`<aparte-chat>\` declares, as the detail of a Svelte 4 component event, for
- * \`createEventDispatcher<AparteChatEventDetails>()\`. An event that carries no detail
- * dispatches \`null\`.
- */
-export interface AparteChatEventDetails {
-`;
-    for (const b of bindings) {
-        out += memberDoc(b, SVELTE4_CANCEL);
-        out += `    ${b.name}: ${carried(b)};\n`;
-    }
-    out += `}
-
-/**
- * Every event \`<aparte-chat>\` declares, as a callback prop of the Svelte 5 component: \`on\`
+ * Every event \`<aparte-chat>\` declares, as a callback prop of the Svelte component: \`on\`
  * and the binding's name, the spelling Svelte gives an event it turns into a prop. A callback
  * receives the event's detail, then the event itself.
  */
@@ -769,8 +753,8 @@ export interface AparteChatEventCallbacks {
     out += '}\n';
     out += chatTable(bindings, (b) => `callback: 'on${b.name}'`, `/**
  * The same events as data, in the order \`<aparte-chat>\` declares them: the DOM event the
- * chat's root hears, the binding's name (the Svelte 4 event), the Svelte 5 callback prop,
- * and whether \`preventDefault()\` reaches the dispatcher.
+ * chat's root hears, the binding's name, the callback prop, and whether
+ * \`preventDefault()\` reaches the dispatcher.
  */
 `);
     return out;
