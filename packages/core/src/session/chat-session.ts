@@ -804,7 +804,7 @@ export class ChatSession {
             // A tool of the page is at work, in another page: it is that page's to go on from.
             const begun = [...open.map((s) => ({ toolCallId: s.toolCall.id, ...s.deferred })), ...kept].filter((c) => c.begun && !c.outcome);
             for (const call of begun) {
-                const free = await this._inTime(this._store.keeper?.reserve(last.id, call, true) ?? Promise.resolve(undefined), own.signal).catch(() => undefined);
+                const free = this._store.keeper && await this._right(this._store.keeper.reserve(last.id, call, true), own.signal);
                 if (free === null) return null;
                 free?.();
             }
@@ -884,18 +884,20 @@ export class ChatSession {
             const authConfig = provider.id ? await this._resolveAuth(provider.id) : undefined;
             // The next step is somebody's to do once: not where another page is doing it, or has.
             if (calls.length === 0 && keeper) {
-                release = await keeper.goOn(last.id).catch(() => () => { /* a store that fails keeps nobody away */ });
-                if (!release) {
-                    await keeper.reload().catch(() => { /* what is here stays */ });
+                const mine = await this._right(keeper.goOn(last.id), own.signal);
+                if (mine === null) {
+                    await this._inTime(keeper.reload(), own.signal).catch(() => { /* what is here stays */ });
                     return null;
                 }
+                // A store that fails, or keeps silent, keeps nobody away.
+                release = mine ?? null;
             }
             for (const { toolCallId, state } of calls) {
                 if (state !== 'may-have-run' || !keeper) continue;
                 // Another page may be running it this very moment: then it is that page's to end.
-                const free = await keeper.claim(last.id, toolCallId, { mayHaveRun: true, allow: false }).catch(() => () => { /* a store that fails keeps nobody away */ });
-                if (!free) return null;
-                free();
+                const free = await this._right(keeper.claim(last.id, toolCallId, { mayHaveRun: true, allow: false }), own.signal);
+                if (free === null) return null;
+                free?.();
             }
             if (own.signal.aborted) return null;
             this._store.leftOpen?.delete(last.id);
@@ -1671,6 +1673,12 @@ export class ChatSession {
 
     /** By call: those a closed page left open, asked about again here. */
     private readonly _reopened = new Map<string, LeftOpenCall>();
+    /** A right asked of the store. `null`: another page has it. `undefined`: the store failed, or kept silent; the right it gives later is given back. */
+    private async _right(asked: Promise<(() => void) | null>, signal: AbortSignal): Promise<(() => void) | null | undefined> {
+        const given = await this._inTime(asked, signal).catch(() => undefined);
+        if (given === undefined) void asked.then((late) => late?.(), () => { /* it failed: nothing to give back */ });
+        return given;
+    }
     /** By call: what was taken to act on it, given back once its end is written. */
     private readonly _claims = new Map<string, () => void>();
     /** The calls this page is taking, while the store has not answered. */

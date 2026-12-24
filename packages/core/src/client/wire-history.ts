@@ -373,12 +373,13 @@ const errorOf = (reply: AparteMessage): AparteErrorSegment | undefined =>
 const didWork = (reply: AparteMessage): boolean => Boolean(reply.segments?.some((s) => s.type === 'tool_call'));
 
 /**
- * Whether a reply was cut before the model went on from what its last call gave: it failed, or somebody
- * stopped it there. Nobody knows yet that a provider accepts those results. One that ended on a call, for
- * want of anything to add, was accepted.
+ * Whether a reply was cut, maybe before the model went on from what its calls gave: it failed, somebody
+ * stopped it, or one of its calls ended it (its time, its turns). Nobody knows yet that a provider accepts
+ * those results. One that ended on a call for want of anything to add was accepted.
  */
 const wasNotRead = (reply: AparteMessage): boolean =>
-    didWork(reply) && (reply.status === 'error' || (reply.interrupted !== undefined && reply.segments!.at(-1)!.type === 'tool_call'));
+    didWork(reply) && (reply.status === 'error' || reply.interrupted !== undefined
+        || (reply.segments!.at(-1)!.type === 'tool_call' && reply.segments!.some((s) => s.type === 'tool_call' && (s as AparteToolCallSegment).status === 'aborted')));
 
 /**
  * Whether a reply that failed can go on from where it stands: it had called tools, every call has its

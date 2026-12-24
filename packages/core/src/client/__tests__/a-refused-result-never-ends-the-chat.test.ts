@@ -61,6 +61,7 @@ describe('the result of a tool is refused for a reason nobody named', () => {
         const { session, requests } = provider([[call('c1')], [says('ok')]], (r) => (holds(r) ? throws({}) : null), async () => 'bad\u0000byte');
         for (const said of ['one', 'two', 'three', 'four']) await session.send(said);
         expect(statuses(session)).toEqual(['error', 'error', 'error', 'completed']);
+        // However long the provider then fails for a reason nobody knows, what was called stays known.
         expect(read(requests.at(-1))).toEqual(['user: one', `assistant: ${callsLeftOut(session.getMessages()[1]!)}`, 'user: two\n\nthree\n\nfour']);
     });
 
@@ -142,6 +143,31 @@ describe('the result was never read by the model, and the reply did not end on a
         await session.send('three');
         expect(session.getMessages().at(-1)!.status).toBe('completed');
         expect(read(requests.at(-1))).toEqual(['user: one', 'assistant: read()', `tool: ${REFUSED_RESULT_TEXT}`, 'user: three']);
+    });
+
+    it.each([['out of time', { timeoutMs: 20 }], ['past its own turns', { maxTurns: 1 }]])('a tool %s ended the reply, after another had read something long: the next message goes through', async (how, own) => {
+        const slow = { type: 'tool_use', id: 'c2', name: 'slow', input: {} } as AparteStreamEvent;
+        const { session, requests, config } = provider(how === 'out of time' ? [[call('c1'), slow], [says('ok')]] : [[call('c1')], [call('c3'), slow], [says('ok')]], (r) => (holdsIt(r) && r.messages.at(-1)!.role === 'user' ? throws({ status: 413 }) : null));
+        config.registerTool({ name: 'slow', description: 'Slow', inputSchema: { type: 'object', properties: {} }, ...own }, () => new Promise(() => {}));
+        await session.send('one');
+        expect(session.getMessages().at(-1)!.status).toBe('completed');
+        await session.send('two');
+        await session.send('three');
+        expect(session.getMessages().at(-1)!.status).toBe('completed');
+        expect(holdsIt(requests.at(-1)!)).toBe(false);
+    });
+
+    it('stopped once its tool had answered, with words written behind the call: the next message goes through', async () => {
+        let reading = false;
+        const { session, requests } = provider([[call('c1'), says('I read it now.')], () => { reading = true; return new ReadableStream({}); }, [says('ok')]], (r) => (holdsIt(r) && reading ? throws({ status: 413 }) : null));
+        const turn = session.send('one');
+        await vi.waitFor(() => expect(reading).toBe(true));
+        session.stop();
+        await turn;
+        await session.send('two');
+        await session.send('three');
+        expect(session.getMessages().at(-1)!.status).toBe('completed');
+        expect(holdsIt(requests.at(-1)!)).toBe(false);
     });
 
     it('cut by the network, then too long for the context: the next message goes through', async () => {

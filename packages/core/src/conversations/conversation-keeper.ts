@@ -52,7 +52,10 @@ function savedCopy(message: AparteMessage, interrupted: boolean): AparteMessage 
 }
 
 const isAskedAgain = (s: AparteSegment): s is AparteToolCallSegment =>
-    s.type === 'tool_call' && (s as AparteToolCallSegment).status === 'awaiting-approval' && (s as AparteToolCallSegment).approved === true && !(s as AparteToolCallSegment).deferred;
+    s.type === 'tool_call' && (s as AparteToolCallSegment).status === 'awaiting-approval' && (s as AparteToolCallSegment).approved === true;
+
+/** What a call is taken by, across the pages that share the store. Its id says it within one reply, and within one agent. */
+const callLock = (id: string, messageId: string, toolCallId: string, agentId = ''): string => `aparte:call:${id}:${messageId}:${agentId}:${toolCallId}`;
 
 /**
  * The right to act on a call, taken once across the pages that share the store: nobody else holds it,
@@ -63,7 +66,7 @@ async function claimCall(
     manager: AparteConversationManager, id: string, messageId: string, toolCallId: string,
     { mayHaveRun, allow, refused, kept }: Claim & { kept: boolean }, lock: TakeLock,
 ): Promise<(() => void) | null> {
-    const release = await lock(`aparte:call:${id}:${toolCallId}`);
+    const release = await lock(callLock(id, messageId, toolCallId));
     if (!release) return null;
     let mine = false;
     try {
@@ -265,24 +268,29 @@ export class ConversationKeeper implements ChatKeeper {
         await this._named();
         const manager = this._manager();
         if (!manager || !this._id) return () => { /* kept nowhere: nobody else has it */ };
-        const kept = Boolean(treeOf(this._stored).messages.find((n) => n.message.id === messageId)?.message.segments?.some((s) => isCall(s, toolCallId)));
+        const kept = !manager.owes(this._id) && Boolean(this._storedMessage(messageId)?.segments?.some((s) => isCall(s, toolCallId)));
         return claimCall(manager, this._id, messageId, toolCallId, { ...how, kept }, this._options.lock ?? takeLock);
     }
+    /** A message as the store is known to have it. */
+    private _storedMessage(messageId: string): AparteMessage | undefined { return treeOf(this._stored).messages.find((n) => n.message.id === messageId)?.message; }
     async reserve(messageId: string, { toolCallId, agentId }: PausedCall, begun = false): Promise<(() => void) | null> {
         await this._named();
         const id = this._id, manager = this._manager();
         if (!manager || !id) return () => { /* kept nowhere: nobody else has it */ };
-        const release = await (this._options.lock ?? takeLock)(`aparte:call:${id}:${agentId === undefined ? '' : `${agentId}:`}${toolCallId}`);
+        const release = await (this._options.lock ?? takeLock)(callLock(id, messageId, toolCallId, agentId));
         if (!release || begun) return release;
+        const paused = (m: AparteMessage | null | undefined) => m?.deferredCalls?.find((c) => c.toolCallId === toolCallId && c.agentId === agentId);
+        /** A sub-agent's call the store had, and has no more: another page answered it. */
+        const had = agentId !== undefined && !manager.owes(id) && paused(this._storedMessage(messageId)) !== undefined;
         let mine = true;
         try {
             await manager.change(id, (stored) => {
                 const message = stored && treeOf(stored).messages.find((n) => n.message.id === messageId)?.message;
                 const row = agentId === undefined ? message?.segments?.find((s) => isCall(s, toolCallId)) as AparteToolCallSegment | undefined : undefined;
-                const stands = row ? row.deferred : message?.deferredCalls?.find((c) => c.toolCallId === toolCallId && c.agentId === agentId);
+                const stands = row ? row.deferred : paused(message);
                 // A save made before the pause shows it cut by the page: the disk is behind, nobody ended it.
                 const over = row && (row.status === 'resolved' || row.status === 'failed' || row.status === 'rejected' || (row.status === 'aborted' && row.abortCause !== 'page'));
-                mine = !stands?.begun && !stands?.outcome && !over;
+                mine = !stands?.begun && !stands?.outcome && !over && !(had && message && !stands);
                 return null;
             });
         } catch {
@@ -301,7 +309,6 @@ export class ConversationKeeper implements ChatKeeper {
             return row?.approved ? withCall(stored!, messageId, toolCallId, STOPPED) : null;
         });
         await manager.reload(id);
-        if (this._id === id) this._base = withCall(this._base, messageId, toolCallId, STOPPED);
     }
     async goOn(messageId: string): Promise<(() => void) | null> {
         await this._named();
