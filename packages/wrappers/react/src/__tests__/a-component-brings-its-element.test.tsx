@@ -6,6 +6,7 @@ import React, { StrictMode, useLayoutEffect, useRef } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
 import { hydrateRoot } from 'react-dom/client';
+import type { AparteElementSpec } from '@aparte/core';
 import { renderToString } from 'react-dom/server';
 import { AparteConversationList, AparteLauncher, AparteSidebar, AparteSplit, AparteSuggestions, createAparteElement } from '../index';
 
@@ -70,7 +71,8 @@ it('a property set through the ref reaches the element', () => {
 });
 
 it('an element of the app defined between two renders keeps the last value it was given', async () => {
-    const Late = createAparteElement({ tag: 'x-late-rows', attributes: [], properties: ['rows'], events: [], initial: [] } as never) as React.FC<{ rows: string[] }>;
+    const spec: AparteElementSpec<Record<never, never>, { rows?: string[] }, Record<never, never>> = { tag: 'x-late-rows', attributes: [], properties: ['rows'], events: [], initial: [] };
+    const Late = createAparteElement(spec);
     const { rerender } = render(<Late rows={['old']} />);
     let held: unknown;
     customElements.define('x-late-rows', class extends HTMLElement { set rows(value: unknown) { held = value; } });
