@@ -3,7 +3,7 @@
  * something else: it writes the question itself, it shows another conversation, it empties its list.
  */
 import { useState } from 'react';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cleanup, render } from '@testing-library/react';
 import { registerAllComponents, type AparteMessage } from '@aparte/core';
 import { AparteChat } from '../components/AparteChat';
@@ -86,6 +86,8 @@ describe('an app whose own loop writes in the list it holds', () => {
         const { container } = render(<App />);
         await wait();
         await ask(container, 'q');
+        // The app has the question: on a slow machine its render takes longer than `ask` waits.
+        await vi.waitFor(() => expect(chat.messages.map(said)).toContain('q'));
         chat.setMessages((l) => [...l, { id: 'n', role: 'assistant', content: 'a notice', timestamp: 9 } as AparteMessage]);
         await wait(20);
         expect(read(container)).toEqual(['one', 'ONE', 'q', 'a notice']);

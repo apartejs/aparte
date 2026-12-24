@@ -1912,8 +1912,9 @@ export class ChatSession {
                 await keeper.save();
             }
             // Stopped meanwhile: it has not run, and a yes left on it would say that it may have.
-            if (signal.aborted && !given && allow && !mayHaveRun && row && !row.deferred) {
-                this._store.updateSegment(messageId, row.id, { approved: undefined, mayHaveRun: undefined } as unknown as Partial<AparteSegment>);
+            // The chat may show another conversation by now, or none: the store has the yes all the same.
+            if (signal.aborted && !given && allow && !mayHaveRun && !row?.deferred) {
+                if (row) this._store.updateSegment(messageId, row.id, { approved: undefined, mayHaveRun: undefined } as unknown as Partial<AparteSegment>);
                 // Cut by the page, nobody gave it up: it is a question again, for whoever opens the conversation.
                 await keeper.takeBack(messageId, id, own !== undefined && this._left.has(own)).catch(refused);
             }
