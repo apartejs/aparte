@@ -172,6 +172,7 @@
   font-weight: var(--aparte-font-weight-semibold);
   visibility: hidden;
   pointer-events: none;
+  -webkit-user-select: none;
   user-select: none;
 }
 

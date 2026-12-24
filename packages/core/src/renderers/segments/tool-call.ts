@@ -56,8 +56,8 @@ function stateBadge(segment: AparteToolCallSegment): string {
     // A stop square, not the cross rejected wears: stopped and declined are two
     // different outcomes, and they used to share the glyph and the colour.
     if (status === 'aborted') return `${cfg.getIcon('stop')}${word(cfg.t('toolStopped'))}`;
-    // A crash is a third outcome: not declined, not stopped — the handler threw.
-    if (status === 'failed') return `${cfg.getIcon('close')}${word(cfg.t('toolFailed'))}`;
+    // A crash is a third outcome: not declined, not stopped — the handler threw. Its own mark too.
+    if (status === 'failed') return `${cfg.getIcon('error')}${word(cfg.t('toolFailed'))}`;
     return '';
 }
 
@@ -451,11 +451,11 @@ function nameOf(segment: AparteToolCallSegment, line: AparteToolLine | undefined
     return toolNameOf(segment, contextConfig(), line);
 }
 
-/** The row's glyph: the display's icon key when the provider knows it, else `tool`. */
+/** The row's glyph: the display's icon key when the provider knows it, else `subagent` or `tool`. */
 function iconOf(segment: AparteToolCallSegment): string {
     const cfg = contextConfig();
     const key = cfg.getToolDisplay(segment.toolCall?.name ?? '')?.icon;
-    return (key ? cfg.getIcon(key) : undefined) || cfg.getIcon('tool');
+    return (key ? cfg.getIcon(key) : undefined) || cfg.getIcon('subagent' in segment && segment.subagent ? 'subagent' : 'tool');
 }
 
 /**

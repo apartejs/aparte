@@ -34,7 +34,7 @@
        <span class="aparte-badge aparte-badge--warning">Draft</span>
        <span class="aparte-badge aparte-badge--danger aparte-badge--outline">Failed</span>
        <span class="aparte-badge aparte-badge--info aparte-badge--sm">12</span>
-       <!-- A dot has no text: role="img" lets its label be read. -->
+       \3c !-- A dot has no text: role="img" lets its label be read. -->
        <span class="aparte-badge aparte-badge--danger aparte-badge--dot" role="img" aria-label="Unread"></span>
    ========================================= */
 
@@ -133,7 +133,7 @@
   width: var(--aparte-badge-dot-size);
   height: var(--aparte-badge-dot-size);
   padding: 0;
-  border-radius: var(--aparte-radius-full);
+  border-radius: 50%;
   background: var(--aparte-badge-intent);
   border-color: transparent;
 }

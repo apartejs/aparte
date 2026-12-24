@@ -41,6 +41,7 @@
  * `returnValue`, read in its native `close` event.
  */
 .aparte-dialog {
+  font-family: var(--aparte-font-family);
   --aparte-dialog-width: 32rem;
 
   box-sizing: border-box;

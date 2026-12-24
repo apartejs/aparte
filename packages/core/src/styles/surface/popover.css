@@ -15,6 +15,7 @@
    `--aparte-popover-max-width` is the one cap it imposes, so arbitrary content cannot
    grow the box unbounded. */
 .aparte-popover {
+  font-family: var(--aparte-font-family);
   /* Component-local tokens, same reasoning as the menu's above: a cap that
      keeps arbitrary caller content (a form, a colour picker) from growing
      unbounded, and the same elevation recipe as every other dropdown-class

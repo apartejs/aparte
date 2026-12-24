@@ -386,7 +386,7 @@
   width: var(--aparte-radio-size);
   height: var(--aparte-radio-size);
   border: var(--aparte-border-width) solid var(--aparte-border-control);
-  border-radius: var(--aparte-radius-full);
+  border-radius: 50%;
   background: var(--aparte-surface-1);
   cursor: pointer;
   transition: border-color var(--aparte-duration-fast) var(--aparte-ease);
@@ -396,7 +396,7 @@
   content: '';
   width: var(--aparte-radio-dot-size);
   height: var(--aparte-radio-dot-size);
-  border-radius: var(--aparte-radius-full);
+  border-radius: 50%;
   background: var(--aparte-radio-intent);
   transform: scale(0);
   transition: transform var(--aparte-duration-fast) var(--aparte-ease);
@@ -578,7 +578,7 @@
   margin-block-start: calc((var(--aparte-range-track-height) - var(--aparte-range-thumb-size)) / 2);
   inline-size: var(--aparte-range-thumb-size);
   block-size: var(--aparte-range-thumb-size);
-  border-radius: var(--aparte-radius-full);
+  border-radius: 50%;
   background: var(--aparte-range-intent);
   border: var(--aparte-border-width) solid var(--aparte-surface-1);
   box-shadow: var(--aparte-range-thumb-shadow);
@@ -589,7 +589,7 @@
 .aparte-range::-moz-range-thumb {
   inline-size: var(--aparte-range-thumb-size);
   block-size: var(--aparte-range-thumb-size);
-  border-radius: var(--aparte-radius-full);
+  border-radius: 50%;
   background: var(--aparte-range-intent);
   border: var(--aparte-border-width) solid var(--aparte-surface-1);
   box-shadow: var(--aparte-range-thumb-shadow);

@@ -38,6 +38,7 @@
  */
 aparte-sidebar,
 .aparte-sidebar {
+  font-family: var(--aparte-font-family);
   box-sizing: border-box;
   display: flex;
   flex-direction: column;

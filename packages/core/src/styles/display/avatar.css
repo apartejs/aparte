@@ -38,6 +38,7 @@
   font-weight: var(--aparte-font-weight-semibold);
   line-height: var(--aparte-line-height-none);
   text-transform: uppercase;
+  -webkit-user-select: none;
   user-select: none;
   white-space: nowrap;
 }

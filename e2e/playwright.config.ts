@@ -279,7 +279,7 @@ const KIT_SHEET = /[\\/]kit-sheet\.spec\.ts$/;
 // `data-aparte-skin` in the cascade: what a browser makes of it on a dark machine.
 const SKINS = /[\\/]skins\.spec\.ts$/;
 // The look a chat has when nobody asks for one, and the public settings that change it. The sheets as published.
-const LOOK = /[\\/](default-look|public-knobs)\.spec\.ts$/;
+const LOOK = /[\\/](default-look|public-knobs|look-foundations)\.spec\.ts$/;
 // The shell layouts: <aparte-split> dragged, arrowed and stacked, and the application
 // shell's drawer. `vanilla` only, because it is the app that HAS the layouts
 // (`?layout=split`, `?layout=shell`) — and it is the whole point of them: a pointer

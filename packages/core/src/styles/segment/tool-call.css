@@ -58,8 +58,8 @@
     display: grid;
     place-items: center;
     flex: none;
-    width: var(--aparte-space-8);
-    height: var(--aparte-space-8);
+    width: var(--aparte-icon-size-sm);
+    height: var(--aparte-icon-size-sm);
     /* Quiet is a colour, not an opacity: at 0.5 the chevron measured 3.00:1 — on the
        WCAG floor exactly — and it is the control that reveals a `delete_file`'s
        arguments. The muted ink at rest, the full ink under the pointer. */
@@ -131,6 +131,7 @@ details[open] > .aparte-tool-summary .aparte-tool-toggle { transform: rotate(180
     font-size: var(--aparte-font-size-md);
     font-weight: var(--aparte-font-weight-medium);
     color: var(--aparte-text);
+    -webkit-user-select: none;
     user-select: none;
 }
 /* A fixed square, and the glyph centred in it. The icon was baseline-aligned
@@ -150,11 +151,11 @@ details[open] > .aparte-tool-summary .aparte-tool-toggle { transform: rotate(180
 .aparte-tool-icon {
     display: grid;
     place-items: center;
-    width: 1em; height: 1em;
+    width: var(--aparte-icon-size); height: var(--aparte-icon-size);
     flex: none;
     color: var(--aparte-text-muted);
 }
-.aparte-tool-icon svg { width: 1em; height: 1em; display: block; }
+.aparte-tool-icon svg { width: 100%; height: 100%; display: block; }
 /* The name yields last, and with an ellipsis: it used to spill over the state word at
    375px once a note shared the line (the label shrank, the text inside it did not).
 
@@ -300,9 +301,10 @@ details[open] > .aparte-tool-summary .aparte-tool-toggle { transform: rotate(180
     vertical-align: middle; align-items: center; gap: var(--aparte-space-2);
     font-size: var(--aparte-font-size-sm); font-weight: var(--aparte-font-weight-medium);
     color: var(--aparte-text-muted);
+    -webkit-user-select: none;
     user-select: none;
 }
-.aparte-tool-state svg { width: 0.9em; height: 0.9em; display: block; }
+.aparte-tool-state svg { width: var(--aparte-icon-size-sm); height: var(--aparte-icon-size-sm); display: block; }
 /* Why the call ended — who refused, why it stopped — for the person reading the row, then
    what a tool-line provider adds ("3 tools · 12 s"), in every state. The state word's
    quieter continuation, as the target is the name's: one line, cut with an ellipsis before

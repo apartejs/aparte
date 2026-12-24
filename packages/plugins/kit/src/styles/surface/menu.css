@@ -48,6 +48,7 @@
    the Menu key. Without them the roles above are only a look: they promise a keyboard
    that is then yours to write. */
 .aparte-menu {
+  font-family: var(--aparte-font-family);
   /* Component-local tokens: no shared knob in the token set covers a dropdown's
      own width and elevation, so they live here — same width as the select's
      own dropdown (`--aparte-select-min-width`) and the same elevation recipe
@@ -114,6 +115,7 @@
   line-height: var(--aparte-line-height-snug);
   text-align: start;
   cursor: pointer;
+  -webkit-user-select: none;
   user-select: none;
   transition: background var(--aparte-duration-fast) var(--aparte-ease);
 }

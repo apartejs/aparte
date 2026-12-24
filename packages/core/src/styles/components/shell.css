@@ -53,6 +53,8 @@ aparte-chat,
 :where(aparte-chat, [data-aparte-chat]) {
   background: var(--aparte-bg);
   color: var(--aparte-text);
+  /* And its typeface: the messages had it, the box and the questions wrote in the page's. */
+  font-family: var(--aparte-font-family);
 }
 
 /* The viewport takes the space left by the composer; the standalone height:100%

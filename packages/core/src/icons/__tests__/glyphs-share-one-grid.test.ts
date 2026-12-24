@@ -30,6 +30,13 @@ describe('the built-in glyph set', () => {
         expect(svg).toContain('stroke-width="2"');
     });
 
+    it('draws every ring with a radius of 9', () => {
+        // A gear's ring is inside its teeth.
+        const rings = [...entries, ...Object.entries(APARTE_EXTENDED_ICON_GLYPHS)].flatMap(([name, svg]) => [...svg.matchAll(/<circle cx="12" cy="12" r="([\d.]+)"/g)].filter((m) => name !== 'settings' && Number(m[1]) > 5).map((m) => `${name} ${m[1]}`));
+        expect(rings.length).toBeGreaterThan(3);
+        expect(rings.filter((ring) => !ring.endsWith(' 9'))).toEqual([]);
+    });
+
     it.each(entries)('%s carries no size of its own', (_name, svg) => {
         // The <svg> opening tag only — a <rect> inside legitimately has a width.
         const open = svg.match(/^<svg[^>]*>/)?.[0] ?? '';

@@ -9,6 +9,7 @@
 */
 
 .aparte-toasts {
+  font-family: var(--aparte-font-family);
   position: fixed;
   inset-block-end: var(--aparte-space-4);
   inset-inline-end: var(--aparte-space-4);

@@ -134,7 +134,7 @@
   width: var(--aparte-status-dot-size);
   height: var(--aparte-status-dot-size);
   margin-inline-start: var(--aparte-space-2);
-  border-radius: var(--aparte-radius-full);
+  border-radius: 50%;
   /* The ink the selection bar uses: the plain primary is 2.7:1 on a lifted row, under
      the 3:1 a mark that says something needs (SC 1.4.11). */
   background: var(--aparte-primary-ink);

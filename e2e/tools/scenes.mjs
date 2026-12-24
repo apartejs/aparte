@@ -85,7 +85,8 @@ export const SCENES = {
             + '<div class="aparte-app-shell__main"><aparte-chat></aparte-chat></div></div></div>';
         document.querySelector('aparte-conversation-list').conversations = [{ id: '1', title: 'A conversation', updatedAt: at }, { id: '2', title: 'Two', updatedAt: at }];
         await new Promise((r) => setTimeout(r, 80));
-        document.querySelector('.aparte-conv-item__more').click();
+        // Our kit's class, or the browser's own button in the same place.
+        document.querySelector('.aparte-conv-item__more, .aparte-conv-item__menu button').click();
     },
     launcher: () => {
         document.body.innerHTML = '<aparte-launcher open heading="Help"><aparte-chat></aparte-chat></aparte-launcher>';
@@ -185,11 +186,12 @@ export async function coreInPage(core = path.join(root, 'packages/core/dist'), e
 
 const STILL = 'html{background:var(--aparte-bg)}*,*::before,*::after{caret-color:transparent!important;animation:none!important;transition:none!important}';
 
-/** Draw a scene on an empty page, under one sheet; `setSheet` puts another in its place. */
-export async function drawScene(page, js, css, scene) {
+/** Draw a scene on an empty page, under one sheet; `setSheet` puts another in its place. With `kit: false` the browser's own elements draw. */
+export async function drawScene(page, js, css, scene, { kit = true } = {}) {
     await page.setContent(`<!doctype html><style>${STILL}</style><style id="sheet"></style><body></body>`);
     await setSheet(page, css);
     await page.addScriptTag({ content: js });
+    if (!kit) await page.evaluate(() => window.A.aparteGlobalConfig.setKit(null));
     await page.evaluate(`(${SCENES[scene].toString()})(${[PNG, AT, PARTS].map((given) => JSON.stringify(given)).join(', ')})`);
     await page.waitForTimeout(250);
     // A panel refuses the pointer while a double click could still land on it.

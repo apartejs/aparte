@@ -50,7 +50,7 @@ import { acceptsFile } from './accepts-file.js';
  * @cssprop [--aparte-input-action-btn-size=var(--aparte-btn-size-lg)] - Square size of the button. On a coarse
  *   pointer the stylesheet re-sets it to `--aparte-touch-target-size` (44px) on
  *   `.aparte-action-button` itself, which wins over a value inherited from your theme.
- * @cssprop [--aparte-input-action-btn-icon-size=20px] - Size of the `<svg>` inside it.
+ * @cssprop [--aparte-input-action-btn-icon-size=1rem] - Size of the `<svg>` inside it.
  * @cssprop [--aparte-radius-action-btn=var(--aparte-radius-sm)] - Corner radius.
  *
  * @example

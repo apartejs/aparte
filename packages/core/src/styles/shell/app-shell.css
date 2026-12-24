@@ -59,6 +59,7 @@
  *     </div>
  */
 .aparte-app-shell {
+  font-family: var(--aparte-font-family);
   box-sizing: border-box;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);

@@ -88,6 +88,12 @@ export interface AparteIconProvider {
     alertTriangle?: () => string;
     /** A conversation (speech bubble) — `<aparte-launcher>`'s button */
     messageSquare?: () => string;
+
+    /** A step another agent does: the glyph of its line in the reply. */
+    subagent?: () => string;
+
+    /** Start a conversation: the `/new` command, and the button of your own sidebar. */
+    newChat?: () => string;
     /** Paused — the tool row's state while a person is asked to decide */
     pause?: () => string;
 }

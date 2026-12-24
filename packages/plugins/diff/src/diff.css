@@ -149,6 +149,7 @@ aparte-diff[hidden] {
     background: none;
     color: var(--aparte-text-muted);
     font: inherit;
+    -webkit-user-select: none;
     user-select: none;
 }
 
@@ -178,6 +179,7 @@ button.aparte-diff-line__gutter:focus-visible {
 .aparte-diff-line__marker {
     padding-inline: var(--aparte-space-1);
     color: var(--aparte-text-muted);
+    -webkit-user-select: none;
     user-select: none;
 }
 

@@ -23,6 +23,7 @@
   line-height: var(--aparte-line-height-tight);
   color: var(--aparte-text-muted);
   cursor: pointer;
+  -webkit-user-select: none;
   user-select: none;
 }
 

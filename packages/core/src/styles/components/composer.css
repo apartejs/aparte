@@ -156,10 +156,8 @@ aparte-chat-viewport.aparte-viewport--framework::-webkit-scrollbar-thumb {
   --aparte-btn-radius: var(--aparte-radius-send-btn);
   /* `--aparte-btn-icon-size`, not `--aparte-icon-size`: an icon that is a direct child
      of `.aparte-btn` is sized by the button rule, which out-specifies `.aparte-icon`.
-     Declaring the other one here did nothing, and the glyph stayed at the 16px default
-     inside a 36-44px button — 44% of its box, where every sized button in the library
-     reads at ~57%. */
-  --aparte-btn-icon-size: var(--aparte-icon-size-xl);
+     Send and Stop are the one act of the box, and the one glyph above 16px. */
+  --aparte-btn-icon-size: var(--aparte-icon-size-lg);
   /* NO ink override here, and that is the point.
 
      A white glyph lived on this line for ten minutes: `--aparte-send-btn-ink: #ffffff`,
@@ -191,9 +189,9 @@ aparte-chat-viewport.aparte-viewport--framework::-webkit-scrollbar-thumb {
   color: var(--aparte-text-muted);
 }
 
-/* Sending points the way the text goes: in a right-to-left composer the plane flies to the left,
-   as the version arrows turn. Only the send glyph — a check or a stop square is the same both ways,
-   and a mirrored check reads as a mistake. Any icon put here (`getIcon('send')`) turns with it. */
+/* An app's own glyph for sending points the way the text goes: in a right-to-left composer a plane
+   flies to the left, as the version arrows turn. Only the send glyph — a check or a stop square is
+   the same both ways, and a mirrored check reads as a mistake. Ours is an arrow up, the same too. */
 aparte-composer-send[data-act='send'] .aparte-send-button:dir(rtl) > * {
   scale: -1 1;
 }

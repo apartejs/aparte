@@ -81,6 +81,9 @@
 
      Measured across 80 combinations — 5 intents x 4 palettes (ours light, ours dark, and
      two invented) x 4 grounds (bg, surface-1/2/3) — the worst case is 4.80. */
+  /* How far what is chosen rises out of its track, as a share of the text: by day the paper is
+     lighter than the hollow, and enough; by night it takes light on. */
+  --aparte-raised-share: 0%;
   /* The target lightness itself is a literal and stays here; the inks that read it
      are derived, so they live on the anchored layer below. */
   --aparte-ink-l: 0.40;
@@ -249,12 +252,18 @@
   --aparte-avatar-image-size: 90%;
 
   /* Icons: one knob, inherited — a container declares `--aparte-icon-size` and every
-     glyph below follows. The steps are on the type scale, in the derived layer. The stroke is
-     the same whatever the size, so a small glyph is not a thin one. */
+     glyph below follows. The stroke is the same whatever the size, so a small glyph is not a thin one. */
   --aparte-icon-stroke: 1.5px;
+  /* Three sizes: in a line of text, in a button, on Send and Stop alone (`xl` is for an app's own
+     pages). In rem, so they follow the reader's browser, and each a whole number of pixels: a
+     glyph of 17.3px fell between two and came out blurred. */
+  --aparte-icon-size-sm: 0.875rem;
+  --aparte-icon-size: 1rem;
+  --aparte-icon-size-lg: 1.125rem;
+  --aparte-icon-size-xl: 1.25rem;
 
   /* Send button + inline action buttons (their size is the lg step, in the derived layer) */
-  --aparte-input-action-btn-icon-size: 20px;
+  --aparte-input-action-btn-icon-size: 1rem;
 
   /* Status Indicator */
   --aparte-status-bg: transparent;
@@ -276,7 +285,7 @@
   --aparte-thinking-rail-width: 2px;
 
   /* Elicitation — the panel a tool's question is asked in.
-     These exist because the panel's CSS used to be a <style> injected from JS with
+     These exist because the panel's CSS used to be a \3c style> injected from JS with
      every value hardcoded, so it was the one surface in the library that could not
      be themed and did not appear in the generated CSS reference. */
   --aparte-elic-max-height: 50vh;
@@ -562,6 +571,7 @@
     /* Declared once at :root it darkened a dark page by 8/255: the modal state vanished. */
     --aparte-scrim: rgba(0, 0, 0, 0.6);
     --aparte-ink-l: 0.85;
+    --aparte-raised-share: 18%;
     --aparte-error-bg: #301b26;
     --aparte-error-border: #6a2f3e;
     --aparte-error-solid: #ee8790;
@@ -610,6 +620,7 @@
   --aparte-composer-overlay-shadow: var(--aparte-shadow-float);
   --aparte-scrim: rgba(0, 0, 0, 0.35);
   --aparte-ink-l: 0.40;
+  --aparte-raised-share: 0%;
   --aparte-error-bg: #faedf0;
   --aparte-error-border: #ebc8cf;
   --aparte-error-solid: #b3303f;
@@ -669,6 +680,7 @@
      BRIGHTER. Only the target lightness flips. The inks derive from it and from each intent's
      own hue — see the note in the light block. */
   --aparte-ink-l: 0.85;
+  --aparte-raised-share: 18%;
 
   --aparte-error-bg: #301b26;
   --aparte-error-border: #6a2f3e;
@@ -728,6 +740,8 @@
   --aparte-tint: color-mix(in srgb, var(--aparte-text) 4.5%, transparent);
   --aparte-tint-strong: color-mix(in srgb, var(--aparte-text) 8%, transparent);
   --aparte-line: var(--aparte-border);
+  /* The chosen one of a few, on its track: a segment, a tab, a view. */
+  --aparte-raised: color-mix(in srgb, var(--aparte-text) var(--aparte-raised-share), var(--aparte-surface-1));
 
   /* The scales, computed from the masters above.
 
@@ -743,6 +757,9 @@
   --aparte-space-6: calc(var(--aparte-space-unit) * 6);
   --aparte-space-7: calc(var(--aparte-space-unit) * 7);
   --aparte-space-8: calc(var(--aparte-space-unit) * 8);
+  /* The two wide ones: the padding of a dialog or a card, and the air around an empty list. */
+  --aparte-space-10: calc(var(--aparte-space-unit) * 10);
+  --aparte-space-12: calc(var(--aparte-space-unit) * 12);
 
   --aparte-radius-xs: calc(var(--aparte-radius-unit) * 1);
   --aparte-radius-sm: calc(var(--aparte-radius-unit) * 2);
@@ -851,14 +868,6 @@
   --aparte-alert-padding: var(--aparte-space-4) var(--aparte-space-5);
   --aparte-alert-radius: var(--aparte-radius-md);
   --aparte-alert-rail-width: var(--aparte-space-1);
-  /* The icon scale, in rem times the type factor — the one scale in the theme that
-     was pinned in px while every type size followed `--aparte-font-scale`, so a glyph
-     beside text shrank optically the moment a reader enlarged the text. The loose
-     default is 16 (it was 14, and its documentation already said 16). */
-  --aparte-icon-size: calc(1rem * var(--aparte-font-scale));
-  --aparte-icon-size-sm: calc(0.75rem * var(--aparte-font-scale));
-  --aparte-icon-size-lg: calc(1.125rem * var(--aparte-font-scale));
-  --aparte-icon-size-xl: calc(1.25rem * var(--aparte-font-scale));
   --aparte-alert-icon-size: var(--aparte-space-8);
   --aparte-alert-dismiss-size: var(--aparte-btn-size-sm);
   --aparte-alert-title-font-size: var(--aparte-font-size-md);
@@ -938,7 +947,7 @@
   --aparte-input-action-btn-size: var(--aparte-btn-size-lg);
   --aparte-scroll-btn-size: var(--aparte-btn-size-lg);
 
-  --aparte-btn-icon-size: var(--aparte-icon-size-lg);
+  --aparte-btn-icon-size: var(--aparte-icon-size);
 
   /* One knob for the composer's control set — the send button, the input's action
      buttons, the editor's single-line height: the lg step at rest, the touch target
@@ -971,8 +980,8 @@
   /* The edge of a CONTROL — a field, a choice box, the select's trigger. `--aparte-border`
      separates two regions and is right to be faint; a thing someone can touch has to be
      seen, and six previews showed a control with no visible edge. Derived from the ink
-     and the ground so both schemes follow; the mix is a first setting. */
-  --aparte-border-control: color-mix(in srgb, var(--aparte-text) 30%, var(--aparte-surface-1));
+     and the ground so both schemes follow. */
+  --aparte-border-control: color-mix(in srgb, var(--aparte-text) 18%, var(--aparte-surface-1));
 
   /* Component-specific radius (overridable per app) */
   --aparte-radius-input: var(--aparte-radius-lg);

@@ -423,7 +423,7 @@ export class AparteLauncher extends HTMLElement {
         // The launcher's own names first, so a theme can redraw this button alone: `close` and
         // `messageSquare` are every other close button's and the chat's too.
         const parts: Node[] = [AparteLauncher._glyph(open
-            ? config.getIcon('launcherClose') ?? config.getIcon('close')
+            ? config.getIcon('launcherClose') ?? config.getIcon('expand')
             : config.getIcon('launcherOpen') ?? config.getIcon('messageSquare'))];
         if (label) {
             const text = document.createElement('span');

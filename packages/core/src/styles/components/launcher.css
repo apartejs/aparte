@@ -10,6 +10,7 @@
  * them concatenated in that same order, the way a browser does.
  */
 aparte-launcher {
+  font-family: var(--aparte-font-family);
   position: fixed;
   inset-block-end: var(--aparte-launcher-offset);
   inset-inline-end: var(--aparte-launcher-offset);

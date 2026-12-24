@@ -122,9 +122,9 @@
      guide sends a consumer to `:root`, and every other family's knobs are here.
      The *channels* stay local on purpose (`--aparte-checkbox-intent` and friends are
      filled by a modifier, not set by a theme). */
-  --aparte-field-padding: var(--aparte-space-2) var(--aparte-space-3);
-  --aparte-field-padding-sm: var(--aparte-space-1) var(--aparte-space-2);
-  --aparte-field-padding-lg: var(--aparte-space-3) var(--aparte-space-4);
+  --aparte-field-padding: var(--aparte-space-2) var(--aparte-space-6);
+  --aparte-field-padding-sm: var(--aparte-space-1) var(--aparte-space-5);
+  --aparte-field-padding-lg: var(--aparte-space-3) var(--aparte-space-7);
   --aparte-field-radius: var(--aparte-radius-md);
   /* The field's resting height is the lg step of the control scale, one step above the
      default button and level with the composer's controls; `--sm` and `--lg` sit one
@@ -134,20 +134,21 @@
   --aparte-field-size-sm: var(--aparte-btn-size-md);
   --aparte-field-size-lg: var(--aparte-btn-size-xl);
 
-  --aparte-btn-gap: var(--aparte-space-2);
-  --aparte-btn-padding: var(--aparte-space-2) var(--aparte-space-3);
+  --aparte-btn-gap: var(--aparte-space-3);
+  /* Twice the height of its sides: a label that touched the edge made a box of every button. */
+  --aparte-btn-padding: var(--aparte-space-2) var(--aparte-space-6);
   --aparte-btn-radius: var(--aparte-radius-md);
   /* Control text is the md step (14px). One step lower was the origin of the "poor"
      look: 13px labels in 32px boxes, beside 15px prose. */
   --aparte-btn-font-size: var(--aparte-font-size-md);
-  --aparte-btn-bg-hover: var(--aparte-surface-2);
-  --aparte-btn-bg-active: var(--aparte-surface-3);
-  --aparte-btn-bg-toggled: var(--aparte-surface-2);
+  --aparte-btn-bg-hover: var(--aparte-tint);
+  --aparte-btn-bg-active: var(--aparte-tint-strong);
+  --aparte-btn-bg-toggled: var(--aparte-tint-strong);
   --aparte-btn-color-toggled: var(--aparte-text);
   --aparte-btn-size: var(--aparte-btn-size-md);
   --aparte-btn-ink: var(--aparte-on-intent);
-  --aparte-btn-padding-sm: var(--aparte-space-1) var(--aparte-space-2);
-  --aparte-btn-padding-lg: var(--aparte-space-3) var(--aparte-space-5);
+  --aparte-btn-padding-sm: var(--aparte-space-1) var(--aparte-space-4);
+  --aparte-btn-padding-lg: var(--aparte-space-3) var(--aparte-space-7);
 
   /* The floating surfaces. They read a step of the scale directly, so a theme that
      wanted square menus and round bubbles had to move the step — and every other

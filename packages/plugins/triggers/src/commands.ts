@@ -43,7 +43,7 @@ function builtIns(options: AparteCommandsOptions): AparteCommand[] {
             id: 'new',
             order: 10,
             description: 'triggersCommandNew',
-            icon: 'edit',
+            icon: 'newChat',
             enabled: (scope) => !!options.onNew || !!viewportOf(scope) && !viewportOf(scope)!.hasAttribute('framework-managed'),
             run: (context) => {
                 if (options.onNew) {
