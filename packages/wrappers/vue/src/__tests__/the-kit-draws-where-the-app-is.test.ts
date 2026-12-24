@@ -10,7 +10,7 @@ import { AparteConfig, aparteGlobalConfig, mountButton, mountDialog, mountMenu, 
 import { mountedRoles } from '@aparte/core/kit';
 import AparteChat from '../components/AparteChat.vue';
 import AparteUi from '../components/AparteUi.vue';
-import { defineKit } from '../kit';
+import { defineKit, useRoleSlot } from '../kit';
 import KitButton from './KitButton.vue';
 import KitDialog from './KitDialog.vue';
 
@@ -135,6 +135,14 @@ describe('the kit', () => {
     });
 });
 
+describe('the classes of a kit', () => {
+    it('go with it, for the few elements core draws itself', () => {
+        const classes = { button: { root: 'mine' } };
+        expect(defineKit({ contract: 1, name: 'vue', roles: {}, classes }).classes).toEqual(classes);
+        expect(kit().classes).toBeUndefined();
+    });
+});
+
 describe('a component', () => {
     it('that throws as it draws leaves the browser\'s element, and its neighbour lives', async () => {
         const heard = [vi.spyOn(console, 'warn'), vi.spyOn(console, 'error')].map((spy) => spy.mockImplementation(() => {}));
@@ -144,6 +152,30 @@ describe('a component', () => {
         expect(bad.box.querySelector('.aparte-n-btn')!.textContent).toBe('Bad');
         expect(good.box.textContent).toBe('Good, no app around');
         for (const spy of heard) spy.mockRestore();
+    });
+
+    it('whose click throws keeps its place, and the error is the app\'s', async () => {
+        const heard = [vi.spyOn(console, 'warn'), vi.spyOn(console, 'error')].map((spy) => spy.mockImplementation(() => {}));
+        const reported = vi.fn();
+        vi.stubGlobal('reportError', reported);
+        const Clumsy = defineComponent({ setup: () => () => h('button', { 'data-kit': 'button', onClick() { throw new Error('mine'); } }, 'Press') });
+        aparteGlobalConfig.setKit(kit('vue', Clumsy));
+        show(() => h(AparteChat));
+        const { box } = ask(chatOf());
+        await settle();
+        box.querySelector('button')!.click();
+        await settle();
+        expect(reported).toHaveBeenCalledWith(expect.objectContaining({ message: 'mine' }));
+        expect(drawn(box)).toEqual(['Press']);
+        vi.unstubAllGlobals();
+        for (const spy of heard) spy.mockRestore();
+    });
+
+    it('outside a chat, `useRoleSlot()` says where it belongs', () => {
+        const Lost = defineComponent({ setup() { useRoleSlot(); return () => null; } });
+        const app = createApp(Lost);
+        app.config.warnHandler = () => {};
+        expect(() => app.mount(document.createElement('div'))).toThrow(/for a component of a kit/);
     });
 
     it('that keeps the body of a closed dialog has it back when it opens again', async () => {
