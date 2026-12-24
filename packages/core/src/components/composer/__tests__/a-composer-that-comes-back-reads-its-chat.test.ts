@@ -7,6 +7,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import type { AparteComposer } from '../aparte-composer.js';
 import { chatPage, closePages } from '../../../client/__tests__/chat-page.js';
 import { settle } from '../../../conversations/__tests__/saved-pages.js';
+import { sessionOf } from '../../../client/session-of.js';
 
 afterEach(() => { closePages(); vi.restoreAllMocks(); });
 const composerOf = (chat: Element): AparteComposer => chat.querySelector('aparte-composer') as AparteComposer;
@@ -90,4 +91,58 @@ it("a loop of the app's own, which writes in no store, is left alone", async () 
     page.chat.remove();
     await back(page.chat);
     expect(composerOf(page.chat).streaming).toBe(true);
+});
+
+it("a loop of the app's own that writes its message in the chat keeps its Stop, moved in the middle", async () => {
+    const page = await chatPage({ client: false, kept: false });
+    page.config.setQueueWhileStreaming(true);
+    page.viewport.appendMessage({ id: 'mine', role: 'assistant', content: 'half', timestamp: 1, status: 'streaming' });
+    window.dispatchEvent(new CustomEvent('aparte-message-start', { detail: { targetId: 'a', messageId: 'mine' } }));
+    composerOf(page.chat).setValue('two');
+    composerOf(page.chat).queue();
+    document.body.appendChild(document.createElement('section')).append(page.chat);
+    await settle();
+    expect(composerOf(page.chat).streaming).toBe(true);
+    expect(composerOf(page.chat).queued).toHaveLength(1);
+    // Ended while the chat was out: it is read in the message.
+    page.chat.remove();
+    page.viewport.updateMessage('mine', { status: 'completed' });
+    await back(page.chat);
+    expect(composerOf(page.chat).streaming).toBe(false);
+});
+
+it('another reply started meanwhile: its end is the one that frees the button', async () => {
+    const page = await chatPage();
+    const first = await page.send('one');
+    first.say('r1');
+    await settle();
+    page.chat.remove();
+    first.end();
+    await settle(20);
+    void sessionOf(page.chat)!.send('two');
+    await vi.waitFor(() => expect(page.replies).toHaveLength(2));
+    page.replies[1]!.say('half');
+    await settle();
+    await back(page.chat);
+    expect(button(page.chat)).toBe('Stop');
+    page.replies[1]!.end();
+    await vi.waitFor(() => expect(button(page.chat)).toBe('Send'));
+});
+
+it('another conversation opened meanwhile: what waited for the one before does not land here', async () => {
+    const page = await chatPage();
+    page.config.setQueueWhileStreaming(true);
+    const reply = await page.send('one');
+    reply.say('half');
+    await settle();
+    composerOf(page.chat).setValue('two');
+    composerOf(page.chat).queue();
+    page.chat.remove();
+    await page.controller.setConversationId(null);
+    await settle();
+    await back(page.chat);
+    expect(button(page.chat)).toBe('Send');
+    expect(composerOf(page.chat).value).toBe('');
+    reply.end();
+    await settle();
 });

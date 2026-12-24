@@ -8,6 +8,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import '../../../index.js';
 import { AparteConfig, aparteGlobalConfig } from '../../../config/aparte-config.js';
 import { attachConfig, detachConfig } from '../../../config/config-context.js';
+import { holdChat } from '../../../utils/held-chats.js';
 
 afterEach(() => { document.body.innerHTML = ''; vi.restoreAllMocks(); });
 const chat = (id: string, config?: AparteConfig): HTMLElement => {
@@ -50,4 +51,21 @@ it('a question of a chat that left is not put to another chat of the page', asyn
     vi.spyOn(console, 'warn').mockImplementation(() => { /* nobody to ask: said once */ });
     await expect(aparteGlobalConfig.requestUserInput({ message: 'Which town?', schema: { type: 'string' }, target: gone } as never)).rejects.toMatchObject({ reason: 'no-presenter' });
     expect(here.textContent).not.toContain('Which town?');
+});
+
+it('a chat put aside is asked its own questions, and not the page’s', async () => {
+    const [here, aside] = [chat('here'), chat('aside')];
+    const letGo = holdChat(aside);
+    aside.remove();
+    const end = new AbortController();
+    const page = ask(aparteGlobalConfig, end.signal);
+    await vi.waitFor(() => expect(here.textContent).toContain('Which town?'));
+    expect(aside.textContent).not.toContain('Which town?');
+    end.abort();
+    await page;
+    const own = aparteGlobalConfig.requestUserInput({ message: 'Which street?', schema: { type: 'string' }, target: aside } as never).catch((e: { reason: string }) => e.reason);
+    await vi.waitFor(() => expect(aside.textContent).toContain('Which street?'));
+    expect(here.textContent).not.toContain('Which street?');
+    letGo();
+    expect(await own).toBe('aborted');
 });

@@ -3,11 +3,11 @@
  * then shown, and StrictMode in development. The chat it takes back is the one it had: its conversation, the
  * text being typed, and in StrictMode the reply being written.
  */
-import { Activity, StrictMode, useState } from 'react';
+import { Activity, StrictMode, useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
-import { AparteClient, registerAllComponents } from '@aparte/core';
+import { AparteClient, createChatSession, registerAllComponents } from '@aparte/core';
 import { AparteChat } from '../components/AparteChat';
 import { said, sessionBench, type Reply } from './a-session-bench';
 
@@ -134,4 +134,51 @@ it.runIf(hides)('hidden with a message that waited for the reply: it is back in 
     await wait();
     expect(composer.value).toBe('q2');
     expect(w.replies).toHaveLength(1);
+});
+
+it.each([false, true])('drawn elsewhere during its reply (StrictMode: %s): the half that came is there, and the model reads it', async (strict) => {
+    const w = await world();
+    const { id } = await w.manager.createNew('c1');
+    let full!: (on: boolean) => void;
+    const App = () => {
+        const [on, set] = useState(false);
+        full = set;
+        const chat = <AparteChat config={w.config} conversationId={id} />;
+        return on ? <main>{chat}</main> : <aside>{chat}</aside>;
+    };
+    const { container } = render(strict ? <StrictMode><App /></StrictMode> : <App />);
+    await wait();
+    (await w.send(container, 'q1')).say('half');
+    await wait();
+    act(() => full(true));
+    await wait();
+    expect(read(container)).toEqual(['q1', 'half']);
+    (await w.send(container, 'q2')).end();
+    await wait();
+    expect(JSON.stringify(w.requests.at(-1)!.messages)).toContain('half');
+});
+
+it("a session the app closes in an effect of its own does not empty the parent's list", async () => {
+    const w = await world();
+    const told: string[][] = [];
+    let show!: (on: boolean) => void;
+    const Own = () => {
+        const [session] = useState(() => createChatSession({ config: w.config }));
+        useEffect(() => () => session.dispose(), []);
+        return <AparteChat session={session} onMessagesChange={(list) => { told.push(list.map(said)); }} />;
+    };
+    const App = () => {
+        const [on, set] = useState(true);
+        show = set;
+        return on ? <Own /> : null;
+    };
+    const { container } = render(<App />);
+    await wait();
+    const reply = await w.send(container, 'q1');
+    reply.say('r1');
+    reply.end();
+    await wait();
+    act(() => show(false));
+    await wait();
+    expect(told.at(-1)).toEqual(['q1', 'r1']);
 });

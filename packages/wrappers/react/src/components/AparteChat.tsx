@@ -315,6 +315,8 @@ export const AparteChat = /* @__PURE__ */ Object.assign(/* @__PURE__ */ forwardR
         const leave = (kept: NonNullable<typeof keptRef.current>) => { kept.off?.(); kept.off = null; };
         const release = (kept: NonNullable<typeof keptRef.current>) => () => {
             hostRef.current = null;
+            // Out of the page, it is unmounted: let go now, before what takes its place reads the conversation.
+            if (!kept.host.isConnected) { leave(kept); return; }
             kept.leaving = true;
             queueMicrotask(() => { if (kept.leaving) leave(kept); });
         };

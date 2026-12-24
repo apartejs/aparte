@@ -930,6 +930,9 @@ export class AparteConversationController {
     }
 
     private async _openConversation(id: string | null): Promise<void> {
+        // One that waited for the manager's list is not to open over this.
+        this._stopHydrationRetry?.();
+        this._stopHydrationRetry = null;
         const isSwitch = id !== this._activeId;
         if (isSwitch && this._keptManager && !chatStoreNear(this._binding.host)?.busy) {
             // Leaving the conversation a config change could not take along: saved where it
@@ -1027,7 +1030,6 @@ export class AparteConversationController {
                 // manager is still hydrating used to leave this subscription
                 // alive, and the later emit then called `setConversationId` on an
                 // unbound controller — writing messages into a torn-down binding.
-                this._stopHydrationRetry?.();
                 const stop = manager.subscribe(() => {
                     stop();
                     this._stopHydrationRetry = null;

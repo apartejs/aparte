@@ -1,5 +1,6 @@
 import { ChatQueue } from '../../session/chat-queue.js';
 import { chatBoundaryOf, chatStoreNear } from '../../utils/chat-boundary.js';
+import { isTerminalStatus } from '../../utils/segments.js';
 import type { ChatStore } from '../../session/chat-store.js';
 import type { AparteComposerInput } from './aparte-composer-input.js';
 import { installTypeToFocus } from './type-to-focus.js';
@@ -312,10 +313,16 @@ export class AparteComposer extends HTMLElement {
             if (id !== null) this._turnStarted(id);
             return;
         }
-        // Another conversation opened meanwhile: what waits for the one before stays with it.
-        const elsewhere = this._turnIn !== store;
-        if (!this._turnIn || (!elsewhere && store.busy)) return;
         const reply = this._streamingMessageId === null ? undefined : store.getMessage(this._streamingMessageId);
+        // The app's own loop: nothing says that it works, but its message, once it is over, says that.
+        if (!this._turnIn && (!reply || reply.isStreaming || !isTerminalStatus(reply.status))) return;
+        // Another conversation opened meanwhile: what waits for the one before stays with it.
+        const elsewhere = this._turnIn !== null && this._turnIn !== store;
+        if (!elsewhere && store.busy) {
+            // Another reply, started while nobody heard: its end is the one to wait for.
+            if (id !== null && id !== this._streamingMessageId && !reply?.isStreaming) this._turnStarted(id);
+            return;
+        }
         this._turnEnded(elsewhere ? 'elsewhere' : reply?.status === 'completed' && !reply.interrupted ? 'well' : 'cut');
         if (id !== null) this._turnStarted(id);
     }
@@ -1158,7 +1165,7 @@ export class AparteComposer extends HTMLElement {
 
     private _turnStarted(messageId: string | null): void {
         const store = chatStoreNear(this);
-        this._turnIn = store && (store.busy || (messageId !== null && store.getMessage(messageId))) ? store : null;
+        this._turnIn = store?.busy ? store : null;
         this._streamingMessageId = messageId;
         this._streaming = true;
         this._emit('streaming-change', { streaming: true });

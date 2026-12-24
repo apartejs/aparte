@@ -360,9 +360,11 @@ export class AparteChatHost {
     unbind(): void {
         if (!this._bound) return;
         this._remember();
-        this._tellTheCut();
-        this._bound = false;
+        // Read before a token stream of this host's is stopped, which writes its last words first.
+        const cut = this._store.busy && !givenSession(this.binding.host) ? this._store.streamingId : null;
         this.stopTokenStream();
+        this._tellTheCut(cut);
+        this._bound = false;
         for (const off of this._teardown.splice(0)) {
             try { off(); } catch { /* ignore */ }
         }
@@ -387,9 +389,11 @@ export class AparteChatHost {
      * what the person was typing, still in the field, stays.
      */
     private _remember(): void {
-        const shown = givenSession(this.binding.host) ? null : this.getConversationId();
-        if (shown !== null) this._conversationId = shown;
-        this._cameFrom = shown;
+        this._cameFrom = null;
+        if (givenSession(this.binding.host)) return;
+        // None shown is a new chat, picked in a list no prop hears of; or one still on its way.
+        this._cameFrom = this.getConversationId();
+        this._conversationId = this._cameFrom ?? this._owed;
     }
     private _cameFrom: string | null = null;
 
@@ -399,10 +403,13 @@ export class AparteChatHost {
      * chat given that list drew so, and the model was never sent. One of a session the app gave goes on, and
      * an app's own loop says its own end.
      */
-    private _tellTheCut(): void {
-        const store = this._store, id = store.busy ? store.streamingId : null;
-        if (id === null || givenSession(this.binding.host)) return;
-        const list = store.getMessages().map((message) => savedCopy(message, message.id === id));
+    private _tellTheCut(id: string | null): void {
+        if (id === null) return;
+        const list = this._store.getMessages().map((message) => {
+            const kept = savedCopy(message, message.id === id);
+            // One paused for a server's answer is not cut: its pause is kept.
+            return message.id === id && kept.interrupted ? { ...kept, status: 'completed' as const } : kept;
+        });
         this.binding.setMessages(list);
         this.binding.onMessagesChange?.(list);
     }
@@ -509,7 +516,7 @@ export class AparteChatHost {
         this.options.session = session;
         if (!this._bound) return;
         // The conversation it takes the place of is shown again once the session goes, for a chat that was given one.
-        if (this._conversationId !== null && !givenSession(this.binding.host)) this._owed = this.getConversationId() ?? this._conversationId;
+        if (this._conversationId !== null && !givenSession(this.binding.host)) this._owed = this.getConversationId() ?? this._owed;
         // A parent that changes both in one render: its list is not written in the session that is left.
         this._projected = this.binding.getMessages();
         this._detach?.();
@@ -609,8 +616,9 @@ export class AparteChatHost {
         this._followingId = true;
         queueMicrotask(() => { this._followingId = false; });
         const shown = id === controller.activeId || (id !== null && id === controller.pendingId);
-        // Under a session, what the chat is given waits for the session to go.
-        if (!shown || givenSession(this.binding.host)) return this.setConversationId(id);
+        // Under a session, what the chat is given waits for the session to go; and one asked for before, on its
+        // way still, is not to open once another word is given, "none" included.
+        if (!shown || this._owed !== null || givenSession(this.binding.host)) return this.setConversationId(id);
         this._conversationId = id;
         return Promise.resolve();
     }
@@ -682,7 +690,7 @@ export class AparteChatHost {
             },
         });
         this._unbindController = this._controller.bind();
-        void this._controller.setConversationId(this._conversationId);
+        void this.setConversationId(this._conversationId);
     }
 
     /** Drop transient streaming state so a new conversation starts clean. */

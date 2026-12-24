@@ -202,8 +202,9 @@ describe('what the developer is told', () => {
         two.host.setSession(a);
         await settle();
         expect(warned).not.toHaveBeenCalled();
-        one.host.setSession(undefined);
+        // The one that takes it first, then the one that gives it up.
         two.host.setSession(b);
+        one.host.setSession(undefined);
         await settle();
         expect(warned).not.toHaveBeenCalled();
     });
@@ -240,4 +241,85 @@ describe('bound again to the elements it had', () => {
         await settle(20);
         expect(w.titles()).toHaveLength(1);
     });
+});
+
+describe('"New chat" picked in the list, which no prop hears of', () => {
+    const newChat = (): boolean => window.dispatchEvent(new CustomEvent('aparte-conversation-select', { detail: { id: null } }));
+
+    it('a session shown then taken away does not bring the conversation back', async () => {
+        const w = await space('c1');
+        const chat = wrapper({ config: w.config, conversationId: 'c1' });
+        await settle();
+        newChat();
+        await settle();
+        expect(chat.shown()).toEqual([]);
+        vi.spyOn(console, 'warn').mockImplementation(() => { /* a session beside a conversation */ });
+        chat.host.setSession(createChatSession({ config: w.config }));
+        await settle();
+        chat.host.setSession(undefined);
+        await settle();
+        expect(chat.shown()).toEqual([]);
+    });
+
+    it('bound again, the chat is still new, and its draft is there', async () => {
+        const w = await space();
+        const chat = wrapper({ config: w.config });
+        await settle();
+        const reply = await chat.send(w.replies, 'q1');
+        reply.end();
+        await settle(20);
+        newChat();
+        await settle();
+        chat.composer.setValue('of the new one');
+        chat.unbind();
+        chat.bind();
+        await settle(20);
+        expect(chat.shown()).toEqual([]);
+        expect(chat.composer.value).toBe('of the new one');
+    });
+});
+
+it('bound again, another conversation opened then takes its own draft place', async () => {
+    const w = await space('c1', 'c2');
+    const chat = wrapper({ config: w.config, conversationId: 'c1' });
+    await settle();
+    chat.composer.setValue('of c1');
+    chat.unbind();
+    chat.bind();
+    await settle();
+    expect(chat.composer.value).toBe('of c1');
+    await chat.host.syncConversationId('c2');
+    await settle();
+    expect(chat.composer.value).toBe('');
+});
+
+it('no conversation, named while its manager still loads: the one asked for before does not open', async () => {
+    const disk = new Disk();
+    disk.rows.set('d1', saved('d1', 'start d1'));
+    disk.slow = 20;
+    const config = configFor([], []);
+    const manager = new AparteConversationManager(disk.adapter() as never);
+    config.setConversationManager(manager);
+    const loading = manager.init();
+    const chat = wrapper({ config, conversationId: 'd1' });
+    void chat.host.syncConversationId(null);
+    await loading;
+    await settle(60);
+    expect(chat.shown()).toEqual([]);
+});
+
+it('a token stream cut as its chat leaves: the parent is told it ended', async () => {
+    const chat = wrapper();
+    chat.host.appendMessage({ id: 'r', role: 'assistant', content: '', timestamp: 1, isStreaming: true });
+    let more!: (t: string) => void;
+    const tokens = (async function* () { for (;;) yield await new Promise<string>((r) => { more = r; }); })();
+    void chat.host.streamTokens('r', tokens);
+    await settle();
+    more('half');
+    await settle(0);
+    more(' more');
+    chat.unbind();
+    await settle(20);
+    const kept = chat.state.told.at(-1)!.at(-1)!;
+    expect({ status: kept.status, interrupted: kept.interrupted, streaming: Boolean(kept.isStreaming) }).toEqual({ status: 'completed', interrupted: 'page', streaming: false });
 });

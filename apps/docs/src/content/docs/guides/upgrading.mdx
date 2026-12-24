@@ -133,7 +133,8 @@ says the rest.
 
 ### A chat taken off the page cuts its reply
 
-A chat unmounted in the middle of a reply stops it and saves what had arrived, marked as interrupted. In 1.x
+A chat unmounted in the middle of a reply stops it and saves what had arrived, marked as interrupted. So does a
+chat in plain HTML once `unbind()` is called on its conversation controller. In 1.x
 the reply went on, paid for, and its end was saved nowhere. For a reply that outlives the chat, hold the
 conversation yourself and [show it in the chat](/guides/chat-session/#the-session-of-a-chat-on-the-page).
 
