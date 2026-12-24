@@ -2,6 +2,7 @@
 /**
  * The manager's list changes under a chat that goes on: read again from the store (`init()`), or with a deletion
  * the store refused. What the chat writes is saved all the same.
+ * R22 and R23 of the review of `next` on 2026-12-24.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { asked, closePages, holdWrites, nth, page, tick, until, type Page } from './bench.js';

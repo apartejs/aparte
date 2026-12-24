@@ -2,7 +2,7 @@
 /**
  * A stored message core cannot draw — a tool's renderer that no longer reads an old result, a text that came
  * back null — costs that message alone. The conversation stopped loading there, and the next save wrote it
- * without everything after it.
+ * without everything after it (R6 of the review of `next` on 2026-12-24).
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AparteConfig } from '../../../index.js';

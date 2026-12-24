@@ -864,10 +864,6 @@ export class AparteConversationController {
             this._unsubscribeManager();
             this._unsubscribeManager = null;
         }
-        // Saved as it stands above, and heard by nobody here any more: the reply on the screen is cut like the
-        // ones left, or its tools would go on, and ask their questions in another chat of the page. Now, and
-        // not a tick later: this chat may be bound again by then.
-        if (store && !givenSession(host)) store.stop('page');
     }
 
     /**
