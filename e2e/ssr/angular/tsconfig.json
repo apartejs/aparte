@@ -15,8 +15,8 @@
     "target": "ES2022",
     "module": "ES2022",
     "lib": ["ES2022", "dom", "dom.iterable"],
-    // ONE Angular, as in the Angular example: @aparte/angular is a workspace link built against
-    // Angular 19, and followed through the link its @angular/* imports would resolve from ITS
+    // ONE Angular, as in the Angular example: @aparte/angular is a workspace link with an Angular
+    // of its own, and followed through the link its @angular/* imports would resolve from ITS
     // node_modules — a second core in the server bundle and in the browser one.
     "paths": {
       "@angular/*": ["./node_modules/@angular/*"],

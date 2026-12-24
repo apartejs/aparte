@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import '@angular/compiler';
-import { AfterViewInit, ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, provideExperimentalZonelessChangeDetection, signal, viewChild } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, provideZonelessChangeDetection, signal, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { of } from 'rxjs';
@@ -1208,7 +1208,7 @@ describe('AparteChatComponent from a parent\'s ngAfterViewInit', () => {
     afterEach(() => TestBed.resetTestingModule());
 
     it('takes an imperative call made in the parent\'s ngAfterViewInit', async () => {
-        TestBed.configureTestingModule({ imports: [EagerParentComponent], providers: [provideExperimentalZonelessChangeDetection()] });
+        TestBed.configureTestingModule({ imports: [EagerParentComponent], providers: [provideZonelessChangeDetection()] });
         const fixture = TestBed.createComponent(EagerParentComponent);
         fixture.detectChanges();
         await fixture.whenStable();
@@ -1224,7 +1224,7 @@ describe('AparteChatComponent in a client-only render', () => {
         // defer-hydration, and [attr.loading] is written under it. Releasing must not connect
         // the viewport a second time: it would leave a second aparte-reset listener behind.
         const add = vi.spyOn(window, 'addEventListener');
-        TestBed.configureTestingModule({ imports: [LoadingHostComponent], providers: [provideExperimentalZonelessChangeDetection()] });
+        TestBed.configureTestingModule({ imports: [LoadingHostComponent], providers: [provideZonelessChangeDetection()] });
         const fixture = TestBed.createComponent(LoadingHostComponent);
         fixture.detectChanges();
         await fixture.whenStable();
@@ -1245,7 +1245,7 @@ describe('AparteChatComponent inputs reach the DOM', () => {
     afterEach(() => TestBed.resetTestingModule());
 
     it('disabled, overlayComposer, isTyping, typingText, submitOnEnter and elicitation each land on their element', async () => {
-        TestBed.configureTestingModule({ imports: [OptionsHostComponent], providers: [provideExperimentalZonelessChangeDetection()] });
+        TestBed.configureTestingModule({ imports: [OptionsHostComponent], providers: [provideZonelessChangeDetection()] });
         const fixture = TestBed.createComponent(OptionsHostComponent);
         fixture.detectChanges();
         await fixture.whenStable();
@@ -1285,7 +1285,7 @@ describe('AparteChatComponent under zoneless change detection', () => {
     beforeEach(async () => {
         await TestBed.configureTestingModule({
             imports: [AparteChatComponent],
-            providers: [provideExperimentalZonelessChangeDetection()],
+            providers: [provideZonelessChangeDetection()],
         }).compileComponents();
     });
 

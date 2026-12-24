@@ -299,6 +299,11 @@ question ends without an answer. It is a plain `Error` now, not a `DOMException`
 The packages ask for Node 22 or later, where 1.x took Node 18. A server that passed `crypto` to
 `createAparteAgentHandler` for Node 18 can drop the line.
 
+### Angular 21 or 22
+
+`@aparte/angular` takes Angular 21 and 22, where 1.x began at 19.2. Move the app with `ng update` first; no
+name of the wrapper changes with it. An app on Angular 19 or 20 keeps every `@aparte/*` package at 1.x.
+
 ### Newer browsers
 
 2.0 asks for Chrome and Edge 114, Safari 17 (18.3 on an iPhone), Firefox 125 or Samsung Internet 23, where 1.x

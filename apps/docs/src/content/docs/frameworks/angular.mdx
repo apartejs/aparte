@@ -13,7 +13,7 @@ import Cards from '../../../components/content/Cards.astro';
 import { WRAPPER_PEERS } from '../../../data/wrapper-peers';
 import { TESTED_FRAMEWORKS as T } from '../../../data/tested-frameworks';
 
-Tested in CI with Angular {T.angular[0]}, {T.angular[1]} and {T.angular[2]}, zoneless: in the unit suite and the examples a browser drives, and in Angular {T.angularSsr[0]} and {T.angularSsr[1]} SSR apps rendered on the server and hydrated.
+Tested in CI with Angular {T.angular[0]} and {T.angular[1]}, zoneless: in the unit suite and the examples a browser drives, and in Angular {T.angularSsr[0]} and {T.angularSsr[1]} SSR apps rendered on the server and hydrated.
 
 ## Install
 
@@ -70,8 +70,7 @@ export class ChatComponent {}
 That is a whole chat: `<aparte-chat>` keeps its own thread, and `provideAparte` registers the
 scripted model and starts the client at bootstrap, which streams each reply into it — no state of
 yours, no key. `AparteChatComponent` is standalone: import it where you use it, with no NgModule.
-Its inputs are signals and it needs no zone.js: it runs the same zoneless — the default since Angular 21,
-`provideZonelessChangeDetection()` above, `provideExperimentalZonelessChangeDetection()` on 19 —
+Its inputs are signals and it needs no zone.js: it runs the same zoneless, the default since Angular 21,
 and with zone.js.
 
 ## Hold the messages yourself
@@ -313,6 +312,11 @@ export class PickerComponent {
   use(value: string) { console.info(value); }
 }
 ```
+
+Each directive is named after its tag. The parts of a composer of your own are `AparteComposerInputDirective`,
+`AparteComposerSendDirective`, `AparteComposerCancelDirective`, `AparteComposerAddAttachmentDirective`,
+`AparteComposerAttachmentsDirective`, `AparteComposerActionDirective` and `AparteComposerToolbarDirective`; a group
+in a select is `AparteOptgroupDirective`.
 
 Each element of core has a standalone directive whose selector is its tag — typed inputs, one
 output per event — so the template is checked without `CUSTOM_ELEMENTS_SCHEMA`; import the ones you

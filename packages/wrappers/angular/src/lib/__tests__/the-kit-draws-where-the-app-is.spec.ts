@@ -5,7 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '@angular/compiler';
-import { Component, InjectionToken, Injector, computed, inject, input, provideExperimentalZonelessChangeDetection, signal, type OnDestroy, type Type, type WritableSignal } from '@angular/core';
+import { Component, InjectionToken, Injector, computed, inject, input, provideZonelessChangeDetection, signal, type OnDestroy, type Type, type WritableSignal } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { AparteConfig, aparteGlobalConfig, mountButton, mountDialog, mountMenu, registerAllComponents, type AparteKit } from '@aparte/core';
 import { mountedRoles, type RoleProps } from '@aparte/core/kit';
@@ -90,7 +90,7 @@ function leave(page: ComponentFixture<Page>): void {
 const theme = signal('day');
 beforeEach(() => {
     theme.set('day');
-    TestBed.configureTestingModule({ imports: [Page], providers: [provideExperimentalZonelessChangeDetection(), { provide: THEME, useValue: theme }] });
+    TestBed.configureTestingModule({ imports: [Page], providers: [provideZonelessChangeDetection(), { provide: THEME, useValue: theme }] });
     aparteGlobalConfig.setKit(kit());
 });
 afterEach(async () => {

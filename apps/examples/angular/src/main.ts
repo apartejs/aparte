@@ -18,8 +18,8 @@ import { SCENARIO_MODE } from './app/scenario-mode';
 //
 // Zoneless, the way a new Angular app starts since 21: no zone.js in the polyfills, so
 // nothing in the wrapper may rely on zone.js noticing a change. `preserveSymlinks` in
-// angular.json is what makes `@aparte/angular` — a workspace link to a package built
-// against Angular 19 — resolve THIS app's @angular/core instead of its own: without it
+// angular.json is what makes `@aparte/angular` — a workspace link to a package with
+// an Angular of its own — resolve THIS app's @angular/core instead of its own: without it
 // the bundle would carry two Angular cores, the failure a consumer installing from npm
 // never sees and a linked example would hide.
 setupSite()

@@ -1,7 +1,7 @@
 /** A chat drawn by hand from its session: a line for each message, and only the one that grows is drawn again. */
 import { expect, it, vi } from 'vitest';
 import '@angular/compiler';
-import { ChangeDetectionStrategy, Component, computed, input, OnInit, inject, Injector, provideExperimentalZonelessChangeDetection, runInInjectionContext, signal, type Signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, OnInit, inject, Injector, provideZonelessChangeDetection, runInInjectionContext, signal, type Signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { createChatSession, type AparteChatSession, type AparteMessage } from '@aparte/core';
 import { chatMessage, sessionSnapshot } from '../chat-session';
@@ -39,7 +39,7 @@ it('each line follows its message, the list says what the session does, and noth
     const bench = sessionBench();
     session = createChatSession({ config: bench.config });
     TestBed.resetTestingModule();
-    TestBed.configureTestingModule({ providers: [provideExperimentalZonelessChangeDetection()] });
+    TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
     const page = TestBed.createComponent(ByHand);
     const root = page.nativeElement as HTMLElement;
     await page.whenStable();

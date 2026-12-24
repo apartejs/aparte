@@ -138,7 +138,7 @@ export function Chat() {
 | React 18 / 19 | `@aparte/react` | React 19 | Next 15 App Router | [React](https://apartejs.dev/frameworks/react/) |
 | Vue 3.5 | `@aparte/vue` | Vue 3.5 | Nuxt 3 | [Vue](https://apartejs.dev/frameworks/vue/) |
 | Svelte 4 / 5 | `@aparte/svelte` (`/runes` on Svelte 5) | Svelte 4 and 5 | SvelteKit 2 | [Svelte](https://apartejs.dev/frameworks/svelte/) |
-| Angular 19–22 | `@aparte/angular` | Angular 19, 21 and 22, zoneless | Angular 21 and 22 SSR, hydrated | [Angular](https://apartejs.dev/frameworks/angular/) |
+| Angular 21, 22 | `@aparte/angular` | Angular 21 and 22, zoneless | Angular 21 and 22 SSR, hydrated | [Angular](https://apartejs.dev/frameworks/angular/) |
 
 Each server-rendered page is built for production, served, and hydrated in a browser with no
 mismatch. Underneath, it is the same Web Components: the chat's markup and its CSS variables are

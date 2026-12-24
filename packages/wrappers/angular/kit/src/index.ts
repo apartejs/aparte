@@ -8,8 +8,8 @@
  * it sees what the app provides above. Its own entry: an app without such a kit does not load it.
  */
 import {
-    ApplicationRef, EnvironmentInjector, ErrorHandler, EventEmitter, InjectionToken, Injector, NgZone, afterNextRender,
-    createComponent, untracked, ɵZONELESS_ENABLED, type ComponentRef, type InputSignal, type StaticProvider, type Type,
+    ApplicationRef, EnvironmentInjector, ErrorHandler, InjectionToken, Injector, NgZone, afterNextRender,
+    createComponent, provideZonelessChangeDetection, untracked, type ComponentRef, type InputSignal, type StaticProvider, type Type,
 } from '@angular/core';
 import { createApplication, ɵSharedStylesHost } from '@angular/platform-browser';
 import type { AparteKit, Role, RoleClasses, RoleMount, RoleProps, RoleSlot } from '@aparte/core/kit';
@@ -45,28 +45,10 @@ interface AngularKit {
 /** The key `<aparte-chat>`, `<aparte-ui>` and the directives leave their injector under. */
 const OUTLET = Symbol.for('aparte.angular');
 
-/**
- * An application that needs no zone.js. The function that says it has two names over the versions
- * the wrapper supports (19: `provideExperimentalZonelessChangeDetection`); what it provides has one.
- */
-class NoZone implements NgZone {
-    readonly hasPendingMicrotasks = false;
-    readonly hasPendingMacrotasks = false;
-    readonly isStable = true;
-    readonly onUnstable = new EventEmitter<unknown>();
-    readonly onMicrotaskEmpty = new EventEmitter<unknown>();
-    readonly onStable = new EventEmitter<unknown>();
-    readonly onError = new EventEmitter<unknown>();
-    run<T>(fn: (...args: unknown[]) => T, applyThis?: unknown, applyArgs?: unknown[]): T { return fn.apply(applyThis, applyArgs ?? []); }
-    runGuarded<T>(fn: (...args: unknown[]) => T, applyThis?: unknown, applyArgs?: unknown[]): T { return fn.apply(applyThis, applyArgs ?? []); }
-    runOutsideAngular<T>(fn: (...args: unknown[]) => T): T { return fn(); }
-    runTask<T>(fn: (...args: unknown[]) => T, applyThis?: unknown, applyArgs?: unknown[]): T { return fn.apply(applyThis, applyArgs ?? []); }
-}
-
 /** For a chat no Angular wrapper holds (a tag written by hand): an application of ours, made once, when a role first needs it. */
 let own: Promise<ApplicationRef> | null = null;
 async function ownInjector(): Promise<Injector> {
-    const start = (): Promise<ApplicationRef> => createApplication({ providers: [{ provide: NgZone, useClass: NoZone }, { provide: ɵZONELESS_ENABLED, useValue: true }] });
+    const start = (): Promise<ApplicationRef> => createApplication({ providers: [provideZonelessChangeDetection()] });
     let app = await (own ??= start());
     if (app.destroyed) app = await (own = start()); // the page destroyed Angular's platform since
     return app.injector;

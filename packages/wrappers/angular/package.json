@@ -2,25 +2,25 @@
   "name": "@aparte/angular",
   "version": "1.21.0",
   "homepage": "https://apartejs.dev/frameworks/angular/",
-  "description": "Angular AI chat component built on Web Components: connect your backend, approve tool calls, draw results as cards. Angular 19.2 to 22, zone or zoneless.",
+  "description": "Angular AI chat component built on Web Components: connect your backend, approve tool calls, draw results as cards. Angular 21 and 22, zone or zoneless.",
   "type": "module",
   "sideEffects": false,
   "main": "./dist/fesm2022/aparte-angular.mjs",
   "module": "./dist/fesm2022/aparte-angular.mjs",
-  "types": "./dist/index.d.ts",
+  "types": "./dist/types/aparte-angular.d.ts",
   "exports": {
     "./package.json": {
       "default": "./package.json"
     },
     ".": {
       "@aparte-workspace/source": "./src/index.ts",
-      "types": "./dist/index.d.ts",
+      "types": "./dist/types/aparte-angular.d.ts",
       "import": "./dist/fesm2022/aparte-angular.mjs",
       "default": "./dist/fesm2022/aparte-angular.mjs"
     },
     "./kit": {
       "@aparte-workspace/source": "./kit/src/index.ts",
-      "types": "./dist/kit/index.d.ts",
+      "types": "./dist/types/aparte-angular-kit.d.ts",
       "import": "./dist/fesm2022/aparte-angular-kit.mjs",
       "default": "./dist/fesm2022/aparte-angular-kit.mjs"
     }
@@ -43,27 +43,27 @@
     "gen": "node ../../../scripts/gen-element-bindings.mjs packages/core --angular packages/wrappers/angular/src/generated"
   },
   "peerDependencies": {
-    "@angular/common": "^19.2.0 || ^20.0.0 || ^21.0.0 || ^22.0.0",
-    "@angular/core": "^19.2.0 || ^20.0.0 || ^21.0.0 || ^22.0.0",
-    "@angular/platform-browser": "^19.2.0 || ^20.0.0 || ^21.0.0 || ^22.0.0",
+    "@angular/common": "^21.0.0 || ^22.0.0",
+    "@angular/core": "^21.0.0 || ^22.0.0",
+    "@angular/platform-browser": "^21.0.0 || ^22.0.0",
     "@aparte/core": ">=1.21.0 <2.0.0",
     "rxjs": "^7.8.0"
   },
   "devDependencies": {
-    "@angular/common": "^19.2.0",
-    "@angular/compiler": "^19.2.0",
-    "@angular/compiler-cli": "^19.2.0",
-    "@angular/core": "^19.2.0",
-    "@angular/platform-browser": "^19.2.0",
-    "@angular/platform-server": "^19.2.0",
+    "@angular/common": "^21.2.25",
+    "@angular/compiler": "^21.2.25",
+    "@angular/compiler-cli": "^21.2.25",
+    "@angular/core": "^21.2.25",
+    "@angular/platform-browser": "^21.2.25",
+    "@angular/platform-server": "^21.2.25",
     "@aparte/core": "workspace:*",
     "@aparte/provider-scenario": "workspace:*",
     "jsdom": "^22.1.0",
-    "ng-packagr": "^19.2.0",
+    "ng-packagr": "^21.2.0",
     "rxjs": "^7.8.2",
-    "typescript": "^5.4.0",
+    "typescript": "~5.9.3",
     "vite": "^6.0.0",
-    "zone.js": "~0.15.0"
+    "zone.js": "~0.16.0"
   },
   "keywords": [
     "angular",

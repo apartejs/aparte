@@ -239,7 +239,7 @@ function workspacePaths() {
     for (const root of roots) {
         let pkg;
         try { pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')); } catch { continue; }
-        const types = join('..', root, 'dist/index.d.ts').split(sep).join('/');
+        const types = join('..', root, pkg.types ?? 'dist/index.d.ts').split(sep).join('/');
         paths[pkg.name] = [types];
         // Subpath entries a page may import (e.g. @aparte/plugin-shiki/core).
         for (const sub of Object.keys(pkg.exports ?? {})) {
