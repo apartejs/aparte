@@ -30,7 +30,7 @@ const PICTURE = `
   // A card shows only http(s) pictures: these are served by this site, which its image
   // policy lets load. Without it they wait behind "Show images", as any picture would.
   window.aparte.aparteGlobalConfig.setImagePolicy(['self']);
-  const picture = (name) => new URL('/demo-pictures/' + name + '.svg', location.href).href;
+  const picture = (name) => new URL('${import.meta.env.BASE_URL}demo-pictures/' + name + '.svg', location.href).href;
 `;
 
 /** A JavaScript string literal, single-quoted like the rest of the demos. */

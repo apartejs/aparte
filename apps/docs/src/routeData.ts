@@ -12,6 +12,7 @@
  */
 import { defineRouteMiddleware, type StarlightRouteData } from '@astrojs/starlight/route-data';
 import { getCollection } from 'astro:content';
+import { withoutBase } from './lib/base';
 import { CHANGELOG_COMPARE } from './lib/changelog-compare.mjs';
 import { pageLabel } from './lib/since';
 
@@ -36,13 +37,13 @@ type Entry = StarlightRouteData['sidebar'][number];
 function badge(entries: Entry[], labels: Map<string, string>): void {
     for (const entry of entries) {
         if (entry.type === 'group') badge(entry.entries, labels);
-        else if (!entry.badge && labels.has(entry.href)) entry.badge = { variant: 'note', text: labels.get(entry.href)! };
+        else if (!entry.badge && labels.has(withoutBase(entry.href))) entry.badge = { variant: 'note', text: labels.get(withoutBase(entry.href))! };
     }
 }
 
 export const onRequest = defineRouteMiddleware(async (context) => {
     const route = context.locals.starlightRoute;
-    const path = context.url.pathname;
+    const path = withoutBase(context.url.pathname);
     route.head.push({ tag: 'link', attrs: { rel: 'describedby', href: '/llms.txt' } });
     badge(route.sidebar, await pageBadges());
     if (await hasTwin(route.entry.id)) {

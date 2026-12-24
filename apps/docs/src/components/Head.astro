@@ -15,6 +15,7 @@ import Default from '@astrojs/starlight/components/Head.astro';
 import type { StarlightRouteData } from '@astrojs/starlight/route-data';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { withoutBase } from '../lib/base';
 import { ogSlug } from '../lib/og-slug';
 import { CHANGELOG_COMPARE } from '../lib/changelog-compare.mjs';
 import { UMAMI_DOMAINS, UMAMI_SRC, UMAMI_WEBSITE_ID } from '../data/analytics';
@@ -43,7 +44,7 @@ const imageAlt = card ? `The ${entry.data.title.toLowerCase()} of @aparte/plugin
 
 <Default><slot /></Default>
 <FontPreload />
-{CHANGELOG_COMPARE.test(Astro.url.pathname) && <meta name="robots" content="noindex, follow" />}
+{CHANGELOG_COMPARE.test(withoutBase(Astro.url.pathname)) && <meta name="robots" content="noindex, follow" />}
 <meta property="og:image" content={image} />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />

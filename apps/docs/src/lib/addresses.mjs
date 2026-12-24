@@ -20,28 +20,70 @@ const ATTRIBUTE = /(\s)([^\s=>"'/]+)(\s*=\s*)(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))
 /** The attributes that hold an address: `data-src` and `data-link` are read by a script of the page. */
 const ADDRESS = new Set(['href', 'src', 'poster', 'action', 'data-src', 'data-link']);
 
+/** The domain a full address of the site starts with: the one the pages say, or the one this build is for. */
+const domainOf = (value, site = HOME) => [HOME, site].find((domain) => value === domain || value.startsWith(`${domain}/`));
+
 /** Whether an attribute sends to this site: a path from the root, or a full address of it. */
-const isOfTheSite = (name, value) => {
-    const absolute = value === HOME || value.startsWith(`${HOME}/`);
+const isOfTheSite = (name, value, site) => {
+    const absolute = domainOf(value, site) !== undefined;
     // `content` is a meta tag's: a picture's or a page's full address there, prose otherwise.
     return name === 'content' ? absolute : ADDRESS.has(name) && (absolute || /^\/(?!\/)/.test(value));
 };
 
-/** The start tags of a page, its scripts' and styles' own content left out. `data-stable` says a link means the root. */
-function tagsOf(html) {
-    return [...html.matchAll(TAG)]
-        .map((m) => START_TAG.exec(m[0])?.[0])
-        .filter((tag) => tag && !/\sdata-stable[\s=>]/.test(tag));
+/** `data-stable` says a link means the site at the root, from a build that is not it. */
+const isStable = (tag) => /\sdata-stable[\s=>]/.test(tag);
+
+/** `/guides/tools/` as an address of the site served under `base`; once there, it stays as it is. */
+export function withBase(path, base) {
+    return path.startsWith(base) ? path : base + path.slice(1);
 }
+
+/** The path a page was written with, whatever folder it is served from. */
+export function withoutBase(path, base) {
+    return path.startsWith(base) ? `/${path.slice(base.length)}` : path;
+}
+
+/** A path from the root or a full address of the site, moved to where this build is served. */
+const move = (value, { site, base }) => {
+    const domain = domainOf(value, site);
+    return domain ? site + withBase(value.slice(domain.length) || '/', base) : withBase(value, base);
+};
 
 /** The site's own addresses on a page that are not under `base`, as written. */
 export function outsideBase(html, base) {
     const out = [];
-    for (const tag of tagsOf(html)) {
+    for (const [match] of html.matchAll(TAG)) {
+        const tag = START_TAG.exec(match)?.[0];
+        if (!tag || isStable(tag)) continue;
         for (const [, , name, , double, single, bare] of tag.matchAll(ATTRIBUTE)) {
             const value = double ?? single ?? bare ?? '';
             if (isOfTheSite(name.toLowerCase(), value) && !value.replace(HOME, '').startsWith(base)) out.push(value);
         }
     }
     return out;
+}
+
+/** A page written for the root of `HOME`, with every address moved under `base` of `site`. */
+export function moveAddresses(html, where) {
+    return html.replace(TAG, (match) => {
+        const tag = START_TAG.exec(match)?.[0];
+        if (!tag || isStable(tag)) return match;
+        const moved = tag.replace(ATTRIBUTE, (all, space, name, equals, double, single, bare) => {
+            const value = double ?? single ?? bare ?? '';
+            if (!isOfTheSite(name.toLowerCase(), value, where.site)) return all;
+            const quote = double !== undefined ? '"' : single !== undefined ? "'" : '';
+            return space + name + equals + quote + move(value, where) + quote;
+        });
+        return moved + match.slice(tag.length);
+    });
+}
+
+/** The same for a page's markdown: the target of each link, never a path the text only names. */
+export function moveLinks(markdown, where) {
+    return markdown.replace(/(\]\()([^)\s]+)/g, (all, open, value) => (isOfTheSite('href', value, where.site) ? open + move(value, where) : all));
+}
+
+/** For a text that names pages by their bare path (the introduction of `/llms.txt`). */
+export function moveRoutes(prose, base) {
+    return prose.replace(/(^|[\s(])(\/(?:[a-z0-9-]+\/)+)(?=[#.,;:)\s]|$)/g, (_all, before, path) => before + withBase(path, base));
 }

@@ -9,6 +9,7 @@
  */
 import { getCollection } from 'astro:content';
 import legacy from '../data/legacy-urls.json';
+import { withBase } from '../lib/base';
 import { MOVED, catalogueRedirects } from '../data/redirects.mjs';
 
 export async function getStaticPaths() {
@@ -24,7 +25,8 @@ export async function getStaticPaths() {
     }));
 }
 
-const { to } = Astro.props;
+// The script and the meta refresh carry the address in their text, where nothing else moves it.
+const to = withBase(Astro.props.to);
 const canonical = new URL(to, Astro.site ?? 'https://apartejs.dev').href;
 ---
 
