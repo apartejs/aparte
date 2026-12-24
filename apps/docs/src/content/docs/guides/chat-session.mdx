@@ -120,6 +120,42 @@ await link.save();                             // now, before the app goes to th
 
 One conversation per session: to show another, make another session.
 
+## The session of a chat on the page
+
+A chat that `AparteClient` answers has a session too. `sessionOf` gives it: the same messages, the same
+reply, the same questions, read and driven from your code.
+
+```ts
+import { sessionOf } from '@aparte/core';
+
+declare const chat: HTMLElement;   // your <aparte-chat>, or the element a wrapper's getElement() gives
+
+await sessionOf(chat)?.send('Summarise this page');
+console.log(sessionOf(chat)?.getSnapshot().waiting);
+```
+
+It is `null` when no client answers the chat. **Ask for it each time you act, rather than keep it**: each
+conversation the chat opens, a new chat included, has a session of its own, and one whose conversation was
+left refuses to act. A message sent during a reply waits its turn, as in a session of yours.
+
+The other way round, show a session of yours in a chat. The transcript draws it, the composer writes to
+it, its questions open in the panel:
+
+```ts
+import { attachSession, createChatSession, type AparteConfig } from '@aparte/core';
+
+declare const config: AparteConfig;
+declare const chat: HTMLElement;
+const session = createChatSession({ config });
+
+const detach = attachSession(chat, session);
+detach();   // the chat empties, and the session goes on
+```
+
+What the chat showed is left first, as when another conversation is opened. One session shows in one chat at
+a time. A session you made is yours to end: a chat that is unmounted
+leaves it running, where it cuts the reply of a session of its own.
+
 ## Files
 
 A `File` of a browser or of Node is read as it is. Elsewhere, hand over a name, a type and an address, and

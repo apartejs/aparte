@@ -14,7 +14,7 @@ import type { TakeLock } from '../utils/page-lock.js';
 import { uuid } from '../utils/uuid.js';
 import { ChatSession, type ActEnd } from './chat-session.js';
 import { ChatStore, type ChatStoreChange } from './chat-store.js';
-import { portsWithoutPage } from './ports-without-page.js';
+import { portsWithoutPage, type SeatedPorts } from './ports-without-page.js';
 import type { SessionPorts } from './ports.js';
 
 type Listener = () => void;
@@ -25,6 +25,8 @@ export interface SessionInternals {
     readonly store: ChatStore;
     readonly turn: ChatSession;
     readonly lock: TakeLock | undefined;
+    /** A page shows this session, or no longer. `sends`: whether the session goes on sending what waits its turn. Nothing to do for one a page made. */
+    sit(page: SessionPorts | null, sends?: () => boolean): void;
     /** Every action waits for `ready` from now on: a conversation on its way would take its place. */
     openingUntil(ready: Promise<unknown>): void;
     /** Run once the session is disposed of, before its reply is cut. */
@@ -40,6 +42,10 @@ export interface ChatParts {
     readonly store: ChatStore;
     readonly turn: ChatSession;
     readonly ports: SessionPorts;
+    /** Whether this session sends what waits its turn. Absent: yes. Not where a composer does, by the page's own events. */
+    sendsItself?(): boolean;
+    /** Its chat shows something else, and nothing goes on here: an act would be paid for, seen by nobody and lost. */
+    over?(): boolean;
 }
 
 const REFUSED: AparteActResult = { outcome: 'refused', messageId: null };
@@ -165,8 +171,6 @@ export function sessionOver(options: AparteSessionOptions, given?: ChatParts): A
             told.clear();
             for (const s of store.getMessage(String(detail['messageId']))?.segments ?? []) told.set(s.id, textOf(s)?.length ?? 0);
         }
-        // Stopped, and it says so: a reply the page cut is another thing (`'page'`), which can go on.
-        if (type === 'message-aborted') store.update(String(detail['messageId']), { interrupted: 'user' });
         // Nothing leaves behind the person's back once a reply failed. Nor once it was stopped: the turn holds it then.
         if (type === 'message-error') store.queue.hold(true);
         tell(type as keyof AparteSessionEvents, detail as never);
@@ -176,16 +180,23 @@ export function sessionOver(options: AparteSessionOptions, given?: ChatParts): A
     const act = async (run: () => Promise<ActEnd>): Promise<AparteActResult> => {
         if (opening) await opening;
         if (disposed) return REFUSED;
+        if (parts.over?.()) {
+            ports.warn('[aparte] This session is of a conversation its chat has left, and nothing would show or keep what it does. Ask again: sessionOf(chat).');
+            return REFUSED;
+        }
         const end = await run();
         if (!turn.busy) void Promise.resolve().then(sendNext);
         return end ? { outcome: 'ended', ...end } : REFUSED;
     };
     const post = ({ files, tokens, ...draft }: AparteDraft): Promise<AparteActResult> => act(() => turn.send({
-        ...draft, ...(files ? { files: [...files] as File[] } : {}), ...(tokens ? { tokens: [...tokens] as AparteMessageToken[] } : {}),
+        // No `aparte-send` says it, so an app that shows its own messages from there does not see this one.
+        ...draft, echoed: false, ...(files ? { files: [...files] as File[] } : {}), ...(tokens ? { tokens: [...tokens] as AparteMessageToken[] } : {}),
     }));
+    /** On a page: whether this session sends what waits, or the composer there does. */
+    let seatSends: (() => boolean) | undefined;
     /** The reply ended well: the first message that waited goes. */
     const sendNext = async (): Promise<AparteActResult> => {
-        if (disposed || turn.busy || store.queue.held) return REFUSED;
+        if (disposed || turn.busy || store.queue.held || (seatSends ?? parts.sendsItself)?.() === false) return REFUSED;
         const next = store.queue.next();
         if (!next) return REFUSED;
         const { id: _id, ...draft } = next;
@@ -316,7 +327,7 @@ export function sessionOver(options: AparteSessionOptions, given?: ChatParts): A
             if (disposed) return;
             for (const run of [...ends]) run();
             disposed = true;
-            turn.stop();
+            turn.stop('page');
             cancel?.();
             snapshot = null;
             for (const release of held) release();
@@ -327,6 +338,10 @@ export function sessionOver(options: AparteSessionOptions, given?: ChatParts): A
     Object.defineProperty(session, INTERNALS, {
         value: {
             store, turn, lock: options.ports?.lock?.bind(options.ports),
+            sit(page, sends) {
+                (ports as Partial<SeatedPorts>).sit?.(page);
+                seatSends = sends;
+            },
             openingUntil(ready) {
                 const mine: Promise<unknown> = opening = ready.catch(() => { /* whoever opens it says so */ }).then(() => { if (opening === mine) opening = undefined; });
             },

@@ -76,6 +76,11 @@ export class WaitAbortError extends Error {
     }
 }
 
+/** The chat each tool call runs for, by the call's signal: what a tool asks is its chat's, whatever the element it holds shows by then. */
+const askers = new WeakMap<AbortSignal, ChatWaits>();
+export const asksThrough = (signal: AbortSignal, waits: ChatWaits): void => { askers.set(signal, waits); };
+export const waitsOf = (signal: AbortSignal | undefined): ChatWaits | undefined => signal && askers.get(signal);
+
 interface Entry {
     readonly item: AparteWaiting;
     /** Ask there from now on, and no more where it was asked before. `null`: nowhere, it waits. */
@@ -93,8 +98,10 @@ export class ChatWaits {
     /** Told when somebody can be asked from now on: what a closed page left waiting may come back. */
     onAsker: (() => void) | null = null;
 
-    /** Whether the app itself reads the list: it can answer, even with no panel on the page. */
-    get watched(): boolean { return this._watched(); }
+    /** The person left while the reply goes on, and was asked at a panel: what waits is asked when they come back. */
+    later = false;
+    /** Whether an answer can come with no panel on the page now: the app itself reads the list, or the person will be back. */
+    get watched(): boolean { return this.later || this._watched(); }
     watchedWhile(here: () => boolean): void {
         this._watched = here;
         this.onAsker?.();

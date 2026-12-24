@@ -46,6 +46,7 @@ import { AparteElicitationAbortError } from '../elicitation/types.js';
 import { escapeHtml } from '../utils/escape.js';
 import { hasPageEvents } from '../utils/page-events.js';
 import { configNear } from './config-slot.js';
+import { waitsOf } from '../session/chat-waits.js';
 import { chatBoundaryOf, chatStoreNear } from '../utils/chat-boundary.js';
 import { ToolTable } from './tool-table.js';
 import type { AparteStepLabel } from './step-label.js';
@@ -1732,7 +1733,7 @@ export class AparteConfig extends AparteLogicConfig {
      */
     override requestUserInput(request: AparteElicitationRequest): Promise<AparteElicitationResult> {
         // On the list of what its chat waits for, where a panel, an app's inbox or a script answers it.
-        const waits = chatStoreNear(request.target)?.waits;
+        const waits = waitsOf(request.signal) ?? chatStoreNear(request.target)?.waits;
         if (!waits) return this.askNear(request);
         // A chat nobody answers for yet (an app's own loop, no client), or one that draws with another
         // config: the request goes to the presenter of the config it was asked on.

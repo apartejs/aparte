@@ -14,7 +14,7 @@ import { Tabs, TabItem } from '../../../components/content/tabs';
 
 Retrying a reply does not throw the old version away: it forks the conversation. The reply gets a
 sibling, and a `‹1/2›` picker appears on it as soon as there is more than one version. Editing a
-question rewrites it in place and drops the replies under it. Moving between them shows the whole conversation that followed each
+question does the same: the old wording stays, with its answers. Moving between them shows the whole conversation that followed each
 version, because the [transcript](/components/conversation/) keeps the tree and renders one path
 through it.
 

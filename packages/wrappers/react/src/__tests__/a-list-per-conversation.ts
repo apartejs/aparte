@@ -78,23 +78,27 @@ export async function aListPerConversation(mount: (config: AparteConfig) => Prom
     await settle();
     expect(kept(first)).toEqual(['one', 'user: one', 'assistant: AAA']);
 
-    // Mid-reply, to another conversation: the reply is kept, marked as cut, under its own title.
+    // Mid-reply, to another conversation: on the disk as it stands, then to its end, under its own title.
     const second = await ask('two', 'BBB', false);
     await open(first);
     await settle();
     expect(kept(second)).toEqual(['two', 'user: two', 'assistant: BBB (cut by the page)']);
+    replies.at(-1)!.say(' whole');
+    replies.at(-1)!.end();
+    await settle();
+    expect(kept(second)).toEqual(['two', 'user: two', 'assistant: BBB whole']);
     expect(chat().getMessages().map(said)).toEqual(['user: one', 'assistant: AAA']);
 
     // Opened again, the model reads that conversation and nothing of the other.
     await open(second);
     await settle();
     await ask('next', 'NNN', true);
-    expect(replies.at(-1)!.read).toContain('BBB');
+    expect(replies.at(-1)!.read).toContain('BBB whole');
     expect(replies.at(-1)!.read).not.toContain('AAA');
     await open(first);
     await settle();
     expect(kept(first)).toEqual(['one', 'user: one', 'assistant: AAA']);
-    expect(kept(second)).toEqual(['two', 'user: two', 'assistant: BBB (cut by the page)', 'user: next', 'assistant: NNN']);
+    expect(kept(second)).toEqual(['two', 'user: two', 'assistant: BBB whole', 'user: next', 'assistant: NNN']);
 
     // Mid-reply, to a new chat.
     await open(null);
@@ -102,7 +106,10 @@ export async function aListPerConversation(mount: (config: AparteConfig) => Prom
     const third = await ask('three', 'CCC', false);
     await open(null);
     await settle();
-    expect(kept(third)).toEqual(['three', 'user: three', 'assistant: CCC (cut by the page)']);
+    replies.at(-1)!.end();
+    await settle();
+    expect(kept(third)).toEqual(['three', 'user: three', 'assistant: CCC']);
+    expect(chat().getMessages()).toEqual([]);
     client.stop();
 }
 

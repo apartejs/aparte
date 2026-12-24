@@ -160,8 +160,8 @@ interface AparteEventMap {
     'aparte-transcript-change': CustomEvent<AparteTranscriptChangeEventDetail>;
 
     // ── The compaction conversation, and the one command core listens for ─────
-    // `aparte-abort` is the only one here core NEVER sends: it listens for it, so an
-    // app is always the sender. The other four are a round trip an app can join at
+    // `aparte-abort` is a command: core listens for it, and sends it from the composer's
+    // Stop and the one of a conversation's row. The other four are a round trip an app can join at
     // either end — your own button dispatches `aparte-compact` (and so does the context
     // gauge's Retry), `@aparte/plugin-compaction` answers it and reports back with
     // `-start` / `-done` / `-error`. This block used

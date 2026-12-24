@@ -445,6 +445,49 @@ A conversation's title comes from its first message, and `autoTitle` says the ma
 editing that message then gives it a new one, while a title typed in later — `updateTitle` — is
 never replaced. [Conversation titles](/guides/titles/) makes them short and meaningful.
 
+## A reply goes on in another conversation
+
+<Since v="2.0" />
+
+Open another conversation while a reply is written, and the reply goes on: written, its tools run, saved,
+out of sight. Come back during it and it is there, live, with what came meanwhile; come back after it and
+it is whole. Nothing to wire: it takes a manager, and a reply written by `AparteClient` or handed to
+`streamTokens`.
+
+- **Its row says where it is.** *Answering*, then a dot and a bold title once a reply came that nobody has
+  read (`unread`), gone when the conversation is opened, or at a reload. *Stop* is in the row's menu while
+  the reply is written.
+- **A question waits for the person.** An approval, or a tool's question, opens no panel elsewhere: the row
+  says *Waiting for you*, and the panel is there when they come back.
+- **What it may do without asking does not change.** It goes on under the [approval mode](/components/approval-mode/)
+  it was left in, whatever the person switches on elsewhere, and the switch goes back to it when they return.
+- **A message queued behind the reply leaves when it ends**, with the model chosen when it was written. It
+  goes through `aparte-before-send`, whose detail then has the `conversationId`: prevent it, and it waits
+  for the person instead.
+- **Keep the chat mounted.** A chat unmounted at each conversation — `key={id}`, a route that rebuilds it —
+  takes its replies with it: they are cut, and what had arrived is saved.
+- **A loop of your own**, which writes in the chat's element, is stopped as before: `aparte-abort` is sent
+  when the conversation is left.
+
+A reply costs its tokens whether or not somebody comes back to read it. To stop it when the person leaves:
+
+```ts
+import { AparteConversationManager, type AparteStorageAdapter } from '@aparte/core';
+
+declare const adapter: AparteStorageAdapter;
+
+const manager = new AparteConversationManager(adapter, { backgroundReplies: false });
+```
+
+A browser opens six connections to a server over HTTP/1.1, so past five replies at once the sixth waits
+for one to end. Over HTTP/2 there is no such limit.
+
+To stop a reply from code, name its conversation:
+
+```ts
+window.dispatchEvent(new CustomEvent('aparte-abort', { detail: { conversationId: 'c-42' } }));
+```
+
 ## When a reply is cut off
 
 <Since v="1.18" />
@@ -452,8 +495,7 @@ never replaced. [Conversation titles](/guides/titles/) makes them short and mean
 A reload, a closed tab, or a phone that drops the page halfway through a reply would keep the
 person's message and lose the reply. With a manager registered, the controller saves the reply
 while it is being written, every 5 seconds, and again when the page is hidden or closes. A reload
-brings it back as it stood, finished, under a quiet note: *This reply was interrupted.* A switch
-to another conversation mid-reply stops the turn, and the reply is saved the same way. Where its
+brings it back as it stood, finished, under a quiet note: *This reply was interrupted.* Where its
 provider can carry it on, the note offers
 [Continue](/guides/conversations-branching/#continue-a-reply-that-was-cut-off).
 

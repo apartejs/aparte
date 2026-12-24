@@ -56,6 +56,12 @@ export interface ConversationManagerOptions {
      * as the page closes; the periodic save is what such a store can rely on.
      */
     saveWhileStreaming?: number | false;
+    /**
+     * Whether a reply goes on when its chat opens another conversation: written, its tools run, and
+     * saved, out of sight. Default: `true`. `false` cuts it, as in 1.x: the request is aborted and
+     * what had arrived is kept. A reply costs its tokens whether or not somebody comes back to read it.
+     */
+    backgroundReplies?: boolean;
 }
 
 /**
@@ -228,11 +234,14 @@ export class AparteConversationManager {
 
     /** `ConversationManagerOptions.saveWhileStreaming`, as the conversation controller reads it. */
     readonly saveWhileStreaming: number | false;
+    /** `ConversationManagerOptions.backgroundReplies`, as the conversation controller reads it. */
+    readonly backgroundReplies: boolean;
 
     constructor(adapter: AparteStorageAdapter, options?: ConversationManagerOptions) {
         this._adapter = adapter;
         const every = options?.saveWhileStreaming ?? 5000;
         this.saveWhileStreaming = typeof every === 'number' && every > 0 ? every : false;
+        this.backgroundReplies = options?.backgroundReplies !== false;
         this._retention = options?.retention ?? null;
         this._titleProvider = options?.titleProvider ?? null;
         const order = options?.orderBy ?? 'updated';
@@ -615,8 +624,10 @@ export class AparteConversationManager {
      * `messages` is always written (active path, for sidebar/title/compat).
      * `tree` is written when provided — it carries the full branching topology.
      * What is kept is a copy: a view goes on writing into the messages it handed over.
+     * `writing`: the last reply goes on, and this is not its end. Its question dated the
+     * conversation, and its end will: two that are written at once keep their places in the list.
      */
-    async updateMessages(convId: string, messages: AparteMessage[], tree?: ExportedMessageRepository): Promise<void> {
+    async updateMessages(convId: string, messages: AparteMessage[], tree?: ExportedMessageRepository, { writing = false }: { writing?: boolean } = {}): Promise<void> {
         const conv = this._find(convId);
         if (!conv) return;
         // A conversation whose messages are not in memory cannot be replaced: the
@@ -682,7 +693,7 @@ export class AparteConversationManager {
             // core-generated ids and freeze the parse as it stood the day it was saved —
             // a block grammar registered later would never apply to that message.
             messages: storedMessages,
-            updatedAt: contentChanged ? Date.now() : conv.updatedAt,
+            updatedAt: contentChanged && !writing ? Date.now() : conv.updatedAt,
         };
         if (storedTree !== undefined) updated.tree = storedTree;
         if (retitled && !this._titleProvider) updated.title = this._autoTitle(retitled);

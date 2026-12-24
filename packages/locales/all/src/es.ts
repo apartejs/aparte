@@ -176,6 +176,7 @@ export const es: AparteLocale = {
     conversationRunning: "Respondiendo",
     conversationWaiting: "Espera tu respuesta",
     conversationQueued: "En cola",
+    conversationUnread: "Nueva respuesta",
     renameConversation: "Cambiar nombre",
     conversationTitle: "Título de la conversación",
     pinConversation: "Fijar",
