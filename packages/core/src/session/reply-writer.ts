@@ -16,6 +16,7 @@
 
 import { AparteStreamParser } from '../parsers/aparte-stream-parser.js';
 import { segmentContentUpdate } from '../utils/segments.js';
+import { rowIdOf } from './row-of-a-call.js';
 import type { AparteLogicConfig } from '../config/logic-config.js';
 import type {
     AparteActivitySegment,
@@ -77,6 +78,7 @@ export function createReplyWriter(opts: ReplyWriterOptions): AparteStreamRunEmit
     // Each call's segment as `tool-start` built it: a call this run did not start is one a
     // paused run left (see `settle`).
     const toolSegments = new Map<string, AparteToolCallSegment>();
+    const rowOf = (toolCallId: string): string => rowIdOf(target.getMessage ? target.getMessage(messageId)?.segments : target.segments, toolCallId);
     // The rows drawn `queued` that have not gone on yet: the first change of each takes the
     // mark off. Only theirs, so a step where nothing waits writes what it always wrote.
     const queued = new Set<string>();
@@ -86,7 +88,7 @@ export function createReplyWriter(opts: ReplyWriterOptions): AparteStreamRunEmit
     // `tool-start`. Settling it ends the pause, so its row drops `deferred`, and the
     // server's ticket with it: a saved conversation keeps no answered call "paused".
     const settle = (toolCallId: string, update: Partial<AparteToolCallSegment>): void => {
-        const id = `tool-${toolCallId}`;
+        const id = rowOf(toolCallId);
         target.updateSegment?.(id, unqueued(id, toolSegments.has(id) ? update : { ...update, deferred: undefined }) as Partial<AparteSegment>);
     };
     let thinkingContent = '';
@@ -422,13 +424,13 @@ export function createReplyWriter(opts: ReplyWriterOptions): AparteStreamRunEmit
 
             case 'tool-running': {
                 // A queued call goes on: it is a running row from here.
-                const id = `tool-${e.toolCallId}`;
+                const id = rowOf(e.toolCallId);
                 if (queued.delete(id)) target.updateSegment?.(id, { queued: undefined } as Partial<AparteSegment>);
                 break;
             }
 
             case 'tool-awaiting-approval':
-                target.updateSegment?.(`tool-${e.toolCallId}`, unqueued(`tool-${e.toolCallId}`, { status: 'awaiting-approval' as const }) as Partial<AparteSegment>);
+                target.updateSegment?.(rowOf(e.toolCallId), unqueued(rowOf(e.toolCallId), { status: 'awaiting-approval' as const }) as Partial<AparteSegment>);
                 emitLifecycleEvent('aparte-tool-approval-request', { toolCallId: e.toolCallId, toolName: e.name, input: e.input, ...turnOf });
                 break;
 
@@ -504,7 +506,7 @@ export function createReplyWriter(opts: ReplyWriterOptions): AparteStreamRunEmit
                     // A sub-agent's call is not a row of the reply: nothing here to mark, and a
                     // row of the reply that shared its id must not take its ticket.
                     if (p.agentId != null) continue;
-                    const id = `tool-${p.toolCallId}`;
+                    const id = rowOf(p.toolCallId);
                     const deferred = { reason: p.reason, ...(typeof ticket === 'string' ? { ticket } : {}) };
                     // Every call is in the message — started here at `tool-start`, or by the run
                     // that paused first — so a pause is always an update of its row. A queued one

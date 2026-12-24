@@ -30,6 +30,7 @@ import { replyTarget, type ChatWrites } from './chat-writes.js';
 import type { SessionOptions } from './options.js';
 import type { SessionPorts } from './ports.js';
 import { createReplyWriter, type ReplyWriterOptions } from './reply-writer.js';
+import { rowIdOf } from './row-of-a-call.js';
 import { TurnPrompt, type Resent } from './turn-prompt.js';
 
 /**
@@ -1865,7 +1866,7 @@ export class ChatSession {
         // draws the sub-agent, and the reply's `deferred` flags are never touched.
         if (decision?.approved && ruling === 'ask') {
             if (call.agent) rowEvents?.({ type: 'tool-approved', toolCallId: call.id, agentId: call.agent.id });
-            else this._store.updateSegment(turn.messageId!, `tool-${call.id}`, { status: 'pending' } as Partial<AparteSegment>);
+            else this._store.updateSegment(turn.messageId!, rowIdOf(this._store.getMessage(turn.messageId!)?.segments, call.id), { status: 'pending' } as Partial<AparteSegment>);
         }
         return decision;
     }
