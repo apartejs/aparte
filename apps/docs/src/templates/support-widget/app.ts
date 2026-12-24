@@ -114,9 +114,7 @@ if (mode === 'play') {
 async function play(): Promise<void> {
     await typeAndSend(composer, PLAY_QUESTION);
     const choice = await waitFor(() =>
-        [...composer.querySelectorAll<HTMLElement>('.aparte-elic-option')].find(
-            (option) => option.querySelector('.aparte-elic-option-title')?.textContent === 'Studio',
-        ),
+        [...composer.querySelectorAll<HTMLElement>('.aparte-elic-panel button')].find((button) => button.textContent!.trim().startsWith('Studio')),
     );
     await new Promise((resolve) => setTimeout(resolve, 2500));
     choice?.click();
