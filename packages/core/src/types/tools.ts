@@ -472,7 +472,7 @@ export interface AparteToolRenderer {
      *
      * **The segment carries model-chosen data.** `segment.toolCall.input` is
      * whatever the model decided to pass, and `segment.result` is whatever the tool
-     * returned — on the SEGMENT, because `AparteToolCall` is `{ id, name, input }`
+     * returned, or what it has written so far while it runs — on the SEGMENT, because `AparteToolCall` is `{ id, name, input }`
      * and nothing else (there is no `segment.toolCall.result`).
      * Both values are untrusted.
      *
