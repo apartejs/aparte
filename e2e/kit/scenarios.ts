@@ -88,6 +88,12 @@ export function tools(page: Page, engine: string, has: Has) {
     const seen = async (locator: Locator, timeout = 1500): Promise<boolean> => {
         try { await locator.waitFor({ state: 'visible', timeout }); return true; } catch { return false; }
     };
+    /** What has just opened is where it will stay: its entrance is over, however long the library makes it. */
+    const still = (locator: Locator): Promise<void> => locator.first().evaluate(async (e) => {
+        const entering = document.getAnimations().filter((a) => (a.effect as KeyframeEffect | null)?.target?.contains(e)
+            && a.effect!.getComputedTiming().iterations !== Infinity);
+        await Promise.race([Promise.allSettled(entering.map((a) => a.finished)), new Promise((done) => { setTimeout(done, 1500); })]);
+    });
     // Longer than a component's exit on a machine that draws without a graphics card.
     const gone = async (locator: Locator, timeout = 4000): Promise<boolean> => {
         try { await locator.waitFor({ state: 'hidden', timeout }); return true; } catch { return false; }
@@ -110,9 +116,9 @@ export function tools(page: Page, engine: string, has: Has) {
     };
     /** What a `select` shows as chosen. */
     const shown = (name: string): Promise<string> => trigger(name).evaluate(
-        (e) => (e instanceof HTMLSelectElement ? e.selectedOptions[0]?.textContent : e.textContent) ?? '');
+        (e) => (e instanceof HTMLSelectElement ? e.selectedOptions[0]?.textContent : e instanceof HTMLInputElement ? e.value || e.placeholder : e.textContent) ?? '');
 
-    return { page, engine, has, ok, until, rest, calls, part, partIs, left, box, roleMenu, item, seen, gone, trigger, isNativeSelect, options, pick, shown };
+    return { page, engine, has, ok, until, rest, calls, part, partIs, left, box, roleMenu, item, seen, still, gone, trigger, isNativeSelect, options, pick, shown };
 }
 
 export type Tools = ReturnType<typeof tools>;
@@ -134,6 +140,7 @@ export const scenarios: readonly Scenario[] = [
             ok(await box('b').getByRole('button', { name: 'Send' }).count() === 1, 'an icon alone carries its name');
             ok(await until(() => window.conformance.box('b').querySelector('[aria-keyshortcuts="1"]')), 'the shortcut is announced');
             ok(/resumes the reply/.test(await box('t').innerText()), 'the second line shows');
+            await expect.soft(box('t').getByRole('button', { name: 'Continue', exact: true }), 'and it is not in the name').toHaveAccessibleDescription('resumes the reply');
             await box('b').getByRole('button').click();
             ok((await calls('b', 'onAct')).length === 1, 'one click, one act');
             await page.evaluate(() => window.conformance.update<'button'>('b', { disabled: true, pressed: null, expanded: true }));
@@ -555,7 +562,8 @@ export const scenarios: readonly Scenario[] = [
             await seen(dialog);
             await rest(300);
             const frame = (await dialog.boundingBox())!;
-            await page.mouse.click(frame.x + 4, frame.y + frame.height - 4);
+            // Not in the corner, which may be round.
+            await page.mouse.click(frame.x + frame.width / 2, frame.y + frame.height - 4);
             await rest(250);
             ok(await dialog.isVisible(), 'a click in its own padding is not outside');
             const field = (await page.locator('#mine-input').boundingBox())!;
@@ -723,7 +731,8 @@ export const scenarios: readonly Scenario[] = [
             ok((await calls('f', 'onLeave')).length === 1, 'leaving is told');
             await page.evaluate(() => { window.conformance.mount('m', 'field', { label: 'Reason', multiline: true, value: '' }); });
             await rest(100);
-            ok(await box('m').locator('textarea').count() === 1, 'several lines');
+            // Some libraries keep a second one, hidden, to measure the text.
+            ok(await box('m').locator('textarea:not([aria-hidden=true])').count() === 1, 'several lines');
         },
     },
     {
@@ -810,17 +819,18 @@ export const scenarios: readonly Scenario[] = [
             ok(await box('u').getByRole('radio', { name: /Plane/ }).count() === 1, 'named radios');
             ok(await page.getByRole('radiogroup', { name: 'How?' }).count() === 1, 'the group is named');
             const told = async (name: string): Promise<string> => ((await calls(name, 'onValue')).at(-1)?.args[0] as string[] | undefined)?.slice().sort().join() ?? '';
-            await box('u').getByRole('radio', { name: /Train/ }).click();
+            // Where the box is, on what is drawn over it: a library may hide the browser's own.
+            await box('u').getByRole('radio', { name: /Train/ }).click({ force: true });
             await rest();
             ok(await told('u') === 't', 'the choice is told');
             ok(await box('u').getByRole('radio', { name: /Train/ }).isChecked(), 'and shown');
-            await box('n').getByRole('checkbox', { name: /Train/ }).click();
+            await box('n').getByRole('checkbox', { name: /Train/ }).click({ force: true });
             await rest();
             ok(await told('n') === 'a,t', 'several');
-            await box('n').getByRole('checkbox', { name: /Plane/ }).click();
+            await box('n').getByRole('checkbox', { name: /Plane/ }).click({ force: true });
             await rest();
             ok(await told('n') === 't', 'and some taken back');
-            await box('x').getByRole('radio', { name: /Train/ }).click();
+            await box('x').getByRole('radio', { name: /Train/ }).click({ force: true });
             await rest(120);
             ok(await box('x').getByRole('radio', { name: /Plane/ }).isChecked(), 'refused: the old one stays');
             await page.evaluate(() => window.conformance.update<'choice'>('u', { error: 'You must choose' }));
@@ -922,6 +932,30 @@ export const scenarios: readonly Scenario[] = [
             await page.evaluate(() => window.conformance.update<'select'>('s', { value: null }));
             await rest(100);
             ok(/Choose a model/.test(await shown('s')), 'back to nothing');
+        },
+    },
+    {
+        title: 'list: searching when something is already chosen',
+        async play({ page, ok, calls, rest, trigger, isNativeSelect, options, seen, shown, gone }) {
+            await page.evaluate(({ groups, search }) => {
+                window.conformance.mount('s', 'select', { label: 'Model', value: 'a', search, groups });
+            }, { groups: GROUPS, search: SEARCH });
+            await rest(100);
+            ok(/Alpha/.test(await shown('s')), 'the choice reads');
+            // The browser's own list has no search.
+            if (await isNativeSelect('s')) return;
+            await trigger('s').click();
+            ok(await seen(options().first()), 'the list opens');
+            const names = async (): Promise<string> => (await options().allInnerTexts()).join('|').replace(/\s+/g, ' ');
+            ok(/Alpha/.test(await names()) && /Bravo/.test(await names()), `whole: what is chosen is not a search (${await names()})`);
+            await page.keyboard.type('brav');
+            await rest(200);
+            ok(/Bravo/.test(await names()) && !/Alpha/.test(await names()), `what is typed is the search, alone (${await names()})`);
+            await page.keyboard.press('Escape');
+            ok(await gone(options().first()), 'Escape closes');
+            await rest(150);
+            ok(/Alpha/.test(await shown('s')), `and the choice still reads (${await shown('s')})`);
+            ok((await calls('s', 'onValue')).length === 0, 'nothing was chosen');
         },
     },
     {
@@ -1089,7 +1123,7 @@ export const scenarios: readonly Scenario[] = [
     },
     {
         title: 'chat inside a modal <dialog> of the browser',
-        async play({ page, ok, box, item, seen, gone, roleMenu, rest, calls, pick }) {
+        async play({ page, ok, box, item, seen, still, gone, roleMenu, rest, calls, pick }) {
             await page.evaluate(({ menu, ask, groups }) => {
                 const c = window.conformance;
                 const host = document.createElement('dialog');
@@ -1121,7 +1155,7 @@ export const scenarios: readonly Scenario[] = [
             await page.evaluate(() => window.conformance.update<'dialog'>('d', { open: true }));
             const dialog = page.getByRole('dialog', { name: 'Settings' });
             await seen(dialog);
-            await rest(150);
+            await still(dialog);
             await dialog.getByRole('button', { name: 'Save' }).click();
             await rest();
             ok((await calls('d', 'onAct')).length === 1, 'the dialog can be clicked');
@@ -1187,13 +1221,13 @@ export const scenarios: readonly Scenario[] = [
                 return ids.find((id, i) => ids.indexOf(id) !== i) ?? '';
             });
             ok(duplicate === '', `no id twice (${duplicate})`);
-            await box('fb').getByText('Title').click();
+            await box('fb').getByText('Title').first().click({ force: true });
             await rest();
             await page.keyboard.type('z');
             await rest();
             ok((await calls('fb', 'onValue')).length === 1 && (await calls('fa', 'onValue')).length === 0, 'a label leads to its own field');
-            await box('ta').getByRole('radio', { name: 'X' }).click();
-            await box('tb').getByRole('radio', { name: 'Y' }).click();
+            await box('ta').getByRole('radio', { name: 'X' }).click({ force: true });
+            await box('tb').getByRole('radio', { name: 'Y' }).click({ force: true });
             await rest(80);
             ok(await box('ta').getByRole('radio', { name: 'X' }).isChecked(), 'the radios do not mix');
             await box('mb').getByRole('button').click();
@@ -1205,7 +1239,7 @@ export const scenarios: readonly Scenario[] = [
     },
     {
         title: 'right to left, theme',
-        async play({ page, ok, box, part, rest, seen, roleMenu }) {
+        async play({ page, ok, box, part, rest, seen, still, roleMenu }) {
             await page.evaluate(({ items, menu }) => {
                 const c = window.conformance;
                 const chat = c.root.firstElementChild as HTMLElement;
@@ -1224,7 +1258,7 @@ export const scenarios: readonly Scenario[] = [
             ok(await part() === 'retry', `the left arrow moves on (${await part()})`);
             await box('m').getByRole('button').click();
             await seen(roleMenu());
-            await rest(100);
+            await still(roleMenu());
             ok(await roleMenu().evaluate((e) => getComputedStyle(e).direction === 'rtl'), 'the menu reads right to left');
             ok(await roleMenu().evaluate((e) => !!e.closest('.dark') && !!e.closest('[data-aparte-theme=dark]') && !!e.closest('[lang=ar]')),
                 'and wears the theme and the language of the chat');
@@ -1622,6 +1656,12 @@ export const scenarios: readonly Scenario[] = [
             await gone(page.getByRole('dialog', { name: 'Settings' }));
             await rest(100);
             ok(await got() === 0, 'dialog');
+            // A tooltip on the button that has the focus again takes an Escape of its own.
+            if (await page.getByRole('tooltip').filter({ visible: true }).count()) {
+                await page.keyboard.press('Escape');
+                await rest(300);
+                await got();
+            }
             await page.keyboard.press('Escape');
             await rest();
             ok(await got() === 1, 'nothing open: the key is the app’s');
@@ -1778,9 +1818,13 @@ export const scenarios: readonly Scenario[] = [
             ok(await item('Rename').evaluate((e) => {
                 const menu = e.closest('[role=menu]')!;
                 const r = menu.getBoundingClientRect();
-                const s = getComputedStyle(menu);
-                // A surface is dressed by a border or by a shadow.
-                return r.width > 80 && r.width < 500 && (s.borderTopWidth !== '0px' || s.boxShadow !== 'none');
+                // A surface is dressed by a border or by a shadow, its own or that of the box around it.
+                let dressed = false;
+                for (let at: Element | null = menu; at && !dressed && !at.matches('[data-aparte-layer]'); at = at.parentElement) {
+                    const s = getComputedStyle(at);
+                    dressed = s.borderTopWidth !== '0px' || s.boxShadow !== 'none';
+                }
+                return r.width > 80 && r.width < 500 && dressed;
             }), 'it is dressed');
             await rest(100);
             await item('Rename').click();
@@ -1799,7 +1843,7 @@ export const scenarios: readonly Scenario[] = [
     },
     {
         title: 'layer: the app opens its <dialog> afterwards, the menu comes in front',
-        async play({ page, ok, box, item, seen, rest }) {
+        async play({ page, ok, box, item, seen, still, rest }) {
             await page.evaluate((menu) => {
                 const c = window.conformance;
                 const host = document.createElement('dialog');
@@ -1814,7 +1858,7 @@ export const scenarios: readonly Scenario[] = [
             for (const turn of ['first', 'second']) {
                 await box('m').getByRole('button').click();
                 await seen(item('Rename'));
-                await rest(120);
+                await still(item('Rename'));
                 ok(await item('Rename').evaluate((e) => {
                     const r = e.getBoundingClientRect();
                     const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
