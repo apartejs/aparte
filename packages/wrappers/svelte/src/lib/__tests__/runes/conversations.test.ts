@@ -94,3 +94,56 @@ describe('AparteConversations (Svelte 5) with orderBy', () => {
         conversations.dispose();
     });
 });
+
+describe('AparteConversations.init', () => {
+    it('hands the manager its options', async () => {
+        const conversations = new AparteConversations();
+        await conversations.init(memoryAdapter(), new AparteConfig(), { titleProvider: () => 'Named' });
+        const { id } = await conversations.createNew();
+        await conversations.addMessage(id, { id: 'u1', role: 'user', content: 'hello there', timestamp: 1 });
+        flushSync();
+        expect(conversations.conversations[0]?.title).toBe('Named');
+        conversations.dispose();
+    });
+
+    it('called again, follows the manager it replaced no more', async () => {
+        const conversations = new AparteConversations();
+        const config = new AparteConfig();
+        await conversations.init(memoryAdapter(), config);
+        const first = conversations.manager!;
+        await conversations.init(memoryAdapter(), config);
+        await first.createNew('stale');
+        flushSync();
+        expect(conversations.conversations).toHaveLength(0);
+        conversations.dispose();
+    });
+
+    it('follows nothing once disposed', async () => {
+        const conversations = new AparteConversations();
+        await conversations.init(memoryAdapter(), new AparteConfig());
+        conversations.dispose();
+        await conversations.createNew('after');
+        flushSync();
+        expect(conversations.conversations).toHaveLength(0);
+    });
+
+    it('names the conversation shown, and gives back what was put away', async () => {
+        // Taken out of the object, as an app of 1.x wrote it: the methods still know theirs.
+        const conversations = new AparteConversations();
+        const { init, createNew, archive, unarchive, pin, unpin, dispose } = conversations;
+        await init(memoryAdapter(), new AparteConfig());
+        const { id } = await createNew('First');
+        flushSync();
+        expect(conversations.activeConversation?.title).toBe('First');
+
+        await archive(id);
+        await unarchive(id);
+        await pin(id);
+        flushSync();
+        expect(conversations.activeConversations.map((c) => [c.id, !!c.pinnedAt])).toEqual([[id, true]]);
+        await unpin(id);
+        flushSync();
+        expect(conversations.activeConversations.map((c) => !!c.pinnedAt)).toEqual([false]);
+        dispose();
+    });
+});

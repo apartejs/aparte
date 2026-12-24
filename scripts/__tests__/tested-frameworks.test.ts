@@ -11,7 +11,7 @@ describe('tested-frameworks', () => {
         expect(TESTED_FRAMEWORKS).toEqual({
             react: '19',
             vue: '3.5',
-            svelte: ['4', '5'],
+            svelte: '5',
             angular: ['19', '21', '22'],
             next: '15',
             nuxt: '3',

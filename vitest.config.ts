@@ -270,8 +270,9 @@ const config = defineConfig({
         // React functions 53 -> 57 (2026-10-11): the controlled-mode echo tests (#97's
         // sequence) reach the host binding's emit path; measured 58.90%, and the ratchet asked.
         'packages/wrappers/react/src/**': { lines: 98, statements: 98, functions: 87, branches: 96 },
-        // Svelte functions 54 -> 56 (2026-10-25): the runes chat's echo and server-render tests.
-        'packages/wrappers/svelte/src/**': { lines: 97, statements: 97, functions: 67, branches: 92 },
+        // Svelte functions 67 -> 90 (2026-12-24): the component in Svelte 4 syntax left, and with it the
+        // closures its compiler wrote and nothing called; measured 91.11%.
+        'packages/wrappers/svelte/src/**': { lines: 97, statements: 97, functions: 90, branches: 92 },
         'packages/wrappers/vue/src/**': { lines: 97, statements: 97, functions: 71, branches: 97 },
       },
     },

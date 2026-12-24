@@ -191,7 +191,7 @@ const activeId = computed(() => chats.value.find((c) => c.key === shown.value)?.
 <script lang="ts">
   import { onMount } from 'svelte';
   import { AparteClient, type AparteConversationSelectDetail } from '@aparte/core';
-  import { AparteChat } from '@aparte/svelte/runes';
+  import { AparteChat } from '@aparte/svelte';
 
   type Live = { key: string; conversationId: string | null };
   const client = new AparteClient();   // one, for every chat below
@@ -225,7 +225,7 @@ const activeId = computed(() => chats.value.find((c) => c.key === shown.value)?.
   const activeId = $derived(chats.find((c) => c.key === shown)?.conversationId ?? '');
 </script>
 
-<aparte-conversation-list target="chats" manage active-id={activeId}></aparte-conversation-list>
+<aparte-conversation-list target="chats" manage="" active-id={activeId}></aparte-conversation-list>
 <div id="chats">
   {#each chats as chat (chat.key)}
     <div hidden={chat.key !== shown}>
@@ -234,8 +234,6 @@ const activeId = computed(() => chats.value.find((c) => c.key === shown.value)?.
   {/each}
 </div>
 ```
-
-On Svelte 4, the same with `let` variables, `onDestroy` and `on:conversationCreated={(e) => …}`.
 
 </TabItem>
 <TabItem label="Angular">

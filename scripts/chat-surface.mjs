@@ -8,7 +8,7 @@
  *
  * What reaches the root, read from the source:
  *
- *   • the PARTS — every `<aparte-*>` the five wrapper chat components render
+ *   • the PARTS — every `<aparte-*>` the four wrapper chat components render
  *     (`SOURCES` in `wrapper-surface.mjs`) and `<aparte-chat>`'s own default composition,
  *     then every tag those elements create in turn (the viewport makes the bubbles), plus
  *     the composer's whole family (`<aparte-composer>` and every `<aparte-composer-*>`): a
@@ -78,7 +78,7 @@ function tagsIn(src) {
 }
 
 /**
- * The tree rule 5 reads: core's (`readCoreTree`) plus the five wrapper chat sources, under
+ * The tree rule 5 reads: core's (`readCoreTree`) plus the four wrapper chat sources, under
  * their repo-relative paths in the same `files` map.
  */
 export function readChatTree({ cemFile = CORE_CEM } = {}) {

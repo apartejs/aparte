@@ -226,11 +226,8 @@ describe('what each wrapper gets — explicit types, no mapped type, JSDoc from 
         expect(src).toContain('    { type: \'aparte-send\', name: \'messageSent\', emit: \'messageSent\', cancelable: false },');
     });
 
-    it('Svelte: the dispatcher\'s details, the runes callbacks, and the table', () => {
+    it('Svelte: one callback prop per event, in Svelte\'s spelling, and the table', () => {
         const src = files.svelte!;
-        expect(src).toContain('export interface AparteChatEventDetails {');
-        expect(src).toContain('    linkClick: AparteLinkClickEventDetail;');
-        expect(src).toContain('    stop: null;');
         expect(src).toContain('export interface AparteChatEventCallbacks {');
         expect(src).toContain('    onlinkClick?: (detail: AparteLinkClickEventDetail, event: CustomEvent<AparteLinkClickEventDetail>) => void;');
         expect(src).toContain('    onmessageSent?: (detail: AparteSendEventDetail, event: CustomEvent<AparteSendEventDetail>) => void;');
@@ -266,14 +263,12 @@ describe('what each wrapper gets — explicit types, no mapped type, JSDoc from 
             expect(doc, key).toContain('A message was sent from the composer.');
             expect(doc, key).toContain('DOM event: `aparte-send`.');
         }
-        expect(docAbove(files.svelte!, '    messageSent: AparteSendEventDetail;')).toContain('A message was sent from the composer.');
     });
 
     it('says how to cancel where an event can be cancelled, and only there', () => {
         for (const [key, member] of [['react', 'onLinkClick?:'], ['vue', 'linkClick: ['], ['svelte', 'onlinkClick?:']] as const) {
             expect(docAbove(files[key]!, member), key).toContain('call `event.preventDefault()`');
         }
-        expect(docAbove(files.svelte!, '    linkClick: AparteLinkClickEventDetail;')).toContain('`preventDefault()` on the component event');
         const angular = docAbove(files.angular!, '@Output() readonly linkClick');
         expect(angular).toContain('This output emits the detail; to cancel, bind the DOM event `(aparte-link-click)` on `<aparte-chat>`.');
         for (const [key, member] of [['react', 'onStop?:'], ['vue', 'stop: ['], ['svelte', 'onstop?:'], ['angular', '@Output() readonly stop']] as const) {

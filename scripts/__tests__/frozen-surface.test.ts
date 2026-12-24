@@ -150,18 +150,18 @@ describe('frozen-surface — the beta promise, mechanised', () => {
 
 /**
  * What the wrappers promise a consumer is frozen like core's own names: the slots, data props,
- * host callbacks and chat events of the five chat components, the imperative methods, the
- * outputs and inputs of the Angular element directives, and `@aparte/svelte/runes`.
+ * host callbacks and chat events of the four chat components, the imperative methods, and the
+ * outputs and inputs of the Angular element directives.
  *
  * Each row removes a name the same way the rows above do — a name ADDED to the snapshot reads
  * as one the tree lost — and then asks for the notice: without a changeset it fails, with one
  * that says "deprecated" it passes.
  */
 describe('frozen-surface — the wrappers', () => {
-    const COMPONENTS = ['react', 'vue', 'svelte', 'svelteRunes', 'angular'];
+    const COMPONENTS = ['react', 'vue', 'svelteRunes', 'angular'];
     const real = JSON.parse(readFileSync(REAL, 'utf8')) as Snapshot;
 
-    it('freezes the five chat components, the imperative API, the Angular directives and /runes', () => {
+    it('freezes the four chat components, the imperative API and the Angular directives', () => {
         expect(Object.keys(real.wrappers.components).sort()).toEqual([...COMPONENTS].sort());
         for (const key of COMPONENTS) {
             const c = real.wrappers.components[key]!;
@@ -172,14 +172,16 @@ describe('frozen-surface — the wrappers', () => {
         }
         expect(real.wrappers.imperativeApi).toEqual(expect.arrayContaining(['appendMessage', 'getElement', 'getComposer']));
         expect(real.wrappers.angularDirectives['aparte-composer']!.outputs).toContain('stop');
-        expect(real.exports['@aparte/svelte/runes']).toEqual(expect.arrayContaining(['AparteChat', 'createConversations']));
+        // One set of components behind two names.
+        expect(real.exports['@aparte/svelte']).toEqual(expect.arrayContaining(['AparteChat', 'createConversations']));
+        expect(real.exports['@aparte/svelte/runes']).toEqual(real.exports['@aparte/svelte']);
     });
 
     const ROWS: Array<[string, string, (s: Snapshot) => void]> = [
         ['a slot of the Vue chat', 'probe-slot', (s) => s.wrappers.components.vue!.slots.push('probe-slot')],
         ['a data prop of the React chat', 'probeProp', (s) => s.wrappers.components.react!.dataProps.push('probeProp')],
         ['a host callback of the Angular chat', '(probeHost)', (s) => s.wrappers.components.angular!.hostCallbacks.push('(probeHost)')],
-        ['a chat event binding of the Svelte 5 chat', 'onprobeGone', (s) => s.wrappers.components.svelteRunes!.chatEvents.push('onprobeGone')],
+        ['a chat event binding of the Svelte chat', 'onprobeGone', (s) => s.wrappers.components.svelteRunes!.chatEvents.push('onprobeGone')],
         ['a chat event binding of the React chat', 'onProbeGone', (s) => s.wrappers.components.react!.chatEvents.push('onProbeGone')],
         ['an imperative API member', 'probeMember', (s) => s.wrappers.imperativeApi.push('probeMember')],
         ['an output of an Angular element directive', 'probeOutput', (s) => s.wrappers.angularDirectives['aparte-composer']!.outputs.push('probeOutput')],

@@ -68,11 +68,11 @@ import Variant from '../../../../components/catalog/Variant.astro';
 <TabItem label="Svelte">
 
 ```svelte
-<AparteChat messages={$messages} on:messagesChange={handleMessagesChange}>
-  <svelte:fragment slot="toolbar">
+<AparteChat bind:messages>
+  {#snippet toolbar()}
     <ModePicker bind:value={mode} />
-    <aparte-model-selector persist style="margin-inline-start: auto"></aparte-model-selector>
-  </svelte:fragment>
+    <aparte-model-selector persist="" style="margin-inline-start: auto"></aparte-model-selector>
+  {/snippet}
 </AparteChat>
 ```
 
@@ -156,8 +156,8 @@ are two controls made for this row.
 <TabItem label="Svelte">
 
 ```svelte
-<AparteChat messages={$messages} on:messagesChange={handleMessagesChange}>
-  <p slot="above-composer" class="my-notice">Replies can be wrong. Check what matters.</p>
+<AparteChat bind:messages>
+  {#snippet aboveComposer()}<p class="my-notice">Replies can be wrong. Check what matters.</p>{/snippet}
 </AparteChat>
 ```
 

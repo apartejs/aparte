@@ -53,9 +53,7 @@ sidebar:
 
 The default shell of \`<AparteChat>\` leaves you these places to put your own markup. The
 same slots exist on all four wrappers — that is checked mechanically on every \`pnpm gate\`,
-not promised in prose — and each framework declares them in its own idiom. Svelte has two
-components: the one at \`@aparte/svelte\`, written in Svelte 4 syntax and running on 4 and 5,
-and the one at \`@aparte/svelte/runes\`, for Svelte 5, where the slots are snippets.
+not promised in prose — and each framework declares them in its own idiom: in Svelte, a snippet.
 
 ${SINCE_LEGEND}
 
@@ -99,20 +97,19 @@ const props = [
         summary: 'Draw the wait yourself while your store answers; the controller sets it for its own fetches.',
         react: 'loading={…}',
         vue: ':loading',
-        svelte: 'loading',
         angular: '[loading]',
-        svelteRunes: 'loading',
+        svelte: 'loading',
     },
 ];
 
 md += `
 ## Props
 
-| Prop | React | Vue | Svelte | Angular | Svelte runes |
-| --- | --- | --- | --- | --- | --- |
+| Prop | React | Vue | Angular | Svelte |
+| --- | --- | --- | --- | --- |
 `;
 for (const p of props) {
-    md += `| \`${esc(p.prop)}\`${sinceBadge(`/wrappers/components/react/dataProps/${p.prop}`)} | \`${esc(p.react)}\` | \`${esc(p.vue)}\` | \`${esc(p.svelte)}\` | \`${esc(p.angular)}\` | \`${esc(p.svelteRunes)}\` |\n`;
+    md += `| \`${esc(p.prop)}\`${sinceBadge(`/wrappers/components/react/dataProps/${p.prop}`)} | \`${esc(p.react)}\` | \`${esc(p.vue)}\` | \`${esc(p.angular)}\` | \`${esc(p.svelte)}\` |\n`;
 }
 md += `\n${props.map((p) => p.summary).join(' ')}\n`;
 
@@ -125,14 +122,11 @@ md += `\n${props.map((p) => p.summary).join(' ')}\n`;
 md += `
 ## Callbacks
 
-The same events on all four wrappers, each in its own idiom. React, Vue and Angular hand you
-the payload directly. Svelte has a callback prop, with the payload, and a component event as well —
-\`on:messageSent\` and the rest — with it under \`event.detail\`. The runes component has the
-callback prop only, under the same name: Svelte 5 has no component events.
+The same events on all four wrappers, each in its own idiom, with the payload handed to you directly.
 
 \`messageSent\` and \`action\` are events of the chat, and so is every other event \`<aparte-chat>\`
 declares: each reaches the component the same way, under the event's name without \`aparte-\`, in
-camelCase — \`onLinkClick\`, \`@link-click\`, \`on:linkClick\`, \`(linkClick)\`, \`onlinkClick\` — save
+camelCase — \`onLinkClick\`, \`@link-click\`, \`(linkClick)\`, \`onlinkClick\` — save
 \`aparte-send\`, which is \`messageSent\`, and \`aparte-cancel\`, which is \`stop\`. A callback for an
 event of the chat receives the payload, then the DOM event, so \`event.preventDefault()\` is in
 reach; in Angular the output carries the payload, and \`(aparte-link-click)\` on \`<aparte-chat>\`
@@ -141,14 +135,14 @@ binds the DOM event itself.
 `;
 
 /*
- * Written as HTML, not as a Markdown table: five columns of code are wider than the content
+ * Written as HTML, not as a Markdown table: four columns of code are wider than the content
  * column, and the site's tables scroll sideways — a region a keyboard has to be able to reach,
  * so the table takes a tab stop and a name of its own.
  */
 const html = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 md += `\n<table tabindex="0" aria-label="The callbacks in the four frameworks">\n<thead><tr><th>Payload</th>${frameworks.map((f) => `<th>${html(f.label)}</th>`).join('')}</tr></thead>\n<tbody>\n`;
 for (const cb of callbacks) {
-    const cells = [cb.payload, cb.react, cb.vue, cb.svelte.replace(/^on:/, 'on'), cb.angular, cb.svelteRunes];
+    const cells = [cb.payload, cb.react, cb.vue, cb.angular, cb.svelteRunes];
     md += `<tr>${cells.map((c) => `<td><code>${html(c)}</code></td>`).join('')}</tr>\n`;
 }
 md += `</tbody>\n</table>\n`;
@@ -175,14 +169,14 @@ alone: to cancel an event there, bind the DOM event itself, \`(aparte-link-click
 \`<aparte-chat>\`. The last column is the release the components first took it as a callback; the DOM
 event can be older.
 
-<table tabindex="0" aria-label="The events of the chat in the five components">
-<thead><tr><th>Event</th><th>Payload</th><th>Cancelable</th><th>React</th><th>Vue</th><th>Svelte 4 syntax</th><th>Svelte 5 syntax</th><th>Angular</th><th>In the components since</th></tr></thead>
+<table tabindex="0" aria-label="The events of the chat in the four components">
+<thead><tr><th>Event</th><th>Payload</th><th>Cancelable</th><th>React</th><th>Vue</th><th>Svelte</th><th>Angular</th><th>In the components since</th></tr></thead>
 <tbody>
 `;
 for (const ev of chatEvents) {
     const row = callbackRow({ name: ev.binding, payload: '', summary: '' });
     const since = sinceBadge(`/wrappers/components/react/chatEvents/${row.react}`).trim() || 'the start';
-    const cells = [ev.name, ev.detail ?? 'none', ev.cancelable ? 'yes' : 'no', row.react, row.vue, row.svelte, row.svelteRunes, row.angular];
+    const cells = [ev.name, ev.detail ?? 'none', ev.cancelable ? 'yes' : 'no', row.react, row.vue, row.svelteRunes, row.angular];
     md += `<tr>${cells.map((c) => `<td><code>${html(c)}</code></td>`).join('')}<td>${since}</td></tr>\n`;
 }
 md += `</tbody>\n</table>\n`;
@@ -211,19 +205,10 @@ Vue, the event's DOM name on \`<AparteChat>\`:
 <AparteChat @aparte-subagent-open="(event) => openPanel(event.detail.runId)" />
 \`\`\`
 
-Svelte 5 syntax, the same name as a prop:
+Svelte, the same name as a prop:
 
 \`\`\`svelte
 <AparteChat onaparte-subagent-open={(event) => openPanel(event.detail.runId)} />
-\`\`\`
-
-Svelte 4 syntax, the chat's root element, once it is mounted:
-
-\`\`\`svelte
-<AparteChat bind:this={chat} />
-<script>
-  onMount(() => chat.getElement()?.addEventListener('aparte-subagent-open', (event) => openPanel(event.detail.runId)));
-</script>
 \`\`\`
 
 Angular, the DOM binding on \`<aparte-chat>\`:
@@ -236,8 +221,8 @@ Angular, the DOM binding on \`<aparte-chat>\`:
 ## Two things this table does not cover
 
 **A custom bubble** is a render hook, not a slot: React takes a \`renderBubble\` function,
-Vue and Svelte a \`bubble\` slot that receives the message, the runes component a
-\`bubble\` snippet with the message as its argument, and Angular a
+Vue a \`bubble\` slot that receives the message, Svelte a \`bubble\` snippet with the
+message as its argument, and Angular a
 \`[bubbleTemplate]\` with the message as \`$implicit\`. It is per-message rather
 than per-region, which is why it is shaped differently — see
 [Custom bubbles](/guides/customization/bubble/).

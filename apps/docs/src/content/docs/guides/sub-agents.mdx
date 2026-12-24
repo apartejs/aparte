@@ -463,7 +463,7 @@ function ended() {
 
 ```svelte
 <script lang="ts">
-  import { AparteChat, type AparteChatImperativeApi } from '@aparte/svelte/runes';
+  import { AparteChat, type AparteChatImperativeApi } from '@aparte/svelte';
   import '@aparte/plugin-subagents';
 
   let chat = $state<AparteChatImperativeApi>();
@@ -483,9 +483,6 @@ function ended() {
 
 <AparteChat bind:this={chat} onaparte-subagent-start={started} onaparte-subagent-end={ended} />
 ```
-
-On Svelte 4, listen on `chat.getElement()` in `onMount`
-([Svelte](/frameworks/svelte/#control-it-from-code)).
 
 </TabItem>
 <TabItem label="Angular">
@@ -712,7 +709,7 @@ const shown = ref<{ messageId: string; agentId: string }>();
 
 ```svelte
 <script lang="ts">
-  import { AparteChat } from '@aparte/svelte/runes';
+  import { AparteChat } from '@aparte/svelte';
   import { setupSubagents } from '@aparte/plugin-subagents';
 
   setupSubagents();
@@ -727,9 +724,6 @@ const shown = ref<{ messageId: string; agentId: string }>();
   {/if}
 </aparte-split>
 ```
-
-On Svelte 4, `bind:this` the chat and listen on `chat.getElement()` in `onMount`
-([Svelte](/frameworks/svelte/#control-it-from-code)).
 
 </TabItem>
 <TabItem label="Angular">

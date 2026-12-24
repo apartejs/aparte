@@ -207,8 +207,6 @@ function sendReview() {
 <button onclick={sendReview}>Send review</button>
 ```
 
-On Svelte 4, write the event as `on:aparte-diff-comment={(event) => …}`.
-
 </TabItem>
 <TabItem label="Angular">
 
@@ -385,8 +383,6 @@ function act(detail: AparteDiffHunkActionEventDetail) {
 
 <aparte-diff diff={change} hunkActions={actions} onaparte-diff-hunk-action={(event) => act(event.detail)}></aparte-diff>
 ```
-
-On Svelte 4, write the event as `on:aparte-diff-hunk-action={…}`.
 
 </TabItem>
 <TabItem label="Angular">

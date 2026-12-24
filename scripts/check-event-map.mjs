@@ -40,7 +40,7 @@
  *      its parts dispatch, bubbling, on an element, plus what its host dispatches on it
  *      (`dispatchLifecycleEvent`, the conversation controller's `binding.host`), minus
  *      `CHAT_EXEMPT`. Those `@fires` are what every wrapper binding is generated from, so
- *      an event core adds to a part reaches the five chat components or fails here.
+ *      an event core adds to a part reaches the four chat components or fails here.
  *      `scripts/chat-surface.mjs` reads it; an exempt name must not be declared.
  *   6. `windowDispatched` in `packages/core/element-bindings.config.mjs` equals the events
  *      each element really sends only on `window`. The Angular generator gives those no

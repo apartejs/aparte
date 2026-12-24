@@ -280,8 +280,11 @@ describe('the names in the framework tabs', () => {
         }
     });
 
-    it('takes Svelte 4 syntax as well as Svelte 5, and the DOM binding as well as the output on Angular', () => {
-        expect(check(page(group({ Svelte: fence('svelte', '<AparteChat on:linkClick={(e) => route(e.detail.href)} />') }))).problems).toEqual([]);
+    it('refuses a component event on Svelte: a component in runes sends none, and the handler never runs', () => {
+        expect(check(page(group({ Svelte: fence('svelte', '<AparteChat on:linkClick={(e) => route(e.detail.href)} />') }))).problems).toHaveLength(1);
+    });
+
+    it('takes the DOM binding as well as the output on Angular', () => {
         expect(check(page(group({ Angular: fence('html', '<aparte-chat (linkClick)="route($event.href)"></aparte-chat>') }))).problems).toEqual([]);
     });
 

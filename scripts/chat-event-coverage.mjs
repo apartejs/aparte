@@ -1,5 +1,5 @@
 /*
- * What the five chat components' coverage tests share: one reading of the chat's events, and
+ * What the four chat components' coverage tests share: one reading of the chat's events, and
  * one way to send each from the element that really sends it.
  *
  * Each wrapper's chat component forwards `<aparte-chat>`'s events from a table generated for

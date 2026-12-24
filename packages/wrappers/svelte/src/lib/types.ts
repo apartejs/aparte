@@ -21,13 +21,12 @@ export interface AparteUiProps {
     /** Props to apply. Keys starting with `--` become CSS variables. */
     props?: Record<string, unknown>;
     /**
-     * Which custom events to forward through `elementEvent`. Defaults to the
+     * Which custom events to forward to `onelementEvent`. Defaults to the
      * interactive aparté surface (`APARTE_DEFAULT_UI_EVENTS` from `@aparte/core`).
      */
     events?: string[];
     /**
-     * Called with the element's own CustomEvent for every forwarded event, alongside
-     * the `elementEvent` component event — the callback-prop route Svelte 5 recommends.
+     * Called with the element's own CustomEvent for every forwarded event.
      */
     onelementEvent?: (event: CustomEvent) => void;
 }

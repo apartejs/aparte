@@ -1,7 +1,7 @@
 <script lang="ts">
   /** Creates the conversations the way a page does, and hands them to the test. */
   import { untrack } from 'svelte';
-  import { createConversations, type AparteConversations } from '../../runes/index.js';
+  import { createConversations, type AparteConversations } from '../../index.js';
 
   let { onCreated }: { onCreated: (c: AparteConversations) => void } = $props();
   const conversations = createConversations();

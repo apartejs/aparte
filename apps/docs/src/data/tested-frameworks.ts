@@ -9,7 +9,6 @@
  */
 import reactExample from '../../../examples/react/package.json';
 import vueExample from '../../../examples/vue/package.json';
-import svelte4Example from '../../../examples/svelte4/package.json';
 import svelte5Example from '../../../examples/svelte5/package.json';
 import angularExample from '../../../examples/angular/package.json';
 import angular22Example from '../../../examples/angular22/package.json';
@@ -35,7 +34,7 @@ export const TESTED_FRAMEWORKS = {
     /** Driven in a browser by the example of each wrapper. */
     react: version(reactExample, 'react'),
     vue: version(vueExample, 'vue', true),
-    svelte: [version(svelte4Example, 'svelte'), version(svelte5Example, 'svelte')],
+    svelte: version(svelte5Example, 'svelte'),
     /** The wrapper's unit tests run on its oldest supported major; its example on the two newest. */
     angular: [version(angularWrapper, '@angular/core'), version(angularExample, '@angular/core'), version(angular22Example, '@angular/core')],
     /** Built, served, and hydrated in a browser by `pnpm e2e:ssr` — for production, except Angular's, built with its hydration checks on. */

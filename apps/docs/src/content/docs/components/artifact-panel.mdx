@@ -133,7 +133,7 @@ onUnmounted(() => disconnect?.());
 ```svelte
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { AparteChat, type AparteChatImperativeApi } from '@aparte/svelte/runes';
+  import { AparteChat, type AparteChatImperativeApi } from '@aparte/svelte';
   import { setupArtifacts } from '@aparte/plugin-artifacts';
   import { connectArtifactPanel, type AparteArtifactPanel, type ArtifactPanelSplit } from '@aparte/plugin-artifacts/panel';
 
@@ -147,7 +147,7 @@ onUnmounted(() => disconnect?.());
   onMount(() => connectArtifactPanel({ chat: chat!.getElement()!, panel, split }));
 </script>
 
-<aparte-split bind:this={split} position="40" single>
+<aparte-split bind:this={split} position="40" single="">
   <AparteChat bind:this={chat} />
   <aparte-artifact-panel bind:this={panel}></aparte-artifact-panel>
 </aparte-split>
@@ -294,7 +294,7 @@ function logDocuments() {
 
 ```svelte
 <script lang="ts">
-  import { AparteChat } from '@aparte/svelte/runes';
+  import { AparteChat } from '@aparte/svelte';
   import type { AparteMessage } from '@aparte/core';
   import { artifactDocuments } from '@aparte/plugin-artifacts';
 
@@ -483,8 +483,6 @@ function exportShown() {
   </div>
 </aparte-artifact-panel>
 ```
-
-On Svelte 4, write the event as `on:aparte-artifact-version-change={…}`.
 
 </TabItem>
 <TabItem label="Angular">

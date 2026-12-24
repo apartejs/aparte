@@ -2,7 +2,7 @@
     "name": "@aparte/svelte",
     "version": "1.21.0",
     "homepage": "https://apartejs.dev/frameworks/svelte/",
-    "description": "Svelte AI chat component built on Web Components: connect your backend, approve tool calls, draw results as interactive cards. Stores; Svelte 4 and 5.",
+    "description": "Svelte AI chat component built on Web Components: connect your backend, approve tool calls, draw results as interactive cards. Runes and snippets, for Svelte 5.",
     "type": "module",
     "sideEffects": false,
     "main": "./dist/index.js",
@@ -20,14 +20,14 @@
             "default": "./dist/index.js"
         },
         "./runes": {
-            "@aparte-workspace/source": "./src/lib/runes/index.ts",
+            "@aparte-workspace/source": "./src/lib/index.ts",
             "svelte": {
-                "types": "./dist/runes/index.d.ts",
-                "default": "./dist/runes/index.js"
+                "types": "./dist/index.d.ts",
+                "default": "./dist/index.js"
             },
-            "types": "./dist/runes/index.d.ts",
-            "import": "./dist/runes/index.js",
-            "default": "./dist/runes/index.js"
+            "types": "./dist/index.d.ts",
+            "import": "./dist/index.js",
+            "default": "./dist/index.js"
         },
         "./kit": {
             "@aparte-workspace/source": "./src/lib/kit/index.ts",
@@ -78,7 +78,7 @@
     },
     "peerDependencies": {
         "@aparte/core": ">=1.21.0 <2.0.0",
-        "svelte": "^4.0.0 || ^5.20.0"
+        "svelte": "^5.29.0"
     },
     "devDependencies": {
         "@aparte/core": "workspace:*",

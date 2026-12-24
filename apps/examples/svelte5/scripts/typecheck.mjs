@@ -14,7 +14,7 @@
  *
  * What was ruled out, so nobody pays for it twice:
  *   - svelte-check version — 4.7.6 IS the latest, and it does NOT deadlock on a
- *     bare project, nor on the Svelte 4 example's tsconfig
+ *     bare project
  *   - the output mode and `--threshold` — happens with every combination
  *   - the `.svelte-kit` build cache of `@aparte/svelte` — removed, still happens
  *   - `vitePreprocess()` in EITHER svelte.config.js (this app's or the wrapper

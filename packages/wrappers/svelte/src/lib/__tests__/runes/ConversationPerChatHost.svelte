@@ -2,7 +2,7 @@
   // The documented pattern, Svelte 5: the open conversation in the page's state, handed back to
   // the chat — from the creation callback, or from `createConversations().activeId`.
   import AparteChat from '../../runes/AparteChat.svelte';
-  import { createConversations } from '../../runes/index.js';
+  import { createConversations } from '../../index.js';
   import type { AparteChatImperativeApi, AparteConfig, AparteStorageAdapter } from '@aparte/core';
 
   let { config, adapter, bound = 'created', seen }: {

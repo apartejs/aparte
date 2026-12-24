@@ -90,7 +90,7 @@ async function onMessageSent(event: { content: string }) {
 
 ```svelte
 <script lang="ts">
-  import { AparteChat, type AparteChatImperativeApi } from '@aparte/svelte/runes';
+  import { AparteChat, type AparteChatImperativeApi } from '@aparte/svelte';
   import { uuid } from '@aparte/core';
   import '@aparte/core/styles.css';
 
@@ -106,9 +106,6 @@ async function onMessageSent(event: { content: string }) {
 
 <AparteChat bind:this={chat} onmessageSent={onMessageSent} />
 ```
-
-On Svelte 4, the component from `@aparte/svelte` binds the same way:
-`let chat: AparteChatImperativeApi | null = null;` and `<AparteChat bind:this={chat} … />`.
 
 </TabItem>
 <TabItem label="Angular">

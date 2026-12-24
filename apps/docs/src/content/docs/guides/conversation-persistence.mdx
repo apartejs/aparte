@@ -133,17 +133,15 @@ once, or `init(adapter, config)` for a chat with its own `config`. A third argum
 manager's options — `init(adapter, aparteGlobalConfig, { retention: { maxMessages: 200 } })`, or a
 `titleProvider` — and the helper's `manager` is the manager itself once `init` has run, for what
 the helper does not mirror (`setTitleProvider`, `ensureFull`). Read it as `cm.manager` after
-`init`: a copy destructured before (`const { manager } = …`) stays `null` in Vue and Svelte.
+`init`: a copy destructured before (`const { manager } = …`) stays `null` in Vue and Svelte. In Svelte that goes for
+the lists too: keep the helper whole, `const cm = createConversations()`, and read `cm.activeConversations`.
 
 | Framework | Helper |
 | --- | --- |
 | React | `useConversationManager()`, a hook |
 | Vue | `useConversationManager()`, a composable |
-| Svelte 5 | `createConversations()` from `@aparte/svelte/runes`, reactive state |
+| Svelte | `createConversations()` from `@aparte/svelte`, reactive state |
 | Angular | `ConversationManagerService`, provided in root |
-
-On Svelte 4, `createConversationManager()` from `@aparte/svelte` gives the same as stores; it is
-deprecated on Svelte 5, where `createConversations()` from `@aparte/svelte/runes` replaces it.
 
 ## Open a conversation
 
@@ -197,9 +195,6 @@ const [conversationId, setConversationId] = useState<string | null>(null);
 ```svelte
 <AparteChat {conversationId} onconversationCreated={(id) => (conversationId = id)} />
 ```
-
-From `@aparte/svelte/runes`. The Svelte 4 component takes the same prop, or the event:
-`on:conversationCreated={(e) => (conversationId = e.detail)}`.
 
 </TabItem>
 <TabItem label="Angular">
@@ -329,7 +324,7 @@ const cm = useConversationManager();   // after cm.init(adapter)
 
 ```svelte
 <script lang="ts">
-  import { createConversations } from '@aparte/svelte/runes';
+  import { createConversations } from '@aparte/svelte';
 
   const cm = createConversations();   // after cm.init(adapter)
 </script>
@@ -339,8 +334,6 @@ const cm = useConversationManager();   // after cm.init(adapter)
   onaparte-conversation-delete={(e) => cm.manager?.delete(e.detail.id)}
 ></aparte-conversation-list>
 ```
-
-On Svelte 4, write the same events as `on:aparte-conversation-rename={…}`.
 
 </TabItem>
 <TabItem label="Angular">

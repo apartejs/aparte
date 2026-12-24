@@ -250,7 +250,7 @@ async function onMessageSent({ content }: { content: string }) {
 
 ```svelte
 <script lang="ts">
-  import { AparteChat, type AparteChatImperativeApi } from '@aparte/svelte/runes';
+  import { AparteChat, type AparteChatImperativeApi } from '@aparte/svelte';
   import { uuid } from '@aparte/core';
 
   declare function yourStream(prompt: string): AsyncIterable<string>;   // your endpoint, worker or websocket
@@ -267,9 +267,6 @@ async function onMessageSent({ content }: { content: string }) {
 
 <AparteChat bind:this={chat} onmessageSent={onMessageSent} />
 ```
-
-On Svelte 4, the component from `@aparte/svelte` takes `on:messageSent={(e) => onMessageSent(e.detail)}`
-and `let chat: AparteChatImperativeApi | null = null;`.
 
 </TabItem>
 <TabItem label="Angular">

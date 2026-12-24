@@ -187,7 +187,7 @@ onMounted(() => {
 ```svelte
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { AparteChat } from '@aparte/svelte/runes';
+  import { AparteChat } from '@aparte/svelte';
   import type { AparteLauncher } from '@aparte/core';
 
   let launcher: AparteLauncher;
@@ -202,15 +202,13 @@ onMounted(() => {
 <aparte-launcher
   bind:this={launcher}
   label="Help"
-  maximizable
+  maximizable=""
   onaparte-launcher-toggle={({ detail }) =>
     sessionStorage.setItem('help', JSON.stringify({ open: detail.open, maximized: detail.maximized }))}
 >
   <AparteChat />
 </aparte-launcher>
 ```
-
-On Svelte 4, write the event as `on:aparte-launcher-toggle={(e) => …e.detail…}`.
 
 </TabItem>
 <TabItem label="Angular">
@@ -523,7 +521,7 @@ const page = ref<HTMLElement>();   // your page, never an ancestor of the launch
 
 ```svelte
 <script lang="ts">
-  import { AparteChat } from '@aparte/svelte/runes';
+  import { AparteChat } from '@aparte/svelte';
 
   let page: HTMLElement;   // your page, never an ancestor of the launcher
 </script>
@@ -533,8 +531,6 @@ const page = ref<HTMLElement>();   // your page, never an ancestor of the launch
   <AparteChat />
 </aparte-launcher>
 ```
-
-On Svelte 4, write the event as `on:aparte-launcher-toggle={(e) => (page.inert = e.detail.covers)}`.
 
 </TabItem>
 <TabItem label="Angular">

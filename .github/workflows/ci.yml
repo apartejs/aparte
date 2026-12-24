@@ -622,10 +622,9 @@ jobs:
           - { name: vanilla-dist, app: 'vanilla-dist', projects: --project=vanilla-dist --project=vanilla-dist-webkit, shard: '' }
           - { name: react, app: 'react', projects: --project=react, shard: '' }
           - { name: vue, app: 'vue', projects: --project=vue, shard: '' }
-          - { name: svelte4, app: 'svelte4', projects: --project=svelte4, shard: '' }
           - { name: svelte5, app: 'svelte5', projects: --project=svelte5, shard: '' }
           - { name: angular, app: 'angular,angular22,agents-sdk', projects: --project=angular --project=angular22 --project=agents-sdk, shard: '' }
-          - { name: frameworks-webkit, app: 'react,vue,svelte4,svelte5', projects: --project=react-webkit --project=vue-webkit --project=svelte4-webkit --project=svelte5-webkit, shard: '' }
+          - { name: frameworks-webkit, app: 'react,vue,svelte5', projects: --project=react-webkit --project=vue-webkit --project=svelte5-webkit, shard: '' }
           - { name: firefox, app: 'vanilla,react', projects: --project=vanilla-firefox --project=react-firefox, shard: '' }
           - { name: kit-vanilla, app: 'kit-vanilla', projects: --project=kit-vanilla, shard: '' }
           - { name: kit-vanilla-firefox, app: 'kit-vanilla', projects: --project=kit-vanilla-firefox, shard: '' }
