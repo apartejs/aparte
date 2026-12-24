@@ -115,11 +115,10 @@ built-in strings, and a key you leave out shows in English. These keys take a pl
 chat fills in: `{tool}` in `approvalAsk`, `{agent}` and `{tool}` in `approvalAskBy`, `{name}` in `removeAttachment`, `{title}` in
 `deleteConversationConfirm`, `{duration}` in `thoughtFor` (`Thought for {duration}`; the duration
 is formatted by `Intl` in the locale's `tag`), `{instruction}` in `toolRejectedSaid` and `{n}` in
-`maxTurnsReached` (`Stopped after {n} turns to avoid an endless loop.`; the turn-limit error follows
-the locale).
+`maxTurnsReached` (`Paused after {n} steps. Write to go on.`).
 
 A tool row's notes are keys too: `toolRejectedSaid`, `toolRefusedByPolicy`,
-`toolNotRunAfterRefusal`, `toolTimedOut`, `toolUnavailable`, `toolNoApprover` and `toolTurnLimit`.
+`toolNotRunAfterRefusal`, `toolNotRunAfterFailure`, `toolTimedOut`, `toolUnavailable`, `toolNoApprover` and `toolTurnLimit`.
 So are the reasoning block's `thought` ("Thought") and `thoughtFor` (shown with `showDuration`), and two read by plugins:
 `questionDeclined` (`@aparte/plugin-ask-user`) and `artifactNotCreated`
 (`@aparte/plugin-artifacts`). So are the sentences a failed turn reads as, one per family of error

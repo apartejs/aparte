@@ -4,7 +4,7 @@
         "css": 0
     },
     "@aparte/core": {
-        "js": 374272,
+        "js": 376832,
         "css": 27648
     },
     "@aparte/docs-mcp": {
@@ -12,7 +12,7 @@
         "css": 0
     },
     "@aparte/engine": {
-        "js": 9216,
+        "js": 10240,
         "css": 0
     },
     "@aparte/locales": {

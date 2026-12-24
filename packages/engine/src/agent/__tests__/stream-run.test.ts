@@ -357,14 +357,14 @@ describe('runStreamAgent — tools & HITL', () => {
         expect(JSON.stringify(toolResult)).not.toContain('structured');
     });
 
-    it('a handler that throws settles its row on tool-failed BEFORE the run ends on that error', async () => {
+    it('a handler that throws settles its row on tool-failed BEFORE the run ends on that error, where `onToolError` says nothing', async () => {
         const t = scriptedTransport([
             [{ type: 'tool_use', id: 'c1', name: 'boom', input: {} }, { type: 'done' }],
         ]);
         const rec = recorder();
         await expect(runStreamAgent(baseOpts({
             transportCall: t.transportCall, emitter: rec.emitter,
-            toolLookup: () => async () => { throw new Error('disk full'); },
+            toolLookup: () => async () => { throw new Error('disk full'); }, onToolError: () => undefined,
         }))).rejects.toThrow('disk full');
         // The row was announced with tool-start; it gets exactly one terminal event.
         const failed = rec.events.find(e => e.type === 'tool-failed') as { toolCallId: string; error: string } | undefined;
@@ -404,11 +404,11 @@ describe('runStreamAgent — tools & HITL', () => {
         expect(handler).not.toHaveBeenCalled();
     });
 
-    it('aborts the tool and stops when no handler is registered', async () => {
+    it('tells the row of a name no tool has, and asks the model again', async () => {
         const t = scriptedTransport([[{ type: 'tool_use', id: 'c1', name: 'ghost', input: {} }, { type: 'done' }]]);
         const rec = recorder();
         await runStreamAgent(baseOpts({ transportCall: t.transportCall, emitter: rec.emitter, toolLookup: () => undefined }));
-        expect(rec.types()).toEqual(['run-start', 'turn-start', 'tool-start', 'tool-aborted', 'text-flush', 'run-done']);
+        expect(rec.types()).toEqual(['run-start', 'turn-start', 'tool-start', 'tool-aborted', 'text-flush', 'turn-start', 'text-flush', 'run-done']);
     });
 
     it('runs a non-approval tool directly (no awaiting-approval event)', async () => {
@@ -467,7 +467,7 @@ describe('runStreamAgent — limits, abort & error', () => {
         expect(rec.types()).not.toContain('turn-limit-exceeded');
     });
 
-    it('stops with a global turn-limit when maxTurns is exceeded', async () => {
+    it('at maxTurns, asks once more and ends on a global turn-limit', async () => {
         const t = scriptedTransport([
             [{ type: 'tool_use', id: 'c1', name: 'loop', input: {} }, { type: 'done' }],
             [{ type: 'tool_use', id: 'c2', name: 'loop', input: {} }, { type: 'done' }],
@@ -480,7 +480,7 @@ describe('runStreamAgent — limits, abort & error', () => {
             maxTurns: 2,
         }));
         expect(rec.events.find(e => e.type === 'turn-limit-exceeded')).toMatchObject({ scope: 'global', limit: 2 });
-        expect(t.calls).toHaveLength(2); // turn 3 breaks before the transport call
+        expect(t.calls).toHaveLength(3); // the third asks for a last word (the-limit-asks-for-a-last-word)
     });
 
     it('emits run-aborted then run-done when the signal is already aborted', async () => {
@@ -568,8 +568,8 @@ describe('runStreamAgent — synthetic toolChoice bypass', () => {
         expect(msgs.some(m => m.role === 'tool' && m.content === 'SAVED' && m.toolCallId === 'synthetic-tool-0')).toBe(true);
     });
 
-    it('aborts the synthetic tool and stops when no handler is registered (no transport call)', async () => {
-        const t = scriptedTransport([[{ type: 'text', delta: 'unused' }, { type: 'done' }]]);
+    it('aborts the synthetic tool when no handler is registered, and the model reads that there is none', async () => {
+        const t = scriptedTransport([[{ type: 'text', delta: 'I cannot.' }, { type: 'done' }]]);
         const rec = recorder();
         await runStreamAgent(baseOpts({
             transportCall: t.transportCall, emitter: rec.emitter,
@@ -577,8 +577,8 @@ describe('runStreamAgent — synthetic toolChoice bypass', () => {
             toolLookup: () => undefined,
             idGen: (p) => `${p}-0`,
         }));
-        expect(rec.types()).toEqual(['run-start', 'tool-start', 'tool-aborted', 'run-done']);
-        expect(t.calls).toHaveLength(0);
+        expect(rec.types()).toEqual(['run-start', 'tool-start', 'tool-aborted', 'turn-start', 'text-delta', 'text-flush', 'run-done']);
+        expect(t.calls[0]!.messages.at(-1)).toMatchObject({ role: 'tool', content: 'There is no tool named ghost here.' });
     });
 
     it('aborts the synthetic tool when the handler throws AbortError', async () => {
@@ -603,7 +603,7 @@ describe('runStreamAgent — synthetic toolChoice bypass', () => {
         await expect(runStreamAgent(baseOpts({
             transportCall: t.transportCall, emitter: rec.emitter,
             baseRequest: { modelId: 'm', messages: [{ role: 'user', content: 'hi' }], toolChoice: { name: 'save', input: {} } },
-            toolLookup: () => async () => { throw new Error('handler boom'); },
+            toolLookup: () => async () => { throw new Error('handler boom'); }, onToolError: () => undefined,
             idGen: (p) => `${p}-0`,
         }))).rejects.toThrow('handler boom');
         expect(rec.types()).toContain('tool-start');
@@ -618,7 +618,7 @@ describe('runStreamAgent — synthetic toolChoice bypass', () => {
         const rec = recorder();
         await expect(runStreamAgent(baseOpts({
             transportCall: t.transportCall, emitter: rec.emitter,
-            toolLookup: () => async () => { throw new Error('handler boom'); },
+            toolLookup: () => async () => { throw new Error('handler boom'); }, onToolError: () => undefined,
         }))).rejects.toThrow('handler boom');
         expect(rec.types()).not.toContain('tool-resolved');
         expect(rec.types()).not.toContain('run-done');

@@ -29,7 +29,7 @@ const display: AparteToolDisplay = {
   formatInput: (input) => String(input['query'] ?? ''),
   hidden: false,         // true draws nothing
   open: false,           // true opens the row
-  // details: false      // the line alone; or a function that draws what is behind it
+  // details: true       // the raw input and output behind the line; or a function that draws what is there
 };
 
 aparteGlobalConfig.registerToolDisplay('web_search', display);
@@ -63,14 +63,12 @@ aparteGlobalConfig.registerToolDisplay('web_search', {
   label: tense('Searching the web…', 'Searched the web', 'Search the web'),
   icon: 'search',
   summary: (segment) => `“${String(segment.toolCall.input['query'] ?? '')}”`,
-  details: false,   // the line alone: no raw JSON behind it
 });
 
 aparteGlobalConfig.registerToolDisplay('fetch_page', {
   label: tense('Reading a page…', 'Read a page', 'Open a page'),
   icon: 'globe',
   summary: (segment) => String(segment.toolCall.input['url'] ?? ''),
-  details: false,
 });
 ```
 
@@ -90,9 +88,9 @@ What the person sees:
   `globe` are in `@aparte/core/icons`, and are drawn once you register them as above. A key
   nobody registered falls back to `tool`.
 - **A summary**, the line after the label, as before.
-- **No raw JSON** behind the two lines: `details: false` keeps the line alone, with nothing to
-  open. Each described tool says it, since an entry is used whole; a list of sources or any other
-  detail of your own is in [what's behind the line](#whats-behind-the-line).
+- **No raw JSON** behind the two lines: a line stands alone, with nothing to open, unless you say
+  what is behind it. A list of sources or any other detail of your own is in
+  [what's behind the line](#whats-behind-the-line).
 - **No row** for every other tool: they fall to the `'*'` entry. The two described tools are not
   hidden although they never say so, because an entry is used whole (see
   [how a display is matched](#how-a-display-is-matched)). A turn made only of hidden calls shows no header either, just
@@ -163,13 +161,14 @@ core's line. [Sub-agents](/guides/sub-agents/#where-the-sub-agents-stand) ship o
 
 ## What's behind the line
 
-An opened row shows **Input** and **Output**: the arguments and the result, raw. That is right
-for a developer and wrong for a person. `details` decides what is behind the line:
+`details` decides what is behind the line:
 
-- left out, Input and Output, as in [a developer's view](#a-developers-view);
-- `false`, nothing: the line alone, with no disclosure, so `open` and a segment's `collapsed`
-  have nothing to open;
-- a function, what it returns, in place of Input and Output, under the same line.
+- left out, or `false`, nothing: the line alone, with no disclosure, so `open` and a segment's
+  `collapsed` have nothing to open;
+- `true`, **Input** and **Output**: the arguments and the result, raw. That is right for a developer
+  and wrong for a person, as in [a developer's view](#a-developers-view). A plugin that has something of
+  its own to show there, a sub-agent's conversation for one, keeps its place;
+- a function, what it returns, under the same line.
 
 ```ts
 import { aparteGlobalConfig } from '@aparte/core';
@@ -188,7 +187,7 @@ function sources(segment: AparteToolCallSegment): HTMLElement | string {
 }
 
 aparteGlobalConfig.registerToolDisplay('web_search', { label: 'Searched the web', details: sources });
-aparteGlobalConfig.registerToolDisplay('read_file', { label: 'Read a file', details: false });
+aparteGlobalConfig.registerToolDisplay('read_file', { label: 'Read a file' });
 ```
 
 <Variant id="tool-details" caption="A read with nothing behind its line, and a search whose detail is the pages it found." />
@@ -234,8 +233,8 @@ JSON unless the tool has a `formatInput`.
 
 `hidden` wins over `details`, and a tool renderer draws the whole row instead. `details` is for
 keeping core's line with a detail of your own. An entry is used whole, so
-`registerToolDisplay('*', { details: false })` keeps the raw JSON off every tool nothing more
-specific describes, and a tool with an entry of its own says its own `details`.
+`registerToolDisplay('*', { details: true })` puts the raw input and output behind every tool nothing
+more specific describes, and a tool with an entry of its own says its own `details`.
 
 ### A file change behind the line
 
@@ -291,10 +290,10 @@ const took: AparteToolSummary = (segment) => {
   const ms = segmentDuration(segment);
   return isSegmentSettled(segment) && ms !== undefined ? `${(ms / 1000).toFixed(1)}s` : '';
 };
-aparteGlobalConfig.registerToolDisplay('*', { summary: took, quiet: false });
+aparteGlobalConfig.registerToolDisplay('*', { summary: took, quiet: false, details: true });
 
 // Or open only the tools you are debugging. An entry is used whole, so it repeats the rest.
-aparteGlobalConfig.registerToolDisplay('run_command', { open: true, summary: took, quiet: false });
+aparteGlobalConfig.registerToolDisplay('run_command', { open: true, summary: took, quiet: false, details: true });
 ```
 
 <Variant id="tool-open" caption="Rows opened by default. The demo draws one bubble by hand, which never applies a segment default, so it opens them with a display's open." />
@@ -410,8 +409,8 @@ aparteGlobalConfig.registerToolDisplay('search_docs', {
 
 <Since v="1.17.2" />
 
-A failed row shows its state word, and behind the line the error's one line: the sentence written
-for the model, in the model's language. When the runner sends facts with the error, the row can say
+A failed row shows its state word, and behind the line, with `details: true`, the error's one line:
+the sentence written for the model, in the model's language. When the runner sends facts with the error, the row can say
 why in the reader's words. A server loop of yours puts them in `structuredResult` on its
 `tool-failed` line, and a TanStack AI agent over AG-UI that answers an error in content parts hands
 those over the same way (an AG-UI agent that does not mark the result as an error reaches the row as
@@ -439,8 +438,9 @@ aparteGlobalConfig.registerToolDisplay('list_files', {
 });
 ```
 
-In aparté's own loop (`AparteClient`, `createAparteAgentHandler`) a handler that throws ends the
-run on its error, which carries no facts: its row keeps the one line.
+In aparté's own loop (`AparteClient`, `createAparteAgentHandler`), a handler says it the same way:
+return `isError: true`, the sentence for the model as `content` and the facts as `structuredContent`.
+One that throws carries no facts.
 
 ## Set a target in the code font
 
@@ -496,7 +496,7 @@ text:
 - `label` and `target`, used only when your display gives no label or summary;
 - `activity`, what the call is doing now, shown after the target while the call runs or waits;
 - `note`, a short text after the state word, such as `3 tools · 12 s`, in every state;
-- `details`, used only when your display has no `details` key;
+- `details`, used when your display gives none, or says `true`;
 - `open` (`AparteToolLineOpen`), somewhere else the call can be shown: core draws an Open button at
   the end of the line, named by `label`, and calls `onOpen(row)` when it is pressed. A row with
   nothing behind it opens on a click anywhere on its line too; a row with a disclosure keeps its

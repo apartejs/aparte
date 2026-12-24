@@ -234,14 +234,14 @@ describe('createAparteAgentHandler', () => {
     // A server tool's SDK error can carry an HTTP status of its own (413 from an upload API): the
     // run failed on the tool, not on the person's message, which must not read "too large" nor be
     // dropped from the next request.
-    it("reads a crashing tool's own HTTP status as the tool's failure, not the model call's", async () => {
+    it("reads a crashing tool's own HTTP status as the tool's failure, not the model call's, where the app ends the run on it", async () => {
         const upload = {
             tool: { name: 'upload_report', description: 'Upload.', inputSchema: { type: 'object' } },
             handler: async () => { throw Object.assign(new Error('Payload Too Large'), { status: 413 }); },
         };
         const { provider } = scriptedProvider([{ type: 'tool_use', id: 'u1', name: 'upload_report', input: {} }, { type: 'done' }]);
         const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-        const out = await lines(await handlerWith(provider, { tools: [upload] })(post(firstBody())));
+        const out = await lines(await handlerWith(provider, { tools: [upload], onToolError: () => undefined })(post(firstBody())));
         errorSpy.mockRestore();
         expect(out.find((l) => l.type === 'tool-failed')).toMatchObject({ toolCallId: 'u1' });
         expect(out.at(-1)).toMatchObject({ type: 'run-error', code: 'AGENT_RUN_FAILED' });
@@ -389,8 +389,8 @@ describe('createAparteAgentHandler', () => {
         expect(out.find((l) => l.type === 'tool-failed')).toMatchObject({ toolCallId: 'r1', error: 'The tool failed.' });
     });
 
-    // The same text, from a sub-agent's own tool: the sub-agent failed on it, and its end carried
-    // the raw message to the page, where its line drew it and the conversation saved it.
+    // The same text, from a sub-agent's own tool: in an app that ends a run on it, the sub-agent failed, and
+    // its end carried the raw message to the page, where its line drew it and the conversation saved it.
     it("keeps a server sub-agent's error text on the server too", async () => {
         const failingTool = {
             tool: { name: 'read_file', description: 'Read.', inputSchema: { type: 'object' } },
@@ -408,7 +408,7 @@ describe('createAparteAgentHandler', () => {
             [{ type: 'tool_use', id: 'c1', name: 'read_file', input: {} }, { type: 'done' }],
         );
         const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-        const out = await lines(await handlerWith(provider, { tools: [research as never, failingTool] })(post(firstBody())));
+        const out = await lines(await handlerWith(provider, { tools: [research as never, failingTool], onToolError: () => undefined })(post(firstBody())));
         errorSpy.mockRestore();
         expect(out.find((l) => l.type === 'agent-end')).toMatchObject({ status: 'failed' });
         expect(JSON.stringify(out)).not.toContain('/srv/secrets');

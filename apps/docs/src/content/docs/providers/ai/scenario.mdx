@@ -78,7 +78,7 @@ as it is; otherwise `default`, or the first one declared. A tool called here onl
 registered one of that name; one that is not fails the call, as it would with a real model.
 
 A tool with no `after` route hands its result to whatever that rule picks next. When that is the
-scenario that called the tool, the call repeats until the client's `maxTurns` stops it, so the
+scenario that called the tool, the call repeats until the chat stops it (three times), so the
 provider warns when you create it.
 
 ## Branch on the person's answer

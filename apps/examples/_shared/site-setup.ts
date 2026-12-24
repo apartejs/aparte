@@ -326,6 +326,10 @@ async function run(): Promise<SiteSetup> {
     aparteGlobalConfig.registerToolDisplay('read_file', { label: tense('Reading a file…', 'Read a file', 'Read file'), icon: 'file', summary: (s) => arg(s, 'path') });
     aparteGlobalConfig.registerToolDisplay('write_file', { label: tense('Writing a file…', 'Wrote a file', 'Write file'), icon: 'edit', summary: (s) => arg(s, 'path') });
     aparteGlobalConfig.registerToolDisplay('run_command', { label: tense('Running a command…', 'Ran a command', 'Run command'), icon: 'terminal', summary: (s) => arg(s, 'cmd', 'command') });
+    // `?details`: the raw input and output behind every row, as an app for developers asks for them.
+    if (new URLSearchParams(location.search).has('details')) {
+        for (const name of ['get_weather', 'search_docs', 'read_file', 'write_file', 'run_command']) aparteGlobalConfig.registerToolDisplay(name, { details: true });
+    }
     // A call that opened several sub-agents says so, above their lines; one that opened ONE is
     // that sub-agent's line, and keeps the name `@aparte/plugin-subagents` gives it.
     aparteGlobalConfig.registerToolDisplay(DELEGATE, { label: delegateLabel });

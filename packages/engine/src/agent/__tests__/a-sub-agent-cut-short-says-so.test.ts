@@ -12,7 +12,7 @@ import { runSubAgent, startSubAgent } from '../sub-agent';
 import type { StreamRunEvent, StreamToolHandler } from '../stream-events';
 import { ask, done, scripted, text, toolUse } from './sub-agent-script';
 
-async function delegate(child: Parameters<typeof scripted>[0][string], childOptions: { maxTurns?: number } = {}, toolsOfChild: Record<string, StreamToolHandler> = {}) {
+async function delegate(child: Parameters<typeof scripted>[0][string], childOptions: { maxTurns?: number; toolConfigLookup?: (name: string) => { needsApproval: boolean } } = {}, toolsOfChild: Record<string, StreamToolHandler> = {}) {
     const events: StreamRunEvent[] = [];
     let returned: Awaited<ReturnType<typeof runSubAgent>> | undefined;
     const { transportCall } = scripted({
@@ -47,9 +47,10 @@ describe('a sub-agent cut short', () => {
     });
 
     it('by a call its run could not make ends partial, with that reason', async () => {
-        const { returned, end } = await delegate([[text('Looking.'), toolUse('x1', 'missing_tool')]]);
-        expect(returned).toMatchObject({ status: 'partial', reason: 'no-handler' });
-        expect(end).toMatchObject({ status: 'partial', reason: 'no-handler' });
+        // Gated, in a run where nobody can be asked. A name no tool has is read by its model, and ends nothing.
+        const { returned, end } = await delegate([[text('Looking.'), toolUse('x1', 'read')]], { toolConfigLookup: () => ({ needsApproval: true }) }, { read });
+        expect(returned).toMatchObject({ status: 'partial', reason: 'no-resolver' });
+        expect(end).toMatchObject({ status: 'partial', reason: 'no-resolver' });
     });
 
     it('in the background tells the model it was cut short, why, and what it found', async () => {
