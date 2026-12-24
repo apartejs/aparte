@@ -60,3 +60,23 @@ it('a message a tool adds is in the chat, and a text file is read as text', asyn
     expect(texts(session)).toEqual(['read it', '', '']);
     expect(session.getMessage('n')).toMatchObject({ kind: 'notice', content: 'Saved' });
 });
+
+it('a call id that comes back in a later reply: the tool writes on the row of the reply in progress', async () => {
+    // What a server that sends no ids gets: numbered anew in each reply.
+    const call = { type: 'tool_use', id: 'call-1', name: 'look', input: {} } as AparteStreamEvent;
+    const { session, config } = chat([[call], [says('one')], [call], [says('two')]]);
+    let calls = 0, kept!: ChatElement;
+    config.registerTool({ name: 'look', description: 'Look', inputSchema: { type: 'object', properties: {} } }, async (c, _signal, context) => {
+        const target = kept = context!.target as unknown as ChatElement;
+        target.updateSegment(`tool-${c.id}`, { result: `at work ${++calls}` });
+        const written = target.getMessages().filter((m) => m.role === 'assistant').map((m) => (m.segments!.find((s) => s.type === 'tool_call') as { result?: string }).result);
+        return { toolCallId: c.id, content: `the rows say: ${written.join(', ')}` };
+    });
+    await session.send('a');
+    await session.send('b');
+    const results = (): unknown[] => session.getMessages().filter((m) => m.role === 'assistant').map((m) => (m.segments!.find((s) => s.type === 'tool_call') as { result?: string }).result);
+    expect(results()).toEqual(['the rows say: at work 1', 'the rows say: the rows say: at work 1, at work 2']);
+    // Written once every reply is over, the latest that holds it is meant.
+    kept.updateSegment('tool-call-1', { result: 'late' });
+    expect(results()).toEqual(['the rows say: at work 1', 'late']);
+});
