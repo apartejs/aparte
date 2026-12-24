@@ -36,6 +36,8 @@ export interface ReceiptRow {
      * session, and it is worse than useless — it attributes words to the user.
      */
     declined?: true;
+    /** The request ended with no answer (stopped, or its page was closed): the question stands alone. */
+    unanswered?: true;
 }
 
 /**
@@ -52,6 +54,8 @@ export interface ReceiptSource {
     result?: string | undefined;
     /** The handler's structured twin of `result`, read first when it is there. */
     structuredResult?: unknown;
+    /** The call is over and nobody answered: `result`, if any, is not the person's. */
+    unanswered?: boolean;
 }
 
 /** The structure `askUserHandler` attaches, if `value` is one — a result from elsewhere is not. */
@@ -93,6 +97,7 @@ export function receiptRows(call: ReceiptSource): ReceiptRow[] {
     if (structured) return structured;
 
     const questions = questionsOf(call.input);
+    if (call.unanswered) return questions.map((question) => ({ question, answer: '', unanswered: true }));
     const raw = call.result ?? '';
     if (!raw.trim()) return [];
 
@@ -124,7 +129,8 @@ export function receiptRows(call: ReceiptSource): ReceiptRow[] {
  *
  * Returns an empty element while the call has no result yet — the live UI is the
  * panel in the composer, and a duplicate of it in the bubble would be two places to
- * read the same pending question. Once answered, this is the only record.
+ * read the same pending question. Once answered, this is the only record. Ended with no
+ * answer, it keeps the question alone.
  */
 export function buildReceipt(call: ReceiptSource): HTMLElement {
     const wrap = document.createElement('div');
@@ -139,7 +145,7 @@ export function buildReceipt(call: ReceiptSource): HTMLElement {
         // declined request is the outcome that did not happen, in the mark's quiet
         // voice. Same recipe as a chosen option in a dropdown or a checked field choice.
         card.className = 'aparte-segment aparte-tag aparte-question-receipt aparte-mark'
-            + (row.declined ? ' aparte-mark--quiet aparte-question-receipt--declined' : ' aparte-mark--success');
+            + (row.unanswered ? ' aparte-mark--quiet' : row.declined ? ' aparte-mark--quiet aparte-question-receipt--declined' : ' aparte-mark--success');
 
         // A declined request has no question → answer pair to show, so it gets neither
         // a question nor an arrow: one line saying what happened.
@@ -148,11 +154,15 @@ export function buildReceipt(call: ReceiptSource): HTMLElement {
             q.className = 'aparte-tag__label aparte-question-receipt__question';
             q.textContent = row.question;
 
+            card.append(q);
+        }
+        // No arrow to nothing: the reply says it was interrupted, the card says over what.
+        if (row.unanswered) { wrap.appendChild(card); continue; }
+        if (!row.declined) {
             const sep = document.createElement('span');
             sep.className = 'aparte-question-receipt__sep';
             sep.textContent = '→';
-
-            card.append(q, sep);
+            card.append(sep);
         }
 
         const a = document.createElement('span');
