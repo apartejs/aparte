@@ -580,7 +580,8 @@ export function vanillaKit(fault: Fault | null = null): AparteKit {
                 const tab = h('button', {
                     type: 'button', role: 'tab', class: 'kv-btn', id: item.tabId, 'aria-controls': item.panelId,
                     'aria-selected': String(item.id === p.value), tabindex: item.id === p.value ? '0' : '-1', [PART]: item.id,
-                }, item.done ? '✓ ' : '', item.label);
+                }, item.done ? h('span', { 'aria-hidden': 'true' }, '✓ ') : '', item.label,
+                item.done && p.doneLabel ? h('span', { class: 'kv-sr' }, `, ${p.doneLabel}`) : '');
                 tab.disabled = item.disabled;
                 tab.addEventListener('click', () => get().onValue(item.id));
                 return tab;

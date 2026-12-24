@@ -24,6 +24,7 @@ declare global {
         deleted?: number;
         outside?: string[];
         freeEscapes?: number;
+        appClosed?: number;
         shifts?: string[];
         scrolled?: number[];
         kitBefore?: ReturnType<Window['realchat']['config']['getKit']>;
@@ -751,6 +752,28 @@ const attacks: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
         await expect.soft(field).toBeHidden();
         await page.waitForTimeout(350);
         await expect.soft(app).toBeVisible();
+    },
+    'in the dialog of a library that hears Escape first, an edited message ends its edit only': async (page, kit) => {
+        await open(page, kit, { messages: 2 });
+        // Radix and Zag listen on the document, Mantine on the window, all in the capture phase.
+        await page.evaluate(() => {
+            const dialog = document.createElement('div');
+            dialog.setAttribute('role', 'dialog');
+            window.appRoot!.before(dialog);
+            dialog.append(window.appRoot!);
+            window.appClosed = 0;
+            for (const on of [document, window]) on.addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Escape') window.appClosed!++; }, true);
+        });
+        const message = page.getByRole('article', { name: 'Your message' }).last();
+        await message.hover();
+        await message.getByRole('button', { name: 'Edit message' }).click();
+        const editor = message.getByRole('textbox');
+        await expect(editor).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect.soft(editor).toBeHidden();
+        expect.soft(await page.evaluate(() => window.appClosed), 'the app’s dialog heard nothing').toBe(0);
+        await page.keyboard.press('Escape');
+        expect.soft(await page.evaluate(() => window.appClosed), 'the next one is its own').toBeGreaterThan(0);
     },
     'in the app’s dialog, Escape in an edited message ends the edit only': async (page, kit) => {
         await open(page, kit, { messages: 2 });

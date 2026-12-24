@@ -17,6 +17,7 @@ declare global {
         born?: number;
         copied?: boolean | null;
         escapes?: number;
+        appClosed?: number;
         shadowChat?: HTMLElement;
         removed?: HTMLElement;
     }
@@ -460,6 +461,7 @@ export const scenarios: readonly Scenario[] = [
             await rest();
             await page.evaluate(() => window.conformance.update<'menu'>('m', { at: { x: 300, y: 200 } }));
             ok(await seen(roleMenu()), 'it opens without a button');
+            ok(await page.getByRole('menu', { name: 'Plan actions' }).count() === 1, 'and it is named all the same');
             const near = async (x: number, y: number, text: string): Promise<void> => {
                 const r = await roleMenu().first().boundingBox();
                 ok(r && Math.abs(r.x - x) < 60 && Math.abs(r.y - y) < 60, `${text} (${r && [Math.round(r.x), Math.round(r.y)]})`);
@@ -725,6 +727,33 @@ export const scenarios: readonly Scenario[] = [
         },
     },
     {
+        title: 'field of several lines: Enter writes one, Ctrl with Enter answers',
+        async play({ page, ok, box, calls, rest }) {
+            await page.evaluate(() => {
+                const c = window.conformance;
+                c.mount('m', 'field', { label: 'Reason', multiline: true, value: '', onValue(v) { c.update<'field'>('m', { value: v }); } });
+                c.mount('q', 'field', { label: 'Quiet', multiline: true, value: '', onEnter: null });
+            });
+            await rest(100);
+            const field = box('m').getByRole('textbox');
+            await field.click();
+            await page.keyboard.type('one');
+            await page.keyboard.press('Enter');
+            await page.keyboard.type('two');
+            await rest();
+            ok(await field.inputValue() === 'one\ntwo', `Enter writes a line (${JSON.stringify(await field.inputValue())})`);
+            ok((await calls('m', 'onEnter')).length === 0, 'and answers nothing');
+            await page.keyboard.press('Control+Enter');
+            await rest();
+            ok((await calls('m', 'onEnter')).length === 1, 'Ctrl with Enter answers, once');
+            ok(await field.inputValue() === 'one\ntwo', 'and writes nothing');
+            await box('q').getByRole('textbox').click();
+            await page.keyboard.press('Control+Enter');
+            await rest();
+            ok((await calls('q', 'onEnter')).length === 0, 'nobody listens: nobody is told');
+        },
+    },
+    {
         title: 'field: composed input (IME)',
         async play({ page, ok, box, calls, rest, engine }) {
             await page.evaluate(() => { window.conformance.mount('f', 'field', { label: 'Title', value: '' }); });
@@ -951,6 +980,38 @@ export const scenarios: readonly Scenario[] = [
         },
     },
     {
+        title: 'tabs: one that is done says so',
+        async play({ page, ok, box, rest }) {
+            await page.evaluate(() => {
+                window.conformance.mount('t', 'tabs', {
+                    label: 'Steps', value: '2', doneLabel: 'Answered',
+                    items: [{ id: '1', label: 'One', done: true }, { id: '2', label: 'Two' }],
+                });
+            });
+            await rest(100);
+            ok(await box('t').getByRole('tab', { name: /^One\W+Answered$/ }).count() === 1, 'its word is read after its name');
+            ok(await box('t').getByRole('tab', { name: 'Two', exact: true }).count() === 1, 'the other says nothing of it');
+        },
+    },
+    {
+        title: 'an icon nobody has drawn: the words instead',
+        async play({ page, ok, box, rest, item, seen }) {
+            await page.evaluate(() => {
+                const c = window.conformance;
+                c.mount('b', 'button', { label: 'Copy', icon: 'nobody-drew-it', iconOnly: true });
+                c.mount('r', 'actions', { label: 'Row', items: [{ id: 'x', label: 'Share', icon: 'nobody-drew-it', iconOnly: true }, { id: 'y', label: 'Close', icon: 'close', iconOnly: true }] });
+                c.mount('m', 'menu', { label: 'Plan actions', trigger: { label: 'Open menu', icon: 'nobody-drew-it', iconOnly: true }, entries: [{ id: 'a', label: 'Rename', icon: 'nobody-drew-it' }] });
+            });
+            await rest(100);
+            ok(/Copy/.test(await box('b').innerText()), 'a button');
+            ok(/Share/.test(await box('r').innerText()), 'one of a row');
+            ok(!/Close/.test(await box('r').innerText()), 'and not the one that has its icon');
+            ok(/Open menu/.test(await box('m').innerText()), 'the button of a menu');
+            await box('m').getByRole('button').click();
+            ok(await seen(item('Rename')), 'whose entry reads');
+        },
+    },
+    {
         title: 'texts: not one word of the kit',
         async play({ page, ok, seen, rest }) {
             await page.evaluate((ask) => { window.conformance.mount('d', 'dialog', { ...ask, open: true }); }, DIALOG);
@@ -1167,6 +1228,72 @@ export const scenarios: readonly Scenario[] = [
             ok(await roleMenu().evaluate((e) => getComputedStyle(e).direction === 'rtl'), 'the menu reads right to left');
             ok(await roleMenu().evaluate((e) => !!e.closest('.dark') && !!e.closest('[data-aparte-theme=dark]') && !!e.closest('[lang=ar]')),
                 'and wears the theme and the language of the chat');
+        },
+    },
+    {
+        title: 'the page changes its reading direction',
+        async play({ page, ok, part, rest }) {
+            await page.evaluate((items) => { window.conformance.mount('r', 'actions', { label: 'R', items }); }, ACTIONS);
+            await rest(100);
+            await page.evaluate(() => { document.documentElement.dir = 'rtl'; window.conformance.update<'actions'>('r', { label: 'Row' }); });
+            await rest(100);
+            await page.evaluate(() => window.conformance.handle('r').focus('copy'));
+            await rest();
+            await page.keyboard.press('ArrowLeft');
+            await rest();
+            ok(await part() === 'retry', `the left arrow moves on (${await part()})`);
+            await page.evaluate(() => { document.documentElement.dir = ''; });
+        },
+    },
+    {
+        title: 'in the dialog of another library, Escape is ours first',
+        async play({ page, ok, box, item, seen, gone, rest, trigger, isNativeSelect, options }) {
+            // What such a dialog does: Radix and Zag hear the key on the document, Mantine on the window,
+            // all in the capture phase.
+            await page.evaluate(({ menu, groups }) => {
+                const c = window.conformance;
+                const dialog = document.createElement('div');
+                dialog.setAttribute('role', 'dialog');
+                dialog.setAttribute('aria-label', 'The app');
+                const chat = c.root.firstElementChild!;
+                c.root.append(dialog);
+                dialog.append(chat);
+                window.appClosed = 0;
+                for (const on of [document, window]) on.addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Escape') window.appClosed!++; }, true);
+                c.mount('m', 'menu', menu, { parent: chat });
+                c.mount('f', 'field', { label: 'Title', value: 'Plan' }, { parent: chat });
+                c.mount('s', 'select', { label: 'Model', value: 'a', groups }, { parent: chat });
+            }, { menu: MENU, groups: GROUPS });
+            const closed = (): Promise<number> => page.evaluate(() => window.appClosed!);
+            await box('f').getByRole('textbox').click();
+            await page.keyboard.press('Escape');
+            await rest(100);
+            ok(await closed() === 0, 'a field');
+            // What a library has open, it answers for: its own dialogs know its menus.
+            if (await page.evaluate(() => window.conformance.has('menu') === 'component')) return;
+            await box('m').getByRole('button').click();
+            await seen(item('Rename'));
+            await rest(100);
+            await page.keyboard.press('Escape');
+            ok(await gone(item('Rename')), 'the menu closes');
+            ok(await closed() === 0, 'and the dialog hears nothing of it');
+            if (!(await isNativeSelect('s'))) {
+                await trigger('s').click();
+                await seen(options().first());
+                await rest(100);
+                await page.keyboard.press('Escape');
+                await rest(100);
+                ok(await closed() === 0, 'a list');
+            }
+            await page.evaluate((chat) => { window.conformance.mount('q', 'dialog', { kind: 'alert', title: 'Sure?', closeLabel: 'No', actions: [{ id: 'no', label: 'No' }] }, { parent: document.querySelector<HTMLElement>(chat)! }); }, '[aria-label="The app"] > *');
+            await seen(page.getByRole('alertdialog', { name: 'Sure?' }));
+            await rest(100);
+            await page.keyboard.press('Escape');
+            ok(await gone(page.getByRole('alertdialog', { name: 'Sure?' })), 'the question closes');
+            ok(await closed() === 0, 'and the dialog hears nothing of it');
+            await rest(100);
+            await page.keyboard.press('Escape');
+            ok(await closed() > 0, 'nothing of ours open: the key is the app’s');
         },
     },
     {
