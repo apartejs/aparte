@@ -7,6 +7,7 @@ import react from '../../../../packages/wrappers/react/package.json';
 import vue from '../../../../packages/wrappers/vue/package.json';
 import svelte from '../../../../packages/wrappers/svelte/package.json';
 import angular from '../../../../packages/wrappers/angular/package.json';
+import native from '../../../../packages/wrappers/react-native/package.json';
 
 const same = (a: string | undefined, b: string | undefined, what: string): string => {
     if (!a || a !== b) throw new Error(`wrapper-peers: ${what} declare different ranges (${a} / ${b}); the pages print one.`);
@@ -28,5 +29,6 @@ export const WRAPPER_PEERS = {
     svelteRunes: svelte5(svelte.peerDependencies.svelte),
     angular: same(angular.peerDependencies['@angular/core'], angular.peerDependencies['@angular/common'], '@angular/core and @angular/common'),
     rxjs: angular.peerDependencies.rxjs,
+    expo: native.peerDependencies.expo,
     core: [vue, svelte, angular].reduce((range, pkg) => same(range, pkg.peerDependencies['@aparte/core'], "the wrappers' @aparte/core peers"), react.peerDependencies['@aparte/core']),
 };

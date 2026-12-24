@@ -62,6 +62,9 @@ waits for a major.
 Every `@aparte` package ships at the same version, and each one's peer range on another is that
 version up to the next major: `@aparte/react` 1.2.0 asks for `@aparte/core` `>=1.2.0 <2.0.0`.
 
+One exception: `@aparte/react-native` is experimental and has a number of its own, on 0.x. A name of it
+may change in a minor, and its peer range says which `@aparte/core` it takes.
+
 ## The beta, 0.17 to 0.32
 
 The beta froze the same names from **{frozen.frozenSince.version}** and kept them, with one
