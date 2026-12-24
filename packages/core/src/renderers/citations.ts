@@ -20,6 +20,7 @@ import { isSafeUrl } from '../config/sanitize.js';
 import { dispatchChatEvent } from '../interop/chat-events.js';
 import type { AparteConfig } from '../config/aparte-config.js';
 import type { AparteCitation, AparteLinkClickEventDetail, AparteSource, AparteTextSegment } from '../types/index.js';
+import { answersEscape } from '../utils/escape-key.js';
 
 const CHIP_CLASS = 'aparte-citation';
 const MARKER_CLASS = 'aparte-citation-marker';
@@ -460,6 +461,9 @@ function openCard(chip: HTMLElement): void {
     window.addEventListener('resize', placeCard);
     el.addEventListener('focusout', onFocusOut);
     el.addEventListener('keydown', onCardKey);
+    const escape = (): boolean => { if (card?.el !== el) return false; closeCard(true); return true; };
+    answersEscape(el, escape);
+    answersEscape(chip, escape);
     focusIn(el);
 }
 

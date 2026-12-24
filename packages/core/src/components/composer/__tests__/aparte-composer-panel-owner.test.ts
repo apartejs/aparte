@@ -126,6 +126,19 @@ describe('the composer panel slot has an owner', () => {
      * never to take what it never had.
      */
     describe('the focus, on close', () => {
+        it('comes back to the editor in a chat inside a shadow root too', () => {
+            const root = document.body.appendChild(document.createElement('div')).attachShadow({ mode: 'open' });
+            const composer = mount();
+            root.append(composer);
+            const p = panel('mine');
+            p.tabIndex = -1;
+            const token = composer.showPanel(p);
+            p.focus();
+            expect(root.activeElement).toBe(p);
+            composer.hidePanel(token);
+            expect(root.activeElement).toBe(editorOf(composer));
+        });
+
         it('stays where the reader put it when the composer never had it', () => {
             const composer = mount();
             composer.showPanel(panel('only'));

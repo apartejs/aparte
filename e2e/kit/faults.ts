@@ -27,4 +27,9 @@ export const FAULTS: Record<string, { scenario: string }> = {
     'no-filter': { scenario: 'list: open, search, choose, folded group' },
     'silent-groups': { scenario: 'list: open, search, choose, folded group' },
     'clock-exit': { scenario: 'typing 40 ms after a pick that opens a field' },
+    'falls': { scenario: 'button: name, hint, shortcut, click, disabled' },
+    'nameless-at-a-point': { scenario: 'menu: right click, at a point' },
+    'swallows-enter': { scenario: 'field of several lines: Enter writes one, Ctrl with Enter answers' },
+    'searches-the-choice': { scenario: 'list: searching when something is already chosen' },
+    'silent-done': { scenario: 'tabs: one that is done says so' },
 };
