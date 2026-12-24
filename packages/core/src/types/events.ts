@@ -60,6 +60,12 @@ export interface AparteSendEventDetail {
     tokens?: AparteMessageToken[];
 
     /**
+     * On `aparte-before-send` alone: this message waited behind a reply of this conversation, which
+     * no chat shows now, and is about to go there. Prevented, it waits until somebody opens it.
+     */
+    conversationId?: string;
+
+    /**
      * Data to go with this message and not in its text. `AparteClient` keeps it as the user
      * message's `metadata` and merges it into the request's `_meta`. The composer never sets
      * it: add it from a listener that runs before the client's (capture phase).
@@ -246,8 +252,8 @@ export interface AparteRetryEventDetail {
 /**
  * Detail payload for `aparte-edit`.
  * Dispatched by the user bubble after the user confirms an inline edit.
- * Picked up by the AparteClient, which truncates the existing responses to
- * this message and re-streams a new one.
+ * Picked up by the AparteClient, which keeps this message and its answers as another version,
+ * and answers the new wording.
  *
  * @event aparte-edit
  */
@@ -526,8 +532,14 @@ export interface AparteMessageAbortedEventDetail {
  * @event aparte-abort
  */
 export interface AparteAbortEventDetail {
-    /** Which chat to stop. Omit to stop every chat. */
+    /** Which chat to stop: the reply it shows. Omit to stop every reply on screen. */
     targetId?: string;
+    /**
+     * The conversation to stop, shown or not: the only way to stop a reply that goes on out of sight without
+     * opening it. `targetId` is then not read by core. A listener of yours that only knows `targetId` takes an
+     * event without one for the whole page: the *Stop* of a conversation's row gives it one that names no chat.
+     */
+    conversationId?: string;
 }
 
 /**

@@ -131,13 +131,12 @@ import { sessionOf } from '@aparte/core';
 declare const chat: HTMLElement;   // your <aparte-chat>, or the element a wrapper's getElement() gives
 
 await sessionOf(chat)?.send('Summarise this page');
-
-window.addEventListener('aparte-conversation-loaded', () => {
-  console.log(sessionOf(chat)?.getSnapshot().conversationId);   // another conversation, another session
-});
+console.log(sessionOf(chat)?.getSnapshot().waiting);
 ```
 
-It is `null` when no client answers the chat. Each conversation the chat opens has a session of its own.
+It is `null` when no client answers the chat. **Ask for it each time you act, rather than keep it**: each
+conversation the chat opens, a new chat included, has a session of its own, and one whose conversation was
+left refuses to act. A message sent during a reply waits its turn, as in a session of yours.
 
 The other way round, show a session of yours in a chat. The transcript draws it, the composer writes to
 it, its questions open in the panel:
@@ -153,7 +152,8 @@ const detach = attachSession(chat, session);
 detach();   // the chat empties, and the session goes on
 ```
 
-One session shows in one chat at a time. A session you made is yours to end: a chat that is unmounted
+What the chat showed is left first, as when another conversation is opened. One session shows in one chat at
+a time. A session you made is yours to end: a chat that is unmounted
 leaves it running, where it cuts the reply of a session of its own.
 
 ## Files

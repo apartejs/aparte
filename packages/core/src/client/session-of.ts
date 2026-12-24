@@ -6,6 +6,7 @@ import { resolveConfig } from '../config/config-context.js';
 import { chatIdOf } from '../interop/chat-events.js';
 import type { ChatSession } from '../session/chat-session.js';
 import { sessionOver, type ChatParts } from '../session/create-chat-session.js';
+import { storeOf } from '../session/chat-store.js';
 import type { AparteChatSession } from '../types/session.js';
 import { chatBoundaryOf } from '../utils/chat-boundary.js';
 import { answers, givenSession, startedClients, type StartedClient } from './chat-parts.js';
@@ -16,21 +17,22 @@ const made = new WeakMap<ChatSession, AparteChatSession>();
 function over(client: StartedClient, chat: Element, parts: ChatParts): AparteChatSession {
     const known = made.get(parts.turn);
     if (known && !known.disposed) return known;
-    // As an `aparte-send` does: a message sent by code cuts the reply. What the person queues is the
-    // composer's to send, through `aparte-before-send`, where there is one.
-    const session = sessionOver({ config: client.config, whenBusy: 'replace' }, { ...parts, sendsItself: () => chat.querySelector('aparte-composer') === null });
+    // A message sent by code waits for the reply, as in a session of the app's; an `aparte-send` cuts it. What
+    // waits is the composer's to send, through `aparte-before-send`, where there is one.
+    const session = sessionOver({ config: client.config, whenBusy: 'queue' }, { ...parts, sendsItself: () => !parts.store.hidden && chat.querySelector('aparte-composer') === null, over: () => parts.store.hidden && !parts.store.goesOn });
     made.set(parts.turn, session);
     return session;
 }
 
 /**
  * The session of the chat `node` is in, or is: the same messages, the same reply, the same questions,
- * read and driven by code. One for each conversation the chat shows, so ask again after it opens
- * another (`aparte-conversation-loaded`). The one you gave it, where you gave one (`attachSession`).
+ * read and driven by code. One for each conversation the chat shows, so ask again each time you act,
+ * rather than keep it: one whose conversation was left refuses to act. The one you gave it, where you gave one (`attachSession`).
  * `null` when no `AparteClient` answers this chat.
  */
 export function sessionOf(node: Element | null | undefined): AparteChatSession | null {
-    const chat = chatBoundaryOf(node) ?? node?.closest('aparte-chat-viewport') ?? null;
+    // What a tool holds while no chat shows its conversation (`context.target`) is no element of a page: it has the store.
+    const chat = chatBoundaryOf(node) ?? node?.closest?.('aparte-chat-viewport') ?? (storeOf(node)?.hidden ? node : null) ?? null;
     if (!chat) return null;
     const given = givenSession(chat);
     if (given) return given;

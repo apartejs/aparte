@@ -66,10 +66,11 @@ list.setConversationStatus('c2', 'queued');   // sent, waiting behind c1
 list.setConversationStatus('c2', 'running');  // served: the reply starts
 ```
 
-`running` is always the conversation on screen: opening another one stops the turn. `waiting` is
-the one state a conversation keeps once the person has gone elsewhere, because a paused run
-survives the switch. After a reload, a paused conversation shows it again once it is opened and
-its question is put again.
+A conversation keeps its state once the person has opened another: its
+[reply goes on](/guides/conversation-persistence/#a-reply-goes-on-in-another-conversation), and its row
+says so, with a *Stop* in its menu while it is written. A question asked meanwhile makes it `waiting`. A reply that ended
+unread leaves the row `unread`, a dot and a bold title, until it is opened. After a reload, a paused
+conversation is `waiting` again once it is opened and its question is put again.
 
 A state is about a conversation, not about one list: it is kept for the page, every list draws
 it, and a list that appears later (a drawer opened on demand, a remount) draws it too. It is

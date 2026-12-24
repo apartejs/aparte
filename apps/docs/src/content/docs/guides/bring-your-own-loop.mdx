@@ -245,7 +245,8 @@ chat.addEventListener('aparte-send', async (event) => {
 });
 
 window.addEventListener('aparte-abort', (event) => {
-  if (!event.detail?.targetId || event.detail.targetId === chat.id) controller.abort();
+  const { targetId, conversationId } = event.detail ?? {};
+  if (conversationId === undefined && (!targetId || targetId === chat.id)) controller.abort();
 });
 ```
 
@@ -318,6 +319,10 @@ a provider that sends the reasoning as its own events. The rest, each one line:
   [client reference](/reference/core/client/) has its binding.
 
 ## Without a page
+
+A chat with no page under it is [a session](/guides/chat-session/): `createChatSession({ config })` sends,
+streams, asks before a tool runs and keeps the conversation, in Node, a worker or an Expo app. The code
+below is for a loop you want to write yourself, on the same parts.
 
 ```ts
 // chat.ts, in Node: a conversation with its branches, a model, a tool, and no DOM

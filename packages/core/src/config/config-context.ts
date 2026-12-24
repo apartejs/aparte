@@ -85,6 +85,9 @@ export function attachConfig(el: HTMLElement, config: AparteConfig): void {
     notifyConfigChanged(el, config, previous);
 }
 
+/** The config attached to `el` itself, and to nothing above it. */
+export const configOn = (el: Element): AparteConfig | undefined => (el as unknown as ConfigHost)[CONFIG_SLOT];
+
 /**
  * Remove the instance-config boundary from `el` (e.g. in `disconnectedCallback`).
  * Components under `el` fall back to the next boundary up, or the global.

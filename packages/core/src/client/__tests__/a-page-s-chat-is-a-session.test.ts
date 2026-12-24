@@ -9,6 +9,7 @@ import { AparteClient } from '../aparte-client.js';
 import { sessionOf } from '../session-of.js';
 import { aparteGlobalConfig } from '../../config/aparte-config.js';
 import { Disk, saved, settle } from '../../conversations/__tests__/saved-pages.js';
+import { chatIdOf } from '../../interop/chat-events.js';
 import { chatPage, closePages, configFor, said } from './chat-page.js';
 
 afterEach(() => { closePages(); vi.restoreAllMocks(); });
@@ -113,6 +114,24 @@ describe('sessionOf', () => {
         expect(said(first.getMessages())[0]).toBe('one');
     });
 
+    it('from what a tool holds while its conversation is out of sight: that conversation’s, and the chat’s id', async () => {
+        const page = await chatPage();
+        const seen: (Element | undefined)[] = [];
+        page.config.registerTool({ name: 'look', description: 'Look', inputSchema: { type: 'object', properties: {} } }, async (call, _signal, context) => {
+            seen.push(context?.target);
+            return { toolCallId: call.id, content: 'seen' };
+        });
+        const reply = await page.send('one');
+        const left = sessionOf(page.chat)!;
+        await page.controller.setConversationId(null);
+        reply.tool('c1', {}, 'look');
+        reply.end();
+        await vi.waitFor(() => expect(seen).toHaveLength(1));
+        expect(sessionOf(seen[0])).toBe(left);
+        expect(chatIdOf(seen[0])).toBe('a');
+        expect(sessionOf(page.chat)).not.toBe(left);
+    });
+
     it('null where no client answers, and for a chat mounted before the client starts: there once it did', async () => {
         const { chat, config } = await chatPage({ kept: false, client: false });
         expect(sessionOf(chat)).toBeNull();
@@ -176,8 +195,8 @@ describe('who cut the reply', () => {
         expect(chat.querySelector('.aparte-finish-note:not([hidden])'), 'nobody is told of what they did').toBeNull();
     });
 
-    it('opening another conversation says the page did: on the disk, and on the session that is left', async () => {
-        const { chat, send, disk, controller } = await chatPage();
+    it('opening another conversation, where nothing goes on out of sight, says the page did: on the disk, and on the session that is left', async () => {
+        const { chat, send, disk, controller } = await chatPage({ backgroundReplies: false });
         const reply = await send('hi');
         reply.say('half');
         await settle(20);
@@ -206,5 +225,19 @@ describe('what waits its turn', () => {
         window.removeEventListener('aparte-before-send', hold);
         expect(requests).toHaveLength(1);
         expect(composer.value).toBe('two');
+    });
+
+    it('sent by code during a reply, it waits and goes next; sent by the page’s own event, it cuts the reply', async () => {
+        const { chat, send, replies, shown } = await chatPage({ kept: false });
+        const first = await send('one');
+        first.say('whole');
+        expect(await sessionOf(chat)!.send('two')).toMatchObject({ outcome: 'queued' });
+        expect(first.cut).toBe(false);
+        first.end();
+        await vi.waitFor(() => expect(replies).toHaveLength(2));
+        replies[1]!.say('begun');
+        await send('three');
+        expect(replies[1]!.cut).toBe(true);
+        expect(shown()).toEqual(['one', 'whole', 'two', 'begun', 'three', '']);
     });
 });

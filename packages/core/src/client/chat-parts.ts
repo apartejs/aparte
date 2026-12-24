@@ -34,6 +34,22 @@ export function givenSession(node: Element | null | undefined): AparteChatSessio
     return (chatBoundaryOf(node) as Holds | null)?.[GIVEN] ?? (node as Holds | null | undefined)?.[GIVEN] ?? null;
 }
 
+const KEEPS = Symbol.for('aparte.chatKeeps.2');
+/** What keeps the conversations of a chat, as a session given to it needs to know it. */
+export interface ChatKeeps {
+    /** The chat shows something else from now on: what it kept is left, as for another conversation. */
+    away(): void;
+    /** It is the chat's again, empty. */
+    back(): void;
+}
+/** Let {@link keepsOf} find what keeps the conversations of `chat`. Returns what takes it away. */
+export function offerKeeps(chat: Element, keeps: ChatKeeps): () => void {
+    const slot = chat as { [KEEPS]?: ChatKeeps };
+    slot[KEEPS] = keeps;
+    return () => { if (slot[KEEPS] === keeps) delete slot[KEEPS]; };
+}
+export const keepsOf = (chat: Element): ChatKeeps | undefined => (chat as { [KEEPS]?: ChatKeeps })[KEEPS];
+
 /** Kept on `window` and not in this module: a widget loaded from a CDN brings its own copy of core. */
 const STARTED = Symbol.for('aparte.clients');
 export function startedClients(): Set<StartedClient> {

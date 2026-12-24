@@ -2,7 +2,8 @@
 /**
  * A message written during a reply waits for it, and belongs to the conversation it was written in.
  *
- * Opening another conversation cuts the reply, and what waited behind it fell into the field in front
+ * Where opening another conversation cuts the reply (`backgroundReplies: false`; `background/` has the
+ * rest), what waited behind it fell into the field in front
  * of the OTHER conversation, one Enter away from being sent there; with drafts kept, it was dropped.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -14,7 +15,7 @@ const disk = () => new Disk(conversation('X', asked('q0')), conversation('Y', as
 async function waiting(options: Parameters<typeof openPage>[1], slow = 0) {
     const kept = disk();
     kept.slow = slow;
-    const page = await openPage(kept, { ...options, configure: (c) => c.setQueueWhileStreaming(true) });
+    const page = await openPage(kept, { ...options, manager: { backgroundReplies: false }, configure: (c) => c.setQueueWhileStreaming(true) });
     const { chat } = page;
     await chat.open('X');
     chat.type('q1');

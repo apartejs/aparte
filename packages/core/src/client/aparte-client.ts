@@ -6,12 +6,13 @@ import { storeOf } from '../session/chat-store.js';
 import { chatOf, type ForeignChatElement } from '../session/chat-writes.js';
 import type { SessionOptions } from '../session/options.js';
 import type { SessionPorts } from '../session/ports.js';
-import type { AparteContinueEventDetail, AparteRetryEventDetail } from '../types/index.js';
+import type { AparteAbortEventDetail, AparteContinueEventDetail, AparteRetryEventDetail } from '../types/index.js';
 import { eventOrigin, rootOf } from '../utils/event-target.js';
 import { hasPageEvents } from '../utils/page-events.js';
 import { askOnPage } from './approval-request.js';
 import { answers, givenSession, startedClients, type StartedClient } from './chat-parts.js';
-import { pagePorts } from './page-ports.js';
+import { standIn } from '../session/stand-in.js';
+import { pagePorts, targetIdOf, type Seat } from './page-ports.js';
 
 export type { AparteToolApprovalResolver } from '../session/options.js';
 
@@ -268,9 +269,15 @@ export class AparteClient {
         }
         if (!this._boundAbortHandler) {
             this._boundAbortHandler = (e?: Event) => {
+                const { targetId, conversationId } = (e as CustomEvent<AparteAbortEventDetail | null> | undefined)?.detail ?? {};
+                if (conversationId !== undefined) {
+                    // A conversation has one name on the page, whichever client answers in it.
+                    for (const [session, { ports }] of [...this._busy]) if (ports.conversationId() === conversationId) session.stop();
+                    return;
+                }
                 // Scope guard
                 if (!this._isForThisInstance(e)) return;
-                this._stopNamed((e as CustomEvent<{ targetId?: string }> | undefined)?.detail?.targetId, e);
+                this._stopNamed(targetId, e);
             };
         }
         window.addEventListener('aparte-abort', this._boundAbortHandler);
@@ -327,7 +334,7 @@ export class AparteClient {
         //
         // Before the early return: a client that was never `start()`ed can still
         // have a stream, because `_handleSend` can be invoked directly.
-        this.abort();
+        for (const session of [...this._busy.keys()]) session.stop();
         if (this._started) startedClients().delete(this._started);
         this._started = null;
         // Before the early return as well: the key source is put on the config in
@@ -364,21 +371,25 @@ export class AparteClient {
     }
 
     /**
-     * Stop every reply this client is writing, in every chat, and the tool calls of each.
+     * Stop every reply this client is writing on screen, in every chat, and the tool calls of each.
      * Dispatches `aparte-message-aborted` on each chat it stops. To stop one chat, dispatch
-     * `aparte-abort` with its id as `targetId`.
+     * `aparte-abort` with its id as `targetId`; a reply that goes on in a conversation no chat
+     * shows, with the conversation's id as `conversationId`. {@link stop} ends them all.
      */
     abort(): void {
-        for (const session of [...this._busy.keys()]) session.stop();
+        for (const [session, { seat }] of [...this._busy]) if (!seat.away) session.stop();
     }
 
-    /** Stop the chat an `aparte-abort` names, and no other; every chat when it names none of this page. */
+    /** Stop the chat an `aparte-abort` names, and no other; every chat on screen when it names none of this page. */
     private _stopNamed(id: string | undefined, event?: Event): void {
         // By the id of the chat, or by its transcript's own.
         const chat = id ? this._asRenderTarget<ChatElement>(this._byId(id, event)) : null;
-        const shown = chat && this._turns.get(storeOf(chat) ?? chat)?.turn;
-        const named = [...this._busy.keys()].filter((session) => session === shown || (id !== undefined && session.id === id));
+        const store = storeOf(chat);
+        const shown = chat && this._turns.get(store ?? chat)?.turn;
+        const named = [...this._busy].filter(([session, { seat }]) => session === shown || (id !== undefined && !seat.away && session.id === id)).map(([session]) => session);
         for (const session of named) session.stop();
+        // Written by another client: the one of the chat this conversation was in when the person asked.
+        store?.stop('user');
         // An id that is a chat of the page, at rest: there is nothing to stop in it.
         if (named.length > 0 || chat) this._stopTheGone();
         else this.abort();
@@ -386,22 +397,23 @@ export class AparteClient {
 
     /** A chat that left the page has no Stop any more, and no name: it ends with the next act of another. */
     private _stopTheGone(but?: ChatSession): void {
-        for (const [session, element] of [...this._busy]) if (session !== but && element && !element.isConnected) session.stop();
+        for (const [session, { seat, inPage }] of [...this._busy]) if (session !== but && inPage && !seat.away && !seat.at.isConnected) session.stop('page');
     }
 
     // ── from an event to its chat ──────────────────────────────────────────
 
     /** One session per chat, known by the store it draws: an element that shows another is another chat. */
     private readonly _turns = new WeakMap<object, { turn: ChatSession; ports: SessionPorts }>();
-    /** The sessions with an action under way, which {@link abort} stops, each with its element when that was in the page. */
-    private readonly _busy = new Map<ChatSession, Element | null>();
+    /** The sessions with an action under way, which {@link abort} stops, each with where it is and whether that was in the page. */
+    private readonly _busy = new Map<ChatSession, { readonly seat: Seat; readonly ports: SessionPorts; readonly inPage: boolean }>();
 
     /** The turns of the chat `target` shows, made once, and held as long as an action goes on, whoever started it. */
     private _turnOf(target: ChatElement): { turn: ChatSession; ports: SessionPorts } {
         const key = storeOf(target) ?? target;
         let made = this._turns.get(key);
         if (!made) {
-            const ports = pagePorts(target, this._config, {
+            const seat: Seat = { at: target, away: null };
+            const ports = pagePorts(seat, this._config, {
                 turnDone: () => { void this._readWindowAfterTurn(); },
                 runsElsewhere: (messageId) => [...this._busy.keys()].some((other) => other !== turn && other.runsInto(messageId)),
             });
@@ -410,12 +422,27 @@ export class AparteClient {
                 if (!turn.busy) { this._busy.delete(turn); return; }
                 if (this._busy.has(turn)) return;
                 this._stopTheGone(turn);
-                this._busy.set(turn, target.isConnected ? target : null);
+                this._busy.set(turn, { seat, ports, inPage: seat.at.isConnected });
             });
             this._turns.set(key, made = { turn, ports });
-            askOnPage(turn.waits, target, this._config);
+            this._ask(turn, seat);
         }
         return made;
+    }
+
+    /** The panel over the composer is one view of what a chat waits for: where the chat is shown, and nowhere while it is not. */
+    private _ask(turn: ChatSession, seat: Seat): void {
+        let close = askOnPage(turn.waits, seat.at, this._config);
+        const store = storeOf(seat.at);
+        store?.onSeat((chat) => {
+            const at = this._asRenderTarget<HTMLElement>(chat as HTMLElement | null);
+            turn.waits.later = !at && resolveConfig(seat.at).canAskNear(seat.at);
+            // Closed first: one left on screen would answer nobody.
+            close();
+            if (at) seat.at = at;
+            seat.away = at ? null : standIn(store, () => resolveConfig(seat.at), () => targetIdOf(seat.at) ?? '') as HTMLElement;
+            if (at) close = askOnPage(turn.waits, at, this._config);
+        });
     }
 
     private async _handleSend(event: CustomEvent): Promise<void> {

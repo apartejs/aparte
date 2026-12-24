@@ -11,7 +11,7 @@ import { Disk, settle, words } from '../../conversations/__tests__/saved-pages.j
 import type { AparteChatRequest } from '../../types/chat.js';
 import type { AparteMessage } from '../../types/models.js';
 
-export interface Reply { cut: boolean; say(text: string): void; tool(id: string, input?: Record<string, unknown>): void; end(): void; fail(): void }
+export interface Reply { cut: boolean; say(text: string): void; tool(id: string, input?: Record<string, unknown>, name?: string): void; end(): void; fail(): void }
 const undo: (() => void)[] = [];
 /** After each test. */
 export function closePages(): void { for (const u of undo.splice(0).reverse()) u(); document.body.innerHTML = ''; }
@@ -29,7 +29,7 @@ export function configFor(requests: AparteChatRequest[], replies: Reply[], ran: 
             return new ReadableStream({
                 start(out) {
                     reply.say = (delta) => out.enqueue({ type: 'text', delta });
-                    reply.tool = (id, input = { euros: 3 }) => out.enqueue({ type: 'tool_use', id, name: 'pay', input });
+                    reply.tool = (id, input = { euros: 3 }, name = 'pay') => out.enqueue({ type: 'tool_use', id, name, input });
                     reply.end = () => { out.enqueue({ type: 'done' }); out.close(); };
                     reply.fail = () => out.error(new Error('the network went'));
                 },
@@ -41,8 +41,8 @@ export function configFor(requests: AparteChatRequest[], replies: Reply[], ran: 
 }
 export const said = (messages: readonly AparteMessage[]): unknown[] => messages.map((m) => (m.role === 'user' ? m.content : words(m)));
 
-export interface ChatPageOptions { disk?: Disk; kept?: boolean; client?: AparteClientOptions | false; id?: string; config?: AparteConfig }
-export async function chatPage({ disk = new Disk(), kept = true, client: clientOptions = {}, id = 'a', config: given }: ChatPageOptions = {}) {
+export interface ChatPageOptions { disk?: Disk; kept?: boolean; backgroundReplies?: boolean; client?: AparteClientOptions | false; id?: string; config?: AparteConfig }
+export async function chatPage({ disk = new Disk(), kept = true, backgroundReplies = true, client: clientOptions = {}, id = 'a', config: given }: ChatPageOptions = {}) {
     const requests: AparteChatRequest[] = [], replies: Reply[] = [], ran: string[] = [];
     const config = given ?? configFor(requests, replies, ran);
     const chat = document.createElement('aparte-chat') as AparteChat;
@@ -52,7 +52,7 @@ export async function chatPage({ disk = new Disk(), kept = true, client: clientO
     const viewport = chat.viewport!;
     let controller: AparteConversationController | undefined, manager: AparteConversationManager | undefined;
     if (kept) {
-        manager = new AparteConversationManager(disk.adapter() as never);
+        manager = new AparteConversationManager(disk.adapter() as never, { backgroundReplies });
         await manager.init();
         config.setConversationManager(manager);
         controller = new AparteConversationController({

@@ -19,12 +19,12 @@ import { AparteError, AparteErrorCode, isAparteError } from '../types/errors.js'
 import type { AparteAIProvider } from '../types/model-provider.js';
 import type { AparteDeferredCall, AparteMessage, AparteMessageToken } from '../types/models.js';
 import type { AparteErrorSegment, AparteSegment, AparteToolCallSegment } from '../types/segments.js';
-import type { AparteApprovalRuling, AparteToolCall, AparteToolRun, AparteTurnContext } from '../types/tools.js';
+import type { AparteApprovalPolicy, AparteApprovalRuling, AparteToolCall, AparteToolRun, AparteTurnContext } from '../types/tools.js';
 import { errorSentence } from '../utils/error-sentence.js';
 import { isModelReply } from '../utils/is-model-reply.js';
 import { uuid } from '../utils/uuid.js';
 import type { LeftOpenCall } from './chat-store.js';
-import { ChatWaits, WaitAbortError, type AparteWaitingAnswer } from './chat-waits.js';
+import { type AparteWaitingAnswer, asksThrough, ChatWaits, WaitAbortError } from './chat-waits.js';
 import { replyTarget, type ChatWrites } from './chat-writes.js';
 import type { SessionOptions } from './options.js';
 import type { SessionPorts } from './ports.js';
@@ -186,7 +186,30 @@ export class ChatSession {
         this.waits = _store.waits ?? new ChatWaits();
         _store.drivenBy?.(this);
         // Somebody can be asked from now on: what a closed page left waiting comes back.
+        _store.onSeat?.((chat) => {
+            const under = this._leftUnder;
+            if (chat) this._leftUnder = null;
+            // Left twice, by a chat that shows a session and then goes: under the first rule still.
+            else if (!under) {
+                const rule = _config.getApprovalPolicy();
+                this._leftUnder = rule?.leave?.() ?? { rule };
+            }
+            if (chat && this.busy) under?.back?.();
+        });
         this.waits.onAsker = () => { if (_store.leftOpen?.size) void Promise.resolve().then(() => this.resume()); };
+    }
+
+    /** Out of sight: the approval rule the person left this conversation under, which no switch made elsewhere changes. */
+    private _leftUnder: { rule: AparteApprovalPolicy | null; back?(): void } | null = null;
+    private get _policy(): AparteApprovalPolicy | null { return this._leftUnder ? this._leftUnder.rule : this._config.getApprovalPolicy(); }
+
+    /**
+     * `context`, with the chat it is about: read each time, because the person may open another conversation
+     * while a tool runs or a summary is written, and what that one writes or asks then is still this one's.
+     */
+    private _held<T extends object>(context: T): T & { readonly target: HTMLElement } {
+        const ports = this._ports;
+        return Object.defineProperty(context, 'target', { get: () => ports.target, enumerable: true, configurable: true }) as T & { readonly target: HTMLElement };
     }
 
     get id(): string | undefined { return this._ports.chatId(); }
@@ -208,6 +231,8 @@ export class ChatSession {
     continue(messageId: string): Promise<ActEnd> { return this._act((own) => this._continueOnce(messageId, own)); }
     /** Answer the turn a server loop paused, or ask again what a closed page of this chat's own loop left waiting. */
     resume(): Promise<ActEnd> {
+        // Another client of the page still holds it: its question is shown here, and it is the one that goes on.
+        if (this._store.busy && !this.busy) return Promise.resolve(null);
         const paused = this._paused();
         if (paused) return this._act((own) => this._resume(paused, own));
         const left = this._leftOpen();
@@ -260,6 +285,7 @@ export class ChatSession {
     private async _act(action: (own: AbortController) => Promise<ActEnd>): Promise<ActEnd> {
         const own = new AbortController();
         this._live.set(own, null);
+        this._rest ??= this._store.atWork?.(this) ?? null;
         this._changed();
         try {
             return await action(own);
@@ -277,8 +303,15 @@ export class ChatSession {
             this._live.delete(own);
             this._starting.delete(own);
             this._changed();
+            if (!this.busy) {
+                const rest = this._rest;
+                this._rest = null;
+                rest?.();
+            }
         }
     }
+    /** Says to the store that nothing of this chat is under way any more. */
+    private _rest: (() => void) | null = null;
 
     /** The reply of each action that still reads a key or a file: it is in the chat, and nothing writes it yet. */
     private readonly _starting = new Map<AbortController, string>();
@@ -1049,7 +1082,7 @@ export class ChatSession {
             // status says otherwise, and with nothing saying it the transcript stayed
             // read-only — arrows, retry, edit — for the life of the page after one Stop
             // that landed while auth or an attachment was still being read.
-            this._store.update(messageId, { status: 'completed' });
+            this._store.update(messageId, { status: 'completed', interrupted: this._live.get(own) ?? 'user' });
             return;
         }
         // The calls a closed page left are open again, and the reply is written again.
@@ -1218,14 +1251,13 @@ export class ChatSession {
             const segments = this._store.getMessage(messageId)?.segments ?? [];
             if (segments.some((s) => s.type === 'text' || s.type === 'tool_call')) return 'stands';
             try {
-                const outcome = await compactor.compact({
-                    target: this._ports.target as HTMLElement,
+                const outcome = await compactor.compact(this._held({
                     ...(chatId ? { targetId: chatId } : {}),
                     force: true,
-                    reason: 'overflow',
+                    reason: 'overflow' as const,
                     exclude: turnIds(),
                     signal: own.signal,
-                });
+                }));
                 // A Stop while the summary was being written is a stop, not a failure to show.
                 if (isStopped()) return 'stopped';
                 if (!outcome.ok || outcome.skipped) return 'stands';
@@ -1249,13 +1281,12 @@ export class ChatSession {
                         // sent beside it would carry the history it is about to replace.
                         let compacted = false;
                         try {
-                            compacted = await compactor.beforeSend({
-                                target: this._ports.target as HTMLElement,
+                            compacted = await compactor.beforeSend(this._held({
                                 ...(chatId ? { targetId: chatId } : {}),
                                 exclude: turnIds(),
                                 requestTokens: requestEstimate(),
                                 signal: own.signal,
-                            });
+                            }));
                         } catch (failure) {
                             // Not a reason to refuse the send: the request goes out as built.
                             this._ports.warn('[AparteClient] The compactor threw before a send; sending the request as built.', failure);
@@ -1417,7 +1448,6 @@ export class ChatSession {
             const handler = this._config.getToolHandler(name);
             if (!handler) return undefined;
             const context = {
-                target: this._ports.target as HTMLElement,
                 config: this._config,
                 // The same id a server tool is handed (`createAparteAgentHandler`), so a
                 // handler behaves the same whichever loop runs it.
@@ -1425,7 +1455,10 @@ export class ChatSession {
             };
             // The engine's third argument, the run, becomes `context.run`: what a handler
             // opens a sub-agent from.
-            return (call: AparteToolCall, sig: AbortSignal, run?: AparteToolRun) => handler(call, sig, run ? { ...context, run } : context);
+            return (call: AparteToolCall, sig: AbortSignal, run?: AparteToolRun) => {
+                asksThrough(sig, this.waits);
+                return handler(call, sig, this._held({ ...context, ...(run ? { run } : {}) }));
+            };
         };
         // The gate is decided per CALL, from the arguments, by the same ruling the
         // channel below answers with — read live, not snapshotted, so a policy
@@ -1457,7 +1490,7 @@ export class ChatSession {
                     : (call: AparteToolCall) => {
                         // A policy that rules asynchronously hands a promise on: the loop waits for it,
                         // holding the calls after this one. A synchronous one stays synchronous.
-                        const today = this._config.ruleOnToolCallNow(call, turn);
+                        const today = this._config.ruleOnToolCallNow(call, turn, this._policy);
                         const asked = (r: AparteApprovalRuling): AparteApprovalRuling => (r.verdict === 'deny' ? r : { verdict: 'ask' });
                         const ruling = !this._reopened.has(call.id) ? today : today instanceof Promise ? today.then(asked) : asked(today);
                         ruled.set(call.id, { input: call.input, ruling });
@@ -1562,8 +1595,8 @@ export class ChatSession {
                 const gateRuled = known !== undefined && known.input === call.input;
                 if (gateRuled) ruled!.delete(call.id);
                 const ruling: AparteApprovalRuling = gatedElsewhere
-                    ? ((await ruledUntil(Promise.resolve(this._config.getApprovalPolicy()?.(call, this._config.getTools().find((t) => t.name === call.name), turn)).catch(() => undefined), sig)) ?? { verdict: 'ask' })
-                    : await ruledUntil(gateRuled ? known.ruling : this._config.ruleOnToolCallNow(call, turn), sig);
+                    ? ((await ruledUntil(Promise.resolve(this._policy?.(call, this._config.getTools().find((t) => t.name === call.name), turn)).catch(() => undefined), sig)) ?? { verdict: 'ask' })
+                    : await ruledUntil(gateRuled ? known.ruling : this._config.ruleOnToolCallNow(call, turn, this._policy), sig);
                 if (ruling.verdict === 'allow') return { approved: true };
                 if (ruling.verdict === 'deny') {
                     // Truthiness, not `??`: an empty reason would otherwise be the whole
@@ -1771,11 +1804,10 @@ export class ChatSession {
                     // that would invite the model to try again).
                     const bound = this._config.getTools().find((t) => t.name === p.name)?.timeoutMs
                         ?? this._options.toolTimeoutMs ?? DEFAULT_TOOL_TIMEOUT_MS;
-                    const ranWithin = await withinToolBound((callSignal) => handler(ran, callSignal, {
-                        target: this._ports.target as HTMLElement,
+                    const ranWithin = await withinToolBound((callSignal) => (asksThrough(callSignal, this.waits), handler)(ran, callSignal, this._held({
                         config: this._config,
                         ...(turn.conversationId ? { conversationId: turn.conversationId } : {}),
-                    }), signal, bound);
+                    })), signal, bound);
                     if (ranWithin === 'timeout') return undefined;
                     const result = ranWithin.value;
                     outcomes[p.toolCallId] = {
@@ -1806,7 +1838,7 @@ export class ChatSession {
         rowEvents?: AparteStreamRunEmitter,
     ): Promise<Awaited<ReturnType<StreamApprovalResolver>> | null | undefined> {
         // Ruled once: the channel below answers with this ruling, never a second lookup.
-        const ruled = this._options.approvalResolver ? undefined : await ruledUntil(this._config.ruleOnToolCallNow(call, turn), signal);
+        const ruled = this._options.approvalResolver ? undefined : await ruledUntil(this._config.ruleOnToolCallNow(call, turn, this._policy), signal);
         const ruling = ruled
             ? ruled.verdict
             : (this._config.getTools().find((t) => t.name === call.name)?.needsApproval ? 'ask' : 'allow');
