@@ -11,6 +11,7 @@ import { chatBoundaryOf } from '../../utils/chat-boundary.js';
 import { cssEscape } from '../../utils/css-escape.js';
 import { deferHydrationOf } from '../../interop/defer-hydration.js';
 import { chatIdOf } from '../../interop/chat-events.js';
+import { answersEscape } from '../../utils/escape-key.js';
 
 /** How full the window is, against the two thresholds. */
 export type AparteContextLevel = 'ok' | 'warn' | 'danger';
@@ -369,6 +370,7 @@ export class AparteContext extends HTMLElement {
         window.addEventListener('aparte-config-change', this._onRerender);
         this.addEventListener('click', this._onClick);
         this.addEventListener('keydown', this._onKeydown);
+        answersEscape(this, () => this._escape());
         this._render();
     }
 
@@ -776,11 +778,15 @@ export class AparteContext extends HTMLElement {
      * take it as its own close request.
      */
     private _onKeydown = (event: KeyboardEvent): void => {
-        if (!this._open || event.key !== 'Escape') return;
+        if (event.key !== 'Escape' || !this._escape()) return;
         event.preventDefault();
         event.stopPropagation();
-        this._setOpen(false, true);
     };
+    private _escape(): boolean {
+        if (!this._open) return false;
+        this._setOpen(false, true);
+        return true;
+    }
 
     /**
      * A press elsewhere still closes the panel, but is left to whatever else listens for

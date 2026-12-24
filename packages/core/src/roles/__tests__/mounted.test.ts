@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { aparteGlobalConfig } from '../../config/aparte-config.js';
 import { mountedRoles } from '../../kit.js';
 import { letGo } from '../engine.js';
-import { mountActions, mountButton, mountDialog, mountField, mountMenu, mountSelect, type AparteKit, type RoleSlot } from '../index.js';
+import { actionMenu, mountActions, mountButton, mountDialog, mountField, mountMenu, mountSelect, type AparteKit, type RoleSlot } from '../index.js';
 import { page } from '../page.js';
 import { component, forget, kit, part, seen, turn, type Any } from './fake-kit.js';
 
@@ -65,6 +65,40 @@ describe('the layer', () => {
         h.destroy();
         expect(slot.layer.isConnected).toBe(false);
         expect(chat.querySelector('[data-aparte-layer]')).toBeNull();
+    });
+    it.each([['still there', false], ['taken away', true]])('follows a list that is moved out of what it was in, which is %s', (_what, gone) => {
+        const bar = document.body.appendChild(document.createElement('aparte-outer'));
+        const list = bar.appendChild(document.createElement('div'));
+        mountMenu(box(list), { label: 'M', entries: [], onAct() {} }, { owner: list });
+        const { layer } = seen['menu']!.slot; // read once, as a portal does
+        expect(layer.parentElement).toBe(bar);
+        document.body.append(list);
+        if (gone) bar.remove();
+        say('menu').onOpenChange(true);
+        expect(list.contains(layer), 'the same layer, with the list').toBe(true);
+        expect(document.querySelectorAll('[data-aparte-layer]')).toHaveLength(1);
+        // Another role that comes there finds it.
+        mountSelect(box(list), { label: 'S', value: null, groups: [], onValue() {} }, { owner: list });
+        expect(seen['select']!.slot.layer).toBe(layer);
+        letGo(list);
+        expect(document.querySelector('[data-aparte-layer]')).toBeNull();
+        list.remove();
+        bar.remove();
+    });
+    it('stays where another role still needs it', () => {
+        const bar = document.body.appendChild(document.createElement('aparte-outer'));
+        const list = bar.appendChild(document.createElement('div'));
+        mountMenu(box(list), { label: 'M', entries: [], onAct() {} }, { owner: list });
+        const rest = mountSelect(box(bar), { label: 'S', value: null, groups: [], onValue() {} }, { owner: bar });
+        const { layer } = seen['menu']!.slot;
+        document.body.append(list);
+        say('menu').onOpenChange(true);
+        expect([bar.contains(layer), layer.isConnected]).toEqual([true, true]);
+        letGo(list);
+        rest.destroy();
+        expect(document.querySelector('[data-aparte-layer]')).toBeNull();
+        list.remove();
+        bar.remove();
     });
     it('two chats have one each', () => {
         const other = document.body.appendChild(document.createElement('div'));
@@ -125,6 +159,53 @@ describe('`slot.picked`', () => {
         expect(during).toEqual([['update true', false], ['update false', true], ['act', true]]);
         expect(seen['menu']!.slot.picked).toBe(false);
     });
+    it('ends the exit at each frame until it has closed, in the shadow root of a component too', () => {
+        const frames: FrameRequestCallback[] = [];
+        const ask = vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((f) => frames.push(f));
+        const exit = () => ({ finish: vi.fn(), effect: { getComputedTiming: () => ({ endTime: 200 }) } });
+        const [late, inside] = [exit(), exit()];
+        aparteGlobalConfig.setKit(kit());
+        mountMenu(box(), { label: 'M', trigger: { label: 'T' }, entries: [{ id: 'a', label: 'A' }], onAct() {} }, { owner: chat });
+        seen['menu']!.props['onOpenChange'](true, 'trigger');
+        const { layer } = seen['menu']!.slot;
+        const host = layer.appendChild(document.createElement('div'));
+        Object.assign(host.attachShadow({ mode: 'open' }), { getAnimations: () => [inside] });
+        let running: unknown[] = [];
+        layer.getAnimations = () => running as Animation[];
+        frames.length = 0;
+        seen['menu']!.props['onAct']('a');
+        running = [late];
+        expect(late.finish).not.toHaveBeenCalled();
+        for (const frame of frames.splice(0)) frame(0);
+        expect(late.finish).toHaveBeenCalled();
+        expect(inside.finish).toHaveBeenCalled();
+        (seen['menu']!.props['onClosed'] as () => void)();
+        for (const frame of frames.splice(0)) frame(0);
+        expect(frames, 'and no longer').toHaveLength(0);
+        ask.mockRestore();
+    });
+    it.each(['is taken off its row by its own choice', 'has its role taken away'])('nothing of an exit is left on the chat when the menu %s', (how) => {
+        const frames: FrameRequestCallback[] = [];
+        const ask = vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((f) => frames.push(f));
+        aparteGlobalConfig.setKit(kit());
+        const at = box();
+        const row = (menu: boolean) => ({
+            label: 'Row', onAct() {},
+            items: [{ id: 'more', label: 'More', ...(menu ? { menu: actionMenu({ entries: [{ id: 'a', label: 'A' }], onAct: leave }) } : {}) }],
+        });
+        const handle = mountActions(at, row(true), { owner: chat });
+        function leave(): void { if (how.startsWith('is')) handle.update(row(false)); else handle.destroy(); }
+        const menu = (seen['actions']!.props['items'] as Any[])[0]!['menu'] as Any;
+        const layer = seen['actions']!.slot.layer;
+        layer.getAnimations = () => [];
+        (menu['onOpenChange'] as (open: boolean, cause: string) => void)(true, 'trigger');
+        (menu['onAct'] as (id: string) => void)('a');
+        expect(layer.hasAttribute('data-aparte-picked')).toBe(false);
+        for (const frame of frames.splice(0)) frame(0);
+        for (const frame of frames.splice(0)) frame(0);
+        expect(frames, 'nor on the clock').toHaveLength(0);
+        ask.mockRestore();
+    });
     it('what opens asks for two frames once drawn: WebKit may keep its entrance waiting for one', () => {
         const frames: FrameRequestCallback[] = [];
         const ask = vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((f) => frames.push(f));
@@ -136,6 +217,61 @@ describe('`slot.picked`', () => {
         frames[0]!(0);
         expect(frames).toHaveLength(2);
         ask.mockRestore();
+    });
+});
+
+describe('what every kit is told', () => {
+    it('an icon nobody has drawn does not come: the button writes its words, in a row and in a menu too', () => {
+        aparteGlobalConfig.setKit(kit());
+        mountButton(box(), { label: 'Copy', icon: 'nobody-drew-it', iconOnly: true, onAct() {} }, { owner: chat });
+        expect(seen['button']!.props).toMatchObject({ icon: null, iconOnly: false });
+        mountButton(box(), { label: 'Copy', icon: 'nobody-drew-it', iconOnly: false, onAct() {} }, { owner: chat });
+        expect(seen['button']!.props, 'nor beside its words').toMatchObject({ icon: null });
+        mountActions(box(), { label: 'Row', items: [{ id: 'a', label: 'A', icon: 'nobody-drew-it', iconOnly: true }, { id: 'b', label: 'B', icon: 'copy', iconOnly: true }], onAct() {} }, { owner: chat });
+        expect((seen['actions']!.props['items'] as Any[]).map((i) => [i['icon'], i['iconOnly']])).toEqual([[null, false], ['copy', true]]);
+    });
+    it('a value no option has is nothing chosen, until an option has it', () => {
+        aparteGlobalConfig.setKit(kit());
+        const ask = (options: { value: string; label: string }[]) => ({ label: 'Model', value: 'retired', groups: [{ id: 'g', options }], onValue() {} });
+        const handle = mountSelect(box(), ask([{ value: 'a', label: 'A' }]), { owner: chat });
+        expect(seen['select']!.props['value']).toBeNull();
+        handle.update(ask([{ value: 'retired', label: 'Back' }]));
+        expect(seen['select']!.props['value']).toBe('retired');
+    });
+    it('a field of several lines has no `onEnter`: Ctrl or ⌘ with Enter is heard by core, Enter alone by nobody', () => {
+        aparteGlobalConfig.setKit(kit());
+        const onEnter = vi.fn();
+        mountField(box(), { label: 'Notes', value: '', multiline: true, onValue() {}, onEnter }, { owner: chat });
+        expect(seen['field']!.props['onEnter']).toBeNull();
+        const press = (more: KeyboardEventInit): boolean => chat.querySelector('input')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, ...more }));
+        expect(press({})).toBe(true);
+        expect(press({ ctrlKey: true, isComposing: true })).toBe(true);
+        expect(onEnter).not.toHaveBeenCalled();
+        expect(press({ ctrlKey: true })).toBe(false);
+        expect(press({ metaKey: true })).toBe(false);
+        expect(onEnter).toHaveBeenCalledTimes(2);
+    });
+    it('the reading direction of the moment, at each drawing', () => {
+        aparteGlobalConfig.setKit(kit());
+        const handle = mountButton(box(), { label: 'A', onAct() {} }, { owner: chat });
+        expect(seen['button']!.slot.dir).toBe('ltr');
+        chat.dir = 'rtl';
+        chat.style.direction = 'rtl';
+        handle.update({ label: 'B', onAct() {} });
+        expect(seen['button']!.slot.dir).toBe('rtl');
+    });
+    it('and what a drawing taken down still says is not heard by the one that replaced it', () => {
+        const onOpenChange = vi.fn();
+        aparteGlobalConfig.setKit(kit());
+        mountMenu(box(), { label: 'M', trigger: { label: 'T' }, entries: [{ id: 'a', label: 'A' }], onAct() {}, onOpenChange }, { owner: chat });
+        const old = seen['menu']!.props['onOpenChange'] as (open: boolean, cause: string) => void;
+        old(true, 'trigger');
+        aparteGlobalConfig.setKit(kit({ name: 'another' }));
+        onOpenChange.mockClear();
+        old(false, 'outside');
+        expect(onOpenChange).not.toHaveBeenCalled();
+        (seen['menu']!.props['onOpenChange'] as typeof old)(false, 'outside');
+        expect(onOpenChange).toHaveBeenCalledWith(false, 'outside');
     });
 });
 
@@ -248,6 +384,19 @@ describe('near the screen', () => {
         mountActions(box(thread), { label: 'R', items: [{ id: 'a', label: 'A' }], onAct() {} }, { owner: chat }).focus('a');
         expect(part()).toBe('a');
         expect(watch).toHaveLength(1);
+    });
+    it('one that fails as it is mounted under the focus is not mounted again when the screen comes', () => {
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const thread = chat.appendChild(document.createElement('div'));
+        thread.className = 'aparte-viewport-container';
+        aparteGlobalConfig.setKit(null);
+        mountActions(box(thread), { label: 'R', items: [{ id: 'a', label: 'A' }], onAct() {} }, { owner: chat }).focus('a');
+        let first = true;
+        const good = component('actions') as unknown as (b: HTMLElement, p: Any, s: RoleSlot) => unknown;
+        aparteGlobalConfig.setKit(kit({ roles: { actions: ((b: HTMLElement, p: Any, s: RoleSlot) => { if (first) { first = false; throw new Error('once'); } return good(b, p, s); }) as never } }));
+        expect(thread.querySelectorAll('[data-aparte-part="a"]')).toHaveLength(1);
+        expect(watch).toHaveLength(0);
+        expect(mountedRoles().mounted).toBe(0);
     });
     it('so does what the app opens on one far away', () => {
         const thread = chat.appendChild(document.createElement('div'));

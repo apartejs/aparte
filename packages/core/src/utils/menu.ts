@@ -1,5 +1,6 @@
 import { placeFloating, type AparteFloatingOptions } from './place-floating.js';
 import { activeElementIn, eventOrigin } from './event-target.js';
+import { answersEscape, mustAnswerFirst } from './escape-key.js';
 
 /** What `enhanceMenu` takes besides its two elements: where the menu goes, and two hooks. */
 export interface AparteMenuOptions extends AparteFloatingOptions {
@@ -127,7 +128,7 @@ function drawnInside(box: Node, node: Node): boolean {
  */
 export function menuSession(
     menu: HTMLElement,
-    hooks: { owns?: (node: Node) => boolean; onToggle?: (open: boolean) => void; onClose?: () => void },
+    hooks: { owns?: (node: Node) => boolean; onToggle?: (open: boolean) => void; onClose?: () => void; onEscape?: () => void },
 ): Session {
     let open = false;
     let returnTo: HTMLElement | null = null;
@@ -210,15 +211,24 @@ export function menuSession(
         session.close(false);
     };
 
+    const escape = (): boolean => {
+        if (!open) return false;
+        hooks.onEscape?.();
+        session.close(true);
+        return true;
+    };
+    // A role's menu holds our entries alone. An app's may hold a field that has its own use for the key.
+    answersEscape(menu, (e) => (!!hooks.onEscape || mustAnswerFirst(e, menu)) && escape());
+
     const onKeydown = (e: KeyboardEvent): void => {
         if (!open || e.isComposing) return;
         const target = e.target as HTMLElement;
         if (e.key === 'Escape') {
             // Spent here, and it goes no further: a dialog or a drawer of ours reads `defaultPrevented`,
-            // but the dialogs of several UI kits listen on the document and do not.
+            // but the dialogs of several UI kits do not.
             e.preventDefault();
             e.stopPropagation();
-            session.close(true);
+            escape();
             return;
         }
         if (e.key === 'Tab') {
