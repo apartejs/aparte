@@ -43,10 +43,12 @@ export type ExportedMessageRepository = {
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 /** Walk `next` chain to find the deepest active node */
-function findHead(node: RepoNode | RepoRoot): RepoNode | null {
-    if (node.next) return findHead(node.next);
-    if ('current' in node) return node as RepoNode;
-    return null;
+function findHead(node: RepoNode): RepoNode {
+    let head = node;
+    // A loop, as everywhere here: a straight conversation is as deep as it is long, and a function that
+    // calls itself once a message runs out of stack at a few thousand of them.
+    while (head.next) head = head.next;
+    return head;
 }
 
 // ─── Repository ──────────────────────────────────────────────────────────────
@@ -186,6 +188,12 @@ export class AparteMessageRepository {
         this._head = findHead(node);
     }
 
+    /** One step of a path given whole: {@link switchToBranch}, without looking for the head, which walks to its end. */
+    chooseBranch(messageId: string): void {
+        const node = this._nodes.get(messageId);
+        if (node) (node.prev ?? this._root).next = node;
+    }
+
     /**
      * Remove all descendants of `messageId` (inclusive) and, when the head was among
      * them, set `head` to the parent of `messageId`. Used by edit/truncate flows.
@@ -313,15 +321,14 @@ export class AparteMessageRepository {
      */
     export(): ExportedMessageRepository {
         const messages: Array<{ message: AparteMessage; parentId: string | null }> = [];
-        const walk = (children: string[], parentId: string | null): void => {
-            for (const id of children) {
-                const node = this._nodes.get(id);
-                if (!node) continue;
-                messages.push({ message: node.current, parentId });
-                walk(node.children, id);
-            }
-        };
-        walk(this._root.children, null);
+        // What is left to write, the next one last: a message, then all that follows it, then its sibling.
+        const left = [...this._root.children].reverse();
+        for (let id = left.pop(); id !== undefined; id = left.pop()) {
+            const node = this._nodes.get(id);
+            if (!node) continue;
+            messages.push({ message: node.current, parentId: node.prev?.current.id ?? null });
+            for (let i = node.children.length - 1; i >= 0; i--) left.push(node.children[i]!);
+        }
         return { headId: this.headId, messages };
     }
 
@@ -363,22 +370,25 @@ export class AparteMessageRepository {
         this._updateLevels(child, newParent ? newParent.level + 1 : 0);
     }
 
-    private _updateLevels(node: RepoNode, newLevel: number): void {
-        node.level = newLevel;
-        for (const childId of node.children) {
-            const childNode = this._nodes.get(childId);
-            if (childNode) this._updateLevels(childNode, newLevel + 1);
+    /** `node`, then everything under it, a parent before its children. */
+    private _under(node: RepoNode): RepoNode[] {
+        const all = [node];
+        for (let i = 0; i < all.length; i++) {
+            for (const id of all[i]!.children) {
+                const child = this._nodes.get(id);
+                if (child) all.push(child);
+            }
         }
+        return all;
+    }
+
+    private _updateLevels(node: RepoNode, newLevel: number): void {
+        const by = newLevel - node.level;
+        if (by !== 0) for (const one of this._under(node)) one.level += by;
     }
 
     private _deleteDescendants(node: RepoNode): void {
-        for (const childId of node.children) {
-            const child = this._nodes.get(childId);
-            if (child) {
-                this._deleteDescendants(child);
-                this._nodes.delete(childId);
-            }
-        }
+        for (const gone of this._under(node).slice(1)) this._nodes.delete(gone.current.id);
         node.children = [];
         node.next = null;
     }

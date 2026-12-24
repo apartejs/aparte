@@ -213,6 +213,8 @@ export class ChatStore implements ChatWrites {
 
     private _hidden = false;
     private readonly _seats = new Set<(chat: object | null) => void>();
+    /** Made for a chat whose owner empties or fills it right after: that is when it says so, and not when it is given. */
+    toFill = false;
     /** Hidden, and kept: its reply goes on, or a message waits for the person to come back. */
     goesOn = false;
     /** No chat of the page shows these messages any more. */
@@ -611,10 +613,12 @@ export class ChatStore implements ChatWrites {
             if (!known) {
                 this._repo.addOrUpdateMessage(parentId, isAwaitingReply(given) ? { ...given, isStreaming: true } : given);
             } else {
-                // Whether it streams is the tree's to say: a parent's copy may be a write behind.
+                // Whether it streams is the tree's to say: a parent's copy may be a write behind. So is the whole
+                // of a reply a turn writes here, or the words that came since would go; an app's own loop writes
+                // in its list, and nothing works here.
                 const { isStreaming } = known.message;
-                let message = given;
-                if (given.isStreaming !== isStreaming) {
+                let message = isStreaming && this.busy ? known.message : given;
+                if (message.isStreaming !== isStreaming) {
                     message = { ...given };
                     if (isStreaming === undefined) delete message.isStreaming;
                     else message.isStreaming = isStreaming;
@@ -622,9 +626,11 @@ export class ChatStore implements ChatWrites {
                 if (known.parentId === parentId) replaceMessage(this._repo, given.id, message);
                 else this._repo.addOrUpdateMessage(parentId, message);
             }
-            this._repo.switchToBranch(given.id);
+            this._repo.chooseBranch(given.id);
             parentId = given.id;
         }
+        // The end of the path once, and not at each step: it is walked to.
+        if (parentId !== null) this._repo.switchToBranch(parentId);
         for (const gone of path.reverse()) if (!kept.has(gone.id)) this._repo.resetHead(gone.id);
     }
 
