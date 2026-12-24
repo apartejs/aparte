@@ -29,6 +29,6 @@ it('opening another conversation takes nothing along, and coming back finds it w
     expect(sessionOf(root)!.getSnapshot().queue.map((m) => m.content)).toEqual(['wait for me']);
     a.replies[0]!.end();
     await vi.waitFor(() => expect(a.replies).toHaveLength(2));
-    expect(chat.text()).toContain('wait for me');
+    await vi.waitFor(() => expect(chat.text()).toContain('wait for me'));
     a.client.stop();
 });

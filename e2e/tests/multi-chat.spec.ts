@@ -97,10 +97,14 @@ test('an in-flight turn in one chat leaves the other composer idle', async ({ pa
 });
 
 test('two chats stream at once, and Stop in one leaves the other writing', async ({ page }) => {
-    const errors = collectPageErrors(page);
     await page.unrouteAll();
-    await installLlmMock(page, { scenario: 'slow', delayMs: 4000 });
+    // Held, and no timer: a slow browser took the four seconds of a delay to type in the second chat, and
+    // found nothing left to stop in the first.
+    const mock = await installLlmMock(page, { pace: 40 });
     await page.goto('/?chats=2');
+    // From here: the first page's own requests, cut by this navigation, are an error of WebKit's.
+    const errors = collectPageErrors(page);
+    await mock.hold();
 
     const a = new ChatPage(page, '#main-chat');
     const b = new ChatPage(page, '#chat-b');
@@ -115,6 +119,7 @@ test('two chats stream at once, and Stop in one leaves the other writing', async
     await a.sendButton.click();
     await expect(a.streaming()).toHaveCount(0);
     await expect(b.streaming()).toHaveCount(1);
+    await mock.resume();
     await expect(b.lastReply).toContainText(MOCK_REPLY_MARK, { timeout: 20_000 });
     await expect(b.streaming()).toHaveCount(0);
 

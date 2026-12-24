@@ -39,6 +39,8 @@ export interface ChatWrites {
     sent?(messageId: string): void;
     /** What this chat waits for from a person, and what waits for the reply. Absent where no store holds the chat. */
     readonly waits?: ChatWaits;
+    /** The last message shown has a call that waits for a person, whoever runs its loop. */
+    readonly asks?: boolean;
     /** Something writes here on its own, whoever started it. */
     readonly busy?: boolean;
     /** Told when a chat of the page shows these messages, and when none does any more (`null`). */

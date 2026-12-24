@@ -8,6 +8,7 @@
  */
 
 import type { HTMLElement } from '../types/dom.js';
+import type { AparteChatSession } from '../types/session.js';
 import type { AparteElicitationSchema } from './schema.js';
 
 export type {
@@ -62,6 +63,8 @@ export interface AparteElicitationRequest {
      * the request (its config + composer). Omit for the global/default chat.
      */
     target?: HTMLElement | null;
+    /** The session that asks, from a tool's context: its question waits in that session's list, and `target` is not read. */
+    session?: AparteChatSession;
     /**
      * What kind of request this is, which decides what the panel puts on screen.
      *

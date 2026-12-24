@@ -1,22 +1,29 @@
 /** What a session asks of the page it runs on, answered where there is none: Node, a worker, a phone. */
 import type { AparteLogicConfig } from '../config/logic-config.js';
 import type { AparteAttachment } from '../types/models.js';
-import type { ApartePorts } from '../types/session.js';
+import type { AparteChatSession, ApartePorts } from '../types/session.js';
 import { uuid } from '../utils/uuid.js';
 import type { ChatStore } from './chat-store.js';
 import type { SessionFiles, SessionPorts } from './ports.js';
 import { standIn } from './stand-in.js';
 
 /** `sit`: a page shows this chat from now on, and answers for what only a page can. `null`: none does. */
-export interface SeatedPorts extends SessionPorts { sit(page: SessionPorts | null): void }
+export interface SeatedPorts extends SessionPorts {
+    sit(page: SessionPorts | null): void;
+    /** The session these ports are of. */
+    of(session: AparteChatSession): void;
+}
 
 export function portsWithoutPage(store: ChatStore, { config, id, ports = {} }: { config: AparteLogicConfig; id: string; ports?: ApartePorts | undefined }): SeatedPorts {
     // A tool that asks through `context.target`, as `ask_user` does, and a compactor find this chat by it.
     const nowhere = standIn(store, () => config, () => id);
     const files = filesThrough(ports.readFile);
     let page: SessionPorts | null = null;
+    let mine: AparteChatSession | undefined;
     return {
         sit(next) { page = next; },
+        of(session) { mine = session; },
+        session: () => mine,
         get target() { return page?.target ?? nowhere; },
         // A page draws the picture that was sent: it needs an address.
         get files() { return ports.readFile ? files : page?.files ?? files; },

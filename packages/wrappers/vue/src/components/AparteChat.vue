@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick, useId, toRaw, type ComponentPublicInstance } from 'vue';
-import { AparteChatHost, aparteGlobalConfig, authorTypeOf, isAwaitingReply, releaseDeferredHydration, type AparteChatHostBinding, type AparteConfig, type AparteChatImperativeApi, type AparteComposer, type AparteTypeToFocus } from '@aparte/core';
+import { AparteChatHost, aparteGlobalConfig, authorTypeOf, isAwaitingReply, releaseDeferredHydration, type AparteChatHostBinding, type AparteConfig, type AparteChatSession, type AparteChatImperativeApi, type AparteComposer, type AparteTypeToFocus } from '@aparte/core';
 import type { AparteMessage, AparteSegment } from '../types.js';
 import { APARTE_CHAT_EVENT_BINDINGS, type AparteChatEventEmits } from '../generated/chat-events.js';
 
@@ -73,6 +73,13 @@ interface Props {
    * messages kept.
    */
   config?: AparteConfig;
+  /**
+   * The session this chat shows, from `useChatSession`, or one the app made and
+   * keeps. It answers in place of an `AparteClient`, and holds the messages and the conversation: a
+   * `conversationId` and a first list given beside it are not read. Another one given here takes its
+   * place, and the one before goes on, unseen.
+   */
+  session?: AparteChatSession;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -196,6 +203,7 @@ onMounted(() => {
     // Map registries the host/components must operate on directly, not through a
     // deep reactive proxy (which would wrap those Maps and break lookups).
     config: props.config ? toRaw(props.config) : undefined,
+    session: props.session && toRaw(props.session),
   });
   teardown = host.bind();
   host.syncBubbles();
@@ -240,6 +248,8 @@ watch(internalMessages, () => { void nextTick(() => host?.syncBubbles()); });
 watch(() => props.isTyping, (t) => { typingActive.value = t; });
 // A new `config`: the host moves the chat to it once the turn in flight has ended, and the two
 // locale strings follow the new one's language.
+// Another session: raw, as the config is — the one the app holds is the one `sessionOf` gives back.
+watch(() => props.session, (next) => { host?.setSession(next && toRaw(next)); });
 watch(() => props.config, (c) => {
   const next = c ? toRaw(c) : undefined;
   host?.setConfig(next);

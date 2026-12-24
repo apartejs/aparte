@@ -139,7 +139,8 @@ The events go out on `window`, each with the chat's `targetId` and the `messageI
 checkpoint sits on; `aparte-compact-done` carries `{ summary, kept, dropped, count }`, `{ skipped:
 true, reason }`, or `{ restored: true }` after a Restore. `compaction.running` is `true` meanwhile, and
 `compaction.abort()`, or an `aparte-abort` sent for the chat, cancels it and leaves the conversation as
-it was. A summary that comes back after the conversation was switched is not applied.
+it was. A summary still being written when the person opens another conversation goes on the one it was asked for,
+and is saved there.
 `compaction.dispose()` removes the setup.
 
 ## Choose what stays

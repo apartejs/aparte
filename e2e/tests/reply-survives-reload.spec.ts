@@ -69,7 +69,13 @@ for (const { store, query, idb } of [
         await page.locator(LIST).getByText(ASKED).click();
 
         await expect(chat.bubbles('user')).toHaveCount(1);
-        await expect(chat.lastReply.locator('.aparte-message-content p').first()).toHaveText(partial);
+        // Said with the failure: seen once in CI, on Firefox, the question there and the reply not. Was it never
+        // written as the page hid, or written and not shown?
+        const kept = idb ? '' : await page.evaluate((asked) => {
+            const rows = JSON.parse(sessionStorage.getItem('aparte-examples:conversations') ?? '[]') as [string, { messages: { role: string; content?: string; interrupted?: string }[] }][];
+            return rows.map(([, c]) => c.messages).filter((m) => m[0]?.content === asked).map((m) => m.map((x) => `${x.role} ${x.interrupted ?? ''}`).join(', ')).join(' | ');
+        }, ASKED);
+        await expect(chat.lastReply.locator('.aparte-message-content p').first(), `kept in the tab: ${kept}`).toHaveText(partial);
         // The note says what happened; the example's local provider can carry the reply on, so
         // the note offers Continue beside it (continue.spec drives it).
         await expect(chat.lastReply.locator(`${NOTE} > span`)).toHaveText('This reply was interrupted.');

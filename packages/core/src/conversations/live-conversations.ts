@@ -8,7 +8,7 @@
 import type { QueuedMessage } from '../session/chat-queue.js';
 import type { ChatStore } from '../session/chat-store.js';
 import { onPageLeaves } from '../utils/page-leaves.js';
-import type { ConversationKeeper } from './conversation-keeper.js';
+import { ConversationKeeper } from './conversation-keeper.js';
 import type { AparteConversationManager } from './conversation-manager.js';
 import { conversationStatusOf, tellConversationStatus } from './conversation-status.js';
 import { treeOf } from './merge.js';
@@ -156,6 +156,27 @@ export function keepLive(manager: AparteConversationManager, left: Left): Live {
     // It may have ended while the chat was changing.
     queueMicrotask(rested);
     return live;
+}
+
+/**
+ * A conversation left with nothing under way: what somebody who holds it writes there from now on (a summary
+ * asked for while it was open) is saved in it, over what others wrote since. Nothing here holds it: with its
+ * last holder, it is gone.
+ */
+export function saveLeft(manager: AparteConversationManager, id: string, store: ChatStore): void {
+    const record = manager.conversations.find((c) => c.id === id);
+    if (!record || !manager.isLoaded(id)) return;
+    const keeper = new ConversationKeeper(unseen(store, manager), () => manager);
+    keeper.opened(id, record);
+    let soon = false;
+    store.subscribe(({ type }) => {
+        if (soon || type === 'conversation' || type === 'step' || store.headId === null) return;
+        soon = true;
+        queueMicrotask(() => {
+            soon = false;
+            keeper.write().catch((error: unknown) => console.warn('[aparte] A conversation that is not on screen could not be saved:', id, error));
+        });
+    });
 }
 
 /** What a keeper writes of a conversation no chat shows. */

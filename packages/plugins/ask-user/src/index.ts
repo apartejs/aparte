@@ -65,6 +65,7 @@ export function setupAskUser(options: AskUserSetupOptions = {}, config: AparteCo
         // the structured path the receipt exists for was never taken on the real one.
         render: (segment) => buildReceipt({
             input: segment.toolCall.input, result: segment.result, structuredResult: segment.structuredResult,
+            unanswered: segment.status === 'aborted' || segment.status === 'failed',
         }),
         // The one locale string a receipt draws; the questions and answers are the model's
         // and the person's, in whatever language they were written.

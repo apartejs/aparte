@@ -6,10 +6,13 @@
 import type { AparteStreamRunEvent } from '../client/run-events.js';
 import type { AparteLogicConfig } from '../config/logic-config.js';
 import type { AparteAttachment } from '../types/models.js';
+import type { AparteChatSession } from '../types/session.js';
 
 export interface SessionPorts {
     /** Handed as it is to a tool, a compactor and an observer. The session never reads it. */
     readonly target: unknown;
+    /** The public session of this chat, once somebody holds one: made for whoever asks, never for a turn. */
+    session?(): AparteChatSession | undefined;
     readonly files: SessionFiles;
     /** The config of the chat, asked again at each use: an app may attach another. */
     chatConfig(): AparteLogicConfig;

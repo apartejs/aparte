@@ -4,23 +4,19 @@
  */
 import { resolveConfig } from '../config/config-context.js';
 import { chatIdOf } from '../interop/chat-events.js';
-import type { ChatSession } from '../session/chat-session.js';
 import { sessionOver, type ChatParts } from '../session/create-chat-session.js';
 import { storeOf } from '../session/chat-store.js';
 import type { AparteChatSession } from '../types/session.js';
 import { chatBoundaryOf } from '../utils/chat-boundary.js';
-import { answers, givenSession, startedClients, type StartedClient } from './chat-parts.js';
-
-/** One per turn code, so one per conversation shown: a chat that opens another has another. */
-const made = new WeakMap<ChatSession, AparteChatSession>();
+import { answers, givenSession, sessionsMade, startedClients, type StartedClient } from './chat-parts.js';
 
 function over(client: StartedClient, chat: Element, parts: ChatParts): AparteChatSession {
-    const known = made.get(parts.turn);
+    const known = sessionsMade.get(parts.turn);
     if (known && !known.disposed) return known;
     // A message sent by code waits for the reply, as in a session of the app's; an `aparte-send` cuts it. What
     // waits is the composer's to send, through `aparte-before-send`, where there is one.
     const session = sessionOver({ config: client.config, whenBusy: 'queue' }, { ...parts, sendsItself: () => !parts.store.hidden && chat.querySelector('aparte-composer') === null, over: () => parts.store.hidden && !parts.store.goesOn });
-    made.set(parts.turn, session);
+    sessionsMade.set(parts.turn, session);
     return session;
 }
 
