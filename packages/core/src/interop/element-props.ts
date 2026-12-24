@@ -140,8 +140,11 @@ function assignProperty(el: Element, key: string, value: unknown): void {
     if (value === undefined) keys.delete(key);
     else keys.add(key);
     const tag = el.localName;
-    const waiting = tag.includes('-') && typeof customElements !== 'undefined' && !customElements.get(tag);
-    if (!waiting) {
+    const custom = tag.includes('-') && typeof customElements !== 'undefined';
+    const definition = custom ? customElements.get(tag) : undefined;
+    if (!custom || definition) {
+        // Made before its tag was defined, and out of the page, it is not of its class yet.
+        if (definition && !(el instanceof definition)) customElements.upgrade?.(el);
         (el as unknown as Record<string, unknown>)[key] = value;
         return;
     }

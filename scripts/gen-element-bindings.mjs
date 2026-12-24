@@ -350,7 +350,13 @@ function propertyOnlyMembers(el, config) {
 const namedTypes = (text) => (text.match(/\b[A-Z][A-Za-z0-9_]*\b/g) ?? [])
     .filter((n) => !['Array', 'Record', 'Partial', 'Readonly', 'ReadonlyArray', 'Promise', 'Map', 'Set'].includes(n));
 
-function renderAngular(elements, config, { native, configPath, sources }) {
+/** The function that defines an element, by its class: `AparteLauncher` → `defineLauncher`. */
+const defineName = (cls) => `define${cls.replace(/^Aparte/, '')}`;
+
+/** The import of those functions, from the entry that hands them out and defines nothing itself. */
+const defineImport = (names) => (names.length ? `import {\n${[...names].sort().map((n) => `    ${n},`).join('\n')}\n} from '@aparte/core/elements';\n` : '');
+
+function renderAngular(elements, config, { native, configPath, sources, defines = new Set() }) {
     const skip = new Set(config.angularSkip ?? []);
     const kept = elements.filter((el) => !skip.has(el.tagName));
 
@@ -412,6 +418,7 @@ function renderAngular(elements, config, { native, configPath, sources }) {
 
     out += `import {\n${symbols.map((s) => `    ${s},`).join('\n')}\n} from '@angular/core';\n`;
     if (anyAttrs) out += `import { applyElementProps } from '@aparte/core';\n`;
+    out += defineImport(kept.map((el) => defineName(pascal(el.tagName))).filter((name) => defines.has(name)));
     // Each type from the source that exports it (`typeImports`): a plugin's own from its barrel,
     // core's from `@aparte/core`. Core's directives pass no sources, so everything is core's.
     const imported = typeImports([...details], sources ?? [{ from: '@aparte/core', exported: null }]);
@@ -476,7 +483,12 @@ abstract class AparteElementBase {
                 + ` * the file rather than just this one.\n */\n`;
         }
         out += `@Directive({ selector: '${el.tagName}', standalone: true })\n`;
-        out += `export class ${cls}${attrs.length || props.length ? ' extends AparteElementBase' : ''} {\n`;
+        const based = attrs.length > 0 || props.length > 0;
+        out += `export class ${cls}${based ? ' extends AparteElementBase' : ''} {\n`;
+        // The directive brings the element it types. Angular made the element before it, which
+        // `applyElementProps` knows.
+        const define = defineName(pascal(el.tagName));
+        if (defines.has(define)) out += `    constructor() {\n${based ? '        super();\n' : ''}        ${define}();\n    }\n\n`;
 
         for (const a of attrs) {
             const prop = rename[a.name] ?? camel(a.name);
@@ -1072,7 +1084,7 @@ const strings = (items) => `[${items.map((s) => `'${s}'`).join(', ')}]`;
  * so a bundler drops every component an app does not import: the factory only runs for the
  * ones that are used, and `sideEffects: false` is not what carries it.
  */
-export function renderReactElements(components, { from = '@aparte/core', helper = '../internal/element-component.js' } = {}) {
+export function renderReactElements(components, { from = '@aparte/core', helper = '../internal/element-component.js', defines = new Set() } = {}) {
     // `Name` or `Name as Alias`: an element class shares its name with its component, so the
     // class is imported under another one.
     const imports = new Map([['AparteElementAttributes', 'AparteElementAttributes']]);
@@ -1086,7 +1098,7 @@ export function renderReactElements(components, { from = '@aparte/core', helper 
 
     let out = BANNER + `
 /**
- * A React component for every element this package defines, but the chat.
+ * A React component for every element this package defines, but the chat. Drawn, it defines its element.
  *
  * Generated, and that is the point: a hand-written component is a parallel structure over the
  * manifest with nothing watching it. Each takes the element's attributes by their HTML names,
@@ -1100,7 +1112,7 @@ export function renderReactElements(components, { from = '@aparte/core', helper 
 import type {
 ${names.join('\n')}
 } from '${from}';
-import { createAparteElement, type AparteElementProps } from '${helper}';
+${defineImport(components.map((c) => defineName(c.component)).filter((name) => defines.has(name)))}import { createAparteElement, type AparteElementProps } from '${helper}';
 `;
 
     for (const c of components) {
@@ -1143,6 +1155,7 @@ import { createAparteElement, type AparteElementProps } from '${helper}';
             out += `        initial: ${strings(c.initial)},\n`;
             out += '    },\n';
         }
+        if (defines.has(defineName(c.component))) out += `    ${defineName(c.component)},\n`;
         out += ');\n';
     }
     return out;
@@ -1382,6 +1395,9 @@ async function main() {
      * Core's own files take everything from `@aparte/core`, as they always did.
      */
     const isCore = pkgDir === resolve(root, 'packages/core');
+    // What defines each of core's elements, for a component to bring its own. A plugin's element is
+    // defined by the plugin.
+    const defines = isCore ? readBarrelExports(join(pkgDir, 'src', 'elements.ts')) : new Set();
     const registryContent = registryOut ? renderAttributes(elements, config) : null;
     const sourcesFor = (outDir) => {
         if (isCore) return undefined;
@@ -1408,7 +1424,7 @@ async function main() {
     // (`tsconfig.angular.json`), and an import of the plugin's barrel would pull every source of
     // the plugin into that program. Only what core does not export comes from the plugin.
     const angularSources = angularOut && sourcesFor(angularOut)?.sort((a, b) => Number(b.from === '@aparte/core') - Number(a.from === '@aparte/core'));
-    if (angularOut) writes.push([angularOut, 'element.directives.ts', renderAngular(elements, config, { native, configPath, sources: angularSources })]);
+    if (angularOut) writes.push([angularOut, 'element.directives.ts', renderAngular(elements, config, { native, configPath, sources: angularSources, defines })]);
     if (specsOut) {
         if (!registryOut) refuse(['--specs types each spec\'s attributes from the registry: pass --registry too.']);
         const sources = sourcesFor(specsOut) ?? [{ from: '@aparte/core', exported: null }];
@@ -1425,7 +1441,7 @@ async function main() {
         if (angularChat) writes.push([angularOut, 'chat-events.ts', renderChatAngular(bindings, { from })]);
     }
     const components = reactOut ? readReactComponents(pkgDir, elements, config, { native, configPath, reactOut, barrelArg: flag('--react-barrel') }) : [];
-    if (reactOut) writes.push([reactOut, REACT_FILE, renderReactElements(components, { from: packageName(pkgDir) })]);
+    if (reactOut) writes.push([reactOut, REACT_FILE, renderReactElements(components, { from: packageName(pkgDir), defines })]);
     if (membersOut) {
         const coreBarrel = join(pkgDir, 'src', 'index.ts');
         const members = elementMembers(elements, config, { exported: readBarrelExports(coreBarrel), barrelPath: repoRel(coreBarrel) });

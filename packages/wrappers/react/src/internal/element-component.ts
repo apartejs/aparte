@@ -97,6 +97,8 @@ export interface AparteElementSpec {
  *     latest render passed: `(detail, event)`, where `event.preventDefault()` reaches the
  *     sender. A callback that changes takes no new subscription.
  *   - What the spec calls `initial` is rendered with the element, as the string it is.
+ *   - `define` is called once the element is drawn, on the client only: a component brings the
+ *     element it draws, so an app that uses one of core's calls nothing for it.
  *   - Everything else is React's, on the element: `className` becomes `class`, because React 18
  *     writes `className` on a custom element as an attribute of that name.
  *
@@ -115,7 +117,11 @@ const heldProps = new WeakMap<Element, Map<string, unknown>>();
  */
 function assignWhenDefined(el: Element, name: string, value: unknown): void {
     const tag = el.localName;
-    if (!tag.includes('-') || typeof customElements === 'undefined' || customElements.get(tag)) {
+    const custom = tag.includes('-') && typeof customElements !== 'undefined';
+    const definition = custom ? customElements.get(tag) : undefined;
+    if (!custom || definition) {
+        // Made before its tag was defined, and out of the page, it is not of its class yet.
+        if (definition && !(el instanceof definition)) customElements.upgrade?.(el);
         (el as unknown as Record<string, unknown>)[name] = value;
         return;
     }
@@ -140,6 +146,7 @@ export function createAparteElement<El extends HTMLElement, P extends object>(
     tag: string,
     displayName: string,
     spec: AparteElementSpec,
+    define?: () => void,
 ): ForwardRefExoticComponent<PropsWithoutRef<P> & RefAttributes<El>> {
     /** Every prop the component handles, which therefore never reaches React as one. */
     const own = new Set<string>([
@@ -177,9 +184,15 @@ export function createAparteElement<El extends HTMLElement, P extends object>(
             latest.current = props;
         });
 
-        // React has the page: let the element draw itself. Before anything talks to it, which is
-        // core's rule for a wrapper, and a no-op for an element nothing held (a client render).
+        // React has the page: define the element, and let it draw itself. Before anything talks to
+        // it, which is core's rule for a wrapper. The definition reaches what is in the page alone, so
+        // an element drawn in a node that is not is brought up by name; the release is a no-op for one
+        // nothing held (a client render).
         useIsomorphicLayoutEffect(() => {
+            if (define) {
+                define();
+                if (element.current) customElements.upgrade?.(element.current);
+            }
             releaseDeferredHydration(element.current);
         }, []);
 
