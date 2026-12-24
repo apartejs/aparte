@@ -1716,7 +1716,11 @@ export class AparteConfig extends AparteLogicConfig {
                 }
             }
         }
-        return stack[stack.length - 1]?.fn;
+        // A chat that left the page has nobody to ask, and its question is not another chat's.
+        if (target && chatBoundaryOf(target)?.isConnected === false) return undefined;
+        // A chat put aside by its framework is still asked its own questions, and not the page's.
+        const top = [...stack].reverse();
+        return (top.find(({ owner }) => !owner || owner.isConnected) ?? top[0])?.fn;
     }
 
     /**

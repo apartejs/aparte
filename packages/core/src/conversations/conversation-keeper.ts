@@ -23,7 +23,7 @@ import type { AparteConversation } from './types.js';
  * the reload, which asks again, or closes it as stopped where nobody can. The live message is never
  * touched.
  */
-function savedCopy(message: AparteMessage, interrupted: boolean): AparteMessage {
+export function savedCopy(message: AparteMessage, interrupted: boolean): AparteMessage {
     let copy = message;
     // Asked again about a call allowed before: it still may have run, for whoever reads it next.
     if (message.segments?.some(isAskedAgain)) {

@@ -140,6 +140,8 @@ describe('a session given to a chat', () => {
         expect(shown(b)).toEqual(['mine']);
         expect(shown(a)).toEqual([]);
         expect(sessionOf(a)).toBeNull();
+        // Once the render is over: two chats that change sessions in one are told nothing.
+        await settle();
         expect(warn.mock.calls.flat().join(' ')).toContain('one chat at a time');
     });
 

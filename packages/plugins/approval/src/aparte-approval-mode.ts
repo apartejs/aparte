@@ -84,7 +84,8 @@ export class AparteApprovalMode extends HTMLElement implements AparteConfigAware
 
     /** See `AparteConfigAware`: a boundary moved, so the controller may be another one. */
     aparteConfigChanged(next: AparteConfig): void {
-        this._bind(next);
+        // Out of the page, `connectedCallback` binds it if it comes back: nobody would undo this one.
+        if (this.isConnected) this._bind(next);
     }
 
     private _bind(cfg: AparteConfig): void {

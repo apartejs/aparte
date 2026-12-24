@@ -741,6 +741,10 @@ export class AparteConversationController {
         this._persistActive(this._midStreamWorthSaving());
         const store = chatStoreNear(this._binding.host);
         if (store?.keeper === this._keeper) store.keeper = null;
+        // It has left (`utils/held-chats.ts`): what came is saved, by the line above, and nobody would answer
+        // what its tools ask. Now, and not a moment later: another controller may take the chat over at once.
+        // The reply of a session the app gave goes on: it is the app's.
+        if (!givenSession(this._binding.host)) store?.stop('page');
         this._stopHearing?.();
         this._stopHearing = null;
         // The replies this chat left go with it: nobody shows them, and nobody would come back to them here.
