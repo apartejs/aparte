@@ -42,7 +42,7 @@ export default tseslint.config(
 
   // Node build helpers (.mjs scripts) run in Node — expose its globals so
   // `console`/`process` aren't flagged as undefined. The Web-standard half is
-  // listed too: the repo targets Node >= 18, where fetch/Request/Response/streams
+  // listed too: the repo targets Node >= 22, where fetch/Request/Response/streams
   // are global (the node-import contract script exercises exactly those).
   {
     files: ['**/*.mjs', '**/scripts/**/*.{js,cjs,mjs}'],

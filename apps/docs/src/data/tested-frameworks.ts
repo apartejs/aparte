@@ -12,7 +12,6 @@ import vueExample from '../../../examples/vue/package.json';
 import svelte5Example from '../../../examples/svelte5/package.json';
 import angularExample from '../../../examples/angular/package.json';
 import angular22Example from '../../../examples/angular22/package.json';
-import angularWrapper from '../../../../packages/wrappers/angular/package.json';
 import nextFixture from '../../../../e2e/ssr/next/package.json';
 import nuxtFixture from '../../../../e2e/ssr/nuxt/package.json';
 import sveltekitFixture from '../../../../e2e/ssr/sveltekit/package.json';
@@ -35,8 +34,8 @@ export const TESTED_FRAMEWORKS = {
     react: version(reactExample, 'react'),
     vue: version(vueExample, 'vue', true),
     svelte: version(svelte5Example, 'svelte'),
-    /** The wrapper's unit tests run on its oldest supported major; its example on the two newest. */
-    angular: [version(angularWrapper, '@angular/core'), version(angularExample, '@angular/core'), version(angular22Example, '@angular/core')],
+    /** The wrapper's unit tests run on the oldest, its example on both. */
+    angular: [version(angularExample, '@angular/core'), version(angular22Example, '@angular/core')],
     /** Built, served, and hydrated in a browser by `pnpm e2e:ssr` — for production, except Angular's, built with its hydration checks on. */
     next: version(nextFixture, 'next'),
     nuxt: version(nuxtFixture, 'nuxt'),

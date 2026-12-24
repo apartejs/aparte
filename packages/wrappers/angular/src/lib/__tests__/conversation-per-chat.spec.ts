@@ -6,7 +6,7 @@
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import '@angular/compiler';
-import { Component, inject, provideExperimentalZonelessChangeDetection, signal, viewChild } from '@angular/core';
+import { Component, inject, provideZonelessChangeDetection, signal, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import {
     AparteClient, AparteConfig, AparteConversationManager, registerAllComponents, resolveConfig,
@@ -122,7 +122,7 @@ describe.each([
     ['ConversationManagerService.activeId', FromTheManagerHost],
 ] as const)('<aparte-chat> given back the conversation it created through %s', (_name, Host) => {
     it('keeps the first reply in its bubble and the person\'s message in place', async () => {
-        TestBed.configureTestingModule({ imports: [Host], providers: [provideExperimentalZonelessChangeDetection()] });
+        TestBed.configureTestingModule({ imports: [Host], providers: [provideZonelessChangeDetection()] });
         await TestBed.inject(ConversationManagerService).init(memoryAdapter(), sharedConfig);
         const { client, release } = gatedClient(sharedConfig, 'chat-a');
         const fixture = TestBed.createComponent(Host);
@@ -148,7 +148,7 @@ describe.each([
 describe('<aparte-chat conversationId> on a conversation the manager holds', () => {
     it('draws it, without a setConversationId after mount', async () => {
         await heldConversation(heldConfig);
-        TestBed.configureTestingModule({ imports: [HeldHost], providers: [provideExperimentalZonelessChangeDetection()] });
+        TestBed.configureTestingModule({ imports: [HeldHost], providers: [provideZonelessChangeDetection()] });
         const fixture = TestBed.createComponent(HeldHost);
         fixture.autoDetectChanges();
         await fixture.whenStable();
@@ -164,7 +164,7 @@ describe('<aparte-chat conversationId> on a conversation the manager holds', () 
 
 describe('<aparte-chat [config]>', () => {
     it('follows a new config, once the turn in flight has ended', async () => {
-        TestBed.configureTestingModule({ imports: [ConfigHost], providers: [provideExperimentalZonelessChangeDetection()] });
+        TestBed.configureTestingModule({ imports: [ConfigHost], providers: [provideZonelessChangeDetection()] });
         const fixture = TestBed.createComponent(ConfigHost);
         fixture.detectChanges();
         await fixture.whenStable();

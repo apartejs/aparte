@@ -17,7 +17,7 @@
 import { File } from 'node:buffer';
 import vm from 'node:vm';
 
-/** React Native has it; Node only since 19, and the published packages are checked on 18 too. */
+/** React Native has it; Node only since 19. */
 const CustomEvent = globalThis.CustomEvent ?? class CustomEvent extends Event {
     constructor(type, init) {
         super(type, init);

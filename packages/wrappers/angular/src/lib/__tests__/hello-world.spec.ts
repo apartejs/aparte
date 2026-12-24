@@ -4,7 +4,7 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 import '@angular/compiler';
-import { Component, provideExperimentalZonelessChangeDetection } from '@angular/core';
+import { Component, provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { registerAllComponents } from '@aparte/core';
 import { createScenarioProvider } from '@aparte/provider-scenario';
@@ -25,7 +25,7 @@ describe('the Angular hello world', () => {
         TestBed.configureTestingModule({
             imports: [HelloComponent],
             providers: [
-                provideExperimentalZonelessChangeDetection(),
+                provideZonelessChangeDetection(),
                 provideAparte({ providers: [createScenarioProvider({ turns: ['Hello from the scripted model, streamed.'] })] }),
             ],
         });

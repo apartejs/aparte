@@ -12,7 +12,7 @@ describe('tested-frameworks', () => {
             react: '19',
             vue: '3.5',
             svelte: '5',
-            angular: ['19', '21', '22'],
+            angular: ['21', '22'],
             next: '15',
             nuxt: '3',
             sveltekit: '2',

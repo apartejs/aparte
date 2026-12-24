@@ -8,11 +8,11 @@ sidebar:
 
 import { TESTED_FRAMEWORKS as T } from '../../../data/tested-frameworks';
 import { WRAPPER_PEERS } from '../../../data/wrapper-peers';
-import { CI_BROWSERS, CI_NODE_VERSIONS, E2E_APPS, NODE_FLOOR, TYPESCRIPT } from '../../../lib/facts';
+import { CI_BROWSERS, CI_NODE_VERSIONS, E2E_APPS, NODE_FLOOR, TYPESCRIPT, TYPESCRIPT_ANGULAR } from '../../../lib/facts';
 
 export const codeList = (names) => names.map((name, i) => (<span key={name}>{i > 0 ? (i === names.length - 1 ? ' and ' : ', ') : ''}<code>{name}</code></span>));
 
-These are the floors of **1.0.0**, November 2026. None of them rises in a patch, and a minor raises
+These are the floors of **2.0.0**. None of them rises in a patch, and a minor raises
 one only to drop a runtime its vendor no longer supports; the
 [stability page](/reference/stability/#the-promise) has the rule.
 
@@ -20,29 +20,28 @@ one only to drop a runtime its vendor no longer supports; the
 
 | Engine | Lowest version | What sets it | Run in CI |
 | --- | --- | --- | --- |
-| Chrome, Edge | **111** | `color-mix()` | Chromium <code>{CI_BROWSERS.chromium}</code> |
-| Safari, iOS Safari | **16.2** | `color-mix()` | WebKit <code>{CI_BROWSERS.webkit}</code> |
-| Firefox | **121** | `:has()` | Firefox <code>{CI_BROWSERS.firefox}</code> |
-| Samsung Internet | **22** | `color-mix()` | — |
+| Chrome, Edge | **114** | `popover` | Chromium <code>{CI_BROWSERS.chromium}</code> |
+| Safari | **17** | `popover` | WebKit <code>{CI_BROWSERS.webkit}</code> |
+| Safari on iPhone and iPad | **18.3** | `popover`, which older versions do not close on a tap outside | — |
+| Firefox | **125** | `popover` | Firefox <code>{CI_BROWSERS.firefox}</code> |
+| Samsung Internet | **23** | `popover` | — |
 
-The lowest version is declared from the features the code uses with no fallback: it is the oldest
-in which all of them draw. CI runs only the builds in the last column: every example app in
+The lowest version is the oldest with everything the next list names. CI runs only the builds in the last column: every example app in
 Chromium, {codeList(E2E_APPS.webkit)} in WebKit, and {codeList(E2E_APPS.firefox)} in Firefox, each on
 a part of the suites. The JavaScript is ES2022 and is not compiled lower.
 
-- **`color-mix()`** draws the soft buttons, the alerts and badges, the person's message bubble and
-  the control borders.
-- **`:has()`** draws the focus ring and the checked mark on a choice row, the focus ring on a
-  conversation row, and the invalid border on a field group.
+- **`popover`** puts the menus, the sources' card and the panels of a [kit of yours](/guides/your-own-kit/)
+  above everything on the page. Without it they are still drawn, and whatever holds the chat can cut them.
+  Core closes its own by itself; a kit that leaves the closing to the browser is what asks for 18.3 on an iPhone.
+- **`:has()`** and **`color-mix()`**, which every browser of the table has, draw the focus ring of a choice
+  row, the soft buttons, the badges and the person's message bubble.
 
 What degrades instead:
 
 - **Each accent as text** — the active conversation's mark, a success sign, a button's text in
   its accent colour — keeps its accent's hue at a set lightness with relative colour syntax
-  (Chrome 119, Safari 16.4, Firefox 128); before, it is the accent mixed with the text colour,
+  (Chrome 119, Firefox 128, and Safari); before, it is the accent mixed with the text colour,
   which still reads at 4.5:1 or more on the default palette, washes included.
-- **The editor's padding** is worked out from its line height with the `lh` unit (Safari 16.4,
-  Firefox 120); before, from `em`, to the same pixel.
 - **A filled button's ink** — the text on a solid brand colour — is computed with relative colour
   syntax under `@supports`; without it, the fixed `--aparte-on-intent` is used, readable on the
   default palette except on the neutral fill (3.38:1 in light) ([the text on a fill](/guides/theming/#the-text-on-a-fill)).
@@ -77,7 +76,7 @@ on Node takes the same entry, so under jsdom no element upgrades: alias it to `@
 | [`@aparte/angular`](/frameworks/angular/) | `@angular/core` and `@angular/common` <code>{WRAPPER_PEERS.angular}</code>, `rxjs` <code>{WRAPPER_PEERS.rxjs}</code> |
 
 Each wrapper also takes `@aparte/core` <code>{WRAPPER_PEERS.core}</code> as a peer: install the two
-from the same release. Each wrapper's example runs in the browser suite — one for Angular {T.angular[1]} and one for Angular {T.angular[2]} — and the React wrapper is typechecked
+from the same release. Each wrapper's example runs in the browser suite — one for Angular {T.angular[0]} and one for Angular {T.angular[1]} — and the React wrapper is typechecked
 against React 18 as well.
 [`@aparte/plugin-model-selector`](/components/model-selector/) takes the four frameworks as
 optional peers.
@@ -85,13 +84,13 @@ optional peers.
 ## Bundlers and TypeScript
 
 The packages are ES modules only, with no CommonJS build: a `require()` of one works only where
-Node loads ES modules synchronously — 20.19 and 22.12 onwards — and not on Node 18. Each ships an
+Node loads ES modules synchronously, from 22.12. Each ships an
 `exports` map, which Vite, webpack 5, Rollup and esbuild follow, and Parcel 2 with
 `packageExports` on. Core's `sideEffects` names its CSS and its element entry, so a bundler keeps
 those and drops what you do not import; most other packages declare none, and the approval,
 ask-user and model-selector plugins are kept whole. In TypeScript, use `moduleResolution`
 `bundler`, `node16` or `nodenext`, not `node`. The declarations are emitted with TypeScript
-<code>{TYPESCRIPT}</code>. Without a bundler, the packages load from a CDN
+<code>{TYPESCRIPT}</code>, and <code>{TYPESCRIPT_ANGULAR}</code> for `@aparte/angular`. Without a bundler, the packages load from a CDN
 ([From a CDN](/guides/getting-started/#from-a-cdn)).
 
 At or above a lowest version, a break is a bug: [open an issue](https://github.com/apartejs/aparte/issues)

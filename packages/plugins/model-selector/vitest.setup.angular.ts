@@ -7,17 +7,21 @@
  * line lives in the wrapper's copy; per CLAUDE.md a shared layer waits for a third caller.
  */
 
-// Zone.js first: the directives run under Angular's default (zone-based) change
-// detection, so the platform needs it (NG0908), and it must load before
-// `@angular/core/testing`.
+// Zone.js first: these specs stand for an app that has kept it (`WithZone`, below), and it must
+// load before `@angular/core/testing`.
 import 'zone.js';
 import 'zone.js/testing';
 // The JIT compiler before initTestEnvironment: the spec mounts a standalone component,
 // and the directive under test is emitted in Ivy *partial* mode, which falls back to JIT.
 import '@angular/compiler';
+import { NgModule, provideZoneChangeDetection } from '@angular/core';
 import '@analogjs/vitest-angular/setup-snapshots';
 import { BrowserTestingModule, platformBrowserTesting } from '@angular/platform-browser/testing';
 import { TestBed } from '@angular/core/testing';
+
+/** Angular 21 tests without zone.js unless told; an app that has kept it is what these specs stand for. */
+@NgModule({ providers: [provideZoneChangeDetection()] })
+class WithZone {}
 
 /**
  * Idempotent, and it says so out loud rather than swallowing the case.
@@ -36,5 +40,5 @@ if (g[INIT_FLAG]) {
     );
 } else {
     g[INIT_FLAG] = true;
-    TestBed.initTestEnvironment(BrowserTestingModule, platformBrowserTesting());
+    TestBed.initTestEnvironment([BrowserTestingModule, WithZone], platformBrowserTesting());
 }

@@ -53,7 +53,7 @@ function onUnlessFalse(value: unknown): boolean {
 }
 
 /**
- * AparteChatComponent — the Angular wrapper (19.2 to 22, zone or zoneless)
+ * AparteChatComponent — the Angular wrapper (21 and 22, zone or zoneless)
  *
  * Standalone component wrapping aparté Web Components with Angular Signals.
  * The streaming / branch-navigation / host-method orchestration (orphan-stream

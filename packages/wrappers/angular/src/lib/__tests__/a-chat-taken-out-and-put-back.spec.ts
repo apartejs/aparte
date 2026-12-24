@@ -5,7 +5,7 @@
  */
 import { afterEach, expect, it, vi } from 'vitest';
 import '@angular/compiler';
-import { Component, TemplateRef, ViewContainerRef, input, provideExperimentalZonelessChangeDetection, viewChild, type ViewRef } from '@angular/core';
+import { Component, TemplateRef, ViewContainerRef, input, provideZonelessChangeDetection, viewChild, type ViewRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { AparteClient, registerAllComponents } from '@aparte/core';
 import { AparteChatComponent } from '../aparte-chat.component';
@@ -31,7 +31,7 @@ async function world(): Promise<void> {
     await w.manager.init();
     w.config.setConversationManager(w.manager);
     TestBed.resetTestingModule();
-    TestBed.configureTestingModule({ providers: [provideExperimentalZonelessChangeDetection()] });
+    TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
 }
 
 it('detached during a reply and put back: Enter sends, and the thread is whole', async () => {

@@ -1,7 +1,7 @@
 /** A chat and its props in Angular: see the story each plays. */
 import { it } from 'vitest';
 import '@angular/compiler';
-import { Component, Injector, OnInit, inject, input, provideExperimentalZonelessChangeDetection, runInInjectionContext, signal } from '@angular/core';
+import { Component, Injector, OnInit, inject, input, provideZonelessChangeDetection, runInInjectionContext, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { registerAllComponents, type AparteChatSession, type AparteMessage } from '@aparte/core';
 import { AparteChatComponent } from '../aparte-chat.component';
@@ -35,7 +35,7 @@ class Page { readonly chats = signal<ChatProps[]>([]); }
 async function open(first: ChatProps[]): Promise<ChatsPage> {
     told = new Map();
     TestBed.resetTestingModule();
-    TestBed.configureTestingModule({ providers: [provideExperimentalZonelessChangeDetection()] });
+    TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
     const page = TestBed.createComponent(Page);
     const root = page.nativeElement as HTMLElement;
     document.body.append(root);

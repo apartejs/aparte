@@ -47,7 +47,7 @@ pnpm build
 pnpm test
 ```
 
-Requires the pnpm version pinned in `package.json` (`packageManager`) and Node 20+. Angular 22's CLI
+Requires the pnpm version pinned in `package.json` (`packageManager`) and Node 22.12+ or 24+. Angular 22's CLI
 takes 22.22.3+, 24.15+ or 26+ only: on any other Node the browser suites leave the two Angular 22
 apps out and say so, and CI runs them.
 

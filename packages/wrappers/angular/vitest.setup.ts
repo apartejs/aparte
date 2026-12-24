@@ -1,17 +1,21 @@
-// Zone.js first: the components use Angular's default (zone-based) change
-// detection, so the test platform needs it (NG0908) — it must load before
-// `@angular/core/testing`.
+// Zone.js first: these specs stand for an app that has kept it (`WithZone`, below), and it must
+// load before `@angular/core/testing`.
 import 'zone.js';
 import 'zone.js/testing';
 // The JIT compiler must be loaded BEFORE initTestEnvironment: the specs mount
 // standalone components compiled in Ivy *partial* mode, which fall back to JIT here.
 import '@angular/compiler';
+import { NgModule, provideZoneChangeDetection } from '@angular/core';
 // No `@analogjs/vitest-angular/setup-snapshots`: no spec takes a snapshot, and that package
 // declares no Angular peer, so it loaded whichever Angular pnpm hoisted — a second Angular
 // core (the examples' newer major) beside this package's own, and a JIT compiler that
 // compiled components for the wrong core.
 import { BrowserTestingModule, platformBrowserTesting } from '@angular/platform-browser/testing';
 import { TestBed } from '@angular/core/testing';
+
+/** Angular 21 tests without zone.js unless told; an app that has kept it is what these specs stand for. */
+@NgModule({ providers: [provideZoneChangeDetection()] })
+class WithZone {}
 
 /**
  * Idempotent, and loudly so.
@@ -40,5 +44,5 @@ if (g[INIT_FLAG]) {
     );
 } else {
     g[INIT_FLAG] = true;
-    TestBed.initTestEnvironment(BrowserTestingModule, platformBrowserTesting());
+    TestBed.initTestEnvironment([BrowserTestingModule, WithZone], platformBrowserTesting());
 }

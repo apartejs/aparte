@@ -56,8 +56,8 @@ const BARRELS = [
     { pkg: '@aparte/vue/kit', types: 'packages/wrappers/vue/dist/kit.d.ts', readme: 'packages/wrappers/vue/README.md' },
     { pkg: '@aparte/svelte', types: 'packages/wrappers/svelte/dist/index.d.ts', readme: 'packages/wrappers/svelte/README.md' },
     { pkg: '@aparte/svelte/kit', types: 'packages/wrappers/svelte/dist/kit/index.d.ts', readme: 'packages/wrappers/svelte/README.md' },
-    { pkg: '@aparte/angular', types: 'packages/wrappers/angular/dist/index.d.ts', readme: 'packages/wrappers/angular/README.md' },
-    { pkg: '@aparte/angular/kit', types: 'packages/wrappers/angular/dist/kit/index.d.ts', readme: 'packages/wrappers/angular/README.md' },
+    { pkg: '@aparte/angular', types: 'packages/wrappers/angular/dist/types/aparte-angular.d.ts', readme: 'packages/wrappers/angular/README.md' },
+    { pkg: '@aparte/angular/kit', types: 'packages/wrappers/angular/dist/types/aparte-angular-kit.d.ts', readme: 'packages/wrappers/angular/README.md' },
     // The plugins, providers and locales, which were not measured at all — so
     // Tier 1's "a value export must be named somewhere" applied to core alone.
     { pkg: '@aparte/plugin-marked', types: 'packages/plugins/marked/dist/index.d.ts', readme: 'packages/plugins/marked/README.md' },

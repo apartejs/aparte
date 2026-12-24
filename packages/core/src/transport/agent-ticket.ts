@@ -11,8 +11,7 @@
  * single-use, because a server that stores nothing cannot tell a replay from a first use
  * (the handler's `onTicket` is the hook for a host that can).
  *
- * Web Crypto only: present in browsers, Node ≥ 19, Deno, Bun and Workers. Node 18 passes
- * its own `SubtleCrypto` to the handler.
+ * Web Crypto only: browsers, Node, Deno, Bun and Workers all have it.
  */
 
 /** A call the ticket vouches for, as the model emitted it. */
@@ -63,7 +62,7 @@ function toBase64Url(bytes: Uint8Array): string {
  * that keys its single-use set on the text (`onTicket`) would count them as four tickets.
  * Decode, re-encode, and require the same text.
  */
-function fromBase64Url(text: string): Uint8Array {
+function fromBase64Url(text: string): Uint8Array<ArrayBuffer> {
     if (!/^[A-Za-z0-9_-]*$/.test(text)) throw new Error('not base64url');
     const binary = atob(text.replace(/-/g, '+').replace(/_/g, '/'));
     const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
@@ -96,8 +95,8 @@ export async function verifyTicket(
 ): Promise<AparteTicketPayload | null> {
     const parts = ticket.split('.');
     if (parts.length !== 2 || !parts[0] || !parts[1]) return null;
-    let body: Uint8Array;
-    let signature: Uint8Array;
+    let body: Uint8Array<ArrayBuffer>;
+    let signature: Uint8Array<ArrayBuffer>;
     try {
         body = fromBase64Url(parts[0]);
         signature = fromBase64Url(parts[1]);

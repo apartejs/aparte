@@ -1,7 +1,7 @@
 /** A session in Angular: see the story it plays. */
 import { it } from 'vitest';
 import '@angular/compiler';
-import { Component, OnInit, computed, inject, input, provideExperimentalZonelessChangeDetection, signal, Injector, runInInjectionContext } from '@angular/core';
+import { Component, OnInit, computed, inject, input, provideZonelessChangeDetection, signal, Injector, runInInjectionContext } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { registerAllComponents, type AparteChatSession, type AparteConfig, type AparteConversationManager, type AparteMessage } from '@aparte/core';
 import { AparteChatComponent } from '../aparte-chat.component';
@@ -44,7 +44,7 @@ class Page {
 
 async function open(first: View): Promise<SessionPage> {
     TestBed.resetTestingModule();
-    TestBed.configureTestingModule({ providers: [provideExperimentalZonelessChangeDetection()] });
+    TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
     const page = TestBed.createComponent(Page);
     const root = page.nativeElement as HTMLElement;
     document.body.append(root);

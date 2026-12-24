@@ -35,7 +35,7 @@
         "LICENSE"
     ],
     "engines": {
-        "node": ">=18"
+        "node": ">=22"
     },
     "scripts": {
         "build": "vite build && tsc -b --emitDeclarationOnly --force && node scripts/whole-sheet.mjs && node ../../../scripts/stamp-dist.mjs",
