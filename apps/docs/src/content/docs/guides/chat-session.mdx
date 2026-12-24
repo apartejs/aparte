@@ -181,7 +181,12 @@ attachSession(chat, session);
 <TabItem label="React">
 
 ```tsx
+import type { AparteConfig, AparteConversationManager } from '@aparte/core';
 import { AparteChat, useChatSession } from '@aparte/react';
+
+declare const config: AparteConfig;
+declare const manager: AparteConversationManager;
+declare const id: string;   // the conversation the person opened
 
 function Conversation({ id }: { id: string }) {
   const session = useChatSession({ config, conversation: { manager, id } });
@@ -229,7 +234,11 @@ On Svelte 4, make the session yourself and give it to `<AparteChat {session}>`.
 
 ```ts
 import { Component } from '@angular/core';
+import type { AparteConfig, AparteConversationManager } from '@aparte/core';
 import { AparteChatComponent, injectChatSession } from '@aparte/angular';
+
+declare const config: AparteConfig;
+declare const manager: AparteConversationManager;
 
 @Component({
   selector: 'app-conversation',
