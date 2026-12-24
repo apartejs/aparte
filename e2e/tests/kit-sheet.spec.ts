@@ -16,11 +16,16 @@ import { expect, test } from '@playwright/test';
 import { coreInPage, drawScene, readStyles, SCENES, setSheet, styleChanges } from '../tools/scenes.mjs';
 
 const built = (path: string): string => readFileSync(fileURLToPath(new URL(`../../packages/${path}`, import.meta.url)), 'utf8').trimEnd();
-const core = built('core/dist/index.css');
-const whole = built('plugins/kit/dist/index.css');
 
+// Read when a test runs: the list of the tests is asked for where nothing is built.
+let core = '';
+let whole = '';
 let js = '';
-test.beforeAll(async () => { js = await coreInPage(); });
+test.beforeAll(async () => {
+    core = built('core/dist/index.css');
+    whole = built('plugins/kit/dist/index.css');
+    js = await coreInPage();
+});
 test.use({ viewport: { width: 1000, height: 800 }, contextOptions: { reducedMotion: 'reduce' } });
 
 for (const scene of Object.keys(SCENES)) {
