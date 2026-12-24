@@ -606,15 +606,10 @@ export { installDialogTriggersOnce };
 // `defer-hydration`: the elements leave a server-rendered page alone until the framework has
 // hydrated it; a wrapper releases them. An element of yours can honour it too.
 export { deferHydrationOf, releaseDeferredHydration } from './interop/defer-hydration.js';
-// A picture the image policy held loads on a plain click on its link, installed the same way.
-import { installImageHoldsOnce } from './interop/image-holds.js';
-// Every element, defined here and nowhere else: see `elements.ts`.
-import { defineAll } from './elements.js';
+// Every element, defined here and nowhere else: see `define-all.ts`.
+import { defineAll } from './define-all.js';
 defineAll();
-if (typeof document !== 'undefined') {
-    installDialogTriggersOnce();
-    installImageHoldsOnce();
-}
+if (typeof document !== 'undefined') installDialogTriggersOnce();
 // aparté's look is a kit like another, given to a page that has chosen none.
 import { aparteGlobalConfig } from './config/aparte-config.js';
 import { aparteKit } from './roles/aparte-kit.js';

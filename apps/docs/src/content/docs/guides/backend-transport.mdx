@@ -155,6 +155,7 @@ export async function POST(req: Request): Promise<Response> {
     maxOutputTokens: request.maxTokens,
     seed: request.seed,
     abortSignal: req.signal,
+    maxRetries: 0,   // the chat asks again by itself
     ...(reasoning ? { reasoning } : {}),
     ...(request.tools?.length
       ? { tools: toToolSet(request.tools), toolChoice: toToolChoice(request.toolChoice) ?? 'auto' }
@@ -175,7 +176,7 @@ export async function POST(req: Request): Promise<Response> {
       transform: (event, controller) => {
         if (event.type === 'error') {
           console.error('[api/chat] vendor stream error', event.message);   // the vendor's words stay in your log
-          controller.enqueue({ type: 'error', message: 'Vendor request failed.' });
+          controller.enqueue({ ...event, message: 'Vendor request failed.' });   // its code goes: the chat reads it
           return;
         }
         controller.enqueue(event);

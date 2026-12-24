@@ -349,10 +349,13 @@ pnpm run docs                # apps/docs (Starlight dev) — `run` required: bar
   (`warn` and `error` stay allowed: core uses them to tell a developer their setup is
   incomplete).
 - **A class file defines no element.** Core publishes one file per module and `sideEffects` names
-  the root alone, so a `customElements.define` at the top level of any other file is dropped by a
-  consumer's bundler, with no error. Each element's file exports `defineX()`, `src/elements.ts`
-  calls them all in order, and `src/index.ts` calls that. Same rule for anything else that acts on
-  import. A core test gets the elements from `vitest.elements.ts`.
+  the root and `all.ts` alone, so a `customElements.define` at the top level of any other file is
+  dropped by a consumer's bundler, with no error. Each element's file exports `defineX()`, one
+  function and the only place its tag is defined. `src/elements.ts` (`@aparte/core/elements`) hands
+  them out and defines nothing; `src/define-all.ts` calls them for the root; `src/all.ts`
+  (`@aparte/core/all`, and `./browser`) is the root with every element. A new element goes in
+  `elements.ts` and in `elements.node.ts`, whose functions do nothing. Same rule for anything else
+  that acts on import. A core test gets the elements from `vitest.elements.ts`.
 - **No import cycle in core, by value.** With a file per module the CONSUMER's bundler decides which
   file runs first, and a cycle then reads a constant before it exists: webpack's production build
   once loaded core with no element at all, with every test here green. `check:bundle-entries`
