@@ -5,6 +5,7 @@ import { aparteGlobalConfig } from '@aparte/core';
 import css from '../artifact.css?raw';
 import { artifactRenderer } from '../card.js';
 import { setupArtifacts } from '../index.js';
+import { connectArtifactPanel } from '../panel.js';
 import type { ArtifactSegment } from '../segment.js';
 
 const segment = { id: 's1', type: 'artifact', artifactType: 'markdown', title: 'The <report>', content: '# Report', isStreaming: false } as unknown as ArtifactSegment;
@@ -52,5 +53,14 @@ describe("a document on one line", () => {
         undo();
         undo = setupArtifacts();
         expect(draw().querySelector('[data-action="open"]')).toBeNull();
+    });
+
+    it('stays one line once a panel beside the chat opens it', () => {
+        undo = setupArtifacts({ open: 'line' });
+        const chat = document.createElement('div');
+        const panel = document.createElement('aparte-artifact-panel') as Parameters<typeof connectArtifactPanel>[0]['panel'];
+        const off = connectArtifactPanel({ chat, panel });
+        expect(draw().hasAttribute('data-line')).toBe(true);
+        off();
     });
 });
