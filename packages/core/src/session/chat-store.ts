@@ -161,7 +161,8 @@ export function leftOpenOf(message: AparteMessage): LeftOpenCall[] {
         // A server's pause is the server's to go on from (`resumeDeferred`).
         if (segment.type !== 'tool_call' || !call.toolCall || call.deferred) return [];
         const toolCallId = call.toolCall.id;
-        if (call.status === 'awaiting-approval') return [{ toolCallId, state: 'waiting' }];
+        // One that had started waits for its sub-agent's answer: nobody was asked about the call itself.
+        if (call.status === 'awaiting-approval') return call.mayHaveRun ? [] : [{ toolCallId, state: 'waiting' }];
         if (call.status === 'pending' && call.queued) return [{ toolCallId, state: 'queued' }];
         const cut = call.status === 'pending' || (call.status === 'aborted' && call.abortCause === 'page');
         return call.approved && cut ? [{ toolCallId, state: 'may-have-run' }] : [];

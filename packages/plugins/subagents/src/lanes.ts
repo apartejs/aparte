@@ -309,9 +309,12 @@ export function createLanes(): { observe: (event: AparteStreamRunEvent, ctx: Apa
                 const waiting = isWaiting(run, lane);
                 if (waiting && call.status !== 'awaiting-approval') {
                     updates['status'] = 'awaiting-approval';
+                    // It runs: the question is its sub-agent's. A page closed there does not ask about this call.
+                    updates['mayHaveRun'] = true;
                     lane.holding = true;
                 } else if (!waiting && lane.holding && call.status === 'awaiting-approval') {
                     updates['status'] = 'pending';
+                    updates['mayHaveRun'] = undefined;
                     lane.holding = false;
                 }
             }

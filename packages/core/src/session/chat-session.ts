@@ -87,17 +87,18 @@ const DEFAULT_TOOL_TIMEOUT_MS = 5 * 60 * 1000;
  * signal aborted (a handler that ignores it is left behind, as in the loop). No bound, or one past
  * a timer's range: the turn's signal alone.
  */
-async function withinToolBound<T>(run: (signal: AbortSignal) => Promise<T>, turn: AbortSignal, ms: number | undefined): Promise<{ value: T } | 'timeout'> {
-    if (ms === undefined || !(ms > 0) || ms > MAX_TIMER_MS) return { value: await run(turn) };
+async function withinToolBound<T>(run: (signal: AbortSignal) => Promise<T>, turn: AbortSignal, ms: number | undefined): Promise<{ value: T } | 'timeout' | 'stopped'> {
     const call = new AbortController();
-    const onTurn = (): void => call.abort();
-    turn.addEventListener('abort', onTurn, { once: true });
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const expired = new Promise<'timeout'>((resolve) => {
-        timer = setTimeout(() => { call.abort(); resolve('timeout'); }, ms);
+    let onTurn!: () => void;
+    const over = new Promise<'timeout' | 'stopped'>((resolve) => {
+        const end = (why: 'timeout' | 'stopped'): void => { call.abort(); resolve(why); };
+        onTurn = () => end('stopped');
+        turn.addEventListener('abort', onTurn, { once: true });
+        if (ms !== undefined && ms > 0 && ms <= MAX_TIMER_MS) timer = setTimeout(() => end('timeout'), ms);
     });
     try {
-        return await Promise.race([run(call.signal).then((value) => ({ value })), expired]);
+        return await Promise.race([run(call.signal).then((value) => ({ value })), over]);
     } finally {
         clearTimeout(timer);
         turn.removeEventListener('abort', onTurn);
@@ -1489,6 +1490,11 @@ export class ChatSession {
             if (event.type === 'run-suspended' && (event as { agentId?: unknown }).agentId == null) {
                 this._keepSubAgentCalls(messageId, event.pending, (event as { ticket?: unknown }).ticket);
             }
+            // Said once its rule has spoken (`toolConfigLookup`): saved in between, it would read as a call that ran.
+            if (event.type === 'tool-running' && this._store.keeper && !this.modelRunsElsewhere && (event as { agentId?: unknown }).agentId == null) {
+                goingOn.add(event.toolCallId);
+                return;
+            }
             write(event);
             // Kept for the question a pause asks about one of its calls.
             if (event.type === 'agent-start' && event.name) this._agentNames.get(messageId)?.set(event.agentId, event.name);
@@ -1586,7 +1592,19 @@ export class ChatSession {
             // One that waited its turn says on the disk that it leaves, before the loop counts its time.
             const { needsApproval } = config;
             const rule = (call: AparteToolCall) => (typeof needsApproval === 'function' ? needsApproval(call) : needsApproval ?? false);
-            return { ...config, needsApproval: (call: AparteToolCall) => (goingOn.has(call.id) ? this._told(signal).then(() => rule(call)) : rule(call)) };
+            return {
+                ...config,
+                needsApproval: (call: AparteToolCall) => {
+                    const ruling = rule(call);
+                    if (!goingOn.has(call.id)) return ruling;
+                    // Its row says that it waits its turn until it is known that it leaves, or that a person is asked.
+                    const goes = <T,>(ruled: T): T | Promise<T> => {
+                        if (!this.modelRunsElsewhere) write({ type: 'tool-running', toolCallId: call.id });
+                        return ruled ? ruled : this._told(signal).then(() => ruled);
+                    };
+                    return ruling instanceof Promise ? ruling.then(goes) : goes(ruling);
+                },
+            };
         };
         // The SAME channel the inline loop had. It used to be the `document` listener
         // while the inline loop asked at the composer — two loops asking two different
@@ -2016,8 +2034,10 @@ export class ChatSession {
                         endRow({ status: 'aborted', abortCause: 'timeout', mayHaveRun: true });
                         return undefined;
                     }
-                    const { content, isError, structuredContent } = ranWithin.value;
-                    gave(content, Boolean(isError), structuredContent);
+                    if (ranWithin !== 'stopped') {
+                        const { content, isError, structuredContent } = ranWithin.value;
+                        gave(content, Boolean(isError), structuredContent);
+                    }
                 } catch (error: unknown) {
                     if (!signal.aborted) {
                         const said = this._sayToolError(error, call);
