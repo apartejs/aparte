@@ -6,11 +6,12 @@
  * One action, one `AbortController`: a Stop reaches every action of this chat, one still reading a
  * key or a file included, and no other chat's. In a chat, a turn that starts cuts the one before.
  */
-import { runStreamAgent } from '@aparte/engine';
+import { runStreamAgent, toolRefusal } from '@aparte/engine';
 import type { StreamApprovalResolver, StreamDeferral, StreamDeferredCall, StreamDeferredOutcome } from '@aparte/engine';
+import { tryAgain } from '../client/try-again.js';
 import { readableToAsyncIterable } from '../client/readable.js';
 import type { AparteStreamRunEmitter, AparteStreamRunOptions } from '../client/run-events.js';
-import { attachedNote, continuationOf, historySummaryOf, isInFlight, isOpenDeferred, mergeAdjacentMessages, messageWireText, segmentsToWireText, userContent, wireTurns } from '../client/wire-history.js';
+import { attachedNote, continuationOf, goesOnAfterFailure, historySummaryOf, isInFlight, isOpenDeferred, mergeAdjacentMessages, messageWireText, noToolText, segmentsToWireText, userContent, wireTurns } from '../client/wire-history.js';
 import type { AparteLogicConfig } from '../config/logic-config.js';
 import { carriesNonTextParts, estimateRequestTokens } from '../context/measure.js';
 import type { AparteChatMessage, AparteChatRequest, AparteContentPart, AparteFinishReason, AparteReasoning, AparteRequestMeta, AparteStreamEvent, AparteUsage } from '../types/chat.js';
@@ -61,7 +62,6 @@ interface AparteRunResult {
 }
 
 /** What the model reads for a paused call that did not run because an earlier one of the same step was refused. */
-const NOT_RUN_AFTER_A_REFUSAL = 'Not run: an earlier call of the same step was refused.';
 
 /** How long a store may keep silent about an answer. Past it, it is one that failed: the person did answer. */
 const STORE_SILENCE_MS = 10_000;
@@ -157,6 +157,10 @@ function tokensStillIn(content: string, tokens: readonly AparteMessageToken[]): 
     }
     return kept;
 }
+
+/** The reply up to its last call: what a step that failed had begun to say is not done. */
+const stepsDone = (segments: readonly AparteSegment[], cut: boolean): readonly AparteSegment[] =>
+    (cut ? segments.slice(0, segments.map((s) => s.type).lastIndexOf('tool_call') + 1) : segments);
 
 /** A provider's `continueRequest` answered `null`: the reply it was asked to carry on stays as it is. */
 class NoContinuation extends Error {}
@@ -273,7 +277,7 @@ export class ChatSession {
             retry: ours && (message.role === 'user' || isModelReply(message)),
             // A summary is written as a person's message, and is nobody's words.
             edit: ours && message.role === 'user' && !message.compaction,
-            continue: this._continuable(messageId) !== null,
+            continue: this._continuable(messageId) !== null || this._failedMidWork(messageId) !== null,
         };
     }
 
@@ -702,7 +706,8 @@ export class ChatSession {
         if (this._continuing.has(messageId) || this._ports.runsElsewhere(messageId)) return null;
         this._continuing.add(messageId);
         try {
-            return await this._continue(messageId, own);
+            const on = this._failedMidWork(messageId);
+            return on ? await this._goOn(on, own) : await this._continue(messageId, own);
         } finally {
             this._continuing.delete(messageId);
         }
@@ -763,7 +768,7 @@ export class ChatSession {
         const reply = allMessages[index];
         if (!reply || index !== allMessages.length - 1 || !isModelReply(reply) || isInFlight(reply)) return null;
         if (reply.finishReason !== 'length' && reply.interrupted !== 'page') return null;
-        if (this._modelRunsElsewhere) return null;
+        if (this.modelRunsElsewhere) return null;
         const providerId = reply.model?.providerId || this._config.getModelConfig().defaultProvider;
         const provider = this._providerFor(providerId);
         const partial = continuationOf(reply.segments);
@@ -839,11 +844,18 @@ export class ChatSession {
      * answered, or a call a person allowed and nobody saw end. `null` where there is none, where
      * the person went on since, or where nobody can be asked yet: the disk keeps the question.
      */
+    /** The last reply, when it failed after its tools had worked and can go on from there: with no call to open again. */
+    private _failedMidWork(messageId: string) {
+        const messages = this._store.getMessages(), last = messages.at(-1);
+        if (last?.id !== messageId || !isModelReply(last) || last.status !== 'error' || !goesOnAfterFailure(last.segments)) return null;
+        if (this.modelRunsElsewhere || !this._ports.autoReplies(this._ports.conversationId())) return null;
+        return { messages, last, calls: [] };
+    }
     private _leftOpen() {
         const messages = this._store.getMessages();
         const last = [...messages].reverse().find(isModelReply);
         const open = last && this._store.leftOpen?.get(last.id);
-        if (!last || !open || messages.at(-1)?.role === 'user' || this._modelRunsElsewhere) return null;
+        if (!last || !open || messages.at(-1)?.role === 'user' || this.modelRunsElsewhere) return null;
         if (!this._ports.autoReplies(this._ports.conversationId())) return null;
         if (this.runsInto(last.id) || this._ports.runsElsewhere(last.id)) return null;
         // The app's own resolver decides of a call nobody answered. Not of one that may have run: it is told
@@ -859,16 +871,25 @@ export class ChatSession {
     }
 
     /** The run goes on from those calls (`StreamRunOptions.answers`): the model is asked nothing before they are answered. */
-    private async _goOn({ messages, last, calls }: NonNullable<ReturnType<ChatSession['_leftOpen']>>, own: AbortController): Promise<ActEnd> {
+    private async _goOn({ messages, last, calls }: { messages: AparteMessage[]; last: AparteMessage; calls: readonly LeftOpenCall[] }, own: AbortController): Promise<ActEnd> {
         const config = this._config.getModelConfig();
         const recorded = last.model && this._config.getAIProvider(last.model.providerId) ? last.model : undefined;
         const provider = this._providerFor(recorded?.providerId ?? config.defaultProvider);
         if (!provider) return null;
         const conversationId = this._ports.conversationId();
         this._resuming.add(last.id);
+        const { keeper } = this._store;
+        let release: (() => void) | null = null;
         try {
             const authConfig = provider.id ? await this._resolveAuth(provider.id) : undefined;
-            const { keeper } = this._store;
+            // The next step is somebody's to do once: not where another page is doing it, or has.
+            if (calls.length === 0 && keeper) {
+                release = await keeper.goOn(last.id).catch(() => () => { /* a store that fails keeps nobody away */ });
+                if (!release) {
+                    await keeper.reload().catch(() => { /* what is here stays */ });
+                    return null;
+                }
+            }
             for (const { toolCallId, state } of calls) {
                 if (state !== 'may-have-run' || !keeper) continue;
                 // Another page may be running it this very moment: then it is that page's to end.
@@ -877,7 +898,7 @@ export class ChatSession {
                 free();
             }
             if (own.signal.aborted) return null;
-            this._store.leftOpen!.delete(last.id);
+            this._store.leftOpen?.delete(last.id);
             for (const c of calls) if (c.state !== 'queued') this._reopened.set(c.toolCallId, c);
             await this._turn(own, last.id, provider, this._prompt.resumed(messages, messages.indexOf(last)), recorded?.modelId ?? config.defaultModel ?? '', authConfig, {
                 again: new Set(calls.map((c) => c.toolCallId)),
@@ -888,6 +909,8 @@ export class ChatSession {
         } finally {
             this._resuming.delete(last.id);
             for (const c of calls) this._reopened.delete(c.toolCallId);
+            // Given back once what was done is where another page reads it.
+            if (release) void keeper!.save().catch(() => { /* the keeper says it */ }).then(release);
         }
         return { messageId: last.id };
     }
@@ -896,7 +919,7 @@ export class ChatSession {
      * The runner calls the model somewhere else — a server loop, an AG-UI agent — so the
      * page needs no provider of its own. The engine's loop, passed explicitly, still does.
      */
-    private get _modelRunsElsewhere(): boolean {
+    get modelRunsElsewhere(): boolean {
         const runner = this._options.streamRunner;
         return Boolean(runner) && runner !== runStreamAgent;
     }
@@ -909,7 +932,7 @@ export class ChatSession {
     private _providerFor(providerId: string | undefined): AparteAIProvider | undefined {
         const registered = providerId ? this._config.getAIProvider(providerId) : undefined;
         if (registered) return registered;
-        return this._modelRunsElsewhere ? remoteProvider(providerId ?? '') : undefined;
+        return this.modelRunsElsewhere ? remoteProvider(providerId ?? '') : undefined;
     }
 
     /**
@@ -1093,7 +1116,9 @@ export class ChatSession {
             const { again } = opts;
             this._store.update(messageId, {
                 status: 'pending', interrupted: undefined,
-                segments: (this._store.getMessage(messageId)?.segments ?? []).map((segment) => {
+                // The error it had stopped on goes with the note under it. With no call to open, the step
+                // that failed is asked again whole: what it had begun to say goes too, or it would be said twice.
+                segments: stepsDone(this._store.getMessage(messageId)?.segments ?? [], again.size === 0).filter((s) => s.type !== 'error').map((segment) => {
                     const call = segment as AparteToolCallSegment;
                     if (segment.type !== 'tool_call' || !again.has(call.toolCall?.id)) return segment;
                     const { abortCause: _closed, ...row } = call;
@@ -1179,7 +1204,7 @@ export class ChatSession {
             //
             // Capped like the loop's own turns: a server that pauses on every run would
             // otherwise ask forever, and a policy that answers alone would not even pause.
-            const maxResumes = this._options.maxTurns ?? 10; // the engine's default
+            const maxResumes = this._options.maxTurns ?? 25; // the engine's default
             let resumes = 0;
             // Calls a person approved at the last pause. An agent can pause on the same call
             // twice — approve it, then run it in the browser (TanStack AI does exactly that) —
@@ -1423,7 +1448,7 @@ export class ChatSession {
             // and a run-level event carrying an `agentId` (a runner of the app's own) neither
             // ends nor pauses the turn, nor seeds the reply a second time.
             if ((event as { agentId?: unknown }).agentId != null) return;
-            if (event.type === 'tool-failed') toolCrash = event.error;
+            if (event.type === 'tool-failed' && !event.read) toolCrash = event.error;
             // After the writer: the end of the call is on the reply, so that is what is saved.
             if (event.type === 'tool-resolved' || event.type === 'tool-failed' || event.type === 'tool-aborted' || event.type === 'tool-rejected') this._settleClaim(event.toolCallId);
             if (event.type === 'run-done') finishReason = event.finishReason;
@@ -1437,12 +1462,13 @@ export class ChatSession {
             }
         };
 
-        const transportCall = async (request: AparteChatRequest): Promise<AsyncIterable<AparteStreamEvent> | string> => {
-            const response = await this._config.getTransport().chat(provider, request, authConfig, { providerId: provider.id, signal });
+        // `stop`: a sub-agent's own, which its call can end while the reply goes on.
+        const transportCall = (request: AparteChatRequest, stop: AbortSignal = signal): Promise<AsyncIterable<AparteStreamEvent> | string> => tryAgain(async () => {
+            const response = await this._config.getTransport().chat(provider, request, authConfig, { providerId: provider.id, signal: stop });
             return typeof response === 'string'
                 ? response
-                : readableToAsyncIterable(response as ReadableStream<AparteStreamEvent>, signal);
-        };
+                : readableToAsyncIterable(response as ReadableStream<AparteStreamEvent>, stop);
+        }, stop, this._options.maxRetries);
         // Wrapped, so the INJECTED runner hands a handler the same context core's
         // inline loop did. Without this, `streamRunner: runStreamAgent` would be the
         // one configuration where `ask_user` still silently cancelled — a new
@@ -1546,6 +1572,7 @@ export class ChatSession {
             // inline path, so setting it was silently ignored here. Exactly the
             // asymmetry the option was added to remove.
             toolTimeoutMs: this._options.toolTimeoutMs,
+            onToolError: (error: unknown, call: AparteToolCall) => this._sayToolError(error, call),
             ...(this._options.parallelTools !== undefined ? { parallelTools: this._options.parallelTools } : {}),
             // The id conventions the loop always had: prefixed artifact ids, but a
             // BARE uuid for the synthetic tool (the writer renders `tool-<id>`).
@@ -1564,6 +1591,18 @@ export class ChatSession {
             ...(finishReason ? { finishReason } : {}),
             ...(suspended ? { suspended } : {}),
         };
+    }
+
+    /** What the model reads of a handler that threw; the developer reads why. `undefined`: the app ends the reply on it. */
+    private _sayToolError(error: unknown, call: AparteToolCall): string | undefined {
+        this._ports.warn(`[aparte] The tool "${call.name}" failed:`, error);
+        const { onToolError } = this._options;
+        try {
+            if (onToolError) return onToolError(error, call);
+        } catch (thrown: unknown) {
+            this._ports.warn('[aparte] onToolError threw:', thrown);
+        }
+        return `The tool failed: ${error instanceof Error ? error.message || error.name : String(error)}`;
     }
 
     /**
@@ -1745,14 +1784,17 @@ export class ChatSession {
         // A refusal ends the pause's later calls, as it ends the turn's in the page's own
         // loop: nobody is asked about them and none of them runs — but each is ANSWERED, as
         // not run. Left without an answer, a server pauses on it again and an AG-UI agent
-        // hands its model a call nothing answers, which providers reject.
-        const refuseTheRest = (after: number): void => {
+        // hands its model a call nothing answers, which providers reject. A failure ends them
+        // too, those of the same agent: what they do may count on it.
+        const endTheRest = (after: number, by: 'earlier-refusal' | 'earlier-failure'): void => {
             for (const rest of pending.slice(after + 1)) {
-                outcomes[rest.toolCallId] = { kind: 'decision', approved: false, reason: NOT_RUN_AFTER_A_REFUSAL, by: 'earlier-refusal' };
+                if (by === 'earlier-failure' && rest.agentId !== pending[after]!.agentId) continue;
+                outcomes[rest.toolCallId] = { kind: 'decision', approved: false, reason: toolRefusal({ by }).reason, by };
             }
         };
         for (const [index, p] of pending.entries()) {
             if (signal.aborted) break;
+            if (outcomes[p.toolCallId]) continue;
             const call = { id: p.toolCallId, name: p.name, input: (p.input ?? {}) as Record<string, unknown> };
             // A sub-agent's call is asked about as its: by name, when its `agent-start` gave one.
             const agentName = p.agentId === undefined ? undefined : this._agentNames.get(messageId)?.get(p.agentId);
@@ -1769,7 +1811,7 @@ export class ChatSession {
                 if (!decision || signal.aborted) return undefined;
                 outcomes[p.toolCallId] = { kind: 'decision', ...decision };
                 if (decision.approved) approvedNow.add(approvalKey(call));
-                else { refuseTheRest(index); break; }
+                else { endTheRest(index, 'earlier-refusal'); break; }
             } else if (p.reason === 'external') {
                 // The page's gate first, the one its own loop applies: a browser tool asked
                 // for by a server or an AG-UI agent used to run without its `needsApproval`
@@ -1787,7 +1829,7 @@ export class ChatSession {
                 if (gate === undefined || signal.aborted) return undefined;
                 if (gate && !gate.approved) {
                     outcomes[p.toolCallId] = { kind: 'decision', ...gate };
-                    refuseTheRest(index);
+                    endTheRest(index, 'earlier-refusal');
                     break;
                 }
                 // An approval may carry a payload, merged into the input as the page's own
@@ -1797,31 +1839,57 @@ export class ChatSession {
                     ? { ...call, input: { ...call.input, ...(payload as Record<string, unknown>) } }
                     : call;
                 const handler = this._config.getToolHandler(p.name);
+                const tool = this._config.getTools().find((t) => t.name === p.name);
+                /** How its row ends when nothing more will: its handler had begun, so it may have acted. */
+                const endRow = (end: Partial<AparteToolCallSegment>): void => {
+                    if (p.agentId !== undefined) return;
+                    this._store.updateSegment(messageId, rowIdOf(this._store.getMessage(messageId)?.segments, p.toolCallId), { ...end, deferred: undefined } as Partial<AparteSegment>);
+                };
+                if (!handler) {
+                    this._ports.warn(`[aparte] A server asked for "${p.name}", and no browser handler is registered for it.`);
+                    outcomes[p.toolCallId] = { kind: 'result', content: noToolText(p.name), isError: true };
+                    endTheRest(index, 'earlier-failure');
+                    continue;
+                }
                 try {
-                    if (!handler) throw new Error(`No browser handler is registered for "${p.name}".`);
                     // No `run`: the run that asked is the server's, and it is over. A handler
                     // that opens a sub-agent here gets `runSubAgent`'s clear error. The
                     // conversation, though, is this turn's, as for a tool the page's loop runs.
                     // One call of the tool, bounded as the page's own loop bounds one: past its
                     // time it is abandoned, and the turn ends (it does not resume on a failure
                     // that would invite the model to try again).
-                    const bound = this._config.getTools().find((t) => t.name === p.name)?.timeoutMs
+                    const bound = tool?.timeoutMs
                         ?? this._options.toolTimeoutMs ?? DEFAULT_TOOL_TIMEOUT_MS;
                     const ranWithin = await withinToolBound((callSignal) => (asksThrough(callSignal, this.waits), handler)(ran, callSignal, this._held({
                         config: this._config,
                         ...(turn.conversationId ? { conversationId: turn.conversationId } : {}),
                     })), signal, bound);
-                    if (ranWithin === 'timeout') return undefined;
+                    if (ranWithin === 'timeout') {
+                        endRow({ status: 'aborted', abortCause: 'timeout', mayHaveRun: true });
+                        return undefined;
+                    }
                     const result = ranWithin.value;
                     outcomes[p.toolCallId] = {
                         kind: 'result',
                         content: result.content,
                         ...(result.structuredContent !== undefined ? { structuredContent: result.structuredContent } : {}),
+                        ...(result.isError ? { isError: true } : {}),
                     };
+                    if (result.isError && !tool?.parallel) endTheRest(index, 'earlier-failure');
                 } catch (error: unknown) {
-                    if (signal.aborted) break;
-                    outcomes[p.toolCallId] = { kind: 'failed', error: error instanceof Error ? error.message : String(error) };
+                    if (!signal.aborted) {
+                        const said = this._sayToolError(error, call);
+                        const text = error instanceof Error ? error.message || error.name : String(error);
+                        // The app ends the reply on it, as in the page's own loop.
+                        if (said === undefined) {
+                            endRow({ status: 'failed', result: text });
+                            throw isAparteError(error) ? error : new AparteError(text, AparteErrorCode.UNKNOWN_ERROR, undefined, error);
+                        }
+                        outcomes[p.toolCallId] = { kind: 'result', content: said, isError: true };
+                        if (!tool?.parallel) endTheRest(index, 'earlier-failure');
+                    }
                 }
+                if (signal.aborted) endRow({ status: 'aborted', abortCause: 'stopped', mayHaveRun: true });
             }
         }
         return signal.aborted ? undefined : outcomes;
@@ -1938,6 +2006,9 @@ export class ChatSession {
      * would spin, and a queued call would keep its ticket, which a reload would then
      * resume against a server that had moved on. By the reply's id, not the chat's head — a retry during
      * the wait moves the head. A run in the page ends every call itself: nothing to do.
+     *
+     * One that was running, or that a person had allowed, may have acted: it says so, or the
+     * model is told "stopped before it ran" and does it again.
      */
     private _closeOpenCalls(messageId: string): void {
         const message = this._store.getMessage(messageId);
@@ -1951,8 +2022,9 @@ export class ChatSession {
             ...(rows ? {
                 segments: segments!.map((segment) => {
                     if (!unfinished(segment)) return segment;
-                    const { deferred: _spent, ...rest } = segment;
-                    return { ...rest, status: 'aborted' as const };
+                    const { deferred, ...rest } = segment;
+                    const ran = segment.approved || (segment.status === 'pending' && !segment.queued && !deferred);
+                    return { ...rest, status: 'aborted' as const, ...(ran ? { mayHaveRun: true as const } : {}) };
                 }),
             } : {}),
             // A sub-agent's paused calls end with the rows: nothing will answer them now.

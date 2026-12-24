@@ -133,7 +133,7 @@ describe.each([
             const running = scenarios[scenario].running;
             if (running) {
                 // The call still at work is told it was stopped, once.
-                expect(of(rejecting.events, 'tool-aborted')).toEqual([{ type: 'tool-aborted', toolCallId: running, cause: 'stopped' }]);
+                expect(of(rejecting.events, 'tool-aborted')).toEqual([{ type: 'tool-aborted', toolCallId: running, cause: 'stopped', mayHaveRun: true }]);
             } else {
                 expect(of(rejecting.events, 'tool-aborted')).toEqual([]);
             }

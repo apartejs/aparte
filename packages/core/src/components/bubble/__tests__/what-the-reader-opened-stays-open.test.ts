@@ -44,7 +44,10 @@ const press = (details: HTMLDetailsElement) => {
     if (details.open === before) details.open = !before;
 };
 
-beforeEach(() => registerDefaultRenderers());
+beforeEach(() => {
+    registerDefaultRenderers();
+    aparteGlobalConfig.registerToolDisplay('*', { details: true });
+});
 afterEach(() => {
     document.body.innerHTML = '';
     aparteGlobalConfig.reset();

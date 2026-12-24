@@ -4,7 +4,7 @@
  * One of the eleven files the old 844-line `segment-renderers.test.ts` became.
  */
 import { readAparteStylesheet } from '../../../__tests__/read-stylesheet.js';
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import {
     getSegmentRenderer,
     registerDefaultRenderers
@@ -241,6 +241,9 @@ describe('default renderer: tool_call', () => {
             }
         });
 
+        beforeEach(() => aparteGlobalConfig.registerToolDisplay('*', { details: true }));
+        afterEach(() => aparteGlobalConfig.unregisterToolDisplay('*'));
+
         it('shows the arguments and the result', () => {
             const node = el(resolved());
             expect(node.querySelector('[data-part="input"]')?.textContent).toContain('"path": "a.ts"');
@@ -386,6 +389,9 @@ describe('the arguments the panel shows are the ones the row shows', () => {
         id: 's-args', type: 'tool_call' as const, status: 'awaiting-approval' as const,
         toolCall: { id: 'c1', name: 'delete_file', input: { path: 'a.ts', force: true } },
     };
+
+    beforeEach(() => aparteGlobalConfig.registerToolDisplay('*', { details: true }));
+    afterEach(() => aparteGlobalConfig.unregisterToolDisplay('*'));
 
     it('is the same text on both surfaces', () => {
         const node = document.createElement('div');

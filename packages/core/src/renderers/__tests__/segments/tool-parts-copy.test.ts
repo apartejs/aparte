@@ -6,7 +6,8 @@
  * the same `<pre>` — had none. Each part carries the shared copy button, wired when the
  * row is set up and when a part appears on an update.
  */
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { aparteGlobalConfig } from '../../../config/index.js';
 import { getSegmentRenderer, registerDefaultRenderers } from '../../segment-renderers.js';
 import type { AparteToolCallSegment } from '../../../types/index.js';
 
@@ -37,6 +38,8 @@ function clipboard(): ReturnType<typeof vi.fn> {
     return writeText;
 }
 
+// The raw input and output are what these tests read: an app asks for them (`details: true`).
+beforeEach(() => aparteGlobalConfig.setToolLineProvider(() => ({ details: true })));
 afterEach(() => {
     restore?.();
     restore = undefined;
