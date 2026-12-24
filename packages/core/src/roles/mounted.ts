@@ -270,15 +270,12 @@ class Mounted implements Drawing {
     }
     /**
      * A choice was made in it: it leaves at once, so what is typed next goes where the choice led.
-     * The stylesheet cuts what a kit animates with CSS, whenever it starts; this, what a script has
-     * started by the time it is drawn. Never the first kind: WebKit tells nobody the end of a CSS
-     * animation finished by hand, and a library that waits for it keeps the focus meanwhile.
+     * The stylesheet cuts what a kit animates with CSS, whenever it starts; this, what it has
+     * started by the time it is drawn, a script's animations included.
      */
     private cut(): void {
         if (!this.layer?.hasAttribute('data-aparte-picked')) return;
-        for (const a of this.layer.getAnimations({ subtree: true })) {
-            if (!('animationName' in a || 'transitionProperty' in a) && a.effect?.getComputedTiming().endTime !== Infinity) a.finish();
-        }
+        for (const a of this.layer.getAnimations({ subtree: true })) if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish();
     }
     private takeDown(): void {
         const { view } = this;
