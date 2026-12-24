@@ -52,6 +52,13 @@ afterEach(() => {
     document.body.innerHTML = '';
 });
 
+describe('a call named by the model alone', () => {
+    it('writes out what its identifier hides', () => {
+        const named = call({ toolCall: { id: 'c1', name: 'read\u200b_file', input: {} } });
+        expect(toolNameOf(named, aparteGlobalConfig)).toEqual({ text: 'read\\u200B_file', isLabel: false });
+    });
+});
+
 describe('the provider fills the line', () => {
     it('gives the name, the target, what the call is doing and a note', () => {
         aparteGlobalConfig.setToolLineProvider(explorer);

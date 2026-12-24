@@ -80,6 +80,21 @@ Two attributes the buttons under a message carried for a moment are gone, `data-
 
 "Copy" is no longer hidden on a message with nothing to copy: it is not there.
 
+### Find a menu and its entries by their role
+
+The chat's buttons, menus and fields can be drawn by [a kit of yours](/guides/your-own-kit/), so what a browser
+test read on them is gone, or sits elsewhere. A role and a name find them whatever draws them:
+
+| In 1.x | In 2.0 |
+| --- | --- |
+| `[data-more-id="c1"]` | `page.locator('[data-conv-id="c1"]').getByRole('button', { name: 'Conversation actions' })` |
+| `[data-menu-for="c1"]`, `.aparte-regenerate-menu` | `page.getByRole('menu')`. Opened by a right click or Shift+F10, it is no longer inside the row |
+| `[data-menu-action="move-to"][data-move-to="docs"]` | `page.getByRole('menuitem', { name: 'Documents' })` |
+| `input[data-rename-id="c1"]` | `page.getByRole('textbox', { name: 'Conversation title' })` |
+| `button[data-act="stop"]` | `aparte-composer-send[data-act="stop"] button` |
+
+[Testing your chat](/guides/testing/) lists the hooks that are a promise; they have not moved.
+
 ### Anchor to the place an action gives
 
 `onClick` of an action you registered receives a second argument. Use it to place something beside the
@@ -131,6 +146,20 @@ saved; its row in the list says so. To stop it as before:
 [A reply goes on in another conversation](/guides/conversation-persistence/#a-reply-goes-on-in-another-conversation)
 says the rest.
 
+### A reply the person stopped says so
+
+`message.interrupted` was only ever `'page'`: the page closed on the reply. It is `'user'` too now, after a
+press of Stop, on the screen and in what is saved. Name the one you mean:
+
+```diff lang="ts"
+- if (message.interrupted) note('Cut when the page closed');
++ if (message.interrupted === 'page') note('Cut when the page closed');
+```
+
+In TypeScript, a `Record` with a key for each value has one to add, and the compiler names it: `user` for
+`interrupted`, and `unread` for `AparteConversationStatus`, the conversation whose reply ended while another
+one was open.
+
 ### A chat taken off the page cuts its reply
 
 A chat unmounted in the middle of a reply stops it and saves what had arrived, marked as interrupted. So does a
@@ -171,7 +200,8 @@ The model reads the failure and goes on, and the calls it wrote after that one, 
 not run. Four things to check:
 
 - **An app that ended the reply by throwing** returns `undefined` from `onToolError`, an option of
-  `AparteClient` and `createAparteAgentHandler`: the reply ends on the error, as before.
+  `AparteClient` and `createAparteAgentHandler`: the reply ends on the error, as before. Code that calls
+  `runStreamAgent` itself passes it the same option, or its promise no longer rejects when a tool throws.
 - **A tool that returned its failure as `content`** can say `isError: true` with it, and its row says
   Failed.
 - **An error of the model's provider that passes** (a 429, a 5xx, the network) is asked again twice
