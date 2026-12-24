@@ -409,6 +409,10 @@
       "provideAparte",
       "sessionSnapshot"
     ],
+    "@aparte/angular/kit": [
+      "ROLE_SLOT",
+      "defineKit"
+    ],
     "@aparte/core": [
       "APARTE_CONFIG_CHANGE",
       "APARTE_CONVERSATION_DRAG_TYPE",
@@ -890,6 +894,11 @@
       "useConversationManager",
       "useSessionSnapshot"
     ],
+    "@aparte/react/kit": [
+      "defineKit",
+      "useRoleSlot",
+      "useText"
+    ],
     "@aparte/runner-ag-ui": [
       "createAgUiRunner"
     ],
@@ -919,6 +928,10 @@
       "sessionMessage",
       "sessionSnapshot"
     ],
+    "@aparte/svelte/kit": [
+      "defineKit",
+      "useRoleSlot"
+    ],
     "@aparte/vue": [
       "AparteChat",
       "AparteSegmentUI",
@@ -931,6 +944,10 @@
       "useChatSession",
       "useConversationManager",
       "useSessionSnapshot"
+    ],
+    "@aparte/vue/kit": [
+      "defineKit",
+      "useRoleSlot"
     ]
   },
   "locale": [
@@ -1094,6 +1111,7 @@
     "toolFailed",
     "toolInput",
     "toolNoApprover",
+    "toolNotRunAfterFailure",
     "toolNotRunAfterRefusal",
     "toolOutput",
     "toolPageClosed",
@@ -1127,6 +1145,7 @@
     "turnUsed",
     "turnWorked",
     "turnWorking",
+    "turnsRepeating",
     "typing",
     "unarchiveConversation",
     "unpinConversation",

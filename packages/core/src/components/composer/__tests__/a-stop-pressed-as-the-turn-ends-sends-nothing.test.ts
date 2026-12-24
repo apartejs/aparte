@@ -26,6 +26,8 @@ async function mount(): Promise<{ composer: AparteComposer; button: HTMLButtonEl
     return { composer, button: composer.querySelector<HTMLButtonElement>('.aparte-cs-button')!, sent };
 }
 
+/** What the button does now, said on its element whoever draws it. */
+const act = (): string | null => document.querySelector('aparte-composer-send')!.getAttribute('data-act');
 const start = (): void => { window.dispatchEvent(new CustomEvent('aparte-message-start', { detail: { messageId: 'r1' } })); };
 const done = (): void => { window.dispatchEvent(new CustomEvent('aparte-message-done', { detail: { messageId: 'r1' } })); };
 const pointer = (el: Element, type: string) => el.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true }));
@@ -39,11 +41,11 @@ describe('the button pressed as Stop', () => {
         const { composer, button, sent } = await mount();
         start();
         composer.setValue('next question');
-        expect(button.getAttribute('data-act')).toBe('stop');
+        expect(act()).toBe('stop');
         pointer(button, 'pointerdown');
         // The reply ends between the press and the release: the button reads Send again.
         done();
-        expect(button.getAttribute('data-act')).toBe('send');
+        expect(act()).toBe('send');
         pointer(button, 'pointerup');
         pointerClick(button);
         expect(sent).toEqual([]);
@@ -79,7 +81,7 @@ describe('the button pressed as Stop', () => {
         pointer(button, 'pointerdown');
         pointer(button, 'pointercancel');
         done();
-        expect(button.getAttribute('data-act')).toBe('send');
+        expect(act()).toBe('send');
         keyboardClick(button);
         expect(sent).toEqual(['next question']);
     });

@@ -9,7 +9,7 @@
   },
   "compilerOptions": {
     "outDir": "./dist",
-    "rootDir": "./src",
+    "rootDir": ".",
     "declaration": true,
     "declarationDir": "./dist",
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
@@ -26,6 +26,6 @@
     "emitDeclarationOnly": false,
     "importHelpers": false
   },
-  "include": ["src/**/*"],
+  "include": ["src/**/*", "kit/src/**/*"],
   "exclude": ["node_modules", "dist", "**/__tests__/**", "**/*.spec.ts", "**/*.test.ts"]
 }

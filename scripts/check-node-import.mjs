@@ -75,21 +75,25 @@ function packageDirs(dir) {
     return out;
 }
 
-check('a worker or an edge route resolves the DOM-free entry of every package that ships one', async () => {
+check('a worker, an edge route or a phone resolves the DOM-free entry wherever a package ships one', async () => {
     let seen = 0;
     for (const dir of packageDirs(resolve(ROOT, 'packages'))) {
         const pkg = JSON.parse(readFileSync(resolve(dir, 'package.json'), 'utf8'));
-        const dot = pkg.exports?.['.'];
-        if (!dot || typeof dot !== 'object' || !dot.node) continue;
-        seen++;
-        const domFree = resolveExport(dot.node, ['default']);
-        for (const [where, conditions] of Object.entries(DOM_FREE_RUNTIMES)) {
-            assert.equal(resolveExport(dot, conditions), domFree, `${pkg.name} in ${where} must resolve ${domFree}`);
+        for (const [entry, map] of Object.entries(pkg.exports ?? {})) {
+            if (typeof map !== 'object' || !map.node) continue;
+            seen++;
+            const name = entry.replace(/^\./, pkg.name);
+            const domFree = resolveExport(map.node, ['default']);
+            for (const [where, conditions] of Object.entries(DOM_FREE_RUNTIMES)) {
+                assert.equal(resolveExport(map, conditions), domFree, `${name} in ${where} must resolve ${domFree}`);
+            }
+            // Metro names no other condition than these two, and core is what a phone imports.
+            if (pkg.name === '@aparte/core') assert.equal(resolveExport(map, ['react-native', 'import', 'default']), domFree, `${name} on a phone must resolve ${domFree}`);
+            assert.notEqual(resolveExport(map, ['browser', 'import', 'default']), domFree, `${name} in a browser keeps its elements`);
         }
-        assert.notEqual(resolveExport(dot, ['browser', 'import', 'default']), domFree, `${pkg.name} in a browser keeps its elements`);
     }
-    // Core and four plugins ship one; a walk that finds none has stopped looking.
-    assert.ok(seen >= 5, `found ${seen} packages with a DOM-free entry, expected at least 5`);
+    // Core ships three and four plugins one; a walk that finds none has stopped looking.
+    assert.ok(seen >= 7, `found ${seen} DOM-free entries, expected at least 7`);
 });
 
 check('@aparte/core resolves its DOM-free node entry', async () => {
@@ -152,6 +156,8 @@ check('every built package is newer than its source', async () => {
  * supported specifier to escape to: every wrapper in this repo had to alias
  * `@aparte/core` at `../../core/src/index.ts`, reaching into another package's source.
  *
+ * It is `all.js`, the root with every element defined.
+ *
  * The assertion is the throw, and that is deliberate: in a DOM-LESS Node this entry MUST
  * fail with `HTMLElement is not defined`, because that is the proof it points at the
  * entry with the elements in it. Assert only that it resolves and it could be silently
@@ -203,13 +209,75 @@ check('@aparte/core/headless is the DOM-free entry, whatever the conditions', as
  * moves out of the root's reach goes missing at the consumer's, with no error — the tag just
  * stays an unknown element. This bundles the built package the way an app does and counts.
  */
-check('only the root of core acts on import, and it defines every element', async () => {
+check('only the root of core and `/all` act on import, and the root defines every element', async () => {
     const { sideEffects } = JSON.parse(readFileSync(resolve(ROOT, 'packages/core/package.json'), 'utf8'));
-    assert.deepEqual(sideEffects.filter((path) => path.endsWith('.js')), ['./dist/index.js']);
-    const bundled = await bundlePublished("import '@aparte/core/browser';", { platform: 'browser' });
+    assert.deepEqual(sideEffects.filter((path) => path.endsWith('.js')), ['./dist/index.js', './dist/all.js']);
+    const bundled = await bundlePublished("import '@aparte/core';", { platform: 'browser' });
     const tags = new Set([...bundled.outputFiles[0].text.matchAll(/customElements\.define\(\s*["'](aparte-[\w-]+)["']/g)].map((m) => m[1]));
     assert.equal(tags.size, 25, `an app's bundle defines ${tags.size} elements: ${[...tags].sort().join(', ')}`);
 });
+
+/** The names an app that writes `export * from entry` gets, in a browser or on a server. */
+async function namesOf(entry, platform) {
+    const { metafile } = await bundlePublished(`export * from '${entry}';`, { platform, external: ['@aparte/engine'] });
+    return Object.values(metafile.outputs)[0].exports;
+}
+
+check('@aparte/core/all is the root, name for name, and every element defined', async () => {
+    assert.deepEqual((await namesOf('@aparte/core/all', 'browser')).sort(), (await namesOf('@aparte/core', 'browser')).sort());
+    const { outputFiles } = await bundlePublished("import '@aparte/core/all';", { platform: 'browser' });
+    for (const tag of ['aparte-chat', 'aparte-conversation-list', 'aparte-launcher']) {
+        assert.match(outputFiles[0].text, new RegExp(`customElements\\.define\\(\\s*["']${tag}["']`), `an app's bundle does not define <${tag}>`);
+    }
+    // Without a page it is the entry the root is there.
+    assert.equal(await import('@aparte/core/all'), await import('@aparte/core'));
+});
+
+check('@aparte/core/elements: a server and a page get the same functions, and on a server they do nothing', async () => {
+    const onAServer = await import('@aparte/core/elements');
+    const defines = (names) => names.filter((name) => name.startsWith('define')).sort();
+    const inAPage = await namesOf('@aparte/core/elements', 'browser');
+    assert.equal(defines(inAPage).length, 23, 'the 21 elements, and the two that define several');
+    assert.deepEqual(defines(Object.keys(onAServer)), defines(inAPage));
+    for (const name of Object.keys(onAServer)) assert.equal(onAServer[name](), undefined, `${name} does something without a page`);
+});
+
+check('an app that takes one element from @aparte/core/elements bundles that one', async () => {
+    const { outputFiles } = await bundlePublished("import { defineLauncher } from '@aparte/core/elements'; defineLauncher();", { platform: 'browser' });
+    const tags = [...outputFiles[0].text.matchAll(/customElements\.define\(\s*["'](aparte-[\w-]+)["']/g)].map((m) => m[1]);
+    assert.deepEqual(tags, ['aparte-launcher']);
+});
+
+/**
+ * Core still builds into ONE file.
+ *
+ * Rollup refuses to write a single file (`iife`, `umd`, an `output.file`) as soon as anything it
+ * reads calls `import()`, and that is what Vite writes a worker with until its version 8: one such
+ * call in core, wherever it is, stops the build of an app that has a worker or ships a widget as a
+ * script. A bundle that splits says nothing of it, which is how it nearly shipped.
+ */
+const VITE = createRequire(resolve(ROOT, 'packages/core/package.json')).resolve('vite');
+const { rollup } = await import(pathToFileURL(createRequire(VITE).resolve('rollup')).href);
+/** The published file an entry of core or of engine names, and nothing for a stylesheet. */
+const publishedFile = {
+    name: 'published-file',
+    resolveId(id, from) {
+        if (id === 'app') return '\0app';
+        if (id.endsWith('.css')) return '\0nothing';
+        const entry = id.match(/^@aparte\/(core|engine)(?:\/(\w+))?$/);
+        if (entry) return resolve(ROOT, 'packages', entry[1], 'dist', `${entry[2] ?? 'index'}.js`);
+        return id.startsWith('.') ? resolve(from, '..', id) : null;
+    },
+};
+for (const entry of ['@aparte/core', '@aparte/core/all', '@aparte/core/elements', '@aparte/core/logic', '@aparte/core/kit', '@aparte/core/icons']) {
+    check(`${entry} builds into one file: a worker, a widget in a script`, async () => {
+        const app = { name: 'app', load: (id) => (id === '\0app' ? `import * as all from '${entry}'; console.log(all);` : id === '\0nothing' ? '' : null) };
+        const bundle = await rollup({ input: 'app', plugins: [publishedFile, app], logLevel: 'silent' });
+        const { output } = await bundle.generate({ format: 'iife' });
+        assert.equal(output.length, 1);
+        assert.ok(output[0].code.length > 1000, 'the bundle holds nothing: the reader went blind');
+    });
+}
 
 /**
  * React Native, run.
@@ -401,6 +469,27 @@ check('@aparte/engine imports and exposes the headless loop', async () => {
     assert.equal(typeof engine.runStreamAgent, 'function');
 });
 
+/**
+ * One endpoint, not nine: the presets are data, and an app that talks to OpenAI has no use for the
+ * icon and the address of the eight others. Measured on the built package with esbuild, which keeps
+ * every property of an object it is handed: that is what the entry of its own is for.
+ */
+check('one preset brings no other', async () => {
+    const app = (lines) => bundlePublished(`${lines}\nconsole.log(createOpenAICompatProvider(preset));`, { minify: true, platform: 'browser' })
+        .then(({ outputFiles }) => outputFiles[0].text);
+    const one = await app("import { createOpenAICompatProvider } from '@aparte/provider-openai-compat'; import { OPENAI as preset } from '@aparte/provider-openai-compat/presets';");
+    assert.ok(one.includes('api.openai.com'), 'the preset that was asked for is there');
+    for (const other of ['perplexity.ai', 'bigmodel.cn', 'openrouter.ai', 'mistral.ai', 'lmstudio', 'llama.cpp']) {
+        assert.ok(!one.includes(`${other}/`) && !one.includes(`name:"${other}"`), `${other} came with it`);
+    }
+});
+
+check('the presets of the entry are the ones of the package, name for name', async () => {
+    const [{ presets }, entry] = await Promise.all([import('@aparte/provider-openai-compat'), import('@aparte/provider-openai-compat/presets')]);
+    assert.deepEqual(Object.keys(entry).sort(), Object.keys(presets).sort());
+    for (const [name, preset] of Object.entries(entry)) assert.equal(presets[name], preset, name);
+});
+
 check('@aparte/provider-openai-compat is usable from Node', async () => {
     // The whole point of the friction that started this: reusing the library's
     // provider from an Electron main process instead of re-writing an adapter.
@@ -493,6 +582,7 @@ const SATELLITES = [
     ['@aparte/plugin-model-selector', 'packages/plugins/model-selector'],
     ['@aparte/plugin-marked', 'packages/plugins/marked'],
     ['@aparte/plugin-marked/streaming', 'packages/plugins/marked'],
+    ['@aparte/provider-openai-compat/presets', 'packages/providers/ai/openai-compat'],
     ['@aparte/plugin-shiki', 'packages/plugins/shiki'],
     ['@aparte/plugin-katex', 'packages/plugins/katex'],
     ['@aparte/plugin-katex/core', 'packages/plugins/katex'],

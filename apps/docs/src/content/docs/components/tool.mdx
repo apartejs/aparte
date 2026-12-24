@@ -64,11 +64,11 @@ identifier into words on its own: the label is yours to write.
 
 <Variant id="tool-details" />
 
-Behind the line, a row shows Input and Output: the arguments and the result, raw. That is a
-developer's view. A display's `details` changes it. `false` keeps the line alone, with no
-disclosure, so the row never puts the person one click from JSON (a call that needs approval
-still shows its arguments in the approval panel; `formatInput` writes them in words). A function returns what stands in for
-Input and Output under the same line: here, the pages a search found. Return an element, and
+A row is a line alone, with nothing to open, so a person is never one click from JSON (a call that
+needs approval still shows its arguments in the approval panel; `formatInput` writes them in words).
+A display's `details` puts something behind the line. `true` is a developer's view: Input and Output,
+the arguments and the result, raw. A function returns what you want there: here, the pages a search
+found. Return an element, and
 nothing the tool returned goes through `innerHTML`; a string goes through the HTML sanitizer. Return `''` and the row shows no disclosure
 until there is something to show. The details are in
 [Showing tool calls](/guides/tool-display/#whats-behind-the-line).
@@ -110,7 +110,9 @@ the history the model reads, and an approval they need is still asked.
 A row is closed unless something opens it. It opens in this order: the segment's `collapsed`
 (where a `setSegmentDefaults('tool_call', { collapsed: false })` default lands, written onto each
 segment as it enters a chat), then the display's `open: true`, then closed. A bubble drawn by
-hand, as in this demo, never applies a segment default, so it uses `registerToolDisplay('*', { open: true })`.
+hand, as in this demo, never applies a segment default, so it uses
+`registerToolDisplay('*', { open: true, details: true })`: a row opens onto its `details`, and one with none
+has nothing to open.
 
 ### Your own rendering
 
@@ -152,10 +154,9 @@ opening the rows.
 
 ## Accessibility
 
-- When there is something behind the line (an input or a result, or the detail your `details`
-  function draws), the row is a native `<details>`: its summary opens with Enter or Space and
-  announces whether it is expanded. With nothing behind it (`details: false` included), it is a
-  plain row and takes no tab stop.
+- When a display's `details` puts something behind the line, the row is a native `<details>`: its
+  summary opens with Enter or Space and announces whether it is expanded. With nothing behind it, it
+  is a plain row and takes no tab stop.
 - The status is written in words (locale keys such as `toolRunning`, `toolCompleted`,
   `toolFailed`), not only shown as a colour or an icon. A quiet row keeps "Running" and "Done"
   for a screen reader only; its label's tense says them on screen.

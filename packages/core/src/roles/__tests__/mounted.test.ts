@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { aparteGlobalConfig } from '../../config/aparte-config.js';
 import { mountedRoles } from '../../kit.js';
 import { letGo } from '../engine.js';
-import { mountActions, mountButton, mountDialog, mountMenu, mountSelect, type AparteKit, type RoleSlot } from '../index.js';
+import { mountActions, mountButton, mountDialog, mountField, mountMenu, mountSelect, type AparteKit, type RoleSlot } from '../index.js';
 import { page } from '../page.js';
 import { component, forget, kit, part, seen, turn, type Any } from './fake-kit.js';
 
@@ -125,6 +125,18 @@ describe('`slot.picked`', () => {
         expect(during).toEqual([['update true', false], ['update false', true], ['act', true]]);
         expect(seen['menu']!.slot.picked).toBe(false);
     });
+    it('what opens asks for two frames once drawn: WebKit may keep its entrance waiting for one', () => {
+        const frames: FrameRequestCallback[] = [];
+        const ask = vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((f) => frames.push(f));
+        aparteGlobalConfig.setKit(kit());
+        mountMenu(box(), { label: 'M', trigger: { label: 'T' }, entries: [{ id: 'a', label: 'A' }], onAct() {} }, { owner: chat });
+        expect(frames).toHaveLength(0);
+        seen['menu']!.props['onOpenChange'](true, 'trigger');
+        expect(frames).toHaveLength(1);
+        frames[0]!(0);
+        expect(frames).toHaveLength(2);
+        ask.mockRestore();
+    });
 });
 
 describe('a component that throws', () => {
@@ -157,6 +169,57 @@ describe('a component that throws', () => {
     });
 });
 
+describe('a component', () => {
+    it('that is a custom element with a shadow root takes the focus, and holds it', () => {
+        customElements.define('test-shadow-button', class extends HTMLElement {
+            constructor() { super(); this.attachShadow({ mode: 'open' }).innerHTML = '<button>Go</button>'; }
+        });
+        const button = ((into: HTMLElement, _props: Any, slot: RoleSlot) => {
+            const el = document.createElement('test-shadow-button');
+            el.setAttribute('data-aparte-part', 'root');
+            into.append(el);
+            slot.ready();
+            return { update() { slot.ready(); }, destroy: () => el.remove() };
+        }) as never;
+        aparteGlobalConfig.setKit(kit({ roles: { button } }));
+        const opener = mountButton(box(), { label: 'A', onAct() {} }, { owner: chat });
+        opener.focus();
+        expect(part()).toBe('root');
+        // A question asked from it, then answered: the focus comes back to it.
+        const question = mountDialog(box(), { title: 'D', closeLabel: 'x', open: true }, { owner: chat });
+        expect(part()).not.toBe('root');
+        question.destroy();
+        expect(part()).toBe('root');
+        aparteGlobalConfig.setKit(kit());
+        expect(part(), 'and stays on the part when another kit draws it').toBe('root');
+    });
+    it('that ends its own role as it is mounted is taken away', () => {
+        const gone = vi.fn();
+        const button = ((_box: HTMLElement, props: Any, slot: RoleSlot) => {
+            slot.ready();
+            props['onAct']();
+            return { update() {}, destroy: gone };
+        }) as never;
+        const into = box();
+        const owner = into.appendChild(document.createElement('i'));
+        aparteGlobalConfig.setKit(kit({ roles: { button } }));
+        mountButton(into, { label: 'A', onAct() { letGo(owner); } }, { owner });
+        expect(gone).toHaveBeenCalledTimes(1);
+    });
+    it('core takes away while the person types in it was not left', () => {
+        const left = vi.fn();
+        const field = ((into: HTMLElement, props: Any, slot: RoleSlot) => {
+            const el = into.appendChild(document.createElement('input'));
+            slot.ready();
+            return { update() {}, destroy() { props['onLeave'](); el.remove(); } }; // Chromium blurs what is removed
+        }) as never;
+        aparteGlobalConfig.setKit(kit({ roles: { field } }));
+        mountField(box(), { label: 'N', onValue() {}, onLeave: left }, { owner: chat });
+        aparteGlobalConfig.setKit(kit());
+        expect(left).not.toHaveBeenCalled();
+    });
+});
+
 describe('near the screen', () => {
     let watch: { el: Element; tell(near: boolean): void }[];
     beforeEach(() => {
@@ -185,5 +248,14 @@ describe('near the screen', () => {
         mountActions(box(thread), { label: 'R', items: [{ id: 'a', label: 'A' }], onAct() {} }, { owner: chat }).focus('a');
         expect(part()).toBe('a');
         expect(watch).toHaveLength(1);
+    });
+    it('so does what the app opens on one far away', () => {
+        const thread = chat.appendChild(document.createElement('div'));
+        thread.className = 'aparte-viewport-container';
+        const ask = { label: 'M', entries: [], onAct() {} };
+        const menu = mountMenu(box(thread), ask, { owner: chat });
+        expect(seen['menu']).toBeUndefined();
+        menu.update({ ...ask, open: true });
+        expect(seen['menu']!.props).toMatchObject({ open: true });
     });
 });

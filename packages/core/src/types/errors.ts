@@ -31,7 +31,7 @@ export enum AparteErrorCode {
     PROVIDER_MISCONFIGURED = 'PROVIDER_MISCONFIGURED',
 
     // The loop
-    /** The turn reached `maxTurns`: the loop stopped asking the model, to avoid an endless loop. */
+    /** The reply used its steps (`maxTurns`), or repeated one: the model said its last word, and the chat paused. No failure. */
     MAX_TURNS_EXCEEDED = 'MAX_TURNS_EXCEEDED',
 
     // Internal
@@ -48,6 +48,9 @@ export function isAparteError(value: unknown): value is AparteError {
     return value instanceof AparteError
         || (value instanceof Error && value.name === 'AparteError' && typeof (value as { code?: unknown }).code === 'string');
 }
+
+/** What a mistake in the code throws. A `TypeError` that speaks of the network is read before these are looked at. */
+const MISTAKES = [TypeError, RangeError, ReferenceError, SyntaxError];
 
 export class AparteError extends Error {
     constructor(
@@ -104,6 +107,22 @@ export class AparteError extends Error {
         return new AparteError(message, code, undefined, error, status);
     }
 
+    /**
+     * What to throw when a `fetch`, or the reading of its answer, was rejected: a lost network is
+     * `NET_ERROR` in the words of any runtime.
+     *
+     * A browser rejects a `TypeError` that {@link AparteError.from} knows. A phone's `expo/fetch`
+     * rejects a plain `Error`: where nothing but the request can fail, it is the network all the same.
+     * What the error says about itself comes first (a timeout, a status), and it is handed back as it
+     * was, as are a stop (`signal`) and a mistake in the `fetch` an app gave.
+     */
+    static fromFetch(error: unknown, signal?: { readonly aborted: boolean } | null): unknown {
+        if (signal?.aborted || (error as { name?: unknown } | null | undefined)?.name === 'AbortError') return error;
+        const read = AparteError.from(error);
+        if (read.code !== AparteErrorCode.UNKNOWN_ERROR || read.httpStatus !== undefined || MISTAKES.some((kind) => error instanceof kind)) return error;
+        return AparteError.from(error, AparteErrorCode.NET_ERROR);
+    }
+
     /** The value as an {@link AparteErrorCode}, when it is one — a Node `ECONNRESET` or a vendor's own string is not. */
     private static carriedCode(value: unknown): AparteErrorCode | undefined {
         return typeof value === 'string' && (Object.values(AparteErrorCode) as string[]).includes(value)
@@ -114,14 +133,15 @@ export class AparteError extends Error {
     /**
      * What a thrown, statusless error says about itself. `fetch` rejects a network
      * failure with a TypeError whose message names the fetch ("Failed to fetch",
-     * "NetworkError when attempting to fetch resource.", "Load failed") — any other
+     * "NetworkError when attempting to fetch resource.", "Load failed"), and a cut answer
+     * with one of its own ("network error", Firefox's "Error in input stream", Node's "terminated") — any other
      * TypeError is a bug, not the network, and stays unclassified. `AbortSignal.timeout()`
      * rejects with a TimeoutError.
      */
     private static codeForFailure(error: unknown): AparteErrorCode | undefined {
         if (!(error instanceof Error)) return undefined;
         if (error.name === 'TimeoutError') return AparteErrorCode.NET_TIMEOUT;
-        if (error instanceof TypeError && /fetch|network|load failed/i.test(error.message)) {
+        if (error instanceof TypeError && /fetch|network|load failed|input stream|^terminated$/i.test(error.message)) {
             const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
             return offline ? AparteErrorCode.NET_OFFLINE : AparteErrorCode.NET_ERROR;
         }

@@ -50,7 +50,7 @@ type Script = (opts: AparteStreamRunOptions, call: number) => void | Promise<voi
 function runner(...scripts: Script[]) {
     const calls: AparteStreamRunOptions[] = [];
     const run = async (opts: AparteStreamRunOptions) => {
-        calls.push(structuredClone({ ...opts, emitter: undefined, transportCall: undefined, toolLookup: undefined, toolConfigLookup: undefined, approvalResolver: undefined, idGen: undefined, signal: undefined }) as never);
+        calls.push(structuredClone({ ...opts, emitter: undefined, transportCall: undefined, toolLookup: undefined, toolConfigLookup: undefined, approvalResolver: undefined, onToolError: undefined, idGen: undefined, signal: undefined }) as never);
         await scripts[calls.length - 1]?.(opts, calls.length - 1);
         return undefined;
     };

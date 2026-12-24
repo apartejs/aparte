@@ -55,6 +55,41 @@ behind. Change a message with `updateMessage()`, and a segment with `updateSegme
 + chat.updateMessage(chat.getMessages().at(-1).id, { metadata: { rating: 'good' } });
 ```
 
+### Deleting a conversation asks in a small window
+
+The question used to take the place of the row's menu. It is a window of its own now, with the focus on
+"Cancel", and a click beside it does not close it. Nothing to change in an app; in a test, look for it
+by its role:
+
+```diff lang="ts"
+- await page.locator('[data-menu-action="confirm-delete"]').click();
++ await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
+```
+
+### Read what a message's button says, not `data-copied`
+
+Two attributes the buttons under a message carried for a moment are gone, `data-copied` and
+`data-submitted`. A copied message says so in the button's name, and a thumb that was given is pressed:
+
+```diff lang="ts"
+- await expect(copy).toHaveAttribute('data-copied', '');
++ await expect(copy).toHaveAccessibleName('Copied!');
+- await expect(thumb).toHaveAttribute('data-submitted', '');
++ await expect(thumb).toHaveAttribute('aria-pressed', 'true');
+```
+
+"Copy" is no longer hidden on a message with nothing to copy: it is not there.
+
+### Anchor to the place an action gives
+
+`onClick` of an action you registered receives a second argument. Use it to place something beside the
+button: when a kit draws the chat, the click may not come from a button of the browser.
+
+```diff lang="ts"
+- onClick: (event) => openPanel((event.currentTarget as HTMLElement).getBoundingClientRect()),
++ onClick: (_event, context) => openPanel(context.rect()),
+```
+
 ### Two chats on a page answer at the same time
 
 One client answers every chat of the page, and each has its own turn. In 1.x a message sent in one
@@ -129,6 +164,42 @@ An export of the whole tree (`exportTree()`) has both versions; `getMessages()` 
   ever: a chat with no composer, no `approvalResolver` and nobody who reads
   [the list of what waits](/guides/chat-session/#answer-what-waits).
 
+### A tool that fails no longer ends the reply
+
+The model reads the failure and goes on, and the calls it wrote after that one, in the same step, do
+not run. Four things to check:
+
+- **An app that ended the reply by throwing** returns `undefined` from `onToolError`, an option of
+  `AparteClient` and `createAparteAgentHandler`: the reply ends on the error, as before.
+- **A tool that returned its failure as `content`** can say `isError: true` with it, and its row says
+  Failed.
+- **An error of the model's provider that passes** (a 429, a 5xx, the network) is asked again twice
+  before the reply fails. `maxRetries: 0` is the 1.x (under the AI SDK, which made three calls by itself,
+  it is now one).
+- **A reply that fails keeps what its tools did**: the model reads it at the next message, where the
+  1.x sent nothing of it.
+
+### A reply may take 25 steps, and ends on the model's word
+
+`maxTurns` is 25 by default, where it was 10. At the limit the model is asked for one last answer,
+with no tool, then a quiet line says the chat paused. The error card is gone for that case; a renderer
+set with `setErrorRenderer` still receives `MAX_TURNS_EXCEEDED`. On a server that pays for its tokens,
+`createAparteAgentHandler({ maxTurns: 10 })` keeps the old limit.
+
+### A tool's input and output stay out of sight
+
+The row of a call no longer opens on its raw arguments and result. An agent's chat, or an app for
+developers, shows them again:
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+
+aparteGlobalConfig.registerToolDisplay('*', { details: true });
+```
+
+An entry is used whole: a tool with a display of its own says `details: true` there. The approval
+panel shows the arguments as before.
+
 ### Hear a turn by its events
 
 In 1.x some apps replaced a method of the transcript, `viewport.appendMessage = …`, to see each write
@@ -165,6 +236,23 @@ modules in an import map adds the line.
 `@aparte/core` publishes one file per module, so that a bundler keeps only what an app uses.
 `dist/index.js` imports the others by relative paths: a page that copies files out of the package
 copies all of `dist/`, not the four files 1.x had. `dist/index.css` has not moved.
+
+### Name the presets you list in your own order
+
+`presets`, from `@aparte/provider-openai-compat`, holds the same nine endpoints under the same names,
+now in alphabetical order. An app that builds a menu from `Object.entries(presets)` sorts it itself.
+`presets` can no longer be written to, and has none of an object's own methods: spread it to add an
+endpoint (`{ ...presets, MINE }`), and ask `'OPENAI' in presets` rather than `presets.hasOwnProperty`.
+One that names a single preset can import it alone and leave the others out of its bundle:
+
+```diff lang="ts"
+- import { createOpenAICompatProvider, presets } from '@aparte/provider-openai-compat';
++ import { createOpenAICompatProvider } from '@aparte/provider-openai-compat';
++ import { OPENAI } from '@aparte/provider-openai-compat/presets';
+
+- aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider(presets.OPENAI));
++ aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider(OPENAI));
+```
 
 ### Test an unanswered question by its name
 

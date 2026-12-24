@@ -150,7 +150,10 @@ export type AparteLocale = {
      * "Move to…"). Choosing it lists the groups the conversation can go to, in the menu.
      */
     moveConversation?: string;
-    /** The name of that list while the menu shows it (default: "Move “{title}” to"). `{title}` is the row's title. */
+    /**
+     * Not read since 2.0: the list of groups is a step of the row's menu, named by its entry.
+     * @deprecated Use `moveConversation`.
+     */
     moveConversationTo?: string;
     /** The item that takes a row out of its group (default: "Remove from “{group}”"). `{group}` is the group's label. */
     removeFromGroup?: string;
@@ -401,6 +404,8 @@ export type AparteLocale = {
     toolRefusedByPolicy?: string;
     /** The note on a call not run because an earlier call of the same step was refused (default: "Not run: an earlier call was refused"). */
     toolNotRunAfterRefusal?: string;
+    /** The note of a call skipped because one before it in the same step failed (default: "Not run: an earlier call failed") */
+    toolNotRunAfterFailure?: string;
     /** The note on a call whose handler outlived its timeout (default: "Timed out"). */
     toolTimedOut?: string;
     /** The note on a call nothing on this page can run — no handler for it (default: "Not available here"). */
@@ -412,10 +417,12 @@ export type AparteLocale = {
     /** The note on a call that was running when the page closed or left the conversation (default: "Page closed mid-run; it may have finished"). */
     toolPageClosed?: string;
     /**
-     * The error a turn ends on when the loop reaches `maxTurns`; `{n}` is the limit
-     * (default: "Stopped after {n} turns to avoid an endless loop.").
+     * The line a reply ends on when it has used its steps (`maxTurns`), after the model said where it
+     * stands; `{n}` is how many (default: "Paused after {n} steps. Write to go on.").
      */
     maxTurnsReached?: string;
+    /** The same, when the model made the same calls again and again with the same results (default: "Paused: the last steps kept giving the same result. Write to go on."). */
+    turnsRepeating?: string;
     /** Under a reply that cites sources, and in a chip's name: how many; `{n}` is the count (default: "{n} sources"). */
     sourcesCount?: string;
     /** The same for one source (default: "1 source"). */
@@ -735,12 +742,14 @@ export const APARTE_DEFAULT_LOCALE: AparteLocale = {
     toolRejectedSaid: "You said: “{instruction}”",
     toolRefusedByPolicy: "Refused by policy",
     toolNotRunAfterRefusal: "Not run: an earlier call was refused",
+    toolNotRunAfterFailure: "Not run: an earlier call failed",
     toolTimedOut: "Timed out",
     toolUnavailable: "Not available here",
     toolNoApprover: "No one could approve it",
     toolTurnLimit: "Turn limit reached",
     toolPageClosed: "Page closed mid-run; it may have finished",
-    maxTurnsReached: "Stopped after {n} turns to avoid an endless loop.",
+    maxTurnsReached: "Paused after {n} steps. Write to go on.",
+    turnsRepeating: "Paused: the last steps kept giving the same result. Write to go on.",
     sourcesCount: "{n} sources",
     sourcesOne: "1 source",
     sourcesCard: "Sources",

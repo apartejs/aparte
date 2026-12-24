@@ -3,6 +3,7 @@
  * `@ag-ui/core`, whose client pulls rxjs, zod and protobuf into a bundle that only
  * needs to read JSON lines. Field names follow the protocol (docs.ag-ui.com, 1.0).
  */
+import { AparteError } from '@aparte/core/logic';
 
 /** An interrupt an agent ends its run on (`RUN_FINISHED.outcome`). */
 export interface AgUiInterrupt {
@@ -99,6 +100,7 @@ export interface AgUiRunAgentInput {
 export async function* readAgUiEvents(
     body: ReadableStream<Uint8Array>,
     contentType: string | null,
+    signal?: AbortSignal,
 ): AsyncGenerator<{ type: string } & Record<string, unknown>> {
     const ndjson = Boolean(contentType && /ndjson|jsonl/i.test(contentType));
     const reader = body.getReader();
@@ -132,7 +134,7 @@ export async function* readAgUiEvents(
     };
     try {
         for (;;) {
-            const { done, value } = await reader.read();
+            const { done, value } = await reader.read().catch((error: unknown) => { throw AparteError.fromFetch(error, signal); });
             if (done) break;
             buffer += decoder.decode(value, { stream: true });
             let newline: number;

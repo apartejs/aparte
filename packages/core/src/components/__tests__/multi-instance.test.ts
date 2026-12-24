@@ -26,6 +26,8 @@ function bubbleIn(parent: HTMLElement, attrs: Record<string, string> = {}): Bubb
     const el = document.createElement('aparte-chat-bubble') as BubbleEl;
     el.setAttribute('role', attrs['role'] ?? 'assistant');
     el.setAttribute('message-id', attrs['message-id'] ?? 'm1');
+    // With words: a message with nothing to copy has no Copy.
+    el.setAttribute('content', 'Some words');
     parent.appendChild(el);
     return el;
 }

@@ -246,11 +246,11 @@ function resumeItem(interrupt: Ticket['interrupts'][number], outcome: Outcome | 
         const instruction = !outcome.approved && outcome.instruction ? { instruction: outcome.instruction } : {};
         return { interruptId: interrupt.id, status: 'resolved', payload: { approved: outcome.approved, ...instruction } };
     }
-    if (outcome.kind === 'failed') {
+    if (outcome.kind === 'failed' || outcome.isError) {
         return {
             interruptId: interrupt.id,
             status: 'resolved',
-            payload: { error: outcome.error },
+            payload: { error: outcome.kind === 'failed' ? outcome.error : outcome.content },
             metadata: { tanstack: { state: 'output-error' } },
         };
     }
@@ -375,7 +375,7 @@ export function createAgUiRunner(options: AgUiRunnerOptions): AparteStreamRunner
             body: JSON.stringify(body),
             signal: opts.signal,
             ...(options.credentials ? { credentials: options.credentials } : {}),
-        });
+        }).catch((error: unknown) => { throw AparteError.fromFetch(error, opts.signal); });
         if (!response.ok || !response.body) {
             const text = await response.text().catch(() => '');
             throw new AparteError(
@@ -585,13 +585,11 @@ export function createAgUiRunner(options: AgUiRunnerOptions): AparteStreamRunner
                 // a plain AG-UI agent never echoes a frontend tool's result, so nothing
                 // else would, and an echo that does come is not drawn twice.
                 if (outcome.kind === 'result') {
-                    emit({
-                        type: 'tool-resolved',
-                        toolCallId,
-                        result: outcome.content,
-                        ...(outcome.structuredContent !== undefined ? { structuredResult: outcome.structuredContent } : {}),
-                        ...by(owner),
-                    });
+                    const facts = { ...(outcome.structuredContent !== undefined ? { structuredResult: outcome.structuredContent } : {}), ...by(owner) };
+                    // One that says it failed (`isError`) is a failure on its row, and its words are the model's.
+                    emit(outcome.isError
+                        ? { type: 'tool-failed', toolCallId, error: outcome.content, read: true, ...facts }
+                        : { type: 'tool-resolved', toolCallId, result: outcome.content, ...facts });
                     settledByPage.add(toolCallId);
                     continue;
                 }
@@ -615,7 +613,7 @@ export function createAgUiRunner(options: AgUiRunnerOptions): AparteStreamRunner
         // Older shapes are translated first; then what 1.0 does not describe is dropped or
         // stripped, with a warning — the order the protocol requires of a consumer.
         async function* incoming(body: ReadableStream<Uint8Array>, contentType: string | null) {
-            for await (const raw of readAgUiEvents(body, contentType)) {
+            for await (const raw of readAgUiEvents(body, contentType, opts.signal)) {
                 for (const translated of translate(raw)) {
                     const event = enforce(translated, warn);
                     if (event) yield event;

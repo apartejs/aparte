@@ -42,8 +42,8 @@ await runStreamAgent({
 tools the model calls, gives their results back and calls again, until the model answers or a cap
 is reached. It has no dependency and no DOM, so it runs in the browser, Node, a worker or an
 Electron process, and installs alone; it is ESM only, and `@aparte/core` depends on it. It resolves
-to the run's usage, and throws when the stream reports an error or a tool fails other than by an
-abort. `transportCall` returns the model's events — `text`, `thinking`, `tool_use`, `error` and
+to the run's usage, and throws when the stream reports an error. A tool that fails does not end it:
+the model reads the failure and goes on. `transportCall` returns the model's events — `text`, `thinking`, `tool_use`, `error` and
 `done` — or a plain string from a model that does not stream. Each turn calls it again with the
 conversation so far, the `tool` messages answering the last calls included, as `reply` reads above.
 
@@ -55,13 +55,14 @@ conversation so far, the `tool` messages answering the last calls included, as `
 | `conversationId` | the id of the conversation the run belongs to — the one open in the chat when the person sent the message, left out when the chat has none; the loop does not read it, a runner that sends the run elsewhere does ([a route or a thread per conversation](/guides/server-loop/#one-route-and-one-journal-per-conversation)) |
 | `userMessage` | `{ content, messageId? }`, the person's message this run answers as it was sent: the text typed on a send (files inlined as parts), the retried message on a retry, the new text on an edit, both with the message's files inlined the same way. It is not always the last user message of `baseRequest.messages`: after a turn that failed, that history joins the failed message to the next one, for a model that reads it whole. A runner whose agent keeps its own memory and is sent only the new message reads this instead. Left out on the resume of a saved pause; the loop does not read it |
 | `baseRequest` | the first request: its `messages` and `modelId`, the tools, `toolChoice` |
-| `transportCall(request)` | calls the model with the request of each turn |
-| `toolLookup(name)` | the handler of a tool, `(call, signal) => Promise<{ content, structuredContent? }>` |
+| `transportCall(request, signal)` | calls the model with the request of each turn; `signal` ends when this very call is no longer wanted |
+| `toolLookup(name)` | the handler of a tool, `(call, signal) => Promise<{ content, structuredContent?, isError? }>` |
 | `toolConfigLookup(name)` | a tool's `maxTurns`, `needsApproval`, `external` and [`parallel`](#several-calls-in-one-reply) |
 | `approvalResolver(call, signal)` | answers a call that needs approval with `{ approved, payload?, instruction?, reason?, by? }`. `call.agent` names the sub-agent whose call it is, absent for the run's own; `by` says who refused (`'person'`, `'policy'`), so the row says it right. Under `AparteClient`, your resolver also receives the turn as a third argument, `{ conversationId, messageId, targetId }` ([tools](/guides/tools/#decide-in-code)) |
 | `emitter(event)` | receives every event of the run |
 | `signal` | stops the run |
-| `maxTurns`, `toolTimeoutMs` | the turns of one run, ten by default, and a tool's time, five minutes by default |
+| `maxTurns`, `toolTimeoutMs` | the steps of one run, 25 by default, then [one last answer](#when-the-steps-run-out), and a tool's time, five minutes by default |
+| `onToolError(error, call)` | what the model reads of a handler that threw: `The tool failed.` by default, without the error's own words, which can hold a path or a key; `undefined` ends the run on the error. In a page, `AparteClient` adds the message |
 | `parallelTools` | run together the calls of one reply whose tools say [`parallel: true`](#several-calls-in-one-reply), `true` by default; `false` runs every call one after another |
 | `onHistoryAppend(message)` | each message the loop adds to the history, for [a host that keeps its own](#own-the-history) |
 | `deferral` | [pause on a call](#pause-and-resume) rather than wait for it |
@@ -85,9 +86,10 @@ turns are back to `'auto'`.
 | `text-flush` | a turn's text is complete |
 | `tool-start` | the model calls a tool: `{ toolCallId, name, input, queued }`, `queued: true` when the call [waits its turn](#several-calls-in-one-reply) behind another of its reply |
 | `tool-running` | a queued call goes on: `{ toolCallId }`, then its approval or its result as for any call; never sent for a call that went on at once |
+| `tool-output` | what a running call has written since the last one: `{ toolCallId, delta }`, text to add, every 50 ms at most and before the call's end; never read by the model. A handler writes it with `run.output(text)`, on its third argument |
 | `tool-awaiting-approval`, `tool-approved`, `tool-rejected` | a call waits for a decision, and gets it; a rejection carries `reason` (the sentence the model reads), `by` and the person's `instruction` |
-| `tool-resolved`, `tool-failed`, `tool-aborted` | a call's result, its error, or its end without either; a result and an error can carry `structuredResult`, the facts behind their text; an abort carries a `cause` |
-| `turn-limit-exceeded` | a cap was reached: `{ scope: 'global' \| 'tool', limit }` |
+| `tool-resolved`, `tool-failed`, `tool-aborted` | a call's result, its error, or its end without either; a result and an error can carry `structuredResult`, the facts behind their text; `read: true` on an error says the model reads it and the run goes on; an abort carries a `cause` |
+| `turn-limit-exceeded` | a cap was reached: `{ scope: 'global' \| 'tool', limit, reason }`, `reason: 'repeat'` when the same step came back three times |
 | `agent-start` | a sub-agent begins: `{ agentId, name, description, toolCallId, parentAgentId, model }`, the call that opened it and the sub-agent it runs under, when there is one, and the model it runs on |
 | `agent-end` | a sub-agent ends, once: `{ agentId, status, result, error, reason }`, `status` being `'done'`, `'failed'`, `'waiting'`, `'stopped'` or `'partial'` (cut short, with a `reason`) |
 | `step-start`, `step-end` | a named step of the work begins and ends: `{ name, agentId }`. The loop passes on what the model's stream, a runner or a sub-agent announces; steps may nest and overlap, and one ends the latest open step of its name. The page shows a name as the label you registered for it, or as it is: [a key in the person's language](/guides/sub-agents/#steps) |
@@ -96,8 +98,9 @@ turns are back to `'auto'`.
 | `run-done` | the run ends, with its usage |
 | `run-suspended` | the run ends paused, with its pending calls, in place of `run-done` |
 
-The fields the row speaks from: `tool-rejected` has `by`, `'person' | 'policy' | 'earlier-refusal'`
-(the last is a call the loop did not run because another call of the same step was refused), and
+The fields the row speaks from: `tool-rejected` has `by`, `'person' | 'policy' | 'earlier-refusal' |
+'earlier-failure'` (the last two are a call the loop did not run because another call of the same step
+was refused, or failed), and
 `instruction`, what the person wrote instead of choosing. `tool-aborted` has `cause`:
 `'stopped'`, `'timeout'`, `'no-handler'` or `'no-resolver'`, and none for a call the run ended
 before reaching. A runner of your own may leave them out. An `approvalResolver` can return `by`
@@ -159,6 +162,14 @@ and `instruction` are for the row, which tells the person in their own language.
 A run that fails emits neither of the last two: `runStreamAgent` throws. `StreamRunEvent` types
 them all, and the [engine reference](/reference/engine/) lists every field.
 
+## When the steps run out
+
+After `maxTurns` steps, or the same step three times in a row with the same results, the loop asks
+the model once more, with `toolChoice: 'none'` and a note: it says what is done, what is left and
+what it is unsure of. `turn-limit-exceeded` follows its last word, then `run-done`. The note is the
+loop's own: `onHistoryAppend` is never handed it. A sub-agent still at work in the background is stopped
+there, and the model is told; one the model asks after again and again is waited for instead.
+
 ## Several calls in one reply
 
 <Since v="1.8" />
@@ -219,12 +230,14 @@ Some things do not depend on which call finishes first:
   refused one are not run, and the model reads that they were not run because an earlier call was
   refused (`by: 'earlier-refusal'`). The rest of the reply is not read, and the model then answers
   the refusal.
+- **A failure starts nothing more of the reply's calls**, the same way (`by: 'earlier-failure'`): what
+  the model asked for after it may count on it. A tool marked `parallel` stops none of the others.
 - **A Stop, the turn limit or a crash stops them all.** The calls still running, and those still
   waiting their turn, end as `tool-aborted` with the cause `'stopped'`.
 - **With `deferral`**, a call that pauses does not stop the calls already running. The run pauses
   once all of them have finished or paused, and `run-suspended` lists every paused call; the calls
   made after the pause wait with it, and run in order when the run resumes. If one of them stops
-  the run instead (a timeout, a missing handler), the run ends as it would one call after another:
+  the run instead (a timeout), the run ends as it would one call after another:
   the paused calls end as `tool-aborted` (`'stopped'`) and nothing is suspended.
 
 Every call gets its `tool-start` as the model makes it, so its row stands where the model wrote

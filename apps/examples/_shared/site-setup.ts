@@ -291,7 +291,15 @@ async function run(): Promise<SiteSetup> {
     for (const [name, description] of CHAIN_TOOLS) {
         aparteGlobalConfig.registerTool(
             { name, description, inputSchema: { type: 'object', properties: {}, additionalProperties: true } },
-            async (call) => {
+            async (call, signal, context) => {
+                // What a command writes shows while it runs, a line at a time (behind the row, with `?details`).
+                if (name === 'run_command') {
+                    for (const line of (CANNED[name] ?? '').split('\n')) {
+                        if (signal?.aborted) break;
+                        context?.run?.output(`${line}\n`);
+                        await new Promise((resolve) => { setTimeout(resolve, 60); });
+                    }
+                }
                 // A file the workspace does not have: the handler throws, as a real one would,
                 // so a call can fail on screen (the sub-agent of `SUBAGENT_PROMPTS.files`).
                 if (name === 'read_file' && call.input['path'] === MISSING_FILE) throw new Error(`ENOENT: no such file, open '${MISSING_FILE}'`);
@@ -326,6 +334,10 @@ async function run(): Promise<SiteSetup> {
     aparteGlobalConfig.registerToolDisplay('read_file', { label: tense('Reading a file…', 'Read a file', 'Read file'), icon: 'file', summary: (s) => arg(s, 'path') });
     aparteGlobalConfig.registerToolDisplay('write_file', { label: tense('Writing a file…', 'Wrote a file', 'Write file'), icon: 'edit', summary: (s) => arg(s, 'path') });
     aparteGlobalConfig.registerToolDisplay('run_command', { label: tense('Running a command…', 'Ran a command', 'Run command'), icon: 'terminal', summary: (s) => arg(s, 'cmd', 'command') });
+    // `?details`: the raw input and output behind every row, as an app for developers asks for them.
+    if (new URLSearchParams(location.search).has('details')) {
+        for (const name of ['get_weather', 'search_docs', 'read_file', 'write_file', 'run_command']) aparteGlobalConfig.registerToolDisplay(name, { details: true });
+    }
     // A call that opened several sub-agents says so, above their lines; one that opened ONE is
     // that sub-agent's line, and keeps the name `@aparte/plugin-subagents` gives it.
     aparteGlobalConfig.registerToolDisplay(DELEGATE, { label: delegateLabel });

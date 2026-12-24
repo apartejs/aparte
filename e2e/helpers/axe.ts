@@ -36,8 +36,10 @@ export const GATED_IMPACTS = ['critical', 'serious'];
 export async function settleTransitions(page: Page): Promise<void> {
     await page.evaluate(async () => {
         const running = (): Animation[] => document.getAnimations().filter((a) => {
-            const iterations = (a.effect as KeyframeEffect | null)?.getTiming?.().iterations;
-            return a.playState === 'running' && iterations !== Infinity;
+            const effect = a.effect as KeyframeEffect | null;
+            // In a message the browser skips (`content-visibility`), a transition stays `running` and never ends.
+            if (effect?.target && !effect.target.checkVisibility({ contentVisibilityAuto: true })) return false;
+            return a.playState === 'running' && effect?.getTiming?.().iterations !== Infinity;
         });
         const frame = (): Promise<void> => new Promise((done) => requestAnimationFrame(() => done()));
         for (let round = 0; round < 50; round++) {

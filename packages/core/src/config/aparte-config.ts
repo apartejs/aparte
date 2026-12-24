@@ -1357,8 +1357,9 @@ export class AparteConfig extends AparteLogicConfig {
      * aparteGlobalConfig.registerToolDisplay('*', { quiet: false });
      *
      * @example
-     * // The line, and no raw JSON behind it: nothing, or a detail of the app's own.
-     * aparteGlobalConfig.registerToolDisplay('read_file', { label: 'Read a file', details: false });
+     * // Behind the line, which has nothing to open by default: the raw input and output, for a
+     * // developer, or a detail of the app's own.
+     * aparteGlobalConfig.registerToolDisplay('read_file', { label: 'Read a file', details: true });
      * aparteGlobalConfig.registerToolDisplay('web_search', {
      *     label: 'Searched the web',
      *     details: (segment) => sourcesList(segment.result),
@@ -1423,7 +1424,7 @@ export class AparteConfig extends AparteLogicConfig {
      *
      * One provider per config; `null` removes it. It is consulted AFTER the app's display,
      * field by field, so the app always wins: `label` and `target` are read when the display
-     * gives none, `details` when the display has no `details` key. `activity`, a second
+     * gives none, `details` when it gives none or says `true`. `activity`, a second
      * line under the name, and `note` show in every state they are given: give `activity` for
      * the call's whole life, or never, or the row changes height. A function, called whenever the
      * row is drawn, updated or relabelled — never text stored on the segment — so its words
@@ -1481,7 +1482,8 @@ export class AparteConfig extends AparteLogicConfig {
     /** The tool-line provider `setToolLineProvider` set: this config's own, else the page's. */
     getToolLineProvider(): ((segment: AparteToolCallSegment) => AparteToolLine | undefined) | null {
         if (this._toolLineProvider || this === aparteGlobalConfig) return this._toolLineProvider;
-        return aparteGlobalConfig._toolLineProvider;
+        // Asked, not read: the page's config may be another copy of core's, with its own private names.
+        return aparteGlobalConfig.getToolLineProvider();
     }
 
     /** Drop one field of the entry under `match`, and the entry when nothing is left. */

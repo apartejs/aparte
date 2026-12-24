@@ -56,8 +56,10 @@ reply in which it may still run. On the client, `toolTimeoutMs` is the time a ha
 five minutes by default, and a tool's own `timeoutMs` replaces it for that tool (`Infinity` is no
 limit): a tool that runs a sub-agent on a slow local model sets a longer one, and the others keep
 the shared bound. A call past its turns or its time is stopped, and the reply ends with it.
-The client's `maxTurns` caps the model's turns in one reply, ten by default, and a reply that
-reaches it ends on an error message. A model whose declared `capabilities` leave out
+The client's `maxTurns` is how many steps one reply may take, 25 by default. A reply that has used
+them asks the model for one last answer, with no tool, then says it paused; the same happens
+sooner when the model makes the same calls three times in a row and reads the same results. The
+person writes to go on, and the model has everything it did. A model whose declared `capabilities` leave out
 `function_calling` gets no tools; a model that declares nothing gets them.
 
 ## Several calls in one reply
@@ -127,6 +129,27 @@ const fromMcp = (tool: McpTool): AparteTool => ({
 });
 ```
 
+And its result says whether it failed: hand `isError` on, and the model reads the server's words as a
+[failure](#when-a-tool-fails), where the row says Failed.
+
+```ts
+import type { AparteToolHandler } from '@aparte/core';
+
+// The client of your MCP library.
+declare const mcp: {
+  callTool(call: { name: string; arguments: Record<string, unknown> }): Promise<{ content: { type: string; text?: string }[]; isError?: boolean }>;
+};
+
+const runMcp: AparteToolHandler = async (call) => {
+  const result = await mcp.callTool({ name: call.name, arguments: call.input });
+  return {
+    toolCallId: call.id,
+    content: result.content.map((part) => part.text ?? '').join('\n'),
+    isError: result.isError === true,
+  };
+};
+```
+
 To run every call one after another, those of `parallel` tools too, pass `parallelTools: false`:
 
 ```ts
@@ -161,24 +184,92 @@ scroll. What a tool is called, and whether its row is drawn at all, is yours to 
 | `rejected` | Rejected | `You said: “…”`, when the person wrote something instead of choosing | a person refused it |
 | `rejected` | Rejected | `Refused by policy` | a [policy](#decide-in-code) refused it |
 | `rejected` | Rejected | `Not run: an earlier call was refused` | a call the model made earlier in the same reply was refused, here or when a paused [server](/guides/server-loop/) or agent run asked about several calls |
+| `rejected` | Rejected | `Not run: an earlier call failed` | a call the model made before this one, in the same step, failed |
 | `aborted` | Stopped | none | the reply was stopped (Stop) |
 | `aborted` | Stopped | `Timed out` | the handler outlived `toolTimeoutMs` |
-| `aborted` | Stopped | `Not available here` | no handler is registered for the tool |
+| `aborted` | Stopped | `Not available here` | no handler is registered for the tool; the model reads that there is none, and goes on |
 | `aborted` | Stopped | `No one could approve it` | the call needs approval and nothing can ask |
 | `aborted` | Stopped | `Turn limit reached` | the tool's own `maxTurns` ran out |
-| `failed` | Failed | | the handler threw |
+| `failed` | Failed | | the handler threw, or returned `isError: true` |
 
 The note tells the person who refused a call, or why it did not run, in their language. It is
 not the sentence the model reads: a refused row shows the note and **no Output at all**, because
 its result is the sentence written for the model, a policy's reason included (a conversation
 saved by an earlier version keeps its Output). On the segment, `refusal` holds `{ by, instruction? }` (`by` is
-`'person'`, `'policy'` or `'earlier-refusal'`) and `abortCause` holds `'stopped'`, `'timeout'`,
+`'person'`, `'policy'`, `'earlier-refusal'` or `'earlier-failure'`) and `abortCause` holds `'stopped'`, `'timeout'`,
 `'no-handler'`, `'no-resolver'`, `'turn-limit'`, or `'page'` for a call that was running when the
 page closed and that a saved conversation brings back; `result` stays the model's sentence.
 
-A handler that throws marks its call failed and ends the reply on the error. A failure the model
-should read and work around is a result instead: return it as `content`. The words are locale keys,
-and `extendLocale` changes them:
+## When a tool fails
+
+A handler that throws marks its call failed, the model reads `The tool failed:` and the error's
+message, and the reply goes on: the model tries another way, or says what it could not do. To choose
+what it reads, return it, with `isError: true`:
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+
+aparteGlobalConfig.registerTool(
+  { name: 'read_file', description: 'Read a file', inputSchema: { type: 'object', properties: { path: { type: 'string' } } } },
+  async (call) => {
+    const response = await fetch(`/api/files?path=${encodeURIComponent(String(call.input['path']))}`);
+    if (!response.ok) {
+      return { toolCallId: call.id, isError: true, content: 'No such file. List the folder first.' };
+    }
+    return { toolCallId: call.id, content: await response.text() };
+  },
+);
+```
+
+- **The calls after it, in the same step, do not run.** The model wrote them together, counting on
+  the first: a backup that fails must not be followed by the deletion it was made for. It reads that
+  they did not run, and calls them again if it still wants them. Tools marked `parallel: true` do not
+  wait for each other, so one that fails stops none of them.
+- **`onToolError(error, call)`**, an option of `AparteClient` and of a session, writes the sentence
+  for a handler that throws, for an app whose errors hold what a model must not read. Return
+  `undefined` and the reply ends on the error.
+- **A model call that fails** is another matter: before its first word, for a reason that passes (a
+  429, a 5xx, the network), it is made again after 1 second, then 4. `maxRetries` says how many
+  times, 2 by default; `0` ends the reply at the first. A reply that fails all the same keeps what
+  its tools did: the model reads it at the next message, and **Continue** under the reply goes on
+  from there.
+
+## Show what a tool writes while it runs
+
+<Since v="2.0" />
+
+A command that takes a minute can be watched. `context.run.output(text)` adds to what the call has
+written, as it writes it:
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+
+declare function build(options: { signal: AbortSignal; onLine(line: string): void }): Promise<{ exitCode: number; end: string }>;
+
+aparteGlobalConfig.registerTool(
+  { name: 'run_build', description: 'Build the project', inputSchema: { type: 'object', properties: {} } },
+  async (call, signal, context) => {
+    const { exitCode, end } = await build({ signal, onLine: (line) => context?.run?.output(`${line}\n`) });
+    return { toolCallId: call.id, content: `exit ${exitCode}\n${end}`, isError: exitCode !== 0 };
+  },
+);
+
+// Behind the row's line, the output as it comes, then the result in its place.
+aparteGlobalConfig.registerToolDisplay('run_build', { label: 'Build', details: true });
+```
+
+- **It is for the person.** The model reads what you return, never this, so return what it needs: the
+  end of the output, the exit code. When a call is cut while it runs, the model reads the last 2,000
+  characters of what it had written, with the sentence that says it may have acted.
+- **Write at any pace.** It goes out every 50 ms at most, the last of it before the call's end, and a
+  row holds the last 100,000 characters: `segment.result` while the call runs, for a display's
+  `details` or a renderer of yours. Give that renderer an `update`: without one it is drawn again each time.
+- **On [a server](/guides/server-loop/)** the page shows it as you write it: keep out of it what the page
+  must not read. A tool of the page that a server asks for has no `run`, so it shows nothing.
+
+## Change the words
+
+The words are locale keys, and `extendLocale` changes them:
 
 ```ts
 import { aparteGlobalConfig } from '@aparte/core';
@@ -189,7 +280,7 @@ aparteGlobalConfig.extendLocale({
   toolInput: 'Arguments', toolOutput: 'Result',
   // the notes after the word
   toolRejectedSaid: 'You answered: “{instruction}”', toolRefusedByPolicy: 'Blocked by a rule',
-  toolNotRunAfterRefusal: 'Skipped', toolTimedOut: 'Took too long',
+  toolNotRunAfterRefusal: 'Skipped', toolNotRunAfterFailure: 'Skipped', toolTimedOut: 'Took too long',
   toolUnavailable: 'Not available', toolNoApprover: 'Nobody to ask', toolTurnLimit: 'Too many steps',
 });
 ```
@@ -449,6 +540,7 @@ function whyNot(segment: AparteToolCallSegment): string {
     return segment.refusal.instruction ? `You said: ${segment.refusal.instruction}` : 'You refused it';
   if (segment.refusal?.by === 'policy') return 'A rule blocked it';
   if (segment.refusal?.by === 'earlier-refusal') return 'Skipped after a refusal';
+  if (segment.refusal?.by === 'earlier-failure') return 'Skipped after a failure';
   if (segment.abortCause === 'timeout') return 'It took too long';
   return 'It did not run';
 }

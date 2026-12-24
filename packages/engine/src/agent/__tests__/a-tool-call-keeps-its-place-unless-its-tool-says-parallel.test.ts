@@ -242,11 +242,11 @@ describe('a step left halfway', () => {
         expect(r.history).toEqual([]);
     });
 
-    it('fails on a crash of the call that keeps its place, and runs none of the calls after it', async () => {
+    it('fails on a crash of the call that keeps its place, where `onToolError` says nothing, and runs none of the calls after it', async () => {
         const held = heldCalls();
         const crash: StreamToolHandler = async (call) => { held.started.push(call.id); await settle(); throw new Error('disk on fire'); };
         const { transportCall } = scripted({ parent: [[toolUse('w1', 'edit_file'), toolUse('w2', 'run_command'), done]] });
-        const r = run({ transportCall, toolLookup: (n) => (n === 'edit_file' ? crash : held.handler) });
+        const r = run({ transportCall, toolLookup: (n) => (n === 'edit_file' ? crash : held.handler), onToolError: () => undefined });
 
         await expect(r.done).rejects.toThrow('disk on fire');
         expect(held.started).toEqual(['w1']);

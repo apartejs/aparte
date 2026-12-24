@@ -123,6 +123,8 @@ async function drive(
     // The text of the sub-agent's latest model call: its own events only, never those of a
     // sub-agent of its own, which arrive here already carrying their `agentId`.
     let text = '';
+    /** What an earlier call wrote: a last word that is empty is no answer. */
+    let before = '';
     /*
      * Why its own run stopped before it answered, when it did: its turn limit, or a call the run
      * abandoned and stopped on. Its loop then returns as after an answer, and the sub-agent was
@@ -131,13 +133,16 @@ async function drive(
     let cut: StreamAgentCutReason | undefined;
     const emitter = (event: StreamRunEvent): void => {
         if ((event as { agentId?: string }).agentId === undefined) {
-            if (event.type === 'turn-start') text = '';
+            if (event.type === 'turn-start') {
+                before = text || before;
+                text = '';
+            }
             else if (event.type === 'text-delta') text += event.delta;
             else if (event.type === 'turn-limit-exceeded') cut = 'turn-limit';
-            // Every call the run abandons stops it. One stopped by nobody's Stop (a tool that
+            // Every call the run abandons stops it, but for a name no tool has, which its model reads. One stopped by nobody's Stop (a tool that
             // cancelled its own work, a channel that gave up) is a cut too: a Stop of this
             // sub-agent's own is read from its signal once the loop returns.
-            else if (event.type === 'tool-aborted') cut = event.cause === 'timeout' || event.cause === 'no-handler' || event.cause === 'no-resolver' ? event.cause : 'aborted';
+            else if (event.type === 'tool-aborted' && event.cause !== 'no-handler') cut = event.cause === 'timeout' || event.cause === 'no-resolver' ? event.cause : 'aborted';
         }
         agent.emit(event);
     };
@@ -164,6 +169,7 @@ async function drive(
             signal,
             maxTurns: opts.maxTurns ?? run.maxTurns,
             toolTimeoutMs: run.toolTimeoutMs,
+            ...(run.onToolError ? { onToolError: run.onToolError } : {}),
             ...(run.parallelTools !== undefined ? { parallelTools: run.parallelTools } : {}),
             idGen: run.idGen,
         });
@@ -172,8 +178,9 @@ async function drive(
             return { status: 'stopped', text };
         }
         if (cut) {
-            agent.end('partial', { result: text, reason: cut });
-            return { status: 'partial', text, reason: cut, ...(usage ? { usage } : {}) };
+            const found = text || before;
+            agent.end('partial', { result: found, reason: cut });
+            return { status: 'partial', text: found, reason: cut, ...(usage ? { usage } : {}) };
         }
         agent.end('done', { result: text });
         return { status: 'done', text, ...(usage ? { usage } : {}) };

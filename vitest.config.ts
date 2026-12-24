@@ -96,8 +96,9 @@ const config = defineConfig({
         // Raised 89 -> 91 on 2026-09-02 by the UI kit audit: some fifty stylesheet and
         // jsdom suites (the height scale, the type ramp, the focus ring, the rails, the
         // specimens) moved the global to 92.17%. The ratchet asked a fourth time.
-        lines: 95,
-        statements: 95,
+        // 95 -> 97 with the six places drawn by a kit (2026-12-23): 98.03% measured.
+        lines: 97,
+        statements: 97,
         // Raised with the typed element directives: 19 directives with a setter per
         // attribute and a listener per event moved the function and branch numbers, and
         // the table-driven suite in
@@ -218,7 +219,7 @@ const config = defineConfig({
         // suite measured 96.64%, and the ratchet asked.
         // Core functions 92 -> 94 (2026-10-25): the wrappers-native lot's renderer-lifecycle,
         // defer-hydration and echo tests; the ratchet asked.
-        'packages/core/src/**': { lines: 95, statements: 95, functions: 96, branches: 92 },
+        'packages/core/src/**': { lines: 97, statements: 97, functions: 96, branches: 92 },
         'packages/engine/src/**': { lines: 99, statements: 99, functions: 99, branches: 95 },
         'packages/locales/all/src/**': { lines: 99, statements: 99, functions: 99, branches: 99 },
         'packages/plugins/approval/src/**': { lines: 97, statements: 97, functions: 95, branches: 97 },
@@ -240,7 +241,7 @@ const config = defineConfig({
         'packages/plugins/marked/src/**': { lines: 99, statements: 99, functions: 99, branches: 99 },
         // plugin-mermaid (2026-10-27): measured 97.42 / 76.92 / 91.66 on a stand-in Mermaid (jsdom lays nothing out).
         'packages/plugins/mermaid/src/**': { lines: 99, statements: 99, functions: 92, branches: 85 },
-        'packages/plugins/model-selector/src/**': { lines: 95, statements: 95, functions: 92, branches: 89 },
+        'packages/plugins/model-selector/src/**': { lines: 95, statements: 95, functions: 92, branches: 95 },
         'packages/plugins/shiki/src/**': { lines: 99, statements: 99, functions: 99, branches: 96 },
         'packages/plugins/streaming-markdown/src/**': { lines: 99, statements: 99, functions: 99, branches: 99 },
         // plugin-subagents (2026-11-12): measured 100 / 92.99 / 98.48 when the package landed;
@@ -255,7 +256,7 @@ const config = defineConfig({
         'packages/providers/agent/ag-ui/src/**': { lines: 97, statements: 97, functions: 99, branches: 90 },
         // runner-n8n (2026-10-25): measured 100 / 98.93 / 100 against answers recorded from n8n 2.35.7.
         'packages/providers/agent/n8n/src/**': { lines: 99, statements: 99, functions: 99, branches: 97 },
-        'packages/providers/ai/ai-sdk/src/**': { lines: 97, statements: 97, functions: 95, branches: 93 },
+        'packages/providers/ai/ai-sdk/src/**': { lines: 97, statements: 97, functions: 99, branches: 93 },
         'packages/providers/ai/openai-compat/src/**': { lines: 96, statements: 96, functions: 95, branches: 95 },
         'packages/providers/ai/scenario/src/**': { lines: 98, statements: 98, functions: 99, branches: 90 },
         // Measured 78.04 by the full run after the worker moved to a stable path (its new
@@ -266,10 +267,10 @@ const config = defineConfig({
         'packages/wrappers/angular/src/**': { lines: 91, statements: 91, functions: 80, branches: 87 },
         // React functions 53 -> 57 (2026-10-11): the controlled-mode echo tests (#97's
         // sequence) reach the host binding's emit path; measured 58.90%, and the ratchet asked.
-        'packages/wrappers/react/src/**': { lines: 98, statements: 98, functions: 84, branches: 96 },
+        'packages/wrappers/react/src/**': { lines: 98, statements: 98, functions: 87, branches: 96 },
         // Svelte functions 54 -> 56 (2026-10-25): the runes chat's echo and server-render tests.
-        'packages/wrappers/svelte/src/**': { lines: 97, statements: 97, functions: 63, branches: 90 },
-        'packages/wrappers/vue/src/**': { lines: 97, statements: 97, functions: 64, branches: 97 },
+        'packages/wrappers/svelte/src/**': { lines: 97, statements: 97, functions: 67, branches: 90 },
+        'packages/wrappers/vue/src/**': { lines: 97, statements: 97, functions: 71, branches: 97 },
       },
     },
   },

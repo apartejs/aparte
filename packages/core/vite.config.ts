@@ -8,11 +8,14 @@
 import { defineConfig } from 'vite';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
+import { shortNamesPlugin } from './scripts/short-names.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
     plugins: [
+        // The one name the bundler of an app cannot shorten for us: a property's.
+        shortNamesPlugin(resolve(__dirname, 'src')),
     ],
 
     build: {
@@ -29,6 +32,10 @@ export default defineConfig({
                 icons: resolve(__dirname, 'src/icons.ts'),
                 // The logic without a page, compiled without the DOM library (`tsconfig.logic.json`).
                 logic: resolve(__dirname, 'src/logic.ts'),
+                // The root and every element, and the elements by themselves, defined by who names them.
+                all: resolve(__dirname, 'src/all.ts'),
+                elements: resolve(__dirname, 'src/elements.ts'),
+                'elements.node': resolve(__dirname, 'src/elements.node.ts'),
                 // What mounts a kit's components: a kit of classes never loads it.
                 kit: resolve(__dirname, 'src/kit.ts'),
             },

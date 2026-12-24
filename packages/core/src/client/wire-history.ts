@@ -10,6 +10,7 @@
  * with no `tool` message after it: a refusal sends its reason, a crash its error line,
  * and a call that never finished — stopped, still pending — a fixed sentence saying so.
  */
+import { endOf } from '../utils/end-of.js';
 import type { AparteAttachment, AparteMessage } from '../types/models.js';
 import type { AparteChatMessage, AparteContentPart } from '../types/chat.js';
 import type { AparteErrorSegment, AparteSegment, AparteToolCallSegment } from '../types/segments.js';
@@ -113,17 +114,37 @@ export const STOPPED_TOOL_TEXT = 'The tool call was stopped before it ran.';
  */
 export const INTERRUPTED_TOOL_TEXT = 'The page closed while this tool call was running; it may have run.';
 
+/** What a call stopped or timed out while it RAN gives the model: it may have changed something. */
+export const CUT_TOOL_TEXT = 'The tool call was stopped while it was running; it may have changed something.';
+
+/** How much of what a cut call had written the model reads: its end. */
+const CUT_OUTPUT_KEPT = 2000;
+
+/** In place of the results of a reply that filled the context: what was done stays known, the room is freed. */
+export const DROPPED_RESULT_TEXT = 'The result was dropped to make room. Call the tool again if you need it.';
+
+/** In place of the results of a reply whose request was refused: one of them may be what is refused. */
+export const REFUSED_RESULT_TEXT = 'The result was left out: the request that carried it was refused. Call the tool again if you need it.';
+
 /** The answer a call that ran and returned nothing gives the model — not "stopped", or it tries again. */
 export const EMPTY_TOOL_TEXT = 'The tool returned no output.';
 
+/** A name no tool had when it was called: the loop's own sentence (`runStreamAgent`), word for word. */
+export const noToolText = (name: string): string => `There is no tool named ${name} here.`;
+
 function answerOf(segment: AparteToolCallSegment): string {
     const result = segment.result?.trim();
+    /** Cut while it ran: it may have acted, and the end of what it wrote says how far it went. */
+    const cut = (sentence: string): string => (result ? `${sentence} It had written:\n${endOf(result, CUT_OUTPUT_KEPT)}` : sentence);
     if (segment.status === 'resolved') return result || EMPTY_TOOL_TEXT;
     if (segment.status === 'failed') return result || 'The tool failed.';
     // Cut by the page while it ran: it may have run, and "stopped before it ran" would have the
-    // model run it again. Whatever it had shown by then is the person's, not its answer.
-    if (segment.status === 'aborted' && segment.abortCause === 'page') return INTERRUPTED_TOOL_TEXT;
-    if (segment.status === 'rejected' || segment.status === 'aborted') return result || STOPPED_TOOL_TEXT;
+    // model run it again.
+    if (segment.status === 'aborted' && segment.abortCause === 'page') return cut(INTERRUPTED_TOOL_TEXT);
+    if (segment.status === 'aborted' && segment.abortCause === 'no-handler') return noToolText(segment.toolCall.name);
+    // One that had written had begun, whether or not whoever saved it says so: its words are never its result.
+    if (segment.status === 'aborted') return segment.mayHaveRun || result ? cut(CUT_TOOL_TEXT) : STOPPED_TOOL_TEXT;
+    if (segment.status === 'rejected') return result || STOPPED_TOOL_TEXT;
     return STOPPED_TOOL_TEXT;
 }
 
@@ -160,6 +181,8 @@ export function wireTurns(
          * server to answer them.
          */
         openDeferred?: boolean;
+        /** What stands for each result longer than it: the reply filled the context, or was refused with them. */
+        inPlaceOfResults?: string;
     } = {},
 ): AparteChatMessage[] {
     const segments = message.segments ?? [];
@@ -182,7 +205,9 @@ export function wireTurns(
             });
             for (const c of calls) {
                 if (options.openDeferred && isLeftOpen(c)) continue;
-                out.push({ role: 'tool', content: answerOf(c), toolCallId: c.toolCall.id, toolName: c.toolCall.name });
+                const answer = answerOf(c);
+                const { inPlaceOfResults: stand } = options;
+                out.push({ role: 'tool', content: stand !== undefined && answer.length > stand.length ? stand : answer, toolCallId: c.toolCall.id, toolName: c.toolCall.name });
             }
         }
         texts = [];
@@ -330,6 +355,39 @@ const FAILS_AGAIN: ReadonlySet<string> = new Set([
     AparteErrorCode.USAGE_TOO_LARGE,
 ]);
 
+/** The code of the error a reply ended on, if it names one. */
+function errorCodeOf(reply: AparteMessage): string | undefined {
+    const segments = reply.segments ?? [];
+    for (let i = segments.length - 1; i >= 0; i--) {
+        const s = segments[i]!;
+        if (s.type === 'error') return (s as AparteErrorSegment).code;
+    }
+    return undefined;
+}
+
+/**
+ * Whether a reply that failed had called a tool: files may be written, a command may have run.
+ * What it did goes out as in any other reply, or the model starts the work again.
+ */
+const didWork = (reply: AparteMessage): boolean => Boolean(reply.segments?.some((s) => s.type === 'tool_call'));
+
+/**
+ * Whether a reply that failed can go on from where it stands: it had called tools, every call has its
+ * answer, and the failure is one the same request can get past. The work done is kept, and the model is
+ * asked for the next step. The bubble's button and the session read this one rule.
+ */
+export function goesOnAfterFailure(segments: AparteMessage['segments']): boolean {
+    const last = segments?.at(-1);
+    if (last?.type !== 'error') return false;
+    const { code } = last as AparteErrorSegment;
+    if (code !== undefined && (FAILS_AGAIN.has(code) || code === AparteErrorCode.MAX_TURNS_EXCEEDED)) return false;
+    const calls = segments!.filter((s): s is AparteToolCallSegment => s.type === 'tool_call');
+    return calls.length > 0 && calls.every((c) => c.status !== 'pending' && c.status !== 'awaiting-approval');
+}
+
+/** Whether the same request would be refused again. */
+const wasRefused = (reply: AparteMessage): boolean => FAILS_AGAIN.has(errorCodeOf(reply) ?? '');
+
 /**
  * Whether a failed reply takes the messages that asked it out of every later request.
  *
@@ -342,21 +400,17 @@ const FAILS_AGAIN: ReadonlySet<string> = new Set([
  * the model is not shown.
  */
 function failedForGood(reply: AparteMessage, asked: readonly AparteMessage[]): boolean {
-    // The last error segment's code, read from the end without copying the array.
-    const segments = reply.segments ?? [];
-    let code: string | undefined;
-    for (let i = segments.length - 1; i >= 0; i--) {
-        const s = segments[i]!;
-        if (s.type === 'error') { code = (s as AparteErrorSegment).code; break; }
-    }
-    if (code !== undefined && FAILS_AGAIN.has(code)) return true;
-    return asked.some((m) => (m.attachments?.length ?? 0) > 0);
+    return wasRefused(reply) || asked.some((m) => (m.attachments?.length ?? 0) > 0);
 }
 
 /**
  * The messages, without the turns a later request gives up on: each reply that failed for
  * good and the messages that asked it — every user message since the last reply that did
  * not fail, since a failure the request got past sends its message again with the next one.
+ *
+ * A reply that had called a tool stays, whatever it failed on: files may be written, a command may
+ * have run, and a model that is not told starts the work again. The request that carried it may be
+ * refused again for what it holds: when the next one is, that turn goes as well.
  *
  * A compaction summary message is part of no turn and always stays.
  *
@@ -374,6 +428,8 @@ function failedForGood(reply: AparteMessage, asked: readonly AparteMessage[]): b
 export function withoutAbandonedTurns(messages: readonly AparteMessage[]): AparteMessage[] {
     const dropped = new Set<AparteMessage>();
     let asked: AparteMessage[] = [];
+    /** The turn kept for the work it did, though its request was refused: until the model answers one that carries it. */
+    let kept: AparteMessage[] = [];
     for (const m of messages) {
         if (m.role === 'user') {
             // A compaction summary (`compaction: true`) asks nothing: it stands for the turns
@@ -384,11 +440,15 @@ export function withoutAbandonedTurns(messages: readonly AparteMessage[]): Apart
             // lose when the AI's next reply fails. (Notices are gone before this.)
             asked = [];
         } else if (isModelReply(m)) {
-            if (m.status !== 'error') {
+            if (m.status !== 'error' || didWork(m)) {
+                if (m.status === 'error' && wasRefused(m)) kept = [...asked, m];
+                // One stopped before its first word says nothing of what the provider accepts.
+                else if (didWork(m) || messageWireText(m)) kept = [];
                 asked = [];
             } else if (failedForGood(m, asked)) {
-                for (const a of asked) dropped.add(a);
-                dropped.add(m);
+                const refused = wasRefused(m);
+                for (const a of [...refused ? kept : [], ...asked, m]) dropped.add(a);
+                if (refused) kept = [];
                 asked = [];
             }
         }
@@ -429,14 +489,15 @@ export function wireMessages(
     return withoutAbandonedTurns(messages.filter((m) => m.kind === undefined))
         .filter((m) => {
             if (m.role !== 'user' && m.role !== 'assistant') return false;
-            return m.status !== 'error' && !isInFlight(m);
+            return (m.status !== 'error' || didWork(m)) && !isInFlight(m);
         })
         .flatMap((m): AparteChatMessage[] => {
             // Who wrote it, for a wire that has a place for it: never on a tool result.
             const named = <T extends AparteChatMessage>(c: T): T =>
                 m.author?.name && (c.role === 'user' || c.role === 'assistant') ? { ...c, name: m.author.name } : c;
             if (m.role === 'assistant' && m.segments?.some((s) => s.type === 'tool_call')) {
-                return wireTurns(m, segmentsToWireText).map(named);
+                return wireTurns(m, segmentsToWireText, m.status === 'error' && wasRefused(m)
+                    ? { inPlaceOfResults: errorCodeOf(m) === AparteErrorCode.USAGE_CONTEXT_EXCEEDED ? DROPPED_RESULT_TEXT : REFUSED_RESULT_TEXT } : {}).map(named);
             }
             const content = messageWireText(m);
             if (m.role === 'user') {

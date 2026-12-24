@@ -95,7 +95,7 @@ describe('the provider fills the line', () => {
         ['the plain line', call({ toolCall: { id: 'c1', name: 'delegate', input: {} } }), '.aparte-tool-line'],
         ['the <details> row, inside its summary', call(), '.aparte-tool-summary'],
     ])('puts what the call is doing after the note, outside the label: %s', (_, segment, line) => {
-        aparteGlobalConfig.setToolLineProvider(explorer);
+        aparteGlobalConfig.setToolLineProvider(() => ({ ...explorer(), details: true }));
         const el = draw(segment);
         const activity = part(el, 'activity');
         expect(activity.parentElement!.matches(line)).toBe(true);

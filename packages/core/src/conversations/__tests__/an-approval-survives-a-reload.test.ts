@@ -180,6 +180,17 @@ describe('a page closed after the yes, before the end of the tool', () => {
         expect(two.ran).toEqual(['c1']);
     });
 
+    it('stopped while it asks again: the model is told it may have run, not that it did not', async () => {
+        const disk = new Disk();
+        const two = await openPage(disk, [DONE], at(await closedWhileItRuns(disk)));
+        await two.until((s) => s.waiting.length > 0);
+        two.session.stop();
+        await settle(20);
+        await two.session.send('and?');
+        const read = two.requests[0]!.messages.find((m) => m.role === 'tool')!.content;
+        expect(read).toContain('it may have changed something');
+    });
+
     it('a tool that never needed a yes is not run again, nor asked about', async () => {
         const disk = new Disk();
         const free: Partial<PageOptions> = { tools: (config, page) => config.registerTool({ ...payment, needsApproval: false }, (call) => { page.ran.push(call.id); return new Promise(() => {}); }) };

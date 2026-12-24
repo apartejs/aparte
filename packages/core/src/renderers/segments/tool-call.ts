@@ -76,6 +76,7 @@ function reasonOf(segment: AparteToolCallSegment): string {
         const by = segment.refusal?.by;
         if (by === 'policy') return cfg.t('toolRefusedByPolicy');
         if (by === 'earlier-refusal') return cfg.t('toolNotRunAfterRefusal');
+        if (by === 'earlier-failure') return cfg.t('toolNotRunAfterFailure');
         const said = segment.refusal?.instruction?.trim();
         return said ? cfg.t('toolRejectedSaid').replace('{instruction}', () => said) : '';
     }
@@ -115,20 +116,20 @@ function outcomeOf(segment: AparteToolCallSegment): { key: 'toolOutput'; text: s
 }
 
 /**
- * What is behind the row's line, from its display's `details`: the raw parts (Input and
- * Output — the default), nothing (`false`, or a function that returned `''`), or what the
+ * What is behind the row's line, from its display's `details`: nothing (the default, `false`,
+ * or a function that returned `''`), the raw parts (`true`: Input and Output), or what the
  * app's function drew. A function that throws is nothing too, never the raw parts: an app
  * that wrote one did so to keep its reader from them.
  */
 type Behind = { kind: 'parts' } | { kind: 'none' } | { kind: 'body'; body: HTMLElement | string };
 
 function behindOf(segment: AparteToolCallSegment, line: AparteToolLine | undefined, row?: Element): Behind {
-    // The app's display first, by its KEY: a display that says `details` says it for good;
-    // the tool-line provider's is read only when the display has none.
-    const display = contextConfig().getToolDisplay(segment.toolCall?.name ?? '');
-    const details = display && 'details' in display ? display.details : line?.details;
-    if (details === false) return { kind: 'none' };
-    if (typeof details !== 'function') return { kind: 'parts' };
+    // The app's display first. `true` asks for what there is to show: what the tool-line provider puts
+    // there (a sub-agent's conversation), else the raw parts, so that one `'*'` entry fits every tool.
+    const own = contextConfig().getToolDisplay(segment.toolCall?.name ?? '')?.details;
+    const details = own === undefined || own === true ? line?.details ?? own : own;
+    if (details === true) return { kind: 'parts' };
+    if (typeof details !== 'function') return { kind: 'none' };
     try {
         // The element this row already shows, for the function to keep: asked of THIS row,
         // so two rows of the same call never share one.
@@ -151,6 +152,11 @@ function disclosureOf(row: Element): HTMLDetailsElement | null {
     if (row.tagName === 'DETAILS') return row as HTMLDetailsElement;
     return row.querySelector<HTMLDetailsElement>(':scope > details.aparte-tool-disclosure');
 }
+
+/** A running call may be updated many times a second (what it writes): the row is written only where it changes. */
+const setStatus = (element: Element, status: string): void => {
+    if (element.getAttribute('data-status') !== status) element.setAttribute('data-status', status);
+};
 
 /** The container of an app's detail, when the row holds one (stamped when it is drawn). */
 const appDetailOf = (element: Element): Element | null =>
@@ -728,8 +734,8 @@ function drawDefault(segment: AparteToolCallSegment, behind: Behind, line: Apart
      * A `<details>` only when there IS something behind it: a disclosure that
      * reveals nothing is an affordance that lies (ratified decision #8), and a tool
      * with no arguments and no result yet has nothing to reveal — nor one whose
-     * display says `details: false`, the line alone for a reader who should not be
-     * one click from raw JSON.
+     * display asks for nothing, the line alone for a reader who should not be one
+     * click from raw JSON.
      */
     const input = behind.kind === 'parts' ? describeInput(segment) : '';
     const outcome = behind.kind === 'parts' ? outcomeOf(segment) : null;
@@ -918,7 +924,7 @@ export const toolCallRenderer: AparteSegmentRenderer<AparteToolCallSegment> = {
         const hidden = contextConfig().isToolHidden(segment.toolCall?.name ?? 'tool');
         // A hidden call stays hidden: its placeholder only follows the status.
         if (hidden && isPlaceholder(element)) {
-            element.setAttribute('data-status', status);
+            setStatus(element, status);
             return;
         }
         /*
@@ -995,9 +1001,14 @@ export const toolCallRenderer: AparteSegmentRenderer<AparteToolCallSegment> = {
             return;
         }
 
-        element.setAttribute('data-status', status);
+        setStatus(element, status);
         const badge = element.querySelector('.aparte-tool-state');
-        if (badge) badge.innerHTML = stateBadge(segment);
+        if (badge) {
+            // Read back as the page writes it, or the same badge drawn again would start its spinner over.
+            const now = document.createElement('template');
+            now.innerHTML = stateBadge(segment);  // safe-text: stateBadge() escapes the one word it interpolates
+            if (now.innerHTML !== badge.innerHTML) badge.replaceChildren(now.content);
+        }
         setQuiet(element, segment);
         setName(element, segment, line);
         setTarget(element, segment, line);

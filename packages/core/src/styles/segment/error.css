@@ -16,6 +16,14 @@
   overflow-wrap: anywhere;
 }
 
+/* The line of a reply that has used its steps, under what the model said of where it stands: a pause, so it
+   wears nothing of the alert. */
+.aparte-segment-pause {
+  margin-block-start: var(--aparte-space-3);
+  font-size: var(--aparte-font-size-sm);
+  color: var(--aparte-text-muted);
+}
+
 /* ─────────────────────────────────────────────────────────────────────────────
    Segment renderers — tool call · artifact card
 

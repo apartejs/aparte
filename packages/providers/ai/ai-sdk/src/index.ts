@@ -52,7 +52,7 @@ import type {
     AparteFinishReason,
     AparteReasoning,
 } from '@aparte/core';
-import { AparteErrorCode, contentToText } from '@aparte/core/logic';
+import { AparteError, AparteErrorCode, contentToText } from '@aparte/core/logic';
 import { streamText, jsonSchema, tool } from 'ai';
 import type { LanguageModel, ModelMessage, ToolSet, ToolChoice } from 'ai';
 import { createSourceCollector, nonStreamedAnswer } from './sources.js';
@@ -255,14 +255,46 @@ function toAparteFinishReason(reason: unknown): AparteFinishReason | undefined {
  */
 const CONTEXT_OVERFLOW = /maximum context length|context length|context size has been exceeded|exceed_context_size_error|exceeds the available context size|prompt is too long|context_length_exceeded/i;
 
+/** What a phone says: `expo/fetch` before the answer, then iOS's `NSURLError` sentences and Android's sockets for a reply cut in the middle. */
+const PHONE = /^fetch failed\b|\b(?:network|internet) connection\b|\bconnection (?:reset|abort|closed)|\bsocket (?:is )?closed\b|^unexpected end of stream\b/i;
+
+/** The words of a failure. A vendor's error in the middle of a reply is an object, `{ type, message }`. */
+function wordsOf(err: unknown): string {
+    const { message } = (err ?? {}) as { message?: unknown };
+    return typeof message === 'string' ? message : String(err);
+}
+
 /**
- * The error event for a failure the SDK reported. An overflow carries its code, so the
- * client can compact and resend instead of showing the vendor's sentence.
+ * Why a call failed, as `AparteErrorCode` says it. The chat asks again for a reason that passes, so what
+ * is not known is left unnamed.
+ *
+ * A status is read on the vendor's own refusal, an `APICallError` or the gateway's: an app's middleware,
+ * or an image the SDK could not download, can carry one that says nothing of the model. An `APICallError`
+ * with no status is a request nobody answered, in Node. Of the rest, only a timeout and what speaks of the
+ * network are read. A phone that says it in another language than English stays unnamed.
  */
-function errorEvent(message: string, err: unknown): AparteStreamEvent {
-    const body = (err as { responseBody?: unknown } | null | undefined)?.responseBody;
-    const overflow = CONTEXT_OVERFLOW.test(message) || (typeof body === 'string' && CONTEXT_OVERFLOW.test(body));
-    return overflow ? { type: 'error', message, code: AparteErrorCode.USAGE_CONTEXT_EXCEEDED } : { type: 'error', message };
+function codeOf(err: unknown): AparteErrorCode | undefined {
+    // After the SDK's own tries, the last one says why.
+    const failed = (err as { lastError?: unknown } | null | undefined)?.lastError ?? err;
+    const { name, statusCode, responseBody } = (failed ?? {}) as { name?: unknown; statusCode?: unknown; responseBody?: unknown };
+    const called = typeof name === 'string' ? name : '';
+    if (called === 'AparteError') return AparteError.from(failed).code;
+    const words = wordsOf(failed);
+    if (CONTEXT_OVERFLOW.test(words) || (typeof responseBody === 'string' && CONTEXT_OVERFLOW.test(responseBody))) return AparteErrorCode.USAGE_CONTEXT_EXCEEDED;
+    if (called === 'AI_APICallError' || called.startsWith('Gateway')) {
+        if (typeof statusCode === 'number') return AparteError.codeForStatus(statusCode);
+        return called === 'AI_APICallError' ? AparteErrorCode.NET_ERROR : undefined;
+    }
+    if (called === 'TimeoutError') return AparteErrorCode.NET_TIMEOUT;
+    if (PHONE.test(words)) return AparteErrorCode.NET_ERROR;
+    const { code } = failed instanceof TypeError ? AparteError.from(failed) : {};
+    return code === AparteErrorCode.UNKNOWN_ERROR ? undefined : code;
+}
+
+/** The error event for a failure the SDK reported. */
+function errorEvent(err: unknown): AparteStreamEvent {
+    const code = codeOf(err);
+    return { type: 'error', message: wordsOf(err), ...(code ? { code } : {}) };
 }
 
 /**
@@ -344,7 +376,7 @@ export function fullStreamToAparteEvents(
                             return;
                         case 'error': {
                             const err = part['error'];
-                            controller.enqueue(errorEvent(err instanceof Error ? err.message : String(err), err));
+                            controller.enqueue(errorEvent(err));
                             return;
                         }
                         // 'abort', step markers, tool-input-* deltas… → dropped.
@@ -354,7 +386,7 @@ export function fullStreamToAparteEvents(
                 // AbortError surfaces here when ctx.signal fires mid-stream: the
                 // consumer (agent loop) cancelled on purpose — end quietly.
                 if ((err as { name?: string })?.name !== 'AbortError') {
-                    controller.enqueue(errorEvent((err as Error | undefined)?.message ?? 'Stream error', err));
+                    controller.enqueue(errorEvent(err ?? new Error('Stream error')));
                 }
             } finally {
                 /*
@@ -438,6 +470,9 @@ export function createAiSdkProvider(opts: AiSdkProviderOptions): AparteAIProvide
 
             const result = streamText({
                 model,
+                // The chat asks again (`maxRetries`, an app's to set), and the SDK's own tries would run under
+                // each of those. Nobody else asks again for the summary of a compaction.
+                maxRetries: request._meta?.compaction ? 2 : 0,
                 messages: toModelMessages(request.messages),
                 temperature: request.temperature,
                 maxOutputTokens: request.maxTokens,
@@ -450,6 +485,12 @@ export function createAiSdkProvider(opts: AiSdkProviderOptions): AparteAIProvide
             });
 
             if (request.stream === false) {
+                // Read in the stream: the SDK's promises say "No output generated" of a failure, or hold half a reply.
+                try {
+                    for await (const part of result.fullStream) if (part.type === 'error') throw part.error;
+                } catch (error) {
+                    throw new AparteError(wordsOf(error), codeOf(error) ?? AparteErrorCode.UNKNOWN_ERROR, undefined, error);
+                }
                 const [text, sources, content] = await Promise.all([result.text, result.sources, result.content]);
                 return nonStreamedAnswer(text, sources, content);
             }

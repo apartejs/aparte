@@ -93,12 +93,16 @@ export async function loadN8nHistory(options: N8nHistoryOptions): Promise<Aparte
         }),
         ...(options.signal ? { signal: options.signal } : {}),
         ...(options.credentials ? { credentials: options.credentials } : {}),
-    }).catch((error: unknown) => { throw unreachable(error, options.webhookUrl); });
+    }).catch((error: unknown) => { throw unreachable(error, options.webhookUrl, options.signal); });
     if (!response.ok) throw await httpError(response, 'history');
     let body: unknown;
     try {
         body = await response.json();
-    } catch {
+    } catch (error) {
+        if (options.signal?.aborted) throw error;
+        // Cut while it was read, and not badly written.
+        const read = AparteError.from(AparteError.fromFetch(error));
+        if (read.code !== AparteErrorCode.UNKNOWN_ERROR) throw read;
         throw new AparteError('n8n answered the history request with something that is not JSON. Check that the URL is the Chat Trigger\'s production URL.', AparteErrorCode.PROVIDER_MISCONFIGURED);
     }
     const data = typeof body === 'object' && body !== null ? (body as { data?: unknown }).data : undefined;

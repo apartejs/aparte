@@ -59,10 +59,22 @@ tools. Without `models`, the selector shows nothing for this provider.
 | reasoning | a [reasoning block](/components/reasoning/) |
 | a tool call | a [tool](/guides/tools/) the chat runs, then calls the model again |
 | the finish, with its usage | the end of the reply, with its tokens, cached ones included |
-| an error | the message's error |
+| an error | the message's error, [with its reason](#when-a-call-fails) |
 
 The provider calls `streamText` for one step at a time: the tools go as declarations without an
 `execute`, and the chat's loop runs them. An image in the person's message goes as an image part.
+
+## When a call fails
+
+<Since v="2.0" />
+
+The error carries the same [code](/guides/troubleshooting/#what-an-error-tells-you) as with the other providers: a
+refused key, a busy vendor, a prompt too long, no network. The person reads the sentence that goes with it.
+
+For a reason that passes (a 429, a 5xx, the network), the chat makes the call again, twice more unless
+[`maxRetries`](/guides/tools/#when-a-tool-fails) says otherwise. The provider turns the SDK's own retries off,
+so that number is the one that counts. In a [server route](#in-a-server-route) you write, pass
+`maxRetries: 0` to `streamText` for the same reason.
 
 ## Reasoning levels
 
@@ -107,7 +119,8 @@ option is not sent, with one warning on the console.
 their own, to answer the chat from a route that already uses the SDK
 ([Keep the key on your server](/guides/backend-transport/#if-your-server-already-uses-the-ai-sdk)).
 `fullStreamToAparteEvents` passes the vendor's error text along, and a vendor's refusal can quote
-parts of the key: replace an `error` event with a message of your own before it leaves the server.
+parts of the key: give an `error` event a message of your own before it leaves the server, and keep its
+`code`, which the chat reads.
 
 ## Next
 

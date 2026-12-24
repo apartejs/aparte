@@ -383,7 +383,12 @@ It shares no settings. Create an `AparteLogicConfig` and pass it along: it takes
 keys, the transport, the tools and their approvals, the system prompt and the locale, with the
 methods `aparteGlobalConfig` has for them. What draws — renderers, icons, the Markdown provider —
 is on the page's config, which extends this one. On a page, nothing changes: import from
-`@aparte/core`, which has every other name of this entry.
+`@aparte/core`, which has every other name of this entry but four.
+
+Those four are for a screen you draw without the elements. `fillButton`, `fillActions` and `fillField`
+complete what a chat asks of a button, a message's actions and the message box, with every key
+[a kit](/guides/your-own-kit/) receives. `errorSentence(code, (key) => config.t(key))` is what a person
+reads for an error's code, or `undefined` when the error keeps its own words.
 
 ## aparté's loop, elsewhere
 

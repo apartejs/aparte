@@ -314,6 +314,10 @@ export interface AparteToolCallSegment extends AparteSegmentBase {
      * error its model read and went on from).
      */
     status: 'pending' | 'resolved' | 'aborted' | 'awaiting-approval' | 'rejected' | 'failed';
+    /**
+     * What the tool returned, or how it failed. While the call runs, and once it was cut, what it had
+     * written (`context.run.output`), its last 100,000 characters: read `status` before you parse it.
+     */
     result?: string;
     /**
      * The value behind `result`'s prose: the handler's `structuredContent` on a resolved call,
@@ -348,6 +352,8 @@ export interface AparteToolCallSegment extends AparteSegmentBase {
      * run (the model is told so). Absent when the run ended before it.
      */
     abortCause?: import('@aparte/engine').StreamAbortCause | 'turn-limit' | 'page';
+    /** On an `aborted` call: its handler had started, so it may have changed something. The model is told so. */
+    mayHaveRun?: true;
     /**
      * Set while a `pending` call waits its turn in its step, until the calls before it let it
      * start: a call before it that keeps its place, any call still running when this one keeps

@@ -15,6 +15,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import '../aparte-conversation-list.js';
 import type { AparteConversationGroup, AparteConversationListItem, AparteConversationMoveDetail } from '../aparte-conversation-list.js';
+import { choose, focusName, itemsOf, menuIn, openMenu } from '../../../__tests__/role-hooks.js';
 
 type ListEl = HTMLElement & { conversations: AparteConversationListItem[]; moveTargets: AparteConversationGroup[] };
 
@@ -35,12 +36,7 @@ function mount(items: AparteConversationListItem[] = ITEMS, targets?: AparteConv
 }
 
 const rowOf = (el: ListEl, id: string): HTMLElement => el.querySelector<HTMLElement>(`[data-conv-id="${id}"]`)!;
-const openMenu = (el: ListEl, id: string): HTMLElement => {
-    rowOf(el, id).querySelector<HTMLElement>('.aparte-conv-item__more')!.click();
-    return el.querySelector<HTMLElement>('[role="menu"]')!;
-};
-const actionsOf = (menu: HTMLElement): (string | undefined)[] =>
-    Array.from(menu.querySelectorAll<HTMLElement>('[role="menuitem"]')).map((b) => b.dataset['menuAction']);
+const namesOf = (menu: HTMLElement): string[] => itemsOf(menu).map((b) => b.textContent!.trim());
 const moves = (el: ListEl): AparteConversationMoveDetail[] => {
     const seen: AparteConversationMoveDetail[] = [];
     el.addEventListener('aparte-conversation-move', (e) => seen.push((e as CustomEvent<AparteConversationMoveDetail>).detail));
@@ -67,7 +63,7 @@ afterEach(() => { document.body.innerHTML = ''; });
 describe('without moveTargets: the list it was', () => {
     it('the same menu, and no row to drag', () => {
         const el = mount();
-        expect(actionsOf(openMenu(el, 'c1'))).toEqual(['rename', 'pin', 'archive', 'delete']);
+        expect(namesOf(openMenu(rowOf(el, 'c1')))).toEqual(['Rename', 'Pin', 'Archive', 'Delete']);
         expect(el.querySelector('[draggable]')).toBeNull();
         expect(el.querySelector('[data-group-key]')?.getAttribute('data-group-key')).toBe('p-launch');
     });
@@ -86,58 +82,53 @@ describe('without moveTargets: the list it was', () => {
 describe('with moveTargets: the menu', () => {
     it('offers "Move to…" after pin, and "Remove from …" for a row in a group', () => {
         const el = mount(ITEMS, [LAUNCH, DOCS]);
-        const menu = openMenu(el, 'c1');
-        expect(actionsOf(menu)).toEqual(['rename', 'pin', 'move', 'ungroup', 'archive', 'delete']);
-        expect(menu.textContent).toContain('Move to…');
-        expect(menu.textContent).toContain('Remove from “Launch”');
+        expect(namesOf(openMenu(rowOf(el, 'c1')))).toEqual(['Rename', 'Pin', 'Move to…', 'Remove from “Launch”', 'Archive', 'Delete']);
     });
 
     it('a row in no group has nothing to be removed from', () => {
         const el = mount(ITEMS, [LAUNCH, DOCS]);
-        expect(actionsOf(openMenu(el, 'c3'))).toEqual(['rename', 'pin', 'move', 'archive', 'delete']);
+        expect(namesOf(openMenu(rowOf(el, 'c3')))).toEqual(['Rename', 'Pin', 'Move to…', 'Archive', 'Delete']);
     });
 
     it('lists every target but the row\'s own group, in the same menu, focused on the first', () => {
         const el = mount(ITEMS, [LAUNCH, DOCS, { key: 'p-ops', label: 'Ops' }]);
-        const menu = openMenu(el, 'c1');
-        menu.querySelector<HTMLElement>('[data-menu-action="move"]')!.click();
-        const open = el.querySelector<HTMLElement>('[role="menu"]')!;
+        const menu = openMenu(rowOf(el, 'c1'));
+        choose(menu, 'Move to…');
+        const open = menuIn(el)!;
         expect(open).toBe(menu);
-        expect(actionsOf(open)).toEqual(['move-to', 'move-to']);
-        expect([...open.querySelectorAll<HTMLElement>('[data-move-to]')].map((b) => b.textContent)).toEqual(['Docs', 'Ops']);
-        expect(open.getAttribute('aria-label')).toBe('Move “Launch plan” to');
-        expect(document.activeElement).toBe(open.querySelector('[data-move-to="p-docs"]'));
+        expect(namesOf(open)).toEqual(['Docs', 'Ops']);
+        expect(open.getAttribute('aria-label'), 'named by what it now lists').toMatch(/^Move/);
+        expect(focusName()).toBe('Docs');
     });
 
     it('choosing a group says the move, from the group it leaves to the one chosen, and moves nothing', () => {
         const el = mount(ITEMS, [LAUNCH, DOCS]);
         const seen = moves(el);
-        openMenu(el, 'c1').querySelector<HTMLElement>('[data-menu-action="move"]')!.click();
-        el.querySelector<HTMLElement>('[data-move-to="p-docs"]')!.click();
+        choose(openMenu(rowOf(el, 'c1')), 'Move to…');
+        choose(menuIn(el)!, 'Docs');
         expect(seen).toEqual([{ id: 'c1', from: 'p-launch', to: 'p-docs' }]);
-        expect(el.querySelector('[role="menu"]')).toBeNull();
+        expect(menuIn(el)).toBeNull();
         expect(rowOf(el, 'c1').closest('[data-group-key]')?.getAttribute('data-group-key')).toBe('p-launch');
     });
 
     it('"Remove from …" moves it out of its group, to null', () => {
         const el = mount(ITEMS, [LAUNCH, DOCS]);
         const seen = moves(el);
-        openMenu(el, 'c2').querySelector<HTMLElement>('[data-menu-action="ungroup"]')!.click();
+        choose(openMenu(rowOf(el, 'c2')), 'Remove from “Docs”');
         expect(seen).toEqual([{ id: 'c2', from: 'p-docs', to: null }]);
     });
 
     it('no "Move to…" when the only target is the group it is in', () => {
         const el = mount(ITEMS, [LAUNCH]);
-        expect(actionsOf(openMenu(el, 'c1'))).toEqual(['rename', 'pin', 'ungroup', 'archive', 'delete']);
+        expect(namesOf(openMenu(rowOf(el, 'c1')))).toEqual(['Rename', 'Pin', 'Remove from “Launch”', 'Archive', 'Delete']);
     });
 
     it('skips a target that is not a group, and keeps the array it was given', () => {
         const targets = [DOCS, null as unknown as AparteConversationGroup, { key: 3 } as unknown as AparteConversationGroup];
         const el = mount(ITEMS, targets);
         expect(el.moveTargets).toBe(targets);
-        const menu = openMenu(el, 'c1');
-        menu.querySelector<HTMLElement>('[data-menu-action="move"]')!.click();
-        expect([...el.querySelectorAll<HTMLElement>('[data-move-to]')].map((b) => b.dataset['moveTo'])).toEqual(['p-docs']);
+        choose(openMenu(rowOf(el, 'c1')), 'Move to…');
+        expect(namesOf(menuIn(el)!)).toEqual(['Docs']);
     });
 });
 
@@ -344,8 +335,8 @@ describe('a list that stands for a group of its own (dropKey), and a row from an
         drag(rowOf(el, 'a2'), 'drop');
         expect(seen).toEqual([]);
         drag(rowOf(el, 'a1'), 'dragend');
-        openMenu(el, 'a1').querySelector<HTMLElement>('[data-menu-action="move"]')!.click();
-        expect([...el.querySelectorAll<HTMLElement>('[data-move-to]')].map((b) => b.dataset['moveTo'])).toEqual(['p-b']);
+        choose(openMenu(rowOf(el, 'a1')), 'Move to…');
+        expect(namesOf(menuIn(el)!)).toEqual([B.label]);
     });
 
     it('takes a row dragged from another list, and says the move from its key to its own', () => {

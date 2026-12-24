@@ -98,7 +98,13 @@ export function nativeDialog(box: HTMLElement, first: RoleProps<HTMLElement>['di
     sync();
     return {
         update(next) { props = next; paint(); if (!props.open && !shown) props.content?.remove(); sync(); },
-        destroy() { if (shown && typeof el.close === 'function') el.close(); props.content?.remove(); el.remove(); },
+        destroy() {
+            const was = shown;
+            shown = false; // its `close` event comes a turn later: nobody closed the dialog, another kit draws it
+            if (was && typeof el.close === 'function') el.close();
+            props.content?.remove();
+            el.remove();
+        },
     };
 }
 
