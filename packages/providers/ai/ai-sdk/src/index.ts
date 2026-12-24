@@ -52,7 +52,7 @@ import type {
     AparteFinishReason,
     AparteReasoning,
 } from '@aparte/core';
-import { AparteErrorCode, contentToText } from '@aparte/core/logic';
+import { AparteError, AparteErrorCode, contentToText } from '@aparte/core/logic';
 import { streamText, jsonSchema, tool } from 'ai';
 import type { LanguageModel, ModelMessage, ToolSet, ToolChoice } from 'ai';
 import { createSourceCollector, nonStreamedAnswer } from './sources.js';
@@ -255,6 +255,30 @@ function toAparteFinishReason(reason: unknown): AparteFinishReason | undefined {
  */
 const CONTEXT_OVERFLOW = /maximum context length|context length|context size has been exceeded|exceed_context_size_error|exceeds the available context size|prompt is too long|context_length_exceeded/i;
 
+/** What a phone says: `expo/fetch` before the answer, then iOS's `NSURLError` sentences and Android's sockets for a reply cut in the middle. */
+const PHONE = /^fetch failed\b|\b(?:network|internet) connection\b|\bconnection (?:reset|abort|closed)|\bsocket (?:is )?closed\b|^unexpected end of stream\b/i;
+
+/**
+ * `NET_ERROR` for a call that got no answer, or a reply cut in the middle.
+ *
+ * An error of the SDK's own is named `AI_…`, and one of them is the network: Node's, an `APICallError`
+ * with no status. After the SDK tried again and gave up (`AI_RetryError`) nothing is named, or the chat,
+ * which makes a call the network lost again, would start those tries over.
+ *
+ * Anything else can come from the app, a missing key or a middleware that blocks a reply, and must not
+ * be asked again: only what speaks of the network is read. A phone that says it in another language
+ * than English stays unnamed.
+ */
+function networkCode(message: string, err: unknown): AparteErrorCode | undefined {
+    const { name, statusCode } = (err ?? {}) as { name?: unknown; statusCode?: unknown };
+    if (typeof name === 'string' && name.startsWith('AI_')) {
+        return name === 'AI_APICallError' && statusCode === undefined ? AparteErrorCode.NET_ERROR : undefined;
+    }
+    if (!(err instanceof TypeError) && !PHONE.test(message)) return undefined;
+    const { code } = AparteError.from(AparteError.fromFetch(err));
+    return code === AparteErrorCode.NET_ERROR || code === AparteErrorCode.NET_OFFLINE ? code : undefined;
+}
+
 /**
  * The error event for a failure the SDK reported. An overflow carries its code, so the
  * client can compact and resend instead of showing the vendor's sentence.
@@ -262,7 +286,8 @@ const CONTEXT_OVERFLOW = /maximum context length|context length|context size has
 function errorEvent(message: string, err: unknown): AparteStreamEvent {
     const body = (err as { responseBody?: unknown } | null | undefined)?.responseBody;
     const overflow = CONTEXT_OVERFLOW.test(message) || (typeof body === 'string' && CONTEXT_OVERFLOW.test(body));
-    return overflow ? { type: 'error', message, code: AparteErrorCode.USAGE_CONTEXT_EXCEEDED } : { type: 'error', message };
+    const code = overflow ? AparteErrorCode.USAGE_CONTEXT_EXCEEDED : networkCode(message, err);
+    return { type: 'error', message, ...(code ? { code } : {}) };
 }
 
 /**

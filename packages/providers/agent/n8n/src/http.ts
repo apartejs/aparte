@@ -62,10 +62,12 @@ export async function httpError(response: Response, kind: N8nRequestKind): Promi
 /**
  * The request never reached an answer: n8n is down, the URL is wrong, or the browser
  * refused the answer because the Chat Trigger does not allow this page's origin — which
- * the browser reports exactly like a network failure, so all three are named.
+ * the browser reports exactly like a network failure, so all three are named. A phone's `fetch`,
+ * or an app's own, rejects something else: it keeps its words, and is read as the network where
+ * nothing says otherwise.
  */
-export function unreachable(error: unknown, url: string): unknown {
-    if (!(error instanceof TypeError)) return error;
+export function unreachable(error: unknown, url: string, signal?: AbortSignal): unknown {
+    if (!(error instanceof TypeError)) return AparteError.fromFetch(error, signal);
     const origin = typeof location === 'undefined' ? "this page's origin" : location.origin;
     const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
     return new AparteError(
