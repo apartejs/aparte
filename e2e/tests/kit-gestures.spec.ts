@@ -385,7 +385,9 @@ const attacks: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
         await open(page, kit);
         await openMenu(page, 'c1');
         await item(page, 'Rename').click();
-        await page.waitForTimeout(40); // the point: sooner than any exit a kit would time itself
+        // The point: sooner than any exit a kit would time itself. Playwright's WebKit draws on the
+        // processor, and takes longer than that to show a field.
+        await page.waitForTimeout(page.context().browser()!.browserType().name() === 'webkit' ? 150 : 40);
         await page.keyboard.type('XYZ', { delay: 20 });
         await expect.soft(page.getByRole('textbox', { name: 'Conversation title' })).toHaveValue('XYZ');
         await page.keyboard.press('Enter');
@@ -633,7 +635,7 @@ const attacks: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
             // Without its column of conversations, as an app folds it away on a phone.
             await page.evaluate(() => {
                 const column = window.realchat.list.parentElement!;
-                window.template = column.parentElement!.style.gridTemplate;
+                window.template = column.parentElement!.style.cssText;
                 column.style.display = 'none';
                 column.parentElement!.style.gridTemplate = 'minmax(0, 1fr) / minmax(0, 1fr)';
             });
@@ -647,7 +649,7 @@ const attacks: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
             await page.evaluate(() => {
                 const column = window.realchat.list.parentElement!;
                 column.style.display = '';
-                column.parentElement!.style.gridTemplate = window.template!;
+                column.parentElement!.style.cssText = window.template!;
             });
         }
     },
@@ -684,6 +686,7 @@ const attacks: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
         await expect.soft(page.getByRole('menu'), 'no menu left').toHaveCount(0);
     },
     'no serious axe violation on any open surface': async (page, kit) => {
+        test.slow(); // seven scans
         await open(page, kit);
         /** `over`: something is open that keeps the rest of the page out of reach. */
         const scan = async (surface: string, over = false): Promise<void> => {
