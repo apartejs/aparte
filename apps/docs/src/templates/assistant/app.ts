@@ -17,15 +17,13 @@ import type { AparteChatViewport, AparteConversationList, AparteSidebar, AparteT
 import { moonIcon, searchIcon, sunIcon } from '@aparte/core/icons';
 import { setupWeatherCard } from '@aparte/plugin-cards/weather';
 import '@aparte/plugin-model-selector';
-import { setupShikiProviderFromHighlighter } from '@aparte/plugin-shiki/core';
+import { aparteCodeTheme, setupShikiProviderFromHighlighter } from '@aparte/plugin-shiki/core';
 import { setupStreamingMarkdownProvider } from '@aparte/plugin-streaming-markdown';
 import { createScenarioProvider } from '@aparte/provider-scenario';
 import bash from '@shikijs/langs/bash';
 import json from '@shikijs/langs/json';
 import python from '@shikijs/langs/python';
 import ts from '@shikijs/langs/typescript';
-import githubDark from '@shikijs/themes/github-dark-default';
-import githubLight from '@shikijs/themes/github-light-default';
 import { createHighlighterCore } from 'shiki/core';
 import { createJavaScriptRegexEngine } from 'shiki/engine/javascript';
 import { followTheme, reducedMotion, replyPacing, templateMode, typeAndSend, whenShown } from '../runtime';
@@ -51,11 +49,11 @@ async function main(): Promise<void> {
     setupStreamingMarkdownProvider();
     setupShikiProviderFromHighlighter(
         await createHighlighterCore({
-            themes: [githubLight, githubDark],
+            themes: [aparteCodeTheme],
             langs: [bash, json, python, ts],
             engine: createJavaScriptRegexEngine(),
         }),
-        { theme: { light: 'github-light-default', dark: 'github-dark-default' } },
+        { theme: 'aparte' },
     );
     showReasoningDuration();
 

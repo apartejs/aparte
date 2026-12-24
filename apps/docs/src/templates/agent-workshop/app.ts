@@ -7,15 +7,13 @@ import { aparteGlobalConfig, AparteClient, AparteDirectTransport, type AparteMes
 import { setupApproval } from '@aparte/plugin-approval';
 import { setupArtifacts } from '@aparte/plugin-artifacts';
 import { setupPlanCard } from '@aparte/plugin-cards/plan';
-import { setupShikiProviderFromHighlighter } from '@aparte/plugin-shiki/core';
+import { aparteCodeTheme, setupShikiProviderFromHighlighter } from '@aparte/plugin-shiki/core';
 import { setupStreamingMarkdownProvider } from '@aparte/plugin-streaming-markdown';
 import { connectSubagentView, setupSubagents } from '@aparte/plugin-subagents';
 import { createScenarioProvider, scenarioSubagentTool } from '@aparte/provider-scenario';
 import diff from '@shikijs/langs/diff';
 import json from '@shikijs/langs/json';
 import typescript from '@shikijs/langs/typescript';
-import githubDark from '@shikijs/themes/github-dark-default';
-import githubLight from '@shikijs/themes/github-light-high-contrast';
 import { createHighlighterCore } from 'shiki/core';
 import { createJavaScriptRegexEngine } from 'shiki/engine/javascript';
 import { followTheme, reducedMotion, replyPacing, templateMode, typeAndSend, whenShown } from '../runtime';
@@ -36,12 +34,12 @@ async function main(): Promise<void> {
     followTheme();
 
     // Markdown and highlighting before anything renders: a bubble drawn first would show its raw
-    // text, then be drawn again. Shiki's /core entry with the three grammars this app shows, and a
-    // light/dark pair that follows the site's theme.
+    // text, then be drawn again. Shiki's /core entry with the three grammars this app shows, in
+    // the colours of the chat.
     setupStreamingMarkdownProvider();
     setupShikiProviderFromHighlighter(
-        await createHighlighterCore({ themes: [githubLight, githubDark], langs: [typescript, json, diff], engine: createJavaScriptRegexEngine() }),
-        { theme: { light: 'github-light-high-contrast', dark: 'github-dark-default' } },
+        await createHighlighterCore({ themes: [aparteCodeTheme], langs: [typescript, json, diff], engine: createJavaScriptRegexEngine() }),
+        { theme: 'aparte' },
     );
     // The `create_artifact` tool and its card: the agent's pull-request summary.
     setupArtifacts();

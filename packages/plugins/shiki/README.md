@@ -13,8 +13,11 @@ npm install @aparte/plugin-shiki @aparte/core shiki
 ```ts
 import { setupShikiProvider } from '@aparte/plugin-shiki';
 
-await setupShikiProvider({ theme: 'github-dark' });
+await setupShikiProvider();
 ```
+
+Code wears the chat's own colours, light and dark. Pass `theme` for one of shiki's (`'github-dark'`), or a
+`{ light, dark }` pair of them.
 
 `@aparte/core` and `shiki` are **peer dependencies**. `setupShikiProvider` is async — `await` it once at
 startup before rendering highlighted messages.
@@ -44,26 +47,26 @@ still 301 files). So if what you ship matters, build the highlighter yourself an
 Those fine-grained entry points live in **separate packages** — add them alongside `shiki`:
 
 ```bash
-npm install @shikijs/langs @shikijs/themes
+npm install @shikijs/langs
 ```
 
 ```ts
 import { createHighlighterCore } from 'shiki/core';
 import { createJavaScriptRegexEngine } from 'shiki/engine/javascript';
 import ts from '@shikijs/langs/typescript';
-import githubDark from '@shikijs/themes/github-dark';
-import { setupShikiProviderFromHighlighter } from '@aparte/plugin-shiki/core';
+import { aparteCodeTheme, setupShikiProviderFromHighlighter } from '@aparte/plugin-shiki/core';
 
 setupShikiProviderFromHighlighter(
   await createHighlighterCore({
-    themes: [githubDark],
+    themes: [aparteCodeTheme],
     langs: [ts],
     engine: createJavaScriptRegexEngine(),
   }),
+  { theme: 'aparte' },
 );
 ```
 
-That module imports nothing from `shiki` — the trade is that its grammars are fixed, so a language it
+That module imports none of shiki's grammars or themes — the trade is that its grammars are fixed, so a language it
 does not carry renders as plain text (no on-demand load to fall back on).
 
 > ESM-only. Part of the aparté monorepo.

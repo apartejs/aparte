@@ -31,14 +31,15 @@ export interface ShikiProviderOptions {
     /**
      * Theme to render with — a bundled theme name (e.g. `'github-dark'`) or a loaded
      * custom theme name — or a `{ light, dark }` pair of them, which follows core's
-     * `[data-aparte-theme="dark"]` switch. Default `'github-dark'`.
+     * `[data-aparte-theme="dark"]` switch. Default: `aparteCodeTheme`, the chat's own colours.
      */
     theme?: BundledTheme | string | ShikiThemePair;
 }
 
-import { PLAINTEXT, renderOptions, ensureThemePairStyles, shareCodeBackground, type ShikiThemePair } from './core.js';
+import { PLAINTEXT, renderOptions, ensureThemeStyles, shareCodeBackground, type ShikiThemePair } from './core.js';
+import { APARTE_THEME, aparteCodeTheme } from './theme.js';
 
-export { setupShikiProviderFromHighlighter } from './core.js';
+export { setupShikiProviderFromHighlighter, aparteCodeTheme } from './core.js';
 export type { ShikiCoreProviderOptions, ShikiHighlighterLike, ShikiThemePair, ShikiRenderOptions } from './core.js';
 
 /**
@@ -66,9 +67,9 @@ export type { ShikiCoreProviderOptions, ShikiHighlighterLike, ShikiThemePair, Sh
  * Framework-agnostic — vanilla, no framework imports. Call once at startup.
  */
 export async function setupShikiProvider(options: ShikiProviderOptions = {}, config: AparteConfig = aparteGlobalConfig): Promise<void> {
-    const theme = options.theme ?? 'github-dark';
-    const themes = (typeof theme === 'string' ? [theme] : [theme.light, theme.dark]) as BundledTheme[];
-    if (typeof theme !== 'string') ensureThemePairStyles();
+    const theme = options.theme ?? APARTE_THEME;
+    const themes = (typeof theme === 'string' ? [theme] : [theme.light, theme.dark]).map((name) => (name === APARTE_THEME ? aparteCodeTheme : name as BundledTheme));
+    ensureThemeStyles(theme);
 
     let highlighter: Highlighter | null = null;
     let creating: Promise<Highlighter> | null = null;
