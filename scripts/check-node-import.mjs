@@ -212,6 +212,37 @@ check('only the root of core acts on import, and it defines every element', asyn
 });
 
 /**
+ * Core still builds into ONE file.
+ *
+ * Rollup refuses to write a single file (`iife`, `umd`, an `output.file`) as soon as anything it
+ * reads calls `import()`, and that is what Vite writes a worker with until its version 8: one such
+ * call in core, wherever it is, stops the build of an app that has a worker or ships a widget as a
+ * script. A bundle that splits says nothing of it, which is how it nearly shipped.
+ */
+const VITE = createRequire(resolve(ROOT, 'packages/core/package.json')).resolve('vite');
+const { rollup } = await import(pathToFileURL(createRequire(VITE).resolve('rollup')).href);
+/** The published file an entry of core or of engine names, and nothing for a stylesheet. */
+const publishedFile = {
+    name: 'published-file',
+    resolveId(id, from) {
+        if (id === 'app') return '\0app';
+        if (id.endsWith('.css')) return '\0nothing';
+        const entry = id.match(/^@aparte\/(core|engine)(?:\/(\w+))?$/);
+        if (entry) return resolve(ROOT, 'packages', entry[1], 'dist', `${entry[2] ?? 'index'}.js`);
+        return id.startsWith('.') ? resolve(from, '..', id) : null;
+    },
+};
+for (const entry of ['@aparte/core', '@aparte/core/logic', '@aparte/core/kit', '@aparte/core/icons']) {
+    check(`${entry} builds into one file: a worker, a widget in a script`, async () => {
+        const app = { name: 'app', load: (id) => (id === '\0app' ? `import * as all from '${entry}'; console.log(all);` : id === '\0nothing' ? '' : null) };
+        const bundle = await rollup({ input: 'app', plugins: [publishedFile, app], logLevel: 'silent' });
+        const { output } = await bundle.generate({ format: 'iife' });
+        assert.equal(output.length, 1);
+        assert.ok(output[0].code.length > 1000, 'the bundle holds nothing: the reader went blind');
+    });
+}
+
+/**
  * React Native, run.
  *
  * Metro resolves `react-native` on a phone, where nothing here ever ran: the browser entry
@@ -227,8 +258,6 @@ async function onReactNative(profile, source) {
     const context = reactNative(profile);
     vm.runInContext(outputFiles[0].text, context);
     const value = await vm.runInContext('app.go().then((value) => JSON.stringify(value))', context);
-    // A long warning's words are a file of their own, so they reach the console a moment after.
-    await new Promise((said) => setTimeout(said, 0));
     return { value: JSON.parse(value), warnings: [...context.warnings] };
 }
 

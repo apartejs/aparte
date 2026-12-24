@@ -9,14 +9,11 @@ import { defineConfig } from 'vite';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { shortNamesPlugin } from './scripts/short-names.mjs';
-import { wordsPlugin } from './scripts/words.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
     plugins: [
-        // What core tells a developer, fetched when there is something to say.
-        wordsPlugin(resolve(__dirname, 'src')),
         // The one name the bundler of an app cannot shorten for us: a property's.
         shortNamesPlugin(resolve(__dirname, 'src')),
     ],
