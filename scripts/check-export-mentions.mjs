@@ -49,9 +49,13 @@ const BARRELS = [
     { pkg: '@aparte/core/logic', types: 'packages/core/dist/logic.d.ts', readme: 'packages/core/README.md' },
     { pkg: '@aparte/engine', types: 'packages/engine/dist/index.d.ts', readme: 'packages/engine/README.md' },
     { pkg: '@aparte/react', types: 'packages/wrappers/react/dist/index.d.ts', readme: 'packages/wrappers/react/README.md' },
+    { pkg: '@aparte/react/kit', types: 'packages/wrappers/react/dist/kit.d.ts', readme: 'packages/wrappers/react/README.md' },
     { pkg: '@aparte/vue', types: 'packages/wrappers/vue/dist/index.d.ts', readme: 'packages/wrappers/vue/README.md' },
+    { pkg: '@aparte/vue/kit', types: 'packages/wrappers/vue/dist/kit.d.ts', readme: 'packages/wrappers/vue/README.md' },
     { pkg: '@aparte/svelte', types: 'packages/wrappers/svelte/dist/index.d.ts', readme: 'packages/wrappers/svelte/README.md' },
+    { pkg: '@aparte/svelte/kit', types: 'packages/wrappers/svelte/dist/kit/index.d.ts', readme: 'packages/wrappers/svelte/README.md' },
     { pkg: '@aparte/angular', types: 'packages/wrappers/angular/dist/index.d.ts', readme: 'packages/wrappers/angular/README.md' },
+    { pkg: '@aparte/angular/kit', types: 'packages/wrappers/angular/dist/kit/index.d.ts', readme: 'packages/wrappers/angular/README.md' },
     { pkg: '@aparte/react-native', types: 'packages/wrappers/react-native/dist/index.d.ts', readme: 'packages/wrappers/react-native/README.md' },
     // The plugins, providers and locales, which were not measured at all — so
     // Tier 1's "a value export must be named somewhere" applied to core alone.

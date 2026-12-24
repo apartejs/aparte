@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, onBeforeUnmount, toRaw } from 'vue';
+import { getCurrentInstance, ref, computed, watch, onMounted, onBeforeUnmount, toRaw } from 'vue';
 import { applyElementProps, APARTE_DEFAULT_UI_EVENTS } from '@aparte/core';
+import { leaveOutlet } from '../internal/outlet.js';
 import type { AparteUiHandle } from '../types.js';
 
 const p = defineProps<{
@@ -24,6 +25,7 @@ const evtsKey = computed(() => (p.events ?? APARTE_DEFAULT_UI_EVENTS).join('|'))
 
 const hostRef = ref<HTMLElement>();
 let el: HTMLElement | null = null;
+const self = getCurrentInstance();
 let cleanups: Array<() => void> = [];
 
 // Vue passes `toRaw` so objects are unwrapped from the reactive proxy before
@@ -35,6 +37,7 @@ function applyProps() {
 function create() {
   if (!hostRef.value) return;
   el = document.createElement(p.name);
+  leaveOutlet(el, self);
   applyProps();
   for (const ev of evtsKey.value.split('|').filter(Boolean)) {
     const listener = (e: Event) => emit('elementEvent', e as CustomEvent);

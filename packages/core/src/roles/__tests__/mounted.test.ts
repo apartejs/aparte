@@ -125,6 +125,18 @@ describe('`slot.picked`', () => {
         expect(during).toEqual([['update true', false], ['update false', true], ['act', true]]);
         expect(seen['menu']!.slot.picked).toBe(false);
     });
+    it('what opens asks for two frames once drawn: WebKit may keep its entrance waiting for one', () => {
+        const frames: FrameRequestCallback[] = [];
+        const ask = vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((f) => frames.push(f));
+        aparteGlobalConfig.setKit(kit());
+        mountMenu(box(), { label: 'M', trigger: { label: 'T' }, entries: [{ id: 'a', label: 'A' }], onAct() {} }, { owner: chat });
+        expect(frames).toHaveLength(0);
+        seen['menu']!.props['onOpenChange'](true, 'trigger');
+        expect(frames).toHaveLength(1);
+        frames[0]!(0);
+        expect(frames).toHaveLength(2);
+        ask.mockRestore();
+    });
 });
 
 describe('a component that throws', () => {

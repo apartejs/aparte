@@ -211,9 +211,10 @@ const NOT_FROZEN = new Map([
  * `/stock`…) and its main entry holds only the kit: freezing that alone would lock the small
  * helpers and leave `setupWeatherCard` free to be renamed without a notice. The stability
  * page names this exception. `@aparte/svelte` is the second: its Svelte 5 components live at
- * `/runes`, a door of their own, and the main entry says nothing about them.
+ * `/runes`, a door of their own, and the main entry says nothing about them. The other three
+ * wrappers are there for `/kit`, whose names an app writes in a file of its own.
  */
-const SUBPATH_API = new Set(['@aparte/plugin-cards', '@aparte/svelte']);
+const SUBPATH_API = new Set(['@aparte/plugin-cards', '@aparte/svelte', '@aparte/react', '@aparte/vue', '@aparte/angular']);
 
 /** Every package npm publishes, minus the ones the page declares unfrozen. Mirrored from `check-published-readmes.mjs`. */
 function publishable(dir = at('packages'), depth = 0, out = []) {
