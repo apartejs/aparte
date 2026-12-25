@@ -143,6 +143,7 @@ its hatching follow:
   --aparte-primary-hover: #066683;
   --aparte-on-primary: #ffffff;
   --aparte-skin-accent: #b4490f;
+  --aparte-ink-l: 0.4;
 }
 ```
 
@@ -164,9 +165,12 @@ its hatching follow:
 | `retro-95` | the paper of the notes |
 | `contrast` | the halo of what has the focus |
 
-`quiet`, `review` and `classic` have no second colour. For dark colours, set `data-aparte-theme="dark"`
-beside them: it tells the skin that it is night. The status colours and the colours of code are on
-[the theme page](/guides/theming/).
+`quiet`, `review` and `classic` have no second colour.
+
+`--aparte-ink-l` is how light the coloured words are: 0.4 on light colours, 0.85 on dark ones. The skin also
+reads it to know whether it is night, so set it with your colours, above all on `neon`, `cyberpunk` and
+`retro-95`, which are drawn in one light. For dark colours, set `data-aparte-theme="dark"` on the chat too.
+The status colours and the colours of code are on [the theme page](/guides/theming/).
 
 ## Adjust one
 
@@ -215,6 +219,8 @@ What it leaves out follows the machine's light or dark, so a skin with light col
   /* … */
 }
 ```
+
+Colours written this way win over a palette: your skin keeps its own.
 
 Set rules too when values are not enough, each one under the attribute:
 
