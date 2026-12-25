@@ -151,6 +151,7 @@ describe('@aparte/core public API', () => {
             "sessionOf",
             "setupQuoteSelection",
             "setupSuggestionBlocks",
+            "showHidden",
             "showToast",
             "startSubAgent",
             "subscribeConfigChange",
