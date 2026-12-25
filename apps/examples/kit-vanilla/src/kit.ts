@@ -1,5 +1,4 @@
 /** The kit a page of this app runs with: `?kit=native|aparte|vanilla|mixed|shadow|start`, `?fault=<name>`. */
-import { AparteConfig } from '@aparte/core';
 import type { AparteKit } from '@aparte/core/kit';
 import { aparteKit, setupAparteKit } from '@aparte/kit';
 import { mixedKit } from './mixed-kit';
@@ -15,8 +14,7 @@ export function kitFromAddress(): AparteKit | null {
     if (fault !== null && !(FAULT_NAMES as readonly string[]).includes(fault)) throw new Error(`no fault called '${fault}'`);
     const name = params.get('kit') ?? 'vanilla';
     switch (name) {
-        // The look goes to a config no chat reads: a test puts our list in a bare chat, and this defines it.
-        case 'native': setupAparteKit(new AparteConfig()); return null;
+        case 'native': return null;
         case 'aparte': setupAparteKit(); return aparteKit;
         case 'vanilla': return vanillaKit(fault as Fault | null);
         case 'mixed': return mixedKit();

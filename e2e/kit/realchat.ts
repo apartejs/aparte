@@ -8,6 +8,7 @@ import {
     type AparteChatViewport, type AparteConversationList, type AparteMessage, type AparteMountedView,
 } from '@aparte/core/all';
 import { defineKit, mountedRoles, type AparteKit, type RoleSlot } from '@aparte/core/kit';
+import { setupAparteKit } from '@aparte/kit';
 import { setupRegenerateWith } from '@aparte/plugin-model-selector';
 import { setupStreamingMarkdownProvider } from '@aparte/plugin-streaming-markdown';
 import { createScenarioProvider } from '@aparte/provider-scenario';
@@ -94,6 +95,8 @@ export function startRealChat(kit: AparteKit | null, { root = document.body, dra
     const params = new URLSearchParams(location.search);
     registerDefaultRenderers();
     setupStreamingMarkdownProvider();
+    // The look goes to a config no chat reads: a test puts our list in a chat of any kit, and this defines it.
+    setupAparteKit(new AparteConfig());
     aparteGlobalConfig.setKit(counted(kit));
     aparteGlobalConfig.setBubbleActions({ copy: true, edit: true, retry: true, feedback: true });
     const pacing = params.has('slow') ? { pacing: { chunk: 6, delay: 260 } } : {};
