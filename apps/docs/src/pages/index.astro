@@ -1,10 +1,10 @@
 ---
 /**
- * The home page: the same chat three times, drawn by three component libraries, then where aparté sits, the whole code
+ * The home page: the same chat drawn by each component library, three at a time, then where aparté sits, the whole code
  * beside the chat it makes, the pieces one by one, the controls a kit redraws, the looks for whoever has no kit, and the
  * apps to start from.
  *
- * Everything that moves is the library itself, running. The only pictures are of the two other libraries' own apps
+ * Everything that moves is the library itself, running. The only pictures are of the other libraries' own apps
  * (scripts/shoot-home.mjs) and of the templates; every number comes from src/lib/facts.ts.
  */
 import Code from '../components/content/Code.astro';
@@ -13,7 +13,7 @@ import Bit from '../components/home/Bit.astro';
 import HowItFits from '../components/home/HowItFits.astro';
 import Picture from '../components/home/Picture.astro';
 import World from '../components/home/World.astro';
-import { KITS as LIBRARIES } from '../compose/kits';
+import { SHELF } from '../compose/kits';
 import { REPO_URL } from '../components/site/sections';
 import { LANDING_DESCRIPTION, LANDING_IMAGE_ALT, LANDING_TITLE } from '../data/landing-meta';
 import { FIRST_CHAT, INSTALL, SERVER } from '../home/code';
@@ -30,13 +30,11 @@ const ROLES = [
     { id: 'select', title: 'The pickers', line: 'The model, the level of effort, the mode.' },
     { id: 'ask', title: 'The forms', line: 'Questions the model asks, with choices, tabs and fields.' },
 ];
-const KITS = [
-    { id: 'shadcn', name: 'shadcn/ui', line: 'React, Vue, Svelte' },
-    { id: 'aparte', name: 'aparté', line: 'its own look' },
-    { id: 'material', name: 'Angular Material', line: 'Angular' },
-] as const;
-/** The libraries that have a kit too, and no column. */
-const ALSO = Object.entries(LIBRARIES).filter(([id]) => !KITS.some((kit) => kit.id === id));
+/** The first screen opens on aparté's own look, between its two neighbours. */
+const MIDDLE = SHELF.findIndex(({ id }) => id === 'aparte');
+const AT = { [MIDDLE - 1]: 'before', [MIDDLE]: 'middle', [MIDDLE + 1]: 'after' } as const;
+/** The controls are for whoever has a library: the one most come with, first. */
+const FIRST = 'shadcn';
 
 const templates = ['travel-concierge', 'shopping-assistant', 'agent-workshop', 'assistant'].map((slug) => {
     const template = findTemplate(slug);
@@ -121,10 +119,10 @@ const FACTS = [
                 </div>
             </div>
             <nav class="picks" aria-label="Drawn with">
-                {KITS.map((kit) => <button type="button" data-pick={kit.id}>{kit.name}</button>)}
+                {SHELF.map((kit, i) => <button type="button" data-pick={kit.id} class:list={[{ 'is-on': i === MIDDLE }]} aria-current={i === MIDDLE ? 'true' : undefined}>{kit.name}</button>)}
             </nav>
-            <div class="trio" tabindex="0" role="group" aria-label="The same conversation in three apps">
-                {KITS.map((kit) => <World kit={kit} />)}
+            <div class="trio" tabindex="0" role="group" aria-label="The same conversation, drawn by each library">
+                {SHELF.map((kit, i) => <World kit={kit} at={AT[i]} />)}
             </div>
         </section>
 
@@ -199,21 +197,22 @@ const FACTS = [
         <section class="home-wrap home-band" aria-labelledby="kits">
             <header class="home-say">
                 <h2 id="kits">Your buttons, menus and dialogs</h2>
-                <p class="home-lede">With a kit, aparté draws eight controls with your own components. Your focus rings and your radius come with them.</p>
+                <p class="home-lede">With a kit, aparté draws eight controls with your own components. Your focus rings and your radius come with them. Pick your library.</p>
             </header>
-            <div class="sheet" data-on="shadcn">
-                <div class="sheet__pick" role="group" aria-label="Drawn with">
-                    {KITS.map((kit, i) => <button type="button" data-sheet={kit.id} aria-pressed={i === 0 ? 'true' : 'false'}>{kit.name}</button>)}
+            <div class="sheet">
+                <div class="picks" role="group" aria-label="Drawn with">
+                    {SHELF.map((kit) => <button type="button" data-sheet={kit.id} aria-pressed={kit.id === FIRST ? 'true' : 'false'}>{kit.name}</button>)}
                 </div>
-                <div class="sheet__top" aria-hidden="true"><span></span>{KITS.map((kit) => <b>{kit.name}</b>)}</div>
-                {ROLES.map((role) => (
-                    <div class="sheet__row">
-                        <div><h3>{role.title}</h3><p>{role.line}</p></div>
-                        {KITS.map((kit) => <figure class="chip" data-kit={kit.id}><Picture name={`role-${role.id}-${kit.id}`} alt={`${role.title} drawn with ${kit.name}`} width={440} height={320} /></figure>)}
-                    </div>
-                ))}
+                <div class="sheet__row">
+                    {ROLES.map((role) => (
+                        <div>
+                            {SHELF.map((kit) => <figure class="chip" data-kit={kit.id} hidden={kit.id !== FIRST}><Picture name={`role-${role.id}-${kit.id}`} alt={`${role.title} drawn with ${kit.name}`} width={440} height={320} /></figure>)}
+                            <h3>{role.title}</h3><p>{role.line}</p>
+                        </div>
+                    ))}
+                </div>
             </div>
-            <p class="home-also">Also ready: {ALSO.map(([id, { name }]) => <a href={`/compose/?kit=${id}`}>{name}</a>)} <a class="is-own" href="/guides/your-own-kit/">or make yours</a></p>
+            <p class="home-also"><a href={`/compose/?kit=${FIRST}`} data-sheet-link>Compose a chat with <span>{SHELF.find(({ id }) => id === FIRST)!.name}</span></a> <a class="is-own" href="/guides/your-own-kit/">or make a kit for yours</a></p>
         </section>
 
         <section class="wear" data-wear aria-labelledby="looks">
