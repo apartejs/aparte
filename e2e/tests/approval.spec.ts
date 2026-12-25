@@ -41,7 +41,7 @@ async function openSite(page: Page): Promise<ChatPage> {
     return chat;
 }
 
-test('a gated call asks before it runs, and Approve lets it through', async ({ page }) => {
+test('a gated call asks before it runs, and Allow lets it through', async ({ page }) => {
     const errors = collectPageErrors(page);
     const chat = await openSite(page);
 
@@ -79,7 +79,7 @@ test('an open card is all the composer shows, and the toolbar comes back with th
     await expect(panel).toBeVisible();
 
     // The approval switch lives in this row. Turned to Plan under an open card, it said
-    // no writes while the card's Approve still ran one.
+    // no writes while the card's Allow still ran one.
     await expect(chat.composerToolbar).toBeHidden();
     await expect(chat.approvalMode).toBeHidden();
 
@@ -110,7 +110,7 @@ test('a toolbar holding the panel itself stays while a card is open', async ({ p
     await expect(page.locator(PANEL)).toBeVisible();
 });
 
-test('Reject stops the call, and the model answers the refusal', async ({ page }) => {
+test('Deny stops the call, and the model answers the refusal', async ({ page }) => {
     const errors = collectPageErrors(page);
     const chat = await openSite(page);
 
@@ -155,10 +155,10 @@ test('plan runs the reads and refuses the write, without asking anyone', async (
     // A `deny` is a decision already made, so nobody is asked: announcing a pause for it
     // would paint `awaiting-approval` on a row nobody will ever answer.
     await expect(page.locator(PANEL)).toHaveCount(0);
-    // The person reads who refused — "Refused by policy" — and not the policy's sentence,
+    // The person reads who refused — "Denied by policy" — and not the policy's sentence,
     // which is written to the MODEL ("Describe what you would do instead…") and reaches
     // it verbatim (unit-tested in core's approval-policy suite).
-    await expect(rows(chat, 'rejected').locator('.aparte-tool-note')).toHaveText('Refused by policy');
+    await expect(rows(chat, 'rejected').locator('.aparte-tool-note')).toHaveText('Denied by policy');
     await expect(chat.lastReply).not.toContainText('Plan mode:');
     await expect(chat.lastReply).toContainText('I have not run it');
     // The rest of the turn is skipped: refusing one call cannot license the ones after it.
@@ -238,7 +238,7 @@ test('a yes for the conversation is given once there, and asked again in another
 
     await chat.send('ship it');
     await expect(options).toHaveCount(3);
-    for (const [i, name] of ['Approve', 'Allow in this conversation', 'Reject'].entries()) await expect(options.nth(i)).toHaveAccessibleName(name);
+    for (const [i, name] of ['Allow', 'Allow in this conversation', 'Deny'].entries()) await expect(options.nth(i)).toHaveAccessibleName(name);
     await expect(options.nth(1)).toHaveAccessibleDescription('Every use of Write file');
     await options.nth(1).click();
     await expect(options.nth(1)).toHaveAccessibleDescription(/pnpm build$/);

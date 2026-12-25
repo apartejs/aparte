@@ -57,7 +57,7 @@ test.describe('real model (local server)', () => {
 
         const reply = chat.lastReply;
         const content = reply.locator('.aparte-message-content');
-        const button = reply.locator('.aparte-finish-note [data-action="continue"]');
+        const button = reply.locator('.aparte-finish-note [data-action="continue"] button');
         await expect(button).toBeVisible({ timeout: 90_000 });
         const before = (await content.textContent())?.trim() ?? '';
 

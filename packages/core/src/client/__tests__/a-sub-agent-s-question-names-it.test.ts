@@ -108,7 +108,7 @@ const question = (): string | undefined => document.querySelector('.aparte-elic-
 async function asked(turn: Promise<void>): Promise<string | undefined> {
     await expect.poll(() => document.querySelector('.aparte-approval-panel')).not.toBeNull();
     const shown = question();
-    press('Reject');
+    press('Deny');
     await turn;
     return shown;
 }
@@ -215,10 +215,10 @@ describe("a sub-agent's question names it", () => {
             if (event.type === 'tool-awaiting-approval' || event.type === 'tool-approved') rowEvents.push(event);
         });
         await expect.poll(() => document.querySelector('.aparte-approval-panel')).not.toBeNull();
-        // What the reply is written from the Approve on.
+        // What the reply is written from the Allow on.
         const replyWrites: string[] = [];
         (target as unknown as { updateSegment: (id: string) => void }).updateSegment = (id) => { replyWrites.push(id); };
-        press('Approve');
+        press('Allow');
         await turn;
 
         expect(rowEvents).toEqual([

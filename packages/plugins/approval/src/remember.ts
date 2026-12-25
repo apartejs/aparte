@@ -24,7 +24,7 @@ interface Cover { readonly key: string; readonly covers: string }
 const WORDS = {
     approvalAllowConversation: {
         en: 'Allow in this conversation', fr: 'Autoriser dans cette conversation', de: 'In dieser Unterhaltung erlauben',
-        es: 'Permitir en esta conversación', it: 'Consentire in questa conversazione', ja: 'この会話では許可', ko: '이 대화에서 허용',
+        es: 'Permitir en esta conversación', it: 'Consenti in questa conversazione', ja: 'この会話では許可', ko: '이 대화에서 허용',
         pt: 'Permitir nesta conversa', ru: 'Разрешить в этой беседе', zh: '在此对话中允许',
     },
     /** What a yes given to a tool that writes covers. */

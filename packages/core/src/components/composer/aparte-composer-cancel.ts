@@ -1,6 +1,7 @@
 import { resolveConfig } from '../../config/index.js';
 import type { AparteComposer } from './aparte-composer.js';
-import { escapeAttr } from '../../utils/escape.js';
+import { releaseRoles } from '../../roles/index.js';
+import { ButtonPlace } from './button-place.js';
 import { subscribeConfigChange } from '../../config/config-subscribe.js';
 import { deferHydrationOf } from '../../interop/defer-hydration.js';
 
@@ -15,13 +16,12 @@ import { deferHydrationOf } from '../../interop/defer-hydration.js';
  * It renders hidden, and only the root reveals it — the `root.streaming` check on connect,
  * then each `streaming-change` — so it needs an `<aparte-composer>` ancestor to be
  * reachable at all: standalone, nothing flips `hidden` and the click has no `cancel()` to
- * call. A locale or icon-set change is re-read in place rather than re-rendered, for the
- * same reason: a rebuild renders it hidden again, making the stop button vanish mid-turn.
+ * call. When the reply ends under a keyboard's focus, the focus goes to the message being written.
  *
- * It owns its subtree — the button is generated on connect and children placed inside
- * are replaced, so there is nothing to project. The host element is `display: contents`
- * and adds no box of its own; the row you put it in provides the layout, and the CSS
- * variables below style the inner button, which is deliberately a quiet action button
+ * It owns its subtree — the button is drawn by the chat's kit in a `.aparte-cc-button` box, and
+ * children placed inside are replaced, so there is nothing to project. The host element is
+ * `display: contents` and adds no box of its own; the row you put it in provides the layout, and
+ * the CSS variables below style the inner button, which is deliberately a quiet action button
  * rather than a filled one.
  *
  * @element aparte-composer-cancel
@@ -47,26 +47,22 @@ import { deferHydrationOf } from '../../interop/defer-hydration.js';
  * </aparte-composer>
  */
 export class AparteComposerCancel extends HTMLElement {
-    private _button: HTMLButtonElement | null = null;
+    private readonly _place = new ButtonPlace(this, 'aparte-cc-button');
     private _unsubscribes: (() => void)[] = [];
 
-    // Bound handler
-    private _onClick = this._handleClick.bind(this);
-
     connectedCallback(): void {
-        this._render();
-        // Bound here, never in _render — disconnect removes it and a reconnect's
-        // _render keeps the existing DOM (see aparte-composer-input for the full rule).
-        this._button = this.querySelector('.aparte-cc-button');
-        this._button?.addEventListener('click', this._onClick);
-        this._connectToRoot();
-        this._unsubscribes.push(subscribeConfigChange(this, () => this._refreshChrome()));
+        this._sync();
+        const sync = (): void => this._sync();
+        const root = this._getRoot();
+        if (root) this._unsubscribes.push(root._on('streaming-change', sync), root._on('stop-label-change', sync));
+        // A new icon set, another language.
+        this._unsubscribes.push(subscribeConfigChange(this, sync));
     }
 
     disconnectedCallback(): void {
-        this._button?.removeEventListener('click', this._onClick);
         this._unsubscribes.forEach(fn => fn());
         this._unsubscribes = [];
+        releaseRoles(this);
     }
 
     // ── Private ─────────────────────────────────────────────────────────────
@@ -75,61 +71,19 @@ export class AparteComposerCancel extends HTMLElement {
         return this.closest('aparte-composer') as AparteComposer | null;
     }
 
-    private _render(): void {
-        if (this.querySelector('.aparte-cc-button')) return;
-
-        const label = resolveConfig(this).t('stopButton') || 'Stop';
-        const icon = this._getStopIcon();
-
-        this.innerHTML = `<button
-            type="button"
-            class="aparte-btn aparte-btn--icon aparte-cc-button"
-            aria-label="${escapeAttr(label)}"
-            title="${escapeAttr(label)}"
-            hidden
-        >${icon}</button>`;  // safe-text: _getStopIcon() returns the provider's SVG markup — escaping it would print the source
-
-    }
-
-    private _connectToRoot(): void {
+    /** It is the box that is hidden, and not what a kit drew in it. */
+    private _sync(): void {
         const root = this._getRoot();
-        if (!root) return;
-
-        this._unsubscribes.push(
-            root._on('streaming-change', ({ streaming }) => {
-                if (this._button) this._button.hidden = !streaming;
-            })
-        );
-        this._unsubscribes.push(
-            root._on('stop-label-change', () => this._refreshChrome())
-        );
-
-        // Sync initial state
-        if (root.streaming && this._button) this._button.hidden = false;
-    }
-
-    private _handleClick(e: MouseEvent): void {
-        e.preventDefault();
-        this._getRoot()?.cancel();
-    }
-
-    /**
-     * Re-read the accessible name and the icon in place.
-     *
-     * `hidden` is NOT touched: `_render()` always renders this button hidden and only
-     * the root's `streaming-change` listener ever un-hides it, so a rebuild would make
-     * the stop button vanish in the middle of a turn.
-     */
-    private _refreshChrome(): void {
-        if (!this._button) return;
-        const label = this._getRoot()?.stopLabel || resolveConfig(this).t('stopButton') || 'Stop';
-        this._button.setAttribute('aria-label', label);
-        this._button.setAttribute('title', label);
-        this._button.innerHTML = this._getStopIcon();
-    }
-
-    private _getStopIcon(): string {
-        return resolveConfig(this).getIcon('stop');
+        this._place.ask({
+            // The composer's `stopLabel` first: the app named what this stop interrupts.
+            label: root?.stopLabel || resolveConfig(this).t('stopButton') || 'Stop', icon: 'stop', iconOnly: true, emphasis: 'quiet', size: 'lg',
+            onAct: () => this._getRoot()?.cancel(),
+        });
+        const box = this._place.box!;
+        // Pressed from the keyboard, it goes with the reply and would take the focus with it.
+        const next = !root?.streaming && !box.hidden && !!box.querySelector(':focus-visible');
+        box.hidden = !root?.streaming;
+        if (next) root?.focus();
     }
 }
 

@@ -76,7 +76,7 @@ or a list of `ScenarioStep`s:
 | `{ subagents, toolName?, id? }` | delegates to [sub-agents](#sub-agents), each playing turns of its own |
 | `{ step }`, `{ endStep }` | opens a named [step](#steps) of the work, and ends it |
 | `{ activity: { type, content, id? } }` | reports an [activity](#activities); the same `id` later updates it |
-| `{ error }` | fails the turn with that message; the steps after it do not run |
+| `{ error, code? }` | fails the turn with that message; the steps after it do not run. With the `code` of a failure that passes, such as `PROVIDER_UNAVAILABLE`, a turn that opens on it is asked again, as a real one is |
 | `{ sources, citations? }` | sends the [sources](/guides/citations/) the turn's text cites, and where — offsets into the text the turn has streamed |
 | `{ wait }` | pauses for that many milliseconds |
 | `{ usage }` | replaces fields of the usage reported at the end |

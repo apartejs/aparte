@@ -237,7 +237,7 @@
 
   /* ── what can be pressed ── */
   .aparte-btn:is(.aparte-btn--solid, .aparte-btn--surface, .aparte-btn--outline, .aparte-btn--soft):not(.aparte-btn-group > *),
-  .aparte-scroll-btn.aparte-btn {
+  .aparte-scroll-btn > .aparte-btn {
     border: var(--aparte-skin-line);
     box-shadow: 3px 3px 0 var(--aparte-skin-cast);
     transition: transform var(--aparte-duration-fast), box-shadow var(--aparte-duration-fast), background-color var(--aparte-duration-fast);

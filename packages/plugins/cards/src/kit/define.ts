@@ -24,9 +24,11 @@
  */
 import {
     aparteGlobalConfig,
+    contextConfig,
     cssEscape,
     dispatchChatEvent,
     overrideSegmentRenderer,
+    roleClass,
     type AparteActivityRenderer,
     type AparteActivitySegment,
     type AparteChatScoped,
@@ -314,13 +316,42 @@ export function bindMarkup(target: Element, compute: () => string): void {
     target.setAttribute('data-card-bound', '');
 }
 
-/** The text a drawn card holds in the chat's language, read again on a switch. */
+/** What puts the classes of the chat's kit on an element a card draws itself. */
+const dresses = new WeakMap<Element, () => void>();
+
+/**
+ * Dress an element a card draws itself as the chat's kit dresses one like it: now, and again when
+ * the card is in the page or says its words again, since a kit may come later. The kit of the
+ * chat, whose config may not be the one the card was set up on. What the card or an app wrote on
+ * the element stays.
+ */
+export function dress(target: Element, classes: (config: AparteConfig) => string): void {
+    let given = '';
+    let worn: string[] = [];
+    const wear = (): void => {
+        const now = classes(contextConfig(target));
+        if (now === given) return;
+        given = now;
+        target.classList.remove(...worn);
+        worn = now.split(' ').filter((one) => one && !target.classList.contains(one));
+        target.classList.add(...worn);
+    };
+    wear();
+    dresses.set(target, wear);
+    target.setAttribute('data-card-bound', '');
+}
+
+/** Every element of `root` a card dressed, for the chat it is in now. */
+export function redress(root: Element): void {
+    for (const node of [root, ...root.querySelectorAll('[data-card-bound]')]) dresses.get(node)?.();
+}
+
+/** The text a drawn card holds in the chat's language, read again on a switch, and the classes of its kit. */
 function relabel(root: Element): void {
-    const own = bindings.get(root);
-    if (own) for (const b of own) apply(root, b.compute, b.attr);
-    for (const node of root.querySelectorAll('[data-card-bound]')) {
+    for (const node of [root, ...root.querySelectorAll('[data-card-bound]')]) {
         for (const b of bindings.get(node) ?? []) apply(node, b.compute, b.attr);
     }
+    redress(root);
 }
 
 function makeContext<V extends string>(
@@ -397,6 +428,7 @@ function patch(element: HTMLElement, next: HTMLElement): void {
     if (from === undefined) drawnFrom.delete(element);
     else drawnFrom.set(element, from);
     homes.set(next, element);
+    redress(element);
     if (key !== null || path) {
         let target: Element | null = key ? element.querySelector(`[data-card-key="${cssEscape(key)}"]`) : null;
         if (!target && path) {
@@ -495,8 +527,8 @@ function imagesBand(ctx: CardContext, held: ReadonlySet<string>, show: (button: 
     ctx.word(label, 'cardsImagesShow', KIT_WORDS.cardsImagesShow);
     // The chat's own image icon — core's, or the app's icon provider's — so the held picture
     // in a reply and the card's button wear the same glyph. Trusted markup, like a constant here.
-    const button = el('button', { class: 'aparte-btn aparte-btn--sm aparte-btn--ghost aparte-rich-card__images-show', attrs: { type: 'button' } },
-        glyph(ctx.config.getIcon('image')), label);
+    const button = el('button', { class: 'aparte-rich-card__images-show', attrs: { type: 'button' } }, glyph(ctx.config.getIcon('image')), label);
+    dress(button, (at) => roleClass(at, 'button', 'root', { size: 'sm' }));
     ctx.bind(button, () => word(ctx.config, 'cardsImagesShowFrom', KIT_WORDS.cardsImagesShowFrom, { hosts }), 'aria-label');
     button.addEventListener('click', (event) => {
         // A card that is itself a link must not follow it too.
@@ -515,10 +547,11 @@ function actionButton(card: string, action: CardAction, data: unknown, origin: C
     if (action.url !== undefined && !url) return null;
     if (!url && action.send === undefined && action.id === undefined) return null;
     const button = el('button', {
-        class: `aparte-btn aparte-btn--sm ${action.primary ? 'aparte-btn--primary aparte-btn--solid' : 'aparte-btn--surface'} aparte-rich-card__action${className ? ` ${className}` : ''}`,
+        class: `aparte-rich-card__action${className ? ` ${className}` : ''}`,
         attrs: { type: 'button' },
         text: action.label,
     });
+    dress(button, (at) => roleClass(at, 'button', 'root', { size: 'sm', ...(action.primary ? { tone: 'primary', emphasis: 'solid' } : { emphasis: 'soft' }) }));
     button.addEventListener('click', (event) => {
         // A button inside a card that is itself a link must not follow the link too.
         event.stopPropagation();
@@ -754,6 +787,7 @@ export function defineCard<D, V extends string>(definition: CardDefinition<D, V>
             if (old && next) old.replaceWith(next);
             else if (old) old.remove();
             else if (next) target.append(next);
+            if (next) redress(next);
             if (at >= 0) next?.querySelectorAll('button')[Math.min(at, next.querySelectorAll('button').length - 1)]?.focus({ preventScroll: true });
         }
     }

@@ -10,6 +10,7 @@ import { aparteGlobalConfig } from '@aparte/core';
 import { setupArtifacts } from '../index.js';
 import { artifactCard, artifactRenderer } from '../card.js';
 import { artifactSegment } from '../segment.js';
+import { byName, nameOf, namesOf, reachable } from '../../../../core/src/__tests__/role-hooks.js';
 
 let teardown: (() => void) | null = null;
 
@@ -23,7 +24,7 @@ function mount(segment: ReturnType<typeof artifactSegment>, surface?: 'reply' | 
     return element;
 }
 const frame = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => resolve()));
-const tab = (element: HTMLElement, name: string) => element.querySelector<HTMLButtonElement>(`[data-tab-target="${name}"]`);
+const tab = (element: HTMLElement, name: 'preview' | 'code') => reachable(element, 'tab').find((one) => nameOf(one).toLowerCase() === name) as HTMLButtonElement | undefined;
 
 describe('the card as the panel body', () => {
     beforeEach(() => {
@@ -37,7 +38,7 @@ describe('the card as the panel body', () => {
 
     it('in a reply, a Markdown document is its source and nothing else: no Preview tab', () => {
         const element = mount(note());
-        expect(tab(element, 'preview')).toBeNull();
+        expect(tab(element, 'preview')).toBeUndefined();
         expect(element.getAttribute('data-tab')).toBe('code');
     });
 
@@ -68,9 +69,9 @@ describe('the card as the panel body', () => {
     });
 
     it('in the panel there is no Open button: the document is open', () => {
-        expect(mount(note()).querySelector('[data-action="open"]')).not.toBeNull();
+        expect(namesOf(mount(note()), 'button')).toContain('Open');
         document.body.innerHTML = '';
-        expect(mount(note(), 'panel').querySelector('[data-action="open"]')).toBeNull();
+        expect(namesOf(mount(note(), 'panel'), 'button')).not.toContain('Open');
     });
 
     it('a page still waits for a press in the panel: opening a document does not run it', () => {
@@ -111,7 +112,7 @@ describe('the card as the panel body', () => {
         const element = mount(note());
         let detail: { documentId?: string; segmentId?: string } = {};
         element.addEventListener('aparte-artifact-open', (event) => { detail = event.detail; });
-        element.querySelector<HTMLButtonElement>('[data-action="open"]')!.click();
+        byName(element, 'button', 'Open').click();
         expect(detail.documentId).toBe('doc_a1b2c3d4');
         expect(detail.segmentId).toBe('a1');
     });
@@ -121,7 +122,7 @@ describe('the card as the panel body', () => {
         const element = mount(old);
         let documentId = '';
         element.addEventListener('aparte-artifact-open', (event) => { documentId = event.detail.documentId; });
-        element.querySelector<HTMLButtonElement>('[data-action="open"]')!.click();
+        byName(element, 'button', 'Open').click();
         expect(documentId).toBe('seg-old');
     });
 });

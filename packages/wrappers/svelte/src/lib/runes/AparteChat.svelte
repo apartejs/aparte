@@ -16,7 +16,7 @@
   let {
     id,
     messages = $bindable([]),
-    placeholder = 'Type a message...',
+    placeholder = 'Type a message…',
     disabled = false,
     isTyping = false,
     typingText,

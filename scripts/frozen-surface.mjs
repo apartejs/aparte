@@ -118,6 +118,7 @@ const MANIFESTS = [
     ['@aparte/plugin-diff', 'packages/plugins/diff/dist/custom-elements.json'],
     ['@aparte/plugin-model-selector', 'packages/plugins/model-selector/dist/custom-elements.json'],
     ['@aparte/plugin-subagents', 'packages/plugins/subagents/dist/custom-elements.json'],
+    ['@aparte/plugin-terminal', 'packages/plugins/terminal/dist/custom-elements.json'],
     ['@aparte/plugin-triggers', 'packages/plugins/triggers/dist/custom-elements.json'],
 ];
 const ELEMENT_FLOOR = 20;

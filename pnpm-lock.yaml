@@ -179,6 +179,9 @@ importers:
       '@aparte/plugin-subagents':
         specifier: workspace:*
         version: link:../../packages/plugins/subagents
+      '@aparte/plugin-terminal':
+        specifier: workspace:*
+        version: link:../../packages/plugins/terminal
       '@aparte/plugin-titler':
         specifier: workspace:*
         version: link:../../packages/plugins/titler
@@ -305,6 +308,9 @@ importers:
       '@aparte/plugin-subagents':
         specifier: workspace:*
         version: link:../../../packages/plugins/subagents
+      '@aparte/plugin-terminal':
+        specifier: workspace:*
+        version: link:../../../packages/plugins/terminal
       '@aparte/plugin-triggers':
         specifier: workspace:*
         version: link:../../../packages/plugins/triggers
@@ -338,6 +344,37 @@ importers:
       shiki:
         specifier: ^4.0.0
         version: 4.3.1
+
+  apps/examples/agent:
+    dependencies:
+      '@aparte/core':
+        specifier: workspace:*
+        version: link:../../../packages/core
+      '@aparte/kit':
+        specifier: workspace:*
+        version: link:../../../packages/plugins/kit
+      '@aparte/plugin-diff':
+        specifier: workspace:*
+        version: link:../../../packages/plugins/diff
+      '@aparte/plugin-streaming-markdown':
+        specifier: workspace:*
+        version: link:../../../packages/plugins/streaming-markdown
+      '@aparte/plugin-terminal':
+        specifier: workspace:*
+        version: link:../../../packages/plugins/terminal
+      '@aparte/provider-openai-compat':
+        specifier: workspace:*
+        version: link:../../../packages/providers/ai/openai-compat
+      '@aparte/provider-scenario':
+        specifier: workspace:*
+        version: link:../../../packages/providers/ai/scenario
+    devDependencies:
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
+      vite:
+        specifier: ^6.0.0
+        version: 6.4.3(@types/node@20.11.0)(jiti@2.7.0)(less@4.9.0)(lightningcss@1.33.0)(sass-embedded@1.108.2)(sass@1.108.2)(terser@5.51.2)(tsx@4.23.0)(yaml@2.9.0)
 
   apps/examples/agents-sdk:
     dependencies:
@@ -2122,6 +2159,21 @@ importers:
         version: 6.4.3(@types/node@20.11.0)(jiti@2.7.0)(less@4.9.0)(lightningcss@1.33.0)(sass-embedded@1.108.2)(sass@1.108.2)(terser@5.51.2)(tsx@4.23.0)(yaml@2.9.0)
 
   packages/plugins/subagents:
+    devDependencies:
+      '@aparte/core':
+        specifier: workspace:*
+        version: link:../../core
+      '@custom-elements-manifest/analyzer':
+        specifier: ^0.11.0
+        version: 0.11.0
+      typescript:
+        specifier: ^5.4.0
+        version: 5.7.3
+      vite:
+        specifier: ^6.0.0
+        version: 6.4.3(@types/node@20.11.0)(jiti@2.7.0)(less@4.9.0)(lightningcss@1.33.0)(sass-embedded@1.108.2)(sass@1.108.2)(terser@5.51.2)(tsx@4.23.0)(yaml@2.9.0)
+
+  packages/plugins/terminal:
     devDependencies:
       '@aparte/core':
         specifier: workspace:*

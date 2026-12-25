@@ -15,6 +15,9 @@ import '../aparte-composer.js';
 import type { AparteComposer } from '../aparte-composer.js';
 import type { AparteSendEventDetail } from '../../../types/events.js';
 import { aparteGlobalConfig } from '../../../config/aparte-config.js';
+import { byName, focusName, nameOf, nothingLeft, reachable } from '../../../__tests__/role-hooks.js';
+import { turn } from '../../../roles/__tests__/fake-kit.js';
+import '../aparte-composer-input.js';
 
 async function mount(): Promise<AparteComposer> {
     const chat = document.createElement('div');
@@ -47,6 +50,9 @@ function sends(): { contents: string[]; before: string[] } {
     return log;
 }
 
+/** The line of a message that waits. */
+const lineOf = (el: AparteComposer, said: string): HTMLElement =>
+    [...el.querySelectorAll<HTMLElement>('.aparte-composer-queue__item')].find((line) => line.textContent!.startsWith(said))!;
 const strip = (el: AparteComposer): HTMLElement | null => el.querySelector('.aparte-composer-queue');
 const items = (el: AparteComposer): string[] =>
     [...el.querySelectorAll('.aparte-composer-queue__text')].map((n) => n.textContent ?? '');
@@ -135,12 +141,67 @@ describe('a message written while a reply streams', () => {
         el.setValue('drop me');
         el.queue();
 
-        el.querySelectorAll<HTMLButtonElement>('.aparte-composer-queue__remove')[1]!.click();
+        byName(lineOf(el, 'drop me'), 'button', 'Remove').click();
         expect(el.queued.map((q) => q.content)).toEqual(['keep me']);
 
-        el.querySelector<HTMLButtonElement>('.aparte-composer-queue__edit')!.click();
+        byName(lineOf(el, 'keep me'), 'button', 'Edit').click();
         expect(el.queued).toEqual([]);
         expect(el.value).toBe('keep me');
+    });
+
+    const waiting = async (...said: string[]): Promise<AparteComposer> => {
+        const el = await mount();
+        el.querySelector('.aparte-composer-row')!.replaceChildren(document.createElement('aparte-composer-input'));
+        lifecycle('aparte-message-start');
+        for (const words of said) { el.setValue(words); el.queue(); }
+        return el;
+    };
+
+    it('a line keeps its buttons, and the focus on them, while others come and go', async () => {
+        const el = await waiting('one', 'two');
+        const remove = byName(lineOf(el, 'two'), 'button', 'Remove');
+        remove.focus();
+        el.setValue('three');
+        el.queue();
+        byName(lineOf(el, 'one'), 'button', 'Remove').click();
+        aparteGlobalConfig.extendLocale({ queueRemove: 'Retirer' });
+        const renamed = focusName();
+        aparteGlobalConfig.extendLocale({ queueRemove: 'Remove' });
+        expect(document.activeElement).toBe(remove);
+        expect(renamed).toBe('Retirer');
+    });
+
+    it('removed from the keyboard, one gives the focus to the next, and the last one to the field', async () => {
+        const el = await waiting('one', 'two', 'three');
+        for (const [said, next] of [['one', 'two'], ['three', 'two']] as const) {
+            const remove = byName(lineOf(el, said), 'button', 'Remove');
+            remove.focus();
+            remove.click();
+            expect(document.activeElement).toBe(byName(lineOf(el, next), 'button', 'Remove'));
+        }
+        byName(lineOf(el, 'two'), 'button', 'Remove').click();
+        expect(el.queued).toEqual([]);
+        expect(el.querySelector('aparte-composer-input')!.contains(document.activeElement)).toBe(true);
+        nothingLeft();
+    });
+
+    it('taken back to be edited, one gives its text and the focus to the field', async () => {
+        const el = await waiting('one', 'two');
+        byName(lineOf(el, 'one'), 'button', 'Edit').click();
+        expect(el.value).toBe('one');
+        expect(el.querySelector('aparte-composer-input')!.contains(document.activeElement)).toBe(true);
+        expect(el.queued.map((q) => q.content)).toEqual(['two']);
+    });
+
+    it('gives its places back with the composer, and asks for them again when it comes back', async () => {
+        const el = await waiting('one');
+        const chat = el.parentElement!;
+        el.remove();
+        await turn(150);
+        nothingLeft();
+        chat.append(el);
+        await turn();
+        expect(reachable(el, 'button').map(nameOf)).toEqual(expect.arrayContaining(['Edit', 'Remove']));
     });
 
     it('names its buttons after the message they act on', async () => {
@@ -148,11 +209,11 @@ describe('a message written while a reply streams', () => {
         lifecycle('aparte-message-start');
         el.setValue('a long follow-up');
         el.queue();
-        for (const button of el.querySelectorAll('.aparte-composer-queue button')) {
-            const described = document.getElementById(button.getAttribute('aria-describedby') ?? '');
-            expect(button.getAttribute('aria-label')).toBeTruthy();
-            expect(described?.textContent).toBe('a long follow-up');
-        }
+        // Said once, on the way in, and not after each of the two.
+        const [edit] = reachable(strip(el)!, 'button');
+        const row = edit!.closest('[role="toolbar"]')!;
+        expect(nameOf(row)).toBe('a long follow-up');
+        expect(reachable(row, 'button').map(nameOf)).toEqual(['Edit', 'Remove']);
         expect(strip(el)?.getAttribute('aria-label')).toBe('Sent when the reply ends');
     });
 

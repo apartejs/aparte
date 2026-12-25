@@ -110,7 +110,7 @@ describe('the built-in gate asks at the composer', () => {
         expect(document.querySelector('.aparte-elic-message')?.textContent).toBe('Allow Open\\u200B invoice_\\u202Efdp.exe?');
         expect(document.querySelector('.aparte-approval-args')?.textContent).toContain('invoice_\\u202Efdp.exe');
 
-        optionLabelled('Reject').click();
+        optionLabelled('Deny').click();
         await turn;
     });
 
@@ -127,7 +127,7 @@ describe('the built-in gate asks at the composer', () => {
         await vi.waitFor(() => expect(document.querySelector('.aparte-approval-panel')).not.toBeNull());
         expect(document.querySelector('.aparte-approval-args')?.textContent).toContain('a.ts');
 
-        optionLabelled('Approve').click();
+        optionLabelled('Allow').click();
         await turn;
         // Not `toHaveBeenCalledWith`: it compares level by level, and gives up as JSON.stringify does.
         expect(handler).toHaveBeenCalledTimes(1);
@@ -151,7 +151,7 @@ describe('the built-in gate asks at the composer', () => {
         // The decision surface used to be here. Nothing in the transcript is clickable.
         expect(document.querySelector('[data-tool-decision]')).toBeNull();
 
-        optionLabelled('Reject').click();
+        optionLabelled('Deny').click();
         await turn;
     });
 
@@ -163,7 +163,7 @@ describe('the built-in gate asks at the composer', () => {
         await vi.waitFor(() => expect(document.querySelector('.aparte-approval-panel')).not.toBeNull());
         expect(document.querySelector('.aparte-approval-args')?.textContent).toBe('the file a.ts');
 
-        optionLabelled('Reject').click();
+        optionLabelled('Deny').click();
         await turn;
     });
 
@@ -180,7 +180,7 @@ describe('the built-in gate asks at the composer', () => {
         await vi.waitFor(() => expect(document.querySelector('.aparte-approval-panel')).not.toBeNull());
         expect(document.querySelector('.aparte-approval-args')?.textContent).toBe('the file a.ts');
 
-        optionLabelled('Reject').click();
+        optionLabelled('Deny').click();
         await turn;
     });
 
@@ -190,7 +190,7 @@ describe('the built-in gate asks at the composer', () => {
         const turn = run(cfg, target);
 
         await vi.waitFor(() => expect(document.querySelector('.aparte-approval-panel')).not.toBeNull());
-        optionLabelled('Approve').click();
+        optionLabelled('Allow').click();
         await turn;
 
         expect(handler).toHaveBeenCalledOnce();
@@ -204,7 +204,7 @@ describe('the built-in gate asks at the composer', () => {
         const turn = run(cfg, target);
 
         await vi.waitFor(() => expect(document.querySelector('.aparte-approval-panel')).not.toBeNull());
-        optionLabelled('Reject').click();
+        optionLabelled('Deny').click();
         await turn;
 
         expect(handler).not.toHaveBeenCalled();
@@ -253,7 +253,7 @@ describe('the built-in gate asks at the composer', () => {
         write(instruction(), '');
         expect(composer.getAttribute('data-panel-mode')).toBe('none');
 
-        optionLabelled('Reject').click();
+        optionLabelled('Deny').click();
         await turn;
     });
 });
@@ -268,7 +268,7 @@ describe('the question names the call as its row does', () => {
         const turn = run(cfg, target);
         await vi.waitFor(() => expect(document.querySelector('.aparte-approval-panel')).not.toBeNull());
         const question = document.querySelector('.aparte-elic-message')?.textContent;
-        optionLabelled('Reject').click();
+        optionLabelled('Deny').click();
         await turn;
         return question;
     }
@@ -290,6 +290,23 @@ describe('the question names the call as its row does', () => {
     it('with a summary alone, after the identifier', async () => {
         expect(await asked((cfg) => cfg.registerToolSummary('delete_file', path))).toBe('Allow delete_file a.ts?');
     });
+
+    describe('or in the words of a plugin that draws it', () => {
+        const plugin = (cfg: AparteConfig): void => { cfg.registerToolLineProvider(() => ({ target: 'a.ts', asked: 'this deletion' })); };
+
+        it('when the app gave none: the arguments under it say which', async () => {
+            expect(await asked(plugin)).toBe('Allow this deletion?');
+        });
+
+        it("a label of the app's comes first; a summary alone would leave the model's word", async () => {
+            expect(await asked((cfg) => { plugin(cfg); cfg.registerToolDisplay('delete_file', { label: 'Delete a file' }); })).toBe('Allow Delete a file a.ts?');
+            expect(await asked((cfg) => { plugin(cfg); cfg.registerToolSummary('delete_file', path); })).toBe('Allow this deletion?');
+        });
+
+        it('never when the arguments are not shown: the question would not say of what', async () => {
+            expect(await asked((cfg) => { plugin(cfg); cfg.registerToolInputFormatter('delete_file', () => ''); })).toBe('Allow delete_file a.ts?');
+        });
+    });
 });
 
 describe('a rule that offers a yes that covers more', () => {
@@ -304,7 +321,7 @@ describe('a rule that offers a yes that covers more', () => {
 
     it('shows it between yes and no, with what it covers, and numbers the three in that order', async () => {
         const { options, handler, granted, turn } = await asked();
-        expect(options.map((o) => [o.getAttribute('aria-keyshortcuts'), ...lines(o)])).toEqual([['1', 'Approve'], ['2', 'Allow in this conversation', 'a.ts'], ['3', 'Reject']]);
+        expect(options.map((o) => [o.getAttribute('aria-keyshortcuts'), ...lines(o)])).toEqual([['1', 'Allow'], ['2', 'Allow in this conversation', 'a.ts'], ['3', 'Deny']]);
         options[1]!.click();
         await turn;
         expect([handler.mock.calls.length, granted.mock.calls]).toEqual([1, [['talk']]]);

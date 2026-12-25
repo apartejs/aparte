@@ -215,6 +215,21 @@ describe('an owner that leaves the page', () => {
         expect(thrown).toEqual([]);
         letGo(owner);
     });
+    it('gone with the page itself, a timer that asks again draws nothing: what "Copied" goes back to', () => {
+        aparteGlobalConfig.setKit(null);
+        const owners = [0, 1].map(() => document.body.appendChild(document.createElement('div')));
+        const [there, left] = owners.map((owner) => mountButton(box(owner), { label: 'Copied', onAct() {} }, { owner }));
+        owners[1]!.remove();
+        letGo(owners[1]!);
+        // A test runner's page, taken down while the timer still runs.
+        vi.stubGlobal('document', undefined);
+        vi.stubGlobal('Element', undefined);
+        try {
+            there!.update({ label: 'Copy', onAct() {} });
+            left!.update({ label: 'Copy', onAct() {} });
+        } finally { vi.unstubAllGlobals(); }
+        expect(owners.map((owner) => owner.textContent)).toEqual(['Copied', '']);
+    });
     it('taken away with the host of a shadow root, a plain element leaves nothing either', async () => {
         const host = document.body.appendChild(document.createElement('div'));
         const inside = host.attachShadow({ mode: 'open' }).appendChild(document.createElement('div'));
@@ -460,7 +475,7 @@ describe('the focus', () => {
         const asleep = other.appendChild(document.createElement('div'));
         asleep.setAttribute('inert', '');
         asleep.append(chat);
-        mountButton(box(), { label: 'Approve', onAct() {} }, { owner: chat }).focus();
+        mountButton(box(), { label: 'Allow', onAct() {} }, { owner: chat }).focus();
         vi.advanceTimersByTime(2000);
         expect(document.activeElement).not.toBe(outside);
         expect(document.activeElement).toBe(document.body);

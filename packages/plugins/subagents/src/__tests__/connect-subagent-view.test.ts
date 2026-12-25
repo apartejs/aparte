@@ -10,6 +10,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { aparteGlobalConfig } from '@aparte/core';
 import { connectSubagentView, setupSubagents, type AparteSubagentView, type SubagentViewSplit } from '../index.js';
+import { byName } from '../../../../core/src/__tests__/role-hooks.js';
 import { as, chat, frame } from './harness.js';
 
 let stop: (() => void) | undefined;
@@ -130,7 +131,7 @@ describe('connectSubagentView', () => {
         const { c, view, split } = await setUp();
         const button = openButton(c.row('tool-c1'))!;
         button.click();
-        view.querySelector<HTMLButtonElement>('.aparte-subagent-close')!.click();
+        byName(view, 'button', 'Close').click();
         expect(split!.single).toBe(true);
         expect(split!.pane).toBe('start');
         expect(c.row('tool-c1')!.hasAttribute('data-current')).toBe(false);
@@ -144,7 +145,7 @@ describe('connectSubagentView', () => {
         // A framework drew the reply again: the line is another element now.
         const again = row.cloneNode(true) as HTMLElement;
         row.replaceWith(again);
-        view.querySelector<HTMLButtonElement>('.aparte-subagent-close')!.click();
+        byName(view, 'button', 'Close').click();
         expect(document.activeElement).toBe(openButton(again));
     });
 
@@ -155,7 +156,7 @@ describe('connectSubagentView', () => {
         openButton(c.row('tool-c1'))!.click();
         // The reply was drawn again without that sub-agent's line: nothing to go back to.
         c.row('tool-c1')!.remove();
-        view.querySelector<HTMLButtonElement>('.aparte-subagent-close')!.click();
+        byName(view, 'button', 'Close').click();
         expect(document.activeElement).not.toBe(document.body);
         expect(input.contains(document.activeElement)).toBe(true);
     });
@@ -168,7 +169,7 @@ describe('connectSubagentView', () => {
         openButton(c.row('tool-c1'))!.click();
         elsewhere.focus();
         c.row('tool-c1')!.remove();
-        view.querySelector<HTMLButtonElement>('.aparte-subagent-close')!.click();
+        byName(view, 'button', 'Close').click();
         expect(document.activeElement).toBe(elsewhere);
     });
 
@@ -210,7 +211,7 @@ describe('connectSubagentView', () => {
         openButton(c.row('tool-c1'))!.click();
         expect(split!.pane).toBe('end');
         expect(split!.single).toBe(false);
-        document.querySelector('aparte-subagent-view')!.querySelector<HTMLButtonElement>('.aparte-subagent-close')!.click();
+        byName(document.querySelector('aparte-subagent-view')!, 'button', 'Close').click();
         expect(split!.pane).toBe('start');
     });
 
@@ -233,7 +234,7 @@ describe('connectSubagentView', () => {
             onClose: () => calls.push('close'),
         });
         openButton(c.row('tool-c1'))!.click();
-        view.querySelector<HTMLButtonElement>('.aparte-subagent-close')!.click();
+        byName(view, 'button', 'Close').click();
         expect(calls).toEqual(['open a1', 'close']);
     });
 
@@ -350,7 +351,7 @@ describe('connectSubagentView, on lines of their own', () => {
         openButton(second)!.click();
         const again = second.cloneNode(true) as HTMLElement;
         second.replaceWith(again);
-        view.querySelector<HTMLButtonElement>('.aparte-subagent-close')!.click();
+        byName(view, 'button', 'Close').click();
         expect(document.activeElement).toBe(openButton(again));
     });
 
@@ -375,7 +376,7 @@ describe('connectSubagentView, on lines of their own', () => {
         await frame();
         expect(view.textContent).toContain('Hi more');
         expect(openButton(c.row('tool-c1'))?.getAttribute('aria-current')).toBe('true');
-        view.querySelector<HTMLButtonElement>('.aparte-subagent-close')!.click();
+        byName(view, 'button', 'Close').click();
         expect(document.activeElement).toBe(openButton(c.row('tool-c1')));
     });
 });

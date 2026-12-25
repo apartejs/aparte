@@ -21,6 +21,9 @@ export function usable(el: Element): boolean {
         && (el as HTMLInputElement).type !== 'hidden' && el.isConnected;
 }
 
+/** Drawn: a part an app's sheet hides (`display: none`) takes no focus, and the arrows pass over it. */
+export const shown = (el: Element): boolean => getComputedStyle(el).display !== 'none';
+
 /** The element itself, or the first thing in it that takes the focus. A row's own tab stop comes first. */
 export function focusIn(el: Element, except?: Element): HTMLElement | null {
     if (el.matches(FOCUSABLE) && usable(el)) return el as HTMLElement;

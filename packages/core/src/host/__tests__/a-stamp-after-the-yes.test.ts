@@ -76,7 +76,9 @@ it.each([['a server’s loop', true, 60], ['the page’s own loop', false, 60], 
     await settle(log);
     state.list = held.map((m) => (m.role === 'assistant' ? { ...m, metadata: { approvedBy: 'Paul' } } : m));
     host.syncBubbles();
-    await settle(250);
+    // The reply is whole, and on the disk: a loaded machine takes longer than the words do.
+    await vi.waitFor(() => expect(words(disk.messages(host.getConversationId()!).at(-1))).toBe(WORDS.join('')), { timeout: 5_000 });
+    await settle(50);
     const id = host.getConversationId()!, last = host.getMessages().at(-1)!, all = WORDS.join('');
     expect({ note: last.metadata, screen: words(last), disk: words(disk.messages(id).at(-1)) }).toEqual({ note: { approvedBy: 'Paul' }, screen: all, disk: all });
 });

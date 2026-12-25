@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach, beforeEach } from 'vitest';
 import { getSegmentRenderer, AparteConfig, runWithConfig } from '@aparte/core';
 import { setupArtifacts } from '../index.js';
+import { byName } from '../../../../core/src/__tests__/role-hooks.js';
 
 /**
  * A preview the person opened survives the card being drawn again.
@@ -33,7 +34,7 @@ function draw(segment: unknown, config = cfg): HTMLElement {
     return card;
 }
 
-const preview = (card: HTMLElement) => card.querySelector<HTMLButtonElement>('[data-tab-target="preview"]')!;
+const preview = (card: HTMLElement) => byName(card, 'tab', 'Preview');
 
 describe('a preview and a redraw', () => {
     it('opens again on Preview, with its frame, when the same artifact is drawn again', () => {
@@ -47,7 +48,7 @@ describe('a preview and a redraw', () => {
     it('opens on Code when the person went back to Code before the redraw', () => {
         const card = draw(PAGE);
         preview(card).click();
-        card.querySelector<HTMLButtonElement>('[data-tab-target="code"]')!.click();
+        byName(card, 'tab', 'Code').click();
         const again = draw({ ...PAGE });
         expect(again.getAttribute('data-tab')).toBe('code');
         expect(again.querySelector('iframe')).toBeNull();

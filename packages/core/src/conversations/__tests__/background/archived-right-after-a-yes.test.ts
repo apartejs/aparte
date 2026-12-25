@@ -18,7 +18,7 @@ it.each([['with no answer yet', false, 3], ['in the same breath as a yes', true,
     await until(() => expect(p.panel()).toContain('pay'));
     const save = p.manager.adapter.save.bind(p.manager.adapter);
     p.manager.adapter.save = async (c) => { const copy = structuredClone(c); await tick(15); await save(copy); };
-    if (yes) p.press('Approve');
+    if (yes) p.press('Allow');
     // The yes is not written yet: the store takes 15 ms.
     if (after) await tick(after);
     await p.manager.archive(id);

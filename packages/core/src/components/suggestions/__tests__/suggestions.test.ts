@@ -35,15 +35,15 @@ const chips = (el: HTMLElement): HTMLButtonElement[] => [...el.querySelectorAll<
 afterEach(() => { document.body.innerHTML = ''; });
 
 describe('<aparte-suggestions>', () => {
-    it('renders one pill per starter, wearing the button recipe, from the JSON attribute', () => {
+    it('renders one pill per starter, drawn by the kit of the chat, from the JSON attribute', () => {
         const el = mount(`<aparte-suggestions suggestions='["What is aparté?", {"label": "Write a haiku", "prompt": "Write a haiku about web components."}]'></aparte-suggestions>`);
         const buttons = chips(el);
         expect(buttons.map((b) => b.textContent)).toEqual(['What is aparté?', 'Write a haiku']);
-        expect(buttons[0]!.className).toBe('aparte-btn aparte-btn--surface aparte-btn--pill aparte-suggestion');
+        expect(buttons.map((b) => b.closest('.aparte-suggestion'))).not.toContain(null);
         expect(buttons[0]!.type).toBe('button');
         // The full prompt is on the chip whose label abbreviates it, and only there.
-        expect(buttons[0]!.title).toBe('');
-        expect(buttons[1]!.title).toBe('Write a haiku about web components.');
+        expect(buttons[0]!.closest('[title]')).toBeNull();
+        expect(buttons[1]!.closest<HTMLElement>('[title]')!.title).toBe('Write a haiku about web components.');
         expect(el.querySelector('[role="group"]')?.getAttribute('aria-label')).toBe('Suggested prompts');
         expect(el.hasAttribute('data-empty')).toBe(false);
     });

@@ -85,7 +85,8 @@ test("every surface writes in the chat's font", async ({ page }) => {
 test('without a kit, a square theme squares every button', async ({ page }) => {
     await drawScene(page, js, core, 'row menu', { kit: false });
     await page.addStyleTag({ content: ':root, aparte-chat { --aparte-radius-unit: 0px; }' });
-    const corners = await page.evaluate(() => [...document.querySelectorAll('.aparte-n-btn, .aparte-n-item, .aparte-n-menu')].map((el) => `${el.className}: ${getComputedStyle(el).borderTopLeftRadius}`));
+    // But one asked to be round, whose corner is a setting of its own (`--aparte-radius-full`).
+    const corners = await page.evaluate(() => [...document.querySelectorAll('.aparte-n-btn:not(.aparte-n-btn--round), .aparte-n-item, .aparte-n-menu')].map((el) => `${el.className}: ${getComputedStyle(el).borderTopLeftRadius}`));
     expect(corners.length).toBeGreaterThan(4);
     expect(corners.filter((corner) => !corner.endsWith(': 0px'))).toEqual([]);
 });

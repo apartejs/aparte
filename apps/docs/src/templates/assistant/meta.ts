@@ -1,9 +1,9 @@
-/** The Assistant template, as the grid, the page's bar, the social card and the sitemap read it. */
+/** The Chat template, as the grid, the page's bar, the social card and the sitemap read it. */
 import type { TemplateMeta } from '../types';
 
 export default {
     slug: 'assistant',
-    title: 'Assistant',
+    title: 'Chat',
     pageTitle: 'Open-source ChatGPT-style chat UI — an aparté template',
     description:
         'A ChatGPT-style assistant: conversations in a sidebar, Markdown and code, reasoning, web search, versions of a reply, files and a model picker.',

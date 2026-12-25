@@ -24,6 +24,8 @@ function mount(): HTMLElement {
     bubble.setAttribute('data-role', 'assistant');
     bubble.setAttribute('message-id', 'a1');
     document.body.appendChild(bubble);
+    // Asked for once there are two versions.
+    (bubble as HTMLElement & { setSiblings(count: number, index: number): void }).setSiblings(2, 1);
     return bubble;
 }
 

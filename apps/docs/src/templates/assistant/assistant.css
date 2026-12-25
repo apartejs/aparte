@@ -1,8 +1,10 @@
 /*
- * The Assistant's look: the site's type and the library's tokens, set on the template's root.
- * The only layout of its own is the greeting above the starters on a new chat.
+ * The Chat's look: the site's type and the library's tokens, set on the template's root.
+ * The only layouts of its own: the greeting above the starters on a new chat, and the panel of a
+ * question on the side.
  */
-.assistant {
+.assistant,
+.assistant-aside {
     --aparte-font-family: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
     --aparte-message-max-width: 46rem;
 }
@@ -47,4 +49,41 @@ a.assistant-sources__title:hover {
     margin: 0;
     font-size: var(--aparte-font-size-sm);
     color: var(--aparte-text-muted);
+}
+
+/* A question on the side: a panel along the end of the page, the conversation still there behind it. */
+.aparte-dialog.assistant-aside {
+    --aparte-dialog-width: 27rem;
+
+    margin-inline: auto 0;
+    margin-block: 0;
+    block-size: 100dvh;
+    max-block-size: none;
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+}
+.assistant-aside .aparte-dialog__body {
+    flex: 1;
+    min-block-size: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+}
+.assistant-aside__about {
+    margin: 0;
+    padding: 0 var(--aparte-space-10) var(--aparte-space-5);
+    color: var(--aparte-text-muted);
+    font-size: var(--aparte-font-size-md);
+}
+.assistant-aside aparte-chat {
+    flex: 1;
+    min-block-size: 0;
+}
+
+/* On a phone the button keeps its glyph and its name, and leaves the title its room. */
+@media (max-width: 30rem) {
+    .assistant .aparte-app-header__actions [data-aparte-dialog-open] {
+        font-size: 0;
+        gap: 0;
+    }
 }

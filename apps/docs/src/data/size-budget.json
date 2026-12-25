@@ -95,6 +95,10 @@
         "js": 21504,
         "css": 0
     },
+    "@aparte/plugin-terminal": {
+        "js": 12544,
+        "css": 0
+    },
     "@aparte/plugin-titler": {
         "js": 512,
         "css": 0

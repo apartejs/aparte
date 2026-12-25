@@ -45,7 +45,9 @@
  *   - `.aparte-branch-picker`   — with `.aparte-branch-prev` / `.aparte-branch-label` /
  *                               `.aparte-branch-next` for sibling navigation, and
  *                               `.aparte-branch-status` (a `.aparte-sr-only` span with
- *                               `aria-live="polite"`) for the announcement
+ *                               `aria-live="polite"`) for the announcement. An arrow you
+ *                               write as a button stays yours; an empty `<span>` of that
+ *                               class is where the chat's kit draws one
  *   - `.aparte-action-bar`      — copy/retry/edit/… + custom actions
  *
  * Omitting most of these costs you something you can see. **The two that fail silently

@@ -11,7 +11,7 @@
  *  - Not radios plus the composer's send button. A decision has two primary actions of
  *    OPPOSITE polarity, and one button cannot carry both — so the options are buttons that
  *    settle on the first click, and approving, the most frequent gesture, stays one.
- *  - Not a fixed Approve/Reject pair. The options arrive WITH the request, because
+ *  - Not a fixed Allow/Deny pair. The options arrive WITH the request, because
  *    only the requester can write "and always for git commands" or know that this
  *    workspace has somewhere to remember it.
  *

@@ -99,6 +99,19 @@ export function toolTargetPartsOf(
     return { text, isWords: text !== '' };
 }
 
+/**
+ * The call as an approval's question names it: as its row does, its name then what it targets. A plugin
+ * may have a word that reads better in a question than the tool's identifier (`asked`): a label of the
+ * app's comes first, and it waits for the arguments to be `shown` under it, since it says what kind of
+ * call this is and not which.
+ */
+export function toolAskedOf(segment: AparteToolCallSegment, config: AparteConfig, shown: boolean): string {
+    const line = toolLineOf(segment, config);
+    const name = segment.toolCall?.name ?? '';
+    const asked = shown && config.getToolDisplay(name)?.label === undefined && textOf(line?.asked);
+    return asked || [toolNameOf(segment, config, line).text, toolTargetOf(segment, config, line)].filter(Boolean).join(' ');
+}
+
 /** A display field that is text or a function of the call: its trimmed text, `''` for nothing, or when it throws. */
 function displayText(
     field: string | ((segment: AparteToolCallSegment) => string) | undefined,

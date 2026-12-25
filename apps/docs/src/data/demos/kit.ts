@@ -181,15 +181,15 @@ ${GLYPHS.map((name) => `  <span class="aparte-tag"><aparte-icon name="${name}"><
      on an element of yours. One class, one intent per outcome. -->
 <p>
   <span class="aparte-tag aparte-mark">Chosen</span>
-  <span class="aparte-tag aparte-mark aparte-mark--success">Approved: write_file</span>
-  <span class="aparte-tag aparte-mark aparte-mark--danger">Rejected: delete_file</span>
+  <span class="aparte-tag aparte-mark aparte-mark--success">Allowed: write_file</span>
+  <span class="aparte-tag aparte-mark aparte-mark--danger">Denied: delete_file</span>
   <span class="aparte-tag aparte-mark aparte-mark--neutral">The conversation you are in</span>
   <span class="aparte-tag aparte-mark aparte-mark--quiet">Declined: ask_user</span>
 </p>
 <!-- The start-edge bar is off by default; a theme puts it back with one variable. -->
 <p style="--aparte-mark-bar: 3px">
   <span class="aparte-tag aparte-mark">Chosen</span>
-  <span class="aparte-tag aparte-mark aparte-mark--success">Approved: write_file</span>
+  <span class="aparte-tag aparte-mark aparte-mark--success">Allowed: write_file</span>
 </p>`,
     },
 ];

@@ -60,8 +60,8 @@ async function askApproval(): Promise<void> {
             message: 'Run delete_files?',
             // Ours to write: core cannot know what this app can honour.
             options: [
-                { value: 'allow', label: 'Approve', tone: 'affirm' },
-                { value: 'deny', label: 'Reject', tone: 'deny' },
+                { value: 'allow', label: 'Allow', tone: 'affirm' },
+                { value: 'deny', label: 'Deny', tone: 'deny' },
             ],
         });
         const picked = answer.action === 'accept'
@@ -70,10 +70,10 @@ async function askApproval(): Promise<void> {
         const approved = !picked.instruction && picked.option === 'allow';
         vp()?.updateSegment(id, segId, { status: approved ? 'resolved' : 'rejected' });
         streamReply(approved
-            ? 'Approved — the file would be deleted here.'
+            ? 'Allowed — the file would be deleted here.'
             : picked.instruction
                 ? `Understood: ${picked.instruction}`
-                : 'Rejected — nothing happened.');
+                : 'Denied — nothing happened.');
     } catch {
         // Ended without an answer: the panel was taken away, or nothing could ask.
         vp()?.updateSegment(id, segId, { status: 'aborted' });

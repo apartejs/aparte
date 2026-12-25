@@ -13,7 +13,7 @@ export const LLMS_SETS = [
   {
     label: 'Tools, approval and asking the user',
     description: 'Registering tools, the tool-call row, human-in-the-loop approval, typed questions to the user (elicitation), the ask-user plugin, sub-agents (opened by a tool or announced by an AG-UI agent, one line each in the reply), and an agent\'s activity drawn by a renderer per type.',
-    paths: ['guides/tools', 'guides/elicitation', 'guides/sub-agents', 'guides/activity', 'components/tool', 'components/approval', 'components/approval-mode', 'components/question', 'components/artifact', 'components/subagent-view'],
+    paths: ['guides/build-an-agent', 'guides/tools', 'guides/elicitation', 'guides/sub-agents', 'guides/activity', 'components/tool', 'components/approval', 'components/approval-mode', 'components/question', 'components/artifact', 'components/subagent-view', 'components/terminal'],
   },
   {
     label: 'Run the agent loop on your server',

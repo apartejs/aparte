@@ -104,7 +104,7 @@ describe('a locale change reaches the composer', () => {
         expect(button.getAttribute('aria-label')).toBe('Arrêter');
         // And the refresh does NOT un-hide it: `hidden` belongs to the root's
         // streaming state, and a rebuild would have made it appear mid-conversation.
-        expect(button.hasAttribute('hidden')).toBe(true);
+        expect(button.closest('[hidden]')).not.toBeNull();
     });
 });
 

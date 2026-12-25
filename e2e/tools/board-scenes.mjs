@@ -46,7 +46,7 @@ export const GROUPS = {
     ],
     steps: [
         ...both(page('agent-steps', AGENT, { clip: 'aparte-chat-viewport', act: approve })), demo('thinking', { clip: BUBBLE }), demo('thinking-open', { clip: BUBBLE }), demo('tool-statuses', { clip: BUBBLE }), demo('tool-open', { clip: BUBBLE }),
-        demo('tool-summary', { clip: BUBBLE }), demo('subagents', { clip: BUBBLE }), demo('diff'), demo('diff-tool', { clip: BUBBLE }), demo('artifact', { clip: BUBBLE }), demo('artifact-panel'), demo('waiting', { clip: BUBBLE }), demo('status-line'),
+        demo('tool-summary', { clip: BUBBLE }), demo('subagents', { clip: BUBBLE }), demo('diff'), demo('diff-tool', { clip: BUBBLE }), demo('terminal'), demo('terminal-tool', { clip: 'aparte-chat-viewport' }), demo('artifact', { clip: BUBBLE }), demo('artifact-panel'), demo('waiting', { clip: BUBBLE }), demo('status-line'),
     ],
     questions: [
         ...both(page('agent-approval', AGENT, { clip: SHELL, act: approve })), ...both(demo('approval', { clip: SHELL })), ...both(demo('approval-scoped', { clip: SHELL })), ...both(demo('question', { clip: SHELL })), ...both(demo('question-form', { clip: SHELL })),

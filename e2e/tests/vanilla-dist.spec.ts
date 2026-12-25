@@ -29,7 +29,7 @@ test('mounts and runs the human-in-the-loop tool approval', async ({ page }) => 
     // The decision is at the COMPOSER. It used to be a pair of buttons inside the
     // bubble — this spec asserted `[data-tool-decision]`, and the event those buttons
     // dispatched is gone with them.
-    await expect(option(page, 'Approve')).toBeVisible({ timeout: 15_000 });
+    await expect(option(page, 'Allow')).toBeVisible({ timeout: 15_000 });
     await expect(page.locator('aparte-composer')).toHaveAttribute('data-panel-active', '');
 
     // And the transcript holds the anchor, with nothing to press.
@@ -37,9 +37,9 @@ test('mounts and runs the human-in-the-loop tool approval', async ({ page }) => 
     await expect(page.locator('[data-tool-decision]')).toHaveCount(0);
 
     // One click, no confirm step.
-    await option(page, 'Approve').click();
+    await option(page, 'Allow').click();
     await expect(page.locator('.aparte-segment-tool-call[data-status="resolved"]')).toBeVisible({ timeout: 10_000 });
-    await expect(page.locator('aparte-chat-bubble[data-role="assistant"]').last()).toContainText('Approved');
+    await expect(page.locator('aparte-chat-bubble[data-role="assistant"]').last()).toContainText('Allowed');
     await expect(page.locator('.aparte-approval-panel'), 'the panel closes with the decision').toHaveCount(0);
 
     expect(errors, `uncaught page errors:\n${errors.join('\n')}`).toEqual([]);
@@ -51,11 +51,11 @@ test('rejecting a tool call halts the action', async ({ page }) => {
     await page.goto('/');
     await ask(page, 'delete everything');
 
-    await expect(option(page, 'Reject')).toBeVisible({ timeout: 15_000 });
-    await option(page, 'Reject').click();
+    await expect(option(page, 'Deny')).toBeVisible({ timeout: 15_000 });
+    await option(page, 'Deny').click();
 
     await expect(page.locator('.aparte-segment-tool-call[data-status="rejected"]')).toBeVisible({ timeout: 10_000 });
-    await expect(page.locator('aparte-chat-bubble[data-role="assistant"]').last()).toContainText('Rejected');
+    await expect(page.locator('aparte-chat-bubble[data-role="assistant"]').last()).toContainText('Denied');
 
     expect(errors, `uncaught page errors:\n${errors.join('\n')}`).toEqual([]);
 });
@@ -68,7 +68,7 @@ test('a refusal can carry the words the user typed instead', async ({ page }) =>
 
     await page.goto('/');
     await ask(page, 'delete everything');
-    await expect(option(page, 'Approve')).toBeVisible({ timeout: 15_000 });
+    await expect(option(page, 'Allow')).toBeVisible({ timeout: 15_000 });
 
     await page.locator('.aparte-approval-instruction').getByRole('textbox').fill('move them to the archive instead');
     // Written text is submitted by the composer's own button, which is the act it

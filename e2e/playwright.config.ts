@@ -404,6 +404,9 @@ const LINKS = /[\\/]links\.spec\.ts$/;
 // as a review. On vanilla and React: the reply is core's in one and mirrored by a framework in
 // the other, and the element holds the reader's comment across what each does to a message.
 const PLUGIN_DIFF = /plugin-diff\.spec\.ts/;
+// The commands an agent runs, drawn by `@aparte/plugin-terminal` under their line and in a pane
+// beside the chat (`?terminal`). On vanilla in the three engines, and on React, which mirrors a reply.
+const PLUGIN_TERMINAL = /plugin-terminal\.spec\.ts/;
 const PLUGIN_A2UI = /plugin-a2ui\.spec\.ts/;
 // A compaction end to end: the plugin every example sets up, a small window, the separator
 // drawn by the bubble, the request read off the mock. A DEEP suite — the plugin and the
@@ -466,8 +469,8 @@ const suiteFor = (k: AppKey): RegExp[] =>
     // dark-derivation assertion can go back to being exact (`toBe`, not `toContain`)
     // — see theming.spec.ts's own per-project branch (RA-14).
     k === 'vanilla-dist' ? [DEMO, THEMING, HIDDEN_ATTRIBUTE, KIT_SHEET, SKINS, LOOK] :
-    k === 'vanilla' ? [SMOKE, BACKGROUND_REPLY, TESTING_GUIDE, REAL, AXE, RTL, LAYOUT, SHELL_LAYOUT, LAUNCHER, TRANSCRIPT_KEYS, MULTICHAT, PENDING, TOOLBAR, TYPE_TO_FOCUS, ARROW_UP_EDIT, QUOTE, REGENERATE_WITH, CONTINUE, REASONING, SETTINGS, ELICITATION, SEGMENT_META, THEMING, SCROLL_RAIL, CHAT_SITE, AGENT_LOOP, PLUGIN_CARDS, SUBAGENTS, THREAD_STILL, SUBAGENT_TRANSCRIPT, NESTED_ROWS, CONVERSATION_MOVE, TOAST, ONE_KEY, DISPLAY, ACTIVITY, PLUGIN_DIFF, PLUGIN_A2UI, LINKS, HANDOFF, REPLY_RELOAD, ...DEEP] :
-    k === 'react' ? [SMOKE, BACKGROUND_REPLY, TESTING_GUIDE, REAL, AXE, CONTROLLED, TOOLBAR, TYPE_TO_FOCUS, ARROW_UP_EDIT, QUOTE, REGENERATE_WITH, CONTINUE, REASONING, INSTANCE_CONFIG, SETTINGS, CHAT_SITE, AGENT_LOOP, FRAMEWORK_TOOL_UI, PLUGIN_CARDS, SUBAGENTS, THREAD_STILL, SUBAGENT_TRANSCRIPT, PLUGIN_DIFF, PLUGIN_A2UI, LINKS, HANDOFF, ...DEEP] :
+    k === 'vanilla' ? [SMOKE, BACKGROUND_REPLY, TESTING_GUIDE, REAL, AXE, RTL, LAYOUT, SHELL_LAYOUT, LAUNCHER, TRANSCRIPT_KEYS, MULTICHAT, PENDING, TOOLBAR, TYPE_TO_FOCUS, ARROW_UP_EDIT, QUOTE, REGENERATE_WITH, CONTINUE, REASONING, SETTINGS, ELICITATION, SEGMENT_META, THEMING, SCROLL_RAIL, CHAT_SITE, AGENT_LOOP, PLUGIN_CARDS, SUBAGENTS, THREAD_STILL, SUBAGENT_TRANSCRIPT, NESTED_ROWS, CONVERSATION_MOVE, TOAST, ONE_KEY, DISPLAY, ACTIVITY, PLUGIN_DIFF, PLUGIN_TERMINAL, PLUGIN_A2UI, LINKS, HANDOFF, REPLY_RELOAD, ...DEEP] :
+    k === 'react' ? [SMOKE, BACKGROUND_REPLY, TESTING_GUIDE, REAL, AXE, CONTROLLED, TOOLBAR, TYPE_TO_FOCUS, ARROW_UP_EDIT, QUOTE, REGENERATE_WITH, CONTINUE, REASONING, INSTANCE_CONFIG, SETTINGS, CHAT_SITE, AGENT_LOOP, FRAMEWORK_TOOL_UI, PLUGIN_CARDS, SUBAGENTS, THREAD_STILL, SUBAGENT_TRANSCRIPT, PLUGIN_DIFF, PLUGIN_TERMINAL, PLUGIN_A2UI, LINKS, HANDOFF, ...DEEP] :
     // svelte5: besides the boundary, the three deep suites whose path goes through what the
     // component itself owns, since its messages are bindable state: the turn's lifecycle
     // (the messages it mirrors), the segments it hands to core, and the approval switch
@@ -525,7 +528,7 @@ const FIREFOX_SUITE: RegExp[] = [SMOKE, AXE];
 // reports 0 for a button that is still down (the reason the release check is in
 // `pointermove` and never on `pointerleave`).
 const firefoxSuiteFor = (k: AppKey): RegExp[] =>
-    k === 'vanilla' ? [...FIREFOX_SUITE, SHELL_LAYOUT, SCROLL_RAIL, MATH, CITATIONS, REPLY_RELOAD, ARROW_UP_EDIT, QUOTE, REGENERATE_WITH, CONTINUE, ONE_KEY, DOUBLE_CLICK] : FIREFOX_SUITE;
+    k === 'vanilla' ? [...FIREFOX_SUITE, SHELL_LAYOUT, SCROLL_RAIL, MATH, CITATIONS, REPLY_RELOAD, ARROW_UP_EDIT, QUOTE, REGENERATE_WITH, CONTINUE, ONE_KEY, DOUBLE_CLICK, PLUGIN_TERMINAL] : FIREFOX_SUITE;
 const skipFirefox = !process.env.CI && process.env.E2E_NO_FIREFOX === '1';
 
 // What a UI kit must do (`e2e/kit/`), and which of the spec's titles each kit app runs: the

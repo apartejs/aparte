@@ -1,6 +1,6 @@
 ---
 /**
- * The Assistant template: an app shell with the conversations in the sidebar (a drawer on a
+ * The Chat template: an app shell with the conversations in the sidebar (a drawer on a
  * phone) and the chat in the main area. The markup is the library's elements and recipes; the
  * behaviour is app.ts.
  */
@@ -47,6 +47,9 @@ const suggestions = JSON.stringify([
         </button>
         <span class="aparte-app-header__title" data-assistant-title>New chat</span>
         <div class="aparte-app-header__actions">
+            <button class="aparte-btn aparte-btn--ghost aparte-btn--sm" type="button" data-aparte-dialog-open="assistant-aside">
+                <aparte-icon name="messageSquare"></aparte-icon> Ask on the side
+            </button>
             <button class="aparte-btn aparte-btn--icon aparte-btn--sm" type="button" aria-label="Switch the theme" data-assistant-theme></button>
         </div>
     </header>
@@ -77,6 +80,31 @@ const suggestions = JSON.stringify([
         </aparte-chat>
     </div>
 </div>
+
+<!-- A question on the side: a chat of its own, which has read the conversation (aside.ts). -->
+<dialog class="aparte-dialog assistant-aside" id="assistant-aside" aria-labelledby="assistant-aside-title" aria-describedby="assistant-aside-about">
+    <div class="aparte-dialog__header">
+        <h2 class="aparte-dialog__title" id="assistant-aside-title">On the side</h2>
+        <button class="aparte-btn aparte-btn--icon aparte-btn--sm aparte-dialog__close" type="button" aria-label="Close" data-aparte-dialog-close>
+            <aparte-icon name="close"></aparte-icon>
+        </button>
+    </div>
+    <div class="aparte-dialog__body">
+        <p class="assistant-aside__about" id="assistant-aside-about">It has read the conversation. Nothing here joins it.</p>
+        <aparte-chat id="assistant-aside-chat">
+            <aparte-chat-viewport></aparte-chat-viewport>
+            <aparte-composer placeholder="Ask about this conversation">
+                <aparte-suggestions></aparte-suggestions>
+                <div class="aparte-composer-shell">
+                    <aparte-composer-input></aparte-composer-input>
+                    <div class="aparte-composer-row">
+                        <aparte-composer-send></aparte-composer-send>
+                    </div>
+                </div>
+            </aparte-composer>
+        </aparte-chat>
+    </div>
+</dialog>
 
 <script>
     import './app';

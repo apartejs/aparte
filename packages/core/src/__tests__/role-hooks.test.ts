@@ -26,8 +26,8 @@ describe('a part, by its role and its name', () => {
     });
 
     it('does not count the number that presses it, nor what a screen reader is not told', () => {
-        mountButton(box(), { label: 'Approve', keys: '1', onAct() {} }, { owner: page });
-        expect(reachable(page, 'button').map(nameOf)).toEqual(['Approve']);
+        mountButton(box(), { label: 'Allow', keys: '1', onAct() {} }, { owner: page });
+        expect(reachable(page, 'button').map(nameOf)).toEqual(['Allow']);
     });
 
     it('is read piece by piece: what it is called, the word beside it, its second line', () => {

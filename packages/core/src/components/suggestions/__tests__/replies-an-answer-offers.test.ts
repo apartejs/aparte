@@ -47,7 +47,7 @@ function message(viewport: HTMLElement, role: 'user' | 'assistant', fence?: { co
     return bubble;
 }
 
-const chips = (el: Element) => [...el.querySelectorAll('button.aparte-suggestion')].map((b) => b.textContent);
+const chips = (el: Element) => [...el.querySelectorAll('.aparte-suggestion button')].map((b) => b.textContent);
 
 afterEach(() => {
     aparteGlobalConfig.reset();
@@ -120,7 +120,7 @@ describe('a reply sends what its button shows', () => {
         await flush();
         const sent: string[] = [];
         Object.assign(composer, { setValue: (v: string) => { sent.push(v); }, submit: () => {} });
-        const buttons = [...replies.querySelectorAll<HTMLButtonElement>('button.aparte-suggestion')];
+        const buttons = [...replies.querySelectorAll<HTMLButtonElement>('.aparte-suggestion button')];
         for (const b of buttons) b.click();
         return { shown: buttons.map((b) => b.textContent), sent };
     }
@@ -213,7 +213,7 @@ describe('a reply sends what its button shows', () => {
 
         it('lets a long label wrap instead of running past the chat', () => {
             const css = readFileSync(resolve(__dirname, '../../../styles/components/suggestions.css'), 'utf8');
-            const rule = css.match(/\.aparte-suggestion\s*\{[^}]*\}/)![0];
+            const rule = css.match(/\.aparte-suggestion \[data-aparte-part='root'\]\s*\{[^}]*\}/)![0];
             expect(rule).toMatch(/white-space:\s*normal/);
             expect(rule).toMatch(/max-inline-size:\s*100%/);
         });
@@ -228,7 +228,7 @@ describe('a reply sends what its button shows', () => {
         await flush();
         const sent: string[] = [];
         Object.assign(composer, { setValue: (v: string) => { sent.push(v); }, submit: () => {} });
-        replies.querySelector<HTMLButtonElement>('button.aparte-suggestion')!.click();
+        replies.querySelector<HTMLButtonElement>('.aparte-suggestion button')!.click();
         expect(sent).toEqual(['No']);
     });
 
@@ -239,7 +239,7 @@ describe('a reply sends what its button shows', () => {
         composer.appendChild(own);
         const sent: string[] = [];
         Object.assign(composer, { setValue: (v: string) => { sent.push(v); }, submit: () => {} });
-        own.querySelector<HTMLButtonElement>('button.aparte-suggestion')!.click();
+        own.querySelector<HTMLButtonElement>('.aparte-suggestion button')!.click();
         expect(sent).toEqual(['Compose a short poem.']);
     });
 });

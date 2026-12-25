@@ -33,6 +33,11 @@ print(by_q.unstack().pct_change(axis=1) * 100)
 | Central | €52,300 | €55,890 | +6.9 % |
 | Highlands | €36,100 | €34,550 | −4.3 % |`;
 
+/** Asked on the side, while the first conversation is open (aside.ts). */
+export const ASIDE_QUESTION = 'How is the change worked out?';
+
+const ASIDE_ANSWER = 'It is the difference over the earlier quarter. For Coast: (44,700 − 38,450) ÷ 38,450 = **+16.3 %**. A region that sold less in Q3 gets a minus, as Highlands does.';
+
 export const TRIP_QUESTION = 'Find me a quiet weekend near Lake Varden in early November: somewhere to walk, and a good place to eat.';
 
 export const TRIP_QUERY = 'Lake Varden quiet weekend November walks';
@@ -206,6 +211,7 @@ export const scenarios = (pause: number): Record<string, Scenario | ScenarioTurn
     },
     weatherFast: [{ tool: 'get_weather', input: { city: 'Brennick' } }],
     weatherAnswer: { after: 'get_weather', turn: WEATHER_ANSWER },
+    aside: { when: /change worked out/i, turn: ASIDE_ANSWER },
     photos: {
         when: /photo/i,
         turn: [{ thinking: PHOTOS_THINKING }, { wait: pause }, { thinking: PHOTOS_PLAN }, { text: PHOTOS_ANSWER }],

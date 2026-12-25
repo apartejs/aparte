@@ -10,6 +10,7 @@ import type { AparteMessage, AparteSegment, AparteToolCallSegment } from '@apart
 import { setupArtifacts, artifactSegment } from '../index.js';
 import type { ArtifactDocument } from '../index.js';
 import { AparteArtifactPanel } from '../panel.js';
+import { byName, nameOf, namesOf, reachable } from '../../../../core/src/__tests__/role-hooks.js';
 
 let teardown: (() => void) | null = null;
 let n = 0;
@@ -40,7 +41,8 @@ function panelFor(id = 'chat'): AparteArtifactPanel {
 }
 const frame = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => resolve()));
 const part = (panel: HTMLElement, name: string) => panel.querySelector<HTMLElement>(`.aparte-art-panel__${name}`)!;
-const arrows = (panel: HTMLElement) => [...panel.querySelectorAll<HTMLButtonElement>('.aparte-art-panel__version')];
+/** The two arrows between versions, whatever draws them. */
+const arrows = (panel: HTMLElement) => reachable(part(panel, 'versions'), 'button') as HTMLButtonElement[];
 const source = (panel: HTMLElement) => panel.querySelector('[data-pane="code"] code')?.textContent;
 
 describe('<aparte-artifact-panel>', () => {
@@ -65,7 +67,7 @@ describe('<aparte-artifact-panel>', () => {
         // The card, drawn for a panel: a Markdown document opens rendered, and has no Open button.
         const card = part(panel, 'body').querySelector('.aparte-segment-artifact-card')!;
         expect(card.getAttribute('data-tab')).toBe('preview');
-        expect(card.querySelector('[data-action="open"]')).toBeNull();
+        expect(namesOf(card, 'button')).not.toContain('Open');
         expect(source(panel)).toBe('# One');
         // One version: no arrows to count.
         expect(part(panel, 'versions').hidden).toBe(true);
@@ -101,9 +103,8 @@ describe('<aparte-artifact-panel>', () => {
         chat([reply('a1', doc('doc_1', 'one')), reply('a2', doc('doc_1', 'two'))]);
         const panel = panelFor();
         const [previous, next] = arrows(panel);
-        expect(previous!.getAttribute('aria-label')).toBe('Previous version');
-        expect(next!.getAttribute('aria-label')).toBe('Next version');
-        expect(part(panel, 'close').getAttribute('aria-label')).toBe('Close');
+        expect([previous, next].map((arrow) => nameOf(arrow!))).toEqual(['Previous version', 'Next version']);
+        expect(byName(panel, 'button', 'Close')).toBeTruthy();
     });
 
     it('follows the conversation: a new version arrives and is shown', async () => {
@@ -255,7 +256,7 @@ describe('<aparte-artifact-panel>', () => {
         const closed = vi.fn();
         document.body.addEventListener('aparte-artifact-panel-close', closed);
 
-        part(panel, 'close').click();
+        byName(panel, 'button', 'Close').click();
         part(panel, 'title').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
 
         expect(closed).toHaveBeenCalledTimes(2);

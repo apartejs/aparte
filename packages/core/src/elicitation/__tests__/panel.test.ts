@@ -626,9 +626,9 @@ describe('buildElicitationPanel', () => {
         });
 
         it('uses custom labels', () => {
-            const p = buildElicitationPanel('?', { type: 'boolean', trueLabel: 'Approve', falseLabel: 'Reject' }, noop);
-            expect(p.el.textContent).toContain('Approve');
-            expect(p.el.textContent).toContain('Reject');
+            const p = buildElicitationPanel('?', { type: 'boolean', trueLabel: 'Allow', falseLabel: 'Deny' }, noop);
+            expect(p.el.textContent).toContain('Allow');
+            expect(p.el.textContent).toContain('Deny');
         });
     });
 

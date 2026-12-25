@@ -15,7 +15,8 @@ import { diffTexts, revertHunk } from '../compute.js';
 import { parseUnifiedDiff } from '../parse.js';
 import type { AparteDiff } from '../aparte-diff.js';
 import type { AparteDiffHunkAction, AparteDiffHunkActionEventDetail } from '../types.js';
-import { click, FORTY, gutter, mount } from './harness.js';
+import { write } from '../../../../core/src/__tests__/role-hooks.js';
+import { click, commentForm, FORTY, gutter, mount } from './harness.js';
 
 afterEach(() => {
     document.body.replaceChildren();
@@ -165,8 +166,7 @@ describe('the actions on a hunk', () => {
         // and closes the third file.
         click(file(1).querySelector('.aparte-diff-fold__show')!);
         click(gutter(el, 'add', 20));
-        const input = el.querySelector<HTMLTextAreaElement>('form.aparte-diff-form textarea')!;
-        input.value = 'Why 2000?';
+        write(commentForm(el)!.input, 'Why 2000?');
         click(file(2).querySelector('.aparte-diff-file__toggle')!);
         const shownRows = file(1).querySelectorAll('.aparte-diff-line').length;
 
@@ -174,9 +174,8 @@ describe('the actions on a hunk', () => {
         el.diff = [{ ...TWO, after: revertHunk(TWO.after, diffTexts(TWO.before, TWO.after).hunks[0]!) }, FORTY, THIRD];
 
         expect(file(1).querySelectorAll('.aparte-diff-line')).toHaveLength(shownRows);
-        const form = el.querySelector<HTMLFormElement>('form.aparte-diff-form');
-        expect(form?.querySelector('textarea')?.value).toBe('Why 2000?');
-        expect(form?.previousElementSibling).toBe(gutter(el, 'add', 20).closest('.aparte-diff-line'));
+        expect(commentForm(el)!.input.value).toBe('Why 2000?');
+        expect(commentForm(el)!.under).toBe(gutter(el, 'add', 20).closest('.aparte-diff-line'));
         expect(file(2).querySelector('.aparte-diff-file__lines')!.hasAttribute('hidden')).toBe(true);
     });
 

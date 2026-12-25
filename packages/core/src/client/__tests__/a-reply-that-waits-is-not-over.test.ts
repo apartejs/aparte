@@ -33,12 +33,12 @@ describe('a call that waits, in a reply the app writes', () => {
         page.viewport.navigateBranch('r2', 'prev');
         await settle();
         expect(page.viewport.getMessages().at(-1)!.id).toBe('r');
-        expect(off(page.chat, '[data-action="retry"]', '.aparte-branch-next')).toEqual([true, true]);
+        expect(off(page.chat, '[data-action="retry"]', '.aparte-branch-next button')).toEqual([true, true]);
         expect(sessionOf(page.chat)!.can('r').retry).toBe(false);
 
         page.viewport.updateSegment('r', 's1', { status: 'resolved' } as never);
         await settle();
-        expect(off(page.chat, '[data-action="retry"]', '.aparte-branch-next')).toEqual([false, false]);
+        expect(off(page.chat, '[data-action="retry"]', '.aparte-branch-next button')).toEqual([false, false]);
         expect(sessionOf(page.chat)!.can('r').retry).toBe(true);
     });
 

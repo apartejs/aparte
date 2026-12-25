@@ -32,14 +32,14 @@ it('a yes, another chat in the place of this one, and yes again there: it is pai
     await tick(30);
     const id = p.controller.activeId!;
     slow(p, 60);
-    p.press('Approve');
+    p.press('Allow');
     await tick(10);
     p.el.remove();
     p.unbind();
     const full = await p.chat('full-page');
     await full.open(id);
     await until(() => expect(full.panel()).toContain('pay'));
-    full.press('Approve');
+    full.press('Allow');
     await tick(900);
     expect({ ran, row: full.seen().at(-1) }).toEqual({ ran: ['c1'], row: 'a:<pay:resolved>~' });
 });

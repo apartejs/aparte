@@ -18,7 +18,7 @@ afterEach(() => { for (const p of pages.splice(0)) p.close(); document.body.inne
 const ASK = [{ type: 'text', delta: 'I will pay. ' }, { type: 'tool_use', id: 'c1', name: 'pay', input: {} }], DONE = [{ type: 'text', delta: 'Paid.' }];
 const statusOf = (disk: Disk, id: string): string | undefined =>
     (disk.read(id).tree?.messages.map((n) => n.message) ?? disk.read(id).messages).flatMap((m) => m.segments ?? []).filter((s): s is AparteToolCallSegment => s.type === 'tool_call')[0]?.status;
-const approve = (el: Element): HTMLElement | undefined => reachable(el, 'button').find((b) => nameOf(b) === 'Approve');
+const approve = (el: Element): HTMLElement | undefined => reachable(el, 'button').find((b) => nameOf(b) === 'Allow');
 /** A page whose model says `turns`, with a tool that needs a yes. */
 async function payPage(disk: Disk, ran: string[], turns: unknown[][], more: Partial<PageOptions> = {}, ends = true) {
     const page = await openPage(disk, {

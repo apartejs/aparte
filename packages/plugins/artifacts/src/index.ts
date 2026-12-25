@@ -61,6 +61,7 @@ export function setupArtifacts(options: ArtifactsSetupOptions = {}, config: Apar
             tpl.innerHTML = typeof out === 'string' ? out.trim() : '';
             const next = (typeof out === 'string' ? tpl.content.firstElementChild : out) as HTMLElement | null;
             if (!next) return;
+            artifactRenderer.cleanup?.(element, artifactFromToolCall(segment));
             element.replaceWith(next);
             toolRenderer.setup?.(next, segment);
         },
@@ -69,6 +70,7 @@ export function setupArtifacts(options: ArtifactsSetupOptions = {}, config: Apar
             if (view === 'card') artifactRenderer.relabel?.(element, artifactFromToolCall(segment));
             else relabelArtifactStub(element, view);
         },
+        cleanup: (element, segment) => artifactRenderer.cleanup?.(element, artifactFromToolCall(segment)),
         getStyles: () => artifactRenderer.getStyles?.() ?? '',
     };
     config.registerToolRenderer(tool.name, toolRenderer);

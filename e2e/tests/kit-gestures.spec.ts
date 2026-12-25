@@ -74,12 +74,12 @@ const row = (page: Page, id: string): Locator => page.locator(`[data-conv-id="${
 const rowTrigger = (page: Page, id: string): Locator => row(page, id).locator('[data-aparte-part="trigger"]').first();
 const item = (page: Page, name: string | RegExp): Locator => page.getByRole('menuitem', { name }).first();
 const question = (page: Page): Locator => page.getByRole('alertdialog');
-const composer = (page: Page): Locator => page.getByRole('textbox', { name: 'Type a message...' });
+const composer = (page: Page): Locator => page.getByRole('textbox', { name: 'Type a message…' });
 const send = (page: Page): Locator => page.getByRole('button', { name: 'Send', exact: true }).first();
 const stop = (page: Page): Locator => page.getByRole('button', { name: 'Stop', exact: true }).first();
 /** The same, for a page a library hides from the accessibility tree while its menu is open. */
 const writing = (page: Page): Locator => page.locator('aparte-composer-send[data-act="stop"]');
-const lastReply = (page: Page): Locator => page.getByRole('article', { name: 'Assistant response' }).last();
+const lastReply = (page: Page): Locator => page.getByRole('article', { name: 'Assistant reply' }).last();
 const regenerate = (page: Page): Locator => lastReply(page).locator('[data-aparte-part="custom:regenerate-with"]').first();
 const picker = (page: Page): Locator => page.locator('aparte-model-selector [data-aparte-part="trigger"]').first();
 
@@ -396,7 +396,7 @@ const attacks: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
         await key('Home');
         for (let i = 0; i < 8 && !(await focusIsIn(page, '[data-aparte-part="custom:regenerate-with"]')); i++) await key('ArrowRight');
         await key('Enter');
-        await expect.soft.poll(() => focusIsIn(page, '[role=menu]'), '"Regenerate with" opens').toBe(true);
+        await expect.soft.poll(() => focusIsIn(page, '[role=menu]'), '"Retry with" opens').toBe(true);
         await key('Escape');
         await expect.soft.poll(() => focusIsIn(page, '[data-aparte-part="custom:regenerate-with"]'), 'Escape gives the focus back').toBe(true);
     },
@@ -571,7 +571,11 @@ const attacks: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
     'theme and language change under an open menu': async (page, kit) => {
         await open(page, kit);
         await openMenu(page, 'c3');
-        const colours = (): Promise<string> => item(page, /\S/).evaluate((e) => {
+        const colours = (): Promise<string> => item(page, /\S/).evaluate(async (e) => {
+            // Two reads alike are not enough: a slow machine draws one frame of a change for that long.
+            const moving = document.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => a.finished);
+            // One that another takes over may never say it is done.
+            await Promise.race([Promise.allSettled(moving), new Promise((done) => { setTimeout(done, 1500); })]);
             let ground = '';
             // Not the entry's own: it comes and goes with the focus.
             for (let a: Element | null = e.closest('[role=menu]'); a && !ground; a = a.parentElement) {
@@ -1297,6 +1301,220 @@ const questions: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
     },
 };
 
+// ─── The message box, the message, the thread ────────────────────────────────
+
+const transcript = (page: Page): Locator => page.getByRole('log').first();
+const down = (page: Page): Locator => page.getByRole('button', { name: 'Scroll to bottom' });
+const inTheField = (page: Page): Promise<boolean> => page.evaluate(() => !!document.activeElement?.closest('aparte-composer-input'));
+/** Puts the reader near the top, as a hand does. */
+async function wheelUp(page: Page): Promise<void> {
+    await transcript(page).hover();
+    await expect.poll(async () => {
+        for (let i = 0; i < 6; i++) await page.mouse.wheel(0, -500);
+        return page.evaluate(() => (document.querySelector('[role="log"]') as HTMLElement).scrollTop);
+    }).toBeLessThan(5);
+}
+/** A message already there, `versions` times, on the last one. */
+async function versions(page: Page, count: number): Promise<void> {
+    await page.evaluate((n) => {
+        const { viewport } = window.realchat;
+        let last = viewport.getMessages().at(-1)!.id;
+        for (let i = 2; i <= n; i++) last = viewport.addSiblingOf(last, { id: `${last}-v${i}`, role: 'assistant', content: `Version ${i}`, timestamp: 1, status: 'completed' })!;
+    }, count);
+    await expect(lastReply(page)).toContainText(`${count} / ${count}`);
+}
+const arrow = (page: Page, name: string): Locator => lastReply(page).getByRole('button', { name });
+
+const places: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
+    'the buttons of the message box: named, off with it, pressed once from the keyboard': async (page, kit) => {
+        await open(page, kit, { messages: 0 });
+        await page.evaluate(() => {
+            const send = window.realchat.chat.querySelector('aparte-composer-send')!;
+            const action = Object.assign(document.createElement('aparte-composer-action'), { id: 'pin' });
+            action.setAttribute('icon', '<svg viewBox="0 0 10 10" data-mine><path d="M1 1h8v8H1z"/></svg>');
+            action.setAttribute('label', 'Pin');
+            action.setAttribute('action-id', 'pin');
+            const words = document.createElement('aparte-composer-action');
+            words.setAttribute('icon', 'nobody-has-this-one');
+            words.setAttribute('label', 'In words');
+            send.before(document.createElement('aparte-composer-add-attachment'), action, words);
+            window.outside = [];
+            document.addEventListener('aparte-action-click', (e) => window.outside!.push(e.detail.actionId));
+        });
+        const pin = page.getByRole('button', { name: 'Pin', exact: true });
+        await expect(page.getByRole('button', { name: 'Attach file' })).toBeVisible();
+        await expect(pin.locator('svg[data-mine]'), 'the app\'s own drawing').toBeVisible();
+        await expect(page.getByRole('button', { name: 'In words' })).toHaveText('In words');
+        await pin.focus();
+        await page.keyboard.press('Enter');
+        await page.keyboard.press('Space');
+        expect(await page.evaluate(() => window.outside)).toEqual(['pin', 'pin']);
+        // Another label: the same button, under the same finger.
+        await page.evaluate(() => document.getElementById('pin')!.setAttribute('label', 'Unpin'));
+        await expect(page.getByRole('button', { name: 'Unpin' })).toBeFocused();
+        await page.evaluate(() => window.realchat.chat.querySelector('aparte-composer')!.setAttribute('disabled', ''));
+        await expect(page.getByRole('button', { name: 'Unpin' })).toBeDisabled();
+        await expect(page.getByRole('button', { name: 'Attach file' })).toBeDisabled();
+    },
+    'a Stop of its own comes with the reply, and gives the keyboard back to the message': async (page, kit) => {
+        await open(page, kit, { query: 'slow', messages: 0 });
+        await page.evaluate(() => window.realchat.chat.querySelector('aparte-composer-send')!.before(document.createElement('aparte-composer-cancel')));
+        const own = page.locator('aparte-composer-cancel').getByRole('button', { name: 'Stop' });
+        await expect(own).toHaveCount(0);
+        await composer(page).click();
+        await page.keyboard.type('Hello');
+        await page.keyboard.press('Enter');
+        await expect(own).toBeVisible();
+        // By the keyboard, as somebody without a mouse: a script's focus is not theirs in every browser.
+        const on = (): Promise<boolean> => page.evaluate(() => !!document.activeElement?.closest('aparte-composer-cancel'));
+        for (let i = 0; i < 9 && !await on(); i++) await page.keyboard.press('Tab');
+        await expect.poll(on, 'Stop is on the way of Tab').toBe(true);
+        await page.keyboard.press('Enter');
+        await expect(own).toHaveCount(0);
+        await expect.poll(() => inTheField(page)).toBe(true);
+    },
+    'the arrows of the versions: the last one goes off under the keyboard, and the focus stays in the message': async (page, kit) => {
+        await open(page, kit, { messages: 4 });
+        await versions(page, 3);
+        await expect(arrow(page, 'Next reply')).toBeDisabled();
+        for (const [on, left] of [['2 / 3', 'Previous reply'], ['1 / 3', 'Next reply']] as const) {
+            await arrow(page, 'Previous reply').focus();
+            await page.keyboard.press('Enter');
+            await expect(lastReply(page)).toContainText(on);
+            await expect(arrow(page, left), 'the way on, or back when there is nothing further').toBeFocused();
+        }
+        await expect(arrow(page, 'Previous reply')).toBeDisabled();
+    },
+    'in a chat read from right to left, an arrow of the versions turns, and not its place': async (page, kit) => {
+        await open(page, kit, { messages: 4 });
+        await versions(page, 3);
+        await page.evaluate(() => window.realchat.config.extendLocale({ direction: 'rtl' }));
+        const [prev, next] = [arrow(page, 'Previous reply'), arrow(page, 'Next reply')];
+        await expect(prev).toBeVisible();
+        const [a, b] = [(await prev.boundingBox())!, (await next.boundingBox())!];
+        expect(a.x, 'the one before is on the right').toBeGreaterThan(b.x);
+        expect(await prev.locator('svg').first().evaluate((el) => {
+            let turned = 1;
+            for (let at: Element | null = el; at; at = at.parentElement) if (getComputedStyle(at).scale.startsWith('-1')) turned *= -1;
+            return turned;
+        })).toBe(-1);
+    },
+    'the button that scrolls down: there when the reader is up, gone at the bottom with the focus in the thread': async (page, kit) => {
+        await open(page, kit);
+        await expect(down(page), 'nothing below: nobody can reach it').toHaveCount(0);
+        await wheelUp(page);
+        await expect(down(page)).toBeVisible();
+        await down(page).focus();
+        await page.keyboard.press('Enter');
+        await expect.poll(() => page.evaluate(() => window.realchat.bottom())).toBeLessThan(50);
+        await expect(down(page)).toHaveCount(0);
+        await expect(transcript(page)).toBeFocused();
+    },
+    'a reply is written under a reader who is up: the button shows, and the thread stays still': async (page, kit) => {
+        await open(page, kit, { query: 'slow' });
+        await sendMessage(page, 'Go on');
+        await expect(page.locator('aparte-chat-bubble').last()).toContainText('Hello');
+        await wheelUp(page);
+        await expect(down(page)).toBeVisible();
+        const moved = await page.evaluate(async () => {
+            const thread = document.querySelector('[role="log"]') as HTMLElement;
+            const at = thread.scrollTop;
+            await new Promise((r) => { setTimeout(r, 900); });
+            return Math.abs(thread.scrollTop - at);
+        });
+        expect(moved).toBeLessThan(2);
+        await down(page).click();
+        await expect.poll(() => page.evaluate(() => window.realchat.bottom())).toBeLessThan(50);
+    },
+    'a message that waits: its two buttons are named by it, and the next one has the focus once it goes': async (page, kit) => {
+        await open(page, kit, { query: 'slow', messages: 0 });
+        await page.evaluate(() => window.realchat.config.setQueueWhileStreaming(true));
+        await sendMessage(page, 'Start');
+        for (const words of ['first', 'second']) {
+            await composer(page).click();
+            await page.keyboard.type(words);
+            await page.keyboard.press('Enter');
+        }
+        const line = (words: string): Locator => page.getByRole('toolbar', { name: words, exact: true });
+        await expect(line('second')).toBeVisible();
+        await line('first').getByRole('button', { name: 'Remove' }).focus();
+        await page.keyboard.press('Enter');
+        await expect(line('first')).toHaveCount(0);
+        await expect(line('second').getByRole('button', { name: 'Remove' })).toBeFocused();
+        await line('second').getByRole('button', { name: 'Edit' }).focus();
+        await page.keyboard.press('Enter');
+        await expect(line('second')).toHaveCount(0);
+        await expect(composer(page)).toHaveText('second');
+        await expect.poll(() => inTheField(page)).toBe(true);
+    },
+    'suggestions: a long one wraps in the row, the keyboard sends one, and they are told anew in place': async (page, kit) => {
+        await open(page, kit, { messages: 0 });
+        await page.evaluate(() => {
+            const row = document.createElement('aparte-suggestions') as HTMLElement & { suggestions: unknown[] };
+            row.id = 'starters';
+            window.realchat.chat.querySelector('aparte-composer')!.prepend(row);
+            row.suggestions = ['One', { label: 'Two', prompt: 'The second one, at length' }, 'A very long one that says a great deal. '.repeat(8)];
+        });
+        const row = page.locator('#starters');
+        const long = (await row.getByRole('button').nth(2).boundingBox())!, box = (await row.boundingBox())!;
+        expect(long.x + long.width).toBeLessThanOrEqual(box.x + box.width + 1);
+        expect(long.height, 'on several lines').toBeGreaterThan(40);
+        const two = row.getByRole('button', { name: 'Two' });
+        await two.focus();
+        await page.evaluate(() => { (document.getElementById('starters') as HTMLElement & { suggestions: unknown[] }).suggestions = ['One', 'Two, again', 'Three']; });
+        await expect(row.getByRole('button', { name: 'Two, again' })).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(page.locator('aparte-chat-bubble[data-role="user"]').filter({ hasText: 'Two, again' })).toHaveCount(1);
+    },
+    'suggestions in an empty thread, where a welcome stands, are drawn and sent': async (page, kit) => {
+        await open(page, kit, { messages: 0 });
+        await page.evaluate(() => {
+            const { viewport } = window.realchat;
+            const welcome = document.createElement('div');
+            const row = welcome.appendChild(document.createElement('aparte-suggestions')) as HTMLElement & { suggestions: unknown[] };
+            row.id = 'starters';
+            row.setAttribute('target', window.realchat.chat.id);
+            (viewport.querySelector('.aparte-messages-wrapper') ?? viewport).prepend(welcome);
+            row.suggestions = ['One', 'Two'];
+        });
+        const row = page.locator('#starters');
+        await expect(row.getByRole('button', { name: 'Two' })).toBeVisible();
+        await row.getByRole('button', { name: 'One' }).click();
+        await expect(page.locator('aparte-chat-bubble[data-role="user"]').filter({ hasText: 'One' })).toHaveCount(1);
+    },
+    'the level of reasoning is a list of the kit: one is picked, and it goes with a model that has none': async (page, kit) => {
+        await open(page, kit, { messages: 0 });
+        await page.evaluate(() => {
+            const { config, chat } = window.realchat;
+            const options = [{ value: 'low', label: 'Low' }, { value: 'high', label: 'High' }];
+            const models = [{ id: 'thinks', name: 'Thinks', reasoning: { options, default: 'low' } }, { id: 'plain', name: 'Plain' }];
+            config.registerAIProvider({ id: 'levels', getMetadata: () => ({ id: 'levels', name: 'Levels' }), getModels: () => models, chat: async () => '' } as never);
+            config.setModelConfig({ defaultProvider: 'levels', defaultModel: 'thinks' });
+            chat.querySelector('aparte-composer-send')!.before(document.createElement('aparte-reasoning-selector'));
+        });
+        const levels = page.locator('aparte-reasoning-selector [data-aparte-part="trigger"]').first();
+        await expect(levels).toHaveAccessibleName(/Reasoning/);
+        if (await levels.evaluate((el) => el.tagName === 'SELECT')) await levels.selectOption({ label: 'High' });
+        else {
+            await levels.click();
+            await page.getByRole('option', { name: 'High' }).click();
+            await expect(levels).toContainText('High');
+        }
+        await expect.poll(() => page.evaluate(() => window.realchat.config.getModelConfig().reasoning)).toBe('high');
+        await page.evaluate(() => window.realchat.config.setModelConfig({ defaultProvider: 'levels', defaultModel: 'plain' }));
+        await expect(page.locator('aparte-reasoning-selector')).toBeHidden();
+        expect(await page.evaluate(() => window.realchat.mountedRoles().stray.length)).toBe(0);
+    },
+    'regenerating from the keyboard leaves the focus in the chat': async (page, kit) => {
+        await open(page, kit, { messages: 4 });
+        await lastReply(page).hover();
+        await lastReply(page).getByRole('button', { name: 'Retry', exact: true }).focus();
+        await page.keyboard.press('Enter');
+        await expect(lastReply(page), 'another answer took its place').toContainText('2 / 2');
+        expect(await page.evaluate(() => window.realchat.chat.contains(document.activeElement))).toBe(true);
+    },
+};
+
 // A finger's click comes after it is up, a moment of its own that no mouse leaves: several times, for it is a race.
 test.describe('under a finger', () => {
     test.use({ hasTouch: true });
@@ -1311,7 +1529,7 @@ test.describe('under a finger', () => {
 });
 
 for (const kit of KITS) {
-    for (const [title, play] of Object.entries({ ...gestures, ...attacks, ...questions })) {
+    for (const [title, play] of Object.entries({ ...gestures, ...attacks, ...questions, ...places })) {
         test(`[${kit}] ${title}`, async ({ page }) => {
             await play(page, kit);
         });
@@ -1472,8 +1690,8 @@ for (const kit of OUR_LOOKS) {
         test.skip(browserName !== 'chromium', 'forced colours are emulated in Chromium only');
         await page.emulateMedia({ forcedColors: 'active' });
         await open(page, kit, { messages: 2 });
-        const up = lastReply(page).getByRole('button', { name: 'Good response' });
-        const down = lastReply(page).getByRole('button', { name: 'Bad response' });
+        const up = lastReply(page).getByRole('button', { name: 'Good reply' });
+        const down = lastReply(page).getByRole('button', { name: 'Bad reply' });
         await lastReply(page).hover();
         await up.click();
         await expect.soft(up).toHaveAttribute('aria-pressed', 'true');

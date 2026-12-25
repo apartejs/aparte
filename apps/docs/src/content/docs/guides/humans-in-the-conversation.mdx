@@ -286,7 +286,7 @@ own message is on screen before it is reported, and a list rebuilt in between wo
 `setAutoReply(false, conversationId)` keeps the AI quiet in one conversation. The person's
 message is still shown, announced with its id and saved, and no turn starts, whatever would have
 started one: a send, a message waiting in the queue, a regenerate, an edit, or a reply paused on a
-question. Regenerate and edit are disabled meanwhile, and the composer sends without waiting for a
+question. Retry and edit are disabled meanwhile, and the composer sends without waiting for a
 model to be chosen. `setAutoReply(true, conversationId)` gives the conversation back: the next
 message is answered, and the model reads what was written meanwhile.
 

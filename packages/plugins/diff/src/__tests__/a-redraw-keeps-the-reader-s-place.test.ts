@@ -7,7 +7,8 @@
  */
 import { describe, it, expect, afterEach } from 'vitest';
 import { aparteGlobalConfig } from '@aparte/core';
-import { click, flush, FORTY, gutter, mount } from './harness.js';
+import { write } from '../../../../core/src/__tests__/role-hooks.js';
+import { click, commentForm, flush, FORTY, gutter, mount } from './harness.js';
 
 afterEach(() => {
     document.body.replaceChildren();
@@ -30,12 +31,12 @@ describe('a redraw', () => {
         click(gutter(el, 'context', 18));
         click(gutter(el, 'add', 20), { shiftKey: true });
         const input = el.querySelector('textarea')!;
-        input.value = 'half written';
+        write(input, 'half written');
         el.comments = [{ path: 'src/long.ts', side: 'new', startLine: 17, endLine: 17, text: 'Earlier', state: 'sent' }];
         switchLanguage();
         expect(document.activeElement).toBe(input);
         expect(input.value).toBe('half written');
-        expect(el.querySelector('form label')!.textContent).toBe('Commenter les lignes 18 à 20');
+        expect(commentForm(el)!.label).toBe('Commenter les lignes 18 à 20');
         expect(el.querySelectorAll('.aparte-diff-line[data-selected]')).toHaveLength(4);
         expect(el.querySelector('.aparte-diff-comment__state')!.textContent).toBe('Envoyé');
     });
@@ -69,7 +70,7 @@ describe('a redraw', () => {
         click(gutter(el, 'context', 18));
         click(gutter(el, 'add', 20), { shiftKey: true });
         const input = el.querySelector('textarea')!;
-        input.value = 'half written';
+        write(input, 'half written');
         const folds = el.querySelectorAll('.aparte-diff-fold__show').length;
 
         el.diff = change;

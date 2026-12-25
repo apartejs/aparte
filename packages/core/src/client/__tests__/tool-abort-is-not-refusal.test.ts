@@ -7,7 +7,7 @@ import type { AparteTool } from '../../types/tools.js';
  * Pressing Stop while a tool waits for approval is NOT the human refusing it.
  *
  * The wait for a decision resolved `{ approved: false }` on abort, which is the same
- * value an explicit Reject produces — so the gate took the refusal branch, stamped
+ * value an explicit Deny produces — so the gate took the refusal branch, stamped
  * the segment `'rejected'`, and pushed "Tool execution was rejected by the user."
  * into the history. The user stopped the turn; the model was told they had refused,
  * and the sentence it read named a decision nobody made.

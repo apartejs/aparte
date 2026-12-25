@@ -453,10 +453,10 @@ function nameOf(segment: AparteToolCallSegment, line: AparteToolLine | undefined
     return toolNameOf(segment, contextConfig(), line);
 }
 
-/** The row's glyph: the display's icon key when the provider knows it, else `subagent` or `tool`. */
-function iconOf(segment: AparteToolCallSegment): string {
+/** The row's glyph: the display's icon key, else the tool-line provider's, when the icon provider knows it; else `subagent` or `tool`. */
+function iconOf(segment: AparteToolCallSegment, line: AparteToolLine | undefined): string {
     const cfg = contextConfig();
-    const key = cfg.getToolDisplay(segment.toolCall?.name ?? '')?.icon;
+    const key = cfg.getToolDisplay(segment.toolCall?.name ?? '')?.icon ?? line?.icon;
     return (key ? cfg.getIcon(key) : undefined) || cfg.getIcon('subagent' in segment && segment.subagent ? 'subagent' : 'tool');
 }
 
@@ -550,7 +550,7 @@ function openMarkup(line: AparteToolLine | undefined): string {
     const label = escapeAttr(typeof open.label === 'string' ? open.label.trim() : '');
     const dress = escapeAttr(openClass());
     const icon = contextConfig().getIcon('maximize');  // safe-text: the icon provider's SVG — the same contract as getIcon, where escaping would print the source
-    return `<button type="button" class="${dress} aparte-tool-open" aria-label="${label}" title="${label}"${open.current ? ' aria-current="true"' : ''}>${icon}</button>`;
+    return `<button type="button" class="${dress} aparte-tool-open" data-aparte-part="open" aria-label="${label}" title="${label}"${open.current ? ' aria-current="true"' : ''}>${icon}</button>`;
 }
 
 /**
@@ -627,7 +627,7 @@ function wireOpen(row: HTMLElement): void {
  */
 function pillMarkup(segment: AparteToolCallSegment, line: AparteToolLine | undefined, withOpen = true): string {
     const badge = stateBadge(segment);  // safe-text: escaped locale text plus the icon provider's SVG — the same contract as getIcon, where escaping would print the source
-    const icon = iconOf(segment);  // safe-text: the icon provider's SVG — the same contract as getIcon, where escaping would print the source
+    const icon = iconOf(segment, line);  // safe-text: the icon provider's SVG — the same contract as getIcon, where escaping would print the source
     const target = toolTarget(segment, line);
     const activity = toolActivityOf(segment, line, contextConfig());
     const note = noteOf(segment, line);
@@ -815,7 +815,7 @@ export const toolCallRenderer: AparteSegmentRenderer<AparteToolCallSegment> = {
         /*
          * A tool waiting for a person is a STATE of the pill now, not a control.
          *
-         * The Approve / Reject buttons were here, and they were the only decision
+         * The Allow / Deny buttons were here, and they were the only decision
          * surface in the whole library that lived in the transcript. They are at the
          * composer now, which is where every other request for the user already went —
          * so this is the ANCHOR: the thing you scroll to, and the thing the panel is
@@ -873,7 +873,7 @@ export const toolCallRenderer: AparteSegmentRenderer<AparteToolCallSegment> = {
         // The provider is asked again: its words are in the reader's language too.
         const line = toolLineOf(segment, cfg);
         const icon = element.querySelector('.aparte-tool-icon');
-        if (icon) icon.innerHTML = iconOf(segment);
+        if (icon) icon.innerHTML = iconOf(segment, line);
         setName(element, segment, line);
         setTarget(element, segment, line);
         setActivity(element, segment, line);

@@ -16,7 +16,7 @@ const fromTheServer = () => new Map<string, unknown>([['s1', {
     ],
 }]]);
 
-it.each([['Approve', 'resolved', ['c1']], ['Reject', 'rejected', []]])('%s: its row says it, and no other is added', async (label, status, expected) => {
+it.each([['Allow', 'resolved', ['c1']], ['Deny', 'rejected', []]])('%s: its row says it, and no other is added', async (label, status, expected) => {
     const ran: string[] = [];
     const p = await page({ disk: fromTheServer(), tools: (c) => c.registerTool({ name: 'pay', description: 'x', inputSchema: { type: 'object' }, needsApproval: true } as never, async (call) => { ran.push(call.id); return { toolCallId: call.id, content: 'paid' }; }) });
     await p.open('s1');

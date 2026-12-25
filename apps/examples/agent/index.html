@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>An agent on this machine</title>
+    <style>
+        html, body { block-size: 100%; margin: 0; background: var(--aparte-bg); color: var(--aparte-text); }
+        aparte-split { block-size: 100%; }
+    </style>
+</head>
+<body>
+    <aparte-split position="55">
+        <aparte-chat id="chat" placeholder="Which Node does this machine run?"></aparte-chat>
+        <aparte-terminal for="chat"></aparte-terminal>
+    </aparte-split>
+    <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

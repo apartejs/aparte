@@ -479,7 +479,7 @@ describe('<aparte-context> — the panel', () => {
 
         expect(m.gauge.getAttribute('data-compact')).toBe('failed');
         const status = panel(m.gauge).querySelector<HTMLElement>('.aparte-context__status')!;
-        expect(status.textContent).toContain("Couldn't summarise the context");
+        expect(status.textContent).toContain("Couldn’t summarise the context");
         expect(status.title).toBe('The provider refused');
         const retry = m.gauge.querySelector<HTMLButtonElement>('[data-context-action="retry"]')!;
         expect(retry.textContent).toBe('Retry');
