@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Two chats of a page, one behind a tab (`<KeepAlive>`, a view Angular detaches): its reply goes on there. *Auto*, chosen in the
+ * Two chats of a page, one behind a tab (`<KeepAlive>`, a view Angular detaches, `hidden`): its reply goes on there. *Auto*, chosen in the
  * chat on screen, does not let a command of the one out of sight run with no question: it keeps the rule it was left under, as a
  * conversation left with its reply going on does.
  */
@@ -17,7 +17,24 @@ let config: AparteConfig, approval: ApprovalController;
 let replies: Reply[], ran: string[];
 const settle = (ms = 30): Promise<void> => new Promise((done) => { setTimeout(done, ms); });
 
-/** A chat as a wrapper mounts it. `aside()`: what `<KeepAlive>` does to it, nothing let go of. */
+/** jsdom lays nothing out: under `hidden`, or out of the page, an element has no box, and whoever watches its size is told. */
+const sizes = new Set<(entries: []) => void>();
+class Sizes {
+    constructor(private readonly _run: (entries: []) => void) { sizes.add(_run); }
+    observe(): void { /* every one is told */ }
+    unobserve(): void { /* every one is told */ }
+    disconnect(): void { sizes.delete(this._run); }
+}
+const measure = (): void => { for (const run of [...sizes]) run([]); };
+beforeEach(() => {
+    vi.stubGlobal('ResizeObserver', Sizes);
+    vi.spyOn(HTMLElement.prototype, 'getClientRects').mockImplementation(function (this: HTMLElement) {
+        return (this.isConnected && !this.closest('[hidden]') ? [new DOMRect(0, 0, 300, 300)] : []) as unknown as DOMRectList;
+    });
+});
+afterEach(() => { sizes.clear(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+
+/** A chat as a wrapper mounts it. `aside()`: what `<KeepAlive>` does to it, nothing let go of. `hide()`: what an app does. */
 function wrapped(id: string) {
     const el = document.createElement('div');
     el.id = id;
@@ -34,7 +51,7 @@ function wrapped(id: string) {
         afterRender: (run: () => void) => { queueMicrotask(run); }, onMessagesChange: () => { /* nobody holds it */ }, resetComposer: () => { /* nothing typed */ },
     } as never, { config });
     undo.push(host.bind());
-    return { el, host, aside: () => { el.remove(); }, back: () => { document.body.append(el); } };
+    return { el, host, aside: () => { el.remove(); }, back: () => { document.body.append(el); }, hide: (on: boolean) => { el.hidden = on; measure(); } };
 }
 const send = async (el: HTMLElement, content: string): Promise<Reply> => {
     const before = replies.length;
@@ -70,12 +87,13 @@ beforeEach(async () => {
 });
 afterEach(() => { for (const u of undo.splice(0).reverse()) u(); document.body.replaceChildren(); });
 
-it('left in `ask` behind a tab, `auto` chosen in the chat on screen: its command waits for the person', async () => {
+it.each([['behind a tab', false], ['hidden by the page (`hidden`)', true]] as const)('left in `ask`, %s, `auto` chosen in the chat on screen: its command waits for the person', async (_how, hidden) => {
     const a = wrapped('tab-a'), b = wrapped('tab-b');
     await settle();
+    measure();
     const work = await send(a.el, 'clean the project');
     // The person goes to the other tab, and chooses Auto there, for the work of that one.
-    a.aside();
+    if (hidden) a.hide(true); else a.aside();
     await settle();
     approval.setMode('auto');
     const beside = await send(b.el, 'a harmless thing');
@@ -86,4 +104,27 @@ it('left in `ask` behind a tab, `auto` chosen in the chat on screen: its command
     expect(ran).toEqual([]);
     expect(sessionOf(a.el)!.getSnapshot().waiting).toHaveLength(1);
     beside.end();
+});
+
+it('hidden and shown again, its reply still going: the switch goes back to the mode it was left in', async () => {
+    const a = wrapped('tab-a');
+    await settle();
+    measure();
+    const work = await send(a.el, 'clean the project');
+    a.hide(true);
+    approval.setMode('auto');
+    a.hide(false);
+    expect(approval.getMode()).toBe('ask');
+    work.end();
+});
+
+it('one that was never shown is driven by its app: the mode of the page is its own', async () => {
+    const a = wrapped('tab-a');
+    a.hide(true);
+    await settle();
+    const work = await send(a.el, 'clean the project');
+    approval.setMode('auto');
+    work.command('c1');
+    work.end();
+    await vi.waitFor(() => expect(ran).toEqual(['c1']));
 });

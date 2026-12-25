@@ -200,7 +200,12 @@ export async function cardsInPage(names) {
     return made.outputFiles[0].text;
 }
 
-const STILL = 'html{background:var(--aparte-bg)}*,*::before,*::after{caret-color:transparent!important;animation:none!important;transition:none!important}';
+/**
+ * Nothing that moves, and every bubble drawn: one off the screen keeps the size it had when it was
+ * last drawn, or 320px when it never was, so its height would say when it was read and not under
+ * which sheet. Whether a sheet hides it (`content-visibility`) is therefore not compared.
+ */
+const STILL = 'html{background:var(--aparte-bg)}*,*::before,*::after{caret-color:transparent!important;animation:none!important;transition:none!important}aparte-chat-bubble{content-visibility:visible!important}';
 
 /** Draw a scene on an empty page, under one sheet; `setSheet` puts another in its place. With `kit: false` the browser's own elements draw. */
 export async function drawScene(page, js, css, scene, { kit = true } = {}) {

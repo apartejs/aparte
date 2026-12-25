@@ -527,7 +527,7 @@ export class AparteConversationManager {
             try {
                 const next = change(await this._stored(id));
                 if (next) await this._adapter.save(next);
-            } finally { release?.(); }
+            } finally { void release?.(); }
         });
     }
     private async _stored(id: string): Promise<AparteConversation | null> {
@@ -555,7 +555,7 @@ export class AparteConversationManager {
     }
 
     /** @internal A write of it was refused by the store, and nothing has carried it since: the store is behind this page. */
-    owes(id: string): boolean { return this._owed.has(id); }
+    owes(id: string): boolean { return this._owed.has(id) || this._going.get(id)?.behind === true; }
 
     /** Runs `write` once the writes already made to `id` have landed; the caller sees its own outcome. */
     private _inOrder(id: string, write: () => Promise<void>): Promise<void> {
@@ -578,8 +578,9 @@ export class AparteConversationManager {
         const { id } = next;
         // It is going: written now, it would come back. Refused, it is written then (`delete`).
         // Until then the store is behind this page, and says so to whoever asks (`owes`).
-        if (this._going.has(id)) {
-            if (!this._owed.has(id)) this._owed.set(id, base);
+        const going = this._going.get(id);
+        if (going) {
+            going.behind = true;
             return Promise.resolve();
         }
         return this._inOrder(id, async () => {
@@ -624,10 +625,9 @@ export class AparteConversationManager {
             !msg.compaction &&
             conv.messages.every(m => m.id === msg.id || m.role !== 'user' || m.compaction);
 
-        // The title provider may take its time (a model loads on the first send), and
-        // the reply streams meanwhile: the record is read AGAIN after the await, or the
-        // write would carry the snapshot from before it — the reply and the tree gone.
-        const title = isFirstUserMsg ? await this._title(msg) : null;
+        // The first words, until the provider has a title: it may take its time (a model loads on the first send), and
+        // a page closed meanwhile keeps the question.
+        const title = isFirstUserMsg ? this._autoTitle(msg) : null;
         const fresh = this._find(convId);
         if (!fresh) return;
         const present = fresh.messages.some(m => m.id === msg.id);
@@ -649,6 +649,10 @@ export class AparteConversationManager {
         this._replace(updated);
         await this._write(updated, fresh);
         this._notify();
+        if (ours === null || !this._titleProvider) return;
+        const made = await this._title(msg);
+        // Named by the person while its title was made: the name is theirs.
+        if (this._find(convId)?.autoTitle && await this._meta(convId, (c) => ({ ...c, title: made }), undefined)) this._notify();
     }
 
     /**
@@ -748,7 +752,7 @@ export class AparteConversationManager {
     async delete(id: string): Promise<void> {
         // Nothing of it is written from here on, and it is not gone before the store says so: the chat that
         // shows it goes on, and what it wrote meanwhile is saved if the store refuses. No first message joins it.
-        const going = this._going.get(id) ?? { asked: 0, row: this._find(id) };
+        const going = this._going.get(id) ?? { asked: 0, row: this._find(id), behind: false };
         going.asked++;
         this._going.set(id, going);
         const active = this._activeId === id;
@@ -768,7 +772,7 @@ export class AparteConversationManager {
         this._notify();
     }
     /** Being deleted: the store has not answered yet. How many times it was asked, and the row it holds. */
-    private readonly _going = new Map<string, { asked: number; readonly row: AparteConversation | undefined }>();
+    private readonly _going = new Map<string, { asked: number; readonly row: AparteConversation | undefined; behind: boolean }>();
 
     /** Archive a conversation (soft-delete). */
     async archive(id: string): Promise<void> {

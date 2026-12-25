@@ -238,11 +238,16 @@ export function onRenderersChange(listener: (cfg: AparteConfig) => void): () => 
     return () => { rendererListeners.delete(listener); };
 }
 
+let changes = 0;
+/** How many times a config of the page, or a registry of renderers, has changed: what was read before the last one is behind. */
+export const configChanges = (): number => changes;
+
 export function notifyRenderersChanged(cfg: AparteConfig): void {
     if (pendingRendererChanges.size === 0) {
         queueMicrotask(() => {
             const changed = [...pendingRendererChanges];
             pendingRendererChanges.clear();
+            changes++;
             for (const config of changed) {
                 for (const listener of [...rendererListeners]) {
                     try { listener(config); } catch (err) {
@@ -1914,6 +1919,7 @@ export class AparteConfig extends AparteLogicConfig {
 
     /** Its own listeners first, then the page. */
     protected override _notify(): void {
+        changes++;
         super._notify();
         // Then the page, for maximum agnosticism. `config` lets
         // listeners ignore changes to a config that isn't theirs — components

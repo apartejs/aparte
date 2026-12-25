@@ -14,7 +14,7 @@ import { hasPageEvents } from '../utils/page-events.js';
 import { openConversationOf } from '../conversations/open-conversation.js';
 import { isHeld } from '../utils/held-chats.js';
 import { askOnPage } from './approval-request.js';
-import { answers, givenSession, sessionsMade, startedClients, type StartedClient } from './chat-parts.js';
+import { answers, givenSession, sessionsMade, startedClients, turnOver, turnsUnder, underWay, type StartedClient } from './chat-parts.js';
 import { standIn } from '../session/stand-in.js';
 import { pagePorts, targetIdOf, type Seat } from './page-ports.js';
 
@@ -430,14 +430,15 @@ export class AparteClient {
             const ports = pagePorts(seat, this._config, {
                 turnDone: () => { void this._readWindowAfterTurn(); },
                 session: () => sessionsMade.get(turn),
-                runsElsewhere: (messageId) => [...this._busy.keys()].some((other) => other !== turn && !other.ending && other.runsInto(messageId)),
+                runsElsewhere: (messageId) => turnsUnder(this._config).some(({ turn: other }) => other !== turn && !other.ending && other.runsInto(messageId)),
             });
             const turn = new ChatSession(chatOf(target), this._config, this.options, ports);
             turn.subscribe(() => {
-                if (!turn.busy) { this._busy.delete(turn); return; }
+                if (!turn.busy) { this._busy.delete(turn); turnOver(turn); return; }
                 if (this._busy.has(turn)) return;
                 this._stopTheGone(turn);
                 this._busy.set(turn, { seat, ports, inPage: seat.at.isConnected });
+                underWay({ turn, config: this._config, conversationId: ports.conversationId() ?? null });
             });
             this._turns.set(key, made = { turn, ports });
             this._ask(turn, seat);
@@ -579,15 +580,21 @@ export class AparteClient {
         if (!chat) return false;
         const { turn } = this._turnOf(chat);
         // Another chat of the page still holds that reply. It may be about to go (a page that takes the place of
-        // another): what it leaves is then for this one to go on with.
+        // another): what it leaves is then for this one to go on with. So is what this very chat was cut on a breath
+        // ago (a client stopped and started again), once that has ended.
         const holds = storeOf(chat)?.getMessages().filter(isModelReply).at(-1)?.id;
-        for (const other of this._busy.keys()) {
-            if (holds === undefined || other === turn || other.ending || !other.runsInto(holds)) continue;
+        const conversation = openConversationOf(chat);
+        // Not in a chat that went too, in the same breath, nor for a conversation it has left since.
+        const here = (): boolean => (chat.isConnected || isHeld(chat)) && this._turnOf(chat).turn === turn;
+        for (const { turn: other, conversationId } of turnsUnder(this._config)) {
+            const own = other === turn || other.isIn(storeOf(chat));
+            // By the reply, or by the conversation: this chat may have read it before the reply was in it at all.
+            const holding = (holds !== undefined && other.runsInto(holds)) || (conversation !== null && conversationId === conversation);
+            if (own ? !other.ending : other.ending || !holding) continue;
             const off = other.subscribe(() => {
-                if (other.busy && !other.ending) return;
+                if (other.busy && (own || !other.ending)) return;
                 off();
-                // Not in a chat that went too, in the same breath.
-                if (other.ending && (chat.isConnected || isHeld(chat))) void turn.resume();
+                if (own || other.ending) void turn.takeUp(here);
             });
         }
         return await turn.resume() !== null;

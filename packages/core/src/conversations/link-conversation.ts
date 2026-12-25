@@ -7,7 +7,7 @@ import { internalsOf } from '../session/session-internals.js';
 import type { AparteChatSession, AparteUnsubscribe } from '../types/session.js';
 import { ownCopy } from '../utils/own-copy.js';
 import { onPageLeaves } from '../utils/page-leaves.js';
-import { enrol } from './chats-on.js';
+import { chatsOn, enrol, type ChatOn } from './chats-on.js';
 import { ConversationKeeper } from './conversation-keeper.js';
 import type { AparteConversationManager } from './conversation-manager.js';
 import { treeOf, type Transcript } from './merge.js';
@@ -62,8 +62,9 @@ export function linkConversation(session: AparteChatSession, manager: AparteConv
         },
     }, () => manager, { every: options.saveWhileStreaming, onError: failed, lock: inside.lock });
     store.keeper = keeper;
-    enrol(manager, keeper, true);
-    off.push(() => enrol(manager, keeper, false));
+    const seat: ChatOn = { takesUp: (id) => { if (keeper.id === id) void turn.takeUp(() => !over && keeper.id === id); } };
+    enrol(manager, seat, true);
+    off.push(() => enrol(manager, seat, false));
     let soon = false;
     /** Once the turn wrote its end, which follows the event that says it; and once for all that changes in the same breath: a list set whole is a change a message. */
     const writeSoon = (): void => {
@@ -152,10 +153,11 @@ export function linkConversation(session: AparteChatSession, manager: AparteConv
         if (over) return;
         over = true;
         // Now, while the reply stands as it came; and once more if its conversation is still being created.
-        const id = keeper.id ?? (creating ? store.conversationId : null);
+        const id = keeper.id ?? (creating ? store.conversationId : null), left = turn.busy;
         if (id !== null) void keeper.last(id, keeper.writing());
         if (creating) void creating.then(() => keeper.write());
         for (const stop of off.splice(0)) stop();
+        if (id !== null && left) for (const other of chatsOn(manager)) other.takesUp?.(id);
         if (store.keeper === keeper) store.keeper = null;
     };
     off.push(inside.onDispose(dispose));

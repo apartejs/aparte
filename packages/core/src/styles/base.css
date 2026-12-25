@@ -91,8 +91,17 @@
      U+009A, because `a` is a hex digit.
    - `hidden="until-found"` is not `display: none`. The browser hides that state with
      `content-visibility: hidden` so that find-in-page can match its text and reveal it, and
-     this rule forced `display: none` over it. It is left to the browser. */
+     this rule forced `display: none` over it. It is left to the browser.
+
+   Then our elements, by name: CSS has no prefix match for a tag, and `<aparte-chat hidden>` stayed
+   on the page. Those a sheet gives a `display` to, and that have no rule of their own;
+   `hidden-means-hidden.test.ts` keeps the list. */
 :is(
+  aparte-chat, aparte-chat-viewport, aparte-chat-bubble, aparte-chat-status,
+  aparte-composer, aparte-composer-input, aparte-composer-toolbar, aparte-composer-action, aparte-composer-send,
+  aparte-composer-cancel, aparte-composer-add-attachment,
+  aparte-conversation-list, aparte-launcher, aparte-sidebar, aparte-split,
+  aparte-icon, aparte-progress-spinner, aparte-select, aparte-optgroup, aparte-option,
   [class^="aparte-"],
   [class*="\9 aparte-"],
   [class*="\a aparte-"],
