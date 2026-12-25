@@ -3,7 +3,7 @@
  * when the server asks (the question over the message box, for each write and each command).
  */
 import '@aparte/kit/styles.css';
-import { aparteGlobalConfig, AparteClient, createAgentStreamRunner } from '@aparte/core';
+import { aparteGlobalConfig, AparteClient, createAgentStreamRunner } from '@aparte/core/all';
 import { setupDiff } from '@aparte/plugin-diff';
 import { setupStreamingMarkdownProvider } from '@aparte/plugin-streaming-markdown';
 import { setupTerminal } from '@aparte/plugin-terminal';

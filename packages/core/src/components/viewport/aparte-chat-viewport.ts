@@ -10,6 +10,7 @@ import type {
 import { resolveConfig } from '../../config/index.js';
 import { ChatStore, copyOfMessage, offerStore, type ChatStoreChange } from '../../session/chat-store.js';
 import { isHeld } from '../../utils/held-chats.js';
+import { warnUndefinedElements, warnWithoutKit } from '../../utils/undefined-elements.js';
 import { takeStore } from '../../session/show-store.js';
 import type { ExportedMessageRepository } from '../../runtime/message-repository.js';
 import { populateBubbleFromMessage, type SyncableBubble } from '../bubble/bubble-sync.js';
@@ -484,6 +485,8 @@ export class AparteChatViewport extends HTMLElement {
         this._setupEventListeners();
         this._setupObservers();
         this._updateTranscriptInset();
+        warnUndefinedElements(this.getRootNode() as Document | ShadowRoot);
+        warnWithoutKit(this);
         /**
          * Empty every mounted transcript on the page.
          *

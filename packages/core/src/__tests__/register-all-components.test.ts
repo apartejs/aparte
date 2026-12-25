@@ -1,22 +1,18 @@
 /**
- * `registerAllComponents()` knows every element, and says which one is missing.
+ * `registerAllComponents()` says which element of the chat is missing, and by name.
  *
- * It used to look up four tags of twenty-four and, on a miss, log "Some components may
- * not be registered". Both halves failed a consumer: twenty of the elements could be
- * absent with the function reporting nothing, and the consumer who did get the warning
- * was not told which module to import. The guide promised it "touches every element
- * class so a bundler cannot tree-shake the `customElements.define` side effects away",
- * which four names cannot do.
+ * It once looked up four tags of twenty-four and, on a miss, logged "Some components may not be
+ * registered": twenty could be absent with nothing said, and the warning named no module to import.
  *
- * Two assertions, and the second is the one that cannot rot: the tags the function reads
- * are compared against every `customElements.define` literal in `src/**`, so adding a
- * twenty-fifth element without listing it here is red. The floor guards the matcher —
- * a regex that stops matching would otherwise compare two empty sets and pass.
+ * The lists of tags cannot rot: they are compared against every `customElements.define` literal in
+ * `src/**`, so an element that is in none of them is red. The floor guards the matcher: a regex that
+ * stops matching would otherwise compare two empty sets and pass.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { registerAllComponents } from '../index.js';
+import { AROUND_TAGS, CHAT_TAGS } from '../utils/undefined-elements.js';
 
 function coreSrc(): string {
     for (let dir = process.cwd(), i = 0; i < 6; i++, dir = dirname(dir)) {
@@ -50,13 +46,8 @@ for (const file of tsFiles(SRC)) {
     }
 }
 
-/** The tags inside `APARTE_ELEMENTS`, read from the source: the array is not exported. */
-const listed = new Set<string>(
-    [...readFileSync(join(SRC, 'index.ts'), 'utf8')
-        .split('const APARTE_ELEMENTS')[1]
-        .split('];')[0]
-        .matchAll(/\['(aparte-[a-z-]+)',/g)].map((m) => m[1]),
-);
+/** What core knows by name: the chat's, what goes around it, and the list and the spinner of our kit. */
+const listed = new Set<string>([...CHAT_TAGS, ...AROUND_TAGS, 'aparte-select', 'aparte-option', 'aparte-optgroup', 'aparte-progress-spinner']);
 
 /** 24 the day this was written; below this the matcher, not the code, is what broke. */
 const FLOOR = 21;
@@ -79,10 +70,6 @@ describe('registerAllComponents', () => {
         expect(warn).not.toHaveBeenCalled();
     });
 
-    it(`reads more than ${FLOOR} tags out of APARTE_ELEMENTS`, () => {
-        expect(listed.size).toBeGreaterThan(FLOOR);
-    });
-
     it(`reads more than ${FLOOR} customElements.define calls out of src/`, () => {
         expect(defined.size).toBeGreaterThan(FLOOR);
     });
@@ -100,11 +87,11 @@ describe('registerAllComponents', () => {
         // A tag nothing defined: the same shape as a bundler having dropped a module.
         const original = customElements.get.bind(customElements);
         vi.spyOn(customElements, 'get').mockImplementation((tag: string) =>
-            tag === 'aparte-split' ? undefined : original(tag),
+            tag === 'aparte-chat-status' ? undefined : original(tag),
         );
         registerAllComponents();
         expect(warn).toHaveBeenCalledTimes(1);
-        expect(String(warn.mock.calls[0][0])).toContain('aparte-split');
-        expect(String(warn.mock.calls[0][0])).toContain(`1 of ${listed.size}`);
+        expect(String(warn.mock.calls[0][0])).toContain('aparte-chat-status');
+        expect(String(warn.mock.calls[0][0])).toContain('1 of 14');
     });
 });

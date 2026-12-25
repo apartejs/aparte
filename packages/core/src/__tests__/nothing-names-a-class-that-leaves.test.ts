@@ -21,7 +21,6 @@ const THEIR_OWN: Record<string, string> = {
     'core/src/primitives/select/': 'the element the kit draws its list with',
     'core/src/primitives/progress-spinner/': 'an element of its own',
     'core/src/interop/dialog-triggers.ts': 'opens and closes a `.aparte-dialog` the app wrote',
-    'core/src/index.ts': 'defines the two elements',
     'core/src/types/element-map.ts': 'types them',
     'plugins/cards/src/media/index.ts': 'marks its lightbox as the dialog that `dialog-triggers.ts` closes from outside',
 };

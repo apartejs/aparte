@@ -125,6 +125,8 @@ describe('the code of a composed chat', () => {
             expect(text, framework).toContain("setupTerminal({ tool: 'run_command' });");
             expect(text, framework).toMatch(/npm install .*@aparte\/plugin-terminal/);
             expect(text, framework).toMatch(/<(aparte-split|AparteSplit)[\s\S]*id="chat"[\s\S]*for="chat"/);
+            // The root defines the chat alone: a component brings the split with it, a tag written by hand does not.
+            expect(text, framework).toMatch({ React: /AparteSplit,[^}]*} from '@aparte\/react'/, Angular: /imports: \[AparteChatComponent, AparteSplitDirective\]/ }[framework as string] ?? /from '@aparte\/core\/all'/);
         }
     });
 

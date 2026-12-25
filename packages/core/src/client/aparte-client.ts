@@ -13,6 +13,7 @@ import { eventOrigin, rootOf } from '../utils/event-target.js';
 import { hasPageEvents } from '../utils/page-events.js';
 import { openConversationOf } from '../conversations/open-conversation.js';
 import { isHeld } from '../utils/held-chats.js';
+import { warnUndefinedElements } from '../utils/undefined-elements.js';
 import { askOnPage } from './approval-request.js';
 import { answers, givenSession, sessionsMade, startedClients, turnOver, turnsUnder, underWay, type StartedClient } from './chat-parts.js';
 import { standIn } from '../session/stand-in.js';
@@ -262,6 +263,7 @@ export class AparteClient {
         // A conversation opened before this client listened (a framework runs a child's effects before its parent's,
         // and one the manager holds in memory opens at once): what it waits for is asked now. React Native has no page.
         if (typeof document === 'undefined') return;
+        warnUndefinedElements(document);
         for (const chat of document.querySelectorAll<HTMLElement>(CHAT_SELECTOR)) {
             if (openConversationOf(chat) !== null && !givenSession(chat) && answers(this._started, chat, targetIdOf(chat))) void this.resumeDeferred(chat);
         }

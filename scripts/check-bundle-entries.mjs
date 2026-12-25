@@ -84,13 +84,13 @@ const CONTRACTS = [
         bareOnly: true,
         allowed: ['@aparte/engine'],
         never: /\/core\/dist\/(kit|roles\/mounted)\.js/,
-        why: 'the root with every element defined: it keeps the root\'s promises',
+        why: 'the root, and every element that goes around a chat: it keeps the root\'s promises',
     },
     {
         file: 'packages/core/dist/elements.js',
         bareOnly: true,
         allowed: ['@aparte/engine'],
-        never: /\/core\/dist\/(index(\.node)?\.js|all\.js|define-all\.js|kit\.js|roles\/(mounted|aparte-kit)\.js|primitives\/(select|progress-spinner)\/)/,
+        never: /\/core\/dist\/(index(\.node)?\.js|all\.js|define-root\.js|kit\.js|roles\/(mounted|aparte-kit)\.js|primitives\/(select|progress-spinner)\/)/,
         why: 'the elements by name: the root, which defines them all, would come back with the one an app takes',
     },
     {

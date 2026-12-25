@@ -2,7 +2,7 @@
  * `@aparte/core/elements`: each element's class, and the function that defines its tag.
  *
  * Importing this file defines nothing, so a bundler keeps the elements an app names and drops the
- * others. The root defines them all, by `define-all.ts`; a page that shows one takes it from here.
+ * others. The root defines the chat's, `/all` the rest; a page that shows one of those takes it from here.
  * A server and React Native resolve `elements.node.ts`, where the same functions do nothing.
  *
  * @packageDocumentation

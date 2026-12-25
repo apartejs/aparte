@@ -12,7 +12,7 @@ import {
     AparteDirectTransport,
     aparteGlobalConfig,
     registerDefaultRenderers,
-} from '@aparte/core';
+} from '@aparte/core/all';
 import type { AparteChatViewport, AparteConversationList, AparteSidebar, AparteToolCallSegment } from '@aparte/core';
 import { moonIcon, searchIcon, sunIcon } from '@aparte/core/icons';
 import { setupWeatherCard } from '@aparte/plugin-cards/weather';

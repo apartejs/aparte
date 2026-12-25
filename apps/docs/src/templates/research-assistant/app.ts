@@ -23,7 +23,7 @@ import {
     type AparteMessage,
     type AparteSplit,
     type AparteStorageAdapter,
-} from '@aparte/core';
+} from '@aparte/core/all';
 import { moonIcon, sunIcon } from '@aparte/core/icons';
 import { artifactDocuments, setupArtifacts } from '@aparte/plugin-artifacts';
 import { connectArtifactPanel, type AparteArtifactPanel } from '@aparte/plugin-artifacts/panel';

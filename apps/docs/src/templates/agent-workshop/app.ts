@@ -14,7 +14,7 @@ import {
     type AparteChatViewport,
     type AparteMessage,
     type AparteSegment,
-} from '@aparte/core';
+} from '@aparte/core/all';
 import { setupApproval } from '@aparte/plugin-approval';
 import { setupArtifacts } from '@aparte/plugin-artifacts';
 import { setupPlanCard } from '@aparte/plugin-cards/plan';

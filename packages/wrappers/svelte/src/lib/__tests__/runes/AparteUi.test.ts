@@ -3,7 +3,7 @@ import { render, cleanup } from '@testing-library/svelte';
 import { flushSync } from 'svelte';
 import AparteUi from '../../runes/AparteUi.svelte';
 import PropsBagHost from './PropsBagHost.svelte';
-import { registerAllComponents } from '@aparte/core';
+import { registerAllComponents } from '@aparte/core/all';
 
 registerAllComponents();
 

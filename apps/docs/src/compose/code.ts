@@ -46,7 +46,8 @@ const terminalImports = (s: Settings, more = ''): string[] => (s.terminal ? [`im
 /** The imports and the set-up of React, Vue, Svelte and plain HTML. The scripted model is there to try it: yours takes its place. */
 function setup(s: Settings, framework: Framework, { client = false, css = true } = {}): string {
     return [
-        `import { ${client ? 'AparteClient, ' : ''}aparteGlobalConfig } from '@aparte/core';`,
+        // The root defines the chat alone: a split written by hand needs `/all`, and React's component brings its own.
+        `import { ${client ? 'AparteClient, ' : ''}aparteGlobalConfig } from '@aparte/core${s.terminal && framework !== 'React' ? '/all' : ''}';`,
         "import { createScenarioProvider } from '@aparte/provider-scenario';",
         "import { showcase } from '@aparte/provider-scenario/showcase';",
         ...terminalImports(s, framework === 'React' ? ', terminalElement' : ''),
@@ -136,7 +137,7 @@ export function files(framework: Framework, s: Settings, kits: Kits): File[] {
         const template = beside(s, `<aparte-chat${attributes(s, plain, camel)}>${says ? `\n${indent(welcome(s, 'class', ' slot="empty-state"'))}\n` : ''}</aparte-chat>`);
         return [
             install(s, framework, kits),
-            { name: 'main.ts', lang: 'ts', code: `import { bootstrapApplication } from '@angular/platform-browser';\nimport { Component${s.terminal ? ', CUSTOM_ELEMENTS_SCHEMA' : ''} } from '@angular/core';\nimport { AparteChatComponent, provideAparte } from '@aparte/angular';\n${once.includes('aparteGlobalConfig') ? "import { aparteGlobalConfig } from '@aparte/core';\n" : ''}import { createScenarioProvider } from '@aparte/provider-scenario';\nimport { showcase } from '@aparte/provider-scenario/showcase';\n${[...terminalImports(s), ...kitImports(s, framework)].map((line) => `${line}\n`).join('')}${once ? `\n${once}\n` : ''}\n@Component({\n  selector: 'app-root',\n  imports: [AparteChatComponent],\n${s.terminal ? '  schemas: [CUSTOM_ELEMENTS_SCHEMA],\n' : ''}  template: \`\n${indent(template, 4)}\n  \`,\n})\nclass App {}\n\nbootstrapApplication(App, {\n  providers: [\n    provideAparte({ providers: [${MODEL}] }),\n  ],\n});` },
+            { name: 'main.ts', lang: 'ts', code: `import { bootstrapApplication } from '@angular/platform-browser';\nimport { Component${s.terminal ? ', CUSTOM_ELEMENTS_SCHEMA' : ''} } from '@angular/core';\nimport { AparteChatComponent, ${s.terminal ? 'AparteSplitDirective, ' : ''}provideAparte } from '@aparte/angular';\n${once.includes('aparteGlobalConfig') ? "import { aparteGlobalConfig } from '@aparte/core';\n" : ''}import { createScenarioProvider } from '@aparte/provider-scenario';\nimport { showcase } from '@aparte/provider-scenario/showcase';\n${[...terminalImports(s), ...kitImports(s, framework)].map((line) => `${line}\n`).join('')}${once ? `\n${once}\n` : ''}\n@Component({\n  selector: 'app-root',\n  imports: [AparteChatComponent${s.terminal ? ', AparteSplitDirective' : ''}],\n${s.terminal ? '  schemas: [CUSTOM_ELEMENTS_SCHEMA],\n' : ''}  template: \`\n${indent(template, 4)}\n  \`,\n})\nclass App {}\n\nbootstrapApplication(App, {\n  providers: [\n    provideAparte({ providers: [${MODEL}] }),\n  ],\n});` },
             { name: 'styles.css', lang: 'css', code: sheets(s).map((sheet) => `@import '${sheet}';`).join('\n') },
             ...kit(s, kits), ...styles(s), ...page(s),
         ];

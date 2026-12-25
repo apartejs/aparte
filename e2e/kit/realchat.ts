@@ -6,7 +6,7 @@
 import {
     AparteClient, AparteConfig, AparteDirectTransport, aparteGlobalConfig, attachConfig, registerDefaultRenderers, requestUserInput, showToast,
     type AparteChatViewport, type AparteConversationList, type AparteMessage, type AparteMountedView,
-} from '@aparte/core';
+} from '@aparte/core/all';
 import { defineKit, mountedRoles, type AparteKit, type RoleSlot } from '@aparte/core/kit';
 import { setupRegenerateWith } from '@aparte/plugin-model-selector';
 import { setupStreamingMarkdownProvider } from '@aparte/plugin-streaming-markdown';

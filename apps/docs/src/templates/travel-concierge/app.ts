@@ -4,7 +4,7 @@
  * the chat (the buttons under the cards, the trip panel, the starters) and the three modes
  * (src/templates/runtime.ts). The markup is Template.astro.
  */
-import { APARTE_DEFAULT_LOCALE, AparteClient, AparteDirectTransport, aparteGlobalConfig, sessionOf } from '@aparte/core';
+import { APARTE_DEFAULT_LOCALE, AparteClient, AparteDirectTransport, aparteGlobalConfig, sessionOf } from '@aparte/core/all';
 import type { AparteChatViewport, AparteSendEventDetail } from '@aparte/core';
 import { readPlaces } from '@aparte/plugin-cards/place';
 import type { PlaceData } from '@aparte/plugin-cards/place';

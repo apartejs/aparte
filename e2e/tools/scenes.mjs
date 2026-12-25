@@ -4,7 +4,7 @@
  * person does to them. Shared by `sheet-shots.mjs`, `sheet-diff.mjs` and `tests/kit-sheet.spec.ts`,
  * so the three see the same thing.
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 
@@ -175,12 +175,15 @@ export const STATES = {
 
 const esbuild = createRequire(path.join(root, 'packages/core/package.json'))('esbuild');
 
+/** Core with every element: `/all`, which a build older than the 2.0 does not have, since its root was that. */
+const rootOf = (dist) => [path.join(dist, 'all.js'), path.join(dist, 'index.js')].find((file) => existsSync(file));
+
 /** One build of core, as a script that leaves it on the page as `window.A`. */
 export async function coreInPage(core = path.join(root, 'packages/core/dist'), engine = path.join(root, 'packages/engine/dist')) {
     const made = await esbuild.build({
         stdin: { contents: "import * as A from '@aparte/core'; window.A = A;", resolveDir: root, loader: 'js' },
         bundle: true, format: 'iife', write: false, target: 'es2022', logLevel: 'error', loader: { '.css': 'empty' },
-        alias: { '@aparte/core': path.join(core, 'index.js'), '@aparte/engine': path.join(engine, 'index.js') },
+        alias: { '@aparte/core': rootOf(core), '@aparte/engine': path.join(engine, 'index.js') },
     });
     return made.outputFiles[0].text;
 }
@@ -194,7 +197,7 @@ export async function cardsInPage(names) {
         alias: {
             ...Object.fromEntries(names.map((name) => [`@aparte/plugin-cards/${name}`, path.join(dist, `${name}.js`)])),
             '@aparte/core/icons': path.join(root, 'packages/core/dist/icons.js'),
-            '@aparte/core': path.join(root, 'packages/core/dist/index.js'), '@aparte/engine': path.join(root, 'packages/engine/dist/index.js'),
+            '@aparte/core': rootOf(path.join(root, 'packages/core/dist')), '@aparte/engine': path.join(root, 'packages/engine/dist/index.js'),
         },
     });
     return made.outputFiles[0].text;
@@ -208,7 +211,7 @@ export async function pluginsInPage() {
         '@aparte/plugin-artifacts/panel': dist('plugins/artifacts', 'panel'), '@aparte/plugin-artifacts': dist('plugins/artifacts', 'index'),
         '@aparte/plugin-diff': dist('plugins/diff', 'index'), '@aparte/plugin-subagents': dist('plugins/subagents', 'index'), '@aparte/plugin-triggers': dist('plugins/triggers', 'index'),
         ...Object.fromEntries(['media', 'place', 'product'].map((name) => [`@aparte/plugin-cards/${name}`, dist('plugins/cards', name)])),
-        '@aparte/core': dist('core', 'index'), '@aparte/engine': dist('engine', 'index'),
+        '@aparte/core': dist('core', 'all'), '@aparte/engine': dist('engine', 'index'),
     };
     const names = { A: '@aparte/core', kits: '@aparte/core/kit', artifacts: '@aparte/plugin-artifacts', panel: '@aparte/plugin-artifacts/panel', diff: '@aparte/plugin-diff', subagents: '@aparte/plugin-subagents', triggers: '@aparte/plugin-triggers', media: '@aparte/plugin-cards/media', place: '@aparte/plugin-cards/place', product: '@aparte/plugin-cards/product' };
     const made = await esbuild.build({

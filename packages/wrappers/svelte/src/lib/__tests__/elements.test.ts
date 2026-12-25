@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach, expectTypeOf } from 'vitest';
 import { render, cleanup } from '@testing-library/svelte';
 import { tick } from 'svelte';
 import type { SvelteHTMLElements } from 'svelte/elements';
-import { registerAllComponents, type AparteConversationListItem, type AparteConversationSelectDetail } from '@aparte/core';
+import { registerAllComponents, type AparteConversationListItem, type AparteConversationSelectDetail } from '@aparte/core/all';
 import ElementsHost from './ElementsHost.svelte';
 
 /*

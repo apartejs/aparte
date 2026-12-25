@@ -10,7 +10,7 @@
  * (src/compose/stage.ts). Without it, the scene plays and says each
  * moment to the page around it, which turns the two pictures with it.
  */
-import { APARTE_DEFAULT_LOCALE, AparteClient, AparteDirectTransport, aparteGlobalConfig as config, requestUserInput } from '@aparte/core';
+import { APARTE_DEFAULT_LOCALE, AparteClient, AparteDirectTransport, aparteGlobalConfig as config, requestUserInput } from '@aparte/core/all';
 import type { AparteChat, AparteComposer, AparteConversationList } from '@aparte/core';
 import type { AparteKit } from '@aparte/core/kit';
 import { setupOrderCard } from '@aparte/plugin-cards/order';

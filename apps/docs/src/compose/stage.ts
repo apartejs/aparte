@@ -3,7 +3,7 @@
  * file runs in aparté's frame and in the shadcn/ui and Angular Material apps (`?state=compose`, home/scene.ts), so what a
  * person sees is drawn by the components they chose.
  */
-import { AparteClient, aparteGlobalConfig as config, requestUserInput } from '@aparte/core';
+import { AparteClient, aparteGlobalConfig as config, requestUserInput } from '@aparte/core/all';
 import type { AparteChat, AparteChatViewport, AparteMessage } from '@aparte/core';
 import { setupTerminal } from '@aparte/plugin-terminal';
 import { place } from '../home/data';

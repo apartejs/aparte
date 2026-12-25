@@ -4,7 +4,7 @@
  * buttons fill, the shop's search box that asks the assistant, and the three modes
  * (src/templates/runtime.ts). The markup is Template.astro.
  */
-import { aparteGlobalConfig, AparteClient, AparteDirectTransport, APARTE_DEFAULT_LOCALE, sessionOf } from '@aparte/core';
+import { aparteGlobalConfig, AparteClient, AparteDirectTransport, APARTE_DEFAULT_LOCALE, sessionOf } from '@aparte/core/all';
 import type { AparteMessage } from '@aparte/core';
 import { setupAskUser } from '@aparte/plugin-ask-user';
 import { setupStreamingMarkdownProvider } from '@aparte/plugin-streaming-markdown';
