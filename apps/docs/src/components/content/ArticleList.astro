@@ -1,0 +1,37 @@
+---
+/**
+ * The articles, the last one first: its day, its title, its line. Read from the articles, so a new one needs nothing here.
+ */
+import { getCollection } from 'astro:content';
+
+const articles = (await getCollection('docs', ({ id }) => id.startsWith('articles/'))).map(({ id, data, body = '' }) => {
+    const day = /^\*Published (\w+ \d+, \d{4})\.\*$/m.exec(body)?.[1];
+    if (!day) throw new Error(`${id}: an article opens with "*Published November 8, 2026.*"`);
+    return { href: `/${id}/`, title: data.title, line: data.description, day, at: new Date(`${day} UTC`) };
+}).sort((a, b) => b.at.getTime() - a.at.getTime());
+---
+
+<ul class="articles not-content">
+    {articles.map(({ href, title, line, day, at }) => (
+        <li>
+            <time datetime={at.toISOString().slice(0, 10)}>{day}</time>
+            <h2><a href={href}>{title}</a></h2>
+            <p>{line}</p>
+        </li>
+    ))}
+</ul>
+
+<style>
+    .articles { max-width: 44rem; margin: 0; padding: 0; list-style: none; }
+    .articles li { position: relative; padding: 1.75rem 0; border-block-start: 1px solid var(--sl-color-hairline); }
+    .articles li:first-child { padding-block-start: 0; border-block-start: 0; }
+    .articles time { color: var(--sl-color-gray-3); font-size: 0.875rem; }
+    .articles h2 { margin: 0.35rem 0 0.5rem; font-family: var(--brand-font-title); font-size: clamp(1.4rem, 1.1rem + 1vw, 1.75rem); font-weight: 500; line-height: 1.2; letter-spacing: -0.015em; text-wrap: balance; }
+    .articles a { color: var(--sl-color-white); text-decoration: none; }
+    /* The whole row opens the article. */
+    .articles a::after { content: ''; position: absolute; inset: 0; }
+    .articles li:hover a { text-decoration: underline; text-decoration-color: var(--sl-color-accent); text-decoration-thickness: 2px; text-underline-offset: 0.18em; }
+    .articles li:focus-within { outline: 2px solid var(--sl-color-accent); outline-offset: 4px; border-radius: 6px; }
+    .articles a:focus-visible { outline: none; }
+    .articles p { margin: 0; color: var(--sl-color-gray-2); line-height: 1.6; }
+</style>

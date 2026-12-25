@@ -1,9 +1,36 @@
 /*
- * The Travel concierge's look: Saltroad's header, the trip panel and the chat beside it. Every
- * colour is a --aparte-* token, so both themes come from core; the one exception is the white
- * type over the destination's picture, which sits on its own dark scrim in either theme. The
- * cards inside the chat are @aparte/plugin-cards' own, on the same tokens.
+ * The Travel concierge's look: Saltroad's header, the trip panel and the chat beside it. The one
+ * fixed colour is the white type over the destination's picture, which sits on its own dark scrim
+ * by day and by night. The cards inside the chat are @aparte/plugin-cards' own, on the same variables.
+ *
+ * Saltroad's colours, by day and by night, are a skin of its own: the page and the chat both read them.
  */
+[data-aparte-skin='saltroad'] {
+    --aparte-bg: #eff6f9;
+    --aparte-surface-1: #ffffff;
+    --aparte-surface-2: #dcebf1;
+    --aparte-text: #0d2430;
+    --aparte-text-muted: #456070;
+    --aparte-border: #c3d9e3;
+    --aparte-neutral: #456070;
+    --aparte-primary: #0b6484;
+    --aparte-primary-hover: #084e68;
+    --aparte-on-primary: #ffffff;
+}
+
+[data-aparte-theme='dark'] [data-aparte-skin='saltroad'] {
+    --aparte-bg: #0a171e;
+    --aparte-surface-1: #11232c;
+    --aparte-surface-2: #1a323e;
+    --aparte-text: #e6f2f7;
+    --aparte-text-muted: #9bb8c6;
+    --aparte-border: #2a4857;
+    --aparte-neutral: #9bb8c6;
+    --aparte-primary: #63c6e4;
+    --aparte-primary-hover: #8ad6ed;
+    --aparte-on-primary: #04212c;
+}
+
 .travel-concierge {
     --aparte-font-family: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
     --tc-gutter: clamp(1rem, 3vw, 1.75rem);
@@ -42,8 +69,8 @@
     inline-size: 2rem;
     block-size: 2rem;
     border-radius: var(--aparte-radius-lg);
-    background: color-mix(in srgb, var(--aparte-info) 20%, var(--aparte-surface-1));
-    color: var(--aparte-info-ink);
+    background: color-mix(in srgb, var(--aparte-primary) 20%, var(--aparte-surface-1));
+    color: var(--aparte-primary-ink);
 }
 
 .tc-logo__mark svg {
@@ -131,8 +158,6 @@
     color: var(--aparte-text-muted);
     font-size: var(--aparte-font-size-xs);
     font-weight: var(--aparte-font-weight-semibold);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
 }
 
 /* A section with nothing in it yet says so, and what fills it. */
@@ -265,8 +290,8 @@
     place-items: center;
     inline-size: 100%;
     block-size: 100%;
-    background: color-mix(in srgb, var(--aparte-info) 22%, var(--aparte-surface-1));
-    color: var(--aparte-info-ink);
+    background: color-mix(in srgb, var(--aparte-primary) 22%, var(--aparte-surface-1));
+    color: var(--aparte-primary-ink);
 }
 
 .tc-face svg {
