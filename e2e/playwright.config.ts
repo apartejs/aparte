@@ -38,7 +38,7 @@ const PORTS = {
     'kit-material': 5313 + SHIFT,
     'kit-shadcn-vue': 5320 + SHIFT,
     'kit-shadcn-svelte': 5321 + SHIFT,
-    // The kits to copy for the popular libraries — see guides/kits-to-copy.
+    // The kits to copy for the popular libraries — see guides/kits.
     'kit-bootstrap': 5314 + SHIFT,
     'kit-daisyui': 5315 + SHIFT,
     'kit-mui': 5316 + SHIFT,
@@ -550,8 +550,10 @@ const KIT_APPS: Record<KitApp, { chromium: RegExp; others: RegExp }> = {
 
 /** The sheet of a kit to copy: the app's colours, and nothing of the machine's. */
 const KITS_TO_COPY = /[\\/]kits-to-copy\.spec\.ts$/;
-/** Files a reader copies, and no package of ours: two engines judge them, and `kits` keeps the third on what we ship. */
+/** Files a reader copies, and no package of ours: Chromium judges them on a pull request, and Firefox with it here. */
 const COPIED_KITS: readonly KitApp[] = ['kit-bootstrap', 'kit-daisyui', 'kit-mui', 'kit-vuetify', 'kit-antd', 'kit-mantine', 'kit-tailwind'];
+/** Core draws a kit of classes, so on a pull request Bootstrap's plays the gestures for these two. */
+const SAME_GESTURES: readonly KitApp[] = process.env.CI ? ['kit-daisyui', 'kit-tailwind'] : [];
 
 export default defineConfig({
     testDir: './tests',
@@ -623,11 +625,12 @@ export default defineConfig({
         ...selected.filter(isKitApp).flatMap((k) => [
             { name: k, device: 'Desktop Chrome', grep: KIT_APPS[k].chromium },
             ...(skipWebkit || COPIED_KITS.includes(k) ? [] : [{ name: `${k}-webkit`, device: 'Desktop Safari', grep: KIT_APPS[k].others }]),
-            ...(skipFirefox ? [] : [{ name: `${k}-firefox`, device: 'Desktop Firefox', grep: KIT_APPS[k].others }]),
+            ...(skipFirefox || (process.env.CI && COPIED_KITS.includes(k)) ? [] : [{ name: `${k}-firefox`, device: 'Desktop Firefox', grep: KIT_APPS[k].others }]),
         ].map(({ name, device, grep }) => ({
             name,
             use: { ...devices[device], baseURL: url(k) },
             testMatch: COPIED_KITS.includes(k) ? [...KIT_SUITE, KITS_TO_COPY] : KIT_SUITE,
+            ...(SAME_GESTURES.includes(k) ? { testIgnore: /[\\/]kit-gestures\.spec\.ts$/ } : {}),
             grep,
             expect: { timeout: 20_000 },
         }))),
