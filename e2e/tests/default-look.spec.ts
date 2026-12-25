@@ -89,6 +89,8 @@ test('the signature closes the sheet of the kit, and core draws none of it', asy
 for (const name of skins) {
     for (const theme of ['light', 'dark']) {
         test(`${name}, ${theme}: not one style moves with the signature loaded or not`, async ({ page }) => {
+            // Five pages, each read whole at least four times: more than the usual time on a CI machine.
+            test.setTimeout(150_000);
             const css = skin(name);
             for (const scene of ['beside the thread', 'shell', 'one', 'prose', 'parts'] satisfies (keyof typeof SCENES)[]) {
                 await drawScene(page, js, `${unsigned}\n${css}`, scene);
