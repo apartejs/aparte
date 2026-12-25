@@ -46,46 +46,72 @@
 }
 
 /* Staggered so it reads as "working", not as three synchronized blobs. Scoped to
-   the waiting region — the status element keeps its single-dot pulse. */
+   the waiting region — the status element keeps its single-dot pulse. Counted on the beat
+   itself, so the three leave at even steps whatever the lengths of the other motions. */
 .aparte-waiting .aparte-dot:nth-child(2) {
-  animation-delay: var(--aparte-duration-base);
+  animation-delay: calc(var(--aparte-duration-pulse) / 8);
 }
 
 .aparte-waiting .aparte-dot:nth-child(3) {
-  animation-delay: var(--aparte-duration-slower);
+  animation-delay: calc(var(--aparte-duration-pulse) / 4);
 }
 
 /* =========================================
    Segment Renderers (Global Defaults)
    ========================================= */
 
-/* Text */
+/* Reasoning. One quiet line, as a step is: no box and no rule beside it. A theme that wants the
+   card sets the ground, the rule and its width. */
 .aparte-segment-thinking {
-  /* Understated disclosure: a muted left rail, not a filled card — which is what the
-     token defaults to. A theme that wants the card sets the two names. */
   border-inline-start: var(--aparte-thinking-rail-width) solid var(--aparte-thinking-border);
+  border-radius: var(--aparte-radius-thinking);
   /* The accordion's line between two items: this one stands alone. */
   border-block-end: 0;
-  margin: var(--aparte-space-5) 0;
+  margin-block: var(--aparte-space-2);
   background: var(--aparte-thinking-bg);
 }
 
 /* WHAT IS LEFT is only what belongs to REASONING, not to disclosure.
    The flex row, the `list-style`/`::-webkit-details-marker` reset, the chevron and its
    180° turn were all redrawn here under four private classes while
-   `surface/accordion.css` already had every one of them. The block now wears
-   `.aparte-accordion__header` / `__item` / `__panel` and adds these two lines: a
-   quieter face than a real accordion header, and the padding the left rail needs. */
-.aparte-thinking-header {
+   `surface/accordion.css` already had every one of them. The block wears
+   `.aparte-accordion__header` / `__item` / `__panel` and adds the measures of a step:
+   its height, its size, and a line that stops where its words do. */
+.aparte-segment-thinking > .aparte-thinking-header {
   /* The chevron sits beside the label: the accordion recipe puts it at the row's far
      end, which is what an accordion is, but this is a one-line disclosure, and "Reasoning"
      and its chevron were 692px apart at 1280 (T18). */
   justify-content: flex-start;
-  /* Logical: the rail is `border-inline-start`, the right edge in a right-to-left chat. */
-  padding-block: var(--aparte-space-1);
-  padding-inline: var(--aparte-space-5) 0;
-  font-size: var(--aparte-font-size-sm);
+  gap: var(--aparte-space-2);
+  inline-size: fit-content;
+  min-block-size: var(--aparte-btn-size-md);
+  padding: 0;
+  font-size: var(--aparte-font-size-md);
+  font-weight: var(--aparte-font-weight-normal);
+  line-height: var(--aparte-line-height-snug);
   color: var(--aparte-thinking-text);
 }
+/* What answers the pointer is the ink: a ground would hug the words with no room around them. */
+.aparte-segment-thinking > .aparte-thinking-header:is(:hover, :active):not(:disabled):not([aria-disabled='true']) {
+  background: transparent;
+  color: var(--aparte-text);
+}
+/* What it folds hangs under the line, set in as the detail of a step is. */
+.aparte-segment-thinking > .aparte-thinking-content {
+  margin-block: var(--aparte-space-1) var(--aparte-space-5);
+  margin-inline: calc(var(--aparte-icon-size) / 2 - var(--aparte-border-width)) 0;
+  padding: 0;
+  padding-inline-start: calc(var(--aparte-space-7) - var(--aparte-border-width));
+  border-inline-start: var(--aparte-border-width) solid var(--aparte-thinking-border);
+}
 
-/* Code */
+/* The body reads its own direction (`dir="auto"`): reasoning in English in a right-to-left chat,
+   or in Arabic in a left-to-right one. The line it hangs from follows the chat's. When the two
+   differ, the body's start is the far side of that line: the line and the indent go on its end. */
+.aparte-segment-thinking:dir(rtl) > .aparte-thinking-content:dir(ltr),
+.aparte-segment-thinking:dir(ltr) > .aparte-thinking-content:dir(rtl) {
+  margin-inline: 0 calc(var(--aparte-icon-size) / 2 - var(--aparte-border-width));
+  padding-inline: 0 calc(var(--aparte-space-7) - var(--aparte-border-width));
+  border-inline-start: 0;
+  border-inline-end: var(--aparte-border-width) solid var(--aparte-thinking-border);
+}

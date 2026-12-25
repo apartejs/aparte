@@ -97,12 +97,27 @@ its own, so two configurations can format differently.
 
 ## Light and dark code
 
-With no option, code uses shiki's `github-light-high-contrast` and `github-dark-default`, and follows
-the nearest `data-aparte-theme` around it: a chat set light inside a dark page gets light code. With
-no attribute anywhere it follows the system, and a `color-scheme` the page sets changes nothing. Pick
-your own pair with `{ theme: { light: 'min-light', dark: 'nord' } }`; a single theme name, such as
-`{ theme: 'nord' }`, keeps that look in both. A language shiki does not know shows as
-plain text. So does one it knows whose grammar file will not load (blocked, or not served), and the
+With no `theme`, code wears the chat's own colours. They follow the nearest `data-aparte-theme` around
+the code, so a chat set light inside a dark page gets light code; with no attribute anywhere they follow
+the system, and a `color-scheme` the page sets changes nothing. Each colour is a variable:
+
+```css
+:root {
+  --aparte-code-token-keyword: #8a2be2;
+  --aparte-code-token-string: #0a7d4f;
+  --aparte-code-token-comment: #6b6b6b;
+}
+```
+
+The others are `string-expression`, `constant`, `function`, `link`, `parameter`, `punctuation`, `inserted`,
+`deleted` and `changed`, under the same `--aparte-code-token-`, and `--aparte-code-foreground` for the rest.
+A value that differs in the dark goes under `[data-aparte-theme="dark"]`.
+
+One of shiki's own themes takes the place of these colours. A pair,
+`{ theme: { light: 'github-light', dark: 'github-dark' } }`, follows light and dark in the same way; a
+single name, such as `{ theme: 'github-dark' }`, keeps that look in both.
+
+A language shiki does not know shows as plain text. So does one it knows whose grammar file will not load (blocked, or not served), and the
 console says so once.
 
 `setupShikiProvider` runs shiki on its JavaScript regex engine rather than its WebAssembly one, so a
@@ -112,7 +127,7 @@ WebAssembly chunk for security software to flag.
 ## Ship only the grammars you need
 
 ```bash
-npm install @shikijs/langs @shikijs/themes
+npm install @shikijs/langs
 ```
 
 ```ts
@@ -120,25 +135,22 @@ import { createHighlighterCore } from 'shiki/core';
 import { createJavaScriptRegexEngine } from 'shiki/engine/javascript';
 import ts from '@shikijs/langs/typescript';
 import bash from '@shikijs/langs/bash';
-import light from '@shikijs/themes/github-light-high-contrast';
-import dark from '@shikijs/themes/github-dark-default';
-import { setupShikiProviderFromHighlighter } from '@aparte/plugin-shiki/core';
+import { aparteCodeTheme, setupShikiProviderFromHighlighter } from '@aparte/plugin-shiki/core';
 
 createHighlighterCore({
-  themes: [light, dark],
+  themes: [aparteCodeTheme],
   langs: [ts, bash],
   engine: createJavaScriptRegexEngine(),
-}).then((highlighter) => setupShikiProviderFromHighlighter(highlighter, {
-  theme: { light: 'github-light-high-contrast', dark: 'github-dark-default' },
-}));
+}).then((highlighter) => setupShikiProviderFromHighlighter(highlighter, { theme: 'aparte' }));
 ```
 
 This replaces the `setupShikiProvider` call of the first step: an import of `@aparte/plugin-shiki`
 anywhere in your app brings every grammar back. That entry loads each grammar the first time a
 reply needs it, but your bundler cannot know which ones that will be, so it emits a file for every
 language shiki knows. The `/core` entry takes a highlighter you build with the grammars you choose,
-and your build carries those alone; a language it lacks shows as plain text. It holds every
-theme you name: with no `theme` this entry asks it for `github-dark`.
+and your build carries those alone; a language it lacks shows as plain text. For themes of
+shiki's, install `@shikijs/themes` and load the ones you name into it: `themes: [githubLight, githubDark]`. With no
+`theme`, this entry asks your highlighter for `github-dark`.
 
 The options are typed: `ShikiProviderOptions` for `setupShikiProvider`, `ShikiCoreProviderOptions`
 for the `/core` entry, `ShikiThemePair` for a light and a dark theme. A highlighter of your own

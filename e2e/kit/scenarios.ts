@@ -493,7 +493,7 @@ export const scenarios: readonly Scenario[] = [
     },
     {
         title: 'dialog: name, focus, Escape, close button, content kept',
-        async play({ page, ok, seen, gone, part, rest, calls, partIs }) {
+        async play({ page, ok, seen, gone, part, rest, until, calls, partIs }) {
             await page.evaluate((ask) => {
                 const c = window.conformance;
                 c.mount('b', 'button', { label: 'Open' });
@@ -527,6 +527,7 @@ export const scenarios: readonly Scenario[] = [
             ok((await calls('d', 'onAct'))[0]?.args[0] === 'yes', 'an action is told');
             await dialog.getByRole('button', { name: 'Close this window' }).click();
             ok(await gone(dialog), 'the close button closes');
+            ok(await until(() => document.activeElement !== document.body), 'the focus does not stay on the page');
             await rest(150);
             ok(await part() !== 'BODY', 'never on the page');
         },
@@ -1257,8 +1258,10 @@ export const scenarios: readonly Scenario[] = [
             await box('mb').getByRole('button').click();
             await rest(150);
             await page.keyboard.press('Escape');
-            await rest(200);
-            ok(await box('mb').evaluate((e) => e.contains(document.activeElement)), `the focus goes back to the right one (${await part()})`);
+            // As soon as the menu has left, however long that takes here.
+            const itsOwn = (): Promise<boolean> => box('mb').evaluate((e) => e.contains(document.activeElement));
+            for (let i = 0; i < 40 && !await itsOwn(); i++) await rest(100);
+            ok(await itsOwn(), `the focus goes back to the right one (${await part()})`);
         },
     },
     {

@@ -11,7 +11,8 @@
  * - T17 — the icon's loose default was 14px while its documentation said 16, and the
  *   icon scale was the one scale in the theme pinned in px while every type size
  *   follows `--aparte-font-scale`: a glyph beside text shrank optically the moment a
- *   reader enlarged the text. The scale is in rem, times the same factor.
+ *   reader enlarged the text. The scale is in rem, so it follows the reader; each step is a
+ *   whole number of pixels at the browser's default, which times the factor it was not (17.3px).
  * - T20 — the elicitation rows' radius was 8px (`--aparte-radius-lg` at the time of the
  *   measure), off the scale and not the panel's; it is `--aparte-radius-md`, the family
  *   of pressable rows (field, tool row, conversation item).
@@ -43,12 +44,11 @@ describe('T14 — a control’s edge has its own token', () => {
     });
 });
 
-describe('T17 — icons follow the type scale', () => {
-    it('the loose default is 1rem on the font scale, and every step is on it', () => {
-        expect(theme).toMatch(/--aparte-icon-size:\s*calc\(1rem\s*\*\s*var\(--aparte-font-scale\)\)/);
-        expect(theme).toMatch(/--aparte-icon-size-sm:\s*calc\(0\.75rem\s*\*\s*var\(--aparte-font-scale\)\)/);
-        expect(theme).toMatch(/--aparte-icon-size-lg:\s*calc\(1\.125rem\s*\*\s*var\(--aparte-font-scale\)\)/);
-        expect(theme).toMatch(/--aparte-icon-size-xl:\s*calc\(1\.25rem\s*\*\s*var\(--aparte-font-scale\)\)/);
+describe('T17 — icons follow the reader', () => {
+    it('the loose default is 1rem, and every step is in rem and falls on a pixel', () => {
+        expect(theme).toMatch(/--aparte-icon-size:\s*1rem;/);
+        const steps = [...theme.matchAll(/--aparte-icon-size(?:-sm|-lg|-xl)?:\s*([\d.]+)rem;/g)].map((m) => Number(m[1]) * 16);
+        expect(steps.sort((a, b) => a - b)).toEqual([14, 16, 18, 20]);
         expect(theme).not.toMatch(/--aparte-icon-size(?:-sm|-lg|-xl)?:\s*\d+px/);
     });
 });

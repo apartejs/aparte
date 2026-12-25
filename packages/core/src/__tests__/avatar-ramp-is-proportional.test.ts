@@ -28,7 +28,7 @@ const rule = (css: string, selector: string) => {
 describe('the avatar ramp', () => {
     it('computes initials and corner from its own size, on the element', () => {
         const base = rule(avatar, '.aparte-avatar');
-        expect(base).toMatch(/font-size:\s*calc\(var\(--aparte-avatar-size\)\s*\*\s*var\(--aparte-avatar-initials-ratio\)\)/);
+        expect(base).toMatch(/font-size:\s*max\(9px,\s*calc\(var\(--aparte-avatar-size\)\s*\*\s*var\(--aparte-avatar-initials-ratio\)\)\)/);
         expect(base).toMatch(/border-radius:\s*calc\(var\(--aparte-avatar-size\)\s*\*\s*var\(--aparte-avatar-radius-ratio\)\)/);
     });
 

@@ -34,7 +34,7 @@ import { deferHydrationOf } from '../../interop/defer-hydration.js';
  *   `registerIcons`. An unknown name draws nothing rather than a broken-image box, and the
  *   console says so once.
  *
- * @cssprop [--aparte-icon-size=calc(1rem * var(--aparte-font-scale))] - Width and height. `--sm`/`--lg`/`--xl` set it.
+ * @cssprop [--aparte-icon-size=1rem] - Width and height. `--sm`/`--lg`/`--xl` set it.
  *
  * @example
  * <aparte-icon name="copy"></aparte-icon>

@@ -10,6 +10,9 @@
  * shell has no element to measure (the code card, the reasoning line, the message
  * actions), the value follows the product as it is used, and says so.
  *
+ * Each page that wears it says so, `<html data-aparte-skin="chatgpt">`: the signature of
+ * `@aparte/kit` (the parentheses, the serif of the titles) stops at a skin, any skin.
+ *
  * Two halves: the TOKENS, which core reads (colours, radii, sizes, type), then the
  * RULES for what a token cannot say — no avatar and no name row above a message, the
  * user's bubble on the end edge, the composer's pill and its black send button, the
@@ -386,12 +389,9 @@
   padding-inline: calc(var(--aparte-sidebar-inset) + 10px);
 }
 
-/* Group headings in the sidebar read "Today", not "TODAY": sentence case, 12px, muted. */
 /* Two classes, so this out-specifies the menu recipe the label also wears — core's
    sheets are injected after this file in development. */
 .aparte-sidebar .aparte-conv-group__label {
-  text-transform: none;
-  letter-spacing: 0;
   font-size: 12px;
   font-weight: 600;
   color: var(--aparte-text-muted);

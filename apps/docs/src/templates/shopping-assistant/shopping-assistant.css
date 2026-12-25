@@ -100,16 +100,9 @@
 }
 
 /* <aparte-launcher> floats over the window; this page is a template inside a page, under the
-   docs' bar, so it floats over Pinecrate's site instead: the box above is its window. It keeps
-   clear of the shop's header, and on a phone its sheet fills the shop. The height cap is the
-   card's only: core's sheet lifts its own, but the docs import core in a cascade layer, which
-   this unlayered rule would beat whatever its weight. */
+   docs' bar, so it floats over Pinecrate's site instead: the box above is its window. */
 .sa-widget {
     position: absolute;
-}
-
-.sa-widget:not([data-sheet]) {
-    max-block-size: calc(100% - var(--aparte-space-8) - var(--aparte-launcher-offset));
 }
 
 .sa-hero,
@@ -224,7 +217,7 @@
     position: relative;
     aspect-ratio: 1;
     /* The product card's own photo ground, so a tile and a card show a product alike. */
-    background: color-mix(in oklab, var(--aparte-text) 5%, #fff);
+    background: var(--aparte-photo-bg);
 }
 
 .sa-tile__media img {
@@ -233,12 +226,6 @@
     padding: 8%;
     box-sizing: border-box;
     object-fit: contain;
-}
-
-.sa-tile__label {
-    position: absolute;
-    inset-block-start: var(--aparte-space-4);
-    inset-inline-start: var(--aparte-space-4);
 }
 
 .sa-tile__body {
@@ -346,18 +333,6 @@
     font-size: var(--aparte-font-size-sm);
 }
 
-/* The chat takes what the header leaves, in a panel's smaller type. The question panel gets
-   room for its three reasons, and the gap under the composer is a compact one. */
-.sa-chat {
-    --aparte-content-font-size: var(--aparte-font-size-md);
-    --aparte-content-line-height: var(--aparte-line-height-normal);
-    --aparte-chat-bottom-gap: var(--aparte-space-5);
-    --aparte-elic-max-height: 24rem;
-    --aparte-avatar-size: var(--aparte-avatar-size-sm);
-    flex: 1;
-    min-block-size: 0;
-}
-
 /* The Pinecrate mark, filling the avatar it sits in: the panel's header and the transcript. */
 .sa-face {
     display: grid;
@@ -411,17 +386,12 @@
     padding: 0.25rem;
     box-sizing: border-box;
     border-radius: var(--aparte-radius-md);
-    background: color-mix(in oklab, var(--aparte-text) 5%, #fff);
+    background: var(--aparte-photo-bg);
     object-fit: contain;
 }
 
 .sa-cart__price {
     font-variant-numeric: tabular-nums;
-}
-
-.sa-cart__empty {
-    margin: 0;
-    color: var(--aparte-text-muted);
 }
 
 .sa-cart__total {

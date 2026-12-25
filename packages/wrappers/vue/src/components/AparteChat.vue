@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { getCurrentInstance, ref, computed, watch, onMounted, onBeforeUnmount, nextTick, useId, toRaw, type ComponentPublicInstance } from 'vue';
-import { AparteChatHost, aparteGlobalConfig, authorTypeOf, isAwaitingReply, releaseDeferredHydration, type AparteChatHostBinding, type AparteConfig, type AparteChatSession, type AparteChatImperativeApi, type AparteComposer, type AparteTypeToFocus } from '@aparte/core';
+import { getCurrentInstance, ref, computed, watch, onMounted, onBeforeUnmount, nextTick, useId, useSlots, toRaw, type ComponentPublicInstance } from 'vue';
+import { AparteChatHost, aparteGlobalConfig, authorTypeOf, isAwaitingReply, releaseDeferredHydration, type AparteChatHostBinding, type AparteConfig, type AparteChatSession, type AparteChatImperativeApi, type AparteComposer, type AparteComposerLayout, type AparteTypeToFocus } from '@aparte/core';
 import type { AparteMessage, AparteSegment } from '../types.js';
 import { APARTE_CHAT_EVENT_BINDINGS, type AparteChatEventEmits } from '../generated/chat-events.js';
 import { leaveOutlet } from '../internal/outlet.js';
@@ -46,6 +46,13 @@ interface Props {
   loading?: boolean;
   /** Overlay the composer on the transcript: full-column scroll surface, edge-to-edge scrollbar, floating composer. It can change after mount. */
   overlayComposer?: boolean;
+  /**
+   * The order of the parts of the message box: `'inline'`, one line, Attach, the text, the toolbar,
+   * then Send; `'stacked'`, the text over a row that holds the rest. It can change after mount: what
+   * is typed stays. Default: `'stacked'` with a `toolbar`, `'inline'` without. No effect with a
+   * `composer` of your own.
+   */
+  composerLayout?: AparteComposerLayout;
   /**
    * Add the file picker + chips strip to the default composer shell. **Off by
    * default**, because the capability needs a host that consumes the files: an
@@ -119,6 +126,10 @@ interface HostEmits {
 }
 
 const emit = defineEmits<AparteChatEventEmits & HostEmits>();
+
+const slots = useSlots();
+/** Asked at each render, as a slot is: a toolbar that comes or goes moves the text over its row or back. */
+const layout = (): AparteComposerLayout => props.composerLayout ?? (slots.toolbar ? 'stacked' : 'inline');
 
 // useId() (Vue 3.5+) is SSR-stable — server and client agree, no hydration mismatch.
 // A caller-supplied `id` wins, so `scopeToTargetId` has something to match; the
@@ -310,6 +321,7 @@ defineExpose({
     data-aparte-chat
     :defer-hydration="hydrating ? '' : null"
     :overlay-composer="overlayComposer ? '' : null"
+    :composer-layout="layout()"
     :data-aparte-empty="centerWhenEmpty && internalMessages.length === 0 && !waiting ? '' : null"
     :id="hostId"
     :ref="setRoot"
@@ -352,7 +364,7 @@ defineExpose({
     <aparte-elicitation v-if="elicitation"></aparte-elicitation>
 
     <!-- Content above the composer (banner, disclaimer, context chip). -->
-    <slot name="above-composer" />
+    <div v-if="$slots['above-composer']" class="aparte-above-composer"><slot name="above-composer" /></div>
 
     <!-- `.attr` forces attribute-setting, and stays: the attribute IS the state
          core's composer parts read (`getAttribute('placeholder')`, `hasAttribute
@@ -376,18 +388,19 @@ defineExpose({
       <slot name="composer">
         <div class="aparte-composer-shell">
           <aparte-composer-attachments v-if="attachments"></aparte-composer-attachments>
+          <aparte-composer-input v-if="layout() === 'stacked'"></aparte-composer-input>
           <div class="aparte-composer-row">
             <aparte-composer-add-attachment v-if="attachments"></aparte-composer-add-attachment>
-            <aparte-composer-input></aparte-composer-input>
+            <aparte-composer-input v-if="layout() !== 'stacked'"></aparte-composer-input>
+            <!-- What sits beside Send. ONE slot: placement is the DOM order, and
+                 `margin-inline-start: auto` pushes a control to the end (a logical
+                 property, so it reads correctly in RTL). Nothing is rendered at all when
+                 the slot is unused. -->
+            <aparte-composer-toolbar v-if="$slots.toolbar">
+              <slot name="toolbar" />
+            </aparte-composer-toolbar>
             <aparte-composer-send></aparte-composer-send>
           </div>
-          <!-- The composer's bottom row. ONE slot: placement is the DOM order, and
-               `margin-inline-start: auto` pushes a control to the end (a logical
-               property, so it reads correctly in RTL). Nothing is rendered at all when
-               the slot is unused. -->
-          <aparte-composer-toolbar v-if="$slots.toolbar">
-            <slot name="toolbar" />
-          </aparte-composer-toolbar>
         </div>
       </slot>
     </aparte-composer>

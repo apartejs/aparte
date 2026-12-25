@@ -68,6 +68,11 @@
   .aparte-dot { animation: none; }
 }
 
+/* A dot is its ground alone, which forced colours take away. */
+@media (forced-colors: active) {
+  .aparte-dot { background: CanvasText; }
+}
+
 /* `hidden` means hidden. 71 recipes in these sheets set `display` on their base class,
    and an author declaration beats the browser's own `[hidden] { display: none }` — so a
    hidden `.aparte-btn` was out of the accessibility tree and still painted: the copy
@@ -112,6 +117,7 @@
    ========================================= */
 
 aparte-conversation-list {
+  font-family: var(--aparte-font-family);
   display: flex;
   flex-direction: column;
   gap: var(--aparte-conv-list-gap);
@@ -139,6 +145,13 @@ aparte-conversation-list {
 .aparte-link:focus-visible {
   outline: var(--aparte-focus-outline-width) solid var(--aparte-border-focus);
   outline-offset: var(--aparte-focus-outline-offset);
+}
+
+/* A zone that scrolls takes the focus so the keyboard can scroll it. Its ring is inside: around
+   it, the panel it fills would cut it. */
+:where([data-aparte-chat], [data-aparte-host], aparte-chat, .aparte-app-shell) :where([tabindex='0']):where([role='region'], [role='log'], [role='group'], pre):focus-visible {
+  outline: var(--aparte-focus-outline-width) solid var(--aparte-border-focus);
+  outline-offset: calc(-1 * var(--aparte-focus-outline-width));
 }
 /* Quiet — for a link inside a dense row, where a coloured one would shout. It keeps
    the underline, which is the part that carries the meaning. */
@@ -176,4 +189,21 @@ aparte-conversation-list {
 /* One fade in, for what appears where it stands: a dialog's backdrop, a launcher maximized. */
 @keyframes aparte-fade-in {
   from { opacity: 0; }
+}
+
+/* What comes in, four ways, each ending where the element is: a message or a step rises, what a
+   press opens grows from the place pressed, a mark settles, a thread draws itself. Written with
+   `translate` and `scale` alone, so an element that has a `transform` keeps it. The rules that
+   play them are in the sheet of their part, under `prefers-reduced-motion: no-preference`. */
+@keyframes aparte-rise {
+  from { opacity: 0; translate: 0 var(--aparte-slide-distance); }
+}
+@keyframes aparte-grow {
+  from { opacity: 0; scale: 0.96; translate: 0 -4px; }
+}
+@keyframes aparte-settle {
+  from { opacity: 0; scale: 0.7; }
+}
+@keyframes aparte-draw {
+  from { scale: 1 0; }
 }

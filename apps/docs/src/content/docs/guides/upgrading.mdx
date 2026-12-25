@@ -26,7 +26,76 @@ npm install @aparte/kit
 ```
 
 It is one stylesheet, with core's in it: load it in place of the other, not beside it. No class and no
-variable changes its name, and nothing moves on the page.
+variable changes its name.
+
+### The default look is new
+
+A chat that asks for no look of its own is drawn on lilac, with a brass that reads, and what the person
+says stands between two parentheses. To keep the look of 1.x, load it and name it:
+
+```ts
+import '@aparte/kit/styles.css';
+import '@aparte/kit/skins/classic.css';
+```
+
+```html
+<html data-aparte-skin="classic">
+```
+
+It gives back the colours, the sizes, the corners, the shadows and the side a message stands on. What is
+not a value stays new: the drawing of our icons, the order of the message box (`composerLayout="inline"`
+puts a toolbar back on the text's line), and the colours of code, which are a choice of the Shiki plugin
+([Code follows the chat](#code-follows-the-chat)).
+
+**If you dressed your chat with our variables**, your values still win, wherever you put them. (Two are
+for the chat itself inside an `<aparte-launcher>`, where a chat is a size smaller: `--aparte-avatar-size`
+and `--aparte-content-font-size`.) Check these:
+
+- **Your own bubble** has no parentheses: they leave as soon as `--aparte-message-content-bg-user` holds a
+  colour. Set on `:root` it now reaches the chat, as `--aparte-conv-item-bg-active` and
+  `--aparte-sidebar-bg` do; in 1.x these three worked on the chat alone.
+- **Your own typeface** does not reach our titles nor what the person says, which are set in a serif. To
+  write them in yours:
+
+  ```css
+  aparte-chat { --aparte-title-family: var(--aparte-font-family); }
+  ```
+
+- **Your page's typeface** no longer reaches the message box, the sidebar, the header nor the launcher:
+  they are written in `--aparte-font-family`, as the messages were. Give it your font once, on `:root`.
+- **`--aparte-surface`**, if you read it, is now the ground of the page (`--aparte-bg`); the paper of the
+  cards is `--aparte-surface-1`.
+- **A chat in an `.aparte-app-shell`** lets the light of the shell through. A `--aparte-bg` set on that
+  chat alone needs `background: var(--aparte-bg)` beside it; a class with a `background` of yours, or a
+  `data-aparte-theme` on the chat, needs nothing.
+
+A skin of yours, named with `data-aparte-skin`, has neither: the parentheses and the serif stop at a skin.
+
+**What a person says is on the right**, at 85 % of the column at most, with no "You" and no hour above it.
+A person who has a name (`author`) keeps both. Four variables put it back at the start:
+
+```css
+aparte-chat {
+  --aparte-message-user-align: flex-start;
+  --aparte-message-user-direction: row;
+  --aparte-message-user-header: flex;
+  --aparte-message-user-max-width: 100%;
+}
+```
+
+If you had moved it to the right yourself, with a `margin-inline-start: auto` of your own, remove that rule.
+
+**The message box comes in two layouts.** With a `toolbar`, the text now stands over a row that holds
+Attach, your toolbar and Send, where the toolbar was a second row under both. `composerLayout="inline"`
+puts it on the text's line. In Angular, write `composerLayout="stacked"` to have the text over the row. A
+composer you wrote yourself keeps its order: to move the text over its row, put `<aparte-composer-input>`
+before `.aparte-composer-row`, and the toolbar inside it.
+
+What you pass to `aboveComposer` now stands on the edges of the message box: if you gave it a margin or a
+width of your own for that, remove them.
+
+**Code wears the chat's colours**, light and dark, where `setupShikiProvider()` with no theme used
+`github-dark` in both. `setupShikiProvider({ theme: 'github-dark' })` keeps it.
 
 ### Svelte 5, and one set of components
 

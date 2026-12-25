@@ -25,21 +25,22 @@
  *     </header>
  */
 .aparte-app-header {
+  font-family: var(--aparte-font-family);
   box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: var(--aparte-space-3);
   min-height: var(--aparte-app-header-height);
-  padding: var(--aparte-space-2) var(--aparte-space-4);
-  background: var(--aparte-surface-1);
-  border-block-end: var(--aparte-border-width) solid var(--aparte-border);
+  padding: var(--aparte-space-2) var(--aparte-space-8);
+  background: var(--_bar, var(--aparte-surface-1));
+  border-block-end: var(--aparte-border-width) solid var(--_bar-line, var(--aparte-border));
   color: var(--aparte-text);
 }
 
 .aparte-app-header__title {
   flex: 1;
   min-width: 0;
-  font-weight: var(--aparte-font-weight-medium);
+  font-weight: var(--aparte-title-weight, var(--aparte-font-weight-medium));
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -54,6 +55,8 @@
 
 .aparte-app-header__toggle {
   display: none;
+  /* Its mark stands on the edge of the title, not its box. */
+  margin-inline-start: calc(var(--aparte-space-unit) * -4);
 }
 
 /* The sidebar keeps `aria-expanded` on every `[data-aparte-sidebar-toggle]` that drives

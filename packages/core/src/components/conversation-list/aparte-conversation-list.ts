@@ -229,13 +229,13 @@ interface RowMenu {
  * @fires {CustomEvent<AparteConversationMoveDetail>} aparte-conversation-move - A conversation was moved to another group of `moveTargets` (`to`), or out of its group (`to: null`), by its menu or by a drop. The list moves nothing: assign `conversations` again with the new group. `manage` does not carry it out either, since a group is the app's, so there is nothing for `preventDefault()` to take back.
  *
  * @cssprop [--aparte-conv-list-gap=var(--aparte-space-1)] - Vertical gap between rows, and between a group's heading and its rows.
- * @cssprop [--aparte-conv-item-padding=var(--aparte-space-4) var(--aparte-space-5)] - Padding of a row's title button.
+ * @cssprop [--aparte-conv-item-padding=0 var(--aparte-space-4)] - Padding of a row's title button.
  * @cssprop [--aparte-conv-item-gap=var(--aparte-space-3)] - Gap between a row's title and its `⋯` button.
  * @cssprop [--aparte-conv-item-radius=var(--aparte-radius-md)] - Corner radius of a row.
  * @cssprop [--aparte-conv-item-font-size=var(--aparte-font-size-md)] - Font size of a row's title.
  * @cssprop [--aparte-conv-item-color=var(--aparte-text)] - Title colour of an inactive row.
- * @cssprop [--aparte-conv-item-bg-hover=var(--aparte-surface-3)] - Row background on hover.
- * @cssprop [--aparte-conv-item-bg-active=var(--aparte-surface-3)] - Background of the row matching `active-id`.
+ * @cssprop [--aparte-conv-item-bg-hover=var(--aparte-tint)] - Row background on hover.
+ * @cssprop [--aparte-conv-item-bg-active=var(--aparte-tint-strong)] - Background of the row matching `active-id`.
  * @cssprop [--aparte-conv-item-color-active=var(--aparte-text)] - Title colour of the active row.
  * @cssprop [--aparte-conv-item-font-weight-active=var(--aparte-font-weight-medium)] - Title weight of the active row.
  * @cssprop [--aparte-conv-action-btn-size=var(--aparte-btn-size-sm)] - Square size of the `⋯` button (the recipe's small step). Under `(pointer: coarse)` the stylesheet redeclares it as the touch target size on the button itself, so a value set on the element does not reach it there; the button also stays visible instead of appearing on hover.

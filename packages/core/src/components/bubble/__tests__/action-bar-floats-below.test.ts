@@ -26,9 +26,9 @@ describe('#56 — the action bar floats below the message', () => {
         expect(body, 'the floating rule exists').not.toBe('');
         expect(body).toMatch(/position:\s*absolute/);
         expect(body).toMatch(/inset-block-end:/);
-        expect(body).toMatch(/inset-inline-start:\s*0/);
         expect(body).not.toMatch(/\btop:/);
-        expect(body).not.toMatch(/inset-inline-end:/);
+        // Neither side is named: it starts or ends with the words it belongs to (`look-message.spec.ts`).
+        expect(body).not.toMatch(/inset-inline/);
     });
 
     it('the inter-bubble gap is the bubble\'s own padding, so a bar under the text is inside the contained box', () => {

@@ -51,8 +51,11 @@ export interface ArtifactRenderOptions {
      * shadow roots) with the artifact, for the app to show it where it wants: a split pane,
      * a dialog, a tab. Off by default — without a listener nothing would open (ratified
      * decision #8).
+     *
+     * `'line'` makes the card one line, its type, its title and Open: the document is read where
+     * your app shows it, and the reply only says that it is there.
      */
-    open?: boolean;
+    open?: boolean | 'line';
 }
 
 /**

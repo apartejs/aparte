@@ -141,6 +141,7 @@ export type {
     AparteToolRenderer,
     AparteToolSummary,
     AparteToolInputFormatter,
+    AparteToolInputLine,
     AparteToolMatcher,
     AparteToolDisplay,
     AparteToolDetails,
@@ -202,7 +203,7 @@ export type { AparteLauncherToggleDetail } from './components/index.js';
 export type { AparteElicitation } from './components/elicitation/aparte-elicitation.js';
 export type { AparteSelect, AparteOption, AparteOptgroup, AparteIcon, AparteProgressSpinner } from './primitives/index.js';
 export type { AparteSelectChangeDetail, AparteOptgroupToggleEventDetail } from './primitives/index.js';
-export type { SyncableBubble, AparteComposerEventMap, AparteComposerEventType, AparteComposerState, AparteComposerChangeEventDetail, AparteComposerPanelMode, AparteQueuedMessage, AparteTypeToFocus, AparteActionClickEventDetail } from './components/index.js';
+export type { SyncableBubble, AparteComposerEventMap, AparteComposerEventType, AparteComposerState, AparteComposerChangeEventDetail, AparteComposerLayout, AparteComposerPanelMode, AparteQueuedMessage, AparteTypeToFocus, AparteActionClickEventDetail } from './components/index.js';
 export type { AparteConversationListItem, AparteConversationMetaRenderer, AparteConversationSelectDetail, AparteConversationDeleteDetail, AparteConversationArchiveDetail, AparteConversationPinDetail, AparteConversationRenameDetail, AparteConversationStatus, AparteConversationStatusDetail, AparteConversationGroup, AparteConversationMoveDetail } from './components/index.js';
 // The drag type of a conversation row: a constant, DOM-free, for a server-rendered drop target too.
 export { APARTE_CONVERSATION_DRAG_TYPE } from './components/conversation-list/drag-type.js';
@@ -395,7 +396,7 @@ export { placeFloating } from './utils/place-floating.js';
 export type { AparteFloatingOptions } from './utils/place-floating.js';
 // They touch the DOM only when called, so a server can import them beside the markup it renders.
 export { enhanceMenu, enhanceContextMenu } from './utils/menu.js';
-export { showToast, type AparteToast, type AparteToastOptions, type AparteToastTone } from './utils/toast.js';
+export { showToast, type AparteToast, type AparteToastOptions, type AparteToastTone, type AparteToastCorner } from './utils/toast.js';
 export type { AparteMenuOptions, AparteContextMenuOptions, AparteMenuSelectDetail } from './utils/menu.js';
 export { enhanceTabs } from './utils/tabs.js';
 export type { AparteTabsOptions, AparteTabChangeDetail } from './utils/tabs.js';

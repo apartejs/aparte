@@ -1,5 +1,5 @@
 import { aparteGlobalConfig, escapeAttr, escapeHtml, renderCodeLanguages, type AparteConfig, type AparteCodeLanguageContext } from '@aparte/core';
-import { watchTheme } from '@aparte/core/drawing';
+import { flat, seriesPalette, watchTheme } from '@aparte/core/drawing';
 import { cssFetches, fetchesImage, parsedFetchesImage, type ParsedDiagram } from './shape-data.js';
 
 /**
@@ -264,6 +264,13 @@ function createMermaidRenderer(load: () => Promise<MermaidLike>, options: Mermai
     return renderer;
 }
 
+/** A diagram wider than its column is drawn smaller, down to this share of its size; past it, it scrolls, since its words would no longer be read. */
+const SMALLEST = 0.75;
+/** The size of the words in a diagram, in pixels; a title is one step larger. */
+const WORDS = 14;
+/** One corner for every box, and one weight for its edge. */
+const ROUNDED = '.node rect:not(.divider), rect.actor, rect.note, .cluster rect, .section rect.task { rx: 8px; ry: 8px; } .node rect, .node circle, .node polygon, .node path, rect.actor, rect.note, .cluster rect { stroke-width: 1px; }';
+
 /** The configuration every render runs with: the caller's, under the keys the plugin keeps. */
 function mermaidConfig(user: Record<string, unknown>, host: HTMLElement, source: string): Record<string, unknown> {
     const palette = paletteOf(host);
@@ -272,7 +279,7 @@ function mermaidConfig(user: Record<string, unknown>, host: HTMLElement, source:
     // own `%%{init}%%`, that sets one of them keeps what Mermaid makes of it, untouched.
     const derived = SOURCES.some((name) => own?.[name] !== undefined || source.includes(name));
     const extra = derived ? {} : extraOf(palette as Record<string, string | undefined>);
-    const variables: Record<string, unknown> = { ...palette, ...extra, ...own, fontFamily: SYSTEM_FONTS };
+    const variables: Record<string, unknown> = { ...palette, ...extra, ...own, fontFamily: SYSTEM_FONTS, fontSize: own?.['fontSize'] ?? `${WORDS}px` };
     return {
         ...user,
         startOnLoad: false,
@@ -281,7 +288,10 @@ function mermaidConfig(user: Record<string, unknown>, host: HTMLElement, source:
         suppressErrorRendering: true,
         theme: 'base',
         fontFamily: SYSTEM_FONTS,
-        flowchart: { ...(user['flowchart'] as Record<string, unknown> | undefined), htmlLabels: false },
+        flowchart: { nodeSpacing: 36, rankSpacing: 36, padding: 12, ...(user['flowchart'] as Record<string, unknown> | undefined), htmlLabels: false },
+        // Two sizes, 14 for the words and 16 for a title, whatever the kind of diagram.
+        sequence: { actorFontSize: WORDS, messageFontSize: WORDS, noteFontSize: WORDS, ...(user['sequence'] as Record<string, unknown> | undefined) },
+        gantt: { fontSize: WORDS, sectionFontSize: WORDS, barHeight: 26, barGap: 6, ...(user['gantt'] as Record<string, unknown> | undefined) },
         themeVariables: variables,
         // With SVG labels, Mermaid's own sheet draws an edge label's background at half
         // opacity, so the edge runs through the words and they read as struck through.
@@ -290,7 +300,8 @@ function mermaidConfig(user: Record<string, unknown>, host: HTMLElement, source:
         // A Gantt chart's grid takes the axis's `currentColor`, black in an image, over the
         // `gridColor` it declares; a timeline brightens its events by a fifth, away from the ink
         // their colour was chosen for. Before the app's own rules, which win.
-        themeCSS: `${typeof variables['gridColor'] === 'string' && channels(variables['gridColor']) ? `.grid .tick line { stroke: ${variables['gridColor']}; }\n` : ''}${derived ? '' : '.eventWrapper { filter: none; }\n'}${(user['themeCSS'] as string | undefined) ?? ''}\n.edgeLabel rect { opacity: 1; }`,
+        // Corners of one radius and lines of one weight; the app's own rules come after and win.
+        themeCSS: `${ROUNDED}\n${typeof variables['gridColor'] === 'string' && channels(variables['gridColor']) ? `.grid .tick line { stroke: ${variables['gridColor']}; }\n` : ''}${derived ? '' : `.eventWrapper { filter: none; }\n.lineWrapper line { stroke: ${String(palette['lineColor'])}; }\n`}${(user['themeCSS'] as string | undefined) ?? ''}\n.edgeLabel rect { opacity: 1; }`,
         maxTextSize: 50_000,
         maxEdges: 500,
         // A label Mermaid still writes as HTML — an architecture service's `iconText` is one,
@@ -333,7 +344,7 @@ function image(svg: string, diagramType?: string, arriving = false): string | nu
     root.removeAttribute('style');
     const src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(root))}`;
     const type = diagramType ? ` data-diagram-type="${escapeHtml(diagramType)}"` : '';
-    return `<img class="aparte-diagram" src="${escapeAttr(src)}" width="${escapeAttr(String(width))}" height="${escapeAttr(String(height))}" alt=""${type} decoding="async" draggable="false">`;
+    return `<img class="aparte-diagram" src="${escapeAttr(src)}" width="${escapeAttr(String(width))}" height="${escapeAttr(String(height))}" alt=""${type} decoding="async" draggable="false" style="min-inline-size: ${escapeAttr(String(Math.round(width * SMALLEST)))}px">`;
 }
 
 /** Whether an SVG paints anything beyond its definitions: a header alone draws no shape. */
@@ -375,65 +386,70 @@ const TOKENS = {
     text: ['--aparte-text', '#1a1a1a'],
     muted: ['--aparte-text-muted', '#666666'],
     border: ['--aparte-border', '#d0d0d0'],
-    surface: ['--aparte-surface-2', '#f4f4f4'],
-    surfaceLow: ['--aparte-surface-1', '#fafafa'],
+    surface: ['--aparte-surface-1', '#fafafa'],
     primary: ['--aparte-primary', '#3b5bdb'],
     error: ['--aparte-error', '#cf222e'],
 } as const;
 
-/**
- * What tells one slice, one branch, one column from the next: the eight hues the chart plugins
- * draw their series in. Mermaid makes its own out of the surfaces it is given, and darkens them
- * by 75 points for a dark page: a pie, a mind map, a timeline came out black on near-black.
- */
-const HUES = ['#2a78d6', '#d95926', '#199e70', '#c98500', '#d55181', '#008300', '#9085e9', '#e34948'] as const;
-
 /** The variables Mermaid makes the others from. */
 const SOURCES = ['primaryColor', 'secondaryColor', 'tertiaryColor'] as const;
 
-/** What Mermaid would otherwise make of the chat's surfaces: see HUES, and the notes below. */
+/** What Mermaid would otherwise make of the chat's surfaces: black on near-black in a dark chat, since it darkens them by 75 points. */
 function extraOf(palette: Record<string, string | undefined>): Record<string, unknown> {
-    const { background: ground, textColor: ink, nodeBorder: border, mainBkg: surface, clusterBkg: low, primaryBorderColor: primary, error, muted } = palette;
-    if (!ground || !ink || !border || !surface || !low || !primary || !error || !muted) return {};
+    const { background: ground, textColor: ink, border, mainBkg: paper, brand, error, muted } = palette;
+    if (!ground || !ink || !border || !paper || !brand || !error || !muted) return {};
+    // What is written on a colour is the page showing through it, so each colour is taken as far
+    // towards the ink as it needs for that to read.
+    const under = (colour: string): string => readable(colour, ground, ink);
     return {
         // The seam between two slices is the page showing through; Mermaid's own is black.
         pieStrokeColor: ground,
-        pieOuterStrokeColor: border,
+        pieOuterStrokeColor: ground,
+        pieOpacity: '1',
+        pieSectionTextColor: ground,
+        pieTitleTextSize: '16px',
+        pieSectionTextSize: `${WORDS}px`,
+        pieLegendTextSize: `${WORDS}px`,
         // A Gantt chart: Mermaid's own are `lightgrey` (under pale letters in a dark chat),
         // pure `red`, `navy`, and white bands.
-        sectionBkgColor: low,
+        sectionBkgColor: paper,
         altSectionBkgColor: ground,
-        sectionBkgColor2: surface,
-        excludeBkgColor: surface,
+        sectionBkgColor2: paper,
+        excludeBkgColor: paper,
         gridColor: border,
         vertLineColor: muted,
         todayLineColor: error,
-        activeTaskBkgColor: mix(primary, ground, 0.35),
-        activeTaskBorderColor: primary,
-        doneTaskBkgColor: mix(muted, ground, 0.25),
-        doneTaskBorderColor: border,
-        critBkgColor: mix(error, ground, 0.3),
-        critBorderColor: error,
-        taskTextClickableColor: ink,
+        ...Object.fromEntries((['task', 'activeTask', 'doneTask', 'crit'] as const).flatMap((task) => {
+            const colour = under({ task: seriesPalette(brand, dark(ground))[1] ?? brand, activeTask: brand, doneTask: muted, crit: error }[task]);
+            return [[`${task}BkgColor`, colour], [`${task}BorderColor`, colour]];
+        })),
+        taskTextColor: ground,
+        taskTextLightColor: ground,
+        taskTextDarkColor: ground,
+        taskTextOutsideColor: ink,
+        taskTextClickableColor: ground,
         // The rule under a timeline's event, and what a git graph highlights.
         ...Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`cScaleInv${i}`, muted])),
-        ...series(ground, ink),
+        ...series(ground, seriesPalette(brand, dark(ground)).map(under)),
     };
 }
 
-/** Each hue laid over the page as strongly as the chat's own ink still reads on it, so words need no ink of their own. */
-function series(ground: string, ink: string): Record<string, string> {
-    if (contrast(ground, ink) === null) return {};
-    const colours = HUES.map((hue) => {
-        let share = 1;
-        while (share > 0.15 && contrast(mix(hue, ground, share), ink)! < 4.6) share -= 0.05;
-        return mix(hue, ground, share);
-    });
-    const out: Record<string, string> = { pieOpacity: '1' };
+const dark = (ground: string): boolean => luminance(ground) < 0.5;
+
+/** `colour`, moved towards `ink` until `ground` reads on it; as it is when a colour cannot be read. */
+function readable(colour: string, ground: string, ink: string): string {
+    let share = 1;
+    while (share > 0.15 && (contrast(mix(colour, ink, share), ground) ?? 9) < 4.6) share -= 0.05;
+    return mix(colour, ink, share);
+}
+
+/** The colours of the slices, the branches and the columns, in the order the chart plugins draw their series. */
+function series(ground: string, colours: string[]): Record<string, string> {
+    const out: Record<string, string> = {};
     for (let i = 0; i < 12; i++) {
         const colour = colours[i % colours.length]!;
-        Object.assign(out, { [`pie${i + 1}`]: colour, [`cScale${i}`]: colour, [`cScalePeer${i}`]: colour, [`cScaleLabel${i}`]: ink });
-        if (i < 8) Object.assign(out, { [`git${i}`]: colour, [`gitBranchLabel${i}`]: ink });
+        Object.assign(out, { [`pie${i + 1}`]: colour, [`cScale${i}`]: colour, [`cScalePeer${i}`]: colour, [`cScaleLabel${i}`]: ground });
+        if (i < 8) Object.assign(out, { [`git${i}`]: colour, [`gitBranchLabel${i}`]: ground });
     }
     return out;
 }
@@ -451,9 +467,9 @@ function colourKey(host: HTMLElement): string {
 }
 
 /**
- * The chat's colours as Mermaid can read them. A token may be `color-mix()` or `oklch()`,
- * which Mermaid's colour library cannot parse, so each is resolved by the browser — a
- * probe's computed colour — and normalised to hex by a canvas.
+ * The chat's colours as Mermaid can read them. A token may be see-through, a `color-mix()` or an
+ * `oklch()`, which Mermaid's colour library cannot parse, so each is resolved by the browser — a
+ * probe's computed colour — and painted flat on the page's.
  */
 function paletteOf(host: HTMLElement): Record<string, unknown> {
     if (typeof getComputedStyle !== 'function') return {};
@@ -461,50 +477,48 @@ function paletteOf(host: HTMLElement): Record<string, unknown> {
     probe.style.display = 'none';
     // Beside the source, never in it: an incremental provider may still be writing there.
     (host.parentElement ?? document.body).appendChild(probe);
-    const canvas = document.createElement('canvas').getContext?.('2d') ?? null;
-    const read = (token: string, fallback: string): string => {
+    const read = ([token, fallback]: readonly [string, string], ground: string): string => {
         probe.style.color = `var(${token}, ${fallback})`;
-        const computed = getComputedStyle(probe).color || fallback;
-        if (!canvas) return computed;
-        canvas.fillStyle = '#000';
-        canvas.fillStyle = computed;
-        return String(canvas.fillStyle);
+        return flat(getComputedStyle(probe).color || fallback, ground);
     };
     try {
-        const bg = read(...TOKENS.bg);
-        const text = read(...TOKENS.text);
-        const muted = read(...TOKENS.muted);
-        const border = read(...TOKENS.border);
-        const surface = read(...TOKENS.surface);
-        const surfaceLow = read(...TOKENS.surfaceLow);
-        const primary = read(...TOKENS.primary);
-        const error = read(...TOKENS.error);
+        const bg = read(TOKENS.bg, '#ffffff');
+        const text = read(TOKENS.text, bg);
+        const muted = read(TOKENS.muted, bg);
+        const border = read(TOKENS.border, bg);
+        const paper = read(TOKENS.surface, bg);
+        const brand = read(TOKENS.primary, bg);
+        const error = read(TOKENS.error, bg);
+        // The edge of a box is what makes it one: twice as strong as the chat's lines.
+        const edge = mix(text, paper, 0.5);
         return {
-            darkMode: luminance(bg) < 0.5,
+            darkMode: dark(bg),
             background: bg,
-            primaryColor: surface,
+            primaryColor: paper,
             primaryTextColor: text,
-            primaryBorderColor: primary,
-            secondaryColor: surfaceLow,
-            tertiaryColor: surfaceLow,
-            mainBkg: surface,
-            nodeBorder: border,
-            clusterBkg: surfaceLow,
+            primaryBorderColor: edge,
+            secondaryColor: paper,
+            tertiaryColor: paper,
+            mainBkg: paper,
+            nodeBorder: edge,
+            clusterBkg: mix(text, bg, 0.045),
             clusterBorder: border,
             lineColor: muted,
             textColor: text,
             titleColor: text,
             edgeLabelBackground: bg,
-            noteBkgColor: surfaceLow,
+            noteBkgColor: mix(brand, bg, 0.12),
             noteTextColor: text,
-            noteBorderColor: border,
-            actorBkg: surface,
-            actorBorder: primary,
+            noteBorderColor: mix(brand, bg, 0.4),
+            actorBkg: paper,
+            actorBorder: edge,
             actorTextColor: text,
             signalColor: muted,
             signalTextColor: text,
             error,
             muted,
+            border,
+            brand,
         };
     } finally {
         probe.remove();

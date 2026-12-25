@@ -238,3 +238,20 @@ describe('buildApprovalPanel — the arguments under the question', () => {
         expect(idOf(a)).not.toBe(idOf(b));
     });
 });
+
+describe('the arguments, one line each', () => {
+    const YES = [{ value: 'allow', label: 'Allow' }];
+    it('writes a command as code, then each name with its value, as text', () => {
+        const { el } = buildApprovalPanel('Allow run?', YES, () => {}, '{}', true, undefined, [{ value: 'rm -rf <b>x</b>', code: true }, { name: 'cwd', value: '<img src=x>' }]);
+        const args = el.querySelector('.aparte-approval-args')!;
+        expect(args.querySelector(':scope > code')!.textContent).toBe('rm -rf <b>x</b>');
+        expect([...args.querySelectorAll('dt, dd')].map((n) => n.textContent)).toEqual(['cwd', '<img src=x>']);
+        expect(args.querySelector('b, img')).toBeNull();
+        expect(args.getAttribute('tabindex')).toBe('0');
+        expect(document.getElementById(args.getAttribute('aria-labelledby')!) ?? el.querySelector(`#${args.getAttribute('aria-labelledby')}`)).not.toBeNull();
+    });
+    it('keeps the text block of a request that has no lines', () => {
+        const { el } = buildApprovalPanel('Allow run?', YES, () => {}, '{ "a": 1 }', true, undefined, []);
+        expect(el.querySelector('pre.aparte-approval-args')!.textContent).toBe('{ "a": 1 }');
+    });
+});

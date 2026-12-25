@@ -35,6 +35,11 @@ aparte-icon {
   vertical-align: middle;
 }
 
+/* One stroke, in the pixels of the screen: a glyph is drawn on a grid of 24 and shown at 14 or
+   16, so the width written in its markup came out thinner the smaller it was. */
+svg.aparte-icon { stroke-width: var(--aparte-icon-stroke); }
+svg.aparte-icon * { vector-effect: non-scaling-stroke; }
+
 .aparte-icon--sm { --aparte-icon-size: var(--aparte-icon-size-sm); }
 .aparte-icon--lg { --aparte-icon-size: var(--aparte-icon-size-lg); }
 .aparte-icon--xl { --aparte-icon-size: var(--aparte-icon-size-xl); }

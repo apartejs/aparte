@@ -1,4 +1,7 @@
 import { showHidden } from './hidden-text.js';
+import type { AparteToolInputLine } from '../types/tools.js';
+
+type Formatter = (input: Record<string, unknown>) => string | Record<string, unknown>;
 
 /**
  * A tool call's arguments, as text — one implementation, two surfaces.
@@ -23,7 +26,7 @@ import { showHidden } from './hidden-text.js';
  * The return is TEXT and never markup: both call sites put it on screen through
  * `textContent` or an escaped interpolation, because the arguments are model-authored.
  */
-export function describeToolInput(input: unknown, format?: (input: Record<string, unknown>) => string): string {
+export function describeToolInput(input: unknown, format?: Formatter): string {
     const isObject = typeof input === 'object';
     if (input == null || (isObject && Object.keys(input).length === 0)) return '';
     // A host's own reading of its tool's arguments (`registerToolInputFormatter`), written for an
@@ -33,6 +36,8 @@ export function describeToolInput(input: unknown, format?: (input: Record<string
         try {
             const text = format(input as Record<string, unknown>);
             if (text === '' || (typeof text === 'string' && text.trim())) return showHidden(text, true);
+            const lines = linesOf(text);
+            if (lines) return lines.map(({ name, value }) => (name === undefined ? value : `${name}: ${value}`)).join('\n');
         } catch { /* the JSON below */ }
     }
     let json: string;
@@ -42,6 +47,40 @@ export function describeToolInput(input: unknown, format?: (input: Record<string
         json = onOneLine(input);
     }
     return showHidden(json);
+}
+
+/**
+ * The same arguments one by one, for the panel where a person decides: a command is code, everything
+ * else is text they read, its name then its value. `null` when there is nothing to show this way: no
+ * argument, one that is not an object, or a formatter that wrote the text itself. The panel then shows
+ * {@link describeToolInput}'s.
+ */
+export function toolInputLines(input: unknown, format?: Formatter): AparteToolInputLine[] | null {
+    if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
+    if (format) {
+        try {
+            const read = format(input as Record<string, unknown>);
+            if (read === '' || (typeof read === 'string' && read.trim())) return null;
+            const lines = linesOf(read);
+            if (lines) return lines;
+        } catch { /* what the model sent, below */ }
+    }
+    return linesOf(input);
+}
+
+/** Each key of an object as a line; `null` when it has none. */
+function linesOf(input: unknown): AparteToolInputLine[] | null {
+    if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
+    const lines: AparteToolInputLine[] = [];
+    for (const [key, value] of Object.entries(input)) {
+        if (value === undefined) continue;
+        const name = showHidden(key, true);
+        // What will run reads as it is typed, and before the rest: where, how long, under what name.
+        if (key === 'command' && typeof value === 'string') lines.unshift({ value: showHidden(value, true), code: true });
+        else if (value !== null && typeof value === 'object') lines.push({ name, value: showHidden(onOneLine(value)), code: true });
+        else lines.push({ name, value: showHidden(String(value), true) });
+    }
+    return lines.length > 0 ? lines : null;
 }
 
 /**

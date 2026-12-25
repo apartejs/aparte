@@ -1,5 +1,5 @@
 /**
- * The preview paper stays the paper, and the dark override reaches a system-dark reader
+ * The preview paper stays the paper, and nothing in it waits for a dark copy
  * (the CSS/a11y audit, 2026-09-05 — m10, m11).
  *
  * Two defects, one cause: this sheet was read by no guard in the repo.
@@ -79,19 +79,10 @@ describe('the paper keeps its own ink', () => {
     });
 });
 
-describe('the dark override', () => {
-    const DECL = '--aparte-art-file-error-msg-bg: rgba(255, 255, 255, 0.06)';
-
-    it('rides the attribute', () => {
-        expect(rule('[data-aparte-theme="dark"] .aparte-segment-artifact-file')).toContain(DECL);
-    });
-
-    it('and the system default, with the same value', () => {
-        expect(rule(':root:not([data-aparte-theme="light"]) .aparte-segment-artifact-file')).toContain(DECL);
-        expect(css).toMatch(/@media \(prefers-color-scheme: dark\)/);
-    });
-
-    it('has no third copy the two would drift from', () => {
-        expect([...css.matchAll(/--aparte-art-file-error-msg-bg:\s*rgba\(255/g)].length).toBe(2);
+describe('the wash of an error', () => {
+    // It was a literal with two dark copies, one of which a system-dark reader never met (m10).
+    it("is the theme's own tint, so there is no copy to drift", () => {
+        expect([...css.matchAll(/--aparte-art-file-error-msg-bg:\s*([^;]+);/g)].map((m) => m[1])).toEqual(['var(--aparte-tint)']);
+        expect(css).not.toMatch(/prefers-color-scheme|\[data-aparte-theme/);
     });
 });

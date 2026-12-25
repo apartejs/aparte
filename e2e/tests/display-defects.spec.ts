@@ -51,7 +51,7 @@ test('the button that takes a file off is a circle', async ({ page }) => {
     const [chooser] = await Promise.all([page.waitForEvent('filechooser'), chat.attachButton.click()]);
     await chooser.setFiles({ name: 'notes.md', mimeType: 'text/markdown', buffer: Buffer.from('# Notes') });
     const box = await page.locator('.aparte-composer-shell .aparte-thumb__remove').boundingBox();
-    expect([box!.width, box!.height]).toEqual([18, 18]);
+    expect([box!.width, box!.height]).toEqual([24, 24]);
 });
 
 test('the composer wears the focus colour set for it', async ({ page }) => {
@@ -118,18 +118,17 @@ test('a native popover wearing the popover recipe stays shut until it is opened'
 test.describe('on a phone', () => {
     test.use({ hasTouch: true, isMobile: true, viewport: { width: 375, height: 812 } });
 
-    test('the first line of the composer and its buttons share one centre', async ({ page }) => {
+    test('the buttons of the composer share one centre, under the text', async ({ page }) => {
         await page.goto('/');
         const chat = new ChatPage(page);
         await chat.waitUngated();
-        const apart = await page.evaluate(() => {
-            const editor = document.querySelector('.aparte-ci-editor')!;
-            const css = getComputedStyle(editor);
-            const line = editor.getBoundingClientRect().top + parseFloat(css.paddingTop) + parseFloat(css.lineHeight) / 2;
-            const button = document.querySelector('.aparte-send-button')!.getBoundingClientRect();
-            return Math.abs(button.top + button.height / 2 - line);
+        const read = await page.evaluate(() => {
+            const middle = (selector: string): number => { const r = document.querySelector(selector)!.getBoundingClientRect(); return r.top + r.height / 2; };
+            const send = middle('.aparte-send-button');
+            return { apart: Math.abs(send - middle('aparte-composer-add-attachment button')), under: send - document.querySelector('.aparte-ci-editor')!.getBoundingClientRect().bottom };
         });
-        expect(apart).toBeLessThanOrEqual(1);
+        expect(read.apart).toBeLessThanOrEqual(1);
+        expect(read.under).toBeGreaterThan(0);
     });
 
     test('the tabs of a question in steps are whole', async ({ page }) => {

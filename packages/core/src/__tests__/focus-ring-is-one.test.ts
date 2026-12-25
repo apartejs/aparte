@@ -84,12 +84,16 @@ const INSET_ALLOWED = new Set([
     ".aparte-thumbnail__image[role='button']:focus-visible",
     // The list clips horizontally; a ring outside the row was cut on both edges.
     '.aparte-conv-item:has(.aparte-conv-item__select:focus-visible)',
+    // The name being changed: the list clips it as it does the row.
+    '.aparte-conv-item .aparte-conv-item__input:focus-visible',
     // The tick's pressable zone spans the rail, and the rail clips: an outward ring lost
     // both verticals (and a third side on the first and last tick).
     '.aparte-scroll-rail__tick:focus-visible::before',
     // A pending file's ✕ sits inside its tile, and the tile clips: the 2px ring 2px out was
     // cut along the top and the end.
     '.aparte-thumb__remove:focus-visible',
+    // A zone that scrolls fills the panel that cuts it: a file, a terminal, an argument.
+    ":where([data-aparte-chat], [data-aparte-host], aparte-chat, .aparte-app-shell) :where([tabindex='0']):where([role='region'], [role='log'], [role='group'], pre):focus-visible",
 ]);
 /** One shape for every inset ring: pulled in by exactly the ring's own width. */
 const INSET_OFFSET = 'calc(-1 * var(--aparte-focus-outline-width))';
@@ -140,7 +144,7 @@ describe('every focus rule', () => {
             if (value === 'var(--aparte-focus-outline-width) solid transparent' && r.selectors.every((s) => FORCED_COLORS_ONLY.has(s))) continue;
             if (!/^var\(--aparte-focus-outline-width\)\s+solid\s+var\(--aparte-border-focus\)$/.test(value)) off.push(`${key} → ${value}`);
             const offset = r.body.match(/outline-offset\s*:\s*([^;]+);/)?.[1]?.trim();
-            const inset = r.selectors.every((s) => INSET_ALLOWED.has(s));
+            const inset = (r.selectors.every((s) => INSET_ALLOWED.has(s)) || INSET_ALLOWED.has(key));
             const want = inset ? INSET_OFFSET : 'var(--aparte-focus-outline-offset)';
             if (offset !== want) off.push(`${key} → outline-offset: ${offset ?? '(missing)'}, wanted ${want}`);
         }

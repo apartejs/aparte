@@ -3,7 +3,8 @@
  * chat's tokens wherever its config does not set its own.
  */
 import type { ChartjsConfig } from './source.js';
-import { seriesPalette, withAlpha } from './palette.js';
+import { flat } from '@aparte/core/drawing';
+import { darkGround, seriesPalette, withAlpha } from './palette.js';
 
 /** The chat's tokens a chart is drawn in, as colours a canvas reads. */
 export interface ChartjsTokens {
@@ -21,6 +22,8 @@ export interface ChartjsTokens {
     primary: string;
     /** The chat's font (`--aparte-font-family`). */
     fontFamily: string;
+    /** A title's size, in pixels (`--aparte-font-size-lg`). Left out, 18. */
+    titleSize?: number;
 }
 
 type Obj = Record<string, unknown>;
@@ -46,6 +49,8 @@ function defaultScales(type: string): string[] {
 }
 
 const ARCS = new Set(['pie', 'doughnut', 'polarArea']);
+/** Drawn with a value on both axes, so both keep their grid. */
+const NUMBERS_ACROSS = new Set(['scatter', 'bubble']);
 
 /** One dataset with no colour of its own, given its series colour by its type's convention. */
 function colourDataset(dataset: Obj, type: string, colour: string, palette: (i: number) => string, tokens: ChartjsTokens): void {
@@ -63,26 +68,29 @@ function colourDataset(dataset: Obj, type: string, colour: string, palette: (i: 
         // The area under a line only shows when `fill` is set; the line itself is solid.
         dataset['borderColor'] = colour;
         dataset['backgroundColor'] = withAlpha(colour, 0.2);
-        fill(dataset, { pointBackgroundColor: colour, borderWidth: 2 });
+        fill(dataset, { pointBackgroundColor: colour, borderWidth: 2, pointRadius: 2.5, tension: 0.25 });
         return;
     }
     dataset['borderColor'] = colour;
-    dataset['backgroundColor'] = withAlpha(colour, type === 'bar' ? 0.8 : 0.6);
-    if (type === 'bar') fill(dataset, { borderWidth: 1, borderRadius: 4 });
+    dataset['backgroundColor'] = type === 'bar' ? colour : withAlpha(colour, 0.6);
+    if (type === 'bar') fill(dataset, { borderWidth: 0, borderRadius: 3 });
 }
 
 /**
  * `config` in the chat's look: a new config, `config` itself untouched. Every value the
  * config sets stays; what it leaves out is taken from `tokens`.
  *
- * - text in `text`, axis ticks and titles in `muted`, grid and axis lines in `border`;
+ * - text in `text`, axis ticks and titles in `muted`, lines in `border`, and a grid for the
+ *   values alone, since they are what is read across;
+ * - the title and the legend at the start, over the chart; beside it for a pie;
  * - the tooltip on `surface`, with a `border` outline;
  * - the chat's font, on every text: Chart.js resolves a legend's, a title's or an axis's font
  *   against its own defaults, never against `options.font`;
  * - each dataset with no colour of its own in its series colour: the primary, then the
- *   fixed hues (`seriesPalette`) — solid lines and borders, translucent fills for bars,
- *   areas and points; one colour per slice for a pie, a doughnut or a polar area, with
- *   the page's colour between slices. A series past the last hue is drawn in `muted`.
+ *   fixed hues (`seriesPalette`) — solid lines and bars, translucent areas and points; one
+ *   colour per slice for a pie, a doughnut or a polar area, with the page's colour between
+ *   slices. A series past the last hue is drawn in `muted`;
+ * - an entrance of 480 ms.
  *
  * The background stays transparent: the chart sits on whatever the bubble is.
  *
@@ -94,6 +102,7 @@ export function themeChartjsConfig(config: ChartjsConfig, tokens: ChartjsTokens)
     const out = JSON.parse(JSON.stringify(config)) as ChartjsConfig;
     const options = child(out as unknown as Obj, 'options')!;
     fill(options, { color: tokens.text, borderColor: tokens.border });
+    fill(child(options, 'animation'), { duration: 480, easing: 'easeOutQuart' });
     const chartFont = child(options, 'font');
     fill(chartFont, { family: tokens.fontFamily });
     // A font set for the whole chart is the one its texts take.
@@ -106,17 +115,20 @@ export function themeChartjsConfig(config: ChartjsConfig, tokens: ChartjsTokens)
     if (plugins) {
         const legend = child(plugins, 'legend');
         if (legend) {
-            fill(child(legend, 'labels'), { color: tokens.text });
+            fill(legend, ARCS.has(out.type) ? { position: 'right' } : { align: 'start' });
+            fill(child(legend, 'labels'), { color: tokens.text, usePointStyle: true, pointStyle: 'circle', boxWidth: 7, boxHeight: 7, padding: 14 });
             inFont(child(legend, 'labels'), 'font');
         }
-        fill(child(plugins, 'title'), { color: tokens.text });
-        inFont(child(plugins, 'title'), 'font');
-        fill(child(plugins, 'subtitle'), { color: tokens.muted });
+        const title = child(plugins, 'title');
+        fill(title, { color: tokens.text, align: 'start' });
+        inFont(title, 'font');
+        if (title) fill(child(title, 'font'), { size: tokens.titleSize ?? 18, weight: 'normal' });
+        fill(child(plugins, 'subtitle'), { color: tokens.muted, align: 'start' });
         inFont(child(plugins, 'subtitle'), 'font');
         inFont(child(plugins, 'tooltip'), 'titleFont', 'bodyFont', 'footerFont');
         fill(child(plugins, 'tooltip'), {
             backgroundColor: tokens.surface, titleColor: tokens.text, bodyColor: tokens.text,
-            footerColor: tokens.muted, borderColor: tokens.border, borderWidth: 1,
+            footerColor: tokens.muted, borderColor: tokens.border, borderWidth: 1, cornerRadius: 8, padding: 10,
         });
     }
 
@@ -128,6 +140,7 @@ export function themeChartjsConfig(config: ChartjsConfig, tokens: ChartjsTokens)
             if (!scale) continue;
             fill(child(scale, 'grid'), { color: tokens.border });
             fill(child(scale, 'border'), { color: tokens.border });
+            if (id === (options['indexAxis'] === 'y' ? 'y' : 'x') && !NUMBERS_ACROSS.has(out.type)) fill(child(scale, 'grid'), { display: false });
             fill(child(scale, 'ticks'), { color: tokens.muted, backdropColor: tokens.background });
             fill(child(scale, 'title'), { color: tokens.muted });
             inFont(child(scale, 'ticks'), 'font');
@@ -142,7 +155,7 @@ export function themeChartjsConfig(config: ChartjsConfig, tokens: ChartjsTokens)
         if (Object.keys(scales).length === 0) delete options['scales'];
     }
 
-    const palette = seriesPalette(tokens.primary);
+    const palette = seriesPalette(tokens.primary, darkGround(tokens.background));
     const colourAt = (i: number): string => palette[i] ?? tokens.muted;
     out.data.datasets.forEach((dataset, i) => {
         const type = typeof dataset['type'] === 'string' ? dataset['type'] : out.type;
@@ -152,7 +165,7 @@ export function themeChartjsConfig(config: ChartjsConfig, tokens: ChartjsTokens)
 }
 
 /** The fallbacks when a token is not set, or cannot be read (no `getComputedStyle`). */
-const TOKENS: Record<Exclude<keyof ChartjsTokens, 'fontFamily'>, [string, string]> = {
+const TOKENS: Record<Exclude<keyof ChartjsTokens, 'fontFamily' | 'titleSize'>, [string, string]> = {
     text: ['--aparte-text', '#1a1a1a'],
     muted: ['--aparte-text-muted', '#666666'],
     border: ['--aparte-border', '#d0d0d0'],
@@ -161,41 +174,33 @@ const TOKENS: Record<Exclude<keyof ChartjsTokens, 'fontFamily'>, [string, string
     primary: ['--aparte-primary', '#3b5bdb'],
 };
 
-let scratch: CanvasRenderingContext2D | null | undefined;
-
 /**
- * The chat's tokens at `host`, as colours a canvas and Chart.js' colour helpers read. A
- * token may be `color-mix()` or `oklch()`, which Chart.js cannot lighten for a hover, so
- * each is resolved by the browser — a probe's computed colour — and normalised by a
- * canvas to hex or `rgba()`.
+ * The chat's tokens at `host`, as colours a canvas and Chart.js' colour helpers read. A token may be
+ * see-through, a `color-mix()` or an `oklch()`, which Chart.js cannot lighten for a hover, so each is
+ * resolved by the browser — a probe's computed colour — and painted flat on the page's.
  */
 export function readTokens(host: HTMLElement): ChartjsTokens {
     const fontFamily = (typeof getComputedStyle === 'function' ? getComputedStyle(host).fontFamily : '')
         || 'system-ui, sans-serif';
-    const fallback = Object.fromEntries(Object.entries(TOKENS).map(([k, [, v]]) => [k, v])) as Omit<ChartjsTokens, 'fontFamily'>;
+    const fallback = Object.fromEntries(Object.entries(TOKENS).map(([k, [, v]]) => [k, v])) as Omit<ChartjsTokens, 'fontFamily' | 'titleSize'>;
     if (typeof getComputedStyle !== 'function') return { ...fallback, fontFamily };
     const probe = document.createElement('span');
     probe.style.display = 'none';
     host.appendChild(probe);
-    scratch ??= document.createElement('canvas').getContext?.('2d') ?? null;
-    const read = ([token, fallbackColour]: [string, string]): string => {
+    const read = ([token, fallbackColour]: [string, string], ground: string): string => {
         probe.style.color = `var(${token}, ${fallbackColour})`;
-        const computed = getComputedStyle(probe).color || fallbackColour;
-        if (!scratch) return computed;
-        scratch.fillStyle = '#000';
-        scratch.fillStyle = computed;
-        return String(scratch.fillStyle);
+        return flat(getComputedStyle(probe).color || fallbackColour, ground);
     };
     try {
+        const background = read(TOKENS.background, '#ffffff');
+        probe.style.fontSize = 'var(--aparte-font-size-lg, 18px)';
+        const titleSize = parseFloat(getComputedStyle(probe).fontSize);
         return {
-            text: read(TOKENS.text), muted: read(TOKENS.muted), border: read(TOKENS.border),
-            surface: read(TOKENS.surface), background: read(TOKENS.background), primary: read(TOKENS.primary),
-            fontFamily,
+            text: read(TOKENS.text, background), muted: read(TOKENS.muted, background), border: read(TOKENS.border, background),
+            surface: read(TOKENS.surface, background), background, primary: read(TOKENS.primary, background),
+            fontFamily, ...(titleSize > 0 ? { titleSize } : {}),
         };
     } finally {
         probe.remove();
     }
 }
-
-/** Forget the scratch canvas: for tests that swap `getContext`. */
-export function resetScratch(): void { scratch = undefined; }

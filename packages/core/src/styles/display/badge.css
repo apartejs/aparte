@@ -71,7 +71,7 @@
   border: var(--aparte-border-width) solid transparent;
   border-radius: var(--aparte-badge-radius);
   font-size: var(--aparte-badge-font-size);
-  font-weight: var(--aparte-font-weight-semibold);
+  font-weight: var(--aparte-font-weight-medium);
   line-height: var(--aparte-line-height-none);
   white-space: nowrap;
 
@@ -80,6 +80,8 @@
      say so rather than merely omit. */
   background: color-mix(in srgb, var(--aparte-badge-intent) 14%, transparent);
   color: var(--aparte-badge-intent-ink);
+  min-block-size: 20px;
+  font-variant-numeric: tabular-nums;
 }
 
 /* The ink follows the fill — see the long note in `button.css` for why a library
@@ -122,24 +124,25 @@
 }
 .aparte-badge--outline {
   background: transparent;
-  border-color: var(--aparte-badge-intent);
+  border-color: color-mix(in srgb, var(--aparte-badge-intent) 50%, transparent);
   color: var(--aparte-badge-intent-ink);
 }
 
 /* A bare notification dot: no label, so it has no OTHER way to carry the intent —
    it is always painted solid, regardless of a fill class placed alongside it. */
 .aparte-badge--dot {
-  min-width: 0;
+  min-inline-size: 0;
   width: var(--aparte-badge-dot-size);
   height: var(--aparte-badge-dot-size);
   padding: 0;
   border-radius: var(--aparte-radius-full);
   background: var(--aparte-badge-intent);
   border-color: transparent;
+  min-block-size: 0;
 }
 
-.aparte-badge--sm { gap: var(--aparte-space-1); padding: var(--aparte-space-1) var(--aparte-space-2); font-size: var(--aparte-font-size-2xs); }
-.aparte-badge--lg { gap: var(--aparte-space-2); padding: var(--aparte-space-2) var(--aparte-space-4); font-size: var(--aparte-font-size-sm); }
+.aparte-badge--sm { gap: var(--aparte-space-1); padding: 0 var(--aparte-space-3); font-size: var(--aparte-font-size-xs); min-block-size: 18px; }
+.aparte-badge--lg { gap: var(--aparte-space-2); padding: 0 var(--aparte-space-5); font-size: var(--aparte-font-size-sm); min-block-size: var(--aparte-btn-size-sm); }
 
 /* A dot has no text, so it has no OTHER cue once forced-colors drops its
    background — a border makes the shape itself survive. */

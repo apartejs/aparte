@@ -24,6 +24,7 @@
  */
 
 import type { AparteApprovalOption, AparteApprovalAnswer } from './types.js';
+import type { AparteToolInputLine } from '../types/tools.js';
 import { contextConfig } from '../config/config-context.js';
 import { showHidden } from '../utils/hidden-text.js';
 import { holdPointer } from './hold-pointer.js';
@@ -55,6 +56,27 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, t
     return node;
 }
 
+/** A command as code, then the rest as a name and its value: what will run, then what it is given. */
+function argumentLines(lines: readonly AparteToolInputLine[]): HTMLElement {
+    const box = el('div', 'aparte-approval-args');
+    const value = (line: AparteToolInputLine): Node => {
+        const text = showHidden(line.value, true);
+        return line.code ? el('code', undefined, text) : document.createTextNode(text);
+    };
+    box.append(...lines.filter((line) => line.name === undefined).map(value));
+    const named = lines.filter((line) => line.name !== undefined);
+    if (named.length > 0) {
+        const list = el('dl', 'aparte-approval-fields');
+        for (const line of named) {
+            const said = Object.assign(el('dd'), { dir: 'auto' });
+            said.append(value(line));
+            list.append(Object.assign(el('dt', undefined, showHidden(line.name ?? '', true)), { dir: 'auto' }), said);
+        }
+        box.append(list);
+    }
+    return box;
+}
+
 /** Ids for the question an approval's options point at. */
 let askSeq = 0;
 
@@ -65,6 +87,7 @@ export function buildApprovalPanel(
     details?: string,
     allowOther = true,
     preview?: HTMLElement | string,
+    lines?: readonly AparteToolInputLine[],
 ): BuiltApprovalPanel {
     const cfg = contextConfig();
     const panel = el('div', 'aparte-elic-panel aparte-approval-panel');
@@ -91,7 +114,8 @@ export function buildApprovalPanel(
      * closed disclosure. The guide had been promising the opposite ("name and
      * arguments, since the arguments are what is being approved") the entire time.
      *
-     * A `<pre>` filled with `textContent`, never innerHTML: this is model-authored
+     * One line for each argument when the request has them (`detailLines`), else a `<pre>`.
+     * Filled with `textContent`, never innerHTML: this is model-authored
      * text, on the one control in the library whose whole purpose is to stop a model
      * doing something. The sheet caps its height and lets it scroll, so a long input
      * cannot push the options off a panel that is already capped at half the viewport.
@@ -101,11 +125,11 @@ export function buildApprovalPanel(
      * region by the same word a sighted reader sees.
      */
     let argsLabel: HTMLElement | null = null;
-    if (details) {
+    if (details || lines?.length) {
         argsLabel = el('div', 'aparte-approval-args-label', cfg.t('approvalArgsLabel'));
         argsLabel.id = 'aparte-approval-args-' + (++labelSeq);
-        const pre = el('pre', 'aparte-approval-args');
-        pre.textContent = showHidden(details, true);
+        const pre = lines?.length ? argumentLines(lines) : el('pre', 'aparte-approval-args');
+        if (!lines?.length) pre.textContent = showHidden(details ?? '', true);
         pre.setAttribute('role', 'group');
         pre.setAttribute('aria-labelledby', argsLabel.id);
         // The block scrolls, and in WebKit a scrollable box that is not focusable

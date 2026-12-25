@@ -91,7 +91,7 @@ const LITERAL_SELECTORS = [':where(:root)', ':host'];
  * (`--aparte-split-hit-area`, a size read from `--aparte-touch-target-size`) — a
  * responsive SIZE, which is the case this exemption exists for.
  */
-const AT_RULE_CEILING = 15; // the intent-less button's derived ink, under @supports (color: oklch(from …)) beside the derived ink it reads; #56 split --aparte-message-padding into -block/-inline (one responsive size became two); then the conversation row's ⋯ and the composer's control size joined the buttons that take the touch-target size under (pointer: coarse); then the pending attachment's ✕ (--aparte-thumb-remove-size), same modality rule; then the launcher header's ✕ and maximize, the one way out of a sheet on a phone, same modality rule. Then the composer editor's padding, worked out from that size on the row that sets it.
+const AT_RULE_CEILING = 17; // the filled button drawn with no kit works its ink out from its fill, as the kit's does, and the lamp of the kit's signature is the brand at night, on the root of a dark machine alone; before those: the intent-less button's derived ink, under @supports (color: oklch(from …)) beside the derived ink it reads; #56 split --aparte-message-padding into -block/-inline (one responsive size became two); then the conversation row's ⋯ and the composer's control size joined the buttons that take the touch-target size under (pointer: coarse); then the pending attachment's ✕ (--aparte-thumb-remove-size), same modality rule; then the launcher header's ✕ and maximize, the one way out of a sheet on a phone, same modality rule. Then the composer editor's padding, worked out from that size on the row that sets it.
 /**
  * If the anchored count collapses, the matcher stopped matching — that is not a clean
  * file. Same reasoning as check-attr-escaping's SEEN_FLOOR.
@@ -146,6 +146,8 @@ const stack = [];
 const anchored = [];
 const atRuleExempt = [];
 const stray = [];
+/** A shadow by the name of a part, beside the literals: see where it is checked. */
+const aliases = [];
 const byBlock = new Map();
 const declaredNames = new Set();
 /**
@@ -200,6 +202,8 @@ for (let i = 0; i < lines.length; i++) {
         literalSelectors = top.selectors;
     }
     if (!isDerived(value)) continue;
+    const shadow = /^var\((--aparte-shadow-[a-z]+)\)$/.exec(value)?.[1];
+    if (shadow && (/data-aparte-theme/.test(top.key) || set.has(LITERAL_SELECTORS[0]))) { aliases.push({ name, line: i + 1, shadow, key: top.key }); continue; }
     if (!insideAtRule && scopedToAnElement(top.selectors)) continue;
     if (insideAtRule) atRuleExempt.push({ name, line: i + 1, where: top.key });
     else stray.push({ name, line: i + 1, why: `derived, but declared on \`${top.key}\`` });
@@ -220,6 +224,20 @@ if (!literalSelectors) {
     );
 }
 for (const s of stray) problems.push(`${at(s.line - 1)}  ${s.name} — ${s.why}`);
+/**
+ * One of the four shadows by the name of a part (`--aparte-menu-shadow: var(--aparte-shadow-float)`)
+ * lives with the literals, not in the anchored block: a value an app sets on the root must reach
+ * every chat, and a declaration on the chat would take it back. It is substituted beside the
+ * shadow it reads, so it has to stand in EACH block that gives that shadow a value.
+ */
+for (const a of aliases) {
+    if (!byBlock.get(a.key)?.has(a.shadow)) problems.push(`${at(a.line - 1)}  ${a.name} reads ${a.shadow} in a block that does not declare it.`);
+}
+for (const [key, names] of byBlock) {
+    for (const { name, shadow } of aliases) {
+        if (names.has(shadow) && !names.has(name)) problems.push(`\`${key}\` gives ${shadow} a value and does not say ${name} again: it would keep the shadow of the page.`);
+    }
+}
 
 // One owner: a name in the derived block may not also be declared by a theme block.
 if (anchoredSelectors) {

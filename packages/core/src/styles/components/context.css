@@ -25,7 +25,7 @@ aparte-context[data-empty] {
   position: relative;
   display: flex;
   align-items: center;
-  gap: var(--aparte-space-2);
+  gap: var(--aparte-space-4);
   color: var(--aparte-text-muted);
   font-size: var(--aparte-font-size-sm);
 }
@@ -55,7 +55,7 @@ aparte-context[data-level="danger"] .aparte-progress__bar {
    percentage itself, so the sheet needs no circumference. Rotated a quarter turn so the
    value starts at twelve o'clock. */
 .aparte-context--ring {
-  gap: var(--aparte-space-1);
+  gap: var(--aparte-space-3);
 }
 
 .aparte-context__ring {
@@ -70,8 +70,9 @@ aparte-context[data-level="danger"] .aparte-progress__bar {
 .aparte-context__track,
 .aparte-context__value {
   fill: none;
-  stroke-width: var(--aparte-progress-height);
-  vector-effect: non-scaling-stroke;
+  /* In the units of its box: held to the screen\'s pixels, the dash was too, and a window at 41 %
+     was drawn at 67. */
+  stroke-width: 4;
 }
 
 .aparte-context__track {
@@ -101,7 +102,12 @@ aparte-context[data-level="danger"] .aparte-context__value {
    the keyboard is on it. The recipe draws the hover, the focus ring and the open state. */
 .aparte-context__toggle {
   --aparte-btn-intent-ink: var(--aparte-text-muted);
-  min-block-size: 0;
+}
+
+.aparte-context__toggle.aparte-btn {
+  min-block-size: var(--aparte-btn-size-sm);
+  padding: 0 var(--aparte-space-3);
+  font-weight: var(--aparte-font-weight-normal);
 }
 
 .aparte-context__toggle:hover:not(:disabled),
@@ -119,9 +125,13 @@ aparte-context[data-level="danger"] .aparte-context__value {
   position: absolute;
   inset-block-end: calc(100% + var(--aparte-space-2));
   inset-inline-start: 0;
-  min-inline-size: 16rem;
-  gap: var(--aparte-space-3);
+  min-inline-size: 17rem;
   color: var(--aparte-text);
+}
+
+.aparte-context__panel.aparte-popover {
+  gap: var(--aparte-space-5);
+  padding: var(--aparte-space-7) var(--aparte-space-8);
 }
 
 .aparte-context__panel[hidden] {
@@ -141,7 +151,7 @@ aparte-context[data-level="danger"] .aparte-context__value {
 .aparte-context__rows {
   display: flex;
   flex-direction: column;
-  gap: var(--aparte-space-2);
+  gap: 0;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -150,34 +160,56 @@ aparte-context[data-level="danger"] .aparte-context__value {
 /* One part of the window: its name and its tokens on a line, its share as a bar under them. */
 .aparte-context__row {
   display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: baseline;
-  gap: var(--aparte-space-1) var(--aparte-space-4);
+  grid-template-columns: minmax(0, 1fr) 56px minmax(3.6em, auto);
+  align-items: center;
+  gap: var(--aparte-space-6);
   font-size: var(--aparte-font-size-sm);
+  line-height: var(--aparte-line-height-snug);
+  min-block-size: 28px;
 }
 
 .aparte-context__row-label {
   color: var(--aparte-text-muted);
+  grid-column: 1;
 }
 
 .aparte-context__row-value {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  grid-column: 3;
+  text-align: end;
 }
 
 .aparte-context__row-bar {
-  grid-column: 1 / -1;
+  grid-column: 2;
+  grid-row: 1;
+  max-inline-size: none;
 }
 
-/* The total closes the list on a hairline, in the same words as the gauge's own reading. */
+/* The total comes first and larger, in the same words as the gauge's own reading: the parts explain it. */
 .aparte-context__row--total {
-  padding-block-start: var(--aparte-space-2);
-  border-block-start: var(--aparte-border-width) solid var(--aparte-border);
+  padding: 0 0 var(--aparte-space-5);
+  border: 0;
   font-weight: var(--aparte-font-weight-medium);
+  order: -1;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
 }
 
 .aparte-context__row--total .aparte-context__row-label {
   color: var(--aparte-text);
+  font-size: var(--aparte-font-size-md);
+}
+
+.aparte-context__row--total .aparte-context__row-value {
+  font-size: var(--aparte-font-size-lg);
+  font-weight: var(--aparte-font-weight-semibold);
+}
+
+/* What is free is the room left, not a part that takes some: its bar is not drawn. */
+.aparte-context__row[data-part="free"] .aparte-context__row-bar {
+  visibility: hidden;
 }
 
 .aparte-context__reclaim,

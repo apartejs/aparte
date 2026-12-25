@@ -12,7 +12,7 @@
  *
  * ```ts
  * const brand: AparteThemeVariables = {
- *   '--aparte-primary': '#b45309',
+ *   '--aparte-primary': '#1f7a4d',
  *   '--aparte-surface-1': '#ffffff',
  * };
  * ```

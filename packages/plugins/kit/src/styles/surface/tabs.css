@@ -138,6 +138,7 @@
   line-height: var(--aparte-line-height-none);
   cursor: pointer;
   white-space: nowrap;
+  -webkit-user-select: none;
   user-select: none;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
@@ -181,7 +182,7 @@
   padding-block: var(--aparte-space-6);
   /* The tab's own inline inset, so the panel's text starts under the label of the tab
      that opened it rather than 11px to its left. */
-  padding-inline: var(--aparte-space-5);
+  padding-inline: 1px;
 }
 
 /* A panel whose content runs to its edges — a code view, a preview frame, a table — drops
@@ -200,10 +201,11 @@
    about it (next to a `--segmented` sibling elsewhere on the page) can say so
    rather than merely omit the modifier. */
 .aparte-tabs--underline {
-  gap: var(--aparte-space-1);
+  gap: var(--aparte-space-8);
   padding: 0;
   background: transparent;
   border-radius: 0;
+  border-block-end: var(--aparte-border-width) solid var(--aparte-border);
 }
 
 .aparte-tabs--underline .aparte-tabs__tab {
@@ -219,27 +221,33 @@
      inherited its container's width — 1207px of track for 160px of chips at 1280. */
   display: inline-flex;
   gap: 0;
-  padding: var(--aparte-space-1);
-  background: var(--aparte-surface-2);
-  border-radius: var(--aparte-radius-full);
+  /* What keeps the two corners parallel. */
+  padding: calc(var(--aparte-radius-md) - var(--aparte-radius-sm));
+  background: var(--aparte-tint-strong);
+  border-radius: var(--aparte-radius-md);
 }
 
 .aparte-tabs--segmented .aparte-tabs__tab {
   border-block-end: none;
-  border-radius: var(--aparte-radius-full);
-  padding: var(--aparte-space-3) var(--aparte-space-5);
-}
-
-.aparte-tabs--segmented .aparte-tabs__tab:active:not(:disabled):not([aria-disabled='true']) {
-  border-radius: var(--aparte-radius-full);
+  border-radius: var(--aparte-radius-sm);
+  min-block-size: 26px;
+  padding: 0 var(--aparte-space-6);
+  font-size: var(--aparte-font-size-md);
+  font-weight: var(--aparte-font-weight-medium);
 }
 
 .aparte-tabs--segmented .aparte-tabs__tab[aria-selected='true'] {
-  background: var(--aparte-surface-1);
-  color: var(--aparte-text);
   /* Raised RELATIVE to the track, not an absolute surface level: surface-1 over
      surface-2 read as raised in light and as sunken in dark, the same rule inverting
-     its elevation with the theme. A 1px ring in the border colour says "on top" on
-     either ground. */
-  box-shadow: 0 0 0 var(--aparte-border-width) var(--aparte-border);
+     its elevation with the theme. */
+  background: var(--aparte-raised);
+  color: var(--aparte-text);
+  box-shadow: var(--aparte-shadow-rest);
+}
+
+:where(.aparte-tabs--underline) .aparte-tabs__tab {
+  padding: 0 1px;
+  min-block-size: var(--aparte-btn-size-lg);
+  border-block-end-width: 2px;
+  margin-block-end: -1px;
 }

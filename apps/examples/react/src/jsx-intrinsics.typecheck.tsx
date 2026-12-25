@@ -27,16 +27,16 @@ export function CustomComposerChat() {
         <AparteChat
             composer={
                 <div className="aparte-composer-shell">
+                    <aparte-composer-input placeholder="Ask anything…" max-height={320} />
                     <div className="aparte-composer-row">
-                        <aparte-composer-input placeholder="Ask anything…" max-height={320} />
+                        <aparte-composer-toolbar>
+                            <aparte-select placeholder="Pick a model" searchable="" value="gpt-4o-mini">
+                                <aparte-option value="gpt-4o-mini">GPT-4o mini</aparte-option>
+                                <aparte-option value="llama-3.1-8b" disabled="">Llama 3.1 8B</aparte-option>
+                            </aparte-select>
+                        </aparte-composer-toolbar>
                         <aparte-composer-send />
                     </div>
-                    <aparte-composer-toolbar>
-                        <aparte-select placeholder="Pick a model" searchable="" value="gpt-4o-mini">
-                            <aparte-option value="gpt-4o-mini">GPT-4o mini</aparte-option>
-                            <aparte-option value="llama-3.1-8b" disabled="">Llama 3.1 8B</aparte-option>
-                        </aparte-select>
-                    </aparte-composer-toolbar>
                 </div>
             }
         />

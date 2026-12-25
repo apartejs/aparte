@@ -11,6 +11,7 @@ import {
 import { watchTheme } from '@aparte/core/drawing';
 import styles from './chartjs.css?raw';
 import { MAX_POINTS, dataTable, hasPoints, parseFence, readChartConfig, titleOf, type ChartjsConfig } from './source.js';
+import { finish } from './finish.js';
 import { readTokens, themeChartjsConfig } from './theme.js';
 import { word } from './words.js';
 
@@ -255,6 +256,7 @@ function createCharts(chartjs: ChartjsConstructor | ChartjsLoader, config: Apart
         o['maintainAspectRatio'] = o['aspectRatio'] !== undefined || o['maintainAspectRatio'] === true;
         o['responsive'] = false;
         if (!animate) o['animation'] = false;
+        themed['plugins'] = [finish];
         return { config: themed, responsive };
     };
 

@@ -21,7 +21,7 @@ describe('elicitation message — room for the corner escape', () => {
     it('the message reserves the dismiss room at its inline end', () => {
         const message = sheet.match(/\.aparte-elic-message\s*\{([^}]*)\}/)?.[1] ?? '';
         // Logical, so a right-to-left page reserves it on the left, where the corner is.
-        expect(message).toMatch(/margin-inline:\s*var\(--aparte-space-3\) var\(--aparte-elic-dismiss-room\)/);
+        expect(message).toMatch(/margin-inline:\s*0 var\(--aparte-elic-dismiss-room\)/);
         expect(message).not.toMatch(/margin:\s*0 var\(--aparte-elic-dismiss-room\)/);
     });
 

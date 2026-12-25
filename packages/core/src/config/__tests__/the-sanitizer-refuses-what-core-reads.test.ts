@@ -158,6 +158,7 @@ describe('the list follows what core reads', () => {
         'data-aparte-token',       // a pill in the composer's own field, which renders no Markdown
         'data-aparte-text',        // what that pill sends; same field
         'data-aparte-image-alt',   // a held picture's description, written back as text
+        'data-aparte-idle',        // a pane button with nothing to bring back: read beside `data-aparte-split-pane`, which is reserved
     ]);
 
     const root = join(coreRoot(), 'src') + sep;

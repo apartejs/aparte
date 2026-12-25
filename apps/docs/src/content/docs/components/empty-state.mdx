@@ -1,0 +1,54 @@
+---
+title: Empty state
+description: What stands where nothing is yet — a new chat, an empty list, a search with no result — with a title, a sentence and what can be done.
+catalog:
+  group: kit
+  order: 24
+  claims:
+    classes: [empty]
+  demos: [kit-empty]
+---
+
+import Variant from '../../../components/catalog/Variant.astro';
+import Classes from '../../../generated/api/kit/empty.classes.mdx';
+import Vars from '../../../generated/api/kit/empty.vars.mdx';
+
+<Variant id="kit-empty" />
+
+`.aparte-empty` holds what a place says while it has nothing to show: an icon, a title, a sentence
+and one action, each of them optional. Use it for a list, a pane or a search with no result.
+
+## The welcome of a chat
+
+```html
+<aparte-chat center-empty>
+  <div slot="empty-state" class="aparte-empty aparte-empty--welcome">
+    <h2 class="aparte-empty__title">What can I help with?</h2>
+    <p class="aparte-empty__text">Ask about an order, a return or a repair.</p>
+  </div>
+</aparte-chat>
+```
+
+`.aparte-empty--welcome` is the start of a chat, its title at the size of a page's. In
+[`<aparte-chat>`](/components/chat/), what you give with `slot="empty-state"` is there while the
+conversation is empty, and at no other moment. `center-empty` holds the message box in the middle
+under it. [Layouts](/guides/layout/#centre-the-welcome-state) shows a whole first screen, and where
+each framework package takes the welcome.
+
+## Customize
+
+<Vars />
+
+## Classes
+
+<Classes />
+
+## Accessibility
+
+- Give the title the heading level that fits the page, `h2` in a chat that has the page to itself.
+- The icon is decoration: the sentence says what it shows.
+
+## Related
+
+- [Skeleton](/components/skeleton/) — when the content is on its way.
+- [Suggestions](/components/suggestions/) — first messages to press.

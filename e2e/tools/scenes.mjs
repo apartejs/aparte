@@ -1,13 +1,15 @@
-/* global window, document, File, WheelEvent, Event, getComputedStyle, requestAnimationFrame */
+/* global window, document, File, atob, WheelEvent, Event, getComputedStyle, requestAnimationFrame */
 /*
  * scenes.mjs — what a sheet is judged on: the chat, its panels, its list, its launcher, and what a
  * person does to them. Shared by `sheet-shots.mjs`, `sheet-diff.mjs` and `tests/kit-sheet.spec.ts`,
  * so the three see the same thing.
  */
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '../..');
+const PARTS = readFileSync(path.join(import.meta.dirname, 'parts.html'), 'utf8');
 /** When every message was written. */
 export const AT = 1766400000000;
 export const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
@@ -29,7 +31,8 @@ export const SCENES = {
             { id: 's5', type: 'error', message: 'Something failed', content: 'Something failed' },
         ] });
         thread.appendMessage({ id: 'n1', role: 'assistant', kind: 'notice', content: 'A person joined', timestamp: at });
-        chat.querySelector('aparte-composer').addAttachments([new File(['x'], 'a.txt', { type: 'text/plain' })]);
+        const bytes = Uint8Array.from(atob(png.split(',')[1]), (c) => c.charCodeAt(0));
+        chat.querySelector('aparte-composer').addAttachments([new File(['x'], 'a.txt', { type: 'text/plain' }), new File([bytes], 'b.png', { type: 'image/png' })]);
     },
     branches: (_png, at) => {
         window.A.aparteGlobalConfig.setBubbleActions({ copy: true, retry: true, edit: true, feedback: true });
@@ -83,7 +86,8 @@ export const SCENES = {
             + '<div class="aparte-app-shell__main"><aparte-chat></aparte-chat></div></div></div>';
         document.querySelector('aparte-conversation-list').conversations = [{ id: '1', title: 'A conversation', updatedAt: at }, { id: '2', title: 'Two', updatedAt: at }];
         await new Promise((r) => setTimeout(r, 80));
-        document.querySelector('.aparte-conv-item__more').click();
+        // Our kit's class, or the browser's own button in the same place.
+        document.querySelector('.aparte-conv-item__more, .aparte-conv-item__menu button').click();
     },
     launcher: () => {
         document.body.innerHTML = '<aparte-launcher open heading="Help"><aparte-chat></aparte-chat></aparte-launcher>';
@@ -114,6 +118,38 @@ export const SCENES = {
     loading: () => {
         document.body.innerHTML = '<div style="width:900px;height:760px"><aparte-chat></aparte-chat></div>';
         document.querySelector('aparte-chat-viewport').setAttribute('loading', '');
+    },
+    parts: (_png, _at, parts) => { document.body.innerHTML = parts; },
+    prose: (_png, at) => {
+        document.body.innerHTML = '<div style="width:900px;height:760px"><aparte-chat></aparte-chat></div>';
+        const thread = document.querySelector('aparte-chat-viewport');
+        const reply = (id, content) => thread.appendMessage({ id, role: 'assistant', timestamp: at, content: '', segments: [{ id: `${id}-s`, type: 'text', content }] });
+        thread.appendMessage({ id: 'u1', role: 'user', content: 'Everything a reply may hold', timestamp: at });
+        reply('r1', 'Text');
+        // What a Markdown provider writes, written by hand: core alone draws the text as it is.
+        document.querySelector('.aparte-segment-content').innerHTML = '<h1>One</h1><h2>Two</h2><h3>Three</h3><h4>Four</h4><p>A paragraph with <code>code</code> and <a href="#x">a link</a>.</p><p>Another.</p>'
+            + '<ul><li>first</li><li>second</li></ul><blockquote><p>A quote</p></blockquote><hr><table><thead><tr><th>Name</th><th>Price</th></tr></thead><tbody><tr><td>Tea</td><td>4</td></tr><tr><td>Milk</td><td>2</td></tr></tbody></table><pre><code>const a = 1;</code></pre>';
+    },
+    waiting: (_png, at) => {
+        document.body.innerHTML = '<div style="width:900px;height:760px"><aparte-chat></aparte-chat></div>';
+        const thread = document.querySelector('aparte-chat-viewport');
+        thread.appendMessage({ id: 'u1', role: 'user', content: 'A question', timestamp: at });
+        thread.appendMessage({ id: 'r1', role: 'assistant', timestamp: at, content: '', streaming: true });
+        document.querySelector('.aparte-waiting')?.removeAttribute('hidden');
+    },
+    'beside the thread': async (_png, at) => {
+        document.body.innerHTML = '<div style="width:1000px;height:500px"><div class="aparte-app-shell"><aparte-sidebar><div class="aparte-sidebar__body"><aparte-conversation-list active-id="1"></aparte-conversation-list></div></aparte-sidebar>'
+            + '<div class="aparte-app-shell__main"><aparte-chat></aparte-chat></div></div></div><aparte-context variant="ring" window="1000" used="400"></aparte-context>';
+        const list = document.querySelector('aparte-conversation-list');
+        list.conversations = [{ id: '1', title: 'The open one', updatedAt: at }, { id: '2', title: 'Two', updatedAt: at }];
+        list.activeId = '1';
+        const thread = document.querySelector('aparte-chat-viewport');
+        for (let i = 0; i < 10; i++) thread.appendMessage({ id: `m${i}`, role: i % 2 ? 'assistant' : 'user', timestamp: at, content: `Message ${i} ${'word '.repeat(40)}` });
+        document.querySelector('aparte-chat').append(document.createElement('aparte-scroll-rail'));
+        await new Promise((done) => setTimeout(done, 200));
+    },
+    split: () => {
+        document.body.innerHTML = '<div style="width:900px;height:500px"><aparte-split><section><h2>Left</h2><p>One</p><p>Two</p></section><section><h2>Right</h2><p>One</p><p>Two</p></section></aparte-split></div>';
     },
     scrolled: async (_png, at) => {
         document.body.innerHTML = '<div style="width:900px;height:500px"><aparte-chat></aparte-chat></div>';
@@ -149,6 +185,21 @@ export async function coreInPage(core = path.join(root, 'packages/core/dist'), e
     return made.outputFiles[0].text;
 }
 
+/** The same, with cards of `@aparte/plugin-cards` as `window.cards`, by name. */
+export async function cardsInPage(names) {
+    const dist = path.join(root, 'packages/plugins/cards/dist');
+    const made = await esbuild.build({
+        stdin: { contents: `import * as A from '@aparte/core'; ${names.map((name) => `import * as ${name} from '@aparte/plugin-cards/${name}';`).join(' ')} window.A = A; window.cards = { ${names.join(', ')} };`, resolveDir: root, loader: 'js' },
+        bundle: true, format: 'iife', write: false, target: 'es2022', logLevel: 'error', loader: { '.css': 'empty' },
+        alias: {
+            ...Object.fromEntries(names.map((name) => [`@aparte/plugin-cards/${name}`, path.join(dist, `${name}.js`)])),
+            '@aparte/core/icons': path.join(root, 'packages/core/dist/icons.js'),
+            '@aparte/core': path.join(root, 'packages/core/dist/index.js'), '@aparte/engine': path.join(root, 'packages/engine/dist/index.js'),
+        },
+    });
+    return made.outputFiles[0].text;
+}
+
 /**
  * Nothing that moves, and every bubble drawn: one off the screen keeps the size it had when it was
  * last drawn, or 320px when it never was, so its height would say when it was read and not under
@@ -156,12 +207,13 @@ export async function coreInPage(core = path.join(root, 'packages/core/dist'), e
  */
 const STILL = 'html{background:var(--aparte-bg)}*,*::before,*::after{caret-color:transparent!important;animation:none!important;transition:none!important}aparte-chat-bubble{content-visibility:visible!important}';
 
-/** Draw a scene on an empty page, under one sheet; `setSheet` puts another in its place. */
-export async function drawScene(page, js, css, scene) {
+/** Draw a scene on an empty page, under one sheet; `setSheet` puts another in its place. With `kit: false` the browser's own elements draw. */
+export async function drawScene(page, js, css, scene, { kit = true } = {}) {
     await page.setContent(`<!doctype html><style>${STILL}</style><style id="sheet"></style><body></body>`);
     await setSheet(page, css);
     await page.addScriptTag({ content: js });
-    await page.evaluate(`(${SCENES[scene].toString()})(${JSON.stringify(PNG)}, ${AT})`);
+    if (!kit) await page.evaluate(() => window.A.aparteGlobalConfig.setKit(null));
+    await page.evaluate(`(${SCENES[scene].toString()})(${[PNG, AT, PARTS].map((given) => JSON.stringify(given)).join(', ')})`);
     await page.waitForTimeout(250);
     // A panel refuses the pointer while a double click could still land on it.
     await page.waitForFunction(() => ![...document.querySelectorAll('.aparte-elic-body, .aparte-elic-options')]

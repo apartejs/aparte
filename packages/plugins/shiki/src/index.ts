@@ -27,22 +27,18 @@ const createHighlighter = createBundledHighlighter<BundledLanguage, BundledTheme
 
 type Highlighter = HighlighterGeneric<BundledLanguage, BundledTheme>;
 
-/** Light code in a light chat, dark in a dark one. The `/core` entry has no such default: its highlighter is yours, and may not carry these. */
-const DEFAULT_THEMES: ShikiThemePair = { light: 'github-light-high-contrast', dark: 'github-dark-default' };
-
 export interface ShikiProviderOptions {
     /**
      * Theme to render with — a bundled theme name (e.g. `'github-dark'`) or a loaded
      * custom theme name — or a `{ light, dark }` pair of them, which follows core's
-     * `[data-aparte-theme="dark"]` switch. Default: `'github-light-high-contrast'` and
-     * `'github-dark-default'`, whose every colour keeps 4.5:1 on the chat's code background.
+     * `[data-aparte-theme="dark"]` switch. Default: `aparteCodeTheme`, the chat's own colours.
      */
     theme?: BundledTheme | string | ShikiThemePair;
 }
 
-import { PLAINTEXT, renderOptions, ensureThemePairStyles, shareCodeBackground, type ShikiThemePair } from './core.js';
+import { APARTE_THEME, PLAINTEXT, aparteCodeTheme, renderOptions, ensureThemeStyles, shareCodeBackground, type ShikiThemePair } from './core.js';
 
-export { setupShikiProviderFromHighlighter } from './core.js';
+export { setupShikiProviderFromHighlighter, aparteCodeTheme } from './core.js';
 export type { ShikiCoreProviderOptions, ShikiHighlighterLike, ShikiThemePair, ShikiRenderOptions } from './core.js';
 
 /**
@@ -70,9 +66,9 @@ export type { ShikiCoreProviderOptions, ShikiHighlighterLike, ShikiThemePair, Sh
  * Framework-agnostic — vanilla, no framework imports. Call once at startup.
  */
 export async function setupShikiProvider(options: ShikiProviderOptions = {}, config: AparteConfig = aparteGlobalConfig): Promise<void> {
-    const theme = options.theme ?? DEFAULT_THEMES;
-    const themes = (typeof theme === 'string' ? [theme] : [theme.light, theme.dark]) as BundledTheme[];
-    if (typeof theme !== 'string') ensureThemePairStyles();
+    const theme = options.theme ?? APARTE_THEME;
+    const themes = (typeof theme === 'string' ? [theme] : [theme.light, theme.dark]).map((name) => (name === APARTE_THEME ? aparteCodeTheme : name as BundledTheme));
+    ensureThemeStyles(theme);
 
     let highlighter: Highlighter | null = null;
     let creating: Promise<Highlighter> | null = null;

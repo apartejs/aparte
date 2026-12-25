@@ -104,14 +104,14 @@ aparteGlobalConfig.restoreModelPreference();   // before the chat mounts
   <aparte-elicitation></aparte-elicitation>
   <aparte-composer>
     <div class="aparte-composer-shell">
+      <aparte-composer-input></aparte-composer-input>
       <div class="aparte-composer-row">
-        <aparte-composer-input></aparte-composer-input>
+        <aparte-composer-toolbar>
+          <aparte-context variant="ring"></aparte-context>
+          <aparte-model-selector auto-select persist style="margin-inline-start: auto"></aparte-model-selector>
+        </aparte-composer-toolbar>
         <aparte-composer-send></aparte-composer-send>
       </div>
-      <aparte-composer-toolbar>
-        <aparte-context variant="ring"></aparte-context>
-        <aparte-model-selector auto-select persist style="margin-inline-start: auto"></aparte-model-selector>
-      </aparte-composer-toolbar>
     </div>
   </aparte-composer>
 </aparte-chat>

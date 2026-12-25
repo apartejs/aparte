@@ -4,7 +4,7 @@ export type {
     AparteComposerEventType,
     AparteComposerState,
     AparteComposerChangeEventDetail,
-    AparteComposerPanelMode,
+    AparteComposerLayout, AparteComposerPanelMode,
     AparteQueuedMessage,
 } from './aparte-composer.js';
 export type { AparteTypeToFocus } from './type-to-focus.js';

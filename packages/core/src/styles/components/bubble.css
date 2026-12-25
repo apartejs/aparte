@@ -23,7 +23,6 @@
 aparte-chat-bubble {
   display: block;
   width: 100%;
-  overflow: hidden;
   /* Each bubble is its own layout/paint boundary, and bubbles scrolled out
      of the viewport are skipped entirely (layout + paint) via
      content-visibility. While a message streams the user is pinned to the
@@ -32,6 +31,10 @@ aparte-chat-bubble {
      contain-intrinsic-size keeps the scrollbar stable: the `auto` keyword
      reuses a bubble's real height once it has been measured; the 320px is
      only a fallback for bubbles that have never been rendered yet.
+
+     No `overflow: hidden` here: `contain: paint` clips already, and with both Firefox leaves
+     the bottom padding out of a skipped bubble. The thread then moved by one gap for each
+     message scrolled back into view.
 
      Consequence, measured rather than assumed (Chromium 149, 2026-09-05): a bubble
      is the containing block for its `position: fixed` descendants and CLIPS them at
@@ -180,11 +183,49 @@ aparte-chat-bubble[data-author-type="human"] .aparte-avatar[data-role="assistant
   --aparte-message-ink: var(--aparte-message-content-text-assistant);
 }
 
+/* The person's own picture is on their side. */
+.aparte-message:where([data-role="user"]) {
+  flex-direction: var(--aparte-message-user-direction);
+}
+
+/* A question and its answer are one turn: the answer starts closer than the next question does. The
+   room taken away is the answer's, so the actions of the question still have theirs. */
+aparte-chat-bubble[data-role="user"]:not([data-kind]) + aparte-chat-bubble[data-role="assistant"]:not([data-kind]) .aparte-message {
+  padding-block-start: 0;
+}
+
+/* What a person said ends the column, with its files and its actions; three settings put it back
+   at the start, under its name, at the full width. */
+.aparte-message[data-role="user"] > .aparte-body {
+  display: flex;
+  flex-direction: column;
+  align-items: var(--aparte-message-user-align);
+}
+
+.aparte-message[data-role="user"] .aparte-attachments {
+  justify-content: var(--aparte-message-user-align);
+}
+
+/* Nobody is named: no "You", and no hour. A person who has a name (`author`) keeps both. */
+aparte-chat-bubble:not([name]) .aparte-message[data-role="user"] .aparte-header {
+  display: var(--aparte-message-user-header);
+}
+
 .aparte-message[data-role="user"] .aparte-message-content {
   width: fit-content;
+  max-width: var(--aparte-message-user-max-width);
   padding: var(--aparte-message-content-padding);
-  background: var(--aparte-message-content-bg-user);
+  background: var(--aparte-message-content-bg-user, var(--aparte-surface-2));
+  line-height: var(--aparte-line-height-relaxed);
   color: var(--aparte-message-ink, var(--aparte-content-color));
+}
+
+/* Being corrected, it takes the whole column. */
+.aparte-message[data-role="user"][data-editing] .aparte-message-content {
+  width: 100%;
+  max-width: 100%;
+  padding: 0;
+  background: transparent;
 }
 
 .aparte-message[data-role="assistant"] .aparte-message-content {
@@ -200,7 +241,7 @@ aparte-chat-bubble[data-author-type="human"] .aparte-avatar[data-role="assistant
 
 .aparte-name {
   font-size: var(--aparte-name-font-size);
-  font-weight: var(--aparte-font-weight-semibold);
+  font-weight: var(--aparte-font-weight-medium);
   color: var(--aparte-name-color);
   font-family: var(--aparte-font-family);
 }
@@ -209,6 +250,19 @@ aparte-chat-bubble[data-author-type="human"] .aparte-avatar[data-role="assistant
   font-size: var(--aparte-timestamp-font-size);
   color: var(--aparte-timestamp-color);
   font-family: var(--aparte-font-family);
+}
+
+/* The hour of a reply is for who asks: under a pointer that hovers, it shows with the message's
+   actions. A finger cannot hover, so there it stays in view. */
+@media (hover: hover) {
+  .aparte-message[data-role="assistant"] .aparte-timestamp {
+    opacity: 0;
+    transition: opacity var(--aparte-duration-fast) var(--aparte-ease);
+  }
+
+  .aparte-message[data-role="assistant"]:is(:hover, :focus-within) .aparte-timestamp {
+    opacity: 1;
+  }
 }
 
 /* A reply the model stopped at its length limit says so, quietly: it is a fact about the
@@ -274,13 +328,14 @@ aparte-chat-bubble:not(:last-of-type) .aparte-finish-note [data-action="continue
      its ink began half the slack — (24 − 12) / 2 — to the right of the paragraph above.
      Measured at +5 to +8px in 14 previews. The bar takes that slack back and the box
      overhangs into the message padding, where nothing else lives. */
-  margin-inline-start: calc((var(--aparte-icon-size-sm) - var(--aparte-btn-size-sm)) / 2);
+  margin-inline: calc((var(--aparte-space-unit) * 7.5 - var(--aparte-action-bar-btn-size)) / 2);
+  margin-block-start: var(--aparte-space-2);
 }
 
 /* …but only when the bar opens the row. After a visible branch picker that pull ran the
    bar 1.5px over the picker's next arrow, under the 24px target (axe target-size). */
 .aparte-branch-picker:not([hidden]) + .aparte-action-bar {
-  margin-inline-start: 0;
+  margin-inline-start: var(--aparte-space-1);
 }
 
 .aparte-message:hover .aparte-action-bar,
@@ -347,8 +402,8 @@ aparte-chat-bubble:not([data-kind]):not(:has(~ aparte-chat-bubble:not([data-kind
 @media (hover: hover) and (pointer: fine) {
   aparte-chat-bubble:not(:last-of-type) .aparte-message:not([data-branches]) .aparte-footer,
   aparte-chat-bubble:last-of-type .aparte-message[data-role="user"]:not([data-branches]) .aparte-footer {
+    /* No inline inset: out of the flow it still starts or ends with the words it belongs to. */
     position: absolute;
-    inset-inline-start: 0;
     inset-block-end: calc(-1 * (var(--aparte-message-padding-block) + var(--aparte-message-gap)));
     margin: 0;
     z-index: 1;
@@ -363,6 +418,8 @@ aparte-chat-bubble:not([data-kind]):not(:has(~ aparte-chat-bubble:not([data-kind
      `--sm` — two sources for one measure, and 28px is the `--md` default the
      modifier was contradicting. */
   --aparte-btn-size: var(--aparte-action-bar-btn-size);
+  /* The size the chat has, not the small one its button would give it. */
+  --aparte-btn-icon-size: inherit;
 }
 
 .aparte-action-btn:hover {
@@ -375,8 +432,8 @@ aparte-chat-bubble:not([data-kind]):not(:has(~ aparte-chat-bubble:not([data-kind
 }
 
 .aparte-action-btn[aria-pressed='true'] {
-  background: transparent;
-  color: var(--aparte-primary);
+  background: var(--aparte-tint-strong);
+  color: var(--aparte-primary-ink);
 }
 
 /* =========================================
@@ -387,6 +444,7 @@ aparte-chat-bubble:not([data-kind]):not(:has(~ aparte-chat-bubble:not([data-kind
   display: flex;
   align-items: center;
   gap: var(--aparte-branch-picker-gap);
+  margin-inline-start: calc(var(--aparte-space-unit) * -4.5);
 }
 
 /* [hidden] is overridden by display:flex — force it back. The bar and the footer
@@ -435,12 +493,14 @@ aparte-chat-bubble:not([data-kind]):not(:has(~ aparte-chat-bubble:not([data-kind
   font-family: var(--aparte-font-family);
   min-width: var(--aparte-branch-picker-label-min-width);
   text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Edit mode keeps the action bar (now ✓ / ✗) visible even when the editor
    is not focused — otherwise the user can't reach the save button. */
 .aparte-message[data-editing] .aparte-action-bar {
   opacity: 1;
+  margin-inline: 0;
 }
 
 /* The colours ARE the intents: these two carry `aparte-btn--success` and
@@ -511,7 +571,7 @@ aparte-chat-bubble:not([data-kind]):not(:has(~ aparte-chat-bubble:not([data-kind
   height: 1em;
   margin-inline-start: 2px;
   vertical-align: text-bottom;
-  background: currentColor;
+  background: var(--aparte-cursor-color);
   animation: aparte-caret-blink 1s steps(2, jump-none) infinite;
 }
 
@@ -530,10 +590,14 @@ aparte-chat-bubble:not([data-kind]):not(:has(~ aparte-chat-bubble:not([data-kind
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--aparte-space-2);
+  gap: var(--aparte-space-3);
   margin-block-start: var(--aparte-space-2);
   color: var(--aparte-text-muted);
   font-size: var(--aparte-font-size-sm);
+}
+
+.aparte-feedback-reasons > :first-child {
+  margin-inline-end: var(--aparte-space-2);
 }
 
 /* `setDateSeparators`: the viewport writes the day on the first bubble of each one. */
@@ -544,4 +608,11 @@ aparte-chat-bubble[data-date]::before {
   color: var(--aparte-text-muted);
   font-size: var(--aparte-font-size-xs);
   text-align: center;
+}
+
+/* The last message rises into place, and it alone: opening an old conversation replays nothing. */
+@media (prefers-reduced-motion: no-preference) {
+  aparte-chat-bubble:last-of-type > .aparte-message {
+    animation: aparte-rise var(--aparte-duration-slow) var(--aparte-ease) backwards;
+  }
 }

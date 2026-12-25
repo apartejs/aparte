@@ -33,6 +33,7 @@ import './styles/display/toast.css';
 import './styles/display/card.css';
 import './styles/display/mark.css';
 import './styles/display/output.css';
+import './styles/display/empty.css';
 import './styles/surface/segmented.css';
 import './styles/surface/accordion.css';
 import './styles/surface/popover.css';
@@ -197,6 +198,7 @@ export type {
     AparteToolRenderer,
     AparteToolSummary,
     AparteToolInputFormatter,
+    AparteToolInputLine,
     AparteToolMatcher,
     AparteToolDisplay,
     AparteToolDetails,
@@ -279,7 +281,7 @@ export { AparteChatViewport } from './components/index.js';
 
 // Export composer primitives
 export { AparteComposer, AparteComposerInput, AparteComposerSend, AparteComposerCancel, AparteComposerAttachments, AparteComposerAddAttachment, AparteComposerAction, AparteComposerToolbar } from './components/index.js';
-export type { AparteComposerEventMap, AparteComposerEventType, AparteComposerState, AparteComposerChangeEventDetail, AparteComposerPanelMode, AparteQueuedMessage, AparteTypeToFocus, AparteActionClickEventDetail } from './components/index.js';
+export type { AparteComposerEventMap, AparteComposerEventType, AparteComposerState, AparteComposerChangeEventDetail, AparteComposerLayout, AparteComposerPanelMode, AparteQueuedMessage, AparteTypeToFocus, AparteActionClickEventDetail } from './components/index.js';
 export { AparteSuggestions, setupSuggestionBlocks, SUGGESTIONS_BLOCK_LANGUAGE } from './components/index.js';
 export { setupQuoteSelection } from './components/viewport/quote-selection.js';
 export type { AparteSuggestion, AparteSuggestionEventDetail } from './components/index.js';
@@ -392,7 +394,7 @@ export type { AparteFloatingOptions } from './utils/place-floating.js';
 // The keyboard of the kit's menu and tabs, written once (#198): functions over markup the
 // app already draws, so a wrapper, a template or a plain page calls them alike.
 export { enhanceMenu, enhanceContextMenu } from './utils/menu.js';
-export { showToast, type AparteToast, type AparteToastOptions, type AparteToastTone } from './utils/toast.js';
+export { showToast, type AparteToast, type AparteToastOptions, type AparteToastTone, type AparteToastCorner } from './utils/toast.js';
 export type { AparteMenuOptions, AparteContextMenuOptions, AparteMenuSelectDetail } from './utils/menu.js';
 export { enhanceTabs } from './utils/tabs.js';
 export type { AparteTabsOptions, AparteTabChangeDetail } from './utils/tabs.js';

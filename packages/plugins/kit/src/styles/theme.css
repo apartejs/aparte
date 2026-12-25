@@ -15,12 +15,12 @@
      (`.aparte-tooltip-anchor--hover`): long enough that crossing a rail does not flash. */
   --aparte-tooltip-delay: 400ms;
 
-  /* Elevation. Literal, and each has a dark value below: a shadow tuned for a light ground is no
-     shadow at all on a dark one. */
-  --aparte-tooltip-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
-  --aparte-switch-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
-  --aparte-range-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
-  --aparte-select-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 10px 28px rgba(0, 0, 0, 0.16);
+  /* Elevation, on two of the four shadows core declares: what floats, and what rests. Again in
+     each block that gives those another value, so that they follow it. */
+  --aparte-select-shadow: var(--aparte-shadow-float);
+  --aparte-tooltip-shadow: var(--aparte-shadow-float);
+  --aparte-switch-thumb-shadow: var(--aparte-shadow-rest);
+  --aparte-range-thumb-shadow: var(--aparte-shadow-rest);
 
   --aparte-select-min-width: 200px;
   --aparte-select-dropdown-max-height: 300px;
@@ -30,15 +30,10 @@
   /* Sizes for the five native controls the field sheet dresses. Literal, like every
      other control size. The date minimum width exists because a date field otherwise
      collapses to the intrinsic width of its digits, which differs per locale. */
-  --aparte-color-size: 32px;
+  --aparte-color-size: 36px;
   --aparte-datetime-min-width: 160px;
-  --aparte-meter-height: 8px;
+  --aparte-meter-height: 6px;
   --aparte-datetime-indicator-opacity: 0.6;
-
-  /* Two steps of the control height scale: md the default button, xl the large one. The other two,
-     sm and lg, are the chat's own as well, and core's. */
-  --aparte-btn-size-md: 32px;
-  --aparte-btn-size-xl: 40px;
 
   /* The field family's literal sizes, beside the button's: the derived knobs
      (paddings, radius) sit in the anchored layer below, like the button's own. */
@@ -46,8 +41,8 @@
   --aparte-checkbox-size: 18px;
   --aparte-radio-size: 18px;
   --aparte-radio-dot-size: 8px;
-  --aparte-switch-width: 40px;
-  --aparte-switch-height: 22px;
+  --aparte-switch-width: 34px;
+  --aparte-switch-height: 20px;
   --aparte-switch-thumb-inset: 2px;
   --aparte-range-thumb-size: 16px;
   --aparte-range-track-height: 4px;
@@ -57,27 +52,27 @@
   html:not([data-aparte-theme], [data-aparte-skin]),
   :where(html[data-aparte-skin]:not([data-aparte-theme])),
   :host(:not([data-aparte-theme])) {
-    --aparte-select-shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 10px 28px rgba(0, 0, 0, 0.55);
-    --aparte-tooltip-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
-    --aparte-switch-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
-    --aparte-range-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --aparte-select-shadow: var(--aparte-shadow-float);
+    --aparte-tooltip-shadow: var(--aparte-shadow-float);
+    --aparte-switch-thumb-shadow: var(--aparte-shadow-rest);
+    --aparte-range-thumb-shadow: var(--aparte-shadow-rest);
   }
 }
 
 :where([data-aparte-theme="light"]),
 :host([data-aparte-theme="light"]) {
-  --aparte-select-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 10px 28px rgba(0, 0, 0, 0.16);
-  --aparte-tooltip-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
-  --aparte-switch-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
-  --aparte-range-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+  --aparte-select-shadow: var(--aparte-shadow-float);
+  --aparte-tooltip-shadow: var(--aparte-shadow-float);
+  --aparte-switch-thumb-shadow: var(--aparte-shadow-rest);
+  --aparte-range-thumb-shadow: var(--aparte-shadow-rest);
 }
 
 :where([data-aparte-theme="dark"]),
 :host([data-aparte-theme="dark"]) {
-  --aparte-select-shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 10px 28px rgba(0, 0, 0, 0.55);
-  --aparte-tooltip-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
-  --aparte-switch-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --aparte-range-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --aparte-select-shadow: var(--aparte-shadow-float);
+  --aparte-tooltip-shadow: var(--aparte-shadow-float);
+  --aparte-switch-thumb-shadow: var(--aparte-shadow-rest);
+  --aparte-range-thumb-shadow: var(--aparte-shadow-rest);
 }
 
 :where(:root),
@@ -102,7 +97,7 @@
   /* A choice row: the whole line is the target, so it carries the padding a control
      alone would not. */
   --aparte-field-choice-gap: var(--aparte-space-5);
-  --aparte-field-choice-padding: var(--aparte-space-4) var(--aparte-space-5);
+  --aparte-field-choice-padding: var(--aparte-space-6) var(--aparte-space-7);
   --aparte-field-choice-radius: var(--aparte-radius-lg);
 
   /* A meter is judged against a range, so its three bands take the three status
@@ -122,9 +117,9 @@
      guide sends a consumer to `:root`, and every other family's knobs are here.
      The *channels* stay local on purpose (`--aparte-checkbox-intent` and friends are
      filled by a modifier, not set by a theme). */
-  --aparte-field-padding: var(--aparte-space-2) var(--aparte-space-3);
-  --aparte-field-padding-sm: var(--aparte-space-1) var(--aparte-space-2);
-  --aparte-field-padding-lg: var(--aparte-space-3) var(--aparte-space-4);
+  --aparte-field-padding: var(--aparte-space-2) var(--aparte-space-6);
+  --aparte-field-padding-sm: var(--aparte-space-1) var(--aparte-space-5);
+  --aparte-field-padding-lg: var(--aparte-space-3) var(--aparte-space-7);
   --aparte-field-radius: var(--aparte-radius-md);
   /* The field's resting height is the lg step of the control scale, one step above the
      default button and level with the composer's controls; `--sm` and `--lg` sit one
@@ -134,20 +129,21 @@
   --aparte-field-size-sm: var(--aparte-btn-size-md);
   --aparte-field-size-lg: var(--aparte-btn-size-xl);
 
-  --aparte-btn-gap: var(--aparte-space-2);
-  --aparte-btn-padding: var(--aparte-space-2) var(--aparte-space-3);
+  --aparte-btn-gap: var(--aparte-space-3);
+  /* Twice the height of its sides: a label that touched the edge made a box of every button. */
+  --aparte-btn-padding: var(--aparte-space-2) var(--aparte-space-6);
   --aparte-btn-radius: var(--aparte-radius-md);
   /* Control text is the md step (14px). One step lower was the origin of the "poor"
      look: 13px labels in 32px boxes, beside 15px prose. */
   --aparte-btn-font-size: var(--aparte-font-size-md);
-  --aparte-btn-bg-hover: var(--aparte-surface-2);
-  --aparte-btn-bg-active: var(--aparte-surface-3);
-  --aparte-btn-bg-toggled: var(--aparte-surface-2);
+  --aparte-btn-bg-hover: var(--aparte-tint);
+  --aparte-btn-bg-active: var(--aparte-tint-strong);
+  --aparte-btn-bg-toggled: var(--aparte-tint-strong);
   --aparte-btn-color-toggled: var(--aparte-text);
   --aparte-btn-size: var(--aparte-btn-size-md);
   --aparte-btn-ink: var(--aparte-on-intent);
-  --aparte-btn-padding-sm: var(--aparte-space-1) var(--aparte-space-2);
-  --aparte-btn-padding-lg: var(--aparte-space-3) var(--aparte-space-5);
+  --aparte-btn-padding-sm: var(--aparte-space-1) var(--aparte-space-4);
+  --aparte-btn-padding-lg: var(--aparte-space-3) var(--aparte-space-7);
 
   /* The floating surfaces. They read a step of the scale directly, so a theme that
      wanted square menus and round bubbles had to move the step — and every other

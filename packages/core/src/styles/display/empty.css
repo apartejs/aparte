@@ -1,0 +1,72 @@
+/* =========================================
+   aparte-empty — nothing here yet
+   =========================================
+
+       <div class="aparte-empty">
+         <aparte-icon name="file"></aparte-icon>
+         <p class="aparte-empty__title">No documents yet</p>
+         <p class="aparte-empty__text">What the assistant writes for you will be here.</p>
+         <div class="aparte-empty__actions"><button class="aparte-btn aparte-btn--surface">Write one</button></div>
+       </div>
+       <div class="aparte-empty aparte-empty--welcome">
+         <h2 class="aparte-empty__title">What can I help with?</h2>
+         <p class="aparte-empty__text">Ask about an order, a return or a repair.</p>
+       </div>
+
+   A sentence, and what can be done. The same frame for a list with nothing in it, a search with no
+   answer, a pane that waits; `--welcome` is the start of a chat, its title at the size of a page's. */
+
+.aparte-empty {
+  --aparte-icon-size: 1.125rem;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--aparte-space-3);
+  padding: calc(var(--aparte-space-unit) * 16) var(--aparte-space-8);
+  text-align: center;
+  text-wrap: balance;
+  color: var(--aparte-text-muted);
+  font-family: var(--aparte-font-family);
+  font-size: var(--aparte-font-size-md);
+  line-height: var(--aparte-line-height-normal);
+}
+
+.aparte-empty[hidden] {
+  display: none;
+}
+
+.aparte-empty > :is(.aparte-icon, aparte-icon) {
+  margin-block-end: var(--aparte-space-2);
+}
+
+.aparte-empty__title {
+  margin: 0;
+  color: var(--aparte-text);
+  font-size: inherit;
+  font-weight: var(--aparte-font-weight-medium);
+}
+
+.aparte-empty__text {
+  margin: 0;
+  max-inline-size: 38ch;
+}
+
+.aparte-empty__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--aparte-space-4);
+  margin-block-start: var(--aparte-space-4);
+}
+
+.aparte-empty--welcome {
+  padding-block: 0 var(--aparte-space-8);
+  font-size: var(--aparte-font-size-base);
+}
+
+.aparte-empty--welcome .aparte-empty__title {
+  font-size: calc(var(--aparte-font-size-2xl) * var(--aparte-title-scale, 1));
+  font-weight: var(--aparte-title-weight, var(--aparte-font-weight-semibold));
+  line-height: var(--aparte-line-height-tight);
+}

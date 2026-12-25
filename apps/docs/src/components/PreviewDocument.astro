@@ -16,6 +16,8 @@
  * - It is "open this demo in its own tab" for free, and it is what a screenshot would
  *   point at.
  */
+import '@fontsource-variable/geist';
+import '@fontsource-variable/geist-mono';
 import PluginRuntime from './demo/PluginRuntime.astro';
 import type { DemoPlugin } from './demo/plugins';
 import themeCss from '../../../../packages/core/src/styles/theme.css?raw';
@@ -144,6 +146,12 @@ const firstPaint = `html{color-scheme:light;background:${ground('light')}}html[d
             body {
                 margin: 0;
             }
+            /* The site's type, as any app gives the chat its own. */
+            :root {
+                --aparte-font-family: "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+                --aparte-code-font-family: "Geist Mono Variable", ui-monospace, "Cascadia Code", Menlo, monospace;
+            }
+
             html.preview-fill body {
                 padding: 0;
             }

@@ -12,7 +12,7 @@
  * Decided: the scale is sm 24 · md 32 · lg 36 · xl 40, every button has a
  * `min-block-size` from it, the field rests at 36 (`--aparte-field-size`, the `lg`
  * step, with `--sm`/`--lg` at md/xl), a button inside a field group takes the field's
- * height, the select trigger is a field, and the 36px family reads the named step.
+ * height, the select trigger is a field, and the controls of the message box share one step.
  * Control text is the `md` step (14px), the origin of the "poor" look was one step
  * below it.
  */
@@ -40,9 +40,13 @@ describe('the height scale', () => {
         expect(theme).toMatch(/--aparte-btn-size-xl:\s*40px/);
     });
 
-    it('the 36px family reads the lg step instead of a literal', () => {
-        for (const knob of ['--aparte-send-btn-size', '--aparte-input-action-btn-size', '--aparte-scroll-btn-size']) {
-            expect(theme, knob).toMatch(new RegExp(`${knob}:\\s*var\\(--aparte-btn-size-lg\\)`));
+    it('the scroll button reads the lg step instead of a literal', () => {
+        expect(theme).toMatch(/--aparte-scroll-btn-size:\s*var\(--aparte-btn-size-lg\)/);
+    });
+
+    it('the controls of the message box share one step, the md one', () => {
+        for (const knob of ['--aparte-send-btn-size', '--aparte-input-action-btn-size', '--aparte-composer-control-size']) {
+            expect(theme, knob).toMatch(new RegExp(`${knob}:\\s*var\\(--aparte-btn-size-md\\)`));
         }
     });
 

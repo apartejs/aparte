@@ -22,20 +22,27 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 /** A floor, not decoration: a corpus that silently shrinks is the failure worth catching. */
 const SHEET_FLOOR = 50;
 
-/** The kit's sheets, as its bundle imports them; core's own bundle, which it imports last, is read below. */
+/**
+ * Names our sheets say to themselves, and no setting of an app's: the fill a native button works its
+ * ink out from. No page offers them, nothing freezes them.
+ */
+export const BETWEEN_SHEETS = new Set(['--aparte-n-fill']);
+
+/** The kit's sheets, as its bundle imports them: those before core's own bundle, which is read below, and those after. */
 function kitStylesheets(root) {
     const bundle = resolve(root, 'packages/plugins/kit/src/styles/bundle.css');
-    if (!existsSync(bundle)) return [];
+    if (!existsSync(bundle)) return [[], []];
     const css = readFileSync(bundle, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-    const names = [];
+    const [before, after] = [[], []];
+    let names = before;
     // Each import is read, or refused: a sheet skipped in silence is a sheet nothing judges.
     for (const [line, , path] of css.matchAll(/@import\s+(?:(['"])(.+?)\1)?[^;]*;?/g)) {
-        if (path === '@aparte/core/styles.css') continue;
+        if (path === '@aparte/core/styles.css') { names = after; continue; }
         if (!path?.startsWith('./')) throw new Error(`[core-stylesheets] the kit's bundle.css has an import this cannot read: ${line}`);
         names.push(`packages/plugins/kit/src/styles/${path.slice(2)}`);
     }
-    if (!names.length) throw new Error('[core-stylesheets] no sheet read from the kit, though it has a bundle.css.');
-    return names;
+    if (!before.length) throw new Error('[core-stylesheets] no sheet read from the kit, though it has a bundle.css.');
+    return [before, after];
 }
 
 /**
@@ -46,13 +53,14 @@ function kitStylesheets(root) {
  *   It still wants the RULE — the import order of `index.ts` — so it passes its own root
  *   rather than re-implementing the parse. That re-implementation is the failure this
  *   module exists to prevent: five readers each kept their own list and every one drifted.
- * @returns {string[]} the kit's sheets, then every `.css` core's `index.ts` imports, in import order:
- *   the cascade of the one file the kit ships.
+ * @returns {string[]} the kit's sheets, every `.css` core's `index.ts` imports, then the kit's signature,
+ *   in import order: the cascade of the one file the kit ships.
  */
 export function coreStylesheets(absolute = true, root = ROOT) {
     const entry = readFileSync(resolve(root, 'packages/core/src/index.ts'), 'utf8');
     const own = [...entry.matchAll(/^import\s+'\.\/([^']+\.css)';/gm)].map((m) => `packages/core/src/${m[1]}`);
-    const rel = [...kitStylesheets(root), ...own];
+    const [before, after] = kitStylesheets(root);
+    const rel = [...before, ...own, ...after];
     if (rel.length < SHEET_FLOOR) {
         throw new Error(
             `[core-stylesheets] read only ${rel.length} sheet imports from packages/core/src/index.ts and the kit's bundle.css, ` +

@@ -79,14 +79,6 @@ body {
     border-color: var(--aparte-primary);
 }
 
-.aparte-chat-container {
-    flex: 1;
-    min-height: 0;
-    /* Override core's height:100% on [data-aparte-chat] — it fights flex:1 in a
-       column that also has a topbar (100% ignores the topbar → overflow, no scroll). */
-    height: auto;
-}
-
 /* The attachment lightbox this app opens when core asks for a preview
    (aparte-attachment-preview). Core owns no modal — this is ours. */
 .lightbox {

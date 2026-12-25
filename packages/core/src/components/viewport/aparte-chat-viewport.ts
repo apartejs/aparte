@@ -124,7 +124,7 @@ function longDate(at: Date, tag?: string): string {
  *   spacer, the container padding and the scroll button all clear it.
  * @cssprop [--aparte-scroll-btn-size=var(--aparte-btn-size-lg)] - Diameter of the scroll-to-bottom button. A
  *   coarse pointer raises it to `--aparte-touch-target-size`.
- * @cssprop [--aparte-scroll-btn-shadow=0 2px 8px rgba(0, 0, 0, 0.12)] - Its shadow; the dark
+ * @cssprop [--aparte-scroll-btn-shadow=var(--aparte-shadow-float)] - Its shadow; the dark
  *   theme sets a heavier one.
  *
  * @example

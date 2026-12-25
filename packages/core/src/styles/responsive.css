@@ -74,7 +74,6 @@
 @container (max-width: 520px) {
   .aparte-message {
     --aparte-message-padding-block: var(--aparte-space-6);
-    --aparte-message-padding-inline: var(--aparte-space-4);
     --aparte-message-gap: var(--aparte-space-4);
   }
 
@@ -85,10 +84,6 @@
   .aparte-messages-wrapper {
     --aparte-viewport-padding: var(--aparte-space-6) var(--aparte-space-4);
   }
-
-  .aparte-composer-row {
-    padding: var(--aparte-space-4);
-  }
 }
 
 /* Compact density, at any width: the narrow container's measures above, asked for — a widget,
@@ -98,9 +93,14 @@
    so the messages, the transcript and the composer read them. */
 .aparte-chat--compact {
   --aparte-message-padding-block: var(--aparte-space-6);
-  --aparte-message-padding-inline: var(--aparte-space-4);
   --aparte-message-gap: var(--aparte-space-4);
   --aparte-avatar-size: 24px;
+}
+
+/* And its words a step smaller, what is typed as what is read. */
+:where(.aparte-chat--compact) {
+  --aparte-content-font-size: var(--aparte-font-size-md);
+  --aparte-input-font-size: var(--aparte-font-size-md);
 }
 
 /* The transcript's two-value padding on the wrapper only, as the container query writes it:
@@ -109,11 +109,6 @@
    collapsed. */
 .aparte-chat--compact .aparte-messages-wrapper {
   --aparte-viewport-padding: var(--aparte-space-6) var(--aparte-space-4);
-}
-
-/* One class's weight, like the row's own rule: a host's padding on the row still wins. */
-:where(.aparte-chat--compact) .aparte-composer-row {
-  padding: var(--aparte-space-4);
 }
 
 /* Coarse pointers (touch) — comfortable hit areas. */
@@ -149,44 +144,22 @@
     opacity: 1;
   }
 
-  /* Nor the ✕ on a pending attachment, which is the only way to remove one — and
-     seeing it is no use at 18px, under the 24 of WCAG 2.2 SC 2.5.8. 24 is not a new
-     number: it is the box `aparte-btn--sm` already draws, so this is the component
-     giving the recipe back its own size on touch rather than out-specifying it.
-     Not `--aparte-touch-target-size`: 44px inside a 72px tile would swallow the
-     picture, and full parity with the neighbouring controls needs the tile to grow
-     with it — a second decision, not this floor. */
+  /* The ✕ of a pending file is a finger's smallest target: the small button's 24px. */
   .aparte-thumb__remove {
-    opacity: 1;
     --aparte-thumb-remove-size: var(--aparte-btn-size-sm);
   }
 
-  /* Nor the file's name, which hover alone revealed: the tile's label says only its
-     extension, and two PDFs look alike. */
+  /* A picture's name, which hover alone revealed. The band tightens to ~21px, re-set on the tile like
+     the other knobs of this block: a theme targets `.aparte-thumb` to change it here. */
   .aparte-thumb__name {
     opacity: 1;
   }
-
-  /* Shown outright, the name must not bury the tile. Its band was ~30px — three quarters of
-     a 40px sent tile, three letters wide, over the extension label. The band tightens to
-     ~21px, re-set on the tile like the other knobs of this block: a theme targets
-     `.aparte-thumb` to change it here. */
   .aparte-thumb {
     --aparte-thumb-name-padding: 6px 4px 3px;
   }
-  /* A sent tile grows to 56px (a finger's target too), and a file's extension sits in its
-     upper half, above the band rather than under it. */
-  .aparte-attachments {
-    --aparte-attachment-image-size: 56px;
-  }
-  .aparte-attachments .aparte-thumb--file {
-    align-items: flex-start;
-    padding-block-start: var(--aparte-space-3);
-  }
-  /* A pending tile also carries its ✕, top right: at 72px its centred extension clears both
-     the ✕ and the band. At 56px it sat under one or the other. */
+  .aparte-attachments,
   aparte-composer-attachments {
-    --aparte-attachment-image-size: 72px;
+    --aparte-attachment-image-size: 56px;
   }
 
   /* Hover cannot reveal the row's ⋯ on touch — keep it visible and tappable. */
@@ -195,17 +168,28 @@
     --aparte-conv-action-btn-size: var(--aparte-touch-target-size);
   }
 
-  /* The composer's own controls: 36 at rest, the touch target here — the send button, the
+  /* The composer's own controls: 32 at rest, the touch target here — the send button, the
      input's action button and the editor's single-line height move together. */
   .aparte-composer-row {
     --aparte-composer-control-size: var(--aparte-touch-target-size);
   }
-  /* The editor's padding, worked out again from that size: inherited, it was the 36px one's,
+  /* The editor's padding, worked out again from that size: inherited, it was the 32px one's,
      and the text sat 4px over the buttons' centre. */
   @supports (height: 1lh) {
     .aparte-composer-row {
       --aparte-input-padding-y: calc((var(--aparte-composer-control-size) - 1lh) / 2);
     }
+  }
+
+  /* An answer to a question, or to an approval. */
+  .aparte-approval-option,
+  .aparte-elic-option--command,
+  .aparte-elic-option:not(.aparte-elic-option--command) {
+    min-block-size: var(--aparte-touch-target-size);
+  }
+  /* Its number and its first line stay on one centre in the taller row. */
+  :is(.aparte-approval-option, .aparte-elic-option--command):not(:has(.aparte-elic-option-desc)) {
+    padding-block: calc((var(--aparte-touch-target-size) - 22px) / 2 - var(--aparte-border-width));
   }
 
   /* A 4px seam is no target for a finger — the same modality rule the buttons above

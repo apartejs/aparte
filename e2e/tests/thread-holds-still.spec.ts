@@ -74,9 +74,11 @@ for (const c of CASES) {
             await exchange(chat, c);
             if (await threadScrollTop(page) > 0) break;
         }
-        const written = await frames(page, chat, c);
+        let written = await frames(page, chat, c);
         // A few frames are enough to see a direction change. WebKit on the CI machine draws
-        // few of them, fewer still after the click that opens the line: 9 in one run.
+        // few of them, fewer still after the click that opens the line: 9 in one run, 4 in another,
+        // which says nothing of the thread. One more exchange is read then.
+        for (let n = 0; n < 2 && written.length <= 4; n++) written = await frames(page, chat, c);
         expect(written.length, 'frames read while the reasoning was written').toBeGreaterThan(4);
         expect(Math.min(...written.map((f) => f.scrollTop)), 'the thread scrolled while the reasoning was written').toBeGreaterThan(0);
         expect(reversals(written), 'the person\'s message, frame by frame').toEqual([]);

@@ -9,6 +9,7 @@
 
 import type { HTMLElement } from '../types/dom.js';
 import type { AparteChatSession } from '../types/session.js';
+import type { AparteToolInputLine } from '../types/tools.js';
 import type { AparteElicitationSchema } from './schema.js';
 
 export type {
@@ -45,6 +46,12 @@ export interface AparteElicitationRequest {
      * Ignored on `kind: 'question'` — a question's body is its schema.
      */
     details?: string;
+    /**
+     * The same body one argument to a line, which the panel draws in place of `details`: the name in the
+     * quiet ink, the value in the text's, a command as code. Text, like `details`, which a presenter of
+     * your own can go on reading.
+     */
+    detailLines?: AparteToolInputLine[];
     /**
      * What the call would do, drawn — mounted between the question and the options of an
      * approval. An element is mounted as it is; a string goes through the config's HTML

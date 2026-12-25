@@ -34,13 +34,19 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: var(--aparte-space-1) var(--aparte-space-3);
+  gap: var(--aparte-space-1) var(--aparte-space-4);
   min-inline-size: 0;
   text-align: center;
+  line-height: 24px;
 }
 
 .aparte-checkpoint__text {
   overflow-wrap: anywhere;
+}
+
+/* While it is being written the shimmer inks it. */
+.aparte-checkpoint__text:not(.aparte-shimmer) {
+  color: var(--aparte-text);
 }
 
 /* A failed summary reads as a failure without shouting: the error ink on the sentence, and
@@ -50,16 +56,17 @@
   color: var(--aparte-error-ink);
 }
 
-/* The actions sit in the line of text: no extra height from the button's own minimum, and
-   the muted ink the line has until the pointer is on one. */
+/* The actions sit in the line of text, in its muted ink until the pointer is on one, on a tint that
+   says they can be pressed. */
 .aparte-checkpoint__action {
   --aparte-btn-intent-ink: var(--aparte-text-muted);
-  min-block-size: 0;
+  background: var(--aparte-tint);
 }
 
 .aparte-checkpoint__action:hover:not(:disabled),
 .aparte-checkpoint__action:focus-visible {
   --aparte-btn-intent-ink: var(--aparte-text);
+  background: var(--aparte-tint-strong);
 }
 
 /* What Restore asks, in the place of the two actions it replaces. */
@@ -78,16 +85,17 @@
    panel, they do not restyle what is inside it. */
 .aparte-checkpoint__summary {
   box-sizing: border-box;
-  margin-block: 0 var(--aparte-space-5);
-  padding: var(--aparte-space-4) var(--aparte-space-6);
+  margin-block: var(--aparte-space-5) var(--aparte-space-10);
+  padding: var(--aparte-space-7) calc(var(--aparte-space-unit) * 9);
   max-block-size: 40vh;
   overflow-y: auto;
-  border: var(--aparte-border-width) solid var(--aparte-border);
+  border: 0;
   border-radius: var(--aparte-radius-lg);
-  background: var(--aparte-surface-1);
+  background: var(--aparte-tint);
   color: var(--aparte-text-muted);
-  line-height: var(--aparte-line-height-loose);
+  line-height: var(--aparte-line-height-relaxed);
   text-align: start;
+  font-size: var(--aparte-font-size-md);
 }
 
 .aparte-checkpoint__summary[hidden] {

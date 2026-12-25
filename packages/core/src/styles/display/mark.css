@@ -42,6 +42,7 @@
   --aparte-mark-intent-ink: var(--aparte-primary-ink);
   position: relative;
   background: color-mix(in srgb, var(--aparte-mark-intent) var(--aparte-mark-tint), transparent);
+  border-radius: var(--aparte-radius-sm);
 }
 
 .aparte-mark::before {
@@ -78,4 +79,15 @@
 
 .aparte-mark--quiet::before {
   display: none;
+}
+
+/* What is chosen is said with the ink of the text: the brand is for what acts. */
+.aparte-mark:not([class*='aparte-mark--']) {
+  --aparte-mark-intent: color-mix(in srgb, var(--aparte-text) 44%, transparent);
+  --aparte-mark-intent-ink: var(--aparte-text);
+}
+
+.aparte-tag.aparte-mark--quiet {
+  background: transparent;
+  border-color: var(--aparte-border);
 }

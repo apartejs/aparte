@@ -41,10 +41,10 @@ import { holdPointer } from '../../elicitation/hold-pointer.js';
  *   reads it here and presses the `button` inside: `aparte-composer-send[data-act="stop"] button`.
  *   Read-only.
  *
- * @cssprop [--aparte-composer-control-size=var(--aparte-btn-size-lg)] - Width/height of the button inside the
+ * @cssprop [--aparte-composer-control-size=var(--aparte-btn-size-md)] - Width/height of the button inside the
  *          `.aparte-composer-row` layout helper, shared with the input's single-line
  *          height so the row stays aligned. It wins over `--aparte-send-btn-size` there.
- * @cssprop [--aparte-send-btn-size=var(--aparte-btn-size-lg)] - Width/height of the button outside that row
+ * @cssprop [--aparte-send-btn-size=var(--aparte-btn-size-md)] - Width/height of the button outside that row
  *          helper. On coarse pointers it is raised to `--aparte-touch-target-size`.
  * @cssprop [--aparte-touch-target-size=44px] - Hit-area floor applied to the button
  *          under `@media (pointer: coarse)`.
@@ -55,7 +55,7 @@ import { holdPointer } from '../../elicitation/hold-pointer.js';
  *          the recipe derives it from `--aparte-primary` itself, so a theme that changes
  *          the fill gets a readable glyph with no second edit. Declare it to choose one
  *          — it then applies to every primary control, which is the honest scope.
- * @cssprop [--aparte-ink-flip=0.57] - Fill lightness at which the derived ink flips from
+ * @cssprop [--aparte-ink-flip=0.58] - Fill lightness at which the derived ink flips from
  *          dark to light, for every solid control.
  * @cssprop [--aparte-ink-dark=0.176] - How dark that derived ink goes. Not 0: at zero
  *          lightness OKLCH drops the chroma, and the ink loses the fill's own hue.

@@ -26,7 +26,7 @@ import { deferHydrationOf } from '../../interop/defer-hydration.js';
  *
  * @element aparte-composer-cancel
  *
- * @cssprop [--aparte-composer-control-size=var(--aparte-btn-size-lg)] - Width/height of the button inside the
+ * @cssprop [--aparte-composer-control-size=var(--aparte-btn-size-md)] - Width/height of the button inside the
  *          `.aparte-composer-row` layout helper, shared with the composer's other
  *          controls so the row stays aligned.
  * @cssprop [--aparte-radius-action-btn=var(--aparte-radius-sm)] - Corner radius of the button.

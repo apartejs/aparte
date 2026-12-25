@@ -1,0 +1,38 @@
+/* A client who drew the chat as a panel of a code editor: its own fonts and colours, tight, square. */
+html:root[data-aparte-theme], html:root {
+  --aparte-font-family: "Segoe UI", system-ui, sans-serif;
+  --aparte-code-font-family: Consolas, ui-monospace, monospace;
+  --aparte-primary: #0067c0;
+  --aparte-primary-hover: #00589f;
+  --aparte-neutral: #616161;
+  --aparte-bg: #f3f3f3;
+  --aparte-surface-1: #ffffff;
+  --aparte-surface-2: #e8e8e8;
+  --aparte-text: #3b3b3b;
+  --aparte-text-muted: #616161;
+  --aparte-border: #d4d4d4;
+  --aparte-message-content-bg-assistant: transparent;
+  --aparte-code-bg: #e8e8e8;
+  --aparte-radius-unit: 2px;
+  --aparte-font-scale: 0.92;
+}
+html:root[data-aparte-theme="dark"] {
+  --aparte-primary: #4daafc;
+  --aparte-primary-hover: #7cc1fd;
+  --aparte-neutral: #9d9d9d;
+  --aparte-bg: #181818;
+  --aparte-surface-1: #1f1f1f;
+  --aparte-surface-2: #2a2d2e;
+  --aparte-text: #cccccc;
+  --aparte-text-muted: #9d9d9d;
+  --aparte-border: #2b2b2b;
+  --aparte-code-bg: #2a2d2e;
+}
+aparte-chat {
+  --aparte-message-content-bg-user: color-mix(in srgb, var(--aparte-primary) 18%, transparent);
+  --aparte-message-content-radius: 4px;
+  --aparte-content-font-size: 13px;
+  --aparte-content-line-height: 1.55;
+  --aparte-viewport-padding: 12px;
+}
+.aparte-message { --aparte-message-padding-inline: 0; --aparte-message-padding-block: 6px; }

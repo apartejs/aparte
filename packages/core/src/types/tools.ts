@@ -323,7 +323,16 @@ export type AparteToolSummary = (segment: AparteToolCallSegment) => string;
  * `input` is whatever the model chose, so read it defensively — a formatter that throws
  * falls back to the JSON.
  */
-export type AparteToolInputFormatter = (input: Record<string, unknown>) => string;
+export type AparteToolInputFormatter = (input: Record<string, unknown>) => string | Record<string, unknown>;
+
+/** One argument of a call, as the approval panel writes it: its name and its value, or a command alone. */
+export interface AparteToolInputLine {
+    /** What it is called: the argument's key, or your word for it. None on a command. */
+    name?: string;
+    value: string;
+    /** Machine text, set in the code typeface: a command, or a value that is itself an object. */
+    code?: boolean;
+}
 
 /**
  * Which tools a registration names: one exact name, a RegExp tested against the name

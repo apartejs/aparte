@@ -6,9 +6,9 @@
  * The pane is a function of the thread: whichever thread is open, it shows the last report
  * that thread's create_artifact call produced, and a new report lands in it the moment the
  * tool returns. A thread with no report shows the chat alone; the pane's ✕ closes it, and the
- * report's receipt in the transcript opens it again. All of that is the library's document
- * panel (`<aparte-artifact-panel>`) and its wiring; what is this template's own is the
- * receipt, the report's typography and the "n sources" beside its title.
+ * report's line in the transcript opens it again. All of that is the library's document
+ * panel (`<aparte-artifact-panel>`) and its wiring; what is this template's own is
+ * the report's typography and the "n sources" beside its title.
  */
 import {
     aparteGlobalConfig,
@@ -78,16 +78,15 @@ function leaveDrawer(): void {
 
 // ─── The tools of a research run ─────────────────────────────────────────────
 
-// create_artifact, its grammar and its card; registerResearchRenderers replaces the card with
-// a receipt, whose button says "open this document" the way the card's does.
-setupArtifacts();
+// create_artifact, its grammar and its card, on one line: the report is read in the pane beside.
+setupArtifacts({ open: 'line' });
 aparteGlobalConfig.registerTool(webSearchTool, webSearch);
 aparteGlobalConfig.registerTool(readPageTool, readPage);
 registerResearchRenderers();
 
-// The report beside the chat. The receipt opens it; a report written in a turn opens it by
-// itself on a wide screen (a phone stays on the chat, where the receipt appears); ✕ folds the
-// pane and gives the focus back to the receipt, or to the composer when there is none.
+// The report beside the chat. Its line opens it; a report written in a turn opens it by
+// itself on a wide screen (a phone stays on the chat, where the line appears); ✕ folds the
+// pane and gives the focus back to the line, or to the composer when there is none.
 connectArtifactPanel({ chat, panel, split, autoOpen: true });
 
 // Beside the report's title: how many sources it cites.

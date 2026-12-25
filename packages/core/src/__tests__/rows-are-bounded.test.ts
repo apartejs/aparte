@@ -33,7 +33,7 @@ describe('rows with two ends', () => {
     });
 
     it('the reasoning block’s chevron sits beside its label', () => {
-        expect(rule(read('segment/thinking.css'), '.aparte-thinking-header')).toMatch(/justify-content:\s*flex-start/);
+        expect(rule(read('segment/thinking.css'), '.aparte-segment-thinking > .aparte-thinking-header')).toMatch(/justify-content:\s*flex-start/);
     });
 
     it('the context gauge’s bar has a measure', () => {

@@ -133,6 +133,13 @@ document.addEventListener('aparte-artifact-open', (e) => {
 declare function showInPreviewPane(title: string, content: string): void;   // yours
 ```
 
+When the document is read in that pane, the reply can say only that it is there. `open: 'line'` makes the
+card one line: its type, its title and Open.
+
+```ts
+setupArtifacts({ open: 'line' });
+```
+
 The card does not know where your pane is, so it hands the artifact over: the event bubbles out of
 the chat, and you show it where you want, in a [split](/components/split/)'s other pane, a dialog
 or a tab. The button waits for the end of a streaming artifact, like Download, and a binary
