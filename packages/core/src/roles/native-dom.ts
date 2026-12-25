@@ -1,5 +1,5 @@
 /** What the native drawings share. A drawing keeps its elements from one update to the next: the focus stays. */
-import type { Role } from './contract.js';
+import type { Role, RoleProps } from './contract.js';
 import { warnOnce } from './page.js';
 import type { RoleClasses } from './web.js';
 
@@ -15,6 +15,15 @@ export interface View<P> {
     /** What is open now and is not in the box. */
     readonly layer?: HTMLElement | null;
 }
+
+/** What core's own small sheet (`native.css`) calls each part: for the drawings, and for what stays ours beside them (`roleClass()`). */
+export const PLAIN = {
+    menu: { panel: 'aparte-n-menu', item: 'aparte-n-item', body: 'aparte-n-body', description: 'aparte-n-note', group: 'aparte-n-group', status: 'aparte-n-note', chevron: 'aparte-n-chevron' },
+    dialog: { root: 'aparte-n-dialog', header: 'aparte-n-head', title: 'aparte-n-title', close: 'aparte-n-btn aparte-n-btn--quiet aparte-n-btn--icon' },
+} as const;
+export const plainButton = (p: Pick<RoleProps<HTMLElement>['button'], 'emphasis' | 'size' | 'iconOnly' | 'shape' | 'tone'>): string => [
+    'aparte-n-btn', `aparte-n-btn--${p.emphasis}`, `aparte-n-btn--${p.size}`, p.iconOnly && 'aparte-n-btn--icon',
+    p.shape !== 'auto' && `aparte-n-btn--${p.shape}`, p.tone !== 'neutral' && `aparte-n--${p.tone}`].filter(Boolean).join(' ');
 
 /** The classes of one part: the kit's when it has this role, core's `aparte-n-*` when nobody does. */
 export function wear(draw: Draw, role: Role, part: string, own: string, props?: unknown, box?: HTMLElement): string {
@@ -62,6 +71,10 @@ export function face(el: HTMLElement, svg: string, words: readonly (string | HTM
     el.innerHTML = svg;  // safe-text: the icon provider's SVG — markup by contract.
     el.firstElementChild?.setAttribute('aria-hidden', 'true'); // the words say it, or the name does
     el.append(...words);
+}
+/** What a list has no more goes, and its element with it. */
+export function prune<T>(drawn: Map<string, T>, wanted: readonly string[], drop: (one: T) => void): void {
+    for (const [id, one] of drawn) if (!wanted.includes(id)) { drop(one); drawn.delete(id); }
 }
 /** Children in this order, moving only what is out of place. */
 export function order(parent: Element, wanted: readonly Element[]): void {

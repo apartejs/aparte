@@ -6,6 +6,7 @@
  */
 import { escapeHtml, escapeAttr } from '../../utils/escape.js';
 import { contextConfig } from '../../config/index.js';
+import { redress, roleClass } from '../../roles/dress.js';
 import type {
     AparteSegmentRenderer,
     AparteToolCallSegment,
@@ -536,21 +537,25 @@ function openAttrs(line: AparteToolLine | undefined): string {
     return open ? ` data-opens${open.current ? ' data-current' : ''}` : '';
 }
 
+/** What the Open button wears of the chat's kit. */
+const openClass = (): string => roleClass(contextConfig(), 'button', 'root', { icon: 'maximize', iconOnly: true, size: 'sm' });
+
 /**
- * The Open button: the button recipe, one glyph, named by the provider. A function so its
- * escaping exemption sits on a declaration line, as `pillMarkup`'s do.
+ * The Open button: one glyph, named by the provider. A function so its escaping exemption
+ * sits on a declaration line, as `pillMarkup`'s do.
  */
 function openMarkup(line: AparteToolLine | undefined): string {
     const open = openOf(line);
     if (!open) return '';
     const label = escapeAttr(typeof open.label === 'string' ? open.label.trim() : '');
+    const dress = escapeAttr(openClass());
     const icon = contextConfig().getIcon('maximize');  // safe-text: the icon provider's SVG — the same contract as getIcon, where escaping would print the source
-    return `<button type="button" class="aparte-btn aparte-btn--icon aparte-btn--sm aparte-tool-open" aria-label="${label}" title="${label}"${open.current ? ' aria-current="true"' : ''}>${icon}</button>`;
+    return `<button type="button" class="${dress} aparte-tool-open" aria-label="${label}" title="${label}"${open.current ? ' aria-current="true"' : ''}>${icon}</button>`;
 }
 
 /**
  * Follow the provider's `open` on a row already drawn: the label, the mark, and — on an
- * update, never a relabel, which adds no node — the button itself.
+ * update, never a relabel, which adds no node — the button itself. A relabel follows the kit.
  */
 function setOpen(row: Element, line: AparteToolLine | undefined, structural: boolean): void {
     const open = openOf(line);
@@ -574,6 +579,7 @@ function setOpen(row: Element, line: AparteToolLine | undefined, structural: boo
     row.toggleAttribute('data-opens', !!open && !!button);
     row.toggleAttribute('data-current', !!open?.current && !!button);
     if (!open || !button) return;
+    if (!structural) redress(button, 'aparte-tool-open', openClass());
     const label = typeof open.label === 'string' ? open.label.trim() : '';
     if (button.getAttribute('aria-label') !== label) {
         button.setAttribute('aria-label', label);
@@ -881,7 +887,7 @@ export const toolCallRenderer: AparteSegmentRenderer<AparteToolCallSegment> = {
         const outputLabel = element.querySelector('[data-part="output"] .aparte-tool-part-label');
         if (outputLabel && outcome) outputLabel.textContent = cfg.t(outcome.key);
         if (outcome) element.querySelector('[data-part="output"] .aparte-tool-part-body')?.setAttribute('aria-label', cfg.t(outcome.key));
-        for (const button of element.querySelectorAll<HTMLElement>('.aparte-tool-copy')) relabelCopyButton(button);
+        for (const button of element.querySelectorAll<HTMLElement>('.aparte-tool-copy')) relabelCopyButton(button, 'aparte-tool-copy');
         // An app's detail may hold words in the reader's language too: its function is
         // asked again, and what it draws now is written into the nodes already there.
         const appDetail = appDetailOf(element);

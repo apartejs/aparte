@@ -215,7 +215,7 @@ test('an approval can be put aside to read the transcript, and brought back to a
     const open = (await panel.boundingBox())!.height;
 
     await panel.locator('.aparte-elic-hide').click();
-    const bar = panel.locator('.aparte-elic-reveal');
+    const bar = panel.locator('.aparte-elic-reveal').getByRole('button');
     await expect(bar).toBeVisible();
     await expect(bar).toBeFocused();
     await expect(panel.locator(APPROVE)).toBeHidden();
@@ -234,12 +234,14 @@ test('a yes for the conversation is given once there, and asked again in another
     const chat = new ChatPage(page);
     await page.goto('/?scenario&remember');
     await expect(chat.approvalMode.locator('aparte-select')).toBeVisible();
-    const panel = page.locator(PANEL), options = panel.locator('.aparte-approval-option');
+    const panel = page.locator(PANEL), options = panel.locator('.aparte-approval-option').getByRole('button');
 
     await chat.send('ship it');
-    await expect(options).toHaveText([/^Approve$/, /^Allow in this conversation\s*Every use of Write file$/, /^Reject$/]);
+    await expect(options).toHaveCount(3);
+    for (const [i, name] of ['Approve', 'Allow in this conversation', 'Reject'].entries()) await expect(options.nth(i)).toHaveAccessibleName(name);
+    await expect(options.nth(1)).toHaveAccessibleDescription('Every use of Write file');
     await options.nth(1).click();
-    await expect(options.nth(1)).toHaveText(/pnpm build$/);
+    await expect(options.nth(1)).toHaveAccessibleDescription(/pnpm build$/);
     // By the digit it wears.
     await options.first().focus();
     await page.keyboard.press('2');

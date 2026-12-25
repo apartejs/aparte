@@ -27,6 +27,7 @@ export const fr: AparteLocale = {
     elicitationWaiting: "En attente de votre réponse",
     elicitationYes: "Oui",
     elicitationNo: "Non",
+    elicitationAnswered: "Répondu",
     elicitationAnswerLabel: "Votre réponse",
     approvalInstructionPlaceholder: "Ou dites-lui quoi faire à la place…",
     approvalOptionsLabel: "Votre décision",

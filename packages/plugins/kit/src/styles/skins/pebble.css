@@ -204,13 +204,11 @@
     border-radius: 0 12px 12px 0;
   }
 
-  .aparte-approval-option,
-  .aparte-elic-option {
+  :is(.aparte-approval-option, .aparte-elic-option--command) {
     --aparte-btn-radius: 22px;
   }
 
-  .aparte-approval-options .aparte-btn,
-  .aparte-elic-option--command {
+  :is(.aparte-approval-option, .aparte-elic-option--command) > .aparte-btn {
     border-radius: 22px;
     background: var(--aparte-surface-2);
     border-color: transparent;

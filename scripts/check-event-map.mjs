@@ -217,8 +217,8 @@ const UI_EVENTS_EXEMPT = new Map([
     // `enhanceMenu` / `enhanceContextMenu` / `enhanceTabs` dispatch these on markup the APP
     // drew and handed them, so the app already holds the element to listen on. Inside the
     // chat, the uses are core's own (the conversation list's row menu, which keeps its event
-    // to itself, the elicitation chips) or a plugin's (the artifact card's tabs): internal
-    // state, not a contract a wrapper consumer is owed.
+    // to itself) or a plugin's (the artifact card's tabs): internal state, not a contract a
+    // wrapper consumer is owed.
     ['aparte-menu-select', 'dispatched on the app\'s own menu by enhanceMenu / enhanceContextMenu'],
     ['aparte-tab-change', 'dispatched on the app\'s own tablist by enhanceTabs'],
 ]);

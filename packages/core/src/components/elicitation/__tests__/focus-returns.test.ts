@@ -15,6 +15,7 @@ import '../../composer/aparte-composer-input.js';
 import '../aparte-elicitation.js';
 import { aparteGlobalConfig } from '../../../config/aparte-config';
 import { requestUserInput } from '../../../elicitation/index';
+import { byName } from '../../../__tests__/role-hooks.js';
 
 /**
  * The composer is authored the way the shell authors it — WITH its input.
@@ -37,11 +38,13 @@ function mountChat(): HTMLButtonElement {
     return trigger;
 }
 
-const clickOption = (label: string): void => {
-    Array.from(document.querySelectorAll<HTMLButtonElement>('.aparte-elic-panel .aparte-elic-option--command'))
-        .find((b) => b.querySelector('.aparte-elic-option-title')?.textContent === label)!
-        .click();
+const editor = (): HTMLElement => document.querySelector<HTMLElement>('aparte-composer-input [contenteditable]')!;
+/** With a mouse or a finger: a pointer goes down first, which no script and no screen reader says. */
+const pressOption = (label: string): void => {
+    byName(document.querySelector('.aparte-elic-panel')!, 'button', label).dispatchEvent(new Event('pointerdown', { bubbles: true, composed: true }));
+    clickOption(label);
 };
+const clickOption = (label: string): void => byName(document.querySelector('.aparte-elic-panel')!, 'button', label).click();
 
 afterEach(() => {
     aparteGlobalConfig.setElicitationPresenter(null);
@@ -64,6 +67,61 @@ describe('elicitation focus (SC 2.4.3)', () => {
         await p;
 
         expect(document.activeElement, 'and hands it back on close').toBe(trigger);
+    });
+
+    it('gives it to the message box when the click on an answer left it to nobody, as Safari does', async () => {
+        mountChat();
+        const p = requestUserInput({ message: 'Go on?', schema: { type: 'boolean' } });
+        (document.activeElement as HTMLElement).blur();
+        clickOption('Yes');
+        await p;
+        expect(document.activeElement!.closest('aparte-composer-input')).not.toBeNull();
+    });
+
+    it('gives it back to the message box a pointer answers over, if one was writing there', async () => {
+        mountChat();
+        editor().focus();
+        const p = requestUserInput({ message: 'Go on?', schema: { type: 'boolean' } });
+        (document.activeElement as HTMLElement).blur(); // as Safari does under the click
+        pressOption('Yes');
+        await p;
+        expect(document.activeElement).toBe(editor());
+    });
+
+    it('moves nobody into the message box with a finger: a phone would open its keyboard at each answer', async () => {
+        mountChat();
+        const p = requestUserInput({ message: 'Go on?', schema: { type: 'boolean' } });
+        expect(document.querySelector('.aparte-elic-panel')!.contains(document.activeElement)).toBe(true);
+        pressOption('Yes');
+        await p;
+        expect(document.activeElement).toBe(document.body);
+        // The next one, a moment later, takes it on itself: nobody asked for the key that is pressed now to answer.
+        const next = requestUserInput({ message: 'And now?', schema: { type: 'boolean' } });
+        await new Promise((r) => setTimeout(r, 0));
+        const panel = document.querySelector('.aparte-elic-panel');
+        expect(panel).not.toBeNull();
+        expect(document.activeElement).toBe(panel);
+        clickOption('Yes');
+        await next;
+    });
+
+    it('answered from the keyboard after a look with the mouse, it goes to the message box', async () => {
+        mountChat();
+        const p = requestUserInput({ message: 'Go on?', schema: { type: 'boolean' } });
+        document.querySelector('.aparte-elic-message')!.dispatchEvent(new Event('pointerdown', { bubbles: true, composed: true }));
+        byName(document.querySelector('.aparte-elic-panel')!, 'button', 'Yes').dispatchEvent(new KeyboardEvent('keydown', { key: '1', bubbles: true, cancelable: true }));
+        await p;
+        expect(document.activeElement).toBe(editor());
+    });
+
+    it('leaves it to nobody when the question is taken away', async () => {
+        mountChat();
+        const stop = new AbortController();
+        const p = requestUserInput({ message: 'Go on?', schema: { type: 'boolean' }, signal: stop.signal });
+        (document.activeElement as HTMLElement).blur();
+        stop.abort();
+        await p.catch(() => undefined);
+        expect(document.activeElement).toBe(document.body);
     });
 
     it('does NOT pull the focus back if the reader has moved on', async () => {

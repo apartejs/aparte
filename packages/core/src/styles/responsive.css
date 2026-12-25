@@ -181,14 +181,13 @@
     }
   }
 
-  /* An answer to a question, or to an approval. */
-  .aparte-approval-option,
-  .aparte-elic-option--command,
-  .aparte-elic-option:not(.aparte-elic-option--command) {
+  /* An answer to a question, or to an approval, whoever draws it. */
+  :is(.aparte-approval-option, .aparte-elic-option--command) > *,
+  .aparte-elic-options .aparte-field-choice {
     min-block-size: var(--aparte-touch-target-size);
   }
   /* Its number and its first line stay on one centre in the taller row. */
-  :is(.aparte-approval-option, .aparte-elic-option--command):not(:has(.aparte-elic-option-desc)) {
+  :is(.aparte-approval-option, .aparte-elic-option--command) > .aparte-btn:not(:has(.aparte-menu__description)) {
     padding-block: calc((var(--aparte-touch-target-size) - 22px) / 2 - var(--aparte-border-width));
   }
 

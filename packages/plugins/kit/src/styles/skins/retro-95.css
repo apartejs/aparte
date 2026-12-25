@@ -330,8 +330,7 @@
   .aparte-field,
   .aparte-field-group,
   .aparte-select-trigger,
-  .aparte-elic-text,
-  .aparte-approval-instruction {
+  .aparte-elic-text {
     background: #ffffff;
     border: 0;
     box-shadow: var(--aparte-skin-in);
@@ -349,8 +348,7 @@
 
   .aparte-field:focus-visible,
   .aparte-field-group:focus-within,
-  .aparte-select-trigger:focus-visible,
-  .aparte-approval-instruction:focus-visible {
+  .aparte-select-trigger:focus-visible {
     outline: 1px dotted #000000;
     outline-offset: -5px;
   }
@@ -689,18 +687,23 @@
     font-size: var(--aparte-font-size-md);
   }
 
+  /* The title bar runs the whole width, and Hide stands on its end. */
+  .aparte-elic-panel > .aparte-elic-message {
+    grid-area: 1 / 1 / 2 / -1;
+    margin: 0;
+  }
+
   .aparte-approval-panel > .aparte-elic-body {
     padding: 0;
-    margin: 0;
+    margin: 12px 0 0;
   }
 
   .aparte-approval-panel > .aparte-elic-body > :not(.aparte-elic-message) {
     margin-inline: 12px;
   }
 
-  .aparte-elic-dismiss {
-    inset-block-start: 6px;
-    inset-inline-end: 8px;
+  .aparte-elic-panel > .aparte-elic-dismiss {
+    margin: 5px 6px 0 0;
   }
 
   .aparte-elic-dismiss .aparte-btn {
@@ -709,8 +712,9 @@
     padding-block: 0;
   }
 
-  .aparte-elic-body {
-    padding-inline: 8px;
+  .aparte-elic-panel:not(.aparte-approval-panel) > .aparte-elic-body {
+    margin-inline: 0;
+    padding-inline: 12px;
   }
 
   .aparte-approval-args {
@@ -727,16 +731,21 @@
 
   .aparte-approval-instruction {
     margin-block: 10px 4px;
-    padding: 7px 9px;
   }
 
-  .aparte-elic-option:not(.aparte-elic-option--command) {
+  .aparte-approval-instruction > .aparte-field {
+    background: #ffffff;
+    padding: 7px 9px;
+    box-shadow: var(--aparte-skin-in);
+  }
+
+  .aparte-elic-options .aparte-field-choice {
     background: none;
     border-color: transparent;
   }
 
-  .aparte-elic-option:not(.aparte-elic-option--command):hover,
-  .aparte-elic-option:has(:checked) {
+  .aparte-elic-options .aparte-field-choice:hover,
+  .aparte-elic-options .aparte-field-choice:has(:checked) {
     background: none;
   }
 
@@ -822,7 +831,7 @@
     gap: 5px;
   }
 
-  .aparte-approval-options > .aparte-approval-option.aparte-btn.aparte-btn {
+  :is(.aparte-approval-option, .aparte-elic-option--command) > .aparte-btn.aparte-btn {
     margin-inline: 0;
     inline-size: 100%;
     padding-inline: 10px;
@@ -830,7 +839,7 @@
     box-shadow: var(--aparte-skin-out);
   }
 
-  .aparte-approval-options > .aparte-approval-option.aparte-btn.aparte-btn:active {
+  :is(.aparte-approval-option, .aparte-elic-option--command) > .aparte-btn.aparte-btn:active {
     box-shadow: var(--aparte-skin-down);
   }
 

@@ -27,6 +27,7 @@ export const ko: AparteLocale = {
     elicitationWaiting: "답변을 기다리는 중",
     elicitationYes: "예",
     elicitationNo: "아니요",
+    elicitationAnswered: "답변 완료",
     elicitationAnswerLabel: "내 답변",
     approvalInstructionPlaceholder: "또는 대신 할 일을 알려 주세요…",
     approvalOptionsLabel: "내 결정",

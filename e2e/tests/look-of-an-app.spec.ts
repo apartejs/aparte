@@ -93,7 +93,7 @@ test('the box shows it has the focus when a question takes it from somebody typi
     });
     expect(await page.evaluate(() => document.activeElement?.classList.contains('aparte-elic-panel')), 'the panel holds it').toBe(true);
     expect(await edge()).toBe(typing);
-    await page.locator('.aparte-elic-option').first().focus();
+    await page.locator('.aparte-elic-option').first().getByRole('button').focus();
     expect(await edge(), 'an answer has a ring of its own').not.toBe(typing);
 });
 

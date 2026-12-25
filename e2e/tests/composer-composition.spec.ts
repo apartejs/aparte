@@ -75,8 +75,8 @@ for (const kit of [true, false]) {
                 requestUserInput({ message: 'Which one?', target: document.querySelector('aparte-chat'), schema: { type: 'enum', options: [{ value: 'x', label: 'The first of the two', recommended: true }, { value: 'y', label: 'The other' }] } }).catch(() => {});
                 await new Promise((done) => setTimeout(done, 60));
                 const panel = document.querySelector('.aparte-elic-panel')!.getBoundingClientRect();
-                const badge = document.querySelector('.aparte-elic-option-badge');
-                return { panel: panel.width, shell: document.querySelector('.aparte-composer-shell')!.getBoundingClientRect().width, whole: badge ? badge.scrollWidth <= badge.clientWidth : true,
+                const badge = document.querySelector('.aparte-elic-options :is(.aparte-tag, .aparte-n-badge)');
+                return { panel: panel.width, shell: document.querySelector('.aparte-composer-shell')!.getBoundingClientRect().width, whole: !!badge && badge.scrollWidth <= badge.clientWidth,
                     model: document.querySelector('#model')!.getBoundingClientRect().width };
             });
             expect(asked.model, 'what is beside it steps aside').toBe(0);

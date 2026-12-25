@@ -27,6 +27,7 @@ export const ru: AparteLocale = {
     elicitationWaiting: "Ожидание вашего ответа",
     elicitationYes: "Да",
     elicitationNo: "Нет",
+    elicitationAnswered: "Отвечено",
     elicitationAnswerLabel: "Ваш ответ",
     approvalInstructionPlaceholder: "Или скажите, что сделать вместо этого…",
     approvalOptionsLabel: "Ваше решение",

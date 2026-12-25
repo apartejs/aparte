@@ -257,7 +257,8 @@ stopped — the request is rejected for you whatever the presenter does; listen 
 your UI down, as above. The most recent presenter answers; on a page with several
 chats, pass an element of one as the second argument, and the requests that name that chat reach
 its presenter. `aparteGlobalConfig.removeElicitationPresenter(fn)` takes one back.
-`buildElicitationPanel` and `buildApprovalPanel` give you the built-in panel to place yourself.
+`buildElicitationPanel` and `buildApprovalPanel` give you the built-in panel to place yourself. Put an
+element in the chat first and hand it to them last: the panel is made in it, drawn by that chat's kit.
 
 ## Answer from outside the chat
 

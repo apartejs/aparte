@@ -105,8 +105,9 @@ The elements under those classes stay the browser's: a `<button>`, a `<dialog>`,
 radios. Their names, their states and their keyboard are aparté's work, not your kit's.
 
 A kit of components can still give classes: `classes: { button: { root: 'btn' } }`, beside `roles`. A few
-buttons, menus and dialogs stay the chat's own (the copy button of a code block, a hundred in one reply),
-and they wear those.
+buttons stay the chat's own to draw, and they wear those: the ones that copy a block of code or open a
+tool call, a hundred in one reply; the cross on a file; "Quote" over a selection; the launcher; the
+context gauge. Without `classes`, they are plain buttons in your colours.
 
 ## Mount a component of your own
 
@@ -427,6 +428,25 @@ mountActions(box, {
   onAct() {},
 }, { owner: box });
 ```
+
+A few things no role says: a button whose name is not the word it shows, HTML you write in the middle of
+a text, a list whose focus stays elsewhere. Draw it yourself, and ask `roleClass()` for the classes of the
+chat's kit: those of the role, else the kit's `classes`, else the plain drawing's.
+
+```ts
+import { roleClass } from '@aparte/core';
+
+const total = document.createElement('button');
+total.textContent = '12K / 128K';
+total.setAttribute('aria-label', 'Context window: 12K of 128K');
+const dress = (): void => { total.className = `${roleClass(total, 'button', 'root', { size: 'sm' })} acme-total`; };
+document.querySelector('header')?.append(total);
+dress();
+window.addEventListener('aparte-config-change', dress); // another kit has other classes
+```
+
+It answers for a `button`, for the parts of a `menu` (`panel`, `item`, `body`, `description`, `group`,
+`status`, `chevron`) and of a `dialog` (`root`, `header`, `title`, `close`).
 
 <Cards
     cards={[

@@ -219,15 +219,15 @@
     background: none;
   }
 
-  .aparte-elic-option {
+  .aparte-elic-options .aparte-field-choice {
     border: 2px solid transparent;
   }
 
-  .aparte-elic-option:not(.aparte-elic-option--command):hover {
+  .aparte-elic-options .aparte-field-choice:hover {
     border-color: var(--aparte-text);
   }
 
-  .aparte-elic-option:not(.aparte-elic-option--command):has(:checked) {
+  .aparte-elic-options .aparte-field-choice:has(:checked) {
     box-shadow: inset 0 0 0 3px var(--aparte-text);
   }
 
@@ -325,22 +325,19 @@
   }
 
   /* an answer under the hand: a thick frame, and both its lines in full ink */
-  .aparte-approval-options > .aparte-approval-option.aparte-btn:hover:not(:disabled),
-  .aparte-elic-option--command.aparte-btn:hover:not(:disabled) {
+  :is(.aparte-approval-option, .aparte-elic-option--command) > .aparte-btn.aparte-btn--surface:hover:not(:disabled) {
+    --aparte-text-muted: var(--aparte-text);
+
     background: var(--aparte-bg);
     color: var(--aparte-text);
     box-shadow: inset 0 0 0 3px currentColor;
-  }
-
-  :is(.aparte-approval-option, .aparte-elic-option--command):hover .aparte-elic-option-desc.aparte-elic-option-desc {
-    color: var(--aparte-text);
   }
 
   .aparte-approval-options.aparte-approval-options {
     gap: 8px;
   }
 
-  .aparte-approval-options > .aparte-approval-option.aparte-btn.aparte-btn {
+  :is(.aparte-approval-option, .aparte-elic-option--command) > .aparte-btn.aparte-btn {
     margin-inline: 0;
     inline-size: 100%;
   }

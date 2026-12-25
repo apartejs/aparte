@@ -21,8 +21,13 @@ const listed = JSON.parse(readFileSync(fileURLToPath(new URL('./public-knobs.jso
 
 /** Names nothing has read since the 1.x: they leave with the 2.0. */
 const UNREAD = [
-    '--aparte-error-border-soft', '--aparte-info-surface', '--aparte-radius-input-footer', '--aparte-status-bg', '--aparte-success-border', '--aparte-warning-surface',
+    '--aparte-elic-dismiss-room', '--aparte-error-border-soft', '--aparte-info-surface', '--aparte-radius-input-footer', '--aparte-status-bg', '--aparte-success-border', '--aparte-warning-surface',
 ];
+
+/** Acted before, and has nothing left to set: why. */
+const RETIRED: Record<string, string> = {
+    '--aparte-elic-dismiss-room': 'a question and its corner share a row of a grid: neither keeps room for the other',
+};
 
 test('every public setting is read by a sheet or a file of the packages', () => {
     const files = readdirSync(packages, { recursive: true, encoding: 'utf8' }).map((file) => file.replaceAll('\\', '/'))
@@ -39,7 +44,7 @@ for (const [look, skin] of [['with the signature', undefined], ['without it', 'n
         test.skip(browserName !== 'chromium', 'read in Chromium');
         test.setTimeout(120_000);
         const js = await coreInPage(), sheet = readFileSync(path.join(packages, 'plugins/kit/dist/index.css'), 'utf8');
-        const names = listed.acted.filter((name) => frozenNames().includes(name));
+        const names = listed.acted.filter((name) => frozenNames().includes(name) && !RETIRED[name]);
         expect(names.length).toBeGreaterThan(300);
         const acted = await knobsThatAct({ open: () => browser.newPage({ viewport: { width: 1000, height: 800 }, reducedMotion: 'reduce' }), js, sheet, names, skin });
         expect(names.filter((name) => !acted.has(name)), 'settings that set nothing any more').toEqual([]);

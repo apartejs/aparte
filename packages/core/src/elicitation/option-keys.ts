@@ -13,38 +13,35 @@
  *    refusal was meant. Once it acted the key is cancelled and goes no further: the launcher
  *    closes on an Escape nobody handled, and an app's own dialog on any it hears.
  *
+ * And **Enter held down** presses nothing: on a button each repeat of it is a click, and one question
+ * leaves its place to the next under the same finger.
+ *
  * Inert in a text field (the "Other" field, the instruction), on a repeated key, with a
  * modifier, and during IME composition — a digit or Escape there means something else.
  */
 import { answersEscape, mustAnswerFirst } from '../utils/escape-key.js';
+import { eventOrigin } from '../utils/event-target.js';
+import { numbered, OPTION, press } from './pieces.js';
 
-/** The options a number can press. */
-const OPTION = '.aparte-elic-option--command, .aparte-approval-option';
 const TEXT_FIELD = 'input:not([type="checkbox"]):not([type="radio"]):not([type="button"]), textarea, select, [contenteditable]:not([contenteditable="false"])';
 
-/** Number the options (at most nine) and say so to assistive technology. Call after the panel is built. */
-export function numberOptions(panel: HTMLElement): void {
-    const options = [...panel.querySelectorAll<HTMLElement>(OPTION)];
-    options.forEach((option, i) => {
-        if (i >= 9) return;
-        option.setAttribute('data-shortcut', String(i + 1));
-        option.setAttribute('aria-keyshortcuts', String(i + 1));
-    });
-}
-
+/** Typed in a field, whoever draws it: a library may keep its input in a shadow root, and the key then seems to come from the component. */
+const typed = (e: KeyboardEvent): boolean => !!(eventOrigin(e) as Element).closest(TEXT_FIELD);
 const modified = (e: KeyboardEvent): boolean => e.ctrlKey || e.metaKey || e.altKey || e.shiftKey;
 
 /**
- * Listen on `panel` for the keys above. Returns the function that stops listening (the panel
- * is removed on close, so a caller may ignore it).
+ * Listen on `panel` for the keys above, before it is filled: its options then wear their number.
+ * Returns the function that stops listening (the panel is removed on close, so a caller may
+ * ignore it).
  */
 export function bindOptionKeys(panel: HTMLElement): () => void {
+    numbered.add(panel);
     const onKeyDown = (e: KeyboardEvent): void => {
         if (e.defaultPrevented || e.repeat || e.isComposing || e.keyCode === 229 || modified(e)) return;
         // A panel put aside (`data-collapsed`) is not the thing the person is looking at.
         if (panel.hasAttribute('data-collapsed')) return;
         const target = e.target instanceof Element ? e.target : null;
-        if (!target || target.closest(TEXT_FIELD)) return;
+        if (!target || typed(e)) return;
 
         if (/^[1-9]$/.test(e.key)) {
             // Only from an option: the panel's own container has the focus while the person types.
@@ -52,7 +49,7 @@ export function bindOptionKeys(panel: HTMLElement): () => void {
             const option = panel.querySelectorAll<HTMLElement>(OPTION)[Number(e.key) - 1];
             if (!option) return;
             e.preventDefault();
-            option.click();
+            press(option);
             return;
         }
 
@@ -66,14 +63,20 @@ export function bindOptionKeys(panel: HTMLElement): () => void {
         const skip = panel.querySelector<HTMLElement>('.aparte-elic-skip');
         const denies = panel.querySelectorAll<HTMLElement>('.aparte-approval-option--deny');
         const answer = skip ?? (denies.length === 1 ? denies[0]! : null);
-        answer?.click();
+        if (answer) press(answer);
         return !!answer;
     };
     answersEscape(panel, (e) => {
-        const from = e.composedPath()[0];
-        if (e.repeat || modified(e) || panel.hasAttribute('data-collapsed') || !(from instanceof Element) || from.closest(TEXT_FIELD)) return false;
+        if (e.repeat || modified(e) || panel.hasAttribute('data-collapsed') || typed(e)) return false;
         return mustAnswerFirst(e, panel) && escape();
     });
+    // Before whatever the kit draws hears it: some buttons act on the key itself.
+    const onHeld = (e: KeyboardEvent): void => {
+        if (!e.repeat || e.key !== 'Enter' || typed(e)) return;
+        e.preventDefault();
+        e.stopPropagation();
+    };
+    panel.addEventListener('keydown', onHeld, true);
     panel.addEventListener('keydown', onKeyDown);
-    return () => panel.removeEventListener('keydown', onKeyDown);
+    return () => { panel.removeEventListener('keydown', onHeld, true); panel.removeEventListener('keydown', onKeyDown); };
 }

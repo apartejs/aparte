@@ -124,7 +124,7 @@ test('the end of a double click on an answer does not stop the reply', async ({ 
     const stop = (await chat.sendButton.boundingBox())!;
     await ask(page, 'question');
     // The option covers the place the composer's button comes back to, as a narrow window has it.
-    await page.addStyleTag({ content: '.aparte-elic-option--command:first-of-type { position: fixed; inset: 0; z-index: 9999; }' });
+    await page.addStyleTag({ content: '.aparte-elic-option--command:first-of-type > * { position: fixed; inset: 0; z-index: 9999; }' });
     await page.locator(FIRST).first().press('Enter');
     await expect(page.locator(ASKED)).toHaveText('Wire the money?');
     await read(page);
@@ -149,6 +149,21 @@ test('after a double click on Approve, Escape still refuses the next question', 
     await expect.poll(() => answers(page)).toEqual(['Read the mail? yes', 'Wire the money? no']);
 });
 
+test('a key held down on Approve answers the question that was read, and not the next one', async ({ page }) => {
+    await openChat(page);
+    // Asked from a button, each question gives it the focus back and the next one takes it: a finger
+    // slow to leave the key said yes to all of them.
+    await page.evaluate(() => { document.body.insertAdjacentHTML('afterbegin', '<button id="ask">Ask</button>'); document.querySelector<HTMLElement>('#ask')!.focus(); });
+    await ask(page, 'approval');
+    await expect(page.getByRole('button', { name: 'Approve' })).toBeFocused();
+    for (let i = 0; i < 6; i++) { await page.keyboard.down('Enter'); await page.waitForTimeout(40); }
+    await page.keyboard.up('Enter');
+    expect(await answers(page)).toEqual(['Read the mail? yes']);
+    await expect(page.locator(ASKED)).toHaveText('Wire the money?');
+    await page.keyboard.press('Enter');
+    await expect.poll(() => answers(page)).toEqual(['Read the mail? yes', 'Wire the money? yes']);
+});
+
 test('a double click on Skip does not skip the next question', async ({ page }) => {
     await askTwice(page, 'question');
     await read(page);
@@ -170,6 +185,38 @@ test('a double click that brings a question back does not answer it', async ({ p
     await read(page);
     expect(await answers(page)).toEqual([]);
 });
+
+test('a kit that gives its buttons the pointer back is answered no sooner', async ({ page }) => {
+    await openChat(page);
+    // As Material does inside its tabs: `pointer-events: none` around them stops nothing there.
+    await page.addStyleTag({ content: '.aparte-approval-option button { pointer-events: auto !important; }' });
+    await ask(page, 'approval');
+    await clicks(page, page.locator(FIRST).first(), 1);
+    await read(page);
+    expect(await answers(page)).toEqual([]);
+    await clicks(page, page.locator(FIRST).first(), 1);
+    await expect.poll(() => answers(page)).toEqual(['Read the mail? yes']);
+});
+
+for (const kind of ['approval', 'question'] as const) {
+    test(`a click beside a narrow answer gives none: ${kind}`, async ({ page }) => {
+        await askTwice(page, kind);
+        // A kit whose buttons are as wide as their words: the rest of the row is empty, and nothing there says it can be pressed.
+        await page.addStyleTag({ content: ':is(.aparte-approval-option, .aparte-elic-option--command) > * { width: max-content !important; }' });
+        await read(page);
+        const row = (await page.locator(FIRST).first().boundingBox())!, button = (await page.locator(FIRST).first().getByRole('button').boundingBox())!;
+        expect(row.width - button.width, 'there is room beside it').toBeGreaterThan(100);
+        await page.mouse.click(row.x + row.width - 20, row.y + row.height / 2);
+        await read(page);
+        expect(await answers(page)).toEqual([]);
+        await expect(page.locator(ASKED)).toHaveText('Read the mail?');
+        // A script written for the 1.x presses the row: its class was on the button.
+        await page.locator(FIRST).first().evaluate((el) => (el as HTMLElement).click());
+        await expect.poll(() => answers(page)).toHaveLength(1);
+        await page.locator(FIRST).first().getByRole('button').click();
+        await expect.poll(() => answers(page)).toHaveLength(2);
+    });
+}
 
 test('a click made too early is the only one lost', async ({ page }) => {
     await askTwice(page, 'approval');

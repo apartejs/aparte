@@ -284,11 +284,18 @@
     gap: 0;
   }
 
-  .aparte-approval-option,
-  .aparte-elic-option {
+  :is(.aparte-approval-option, .aparte-elic-option--command) > .aparte-btn.aparte-btn--surface,
+  .aparte-elic-options .aparte-field-choice {
+    border: solid var(--aparte-border);
     border-width: 1px 0 0;
-    border-color: var(--aparte-border);
+  }
+
+  .aparte-elic-options .aparte-field-choice {
     font-size: var(--aparte-font-size-base);
+  }
+
+  .aparte-approval-instruction > .aparte-field {
+    border: 1px solid var(--aparte-border);
   }
 
   .aparte-approval-args-label {

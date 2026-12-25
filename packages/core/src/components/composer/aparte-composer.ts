@@ -10,7 +10,7 @@ import type { AparteSendEventDetail, AparteMessageToken } from '../../types/inde
 import { type AparteConfig } from '../../config/aparte-config.js';
 import { resolveConfig } from '../../config/config-context.js';
 import { openConversationOf } from '../../conversations/open-conversation.js';
-import { activeElementIn } from '../../utils/event-target.js';
+import { activeElementIn, eventOrigin } from '../../utils/event-target.js';
 import { presenceOn } from '../../utils/presence.js';
 import { deferHydrationOf } from '../../interop/defer-hydration.js';
 import { chatIdOf, dispatchChatEvent } from '../../interop/chat-events.js';
@@ -39,13 +39,15 @@ export type AparteComposerPanelMode = 'submit' | 'none';
 const ONE_LINE_INPUTS = new Set(['text', 'search', 'email', 'url', 'tel', 'number', 'password']);
 
 /**
- * Whether Enter in this element can mean "send": it is a field of one line. A `<textarea>`
- * with `rows="1"` is one (an approval's instruction); a taller one was drawn to hold several
- * lines, and in it Enter is the next line, as in any form.
+ * Whether Enter in this element can mean "send": it is a field of one line. An app's
+ * `<textarea rows="1">` is one; a taller one was drawn to hold several lines, and in it Enter
+ * is the next line, as in any form. So is one a kit draws: it was asked for several lines, and
+ * a field that grows starts at one row. Its input may be in a shadow root of its own.
  */
-function isOneLineField(target: EventTarget | null): boolean {
-    if (target instanceof HTMLTextAreaElement) return target.rows === 1;
-    return target instanceof HTMLInputElement && ONE_LINE_INPUTS.has(target.type);
+function isOneLineField(e: KeyboardEvent): boolean {
+    const field = eventOrigin(e);
+    if (field instanceof HTMLTextAreaElement) return field.rows === 1 && !(e.target as Element).closest('[data-aparte-role]');
+    return field instanceof HTMLInputElement && ONE_LINE_INPUTS.has(field.type);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -763,7 +765,7 @@ export class AparteComposer extends HTMLElement {
      */
     private _onPanelKeydown = (e: KeyboardEvent): void => {
         if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229 || e.defaultPrevented) return;
-        if (!isOneLineField(e.target)) return;
+        if (!isOneLineField(e)) return;
         const submits = this.submitOnEnter ? !e.shiftKey : e.shiftKey;
         if (!submits) return;
         e.preventDefault();

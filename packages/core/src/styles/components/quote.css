@@ -1,12 +1,12 @@
 /* =========================================
    Quote — the button over a selection in a reply, and the pill it leaves in the composer
    =========================================
-   Drawn only once `setupQuoteSelection()` is called. The button wears the button recipe
-   (`aparte-btn aparte-btn--surface aparte-btn--sm`); what it adds is only its own: a fixed
-   place over the selection, out of the top layer's centring, and the elevation of a floating
-   box. The pill wears the tag recipe, like every token in the composer.
+   Drawn only once `setupQuoteSelection()` is called. The button wears the kit's button
+   (`roleClass()`); what it adds is only its own: a fixed place over the selection, out of the
+   top layer's centring, and the elevation of a floating box. The pill wears the tag recipe,
+   like every token in the composer.
 
-       <button class="aparte-btn aparte-btn--surface aparte-btn--sm aparte-quote-btn" popover="manual">…<span>Quote</span></button>
+       <button class="aparte-quote-btn" popover="manual">…<span>Quote</span></button>
        <span class="aparte-tag aparte-inline-token" data-kind="quote"><span class="aparte-tag__label">mild in Lille</span></span> */
 
 .aparte-quote-btn {
@@ -17,6 +17,9 @@
   z-index: var(--aparte-z-dropdown);
   box-shadow: var(--aparte-popover-shadow);
 }
+/* It floats over the words: the plain button lets them through. */
+.aparte-quote-btn.aparte-n-btn { background: var(--aparte-surface-1); }
+.aparte-quote-btn.aparte-n-btn:hover { background: var(--aparte-surface-2); }
 
 /* A passage, not a name: kept to a line. */
 .aparte-inline-token[data-kind="quote"] .aparte-tag__label {

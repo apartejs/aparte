@@ -17,7 +17,7 @@
 :where(button.aparte-btn--sm.aparte-btn--icon) { min-inline-size: var(--aparte-btn-size-sm); }
 :where(button.aparte-btn--surface) { background: var(--aparte-surface-1); border-color: var(--aparte-border-control); }
 :where(button.aparte-btn:disabled) { opacity: .55; cursor: default; }
-/* And the fields and tabs of a question. */
+/* And the fields and tabs a plugin draws. */
 :where(input.aparte-field, textarea.aparte-field) {
   box-sizing: border-box; inline-size: 100%; min-inline-size: 0; min-block-size: var(--aparte-btn-size-lg); padding: var(--aparte-space-2) var(--aparte-space-6);
   font: inherit; color: inherit; background: var(--aparte-surface-1); border: var(--aparte-border-width) solid var(--aparte-border-control); border-radius: var(--aparte-radius-md);
@@ -77,13 +77,15 @@
   color: inherit; background: none; border: 0; border-radius: var(--aparte-radius-sm); cursor: pointer;
 }
 .aparte-n-item > svg { color: var(--aparte-text-muted); }
-.aparte-n-item:hover:not(:disabled) { background: var(--aparte-tint-strong); }
+.aparte-n-item:is(:hover:not(:disabled), [aria-selected='true']) { background: var(--aparte-tint-strong); }
 .aparte-n-item[aria-checked]::after { content: '✓'; margin-inline-start: auto; visibility: hidden; }
 .aparte-n-item[aria-checked='true']::after { visibility: visible; }
 .aparte-n-group { padding: var(--aparte-space-4) var(--aparte-space-4) var(--aparte-space-2); font-size: var(--aparte-font-size-sm); color: var(--aparte-text-muted); }
+.aparte-n-chevron { display: flex; flex: none; margin-inline-start: auto; color: var(--aparte-text-muted); --aparte-icon-size: 14px; }
+.aparte-n-chevron:dir(rtl) { transform: scaleX(-1); }
 .aparte-n-separator { margin-block: var(--aparte-space-2); border-block-end: var(--aparte-border-width) solid var(--aparte-line); }
 .aparte-n-body { display: flex; flex-direction: column; flex: 1; min-inline-size: 0; }
-.aparte-n-note { font-size: var(--aparte-font-size-sm); color: var(--aparte-text-muted); }
+.aparte-n-note { font-size: var(--aparte-font-size-sm); font-weight: var(--aparte-font-weight-normal); color: var(--aparte-text-muted); }
 .aparte-n-badge { padding: 0 var(--aparte-space-3); font-size: var(--aparte-font-size-xs); border-radius: var(--aparte-radius-sm); background: var(--aparte-tint-strong); }
 .aparte-n-keys { font: inherit; font-size: var(--aparte-font-size-sm); color: var(--aparte-text-muted); margin-inline-start: auto; }
 

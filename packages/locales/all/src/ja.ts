@@ -27,6 +27,7 @@ export const ja: AparteLocale = {
     elicitationWaiting: "回答を待っています",
     elicitationYes: "はい",
     elicitationNo: "いいえ",
+    elicitationAnswered: "回答済み",
     elicitationAnswerLabel: "あなたの回答",
     approvalInstructionPlaceholder: "または、代わりにしてほしいことを伝える…",
     approvalOptionsLabel: "あなたの判断",

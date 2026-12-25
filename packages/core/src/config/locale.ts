@@ -260,6 +260,8 @@ export type AparteLocale = {
     elicitationYes?: string;
     /** Negative choice of a yes/no question (default: "No") */
     elicitationNo?: string;
+    /** Read with the tab of a question already answered, in a form of several: its tick is silent (default: "Answered") */
+    elicitationAnswered?: string;
     /** Last-resort accessible name for a free-text answer (default: "Your answer") */
     elicitationAnswerLabel?: string;
     /**
@@ -703,6 +705,7 @@ export const APARTE_DEFAULT_LOCALE: AparteLocale = {
     elicitationWaiting: "Waiting for your answer",
     elicitationYes: "Yes",
     elicitationNo: "No",
+    elicitationAnswered: "Answered",
     elicitationAnswerLabel: "Your answer",
     approvalInstructionPlaceholder: "Or tell it what to do instead…",
     approvalAsk: "Allow {tool}?",

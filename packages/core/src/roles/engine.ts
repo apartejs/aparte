@@ -4,6 +4,7 @@
  * mounted by the engine a kit carries (`@aparte/core/kit`), so a page without one does not load it.
  */
 import { resolveConfig, type AparteConfigAware } from '../config/config-context.js';
+import { kitFor } from './dress.js';
 import { aparteGlobalConfig, type AparteConfig } from '../config/aparte-config.js';
 import { cssEscape } from '../utils/css-escape.js';
 import { ROLE_CONTRACT, type Opens, type Role, type RoleAsk, type RoleProps } from './contract.js';
@@ -88,12 +89,6 @@ function iconOf(config: AparteConfig, name: string): string {
 }
 const iconSet = (config: AparteConfig): string =>
     Object.values(config.getIconProvider()).map((draw) => (typeof draw === 'function' ? draw() : '')).join('');
-
-function kitFor(at: Element): AparteKit | null {
-    // A widget of a 1.x copy may have attached its own config here: it knows nothing of kits.
-    const own = (resolveConfig(at) as Partial<AparteConfig>).getKit?.();
-    return own !== undefined ? own : aparteGlobalConfig.getKit() ?? null;
-}
 
 export function whereIs(el: HTMLElement | null): Place {
     // From the inside of a kit's own custom element, its host is the part.

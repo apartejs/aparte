@@ -300,8 +300,7 @@
   }
 
   /* answers */
-  .aparte-approval-option[data-shortcut]::before,
-  .aparte-elic-option--command[data-shortcut]::before {
+  :is(.aparte-approval-option, .aparte-elic-option--command) .aparte-kbd {
     background: none;
     border: 0;
     box-shadow: inset 0 0 0 1px var(--aparte-skin-glass);
@@ -309,29 +308,27 @@
     line-height: 22px;
   }
 
-  .aparte-approval-option.aparte-btn,
-  .aparte-elic-option {
+  :is(.aparte-approval-option, .aparte-elic-option--command) > .aparte-btn,
+  .aparte-elic-options .aparte-field-choice {
     border-radius: 18px !important;
   }
 
-  .aparte-approval-options > .aparte-approval-option.aparte-btn:hover:not(:disabled),
-  .aparte-elic-option--command.aparte-btn:hover:not(:disabled) {
+  :is(.aparte-approval-option, .aparte-elic-option--command) > .aparte-btn.aparte-btn--surface:hover:not(:disabled) {
     border: 1px solid transparent !important;
     box-shadow: none;
     background: rgb(255 222 175 / .12) !important;
   }
 
-  .aparte-approval-option:hover::before,
-  .aparte-elic-option--command:hover::before {
+  :is(.aparte-approval-option, .aparte-elic-option--command):hover .aparte-kbd {
     box-shadow: inset 0 0 0 2px var(--aparte-skin-white), 0 0 9px rgb(255 205 140 / .8);
     color: var(--aparte-skin-white);
   }
 
-  .aparte-elic-option:not(.aparte-elic-option--command):has(:checked) {
+  .aparte-elic-options .aparte-field-choice:has(:checked) {
     background: none;
   }
 
-  .aparte-approval-options:not(:has(> :nth-child(3))):not(:has(.aparte-elic-option-desc)) > .aparte-approval-option.aparte-btn {
+  .aparte-approval-options:not(:has(> :nth-child(3), [aria-describedby], [aria-description])) > .aparte-approval-option > .aparte-btn {
     border: var(--aparte-skin-thin) !important;
     border-radius: 99px !important;
   }
@@ -340,7 +337,7 @@
   .aparte-field,
   .aparte-field-group,
   .aparte-select-trigger,
-  .aparte-approval-instruction {
+  .aparte-approval-instruction > .aparte-field {
     background: none;
     border: var(--aparte-skin-thin);
     border-radius: 18px;
@@ -362,7 +359,7 @@
 
   .aparte-field:focus-visible,
   .aparte-field-group:focus-within,
-  .aparte-approval-instruction:focus-visible {
+  .aparte-approval-instruction > .aparte-field:focus-visible {
     border: 3px solid var(--aparte-skin-white);
     box-shadow: 0 0 0 1px var(--aparte-skin-white), var(--aparte-skin-white-light);
   }

@@ -269,8 +269,7 @@
     font-weight: 600;
   }
 
-  .aparte-approval-option[data-shortcut]::before,
-  .aparte-elic-option--command[data-shortcut]::before {
+  :is(.aparte-approval-option, .aparte-elic-option--command) .aparte-kbd {
     font-family: var(--aparte-skin-mono);
     background: none;
     border: 1px solid var(--aparte-skin-cold);
@@ -278,9 +277,8 @@
     border-radius: 0;
   }
 
-  .aparte-approval-options > .aparte-approval-option.aparte-btn:hover:not(:disabled),
-  .aparte-elic-option--command.aparte-btn:hover:not(:disabled),
-  .aparte-elic-option:not(.aparte-elic-option--command):hover {
+  :is(.aparte-approval-option, .aparte-elic-option--command) > .aparte-btn:hover:not(:disabled),
+  .aparte-elic-options .aparte-field-choice:hover {
     background: rgb(47 224 247 / .14) !important;
   }
 
@@ -514,7 +512,7 @@
     .aparte-select-trigger,
     .aparte-diff-file,
     .aparte-thumb.aparte-thumb--file,
-    .aparte-approval-instruction,
+    .aparte-approval-instruction > .aparte-field,
     .aparte-conv-item {
       corner-shape: bevel;
       border-radius: 0 9px 0 9px;

@@ -1,4 +1,5 @@
 import { resolveConfig, APARTE_HOST_ATTR, type AparteConfig } from '../../config/index.js';
+import { roleClass } from '../../roles/dress.js';
 import type { AparteAvatarProvider } from '../../config/avatar-provider.js';
 import { presenceOn } from '../../utils/presence.js';
 import { activeElementIn, eventOrigin } from '../../utils/event-target.js';
@@ -358,6 +359,11 @@ export class AparteLauncher extends HTMLElement {
 
     private _onConfigChange = (): void => this._render();
 
+    /** The boundary around the launcher changed; `_hostWatch` sees the one of the chat inside. */
+    aparteConfigChanged(): void {
+        if (this._ready) this._render();
+    }
+
     /** Everything the element draws, for the state it is in and the config it answers to. */
     private _render(): void {
         const config = this._config();
@@ -415,8 +421,8 @@ export class AparteLauncher extends HTMLElement {
         const locale = config.getLocale();
         const open = this.open;
         const label = open ? '' : (this.getAttribute('label') ?? '').trim();
-        const shape = label ? 'aparte-btn--pill' : 'aparte-btn--circle';
-        button.className = ['aparte-btn', 'aparte-btn--primary', 'aparte-btn--solid', 'aparte-btn--lg', shape, 'aparte-launcher__button'].join(' ');
+        const dress = roleClass(config, 'button', 'root', { icon: 'messageSquare', iconOnly: !label, tone: 'primary', emphasis: 'solid', size: 'lg', shape: 'round' });
+        button.className = `${dress} aparte-launcher__button`;
         button.setAttribute('aria-expanded', String(open));
         if (label) button.removeAttribute('aria-label');
         else button.setAttribute('aria-label', open ? (locale.launcherClose ?? 'Close the chat') : (locale.launcherOpen ?? 'Open the chat'));
