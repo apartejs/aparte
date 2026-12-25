@@ -1,6 +1,6 @@
 ---
-title: Draw the chat with Bootstrap, daisyUI, MUI, Vuetify, Ant Design or Mantine
-description: Six ready-made kits for the most used component libraries. Copy a few files into your app, call setKit(), and the chat's buttons, menus, dialogs and fields are the ones your app already has, in light and in dark.
+title: Draw the chat with Tailwind, Bootstrap, MUI, Vuetify, Ant Design, Mantine or daisyUI
+description: Seven ready-made kits, for Tailwind CSS alone and for the most used component libraries. Copy a few files into your app, call setKit(), and the chat's buttons, menus, dialogs and fields are the ones your app already has, in light and in dark.
 sidebar:
   order: 3.1
   label: Kits to copy
@@ -21,6 +21,7 @@ yours to change.
 
 | Library | Your app is in | What to copy |
 | --- | --- | --- |
+| Tailwind CSS 4, and no component library | anything | <a href={files('tailwind')}>two files</a> |
 | Bootstrap 5 | anything | <a href={files('bootstrap')}>three files</a> |
 | daisyUI 5 | anything, with Tailwind 4 | <a href={files('daisyui')}>two files</a> |
 | MUI 9 | React | <a href={files('mui')}>three files</a> |
@@ -64,6 +65,7 @@ The light and the dark side are your app's: the kit reads your library's own swi
 
 | Kit | Needs |
 | --- | --- |
+| Tailwind | Its sheet in your main stylesheet: [three lines](#tailwind-and-your-own-colours) |
 | Bootstrap | Its stylesheet. Its script is not needed, and may be there. Dark is `data-bs-theme="dark"`, on the page or on a part of it |
 | daisyUI | The kit's files where Tailwind looks for class names. Any theme works, yours included: the colours come from the one that is on |
 | MUI | A theme made with `cssVariables: { colorSchemeSelector: 'class' }`, and `npm install @emotion/cache @mui/stylis-plugin-rtl stylis` |
@@ -74,11 +76,25 @@ The light and the dark side are your app's: the kit reads your library's own swi
 With a kit of components, write the chat with your framework's `<AparteChat>`: a chat written as a tag is outside your
 tree, where a component finds neither your theme nor your translations.
 
+## Tailwind, and your own colours
+
+Import the kit's sheet where you import Tailwind, after your own `dark` if you have one:
+
+```css
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+@import "./aparte-kit.css";
+```
+
+The chat then follows your `dark:`, whatever turns it on, and your `@theme`: change `--color-indigo-600`, `--radius-md` or
+`--font-sans` there, and the chat changes with your app. If your accent or your grey has another name, replace `indigo` or
+`gray` in the two files. Their class names are written whole, so Tailwind finds them without a setting.
+
 ## What each one cannot do
 
 | Kit | Limit |
 | --- | --- |
-| Bootstrap, daisyUI | The list of models is the browser's `<select>`: no search field, but typing the first letters goes to a model. A sub-menu opens in the place of its menu, not beside it |
+| Tailwind, Bootstrap, daisyUI | The list of models is the browser's `<select>`: no search field, but typing the first letters goes to a model. A sub-menu opens in the place of its menu, not beside it |
 | MUI | The search of a list is typed in the box that shows the choice |
 | Ant Design | The same. And its red is darkened on "Delete", because white on it is too pale to read |
 | Vuetify | It leaves the page behind a dialog readable by a screen reader |
@@ -104,7 +120,7 @@ const MyButton = ({ label, disabled, onAct }: KitProps<'button'>) => (
 aparteGlobalConfig.setKit(defineKit({ contract: 1, name: 'mine', roles: { ...chatRoles, button: MyButton } }));
 ```
 
-With Bootstrap and daisyUI, a role is a list of classes: change it in the file.
+With Tailwind, Bootstrap and daisyUI, a role is a list of classes: change it in the file.
 
 ## Take a newer version
 
