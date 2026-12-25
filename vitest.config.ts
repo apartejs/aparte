@@ -242,8 +242,9 @@ const config = defineConfig({
         // plugin-echarts (2026-10-31): measured 99.74 / 95.27 / 97.37 on a stand-in ECharts.
         'packages/plugins/echarts/src/**': { lines: 99, statements: 99, functions: 97, branches: 94 },
         // plugin-katex (2026-10-27): measured 100 / 91.48 / 100 on the real KaTeX.
-        // One module that says why it loads no sheet: the package is a stylesheet for now.
-        'packages/plugins/kit/src/**': { lines: 99, statements: 99, functions: 99, branches: 99 },
+        // 99 when it was a stylesheet and one module. The select, its groups and the ring came from core on 2026-12-25 with
+        // the tests they had (94.8 / 89.65 / 93.24 there), and those of a row, a group and the server's file were added.
+        'packages/plugins/kit/src/**': { lines: 97, statements: 97, functions: 99, branches: 90 },
         'packages/plugins/katex/src/**': { lines: 99, statements: 99, functions: 99, branches: 92 },
         'packages/plugins/marked/src/**': { lines: 99, statements: 99, functions: 99, branches: 99 },
         // plugin-mermaid (2026-10-27): measured 97.42 / 76.92 / 91.66 on a stand-in Mermaid (jsdom lays nothing out).

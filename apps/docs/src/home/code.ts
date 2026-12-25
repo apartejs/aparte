@@ -1,9 +1,11 @@
 /** The code the home page prints. The chat beside it (`whole`, in moments.ts) is the plain-HTML one, running. */
 
 const MODEL = `import { aparteGlobalConfig } from '@aparte/core';
+import { setupAparteKit } from '@aparte/kit';
 import { createScenarioProvider } from '@aparte/provider-scenario';
 import { showcase } from '@aparte/provider-scenario/showcase';`;
-const REGISTER = `aparteGlobalConfig.registerAIProvider(
+const REGISTER = `setupAparteKit();
+aparteGlobalConfig.registerAIProvider(
   createScenarioProvider({ scenarios: showcase }),
 );`;
 const LOOK = `import '@aparte/kit/styles.css';`;
@@ -90,6 +92,7 @@ ${REGISTER}`)}
         code: `import { bootstrapApplication } from '@angular/platform-browser';
 import { Component } from '@angular/core';
 import { AparteChatComponent, provideAparte } from '@aparte/angular';
+import { setupAparteKit } from '@aparte/kit';
 import { createScenarioProvider } from '@aparte/provider-scenario';
 import { showcase } from '@aparte/provider-scenario/showcase';
 // styles.css: @import '@aparte/kit/styles.css';
@@ -107,6 +110,7 @@ import { showcase } from '@aparte/provider-scenario/showcase';
 })
 class App {}
 
+setupAparteKit();
 bootstrapApplication(App, {
   providers: [
     provideAparte({ providers: [createScenarioProvider({ scenarios: showcase })] }),

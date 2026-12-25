@@ -1,8 +1,10 @@
 <script lang="ts" module>
   // Once per process, on the server and in the browser: the scripted model and the tool.
   import { aparteGlobalConfig } from '@aparte/core';
+  import { setupAparteKit } from '@aparte/kit';
   import { createScenarioProvider } from '@aparte/provider-scenario';
 
+  setupAparteKit();
   aparteGlobalConfig.registerAIProvider(createScenarioProvider({
     scenarios: {
       default: 'Hello from a server-rendered page.',

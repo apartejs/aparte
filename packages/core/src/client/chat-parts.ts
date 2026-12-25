@@ -3,11 +3,13 @@
  * a chat is answered by one of them, and by `sessionOf`, which asks for what a chat is made of.
  */
 import { aparteGlobalConfig, type AparteConfig } from '../config/aparte-config.js';
-import { resolveConfig } from '../config/config-context.js';
+import { attachConfig, resolveConfig } from '../config/config-context.js';
+import { configNear } from '../config/config-slot.js';
 import type { ChatSession } from '../session/chat-session.js';
 import type { ChatParts } from '../session/create-chat-session.js';
 import type { AparteChatSession } from '../types/session.js';
 import { chatBoundaryOf } from '../utils/chat-boundary.js';
+import { drawnByAnother } from '../utils/other-version.js';
 
 /** The public session of a chat of the page, once `sessionOf` made one. One per turn code, so one per conversation. */
 export const sessionsMade = new WeakMap<ChatSession, AparteChatSession>();
@@ -35,6 +37,8 @@ export interface StartedClient {
     readonly page: boolean;
     /** The one chat it answers, when it was given one. */
     readonly scope?: string;
+    /** Not a client: a session the app gave a chat, which answers that chat. */
+    readonly given?: true;
     /**
      * What a chat it answers is made of, for the messages it shows NOW. `null`: no store holds it, an
      * element of the app's own. Absent on a client of a 1.x: a widget brings its own copy of core.
@@ -76,6 +80,19 @@ export function startedClients(): Set<StartedClient> {
     const page = window as unknown as { [STARTED]?: Set<StartedClient> };
     return (page[STARTED] ??= new Set());
 }
+
+/**
+ * Elements of another version look for their settings on the chat, then in a page config that is not
+ * ours. So whoever answers a chat they draw, a client or an app's own loop, leaves its settings on the
+ * chat. Not while a client of theirs answers it: the chat is its.
+ */
+export function lendConfig(chat: HTMLElement, config: AparteConfig): void {
+    const at = chatBoundaryOf(chat) ?? chat;
+    if (drawnByAnother() && !configNear(at) && !answersToo(config, at.id)) attachConfig(at, config);
+}
+/** A client on the page's settings of another version answers the chat `id`, or, with no id, every chat of the page. */
+export const answersToo = (config: AparteConfig, id?: string): boolean =>
+    [...startedClients()].some((c) => !c.given && c.page && c.config !== config && (c.scope === undefined || c.scope === id));
 
 /**
  * Whether `client` answers the chat `target` is in, `named` being the id it goes by. `target` is

@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { toRaw } from 'vue';
-import { registerAllComponents } from '@aparte/core';
+import { registerAllComponents } from '@aparte/core/all';
 import ElementsHost from './ElementsHost.vue';
 
 /*

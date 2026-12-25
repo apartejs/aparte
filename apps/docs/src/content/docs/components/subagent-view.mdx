@@ -44,6 +44,7 @@ npm install @aparte/plugin-subagents @aparte/core
 <TabItem label="Vanilla">
 
 ```ts
+import '@aparte/core/all';   // the split
 import { setupSubagents } from '@aparte/plugin-subagents';
 
 setupSubagents();
@@ -62,7 +63,7 @@ document.getElementById('chat')!.addEventListener('aparte-subagent-start', (even
 
 ```tsx
 import { useState } from 'react';
-import { AparteChat, useAparteChat, useAparteEvent } from '@aparte/react';
+import { AparteChat, AparteSplit, useAparteChat, useAparteEvent } from '@aparte/react';
 import { setupSubagents } from '@aparte/plugin-subagents';   // its events join HTMLElementEventMap
 
 setupSubagents();
@@ -75,10 +76,10 @@ export function Workspace() {
     setShown({ messageId: event.detail.messageId, agentId: event.detail.agentId }));
 
   return (
-    <aparte-split position="50" single={shown ? undefined : ''}>
+    <AparteSplit position="50" single={shown ? undefined : ''}>
       <AparteChat id="chat" ref={chat.ref} messages={chat.messages} onMessagesChange={chat.setMessages} />
       {shown && <aparte-subagent-view for="chat" message-id={shown.messageId} agent-id={shown.agentId} />}
-    </aparte-split>
+    </AparteSplit>
   );
 }
 ```
@@ -88,6 +89,7 @@ export function Workspace() {
 
 ```vue
 <script setup lang="ts">
+import '@aparte/core/all';
 import { ref } from 'vue';
 import { AparteChat } from '@aparte/vue';
 import { setupSubagents } from '@aparte/plugin-subagents';
@@ -110,6 +112,7 @@ const shown = ref<{ messageId: string; agentId: string }>();
 
 ```svelte
 <script lang="ts">
+  import '@aparte/core/all';
   import { AparteChat } from '@aparte/svelte';
   import { setupSubagents } from '@aparte/plugin-subagents';
 

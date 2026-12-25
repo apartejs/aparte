@@ -35,9 +35,11 @@ package ships its `.svelte` sources, written in runes, which your build compiles
 ```svelte
 <script lang="ts" module>
   import { aparteGlobalConfig } from '@aparte/core';
+  import { setupAparteKit } from '@aparte/kit';
   import { createScenarioProvider } from '@aparte/provider-scenario';
   import { showcase } from '@aparte/provider-scenario/showcase';
 
+  setupAparteKit();
   aparteGlobalConfig.registerAIProvider(createScenarioProvider({ scenarios: showcase }));
 </script>
 
@@ -222,10 +224,13 @@ scripted model — is [the Svelte example](https://github.com/apartejs/aparte/tr
 ## Any element, typed
 
 ```svelte
-<aparte-select searchable="" placeholder="Pick a model" onaparte-select-change={(e) => (model = e.detail.value)}>
-  <aparte-option value="gpt-6-luna">GPT-6 Luna</aparte-option>
-</aparte-select>
+<aparte-launcher heading="Kilnhouse support" onaparte-launcher-toggle={(e) => (open = e.detail.open)}>
+  <AparteChat />
+</aparte-launcher>
 ```
+
+A tag written by hand needs its element defined: `import '@aparte/core/all'` in your layout defines the ones that go
+around a chat.
 
 Importing from `@aparte/svelte` declares every element of core in `SvelteHTMLElements`, so
 `svelte-check` covers its attributes and its event attributes: a presence attribute takes `''` to be

@@ -19,8 +19,6 @@ import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import '../components/conversation-list/aparte-conversation-list.js';
 import '../components/sidebar/aparte-sidebar.js';
 import '../components/split/aparte-split.js';
-import '../primitives/select/aparte-select.js';
-import '../primitives/select/aparte-option.js';
 import type { AparteConversationListItem } from '../components/conversation-list/aparte-conversation-list.js';
 import type { AparteChatViewport } from '../components/viewport/aparte-chat-viewport.js';
 import { AparteClient } from '../client/aparte-client.js';

@@ -99,19 +99,19 @@ aparteGlobalConfig.setTransport(new AparteDirectTransport({ byok: true }));
 new AparteClient().start();
 document.body.innerHTML = '<aparte-chat></aparte-chat>';`;
 
-/** Core's root with a chat's elements alone: its functions, and those fourteen defined. */
-const CHAT_ELEMENTS_ROOT = `export * from '@aparte/core/headless';
-import { defineChatElements } from '@aparte/core/elements';
-defineChatElements();`;
+/** aparté's look, as the first page of the docs gives it. Its sheet is counted with the kit. */
+const OUR_KIT = `
+import { setupAparteKit } from '@aparte/kit';
+setupAparteKit();`;
 
 /**
  * The scenarios: what an app writes, and the one name each keeps. `chat` is an app that imports
- * core's root; `chat-elements`, the same app when that root defines the chat's elements and no
- * other; `session`, one that holds a chat with no page under it.
+ * core's root, which draws with the browser's controls or with a kit of the app's; `chat-kit`, the
+ * same app in aparté's look; `session`, one that holds a chat with no page under it.
  */
 const SCENARIOS = {
     chat: CHAT,
-    'chat-elements': CHAT,
+    'chat-kit': CHAT + OUR_KIT,
     session: `import { AparteLogicConfig, createChatSession } from '@aparte/core/logic';
 createChatSession({ config: new AparteLogicConfig() }).send('hi');`,
     logic: `import * as logic from '@aparte/core/logic';
@@ -120,22 +120,9 @@ console.log(logic);`,
 console.log(escapeHtml('<b>'));`,
 };
 
-/** The chat without aparté's look: the root sets no kit, and the browser's elements are drawn. */
-const WITHOUT_OUR_KIT = {
-    name: 'without-our-kit',
-    setup(build) {
-        build.onLoad({ filter: /[\\/]roles[\\/]aparte-kit\.js$/ }, () => ({ contents: 'export const aparteKit = null;', loader: 'js' }));
-    },
-};
-/** The chat without the list of conversations, which most widgets do not show. */
-const WITHOUT_THE_LIST = {
-    name: 'without-the-list',
-    setup(build) {
-        build.onLoad({ filter: /[\\/]conversation-list[\\/]aparte-conversation-list\.js$/ }, () => ({
-            contents: 'export class AparteConversationList {} export function defineConversationList() {}', loader: 'js',
-        }));
-    },
-};
+const THE_LIST = `
+import { defineConversationList } from '@aparte/core/elements';
+defineConversationList();`;
 const ONE_COMPONENT = `
 import { defineKit } from '@aparte/core/kit';
 aparteGlobalConfig.setKit(defineKit({ contract: 1, name: 'one', roles: { button: (box, props, slot) => {
@@ -153,9 +140,9 @@ const roleFiles = (modules) => modules
 /** What the roles add to a chat, and which of their files it loads. */
 export async function rolesWeight() {
     const [alone, whole, mounted] = await Promise.all([
-        scenarioWeight(SCENARIOS.chat, { plugins: [WITHOUT_OUR_KIT, WITHOUT_THE_LIST] }),
-        scenarioWeight(SCENARIOS.chat, { plugins: [WITHOUT_OUR_KIT] }),
-        scenarioWeight(SCENARIOS.chat + ONE_COMPONENT, { plugins: [WITHOUT_OUR_KIT, WITHOUT_THE_LIST] }),
+        scenarioWeight(CHAT),
+        scenarioWeight(CHAT + THE_LIST),
+        scenarioWeight(CHAT + ONE_COMPONENT),
     ]);
     return {
         alone: { bytes: alone.first, files: roleFiles(alone.modules) },
@@ -215,7 +202,7 @@ export function overCeiling(name, weight, ceiling) {
         .map(([part, words]) => `the scenario \`${name}\` ${words} ${kb(weight[part])} gzip (${weight[part]} bytes), over its ${kb(ceiling[part])} ceiling (+${weight[part] - ceiling[part]} bytes).`);
 }
 
-const measure = (name) => scenarioWeight(SCENARIOS[name], name === 'chat-elements' ? { core: CHAT_ELEMENTS_ROOT } : {});
+const measure = (name) => scenarioWeight(SCENARIOS[name]);
 
 /** `--explain chat`: the files its first load is made of, and what each keeps once minified. */
 async function explain(name) {

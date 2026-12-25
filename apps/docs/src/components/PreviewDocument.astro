@@ -237,9 +237,10 @@ const firstPaint = `html{color-scheme:light;background:${ground('light')}}html[d
         <script>
             // The real package, resolved exactly as a consumer's bundler resolves it: source in
             // `pnpm run docs`, the published `dist` in a build.
-            import '@aparte/core';
+            import '@aparte/core/all';
             import '@aparte/kit/styles.css';
             import * as aparte from '@aparte/core';
+            import { setupAparteKit } from '@aparte/kit';
             /*
              * The module, for the examples' classic scripts: they cannot `import`, and a few
              * states only a function can produce — a question asked through
@@ -247,6 +248,7 @@ const firstPaint = `html{color-scheme:light;background:${ground('light')}}html[d
              * it says so in its first line, with the import a real app writes instead.
              */
             (window as unknown as { aparte: typeof aparte }).aparte = aparte;
+            setupAparteKit();
 
             /*
              * The import above has already run, so every element core defines is defined and

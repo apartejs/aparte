@@ -84,13 +84,13 @@ const CONTRACTS = [
         bareOnly: true,
         allowed: ['@aparte/engine'],
         never: /\/core\/dist\/(kit|roles\/mounted)\.js/,
-        why: 'the root with every element defined: it keeps the root\'s promises',
+        why: 'the root, and every element that goes around a chat: it keeps the root\'s promises',
     },
     {
         file: 'packages/core/dist/elements.js',
         bareOnly: true,
         allowed: ['@aparte/engine'],
-        never: /\/core\/dist\/(index(\.node)?\.js|all\.js|define-all\.js|kit\.js|roles\/(mounted|aparte-kit)\.js|primitives\/(select|progress-spinner)\/)/,
+        never: /\/core\/dist\/(index(\.node)?\.js|all\.js|define-root\.js|kit\.js|roles\/(mounted|aparte-kit)\.js|primitives\/(select|progress-spinner)\/)/,
         why: 'the elements by name: the root, which defines them all, would come back with the one an app takes',
     },
     {
@@ -151,6 +151,13 @@ const CONTRACTS = [
         why: 'a kit brings what mounts its components, on the framework the app already has: a copy of it '
             + 'in here would be a second one on the page',
     })),
+    {
+        file: 'packages/plugins/kit/dist/index.js',
+        bareOnly: true,
+        allowed: ['@aparte/core/headless', '@aparte/core/kit'],
+        why: 'our look is a kit like another: through the entry without elements it brings none back, to an app '
+            + 'that defines the ones it shows',
+    },
     {
         file: 'packages/plugins/shiki/dist/core.js',
         // What makes a theme out of the chat's variables, from the module the caller builds its highlighter with.

@@ -30,9 +30,11 @@ npm install @aparte/core @aparte/kit
 ## Quick start
 
 ```ts
-import '@aparte/core';               // registers the <aparte-*> custom elements
-import '@aparte/kit/styles.css';     // aparté's look; or give the chat your own components
-import { aparteGlobalConfig, AparteClient } from '@aparte/core';
+import '@aparte/kit/styles.css';
+import { aparteGlobalConfig, AparteClient } from '@aparte/core';   // and it registers the elements of the chat
+import { setupAparteKit } from '@aparte/kit';
+
+setupAparteKit();                    // aparté's look; or give the chat your own components
 
 // Drop the shell in your HTML:  <aparte-chat placeholder="Ask anything…"></aparte-chat>
 
@@ -80,11 +82,12 @@ branches, the saved conversations, the parser and the transports, compiled witho
 Import it by that name where nothing is drawn by aparté, a worker included
 ([an example](https://apartejs.dev/guides/bring-your-own-loop/#without-a-page)).
 
+`@aparte/core` defines the chat. `@aparte/core/all` is the same package with what goes around one defined too: the
+launcher, the sidebar, the split, the list of conversations, the suggestions, the context gauge and the scroll rail.
+
 `@aparte/core/elements` defines nothing by itself: it exports the class of an element with the
-function that defines its tag, for a page that shows one element without a chat. `defineLauncher()`
-from there bundles the launcher alone
+function that defines its tag, to add one element and no other. `defineLauncher()` from there bundles the launcher alone
 ([the list, and what changes](https://apartejs.dev/frameworks/elements/#define-one-element-and-no-other)).
-`@aparte/core/all` is this package with every element defined, as `@aparte/core` itself does today.
 
 ## What's in it
 

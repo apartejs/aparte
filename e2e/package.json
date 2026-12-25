@@ -19,12 +19,17 @@
     },
     "devDependencies": {
         "@aparte/core": "workspace:*",
+        "@aparte/kit": "workspace:*",
+        "@aparte/n8n-chat": "1.1.17",
         "@aparte/plugin-model-selector": "workspace:*",
         "@aparte/plugin-streaming-markdown": "workspace:*",
         "@aparte/provider-scenario": "workspace:*",
         "@axe-core/playwright": "^4.13.0",
         "@playwright/test": "^1.49.0",
         "@types/node": "20.11.0",
+        "aparte-1-core": "npm:@aparte/core@1.21.0",
+        "aparte-1-markdown": "npm:@aparte/plugin-streaming-markdown@1.21.0",
+        "aparte-1-scenario": "npm:@aparte/provider-scenario@1.21.0",
         "typescript": "~5.7.0"
     }
 }

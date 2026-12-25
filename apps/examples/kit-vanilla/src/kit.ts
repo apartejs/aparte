@@ -1,6 +1,6 @@
 /** The kit a page of this app runs with: `?kit=native|aparte|vanilla|mixed|shadow|start`, `?fault=<name>`. */
-import { aparteGlobalConfig } from '@aparte/core';
 import type { AparteKit } from '@aparte/core/kit';
+import { aparteKit, setupAparteKit } from '@aparte/kit';
 import { mixedKit } from './mixed-kit';
 import { shadowKit } from './shadow-kit';
 import { myKit } from './start/my-kit';
@@ -15,8 +15,7 @@ export function kitFromAddress(): AparteKit | null {
     const name = params.get('kit') ?? 'vanilla';
     switch (name) {
         case 'native': return null;
-        // Ours: the one the root of core gives to a page that has chosen none.
-        case 'aparte': return aparteGlobalConfig.getKit() ?? null;
+        case 'aparte': setupAparteKit(); return aparteKit;
         case 'vanilla': return vanillaKit(fault as Fault | null);
         case 'mixed': return mixedKit();
         case 'shadow': return shadowKit;

@@ -8,7 +8,8 @@ import {
     type AparteConversationManager,
     type AparteStorageAdapter,
 } from '@aparte/core';
-import { AparteChat, AparteConversationList, AparteOption, AparteSelect, useConversationManager } from '../index';
+import { optionElement, selectElement, setupAparteKit } from '@aparte/kit';
+import { AparteChat, AparteConversationList, createAparteElement, useConversationManager } from '../index';
 
 /*
  * The issue's case, end to end: a React app shows its saved conversations with
@@ -164,14 +165,19 @@ describe('<AparteConversationList> bound to useConversationManager()', () => {
     });
 });
 
-describe('<AparteSelect> with <AparteOption>, the other element of the docs\' example', () => {
+/** The list of `@aparte/kit` is an element of a package of its own, as a plugin's is. */
+const Select = createAparteElement(selectElement);
+const Option = createAparteElement(optionElement);
+
+describe('the list of @aparte/kit, made a component as the docs do', () => {
     it('calls onSelectChange with the picked value when an option is chosen', () => {
+        setupAparteKit();
         const onChange = vi.fn();
         const { container } = render(
-            <AparteSelect placeholder="Pick a model" onSelectChange={onChange}>
-                <AparteOption value="gpt-4o-mini">GPT-4o mini</AparteOption>
-                <AparteOption value="gpt-4o">GPT-4o</AparteOption>
-            </AparteSelect>,
+            <Select placeholder="Pick a model" onSelectChange={onChange}>
+                <Option value="gpt-4o-mini">GPT-4o mini</Option>
+                <Option value="gpt-4o">GPT-4o</Option>
+            </Select>,
         );
         act(() => container.querySelector<HTMLElement>('aparte-option[value="gpt-4o"]')!.click());
         expect(onChange).toHaveBeenCalledTimes(1);

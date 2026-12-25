@@ -63,8 +63,8 @@ const mapped = new Set<string>(
     ),
 );
 
-/** Both sides were 24 the day this was written; a shrunk corpus is the failure worth catching. */
-const FLOOR = 24;
+/** Both sides hold 21; a shrunk corpus is the failure worth catching. */
+const FLOOR = 21;
 
 describe('element-map — every element core defines is typed', () => {
     it(`reads at least ${FLOOR} customElements.define calls`, () => {

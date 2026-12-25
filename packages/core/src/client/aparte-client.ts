@@ -13,8 +13,10 @@ import { eventOrigin, rootOf } from '../utils/event-target.js';
 import { hasPageEvents } from '../utils/page-events.js';
 import { openConversationOf } from '../conversations/open-conversation.js';
 import { isHeld } from '../utils/held-chats.js';
+import { warnUndefinedElements } from '../utils/undefined-elements.js';
+import { warnOnce } from '../roles/page.js';
 import { askOnPage } from './approval-request.js';
-import { answers, givenSession, sessionsMade, startedClients, turnOver, turnsUnder, underWay, type StartedClient } from './chat-parts.js';
+import { answers, answersToo, givenSession, lendConfig, sessionsMade, startedClients, turnOver, turnsUnder, underWay, type StartedClient } from './chat-parts.js';
 import { standIn } from '../session/stand-in.js';
 import { pagePorts, targetIdOf, type Seat } from './page-ports.js';
 
@@ -257,13 +259,17 @@ export class AparteClient {
             },
         };
         startedClients().add(this._started);
+        if (this._started.page && !scope && answersToo(this._config)) warnOnce('A client of another version of aparté answers this whole page too, so each message gets two replies. Give one of the two `scopeToTargetId`, the id of its chat.');
         for (const [type, answer] of this._heard) window.addEventListener(type, answer);
         this._listening = true;
         // A conversation opened before this client listened (a framework runs a child's effects before its parent's,
         // and one the manager holds in memory opens at once): what it waits for is asked now. React Native has no page.
         if (typeof document === 'undefined') return;
+        warnUndefinedElements(document);
         for (const chat of document.querySelectorAll<HTMLElement>(CHAT_SELECTOR)) {
-            if (openConversationOf(chat) !== null && !givenSession(chat) && answers(this._started, chat, targetIdOf(chat))) void this.resumeDeferred(chat);
+            if (givenSession(chat) || !answers(this._started, chat, targetIdOf(chat))) continue;
+            lendConfig(chat, this._config);
+            if (openConversationOf(chat) !== null) void this.resumeDeferred(chat);
         }
     }
 
@@ -343,6 +349,7 @@ export class AparteClient {
         const key = storeOf(target) ?? target;
         let made = this._turns.get(key);
         if (!made) {
+            lendConfig(target, this._config);
             const seat: Seat = { at: target, away: null };
             const ports = pagePorts(seat, this._config, {
                 turnDone: () => { void this._readWindowAfterTurn(); },

@@ -13,8 +13,8 @@ import {
     AparteChatViewport,
     AparteComposer,
     AparteConversationList,
-    AparteProgressSpinner,
-    AparteSelect,
+    AparteLauncher,
+    AparteSidebar,
 } from '../index';
 
 /*
@@ -187,11 +187,11 @@ describe('<AparteConversationList> — the events', () => {
     });
 
     it('is called without a detail as `null`: an event core sends bare', () => {
-        const onOpen = vi.fn();
-        const { container } = render(<AparteSelect onSelectOpen={onOpen} />);
-        act(() => { container.querySelector('aparte-select')!.dispatchEvent(new CustomEvent('aparte-select-open', { bubbles: true })); });
-        expect(onOpen).toHaveBeenCalledTimes(1);
-        expect(onOpen.mock.calls[0]![0]).toBeNull();
+        const onToggle = vi.fn();
+        const { container } = render(<AparteLauncher onLauncherToggle={onToggle} />);
+        act(() => { container.querySelector('aparte-launcher')!.dispatchEvent(new CustomEvent('aparte-launcher-toggle', { bubbles: true })); });
+        expect(onToggle).toHaveBeenCalledTimes(1);
+        expect(onToggle.mock.calls[0]![0]).toBeNull();
     });
 
     it('subscribes once: a new callback on a later render takes no new listener, and is the one called', () => {
@@ -280,11 +280,11 @@ describe('what a component leaves to React: the props that are not the element\'
 
     it('renders children inside the element', () => {
         const { container } = render(
-            <AparteSelect>
-                <aparte-option value="a">A</aparte-option>
-            </AparteSelect>,
+            <AparteSidebar>
+                <p>Yesterday</p>
+            </AparteSidebar>,
         );
-        expect(container.querySelector('aparte-select aparte-option')).not.toBeNull();
+        expect(container.querySelector('aparte-sidebar p')).not.toBeNull();
     });
 
     it('lets an `onClick` through to React, which owns the synthetic events of any element', () => {
@@ -307,13 +307,13 @@ describe('what a component leaves to React: the props that are not the element\'
 
 describe('the other elements follow the same rules', () => {
     it('writes a number as its string, and a zero as "0" rather than removing it', () => {
-        const { container, rerender } = render(<AparteProgressSpinner value={0} />);
-        const el = container.querySelector('aparte-progress-spinner')!;
-        expect(el.getAttribute('value')).toBe('0');
-        rerender(<AparteProgressSpinner value={42} />);
-        expect(el.getAttribute('value')).toBe('42');
-        rerender(<AparteProgressSpinner value={Number.NaN} />);
-        expect(el.hasAttribute('value')).toBe(false);
+        const { container, rerender } = render(<AparteChatViewport scroll-threshold={0} />);
+        const el = container.querySelector('aparte-chat-viewport')!;
+        expect(el.getAttribute('scroll-threshold')).toBe('0');
+        rerender(<AparteChatViewport scroll-threshold={42} />);
+        expect(el.getAttribute('scroll-threshold')).toBe('42');
+        rerender(<AparteChatViewport scroll-threshold={Number.NaN} />);
+        expect(el.hasAttribute('scroll-threshold')).toBe(false);
     });
 
     it('turns a default-on attribute OFF with the string the element reads, not by removing it', () => {

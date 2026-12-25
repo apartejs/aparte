@@ -1,4 +1,6 @@
+import '../../_shared/kit';
 import { createApp } from 'vue';
+import '@aparte/core/all'; // the sidebar and the suggestions are tags written by hand in App.vue
 import { setupSite } from '../../_shared/site-setup';
 import './style.css';
 import App from './App.vue';

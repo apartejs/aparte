@@ -5,7 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount, type Component } from 'svelte';
-import { AparteConfig, aparteGlobalConfig, mountButton, mountDialog, mountMenu, registerAllComponents, type AparteKit } from '@aparte/core';
+import { AparteConfig, aparteGlobalConfig, mountButton, mountDialog, mountMenu, registerAllComponents, type AparteKit } from '@aparte/core/all';
 import { mountedRoles } from '@aparte/core/kit';
 import { defineKit, type KitProps } from '../../kit/index.js';
 import KitButton from './KitButton.svelte';

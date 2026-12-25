@@ -12,9 +12,10 @@ import {
     AparteDirectTransport,
     aparteGlobalConfig,
     registerDefaultRenderers,
-} from '@aparte/core';
+} from '@aparte/core/all';
 import type { AparteChatViewport, AparteConversationList, AparteSidebar, AparteToolCallSegment } from '@aparte/core';
 import { moonIcon, searchIcon, sunIcon } from '@aparte/core/icons';
+import { setupAparteKit } from '@aparte/kit';
 import { setupWeatherCard } from '@aparte/plugin-cards/weather';
 import '@aparte/plugin-model-selector';
 import { aparteCodeTheme, setupShikiProviderFromHighlighter } from '@aparte/plugin-shiki/core';
@@ -47,6 +48,7 @@ async function main(): Promise<void> {
     // Every renderer before anything renders: a bubble drawn before its Markdown or highlight
     // provider would show its raw text first and be drawn a second time when the provider lands.
     registerDefaultRenderers();
+    setupAparteKit();
     setupStreamingMarkdownProvider();
     setupShikiProviderFromHighlighter(
         await createHighlighterCore({

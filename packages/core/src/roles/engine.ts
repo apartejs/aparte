@@ -97,6 +97,8 @@ export function whereIs(el: HTMLElement | null): Place {
     const live = at ? page.boxes.get(at.closest('[data-aparte-role]') ?? at) ?? null : null;
     return { live, part: live ? at!.closest(`[${PART}]`)?.getAttribute(PART) ?? null : null, el };
 }
+/** What a role opens, by what it says of itself. */
+export const SURFACE = '[role=menu], [role=dialog], [role=alertdialog]';
 export const samePlace = (a: Place, b: Place): boolean => a.el === b.el || (!!a.live && a.live === b.live && a.part === b.part);
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -299,9 +301,8 @@ export class Live<R extends Role = Role> implements RoleHost {
             const at = focused();
             if (at && usable(at)) return;
             if (this.gone) { if (this.back !== undefined) this.giveBack(this.back); return; }
-            const surface = '[role=menu], [role=dialog], [role=alertdialog]';
             const layer = this.drawing?.layer;
-            const el = this.open ? this.box.querySelector(surface) ?? (layer?.matches(surface) ? layer : layer?.querySelector(surface)) : null;
+            const el = this.open ? this.box.querySelector(SURFACE) ?? (layer?.matches(SURFACE) ? layer : layer?.querySelector(SURFACE)) : null;
             if (el) give(focusIn(el)); else this.flush();
         }, 0);
     }

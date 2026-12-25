@@ -10,7 +10,7 @@ import '../aparte-composer-send.js';
 import type { AparteComposer } from '../aparte-composer.js';
 import { aparteGlobalConfig } from '../../../config/aparte-config.js';
 import { defineKit } from '../../../kit.js';
-import { aparteKit } from '../../../roles/aparte-kit.js';
+import { aparteKit } from '../../../../../../packages/plugins/kit/src/kit.js';
 import { page } from '../../../roles/page.js';
 import type { AparteKit, RoleMount, RoleProps, RoleSlot } from '../../../roles/index.js';
 

@@ -10,11 +10,14 @@
  * beside the chat, and the router's plan drawn by the plan card, ticked as they finish.
  */
 import '@aparte/kit/styles.css';
-import { AparteClient } from '@aparte/core';
+import { AparteClient } from '@aparte/core/all';
+import { setupAparteKit } from '@aparte/kit';
 import { setupPlanCard } from '@aparte/plugin-cards/plan';
 import { connectSubagentView, setupSubagents } from '@aparte/plugin-subagents';
 import type { AparteSubagentView, SubagentViewSplit } from '@aparte/plugin-subagents';
 import { createAgUiRunner } from '@aparte/runner-ag-ui';
+
+setupAparteKit();
 
 const params = new URLSearchParams(location.search);
 const tanstack = params.has('tanstack');

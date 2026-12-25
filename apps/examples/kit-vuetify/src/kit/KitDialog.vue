@@ -38,6 +38,10 @@ function beside(): void {
   if (p.kind === 'dialog') p.onOpenChange(false, 'outside');
   else enter();
 }
+/** Vuetify tells that click a moment later, with the focus already on the page: a press around a question takes none. */
+function hold(event: MouseEvent): void {
+  if (p.kind === 'alert' && !frame.value?.contentEl?.contains(event.target as Node)) event.preventDefault();
+}
 </script>
 
 <template>
@@ -59,6 +63,7 @@ function beside(): void {
       'aria-describedby': description ? `${id}-text` : undefined,
     }"
     @keydown="escape($event, () => onOpenChange(false, 'escape'))"
+    @mousedown="hold"
     @click:outside="beside"
     @after-leave="onClosed()"
   >

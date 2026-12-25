@@ -19,9 +19,11 @@ export interface Limits {
     noIcons: boolean;
     /** What says dark on a part of a page: an attribute and its value. `null` when the library has one side for the whole page. */
     darkPart: readonly [name: string, value: string] | null;
+    /** What the library writes in the console of development and that changes nothing, with the scenario that shows it. */
+    noise: RegExp | null;
 }
 
-const NONE: Limits = { clicksOutside: [], axeUnderneath: [], menuKeepsToTheClip: false, tabsArePaged: false, drawsByClass: false, noIcons: false, darkPart: ['class', 'dark'] };
+const NONE: Limits = { clicksOutside: [], axeUnderneath: [], menuKeepsToTheClip: false, tabsArePaged: false, drawsByClass: false, noIcons: false, darkPart: ['class', 'dark'], noise: null };
 
 const BY_PROJECT: Record<string, Partial<Limits>> = {
     /**
@@ -46,7 +48,12 @@ const BY_PROJECT: Record<string, Partial<Limits>> = {
     'kit-bootstrap': { drawsByClass: true, darkPart: ['data-bs-theme', 'dark'] },
     'kit-daisyui': { drawsByClass: true, noIcons: true, darkPart: ['data-theme', 'dark'] },
     'kit-tailwind': { drawsByClass: true, noIcons: true },
-    'kit-antd': { darkPart: null },
+    /**
+     * As it shows a hint, Ant Design compares the roots of the button and of the hint. A reply that leaves in
+     * the same drawing is out of the page by then: the hint goes ten milliseconds later, before it was seen
+     * ("a hint on its way when its reply leaves…"). This page has no shadow root: the words mean nothing else.
+     */
+    'kit-antd': { darkPart: null, noise: /trigger element and popup element should in same shadow root/ },
     /** These two lay a veil on the page behind a dialog and leave it there for a reader: axe measures its words through the veil. */
     'kit-vuetify': { axeUnderneath: ['color-contrast'], darkPart: ['class', 'v-theme-provider v-theme--dark'] },
     'kit-mantine': { axeUnderneath: ['color-contrast'], noIcons: true, darkPart: null },

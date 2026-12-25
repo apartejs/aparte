@@ -14,7 +14,7 @@ import { _IdGenerator } from '@angular/cdk/a11y';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatDialog, MatDialogModule, type MatDialogRef } from '@angular/material/dialog';
 import type { RoleProps } from '@aparte/core/kit';
-import type { RoleView } from '@aparte/angular/kit';
+import { ROLE_SLOT, type RoleView } from '@aparte/angular/kit';
 import { composing, Icon, Place } from './shared';
 
 @Component({
@@ -68,6 +68,7 @@ export class DialogRole implements RoleView<'dialog'> {
   private shown: MatDialogRef<unknown> | null = null;
   constructor() {
     const service = inject(MatDialog),
+      slot = inject(ROLE_SLOT),
       viewContainerRef = inject(ViewContainerRef);
     const open = () => {
       const { kind, description, size, actions } = this.props(),
@@ -83,6 +84,8 @@ export class DialogRole implements RoleView<'dialog'> {
         width: { sm: '320px', md: '480px', lg: '800px' }[size],
         maxWidth: 'calc(100vw - 32px)',
       }));
+      // A press on the veil takes no focus: the CDK gives it back a drawing later, and a key pressed meanwhile is the page's.
+      Array.from(slot.layer.querySelectorAll('.cdk-overlay-backdrop')).at(-1)?.addEventListener('mousedown', (e) => e.preventDefault());
       ref.backdropClick().subscribe(() => {
         if (this.props().kind === 'dialog') this.props().onOpenChange(false, 'outside');
       });

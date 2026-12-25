@@ -9,7 +9,7 @@ import '../aparte-triggers.js';
 import type { AparteTriggers } from '../aparte-triggers.js';
 import type { AparteTrigger, AparteTriggerItem } from '../types.js';
 import { libraryKit } from '../../../../core/src/__tests__/library-kit.js';
-import { aparteKit } from '../../../../core/src/roles/aparte-kit.js';
+import { aparteKit } from '../../../../../packages/plugins/kit/src/kit.js';
 
 afterEach(() => {
     document.body.replaceChildren();

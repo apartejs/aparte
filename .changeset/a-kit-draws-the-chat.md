@@ -2,9 +2,9 @@
 '@aparte/core': minor
 ---
 
-Draw the chat with your own classes: `aparteGlobalConfig.setKit({ contract: 1, name, roles })`. Nothing to change in an app that keeps aparté's look.
+Draw the chat with your own classes: `aparteGlobalConfig.setKit({ contract: 1, name, roles })`.
 
-A kit is a table of eight roles (`button`, `actions`, `menu`, `dialog`, `field`, `choice`, `select`, `tabs`), each drawn with classes on the browser's element. aparté's look is the kit a page starts with; `setKit(null)` takes it away and leaves the browser's elements in the chat's colours. A kit set on a chat's own configuration draws that chat alone.
+A kit is a table of eight roles (`button`, `actions`, `menu`, `dialog`, `field`, `choice`, `select`, `tabs`), each drawn with classes on the browser's element. aparté's look is one of them, `@aparte/kit`; `setKit(null)` asks for the browser's elements, in the chat's colours. A kit set on a chat's own configuration draws that chat alone.
 
 A role can also be a component of yours: `defineKit()`, from the new entry `@aparte/core/kit`, mounts it, and an app without components does not download what does.
 

@@ -224,10 +224,14 @@ titler.<span class="fn">title</span>(<span class="st">"Peux-tu m'expliquer la ph
   <script>
     // The real library — the row the title lands in is the sidebar's own element. Its
     // stylesheet comes with the frame (src/layouts/Landing.astro).
-    import '@aparte/core';
+    import { defineConversationList } from '@aparte/core/elements';
+    import { setupAparteKit } from '@aparte/kit';
     // The real package, the one a consumer installs: the model file ships inside it and
     // the bundler copied it as an asset of this site, so the fetch below is same-origin.
     import { loadTitler } from '@aparte/titler-latin';
+
+    setupAparteKit();
+    defineConversationList();
 
     const section = document.getElementById('demo')!;
     const KB = section.dataset.kb;

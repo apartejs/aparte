@@ -20,8 +20,10 @@ npm install @aparte/svelte @aparte/core @aparte/kit svelte
 ```svelte
 <script lang="ts">
   import { AparteChat, createAparteClient, type AparteMessage } from '@aparte/svelte';
+  import { setupAparteKit } from '@aparte/kit';
   import '@aparte/kit/styles.css';
 
+  setupAparteKit();
   let messages = $state<AparteMessage[]>([]);
   createAparteClient();
 </script>

@@ -9,7 +9,7 @@ import { aparteGlobalConfig, type AparteKit } from '@aparte/core';
 import { libraryKit, mounts } from '../../../../core/src/__tests__/library-kit.js';
 import { byName, nothingLeft, write } from '../../../../core/src/__tests__/role-hooks.js';
 import { mountedRoles } from '../../../../core/src/kit.js';
-import { aparteKit } from '../../../../core/src/roles/aparte-kit.js';
+import { aparteKit } from '../../../../../packages/plugins/kit/src/kit.js';
 import type { AparteDiff } from '../aparte-diff.js';
 import { click, commentForm, flush, gutter, key, mount } from './harness.js';
 

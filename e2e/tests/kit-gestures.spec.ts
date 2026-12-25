@@ -33,6 +33,7 @@ declare global {
         /** The last question put to the person, and how it stands. */
         asked?: { stop: AbortController; state: 'open' | 'ended'; answer?: unknown };
         home?: HTMLElement;
+        hints?: { met: number; shown: string[] };
     }
 }
 
@@ -44,9 +45,10 @@ const test = base.extend<{ nothingComplains: void }>({
             if (m.type() === 'error' || m.type() === 'warning') heard.push(`${m.type()}: ${m.text()}`);
         });
         await use();
+        const { noise } = limits();
         // The page has no store of conversations, which the chat of a wrapper says when a row is chosen.
         // `[JavaScript Warning:` is Firefox's own note on the code of a library, not a word of the page.
-        expect(heard.filter((t) => !/ResizeObserver loop|favicon|\[ConversationController\] unknown id or no manager|\[JavaScript Warning:/.test(t)), 'no page error, no console warning').toEqual([]);
+        expect(heard.filter((t) => !/ResizeObserver loop|favicon|\[ConversationController\] unknown id or no manager|\[JavaScript Warning:/.test(t) && !noise?.test(t)), 'no page error, no console warning').toEqual([]);
     }, { auto: true }],
 });
 
@@ -744,6 +746,29 @@ const attacks: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
         expect.soft(after.all - before.all, `no node left behind (${before.all} then ${after.all})`).toBeLessThan(30);
         await expectUsable(page);
         await expect.soft(page.getByRole('menu'), 'no menu left').toHaveCount(0);
+    },
+    'a hint on its way when its reply leaves is never seen, and leaves nothing': async (page, kit) => {
+        await open(page, kit);
+        await lastReply(page).hover();
+        await page.evaluate(() => {
+            // The thread is emptied in the very task that would show the hint, so a library draws both at once.
+            const later = window.setTimeout.bind(window), seen = (window.hints = { met: 0, shown: [] as string[] });
+            const look = (): void => {
+                // The words themselves: a library may fade in a box inside the one that says what it is.
+                for (const tip of document.querySelectorAll('[role=tooltip]')) if ((tip.querySelector(':not(:has(*))') ?? tip).checkVisibility({ opacityProperty: true, visibilityProperty: true })) seen.shown.push(tip.textContent!);
+                requestAnimationFrame(look);
+            };
+            window.setTimeout = ((act: (...a: unknown[]) => void, ms?: number, ...rest: unknown[]) => later(!ms || !/^(mouse|pointer)/.test(window.event?.type ?? '') ? act : () => {
+                if (!seen.met++) { void window.realchat.load(0); look(); }
+                act(...rest);
+            }, ms, ...rest)) as typeof window.setTimeout;
+        });
+        await regenerate(page).hover();
+        await page.waitForTimeout(1200); // longer than any hint waits
+        const { met, shown } = await page.evaluate(() => window.hints!);
+        test.info().annotations.push({ type: 'hint', description: `${met} timers of the pointer` });
+        expect.soft(shown, 'never seen').toEqual([]);
+        if (met) await expect(page.locator('[role=tooltip]'), 'and gone').toHaveCount(0);
     },
     'no serious axe violation on any open surface': async (page, kit) => {
         test.slow(); // seven scans

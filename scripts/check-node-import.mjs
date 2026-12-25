@@ -156,7 +156,7 @@ check('every built package is newer than its source', async () => {
  * supported specifier to escape to: every wrapper in this repo had to alias
  * `@aparte/core` at `../../core/src/index.ts`, reaching into another package's source.
  *
- * It is `all.js`, the root with every element defined.
+ * It is `all.js`, the root with every element that goes around a chat.
  *
  * The assertion is the throw, and that is deliberate: in a DOM-LESS Node this entry MUST
  * fail with `HTMLElement is not defined`, because that is the proof it points at the
@@ -202,19 +202,25 @@ check('@aparte/core/headless is the DOM-free entry, whatever the conditions', as
 });
 
 /**
- * A page that only writes `import '@aparte/core'` keeps every element through its bundler.
+ * A page that only writes `import '@aparte/core'` keeps its chat through its bundler, and none of what goes around one.
  *
  * Core ships a file per module, and `sideEffects` names the root alone: a bundler drops any
  * other file nothing is taken from, whatever that file does on import. So a definition that
  * moves out of the root's reach goes missing at the consumer's, with no error — the tag just
  * stays an unknown element. This bundles the built package the way an app does and counts.
  */
-check('only the root of core and `/all` act on import, and the root defines every element', async () => {
+/** The tags an app's bundle defines, sorted. */
+async function definedBy(code) {
+    const { outputFiles } = await bundlePublished(code, { platform: 'browser' });
+    return [...new Set([...outputFiles[0].text.matchAll(/customElements\.define\(\s*["'](aparte-[\w-]+)["']/g)].map((m) => m[1]))].sort();
+}
+const AROUND = ['context', 'conversation-list', 'launcher', 'scroll-rail', 'sidebar', 'split', 'suggestions'].map((name) => `aparte-${name}`);
+check('only the root of core and `/all` act on import: the root defines the chat, and brings nothing that goes around it', async () => {
     const { sideEffects } = JSON.parse(readFileSync(resolve(ROOT, 'packages/core/package.json'), 'utf8'));
     assert.deepEqual(sideEffects.filter((path) => path.endsWith('.js')), ['./dist/index.js', './dist/all.js']);
-    const bundled = await bundlePublished("import '@aparte/core';", { platform: 'browser' });
-    const tags = new Set([...bundled.outputFiles[0].text.matchAll(/customElements\.define\(\s*["'](aparte-[\w-]+)["']/g)].map((m) => m[1]));
-    assert.equal(tags.size, 25, `an app's bundle defines ${tags.size} elements: ${[...tags].sort().join(', ')}`);
+    const tags = await definedBy("import '@aparte/core';");
+    assert.equal(tags.length, 14, `an app's bundle defines ${tags.length} elements: ${tags.join(', ')}`);
+    assert.deepEqual(tags.filter((tag) => AROUND.includes(tag)), []);
 });
 
 /** The names an app that writes `export * from entry` gets, in a browser or on a server. */
@@ -223,12 +229,10 @@ async function namesOf(entry, platform) {
     return Object.values(metafile.outputs)[0].exports;
 }
 
-check('@aparte/core/all is the root, name for name, and every element defined', async () => {
+check('@aparte/core/all is the root, name for name, and what goes around a chat too', async () => {
     assert.deepEqual((await namesOf('@aparte/core/all', 'browser')).sort(), (await namesOf('@aparte/core', 'browser')).sort());
-    const { outputFiles } = await bundlePublished("import '@aparte/core/all';", { platform: 'browser' });
-    for (const tag of ['aparte-chat', 'aparte-conversation-list', 'aparte-launcher']) {
-        assert.match(outputFiles[0].text, new RegExp(`customElements\\.define\\(\\s*["']${tag}["']`), `an app's bundle does not define <${tag}>`);
-    }
+    const [root, all] = [await definedBy("import '@aparte/core';"), await definedBy("import '@aparte/core/all';")];
+    assert.deepEqual(all.filter((tag) => !root.includes(tag)), AROUND);
     // Without a page it is the entry the root is there.
     assert.equal(await import('@aparte/core/all'), await import('@aparte/core'));
 });
@@ -240,6 +244,16 @@ check('@aparte/core/elements: a server and a page get the same functions, and on
     assert.equal(defines(inAPage).length, 23, 'the 21 elements, and the two that define several');
     assert.deepEqual(defines(Object.keys(onAServer)), defines(inAPage));
     for (const name of Object.keys(onAServer)) assert.equal(onAServer[name](), undefined, `${name} does something without a page`);
+});
+
+check('@aparte/kit: importing it defines nothing, a page and a server get the same call, and a page alone hears it', async () => {
+    assert.deepEqual(await definedBy("import '@aparte/kit';"), []);
+    const kit = await import(pathToFileURL(resolve(ROOT, 'packages/plugins/kit/dist/index.node.js')).href);
+    const [inAPage, onAServer] = [await namesOf('@aparte/kit', 'browser'), Object.keys(kit)];
+    assert.deepEqual(inAPage.filter((name) => !onAServer.includes(name)).sort(), ['AparteOptgroup', 'AparteOption', 'AparteProgressSpinner', 'AparteSelect']);
+    const { aparteGlobalConfig } = await import('@aparte/core');
+    kit.setupAparteKit()();
+    assert.equal(aparteGlobalConfig.getKit(), undefined);
 });
 
 check('an app that takes one element from @aparte/core/elements bundles that one', async () => {
@@ -457,7 +471,7 @@ check('React Native (bare): the same turn stops on the missing ReadableStream', 
 
 check('@aparte/core/kit imports without a page: a server renders the app that sets it', async () => {
     const kit = await import('@aparte/core/kit');
-    assert.deepEqual(Object.keys(kit).sort(), ['defineKit', 'filterGroups', 'mountedRoles']);
+    assert.deepEqual(Object.keys(kit).sort(), ['answersEscape', 'defineKit', 'filterGroups', 'mountedRoles']);
     const { AparteConfig } = await import('@aparte/core');
     const config = new AparteConfig();
     config.setKit(kit.defineKit({ contract: 1, name: 'server', roles: { button: () => { throw new Error('nothing is drawn here'); } } }));
@@ -574,6 +588,7 @@ const SATELLITES = [
     ['@aparte/plugin-ask-user', 'packages/plugins/ask-user'],
     ['@aparte/plugin-approval', 'packages/plugins/approval'],
     ['@aparte/plugin-compaction', 'packages/plugins/compaction'],
+    ['@aparte/kit', 'packages/plugins/kit'],
     ['@aparte/plugin-titler', 'packages/plugins/titler'],
     ['@aparte/plugin-triggers', 'packages/plugins/triggers'],
     ['@aparte/plugin-triggers/commands', 'packages/plugins/triggers'],

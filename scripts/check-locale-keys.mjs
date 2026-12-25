@@ -123,6 +123,9 @@ const PLUGIN_OWNED = new Set([
     'openArtifact', // @aparte/plugin-artifacts — the card's Open button, when the app asks for it
     'closeArtifact', // @aparte/plugin-artifacts — the document panel's Close button
     'artifactVersion', // @aparte/plugin-artifacts — the document panel's version group, for assistive technology
+    'loading', // @aparte/kit — a group of the searchable list whose options are on their way
+    'selectSearchPlaceholder', // @aparte/kit — the filter field of the searchable list
+    'selectSearchLabel',
     'modelContextWindow', // @aparte/plugin-model-selector — a model's context window under its name (`details`)
     'preview', // @aparte/plugin-artifacts — the card's two tabs
     'code',

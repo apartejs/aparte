@@ -40,10 +40,12 @@ npm install @aparte/provider-scenario   # a scripted model, to stream with no ke
 import { bootstrapApplication } from '@angular/platform-browser';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { provideAparte } from '@aparte/angular';
+import { setupAparteKit } from '@aparte/kit';
 import { createScenarioProvider } from '@aparte/provider-scenario';
 import { showcase } from '@aparte/provider-scenario/showcase';
 import { App } from './app';
 
+setupAparteKit();
 bootstrapApplication(App, {
   providers: [
     provideZonelessChangeDetection(),
@@ -346,28 +348,26 @@ scripted model — is [the Angular example](https://github.com/apartejs/aparte/t
 
 ```ts
 import { Component } from '@angular/core';
-import { AparteOptionDirective, AparteSelectDirective } from '@aparte/angular';
+import { AparteChatComponent, AparteLauncherDirective } from '@aparte/angular';
 
 @Component({
-  selector: 'app-picker',
+  selector: 'app-help',
   standalone: true,
-  imports: [AparteSelectDirective, AparteOptionDirective],
+  imports: [AparteLauncherDirective, AparteChatComponent],
   template: `
-    <aparte-select searchable placeholder="Pick a model" (selectChange)="use($event.value)">
-      <aparte-option value="small">Small</aparte-option>
-      <aparte-option value="large">Large</aparte-option>
-    </aparte-select>
+    <aparte-launcher heading="Kilnhouse support" (launcherToggle)="open = $event.open">
+      <aparte-chat></aparte-chat>
+    </aparte-launcher>
   `,
 })
-export class PickerComponent {
-  use(value: string) { console.info(value); }
+export class HelpComponent {
+  open = false;
 }
 ```
 
 Each directive is named after its tag. The parts of a composer of your own are `AparteComposerInputDirective`,
 `AparteComposerSendDirective`, `AparteComposerCancelDirective`, `AparteComposerAddAttachmentDirective`,
-`AparteComposerAttachmentsDirective`, `AparteComposerActionDirective` and `AparteComposerToolbarDirective`; a group
-in a select is `AparteOptgroupDirective`.
+`AparteComposerAttachmentsDirective`, `AparteComposerActionDirective` and `AparteComposerToolbarDirective`.
 
 Each element of core has a standalone directive whose selector is its tag — typed inputs, one
 output per event — so the template is checked without `CUSTOM_ELEMENTS_SCHEMA`; import the ones you

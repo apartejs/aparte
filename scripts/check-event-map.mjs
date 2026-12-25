@@ -255,7 +255,7 @@ for (const [name, where] of [...coreOnElement].sort()) {
 // with no `@fires` is an event that exists, is typed, may even be described in prose —
 // and appears on no page and in no autocomplete.
 const CEM_FILE = flag('--cem') ?? CORE_CEM;
-const DECLARATION_FLOOR = 22;
+const DECLARATION_FLOOR = 21;
 let cemDeclarations = 0;
 // Counted apart from the declarations on purpose. A declaration is read out of the JSON;
 // a SOURCE is a file this rule actually opened. If `mod.path`'s shape ever changes — an

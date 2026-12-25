@@ -64,7 +64,8 @@ Every package declares `engines.node` <code>{NODE_FLOOR}</code>, and CI runs Nod
 {CI_NODE_VERSIONS.join(' and ')}. In Node, `@aparte/core` resolves to an entry without elements —
 the types, the parsers, `AparteClient`, the transports and the server handlers — that touches no
 DOM at import, so a server render can import it; `@aparte/engine` has no DOM at all. A test runner
-on Node takes the same entry, so under jsdom no element upgrades: alias it to `@aparte/core/browser`
+on Node takes the same entry, so under jsdom no element upgrades: alias it to `@aparte/core/browser`, and
+`@aparte/kit` to `@aparte/kit/browser`
 ([Testing your components](/frameworks/elements/#testing-your-components)).
 
 ## Frameworks

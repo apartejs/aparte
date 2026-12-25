@@ -1,10 +1,12 @@
 'use client';
 
 import { aparteGlobalConfig } from '@aparte/core';
+import { setupAparteKit } from '@aparte/kit';
 import { setupApproval } from '@aparte/plugin-approval';
 import { createScenarioProvider } from '@aparte/provider-scenario';
 import { AparteToolUI, useAparteClient, type AparteToolCallView } from '@aparte/react';
 
+setupAparteKit();
 aparteGlobalConfig.registerAIProvider(createScenarioProvider({
     scenarios: {
         default: 'Hello from a server-rendered page.',

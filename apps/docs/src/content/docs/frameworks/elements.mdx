@@ -23,23 +23,28 @@ This page is for you if you write `<aparte-*>` tags yourself, in React, Vue, Sve
 <TabItem label="Vanilla">
 
 ```html
-<aparte-select searchable placeholder="Pick a model">
-  <aparte-option value="gpt-6-luna">GPT-6 Luna</aparte-option>
-</aparte-select>
+<aparte-launcher heading="Kilnhouse support">
+  <aparte-chat></aparte-chat>
+</aparte-launcher>
 ```
 
 ```ts
-document.querySelector('aparte-select')?.addEventListener('aparte-select-change', (e) => pick(e.detail.value));
+import '@aparte/core/all';
+
+document.querySelector('aparte-launcher')?.addEventListener('aparte-launcher-toggle', (e) => console.info(e.detail.open));
 ```
+
+`@aparte/core` defines the chat. For a tag that goes around it, the launcher here, import `@aparte/core/all`, or
+[define that one](#define-one-element-and-no-other).
 
 </TabItem>
 <TabItem label="React">
 
 {/* doc-check: skip excerpt — a fragment of your component */}
 ```tsx
-<AparteSelect searchable placeholder="Pick a model" onSelectChange={(detail) => pick(detail.value)}>
-  <AparteOption value="gpt-6-luna">GPT-6 Luna</AparteOption>
-</AparteSelect>
+<AparteLauncher heading="Kilnhouse support" onLauncherToggle={(detail) => remember(detail.open)}>
+  <AparteChat />
+</AparteLauncher>
 ```
 
 Every element of core is a component in React, with its properties as props and its events as
@@ -50,10 +55,12 @@ too, and its events are read by ref.
 <TabItem label="Vue">
 
 ```vue
-<aparte-select placeholder="Pick a model" searchable="" @aparte-select-change="(e) => pick(e.detail.value)">
-  <aparte-option value="gpt-6-luna">GPT-6 Luna</aparte-option>
-</aparte-select>
+<aparte-launcher heading="Kilnhouse support" @aparte-launcher-toggle="(e) => remember(e.detail.open)">
+  <AparteChat />
+</aparte-launcher>
 ```
+
+`import '@aparte/core/all'` in `main.ts` defines the tag.
 
 Tell Vue's compiler these tags are custom elements with `isAparteElement` from `@aparte/vue`:
 `vue({ template: { compilerOptions: { isCustomElement: isAparteElement } } })` in
@@ -64,30 +71,32 @@ It leaves the wrapper's own components to Vue — write them in PascalCase, `<Ap
 <TabItem label="Svelte">
 
 ```svelte
-<aparte-select placeholder="Pick a model" searchable="" onaparte-select-change={(e) => pick(e.detail.value)}>
-  <aparte-option value="gpt-6-luna">GPT-6 Luna</aparte-option>
-</aparte-select>
+<aparte-launcher heading="Kilnhouse support" onaparte-launcher-toggle={(e) => remember(e.detail.open)}>
+  <AparteChat />
+</aparte-launcher>
 ```
+
+`import '@aparte/core/all'` in your layout defines the tag.
 
 </TabItem>
 <TabItem label="Angular">
 
 ```ts
 import { Component } from '@angular/core';
-import { APARTE_ELEMENT_DIRECTIVES } from '@aparte/angular';
+import { APARTE_ELEMENT_DIRECTIVES, AparteChatComponent } from '@aparte/angular';
 
 @Component({
-  selector: 'app-picker',
+  selector: 'app-help',
   standalone: true,
-  imports: [...APARTE_ELEMENT_DIRECTIVES],
+  imports: [...APARTE_ELEMENT_DIRECTIVES, AparteChatComponent],
   template: `
-    <aparte-select searchable placeholder="Pick a model" (selectChange)="pick($event.value)">
-      <aparte-option value="gpt-6-luna">GPT-6 Luna</aparte-option>
-    </aparte-select>
+    <aparte-launcher heading="Kilnhouse support" (launcherToggle)="remember($event.open)">
+      <aparte-chat></aparte-chat>
+    </aparte-launcher>
   `,
 })
-export class PickerComponent {
-  pick(value: string) { console.info(value); }
+export class HelpComponent {
+  remember(open: boolean) { console.info(open); }
 }
 ```
 
@@ -129,18 +138,18 @@ without `CUSTOM_ELEMENTS_SCHEMA`, inputs take a `boolean`, and outputs emit the 
 ## Presence attributes
 
 ```ts
-import type { AparteAttrValue, AparteSelectAttributes, AparteTemplateAttrs } from '@aparte/core';
+import type { AparteAttrValue, AparteLauncherAttributes, AparteTemplateAttrs } from '@aparte/core';
 
-type InATemplate = AparteTemplateAttrs<AparteSelectAttributes>;
-//   searchable?: '' | null | undefined
-//   placeholder?: string
+type InATemplate = AparteTemplateAttrs<AparteLauncherAttributes>;
+//   open?: '' | null | undefined
+//   heading?: string
 type Presence = AparteAttrValue<boolean>;   // '' | null | undefined
 ```
 
 An aparté element reacts to an attribute being there, not to a property's value. On a raw tag in
 React, Vue and Svelte a presence attribute is typed `'' | null | undefined`: write `''` to set it and
 `null` or `undefined` to remove it, never `false`. A Vue template can also write it bare,
-`<aparte-select searchable>`, as it writes any. React's components write the attribute themselves,
+`<aparte-launcher open>`, as it writes any. React's components write the attribute themselves,
 so they take a `boolean` as well. A few are on unless told otherwise —
 `submit-on-enter`, `multiple` — and take `'false'` as well, the one value that turns them off.
 Angular's directives take a `boolean`, and write or remove the attribute for you.
@@ -151,14 +160,17 @@ integration of your own.
 
 ```ts
 import { defineLauncher } from '@aparte/core/elements';
+import { setupAparteKit } from '@aparte/kit';
 import '@aparte/kit/styles.css';
 
+setupAparteKit();   // its buttons, in aparté's look
 defineLauncher();   // <aparte-launcher> now works on this page
 ```
 
-`import '@aparte/core'` defines every element as it loads. `@aparte/core/elements` defines none: it
-exports the class of an element (`AparteLauncher`) with the function that defines its tag, and your
-bundler keeps the ones you name. Take it on a page that shows one element without a chat. Calling a
+`import '@aparte/core'` defines the fourteen elements of a chat as it loads, and `@aparte/core/all` the seven that go
+around one as well. `@aparte/core/elements` defines none: it exports the class of an element (`AparteLauncher`) with the
+function that defines its tag, and your bundler keeps the ones you name. Take it to add one element to a chat, or on a
+page that shows one without a chat. Calling a
 function twice is fine, and a tag something else has defined is left alone. In React and Angular you
 call nothing: a component of `@aparte/react` and a directive of `@aparte/angular` define the element
 they draw.
@@ -171,20 +183,18 @@ they draw.
 | `defineComposer()`, `defineComposerInput()`, `defineComposerSend()`, `defineComposerCancel()`, `defineComposerAttachments()`, `defineComposerAddAttachment()`, `defineComposerAction()`, `defineComposerToolbar()` | the composer, and each of its seven parts |
 | `defineConversationList()`, `defineSuggestions()`, `defineContext()`, `defineScrollRail()`, `defineSidebar()`, `defineSplit()`, `defineLauncher()` | one element each, around the chat |
 
-`<aparte-select>`, its options and `<aparte-progress-spinner>` are not in this entry: they come with
-`@aparte/core`.
+`<aparte-select>`, its options and `<aparte-progress-spinner>` are in `@aparte/kit`: `setupAparteKit()` defines them.
 
-Three things change when nothing on the page imports `@aparte/core`:
+A tag that nothing defines draws nothing, and the browser says nothing. If it is on the page two seconds after a chat has
+arrived, the console names it, with the line to write.
+
+Two things change when nothing on the page imports `@aparte/core`:
 
 - **Take the settings from `@aparte/core/headless`** (`aparteGlobalConfig`, `AparteClient`). The same
-  names imported from `@aparte/core` bring every element back, and so does a plugin that imports it.
-- **Some controls are the browser's own**, in the chat's colours: Send, a message's actions, a
-  question's answers, the menu and the rename field of the conversation list. aparté's look for them
-  comes with `@aparte/core`; [a kit of yours](/guides/your-own-kit/) can take its place.
+  names imported from `@aparte/core` bring the chat's elements back, and so does a plugin that imports it.
 - **On a server** the functions exist and do nothing, and the classes are types: write
   `import type { AparteLauncher }`.
 
-`@aparte/core/all` is `@aparte/core` with every element defined, under a name that says so.
 
 ## Your own element, or a plugin's
 
@@ -295,14 +305,12 @@ Core types its own elements; every other element is typed by whoever owns it. A 
 `AparteElementSpec` for each of its elements, generated from its manifest — `approvalModeElement`
 (`@aparte/plugin-approval`), `modelSelectorElement`, `reasoningSelectorElement`, `triggersElement`, `diffElement`,
 `subagentViewElement`, `askUserElement`, and `artifactPanelElement` from
-`@aparte/plugin-artifacts/panel` — and every wrapper binds a spec the same way, a third party's as
+`@aparte/plugin-artifacts/panel` — and so does aparté's look: `selectElement`, `optionElement`, `optgroupElement` and
+`progressSpinnerElement`, from `@aparte/kit`. Every wrapper binds a spec the same way, a third party's as
 well as ours. A spec is data and defines nothing: import the package that defines the element too.
 Its types ride on the value, so `AparteSpecAttributes`, `AparteSpecProperties` and
 `AparteSpecEvents` read them off `typeof spec`, and `AparteElementSpecEvent` /
 `AparteElementSpecEvents` type a spec's events when you write one.
-
-The model selector's framework entries (`@aparte/plugin-model-selector/react`, `/vue`, `/svelte`,
-`/angular`) still work, and are deprecated in favour of its spec.
 
 For a one-off with no types, `AparteUi` — `<aparte-ui>`, `AparteUiComponent`, in Angular — mounts
 any element by name and sets its `props`. It forwards core's events only, so name your element's
@@ -423,7 +431,7 @@ these details carries.
 import type { AparteElementAttributes, AparteElementTagName } from '@aparte/core';
 
 type SidebarAttrs = AparteElementAttributes['aparte-sidebar'];
-type EveryTag = AparteElementTagName;   // 'aparte-chat' | 'aparte-select' | …
+type EveryTag = AparteElementTagName;   // 'aparte-chat' | 'aparte-launcher' | …
 ```
 
 `AparteElementAttributes` maps each of core's tags to its attributes, keyed by
@@ -431,8 +439,7 @@ type EveryTag = AparteElementTagName;   // 'aparte-chat' | 'aparte-select' | …
 `AparteChatAttributes`, `AparteChatViewportAttributes`, `AparteChatBubbleAttributes`,
 `AparteChatStatusAttributes`, `AparteComposerAttributes`, `AparteComposerInputAttributes`,
 `AparteComposerActionAttributes`, `AparteComposerAddAttachmentAttributes`,
-`AparteComposerSendAttributes`, `AparteComposerToolbarAttributes`, `AparteConversationListAttributes`, `AparteSelectAttributes`,
-`AparteOptionAttributes`, `AparteOptgroupAttributes`, `AparteProgressSpinnerAttributes`,
+`AparteComposerSendAttributes`, `AparteComposerToolbarAttributes`, `AparteConversationListAttributes`,
 `AparteContextAttributes`, `AparteIconAttributes`, `AparteScrollRailAttributes`,
 `AparteSidebarAttributes`, `AparteSplitAttributes`, `AparteLauncherAttributes`, `AparteSuggestionsAttributes` — and
 `AparteNoAttributes` types the elements that observe none.
@@ -535,15 +542,18 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     environment: 'jsdom',
-    alias: [{ find: /^@aparte\/core$/, replacement: '@aparte/core/browser' }],
+    alias: [
+      { find: /^@aparte\/core(\/all)?$/, replacement: '@aparte/core/browser' },
+      { find: /^@aparte\/kit$/, replacement: '@aparte/kit/browser' },   // if you use it
+    ],
   },
 });
 ```
 
 A test runner on Node takes the `node` condition, so no element upgrades: under jsdom,
 `document.createElement('aparte-chat')` is a plain `HTMLElement`. `@aparte/core/browser` is the
-entry with the elements in it. Alias the bare specifier to it with a regular expression, as above,
-so `@aparte/core/icons` and `@aparte/core/styles.css` keep their own paths. If your code takes its
+entry with every element in it, and `@aparte/kit/browser` the one that sets aparté's look. Alias the bare specifiers
+with a regular expression, as above, so `@aparte/core/icons` and `@aparte/core/styles.css` keep their own paths. If your code takes its
 elements from `@aparte/core/elements`, write `import '@aparte/core/browser'` in your setup file: the
 functions of that entry do nothing on Node, and warn. Call
 `registerAllComponents()` in your setup file to be told when the alias is missing: it warns.

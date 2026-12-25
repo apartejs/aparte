@@ -63,12 +63,10 @@ import type { AparteScrollRailJumpDetail } from '../components/scroll-rail/apart
 import type { AparteSidebarToggleDetail } from '../components/sidebar/aparte-sidebar.js';
 import type { AparteSplitResizeDetail } from '../components/split/aparte-split.js';
 import type { AparteLauncherToggleDetail } from '../components/launcher/aparte-launcher.js';
-import type { AparteOptgroupToggleEventDetail } from '../primitives/select/aparte-optgroup.js';
 import type { AparteConfigChangeEventDetail } from '../config/aparte-config.js';
 import type { AparteToolApprovalRequestDetail } from './tools.js';
 import type { AparteSegmentUpdateEventDetail } from './segments.js';
 import type { AparteConversationLoadedDetail } from '../conversations/types.js';
-import type { AparteSelectChangeDetail } from '../primitives/select/aparte-select.js';
 import type { AparteMenuSelectDetail } from '../utils/menu.js';
 import type { AparteTabChangeDetail } from '../utils/tabs.js';
 import type {
@@ -122,7 +120,6 @@ interface AparteEventMap {
     // Each of these is dispatched with a typed generic and has an exported detail
     // interface — and every consumer still had to write `(e as CustomEvent).detail`,
     // because the map is what carries the type to `addEventListener`.
-    'aparte-select-change': CustomEvent<AparteSelectChangeDetail>;
     'aparte-segment-update': CustomEvent<AparteSegmentUpdateEventDetail>;
     // The conversation list's seven intents, subject-first like every other event here
     // (`aparte-conversation-select`, not `aparte-select-conversation`: the detail types
@@ -186,7 +183,6 @@ interface AparteEventMap {
     'aparte-sidebar-toggle': CustomEvent<AparteSidebarToggleDetail>;
     'aparte-split-resize': CustomEvent<AparteSplitResizeDetail>;
     'aparte-launcher-toggle': CustomEvent<AparteLauncherToggleDetail>;
-    'aparte-optgroup-toggle': CustomEvent<AparteOptgroupToggleEventDetail>;
     'aparte-config-change': CustomEvent<AparteConfigChangeEventDetail>;
     // The kit's menu and tabs, once `enhanceMenu` / `enhanceContextMenu` / `enhanceTabs` drive them.
     'aparte-menu-select': CustomEvent<AparteMenuSelectDetail>;

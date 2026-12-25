@@ -8,6 +8,7 @@
     "@ag-ui/core": "^1.0.0",
     "@aparte/core": "workspace:*",
     "@aparte/engine": "workspace:*",
+    "@aparte/kit": "workspace:*",
     "@aparte/plugin-approval": "workspace:*",
     "@aparte/plugin-artifacts": "workspace:*",
     "@aparte/plugin-ask-user": "workspace:*",

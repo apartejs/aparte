@@ -25,7 +25,7 @@ is a flat list. With `persist`, the choice is what the
 next message is sent to: the pick is written into the config. Without it, the element only sends
 `aparte-model-change`, for code of yours to act on.
 
-It is built on core's [select](/components/select/), and it reads the config of the chat it sits in,
+It is drawn by the chat's kit, with a [searchable list](/components/select/) in aparté's look, and it reads the config of the chat it sits in,
 so two chats on one page each list their own models.
 
 ## Usage
@@ -124,12 +124,8 @@ With `CUSTOM_ELEMENTS_SCHEMA` on the component that hosts it:
 </TabItem>
 </Tabs>
 
-The framework entries the plugin shipped before (`@aparte/plugin-model-selector/react`, `/vue`,
-`/svelte`, and the `/angular` directive) still work, and are deprecated in favour of the spec.
-
 Outside Angular, a presence attribute is `''` to set and `null` to remove, never `false`
-([the rule](/frameworks/elements/#presence-attributes)). The
-framework packages are optional peer dependencies: you carry only the one you use.
+([the rule](/frameworks/elements/#presence-attributes)).
 
 ## Customize
 

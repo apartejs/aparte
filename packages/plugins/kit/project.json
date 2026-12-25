@@ -4,10 +4,19 @@
     "sourceRoot": "packages/plugins/kit/src",
     "projectType": "library",
     "targets": {
+        "gen": {
+            "outputs": [
+                "{projectRoot}/src/generated"
+            ]
+        },
         "build": {
-            "//": "Core's built sheet goes into this one, so core is built first.",
+            "//": "Core's built sheet goes into this one, so core is built first; and what describes its elements is generated before.",
             "executor": "nx:run-script",
-            "dependsOn": ["^build"],
+            "dependsOn": [
+                "^gen",
+                "^build",
+                "gen"
+            ],
             "outputs": [
                 "{projectRoot}/dist",
                 "{projectRoot}/.dist-stamp"

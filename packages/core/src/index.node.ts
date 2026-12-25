@@ -12,7 +12,7 @@
  * elements extend `HTMLElement` at module scope.
  *
  * Everything re-exported here is DOM-free at import time. Custom-element CLASSES
- * (AparteChatBubble, AparteComposer*, AparteSelect, …) are intentionally NOT exported
+ * (AparteChatBubble, AparteComposer*, …) are intentionally NOT exported
  * as runtime values — they only exist in the browser build. Their TYPES are
  * re-exported (types are erased, so they never pull DOM at runtime), which keeps
  * TypeScript consumers fully typed on the server; `registerAllComponents()` is a
@@ -169,10 +169,6 @@ export type {
     AparteComposerSendAttributes,
     AparteComposerToolbarAttributes,
     AparteConversationListAttributes,
-    AparteSelectAttributes,
-    AparteOptionAttributes,
-    AparteOptgroupAttributes,
-    AparteProgressSpinnerAttributes,
     AparteContextAttributes,
     AparteIconAttributes,
     AparteScrollRailAttributes,
@@ -201,8 +197,7 @@ export type { AparteScrollRailJumpDetail, AparteScrollRailEvery, AparteSidebarTo
 export type { AparteSplitResizeDetail } from './components/index.js';
 export type { AparteLauncherToggleDetail } from './components/index.js';
 export type { AparteElicitation } from './components/elicitation/aparte-elicitation.js';
-export type { AparteSelect, AparteOption, AparteOptgroup, AparteIcon, AparteProgressSpinner } from './primitives/index.js';
-export type { AparteSelectChangeDetail, AparteOptgroupToggleEventDetail } from './primitives/index.js';
+export type { AparteIcon } from './primitives/icon/aparte-icon.js';
 export type { SyncableBubble, AparteComposerEventMap, AparteComposerEventType, AparteComposerState, AparteComposerChangeEventDetail, AparteComposerLayout, AparteMessageLayout, AparteComposerPanelMode, AparteQueuedMessage, AparteTypeToFocus, AparteActionClickEventDetail } from './components/index.js';
 export type { AparteConversationListItem, AparteConversationMetaRenderer, AparteConversationSelectDetail, AparteConversationDeleteDetail, AparteConversationArchiveDetail, AparteConversationPinDetail, AparteConversationRenameDetail, AparteConversationStatus, AparteConversationStatusDetail, AparteConversationGroup, AparteConversationMoveDetail } from './components/index.js';
 // The drag type of a conversation row: a constant, DOM-free, for a server-rendered drop target too.
@@ -471,7 +466,7 @@ export function registerAllComponents(): void {
                 // The bare specifier only: a string alias is a PREFIX, and would send
                 // '@aparte/core/icons' to '@aparte/core/browser/icons', which does not exist.
                 + "matching the bare specifier only (vitest: test.alias "
-                + "[{ find: /^@aparte\\/core$/, replacement: '@aparte/core/browser' }]).",
+                + "[{ find: /^@aparte\\/core(\\/all)?$/, replacement: '@aparte/core/browser' }]).",
         );
     }
 }

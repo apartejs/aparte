@@ -24,7 +24,11 @@ const registry = (): Registry =>
 /** What a kit floats. Written here too: the roles import this file. */
 const LAYER = 'data-aparte-layer';
 
-/** A key pressed inside `el` is first offered to `answer`. */
+/**
+ * For an element of a kit that opens something: an Escape pressed inside `el` is offered to `answer`
+ * before the app's own dialog hears it. `answer` closes what is open and returns true, or returns
+ * false and the key goes on.
+ */
 export function answersEscape(el: EventTarget, answer: Answer): void {
     // For an app that defines one element, and never called what defines a chat's.
     listenForEscape();

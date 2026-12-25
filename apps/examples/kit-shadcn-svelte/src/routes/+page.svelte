@@ -5,6 +5,7 @@
 	 */
 	import { flushSync, setContext } from 'svelte';
 	import { aparteGlobalConfig, mountButton } from '@aparte/core';
+	import { setupAparteKit } from '@aparte/kit';
 	import { defineKit } from '@aparte/svelte/kit';
 	import { aparteKit } from '#lib/components/aparte-kit/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
@@ -16,6 +17,7 @@
 	const query = new URLSearchParams(location.search);
 	document.documentElement.classList.toggle('dark', query.has('dark'));
 	setContext('workspace', 'acme');
+	if (query.get('kit') === 'aparte') setupAparteKit();
 	const own = aparteGlobalConfig.getKit() ?? null;
 	const mine = defineKit({ contract: 1, name: aparteKit.name, roles: { button: WorkspaceButton } });
 	const kit = query.has('kit') ? (query.get('kit') === 'aparte' ? own : null) : { ...aparteKit, roles: { ...aparteKit.roles, ...mine.roles } };

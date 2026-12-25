@@ -16,7 +16,10 @@ npm install @aparte/react @aparte/core @aparte/kit react react-dom
 
 ```tsx
 import { AparteChat, useAparteChat } from '@aparte/react';
+import { setupAparteKit } from '@aparte/kit';
 import '@aparte/kit/styles.css';
+
+setupAparteKit();
 
 function Chat() {
   const chat = useAparteChat();
@@ -35,7 +38,7 @@ optional and only for side-effects (scroll, analytics).
 
 `@aparte/core`, `react` and `react-dom` are **peer dependencies**.
 
-Every element of core is also **a component** — `<AparteConversationList>`, `<AparteSelect>`,
+Every element of core is also **a component** — `<AparteConversationList>`, `<AparteLauncher>`,
 `<AparteSplit>`… — with its properties as props and its events as `onXxx` callbacks, called with the
 detail and then the event, the same under React 18 and 19:
 

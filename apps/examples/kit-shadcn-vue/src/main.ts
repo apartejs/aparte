@@ -15,7 +15,10 @@ import './app.css';
 
 const query = new URLSearchParams(location.search);
 document.documentElement.classList.toggle('dark', query.has('dark'));
-if (query.get('kit') === 'aparte') await import('@aparte/kit/styles.css');
+if (query.get('kit') === 'aparte') {
+    await import('@aparte/kit/styles.css');
+    (await import('@aparte/kit')).setupAparteKit();
+}
 
 const own = aparteGlobalConfig.getKit() ?? null;
 const mine = defineKit({ contract: 1, name: aparteKit.name, roles: { button: WorkspaceButton } });

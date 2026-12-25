@@ -84,12 +84,13 @@ npm install @aparte/core @aparte/kit @aparte/provider-openai-compat @aparte/plug
 ```
 
 ```ts
-import '@aparte/core';                 // registers the <aparte-*> custom elements
-import '@aparte/kit/styles.css';       // aparté's look; or give the chat your own components
+import '@aparte/kit/styles.css';
+import { setupAparteKit } from '@aparte/kit';
 import { registerDefaultRenderers, aparteGlobalConfig, AparteClient, AparteDirectTransport } from '@aparte/core';
 import { createOpenAICompatProvider, presets } from '@aparte/provider-openai-compat';
 import { setupStreamingMarkdownProvider } from '@aparte/plugin-streaming-markdown';
 
+setupAparteKit();                      // aparté's look; or give the chat your own components
 registerDefaultRenderers();
 setupStreamingMarkdownProvider();      // Markdown, as it streams — core alone shows the text as written
 
@@ -119,10 +120,12 @@ npm install @aparte/react @aparte/core @aparte/kit @aparte/provider-openai-compa
 ```tsx
 import { AparteChat, useAparteClient } from '@aparte/react';
 import { aparteGlobalConfig, AparteDirectTransport } from '@aparte/core';
+import { setupAparteKit } from '@aparte/kit';
 import { createOpenAICompatProvider, presets } from '@aparte/provider-openai-compat';
 import { setupStreamingMarkdownProvider } from '@aparte/plugin-streaming-markdown';
 import '@aparte/kit/styles.css';
 
+setupAparteKit();
 setupStreamingMarkdownProvider();
 aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider(presets.OPENROUTER));
 aparteGlobalConfig.setTransport(new AparteDirectTransport({ byok: true }));

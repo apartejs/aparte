@@ -75,7 +75,7 @@ const { section, label, hasTree } = Astro.props;
 
 <script>
     const narrow = matchMedia('(max-width: 48rem)');
-    const upgrade = () => void import('@aparte/core');
+    const upgrade = () => void import('@aparte/core/elements').then(({ defineSidebar }) => defineSidebar());
     if (narrow.matches) upgrade();
     else narrow.addEventListener('change', (event) => { if (event.matches) upgrade(); }, { once: true });
 </script>

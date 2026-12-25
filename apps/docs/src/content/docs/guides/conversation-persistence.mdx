@@ -311,17 +311,17 @@ list?.addEventListener('aparte-conversation-delete', (e) => manager.delete(e.det
 <TabItem label="React">
 
 ```tsx
-import { useRef } from 'react';
-import { useAparteEvent, useConversationManager } from '@aparte/react';
+import { AparteConversationList, useConversationManager } from '@aparte/react';
 
 export function Conversations() {
   const cm = useConversationManager();   // after cm.init(adapter)
-  const list = useRef<HTMLElement>(null);
 
-  useAparteEvent(list, 'aparte-conversation-rename', (e) => cm.manager?.updateTitle(e.detail.id, e.detail.title));
-  useAparteEvent(list, 'aparte-conversation-delete', (e) => cm.manager?.delete(e.detail.id));
-
-  return <aparte-conversation-list ref={list} />;
+  return (
+    <AparteConversationList
+      onConversationRename={(detail) => cm.manager?.updateTitle(detail.id, detail.title)}
+      onConversationDelete={(detail) => cm.manager?.delete(detail.id)}
+    />
+  );
 }
 ```
 
@@ -330,6 +330,7 @@ export function Conversations() {
 
 ```vue
 <script setup lang="ts">
+import '@aparte/core/all';
 import { useConversationManager } from '@aparte/vue';
 
 const cm = useConversationManager();   // after cm.init(adapter)
@@ -348,6 +349,7 @@ const cm = useConversationManager();   // after cm.init(adapter)
 
 ```svelte
 <script lang="ts">
+  import '@aparte/core/all';
   import { createConversations } from '@aparte/svelte';
 
   const cm = createConversations();   // after cm.init(adapter)

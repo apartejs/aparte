@@ -68,8 +68,8 @@ import './types/event-map.js';
 // the concrete element, not `Element`. Both are DOM-only, hence browser-entry only.
 import './types/element-map.js';
 
-// Export primitives
-export { AparteSelect, AparteOption, AparteOptgroup, type AparteSelectChangeDetail, type AparteOptgroupToggleEventDetail, AparteProgressSpinner, AparteIcon } from './primitives/index.js';
+// The glyph set, reachable from markup
+export { AparteIcon } from './primitives/icon/aparte-icon.js';
 
 // Export types
 export type {
@@ -229,10 +229,6 @@ export type {
     AparteComposerSendAttributes,
     AparteComposerToolbarAttributes,
     AparteConversationListAttributes,
-    AparteSelectAttributes,
-    AparteOptionAttributes,
-    AparteOptgroupAttributes,
-    AparteProgressSpinnerAttributes,
     AparteContextAttributes,
     AparteIconAttributes,
     AparteScrollRailAttributes,
@@ -482,113 +478,24 @@ export type {
 // Export the default elicitation presenter Web Component
 export { AparteElicitation } from './components/elicitation/aparte-elicitation.js';
 
-// Every element class, imported by VALUE. This is what replaced the eight
-// side-effect imports that used to sit here ("components register themselves in their
-// files"): a side-effect import keeps a module, but it names nothing a reader can check,
-// and the list had fallen eight modules behind the twenty-four elements core defines.
-// Naming the classes makes the anchor and the registry the same list — see
-// `APARTE_ELEMENTS` below.
-import {
-    AparteChat,
-    AparteChatBubble,
-    AparteChatStatus,
-    AparteChatViewport,
-    AparteComposer,
-    AparteComposerInput,
-    AparteComposerSend,
-    AparteComposerCancel,
-    AparteComposerAttachments,
-    AparteComposerAddAttachment,
-    AparteComposerAction,
-    AparteComposerToolbar,
-    AparteConversationList,
-    AparteScrollRail,
-    AparteSidebar,
-    AparteSplit,
-    AparteLauncher,
-    AparteSuggestions,
-    AparteContext,
-} from './components/index.js';
-import { AparteElicitation as AparteElicitationElement } from './components/elicitation/aparte-elicitation.js';
-import {
-    AparteSelect,
-    AparteOption,
-    AparteOptgroup,
-    AparteProgressSpinner,
-    AparteIcon,
-} from './primitives/index.js';
+// The tags alone, never the classes: a class named here would come back in every bundle.
+import { CHAT_TAGS } from './utils/undefined-elements.js';
 
 /**
- * Every tag core defines, beside the class that defines it.
+ * Report which of the chat's elements are not registered.
  *
- * Two jobs, and they are the same list on purpose. It is what the warning below reads,
- * so the function can NAME the tags that are missing instead of saying "some
- * components"; and it is the single list `src/__tests__/register-all-components.test.ts`
- * holds against every `customElements.define` literal in the source.
- *
- * What it is NOT is what defines them: that is `defineAll()`, called at the end of this file.
- * The package ships one file per module and `package.json`'s `sideEffects` names the root
- * alone, so a `customElements.define` at the top level of a class file would be dropped by a
- * consumer's bundler, without an error. Naming the classes here buys the warning, not the
- * definitions.
- *
- * It checks every element core defines and names the ones that are missing, so a
- * consumer whose bundler dropped the browser entry is told so, and how to keep it.
- *
- * `src/types/__tests__/element-map.test.ts` reads the same
- * `customElements.define` literals out of the source, so this list cannot fall behind
- * them without a red test.
- */
-const APARTE_ELEMENTS: ReadonlyArray<readonly [string, CustomElementConstructor]> = [
-    // Chat shell + transcript
-    ['aparte-chat', AparteChat],
-    ['aparte-chat-viewport', AparteChatViewport],
-    ['aparte-chat-bubble', AparteChatBubble],
-    ['aparte-chat-status', AparteChatStatus],
-
-    // Composer and its primitives
-    ['aparte-composer', AparteComposer],
-    ['aparte-composer-input', AparteComposerInput],
-    ['aparte-composer-send', AparteComposerSend],
-    ['aparte-composer-cancel', AparteComposerCancel],
-    ['aparte-composer-attachments', AparteComposerAttachments],
-    ['aparte-composer-add-attachment', AparteComposerAddAttachment],
-    ['aparte-composer-action', AparteComposerAction],
-    ['aparte-composer-toolbar', AparteComposerToolbar],
-
-    // Standalone components
-    ['aparte-conversation-list', AparteConversationList],
-    ['aparte-elicitation', AparteElicitationElement],
-    ['aparte-scroll-rail', AparteScrollRail],
-    ['aparte-sidebar', AparteSidebar],
-    ['aparte-split', AparteSplit],
-    ['aparte-launcher', AparteLauncher],
-    ['aparte-suggestions', AparteSuggestions],
-    ['aparte-context', AparteContext],
-
-    // Primitives
-    ['aparte-select', AparteSelect],
-    ['aparte-option', AparteOption],
-    ['aparte-optgroup', AparteOptgroup],
-    ['aparte-progress-spinner', AparteProgressSpinner],
-    ['aparte-icon', AparteIcon],
-];
-
-/**
- * Report which of core's elements are not registered.
- *
- * Importing `@aparte/core` already registers all of them. Call this to check it: after a
- * bundler with aggressive side-effect elimination, or a dynamic `import()`, it names on
- * the console every element that is not registered — the sign the browser entry was
- * dropped: import `@aparte/core` at module scope, and keep its `sideEffects`.
+ * Importing `@aparte/core` already registers them. Call this to check it: after a bundler with
+ * aggressive side-effect elimination, or a dynamic `import()`, it names on the console every
+ * element of the chat that is not registered, the sign that the browser entry was dropped:
+ * import `@aparte/core` at module scope, and keep its `sideEffects`.
  *
  * Idempotent, and safe to call more than once: it defines nothing, it reports.
  */
 export function registerAllComponents(): void {
-    const missing = APARTE_ELEMENTS.filter(([tag]) => !customElements.get(tag)).map(([tag]) => tag);
+    const missing = CHAT_TAGS.filter((tag) => !customElements.get(tag));
     if (missing.length > 0) {
         console.warn(
-            `[aparte] ${missing.length} of ${APARTE_ELEMENTS.length} elements are not registered: `
+            `[aparte] ${missing.length} of ${CHAT_TAGS.length} elements are not registered: `
                 + `${missing.join(', ')}. Import '@aparte/core' at module scope (not behind a lazy `
                 + `import()), and check that your bundler is honouring the package's sideEffects field.`,
         );
@@ -603,11 +510,7 @@ export { installDialogTriggersOnce };
 // `defer-hydration`: the elements leave a server-rendered page alone until the framework has
 // hydrated it; a wrapper releases them. An element of yours can honour it too.
 export { deferHydrationOf, releaseDeferredHydration } from './interop/defer-hydration.js';
-// Every element, defined here and nowhere else: see `define-all.ts`.
-import { defineAll } from './define-all.js';
-defineAll();
+// The chat, defined here, since a class file defines nothing on import. What goes around it is `@aparte/core/all`'s.
+import { defineChatElements } from './elements.js';
+defineChatElements();
 if (typeof document !== 'undefined') installDialogTriggersOnce();
-// aparté's look is a kit like another, given to a page that has chosen none.
-import { aparteGlobalConfig } from './config/aparte-config.js';
-import { aparteKit } from './roles/aparte-kit.js';
-if (aparteGlobalConfig.getKit() === undefined) aparteGlobalConfig.setKit(aparteKit);

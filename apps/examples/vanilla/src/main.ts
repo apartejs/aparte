@@ -1,4 +1,5 @@
-import '@aparte/core'; // registers the <aparte-*> custom elements
+import '../../_shared/kit';
+import '@aparte/core/all'; // the chat, and what this page writes around it: a sidebar, a list, a launcher
 // No stylesheet import here: core's CSS comes through the <link> in index.html (see
 // src/style.css), which is render-blocking — a JS-injected sheet arrives after this
 // module, and the static shell painted bare until then.

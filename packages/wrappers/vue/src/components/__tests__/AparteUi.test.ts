@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { mount } from '@vue/test-utils';
 import AparteUi from '../AparteUi.vue';
-import { registerAllComponents } from '@aparte/core';
+import { registerAllComponents } from '@aparte/core/all';
 
 // Real aparté elements — the whole point is that they are attribute-driven.
 registerAllComponents();

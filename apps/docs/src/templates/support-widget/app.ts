@@ -3,8 +3,9 @@
  * search, the plan question (@aparte/plugin-ask-user), the handoff to a person, what the page
  * does when the launcher opens over it, and the three modes (src/templates/runtime.ts).
  */
-import { aparteGlobalConfig, AparteClient, AparteDirectTransport, APARTE_DEFAULT_LOCALE } from '@aparte/core';
+import { aparteGlobalConfig, AparteClient, AparteDirectTransport, APARTE_DEFAULT_LOCALE } from '@aparte/core/all';
 import type { AparteLauncher, AparteMessage } from '@aparte/core';
+import { setupAparteKit } from '@aparte/kit';
 import { setupAskUser } from '@aparte/plugin-ask-user';
 import { setupStreamingMarkdownProvider } from '@aparte/plugin-streaming-markdown';
 import { createScenarioProvider } from '@aparte/provider-scenario';
@@ -17,6 +18,7 @@ import { match, PLAY_QUESTION, SCENARIOS, SEED, welcome } from './scenario';
 followTheme();
 
 // Markdown before anything renders: a bubble drawn first would show its raw text, then be drawn again.
+setupAparteKit();
 setupStreamingMarkdownProvider();
 // The transcript names the assistant's messages after it.
 aparteGlobalConfig.setLocale({ ...APARTE_DEFAULT_LOCALE, tag: 'en', roleNameAssistant: ASSISTANT_NAME });

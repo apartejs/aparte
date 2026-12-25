@@ -2,7 +2,7 @@
 /** What a role is when no kit draws it: the browser's element, its name, its state, and the same element from one ask to the next. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { aparteGlobalConfig } from '../../config/aparte-config.js';
-import { aparteKit } from '../aparte-kit.js';
+import { aparteKit } from '../../../../plugins/kit/src/kit.js';
 import { letGo } from '../engine.js';
 import {
     actionMenu, mountActions, mountButton, mountChoice, mountDialog, mountField, mountMenu, mountSelect, mountTabs, type AparteKit,

@@ -10,7 +10,11 @@ export default defineConfig({
         emptyOutDir: true,
         outDir: resolve(__dirname, 'dist'),
         lib: {
-            entry: { index: resolve(__dirname, 'src/index.ts') },
+            entry: {
+                index: resolve(__dirname, 'src/index.ts'),
+                // Where there is no page: the `node` condition points at it.
+                'index.node': resolve(__dirname, 'src/index.node.ts'),
+            },
             fileName: (_format, entryName) => `${entryName}.js`,
             formats: ['es'],
         },

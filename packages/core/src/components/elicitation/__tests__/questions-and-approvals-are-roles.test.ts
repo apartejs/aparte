@@ -9,7 +9,7 @@ import { AparteConfig, aparteGlobalConfig, attachConfig } from '../../../config/
 import { buildApprovalPanel, buildElicitationPanel, requestUserInput } from '../../../elicitation/index.js';
 import type { AparteElicitationRequest } from '../../../elicitation/types.js';
 import { mountedRoles } from '../../../kit.js';
-import { aparteKit } from '../../../roles/aparte-kit.js';
+import { aparteKit } from '../../../../../../packages/plugins/kit/src/kit.js';
 import type { AparteKit, RoleMount, RoleSlot } from '../../../roles/index.js';
 import { component, kit as library, turn, type Any } from '../../../roles/__tests__/fake-kit.js';
 import { holdChat } from '../../../utils/held-chats.js';

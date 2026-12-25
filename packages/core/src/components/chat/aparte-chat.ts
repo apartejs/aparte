@@ -7,6 +7,7 @@ import { escapeAttr } from '../../utils/escape.js';
 import { isTranscriptEmpty } from '../../utils/transcript.js';
 import { gateGlide } from './glide-gate.js';
 import { deferHydrationOf } from '../../interop/defer-hydration.js';
+import { MAJOR } from '../../utils/other-version.js';
 
 /** How the messages of a chat stand. See `message-layout` on `<aparte-chat>`. */
 export type AparteMessageLayout = 'reply' | 'bubbles' | 'log';
@@ -222,6 +223,9 @@ export type AparteMessageLayout = 'reply' | 'bubbles' | 'log';
  * </script>
  */
 export class AparteChat extends HTMLElement {
+  /** Whose class this is, for another copy of core on the page. */
+  static readonly [MAJOR] = 2;
+
   static get observedAttributes(): string[] {
     return ['placeholder', 'disabled', 'submit-on-enter', 'attachments', 'composer-layout', 'type-to-focus', 'stop-key', 'edit-last-key'];
   }

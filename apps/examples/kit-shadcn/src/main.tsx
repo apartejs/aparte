@@ -17,7 +17,10 @@ import './app.css'
 
 const query = new URLSearchParams(location.search)
 document.documentElement.classList.toggle('dark', query.has('dark'))
-if (query.get('kit') === 'aparte') await import('@aparte/kit/styles.css')
+if (query.get('kit') === 'aparte') {
+  await import('@aparte/kit/styles.css')
+  ;(await import('@aparte/kit')).setupAparteKit()
+}
 
 /** A context of the app, above the chat: the buttons of the kit read it, which no kit could without the wrapper. */
 const Workspace = createContext('nowhere')

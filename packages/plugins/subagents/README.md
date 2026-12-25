@@ -63,6 +63,7 @@ conversation where you place it — a pane of `<aparte-split>`, a canvas, a dial
   <aparte-subagent-view for="chat"></aparte-subagent-view>
 </aparte-split>
 <script type="module">
+  import '@aparte/core/all'; // the split
   import { setupSubagents } from '@aparte/plugin-subagents';
 
   setupSubagents();

@@ -24,7 +24,7 @@ Set yours and every place that asks for a role follows, the ones already on the 
 
 | Your app uses | What to do |
 | --- | --- |
-| aparté's own look | nothing to set: load `@aparte/kit/styles.css` |
+| aparté's own look | `setupAparteKit()`, from `@aparte/kit`, and `@aparte/kit/styles.css` |
 | shadcn/ui, Angular Material, Tailwind, Bootstrap, daisyUI, MUI, Ant Design, Mantine or Vuetify | [a kit made for it](/guides/kits/) |
 | Another library, or components of its own | [make yours, in four steps](#make-yours) |
 | Classes of its own | [name them](#set-a-kit) |
@@ -277,7 +277,7 @@ without components does not download it.
 | floats its menus, lists and dialogs in `slot.layer` | it stays above the page, in the chat's colours and language |
 | calls `onAct(id)` inside the click or the key press, and nothing else | the browser lets a person's gesture copy or open a window, and nothing later; the chat closes the menu or the question itself, before the choice acts, and leaves it open when the entry says `keepOpen` |
 | says `onClosed()` once what it opened has left the page, its exit animation included | what the choice opens next waits for it. A library's "exited" callback often comes one render too early |
-| on an Escape that closes something of its own, calls `preventDefault()` and `stopPropagation()` | an app's own dialog around the chat would close on the same press |
+| on an Escape that closes something of its own, calls `preventDefault()` and `stopPropagation()` | an app's own dialog around the chat would close on the same press. If your library shows a menu before it gives it the focus, answer from the moment it is open: the key is still pressed on its button |
 | takes the focus when it opens, with the mouse too, and leaves it alone when it closes | the chat gives it back to what opened it, or to what the choice opened. A library that gives it back by itself is told not to |
 | shows the old value again when `update` says it | the chat may refuse a change, and your component may already have moved |
 | calls `slot.failed(error)` when it cannot draw | the browser's element takes its place |
@@ -294,7 +294,7 @@ A person on a keyboard or with a screen reader counts on these, whatever library
 | `dialog` | Named by `title`. An `alert` is an `alertdialog`: the focus is on the action marked `safe`, Escape closes it, a click beside it does not and leaves the focus inside, and it has no close button. In a `dialog`, the focus is on the first field of `content`, and an action leaves it open: whoever asked for it closes it |
 | `field` | Enter calls `onEnter`. In a field of several lines `onEnter` is always `null`, and Enter writes a line: the chat hears Ctrl or ⌘ with Enter by itself |
 | `choice` | `badge` and `keys` as for a button. A press anywhere on its line takes it, `description` included: the whole line is its `<label>` |
-| `select` | `quiet` has no frame, `soft` has a visible one. With a `search`, the focus is on the search. If your library cannot fold a group, call `onGroupOpen(id)` for each one on opening |
+| `select` | Named by `label`. What is chosen is its value or its words, or describes it (`aria-describedby`) when your library writes it beside its field. `quiet` has no frame, `soft` has a visible one. With a `search`, the focus is on the search. If your library cannot fold a group, call `onGroupOpen(id)` for each one on opening |
 | `tabs` | The arrows ask for the tab they reach with `onValue`, and the focus follows what `value` becomes. `tabId` is the tab's `id`, `panelId` its `aria-controls`. `doneLabel` is read with a tab that is `done` |
 
 `open` is the chat's to decide: a component asks with `onOpenChange(open, cause)` and shows what the next
@@ -320,6 +320,10 @@ left in its box is in the chat for its shortcuts, and a letter typed in it goes 
 
 A library that needs its root, to find a piece by its id or to write its styles, reads
 `slot.layer.getRootNode()`: the document, or the shadow root the chat is in.
+
+An element of yours that opens something by itself, with no `open` from the chat, takes its Escape with
+`answersEscape(el, answer)`. The chat may stand in a dialog of the app, which would hear the key first and close with
+the chat in it. `answer` closes what is open and returns `true`, or returns `false` and the key goes on.
 
 If your components draw in a shadow root, put `data-aparte-part` on the host and the `aria-*` on the
 control inside. If they draw a turn later, make them draw at once in `update`.
@@ -556,9 +560,10 @@ each time. Turn the page dark, and make it 360 px wide.
 
 | Call | What draws |
 | --- | --- |
-| nothing | aparté's kit: the look you see by default |
+| nothing | the browser's elements, for every role; the console says it once |
+| `setupAparteKit()` | aparté's look, from `@aparte/kit` |
 | `setKit(yours)` | your kit, and the browser's element for a role it leaves out |
-| `setKit(null)` | the browser's elements, for every role |
+| `setKit(null)` | the browser's elements, on purpose |
 
 On `aparteGlobalConfig` a kit is the page's. On a chat's own configuration it is that chat's, so two
 chats can wear two kits; `getKit()` returns `undefined` on a configuration that follows the page's.

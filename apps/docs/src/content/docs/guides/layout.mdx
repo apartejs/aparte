@@ -190,6 +190,7 @@ In React, Vue, Svelte and Angular it is the chat component's `className` or `cla
 </div>
 ```
 
+The sidebar and the list are tags that go around a chat: `import '@aparte/core/all'` defines them.
 [`.aparte-app-shell`](/components/app-shell/) lays out the page: the sidebar beside, the
 [header](/components/header/) above, the chat in the rest. [`<aparte-sidebar>`](/components/sidebar/)
 collapses, and becomes a drawer on a narrow screen, with a scrim, Escape to close and the focus
@@ -221,8 +222,11 @@ bare — [Register the components](/guides/getting-started/#register-the-compone
 </div>
 
 <script type="module">
-  import '@aparte/core';
+  import '@aparte/core/all';
   import '@aparte/kit/styles.css';
+  import { setupAparteKit } from '@aparte/kit';
+
+  setupAparteKit();
 
   const split = document.getElementById('workspace');
   const saved = localStorage.getItem('split-position');
@@ -238,26 +242,22 @@ bare — [Register the components](/guides/getting-started/#register-the-compone
 <TabItem label="React">
 
 ```tsx
-import { useRef } from 'react';
-import { AparteChat, useAparteEvent } from '@aparte/react';
+import { AparteChat, AparteSplit } from '@aparte/react';
 
 export function Workspace() {
-  const split = useRef<HTMLElement>(null);
-
-  useAparteEvent(split, 'aparte-split-resize', (event) => {
-    localStorage.setItem('split-position', String(event.detail.position));
-  });
-
   return (
     <div className="page">
       <nav className="pane-switch">
         <button className="aparte-btn aparte-btn--sm" type="button" data-aparte-split-pane="start">Chat</button>
         <button className="aparte-btn aparte-btn--sm" type="button" data-aparte-split-pane="end">Preview</button>
       </nav>
-      <aparte-split ref={split} position={localStorage.getItem('split-position') ?? '38'}>
+      <AparteSplit
+        position={localStorage.getItem('split-position') ?? '38'}
+        onSplitResize={(detail) => localStorage.setItem('split-position', String(detail.position))}
+      >
         <AparteChat />
         <section className="aparte-split__pane">your preview</section>
-      </aparte-split>
+      </AparteSplit>
     </div>
   );
 }
@@ -268,6 +268,7 @@ export function Workspace() {
 
 ```vue
 <script setup lang="ts">
+import '@aparte/core/all';
 import { AparteChat } from '@aparte/vue';
 
 const saved = localStorage.getItem('split-position') ?? '38';
@@ -294,6 +295,7 @@ const remember = (event: CustomEvent<{ position: number }>) =>
 
 ```svelte
 <script lang="ts">
+  import '@aparte/core/all';
   import { AparteChat } from '@aparte/svelte';
 
   const saved = localStorage.getItem('split-position') ?? '38';

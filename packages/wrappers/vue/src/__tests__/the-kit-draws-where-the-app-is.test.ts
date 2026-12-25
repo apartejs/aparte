@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, createSSRApp, defineComponent, h, inject, nextTick, provide, ref, type App, type Component, type Ref } from 'vue';
 import { renderToString } from 'vue/server-renderer';
-import { AparteConfig, aparteGlobalConfig, mountButton, mountDialog, mountMenu, registerAllComponents, type AparteKit } from '@aparte/core';
+import { AparteConfig, aparteGlobalConfig, mountButton, mountDialog, mountMenu, registerAllComponents, type AparteKit } from '@aparte/core/all';
 import { mountedRoles } from '@aparte/core/kit';
 import AparteChat from '../components/AparteChat.vue';
 import AparteUi from '../components/AparteUi.vue';

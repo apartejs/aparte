@@ -21,9 +21,6 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import '../components/split/aparte-split.js';
 import '../components/sidebar/aparte-sidebar.js';
 import '../components/launcher/aparte-launcher.js';
-import '../primitives/select/aparte-select.js';
-import '../primitives/select/aparte-option.js';
-import '../primitives/select/aparte-optgroup.js';
 
 beforeEach(() => {
     (globalThis as unknown as { matchMedia: unknown }).matchMedia = () => ({

@@ -30,11 +30,13 @@ npm install @aparte/provider-scenario   # a scripted model, to stream with no ke
 
 ```tsx
 import { aparteGlobalConfig } from '@aparte/core';
+import { setupAparteKit } from '@aparte/kit';
 import { createScenarioProvider } from '@aparte/provider-scenario';
 import { showcase } from '@aparte/provider-scenario/showcase';
 import { AparteChat, useAparteClient } from '@aparte/react';
 import '@aparte/kit/styles.css';
 
+setupAparteKit();
 aparteGlobalConfig.registerAIProvider(createScenarioProvider({ scenarios: showcase }));
 
 export function Chat() {
@@ -210,27 +212,26 @@ Router page built for production, served, and checked in a browser.
 
 ## Any element, typed
 
-Every element of core is a component: `<AparteConversationList>`, `<AparteSelect>`, `<AparteSplit>`,
+Every element of core is a component: `<AparteConversationList>`, `<AparteSidebar>`, `<AparteSplit>`,
 `<AparteLauncher>`… The tag's attributes are its props, by the names the tag has; a property such as
 the list's `conversations` is a prop too; and each event is an `onXxx` callback, called with the
 event's detail and then the event itself. The ref is the element.
 
 ```tsx
 import { useState } from 'react';
-import { AparteOption, AparteSelect } from '@aparte/react';
+import { AparteChat, AparteLauncher } from '@aparte/react';
 
-export function ModelPicker() {
-  const [model, setModel] = useState('gpt-6-luna');
+export function Help() {
+  const [open, setOpen] = useState(false);
   return (
-    <AparteSelect value={model} searchable placeholder="Pick a model" onSelectChange={(detail) => setModel(detail.value)}>
-      <AparteOption value="gpt-6-luna">GPT-6 Luna</AparteOption>
-      <AparteOption value="gpt-6.2-sol">GPT-6.2 Sol</AparteOption>
-    </AparteSelect>
+    <AparteLauncher open={open} heading="Kilnhouse support" onLauncherToggle={(detail) => setOpen(detail.open)}>
+      <AparteChat />
+    </AparteLauncher>
   );
 }
 ```
 
-A presence attribute (`searchable`) is `true` or `''` to set it and `false`, `null` or `undefined` to
+A presence attribute (`open`) is `true` or `''` to set it and `false`, `null` or `undefined` to
 remove it; every other attribute takes `null` too, so `active-id={history.activeId}` is a
 `string | null` as it stands. `className`, `style`, `children`, `id`, `aria-*` and `data-*` go on the
 element as React writes them. `event.preventDefault()` cancels an event that can be cancelled — the
@@ -248,9 +249,10 @@ changes takes no new listener, and on a server render the element carries `defer
 React has hydrated it, as `<AparteChat>`'s root does.
 
 The raw tag is typed too — importing from `@aparte/react` types every element of core as JSX — for
-what you already have: `<aparte-select searchable="" placeholder="Pick a model">`, with `''` to be on
+what you already have: `<aparte-launcher open="" heading="Help">`, with `''` to be on
 and `null` or `undefined` to be off, and an event read by ref
-([Elements, typed](/frameworks/elements/)). A plugin's element is typed by the plugin, and one of
+([Elements, typed](/frameworks/elements/)). A raw tag defines nothing: import `@aparte/core/all` for one that goes
+around the chat. A plugin's element is typed by the plugin, and one of
 yours by you ([your own element](/frameworks/elements/#your-own-element-or-a-plugins)). `<AparteUi>`
 mounts any tag by its name and sets its props; it forwards core's events, so name your element's own
 in `events`. A ref to it gives `getElement()` and `callMethod(name, ...args)`:

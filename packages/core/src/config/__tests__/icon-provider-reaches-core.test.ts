@@ -14,7 +14,6 @@
  * `icons/glyphs.js` is now imported by exactly one file, `config/icon-provider.ts`.
  */
 import { describe, it, expect, beforeAll, afterEach } from 'vitest';
-import '../../primitives/select/aparte-select.js';
 import '../../components/conversation-list/aparte-conversation-list.js';
 import { aparteGlobalConfig } from '../index.js';
 import { item, openMenu, part } from '../../__tests__/role-hooks.js';

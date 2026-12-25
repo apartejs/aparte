@@ -8,7 +8,7 @@
 import React from 'react';
 import { describe, it, expect } from 'vitest';
 import { render } from '@testing-library/react';
-import { registerAllComponents } from '@aparte/core';
+import { registerAllComponents } from '@aparte/core/all';
 import { AparteUi } from '../index';
 
 registerAllComponents();

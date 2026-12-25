@@ -11,7 +11,7 @@ export const FAULT_NAMES = [
     'no-ready', 'no-part', 'deaf', 'leaves-everything', 'no-name', 'acts-twice', 'no-onclosed', 'loses-focus',
     'escape-leaks', 'outside-layer', 'keeps-removed', 'no-tab-stop', 'no-way-in', 'no-rtl', 'drops-focus', 'closes-itself',
     'hardcoded-text', 'duplicate-ids', 'ignores-ime', 'no-invalid', 'forces-value', 'no-filter', 'silent-groups',
-    'clock-exit', 'falls', 'nameless-at-a-point', 'swallows-enter', 'searches-the-choice', 'silent-done', 'veil-takes-focus', 'half-a-line',
+    'clock-exit', 'falls', 'nameless-at-a-point', 'swallows-enter', 'searches-the-choice', 'silent-done', 'silent-choice', 'veil-takes-focus', 'half-a-line',
 ] as const;
 export type Fault = (typeof FAULT_NAMES)[number];
 
@@ -457,7 +457,7 @@ export function vanillaKit(fault: Fault | null = null): AparteKit {
                         get().onValue(!p.multiple ? [o.value] : input.checked ? [...value, o.value] : value.filter((x) => x !== o.value));
                     });
                     const second = o.description ? h('small', {}, o.description) : null;
-                    const label = h('label', {}, input, o.label, o.badge ? h('em', {}, ` ${o.badge}`) : null, is('half-a-line') ? null : second);
+                    const label = h('label', { class: 'kv-option' }, input, o.label, o.badge ? h('em', {}, ` ${o.badge}`) : null, is('half-a-line') ? null : second);
                     return is('half-a-line') ? h('div', {}, label, second) : label;
                 });
                 box.replaceChildren(h('div', {
@@ -562,7 +562,7 @@ export function vanillaKit(fault: Fault | null = null): AparteKit {
                 trigger.classList.toggle('kv-quiet', p.emphasis === 'quiet');
                 trigger.disabled = p.disabled;
                 const chosen = p.groups.flatMap((g) => g.options).find((o) => o.value === p.value);
-                trigger.textContent = chosen?.label ?? p.placeholder;
+                trigger.replaceChildren(is('silent-choice') ? h('span', { 'aria-hidden': 'true' }, chosen?.label ?? p.placeholder) : chosen?.label ?? p.placeholder);
                 trigger.setAttribute('aria-label', p.label);
                 trigger.setAttribute('aria-expanded', String(open));
                 if (!open) return;

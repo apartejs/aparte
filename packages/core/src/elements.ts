@@ -2,7 +2,7 @@
  * `@aparte/core/elements`: each element's class, and the function that defines its tag.
  *
  * Importing this file defines nothing, so a bundler keeps the elements an app names and drops the
- * others. The root defines them all, by `define-all.ts`; a page that shows one takes it from here.
+ * others. The root defines the chat's, `/all` the rest; a page that shows one of those takes it from here.
  * A server and React Native resolve `elements.node.ts`, where the same functions do nothing.
  *
  * @packageDocumentation
@@ -10,6 +10,8 @@
 import './types/event-map.js';
 import './types/element-map.js';
 import { listenForEscape } from './utils/escape-key.js';
+import { drawnByAnother } from './utils/other-version.js';
+import { warnOnce } from './roles/page.js';
 import { defineIcon } from './primitives/icon/aparte-icon.js';
 import { defineElicitation } from './components/elicitation/aparte-elicitation.js';
 import { defineChat } from './components/chat/aparte-chat.js';
@@ -78,6 +80,7 @@ export function defineChatElements(): void {
     defineComposerAddAttachment();
     defineComposerAction();
     defineComposerToolbar();
+    if (drawnByAnother()) warnOnce('Two versions of aparté are on this page, and the other one defined the elements first: it draws the chats, without your kit. Load this one first, or move both to one version.');
 }
 
 /** Define the twenty-one elements of this entry: a chat's, and what goes around it. */

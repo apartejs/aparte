@@ -19,8 +19,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { AparteSelect } from '../aparte-select.js';
 import '../aparte-option.js';
 import '../aparte-optgroup.js';
-import { aparteGlobalConfig } from '../../../config/aparte-config.js';
-import { APARTE_DEFAULT_LOCALE } from '../../../config/locale.js';
+import { APARTE_DEFAULT_LOCALE, aparteGlobalConfig } from '@aparte/core/headless';
 
 const mounted: HTMLElement[] = [];
 

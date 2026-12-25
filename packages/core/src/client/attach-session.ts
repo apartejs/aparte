@@ -13,6 +13,8 @@ import { chatBoundaryOf, chatStoreNear } from '../utils/chat-boundary.js';
 import { askOnPage } from './approval-request.js';
 import { giveSession, keepsOf, startedClients, type StartedClient } from './chat-parts.js';
 import { pagePorts } from './page-ports.js';
+import { drawnByAnother } from '../utils/other-version.js';
+import { warnOnce } from '../roles/page.js';
 
 type Chat = HTMLElement & { viewport?: HTMLElement | null };
 type Composer = HTMLElement & { value: string; setValue(value: string): void; readonly attachments: File[]; addAttachments(files: File[]): void; clearAttachments(): void; _backToField(messages: unknown[]): void };
@@ -34,6 +36,7 @@ let ids = 0;
  */
 export function attachSession(root: Element, session: AparteChatSession): AparteUnsubscribe {
     const chat = (chatBoundaryOf(root) ?? root.querySelector('aparte-chat, [data-aparte-chat]') ?? root) as Chat;
+    if (drawnByAnother()) warnOnce('This chat is drawn by another version of aparté, loaded first, which shows no session. Load this one first.');
     shownIn.get(chat)?.();
     const before = places.get(session);
     if (before && before.chat !== chat) {
@@ -64,6 +67,7 @@ export function attachSession(root: Element, session: AparteChatSession): Aparte
     const takeBack = giveSession(chat, session);
     /** Answered here, for whoever counts the clients of the page: a widget's copy of core too. */
     const claim: StartedClient = {
+        given: true,
         // Off the page, it claims nothing: another chat may go by its id since.
         get config() { return chat.isConnected ? words() : undefined as never; },
         get page() { return chat.isConnected; },

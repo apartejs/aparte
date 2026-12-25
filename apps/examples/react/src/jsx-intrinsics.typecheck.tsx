@@ -15,12 +15,15 @@
  * of them was ever checked.
  */
 
-import { AparteChat } from '@aparte/react';
-// The plugin types its OWN tag, from its own package. `@aparte/react` deliberately does
-// not: a wrapper types what it depends on, and it depends on no plugin. Installing the
-// plugin is what makes this tag typed — the module graph enforces it, so an app without
-// the plugin gets no phantom autocomplete for an element it does not have.
-import '@aparte/plugin-model-selector/react';
+import { AparteChat, createAparteElement } from '@aparte/react';
+// A plugin describes its OWN element, in its own package, and so does our kit. `@aparte/react`
+// deliberately does not: a wrapper types what it depends on, and it depends on neither.
+import { optionElement, selectElement } from '@aparte/kit';
+import { modelSelectorElement } from '@aparte/plugin-model-selector';
+
+const Select = createAparteElement(selectElement);
+const Option = createAparteElement(optionElement);
+const ModelSelector = createAparteElement(modelSelectorElement);
 
 export function CustomComposerChat() {
     return (
@@ -30,10 +33,10 @@ export function CustomComposerChat() {
                     <aparte-composer-input placeholder="Ask anything…" max-height={320} />
                     <div className="aparte-composer-row">
                         <aparte-composer-toolbar>
-                            <aparte-select placeholder="Pick a model" searchable="" value="gpt-6-luna">
-                                <aparte-option value="gpt-6-luna">GPT-6 Luna</aparte-option>
-                                <aparte-option value="llama-3.1-8b" disabled="">Llama 3.1 8B</aparte-option>
-                            </aparte-select>
+                            <Select placeholder="Pick a model" searchable value="gpt-6-luna">
+                                <Option value="gpt-6-luna">GPT-6 Luna</Option>
+                                <Option value="llama-3.1-8b" disabled>Llama 3.1 8B</Option>
+                            </Select>
                         </aparte-composer-toolbar>
                         <aparte-composer-send />
                     </div>
@@ -56,16 +59,16 @@ export function StyledParts() {
 /**
  * A presence attribute is `'' | undefined`, never `boolean`.
  *
- * React stringifies what it sets on a custom element, so `searchable={false}` would
- * render `searchable="false"` — and an element testing `hasAttribute` reads that as ON.
+ * React stringifies what it sets on a custom element, so `open={false}` would
+ * render `open="false"` — and an element testing `hasAttribute` reads that as ON.
  * The wrapper's own bubble rendering already wrote `streaming={… ? '' : undefined}`;
  * the type is what makes that the only spelling.
  */
 export function PresenceAttributesAreNotBooleans() {
     return (
         <>
-            {/* @ts-expect-error `false` would render searchable="false", which reads as on */}
-            <aparte-select searchable={false} />
+            {/* @ts-expect-error `false` would render open="false", which reads as on */}
+            <aparte-launcher open={false} />
             {/* @ts-expect-error same trap, and the one the bubble rendering hit first */}
             <aparte-chat-bubble streaming={true} />
         </>
@@ -78,27 +81,22 @@ export function UnknownAttributesAreRejected() {
         <>
             {/* @ts-expect-error there is no `placehodler` — the typo used to be silent */}
             <aparte-composer-input placehodler="Ask anything…" />
-            {/* @ts-expect-error `<aparte-select>` has no `multiple`; that is the file picker's */}
-            <aparte-select multiple="" />
+            {/* @ts-expect-error `<aparte-launcher>` has no `multiple`; that is the file picker's */}
+            <aparte-launcher multiple="" />
         </>
     );
 }
 
 /**
- * A PLUGIN's element, typed by the plugin — the same checks as a core element.
- *
- * This is the property that matters: it is typed because
- * `@aparte/plugin-model-selector/react` is imported above, and a third-party plugin
- * types its own tag the same way. Nothing about it is privileged.
+ * A PLUGIN's element, described by the plugin and made a component here — the same checks as a core
+ * element's. A third-party plugin describes its own the same way: nothing about ours is privileged.
  */
 export function PluginElementIsTyped() {
     return (
         <>
-            <aparte-model-selector persist="" searchable="" placeholder="Pick a model" />
-            {/* @ts-expect-error a presence attribute is `''`, never a boolean */}
-            <aparte-model-selector persist={true} />
+            <ModelSelector persist searchable placeholder="Pick a model" />
             {/* @ts-expect-error `multiple` belongs to the file picker, not to this element */}
-            <aparte-model-selector multiple="" />
+            <ModelSelector multiple="" />
         </>
     );
 }

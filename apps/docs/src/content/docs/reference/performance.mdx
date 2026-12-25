@@ -21,11 +21,14 @@ no part of it loads later.
 
 | What you import | JavaScript | May not exceed |
 | --- | --- | --- |
-| The chat's elements: `@aparte/core/headless`, and [`defineChatElements()`](/frameworks/elements/#define-one-element-and-no-other) | {kb(weight.chat)} | {kb(scenarios['chat-elements'].first)} |
-| `@aparte/core`, which defines every element | {kb(weight.root)} | {kb(scenarios.chat.first)} |
+| `@aparte/core` and `@aparte/kit`, the chat in aparté's look | {kb(weight.chat)} | {kb(scenarios['chat-kit'].first)} |
+| `@aparte/core`, the chat in [your own components](/guides/your-own-kit/) | {kb(weight.bare)} | {kb(scenarios.chat.first)} |
 | [`@aparte/core/logic`](/guides/chat-session/), a chat with no page | {kb(weight.session)} | {kb(scenarios.session.first)} |
 
-The CSS is `@aparte/kit/styles.css`. A chat drawn by [your own components](/guides/your-own-kit/) loads
+`@aparte/core` holds the chat alone. What goes around one adds its own weight when you
+[import it](/frameworks/elements/#define-one-element-and-no-other): {kb(weight.around)} for the seven in `@aparte/core/all`.
+
+The CSS is `@aparte/kit/styles.css`. A chat drawn by your own components loads
 `@aparte/core/styles.css` instead: {kb(weight.coreSheet)}. Measured on {weight.measuredOn}, from the packages as npm packs them, bundled
 and minified by esbuild {weight.esbuild}.
 
@@ -37,10 +40,12 @@ import that file on the click: the page loads {kb(weight.beforeTheClick)} of Jav
 {/* doc-check: vanilla-only the recipe is for a page with no framework, which makes the elements itself; the sentence below says what each framework does instead */}
 ```ts title="chat.ts"
 import '@aparte/kit/styles.css';
-import { AparteBackendTransport, AparteClient, aparteGlobalConfig } from '@aparte/core';
+import { AparteBackendTransport, AparteClient, aparteGlobalConfig } from '@aparte/core/all';
+import { setupAparteKit } from '@aparte/kit';
 import { setupStreamingMarkdownProvider } from '@aparte/plugin-streaming-markdown';
 import { createOpenAICompatProvider, presets } from '@aparte/provider-openai-compat';
 
+setupAparteKit();
 setupStreamingMarkdownProvider();
 aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider(presets.OPENAI));
 aparteGlobalConfig.setModelConfig({ defaultProvider: 'openai', defaultModel: 'gpt-4.1-mini' });

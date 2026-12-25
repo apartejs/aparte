@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import '../../index.js';
 import { aparteGlobalConfig } from '../../config/index.js';
 import { defineKit } from '../../kit.js';
-import { aparteKit } from '../../roles/aparte-kit.js';
+import { aparteKit } from '../../../../../packages/plugins/kit/src/kit.js';
 import type { AparteKit, RoleMount } from '../../roles/index.js';
 import { byName, reachable } from '../../__tests__/role-hooks.js';
 import { buildElicitationPanel } from '../panel.js';

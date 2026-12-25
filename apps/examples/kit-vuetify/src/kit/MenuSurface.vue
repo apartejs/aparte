@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** A `VMenu` around a button, or at a point. */
-import { useTemplateRef, watch } from 'vue';
+import { onBeforeUnmount, useTemplateRef, watch } from 'vue';
 import type { MenuBody, OpenCause, Point } from '@aparte/core/kit';
 import { useRoleSlot } from '@aparte/vue/kit';
 import { VMenu } from 'vuetify/components/VMenu';
@@ -24,6 +24,17 @@ watch(
   },
   { immediate: true, flush: 'post' },
 );
+/** Until then an Escape is pressed on the button, or on nothing: it closes this menu, and not a dialog of the app's around. */
+function early(event: KeyboardEvent): void {
+  const { activeElement } = slot.layer.getRootNode() as Document | ShadowRoot;
+  if (!slot.layer.contains(activeElement)) escape(event, () => p.menu.onOpenChange(false, 'escape'));
+}
+watch(
+  () => p.menu.open,
+  (open) => (open ? addEventListener : removeEventListener)('keydown', early, true),
+  { immediate: true },
+);
+onBeforeUnmount(() => removeEventListener('keydown', early, true));
 let outside = false;
 /** Vuetify says that it closes, not why. */
 function ask(open: boolean): void {

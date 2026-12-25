@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { AparteChat, createAparteElement, useAparteChat } from '@aparte/react';
+import { AparteChat, AparteConversationList, AparteSidebar, AparteSuggestions, createAparteElement, useAparteChat } from '@aparte/react';
 import { approvalModeElement } from '@aparte/plugin-approval';
-import type { AparteConversationList, AparteConversationListItem } from '@aparte/core';
+import type { AparteConversationList as ConversationListElement, AparteConversationListItem } from '@aparte/core';
 import { mountModelSelector } from '../../_shared/site-setup';
 import { routeLink } from '../../_shared/links';
 import {
@@ -38,7 +38,7 @@ const APPROVAL_LABELS = { ask: 'Ask first' };
  */
 export default function App({ scenarioMode }: { scenarioMode: boolean }) {
     const chat = useAparteChat();
-    const listRef = useRef<AparteConversationList | null>(null);
+    const listRef = useRef<ConversationListElement | null>(null);
     const dialogRef = useRef<HTMLDialogElement | null>(null);
     const themeRef = useRef<HTMLButtonElement | null>(null);
     const searchIconRef = useRef<HTMLSpanElement | null>(null);
@@ -110,7 +110,7 @@ export default function App({ scenarioMode }: { scenarioMode: boolean }) {
     return (
         <>
             <div className="aparte-app-shell" id="chat-view">
-                <aparte-sidebar>
+                <AparteSidebar>
                     <div className="aparte-sidebar__header">
                         <span className="aparte-sidebar__brand">(aparté)</span>
                         <button className="aparte-btn aparte-btn--icon aparte-btn--sm" type="button" aria-label="Toggle the sidebar" data-aparte-sidebar-toggle="">
@@ -129,13 +129,13 @@ export default function App({ scenarioMode }: { scenarioMode: boolean }) {
                         </label>
                     </div>
                     <div className="aparte-sidebar__body">
-                        <aparte-conversation-list ref={listRef as React.Ref<HTMLElement>} active-id={activeId ?? undefined} manage="" />
+                        <AparteConversationList ref={listRef} active-id={activeId ?? undefined} manage="" />
                     </div>
                     <div className="aparte-sidebar__footer">
                         <span className="aparte-avatar aparte-avatar--sm" aria-hidden="true">P</span>
                         <span className="who">Paul</span>
                     </div>
-                </aparte-sidebar>
+                </AparteSidebar>
 
                 <header className="aparte-app-header">
                     {/* `data-aparte-sidebar-toggle`: the sidebar listens for it on its own. */}
@@ -177,7 +177,7 @@ export default function App({ scenarioMode }: { scenarioMode: boolean }) {
                                     <h2>Where should we begin?</h2>
                                     {/* The starters go through the composer's own submit(), so every gate
                                         it has applies to a click too. Each one matches a scripted scenario. */}
-                                    <aparte-suggestions empty-only="" ref={(el: HTMLElement | null) => el?.setAttribute('suggestions', SUGGESTIONS_JSON)} />
+                                    <AparteSuggestions empty-only="" suggestions={SUGGESTIONS_JSON} />
                                 </div>
                             </div>
                         }

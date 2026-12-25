@@ -220,6 +220,10 @@ const SMOKE = /framework-smoke\.spec\.ts/;
 const TESTING_GUIDE = /testing-guide\.spec\.ts/;
 const REAL = /real-model\.spec\.ts/;
 const DEMO = /vanilla-dist\.spec\.ts/;
+// The chat with no kit at all, from the published files (`no-kit.html`).
+const NO_KIT = /[\\/]no-kit\.spec\.ts$/;
+// A 1.x from npm and this build on one page, and the published n8n widget: the files as published too.
+const TWO_VERSIONS = /[\\/]two-versions\.spec\.ts$/;
 const AXE = /a11y\.spec\.ts/;
 const LAYOUT = /bubble-layout\.spec\.ts/;
 const STREAMING = /streaming-lifecycle\.spec\.ts/;
@@ -468,7 +472,7 @@ const suiteFor = (k: AppKey): RegExp[] =>
     // `<aparte-chat>`, core's own default composition), which is exactly where the
     // dark-derivation assertion can go back to being exact (`toBe`, not `toContain`)
     // — see theming.spec.ts's own per-project branch (RA-14).
-    k === 'vanilla-dist' ? [DEMO, THEMING, HIDDEN_ATTRIBUTE, KIT_SHEET, SKINS, LOOK] :
+    k === 'vanilla-dist' ? [DEMO, NO_KIT, TWO_VERSIONS, THEMING, HIDDEN_ATTRIBUTE, KIT_SHEET, SKINS, LOOK] :
     k === 'vanilla' ? [SMOKE, BACKGROUND_REPLY, TESTING_GUIDE, REAL, AXE, RTL, LAYOUT, SHELL_LAYOUT, LAUNCHER, TRANSCRIPT_KEYS, MULTICHAT, PENDING, TOOLBAR, TYPE_TO_FOCUS, ARROW_UP_EDIT, QUOTE, REGENERATE_WITH, CONTINUE, REASONING, SETTINGS, ELICITATION, SEGMENT_META, THEMING, SCROLL_RAIL, CHAT_SITE, AGENT_LOOP, PLUGIN_CARDS, SUBAGENTS, THREAD_STILL, SUBAGENT_TRANSCRIPT, NESTED_ROWS, CONVERSATION_MOVE, TOAST, ONE_KEY, DISPLAY, ACTIVITY, PLUGIN_DIFF, PLUGIN_TERMINAL, PLUGIN_A2UI, LINKS, HANDOFF, REPLY_RELOAD, ...DEEP] :
     k === 'react' ? [SMOKE, BACKGROUND_REPLY, TESTING_GUIDE, REAL, AXE, CONTROLLED, TOOLBAR, TYPE_TO_FOCUS, ARROW_UP_EDIT, QUOTE, REGENERATE_WITH, CONTINUE, REASONING, INSTANCE_CONFIG, SETTINGS, CHAT_SITE, AGENT_LOOP, FRAMEWORK_TOOL_UI, PLUGIN_CARDS, SUBAGENTS, THREAD_STILL, SUBAGENT_TRANSCRIPT, PLUGIN_DIFF, PLUGIN_TERMINAL, PLUGIN_A2UI, LINKS, HANDOFF, ...DEEP] :
     // svelte5: besides the boundary, the three deep suites whose path goes through what the

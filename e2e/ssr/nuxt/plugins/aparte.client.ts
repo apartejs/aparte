@@ -1,9 +1,11 @@
 // The browser half of the page: the scripted model, the tool, and the client that streams.
 import { defineNuxtPlugin } from 'nuxt/app';
 import { AparteClient, aparteGlobalConfig } from '@aparte/core';
+import { setupAparteKit } from '@aparte/kit';
 import { createScenarioProvider } from '@aparte/provider-scenario';
 
 export default defineNuxtPlugin(() => {
+    setupAparteKit();
     aparteGlobalConfig.registerAIProvider(createScenarioProvider({
         scenarios: {
             default: 'Hello from a server-rendered page.',

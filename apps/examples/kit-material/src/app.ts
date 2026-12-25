@@ -12,6 +12,7 @@ import { AparteChatComponent, AparteConversationListDirective, AparteUiComponent
 import { defineKit, type RoleView } from '@aparte/angular/kit';
 import { aparteGlobalConfig, mountButton, type AparteConversationList, type AparteMessage } from '@aparte/core';
 import type { RoleProps } from '@aparte/core/kit';
+import { setupAparteKit } from '@aparte/kit';
 import { draws, startRealChat } from '../../../../e2e/kit/realchat';
 import { ButtonRole, materialProviders, materialRoles } from '@aparte/kit-material';
 
@@ -35,6 +36,7 @@ class WorkspaceButton implements RoleView<'button'> {
         return props;
     }
 }
+if (query.get('kit') === 'aparte') setupAparteKit();
 const own = aparteGlobalConfig.getKit() ?? null;
 const material = defineKit({
     contract: 1, name: 'angular-material', providers: materialProviders, roles: { ...materialRoles, button: { component: WorkspaceButton } },

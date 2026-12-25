@@ -538,6 +538,37 @@ export const scenarios: readonly Scenario[] = [
         },
     },
     {
+        title: 'an exit longer than a second: a dialog gives the focus back, and the field a menu opened keeps it',
+        async play({ page, ok, box, item, seen, gone, roleMenu, partIs, part, rest }) {
+            await page.evaluate(({ ask, menu }) => {
+                const c = window.conformance;
+                // A theme that takes its time, or a page that draws slowly: the box is there well after it was closed.
+                const slow = c.root.ownerDocument.createElement('style');
+                slow.textContent = '[data-aparte-layer] :is([role=dialog], [role=dialog] *, [role=menu]) { animation-duration: 1500ms !important; transition-duration: 1500ms !important; }';
+                c.root.append(slow);
+                c.mount('b', 'button', { label: 'Open' });
+                c.mount('d', 'dialog', { ...ask, open: false, onOpenChange: c.follow('d') });
+                c.mount('m', 'menu', { ...menu, onAct() { c.mount('f', 'field', { label: 'Title', value: 'Plan' }); c.handle('f').focus('input', true); } });
+                c.handle('b').focus();
+                // Core ends an exit after a choice: on a page that draws slowly, that too comes late.
+                Animation.prototype.finish = () => {};
+            }, { ask: DIALOG, menu: MENU });
+            await rest();
+            await page.evaluate(() => window.conformance.update<'dialog'>('d', { open: true }));
+            const dialog = page.getByRole('dialog', { name: 'Settings' });
+            ok(await seen(dialog), 'it opens');
+            await dialog.getByRole('button', { name: 'Close this window' }).click();
+            ok(await gone(dialog), 'its button closes it');
+            ok(await partIs('root'), `the focus goes back to the opener (${await part()})`);
+            await box('m').getByRole('button').click();
+            await seen(item('Rename'));
+            await item('Rename').click();
+            ok(await gone(roleMenu()), 'the menu leaves');
+            await rest(200);
+            ok(await part() === 'input', `the field the choice opened has the focus (${await part()})`);
+        },
+    },
+    {
         title: 'dialog: closing refused, several times in a row',
         async play({ page, ok, seen, rest }) {
             await page.evaluate((ask) => { window.conformance.mount('d', 'dialog', { ...ask, open: true }); }, DIALOG);
@@ -860,12 +891,13 @@ export const scenarios: readonly Scenario[] = [
                 ];
                 for (const [id, multiple] of [['one', false], ['many', true]] as const) {
                     c.mount(id, 'choice', { label: 'What sort of weekend?', options, multiple, value: [], onValue(v) { c.update<'choice'>(id, { value: v }); } });
-                    c.box(id).style.width = '420px';
                 }
             });
-            for (const id of ['one', 'many']) {
+            // Two widths: answers that follow one another as words do share a line in one, and not in the other.
+            for (const width of [420, 640]) for (const id of ['one', 'many']) {
+                await page.evaluate(([name, px]) => { window.conformance.box(name).style.width = `${px}px`; }, [id, width] as const);
                 const line = box(id).getByText('One walk, long meals');
-                const { x, width } = (await box(id).boundingBox())!;
+                const { x } = (await box(id).boundingBox())!;
                 const second = (await line.boundingBox())!;
                 // Between the control and the first letter, wherever a library puts the two.
                 const gap = await page.evaluate((name) => {
@@ -888,7 +920,7 @@ export const scenarios: readonly Scenario[] = [
                     await press();
                     await rest(80);
                     const said = (await calls(id, 'onValue')).slice(before).map((l) => l.args[0]);
-                    ok(JSON.stringify(said) === '[["slow"]]', `${id}: a press on ${where} takes the answer, once (${JSON.stringify(said)})`);
+                    ok(JSON.stringify(said) === '[["slow"]]', `${id}: a press on ${where} takes the answer, once, at ${width}px (${JSON.stringify(said)})`);
                 }
                 const before = (await calls(id, 'onValue')).length;
                 await box(id).getByText('Not in winter').click({ force: true });
@@ -1007,6 +1039,36 @@ export const scenarios: readonly Scenario[] = [
             await page.evaluate(() => window.conformance.update<'select'>('p', { value: 'b' }));
             await rest(100);
             ok(/Bravo/.test(await shown('p')), 'and what is in it, once chosen');
+        },
+    },
+    {
+        title: 'list: a reader hears its name, and what is chosen',
+        async play({ page, ok, rest, box, seen }) {
+            await page.evaluate(({ groups, search }) => {
+                const c = window.conformance;
+                c.mount('p', 'select', { label: 'Plain', value: 'b', placeholder: 'Choose a model', groups });
+                c.mount('s', 'select', { label: 'Searched', value: 'b', placeholder: 'Choose a model', groups, search, hideLabel: true });
+            }, { groups: GROUPS, search: SEARCH });
+            await rest(100);
+            for (const [id, label] of [['p', 'Plain'], ['s', 'Searched']] as const) {
+                // A list, or a button that opens one and says the choice in its name.
+                const list = box(id).getByRole('combobox', { name: label }).or(box(id).getByRole('button', { name: label }));
+                ok(await seen(list.first()), `${label}: what takes the focus has its name`);
+                /** Its value or its words, and what describes it, for a library that leaves its field empty. A label hides the words of a button. */
+                const heard = () => list.first().evaluate((e) => {
+                    const words = e.cloneNode(true) as HTMLElement;
+                    for (const mute of words.querySelectorAll('[aria-hidden=true]')) mute.remove();
+                    const described = (e.getAttribute('aria-describedby') ?? '').split(' ').map((one) => (one && document.getElementById(one)?.textContent) || '');
+                    const own = e instanceof HTMLSelectElement ? e.selectedOptions[0]?.textContent
+                        : e instanceof HTMLInputElement ? e.value || e.placeholder
+                        : (e.getAttribute('role') ?? 'button') === 'button' && e.getAttribute('aria-label') || words.textContent;
+                    return [own, ...described].join(' ').trim();
+                });
+                ok(/Bravo/.test(await heard()), `${label}: what is chosen is said ("${await heard()}")`);
+                await page.evaluate((name) => window.conformance.update<'select'>(name, { value: null }), id);
+                await rest(100);
+                ok(/Choose a model/.test(await heard()), `${label}: and that nothing is ("${await heard()}")`);
+            }
         },
     },
     {
@@ -1243,6 +1305,43 @@ export const scenarios: readonly Scenario[] = [
             await page.keyboard.press('Escape');
             await gone(dialog);
             ok(await hostOpen(), 'Escape closes it only');
+        },
+    },
+    {
+        title: 'Escape at once, on a page that draws slowly, closes what has just come and nothing else',
+        async play({ page, ok, box, seen, gone, roleMenu, trigger, isNativeSelect, options, until }) {
+            await page.evaluate(({ menu, ask, groups }) => {
+                const c = window.conformance;
+                const host = document.createElement('dialog');
+                host.id = 'host';
+                host.style.cssText = 'width:600px;height:400px';
+                const chat = c.root.firstElementChild!;
+                c.root.append(host);
+                host.append(chat);
+                host.showModal();
+                c.mount('m', 'menu', menu, { parent: chat });
+                c.mount('s', 'select', { label: 'Model', value: null, groups }, { parent: chat });
+                c.mount('d', 'dialog', { ...ask, open: false, onOpenChange: c.follow('d') }, { parent: chat });
+                // Six pictures a second: a library that waits for one to take the focus has not got it yet.
+                window.requestAnimationFrame = (draw) => window.setTimeout(() => draw(performance.now()), 160);
+            }, { menu: MENU, ask: DIALOG, groups: GROUPS });
+            const host = () => page.evaluate(() => document.querySelector<HTMLDialogElement>('#host')!.open);
+            const dialog = page.getByRole('dialog', { name: 'Settings' });
+            for (const [what, open, shown] of [
+                ['the menu', () => box('m').getByRole('button').click(), roleMenu()],
+                ['the list', () => trigger('s').click(), options().first()],
+                ['the dialog', () => page.evaluate(() => window.conformance.update<'dialog'>('d', { open: true })), dialog],
+            ] as const) {
+                if (what === 'the list' && await isNativeSelect('s')) continue;
+                await open();
+                ok(await seen(shown), `${what} opens`);
+                await page.keyboard.press('Escape');
+                ok(await gone(shown), `${what} closes`);
+                ok(await host(), `${what}: the dialog around it stays`);
+                await page.evaluate(() => { const at = document.querySelector<HTMLDialogElement>('#host')!; if (!at.open) at.showModal(); });
+                // Its exit too is drawn slowly.
+                await until(() => !document.querySelector('[data-aparte-layer] :is([role=menu], [role=listbox], [role=dialog])'), undefined, 3000);
+            }
         },
     },
     {
@@ -1730,8 +1829,19 @@ export const scenarios: readonly Scenario[] = [
             ok(await inside(), `a click while it opens: the focus is inside (${await part()})`);
             const around = page.viewportSize()!;
             for (const [where, x, y] of [['a corner', 8, 8], ['the middle of the veil', around.width / 2, 40], ['the other end', around.width - 8, around.height - 8]] as const) {
+                // Read in the first task after the click: a key pressed right then goes where the focus is.
+                const atOnce = page.evaluate(() => new Promise<string>((done) => {
+                    addEventListener('click', () => setTimeout(() => {
+                        const at = document.activeElement;
+                        done([...document.querySelectorAll('[role=alertdialog]')].some((e) => e.contains(at)) ? 'inside' : `on ${at?.localName}`);
+                    }), { capture: true, once: true });
+                    document.documentElement.toggleAttribute('data-listens', true);
+                }));
+                await page.locator('[data-listens]').waitFor({ state: 'attached' });
                 await page.mouse.click(x, y);
-                ok(await inside(), `a click on ${where}: the focus is inside at once (${await part()})`);
+                const now = await atOnce;
+                await page.evaluate(() => document.documentElement.removeAttribute('data-listens'));
+                ok(now === 'inside', `a click on ${where}: the focus is inside at once (${now})`);
                 await page.mouse.dblclick(x, y);
                 await rest(120);
                 ok(await inside(), `a double click on ${where}: and it stays there (${await part()})`);

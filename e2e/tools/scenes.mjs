@@ -4,7 +4,7 @@
  * person does to them. Shared by `sheet-shots.mjs`, `sheet-diff.mjs` and `tests/kit-sheet.spec.ts`,
  * so the three see the same thing.
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 
@@ -175,12 +175,20 @@ export const STATES = {
 
 const esbuild = createRequire(path.join(root, 'packages/core/package.json'))('esbuild');
 
+/** Core with every element: `/all`, which a build older than the 2.0 does not have, since its root was that. */
+const rootOf = (dist) => [path.join(dist, 'all.js'), path.join(dist, 'index.js')].find((file) => existsSync(file));
+
+/** Our kit beside it, set as an app sets it. Before the 2.0 the root of core brought it. */
+const KIT = { '@aparte/kit': path.join(root, 'packages/plugins/kit/dist/index.js'), '@aparte/core/headless': path.join(root, 'packages/core/dist/index.node.js'), '@aparte/core/kit': path.join(root, 'packages/core/dist/kit.js') };
+const WEARS_IT = "import { setupAparteKit } from '@aparte/kit'; setupAparteKit();";
+
 /** One build of core, as a script that leaves it on the page as `window.A`. */
 export async function coreInPage(core = path.join(root, 'packages/core/dist'), engine = path.join(root, 'packages/engine/dist')) {
+    const brings = existsSync(path.join(core, 'roles/aparte-kit.js'));
     const made = await esbuild.build({
-        stdin: { contents: "import * as A from '@aparte/core'; window.A = A;", resolveDir: root, loader: 'js' },
+        stdin: { contents: `import * as A from '@aparte/core'; window.A = A; ${brings ? '' : WEARS_IT}`, resolveDir: root, loader: 'js' },
         bundle: true, format: 'iife', write: false, target: 'es2022', logLevel: 'error', loader: { '.css': 'empty' },
-        alias: { '@aparte/core': path.join(core, 'index.js'), '@aparte/engine': path.join(engine, 'index.js') },
+        alias: { ...(brings ? {} : { ...KIT, '@aparte/core/headless': path.join(core, 'index.node.js'), '@aparte/core/kit': path.join(core, 'kit.js') }), '@aparte/core': rootOf(core), '@aparte/engine': path.join(engine, 'index.js') },
     });
     return made.outputFiles[0].text;
 }
@@ -189,12 +197,12 @@ export async function coreInPage(core = path.join(root, 'packages/core/dist'), e
 export async function cardsInPage(names) {
     const dist = path.join(root, 'packages/plugins/cards/dist');
     const made = await esbuild.build({
-        stdin: { contents: `import * as A from '@aparte/core'; ${names.map((name) => `import * as ${name} from '@aparte/plugin-cards/${name}';`).join(' ')} window.A = A; window.cards = { ${names.join(', ')} };`, resolveDir: root, loader: 'js' },
+        stdin: { contents: `import * as A from '@aparte/core'; ${names.map((name) => `import * as ${name} from '@aparte/plugin-cards/${name}';`).join(' ')} window.A = A; window.cards = { ${names.join(', ')} }; ${WEARS_IT}`, resolveDir: root, loader: 'js' },
         bundle: true, format: 'iife', write: false, target: 'es2022', logLevel: 'error', loader: { '.css': 'empty' },
         alias: {
             ...Object.fromEntries(names.map((name) => [`@aparte/plugin-cards/${name}`, path.join(dist, `${name}.js`)])),
-            '@aparte/core/icons': path.join(root, 'packages/core/dist/icons.js'),
-            '@aparte/core': path.join(root, 'packages/core/dist/index.js'), '@aparte/engine': path.join(root, 'packages/engine/dist/index.js'),
+            ...KIT, '@aparte/core/icons': path.join(root, 'packages/core/dist/icons.js'),
+            '@aparte/core': rootOf(path.join(root, 'packages/core/dist')), '@aparte/engine': path.join(root, 'packages/engine/dist/index.js'),
         },
     });
     return made.outputFiles[0].text;
@@ -204,15 +212,15 @@ export async function cardsInPage(names) {
 export async function pluginsInPage() {
     const dist = (name, file) => path.join(root, 'packages', name, 'dist', `${file}.js`);
     const from = {
-        '@aparte/core/kit': dist('core', 'kit'), '@aparte/core/icons': dist('core', 'icons'),
+        ...KIT, '@aparte/core/icons': dist('core', 'icons'),
         '@aparte/plugin-artifacts/panel': dist('plugins/artifacts', 'panel'), '@aparte/plugin-artifacts': dist('plugins/artifacts', 'index'),
         '@aparte/plugin-diff': dist('plugins/diff', 'index'), '@aparte/plugin-subagents': dist('plugins/subagents', 'index'), '@aparte/plugin-triggers': dist('plugins/triggers', 'index'),
         ...Object.fromEntries(['media', 'place', 'product'].map((name) => [`@aparte/plugin-cards/${name}`, dist('plugins/cards', name)])),
-        '@aparte/core': dist('core', 'index'), '@aparte/engine': dist('engine', 'index'),
+        '@aparte/core': dist('core', 'all'), '@aparte/engine': dist('engine', 'index'),
     };
     const names = { A: '@aparte/core', kits: '@aparte/core/kit', artifacts: '@aparte/plugin-artifacts', panel: '@aparte/plugin-artifacts/panel', diff: '@aparte/plugin-diff', subagents: '@aparte/plugin-subagents', triggers: '@aparte/plugin-triggers', media: '@aparte/plugin-cards/media', place: '@aparte/plugin-cards/place', product: '@aparte/plugin-cards/product' };
     const made = await esbuild.build({
-        stdin: { contents: `${Object.entries(names).map(([name, at]) => `import * as ${name} from '${at}';`).join(' ')} Object.assign(window, { ${Object.keys(names).join(', ')} });`, resolveDir: root, loader: 'js' },
+        stdin: { contents: `${Object.entries(names).map(([name, at]) => `import * as ${name} from '${at}';`).join(' ')} Object.assign(window, { ${Object.keys(names).join(', ')} }); ${WEARS_IT}`, resolveDir: root, loader: 'js' },
         bundle: true, format: 'iife', write: false, target: 'es2022', logLevel: 'error', loader: { '.css': 'empty' }, alias: from,
     });
     return made.outputFiles[0].text;

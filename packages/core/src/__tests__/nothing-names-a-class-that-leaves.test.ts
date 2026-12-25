@@ -17,12 +17,8 @@ const EVENTS = new Set(['aparte-select-change', 'aparte-select-open', 'aparte-se
 
 /** For good, and why. */
 const THEIR_OWN: Record<string, string> = {
-    'core/src/roles/aparte-kit.ts': 'our kit: these are its classes',
-    'core/src/primitives/select/': 'the element the kit draws its list with',
-    'core/src/primitives/progress-spinner/': 'an element of its own',
+    'plugins/kit/src/': 'our kit: these are its classes and its elements',
     'core/src/interop/dialog-triggers.ts': 'opens and closes a `.aparte-dialog` the app wrote',
-    'core/src/index.ts': 'defines the two elements',
-    'core/src/types/element-map.ts': 'types them',
     'plugins/cards/src/media/index.ts': 'marks its lightbox as the dialog that `dialog-triggers.ts` closes from outside',
 };
 
@@ -46,7 +42,7 @@ const theirOwn = (file: string): boolean => Object.keys(THEIR_OWN).some((at) => 
 describe('a class that leaves with the kit', () => {
     it('read every source of core and of the plugins', () => {
         expect(sources.length).toBeGreaterThan(300);
-        expect(named('core/src/roles/aparte-kit.ts').length, 'the matcher finds them').toBeGreaterThan(40);
+        expect(named('plugins/kit/src/kit.ts').length, 'the matcher finds them').toBeGreaterThan(40);
     });
 
     it('is written by the kit alone: ask for a role, else for `roleClass()`', () => {

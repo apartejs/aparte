@@ -3,7 +3,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { aparteGlobalConfig } from '../config/aparte-config.js';
-import { aparteKit } from '../roles/aparte-kit.js';
+import { aparteKit } from '../../../../packages/plugins/kit/src/kit.js';
 import { mountButton, mountField, releaseRoles } from '../roles/index.js';
 import { byName, lines, nameOf, nothingLeft, reachable, write } from './role-hooks.js';
 
