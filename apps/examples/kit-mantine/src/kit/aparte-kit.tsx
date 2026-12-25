@@ -180,6 +180,8 @@ function KitButton(b: KitProps<'button'>): ReactNode {
     )
   }
   const block = b.shape === 'block'
+  // A round one with words is a suggestion, as long as its author writes it.
+  const wraps = block || b.shape === 'round' || !!b.description
   return (
     <Button
       size={BUTTON[b.size]}
@@ -187,7 +189,7 @@ function KitButton(b: KitProps<'button'>): ReactNode {
       justify={block ? 'flex-start' : undefined}
       leftSection={icon(b.icon)}
       rightSection={b.keys && <Keys>{b.keys}</Keys>}
-      className={block || b.description ? 'kit-tall' : undefined}
+      className={wraps ? 'kit-tall' : undefined}
       mod={{ block }}
       {...act}
       aria-label={b.description ? [b.label, b.badge].filter(Boolean).join(' ') : undefined}

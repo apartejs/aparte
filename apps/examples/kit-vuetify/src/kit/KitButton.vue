@@ -16,7 +16,7 @@ const about = useId();
     :disabled="disabled"
     :block="shape === 'block'"
     :rounded="shape === 'round' ? 'pill' : undefined"
-    :class="{ 'kit-block': shape === 'block' }"
+    :class="{ 'kit-block': shape === 'block', 'kit-long': shape === 'round' && !iconOnly }"
     :aria-expanded="expanded ?? undefined"
     :aria-describedby="description ? about : undefined"
     :aria-keyshortcuts="keys ?? undefined"

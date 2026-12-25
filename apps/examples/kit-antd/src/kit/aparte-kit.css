@@ -126,6 +126,21 @@
   pointer-events: none;
 }
 
+/* A menu and a list open in place, by their opacity alone. Ant Design folds them to nothing for one frame, then unfolds them:
+   an entry slid from under a press that had begun on it, and the click was lost. */
+[data-aparte-layer] :is(.ant-dropdown, .ant-select-dropdown):is([class*='-enter-start'], [class*='-appear-start']) {
+  transform: none !important;
+}
+[data-aparte-layer] :is(.ant-dropdown, .ant-select-dropdown):is([class*='-enter-active'], [class*='-appear-active']) {
+  transform: none !important;
+  animation-name: kit-in !important;
+}
+@keyframes kit-in {
+  from {
+    opacity: 0;
+  }
+}
+
 /* Under a finger */
 @media (pointer: coarse) {
   :root:root {
