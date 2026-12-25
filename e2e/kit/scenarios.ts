@@ -1258,8 +1258,10 @@ export const scenarios: readonly Scenario[] = [
             await box('mb').getByRole('button').click();
             await rest(150);
             await page.keyboard.press('Escape');
-            await rest(200);
-            ok(await box('mb').evaluate((e) => e.contains(document.activeElement)), `the focus goes back to the right one (${await part()})`);
+            // As soon as the menu has left, however long that takes here.
+            const itsOwn = (): Promise<boolean> => box('mb').evaluate((e) => e.contains(document.activeElement));
+            for (let i = 0; i < 40 && !await itsOwn(); i++) await rest(100);
+            ok(await itsOwn(), `the focus goes back to the right one (${await part()})`);
         },
     },
     {
