@@ -62,6 +62,7 @@ import { applySystemPrompt, loadSettings, resolveModelSource, settingsKeyResolve
 import { DELEGATE, delegateLabel, MISSING_FILE, mountSubagentPane, REFUSAL, routeDelegation, SUBAGENT_SCENARIOS } from './sub-agents';
 import { ACTIVITY_SCENARIOS, setupActivity } from './activity';
 import { DIFF_SCENARIOS, setupDiffReview } from './diff-review';
+import { COMMAND_SCENARIOS, setupCommands } from './commands';
 import { A2UI_SCENARIOS, setupA2uiBooking } from './a2ui-booking';
 import { LINK_SCENARIOS } from './links';
 import { REASONING_SCENARIOS, routeReasoning } from './slow-reasoning';
@@ -198,6 +199,8 @@ async function run(): Promise<SiteSetup> {
                 ...ACTIVITY_SCENARIOS,
                 // An edit shown as a diff, and a review of it (diff-review.ts).
                 ...DIFF_SCENARIOS,
+                // Three commands, their output under their line and in a pane (commands.ts).
+                ...COMMAND_SCENARIOS,
                 // A booking form the model composes in A2UI (a2ui-booking.ts).
                 ...A2UI_SCENARIOS,
                 // A reply holding a same-site link, another site's and an in-page one (links.ts).
@@ -235,6 +238,8 @@ async function run(): Promise<SiteSetup> {
             // The README edit the scripted model makes, its diff in the reply, and the review
             // sent back from it. A canned edit, so only for the scripted model.
             setupDiffReview();
+            // The commands it runs, canned too.
+            setupCommands();
         }
         // The showcase's weather turn calls this tool. An app that never registered it
         // would see the call fail — also a scenario, but the round-trip is the point here.
