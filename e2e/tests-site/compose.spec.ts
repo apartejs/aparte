@@ -58,6 +58,19 @@ test('an agent, in one press: its log, its commands beside, and the code of it',
     await expect(chat(page).locator('html')).toHaveAttribute('data-aparte-skin', 'terminal');
 });
 
+test('in a dark page the chat starts dark, and an address that says light is light', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('starlight-theme', 'dark'));
+    await page.goto('/compose/');
+    await expect(chat(page).locator('html')).toHaveAttribute('data-aparte-theme', 'dark');
+    await expect(page.locator('input[name="theme"][value="dark"]')).toBeChecked();
+    await pick(page, 'theme', 'light');
+    await expect(chat(page).locator('html')).toHaveAttribute('data-aparte-theme', 'light');
+    await page.reload();
+    await expect(page.locator('input[name="theme"][value="light"]')).toBeChecked();
+    await page.getByRole('button', { name: 'Start again' }).click();
+    await expect(chat(page).locator('html')).toHaveAttribute('data-aparte-theme', 'dark');
+});
+
 test('leaving a dark skin gives the light back', async ({ page }) => {
     await page.goto('/compose/');
     await pick(page, 'skin', 'cyberpunk');
