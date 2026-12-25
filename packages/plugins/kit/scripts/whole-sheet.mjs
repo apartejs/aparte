@@ -21,6 +21,8 @@ await build({
 const skins = join(here, 'src/styles/skins');
 await build({
     ...options,
+    // A skin nests its rules under its attribute; written out, for the browsers that came before.
+    supported: { nesting: false },
     entryPoints: readdirSync(skins).filter((file) => file.endsWith('.css')).map((file) => join(skins, file)),
     outdir: join(here, 'dist/skins'),
 });

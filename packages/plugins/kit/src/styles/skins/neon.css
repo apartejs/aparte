@@ -1,0 +1,561 @@
+/* Neon: glass tubes on a night wall. A tube that is off is two thin lines, the two sides of the glass.
+   A tube that is on is full of light. The wall is grey: the light alone colours it.
+   Red neon burns on what is yours: the last thing you said, the button that sends. Warm white lights the place: where you are, where you type, what waits for your answer.
+   Red is the light here, never the alarm: what fails is amber. */
+:where([data-aparte-skin="neon"], [data-aparte-skin="neon"] [data-aparte-theme]):not(aparte-none) {
+  color-scheme: dark;
+  --aparte-bg: #0e0e11;
+  --aparte-surface-1: #141418;
+  --aparte-surface-2: #212127;
+  --aparte-text: #efedf0;
+  --aparte-text-muted: #a8a5ae;
+  --aparte-neutral: #bcb9c2;
+  --aparte-border: #4a4852;
+  --aparte-primary: #ff7f78;
+  --aparte-primary-hover: #ffa19b;
+  --aparte-on-primary: #1f0504;
+  --aparte-secondary: #ffe3bd;
+  --aparte-info: #a9c9ea;
+  --aparte-success: #9fdcb4;
+  --aparte-warning: #f0dc8c;
+  --aparte-error: #ffbd62;
+  --aparte-error-solid: #ffbd62;
+  --aparte-error-text: #ffd297;
+  --aparte-error-bg: #1d1710;
+  --aparte-error-border: #7a5a2b;
+  --aparte-ink-l: 0.85;
+  --aparte-skin-glass: #6a6773;
+  --aparte-skin-red: #ffd8d3;
+  --aparte-skin-red-light: 0 0 4px #ff4a42, 0 0 13px rgb(255 62 54 / .85), 0 0 38px rgb(255 48 40 / .45), inset 0 0 4px #ff4a42, inset 0 0 11px rgb(255 62 54 / .4);
+  --aparte-skin-white: #fff8ea;
+  --aparte-skin-white-light: 0 0 4px #ffcf8a, 0 0 13px rgb(255 205 140 / .7), 0 0 34px rgb(255 196 120 / .3), inset 0 0 4px #ffcf8a, inset 0 0 9px rgb(255 205 140 / .28);
+  --aparte-on-intent: #14100a;
+  --aparte-message-content-bg-assistant: transparent;
+  --aparte-photo-bg: #dedad5;
+  --aparte-raised-share: 18%;
+  --aparte-paper: #cfccd4;
+  --aparte-scrim: rgb(5 5 7 / .74);
+  --aparte-shadow-rest: none;
+  --aparte-shadow-composer: none;
+  --aparte-shadow-relief: none;
+  --aparte-shadow-float: 0 22px 50px -12px #000;
+  --aparte-menu-shadow: var(--aparte-shadow-float);
+  --aparte-popover-shadow: var(--aparte-shadow-float);
+  --aparte-select-shadow: var(--aparte-shadow-float);
+  --aparte-tooltip-shadow: var(--aparte-shadow-float);
+  --aparte-scroll-btn-shadow: 0 6px 18px -4px #000;
+  --aparte-composer-overlay-shadow: var(--aparte-shadow-float);
+  --aparte-code-token-keyword: #ff9b95;
+  --aparte-code-token-string: #ffe3bd;
+  --aparte-code-token-string-expression: #ffe3bd;
+  --aparte-code-token-constant: #9fdcb4;
+  --aparte-code-token-function: #a9c9ea;
+  --aparte-code-token-link: #a9c9ea;
+}
+
+:where([data-aparte-skin="neon"], [data-aparte-skin="neon"] :where([data-aparte-theme], [data-aparte-host], [data-aparte-chat], aparte-chat)):not(aparte-none) {
+  --aparte-skin-tube: 4px double var(--aparte-skin-glass);
+  --aparte-skin-thin: 1px solid var(--aparte-skin-glass);
+  --aparte-skin-sign: 'Avenir Next', 'Century Gothic', 'URW Gothic', 'Segoe UI', Futura, system-ui, sans-serif;
+  --aparte-font-family: 'Segoe UI', 'Avenir Next', system-ui, sans-serif;
+  --aparte-app-header-height: 58px;
+  --aparte-radius-unit: 4px;
+  --aparte-radius-input: 28px;
+  --aparte-border-focus: var(--aparte-skin-white);
+  --aparte-input-focus-border: var(--aparte-skin-white);
+  --aparte-input-border: var(--aparte-skin-glass);
+  --aparte-border-control: var(--aparte-skin-glass);
+  --aparte-line: rgb(200 196 212 / .2);
+  --aparte-tint: rgb(200 196 212 / .07);
+  --aparte-tint-strong: rgb(200 196 212 / .13);
+  --aparte-sidebar-bg: transparent;
+  --aparte-message-content-bg-user: transparent;
+  --aparte-code-bg: var(--aparte-surface-1);
+  --aparte-code-header-bg: transparent;
+  --aparte-conv-item-bg-active: transparent;
+  --aparte-conv-item-bg-hover: transparent;
+}
+
+[data-aparte-skin="neon"] {
+  .aparte-app-shell {
+    background: var(--aparte-bg);
+  }
+
+  .aparte-app-shell > .aparte-app-header.aparte-app-header {
+    background: none;
+    border-color: transparent;
+  }
+
+  /* lettering bent from one tube: thin, round, wide */
+  .aparte-sidebar__brand,
+  .aparte-app-header__title,
+  .aparte-launcher__heading > :first-child,
+  .aparte-elic-message,
+  .aparte-dialog__title,
+  :is(.aparte-segment-content, .aparte-content) :is(h1, h2, h3),
+  .aparte-empty--welcome .aparte-empty__title {
+    font-family: var(--aparte-skin-sign);
+    font-weight: 300;
+    letter-spacing: .02em;
+  }
+
+  .aparte-sidebar__brand {
+    font-size: var(--aparte-font-size-xl);
+  }
+
+  .aparte-app-header__title {
+    font-size: var(--aparte-font-size-lg);
+  }
+
+  .aparte-elic-message,
+  .aparte-dialog__title {
+    font-size: var(--aparte-font-size-xl);
+  }
+
+  .aparte-empty--welcome .aparte-empty__title {
+    margin-block-end: 22px;
+    font-size: 1.95rem;
+    font-weight: 400;
+    color: #ffe6e2;
+    text-shadow: 0 0 2px rgb(255 74 66 / .9), 0 0 14px rgb(255 62 54 / .7), 0 0 40px rgb(255 48 40 / .4);
+  }
+
+  .aparte-sidebar {
+    border-inline-end: 1px solid var(--aparte-border);
+  }
+
+  .aparte-sidebar[data-drawer] {
+    background: var(--aparte-bg);
+  }
+
+  .aparte-sidebar__footer {
+    border: 0;
+  }
+
+  .aparte-sidebar__search.aparte-field-group {
+    background: none;
+    border: var(--aparte-skin-thin);
+    border-radius: 99px;
+  }
+
+  /* what you said: a tube around it. Only the last one is on */
+  .aparte-message[data-role="user"] .aparte-message-content {
+    padding: 10px 21px;
+    border: var(--aparte-skin-tube);
+    border-radius: 26px;
+  }
+
+  aparte-chat-bubble[data-role="user"]:not(:has(~ aparte-chat-bubble[data-role="user"])) .aparte-message-content {
+    border: 3px solid var(--aparte-skin-red);
+    box-shadow: var(--aparte-skin-red-light);
+  }
+
+  .aparte-message[data-role="user"][data-editing] .aparte-message-content {
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 0;
+  }
+
+  /* where you are: one straight tube under the title */
+  .aparte-conv-item::after {
+    content: '';
+    position: absolute;
+    box-sizing: border-box;
+    inset-inline: 8px;
+    inset-block-end: 2px;
+    block-size: 3px;
+    border-block: 1px solid var(--aparte-skin-glass);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .aparte-conv-item:hover::after {
+    opacity: 1;
+  }
+
+  .aparte-conv-item--active::after,
+  .aparte-conv-item--active:hover::after {
+    opacity: 1;
+    border: 0;
+    border-radius: 99px;
+    background: var(--aparte-skin-white);
+    box-shadow: var(--aparte-skin-white-light);
+  }
+
+  .aparte-conv-item.aparte-conv-item--active:hover:not(:disabled):not([aria-disabled='true']) {
+    background: transparent;
+  }
+
+  /* where you type; and, when something waits for your answer, the whole box is a lit window */
+  .aparte-composer-shell {
+    background: var(--aparte-surface-1);
+    border: var(--aparte-skin-tube);
+  }
+
+  .aparte-composer-shell:focus-within {
+    border: 3px solid var(--aparte-skin-white);
+    box-shadow: var(--aparte-skin-white-light);
+    padding: 1px;
+  }
+
+  aparte-composer[data-panel-active] .aparte-composer-shell,
+  aparte-composer[data-panel-active] .aparte-composer-shell:focus-within {
+    border: 3px solid var(--aparte-skin-white);
+    box-shadow: var(--aparte-skin-white-light);
+    padding: 1px;
+  }
+
+  aparte-composer-input .aparte-ci-editor {
+    caret-color: var(--aparte-skin-white);
+  }
+
+  /* buttons are tubes; the main one is on */
+  .aparte-btn:not(.aparte-btn-group > *) {
+    border-radius: 99px;
+  }
+
+  .aparte-btn--surface,
+  .aparte-btn--outline,
+  .aparte-btn--soft {
+    background: none;
+    border: var(--aparte-skin-thin);
+    color: var(--aparte-text);
+  }
+
+  .aparte-btn--solid:not(:disabled) {
+    background: none;
+    color: var(--aparte-skin-red);
+    border: 2px solid var(--aparte-skin-red);
+    box-shadow: var(--aparte-skin-red-light);
+  }
+
+  .aparte-btn--solid.aparte-btn--danger:not(:disabled) {
+    color: var(--aparte-error-text);
+    border: 3px double var(--aparte-error);
+    box-shadow: none;
+  }
+
+  .aparte-btn--solid:hover:not(:disabled) {
+    background: rgb(255 62 54 / .18);
+    color: #fff;
+  }
+
+  .aparte-btn:is(.aparte-btn--surface, .aparte-btn--outline, .aparte-btn--soft):not(:disabled):hover {
+    border: 1px solid var(--aparte-skin-white) !important;
+    box-shadow: 0 0 0 1px var(--aparte-skin-white), 0 0 12px rgb(255 205 140 / .6);
+    background: none !important;
+  }
+
+  .aparte-btn:disabled {
+    background: none;
+    border: var(--aparte-skin-thin);
+    border-color: var(--aparte-border);
+  }
+
+  .aparte-btn--ghost.aparte-btn--icon:hover:not(:disabled) {
+    background: var(--aparte-tint-strong);
+  }
+
+  .aparte-send-button:disabled {
+    border: var(--aparte-skin-thin);
+    background: none;
+    color: var(--aparte-text-muted);
+  }
+
+  .aparte-scroll-btn.aparte-btn {
+    background: var(--aparte-surface-1);
+  }
+
+  .aparte-btn-group > .aparte-btn[aria-pressed='true'] {
+    background: var(--aparte-tint-strong);
+  }
+
+  .aparte-btn-group,
+  .aparte-btn-group > .aparte-btn:first-child {
+    border-start-start-radius: 99px;
+    border-end-start-radius: 99px;
+  }
+
+  .aparte-btn-group,
+  .aparte-btn-group > .aparte-btn:last-child {
+    border-start-end-radius: 99px;
+    border-end-end-radius: 99px;
+  }
+
+  /* answers */
+  .aparte-approval-option[data-shortcut]::before,
+  .aparte-elic-option--command[data-shortcut]::before {
+    background: none;
+    border: 0;
+    box-shadow: inset 0 0 0 1px var(--aparte-skin-glass);
+    border-radius: 99px;
+    line-height: 22px;
+  }
+
+  .aparte-approval-option.aparte-btn,
+  .aparte-elic-option {
+    border-radius: 18px !important;
+  }
+
+  .aparte-approval-options > .aparte-approval-option.aparte-btn:hover:not(:disabled),
+  .aparte-elic-option--command.aparte-btn:hover:not(:disabled) {
+    border: 1px solid transparent !important;
+    box-shadow: none;
+    background: rgb(255 222 175 / .12) !important;
+  }
+
+  .aparte-approval-option:hover::before,
+  .aparte-elic-option--command:hover::before {
+    box-shadow: inset 0 0 0 2px var(--aparte-skin-white), 0 0 9px rgb(255 205 140 / .8);
+    color: var(--aparte-skin-white);
+  }
+
+  .aparte-elic-option:not(.aparte-elic-option--command):has(:checked) {
+    background: none;
+  }
+
+  .aparte-approval-options:not(:has(> :nth-child(3))):not(:has(.aparte-elic-option-desc)) > .aparte-approval-option.aparte-btn {
+    border: var(--aparte-skin-thin) !important;
+    border-radius: 99px !important;
+  }
+
+  /* fields and controls */
+  .aparte-field,
+  .aparte-field-group,
+  .aparte-select-trigger,
+  .aparte-approval-instruction {
+    background: none;
+    border: var(--aparte-skin-thin);
+    border-radius: 18px;
+  }
+
+  .aparte-composer-shell .aparte-select-trigger {
+    border-color: transparent;
+  }
+
+  .aparte-field-group > .aparte-field {
+    border: 0;
+  }
+
+  .aparte-field:hover:not(:disabled),
+  .aparte-field-group:hover:not(:has(.aparte-field:disabled)) {
+    background: none;
+    border-color: var(--aparte-neutral);
+  }
+
+  .aparte-field:focus-visible,
+  .aparte-field-group:focus-within,
+  .aparte-approval-instruction:focus-visible {
+    border: 3px solid var(--aparte-skin-white);
+    box-shadow: 0 0 0 1px var(--aparte-skin-white), var(--aparte-skin-white-light);
+  }
+
+  .aparte-field[aria-invalid='true'] {
+    border-color: var(--aparte-error);
+  }
+
+  .aparte-field:disabled {
+    border-color: var(--aparte-border);
+  }
+
+  .aparte-checkbox,
+  .aparte-radio {
+    background: none;
+    border: 1.5px solid var(--aparte-neutral);
+  }
+
+  .aparte-checkbox {
+    border-radius: 6px;
+    --aparte-checkbox-on-intent: var(--aparte-skin-red);
+  }
+
+  .aparte-checkbox:checked,
+  .aparte-checkbox:indeterminate,
+  .aparte-radio:checked {
+    background: none;
+    border-color: var(--aparte-skin-red);
+    box-shadow: 0 0 9px rgb(255 62 54 / .8);
+  }
+
+  .aparte-radio::after {
+    background: var(--aparte-skin-red);
+  }
+
+  .aparte-switch {
+    background: none;
+    border: 1.5px solid var(--aparte-skin-glass);
+  }
+
+  .aparte-switch::after {
+    background: var(--aparte-neutral);
+    box-shadow: none;
+  }
+
+  .aparte-switch:checked,
+  .aparte-switch[aria-checked='true'] {
+    background: none;
+    border-color: var(--aparte-skin-red);
+    box-shadow: 0 0 9px rgb(255 62 54 / .8);
+  }
+
+  .aparte-switch:checked::after,
+  .aparte-switch[aria-checked='true']::after {
+    background: var(--aparte-skin-red);
+  }
+
+  .aparte-tabs--underline .aparte-tabs__tab[aria-selected='true'] {
+    border-block-end-color: var(--aparte-skin-white);
+    color: var(--aparte-skin-white);
+  }
+
+  .aparte-tabs--segmented,
+  .aparte-segmented {
+    background: none;
+    box-shadow: inset 0 0 0 1px var(--aparte-skin-glass);
+    border-radius: 99px;
+  }
+
+  .aparte-tabs--segmented .aparte-tabs__tab,
+  .aparte-segmented__item {
+    border-radius: 99px;
+  }
+
+  .aparte-tabs--segmented .aparte-tabs__tab[aria-selected='true'],
+  .aparte-segmented__item:has(input:checked),
+  .aparte-segmented__item[aria-pressed='true'] {
+    background: none;
+    color: var(--aparte-skin-white);
+    box-shadow: inset 0 0 0 2px var(--aparte-skin-white);
+  }
+
+  /* a tube fills */
+  .aparte-progress {
+    background: none;
+    box-shadow: inset 0 0 0 1px var(--aparte-skin-glass);
+  }
+
+  .aparte-progress__bar {
+    background: var(--aparte-skin-red);
+    box-shadow: 0 0 11px rgb(255 62 54 / .9);
+    border-radius: 99px;
+  }
+
+  /* everything else is glass, off */
+  .aparte-segment-code,
+  .aparte-card,
+  .aparte-diff-file,
+  .aparte-popover,
+  .aparte-menu,
+  .aparte-select-dropdown,
+  .aparte-dialog {
+    border: var(--aparte-skin-tube);
+    border-radius: 18px;
+  }
+
+  .aparte-thumb.aparte-thumb--file {
+    border: var(--aparte-skin-thin);
+    border-radius: 18px;
+  }
+
+  .aparte-thumb--file .aparte-thumbnail__label {
+    border-radius: 12px;
+  }
+
+  .aparte-menu__item,
+  aparte-option {
+    border-radius: 12px !important;
+  }
+
+  .aparte-segment-code,
+  .aparte-segment-code .shiki {
+    background-color: var(--aparte-surface-1) !important;
+  }
+
+  .aparte-alert,
+  .aparte-segment-error.aparte-alert {
+    background: none;
+    border: 4px double color-mix(in srgb, var(--aparte-alert-intent) 62%, var(--aparte-bg)) !important;
+    border-radius: 18px;
+  }
+
+  .aparte-badge--solid,
+  .aparte-badge.aparte-badge--solid {
+    background: none;
+    border: 1.5px solid var(--aparte-badge-intent);
+    color: var(--aparte-badge-intent);
+  }
+
+  .aparte-citation.aparte-tag,
+  .aparte-tag,
+  .aparte-kbd {
+    background: none;
+    border: 1px solid var(--aparte-skin-glass);
+    border-radius: 99px;
+  }
+
+  :is(.aparte-content, .aparte-segment-content) :not(pre) > code {
+    background: var(--aparte-surface-2);
+  }
+
+  :is(.aparte-content, .aparte-segment-content) a:where(:not(.aparte-image-held)) {
+    color: var(--aparte-secondary);
+  }
+
+  :is(.aparte-content, .aparte-segment-content) table th {
+    border-block-end: 3px double var(--aparte-skin-glass);
+  }
+
+  .aparte-avatar {
+    background: none;
+    border: 1.5px solid var(--aparte-skin-glass);
+    color: var(--aparte-text);
+  }
+
+  .aparte-segment-tool-call + .aparte-segment-tool-call::before {
+    border-inline: 1px solid var(--aparte-skin-glass);
+    inline-size: 3px;
+    box-sizing: border-box;
+    margin-inline-start: -1px;
+  }
+
+  .aparte-segment-tool-call[data-status="pending"] .aparte-tool-icon {
+    color: var(--aparte-skin-white);
+    filter: drop-shadow(0 0 5px rgb(255 205 140 / .95));
+  }
+
+  /* a tube warms up once, when it is switched on. Nothing flickers */
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-aparte-skin="neon"] {
+    aparte-chat-bubble:last-of-type > .aparte-message[data-role="user"] .aparte-message-content,
+    aparte-composer[data-panel-active] .aparte-composer-shell {
+      animation: aparte-skin-strike .6s ease-out backwards;
+    }
+
+    .aparte-conv-item::after,
+    .aparte-btn,
+    .aparte-composer-shell {
+      transition: box-shadow .28s ease-out, border-color .28s ease-out, opacity .2s, background-color .2s, color .2s;
+    }
+  }
+}
+
+@media (forced-colors: active) {
+  [data-aparte-skin="neon"] {
+    .aparte-conv-item--active::after {
+      background: Highlight;
+    }
+
+    .aparte-empty--welcome .aparte-empty__title {
+      text-shadow: none;
+    }
+  }
+}
+
+@keyframes aparte-skin-strike {
+  from {
+    border-color: #6a6773;
+    box-shadow: 0 0 0 rgb(255 62 54 / 0);
+  }
+}
