@@ -26,8 +26,7 @@ export const DOCS_MENU = [
         ['Compose your chat', '/compose/'],
         ['Skins', guide('skins')],
         ['Your colours', guide('theming')],
-        ['Your components', guide('your-own-kit')],
-        ['Kits to copy', guide('kits-to-copy')],
+        ['Your components', guide('kits')],
     ] },
     { label: 'Conversations', items: [
         ['Save them', guide('conversation-persistence')],
@@ -63,6 +62,7 @@ export const DOCS_MENU = [
         { label: 'Kits', items: [
             ['With shadcn/ui', guide('kit-shadcn')],
             ['With Angular Material', guide('kit-material')],
+            ['Your own kit', guide('your-own-kit')],
         ] },
         { label: 'The message and its box', items: [
             ['Overview', guide('customization')],
