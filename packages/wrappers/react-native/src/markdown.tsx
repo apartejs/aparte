@@ -18,6 +18,9 @@ export interface AparteMarkdownProps {
 /** Every phone has one. iOS knows no `monospace`. */
 export const MONO = Platform.select({ ios: 'Menlo', default: 'monospace' });
 
+/** The web's scale, over a text of 16. */
+const HEADING: Readonly<Record<number, number>> = { 1: 26, 2: 21, 3: 18 };
+
 function inline(spans: readonly Span[], t: AparteTheme): ReactNode[] {
     return spans.map((span, i) => {
         if (typeof span === 'string') return span;
@@ -48,7 +51,7 @@ function draw(block: Block, t: AparteTheme): ReactNode {
     switch (block.kind) {
         case 'code': return <Code text={block.text} />;
         case 'rule': return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: t.border }} />;
-        case 'heading': return <Text accessibilityRole="header" selectable style={{ color: t.text, fontWeight: '700', fontSize: block.level === 1 ? 22 : block.level === 2 ? 18 : 16 }}>{inline(spansOf(block.text), t)}</Text>;
+        case 'heading': return <Text accessibilityRole="header" selectable style={{ color: t.text, fontWeight: '600', fontSize: HEADING[block.level] ?? 16 }}>{inline(spansOf(block.text), t)}</Text>;
         case 'quote': return <View style={[styles.quote, { borderColor: t.border }]}><Text selectable style={body}>{inline(spansOf(block.text), t)}</Text></View>;
         case 'list': return (
             <View style={{ gap: 4 }}>
