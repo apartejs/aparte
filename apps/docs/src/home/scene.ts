@@ -26,7 +26,7 @@ const still = state !== 'play' || matchMedia('(prefers-reduced-motion: reduce)')
 const sleep = (ms: number): Promise<void> => new Promise((done) => { setTimeout(done, ms); });
 
 const WEATHER = 'Is it good walking weather in Brennick tomorrow?';
-const TABLE = 'Then book us lunch there, for two.';
+const TABLE = 'Then book us lunch there.';
 
 /** What the page around the frame hears, and what the photographs wait for. */
 function say(step: string): void {

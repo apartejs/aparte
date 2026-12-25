@@ -145,7 +145,7 @@ export const aparte = provideAparte({
     actions: [async () => { await import('@aparte/plugin-model-selector'); }],
     markdown: () => import('@aparte/plugin-streaming-markdown').then((m) => m.setupStreamingMarkdownProvider()),
   },
-  modelConfig: { defaultProvider: 'openrouter', defaultModel: 'openai/gpt-4o-mini' },
+  modelConfig: { defaultProvider: 'openrouter', defaultModel: 'openai/gpt-6-luna' },
   locale: fr,
   themeMode: 'auto',
   clientOptions: { keyResolver: () => localStorage.getItem('openrouter.key') ?? undefined },

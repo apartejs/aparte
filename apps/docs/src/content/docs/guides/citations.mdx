@@ -37,7 +37,7 @@ the card's included although the card is drawn outside the message
 The providers that receive citations read them on their own:
 
 - **`@aparte/provider-openai-compat`** reads the `url_citation` annotations OpenAI's search models
-  and OpenRouter's web search return (`openai/gpt-4o:online`, or `plugins: [{ id: 'web' }]` in
+  and OpenRouter's web search return (`openai/gpt-6.2-sol:online`, or `plugins: [{ id: 'web' }]` in
   `extraBody`), and Perplexity's `search_results` with the `[1]` markers in its text — the chip takes
   the marker's place. A `perplexity` preset is included.
 - **`@aparte/provider-ai-sdk`** passes on the AI SDK's `source` parts, and the `citations` of a

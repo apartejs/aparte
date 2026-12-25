@@ -88,7 +88,7 @@ it.
 returns `{ client, abort }`; it takes the `AparteClientOptions`, read when the client is built — a
 function option that reads `$state` or a store reads its value of now. For a real model, register its
 provider, name the model and give the key — `aparteGlobalConfig.setModelConfig({ defaultProvider:
-'openrouter', defaultModel: 'openai/gpt-4o-mini' })` and `createAparteClient({ keyResolver })`
+'openrouter', defaultModel: 'openai/gpt-6-luna' })` and `createAparteClient({ keyResolver })`
 ([Connect a model](/providers/)). A `config` prop gives one `<AparteChat>` providers and a
 transport of its own; give its client the same one, `createAparteClient({ config })`. With the
 client running, turn on retry and edit with
@@ -187,7 +187,7 @@ attribute on `<AparteChat>`, `onaparte-subagent-open={(event) => …}`, set on t
 
 ```svelte
 <aparte-select searchable="" placeholder="Pick a model" onaparte-select-change={(e) => (model = e.detail.value)}>
-  <aparte-option value="gpt-4o-mini">GPT-4o mini</aparte-option>
+  <aparte-option value="gpt-6-luna">GPT-6 Luna</aparte-option>
 </aparte-select>
 ```
 

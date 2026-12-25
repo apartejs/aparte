@@ -124,7 +124,7 @@ import { createOpenAICompatProvider } from '@aparte/provider-openai-compat';
 import { OPENROUTER } from '@aparte/provider-openai-compat/presets';
 
 aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider(OPENROUTER));
-aparteGlobalConfig.setModelConfig({ defaultProvider: 'openrouter', defaultModel: 'openai/gpt-4o-mini' });
+aparteGlobalConfig.setModelConfig({ defaultProvider: 'openrouter', defaultModel: 'openai/gpt-6-luna' });
 aparteGlobalConfig.setTransport(new AparteDirectTransport({ byok: true }));
 
 new AparteClient({ keyResolver: () => localStorage.getItem('openrouter-key') }).start();

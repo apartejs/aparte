@@ -111,7 +111,7 @@ it.
 returns `{ client, abort }`; it takes the `AparteClientOptions`, read when the client is built — a
 function option that reads a `ref` reads its value of now. For a real model, register its
 provider, name the model and give the key — `aparteGlobalConfig.setModelConfig({ defaultProvider:
-'openrouter', defaultModel: 'openai/gpt-4o-mini' })` and `useAparteClient({ keyResolver })`
+'openrouter', defaultModel: 'openai/gpt-6-luna' })` and `useAparteClient({ keyResolver })`
 ([Connect a model](/providers/)). A `config` prop gives one `<AparteChat>` providers and a
 transport of its own; give its client the same one, `useAparteClient({ config })`. With the client
 running, turn on retry and edit with `aparteGlobalConfig.setBubbleActions({ retry: true, edit: true })`
@@ -200,7 +200,7 @@ An event the chat has no emit for — a plugin's, such as `aparte-subagent-open`
 ```vue
 <template>
   <aparte-select searchable="" placeholder="Pick a model" @aparte-select-change="(e) => (model = e.detail.value)">
-    <aparte-option value="gpt-4o-mini">GPT-4o mini</aparte-option>
+    <aparte-option value="gpt-6-luna">GPT-6 Luna</aparte-option>
   </aparte-select>
 </template>
 ```

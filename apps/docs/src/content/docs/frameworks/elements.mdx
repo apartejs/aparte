@@ -18,7 +18,7 @@ import { TESTED_FRAMEWORKS as T } from '../../../data/tested-frameworks';
 
 ```html
 <aparte-select searchable placeholder="Pick a model">
-  <aparte-option value="gpt-4o-mini">GPT-4o mini</aparte-option>
+  <aparte-option value="gpt-6-luna">GPT-6 Luna</aparte-option>
 </aparte-select>
 ```
 
@@ -32,7 +32,7 @@ document.querySelector('aparte-select')?.addEventListener('aparte-select-change'
 {/* doc-check: skip excerpt — a fragment of your component */}
 ```tsx
 <AparteSelect searchable placeholder="Pick a model" onSelectChange={(detail) => pick(detail.value)}>
-  <AparteOption value="gpt-4o-mini">GPT-4o mini</AparteOption>
+  <AparteOption value="gpt-6-luna">GPT-6 Luna</AparteOption>
 </AparteSelect>
 ```
 
@@ -45,7 +45,7 @@ too, and its events are read by ref.
 
 ```vue
 <aparte-select placeholder="Pick a model" searchable="" @aparte-select-change="(e) => pick(e.detail.value)">
-  <aparte-option value="gpt-4o-mini">GPT-4o mini</aparte-option>
+  <aparte-option value="gpt-6-luna">GPT-6 Luna</aparte-option>
 </aparte-select>
 ```
 
@@ -59,7 +59,7 @@ It leaves the wrapper's own components to Vue — write them in PascalCase, `<Ap
 
 ```svelte
 <aparte-select placeholder="Pick a model" searchable="" onaparte-select-change={(e) => pick(e.detail.value)}>
-  <aparte-option value="gpt-4o-mini">GPT-4o mini</aparte-option>
+  <aparte-option value="gpt-6-luna">GPT-6 Luna</aparte-option>
 </aparte-select>
 ```
 
@@ -76,7 +76,7 @@ import { APARTE_ELEMENT_DIRECTIVES } from '@aparte/angular';
   imports: [...APARTE_ELEMENT_DIRECTIVES],
   template: `
     <aparte-select searchable placeholder="Pick a model" (selectChange)="pick($event.value)">
-      <aparte-option value="gpt-4o-mini">GPT-4o mini</aparte-option>
+      <aparte-option value="gpt-6-luna">GPT-6 Luna</aparte-option>
     </aparte-select>
   `,
 })
