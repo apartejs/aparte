@@ -1,0 +1,46 @@
+import { expect, test, type Page } from '@playwright/test';
+import type { Checked } from '../kit/check';
+import type {} from '../kit/harness';
+
+/**
+ * The checker a reader copies beside a kit of their own (`e2e/kit/check.ts`, on the page "Draw the chat with your own
+ * components"): it finds nothing to say of a kit that is whole, and names what a faulty one does not do. It is a script
+ * in a page, not a person at a keyboard: `kit-conformance` judges our kits, this only has to be right.
+ */
+async function check(page: Page, query = ''): Promise<Checked[]> {
+    page.setDefaultNavigationTimeout(30_000);
+    await page.goto(`/conformance/${query}`);
+    await page.waitForFunction(() => document.documentElement.dataset['conformance'] === 'ready');
+    return page.evaluate(() => window.conformance.check());
+}
+const missing = (rows: Checked[]): Record<string, string> => Object.fromEntries(rows.filter((row) => row.missing).map((row) => [row.role, row.missing]));
+
+for (const [kit, query, drawnBy] of [['app', '', 'your component'], ['vanilla', '?kit=vanilla', 'your component'], ['aparte', '?kit=aparte', 'your classes'], ['native', '?kit=native', 'the browser']] as const) {
+    test(`[${kit}] the checker finds nothing to say of a kit that is whole`, async ({ page }) => {
+        const rows = await check(page, query);
+        expect(missing(rows)).toEqual({});
+        expect(rows.map((row) => row.role)).toEqual(['button', 'actions', 'menu', 'dialog', 'field', 'choice', 'select', 'tabs']);
+        expect([...new Set(rows.map((row) => row.drawnBy))]).toEqual([drawnBy]);
+        expect(await page.evaluate(() => document.querySelectorAll('[data-aparte-layer], [data-aparte-chat]:not(.stage-chat)').length), 'it takes away what it put').toBe(0);
+    });
+}
+
+/** The files a reader starts from, in each framework (`src/start/my-kit`): three roles, and the browser's for the rest. */
+test('[start] the checker finds nothing to say of the kit a reader starts from', async ({ page }) => {
+    const rows = await check(page, '?kit=start&start');
+    expect(missing(rows)).toEqual({});
+    expect(rows.filter((row) => row.drawnBy === 'your component').map((row) => row.role)).toEqual(['button', 'dialog', 'field']);
+});
+
+/** What a fault of `kit-vanilla` makes the checker say, by the words of the page of the guide. */
+const SEEN: Record<string, RegExp> = {
+    'no-ready': /slot\.ready/, 'no-part': /data-aparte-part/, 'deaf': /draw again when `update` comes/, 'leaves-everything': /leave nothing behind/,
+    'acts-twice': /call `onAct\(id\)` once/, 'no-onclosed': /call `onClosed`/, 'escape-leaks': /stop that Escape/,
+    'outside-layer': /slot\.layer/, 'keeps-removed': /take away an action/, 'no-tab-stop': /one tab stop/, 'no-invalid': /aria-invalid/,
+    'falls': /it threw/, 'nameless-at-a-point': /opens at a point/, 'silent-done': /doneLabel/,
+};
+for (const [fault, says] of Object.entries(SEEN)) {
+    test(`[fault] the checker sees ${fault}`, async ({ page }) => {
+        expect(Object.values(missing(await check(page, `?kit=vanilla&fault=${fault}`))).join('\n')).toMatch(says);
+    });
+}
