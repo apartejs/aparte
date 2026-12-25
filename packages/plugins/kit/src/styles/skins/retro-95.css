@@ -54,15 +54,16 @@
   --aparte-skin-edge: color-mix(in srgb, #000 95%, var(--aparte-skin-face));
   --aparte-skin-bar-end: var(--aparte-primary);
   --aparte-skin-note: color-mix(in srgb, var(--aparte-skin-accent) 14%, var(--aparte-bg));
-  /* The muted ink again, for a button on a bar: the bar's own words take the bar's ink. */
+  /* The muted ink again, for a button on a bar and a menu a blue row opens: the bar's own words take the bar's ink. */
   --aparte-skin-muted: var(--aparte-text-muted);
   --aparte-skin-out: inset -1px -1px var(--aparte-skin-edge), inset 1px 1px var(--aparte-skin-gleam), inset -2px -2px var(--aparte-skin-shade), inset 2px 2px var(--aparte-skin-light);
   --aparte-skin-in: inset -1px -1px var(--aparte-skin-gleam), inset 1px 1px var(--aparte-skin-shade), inset -2px -2px var(--aparte-skin-light), inset 2px 2px var(--aparte-skin-edge);
   --aparte-skin-down: inset -1px -1px var(--aparte-skin-gleam), inset 1px 1px var(--aparte-skin-edge), inset -2px -2px var(--aparte-skin-light), inset 2px 2px var(--aparte-skin-shade);
   --aparte-skin-window: inset -1px -1px var(--aparte-skin-edge), inset 1px 1px var(--aparte-skin-light), inset -2px -2px var(--aparte-skin-shade), inset 2px 2px var(--aparte-skin-gleam);
   --aparte-skin-bar: linear-gradient(90deg, var(--aparte-primary), var(--aparte-skin-bar-end));
-  /* What is held down: one point in two of light. */
-  --aparte-skin-weave: conic-gradient(var(--aparte-skin-gleam) 25%, var(--aparte-skin-face) 0 50%, var(--aparte-skin-gleam) 0 75%, var(--aparte-skin-face) 0) 0 0 / 2px 2px;
+  /* What is held down: one point in two of light, a fainter one by night, where a palette may take it. */
+  --aparte-skin-point: color-mix(in srgb, var(--aparte-skin-gleam) calc(100% - 65% * clamp(0, (var(--aparte-ink-l) - .6) * 1000, 1)), var(--aparte-skin-face));
+  --aparte-skin-weave: conic-gradient(var(--aparte-skin-point) 25%, var(--aparte-skin-face) 0 50%, var(--aparte-skin-point) 0 75%, var(--aparte-skin-face) 0) 0 0 / 2px 2px;
   --aparte-menu-shadow: var(--aparte-skin-window), var(--aparte-shadow-float);
   --aparte-popover-shadow: var(--aparte-skin-window), var(--aparte-shadow-float);
   --aparte-select-shadow: var(--aparte-shadow-float);
@@ -474,6 +475,10 @@
   .aparte-conv-item--active:hover:not(:disabled):not([aria-disabled='true']) {
     background: var(--aparte-primary);
     --aparte-text-muted: var(--aparte-on-primary);
+  }
+
+  .aparte-conv-item .aparte-menu {
+    --aparte-text-muted: var(--aparte-skin-muted);
   }
 
   .aparte-conv-item:has(.aparte-conv-item__select:focus-visible) {
