@@ -1,5 +1,5 @@
 /** `/compose/`: the form, the frame it dresses, and the code it writes. */
-import { LOOKS } from '../home/looks';
+import { LOOKS, PALETTES } from '../home/looks';
 import { files, SPEAKS, type Framework } from './code';
 import { contrast, inkOn, matching } from './colour';
 import { DEFAULTS, fromQuery, toQuery, type Colour, type Colours, type Settings } from './settings';
@@ -10,7 +10,9 @@ const form = root.querySelector<HTMLFormElement>('form')!, frame = root.querySel
 const code = root.querySelector<HTMLElement>('.compose__code')!, said = root.querySelector<HTMLElement>('[data-said]')!;
 const all = <E extends HTMLElement = HTMLElement>(css: string): E[] => [...root.querySelectorAll<E>(css)];
 
-let settings: Settings = fromQuery(location.search, LOOKS.map(({ id }) => id));
+let settings: Settings = fromQuery(location.search, LOOKS.map(({ id }) => id), PALETTES.map(({ id }) => id));
+/** The one light of a skin drawn in one: a palette brings it the other. */
+const onlyLight = (s: Settings) => (s.kit === 'aparte' && !s.palette ? LOOKS.find(({ id }) => id === s.skin)?.only : undefined);
 let moment: Moment = 'talk', framework: Framework = 'Vanilla', ready = false;
 /** The light the person chose, which a skin of one light sets aside and gives back. */
 let light = settings.theme;
@@ -37,11 +39,11 @@ function fill(): void {
         else if (field.type === 'checkbox') field.checked = value === true;
         else field.value = String(value);
     }
-    const ours = settings.kit === 'aparte', only = LOOKS.find(({ id }) => id === settings.skin)?.only;
+    const ours = settings.kit === 'aparte', only = onlyLight(settings);
     for (const set of all('[data-ours]')) set.hidden = !ours;
     root.querySelector<HTMLElement>('.compose__theirs')!.hidden = ours;
     // A skin of one light has no other: the choice waits for a skin that has both.
-    for (const one of all<HTMLInputElement>('input[name="theme"]')) one.disabled = ours && only !== undefined && one.value !== only;
+    for (const one of all<HTMLInputElement>('input[name="theme"]')) one.disabled = only !== undefined && one.value !== only;
     const speaks = SPEAKS[settings.kit];
     if (!speaks.includes(framework)) framework = speaks[0]!;
     for (const one of all('[data-framework]')) {
@@ -116,7 +118,7 @@ function write(): void {
 function update(next: Partial<Settings>): void {
     if (next.theme) light = next.theme;
     settings = { ...settings, ...next, theme: light };
-    const only = settings.kit === 'aparte' ? LOOKS.find(({ id }) => id === settings.skin)?.only : undefined;
+    const only = onlyLight(settings);
     if (only) settings.theme = only;
     fill();
     load();

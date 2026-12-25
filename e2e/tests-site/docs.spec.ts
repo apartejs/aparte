@@ -63,3 +63,12 @@ for (const width of [375, 1024, 1280, 1600]) {
         }
     });
 }
+
+test('the page of an upgrade says first what everybody does, and keeps each address', async ({ page }) => {
+    await page.goto('/guides/upgrading/');
+    await expect(page.getByRole('heading', { name: 'Does this concern you?' })).toBeVisible();
+    await expect(page.locator('[data-further]')).toContainText('Every change, in detail');
+    await page.goto('/guides/');
+    await page.goto('/guides/upgrading/#svelte-5-and-one-set-of-components');
+    await expect(page.getByRole('heading', { name: 'Svelte 5, and one set of components' })).toBeInViewport();
+});
