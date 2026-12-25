@@ -3,8 +3,8 @@
  * platform has none: an `http:` page, an old web view, a phone. A page that closes gives back what it held.
  */
 
-/** Take `name`, and get what gives it back. `null` at once when somebody has it; `wait`: once they let go. */
-export type TakeLock = (name: string, wait?: boolean) => Promise<(() => void) | null>;
+/** Take `name`, and get what gives it back, which may answer once it is free. `null` at once when somebody has it; `wait`: once they let go. */
+export type TakeLock = (name: string, wait?: boolean) => Promise<(() => void | Promise<unknown>) | null>;
 
 const here = new Map<string, Promise<void>>();
 
@@ -24,10 +24,12 @@ export const takeLock: TakeLock = (name, wait = false) => {
     const { locks } = (globalThis as { navigator?: { locks?: Locks } }).navigator ?? {};
     if (typeof locks?.request !== 'function') return inThisPage(name, wait);
     return new Promise((resolve, reject) => {
-        locks.request(name, { ifAvailable: !wait }, (lock) => {
+        // What gives it back answers once it is free: the browser says so a moment later.
+        const over = locks.request(name, { ifAvailable: !wait }, (lock) => {
             if (!lock) { resolve(null); return undefined; }
-            return new Promise<void>((give) => { resolve(() => give()); });
-        }).catch((error: unknown) => {
+            return new Promise<void>((give) => { resolve(() => { give(); return over; }); });
+        });
+        over.catch((error: unknown) => {
             // An opaque origin (a sandboxed frame) has the API and refuses it.
             void inThisPage(name, wait).then(resolve, () => reject(error));
         });

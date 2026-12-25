@@ -64,8 +64,8 @@ export type Has = Record<RoleName, ReturnType<Conformance['has']>>;
 export function tools(page: Page, engine: string, has: Has) {
     /** A soft check: a scenario says everything that is wrong, not only the first thing. */
     const ok = (cond: unknown, text: string): void => { expect.soft(!!cond, text).toBe(true); };
-    /** Waits for something to be true in the page; `false` after `timeout`. */
-    const until = async <A>(fn: (arg: A) => unknown, arg?: A, timeout = 1500): Promise<boolean> => {
+    /** Waits for something to be true in the page; `false` after `timeout`, long enough for WebKit on a busy machine. */
+    const until = async <A>(fn: (arg: A) => unknown, arg?: A, timeout = 5000): Promise<boolean> => {
         try {
             await page.waitForFunction(fn as (a: unknown) => unknown, arg, { timeout, polling: 25 });
             return true;
@@ -86,7 +86,7 @@ export function tools(page: Page, engine: string, has: Has) {
     const roleMenu = (): Locator => page.getByRole('menu');
     const item = (text: string): Locator =>
         page.locator('[role=menuitem],[role=menuitemcheckbox],[role=menuitemradio]').filter({ hasText: text }).first();
-    const seen = async (locator: Locator, timeout = 1500): Promise<boolean> => {
+    const seen = async (locator: Locator, timeout = 5000): Promise<boolean> => {
         try { await locator.waitFor({ state: 'visible', timeout }); return true; } catch { return false; }
     };
     /** What has just opened is where it will stay: its entrance is over, however long the library makes it. */

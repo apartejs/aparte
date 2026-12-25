@@ -3,7 +3,7 @@
  * A chat moved in its page, or put aside and taken back: its avatars are there, and it reads what changed meanwhile (a language, in
  * the settings behind another tab).
  */
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../../../index.js';
 import { AparteConfig, attachConfig } from '../../../index.js';
 import type { AparteChatViewport } from '../../viewport/aparte-chat-viewport.js';
@@ -31,6 +31,19 @@ function chat(tune: (c: AparteConfig) => void) {
 const names = (v: Element): string[] => [...v.querySelectorAll('.aparte-name')].map((n) => n.textContent!);
 const labels = (v: Element): (string | null)[] => [...v.querySelectorAll('.aparte-message')].map((n) => n.getAttribute('aria-label'));
 
+it('words being edited stay in their field when the chat is moved, and the message is not drawn beside them', async () => {
+    const { host, v } = chat(() => {});
+    const bubble = v.querySelector('[message-id="u"]') as HTMLElement & { startEdit(): boolean };
+    expect(bubble.startEdit()).toBe(true);
+    const field = (): { getValue(): string; setValue(text: string): void } => bubble.querySelector('aparte-composer-input') as never;
+    field().setValue('q, and more');
+    const other = document.createElement('section');
+    document.body.append(other);
+    other.append(host);
+    await tick();
+    expect({ field: field().getValue(), message: bubble.querySelector<HTMLElement>('.aparte-content')!.style.display }).toEqual({ field: 'q, and more', message: 'none' });
+});
+
 describe('avatars a component draws (setAvatarProvider, with a cleanup)', () => {
     const live = (c: AparteConfig): void => c.setAvatarProvider({ render: (role, el) => { el.innerHTML = `<i>${role}</i>`; return () => { el.innerHTML = ''; }; } });
     const avatars = (v: Element): string[] => [...v.querySelectorAll('.aparte-avatar')].map((n) => n.textContent!);
@@ -51,6 +64,26 @@ describe('avatars a component draws (setAvatarProvider, with a cleanup)', () => 
         await tick();
         expect(avatars(v)).toEqual(['user', 'assistant']);
     });
+});
+
+it('nothing changed meanwhile: a long thread that comes back is not read again', async () => {
+    const { host, v, config } = chat(() => {});
+    const reads = vi.spyOn(config, 'getLocale');
+    v.querySelectorAll('aparte-chat-bubble').forEach((b) => { (b as HTMLElement).setAttribute('data-seen', ''); });
+    host.remove();
+    await tick();
+    reads.mockClear();
+    document.body.append(host);
+    await tick();
+    const same = reads.mock.calls.length;
+    host.remove();
+    await tick();
+    config.setLocale({ ...config.getLocale(), roleNameUser: 'Vous' } as never);
+    reads.mockClear();
+    document.body.append(host);
+    await tick();
+    expect(names(v)).toEqual(['Vous', 'Assistant']);
+    expect(same).toBeLessThan(reads.mock.calls.length / 2);
 });
 
 describe('the language is changed while the chat is put aside', () => {

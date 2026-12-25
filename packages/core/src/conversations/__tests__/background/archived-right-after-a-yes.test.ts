@@ -7,7 +7,7 @@ import { asked, closePages, nth, page, tick, until } from './bench.js';
 beforeEach(() => { vi.spyOn(console, 'warn').mockImplementation(() => {}); });
 afterEach(() => { closePages(); vi.restoreAllMocks(); });
 
-it.each([['with no answer yet', false], ['right after a yes', true]] as const)('archived %s: the tool has not run, the disk does not say that it may have, and it is asked again once out of the archive', async (_how, yes) => {
+it.each([['with no answer yet', false, 3], ['in the same breath as a yes', true, 0], ['right after a yes', true, 3]] as const)('archived %s: the tool has not run, the disk does not say that it may have, and it is asked again once out of the archive', async (_how, yes, after) => {
     let ran = 0;
     const p = await page({ tools: (config) => config.registerTool({ name: 'pay', description: 'Pay', inputSchema: { type: 'object', properties: {} }, needsApproval: true }, async (call) => { ran++; return { toolCallId: call.id, content: 'paid' }; }) });
     const id = await asked(p, 'zero');
@@ -19,7 +19,8 @@ it.each([['with no answer yet', false], ['right after a yes', true]] as const)('
     const save = p.manager.adapter.save.bind(p.manager.adapter);
     p.manager.adapter.save = async (c) => { const copy = structuredClone(c); await tick(15); await save(copy); };
     if (yes) p.press('Approve');
-    await tick(3);
+    // The yes is not written yet: the store takes 15 ms.
+    if (after) await tick(after);
     await p.manager.archive(id);
     await tick(150);
     const row = p.disk.get(id).messages.at(-1).segments.find((s: any) => s.type === 'tool_call');

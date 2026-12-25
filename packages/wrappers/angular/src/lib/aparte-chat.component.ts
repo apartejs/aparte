@@ -247,7 +247,7 @@ export class AparteChatComponent extends AparteChatEvents implements AfterViewIn
             const next = this.config();
             untracked(() => {
                 if (!this._host) return;
-                this._host.setConfig(next);
+                this._inTheCheck(() => this._host?.setConfig(next));
                 this._unsubscribeLocale?.();
                 this._unsubscribeLocale = (next ?? aparteGlobalConfig).subscribe(() => this._localeTick.update((n) => n + 1));
                 this._localeTick.update((n) => n + 1);
@@ -257,7 +257,7 @@ export class AparteChatComponent extends AparteChatEvents implements AfterViewIn
         // And [session], the same way.
         effect(() => {
             const next = this.session();
-            untracked(() => this._host?.setSession(next));
+            untracked(() => this._inTheCheck(() => this._host?.setSession(next)));
         });
 
         // [conversationId] drives the host, which takes the first value when it is created. The
@@ -269,7 +269,7 @@ export class AparteChatComponent extends AparteChatEvents implements AfterViewIn
         // chat without this input hearing of it.
         effect(() => {
             const next = this.conversationIdInput() ?? null;
-            untracked(() => { if (this._host) void this._host.syncConversationId(next); });
+            untracked(() => this._inTheCheck(() => { void this._host?.syncConversationId(next); }));
         });
 
         // The host touches the DOM and the custom elements: browser only, never in a server
@@ -524,6 +524,25 @@ export class AparteChatComponent extends AparteChatEvents implements AfterViewIn
     /** Set by ngOnDestroy: an afterNextRender that lands after a destroy must not build a host. */
     private _destroyed = false;
 
+    /**
+     * The app's own check is under way: its view is made, or an input changed. A list reported meanwhile (a conversation
+     * already in memory opens at once) is told at the end of that render: a plain field the app binds would change under
+     * the check (NG0100 in development). Not in a microtask, which zone.js may run in the middle of it.
+     */
+    private _checking = false;
+    private readonly _untold: AparteMessage[][] = [];
+    private _inTheCheck(run: () => void): void {
+        this._checking = true;
+        try { run(); } finally { this._checking = false; }
+    }
+    private _tell(list: AparteMessage[]): void {
+        if (!this._checking && this._untold.length === 0) { this.messagesChange.emit(list); return; }
+        if (this._untold.push(list) > 1) return;
+        const tell = (): void => { for (const one of this._untold.splice(0)) if (!this._destroyed) this.messagesChange.emit(one); };
+        // Angular runs that hook outside its zone, and what the app does then is the app's.
+        afterNextRender(() => this._zone.run(tell), { injector: this._injector });
+    }
+
     private _createHost(): void {
         if (this._destroyed || this._host) return;
         // The elements a server render left waiting are upgraded first: the host talks to them.
@@ -546,7 +565,7 @@ export class AparteChatComponent extends AparteChatEvents implements AfterViewIn
             setMessages: (msgs) => this.messages.set(msgs as AparteMessage[]),
             onMessagesChange: (msgs) => {
                 this._emitted.add(msgs as AparteMessage[]);
-                this.messagesChange.emit(msgs as AparteMessage[]);
+                this._tell(msgs as AparteMessage[]);
             },
             onMessageAppended: (msg) => this.messageAppended.emit(msg as AparteMessage),
             onTypingChange: (typing) => { this.isTyping.set(typing); this.typingChange.emit(typing); },
@@ -567,7 +586,7 @@ export class AparteChatComponent extends AparteChatEvents implements AfterViewIn
             config: this.config(),
             session: this.session(),
         });
-        this._unbindHost = this._host.bind();
+        this._inTheCheck(() => { this._unbindHost = this._host?.bind(); });
 
         // Every chat event, on its output: listened to outside the zone, and emitted inside
         // it only to an output somebody binds — `aparte-segment-update` comes once per

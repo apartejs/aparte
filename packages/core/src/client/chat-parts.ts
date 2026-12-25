@@ -12,6 +12,22 @@ import { chatBoundaryOf } from '../utils/chat-boundary.js';
 /** The public session of a chat of the page, once `sessionOf` made one. One per turn code, so one per conversation. */
 export const sessionsMade = new WeakMap<ChatSession, AparteChatSession>();
 
+/** A turn under way: whose it is, and the conversation it is in. */
+export interface Turn { readonly turn: ChatSession; readonly config: AparteConfig; readonly conversationId: string | null }
+const turns = new Map<ChatSession, Turn>();
+/** A turn is under way. */
+export function underWay(turn: Turn): void { turns.set(turn.turn, turn); }
+/** Or is no more. */
+export function turnOver(turn: ChatSession): void { turns.delete(turn); }
+/**
+ * The turns under way on the page in the chats of `config`, or that keep their conversations where it does,
+ * whichever client runs them: a page that takes the place of another may have a client of its own.
+ */
+export function turnsUnder(config: AparteConfig): Turn[] {
+    const manager = config.getConversationManager();
+    return [...turns.values()].filter((one) => one.config === config || (manager !== undefined && one.config.getConversationManager() === manager));
+}
+
 /** A started client, as the rest of the page needs to know it. */
 export interface StartedClient {
     readonly config: AparteConfig;
