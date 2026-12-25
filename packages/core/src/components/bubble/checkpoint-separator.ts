@@ -1,6 +1,7 @@
 import type { AparteLocale } from '../../config/locale.js';
 import { answersScripts } from '../../roles/box.js';
 import { mountButton } from '../../roles/index.js';
+import { wordOf } from '../../config/locale.js';
 
 /** What the separator is saying: a summary written, an older one with no count, one being written, or one that failed. */
 export type CheckpointKind = 'done' | 'legacy' | 'pending' | 'failed';
@@ -74,7 +75,7 @@ export function buildCheckpointSeparator(options: CheckpointSeparatorOptions): H
     const { kind, locale } = options;
     const root = el('div', 'aparte-checkpoint');
     root.setAttribute('role', 'group');
-    root.setAttribute('aria-label', locale.checkpointGroup ?? 'Context summary');
+    root.setAttribute('aria-label', wordOf(locale, 'checkpointGroup'));
     root.setAttribute('data-state', kind);
 
     const row = el('div', 'aparte-checkpoint__row aparte-divider aparte-divider--label');
@@ -85,15 +86,13 @@ export function buildCheckpointSeparator(options: CheckpointSeparatorOptions): H
     let sentence: string;
     if (kind === 'done') {
         const n = options.count ?? 0;
-        sentence = n === 1
-            ? (locale.checkpointCountOne ?? '1 message summarised for the model')
-            : (locale.checkpointCount ?? '{n} messages summarised for the model').replace('{n}', () => String(n));
+        sentence = wordOf(locale, n === 1 ? 'checkpointCountOne' : 'checkpointCount').replace('{n}', () => String(n));
     } else if (kind === 'legacy') {
-        sentence = locale.checkpointLegacy ?? 'Earlier messages were summarised';
+        sentence = wordOf(locale, 'checkpointLegacy');
     } else if (kind === 'pending') {
-        sentence = locale.checkpointPending ?? 'Summarising the context…';
+        sentence = wordOf(locale, 'checkpointPending');
     } else {
-        sentence = locale.checkpointFailed ?? "Couldn’t summarise the context";
+        sentence = wordOf(locale, 'checkpointFailed');
     }
 
     const text = el('span', 'aparte-checkpoint__text', sentence);
@@ -113,18 +112,18 @@ export function buildCheckpointSeparator(options: CheckpointSeparatorOptions): H
         if (options.confirming && kind === 'done') {
             // The question names the group of its two answers: a screen reader says it on the way in.
             const confirm = el('span', 'aparte-checkpoint__confirm');
-            const question = el('span', 'aparte-checkpoint__question', locale.checkpointRestoreConfirm ?? 'Send the original messages to the model again?');
+            const question = el('span', 'aparte-checkpoint__question', wordOf(locale, 'checkpointRestoreConfirm'));
             question.id = `${options.summaryId}-question`;
             confirm.setAttribute('role', 'group');
             confirm.setAttribute('aria-labelledby', question.id);
-            confirm.append(question, action('restore-confirm', locale.checkpointRestore ?? 'Restore'), action('restore-cancel', locale.cancel ?? 'Cancel'));
+            confirm.append(question, action('restore-confirm', wordOf(locale, 'checkpointRestore')), action('restore-cancel', wordOf(locale, 'cancel')));
             label.appendChild(confirm);
         } else {
-            label.appendChild(action('toggle', options.open ? (locale.checkpointHide ?? 'Hide summary') : (locale.checkpointShow ?? 'Show summary'), options.open));
-            if (kind === 'done') label.appendChild(action('restore', locale.checkpointRestore ?? 'Restore'));
+            label.appendChild(action('toggle', wordOf(locale, options.open ? 'checkpointHide' : 'checkpointShow'), options.open));
+            if (kind === 'done') label.appendChild(action('restore', wordOf(locale, 'checkpointRestore')));
         }
     } else if (kind === 'failed') {
-        label.appendChild(action('retry', locale.retry ?? 'Retry'));
+        label.appendChild(action('retry', wordOf(locale, 'retry')));
     }
 
     if (kind === 'done' || kind === 'legacy') {

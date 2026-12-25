@@ -1017,7 +1017,7 @@ export class AparteComposer extends HTMLElement {
             else this.prepend(strip);
         }
         const cfg = this._cfg;
-        const label = cfg.t('queueLabel') || 'Sent when the reply ends';
+        const label = cfg.t('queueLabel');
         strip.setAttribute('aria-label', label);
         strip.hidden = this._queue.items.length === 0;
         let [head, list] = strip.children as unknown as HTMLElement[];
@@ -1035,7 +1035,7 @@ export class AparteComposer extends HTMLElement {
             const said = message.content || (message.files ?? []).map((f) => f.name).join(', ');
             const ask = {
                 label: said, onAct: (act: string) => this._onQueueAct(act, message.id),
-                items: [{ id: 'edit', label: cfg.t('queueEdit') || 'Edit', icon: 'edit' }, { id: 'trash', label: cfg.t('queueRemove') || 'Remove', icon: 'trash' }],
+                items: [{ id: 'edit', label: cfg.t('queueEdit'), icon: 'edit' }, { id: 'trash', label: cfg.t('queueRemove'), icon: 'trash' }],
             };
             const one = this._waiting.get(message.id);
             if (one) {

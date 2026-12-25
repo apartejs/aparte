@@ -76,7 +76,7 @@ export class AparteComposerCancel extends HTMLElement {
         const root = this._getRoot();
         this._place.ask({
             // The composer's `stopLabel` first: the app named what this stop interrupts.
-            label: root?.stopLabel || resolveConfig(this).t('stopButton') || 'Stop', icon: 'stop', iconOnly: true, emphasis: 'quiet', size: 'lg',
+            label: root?.stopLabel || resolveConfig(this).t('stopButton'), icon: 'stop', iconOnly: true, emphasis: 'quiet', size: 'lg',
             onAct: () => this._getRoot()?.cancel(),
         });
         const box = this._place.box!;

@@ -106,7 +106,7 @@ export class AparteComposerAddAttachment extends HTMLElement {
 
     private _sync(): void {
         this._place.ask({
-            label: resolveConfig(this).t('actionUpload') || 'Attach file', icon: 'paperclip', iconOnly: true, emphasis: 'quiet', size: 'lg',
+            label: resolveConfig(this).t('actionUpload'), icon: 'paperclip', iconOnly: true, emphasis: 'quiet', size: 'lg',
             disabled: this.hasAttribute('disabled') || !!this._getRoot()?.disabled, onAct: this._pick,
         });
     }

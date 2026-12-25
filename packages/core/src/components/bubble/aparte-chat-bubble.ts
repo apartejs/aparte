@@ -81,6 +81,7 @@ import { kitFor } from '../../roles/dress.js';
 import { letGo } from '../../roles/engine.js';
 import { activeElementIn } from '../../utils/event-target.js';
 import { answersEscape, isComposing, opensInside } from '../../utils/escape-key.js';
+import { wordOf } from '../../config/locale.js';
 
 /**
  * Warn ONCE when a segment has no renderer — only for types core has never heard of,
@@ -375,8 +376,8 @@ const recounting = new Set<Element>();
 export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
   /** What an arrow of the version picker is called: a reply's, or another wording of a person's message. */
   private _versionLabel(locale: AparteLocale, to: 'previous' | 'next'): string {
-    if (this.getAttribute('data-role') === 'user') return to === 'previous' ? locale.previousVersion ?? 'Previous version' : locale.nextVersion ?? 'Next version';
-    return to === 'previous' ? locale.previousResponse ?? 'Previous reply' : locale.nextResponse ?? 'Next reply';
+    if (this.getAttribute('data-role') === 'user') return wordOf(locale, to === 'previous' ? 'previousVersion' : 'nextVersion');
+    return wordOf(locale, to === 'previous' ? 'previousResponse' : 'nextResponse');
   }
 
   private _contentEl: HTMLDivElement | null = null;
@@ -1529,9 +1530,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
       region.after(note);
     }
     const locale = this._cfg.getLocale();
-    const said = failed ? '' : this._interrupted
-      ? locale.responseInterrupted ?? 'This reply was interrupted.'
-      : locale.responseCutOff ?? "Cut off at the model’s length limit.";
+    const said = failed ? '' : wordOf(locale, this._interrupted ? 'responseInterrupted' : 'responseCutOff');
     // Continue, where the provider that wrote the reply can carry it on, and nowhere else: a
     // button nothing honours is not drawn. The reply itself must be one the client carries on
     // (`continuationOf`: words written, no tool call). Only the last reply shows it (`bubble.css`).
@@ -2011,9 +2010,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     const nameAttr = this.getAttribute('name');
     if (nameAttr) return nameAttr;
     const locale = this._cfg.getLocale();
-    return this._role === 'user'
-      ? (locale.roleNameUser ?? 'You')
-      : (locale.roleNameAssistant ?? 'Assistant');
+    return wordOf(locale, this._role === 'user' ? 'roleNameUser' : 'roleNameAssistant');
   }
 
   private _getAvatarInitial(): string {
@@ -2573,10 +2570,8 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
   private _getAriaLabel(): string {
     const locale = this._cfg.getLocale();
     const name = this.getAttribute('name');
-    if (name) return (locale.messageFrom || 'Message from {name}').replace('{name}', () => name);
-    return this._role === 'user'
-      ? (locale.yourMessage ?? 'Your message')
-      : (locale.assistantResponse ?? 'Assistant reply');
+    if (name) return this._cfg.t('messageFrom').replace('{name}', () => name);
+    return wordOf(locale, this._role === 'user' ? 'yourMessage' : 'assistantResponse');
   }
 
   // ─────────────────────────────────────────────────────────────────────────
@@ -2767,7 +2762,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     const box = this.querySelector<HTMLElement>('.aparte-finish-note > .aparte-continue');
     if (!box || !this.isConnected) return;
     const ask = {
-      label: this._cfg.getLocale().continueReply ?? 'Continue', size: 'sm', emphasis: 'quiet',
+      label: wordOf(this._cfg.getLocale(), 'continueReply'), size: 'sm', emphasis: 'quiet',
       disabled: this._startsNoTurn(), onAct: this._onContinueClick,
     } as const;
     if (this._continue) this._continue.update(ask);
@@ -2885,8 +2880,8 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     const locale = this._cfg.getLocale();
     // While the inline editor is open the bar shows save (✓) / cancel (✗).
     if (this._editing) return [
-      { id: 'edit-save', tone: 'success', label: locale.editConfirm ?? 'Save', icon: 'check' },
-      { id: 'edit-cancel', tone: 'danger', label: locale.editCancel ?? 'Cancel', icon: 'close' },
+      { id: 'edit-save', tone: 'success', label: wordOf(locale, 'editConfirm'), icon: 'check' },
+      { id: 'edit-cancel', tone: 'danger', label: wordOf(locale, 'editCancel'), icon: 'close' },
     ];
     const config = this._cfg.getBubbleActions();
     const human = this._role === 'assistant' && this._authorType() === 'human';
@@ -2912,20 +2907,20 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
       switch (name) {
         case 'copy':
           if (this._copyShown) items.push(this._copied
-            ? { id: 'copy', label: locale.copied || (locale.copy ?? 'Copy'), icon: 'check', tone: 'success' }
-            : { id: 'copy', label: locale.copy ?? 'Copy', icon: 'copy' });
+            ? { id: 'copy', label: locale.copied || wordOf(locale, 'copy'), icon: 'check', tone: 'success' }
+            : { id: 'copy', label: wordOf(locale, 'copy'), icon: 'copy' });
           break;
-        case 'edit': items.push({ id: 'edit', label: locale.edit ?? 'Edit message', icon: 'edit', disabled }); break;
-        case 'retry': items.push({ id: 'retry', label: locale.retry ?? 'Retry', icon: 'retry', disabled }); break;
+        case 'edit': items.push({ id: 'edit', label: wordOf(locale, 'edit'), icon: 'edit', disabled }); break;
+        case 'retry': items.push({ id: 'retry', label: wordOf(locale, 'retry'), icon: 'retry', disabled }); break;
         case 'thumbUp':
-          items.push({ id: 'feedback-positive', label: locale.feedbackPositive ?? 'Good reply', icon: 'thumbUp', pressed: this._feedback === 'positive' });
+          items.push({ id: 'feedback-positive', label: wordOf(locale, 'feedbackPositive'), icon: 'thumbUp', pressed: this._feedback === 'positive' });
           break;
         case 'thumbDown':
-          items.push({ id: 'feedback-negative', label: locale.feedbackNegative ?? 'Bad reply', icon: 'thumbDown', pressed: this._feedback === 'negative' });
+          items.push({ id: 'feedback-negative', label: wordOf(locale, 'feedbackNegative'), icon: 'thumbDown', pressed: this._feedback === 'negative' });
           break;
         case 'info':
           // Only when there are numbers to show. The popover itself is the app's.
-          if (this._usage) items.push({ id: 'info', label: locale.messageInfo ?? 'Details', icon: 'info' });
+          if (this._usage) items.push({ id: 'info', label: wordOf(locale, 'messageInfo'), icon: 'info' });
           break;
       }
     }
@@ -3024,7 +3019,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
   private _updateActionBar(): void {
     if (!this._actionBarEl) return;
     this._copyShown = this._copyableText() !== '';
-    const ask = { label: this._cfg.getLocale().messageActions ?? 'Message actions', items: this._barItems(), onAct: this._onAct };
+    const ask = { label: wordOf(this._cfg.getLocale(), 'messageActions'), items: this._barItems(), onAct: this._onAct };
     this._actionBarEl.hidden = ask.items.length === 0;
     if (this._bar) this._bar.update(ask);
     // Nothing to draw yet: no handle for it, on every message of a chat with no action.
@@ -3179,7 +3174,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     this.querySelector('.aparte-message')?.setAttribute('data-editing', '');
 
     const input = document.createElement('aparte-composer-input') as AparteComposerInput;
-    input.setAttribute('placeholder', this._cfg.getLocale().edit ?? 'Edit message');
+    input.setAttribute('placeholder', wordOf(this._cfg.getLocale(), 'edit'));
     this._editInput = input;
 
     this._contentEl.style.display = 'none';

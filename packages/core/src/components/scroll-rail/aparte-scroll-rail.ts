@@ -3,6 +3,7 @@ import type { AparteLocale } from '../../config/locale.js';
 import { cssEscape } from '../../utils/css-escape.js';
 import { activeElementIn } from '../../utils/event-target.js';
 import { deferHydrationOf } from '../../interop/defer-hydration.js';
+import { wordOf } from '../../config/locale.js';
 
 /** Detail of `aparte-scroll-rail-jump`: the message a tick points at. */
 export interface AparteScrollRailJumpDetail {
@@ -364,8 +365,8 @@ export class AparteScrollRail extends HTMLElement {
 
     private _tickLabel(bubble: HTMLElement, locale: AparteLocale): string {
         const role = bubble.getAttribute('data-role') === 'user'
-            ? (locale.roleNameUser ?? 'You')
-            : (locale.roleNameAssistant ?? 'Assistant');
+            ? wordOf(locale, 'roleNameUser')
+            : wordOf(locale, 'roleNameAssistant');
         const excerpt = this._excerpt(bubble);
         return excerpt ? `${role}: ${excerpt}` : role;
     }
@@ -388,7 +389,7 @@ export class AparteScrollRail extends HTMLElement {
         // Written only when the value changes: a reconcile runs on every host mutation, and
         // an attribute rewritten to the value it already has is still a DOM mutation —
         // measured on CI's WebKit, where a late one landed inside the rail's rest window.
-        const railLabel = locale.scrollRailLabel ?? 'Conversation outline';
+        const railLabel = wordOf(locale, 'scrollRailLabel');
         if (this.getAttribute('aria-label') !== railLabel) this.setAttribute('aria-label', railLabel);
 
         if (bubbles.length < 2) {

@@ -163,7 +163,7 @@ export class AparteComposerAttachments extends HTMLElement {
             button.className = `${dress} aparte-thumb__remove`;
             // "Remove {name}", from the locale: an icon-only button, so this string is the whole
             // of what a screen-reader user hears.
-            button.setAttribute('aria-label', (cfg.t('removeAttachment') || 'Remove {name}').replace('{name}', () => this._drawn[i]!.name));
+            button.setAttribute('aria-label', cfg.t('removeAttachment').replace('{name}', () => this._drawn[i]!.name));
             face(button, cfg.getIcon('close') ?? '');
         });
     };

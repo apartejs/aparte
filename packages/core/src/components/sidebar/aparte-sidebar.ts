@@ -6,6 +6,7 @@ import { inRenderedContent } from '../../utils/rendered-content.js';
 import { foldText, filterConversationRows } from '../../utils/fold-text.js';
 import { deferHydrationOf } from '../../interop/defer-hydration.js';
 import { answersEscape, mustAnswerFirst } from '../../utils/escape-key.js';
+import { wordOf } from '../../config/locale.js';
 
 /** Detail of `aparte-sidebar-toggle`: the state just entered. */
 export interface AparteSidebarToggleDetail {
@@ -626,7 +627,7 @@ export class AparteSidebar extends HTMLElement {
     private _relabel(): void {
         if (this.hasAttribute('aria-label') && this.dataset['ownLabel'] !== 'locale') return;
         const locale = resolveConfig(this).getLocale();
-        this.setAttribute('aria-label', locale.sidebarLabel ?? 'Conversations');
+        this.setAttribute('aria-label', wordOf(locale, 'sidebarLabel'));
         this.dataset['ownLabel'] = 'locale';
     }
 }

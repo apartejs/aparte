@@ -174,10 +174,10 @@ export class AparteComposerSend extends HTMLElement {
         const quiet = panel?.mode === 'none';
         const act = quiet ? (this.getAttribute('data-act') as 'send' | 'stop' | 'submit' | null) ?? 'send' : panel ? 'submit' : root?.streaming ? 'stop' : 'send';
         const [label, icon, disabled] = {
-            submit: [config.t('submitButton') || 'Submit', 'check', !panel?.submitEnabled] as const,
+            submit: [config.t('submitButton'), 'check', !panel?.submitEnabled] as const,
             // The composer's `stopLabel` first: the app named what this stop interrupts.
-            stop: [root?.stopLabel || config.t('stopButton') || 'Stop', 'stop', false] as const,
-            send: [config.t('sendButton') || 'Send', 'send', !root || root.disabled || (root.value.trim() === '' && root.attachments.length === 0)] as const,
+            stop: [root?.stopLabel || config.t('stopButton'), 'stop', false] as const,
+            send: [config.t('sendButton'), 'send', !root || root.disabled || (root.value.trim() === '' && root.attachments.length === 0)] as const,
         }[act];
         // Before the ask: the stylesheet and our own kit read the act from here.
         this.setAttribute('data-act', act);
