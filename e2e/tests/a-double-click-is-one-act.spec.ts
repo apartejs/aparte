@@ -265,6 +265,8 @@ async function chatWithAReply(page: Page, delayMs = 1500): Promise<ChatPage> {
 
 async function replying(page: Page): Promise<ChatPage> {
     const chat = await chatWithAReply(page);
+    // Only Stop ends this one: on a slow machine a short reply was over before the click, and Send had come back under it.
+    await installLlmMock(page, { scenario: 'slow', delayMs: 60_000 });
     await chat.send('and then?');
     await expect(chat.sendAct).toHaveAttribute('data-act', 'stop');
     await chat.editor.fill(DRAFT);
