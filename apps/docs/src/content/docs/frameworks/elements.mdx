@@ -179,7 +179,7 @@ type EveryTag = AparteElementTagName;   // 'aparte-chat' | 'aparte-select' | …
 `AparteComposerSendAttributes`, `AparteComposerToolbarAttributes`, `AparteConversationListAttributes`, `AparteSelectAttributes`,
 `AparteOptionAttributes`, `AparteOptgroupAttributes`, `AparteProgressSpinnerAttributes`,
 `AparteContextAttributes`, `AparteIconAttributes`, `AparteScrollRailAttributes`,
-`AparteSidebarAttributes`, `AparteSplitAttributes`, `AparteSuggestionsAttributes` — and
+`AparteSidebarAttributes`, `AparteSplitAttributes`, `AparteLauncherAttributes`, `AparteSuggestionsAttributes` — and
 `AparteNoAttributes` types the elements that observe none.
 
 ## Which chat an event came from
@@ -287,7 +287,7 @@ shadow root. `dispatchChatEvent(el, type, detail, { cancelable })` dispatches a 
 event stamped with it, keeps a `targetId` the detail already has, and returns what `dispatchEvent`
 returns — `false` when a listener cancelled it. An element of yours, or a plugin's, uses them to send
 its events the way core's elements do. Its detail type can extend `AparteChatScoped`, the `targetId?: string` every one of
-these details now carries.
+these details carries.
 
 ## Your own element, or a plugin's
 

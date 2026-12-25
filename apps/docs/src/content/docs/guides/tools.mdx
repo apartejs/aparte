@@ -40,7 +40,9 @@ new AparteClient().start();
 `AparteClient` offers every registered tool to the model, runs your handler when the model calls
 it, gives the result back, and lets the model go on. `inputSchema` is a JSON Schema, sent as it is.
 The handler gets the call — `{ id, name, input }` — an `AbortSignal` that fires when the turn is
-stopped or the tool runs too long, and a context whose `target` is the chat the turn belongs to.
+stopped or the tool runs too long, and a context whose `target` is the chat the turn belongs to. Read
+`context.target` when you use it, not before: the person may have opened
+[another conversation](/guides/conversation-persistence/#a-reply-goes-on-in-another-conversation) by then.
 It answers `{ toolCallId, content }`: `content` is what the model reads, and an optional
 `structuredContent` reaches a [renderer of yours](#custom-tool-renderer) as
 `segment.structuredResult`, never the model.
@@ -167,10 +169,12 @@ Each call is one line in the reply, in the order it happened: the tool's name an
 row is quiet by default: while the call runs its name [shimmers](/components/shimmer/) instead of a
 spinner, and "Running" and "Done" are read by a screen reader but not shown — under reduced motion
 and in forced colours, where the shimmer cannot say it, "Running" is shown. A wait, a refusal, a
-stop and a failure show their word on every row. The table is an agent's row
-(`registerToolDisplay('*', { quiet: false })`), which shows them all.
-Opened, it shows the arguments the model chose under **Input** and the result under **Output**.
-A part that is JSON is pretty-printed, and coloured when a [highlighter](/guides/markdown/) is
+stop and a failure show their word on every row. An agent's row
+(`registerToolDisplay('*', { quiet: false })`) shows "Running" with a spinner, and a mark for "Done".
+
+The arguments and the result stay out of sight, and the line has nothing to open. For a developer,
+`registerToolDisplay('*', { details: true })` puts them behind it: the arguments the model chose
+under **Input** and the result under **Output**. A part that is JSON is pretty-printed, and coloured when a [highlighter](/guides/markdown/) is
 registered; any other text stays as it is. Each part has a copy button, and a long one scrolls
 inside a box capped by `--aparte-tool-part-max-height` (300px), a focusable region a keyboard can
 scroll. What a tool is called, and whether its row is drawn at all, is yours to say:
@@ -195,8 +199,7 @@ scroll. What a tool is called, and whether its row is drawn at all, is yours to 
 
 The note tells the person who refused a call, or why it did not run, in their language. It is
 not the sentence the model reads: a refused row shows the note and **no Output at all**, because
-its result is the sentence written for the model, a policy's reason included (a conversation
-saved by an earlier version keeps its Output). On the segment, `refusal` holds `{ by, instruction? }` (`by` is
+its result is the sentence written for the model, a policy's reason included. On the segment, `refusal` holds `{ by, instruction? }` (`by` is
 `'person'`, `'policy'`, `'earlier-refusal'` or `'earlier-failure'`) and `abortCause` holds `'stopped'`, `'timeout'`,
 `'no-handler'`, `'no-resolver'`, `'turn-limit'`, or `'page'` for a call that was running when the
 page closed and that a saved conversation brings back; `result` stays the model's sentence.
@@ -322,8 +325,8 @@ aparteGlobalConfig.registerToolInputFormatter('write_file', (input) =>
   `${String(input['path'] ?? '')}, ${String(input['content'] ?? '').length} characters`);
 ```
 
-The approval panel shows a call's arguments under its question, and the row behind its
-disclosure: a line for each in the panel, the JSON the model sent in the row. With a formatter, both show
+The approval panel shows a call's arguments under its question, a line for each. So does the row, as the
+JSON the model sent, when its display says `details: true`. With a formatter, both show
 its text, so a person approves the call the row describes. It is written as text; an empty string
 shows no arguments, and a formatter that throws is passed over. The panel reads the
 client's configuration and the row the chat's, so register it on the one the chat uses.
@@ -377,7 +380,8 @@ When the call belongs to a sub-agent that was given a name, the question says wh
 (`Allow {tool} for {agent}?`). A sub-agent with no name gets the `approvalAsk` question
 ([Sub-agents](/guides/sub-agents/#approvals)).
 
-- **Approve** runs the handler.
+- **Approve** runs the handler. A yes for [the whole conversation](/components/approval-mode/#a-yes-for-the-whole-conversation)
+  is one option of the approval plugin.
 - **Reject** never runs it: the model reads the refusal, the other calls of that turn are skipped,
   and the model gets a turn to answer it.
 - **Writing instead of choosing** is a refusal that carries your words, which the model reads and

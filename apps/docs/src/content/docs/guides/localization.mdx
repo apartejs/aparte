@@ -32,8 +32,7 @@ before or after they render. A chat with a [configuration of its own](/guides/cu
 has its own locale: call `setLocale(fr)` on that configuration too.
 
 `@aparte/locales` carries nine languages, each its own entry, so a page built with a bundler loads
-only the one it imports. French used to ship alone as `@aparte/locale-fr`, which 0.27.0 removes:
-the same `fr` is now `@aparte/locales/fr`.
+only the one it imports.
 
 | Language | Import | `tag` |
 | --- | --- | --- |
@@ -122,8 +121,8 @@ A tool row's notes are keys too: `toolRejectedSaid`, `toolRefusedByPolicy`,
 So are the reasoning block's `thought` ("Thought") and `thoughtFor` (shown with `showDuration`), and two read by plugins:
 `questionDeclined` (`@aparte/plugin-ask-user`) and `artifactNotCreated`
 (`@aparte/plugin-artifacts`). So are the sentences a failed turn reads as, one per family of error
-codes: `errorUnreachable`, `errorTimeout`, `errorRefused`, `errorRateLimited`, `errorTooLong`, `errorTooLarge` and
-`errorFailed` (see [the error card](/components/error/#what-the-card-says)). Every language of
+codes: `errorUnreachable`, `errorTimeout`, `errorRefused`, `errorRateLimited`, `errorTooLong`, `errorTooLarge`,
+`errorFailed` and `errorNoAnswer` (see [the error card](/components/error/#what-the-card-says)). Every language of
 `@aparte/locales` translates them all.
 
 `tag` and `direction` are not words:

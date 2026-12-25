@@ -31,7 +31,7 @@ Each row is two buttons: its title, which selects it, and a `⋯` that opens its
 Press `⋯` on a row above: rename, pin or unpin, archive or unarchive, delete. A right click on a
 row, Shift+F10 or the Menu key opens the same menu there. Every item fires an
 event and stops. Rename turns the title into a field (Enter or leaving it commits, Escape cancels); delete asks first,
-inside the menu, because it is the one action you cannot undo.
+in a small window with the focus on Cancel, because it is the one action you cannot undo.
 
 ### While a conversation answers
 
@@ -115,8 +115,8 @@ list.conversations = [
 <Since v="1.16" />
 
 Give the list `moveTargets`, the groups a conversation can go to, and it can be moved the way chat
-apps move a chat into a project. The row's menu gains **Move to…**, which lists every target but
-the row's own group in the same menu, and **Remove from “…”** on a row that is in a group. A row
+apps move a chat into a project. The row's menu gains **Move to…**, a sub-menu of every target but
+the row's own group, and **Remove from “…”** on a row that is in a group. A row
 can also be dragged onto another group, its heading or its rows, which is marked while a drop
 there would land; dropped on the rows of no group, it leaves its group. Escape cancels a drag.
 
@@ -356,12 +356,12 @@ it is.
 - The `⋯` button announces a menu and whether it is open; the menu's items are menu items, with
   the [menu](/components/menu/)'s keyboard: the arrows, Home and End, a letter to jump, and Escape
   back to the button.
-- Moving a conversation never needs the mouse: **Move to…** opens the groups in the same menu,
-  named "Move “title” to", the first one focused, and the menu's keys walk them. A drag is the
+- Moving a conversation never needs the mouse: **Move to…** opens the groups as a step of the menu,
+  the first one focused, and the menu's keys walk them. A drag is the
   pointer's shortcut to the same move, and on a touch screen the menu is the way.
 - While loading, the list is `aria-busy` and a status line says the conversations are loading.
 
 ## Related
 
 - [Sidebar](/components/sidebar/) — the column that holds the list, and filters it.
-- [Conversations guide](/guides/conversations-branching/) — saving and restoring conversations.
+- [Save conversations](/guides/conversation-persistence/) — saving and restoring conversations.

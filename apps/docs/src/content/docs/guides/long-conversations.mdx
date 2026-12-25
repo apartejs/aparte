@@ -192,8 +192,8 @@ provider.
 The history the model receives starts at the latest checkpoint: the summary first, introduced as a
 summary of what came before, then the turns from the checkpoint on. The checkpoint is a field on the
 message where that history resumes, `contextSummary: { summary, count, createdAt }`, saved with the
-conversation like the rest of the message. Edit a message above it and the conversation is cut there,
-checkpoint included, so the model reads everything again until the next compaction; edit the
+conversation like the rest of the message. Edit a message above it and the new version goes on without
+the checkpoint, so the model reads everything again until the next compaction; edit the
 checkpoint's own message and the summary still stands for what came before it.
 
 The summary goes as a `user` message, under a sentence that tells the model it is a summary, and it
@@ -240,7 +240,7 @@ A `history` function of your own (an `AparteClient` option) receives every messa
 client makes. A bubble you draw yourself (`renderBubble` in React, the `bubble` slot in Vue and Svelte,
 `bubbleTemplate` in Angular) draws the separator from the message's `contextSummary` too.
 
-Conversations compacted before this version hold a summary message with `compaction: true` instead:
+Conversations compacted by a release older than 0.26 hold a summary message with `compaction: true` instead:
 they are still read and sent the same way, and drawn as a separator without Restore, since their
 original messages are gone.
 

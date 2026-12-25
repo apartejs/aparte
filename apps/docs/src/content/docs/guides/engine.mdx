@@ -66,6 +66,7 @@ conversation so far, the `tool` messages answering the last calls included, as `
 | `parallelTools` | run together the calls of one reply whose tools say [`parallel: true`](#several-calls-in-one-reply), `true` by default; `false` runs every call one after another |
 | `onHistoryAppend(message)` | each message the loop adds to the history, for [a host that keeps its own](#own-the-history) |
 | `deferral` | [pause on a call](#pause-and-resume) rather than wait for it |
+| `answers` | goes on from a reply that was cut on unanswered calls, which the request ends on: they are taken first, with the decisions given here by call id, and the others are asked of `approvalResolver` |
 | `idGen`, `providerId` | the id of the call the loop makes for a forced `toolChoice`, and your provider's id, passed untouched to a runner that sends the run elsewhere |
 
 A tool's `needsApproval` may be a function of the call, answering `true`, `false`, `'ask'` or

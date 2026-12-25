@@ -108,9 +108,9 @@ so a composer of your own, put in through the `composer` slot, writes its own
 `<aparte-composer-toolbar>`.
 
 `<aparte-model-selector>` comes from `@aparte/plugin-model-selector`, and draws nothing until that
-package is imported. Its `/react`, `/vue` and `/svelte` entries type the tag, and `/angular` exports
-`AparteModelSelectorDirective` for a standalone component's `imports`; `persist` makes its pick the
-model the next message goes to. The
+package is imported. The package's `modelSelectorElement` types it in React, Vue and Svelte
+([a plugin's element](/frameworks/elements/#your-own-element-or-a-plugins)), and Angular takes
+`CUSTOM_ELEMENTS_SCHEMA` on the component; `persist` makes its pick the model the next message goes to. The
 [model selector](/components/model-selector/) and the [approval mode](/components/approval-mode/)
 are two controls made for this row.
 

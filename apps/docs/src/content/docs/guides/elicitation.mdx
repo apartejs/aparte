@@ -169,7 +169,8 @@ the chosen option's `value` as `option` — or, when the person writes instead, 
 `instruction`. `allowOther: false` takes that field away when the answer has to be one of the
 options. Give an option that reaches further its own `value`, so your code knows to remember
 it, and say that reach in its `description`, under the label. `details` is shown as plain text
-under an **Arguments** heading, never as markup. The
+under an **Arguments** heading, never as markup; `detailLines`, a list of `{ name, value }`, shows a
+line for each instead (`code: true` for a command). The
 [tool approval](/guides/tools/#require-approval-human-in-the-loop) is this request, with two
 options.
 

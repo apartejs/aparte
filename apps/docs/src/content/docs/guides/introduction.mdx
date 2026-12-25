@@ -33,19 +33,24 @@ import { COMPONENTS } from '../../../lib/facts';
   wait for the person's [approval](/guides/tools/), and the model can
   [ask a question](/guides/elicitation/) in the middle of a turn.
 - **Conversations**: [retry](/guides/conversations-branching/) keeps each answer as a version you
-  can step through, edit rewrites a message and its reply — both one line to turn on — with a
-  [conversation list](/components/conversation-list/), [attachments](/guides/attachments/) when
+  can step through, edit does the same for a message and its answers — both one line to turn on — with a
+  [conversation list](/components/conversation-list/). A reply
+  [goes on](/guides/conversation-persistence/#a-reply-goes-on-in-another-conversation) while the person reads another
+  conversation, and [several chats](/guides/several-live-chats/) can answer at once. There are [attachments](/guides/attachments/) when
   you ask for them, and [storage](/guides/conversation-persistence/) you plug in, with an
   IndexedDB adapter ready to use. A model can offer [quick replies](/components/suggestions/),
   and a [launcher](/components/launcher/) floats the whole chat in a corner of the page.
-- **Your look**: colours, sizes and shapes are [CSS variables](/guides/theming/), and a
-  [kit of classes](/kit/) draws the controls around the chat.
+- **Your look**: colours, sizes and shapes are [CSS variables](/guides/theming/), with
+  [skins](/guides/skins/) ready to wear. A [kit of classes](/kit/) draws the buttons, menus and dialogs, and
+  [components of your own](/guides/your-own-kit/) can take its place.
 - **Any model**: [OpenAI-compatible APIs](/providers/ai/openai-compat/), the
   [Vercel AI SDK](/providers/ai/ai-sdk/), a [model in the browser](/providers/ai/transformers/),
   or an agent that runs its own loop, over [AG-UI](/providers/agent/ag-ui/),
   [TanStack AI](/providers/agent/tanstack-ai/) or an [n8n workflow](/providers/agent/n8n/). The loop
   can run on [your server](/guides/server-loop/) too.
 - **Any framework**: [React, Vue, Svelte, Angular](/frameworks/), or none.
+- **No page either**: [a chat as an object](/guides/chat-session/) sends, streams and asks for approvals in
+  Node, in a worker, or from your own code beside the page.
 
 <a href="/components/">{COMPONENTS.total} components</a> in all, each on a page of its own with
 live examples.
@@ -67,8 +72,8 @@ if the browser is enough.
 
 ## Where it stands
 
-aparté is at 1.x. Its public surface — elements, attributes, events, exports — is
-[frozen](/reference/stability/) until 2.0, and every release is in the [changelog](/changelog/).
+aparté is at 2.x. Its public surface — elements, attributes, events, exports — is
+[frozen](/reference/stability/) until 3.0, and every release is in the [changelog](/changelog/).
 
 ## Next
 

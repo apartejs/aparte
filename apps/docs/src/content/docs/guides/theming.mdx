@@ -167,7 +167,7 @@ The same entry has the colours our charts and diagrams draw their series in, so 
 ```ts
 import { flat, seriesPalette } from '@aparte/core/drawing';
 
-const chat = document.querySelector('aparte-chat')!;
+const chat = document.querySelector<HTMLElement>('[data-aparte-chat]')!;
 const token = (name: string) => {
   const probe = chat.appendChild(document.createElement('span'));
   probe.style.color = `var(${name})`;
@@ -285,8 +285,8 @@ The input's height and every button in the composer follow it. On a touch screen
 <li class="aparte-mark aparte-mark--quiet">Declined</li>
 ```
 
-The [mark](/components/mark/) is how the chat shows what was chosen: a select's option, a
-checked choice in a question, the answer a question kept. The same class marks a row of yours.
+The [mark](/components/mark/) is the class for the row of yours that was chosen. The bar also shows on the
+chat's own lists, whose chosen option otherwise wears a check.
 `--success`, `--danger` and `--neutral` change the intent; `--quiet` is the one that did not
 happen, with no tint and muted text.
 

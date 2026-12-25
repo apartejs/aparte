@@ -73,7 +73,7 @@ on Node takes the same entry, so under jsdom no element upgrades: alias it to `@
 | [`@aparte/react`](/frameworks/react/) | `react` and `react-dom` <code>{WRAPPER_PEERS.react}</code> |
 | [`@aparte/vue`](/frameworks/vue/) | `vue` <code>{WRAPPER_PEERS.vue}</code> |
 | [`@aparte/svelte`](/frameworks/svelte/) | `svelte` <code>{WRAPPER_PEERS.svelte}</code> |
-| [`@aparte/angular`](/frameworks/angular/) | `@angular/core` and `@angular/common` <code>{WRAPPER_PEERS.angular}</code>, `rxjs` <code>{WRAPPER_PEERS.rxjs}</code> |
+| [`@aparte/angular`](/frameworks/angular/) | `@angular/core`, `@angular/common` and `@angular/platform-browser` <code>{WRAPPER_PEERS.angular}</code>, `rxjs` <code>{WRAPPER_PEERS.rxjs}</code> |
 
 Each wrapper also takes `@aparte/core` <code>{WRAPPER_PEERS.core}</code> as a peer: install the two
 from the same release. Each wrapper's example runs in the browser suite — one for Angular {T.angular[0]} and one for Angular {T.angular[1]} — and the React wrapper is typechecked

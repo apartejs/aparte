@@ -479,8 +479,10 @@ The element is a plain tag in every framework, and the plugin's events reach the
 other, so each wrapper hears `aparte-subagent-start` and the rest by the event's own name, as the
 tabs above do (`useAparteEvent`, `@aparte-…`, `onaparte-…`, `(aparte-…)`). A Vue or Svelte template
 accepts the tag as it is; Angular needs `CUSTOM_ELEMENTS_SCHEMA` on the component that hosts it, and
-`[attr.message-id]` to bind an attribute. In a React `.tsx` file the tag is a compile error until
-you declare it once, which the [sub-agents guide](/guides/sub-agents/#show-the-conversation-elsewhere)
+`[attr.message-id]` to bind an attribute. In React, make a component of it, once, at module level:
+`createAparteElement(subagentViewElement)`, with the spec the plugin exports
+([a plugin's element](/frameworks/elements/#your-own-element-or-a-plugins)). The raw tag in a `.tsx` file is a
+compile error until you declare it, which the [sub-agents guide](/guides/sub-agents/#show-the-conversation-elsewhere)
 shows. The class is exported as `AparteSubagentView`, for the type of a `ref`.
 
 ## Customize
@@ -495,6 +497,6 @@ and the conversation.
 
 ## Related
 
-- [Sub-agents](/guides/sub-agents/) — the line in the reply, and the three ways sub-agents reach the page.
+- [Sub-agents](/guides/sub-agents/) — the line in the reply, and the four ways sub-agents reach the page.
 - [Split](/components/split/) — the two panes this view usually sits in.
 - [Tool](/components/tool/) — the row a sub-agent's line is drawn on.

@@ -24,9 +24,9 @@ sub-agent becomes one line in the reply.
 The line says who works and on what: its name, then its task. Under it, a second line says what it
 is on — *Starting…*, then its latest tool call — and once it is over what it did: `3 tools · 12s`.
 That second line is there from its start to its end, so the line keeps its height and nothing
-under it moves while it works. It reads one of five states: **Running**,
-**Waiting** (a call of its own waits for a person), **Done**, **Failed**, or **Stopped** (a Stop,
-or a reload while it worked). By default the line has nothing behind it; what it can open on is
+under it moves while it works. It reads one of six states: **Running**,
+**Waiting** (a call of its own waits for a person), **Done**, **Cut short** (its run stopped before it
+answered), **Failed**, or **Stopped** (a Stop, or a reload while it worked). By default the line has nothing behind it; what it can open on is
 [yours to choose](#what-the-line-shows).
 
 ## Turn it on
@@ -813,7 +813,9 @@ In a framework the element is a plain tag, and the plugin's events reach the cha
 other: each wrapper hears them by the event's own name (`useAparteEvent`, `@aparte-…`,
 `onaparte-…`, `(aparte-…)`), as the tabs above do. A Vue or Svelte template accepts the tag as it
 is, and Angular with `CUSTOM_ELEMENTS_SCHEMA` on the component that hosts it (bind with
-`[attr.message-id]`). In a React `.tsx` file, declare the tag once:
+`[attr.message-id]`). In React, `createAparteElement(subagentViewElement)` makes a typed component of it, with
+the spec the plugin exports ([a plugin's element](/frameworks/elements/#your-own-element-or-a-plugins)). To write
+the raw tag in a `.tsx` file, as above, declare it once:
 
 ```ts
 import type { DetailedHTMLProps, HTMLAttributes } from 'react';

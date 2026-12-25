@@ -115,7 +115,7 @@ export function Chat() {
 | `Sidebar` | [`<aparte-sidebar>`](/components/sidebar/) |
 | `ConversationList`, `Conversation` | [`<aparte-conversation-list>`](/components/conversation-list/) |
 | `@chatscope/use-chat` | `useAparteChat`, and [conversation persistence](/guides/conversation-persistence/) |
-| `MessageSeparator` | no equivalent in the transcript |
+| `MessageSeparator` | a message with `kind: 'notice'`, a line across the transcript |
 | `onYReachStart`, `loadingMore` | no equivalent: you give the messages up front |
 
 ## Styles
@@ -165,5 +165,7 @@ export function Chat() {
 
 ## When to stay on chatscope
 
-aparté draws one person talking to an assistant: a message is `user` or `assistant`, and has no
-sender. For a chat between several people, with a name on each message, chatscope fits better.
+aparté draws one person's side of a conversation with an assistant. Other people can write in it, under
+their own name and picture ([Humans in the conversation](/guides/humans-in-the-conversation/)), but every
+message is on the person's side or on the service's. For a chat between people with no assistant in it,
+chatscope fits better.

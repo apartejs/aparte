@@ -20,9 +20,8 @@ import { Tabs, TabItem } from '../../../components/content/tabs';
 ```
 
 ```css
-/* under a header, in a flex column */
+/* under a header: the chat takes what the header leaves */
 .app { display: flex; flex-direction: column; height: 100dvh; }
-.app aparte-chat { flex: 1; min-height: 0; height: auto; }
 ```
 
 ```css
@@ -33,8 +32,7 @@ aparte-chat { height: 100dvh; }
 
 The message list is what scrolls, not the page, so the chat needs a height to scroll inside:
 `<aparte-chat>` fills its parent, and a chat with nothing sized above it grows with its messages
-and never scrolls. `min-height: 0` lets a flex item shrink below its content, and `100dvh`
-follows a phone's browser bar as it hides and shows. Keep the message list as the scroller: the
+and never scrolls. `100dvh` follows a phone's browser bar as it hides and shows. Keep the message list as the scroller: the
 chat follows a streaming reply, offers the jump back to the bottom and stops following when the
 person scrolls up, all from that list.
 
@@ -260,8 +258,7 @@ export class WorkspaceComponent {
 ```css
 .page { display: flex; flex-direction: column; height: 100dvh; }
 .page aparte-split { flex: 1; min-height: 0; }
-.pane-switch { display: none; }
-@media (max-width: 48rem) { .pane-switch { display: flex; gap: 0.5rem; } }
+.pane-switch { display: flex; gap: 0.5rem; }
 ```
 
 <Variant id="layout-split" caption="Drag the seam, or tab to it and use the arrows." />
@@ -272,8 +269,8 @@ itself: `aparte-split-resize` fires once the position settles, never during a dr
 you save it. A pane holds a chat, never the other way round.
 
 Under its `breakpoint`, 48rem by default, it shows one pane at a time. A control carrying
-`data-aparte-split-pane="start"` or `"end"` switches the pane with no script, and the media query
-above hides those controls where both panes show. `single` shows one pane at every width — the
+`data-aparte-split-pane="start"` or `"end"` switches the pane with no script, and is hidden while both
+panes show. `single` shows one pane at every width — the
 chat alone, until there is something to preview.
 
 ## With an artifact in the pane

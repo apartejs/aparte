@@ -27,7 +27,7 @@ npm install @aparte/provider-scenario   # a scripted model, to stream with no ke
 @import '@aparte/kit/styles.css';
 ```
 
-`@aparte/core`, `@angular/core`, `@angular/common` and `rxjs` are peer dependencies: Angular
+`@aparte/core`, `@angular/core`, `@angular/common`, `@angular/platform-browser` and `rxjs` are peer dependencies: Angular
 <code>{WRAPPER_PEERS.angular}</code> and RxJS <code>{WRAPPER_PEERS.rxjs}</code>.
 
 ## Render the chat
@@ -101,9 +101,10 @@ To hide a message, hide it when you draw it.
 
 ## Give it a session
 
-To send, stop or answer from your own code, or to let a reply go on while no component shows it, give the
-chat a session. `injectChatSession` makes one that lives as long as the component, and
-[A chat as an object](/guides/chat-session/#in-a-framework) shows it with a conversation that is saved.
+To send, stop or answer from your own code, give the chat a session. `injectChatSession` makes one that lives
+as long as the component, and [A chat as an object](/guides/chat-session/#in-a-framework) shows it with a
+conversation that is saved. One you make yourself with `createChatSession` goes on when no component shows
+it.
 
 ## Stream a model
 
@@ -168,8 +169,7 @@ Pass `aparte` to `bootstrapApplication(App, { providers: [aparte] })`.
 
 A loader that fails is reported in the console and skipped. A loader defines its plugin's element,
 and you place it: `<aparte-model-selector slot="toolbar" persist></aparte-model-selector>`, with
-`AparteModelSelectorDirective` from `@aparte/plugin-model-selector/angular` in the component's
-`imports`. The options are typed as `ProvideAparteOptions` and `ApartePluginLoader`, and injectable
+`CUSTOM_ELEMENTS_SCHEMA` in the component's `schemas`. The options are typed as `ProvideAparteOptions` and `ApartePluginLoader`, and injectable
 as `APARTE_CONFIG_TOKEN`, the client's own as `APARTE_CLIENT_OPTIONS`. `provideAparte` is optional:
 the same calls on `aparteGlobalConfig` configure the same things, and `AparteAiService.connect()`
 then starts the client.
@@ -206,6 +206,9 @@ component's `imports`; `[bubbleTemplate]` wins when both are given:
   </ng-template>
 </aparte-chat>
 ```
+
+To draw the chat's buttons, menus, fields and dialogs with the components of your design system, give it
+[a kit](/guides/your-own-kit/#use-the-components-of-your-app).
 
 ## Your components in tool calls
 
@@ -262,8 +265,9 @@ reply (`"Escape"`); `editLastKey`, `"off"` so <kbd>↑</kbd> does not [edit your
 ([The composer toolbar](/guides/customization/composer-toolbar/)); `attachments`, off by default ([Attachments](/guides/attachments/));
 `[elicitation]="false"` when you draw the questions yourself; `conversationId`, `config` and
 `layoutTransitionMs`, how long the list holds its layout after a conversation swap. An `id` on the
-tag is the chat's id, which every event carries: for two chats on one page, each answered by its
-own client, give each an `id` and its client `clientOptions.scopeToTargetId`. `class` and `style`
+tag is the chat's id, which every event carries. One client answers every chat of the page; to answer
+one with options of its own, give it an `id` and a second `AparteClient` with `scopeToTargetId` set to
+it. `class` and `style`
 on the tag reach the component's host, the sized box (`display: block; height: 100%`);
 `[containerClass]` and `[containerStyle]`, a string or a map, reach the chat's container inside
 it. The outputs are `messageSent`, `messagesChange`, `messageAppended`, `action`, `typingChange`

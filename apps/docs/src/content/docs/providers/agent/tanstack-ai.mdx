@@ -89,8 +89,8 @@ React and Vue, `createAparteClient({ streamRunner })` in Svelte,
   `registerTool` — reaches your route as a declared tool, which `mergeAgentTools` adds. TanStack
   AI pauses on it, the page runs it, and its result resumes the run: TanStack's `.client()`
   implementation is not needed, the page's handler is the implementation. As with any
-  [AG-UI agent](/providers/agent/ag-ui/#tools-the-page-runs), the page asks nobody before running
-  it.
+  [AG-UI agent](/providers/agent/ag-ui/#tools-the-page-runs), the page asks first when the tool says
+  `needsApproval` or your approval policy does.
 
 ## Sub-agents and the router's plan
 

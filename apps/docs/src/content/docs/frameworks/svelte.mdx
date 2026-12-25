@@ -25,9 +25,8 @@ npm install @aparte/provider-scenario   # a scripted model, to stream with no ke
 `@aparte/core` and `svelte` are peer dependencies: Svelte <code>{WRAPPER_PEERS.svelte}</code>. The
 package ships its `.svelte` sources, written in runes, which your build compiles.
 
-An app that imports `@aparte/svelte/runes`, the name this entry had beside a Svelte 4 component in
-1.x, can keep it: both names are the same components. Coming from the Svelte 4 one?
-[Upgrading](/guides/upgrading/#svelte-5-and-one-set-of-components) shows what to write instead.
+`@aparte/svelte/runes` is another name for the same components. An app on Svelte 4 stays on aparté 1.x:
+[Upgrading](/guides/upgrading/#svelte-5-and-one-set-of-components) shows what to write to move.
 
 ## Render the chat
 
@@ -78,9 +77,10 @@ To hide a message, hide it when you draw it.
 
 ## Give it a session
 
-To send, stop or answer from your own code, or to let a reply go on while no component shows it, give the
-chat a session. `createAparteSession` makes one that lives as long as the component, and
-[A chat as an object](/guides/chat-session/#in-a-framework) shows it with a conversation that is saved.
+To send, stop or answer from your own code, give the chat a session. `createAparteSession` makes one that
+lives as long as the component, and [A chat as an object](/guides/chat-session/#in-a-framework) shows it with
+a conversation that is saved. One you make yourself with `createChatSession` goes on when no component shows
+it.
 
 ## Stream a model
 
@@ -119,6 +119,9 @@ gives a `dispatch('messageSent')`: `on`, then the event.
 | `composer` | the composer, replaced by yours |
 | `bubble(message)` | each message, drawn by you ([Bubble](/guides/customization/bubble/#your-own-element-in-a-framework)) |
 
+To draw the chat's buttons, menus, fields and dialogs with the components of your design system, give it
+[a kit](/guides/your-own-kit/#use-the-components-of-your-app).
+
 ## Your components in tool calls
 
 ```svelte
@@ -152,9 +155,9 @@ reply (`"Escape"`); `editLastKey`, `"off"` so <kbd>↑</kbd> does not [edit your
 ([The composer toolbar](/guides/customization/composer-toolbar/)); `attachments`, off by default ([Attachments](/guides/attachments/));
 `elicitation={false}` when you draw the questions yourself; `conversationId`, `config` and
 `layoutTransitionMs`, how long the list holds its layout after a conversation swap. The root takes
-`class` and a `style` string. `id` is the chat's id, which every event carries: for two chats on one
-page, each answered by its own client, give each an `id` and its client `scopeToTargetId` with it
-([Wrapper surface](/reference/wrappers/)).
+`class` and a `style` string. `id` is the chat's id, which every event carries. One client answers every
+chat of the page; to answer one with options of its own, give it an `id` and a second client with
+`scopeToTargetId` set to it ([Wrapper surface](/reference/wrappers/)).
 
 ## Control it from code
 

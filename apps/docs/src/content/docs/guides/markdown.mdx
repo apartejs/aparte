@@ -220,7 +220,7 @@ import { aparteGlobalConfig } from '@aparte/core';
 // Your own site and one CDN load; everything else waits for a click.
 aparteGlobalConfig.setImagePolicy(['self', 'https://cdn.example.com']);
 
-// Every picture loads, as before 1.0.
+// Every picture loads.
 aparteGlobalConfig.setImagePolicy(['*']);
 
 // Anything else: 'load' it, 'hold' it behind a click, or 'drop' it with no trace.
@@ -234,7 +234,7 @@ Which one to choose:
   List hosts that serve only your own files: one where anyone can upload, or that redirects
   anywhere, gives the hole back.
 - **Every picture should load** — an internal tool whose model never reads content you do not
-  control: `['*']`, as 0.x did.
+  control: `['*']`.
 - **No picture should load by itself** — keep the default. `setImagePolicy([])` says so, and
   silences the note below.
 

@@ -46,6 +46,7 @@ endpoint, ready-made as `createAparteChatHandler`.
 | Where | What you use | Guide |
 | --- | --- | --- |
 | In the page | `AparteClient`, the default | [Installation and first chat](/guides/getting-started/) |
+| With no page: Node, a worker | `createChatSession`, a chat as an object | [A chat as an object](/guides/chat-session/) |
 | On your server | `createAparteAgentHandler` on the server, `createAgentStreamRunner` in the page | [Run the loop on your server](/guides/server-loop/) |
 | In an agent framework | `@aparte/runner-ag-ui`, for an agent served over AG-UI: Agno, LangGraph, Mastra, CrewAI, TanStack AI | [AG-UI](/providers/agent/ag-ui/), [TanStack AI](/providers/agent/tanstack-ai/) |
 | In an n8n workflow | `@aparte/runner-n8n`, for a Chat Trigger and its AI Agent | [n8n](/providers/agent/n8n/) |
@@ -62,8 +63,8 @@ Three kinds of parts, all in the [components](/components/):
   `<aparte-conversation-list>`. They hold the behaviour: streaming, scrolling, focus, keyboard.
 - **[Segments](/segments/)** — what a message is made of, as data: text, reasoning, code, a tool call, an
   error, or a view of your own. Each kind has a renderer, and you can register yours.
-- **[The kit](/kit/)** — CSS classes for the controls around the chat: buttons, fields, menus, dialogs,
-  in the same theme.
+- **[The kit](/kit/)** — CSS classes for the controls in the chat and around it: buttons, fields, menus,
+  dialogs, in the same theme. [A kit of your own](/guides/your-own-kit/) draws them with your components.
 
 {COMPONENTS.total} components in all: {COMPONENTS.chat} for the chat, {COMPONENTS.cards}
 [cards](/components/#cards) for what a tool returns, {COMPONENTS.layout} for the page around it,
@@ -74,8 +75,8 @@ Three kinds of parts, all in the [components](/components/):
 The [framework packages](/frameworks/) wrap the same elements: a chat component for React, Vue,
 Svelte and Angular, with typed properties and events for every element. They depend on
 `@aparte/core` alone: the provider and the transport are set up the same way in every framework,
-and each package starts the client for you — `useAparteClient` in React, `AparteAiService` in
-Angular.
+and each package starts the client for you — `useAparteClient` in React and Vue, `createAparteClient` in
+Svelte, `provideAparte` in Angular.
 
 ## Which package does what
 

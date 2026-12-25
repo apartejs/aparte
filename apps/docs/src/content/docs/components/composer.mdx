@@ -64,7 +64,8 @@ own, listen for `aparte-send` on the composer.
 
 `<aparte-composer-add-attachment>` opens the file picker and makes the whole composer a drop
 target; `<aparte-composer-attachments>` shows the files waiting to be sent. They reach you on
-`aparte-send`, as `event.detail.files`: reading or uploading them is your app's job.
+`aparte-send`, as `event.detail.files`. `AparteClient` sends the images and the text files to the model;
+an upload is your app's job ([Attachments](/guides/attachments/#what-the-model-receives)).
 
 ### With a toolbar
 
@@ -87,7 +88,7 @@ add `<aparte-composer-cancel>`.
 
 The person can keep writing meanwhile, and Enter does nothing until the reply ends. For a chat
 whose replies take minutes (an agent at work, sub-agents one after another), let the next
-message wait for it instead (since 1.12):
+message wait for it instead:
 
 ```ts
 import { aparteGlobalConfig } from '@aparte/core';

@@ -239,7 +239,7 @@ What it changes depends on the code of the turn's error, the one the reply's err
 - **The same request would fail again** — `USAGE_CONTEXT_EXCEEDED`, `PROVIDER_POLICY`,
   `USAGE_BAD_REQUEST`, `USAGE_TOO_LARGE` (a 413): the message is left out of every later request, with every message that went
   out with it, or the conversation could not go on.
-- **The reply had called tools**, whatever the code (since 2.0): it is sent as any reply is, its calls and
+- **The reply had called tools**, whatever the code: it is sent as any reply is, its calls and
   their results, with the message it answers, or the model would start the work again. When the same
   request would fail again, one sentence stands in for its long results; refused once more, its calls
   are only named; a third time, the turn is left out. The same goes for a reply cut right after its
@@ -460,7 +460,7 @@ reply of the model between two `turn-start` lines: without the second one, the t
 round continues the previous call's, and its sources are numbered with that call's, so an `s1`
 can point at the first call's first source. Close each call's text with a `text-flush`, as
 aparté's own runner does: it hands over what the page still holds, a reply ending on inline code
-for one. Since 1.16 the page also does it itself at the next `turn-start` and at the run's end,
+for one. The page also does it itself at the next `turn-start` and at the run's end,
 so a server that leaves it out loses nothing there.
 
 ```json

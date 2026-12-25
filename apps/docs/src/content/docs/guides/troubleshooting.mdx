@@ -185,7 +185,9 @@ A failure that reaches the chat — a refused key, a rate limit, a dropped conne
 `data` and the `originalError`. The message shows it as an [error](/components/error/), and the
 chat sends `aparte-message-error` with `{ messageId, error }`. A missing or unregistered provider
 is the exception: the send is refused before a reply exists, so nothing appears in the chat and
-only the event reports it. A vendor's HTTP status sets the code:
+only the event reports it. A call that fails before its first word, for a reason that passes (a rate limit,
+a 5xx, the network), is made again twice before any of this
+([`maxRetries`](/guides/tools/#when-a-tool-fails)). A vendor's HTTP status sets the code:
 
 | Status | `code` |
 | --- | --- |

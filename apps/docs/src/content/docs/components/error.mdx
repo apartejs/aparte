@@ -37,7 +37,7 @@ the client puts it on the console when the turn fails.
 | `USAGE_CONTEXT_EXCEEDED` | `errorTooLong` | This conversation is too long for the model. Start a new one. |
 | `USAGE_TOO_LARGE` (a 413: a server's body limit, nginx's `client_max_body_size` or PHP's `post_max_size`) | `errorTooLarge` | This message is too large to send. Remove a file or send a shorter one. |
 | `PROVIDER_ERROR` (a 5xx), `PROVIDER_UNAVAILABLE` (a 503) | `errorFailed` | The assistant couldn’t answer. Try again in a moment. |
-| `USAGE_BAD_REQUEST` (a 400), `PROVIDER_POLICY`, `PROVIDER_MISCONFIGURED` (reached, but set up so it cannot answer: an n8n workflow unpublished or waiting for credentials), `CONFIG_INVALID_MODEL`, `UNKNOWN_ERROR` | `errorNoAnswer` | The assistant couldn’t answer this request. |
+| `USAGE_BAD_REQUEST` (a 400 or a 422), `PROVIDER_POLICY`, `PROVIDER_MISCONFIGURED` (reached, but set up so it cannot answer: an n8n workflow unpublished or waiting for credentials), `CONFIG_INVALID_MODEL`, `UNKNOWN_ERROR` | `errorNoAnswer` | The assistant couldn’t answer this request. |
 
 "Try again" is said only where a moment can help. A wrong model id or URL is a request that failed,
 and reads as one; its reason is on the console. A tool that fails is no error of the reply: its row
@@ -49,8 +49,15 @@ card, already in the reader's language), the two
 setup errors core raises before any request (`CONFIG_NO_PROVIDER`, no provider selected;
 `CONFIG_MISSING_KEY`, a provider that is not registered), and an error segment your app or a
 plugin adds with a code of its own or none. Every language of
-[`@aparte/locales`](/guides/localization/) translates the seven sentences, and `extendLocale`
+[`@aparte/locales`](/guides/localization/) translates the eight sentences, and `extendLocale`
 changes them.
+
+## Before the card, and after it
+
+A call to the model that fails before its first word, for a reason that passes (a 429, a 5xx, the
+network), is made again twice before the card shows; the client's
+[`maxRetries`](/guides/tools/#when-a-tool-fails) says how many times. Under a reply that failed after a tool
+ran, **Continue** goes on [from what the tools did](/guides/conversations-branching/#continue-a-reply-that-was-cut-off).
 
 ## Variants
 

@@ -70,9 +70,10 @@ To hide a message, hide it when you draw it.
 
 ## Give it a session
 
-To send, stop or answer from your own code, or to let a reply go on while no component shows it, give the
-chat a session. `useChatSession` makes one that lives as long as the component, and
-[A chat as an object](/guides/chat-session/#in-a-framework) shows it with a conversation that is saved.
+To send, stop or answer from your own code, give the chat a session. `useChatSession` makes one that lives
+as long as the component, and [A chat as an object](/guides/chat-session/#in-a-framework) shows it with a
+conversation that is saved. One you make yourself with `createChatSession` goes on when no component shows
+it.
 
 ## Stream a model
 
@@ -111,7 +112,8 @@ running, turn on retry and edit with `aparteGlobalConfig.setBubbleActions({ retr
 | `composer` | the composer, replaced by yours |
 | `renderBubble(message)` | each message, drawn by you ([Bubble](/guides/customization/bubble/#your-own-element-in-a-framework)) |
 
-The component takes these and no children.
+The component takes these and no children. To draw the chat's buttons, menus, fields and dialogs with the
+components of your design system, give it [a kit](/guides/your-own-kit/#use-the-components-of-your-app).
 
 ## Your components in tool calls
 
@@ -146,9 +148,9 @@ reply (`"Escape"`); `editLastKey`, `"off"` so <kbd>↑</kbd> does not [edit your
 ([The composer toolbar](/guides/customization/composer-toolbar/)); `attachments`, off by default ([Attachments](/guides/attachments/));
 `elicitation={false}` when you draw the questions yourself; `conversationId`, `config` and
 `layoutTransitionMs`, how long the list holds its layout after a conversation swap. The root takes
-`className` and `style`. `id` is the chat's id, which every event carries: for two chats on one page,
-each answered by its own client, give each an `id` and its client `scopeToTargetId` with it. The
-callbacks — `onMessageSent`, `onAction`, `onMessagesChange`, `onMessageAppended`, `onTypingChange`
+`className` and `style`. `id` is the chat's id, which every event carries. One client answers every chat
+of the page; to answer one with options of its own, give it an `id` and a second client with
+`scopeToTargetId` set to it. The callbacks — `onMessageSent`, `onAction`, `onMessagesChange`, `onMessageAppended`, `onTypingChange`
 and `onConversationCreated` — are beside the other frameworks' in
 [Wrapper surface](/reference/wrappers/#callbacks).
 
