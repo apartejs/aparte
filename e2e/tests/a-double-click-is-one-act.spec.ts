@@ -155,7 +155,7 @@ test('a key held down on Approve answers the question that was read, and not the
     // slow to leave the key said yes to all of them.
     await page.evaluate(() => { document.body.insertAdjacentHTML('afterbegin', '<button id="ask">Ask</button>'); document.querySelector<HTMLElement>('#ask')!.focus(); });
     await ask(page, 'approval');
-    await expect(page.getByRole('button', { name: 'Approve' })).toBeFocused();
+    await expect(page.getByRole('button', { name: 'Approve', exact: true })).toBeFocused();
     for (let i = 0; i < 6; i++) { await page.keyboard.down('Enter'); await page.waitForTimeout(40); }
     await page.keyboard.up('Enter');
     expect(await answers(page)).toEqual(['Read the mail? yes']);
