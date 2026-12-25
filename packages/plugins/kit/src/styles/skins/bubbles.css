@@ -304,6 +304,26 @@
     left: auto;
   }
 
+  /* The words have their bubble already: one more around the whole burst would double it. */
+  .aparte-message:is([message-layout="bubbles"] *)[data-role="assistant"] > .aparte-body > .aparte-message-content {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  /* Laid out as a log, nothing said has one. */
+  .aparte-message:is([message-layout="log"] *)[data-role="assistant"] > .aparte-body > .aparte-message-content :is(.aparte-segments > .aparte-segment-text, .aparte-content:not(:empty), .aparte-waiting:not([hidden])) {
+    max-inline-size: 100%;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .aparte-message:is([message-layout="log"] *)[data-role="assistant"] > .aparte-body > .aparte-message-content :is(.aparte-segments > .aparte-segment-text, .aparte-content:not(:empty), .aparte-waiting:not([hidden]))::after {
+    display: none;
+  }
+
   /* somebody is typing */
   .aparte-waiting:not([hidden]) {
     min-block-size: 40px;

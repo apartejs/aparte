@@ -170,6 +170,10 @@
 /* ── A look, for whoever has no kit: the whole band takes its colour ────────── */
 .wear { --wear: #5b4b8a; --wear-ink: #f6f0ff; margin-block-start: clamp(76px, 8.4vw, 124px); padding-block: clamp(48px, 5.6vw, 84px); background: var(--wear); color: var(--wear-ink); transition: background-color 480ms, color 480ms; }
 .wear__in { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 90px); align-items: center; }
+.home-also { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block-start: 22px; color: var(--brand-dim); font-size: 16px; }
+.home-also a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--brand-hairline); border-radius: 999px; color: var(--brand-text); font-weight: 500; text-decoration: none; }
+.home-also a:hover { border-color: currentColor; }
+.home-also .is-own { padding-inline: 8px; border-color: transparent; text-decoration: underline; text-underline-offset: 3px; }
 .wear .home-lede { max-width: 27em; margin-block-start: 16px; color: inherit; }
 .home .wear ul { display: grid; grid-template-columns: repeat(2, max-content); gap: 2px 44px; margin-block: 34px 30px; }
 .wear li button { padding: 4px 0; border: 0; background: none; color: inherit; font: 500 clamp(25px, 2.7vw, 40px)/1.12 var(--brand-font-title); letter-spacing: -.02em; cursor: pointer; opacity: .74; transition: opacity 280ms; }

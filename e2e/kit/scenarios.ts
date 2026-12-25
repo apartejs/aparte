@@ -1661,6 +1661,38 @@ export const scenarios: readonly Scenario[] = [
         },
     },
     {
+        title: 'question: a press on what is around it leaves the focus inside, and Escape still answers',
+        async play({ page, ok, seen, rest, part, calls, until }) {
+            await page.evaluate(() => {
+                window.conformance.mount('q', 'dialog', {
+                    kind: 'alert', title: 'Really?', closeLabel: 'No',
+                    actions: [{ id: 'no', label: 'No', safe: true }, { id: 'yes', label: 'Yes', tone: 'danger' }],
+                });
+            });
+            const question = page.getByRole('alertdialog', { name: 'Really?' });
+            const inside = () => question.evaluate((e) => e.contains(document.activeElement));
+            ok(await seen(question), 'the question opens');
+            // The second click of a double one on what asked: it lands on the veil while the question is still coming.
+            await page.mouse.click(8, 8);
+            await until(() => [...document.querySelectorAll('[role=alertdialog]')].some((e) => e.contains(document.activeElement)), undefined, 3000);
+            await rest(300);
+            ok(await inside(), `a click while it opens: the focus is inside (${await part()})`);
+            const around = page.viewportSize()!;
+            for (const [where, x, y] of [['a corner', 8, 8], ['the middle of the veil', around.width / 2, 40], ['the other end', around.width - 8, around.height - 8]] as const) {
+                await page.mouse.click(x, y);
+                ok(await inside(), `a click on ${where}: the focus is inside at once (${await part()})`);
+                await page.mouse.dblclick(x, y);
+                await rest(120);
+                ok(await inside(), `a double click on ${where}: and it stays there (${await part()})`);
+            }
+            const before = (await calls('q', 'onOpenChange')).length;
+            await page.keyboard.press('Escape');
+            await rest(200);
+            const said = (await calls('q', 'onOpenChange')).slice(before);
+            ok(said.length === 1 && said[0]!.args[0] === false && said[0]!.args[1] === 'escape', `Escape answers it (${JSON.stringify(said.map((l) => l.args))})`);
+        },
+    },
+    {
         title: 'Escape does not get out, seen from document',
         async play({ page, ok, box, item, seen, gone, rest, trigger, isNativeSelect, options }) {
             await page.evaluate(({ menu, ask, groups }) => {

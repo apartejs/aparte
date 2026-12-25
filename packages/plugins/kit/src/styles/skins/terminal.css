@@ -210,6 +210,24 @@
     display: none;
   }
 
+  /* a box on each side is a frame; the prompt stays in the first */
+  .aparte-message:is([message-layout="bubbles"] *)[data-role="assistant"] > .aparte-body > .aparte-message-content,
+  .aparte-message:is([message-layout="bubbles"] *)[data-role="user"]:not([data-editing]) > .aparte-body > .aparte-message-content {
+    padding: 5px 1.5ch;
+    border: var(--aparte-skin-line);
+    background: var(--aparte-bg);
+  }
+
+  .aparte-message:is([message-layout="bubbles"] *)[data-role="user"]:not([data-editing]) > .aparte-body > .aparte-message-content {
+    padding-inline-start: 3.5ch;
+    border-color: currentColor;
+  }
+
+  .aparte-message:is([message-layout="bubbles"] *)[data-role="user"]:not([data-editing]) > .aparte-body > .aparte-message-content::before {
+    inset-block-start: 5px;
+    inset-inline-start: 1.5ch;
+  }
+
   /* ── what is printed ── */
   :is(.aparte-segment-content, .aparte-content) :is(h1, h2, h3, h4) {
     font-size: 1em;

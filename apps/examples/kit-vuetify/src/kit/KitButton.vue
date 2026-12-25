@@ -28,6 +28,6 @@ const about = useId();
         description
       }}</span>
     </span>
-    <VKbd v-if="keys" class="ms-auto" aria-hidden="true">{{ keys }}</VKbd>
+    <VKbd v-if="keys" class="ms-auto align-self-center" aria-hidden="true">{{ keys }}</VKbd>
   </Act>
 </template>

@@ -20,20 +20,33 @@ const drawn = async (page: import('@playwright/test').Page, png: Buffer) => page
     return [Math.max(0, right - left) / width, Math.max(0, bottom - top) / height] as const;
 }, png.toString('base64'));
 
-test('each tile of the catalogue shows its component, and none is empty or a speck', async ({ page }) => {
-    test.setTimeout(120_000);
-    await page.setViewportSize({ width: 1440, height: 1000 });
+/** A dozen tiles a test: each is a page of its own to load, and WebKit takes its time on a machine without a graphics card. */
+const PARTS = [['chat', 0], ['chat', 12], ['chat', 24], ['cards', 0], ['cards', 12], ['layout', 0], ['kit', 0], ['kit', 12], ['kit', 24]] as const;
+for (const [group, from] of PARTS) {
+    test(`the tiles of ${group}, from ${from + 1}: each shows its component, and none is empty or a speck`, async ({ page }) => {
+        test.setTimeout(120_000);
+        await page.setViewportSize({ width: 1440, height: 1000 });
+        await page.goto('/components/');
+        const tiles = page.locator(`.catalogue-grid[data-group="${group}"] .catalogue-tile__frame`), poor: string[] = [];
+        for (const tile of (await tiles.all()).slice(from, from + 12)) {
+            await tile.scrollIntoViewIfNeeded();
+            let wide = 0, high = 0;
+            await expect.poll(async () => { [wide, high] = await drawn(page, await tile.screenshot()); return Math.max(wide, high); }, { timeout: 10_000 }).toBeGreaterThan(0.28).catch(() => undefined);
+            if (Math.max(wide, high) <= 0.28) poor.push(`${await tile.locator('..').locator('a').innerText()}: ${wide.toFixed(2)} by ${high.toFixed(2)}`);
+        }
+        expect(poor).toEqual([]);
+    });
+}
+
+test('no tile is left out of the tests above', async ({ page }) => {
     await page.goto('/components/');
-    const tiles = page.locator('.catalogue-tile__frame'), poor: string[] = [];
-    expect(await tiles.count()).toBeGreaterThan(60);
-    for (let at = 0; at < await tiles.count(); at += 1) {
-        const tile = tiles.nth(at);
-        await tile.scrollIntoViewIfNeeded();
-        let wide = 0, high = 0;
-        await expect.poll(async () => { [wide, high] = await drawn(page, await tile.screenshot()); return Math.max(wide, high); }, { timeout: 10_000 }).toBeGreaterThan(0.28).catch(() => undefined);
-        if (Math.max(wide, high) <= 0.28) poor.push(`${await tile.locator('..').locator('a').innerText()}: ${wide.toFixed(2)} by ${high.toFixed(2)}`);
+    const counts = await page.locator('.catalogue-grid').evaluateAll((grids) => grids.map((grid) => [(grid as HTMLElement).dataset['group']!, grid.children.length] as const));
+    expect(counts.length).toBe(4);
+    for (const [group, count] of counts) {
+        const parts = PARTS.filter(([one]) => one === group).length;
+        expect(count, group).toBeLessThanOrEqual(parts * 12);
+        expect(count, group).toBeGreaterThan(4);
     }
-    expect(poor).toEqual([]);
 });
 
 test('the pictures fit a phone, and nothing goes past the side', async ({ page }) => {

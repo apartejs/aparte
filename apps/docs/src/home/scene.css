@@ -6,6 +6,7 @@ body { overflow: hidden; background: var(--aparte-bg); color: var(--aparte-text)
 .scene__bar b { font-weight: 600; }
 .scene__bar span { color: var(--aparte-text-muted); }
 .scene__chat { min-height: 0; }
+.scene__chat > aparte-split { height: 100%; }
 .scene__chat > aparte-chat { height: 100%; --aparte-elic-max-height: 64vh; }
 .scene__list { grid-row: 1 / -1; padding: 12px; }
 /* A phone's width: who speaks reads from the side, and the hour says nothing here. */

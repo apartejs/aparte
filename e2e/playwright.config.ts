@@ -534,7 +534,7 @@ const skipFirefox = !process.env.CI && process.env.E2E_NO_FIREFOX === '1';
 // What a UI kit must do (`e2e/kit/`), and which of the spec's titles each kit app runs: the
 // prefix is the kit. A kit of yours is `[app]`. The faults prove the suite, and `[start]` is the file a
 // reader starts from (one for React, in the Base UI app): one engine is enough for them.
-const KIT_SUITE: RegExp[] = [/[\\/]kit-(conformance|gestures|look|theme|check)\.spec\.ts$/];
+const KIT_SUITE: RegExp[] = [/[\\/](kit-(conformance|gestures|look|theme|check)|layouts)\.spec\.ts$/];
 const KIT_APPS: Record<KitApp, { chromium: RegExp; others: RegExp }> = {
     'kit-vanilla': { chromium: /\[(native|aparte|vanilla|mixed|fault|start)\] /, others: /\[(native|aparte|vanilla|mixed)\] / },
     'kit-shadcn': { chromium: /\[(app|start)\] /, others: /\[app\] / },

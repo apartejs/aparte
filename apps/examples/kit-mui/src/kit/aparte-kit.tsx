@@ -450,6 +450,10 @@ function KitDialog(p: KitProps<'dialog'>): ReactNode {
         if (!alert || reason === 'escapeKeyDown')
           p.onOpenChange(false, reason === 'escapeKeyDown' ? 'escape' : 'outside')
       }}
+      // A press on the veil does not take the focus out of the box: Enter goes on answering.
+      onMouseDown={(e) => {
+        if (!(e.target as Element).closest('[role=alertdialog], [role=dialog]')) e.preventDefault()
+      }}
       slotProps={{ transition: { onExited: () => p.onClosed() } }}
     >
       <DialogTitle className="kit-title">

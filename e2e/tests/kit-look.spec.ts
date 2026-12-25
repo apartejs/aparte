@@ -165,3 +165,36 @@ test('[app] every icon core can ask a button for is drawn by the library', async
         return all.filter((icon) => core.has(window.conformance.box(icon).querySelector('svg')!.innerHTML));
     }, [names, CORE_ICONS] as const)).toEqual([]);
 });
+
+/**
+ * The number that answers a question by the keyboard: read down the end of the answers, never as a part of their words.
+ * aparté's own look writes it down their start.
+ */
+for (const [kit, query] of [['app', ''], ['native', 'kit=native']] as const) {
+    test(`[${kit}] the number of an answer is against the end of its button`, async ({ page }) => {
+        await openChat(page, query, 2);
+        for (const dir of ['ltr', 'rtl'] as const) {
+            await page.evaluate((way) => {
+                const { core, chat } = window.realchat, stop = new AbortController();
+                chat.dir = way;
+                window.asked = { stop, state: 'open' };
+                core.requestUserInput({
+                    kind: 'approval', target: chat, signal: stop.signal, message: 'Book the table?',
+                    options: [{ value: 'yes', label: 'Book it', tone: 'affirm' }, { value: 'no', label: 'Not now', tone: 'deny', description: 'It stays free until noon' }],
+                }).catch(() => undefined);
+            }, dir);
+            for (const number of ['1', '2']) {
+                const button = page.locator(`.aparte-elic-panel [aria-keyshortcuts="${number}"]`), mark = button.getByText(number, { exact: true });
+                await mark.waitFor();
+                // In the direction the button is written in: a library may take its own from the app.
+                await expect.soft.poll(() => mark.evaluate((el) => {
+                    const button = el.closest('[aria-keyshortcuts]')!, at = el.getBoundingClientRect(), around = button.getBoundingClientRect();
+                    return Math.round(getComputedStyle(button).direction === 'ltr' ? around.right - at.right : at.left - around.left);
+                }), `${number}, ${dir}: from the number to the edge`).toBeLessThanOrEqual(24);
+                expect.soft((await button.boundingBox())!.width, 'in a button wider than its words').toBeGreaterThan(200);
+            }
+            await page.evaluate(() => window.asked!.stop.abort());
+            await expect(page.locator('.aparte-elic-panel')).toHaveCount(0);
+        }
+    });
+}

@@ -5,6 +5,7 @@
  */
 import { AparteClient, aparteGlobalConfig as config, requestUserInput } from '@aparte/core';
 import type { AparteChat, AparteChatViewport, AparteMessage } from '@aparte/core';
+import { setupTerminal } from '@aparte/plugin-terminal';
 import { place } from '../home/data';
 import { actions, colourSheet, COLOURS, DEFAULTS, variables, type Colour, type Light, type Settings } from './settings';
 
@@ -23,6 +24,20 @@ const TALK = [
         step('s2', 'check_tides', { of: 'the shore loop' }),
         { id: 't1', type: 'text', content: 'Yes, in the morning. It stays dry until **two**, and the shore loop takes three hours.\n\nFor lunch, this one has a table by the window:' },
         { ...step('p1', 'get_place', { name: 'the Pier Café' }), structuredResult: place() },
+    ] },
+] as unknown as AparteMessage[];
+
+/** What an agent has done by then: it read, it ran two commands, and one of them failed. */
+const run = (id: string, command: string, output: string, exitCode: number) => ({
+    id, type: 'tool_call', status: exitCode ? 'failed' : 'resolved', toolCall: { id, name: 'run_command', input: { command } }, result: output, structuredResult: { output, exitCode },
+});
+const WORK = [
+    { id: 'u1', role: 'user', content: 'Two tests fail since Monday. Find why.', timestamp: now - 180_000 },
+    { id: 'a1', role: 'assistant', content: '', timestamp: now - 170_000, segments: [
+        step('s1', 'read_file', { of: 'src/parse.ts' }),
+        run('c1', 'pnpm build', '\x1b[36mvite v6.4.3 \x1b[32mbuilding for production...\x1b[39m\n\x1b[32m✓\x1b[39m 312 modules transformed.\n\x1b[32m✓ built in 1.24s\x1b[39m', 0),
+        run('c2', 'pnpm test', ' \x1b[32m✓\x1b[39m src/format.test.ts (6 tests)\n\x1b[30;41m FAIL \x1b[0m parse > reads decimal hours\n\x1b[31mAssertionError: expected 60 to be 90\x1b[39m', 1),
+        { id: 't1', type: 'text', content: 'The build is clean. `parse` drops what follows the point: **1.5h** is read as one hour.' },
     ] },
 ] as unknown as AparteMessage[];
 
@@ -46,6 +61,7 @@ function worn(chat: HTMLElement, light: Light): Worn {
 }
 
 let drawn = '';
+let noTerminal: (() => void) | null = null;
 let asked: AbortController | null = null;
 
 function apply({ settings: s, moment }: Order): void {
@@ -61,17 +77,19 @@ function apply({ settings: s, moment }: Order): void {
 
     config.setBubbleActions({ copy: false, retry: false, edit: false, feedback: false, ...Object.fromEntries(actions(s).map((name) => [name, true])) });
     config.setTurnSummary(s.fold);
+    if (s.terminal) noTerminal ??= setupTerminal({ tool: 'run_command' });
+    else { noTerminal?.(); noTerminal = null; }
     config.setAvatarProvider(s.avatar ? { render: (role, host) => { host.textContent = role === 'assistant' ? 'A' : 'Y'; } } : null);
 
     // Another chat only when its content changes: a colour or a corner moves on the one that is there.
-    const wanted = JSON.stringify([moment, s.centre, s.welcome, s.avatar]);
+    const wanted = JSON.stringify([moment, s.centre, s.welcome, s.avatar, s.terminal]);
     const app = document.getElementById('app')!;
     if (wanted !== drawn) {
         drawn = wanted;
         asked?.abort();
         asked = null;
         app.className = 'scene scene--compose';
-        app.innerHTML = '<div class="scene__chat"><aparte-chat id="chat"></aparte-chat></div>';
+        app.innerHTML = `<div class="scene__chat">${s.terminal ? '<aparte-split position="58" breakpoint="36rem" label="Resize the chat and its commands"><aparte-chat id="chat"></aparte-chat><aparte-terminal for="chat"></aparte-terminal></aparte-split>' : '<aparte-chat id="chat"></aparte-chat>'}</div>`;
         const chat = app.querySelector<AparteChat>('aparte-chat')!;
         if (s.welcome.trim()) {
             const words = document.createElement('div'), title = document.createElement('h2');
@@ -82,10 +100,13 @@ function apply({ settings: s, moment }: Order): void {
             words.append(title);
             chat.append(words);
         }
-        if (moment !== 'empty') chat.querySelector<AparteChatViewport>('aparte-chat-viewport')?.setMessages(TALK);
+        if (moment !== 'empty') chat.querySelector<AparteChatViewport>('aparte-chat-viewport')?.setMessages(s.terminal ? WORK : TALK);
         if (moment === 'ask') {
             asked = new AbortController();
-            void requestUserInput({
+            void requestUserInput(s.terminal ? {
+                kind: 'approval', target: chat, signal: asked.signal, message: 'Allow this command?', details: 'pnpm add -D decimal.js',
+                options: [{ value: 'yes', label: 'Allow', tone: 'affirm' }, { value: 'no', label: 'Deny', tone: 'deny' }],
+            } : {
                 kind: 'approval', target: chat, signal: asked.signal, message: 'Book the Pier Café?', details: 'Tomorrow at 13:00, two people\nBy the window, free to cancel until noon',
                 options: [{ value: 'yes', label: 'Book it', tone: 'affirm' }, { value: 'no', label: 'Not now', tone: 'deny' }],
             }).catch(() => undefined);
@@ -95,6 +116,7 @@ function apply({ settings: s, moment }: Order): void {
     chat.toggleAttribute('center-empty', s.centre);
     chat.toggleAttribute('attachments', s.attach);
     chat.setAttribute('composer-layout', s.composer);
+    chat.setAttribute('message-layout', s.messages);
     if (s.placeholder) chat.setAttribute('placeholder', s.placeholder);
     else chat.removeAttribute('placeholder');
     const values = variables(s);
@@ -110,6 +132,7 @@ function apply({ settings: s, moment }: Order): void {
 
 export async function compose(): Promise<void> {
     config.registerToolDisplay('read_forecast', { label: 'Read the forecast', summary: (segment) => String(segment.toolCall.input['of']) });
+    config.registerToolDisplay('read_file', { label: 'Read', summary: (segment) => String(segment.toolCall.input['of']) });
     config.registerToolDisplay('check_tides', { label: 'Checked the tides', summary: (segment) => String(segment.toolCall.input['of']) });
     if (!document.getElementById('app')) document.body.append(Object.assign(document.createElement('div'), { id: 'app' }));
     await customElements.whenDefined('aparte-chat');

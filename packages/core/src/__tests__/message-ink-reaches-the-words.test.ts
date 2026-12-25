@@ -52,7 +52,8 @@ describe('a message role', () => {
 
     it("pads the assistant's box from a token of its own, none by default, at no weight", () => {
         expect(sheet).toMatch(/--aparte-message-content-padding-assistant:\s*0;/);
-        expect(declaring('padding').filter((s) => s.includes('data-role="assistant"'))).toEqual([
+        // But where the layout draws its bubble (`message-layout`), which has the padding of the person's.
+        expect(declaring('padding').filter((s) => s.includes('data-role="assistant"') && !s.includes('message-layout'))).toEqual([
             ':where(.aparte-message[data-role="assistant"] .aparte-message-content)',
         ]);
     });

@@ -186,7 +186,8 @@
 
   /* the panes. The frost is a layer under what the pane holds: on the pane itself, a menu it opens would be held inside it. */
   :is(.aparte-composer-shell, .aparte-segment-code, .aparte-card:where(:not(.aparte-weather-card, .aparte-product-card)), .aparte-product--tile, .aparte-diff-file, .aparte-thumb.aparte-thumb--file, .aparte-menu:not([role='listbox']), .aparte-dialog),
-  .aparte-message[data-role="user"]:not([data-editing]) .aparte-message-content {
+  .aparte-message[data-role="user"]:not([data-editing]) .aparte-message-content,
+  .aparte-message:is([message-layout="bubbles"] *)[data-role="assistant"] > .aparte-body > .aparte-message-content {
     isolation: isolate;
     border-color: transparent;
     background: none;
@@ -194,7 +195,8 @@
   }
 
   :is(.aparte-composer-shell, .aparte-segment-code, .aparte-card:where(:not(.aparte-weather-card, .aparte-product-card)), .aparte-product--tile, .aparte-diff-file, .aparte-thumb.aparte-thumb--file, .aparte-menu:not([role='listbox']), .aparte-dialog)::before,
-  .aparte-message[data-role="user"]:not([data-editing]) .aparte-message-content::before {
+  .aparte-message[data-role="user"]:not([data-editing]) .aparte-message-content::before,
+  .aparte-message:is([message-layout="bubbles"] *)[data-role="assistant"] > .aparte-body > .aparte-message-content::before {
     content: '';
     position: absolute;
     z-index: -1;
@@ -235,6 +237,18 @@
 
   .aparte-composer-shell.aparte-composer-shell::before {
     background: var(--aparte-input-bg);
+  }
+
+  /* docked, the pane is the whole bottom of the chat: its layer spreads under the message box */
+  aparte-composer:is([composer-layout="dock"] > *) {
+    position: relative;
+    isolation: isolate;
+    background: none;
+  }
+
+  aparte-composer:is([composer-layout="dock"] > *) > .aparte-composer-shell {
+    position: static;
+    isolation: auto;
   }
 
   .aparte-segment-code.aparte-segment-code::before {

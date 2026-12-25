@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 /**
- * `composer-layout` on the bare element: the text on the line of its controls, or over them.
+ * `composer-layout` on the bare element: the text on the line of its controls (`inline`, `under`), or
+ * over them (`stacked`, `dock`).
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import type { AparteChat } from '../aparte-chat.js';
@@ -25,6 +26,8 @@ describe('composer-layout', () => {
     it('is one line, and the text over its row when asked', () => {
         expect(order(mount('attachments'))).toBe('attachments [add-attachment input send]');
         expect(order(mount('attachments composer-layout="stacked"'))).toBe('attachments input [add-attachment send]');
+        expect(order(mount('attachments composer-layout="under"'))).toBe('attachments [add-attachment input send]');
+        expect(order(mount('attachments composer-layout="dock"'))).toBe('attachments input [add-attachment send]');
         expect(order(mount('composer-layout="a word of no layout"'))).toBe('[input send]');
     });
 
@@ -35,6 +38,10 @@ describe('composer-layout', () => {
         chat.removeAttribute('attachments');
         expect(order(chat)).toBe('input [send]');
         chat.setAttribute('attachments', '');
+        expect(order(chat)).toBe('attachments input [add-attachment send]');
+        chat.setAttribute('composer-layout', 'under');
+        expect(order(chat)).toBe('attachments [add-attachment input send]');
+        chat.setAttribute('composer-layout', 'dock');
         expect(order(chat)).toBe('attachments input [add-attachment send]');
         chat.removeAttribute('composer-layout');
         expect(order(chat)).toBe('attachments [add-attachment input send]');
