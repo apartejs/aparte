@@ -3,11 +3,13 @@
  * place on the whole page, as a wrapper does; a component that throws is a real one of Vue.
  */
 import { createApp, defineComponent, getCurrentInstance, h } from 'vue';
+import { aparteGlobalConfig } from '@aparte/core';
 import '@aparte/core/styles.css';
 import { defineKit } from '@aparte/vue/kit';
 import { startConformance, type FaultMoment } from '../../../../e2e/kit/harness';
 import { leaveOutlet } from '../../../../packages/wrappers/vue/src/internal/outlet';
 import { chatRoles, vuetifyKit } from './kit/aparte-kit';
+import { materialIcons } from './kit/look';
 import { vuetify } from './vuetify';
 import './app.css';
 
@@ -27,4 +29,5 @@ const faulty = (when: FaultMoment) => defineKit({
 
 const Lend = defineComponent({ setup() { leaveOutlet(document.body, getCurrentInstance()); return () => null; } });
 createApp(Lend).use(vuetify).mount(document.body.appendChild(document.createElement('div')));
+aparteGlobalConfig.setIconProvider(materialIcons);
 startConformance(vuetifyKit, { faulty });

@@ -7,6 +7,7 @@ import { createRoot } from 'react-dom/client'
 import '@aparte/core/styles.css'
 import { defineKit } from '@aparte/react/kit'
 import { Modal } from '@mantine/core'
+import { followDark } from '../../../../e2e/kit/dark'
 import { draws } from '../../../../e2e/kit/realchat'
 import { Mantine } from './theme'
 import { Chat } from './chat'
@@ -36,4 +37,9 @@ function App(): ReactNode {
     </Workspace.Provider>
   )
 }
-createRoot(document.getElementById('app')!).render(<StrictMode><Mantine scheme={query.has('dark') ? 'dark' : 'light'}><App /></Mantine></StrictMode>)
+function Themed(): ReactNode {
+  const [dark, setDark] = useState(query.has('dark'))
+  useEffect(() => followDark(setDark), [])
+  return <Mantine scheme={dark ? 'dark' : 'light'}><App /></Mantine>
+}
+createRoot(document.getElementById('app')!).render(<StrictMode><Themed /></StrictMode>)

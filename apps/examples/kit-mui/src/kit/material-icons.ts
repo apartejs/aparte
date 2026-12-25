@@ -4,6 +4,8 @@ import type { AparteIconProvider } from '@aparte/core'
 const icon = (path: string) => (): string => `<svg class="aparte-icon" viewBox="0 0 24 24" fill="currentColor"><path d="${path}"/></svg>`
 
 export const materialIcons: AparteIconProvider & Record<string, () => string> = {
+  // The arc of MUI's CircularProgress.
+  loading: () => '<svg class="aparte-icon aparte-icon-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a9 9 0 1 0 9 9"/></svg>',
   archive: icon('m20.54 5.23-1.39-1.68C18.88 3.21 18.47 3 18 3H6c-.47 0-.88.21-1.16.55L3.46 5.23C3.17 5.57 3 6.02 3 6.5V19c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6.5c0-.48-.17-.93-.46-1.27M6.24 5h11.52l.81.97H5.44zM5 19V8h14v11zm8.45-9h-2.9v3H8l4 4 4-4h-2.55z'),
   check: icon('M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z'),
   close: icon('M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z'),

@@ -37,7 +37,7 @@
 /* What the chat works out for itself, on each chat: said there. */
 :root:root,
 :root [data-bs-theme],
-:root :is(aparte-chat, [data-aparte-chat], [data-aparte-host]) {
+:root :is(aparte-chat, [data-aparte-chat], [data-aparte-host], [data-aparte-theme]) {
   --aparte-surface-3: var(--bs-secondary-bg);
   --aparte-border-control: var(--bs-border-color);
   --aparte-border-focus: var(--bs-primary);

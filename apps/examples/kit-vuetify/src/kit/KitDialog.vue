@@ -67,6 +67,7 @@ function beside(): void {
         <span :id="`${id}-title`" class="flex-grow-1 text-wrap">{{ title }}</span>
         <Act
           v-if="kind === 'dialog'"
+          data-aparte-part="close"
           :label="closeLabel"
           icon="close"
           icon-only

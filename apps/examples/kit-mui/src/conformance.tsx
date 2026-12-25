@@ -5,6 +5,7 @@
 import { StrictMode, useRef, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { flushSync } from 'react-dom'
+import { aparteGlobalConfig } from '@aparte/core'
 import '@aparte/core/styles.css'
 import { defineKit, type KitProps } from '@aparte/react/kit'
 import CssBaseline from '@mui/material/CssBaseline'
@@ -12,9 +13,11 @@ import { ThemeProvider } from '@mui/material/styles'
 import { startConformance } from '../../../../e2e/kit/harness'
 import { useOutlet } from '../../../../packages/wrappers/react/src/internal/outlet'
 import { chatRoles, muiKit } from './kit/aparte-kit'
+import { materialIcons } from './kit/material-icons'
 import { theme } from './theme'
 import './app.css'
 
+aparteGlobalConfig.setIconProvider(materialIcons)
 const faulty = (when: 'mount' | 'update' | 'click') => defineKit({
   contract: 1, name: `faulty at its ${when}`,
   roles: { ...chatRoles, button: (props: KitProps<'button'>) => {

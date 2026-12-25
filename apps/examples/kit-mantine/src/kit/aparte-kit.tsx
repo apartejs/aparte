@@ -114,6 +114,10 @@ const keepEscape = (event: React.KeyboardEvent): void => {
   event.preventDefault()
   event.stopPropagation()
 }
+/** An Escape that cancels a word being composed is the word's, not the list's: Safari sends it afterwards, with 229 alone. */
+const keepWord = (e: React.KeyboardEvent): void => {
+  if (e.key === 'Escape' && (e.nativeEvent.isComposing || e.keyCode === 229)) e.stopPropagation()
+}
 /** A choice is acting: what it leaves goes at once. */
 const leaving = (slot: RoleSlot, duration: number) => ({ duration, exitDuration: slot.picked ? 0 : duration })
 
@@ -419,7 +423,7 @@ function KitDialog(d: KitProps<'dialog'>): ReactNode {
       {/* Mantine writes `role="dialog"` after what it is given: a question says what it is on the element. */}
       <Modal.Content
         ref={(el) => {
-          if (alert) el?.setAttribute('role', 'alertdialog')
+          el?.setAttribute('role', alert ? 'alertdialog' : 'dialog')
         }}
         // Two Mantine modals open at once both close on one Escape: with this mark, a menu's, the app's leaves us the key.
         data-mantine-escape-popover
@@ -427,7 +431,7 @@ function KitDialog(d: KitProps<'dialog'>): ReactNode {
         <Left say={d.onClosed} />
         <Modal.Header>
           <Modal.Title fw={600}>{d.title}</Modal.Title>
-          {!alert && <Modal.CloseButton aria-label={d.closeLabel} />}
+          {!alert && <Modal.CloseButton data-aparte-part="close" aria-label={d.closeLabel} />}
         </Modal.Header>
         <Modal.Body>
           {d.description && (
@@ -558,99 +562,102 @@ function KitSelect(s: KitProps<'select'>): ReactNode {
   }
   const quiet = s.emphasis === 'quiet'
   return (
-    <Combobox
-      store={box}
-      size={INPUT[s.size]}
-      position="bottom-start"
-      shadow="md"
-      width="max-content"
-      portalProps={{ target: layer }}
-      middlewares={{
-        ...WINDOW,
-        size: {
-          apply: ({ rects, elements }) => {
-            elements.floating.style.minWidth = `${Math.max(rects.reference.width, 240)}px`
+    // Around the list too, which hears it as React does, wherever it is drawn: Mantine closes on any Escape.
+    <div style={{ display: 'contents' }} onKeyDownCapture={keepWord}>
+      <Combobox
+        store={box}
+        size={INPUT[s.size]}
+        position="bottom-start"
+        shadow="md"
+        width="max-content"
+        portalProps={{ target: layer }}
+        middlewares={{
+          ...WINDOW,
+          size: {
+            apply: ({ rects, elements }) => {
+              elements.floating.style.minWidth = `${Math.max(rects.reference.width, 240)}px`
+            },
           },
-        },
-      }}
-      onOptionSubmit={(value) => {
-        s.onValue(value)
-        box.closeDropdown()
-        box.focusTarget()
-      }}
-    >
-      <Combobox.Target targetType="button" withExpandedAttribute>
-        {quiet ? (
-          <Button
-            size={BUTTON[s.size]}
-            variant="subtle"
-            color="gray"
-            rightSection={<Combobox.Chevron />}
-            aria-label={s.label}
-            {...trigger}
-          >
-            {chosen?.label ?? s.placeholder}
-          </Button>
-        ) : (
-          <InputBase
-            component="button"
-            type="button"
-            pointer
-            size={INPUT[s.size]}
-            variant={s.emphasis === 'solid' ? 'filled' : 'default'}
-            rightSection={<Combobox.Chevron />}
-            rightSectionPointerEvents="none"
-            label={s.hideLabel ? undefined : s.label}
-            aria-label={s.hideLabel ? s.label : undefined}
-            {...trigger}
-          >
-            {chosen?.label ?? (
-              <Text span inherit c="var(--aparte-text-muted)">
-                {s.placeholder}
-              </Text>
-            )}
-          </InputBase>
-        )}
-      </Combobox.Target>
-      <Combobox.Dropdown onKeyDown={keepEscape}>
-        {s.search && (
-          <Combobox.Search
-            value={query}
-            onChange={(e) => setQuery(e.currentTarget.value)}
-            placeholder={s.search.placeholder}
-            aria-label={s.search.placeholder}
-          />
-        )}
-        <Combobox.Options aria-label={s.label}>
-          <ScrollArea.Autosize mah={260} type="scroll">
-            {groups.map((g) => (
-              <Combobox.Group key={g.id} label={g.label}>
-                {g.options.map((o) => (
-                  <Combobox.Option key={o.value} value={o.value} disabled={o.disabled} active={o.value === s.value}>
-                    <Group gap="xs" wrap="nowrap" justify="space-between">
-                      <span>
-                        {o.label}
-                        {o.description && <Hint>{o.description}</Hint>}
-                      </span>
-                      {o.value === s.value && <CheckIcon size={12} />}
-                    </Group>
-                  </Combobox.Option>
-                ))}
-                {g.loading && (
-                  <Combobox.Empty role="status">
-                    <Group gap="xs" justify="center">
-                      <Loader size={12} />
-                      {s.loadingLabel}
-                    </Group>
-                  </Combobox.Empty>
-                )}
-              </Combobox.Group>
-            ))}
-            {s.search && groups.length === 0 && <Combobox.Empty>{s.search.empty}</Combobox.Empty>}
-          </ScrollArea.Autosize>
-        </Combobox.Options>
-      </Combobox.Dropdown>
-    </Combobox>
+        }}
+        onOptionSubmit={(value) => {
+          s.onValue(value)
+          box.closeDropdown()
+          box.focusTarget()
+        }}
+      >
+        <Combobox.Target targetType="button" withExpandedAttribute>
+          {quiet ? (
+            <Button
+              size={BUTTON[s.size]}
+              variant="subtle"
+              color="gray"
+              rightSection={<Combobox.Chevron />}
+              aria-label={s.label}
+              {...trigger}
+            >
+              {chosen?.label ?? s.placeholder}
+            </Button>
+          ) : (
+            <InputBase
+              component="button"
+              type="button"
+              pointer
+              size={INPUT[s.size]}
+              variant={s.emphasis === 'solid' ? 'filled' : 'default'}
+              rightSection={<Combobox.Chevron />}
+              rightSectionPointerEvents="none"
+              label={s.hideLabel ? undefined : s.label}
+              aria-label={s.hideLabel ? s.label : undefined}
+              {...trigger}
+            >
+              {chosen?.label ?? (
+                <Text span inherit c="var(--aparte-text-muted)">
+                  {s.placeholder}
+                </Text>
+              )}
+            </InputBase>
+          )}
+        </Combobox.Target>
+        <Combobox.Dropdown onKeyDown={keepEscape}>
+          {s.search && (
+            <Combobox.Search
+              value={query}
+              onChange={(e) => setQuery(e.currentTarget.value)}
+              placeholder={s.search.placeholder}
+              aria-label={s.search.placeholder}
+            />
+          )}
+          <Combobox.Options aria-label={s.label}>
+            <ScrollArea.Autosize mah={260} type="scroll">
+              {groups.map((g) => (
+                <Combobox.Group key={g.id} label={g.label}>
+                  {g.options.map((o) => (
+                    <Combobox.Option key={o.value} value={o.value} disabled={o.disabled} active={o.value === s.value}>
+                      <Group gap="xs" wrap="nowrap" justify="space-between">
+                        <span>
+                          {o.label}
+                          {o.description && <Hint>{o.description}</Hint>}
+                        </span>
+                        {o.value === s.value && <CheckIcon size={12} />}
+                      </Group>
+                    </Combobox.Option>
+                  ))}
+                  {g.loading && (
+                    <Combobox.Empty role="status">
+                      <Group gap="xs" justify="center">
+                        <Loader size={12} />
+                        {s.loadingLabel}
+                      </Group>
+                    </Combobox.Empty>
+                  )}
+                </Combobox.Group>
+              ))}
+              {s.search && groups.length === 0 && <Combobox.Empty>{s.search.empty}</Combobox.Empty>}
+            </ScrollArea.Autosize>
+          </Combobox.Options>
+        </Combobox.Dropdown>
+      </Combobox>
+    </div>
   )
 }
 

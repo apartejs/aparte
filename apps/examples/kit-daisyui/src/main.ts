@@ -3,13 +3,14 @@
  * dark theme, and `?kit=native` takes the kit away.
  */
 import '@aparte/core/styles.css';
+import { followDark } from '../../../../e2e/kit/dark';
 import { startRealChat } from '../../../../e2e/kit/realchat';
 import './app.css';
 import { daisyKit } from './kit/aparte-kit';
 
 const query = new URLSearchParams(location.search);
 const page = document.documentElement;
-page.dataset['theme'] = query.has('dark') ? 'dark' : 'light';
+followDark((dark) => { page.dataset['theme'] = dark ? 'dark' : 'light'; });
 const kit = query.get('kit') === 'native' ? null : daisyKit;
 const app = document.getElementById('app')!;
 

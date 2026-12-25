@@ -8,7 +8,7 @@
  * Your grey or your accent is another one? Replace `gray` and `indigo`, here and in aparte-kit.ts.
  */
 :root:root,
-:root :where(aparte-chat, aparte-conversation-list, [data-aparte-chat], [data-aparte-host]) {
+:root :where(aparte-chat, aparte-conversation-list, [data-aparte-chat], [data-aparte-host], [data-aparte-theme]) {
   --aparte-font-family: var(--font-sans);
   --aparte-code-font-family: var(--font-mono);
   --aparte-font-scale: 1;

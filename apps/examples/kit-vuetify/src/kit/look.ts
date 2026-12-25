@@ -63,13 +63,15 @@ const GLYPHS: Record<string, string> = {
     newChat: mdi.mdiSquareEditOutline,
     subagent: mdi.mdiFileTreeOutline,
 };
+const drawn =
+    (path: string, more = '') =>
+    (): string =>
+        `<svg class="aparte-icon${more}" viewBox="0 0 24 24" fill="currentColor"><path d="${path}"/></svg>`;
 /** The same for the few icons the chat draws itself: aparteGlobalConfig.setIconProvider(materialIcons). An icon left out is aparté's. */
-export const materialIcons: AparteIconProvider = Object.fromEntries(
-    Object.entries(GLYPHS).map(([name, path]) => [
-        name,
-        () => `<svg class="aparte-icon" viewBox="0 0 24 24" fill="currentColor"><path d="${path}"/></svg>`,
-    ]),
-);
+export const materialIcons: AparteIconProvider = {
+    ...Object.fromEntries(Object.entries(GLYPHS).map(([name, path]) => [name, drawn(path)])),
+    loading: drawn(mdi.mdiLoading, ' aparte-icon-spin'),
+};
 /** One component an SVG: a new one at each drawing takes the icon from under the pointer, and the click is lost. */
 const own = new Map<string, Component>();
 /** Material's icon of a name; for a name the app registered with aparté, the app's own SVG. */
@@ -108,10 +110,14 @@ export function cutExit(layer: HTMLElement, open: () => boolean): void {
     );
 }
 
-/** An Escape that closes something of ours is ours alone: neither the app nor a dialog around hears it. */
+/**
+ * An Escape that closes something of ours is ours alone: neither the app nor a dialog around hears it. One that cancels a
+ * word being composed is the word's, and closes nothing: Safari sends it afterwards, with 229 and no `isComposing`.
+ */
 export function escape(event: KeyboardEvent, close: () => void): void {
     if (event.key !== 'Escape' || event.defaultPrevented) return;
-    event.preventDefault();
     event.stopPropagation();
+    if (event.isComposing || event.keyCode === 229) return;
+    event.preventDefault();
     close();
 }

@@ -622,6 +622,10 @@ const openAll = (p: KitProps<'select'>): void => {
   for (const g of p.groups) if (!g.open) p.onGroupOpen(g.id)
 }
 
+/** An Escape that cancels a word being composed is the word's, not the list's: Safari sends it afterwards, with 229 alone. */
+const keepWord = (e: KeyboardEvent): void => {
+  if (e.key === 'Escape' && (e.nativeEvent.isComposing || e.keyCode === 229)) e.stopPropagation()
+}
 function KitSelect(p: KitProps<'select'>): ReactNode {
   const { layer } = useRoleSlot()
   const [open, setOpen] = useState(false)
@@ -664,6 +668,7 @@ function KitSelect(p: KitProps<'select'>): ReactNode {
         noOptionsText={p.search.empty}
         disabled={p.disabled}
         className={quiet ? 'kit-select kit-quiet' : 'kit-select'}
+        onKeyDownCapture={keepWord}
         slotProps={{ popper: { container: layer, className: 'kit-popper', placement: 'bottom-start' } }}
         renderOption={({ key, ...props }, o) => (
           <li key={key} {...props} {...part(o.value)}>

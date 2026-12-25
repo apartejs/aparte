@@ -40,7 +40,7 @@
 }
 /* What the chat works out for itself, on each chat: said there. */
 :root:root,
-:root :is(aparte-chat, [data-aparte-chat], [data-aparte-host]) {
+:root :is(aparte-chat, [data-aparte-chat], [data-aparte-host], [data-aparte-theme]) {
   --aparte-border-focus: var(--mui-palette-primary-main);
 }
 /* Not colours of a theme: written for each side of your switch. */
@@ -162,6 +162,13 @@
 }
 .kit-solid-error.kit-solid-error:hover {
   background: var(--mui-palette-error-dark);
+}
+/* White words on the red of a dark theme are too pale to be read: your darker one. */
+.dark :is([data-aparte-role], [data-aparte-layer]) :is(.kit-solid-error, .MuiButton-contained.MuiButton-colorError) {
+  background-color: var(--mui-palette-error-dark);
+}
+.dark :is([data-aparte-role], [data-aparte-layer]) :is(.kit-solid-error, .MuiButton-contained.MuiButton-colorError):hover {
+  background-color: color-mix(in srgb, var(--mui-palette-error-dark) 88%, #000);
 }
 .kit-solid.kit-solid:disabled {
   background: var(--mui-palette-action-disabledBackground);

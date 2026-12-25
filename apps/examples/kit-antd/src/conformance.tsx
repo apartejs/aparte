@@ -5,14 +5,17 @@
 import { StrictMode, useRef, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { flushSync } from 'react-dom'
+import { aparteGlobalConfig } from '@aparte/core'
 import '@aparte/core/styles.css'
 import { defineKit, type KitProps } from '@aparte/react/kit'
 import { startConformance } from '../../../../e2e/kit/harness'
 import { useOutlet } from '../../../../packages/wrappers/react/src/internal/outlet'
 import { Ant } from './theme'
 import { chatRoles, antdKit } from './kit/aparte-kit'
+import { antIcons } from './kit/ant-icons'
 import './app.css'
 
+aparteGlobalConfig.setIconProvider(antIcons)
 const faulty = (when: 'mount' | 'update' | 'click') => defineKit({
   contract: 1, name: `faulty at its ${when}`,
   roles: { ...chatRoles, button: (props: KitProps<'button'>) => {

@@ -49,7 +49,7 @@
 /* The colours as words, from the theme's own text: right in a light theme and in a dark one. Said again on the chat, which works them out for itself. */
 :root:root,
 :root [data-theme],
-:root :is(aparte-chat, [data-aparte-chat], [data-aparte-host]) {
+:root :is(aparte-chat, [data-aparte-chat], [data-aparte-host], [data-aparte-theme]) {
   --aparte-primary-ink: color-mix(in oklab, var(--color-primary) 40%, var(--color-base-content));
   --aparte-neutral-ink: var(--aparte-text-muted);
   --aparte-raised: light-dark(

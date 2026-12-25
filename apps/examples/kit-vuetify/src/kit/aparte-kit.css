@@ -39,7 +39,7 @@
 }
 /* What the chat works out for itself, on each chat: said there too. The inks are your colours as words, dark enough to be read. */
 :root:root,
-:root :is(.v-application, .v-theme-provider, aparte-chat, [data-aparte-chat], [data-aparte-host]) {
+:root :is(.v-application, .v-theme-provider, aparte-chat, [data-aparte-chat], [data-aparte-host], [data-aparte-theme]) {
   --aparte-border-focus: rgb(var(--v-theme-primary));
   --aparte-neutral-ink: var(--aparte-text-muted);
   --aparte-primary-ink: color-mix(in oklab, rgb(var(--v-theme-primary)) 40%, rgb(var(--v-theme-on-background)));
@@ -57,6 +57,7 @@
   --aparte-raised-share: 0%;
   --aparte-ink-l: 0.4;
 }
+:root:root:has(.v-application.v-theme--dark),
 :root .v-theme--dark:is(.v-application, .v-theme-provider) {
   --aparte-on-intent: #000;
   --aparte-photo-bg: #dedad5;
@@ -91,6 +92,11 @@
 }
 .kit-quiet {
   min-width: 9rem;
+}
+
+/* White words on the red of a dark theme are too pale to be read: a darker one. */
+:is([data-aparte-role], [data-aparte-layer]) .v-theme--dark.v-btn.bg-error {
+  background-color: color-mix(in srgb, rgb(var(--v-theme-error)) 78%, #000) !important;
 }
 
 /* Under a finger */

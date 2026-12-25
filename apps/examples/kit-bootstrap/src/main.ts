@@ -6,13 +6,14 @@ import { aparteGlobalConfig } from '@aparte/core';
 import '@aparte/core/styles.css';
 import { Modal } from 'bootstrap';
 import 'bootstrap/dist/css/bootstrap.css';
+import { followDark } from '../../../../e2e/kit/dark';
 import { startRealChat } from '../../../../e2e/kit/realchat';
 import { bootstrapKit } from './kit/aparte-kit';
 import { bootstrapIcons } from './kit/bootstrap-icons';
 
 const query = new URLSearchParams(location.search);
 const page = document.documentElement;
-page.dataset['bsTheme'] = query.has('dark') ? 'dark' : 'light';
+followDark((dark) => { page.dataset['bsTheme'] = dark ? 'dark' : 'light'; });
 aparteGlobalConfig.setIconProvider(bootstrapIcons);
 const kit = query.get('kit') === 'native' ? null : bootstrapKit;
 const app = document.getElementById('app')!;

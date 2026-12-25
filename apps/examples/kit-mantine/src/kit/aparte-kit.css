@@ -34,7 +34,7 @@
 }
 /* What the chat works out for itself, on each chat: said there. */
 :root:root,
-:root :is(aparte-chat, [data-aparte-chat], [data-aparte-host]) {
+:root :is(aparte-chat, [data-aparte-chat], [data-aparte-host], [data-aparte-theme]) {
   --aparte-border-focus: var(--mantine-primary-color-filled);
   --aparte-border-control: var(--mantine-color-default-border);
 }

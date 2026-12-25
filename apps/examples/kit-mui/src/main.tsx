@@ -11,7 +11,8 @@ import CssBaseline from '@mui/material/CssBaseline'
 import Dialog from '@mui/material/Dialog'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
-import { ThemeProvider } from '@mui/material/styles'
+import { ThemeProvider, useColorScheme } from '@mui/material/styles'
+import { followDark } from '../../../../e2e/kit/dark'
 import { draws } from '../../../../e2e/kit/realchat'
 import { Chat } from './chat'
 import { chatRoles, muiKit } from './kit/aparte-kit'
@@ -31,7 +32,8 @@ const Button: typeof chatRoles.button = (props) => {
 const kit = query.get('kit') === 'native' ? null : { ...muiKit, roles: { ...muiKit.roles, ...defineKit({ contract: 1, name: muiKit.name, roles: { button: Button } }).roles } }
 
 function App(): ReactNode {
-  const [open, setOpen] = useState(true)
+  const [open, setOpen] = useState(true), { setMode } = useColorScheme()
+  useEffect(() => followDark((dark) => setMode(dark ? 'dark' : 'light')), [setMode])
   useEffect(() => { document.documentElement.dataset['appDialog'] = query.has('dialog') ? String(open) : 'none' }, [open])
   return (
     <Workspace.Provider value="acme">

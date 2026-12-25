@@ -194,6 +194,10 @@ const escape =
     e.stopPropagation()
     close()
   }
+/** An Escape that cancels a word being composed is the word's, not the list's: Safari sends it afterwards, with 229 alone. */
+const keepWord = (e: KeyboardEvent): void => {
+  if (e.key === 'Escape' && (e.nativeEvent.isComposing || e.keyCode === 229)) e.stopPropagation()
+}
 /** Inside what Ant Design opens: says that it is in the page, and that it has left it, which nothing else does. */
 function Inside({ arrived, gone }: { arrived(around: HTMLElement): void; gone?(): void }): ReactNode {
   const tell = useRef({ arrived, gone }),
@@ -490,6 +494,7 @@ function DialogRole(p: KitProps<'dialog'>): ReactNode {
     const box = around.closest('[role=dialog], [role=alertdialog]')
     box?.setAttribute('role', alert ? 'alertdialog' : 'dialog')
     if (p.description) box?.setAttribute('aria-describedby', id)
+    box?.querySelector('.ant-modal-close')?.setAttribute('data-aparte-part', 'close')
     enter(around)
   }
   const enter = (around: HTMLElement | null): void => {
@@ -514,11 +519,7 @@ function DialogRole(p: KitProps<'dialog'>): ReactNode {
           ? false
           : {
               'aria-label': p.closeLabel,
-              closeIcon: (
-                <span {...part('close')} tabIndex={-1}>
-                  <Glyph name="close" />
-                </span>
-              ),
+              closeIcon: <Glyph name="close" />,
             }
       }
       onCancel={(e) => {
@@ -744,7 +745,7 @@ function SelectRole(p: KitProps<'select'>): ReactNode {
     if (next) for (const g of p.groups) if (!g.open) p.onGroupOpen(g.id) // its list does not fold
   }
   return (
-    <div className="kit-field">
+    <div className="kit-field" onKeyDownCapture={keepWord}>
       {!p.hideLabel && (
         <span aria-hidden id={id}>
           {p.label}
