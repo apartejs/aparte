@@ -37,7 +37,7 @@
   font-family: var(--brand-font-title);
   font-weight: 500;
   line-height: 1.04;
-  letter-spacing: -.028em;
+  letter-spacing: -.02em;
   text-wrap: balance;
 }
 :where(.home h1:not(.moment *)) { font-size: clamp(40px, 4.75vw, 72px); letter-spacing: -.035em; }
@@ -71,8 +71,8 @@
 /* The two parentheses of the wordmark, large: thick in the middle, thin at the ends. One pair on a screen at most. */
 .held { position: relative; }
 .held::before, .held::after { content: ''; position: absolute; z-index: 3; inset-block: 22px; width: 46px; border: solid var(--brand-brass-deco); border-width: 0; pointer-events: none; }
-.held::before { left: -14px; border-left-width: 9px; border-radius: 46px 0 0 46px / 50% 0 0 50%; }
-.held::after { right: -14px; border-right-width: 9px; border-radius: 0 46px 46px 0 / 0 50% 50% 0; }
+.held::before { left: -14px; clip-path: inset(0 1px 0 0); border-left-width: 9px; border-radius: 46px 0 0 46px / 50% 0 0 50%; }
+.held::after { right: -14px; clip-path: inset(0 0 0 1px); border-right-width: 9px; border-radius: 0 46px 46px 0 / 0 50% 50% 0; }
 
 /* ── The first screen: one chat, three apps ─────────────────────────────────── */
 .hero { padding-block-start: clamp(28px, 4vh, 44px); }

@@ -46,8 +46,8 @@ test('one face for every title', async ({ page }) => {
         await page.goto(path);
         await page.evaluate(() => document.fonts.ready);
         const title = page.locator('main h1').first();
-        expect(await title.evaluate((h1) => getComputedStyle(h1).fontFamily.split(',')[0]!.replaceAll('"', '')), path).toBe('Bodoni Moda');
-        expect(await page.evaluate(() => [...document.fonts].some((font) => font.family.replaceAll('"', '') === 'Bodoni Moda' && font.status === 'loaded')), path).toBe(true);
+        expect(await title.evaluate((h1) => getComputedStyle(h1).fontFamily.split(',')[0]!.replaceAll('"', '')), path).toBe('Newsreader');
+        expect(await page.evaluate(() => [...document.fonts].some((font) => font.family.replaceAll('"', '') === 'Newsreader' && font.status === 'loaded')), path).toBe(true);
     }
 });
 

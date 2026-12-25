@@ -187,11 +187,21 @@ test('a double click that brings a question back does not answer it', async ({ p
 });
 
 test('a kit that gives its buttons the pointer back is answered no sooner', async ({ page }) => {
-    await openChat(page);
-    // As Material does inside its tabs: `pointer-events: none` around them stops nothing there.
-    await page.addStyleTag({ content: '.aparte-approval-option button { pointer-events: auto !important; }' });
-    await ask(page, 'approval');
-    await clicks(page, page.locator(FIRST).first(), 1);
+    type Timed = { __shown: number; __pressed: number };
+    // The half second is counted in the page: a machine that took longer to press proves nothing, and asks again.
+    await expect(async () => {
+        await openChat(page);
+        // As Material does inside its tabs: `pointer-events: none` around them stops nothing there.
+        await page.addStyleTag({ content: '.aparte-approval-option button { pointer-events: auto !important; }' });
+        await page.evaluate(() => {
+            const timed = window as unknown as Timed;
+            new MutationObserver((_, watch) => { if (document.querySelector('.aparte-approval-panel')) { timed.__shown = performance.now(); watch.disconnect(); } }).observe(document.body, { childList: true, subtree: true });
+            addEventListener('click', () => { timed.__pressed = performance.now(); }, { capture: true, once: true });
+        });
+        await ask(page, 'approval');
+        await clicks(page, page.locator(FIRST).first(), 1);
+        expect(await page.evaluate(() => { const { __shown, __pressed } = window as unknown as Timed; return __pressed - __shown; }), 'pressed before anybody could read').toBeLessThan(450);
+    }).toPass({ timeout: 60_000 });
     await read(page);
     expect(await answers(page)).toEqual([]);
     await clicks(page, page.locator(FIRST).first(), 1);
