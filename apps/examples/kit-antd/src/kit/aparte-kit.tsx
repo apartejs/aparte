@@ -374,8 +374,10 @@ function Floating({
   const { layer, dir } = useRoleSlot(),
     panel = useRef<HTMLDivElement>(null),
     home = useRef<HTMLSpanElement>(null),
+    close = useRef(menu.onOpenChange),
     [ready, setReady] = useState(!later),
     { transitionName } = useCut(menu.open)
+  close.current = menu.onOpenChange
   const [side, setSide] = useState<'bottomLeft' | 'bottomRight' | 'topLeft' | 'topRight'>('bottomLeft')
   // Ant Design keeps a menu inside whatever clips around it, and nothing clips the layer: the window is what it must fit in.
   const fit = (box: HTMLElement): void => {
@@ -412,6 +414,19 @@ function Floating({
     take()
     return () => cancelAnimationFrame(frame)
   }, [menu.open, menu.entries === null, ready])
+  // Until then an Escape is pressed on the button, or on nothing: it closes this menu, and not a dialog of the app's around.
+  useLayoutEffect(() => {
+    if (!menu.open) return
+    const early = (event: globalThis.KeyboardEvent): void => {
+      const { activeElement } = layer.getRootNode() as Document | ShadowRoot
+      if (event.key !== 'Escape' || event.isComposing || layer.contains(activeElement)) return
+      event.preventDefault()
+      event.stopPropagation()
+      close.current(false, 'escape')
+    }
+    addEventListener('keydown', early, true)
+    return () => removeEventListener('keydown', early, true)
+  }, [menu.open, layer])
   return (
     <span ref={home} className="kit-home">
       <Dropdown
