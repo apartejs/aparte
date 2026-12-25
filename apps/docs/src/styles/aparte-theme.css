@@ -57,7 +57,7 @@ main h1,
 .sl-markdown-content h2 {
   font-family: var(--brand-font-title);
   font-weight: 500;
-  letter-spacing: -0.028em;
+  letter-spacing: -0.02em;
   line-height: 1.06;
   text-wrap: balance;
 }

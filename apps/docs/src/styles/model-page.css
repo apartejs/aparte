@@ -98,7 +98,7 @@
    scoped in the titler page they declared their own values too, and lost to landing.css on
    every one of them — the page as published is landing.css's, so that is what is kept. */
 .mp .band { max-width: 78ch; }
-.mp .band h2 { font: 500 clamp(28px, 3.2vw, 38px)/1.08 var(--brand-font-title); letter-spacing: -.024em; margin: 0 0 14px; }
+.mp .band h2 { font: 500 clamp(28px, 3.2vw, 38px)/1.08 var(--brand-font-title); letter-spacing: -.018em; margin: 0 0 14px; }
 .mp .band h2 .paren { color: var(--accent-deco); }
 .mp .sec-sub { font-size: 16px; line-height: 1.62; }
 /* `.mp .band` outweighs the landing's `a:not(.aparte-btn) { color: inherit }`. The underline
