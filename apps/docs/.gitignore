@@ -12,6 +12,8 @@ src/content/docs/components/elements.mdx
 src/content/docs/segments/
 # The home page's two other chats, built from apps/examples/ (scripts/build-home-kits.mjs).
 public/preview/home/
+# The registry of the shadcn kits, built from the same apps (scripts/gen-kit-registry.mjs).
+public/r/
 src/generated/
 src/content/docs/reference/icons.md
 src/content/docs/reference/classes.mdx
