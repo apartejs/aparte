@@ -568,6 +568,18 @@ describe('AparteChatViewport', () => {
             expect(viewport.querySelectorAll('.aparte-scroll-btn button')).toHaveLength(1);
         });
 
+        it('a transcript brought back from its HTML, or copied, has one, and it answers', () => {
+            const copy = viewport.cloneNode(true) as HTMLElement;
+            viewport.after(copy);
+            expect(copy.querySelectorAll('.aparte-scroll-btn button')).toHaveLength(1);
+            const surface = copy.querySelector<HTMLElement>('.aparte-viewport-container')!;
+            const glide = vi.fn();
+            surface.scrollTo = glide as never;
+            copy.querySelector<HTMLElement>('.aparte-scroll-btn button')!.click();
+            expect(glide).toHaveBeenCalled();
+            copy.remove();
+        });
+
         it('button is hidden by default (aparte-scroll-btn--hidden)', () => {
             const btn = viewport.querySelector('.aparte-scroll-btn');
             expect(btn?.classList.contains('aparte-scroll-btn--hidden')).toBe(true);

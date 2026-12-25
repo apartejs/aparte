@@ -201,8 +201,8 @@ function flushAvatarMarks(): void {
 }
 
 /** Hands each bubble its own `id` for the separator's panel, so two bubbles' `aria-controls` never point at one element. */
-/** An arrow an app's frame wrote, and not a place left to the kit: a button, or something with content of its own. */
-const isOwnArrow = (el: Element): boolean => !el.hasAttribute('data-aparte-role') && (el.localName === 'button' || el.childNodes.length > 0);
+/** An arrow an app's frame wrote, and not a place left to the kit, which is an empty `<span>`. */
+const isOwnArrow = (el: Element): boolean => !el.hasAttribute('data-aparte-role') && (el.localName !== 'span' || el.childNodes.length > 0);
 
 let checkpointIds = 0;
 
@@ -885,7 +885,6 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     this.addEventListener('click', this._onBranchPickerClick);
     this.addEventListener('click', this._onLinkClick);
     this.addEventListener('click', this._onRowToggle, true);
-    this.addEventListener('click', this._onCheckpointClick);
     this.addEventListener('keydown', this._onCheckpointKeydown);
     answersEscape(this, (event) => this._withdrawRestore(event));
   }
@@ -955,7 +954,6 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     this.removeEventListener('click', this._onBranchPickerClick);
     this.removeEventListener('click', this._onLinkClick);
     this.removeEventListener('click', this._onRowToggle, true);
-    this.removeEventListener('click', this._onCheckpointClick);
     this.removeEventListener('keydown', this._onCheckpointKeydown);
     if (this._avatarCleanup) {
       try { this._avatarCleanup(); } catch { /* ignore */ }
@@ -1519,8 +1517,8 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     const show = (this._interrupted || this._finishReason === 'length' || failed) && !this._streaming && this._role !== 'user';
     let note = this.querySelector<HTMLElement>('.aparte-finish-note');
     if (!show) {
+      this._dropContinue(); // first: its focus goes on from where it was
       note?.remove();
-      this._dropContinue();
       return;
     }
     if (!note) {
@@ -1671,7 +1669,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     this._checkpointDrawn = signature;
 
     const wanted = focus ?? hadFocus;
-    const actions = askCheckpointActions(next, this);
+    const actions = askCheckpointActions(next, this, this._onCheckpointAct);
     if (wanted) actions.focus(wanted);
     this._dropCheckpointActions(); // the last one's, once the focus is on its way to this one
     this._checkpointActions = actions;
@@ -1683,17 +1681,11 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
   }
 
   /**
-   * The separator's buttons. One delegated listener on the bubble, for the reason the branch
-   * picker has one: the separator is rebuilt on every change, and a listener per button would
-   * be lost with it.
+   * The separator's buttons, and they alone: the summary under them is Markdown the model
+   * wrote, and a button in it is not Restore.
    */
-  private _onCheckpointClick = (event: Event): void => {
-    const button = (event.target as HTMLElement | null)?.closest?.<HTMLElement>('[data-checkpoint-action]');
-    const separator = button?.closest('.aparte-checkpoint');
-    if (!button || !separator || separator.parentElement !== this) return;
-    // The summary panel is Markdown the model wrote: a button in it is not Restore.
-    if (button.closest('.aparte-checkpoint__summary')) return;
-    switch (button.getAttribute('data-checkpoint-action')) {
+  private _onCheckpointAct = (name: string): void => {
+    switch (name) {
       case 'toggle':
         this._checkpointOpen = !this._checkpointOpen;
         this._updateCheckpoint('toggle');

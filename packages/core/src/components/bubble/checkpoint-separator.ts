@@ -1,4 +1,5 @@
 import type { AparteLocale } from '../../config/locale.js';
+import { answersScripts } from '../../roles/box.js';
 import { mountButton } from '../../roles/index.js';
 
 /** What the separator is saying: a summary written, an older one with no count, one being written, or one that failed. */
@@ -31,16 +32,16 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, te
 /** The place of one of the separator's actions, found again by `data-checkpoint-action`: `askCheckpointActions` draws in it. */
 const said = new WeakMap<Element, { label: string; expanded: boolean | null }>();
 function action(name: string, label: string, expanded: boolean | null = null): HTMLElement {
-    const box = el('span', 'aparte-checkpoint__action');
+    const box = answersScripts(el('span', 'aparte-checkpoint__action'));
     box.setAttribute('data-checkpoint-action', name);
     said.set(box, { label, expanded });
     return box;
 }
 
-/** Asks the kit for the separator's actions, once it is in the page. The press is heard by the bubble, on the box. */
-export function askCheckpointActions(separator: Element, owner: Element): { draw(): void; focus(name: string): void; release(): void } {
+/** Asks the kit for the separator's actions, once it is in the page. */
+export function askCheckpointActions(separator: Element, owner: Element, onAct: (name: string) => void): { draw(): void; focus(name: string): void; release(): void } {
     const boxes = [...separator.querySelectorAll<HTMLElement>('.aparte-checkpoint__label [data-checkpoint-action]')];
-    const ask = (box: HTMLElement) => ({ size: 'sm', emphasis: 'quiet', ...said.get(box)!, onAct: () => { /* on the box */ } } as const);
+    const ask = (box: HTMLElement) => ({ size: 'sm', emphasis: 'quiet', ...said.get(box)!, onAct: () => onAct(box.dataset['checkpointAction']!) } as const);
     const drawn = boxes.map((box) => mountButton(box, ask(box), { owner }));
     return {
         draw: () => drawn.forEach((one, i) => one.update(ask(boxes[i]!))),

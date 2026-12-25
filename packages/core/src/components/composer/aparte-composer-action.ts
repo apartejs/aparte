@@ -1,7 +1,7 @@
 import { resolveConfig } from '../../config/index.js';
 import type { AparteComposer } from './aparte-composer.js';
-import { buttonBox } from '../../roles/box.js';
-import { mountButton, releaseRoles, type RoleHandle } from '../../roles/index.js';
+import { releaseRoles } from '../../roles/index.js';
+import { ButtonPlace } from './button-place.js';
 import { escapeHtml } from '../../utils/escape.js';
 import { subscribeConfigChange } from '../../config/config-subscribe.js';
 import { deferHydrationOf } from '../../interop/defer-hydration.js';
@@ -82,8 +82,7 @@ import type { AparteChatScoped } from '../../interop/chat-events.js';
  * </script>
  */
 export class AparteComposerAction extends HTMLElement {
-    private _box: HTMLElement | null = null;
-    private _button: RoleHandle<'button'> | null = null;
+    private readonly _place = new ButtonPlace(this, 'aparte-cact-button aparte-action-button', 'aparte-cact-button');
     private _unsubscribes: (() => void)[] = [];
 
     static get observedAttributes(): string[] {
@@ -107,7 +106,7 @@ export class AparteComposerAction extends HTMLElement {
 
     attributeChangedCallback(_name: string, _old: string | null, value: string | null): void {
         if (_old === value) return; // the same string is no news: a wrapper re-applying its props writes it again
-        if (this._button) this._sync();
+        if (this._place.box) this._sync();
     }
 
     // ── Private ─────────────────────────────────────────────────────────────
@@ -117,24 +116,17 @@ export class AparteComposerAction extends HTMLElement {
     }
 
     private _sync(): void {
-        if (!this._box) {
-            if (this.querySelector('.aparte-cact-button:not([data-aparte-role])')) return; // the app's own
-            this._box = buttonBox('aparte-cact-button aparte-action-button');
-            this.replaceChildren(this._box);
-        }
         const root = this._getRoot();
         const icon = (this.getAttribute('icon') ?? '').trim();
         const drawn = icon.startsWith('<') || !!resolveConfig(this).getIcon(icon);
-        const ask = {
+        this._place.ask({
             // An icon the set does not hold is written in words: the label, or its own name for want of one.
             label: this.getAttribute('label') || (drawn ? '' : icon),
             // Neither a name nor markup: a character (`icon="★"`) is drawn as it is.
             icon: drawn || !icon || /^[\w:-]+$/.test(icon) ? icon : `<span>${escapeHtml(icon)}</span>`,
             iconOnly: true, emphasis: 'quiet', size: 'lg',
             disabled: this.hasAttribute('disabled') || !!root?.disabled || !!root?.streaming, onAct: this._act,
-        } as const;
-        if (this._button) this._button.update(ask);
-        else this._button = mountButton(this._box, ask, { owner: this });
+        });
     }
 
     private _act = (): void => {

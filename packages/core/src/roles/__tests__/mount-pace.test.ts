@@ -102,3 +102,18 @@ it('nothing while the thread still moves: it would be painted out of place', () 
     for (let i = 0; i < 4; i++) frame();
     expect(mountedRoles().mounted).toBe(1);
 });
+
+it('a box the layout does not see waits on what is around it: by itself it is never near the screen', () => {
+    // As the browser: what has no box of its own is never said to be near.
+    const seenBy = vi.fn();
+    vi.stubGlobal('IntersectionObserver', class {
+        observe(target: Element): void { seenBy(target); }
+        unobserve(): void {}
+    });
+    const row = thread.appendChild(document.createElement('div'));
+    const box = row.appendChild(document.createElement('span'));
+    box.style.display = 'contents';
+    mountActions(box, { label: 'Starters', items: [{ id: 'a', label: 'A' }], onAct() {} }, { owner: row });
+    expect(seenBy).toHaveBeenCalledWith(row);
+    expect(seenBy).not.toHaveBeenCalledWith(box);
+});

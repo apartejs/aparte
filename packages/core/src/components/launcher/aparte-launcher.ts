@@ -1,4 +1,6 @@
 import { resolveConfig, APARTE_HOST_ATTR, type AparteConfig } from '../../config/index.js';
+import { attachConfig, detachConfig } from '../../config/config-context.js';
+import { buttonBox } from '../../roles/box.js';
 import { mountButton, releaseRoles, type RoleHandle } from '../../roles/index.js';
 import { roleClass } from '../../roles/dress.js';
 import type { AparteAvatarProvider } from '../../config/avatar-provider.js';
@@ -140,6 +142,7 @@ export class AparteLauncher extends HTMLElement {
     private _avatarCleanup: (() => void) | null = null;
     private _title: HTMLElement | null = null;
     private _subtitle: HTMLElement | null = null;
+    private _headerConfig: AparteConfig | null = null;
     private _maximize: HTMLElement | null = null;
     private _closeControl: HTMLElement | null = null;
     /**
@@ -394,7 +397,7 @@ export class AparteLauncher extends HTMLElement {
      * in another language. Resolved live, never kept: the boundary may arrive after connect.
      */
     private _config(): AparteConfig {
-        const boundary = Array.from(this.querySelectorAll(`[${APARTE_HOST_ATTR}]`)).find((el) => !inRenderedContent(el));
+        const boundary = Array.from(this.querySelectorAll(`[${APARTE_HOST_ATTR}]`)).find((el) => el !== this._header && !inRenderedContent(el));
         return resolveConfig(boundary ?? this);
     }
 
@@ -475,10 +478,10 @@ export class AparteLauncher extends HTMLElement {
             node instanceof Element && (node.matches(parts) || node.querySelector(parts) !== null));
     }
 
-    /** The two controls of the header: each in the place that carries its mark, which is what a click is read from. */
-    private _controls = new Map<HTMLElement, RoleHandle<'button'>>();
-    private _askControl(place: HTMLElement, label: string, icon: string): void {
-        const ask = { label, icon, iconOnly: true, emphasis: 'quiet', onAct: () => { /* `_onClick` hears it, on the place */ } } as const;
+    /** The two controls of the header, each in the place that carries its mark. They answer by themselves. */
+    private _controls = new Map<Element, RoleHandle<'button'>>();
+    private _askControl(place: HTMLElement, label: string, icon: string, onAct: () => void): void {
+        const ask = { label, icon, iconOnly: true, emphasis: 'quiet', onAct } as const;
         const had = this._controls.get(place);
         if (had) had.update(ask);
         else this._controls.set(place, mountButton(place, ask, { owner: this }));
@@ -508,11 +511,9 @@ export class AparteLauncher extends HTMLElement {
         heading.append(this._title, this._subtitle);
         const actions = document.createElement('div');
         actions.className = 'aparte-app-header__actions';
-        this._maximize = document.createElement('span');
-        this._maximize.className = 'aparte-launcher__maximize';
+        this._maximize = buttonBox('aparte-launcher__maximize');
         this._maximize.setAttribute('data-aparte-launcher-maximize', '');
-        this._closeControl = document.createElement('span');
-        this._closeControl.className = 'aparte-launcher__close';
+        this._closeControl = buttonBox('aparte-launcher__close');
         this._closeControl.setAttribute('data-aparte-launcher-close', '');
         actions.append(this._maximize, this._closeControl);
         header.append(this._avatar, heading, actions);
@@ -551,11 +552,18 @@ export class AparteLauncher extends HTMLElement {
         // screen reader follow the DOM, and a card prepended after connect would put the whole
         // conversation before the title. Moving the element's own node touches none of the host's.
         if (this.firstElementChild !== header) this.prepend(header);
+        // The header is the chat's too, and stands outside it: the config the chat has of its own is
+        // left here, so its two buttons wear the same kit and the same icons.
+        const own = config === resolveConfig(this) ? null : config;
+        if (own !== this._headerConfig) {
+            this._headerConfig = own;
+            if (own) attachConfig(header, own); else detachConfig(header);
+        }
         // Once the header is in the page: a kit draws where the place is.
         this._askControl(this._maximize!,
             this.maximized ? (locale.launcherRestore ?? 'Shrink the chat') : (locale.launcherMaximize ?? 'Expand the chat'),
-            this.maximized ? 'minimize' : 'maximize');
-        this._askControl(this._closeControl!, locale.launcherClose ?? 'Close the chat', 'close');
+            this.maximized ? 'minimize' : 'maximize', () => { this.maximized = !this.maximized; });
+        this._askControl(this._closeControl!, locale.launcherClose ?? 'Close the chat', 'close', () => this.close());
         this._markAvatarImage();
     }
 
@@ -704,7 +712,7 @@ export class AparteLauncher extends HTMLElement {
         // A control the card placed, not a phrase in a reply.
         const placed = (selector: string): boolean => {
             const control = origin?.closest?.(selector);
-            return !!control && this.contains(control) && !inRenderedContent(control);
+            return !!control && this.contains(control) && !this._controls.has(control) && !inRenderedContent(control);
         };
         if (placed('[data-aparte-launcher-close]')) this.close();
         else if (placed('[data-aparte-launcher-maximize]')) this.maximized = !this.maximized;

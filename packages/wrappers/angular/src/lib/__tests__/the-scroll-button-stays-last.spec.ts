@@ -54,5 +54,6 @@ it('stays last, and the same, while the messages come and go; gone five times, i
         await settle(150);
         expect(mountedRoles().stray).toEqual([]);
     }
-    expect(complaints).toEqual([]);
+    // Zone.js is loaded by the test runner, which Angular says once.
+    expect(complaints.filter((said) => !String(said).includes('NG0914'))).toEqual([]);
 });

@@ -66,3 +66,15 @@ it('an arrow goes on to the version it brought, and to the other arrow at the en
     expect(reply('a1').contains(document.activeElement)).toBe(true);
     expect(focusName(), 'nothing before the first one').toBe('Next response');
 });
+
+it('a message a framework wrapped in an element of its own is seen leaving with it', async () => {
+    const wrapped = document.createElement('div');
+    reply('a1').replaceWith(wrapped);
+    const bubble = wrapped.appendChild(document.createElement('aparte-chat-bubble'));
+    bubble.setAttribute('data-role', 'assistant');
+    bubble.setAttribute('content', 'Words');
+    byName(bubble, 'button', 'Retry').focus();
+    wrapped.remove();
+    await turn();
+    expect(focusName()).toBe('Transcript');
+});

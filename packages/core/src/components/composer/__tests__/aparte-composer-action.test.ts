@@ -208,3 +208,13 @@ it('a button the app wrote may wear the look of ours, and stays a button: the pl
     expect(css).toMatch(/\.aparte-action-button\[data-aparte-role\],\s*\.aparte-cc-button \{\s*display: contents;/);
     expect(css).not.toMatch(/\.aparte-action-button(,[^{]*)? \{[^}]*display: contents/);
 });
+
+it('emptied by the page, then moved, it has its button again', async () => {
+    const composer = document.body.appendChild(document.createElement('aparte-composer'));
+    const el = composer.appendChild(document.createElement('aparte-composer-action'));
+    el.replaceChildren();
+    composer.prepend(el);
+    expect(el.querySelectorAll('button')).toHaveLength(1);
+    await turn(150);
+    nothingLeft();
+});

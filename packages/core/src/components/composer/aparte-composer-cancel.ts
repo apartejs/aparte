@@ -1,7 +1,7 @@
 import { resolveConfig } from '../../config/index.js';
 import type { AparteComposer } from './aparte-composer.js';
-import { buttonBox } from '../../roles/box.js';
-import { mountButton, releaseRoles, type RoleHandle } from '../../roles/index.js';
+import { releaseRoles } from '../../roles/index.js';
+import { ButtonPlace } from './button-place.js';
 import { subscribeConfigChange } from '../../config/config-subscribe.js';
 import { deferHydrationOf } from '../../interop/defer-hydration.js';
 
@@ -47,8 +47,7 @@ import { deferHydrationOf } from '../../interop/defer-hydration.js';
  * </aparte-composer>
  */
 export class AparteComposerCancel extends HTMLElement {
-    private _box: HTMLElement | null = null;
-    private _button: RoleHandle<'button'> | null = null;
+    private readonly _place = new ButtonPlace(this, 'aparte-cc-button');
     private _unsubscribes: (() => void)[] = [];
 
     connectedCallback(): void {
@@ -74,16 +73,13 @@ export class AparteComposerCancel extends HTMLElement {
 
     /** It is the box that is hidden, and not what a kit drew in it. */
     private _sync(): void {
-        const box = this._box ??= buttonBox('aparte-cc-button');
-        if (!this._button) this.replaceChildren(box);
         const root = this._getRoot();
-        const ask = {
+        this._place.ask({
             // The composer's `stopLabel` first: the app named what this stop interrupts.
             label: root?.stopLabel || resolveConfig(this).t('stopButton') || 'Stop', icon: 'stop', iconOnly: true, emphasis: 'quiet', size: 'lg',
             onAct: () => this._getRoot()?.cancel(),
-        } as const;
-        if (this._button) this._button.update(ask);
-        else this._button = mountButton(box, ask, { owner: this });
+        });
+        const box = this._place.box!;
         // Pressed from the keyboard, it goes with the reply and would take the focus with it.
         const next = !root?.streaming && !box.hidden && !!box.querySelector(':focus-visible');
         box.hidden = !root?.streaming;

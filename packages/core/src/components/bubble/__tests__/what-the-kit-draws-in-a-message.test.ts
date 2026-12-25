@@ -10,7 +10,7 @@ import '../../viewport/aparte-chat-viewport.js';
 import { aparteGlobalConfig } from '../../../config/index.js';
 import { mountedRoles } from '../../../kit.js';
 import { byName, focusName, nameOf, nothingLeft } from '../../../__tests__/role-hooks.js';
-import { turn } from '../../../roles/__tests__/fake-kit.js';
+import { kit, seen, turn } from '../../../roles/__tests__/fake-kit.js';
 import type { AparteContextSummary, AparteSegment } from '../../../types/index.js';
 
 type Bubble = HTMLElement & {
@@ -34,9 +34,11 @@ const live = (): number => mountedRoles().live;
 /** A role is given back at the end of the turn, and an owner that left is looked for a tenth of a second later. */
 const settled = (): Promise<void> => turn(150);
 
+const ours = aparteGlobalConfig.getKit() ?? null;
 beforeEach(() => { document.body.replaceWith(document.createElement('body')); });
 afterEach(async () => {
     aparteGlobalConfig.reset();
+    aparteGlobalConfig.setKit(ours);
     document.body.innerHTML = '';
     await settled();
     nothingLeft();
@@ -78,6 +80,7 @@ describe('the arrows of the versions', () => {
         it.each([
             ['a button', '<button type="button" class="aparte-branch-prev"></button>', '<button type="button" class="aparte-branch-next">›</button>'],
             ['an element with a content of its own', '<span class="aparte-branch-prev">‹</span>', '<a class="aparte-branch-next"><i>next</i></a>'],
+            ['a web component, which draws itself', '<x-icon-button class="aparte-branch-prev"></x-icon-button>', '<div role="button" class="aparte-branch-next"></div>'],
         ])('%s stays the app\'s, and steps once', (_what, prev, next) => {
             aparteGlobalConfig.setBubbleShellRenderer(() => frame(prev, next));
             const bubble = mount();
@@ -125,6 +128,17 @@ describe('Continue', () => {
         expect(sent).toHaveLength(2);
     });
 
+    it('pressed from the keyboard, leaves the focus in the message when its note goes', () => {
+        aparteGlobalConfig.setBubbleActions({ copy: true });
+        const bubble = cut();
+        const button = byName(bubble, 'button', 'Continue');
+        button.focus();
+        button.click();
+        bubble.setFinishReason('stop');
+        expect(bubble.querySelector('.aparte-finish-note')).toBeNull();
+        expect(bubble.contains(document.activeElement)).toBe(true);
+    });
+
     it('leaves the note alone, and nothing behind it, when the provider that writes cannot', () => {
         const bubble = cut();
         const before = live();
@@ -154,6 +168,14 @@ describe('the actions of a checkpoint', () => {
         }
         await settled();
         expect(live(), 'the lines before it gave their places back').toBe(before);
+    });
+
+    it('answer a component that acts on the key itself, with no click', () => {
+        aparteGlobalConfig.setKit(kit());
+        const bubble = mount({ 'data-role': 'user' });
+        bubble.setContextSummary(summary);
+        (seen['button']!.props['onAct'] as () => void)(); // the last one drawn: Restore
+        expect(bubble.querySelector('.aparte-checkpoint__question')).not.toBeNull();
     });
 
     it('the question names the group of its two answers', () => {

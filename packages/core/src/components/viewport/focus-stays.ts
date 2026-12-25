@@ -32,9 +32,13 @@ export function focusStays(thread: HTMLElement, surface: () => HTMLElement | nul
         if (bubble === held) return;
         watch.disconnect();
         held = bubble;
-        if (bubble) watch.observe(bubble.parentElement ?? thread, { childList: true });
+        // Up to the thread: a framework may wrap each message in an element, and take that one out.
+        for (let at = bubble?.parentElement; at; at = at === thread ? null : at.parentElement) watch.observe(at, { childList: true });
     };
-    const onFocusIn = (e: FocusEvent): void => hold((e.target as Element).closest('aparte-chat-bubble'));
+    const onFocusIn = (e: FocusEvent): void => {
+        const bubble = (e.target as Element).closest('aparte-chat-bubble');
+        hold(bubble?.closest('aparte-chat-viewport') === thread ? bubble : null); // a thread inside a message sees to its own
+    };
     // Not as it happens: a message taken away says that it lost the focus too.
     const onFocusOut = (): void => { setTimeout(() => { if (held?.isConnected && !held.contains(focused())) hold(null); }, 0); };
     thread.addEventListener('focusin', onFocusIn);

@@ -1483,7 +1483,7 @@ export class AparteChatViewport extends HTMLElement {
             this.appendChild(this._scrollBtn = scrollBox());
         } else {
             this._container = this.querySelector('.aparte-viewport-container');
-            this._scrollBtn = this.querySelector('.aparte-scroll-btn');
+            this._scrollBtn = this._ownScrollBox(this.querySelector<HTMLElement>('.aparte-scroll-btn'));
             this._bottomSpacer = this.querySelector('.aparte-bottom-spacer');
         }
     }
@@ -1504,7 +1504,7 @@ export class AparteChatViewport extends HTMLElement {
         this._container = this;
         this._bottomSpacer = null;
         if (this.classList.contains('aparte-viewport--framework')) {
-            this._scrollBtn = this.querySelector<HTMLElement>(':scope > .aparte-scroll-btn');
+            this._scrollBtn = this._ownScrollBox(this.querySelector<HTMLElement>(':scope > .aparte-scroll-btn'));
             return; // already set up (re-entrant _render)
         }
         this.classList.add('aparte-viewport--framework');
@@ -2312,6 +2312,14 @@ export class AparteChatViewport extends HTMLElement {
         btn.toggleAttribute('inert', hidden);
         if (hidden) btn.setAttribute('aria-hidden', 'true');
         else btn.removeAttribute('aria-hidden');
+    }
+
+    /** One found in a transcript that was copied, or brought back from its HTML, has nobody behind it. */
+    private _ownScrollBox(found: HTMLElement | null): HTMLElement | null {
+        if (!found || found === this._scrollBtn) return found;
+        const box = scrollBox();
+        found.replaceWith(box);
+        return box;
     }
 
     /** Asked for once its place is in the page, and again when its words or its icon change. */

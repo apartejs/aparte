@@ -81,3 +81,13 @@ describe('aparte-composer-add-attachment — its button', () => {
         nothingLeft();
     });
 });
+
+it('emptied by the page, then moved, it has its button again', async () => {
+    const composer = document.body.appendChild(document.createElement('aparte-composer'));
+    const el = composer.appendChild(document.createElement('aparte-composer-add-attachment'));
+    el.replaceChildren();
+    composer.prepend(el);
+    expect(el.querySelectorAll('button')).toHaveLength(1);
+    await turn(150);
+    nothingLeft();
+});

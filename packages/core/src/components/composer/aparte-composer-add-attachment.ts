@@ -1,7 +1,7 @@
 import { resolveConfig } from '../../config/index.js';
 import type { AparteComposer } from './aparte-composer.js';
-import { buttonBox } from '../../roles/box.js';
-import { mountButton, releaseRoles, type RoleHandle } from '../../roles/index.js';
+import { releaseRoles } from '../../roles/index.js';
+import { ButtonPlace } from './button-place.js';
 import { subscribeConfigChange } from '../../config/config-subscribe.js';
 import { deferHydrationOf } from '../../interop/defer-hydration.js';
 import { acceptsFile } from './accepts-file.js';
@@ -67,8 +67,7 @@ import { acceptsFile } from './accepts-file.js';
  * </aparte-composer>
  */
 export class AparteComposerAddAttachment extends HTMLElement {
-    private _box: HTMLElement | null = null;
-    private _button: RoleHandle<'button'> | null = null;
+    private readonly _place = new ButtonPlace(this, 'aparte-caa-button aparte-action-button', 'aparte-caa-button');
     private _dragCleanup: (() => void) | null = null;
     private _unsubscribes: (() => void)[] = [];
 
@@ -96,7 +95,7 @@ export class AparteComposerAddAttachment extends HTMLElement {
 
     attributeChangedCallback(name: string, _old: string | null, value: string | null): void {
         if (_old === value) return; // the same string is no news: a wrapper re-applying its props writes it again
-        if (name === 'disabled' && this._button) this._sync();
+        if (name === 'disabled' && this._place.box) this._sync();
     }
 
     // ── Private ─────────────────────────────────────────────────────────────
@@ -106,17 +105,10 @@ export class AparteComposerAddAttachment extends HTMLElement {
     }
 
     private _sync(): void {
-        if (!this._box) {
-            if (this.querySelector('.aparte-caa-button:not([data-aparte-role])')) return; // the app's own
-            this._box = buttonBox('aparte-caa-button aparte-action-button');
-            this.replaceChildren(this._box);
-        }
-        const ask = {
+        this._place.ask({
             label: resolveConfig(this).t('actionUpload') || 'Attach file', icon: 'paperclip', iconOnly: true, emphasis: 'quiet', size: 'lg',
             disabled: this.hasAttribute('disabled') || !!this._getRoot()?.disabled, onAct: this._pick,
-        } as const;
-        if (this._button) this._button.update(ask);
-        else this._button = mountButton(this._box, ask, { owner: this });
+        });
     }
 
     private _pick = (): void => {

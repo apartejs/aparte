@@ -2,7 +2,9 @@
 /** The two controls of the launcher's header are asked of the chat's kit: one press acts once, and they come and go with it. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../../index.js';
-import { aparteGlobalConfig } from '../../../config/index.js';
+import { AparteConfig, aparteGlobalConfig } from '../../../config/index.js';
+import { attachConfig, detachConfig } from '../../../config/config-context.js';
+import { page } from '../../../roles/page.js';
 import { mountedRoles } from '../../../kit.js';
 import { byName, nothingLeft, reachable } from '../../../__tests__/role-hooks.js';
 import { kit, turn } from '../../../roles/__tests__/fake-kit.js';
@@ -50,10 +52,29 @@ describe('the launcher\'s header', () => {
         expect(el.open).toBe(false);
     });
 
-    it('drawn by a component, a click on it closes the chat too', () => {
+    it('a component that acts on the key itself, with no click, closes it and enlarges it', () => {
         aparteGlobalConfig.setKit(kit());
-        const el = mount('open');
-        el.querySelector<HTMLElement>('.aparte-launcher__close [data-aparte-part="root"]')!.click();
+        const el = mount('open maximizable');
+        const controls = [...page.lives].filter((live) => live.owner === el);
+        const press = (label: string): void => { (controls.find((live) => live.props.label === label)!.props as { onAct(): void }).onAct(); };
+        press('Expand the chat');
+        expect(el.maximized).toBe(true);
+        press('Close the chat');
         expect(el.open).toBe(false);
+    });
+
+    it('wears the kit and the icons of the chat inside, as the button beside it does', async () => {
+        const own = new AparteConfig();
+        own.setIconProvider({ close: () => '<svg data-of="the chat"></svg>' });
+        own.setKit({ contract: 1, name: 'chat', roles: { button: { root: 'of-the-chat' } } });
+        const el = mount('open', '<div id="chat"></div>');
+        attachConfig(el.querySelector<HTMLElement>('#chat')!, own);
+        await turn();
+        const close = byName(el.querySelector('.aparte-launcher__header')!, 'button', 'Close the chat');
+        expect(close.querySelector('[data-of="the chat"]')).not.toBeNull();
+        expect(close.className).toBe('of-the-chat');
+        detachConfig(el.querySelector<HTMLElement>('#chat')!);
+        await turn();
+        expect(byName(el.querySelector('.aparte-launcher__header')!, 'button', 'Close the chat').className, 'and the page\'s again without it').not.toBe('of-the-chat');
     });
 });

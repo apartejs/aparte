@@ -1432,6 +1432,22 @@ const places: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
         await page.keyboard.press('Enter');
         await expect(page.locator('aparte-chat-bubble[data-role="user"]').filter({ hasText: 'Two, again' })).toHaveCount(1);
     },
+    'suggestions in an empty thread, where a welcome stands, are drawn and sent': async (page, kit) => {
+        await open(page, kit, { messages: 0 });
+        await page.evaluate(() => {
+            const { viewport } = window.realchat;
+            const welcome = document.createElement('div');
+            const row = welcome.appendChild(document.createElement('aparte-suggestions')) as HTMLElement & { suggestions: unknown[] };
+            row.id = 'starters';
+            row.setAttribute('target', window.realchat.chat.id);
+            (viewport.querySelector('.aparte-messages-wrapper') ?? viewport).prepend(welcome);
+            row.suggestions = ['One', 'Two'];
+        });
+        const row = page.locator('#starters');
+        await expect(row.getByRole('button', { name: 'Two' })).toBeVisible();
+        await row.getByRole('button', { name: 'One' }).click();
+        await expect(page.locator('aparte-chat-bubble[data-role="user"]').filter({ hasText: 'One' })).toHaveCount(1);
+    },
     'regenerating from the keyboard leaves the focus in the chat': async (page, kit) => {
         await open(page, kit, { messages: 4 });
         await lastReply(page).hover();
