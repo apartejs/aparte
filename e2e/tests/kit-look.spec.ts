@@ -135,8 +135,9 @@ test('[app] the icons of a row and of a menu are all the library’s', async ({ 
         const { list: conversations } = window.realchat;
         conversations.conversations = conversations.conversations.map((c) => (c.id === 'c2' ? { ...c, archivedAt: Date.now() } : c));
     });
-    const rows = 'aparte-chat [data-aparte-role="actions"], aparte-composer-send [data-aparte-role]';
-    await expect(page.locator(rows).first()).toBeVisible();
+    const rows = '.aparte-message [data-aparte-role="actions"], aparte-composer-send [data-aparte-role]';
+    // There, and not seen: a row may wait for the pointer to show itself.
+    await page.locator('.aparte-message [data-aparte-role="actions"] button').last().waitFor({ state: 'attached' });
     expect.soft(await coreIcons(page, rows), 'under a message and on Send').toEqual([]);
     for (const id of ['c1', 'c2']) {
         await openRowMenu(page, id);

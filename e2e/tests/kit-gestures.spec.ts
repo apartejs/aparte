@@ -734,6 +734,8 @@ const attacks: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
         await page.keyboard.press('Escape');
         await expect(question(page)).toHaveCount(0);
         await picker(page).click();
+        // Its button names the list once the list is there: read before, it names nothing yet.
+        if (await picker(page).evaluate((e) => e.tagName !== 'SELECT')) await page.getByRole('listbox').waitFor();
         await scan('the list of models', true);
         await page.keyboard.press('Escape');
         await openMenu(page, 'c4');
