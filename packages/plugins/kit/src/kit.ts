@@ -2,11 +2,13 @@
  * Our kit: our classes on the browser's elements, and an element of our own for the list, because
  * a browser's `<select>` has no search and no folding group. Nothing to mount: no `defineKit()`.
  */
-import type { AparteSelect, AparteSelectChangeDetail } from '../primitives/select/aparte-select.js';
-import type { AparteOptgroup } from '../primitives/select/aparte-optgroup.js';
-import { escapeAttr, escapeHtml } from '../utils/escape.js';
-import type { Emphasis, RoleProps, Tone } from './contract.js';
-import { PART, type AparteKit } from './web.js';
+import { escapeAttr, escapeHtml } from '@aparte/core/headless';
+import type { AparteKit, Emphasis, RoleProps, Tone } from '@aparte/core/kit';
+import type { AparteSelect, AparteSelectChangeDetail } from './select/aparte-select.js';
+import type { AparteOptgroup } from './select/aparte-optgroup.js';
+
+/** What names a part of a role in the page: core finds the trigger by it, whatever draws it. */
+const PART = 'data-aparte-part';
 
 const join = (...parts: (string | false | null | undefined)[]): string => parts.filter(Boolean).join(' ');
 const tone = (t: Tone): string | false => t !== 'neutral' && `aparte-btn--${t}`;
@@ -99,6 +101,7 @@ const drawSelect = (root: HTMLElement, first: SelectProps): { update(props: Sele
     return { update(next) { props = next; draw(); }, destroy() { watch.disconnect(); el.remove(); frame.remove(); } };
 };
 
+/** aparté's look, as a kit: `setupAparteKit()` sets it, or `config.setKit(aparteKit)` once its elements are defined. */
 export const aparteKit: AparteKit = {
     contract: 1,
     name: 'aparte',

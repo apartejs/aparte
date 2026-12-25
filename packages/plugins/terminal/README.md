@@ -67,6 +67,8 @@ tool with `registerToolDisplay` wins, whichever comes first.
 </aparte-split>
 ```
 
+`import '@aparte/core/all'` defines the split.
+
 `<aparte-terminal>` (`AparteTerminal`) lists the commands of the conversation the chat shows, in order: those of the
 tools `setupTerminal` names, and those of its sub-agents, under their name. It is live, it comes back with a saved
 conversation, and another conversation opened in the chat fills it with its own. Name the chat with `for`, or set `chat`

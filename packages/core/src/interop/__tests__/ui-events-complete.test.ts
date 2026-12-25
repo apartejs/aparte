@@ -88,8 +88,8 @@ const declared = new Set<string>(APARTE_DEFAULT_UI_EVENTS);
  */
 const EXEMPT = new Set(['aparte-menu-select', 'aparte-tab-change']);
 
-/** 37 element-dispatched names the day this was written; a collapsed scan is the failure. */
-const FLOOR = 30;
+/** 28 element-dispatched names; a collapsed scan is the failure. */
+const FLOOR = 25;
 
 describe('APARTE_DEFAULT_UI_EVENTS', () => {
     it(`reads at least ${FLOOR} element dispatch sites out of core`, () => {

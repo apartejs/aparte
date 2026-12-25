@@ -29,7 +29,10 @@ bootstrapApplication(App, {
 // chat.component.ts
 import { Component } from '@angular/core';
 import { AparteChatComponent, type AparteMessage } from '@aparte/angular';
+import { setupAparteKit } from '@aparte/kit';
 import '@aparte/kit/styles.css';
+
+setupAparteKit();
 
 @Component({
   standalone: true,

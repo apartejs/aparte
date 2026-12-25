@@ -13,7 +13,7 @@ import { connectArtifactPanel } from '../panel.js';
 import type { AparteArtifactPanel, ArtifactPanelSplit } from '../panel.js';
 import { libraryKit } from '../../../../core/src/__tests__/library-kit.js';
 import { byName, namesOf } from '../../../../core/src/__tests__/role-hooks.js';
-import { aparteKit } from '../../../../core/src/roles/aparte-kit.js';
+import { aparteKit } from '../../../../../packages/plugins/kit/src/kit.js';
 import type { AparteKit } from '../../../../core/src/roles/web.js';
 
 let teardown: (() => void) | null = null;

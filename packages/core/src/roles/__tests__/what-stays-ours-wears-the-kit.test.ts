@@ -9,7 +9,7 @@ import { AparteConfig, aparteGlobalConfig, attachConfig } from '../../config/ind
 import { registerDefaultRenderers } from '../../renderers/segment-renderers.js';
 import { setupQuoteSelection } from '../../components/viewport/quote-selection.js';
 import type { AparteCompactor, AparteMessage, AparteSegment } from '../../types/index.js';
-import { aparteKit } from '../aparte-kit.js';
+import { aparteKit } from '../../../../plugins/kit/src/kit.js';
 import { roleClass, type AparteKit } from '../index.js';
 import { component, kit as library, turn } from './fake-kit.js';
 

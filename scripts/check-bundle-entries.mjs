@@ -152,6 +152,13 @@ const CONTRACTS = [
             + 'in here would be a second one on the page',
     })),
     {
+        file: 'packages/plugins/kit/dist/index.js',
+        bareOnly: true,
+        allowed: ['@aparte/core/headless', '@aparte/core/kit'],
+        why: 'our look is a kit like another: through the entry without elements it brings none back, to an app '
+            + 'that defines the ones it shows',
+    },
+    {
         file: 'packages/plugins/shiki/dist/core.js',
         // What makes a theme out of the chat's variables, from the module the caller builds its highlighter with.
         allowed: ['@aparte/core', 'shiki/core'],

@@ -46,11 +46,11 @@ for (const file of tsFiles(SRC)) {
     }
 }
 
-/** What core knows by name: the chat's, what goes around it, and the list and the spinner of our kit. */
-const listed = new Set<string>([...CHAT_TAGS, ...AROUND_TAGS, 'aparte-select', 'aparte-option', 'aparte-optgroup', 'aparte-progress-spinner']);
+/** What core knows by name: the chat's, and what goes around it. */
+const listed = new Set<string>([...CHAT_TAGS, ...AROUND_TAGS]);
 
-/** 24 the day this was written; below this the matcher, not the code, is what broke. */
-const FLOOR = 21;
+/** 21 of them; below this the matcher, not the code, is what broke. */
+const FLOOR = 20;
 
 afterEach(() => {
     vi.restoreAllMocks();

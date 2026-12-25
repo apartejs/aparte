@@ -1,4 +1,4 @@
-import { deferHydrationOf } from '../../interop/defer-hydration.js';
+import { deferHydrationOf } from '@aparte/core/headless';
 /**
  * AparteProgressSpinner
  *

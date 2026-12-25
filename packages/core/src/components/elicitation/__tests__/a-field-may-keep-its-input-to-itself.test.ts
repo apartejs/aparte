@@ -10,7 +10,7 @@ import { aparteGlobalConfig } from '../../../config/index.js';
 import { requestUserInput } from '../../../elicitation/index.js';
 import type { AparteElicitationRequest } from '../../../elicitation/types.js';
 import { defineKit } from '../../../kit.js';
-import { aparteKit } from '../../../roles/aparte-kit.js';
+import { aparteKit } from '../../../../../../packages/plugins/kit/src/kit.js';
 import type { RoleMount } from '../../../roles/index.js';
 import { byName } from '../../../__tests__/role-hooks.js';
 

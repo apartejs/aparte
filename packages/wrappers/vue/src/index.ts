@@ -46,8 +46,8 @@ export type {
 // Custom-element types for Vue templates
 //
 // Types only — nothing here reaches the bundle. `GlobalComponents` is how Vue's
-// template checker (vue-tsc) learns a tag, so declaring it makes `<aparte-select
-// :searchable="''">` complete and check like any component, and rejects an attribute
+// template checker (vue-tsc) learns a tag, so declaring it makes `<aparte-launcher
+// :open="''">` complete and check like any component, and rejects an attribute
 // that does not exist.
 //
 // Derived from `AparteElementAttributes` in core rather than listed, so an element
@@ -81,7 +81,7 @@ type CamelCase<S extends string> = S extends `${infer Head}-${infer Tail}` ? `${
 
 /**
  * One attribute as a Vue template writes it: the template spelling every wrapper shares, and `true`
- * on a presence attribute. A bare attribute — `<aparte-select searchable>` — is the way a Vue
+ * on a presence attribute. A bare attribute — `<aparte-launcher open>` — is the way a Vue
  * template writes any, and the checker types it `true` where an HTML tag gets `""`; both end up as
  * the attribute being there, which is all the element reads. `false` stays out: Vue would write
  * `searchable="false"`, which is on.

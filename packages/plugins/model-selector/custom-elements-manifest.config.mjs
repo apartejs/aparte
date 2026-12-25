@@ -6,7 +6,7 @@ import { apartExamples } from '../../../scripts/cem-plugin-examples.mjs';
 // makes that contract machine-readable. Nothing in `@aparte/core` or in a wrapper may
 // declare `<aparte-model-selector>`: a third-party plugin's author cannot add a line to
 // core, so a wrapper typing OUR plugin would give aparté's packages a privilege theirs
-// could never have. The framework bindings under `./react`, `./vue` and `./svelte` are
+// could never have. What describes the element to a framework (`modelSelectorElement`) is
 // generated from this manifest by `scripts/gen-element-bindings.mjs`.
 //
 

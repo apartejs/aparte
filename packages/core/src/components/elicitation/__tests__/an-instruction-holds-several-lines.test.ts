@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import '../../../index.js';
 import { aparteGlobalConfig } from '../../../config/index.js';
 import { requestUserInput } from '../../../elicitation/index.js';
-import { aparteKit } from '../../../roles/aparte-kit.js';
+import { aparteKit } from '../../../../../../packages/plugins/kit/src/kit.js';
 import type { AparteKit } from '../../../roles/index.js';
 import { byName, write } from '../../../__tests__/role-hooks.js';
 

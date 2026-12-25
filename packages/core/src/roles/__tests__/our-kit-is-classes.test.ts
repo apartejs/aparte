@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /** Our kit is made of classes: a chat that wears it carries nothing that mounts components. */
 import { expect, it } from 'vitest';
-import { aparteKit } from '../aparte-kit.js';
+import { aparteKit } from '../../../../plugins/kit/src/kit.js';
 import { fillButton } from '../fill.js';
 
 it('no role is a component, and it has no engine', () => {
@@ -25,7 +25,7 @@ it('a tab is a word on a line, whoever asked for it: a choice among two or three
     }
 });
 it('its list is named and labelled as it was asked', async () => {
-    await import('../../primitives/select/aparte-select.js');
+    await import('../../../../plugins/kit/src/select/aparte-select.js');
     const { mountSelect } = await import('../select.js');
     document.body.innerHTML = '<div data-aparte-chat><div></div></div>';
     const box = document.querySelector<HTMLElement>('div > div')!;

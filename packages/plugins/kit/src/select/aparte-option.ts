@@ -1,8 +1,8 @@
 // Imports stay ABOVE the docblock: one between the comment and the class detaches the
 // comment — TypeScript stops associating it, the manifest loses the `@example`, and
 // `check:examples` refuses the build. It happened here.
-import { presenceOn } from '../../utils/presence.js';
-import { deferHydrationOf } from '../../interop/defer-hydration.js';
+import { presenceOn } from '../internal/presence.js';
+import { deferHydrationOf } from '@aparte/core/headless';
 
 /**
  * AparteOption

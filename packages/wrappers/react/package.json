@@ -47,6 +47,7 @@
   },
   "devDependencies": {
     "@aparte/core": "workspace:*",
+    "@aparte/kit": "workspace:*",
     "@aparte/provider-scenario": "workspace:*",
     "@testing-library/react": "^16.1.0",
     "@types/react": "^19.2.17",

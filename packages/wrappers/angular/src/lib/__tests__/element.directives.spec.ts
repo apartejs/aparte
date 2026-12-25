@@ -5,7 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { registerAllComponents, type AparteConversationGroup, type AparteConversationListItem } from '@aparte/core';
 import {
     APARTE_ELEMENT_DIRECTIVES,
-    AparteSelectDirective,
+    AparteLauncherDirective,
     AparteComposerDirective,
     AparteChatBubbleDirective,
     AparteConversationListDirective,
@@ -20,15 +20,15 @@ import {
  * What these prove, and why each matters more than it looks.
  *
  * The whole point of a directive per element is that the template writes what a
- * consumer would EXPECT to write — `[searchable]="true"` — and the element receives
+ * consumer would EXPECT to write — `[open]="true"` — and the element receives
  * what it actually observes, which is an attribute. Angular's default for
- * `[searchable]` on a custom element is to assign a PROPERTY: a silent no-op here, or
+ * `[open]` on a custom element is to assign a PROPERTY: a silent no-op here, or
  * a throw on one of `<aparte-composer>`'s eight getter-only accessors. So every
  * assertion below is about the attribute, never about a property.
  *
  * The outputs are the other half: an event dispatched by the element must arrive as its
- * DETAIL, because `(selectChange)="pick($event.value)"` is the Angular idiom and
- * `$event.detail.value` is not.
+ * DETAIL, because `(launcherToggle)="open = $event.open"` is the Angular idiom and
+ * `$event.detail.open` is not.
  */
 
 registerAllComponents();
@@ -37,15 +37,13 @@ registerAllComponents();
     standalone: true,
     imports: [...APARTE_ELEMENT_DIRECTIVES],
     template: `
-        <aparte-select
-            [placeholder]="placeholder"
-            [searchable]="searchable"
-            [disabled]="disabled"
-            (selectChange)="lastChange = $event"
-            (selectOpen)="opened = opened + 1"
-        ></aparte-select>
+        <aparte-launcher
+            [heading]="heading"
+            [open]="open"
+            (launcherToggle)="lastChange = $event"
+        ></aparte-launcher>
 
-        <aparte-composer [target]="target" [stopKey]="stopKey" (send)="lastSend = $event"></aparte-composer>
+        <aparte-composer [target]="target" [stopKey]="stopKey" (send)="lastSend = $event" (stop)="stopped = stopped + 1"></aparte-composer>
 
         <aparte-chat-bubble [messageId]="id" [messageRole]="role" [streaming]="streaming"></aparte-chat-bubble>
 
@@ -65,9 +63,8 @@ registerAllComponents();
 })
 class Host {
     multiple: boolean | undefined = true;
-    placeholder: string | undefined = 'Pick a model';
-    searchable = false;
-    disabled = false;
+    heading: string | undefined = 'Kilnhouse support';
+    open = false;
     target: string | undefined = 'main';
     stopKey: string | undefined = 'Escape';
     id: string | undefined = 'a1';
@@ -82,7 +79,7 @@ class Host {
     lastChange: unknown = null;
     lastSend: unknown = null;
     picked = '';
-    opened = 0;
+    stopped = 0;
 }
 
 describe('the element directives', () => {
@@ -102,17 +99,17 @@ describe('the element directives', () => {
     it('writes a string input as an ATTRIBUTE, not a property', () => {
         // The distinction is the reason the directive exists: `<aparte-composer>`'s
         // `placeholder` accessor is getter-only, so a property assignment throws.
-        expect(el('aparte-select').getAttribute('placeholder')).toBe('Pick a model');
+        expect(el('aparte-launcher').getAttribute('heading')).toBe('Kilnhouse support');
         expect(el('aparte-composer').getAttribute('target')).toBe('main');
     });
 
     it('turns a true boolean input into the empty presence attribute', () => {
-        host.searchable = true;
+        host.open = true;
         fixture.detectChanges();
 
-        // `searchable=""`, never `searchable="true"`: the element tests presence, and a
+        // `open=""`, never `open="true"`: the element tests presence, and a
         // literal "false" would read as ON — the trap the template types exist to stop.
-        expect(el('aparte-select').getAttribute('searchable')).toBe('');
+        expect(el('aparte-launcher').getAttribute('open')).toBe('');
     });
 
     it('REMOVES the attribute when a boolean input goes false', () => {
@@ -210,19 +207,17 @@ describe('the element directives', () => {
     });
 
     it('emits the event DETAIL, not the CustomEvent', () => {
-        el('aparte-select').dispatchEvent(new CustomEvent('aparte-select-change', {
-            detail: { value: 'gpt-4o-mini', label: 'GPT-4o mini', previousValue: '' },
-        }));
+        el('aparte-launcher').dispatchEvent(new CustomEvent('aparte-launcher-toggle', { detail: { open: true } }));
 
-        // `(selectChange)="pick($event.value)"` is the idiom; `$event.detail.value`
+        // `(launcherToggle)="open = $event.open"` is the idiom; `$event.detail.open`
         // would make the directive a worse `addEventListener`.
-        expect(host.lastChange).toEqual({ value: 'gpt-4o-mini', label: 'GPT-4o mini', previousValue: '' });
+        expect(host.lastChange).toEqual({ open: true });
     });
 
     it('emits a detail-free event as void', () => {
-        el('aparte-select').dispatchEvent(new CustomEvent('aparte-select-open'));
-        el('aparte-select').dispatchEvent(new CustomEvent('aparte-select-open'));
-        expect(host.opened).toBe(2);
+        el('aparte-composer').dispatchEvent(new CustomEvent('aparte-cancel'));
+        el('aparte-composer').dispatchEvent(new CustomEvent('aparte-cancel'));
+        expect(host.stopped).toBe(2);
     });
 
     it('wires every event of an element that had NONE in the manifest', () => {
@@ -256,7 +251,7 @@ describe('the element directives', () => {
         // example carried `schemas: [CUSTOM_ELEMENTS_SCHEMA] // for <aparte-model-selector>`
         // until these existed, and that switches checking off for EVERY unknown tag.
         expect(fixture.componentInstance).toBeInstanceOf(Host);
-        expect(APARTE_ELEMENT_DIRECTIVES).toContain(AparteSelectDirective);
+        expect(APARTE_ELEMENT_DIRECTIVES).toContain(AparteLauncherDirective);
         expect(APARTE_ELEMENT_DIRECTIVES).toContain(AparteComposerDirective);
         expect(APARTE_ELEMENT_DIRECTIVES).toContain(AparteChatBubbleDirective);
         expect(APARTE_ELEMENT_DIRECTIVES).toContain(AparteConversationListDirective);
@@ -309,16 +304,6 @@ describe('the element directives', () => {
         <aparte-composer-toolbar></aparte-composer-toolbar>
         <aparte-elicitation></aparte-elicitation>
 
-        <aparte-select value="v" placeholder="p" [disabled]="true"
-            [searchable]="true" [open]="true"
-            (selectChange)="seen['selectChange'] = true" (selectOpen)="seen['selectOpen'] = true"
-            (selectClose)="seen['selectClose'] = true"></aparte-select>
-
-        <aparte-option value="o" dataStatus="ready" [disabled]="true" [selected]="true"></aparte-option>
-
-        <aparte-optgroup label="g" [collapsible]="true" [collapsed]="true" [loading]="true"
-            (optgroupToggle)="seen['optgroupToggle'] = true"></aparte-optgroup>
-
         <aparte-conversation-list activeId="c1"
             (conversationSelect)="seen['conversationSelect'] = true"
             (conversationDelete)="seen['conversationDelete'] = true"
@@ -328,8 +313,6 @@ describe('the element directives', () => {
             (conversationPin)="seen['conversationPin'] = true"
             (conversationUnpin)="seen['conversationUnpin'] = true"
             (conversationMove)="seen['conversationMove'] = true"></aparte-conversation-list>
-
-        <aparte-progress-spinner [value]="42"></aparte-progress-spinner>
 
         <aparte-context [window]="1000" [warn]="0.7" [danger]="0.95" target="t" variant="ring" [used]="10"
             (contextThreshold)="seen['contextThreshold'] = true"></aparte-context>
@@ -397,19 +380,7 @@ describe('the element directives, across the whole surface', () => {
         ['aparte-composer-action', 'action-id', 'mic'],
         ['aparte-composer-add-attachment', 'accept', 'image/*'],
         ['aparte-composer-add-attachment', 'multiple', ''],
-        ['aparte-select', 'value', 'v'],
-        ['aparte-select', 'placeholder', 'p'],
-        ['aparte-select', 'searchable', ''],
-        ['aparte-select', 'open', ''],
-        ['aparte-option', 'value', 'o'],
-        ['aparte-option', 'data-status', 'ready'],
-        ['aparte-option', 'selected', ''],
-        ['aparte-optgroup', 'label', 'g'],
-        ['aparte-optgroup', 'collapsible', ''],
-        ['aparte-optgroup', 'collapsed', ''],
-        ['aparte-optgroup', 'loading', ''],
         ['aparte-conversation-list', 'active-id', 'c1'],
-        ['aparte-progress-spinner', 'value', '42'],
         ['aparte-context', 'window', '1000'],
         ['aparte-context', 'warn', '0.7'],
         ['aparte-context', 'danger', '0.95'],
@@ -467,10 +438,6 @@ describe('the element directives, across the whole surface', () => {
         ['aparte-composer-input', 'aparte-composer-submit', 'composerSubmit'],
 
         ['aparte-composer-attachments', 'aparte-attachment-preview', 'stripPreview'],
-        ['aparte-select', 'aparte-select-change', 'selectChange'],
-        ['aparte-select', 'aparte-select-open', 'selectOpen'],
-        ['aparte-select', 'aparte-select-close', 'selectClose'],
-        ['aparte-optgroup', 'aparte-optgroup-toggle', 'optgroupToggle'],
         ['aparte-conversation-list', 'aparte-conversation-select', 'conversationSelect'],
         ['aparte-conversation-list', 'aparte-conversation-delete', 'conversationDelete'],
         ['aparte-conversation-list', 'aparte-conversation-archive', 'conversationArchive'],

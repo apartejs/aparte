@@ -9,7 +9,7 @@ import '../index.js';
 import { libraryKit } from '../../../../core/src/__tests__/library-kit.js';
 import { byName, namesOf, nothingLeft } from '../../../../core/src/__tests__/role-hooks.js';
 import { mountedRoles } from '../../../../core/src/kit.js';
-import { aparteKit } from '../../../../core/src/roles/aparte-kit.js';
+import { aparteKit } from '../../../../../packages/plugins/kit/src/kit.js';
 
 const KITS: Record<string, () => AparteKit | null> = { 'the browser\'s button': () => null, 'aparté\'s look': () => aparteKit, 'a library': () => libraryKit() };
 const turn = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));

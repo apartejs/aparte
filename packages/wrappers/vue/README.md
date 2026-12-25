@@ -17,8 +17,10 @@ npm install @aparte/vue @aparte/core @aparte/kit vue
 ```vue
 <script setup lang="ts">
 import { AparteChat, useAparteChat } from '@aparte/vue';
+import { setupAparteKit } from '@aparte/kit';
 import '@aparte/kit/styles.css';
 
+setupAparteKit();
 const chat = useAparteChat();
 </script>
 

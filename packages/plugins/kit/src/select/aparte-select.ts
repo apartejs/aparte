@@ -1,8 +1,8 @@
-import { presenceOn } from '../../utils/presence.js';
-import { resolveConfig } from '../../config/config-context.js';
-import { activeElementIn, eventOrigin } from '../../utils/event-target.js';
-import { deferHydrationOf } from '../../interop/defer-hydration.js';
-import { answersEscape } from '../../utils/escape-key.js';
+import { presenceOn } from '../internal/presence.js';
+import { resolveConfig } from '@aparte/core/headless';
+import { activeElementIn, eventOrigin } from '../internal/event-target.js';
+import { deferHydrationOf } from '@aparte/core/headless';
+import { answersEscape } from '@aparte/core/kit';
 
 export interface AparteSelectChangeDetail {
     value: string;

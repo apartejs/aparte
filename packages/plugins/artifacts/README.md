@@ -104,6 +104,8 @@ button to it.
 </aparte-split>
 ```
 
+`import '@aparte/core/all'` defines the split.
+
 ```ts
 import { setupArtifacts } from '@aparte/plugin-artifacts';
 import { connectArtifactPanel, type AparteArtifactPanel, type ArtifactPanelSplit } from '@aparte/plugin-artifacts/panel';

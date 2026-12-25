@@ -923,9 +923,10 @@ export class AparteConfig extends AparteLogicConfig {
      * What draws the buttons, menus, dialogs and fields the chat and its plugins ask for: a table
      * of roles, each one classes on the browser's element or a component to mount. On the global
      * config it is the page's; on a chat's own config, that chat's. `null`: the browser's
-     * elements, in the chat's colours. What is on the screen is drawn again.
+     * elements, in the chat's colours. `undefined`: as if none had been set. What is on the screen is
+     * drawn again.
      */
-    setKit(kit: AparteKit | null): void {
+    setKit(kit: AparteKit | null | undefined): void {
         this._kit = kit;
         this._notify();
     }

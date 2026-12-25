@@ -4,7 +4,7 @@
 //
 // Types only — nothing here reaches the bundle. `SvelteHTMLElements` from
 // `svelte/elements` is what svelte-check consults for a tag's attributes, so
-// augmenting it makes `<aparte-select searchable="" />` check, and rejects a typo.
+// augmenting it makes `<aparte-launcher open="" />` check, and rejects a typo.
 //
 // Derived from core's registry for the same reason as the other wrappers: a
 // hand-written list is a list that goes stale, which is the defect this whole lot
@@ -32,9 +32,8 @@ import type { AparteElementProperties } from './generated/element-members.js';
  *
  * Derived from TWO sources, and it needs both. `HTMLElementEventMap` — which
  * `@aparte/core` augments — carries the events with a detail. It deliberately omits the
- * five that have none (`aparte-cancel`, `aparte-composer-submit`, `aparte-reset-done`,
- * `aparte-select-open`, `aparte-select-close`), because a map entry would type
- * `e.detail` as `null` and gain nothing.
+ * three that have none (`aparte-cancel`, `aparte-composer-submit`, `aparte-reset-done`),
+ * because a map entry would type `e.detail` as `null` and gain nothing.
  *
  * That omission was harmless while it only governed `addEventListener`. Declaring the
  * tags here made it a regression: `SvelteHTMLElements` used to end in a catch-all index

@@ -107,9 +107,9 @@ type AparteTagProps<T> =
  *
  * Events are not here on purpose. React has no prop form for a custom event, so on a raw tag
  * a consumer reaches them by ref — and `HTMLElementEventMap` is already augmented by
- * `@aparte/core`, so `el.addEventListener('aparte-select-change', e => e.detail.value)`
+ * `@aparte/core`, so `el.addEventListener('aparte-launcher-toggle', e => e.detail.open)`
  * is typed with nothing further from this package. The component of the same element
- * (`<AparteSelect onSelectChange={…}>`) takes them as props.
+ * (`<AparteLauncher onLauncherToggle={…}>`) takes them as props.
  */
 type AparteIntrinsicElements = {
     [K in AparteElementTagName]: AparteTagProps<AparteElementAttributes[K]>;

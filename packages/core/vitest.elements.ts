@@ -18,8 +18,6 @@ const DEFINES_ITS_OWN = [
 
 const file = expect.getState().testPath ?? '';
 if (typeof HTMLElement !== 'undefined' && !DEFINES_ITS_OWN.some((name) => file.endsWith(`/${name}`))) {
-    const { defineRoot } = await import('./src/define-root.js');
     const { defineAllElements } = await import('./src/elements.js');
-    defineRoot();
     defineAllElements();
 }

@@ -11,6 +11,8 @@ const tags = (names: string): string[] => names.split(' ').map((name) => `aparte
 export const CHAT_TAGS = /* @__PURE__ */ tags('icon elicitation chat chat-bubble chat-status chat-viewport composer composer-input composer-send composer-cancel composer-attachments composer-add-attachment composer-action composer-toolbar');
 /** The seven around it. */
 export const AROUND_TAGS = /* @__PURE__ */ tags('conversation-list suggestions context scroll-rail sidebar split launcher');
+/** The four of `@aparte/kit`. */
+const KIT_TAGS = /* @__PURE__ */ tags('select option optgroup progress-spinner');
 
 /** An app may define a tag a little later, by an `import()` of its own. */
 const WAITS_MS = 2000;
@@ -22,10 +24,12 @@ export function warnUndefinedElements(root: Document | ShadowRoot): void {
     waiting.add(root);
     setTimeout(() => {
         waiting.delete(root);
-        for (const tag of [...CHAT_TAGS, ...AROUND_TAGS]) {
+        for (const tag of [...CHAT_TAGS, ...AROUND_TAGS, ...KIT_TAGS]) {
             if (customElements.get(tag) || !root.querySelector(tag)) continue;
             const define = `define${tag.slice(6).replace(/-(.)/g, (_, first: string) => first.toUpperCase())}`;
-            warnOnce(`<${tag}> is on this page and nothing defines it. Import '@aparte/core/all', or call ${define}() of '@aparte/core/elements'.`);
+            warnOnce(`<${tag}> is on this page and nothing defines it. ` + (KIT_TAGS.includes(tag)
+                ? "Call setupAparteKit() of '@aparte/kit'."
+                : `Import '@aparte/core/all', or call ${define}() of '@aparte/core/elements'.`));
         }
     }, WAITS_MS);
 }

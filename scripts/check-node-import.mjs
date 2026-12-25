@@ -219,7 +219,7 @@ check('only the root of core and `/all` act on import: the root defines the chat
     const { sideEffects } = JSON.parse(readFileSync(resolve(ROOT, 'packages/core/package.json'), 'utf8'));
     assert.deepEqual(sideEffects.filter((path) => path.endsWith('.js')), ['./dist/index.js', './dist/all.js']);
     const tags = await definedBy("import '@aparte/core';");
-    assert.equal(tags.length, 18, `an app's bundle defines ${tags.length} elements: ${tags.join(', ')}`);
+    assert.equal(tags.length, 14, `an app's bundle defines ${tags.length} elements: ${tags.join(', ')}`);
     assert.deepEqual(tags.filter((tag) => AROUND.includes(tag)), []);
 });
 
@@ -244,6 +244,16 @@ check('@aparte/core/elements: a server and a page get the same functions, and on
     assert.equal(defines(inAPage).length, 23, 'the 21 elements, and the two that define several');
     assert.deepEqual(defines(Object.keys(onAServer)), defines(inAPage));
     for (const name of Object.keys(onAServer)) assert.equal(onAServer[name](), undefined, `${name} does something without a page`);
+});
+
+check('@aparte/kit: importing it defines nothing, a page and a server get the same call, and a page alone hears it', async () => {
+    assert.deepEqual(await definedBy("import '@aparte/kit';"), []);
+    const kit = await import(pathToFileURL(resolve(ROOT, 'packages/plugins/kit/dist/index.node.js')).href);
+    const [inAPage, onAServer] = [await namesOf('@aparte/kit', 'browser'), Object.keys(kit)];
+    assert.deepEqual(inAPage.filter((name) => !onAServer.includes(name)).sort(), ['AparteOptgroup', 'AparteOption', 'AparteProgressSpinner', 'AparteSelect']);
+    const { aparteGlobalConfig } = await import('@aparte/core');
+    kit.setupAparteKit()();
+    assert.equal(aparteGlobalConfig.getKit(), undefined);
 });
 
 check('an app that takes one element from @aparte/core/elements bundles that one', async () => {
@@ -461,7 +471,7 @@ check('React Native (bare): the same turn stops on the missing ReadableStream', 
 
 check('@aparte/core/kit imports without a page: a server renders the app that sets it', async () => {
     const kit = await import('@aparte/core/kit');
-    assert.deepEqual(Object.keys(kit).sort(), ['defineKit', 'filterGroups', 'mountedRoles']);
+    assert.deepEqual(Object.keys(kit).sort(), ['answersEscape', 'defineKit', 'filterGroups', 'mountedRoles']);
     const { AparteConfig } = await import('@aparte/core');
     const config = new AparteConfig();
     config.setKit(kit.defineKit({ contract: 1, name: 'server', roles: { button: () => { throw new Error('nothing is drawn here'); } } }));
@@ -578,6 +588,7 @@ const SATELLITES = [
     ['@aparte/plugin-ask-user', 'packages/plugins/ask-user'],
     ['@aparte/plugin-approval', 'packages/plugins/approval'],
     ['@aparte/plugin-compaction', 'packages/plugins/compaction'],
+    ['@aparte/kit', 'packages/plugins/kit'],
     ['@aparte/plugin-titler', 'packages/plugins/titler'],
     ['@aparte/plugin-triggers', 'packages/plugins/triggers'],
     ['@aparte/plugin-triggers/commands', 'packages/plugins/triggers'],

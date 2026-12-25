@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { aparteGlobalConfig } from '@aparte/core';
 import { libraryKit } from '../../../../core/src/__tests__/library-kit.js';
-import { aparteKit } from '../../../../core/src/roles/aparte-kit.js';
+import { aparteKit } from '../../../../../packages/plugins/kit/src/kit.js';
 import { FORTY, mount } from './harness.js';
 
 afterEach(() => {

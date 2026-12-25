@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import '../aparte-conversation-list.js';
 import type { AparteConversationList } from '../aparte-conversation-list.js';
 import { aparteGlobalConfig } from '../../../config/aparte-config.js';
-import { aparteKit } from '../../../roles/aparte-kit.js';
+import { aparteKit } from '../../../../../../packages/plugins/kit/src/kit.js';
 import { defineKit } from '../../../kit.js';
 import type { RoleSlot } from '../../../roles/index.js';
 

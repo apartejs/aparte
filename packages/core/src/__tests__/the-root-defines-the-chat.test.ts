@@ -11,7 +11,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 /** In the order a page has always seen: an element upgrades when its tag is defined. */
 const THE_ROOT = [
-    'option', 'optgroup', 'select', 'progress-spinner', 'icon', 'elicitation', 'chat', 'chat-bubble',
+    'icon', 'elicitation', 'chat', 'chat-bubble',
     'chat-status', 'chat-viewport', 'composer', 'composer-input', 'composer-send', 'composer-cancel',
     'composer-attachments', 'composer-add-attachment', 'composer-action', 'composer-toolbar',
 ].map((name) => `aparte-${name}`);

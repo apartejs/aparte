@@ -68,8 +68,8 @@ import './types/event-map.js';
 // the concrete element, not `Element`. Both are DOM-only, hence browser-entry only.
 import './types/element-map.js';
 
-// Export primitives
-export { AparteSelect, AparteOption, AparteOptgroup, type AparteSelectChangeDetail, type AparteOptgroupToggleEventDetail, AparteProgressSpinner, AparteIcon } from './primitives/index.js';
+// The glyph set, reachable from markup
+export { AparteIcon } from './primitives/icon/aparte-icon.js';
 
 // Export types
 export type {
@@ -229,10 +229,6 @@ export type {
     AparteComposerSendAttributes,
     AparteComposerToolbarAttributes,
     AparteConversationListAttributes,
-    AparteSelectAttributes,
-    AparteOptionAttributes,
-    AparteOptgroupAttributes,
-    AparteProgressSpinnerAttributes,
     AparteContextAttributes,
     AparteIconAttributes,
     AparteScrollRailAttributes,
@@ -514,11 +510,7 @@ export { installDialogTriggersOnce };
 // `defer-hydration`: the elements leave a server-rendered page alone until the framework has
 // hydrated it; a wrapper releases them. An element of yours can honour it too.
 export { deferHydrationOf, releaseDeferredHydration } from './interop/defer-hydration.js';
-// The chat, defined here: see `define-root.ts`. What goes around it is `@aparte/core/all`'s.
-import { defineRoot } from './define-root.js';
-defineRoot();
+// The chat, defined here, since a class file defines nothing on import. What goes around it is `@aparte/core/all`'s.
+import { defineChatElements } from './elements.js';
+defineChatElements();
 if (typeof document !== 'undefined') installDialogTriggersOnce();
-// aparté's look is a kit like another, given to a page that has chosen none.
-import { aparteGlobalConfig } from './config/aparte-config.js';
-import { aparteKit } from './roles/aparte-kit.js';
-if (aparteGlobalConfig.getKit() === undefined) aparteGlobalConfig.setKit(aparteKit);

@@ -5,7 +5,7 @@
  * catching it, the directive is unused and THAT is the error.
  *
  * Why these four. Before the element members were generated, vue-tsc checked a single-word
- * attribute (`<aparte-select :value="5">` failed) and nothing else: Vue looks a kebab-case
+ * attribute (`<aparte-launcher :heading="5">` failed) and nothing else: Vue looks a kebab-case
  * attribute up by its camelCase name, and the registry's keys are kebab-case, so `:active-id`
  * was never found and never checked; a property-only member (`conversations`) was not a prop;
  * and the events were not on the tag, so `$event` was `any`.
@@ -29,19 +29,19 @@ defineExpose({ rows, activeId, sink });
     @aparte-conversation-select="sink.push($event.detail.id)"
     @aparte-conversation-delete="(e) => sink.push(e.detail.id)"
   />
-  <aparte-select :value="activeId" searchable="" @aparte-select-change="(e) => sink.push(e.detail.value)" />
-  <aparte-select @aparte-select-open="sink.push($event.detail)" />
+  <aparte-launcher :heading="activeId" open="" @aparte-launcher-toggle="(e) => sink.push(e.detail.open)" />
+  <aparte-chat-viewport @aparte-reset-done="sink.push($event.detail)" />
   <!-- A presence attribute written bare, the way a Vue template writes any: the compiler gives it
        `true` where an HTML tag gets `""`, and it is on either way. -->
-  <aparte-select searchable />
+  <aparte-launcher open />
   <aparte-suggestions empty-only :suggestions.attr="'[]'" />
 
   <!-- A multi-word attribute is checked like a single-word one: a number is not a string. -->
   <!-- @vue-expect-error -->
   <aparte-conversation-list :active-id="5" />
-  <!-- `false` is not "off" for a presence attribute: Vue would write `searchable="false"`, which is on. -->
+  <!-- `false` is not "off" for a presence attribute: Vue would write `open="false"`, which is on. -->
   <!-- @vue-expect-error -->
-  <aparte-select :searchable="false" />
+  <aparte-launcher :open="false" />
   <!-- The property is a list of conversations. -->
   <!-- @vue-expect-error -->
   <aparte-conversation-list :conversations="'nope'" />

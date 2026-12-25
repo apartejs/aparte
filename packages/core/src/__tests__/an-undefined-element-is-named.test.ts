@@ -40,6 +40,15 @@ describe('a tag that nothing defines', () => {
         expect(said()).toEqual([expect.stringContaining('defineScrollRail()')]);
     });
 
+    it('of our kit, says where it is', () => {
+        const get = customElements.get.bind(customElements); // the test setup defined it
+        const there = vi.spyOn(customElements, 'get').mockImplementation((tag) => (tag === 'aparte-select' ? undefined : get(tag)));
+        add('<aparte-chat></aparte-chat><aparte-select></aparte-select>');
+        vi.advanceTimersByTime(2100);
+        there.mockRestore();
+        expect(said()).toEqual([expect.stringMatching(/<aparte-select>.*setupAparteKit\(\) of '@aparte\/kit'/)]);
+    });
+
     it('is named in a shadow root', () => {
         const host = document.createElement('div');
         document.body.append(host);

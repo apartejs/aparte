@@ -12,10 +12,8 @@ const CHAT = [
     'composer-send', 'composer-cancel', 'composer-attachments', 'composer-add-attachment', 'composer-action', 'composer-toolbar',
 ].map((name) => `aparte-${name}`);
 const AROUND = ['conversation-list', 'suggestions', 'context', 'scroll-rail', 'sidebar', 'split', 'launcher'].map((name) => `aparte-${name}`);
-/** Not core's to hand out: they are on their way to a package of their own. */
-const FORM = ['select', 'option', 'optgroup', 'progress-spinner'].map((name) => `aparte-${name}`);
 
-const defined = () => [...CHAT, ...AROUND, ...FORM].filter((tag) => customElements.get(tag));
+const defined = () => [...CHAT, ...AROUND].filter((tag) => customElements.get(tag));
 
 describe('@aparte/core/elements', () => {
     it('importing it defines nothing', async () => {

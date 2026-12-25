@@ -7,7 +7,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { AparteConfig, aparteGlobalConfig, attachConfig, runWithConfig, type AparteKit, type AparteToolCallSegment } from '@aparte/core';
 import { libraryKit } from '../../../../core/src/__tests__/library-kit.js';
-import { aparteKit } from '../../../../core/src/roles/aparte-kit.js';
+import { aparteKit } from '../../../../../packages/plugins/kit/src/kit.js';
 import { setupMediaCard } from '../media/index.js';
 import { setupPlaceCard } from '../place/index.js';
 import { setupProductCard } from '../product/index.js';

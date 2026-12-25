@@ -18,7 +18,8 @@ it('holds every sheet of the package, but the skins and the palettes, which an a
     expect(imports.filter((file) => file.startsWith('./')).map((file) => file.slice(2)).sort()).toEqual(sheets.sort());
 });
 
-it('is loaded by its name: the module imports no sheet, which would come after core’s in development', async () => {
-    expect(Object.keys(await import('../index.js'))).toEqual([]);
-    expect(readFileSync(at('index.ts'), 'utf8').replace(/\/\*[^]*?\*\//g, '')).not.toMatch(/import/);
+it('is loaded by its name: the module imports no sheet, which would come after core’s in development', () => {
+    const sources = readdirSync(at(''), { recursive: true, encoding: 'utf8' }).filter((file) => file.endsWith('.ts') && !file.includes('__tests__'));
+    expect(sources.length).toBeGreaterThan(8);
+    for (const file of sources) expect(readFileSync(at(file), 'utf8').replace(/\/\*[^]*?\*\//g, ''), file).not.toMatch(/import[^;]*\.css/);
 });

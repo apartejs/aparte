@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach } from 'vitest';
 import { AparteSelect } from '../aparte-select.js';
-import { aparteGlobalConfig } from '../../../config/index.js';
-import { APARTE_DEFAULT_LOCALE } from '../../../config/locale.js';
+import { APARTE_DEFAULT_LOCALE, aparteGlobalConfig } from '@aparte/core/headless';
 
 // Keyboard navigation (APG combobox/listbox): once open, ArrowUp/Down move a
 // roving highlight, Home/End jump to the ends, Enter selects, Escape cancels.

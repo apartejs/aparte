@@ -1,6 +1,6 @@
-import { resolveConfig } from '../../config/config-context.js';
-import { presenceOn } from '../../utils/presence.js';
-import { deferHydrationOf } from '../../interop/defer-hydration.js';
+import { resolveConfig } from '@aparte/core/headless';
+import { presenceOn } from '../internal/presence.js';
+import { deferHydrationOf } from '@aparte/core/headless';
 
 /**
  * AparteOptgroup

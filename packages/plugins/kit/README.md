@@ -1,7 +1,7 @@
 # @aparte/kit
 
 The look of [aparté](https://github.com/apartejs/aparte): its buttons, fields, menus, dialogs, tabs, tooltips
-and searchable select, and the chat they dress, in one stylesheet.
+and searchable list, given to the chat by one call, and drawn by one stylesheet.
 
 ```bash
 npm install @aparte/kit @aparte/core
@@ -10,7 +10,13 @@ npm install @aparte/kit @aparte/core
 ```ts
 import '@aparte/core';
 import '@aparte/kit/styles.css';
+import { setupAparteKit } from '@aparte/kit';
+
+setupAparteKit();
 ```
+
+`setupAparteKit(config)` gives the look to one chat, by its settings, and what it returns takes it back. It also
+defines `<aparte-select>` and `<aparte-progress-spinner>`. On a server it does nothing.
 
 Load this sheet in place of `@aparte/core/styles.css`, not beside it: core's is in it, after the kit's own
 rules. That order lets the chat dress a button its own way.

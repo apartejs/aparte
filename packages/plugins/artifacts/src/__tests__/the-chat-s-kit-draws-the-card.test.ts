@@ -9,7 +9,7 @@ import { aparteGlobalConfig, AparteConfig, attachConfig, getSegmentRenderer, typ
 import { libraryKit, mounts } from '../../../../core/src/__tests__/library-kit.js';
 import { byName, namesOf, nothingLeft } from '../../../../core/src/__tests__/role-hooks.js';
 import { mountedRoles } from '../../../../core/src/kit.js';
-import { aparteKit } from '../../../../core/src/roles/aparte-kit.js';
+import { aparteKit } from '../../../../../packages/plugins/kit/src/kit.js';
 import { resetBinaryArtifacts } from '../binary-file.js';
 import { setupArtifacts } from '../index.js';
 import '../panel.js';
