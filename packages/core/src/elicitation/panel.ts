@@ -209,6 +209,8 @@ function choices(at: At, wrap: HTMLElement, name: string, options: Option[], all
             // Only "Other…" itself moves the focus: ticking another box beside it is not asking to
             // write. By an arrow the field opens; the focus waits for a real activation.
             if (on !== was) other.show(on, !arrowed);
+            // WebKit on Linux gives the box the focus once a press on its words is over: the field asks again.
+            if (on && !was && !arrowed) setTimeout(() => { if (picked.includes(OTHER)) other.show(true, true); });
             at.onChange();
         },
     }));
