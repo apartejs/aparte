@@ -1,8 +1,18 @@
+/* One weight, and its optical sizes: the smaller the title, the sturdier the letter. */
 @font-face {
-  font-family: "Bodoni Moda";
-  src: url("../fonts/bodoni-moda-500.woff2") format("woff2");
-  font-weight: 500;
+  font-family: "Newsreader";
+  src: url("../fonts/newsreader-500.woff2") format("woff2");
+  font-weight: 400 700;
   font-display: swap;
+}
+/* What a reader has meanwhile, set to the same width and height, so nothing moves when the face arrives. */
+@font-face {
+  font-family: "Newsreader Fallback";
+  src: local("Georgia");
+  size-adjust: 93.6%;
+  ascent-override: 78.5%;
+  descent-override: 28.3%;
+  line-gap-override: 0%;
 }
 /*
  * aparté brand palette, for the landing (src/styles/landing.css, through its
@@ -51,8 +61,8 @@
      (fontsource), so no third-party request and no CSP change. */
   --brand-font-sans: "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --brand-font-mono: "Geist Mono Variable", ui-monospace, "Cascadia Code", Menlo, monospace;
-  /* The titles of a page and of its sections: Bodoni Moda, cut to one weight and the letters the site writes (src/fonts/). */
-  --brand-font-title: "Bodoni Moda", "Bodoni Moda Fallback", Didot, Georgia, serif;
+  /* The titles of a page and of its sections: Newsreader, cut to one weight and the letters the site writes (src/fonts/). */
+  --brand-font-title: "Newsreader", "Newsreader Fallback", Georgia, serif;
   --brand-font-serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
 
   /* The parts of the library shown in a page of the site speak in its type, as in any app that has

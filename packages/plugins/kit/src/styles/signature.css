@@ -140,6 +140,22 @@ aparte-chat:not([overlay-composer], [data-empty]) > aparte-composer:not(:where([
   border-end-end-radius: 14px min(50%, 2.6rem);
 }
 
+/* On a screen at 125 % or 150 %, Chromium paints a pale line down the edge a rounded box leaves without a border: it closed
+   the parenthesis. Its last pixel is cut, on the open side. */
+.aparte-message[data-role="user"] .aparte-message-content:not(:where([data-aparte-skin], [data-aparte-skin] *))::before,
+.aparte-message[data-role="user"] .aparte-message-content:dir(rtl):not(:where([data-aparte-skin], [data-aparte-skin] *))::after,
+.aparte-conv-item.aparte-conv-item--active:not(:where([data-aparte-skin], [data-aparte-skin] *))::before,
+.aparte-conv-item.aparte-conv-item--active:dir(rtl):not(:where([data-aparte-skin], [data-aparte-skin] *))::after {
+  clip-path: inset(0 1px 0 0);
+}
+
+.aparte-message[data-role="user"] .aparte-message-content:not(:where([data-aparte-skin], [data-aparte-skin] *))::after,
+.aparte-message[data-role="user"] .aparte-message-content:dir(rtl):not(:where([data-aparte-skin], [data-aparte-skin] *))::before,
+.aparte-conv-item.aparte-conv-item--active:not(:where([data-aparte-skin], [data-aparte-skin] *))::after,
+.aparte-conv-item.aparte-conv-item--active:dir(rtl):not(:where([data-aparte-skin], [data-aparte-skin] *))::before {
+  clip-path: inset(0 0 0 1px);
+}
+
 /* Being corrected, it is a message box, and written in the same hand. */
 .aparte-message[data-role="user"][data-editing] .aparte-message-content:not(:where([data-aparte-skin], [data-aparte-skin] *))::before,
 .aparte-message[data-role="user"][data-editing] .aparte-message-content:not(:where([data-aparte-skin], [data-aparte-skin] *))::after {
