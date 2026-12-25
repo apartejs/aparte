@@ -339,7 +339,8 @@ const gestures: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
 
 const attacks: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
     'the keyboard alone: rename, delete, send, regenerate': async (page, kit) => {
-        await open(page, kit);
+        // A reply at the pace of typing ends between two looks on a busy machine, and its Stop is never seen.
+        await open(page, kit, { query: 'slow' });
         const key = async (name: string): Promise<void> => {
             await page.keyboard.press(name);
             await page.waitForTimeout(45); // a person's pace: a kit draws a turn later
@@ -1291,6 +1292,7 @@ for (const kit of KITS) {
 // ─── The app's own tree ──────────────────────────────────────────────────────
 
 test('[app] the kit reads what the app provides above the chat', async ({ page }) => {
+    test.skip(limits().drawsByClass, 'a kit of classes has no component to read it');
     await open(page, 'app');
     await expect(page.locator('aparte-composer-send [data-workspace]')).toHaveAttribute('data-workspace', 'acme');
     await ask(page, 'c3');

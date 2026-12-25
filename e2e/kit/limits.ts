@@ -13,9 +13,11 @@ export interface Limits {
     menuKeepsToTheClip: boolean;
     /** Tabs that do not all fit are turned over with two arrows, so one of them may be cut. */
     tabsArePaged: boolean;
+    /** A kit of classes has no component of its own, so nothing in it can read what the app provides. */
+    drawsByClass: boolean;
 }
 
-const NONE: Limits = { clicksOutside: [], axeUnderneath: [], menuKeepsToTheClip: false, tabsArePaged: false };
+const NONE: Limits = { clicksOutside: [], axeUnderneath: [], menuKeepsToTheClip: false, tabsArePaged: false, drawsByClass: false };
 
 const BY_PROJECT: Record<string, Partial<Limits>> = {
     /**
@@ -32,6 +34,11 @@ const BY_PROJECT: Record<string, Partial<Limits>> = {
     'kit-shadcn-radix': { clicksOutside: ['click on the page itself'], axeUnderneath: ['aria-hidden-focus'] },
     /** Material's tabs are 90 px wide at least, with 48 px of padding, and paged once they are wider than their row. */
     'kit-material': { tabsArePaged: true },
+    'kit-bootstrap': { drawsByClass: true },
+    'kit-daisyui': { drawsByClass: true },
+    /** These two lay a veil on the page behind a dialog and leave it there for a reader: axe measures its words through the veil. */
+    'kit-vuetify': { axeUnderneath: ['color-contrast'] },
+    'kit-mantine': { axeUnderneath: ['color-contrast'] },
 };
 
 /** The limits of the kit under test: a project is named `<kit>`, `<kit>-firefox` or `<kit>-webkit`. */

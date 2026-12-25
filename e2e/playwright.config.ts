@@ -33,6 +33,13 @@ const PORTS = {
     'kit-shadcn': 5311,
     'kit-shadcn-radix': 5312,
     'kit-material': 5313,
+    // The kits to copy for the popular libraries — see guides/kits-to-copy.
+    'kit-bootstrap': 5314,
+    'kit-daisyui': 5315,
+    'kit-mui': 5316,
+    'kit-vuetify': 5317,
+    'kit-antd': 5318,
+    'kit-mantine': 5319,
 } as const;
 
 type AppKey = keyof typeof PORTS;
@@ -52,6 +59,12 @@ const APP_DIRS: Record<AppKey, string> = {
     'kit-shadcn': 'apps/examples/kit-shadcn',
     'kit-shadcn-radix': 'apps/examples/kit-shadcn-radix',
     'kit-material': 'apps/examples/kit-material',
+    'kit-bootstrap': 'apps/examples/kit-bootstrap',
+    'kit-daisyui': 'apps/examples/kit-daisyui',
+    'kit-mui': 'apps/examples/kit-mui',
+    'kit-vuetify': 'apps/examples/kit-vuetify',
+    'kit-antd': 'apps/examples/kit-antd',
+    'kit-mantine': 'apps/examples/kit-mantine',
 };
 
 // Vite dev server for `app`, forcing the port.
@@ -142,6 +155,12 @@ const APPS: Record<AppKey, { server: ReturnType<typeof viteServer> }> = {
     'kit-shadcn': { server: viteServer('kit-shadcn') },
     'kit-shadcn-radix': { server: viteServer('kit-shadcn-radix') },
     'kit-material': { server: angularServer('kit-material') },
+    'kit-bootstrap': { server: viteServer('kit-bootstrap') },
+    'kit-daisyui': { server: viteServer('kit-daisyui') },
+    'kit-mui': { server: viteServer('kit-mui') },
+    'kit-vuetify': { server: viteServer('kit-vuetify') },
+    'kit-antd': { server: viteServer('kit-antd') },
+    'kit-mantine': { server: viteServer('kit-mantine') },
 };
 
 // The apps that carry a UI kit run the kit's specs only: they are no chat site.
@@ -499,7 +518,18 @@ const KIT_APPS: Record<KitApp, { chromium: RegExp; others: RegExp }> = {
     'kit-shadcn': { chromium: /\[app\] /, others: /\[app\] / },
     'kit-shadcn-radix': { chromium: /\[app\] /, others: /\[app\] / },
     'kit-material': { chromium: /\[app\] /, others: /\[app\] / },
+    'kit-bootstrap': { chromium: /\[app\] /, others: /\[app\] / },
+    'kit-daisyui': { chromium: /\[app\] /, others: /\[app\] / },
+    'kit-mui': { chromium: /\[app\] /, others: /\[app\] / },
+    'kit-vuetify': { chromium: /\[app\] /, others: /\[app\] / },
+    'kit-antd': { chromium: /\[app\] /, others: /\[app\] / },
+    'kit-mantine': { chromium: /\[app\] /, others: /\[app\] / },
 };
+
+/** The sheet of a kit to copy: the app's colours, and nothing of the machine's. */
+const KITS_TO_COPY = /[\\/]kits-to-copy\.spec\.ts$/;
+/** Files a reader copies, and no package of ours: two engines judge them, and `kits` keeps the third on what we ship. */
+const COPIED_KITS: readonly KitApp[] = ['kit-bootstrap', 'kit-daisyui', 'kit-mui', 'kit-vuetify', 'kit-antd', 'kit-mantine'];
 
 export default defineConfig({
     testDir: './tests',
@@ -570,12 +600,12 @@ export default defineConfig({
         // The UI kits, in the three engines (their own specs, so none of the projects above).
         ...selected.filter(isKitApp).flatMap((k) => [
             { name: k, device: 'Desktop Chrome', grep: KIT_APPS[k].chromium },
-            ...(skipWebkit ? [] : [{ name: `${k}-webkit`, device: 'Desktop Safari', grep: KIT_APPS[k].others }]),
+            ...(skipWebkit || COPIED_KITS.includes(k) ? [] : [{ name: `${k}-webkit`, device: 'Desktop Safari', grep: KIT_APPS[k].others }]),
             ...(skipFirefox ? [] : [{ name: `${k}-firefox`, device: 'Desktop Firefox', grep: KIT_APPS[k].others }]),
         ].map(({ name, device, grep }) => ({
             name,
             use: { ...devices[device], baseURL: url(k) },
-            testMatch: KIT_SUITE,
+            testMatch: COPIED_KITS.includes(k) ? [...KIT_SUITE, KITS_TO_COPY] : KIT_SUITE,
             grep,
             expect: { timeout: 20_000 },
         }))),
