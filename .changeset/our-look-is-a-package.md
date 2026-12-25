@@ -3,7 +3,7 @@
 '@aparte/core': major
 ---
 
-Load `@aparte/kit/styles.css` in place of `@aparte/core/styles.css`, and install `@aparte/kit`: nothing changes on the page.
+Install `@aparte/kit`, and load `@aparte/kit/styles.css` in place of `@aparte/core/styles.css`. The buttons, menus and fields of the chat take one call more: `setupAparteKit()`.
 
 aparté's own look, its buttons, fields, menus, dialogs, tabs, tooltips and searchable select, is a package. Its stylesheet is one file that holds core's too, after its own rules, so load that one alone.
 

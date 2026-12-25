@@ -160,8 +160,10 @@ integration of your own.
 
 ```ts
 import { defineLauncher } from '@aparte/core/elements';
+import { setupAparteKit } from '@aparte/kit';
 import '@aparte/kit/styles.css';
 
+setupAparteKit();   // its buttons, in aparté's look
 defineLauncher();   // <aparte-launcher> now works on this page
 ```
 
@@ -183,8 +185,8 @@ they draw.
 
 `<aparte-select>`, its options and `<aparte-progress-spinner>` are in `@aparte/kit`: `setupAparteKit()` defines them.
 
-A tag on the page that nothing defines draws nothing, and the browser says nothing. The console names it two seconds
-after the chat, with the line to write.
+A tag that nothing defines draws nothing, and the browser says nothing. If it is on the page two seconds after a chat has
+arrived, the console names it, with the line to write.
 
 Two things change when nothing on the page imports `@aparte/core`:
 

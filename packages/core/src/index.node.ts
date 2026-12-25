@@ -466,7 +466,7 @@ export function registerAllComponents(): void {
                 // The bare specifier only: a string alias is a PREFIX, and would send
                 // '@aparte/core/icons' to '@aparte/core/browser/icons', which does not exist.
                 + "matching the bare specifier only (vitest: test.alias "
-                + "[{ find: /^@aparte\\/core$/, replacement: '@aparte/core/browser' }]).",
+                + "[{ find: /^@aparte\\/core(\\/all)?$/, replacement: '@aparte/core/browser' }]).",
         );
     }
 }

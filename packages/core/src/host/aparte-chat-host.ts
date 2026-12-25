@@ -15,14 +15,14 @@ import {
     AparteConversationController,
     type AparteChatBinding,
 } from '../conversations/conversation-controller.js';
-import { AparteConfig } from '../config/aparte-config.js';
+import { AparteConfig, aparteGlobalConfig } from '../config/aparte-config.js';
 import { resolveConfig, attachConfig, configOn, detachConfig } from '../config/config-context.js';
 import { cssEscape } from '../utils/css-escape.js';
 import { KeptBubble } from '../utils/kept-bubble.js';
 import { isAwaitingReply } from '../utils/is-awaiting-reply.js';
 import { holdChat } from '../utils/held-chats.js';
 import { chatIdOf, dispatchChatEvent } from '../interop/chat-events.js';
-import { givenSession } from '../client/chat-parts.js';
+import { givenSession, lendConfig } from '../client/chat-parts.js';
 import { attachSession } from '../client/attach-session.js';
 import { changedInMessage } from '../conversations/content.js';
 import { savedCopy } from '../conversations/conversation-keeper.js';
@@ -436,6 +436,7 @@ export class AparteChatHost {
         // below (and every component inside, which resolves live) reads the
         // instance config rather than the global singleton.
         if (this.options.config) attachConfig(this.binding.host, this.options.config);
+        else lendConfig(this.binding.host, aparteGlobalConfig);
 
         const vp = this._vp();
         vp?.setFrameworkManagedDOM?.(true);
@@ -606,9 +607,13 @@ export class AparteChatHost {
 
     private _followConfig(): void {
         const { host } = this.binding, { config } = this.options;
-        if (configOn(host) === config) return;
+        // With none of its own, the page's: said on the chat when another version draws it.
+        if (configOn(host) === config || (!config && configOn(host) === aparteGlobalConfig)) return;
         if (config) attachConfig(host, config);
-        else detachConfig(host);
+        else {
+            detachConfig(host);
+            lendConfig(host, aparteGlobalConfig);
+        }
         this._hearConfig();
     }
     private _deafConfig: () => void = () => {};

@@ -3,7 +3,7 @@
  * a chat is answered by one of them, and by `sessionOf`, which asks for what a chat is made of.
  */
 import { aparteGlobalConfig, type AparteConfig } from '../config/aparte-config.js';
-import { lendTo, resolveConfig } from '../config/config-context.js';
+import { attachConfig, resolveConfig } from '../config/config-context.js';
 import { configNear } from '../config/config-slot.js';
 import type { ChatSession } from '../session/chat-session.js';
 import type { ChatParts } from '../session/create-chat-session.js';
@@ -83,13 +83,16 @@ export function startedClients(): Set<StartedClient> {
 
 /**
  * Elements of another version look for their settings on the chat, then in a page config that is not
- * ours. So the client that answers a chat they draw leaves its own on the chat. Not while a client of
- * theirs answers the page: the chat is its.
+ * ours. So whoever answers a chat they draw, a client or an app's own loop, leaves its settings on the
+ * chat. Not while a client of theirs answers it: the chat is its.
  */
 export function lendConfig(chat: HTMLElement, config: AparteConfig): void {
-    if (!drawnByAnother() || configNear(chat) || [...startedClients()].some((c) => !c.given && c.page && c.config !== config)) return;
-    lendTo(chatBoundaryOf(chat) ?? chat, config);
+    const at = chatBoundaryOf(chat) ?? chat;
+    if (drawnByAnother() && !configNear(at) && !answersToo(config, at.id)) attachConfig(at, config);
 }
+/** A client on the page's settings of another version answers the chat `id`, or, with no id, every chat of the page. */
+export const answersToo = (config: AparteConfig, id?: string): boolean =>
+    [...startedClients()].some((c) => !c.given && c.page && c.config !== config && (c.scope === undefined || c.scope === id));
 
 /**
  * Whether `client` answers the chat `target` is in, `named` being the id it goes by. `target` is

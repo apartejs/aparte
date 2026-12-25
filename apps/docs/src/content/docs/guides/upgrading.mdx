@@ -56,10 +56,10 @@ Read the left column. If none of it is your app, there is nothing more to change
 
 | In your app | What changes |
 | --- | --- |
-| You write a launcher, a sidebar, a split, the list of conversations, suggestions, a context gauge or a scroll rail as a tag | [Import `@aparte/core/all`](#the-root-defines-the-chat) |
+| You write a launcher, a sidebar, a split, the list of conversations, suggestions, a context gauge or a scroll rail as a tag, or with `document.createElement` | [Import `@aparte/core/all`](#the-root-defines-the-chat) |
 | You use `<aparte-select>` or `<aparte-progress-spinner>` | [They are in `@aparte/kit`](#the-list-and-the-ring-are-in-apartekit) |
 | You import `@aparte/plugin-model-selector/react`, `/vue`, `/svelte` or `/angular` | [Take its description instead](#the-model-selector-has-one-entry) |
-| A widget on the page brings its own aparté 1.x, such as the n8n chat | [The two share the page](#a-widget-on-1x-in-the-same-page) |
+| A widget on the page brings its own aparté 1.x, such as the n8n chat | [Load yours first](#a-widget-on-1x-in-the-same-page) |
 | You set `--aparte-*` variables, or styled our classes | [Three variables reach further, and the titles have a face of their own](#the-default-look-is-new) |
 | You styled one of our buttons, or a script presses it | [Its class names the place around it](#reach-the-other-buttons-of-a-chat-through-their-place), [in a diff, a document or a sub-agent too](#reach-inside-a-diff-a-document-or-a-sub-agent-by-its-role) |
 | You import `@aparte/svelte` | [Svelte 5.29, and one set of components](#svelte-5-and-one-set-of-components) |
@@ -72,7 +72,7 @@ Read the left column. If none of it is your app, there is nothing more to change
 | You place something beside an action's button | [`onClick` gives the place](#anchor-to-the-place-an-action-gives) |
 | You read `message.interrupted` | [It says who stopped the reply](#a-reply-the-person-stopped-says-so) |
 | You list the `presets` of OpenAI-compatible services | [They come in alphabetical order](#name-the-presets-you-list-in-your-own-order) |
-| You load aparté with an import map, or copy `dist/` | [One more line](#an-import-map-gains-a-line), [the whole folder](#copy-the-whole-dist-folder) |
+| You load aparté with an import map, or copy `dist/` | [A few more lines](#an-import-map-gains-a-few-lines), [the whole folder](#copy-the-whole-dist-folder) |
 | Your tests look for our buttons, menus or questions | [By their role](#find-a-menu-and-its-entries-by-their-role), [in a question too](#reach-inside-a-question-or-an-approval-by-its-role), [a copied message](#read-what-a-messages-button-says-not-data-copied) |
 | Your tests alias `@aparte/core`, or wait for a question | [Anchor the alias](#anchor-a-test-alias-on-apartecore), [name the error](#test-an-unanswered-question-by-its-name) |
 | Your visitors have browsers of 2022 | [Newer browsers](#newer-browsers) |
@@ -127,9 +127,9 @@ which is the same package, name for name:
 You need it if you write one of these tags yourself, in HTML, in Vue, in Svelte, or as a raw tag in JSX:
 `<aparte-launcher>`, `<aparte-sidebar>`, `<aparte-split>`, `<aparte-conversation-list>`, `<aparte-suggestions>`,
 `<aparte-context>` and `<aparte-scroll-rail>`. A component of React and a directive of Angular define their own: nothing
-to change there. For one element and no other, [call its function](/frameworks/elements/#define-one-element-and-no-other).
+to change there. A tag that Angular only accepts, by `CUSTOM_ELEMENTS_SCHEMA`, is written by hand too. For one element and no other, [call its function](/frameworks/elements/#define-one-element-and-no-other).
 
-A tag you forgot stays empty, and the console names it with the line to write. An app that shows a chat downloads
+A tag you forgot stays empty. If it is on the page when a chat arrives, the console names it, with the line to write. An app that shows a chat downloads
 less: [what a chat weighs](/reference/performance/#what-a-chat-weighs).
 
 ### The list and the ring are in `@aparte/kit`
@@ -147,8 +147,17 @@ their components are made from a description, as a plugin's are:
 + const AparteOption = createAparteElement(optionElement);
 ```
 
+A raw tag in JSX, in Vue or in Svelte is typed from the same description, in a declaration of yours:
+[each framework's lines](/components/select/#usage).
+
 In Angular, `AparteSelectDirective`, `AparteOptionDirective`, `AparteOptgroupDirective` and `AparteProgressSpinnerDirective` are
-gone: write the tag, with `CUSTOM_ELEMENTS_SCHEMA`.
+gone: write the tag, with `CUSTOM_ELEMENTS_SCHEMA`. **Rewrite its bindings**, which the compiler no longer checks: an event is
+the DOM's, with its value in `detail`, and an attribute is set or removed.
+
+```diff lang="html"
+- <aparte-select [searchable]="on" (selectChange)="pick($event.value)">
++ <aparte-select [attr.searchable]="on ? '' : null" (aparte-select-change)="pick($event.detail.value)">
+```
 
 ### The model selector has one entry
 
@@ -165,12 +174,17 @@ Vue and Svelte type the tag from the same description, and Angular takes `CUSTOM
 
 ### A widget on 1.x in the same page
 
-The two versions share the page, and there is nothing to write. The first to load defines the elements for both, and each
-chat keeps the settings of the version that answers it: its Markdown, its words, its tools and their approvals.
+The two versions can share the page. The first to load defines the elements for both, and each chat keeps the settings
+of the version that answers it: its Markdown, its words, its tools and their approvals. The n8n chat needs nothing more.
 
-Load yours first. A chat drawn by the elements of a 1.x works, without what 2.0 brings to its look: the console says so
-once. The stylesheets are the page's too: the last one loaded gives its colours to both chats, so load yours last, or set
-[your variables](/guides/theming/) on each chat.
+- **Load yours first.** A chat drawn by the elements of a 1.x works, without what is new in 2.0: your kit, a
+  [session](/guides/chat-session/) shown in it, and your words in the list of conversations. The console says so.
+- **Your stylesheet last.** The last one loaded gives its colours to both chats. Or set
+  [your variables](/guides/theming/) on each chat.
+- **A widget you wrote with aparté**: give its client `scopeToTargetId`, the id of its chat. A client without one answers
+  the whole page, and each message gets two replies.
+- **A chat with a loop of yours and no client**, in plain HTML: write `attachConfig(chat, aparteGlobalConfig)`, from
+  `@aparte/core`, so its replies are formatted whichever version came first. A framework's chat does it by itself.
 
 ### The default look is new
 
@@ -600,7 +614,7 @@ aparteGlobalConfig.observeRunEvents((event) => log(event));   // each event of t
 
 An element of yours, with its own `appendMessage`, is written through its methods as before.
 
-### An import map gains a line
+### An import map gains a few lines
 
 ```html
 <script type="importmap">
@@ -608,15 +622,19 @@ An element of yours, with its own `appendMessage`, is written through its method
     "imports": {
       "@aparte/engine": "/vendor/aparte-engine/dist/index.js",
       "@aparte/core": "/vendor/aparte-core/dist/index.js",
-      "@aparte/core/logic": "/vendor/aparte-core/dist/logic.js"
+      "@aparte/core/all": "/vendor/aparte-core/dist/all.js",
+      "@aparte/core/headless": "/vendor/aparte-core/dist/index.node.js",
+      "@aparte/core/kit": "/vendor/aparte-core/dist/kit.js",
+      "@aparte/core/logic": "/vendor/aparte-core/dist/logic.js",
+      "@aparte/kit": "/vendor/aparte-kit/dist/index.js"
     }
   }
 </script>
 ```
 
 The providers and the runners take what they need from `@aparte/core/logic`, core's logic without
-the elements. A bundler, Node and a CDN's `/+esm` find it by themselves; a page that names its
-modules in an import map adds the line. The charts and the diagrams (`@aparte/plugin-chartjs`,
+the elements, and aparté's look from `@aparte/core/headless` and `@aparte/core/kit`. A bundler, Node and a CDN's `/+esm`
+find them by themselves; a page that names its modules in an import map adds the lines. The charts and the diagrams (`@aparte/plugin-chartjs`,
 `-echarts`, `-mermaid`) need one more, `"@aparte/core/drawing"`, to `dist/drawing.js`.
 
 ### Copy the whole `dist/` folder
@@ -690,12 +708,15 @@ document's head, which does not reach there, and the code would show in one colo
 
 ```diff lang="ts"
 - alias: { '@aparte/core': '@aparte/core/browser' },
-+ alias: [{ find: /^@aparte\/core$/, replacement: '@aparte/core/browser' }],
++ alias: [
++   { find: /^@aparte\/core(\/all)?$/, replacement: '@aparte/core/browser' },
++   { find: /^@aparte\/kit$/, replacement: '@aparte/kit/browser' },
++ ],
 ```
 
 An alias written as a string also matches what follows it, and would turn `@aparte/core/logic` into
-a path that does not exist. The regular expression is the form
-[Testing your components](/frameworks/elements/#testing-your-components) gives.
+a path that does not exist. `@aparte/core/browser` defines every element, those of `@aparte/core/all` too. The second
+line is for an app that calls `setupAparteKit()`: [Testing your components](/frameworks/elements/#testing-your-components).
 
 ## Upgrading to 1.0
 

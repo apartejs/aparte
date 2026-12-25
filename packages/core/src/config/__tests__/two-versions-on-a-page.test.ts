@@ -7,11 +7,14 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AparteClient } from '../../client/aparte-client.js';
+import { attachSession } from '../../client/attach-session.js';
 import { startedClients } from '../../client/chat-parts.js';
 import { AparteChat } from '../../components/chat/aparte-chat.js';
 import type { AparteChatViewport } from '../../components/viewport/aparte-chat-viewport.js';
 import { defineChatElements } from '../../elements.js';
+import { AparteChatHost } from '../../host/index.js';
 import { page } from '../../roles/page.js';
+import { createChatSession } from '../../session/create-chat-session.js';
 import { MAJOR } from '../../utils/other-version.js';
 import { AparteConfig, aparteGlobalConfig } from '../aparte-config.js';
 import { attachConfig, configOn, resolveConfig } from '../config-context.js';
@@ -143,6 +146,36 @@ describe('a chat of the other version, driven by ours', () => {
         expect(configOn(other)).toBe(own);
     });
 
+    it('is given our settings too when an app\'s own loop answers it, through a wrapper', () => {
+        heldByThem();
+        slot[THEIR_PAGE] = theirs();
+        undo.push(() => { delete slot[THEIR_PAGE]; });
+        const chat = mount();
+        const host = new AparteChatHost({ hostId: 'c', host: chat, viewport: chat.viewport, getMessages: () => [], setMessages: () => undefined, afterRender: (cb) => { cb(); } } as never);
+        undo.push(host.bind());
+        expect(configOn(chat)).toBe(aparteGlobalConfig);
+    });
+
+    it('and by hand, in plain HTML, with the settings of the page itself: its elements are told', () => {
+        heldByThem();
+        const before = theirs();
+        slot[THEIR_PAGE] = before;
+        undo.push(() => { delete slot[THEIR_PAGE]; });
+        const chat = mount();
+        const panel = Object.assign(document.createElement('div'), { aparteConfigChanged: vi.fn() });
+        chat.append(panel);
+        attachConfig(chat, aparteGlobalConfig);
+        expect(panel.aparteConfigChanged.mock.calls).toEqual([[aparteGlobalConfig, before]]);
+    });
+
+    it('cannot show a session, and says why', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        heldByThem();
+        const session = createChatSession({ config: aparteGlobalConfig });
+        undo.push(attachSession(mount(), session));
+        expect(warn.mock.calls.filter(([text]) => String(text).includes('shows no session'))).toHaveLength(1);
+    });
+
     it('is said once, since your kit does not reach it', () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
         defineChatElements();
@@ -152,6 +185,25 @@ describe('a chat of the other version, driven by ours', () => {
         defineChatElements();
         expect(warn.mock.calls.filter(([text]) => String(text).includes('Two versions of aparté'))).toHaveLength(1);
     });
+});
+
+it('a client of each version on the whole page answers each message twice: said as ours starts', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const twice = (): unknown[] => warn.mock.calls.filter(([text]) => String(text).includes('scopeToTargetId'));
+    const alone = new AparteClient();
+    alone.start();
+    alone.stop();
+    // Their widget, on settings of its own or named to its chat, is no such client.
+    undo.push(theirClient(theirs(), 'widget'));
+    const beside = new AparteClient();
+    beside.start();
+    beside.stop();
+    expect(twice()).toHaveLength(0);
+    undo.push(theirClient(theirs()));
+    const client = new AparteClient();
+    client.start();
+    undo.push(() => client.stop());
+    expect(twice()).toHaveLength(1);
 });
 
 it('two copies of the same version are one: the mark is on the class, for any copy to read', () => {

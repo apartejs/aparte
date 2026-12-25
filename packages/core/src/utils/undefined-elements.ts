@@ -24,11 +24,14 @@ export function warnUndefinedElements(root: Document | ShadowRoot): void {
     waiting.add(root);
     setTimeout(() => {
         waiting.delete(root);
+        // The page itself may be gone by then: a test runner takes it down between two files.
+        if (typeof customElements === 'undefined') return;
         for (const tag of [...CHAT_TAGS, ...AROUND_TAGS, ...KIT_TAGS]) {
             if (customElements.get(tag) || !root.querySelector(tag)) continue;
             const define = `define${tag.slice(6).replace(/-(.)/g, (_, first: string) => first.toUpperCase())}`;
-            warnOnce(`<${tag}> is on this page and nothing defines it. ` + (KIT_TAGS.includes(tag)
-                ? "Call setupAparteKit() of '@aparte/kit'."
+            warnOnce(`<${tag}> is on this page and nothing defines it. ` + (KIT_TAGS.includes(tag) ? "Call setupAparteKit() of '@aparte/kit', before setKit() if you call that too."
+                // One part of a chat, defined alone, draws an empty one.
+                : CHAT_TAGS.includes(tag) ? "Import '@aparte/core'."
                 : `Import '@aparte/core/all', or call ${define}() of '@aparte/core/elements'.`));
         }
     }, WAITS_MS);

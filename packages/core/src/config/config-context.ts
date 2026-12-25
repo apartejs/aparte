@@ -19,6 +19,7 @@
 import { aparteGlobalConfig, AparteConfig } from './aparte-config.js';
 import { APARTE_HOST_ATTR, CONFIG_SLOT, configNear } from './config-slot.js';
 import { cssEscape } from '../utils/css-escape.js';
+import { drawnByAnother } from '../utils/other-version.js';
 
 export { APARTE_HOST_ATTR };
 
@@ -80,20 +81,13 @@ function notifyConfigChanged(root: HTMLElement, next: AparteConfig, previous: Ap
  * resolve to and a registration they already made is now on the wrong object.
  */
 export function attachConfig(el: HTMLElement, config: AparteConfig): void {
-    bind(el, config, (el as unknown as ConfigHost)[CONFIG_SLOT] ?? resolveConfig(el.parentElement));
-}
-function bind(el: HTMLElement, config: AparteConfig, previous: AparteConfig): void {
+    const previous = (el as unknown as ConfigHost)[CONFIG_SLOT]
+        // The elements of a 1.x read the page config of their own version until now, not ours.
+        ?? (drawnByAnother() ? theirPageConfig() : undefined)
+        ?? resolveConfig(el.parentElement);
     (el as unknown as ConfigHost)[CONFIG_SLOT] = config;
     el.setAttribute(APARTE_HOST_ATTR, '');
     notifyConfigChanged(el, config, previous);
-}
-
-/**
- * For a chat whose elements are a 1.x's: they look for their settings on the chat, then in the page
- * config of their own version. Ours is left on the chat, and they are told they read theirs before.
- */
-export function lendTo(chat: HTMLElement, config: AparteConfig): void {
-    bind(chat, config, theirPageConfig() ?? config);
 }
 
 /** The config attached to `el` itself, and to nothing above it. */

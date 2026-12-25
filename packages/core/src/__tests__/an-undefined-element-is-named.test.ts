@@ -40,13 +40,34 @@ describe('a tag that nothing defines', () => {
         expect(said()).toEqual([expect.stringContaining('defineScrollRail()')]);
     });
 
-    it('of our kit, says where it is', () => {
-        const get = customElements.get.bind(customElements); // the test setup defined it
-        const there = vi.spyOn(customElements, 'get').mockImplementation((tag) => (tag === 'aparte-select' ? undefined : get(tag)));
+    /** As on a page where nothing has defined `gone`, which this file's imports did. */
+    const without = (gone: string): (() => void) => {
+        const get = customElements.get.bind(customElements);
+        const spy = vi.spyOn(customElements, 'get').mockImplementation((tag) => (tag === gone ? undefined : get(tag)));
+        return () => spy.mockRestore();
+    };
+
+    it('of our kit, says where it is, and that a kit of the app\'s comes after', () => {
+        const back = without('aparte-select');
         add('<aparte-chat></aparte-chat><aparte-select></aparte-select>');
         vi.advanceTimersByTime(2100);
-        there.mockRestore();
-        expect(said()).toEqual([expect.stringMatching(/<aparte-select>.*setupAparteKit\(\) of '@aparte\/kit'/)]);
+        back();
+        expect(said()).toEqual([expect.stringMatching(/<aparte-select>.*setupAparteKit\(\) of '@aparte\/kit', before setKit\(\)/)]);
+    });
+
+    it('of the chat itself, sends to the root: one of its parts defined alone draws an empty chat', () => {
+        const back = without('aparte-chat-status');
+        add('<aparte-chat></aparte-chat><aparte-chat-status></aparte-chat-status>');
+        vi.advanceTimersByTime(2100);
+        back();
+        expect(said()).toEqual([expect.stringContaining("Import '@aparte/core'.")]);
+    });
+
+    it('does nothing once the page itself is gone, as a test runner takes it away', () => {
+        add('<aparte-chat></aparte-chat>');
+        vi.stubGlobal('customElements', undefined);
+        expect(() => vi.advanceTimersByTime(2100)).not.toThrow();
+        vi.unstubAllGlobals();
     });
 
     it('is named in a shadow root', () => {

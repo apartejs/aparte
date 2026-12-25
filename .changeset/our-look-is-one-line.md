@@ -1,6 +1,8 @@
 ---
 '@aparte/core': major
 '@aparte/react': major
+'@aparte/vue': major
+'@aparte/svelte': major
 '@aparte/angular': major
 '@aparte/kit': minor
 ---
@@ -20,6 +22,7 @@ The searchable list and the progress ring went with the look. `<aparte-select>`,
 
 - From `@aparte/core`: `AparteSelect`, `AparteOption`, `AparteOptgroup` and `AparteProgressSpinner`. Import them from `@aparte/kit`, with their types.
 - From `@aparte/react`: the components `AparteSelect`, `AparteOption`, `AparteOptgroup` and `AparteProgressSpinner`. Write `const Select = createAparteElement(selectElement)`, with `selectElement`, `optionElement`, `optgroupElement` or `progressSpinnerElement` from `@aparte/kit`.
-- From `@aparte/angular`: `AparteSelectDirective`, `AparteOptionDirective`, `AparteOptgroupDirective` and `AparteProgressSpinnerDirective` (`aparte-select`, `aparte-option`, `aparte-optgroup`, `aparte-progress-spinner`). Write the tag, with `CUSTOM_ELEMENTS_SCHEMA`.
+- From `@aparte/angular`: `AparteSelectDirective`, `AparteOptionDirective`, `AparteOptgroupDirective` and `AparteProgressSpinnerDirective` (`aparte-select`, `aparte-option`, `aparte-optgroup`, `aparte-progress-spinner`). Write the tag, with `CUSTOM_ELEMENTS_SCHEMA`, and rewrite its bindings, which the compiler no longer checks: `(selectChange)="pick($event.value)"` is `(aparte-select-change)="pick($event.detail.value)"`.
+- A raw `<aparte-select>` in JSX, Vue or Svelte is typed by a declaration of yours, from the same descriptions: https://apartejs.dev/components/select/#usage.
 
 `@aparte/core/kit` gains `answersEscape()`: what a kit opens by itself takes an Escape before the app's own dialog does.

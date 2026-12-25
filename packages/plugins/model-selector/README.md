@@ -1,8 +1,9 @@
 # @aparte/plugin-model-selector
 
-A provider + model selector web component for [aparté](https://github.com/apartejs/aparte). Renders an
-`<aparte-select>` with each registered AI provider grouped into an `<aparte-optgroup>` (a single provider
-renders a flat list), for the BYOK (Bring Your Own Key) pattern.
+A provider + model selector web component for [aparté](https://github.com/apartejs/aparte). A list with one group
+for each registered AI provider (a single provider gives a flat list), for the BYOK (Bring Your Own Key) pattern. The
+chat's kit draws it: a searchable list in aparté's look (`setupAparteKit()`, of `@aparte/kit`), your own component, or
+the browser's.
 
 <img src="https://apartejs.dev/shots/model-selector.png" alt="The model selector open in the composer, one group per provider, in an aparté chat" width="420">
 
@@ -18,7 +19,7 @@ import '@aparte/plugin-model-selector'; // registers <aparte-model-selector>
 <aparte-model-selector auto-select persist searchable></aparte-model-selector>
 ```
 
-`@aparte/core` is the only required **peer dependency**. Importing the package registers the
+`@aparte/core` is the only **peer dependency**. Importing the package registers the
 `<aparte-model-selector>` and `<aparte-reasoning-selector>` elements as a side effect.
 
 ## Typed in your framework
@@ -34,10 +35,7 @@ const ModelSelector = createAparteElement(modelSelectorElement);
 ```
 
 Vue and Svelte type the tag with `AparteVueElement<typeof modelSelectorElement>` and
-`AparteSvelteElement<typeof modelSelectorElement>`; Angular takes `CUSTOM_ELEMENTS_SCHEMA`. The
-`/react`, `/vue`, `/svelte` and `/angular` entries still work, and are deprecated.
-
-`react`, `vue`, `svelte` and `@angular/core` are **optional** peers.
+`AparteSvelteElement<typeof modelSelectorElement>`; Angular takes `CUSTOM_ELEMENTS_SCHEMA`.
 
 | Attribute     | Effect                                                    |
 |---------------|-----------------------------------------------------------|
