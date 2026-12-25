@@ -95,14 +95,11 @@ export class AparteComposerToolbar extends HTMLElement {
         // sets `data-empty` on itself until the first usage arrives, and a consumer sets
         // `hidden`. Counting it kept a 13px band with a border above the composer's
         // edge, over nothing (the chat-site review, 2026-09-05).
-        const visibleChild = Array.from(this.children).some((c) => !c.hasAttribute('hidden') && !c.hasAttribute('data-empty'));
         // Text counts when it is the row's OWN — a text node directly under it — not the
         // text inside a hidden child, which `textContent` would have folded in.
-        const ownText = Array.from(this.childNodes).some((n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? '').trim() !== '');
-        const hasContent = visibleChild || ownText;
-        if (hasContent === !this.hasAttribute('data-empty')) return;
-        if (hasContent) this.removeAttribute('data-empty');
-        else this.setAttribute('data-empty', '');
+        const holds = this.querySelector(':scope > :not([hidden], [data-empty])')
+            || Array.from(this.childNodes).some((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim());
+        this.toggleAttribute('data-empty', !holds);
     }
 }
 

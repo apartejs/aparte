@@ -45,6 +45,25 @@ function scrollBox(): HTMLElement {
     return box;
 }
 
+/** What a bubble may be told of its message; a custom one may lack any of these. */
+type BubbleWrites = Element & Partial<{
+    appendToken(chunk: string): void;
+    appendToSegment(segmentId: string, chunk: string): void;
+    addSegment(segment: AparteSegment): void;
+    updateSegment(segmentId: string, updates: Partial<AparteSegment>): void;
+    removeSegment(segmentId: string): void;
+    setUsage(usage: AparteUsage): void;
+    setStep(name: string | null, detail?: Record<string, unknown>): void;
+    updateMessage(updates: Partial<AparteMessage>): void;
+}>;
+
+/**
+ * What a bubble draws of its message: a write of anything else is not its business. `contextSummary` and
+ * `compaction` draw (or take off) the separator above it, which a Restore writes; `author`, `kind` and
+ * `note` are what an app writes on a message during a human takeover.
+ */
+const DRAWN = ['status', 'segments', 'content', 'attachments', 'usage', 'finishReason', 'interrupted', 'model', 'contextSummary', 'compaction', 'author', 'kind', 'note'];
+
 /**
  * The transcript surface: a light-DOM container with sticky scrolling, token
  * streaming and segment-aware rendering.
@@ -205,7 +224,7 @@ export class AparteChatViewport extends HTMLElement {
     private _draw(change: ChatStoreChange): void {
         switch (change.type) {
             case 'text':
-                this._notifyBubble(change.messageId, 'appendToken', change.chunk);
+                this._bubble(change.messageId)?.appendToken?.(change.chunk);
                 if (change.replace) break;
                 this._autoScroll();
                 this._scheduleSpacerUpdate();
@@ -218,36 +237,36 @@ export class AparteChatViewport extends HTMLElement {
                     ? { messageId, segmentId, content: chunk, append: true }
                     : { messageId, segmentId, content: chunk, append: true, targetId };
                 this.dispatchEvent(new CustomEvent('aparte-segment-update', { bubbles: true, composed: true, detail }));
-                this._notifyBubble(messageId, 'appendToSegment', chunk, segmentId);
+                this._bubble(messageId)?.appendToSegment?.(segmentId, chunk);
                 this._autoScroll();
                 break;
             }
             case 'segment-added':
-                this._notifyBubble(change.messageId, 'addSegment', change.segment);
+                this._bubble(change.messageId)?.addSegment?.(change.segment);
                 this._autoScroll();
                 if (change.segment.type === 'tool_call') this._syncBusy();
                 break;
             case 'segment-updated':
-                this._notifyBubble(change.messageId, 'updateSegment', { segmentId: change.segmentId, updates: change.updates });
+                this._bubble(change.messageId)?.updateSegment?.(change.segmentId, change.updates);
                 if ('status' in change.updates) this._syncBusy();
                 break;
             case 'segment-removed':
-                this._notifyBubble(change.messageId, 'removeSegment', change.segmentId);
+                this._bubble(change.messageId)?.removeSegment?.(change.segmentId);
                 this._syncBusy();
                 break;
             case 'usage':
-                this._notifyBubble(change.messageId, 'setUsage', change.usage);
+                this._bubble(change.messageId)?.setUsage?.(change.usage);
                 break;
             case 'step':
-                this._notifyBubble(change.messageId, 'setStep', { name: change.name, detail: change.detail });
+                this._bubble(change.messageId)?.setStep?.(change.name, change.detail);
                 break;
             case 'message-completed':
-                this._notifyBubble(change.messageId, 'complete', { status: 'completed' });
+                this._bubble(change.messageId)?.updateMessage?.({ status: 'completed' });
                 this._syncBusy();
                 this._recalculateSpacer();
                 break;
             case 'message-updated':
-                this._notifyBubble(change.messageId, 'update', change.updates);
+                if (DRAWN.some((key) => key in change.updates)) this._bubble(change.messageId)?.updateMessage?.(change.updates);
                 if ('status' in change.updates || 'segments' in change.updates) this._syncBusy();
                 this._autoScroll();
                 this._announceWrite(change.message, 'update');
@@ -893,23 +912,8 @@ export class AparteChatViewport extends HTMLElement {
         if (!this._frameworkManagedDOM) {
             const wrapper = this.querySelector('.aparte-messages-wrapper');
             if (wrapper) {
-                const bubble = document.createElement('aparte-chat-bubble') as HTMLElement;
-                bubble.setAttribute('message-id', message.id);
-                bubble.setAttribute('data-role', message.role);
-                // A notice is a line from its first frame; an older summary keeps its stamp.
-                const kind = message.kind ?? (message.compaction ? 'compaction' : undefined);
-                if (kind) bubble.setAttribute('data-kind', kind);
-                if (message.timestamp) bubble.setAttribute('timestamp', String(message.timestamp));
+                const bubble = this._newBubble(message);
                 if (message.content) bubble.setAttribute('content', message.content);
-                // Before it connects: the first frame is drawn with the author's name and
-                // picture, and an avatar provider is not asked for a message that has one.
-                if (message.author) (bubble as unknown as SyncableBubble).setAuthor?.(message.author);
-                // Also true for an empty assistant message with no status: an
-                // imperative "the reply is coming" shell, which otherwise rendered
-                // as a finished answer (action bar and all) before a single token.
-                if (isAwaitingReply(message)) {
-                    bubble.setAttribute('streaming', '');
-                }
                 // Insert before spacer so spacer stays last
                 if (this._bottomSpacer && this._bottomSpacer.parentNode === wrapper) {
                     wrapper.insertBefore(bubble, this._bottomSpacer);
@@ -1239,72 +1243,33 @@ export class AparteChatViewport extends HTMLElement {
 
     private readonly _keptBubble = new KeptBubble();
 
-    private _notifyBubble(messageId: string, action: string, payload?: unknown, segmentId?: string): void {
-        // Find the bubble element — the native `<aparte-chat-bubble>` OR a custom
-        // element opting into live streaming via `data-aparte-bubble` (so a raw-core
-        // consumer can replace the bubble tag and still receive token/segment
-        // pushes, not just a CSS restyle).
-        const bubble = this._keptBubble.find(this, messageId, () => this.querySelector(
+    /**
+     * The bubble of a message: the native `<aparte-chat-bubble>`, or a custom element opting into live
+     * streaming via `data-aparte-bubble` (so a raw-core consumer can replace the bubble tag and still
+     * receive token/segment pushes, not just a CSS restyle), which may lack any of these.
+     */
+    private _bubble(messageId: string): BubbleWrites | null {
+        return this._keptBubble.find(this, messageId, () => this.querySelector(
             `aparte-chat-bubble[message-id="${cssEscape(messageId)}"], [data-aparte-bubble][message-id="${cssEscape(messageId)}"]`,
-        )) as HTMLElement & {
-            appendToken?: (chunk: string) => void;
-            appendToSegment?: (segmentId: string, chunk: string) => void;
-            addSegment?: (segment: AparteSegment) => void;
-            updateSegment?: (segmentId: string, updates: Partial<AparteSegment>) => void;
-            removeSegment?: (segmentId: string) => void;
-            setUsage?: (usage: AparteUsage) => void;
-            setStep?: (name: string | null, detail?: Record<string, unknown>) => void;
-            updateMessage?: (updates: Partial<AparteMessage>) => void;
-        };
+        )) as BubbleWrites | null;
+    }
 
-        if (!bubble) return;
-
-        switch (action) {
-            case 'appendToken':
-                bubble.appendToken?.(payload as string);
-                break;
-            case 'appendToSegment':
-                bubble.appendToSegment?.(segmentId!, payload as string);
-                break;
-            case 'addSegment':
-                bubble.addSegment?.(payload as AparteSegment);
-                break;
-            case 'updateSegment': {
-                const { segmentId: sid, updates: segUpdates } = payload as { segmentId: string; updates: Partial<AparteSegment> };
-                bubble.updateSegment?.(sid, segUpdates);
-                break;
-            }
-            case 'removeSegment':
-                bubble.removeSegment?.(payload as string);
-                break;
-            case 'setUsage':
-                bubble.setUsage?.(payload as AparteUsage);
-                break;
-            case 'setStep': {
-                const step = payload as { name: string | null; detail?: Record<string, unknown> };
-                bubble.setStep?.(step.name, step.detail);
-                break;
-            }
-            case 'update': {
-                // Atomic update: forward it when it carries anything the bubble
-                // renders. `content` and `attachments` used to be filtered out
-                // here, so an edit (which sends `{ content }`) updated the repo —
-                // and therefore the history sent to the model — while the bubble
-                // kept displaying the old text.
-                const updates = payload as Record<string, unknown>;
-                // `contextSummary` and `compaction` draw (or take off) the separator above the
-                // message — a Restore writes them through here. `author`, `kind` and `note`
-                // are what an app writes on a message during a human takeover.
-                const renderable = ['status', 'segments', 'content', 'attachments', 'usage', 'finishReason', 'interrupted', 'model', 'contextSummary', 'compaction', 'author', 'kind', 'note'];
-                if (renderable.some((key) => key in updates)) {
-                    bubble.updateMessage?.(payload as Partial<AparteMessage>);
-                }
-                break;
-            }
-            case 'complete':
-                bubble.updateMessage?.(payload as Partial<AparteMessage>);
-                break;
-        }
+    /** The bubble of a message as it is before it connects: the first frame is drawn with its author, and its kind. */
+    private _newBubble(message: AparteMessage): HTMLElement {
+        const bubble = document.createElement('aparte-chat-bubble');
+        bubble.setAttribute('message-id', message.id);
+        bubble.setAttribute('data-role', message.role);
+        // A notice is a line from its first frame; an older summary keeps its stamp.
+        const kind = message.kind ?? (message.compaction ? 'compaction' : undefined);
+        if (kind) bubble.setAttribute('data-kind', kind);
+        if (message.timestamp) bubble.setAttribute('timestamp', String(message.timestamp));
+        // An avatar provider is not asked for a message that has an author.
+        if (message.author) (bubble as unknown as SyncableBubble).setAuthor?.(message.author);
+        // Also true for an empty assistant message with no status: an
+        // imperative "the reply is coming" shell, which otherwise rendered
+        // as a finished answer (action bar and all) before a single token.
+        if (isAwaitingReply(message)) bubble.setAttribute('streaming', '');
+        return bubble;
     }
 
     /** The day on the first bubble of each one, by what is on screen: a branch has its own days. */
@@ -1373,17 +1338,7 @@ export class AparteChatViewport extends HTMLElement {
             const message = activeMessages[i]!;
             const sibInfo = siblingsInfo[i];
 
-            const bubble = document.createElement('aparte-chat-bubble');
-            bubble.setAttribute('message-id', message.id);
-            bubble.setAttribute('data-role', message.role);
-            const kind = message.kind ?? (message.compaction ? 'compaction' : undefined);
-            if (kind) bubble.setAttribute('data-kind', kind);
-            if (message.timestamp) bubble.setAttribute('timestamp', String(message.timestamp));
-            if (isAwaitingReply(message)) {
-                bubble.setAttribute('streaming', '');
-            }
-            // Before it connects, as in `appendMessage`: the first frame names the author.
-            if (message.author) (bubble as unknown as SyncableBubble).setAuthor?.(message.author);
+            const bubble = this._newBubble(message);
             wrapper.insertBefore(bubble, room);
 
             // Reconcile content / segments / attachments / sibling-picker via

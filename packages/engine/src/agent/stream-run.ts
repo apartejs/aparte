@@ -380,7 +380,7 @@ export async function runStreamAgent(opts: StreamRunOptions): Promise<StreamUsag
                 continue;
             }
             if (stillPending.length > 0) {
-                stillPending.push({ toolCallId: call.id, name: call.name, input: call.input, reason: queuedReason(call, toolConfigLookup) });
+                stillPending.push(waiting(call, queuedReason(call, toolConfigLookup)));
                 continue;
             }
             // It waited behind the one before it: from here on it runs, and its row says so.
@@ -395,7 +395,7 @@ export async function runStreamAgent(opts: StreamRunOptions): Promise<StreamUsag
                 throw error;
             }
             if (typeof verdict === 'object' && 'defer' in verdict) {
-                stillPending.push({ toolCallId: call.id, name: call.name, input: call.input, reason: verdict.defer });
+                stillPending.push(waiting(call, verdict.defer));
                 continue;
             }
             // Unlike a streamed turn, a refusal does not skip the calls after it: each of
@@ -789,13 +789,13 @@ export async function runStreamAgent(opts: StreamRunOptions): Promise<StreamUsag
                     if (reason === 'approval') {
                         emitter({ type: 'tool-awaiting-approval', toolCallId: call.id, name: call.name, input: call.input });
                     }
-                    pending.push({ toolCallId: call.id, name: call.name, input: call.input, reason });
+                    pending.push(waiting(call, reason));
                     continue;
                 }
                 const verdict = await processCall(call, callContext);
                 if (typeof verdict === 'object' && 'defer' in verdict) {
                     declareCall(call);
-                    pending.push({ toolCallId: call.id, name: call.name, input: call.input, reason: verdict.defer });
+                    pending.push(waiting(call, verdict.defer));
                     continue;
                 }
                 if (verdict === 'stop-run') { continueLoop = false; break; }
@@ -1062,6 +1062,22 @@ export function toolRefusal(decision: { reason?: string; instruction?: string; b
     return decision.instruction ? { reason: sentence, by, instruction: decision.instruction } : { reason: sentence, by };
 }
 
+/** A call the run pauses on, or that waits behind one: what a resume needs of it. */
+const waiting = (call: StreamToolCall, reason: StreamDeferredCall['reason']): StreamDeferredCall =>
+    ({ toolCallId: call.id, name: call.name, input: call.input, reason });
+
+/** What the model reads for a call: the call declared, then its `tool` message. */
+function reply(ctx: CallContext, call: StreamToolCall, content: string): void {
+    ctx.declareCall(call);
+    ctx.append({ role: 'tool', content, toolCallId: call.id, toolName: call.name });
+}
+
+/** A call that ends without an answer, and the run with it: an aborted call has nothing true to tell the model. */
+function aborted(ctx: CallContext, call: StreamToolCall, cause: StreamAbortCause): CallVerdict {
+    ctx.emitter({ type: 'tool-aborted', toolCallId: call.id, cause });
+    return told(ctx, 'stop-run');
+}
+
 /**
  * A refused call: the row says so and the model reads why (see {@link toolRefusal}).
  * Answers `'stop-turn'`: the turn's other calls must not run, but the loop takes another
@@ -1074,8 +1090,7 @@ function refuse(
 ): 'stop-turn' {
     const refusal = toolRefusal(decision);
     ctx.emitter({ type: 'tool-rejected', toolCallId: call.id, ...refusal });
-    ctx.declareCall(call);
-    ctx.append({ role: 'tool', content: refusal.reason, toolCallId: call.id, toolName: call.name });
+    reply(ctx, call, refusal.reason);
     return told(ctx, 'stop-turn');
 }
 
@@ -1106,16 +1121,14 @@ const noToolText = (name: string): string => `There is no tool named ${name} her
  */
 function failed(ctx: CallContext, call: StreamToolCall, error: unknown, parallel?: boolean): CallVerdict {
     const said = sayFailure(ctx, call, error);
-    ctx.declareCall(call);
-    ctx.append({ role: 'tool', content: said, toolCallId: call.id, toolName: call.name });
+    reply(ctx, call, said);
     return parallel ? 'continue' : told(ctx, { skip: 'earlier-failure' });
 }
 
 /** A name no tool has here: the model made it up, or it runs elsewhere. It reads so, and goes on. */
 function noTool(ctx: CallContext, call: StreamToolCall): CallVerdict {
     ctx.emitter({ type: 'tool-aborted', toolCallId: call.id, cause: 'no-handler' });
-    ctx.declareCall(call);
-    ctx.append({ role: 'tool', content: noToolText(call.name), toolCallId: call.id, toolName: call.name });
+    reply(ctx, call, noToolText(call.name));
     return told(ctx, { skip: 'earlier-failure' });
 }
 
@@ -1178,8 +1191,7 @@ async function processCall(call: StreamToolCall, ctx: CallContext): Promise<Call
         ctx.asking?.(true);
         gated = (await ruledUnlessStopped(gated, signal)) as Awaited<typeof gated>;
         if (signal.aborted) {
-            ctx.emitter({ type: 'tool-aborted', toolCallId: call.id, cause: 'stopped' });
-            return told(ctx, 'stop-run');
+            return aborted(ctx, call, 'stopped');
         }
         if (!gated) ctx.asking?.(false);
     }
@@ -1213,8 +1225,7 @@ async function processCall(call: StreamToolCall, ctx: CallContext): Promise<Call
                 // landed meanwhile decides.
                 if (signal.aborted) {
                     release();
-                    ctx.emitter({ type: 'tool-aborted', toolCallId: call.id, cause: 'stopped' });
-                    return told(ctx, 'stop-run');
+                    return aborted(ctx, call, 'stopped');
                 }
             }
         }
@@ -1258,8 +1269,7 @@ async function processCall(call: StreamToolCall, ctx: CallContext): Promise<Call
              * call, not a decision.
              */
             if (!provided && !ctx.approvalResolver) {
-                ctx.emitter({ type: 'tool-aborted', toolCallId: call.id, cause: 'no-resolver' });
-                return told(ctx, 'stop-run');
+                return aborted(ctx, call, 'no-resolver');
             }
             if (!decision && !signal.aborted && ctx.approvalResolver) {
                 try {
@@ -1277,8 +1287,7 @@ async function processCall(call: StreamToolCall, ctx: CallContext): Promise<Call
         }
         if (signal.aborted || !decision) {
             // No decision without an abort is a resolver that threw an AbortError: a stop too.
-            ctx.emitter({ type: 'tool-aborted', toolCallId: call.id, cause: 'stopped' });
-            return told(ctx, 'stop-run');
+            return aborted(ctx, call, 'stopped');
         }
 
         if (!decision.approved) {
@@ -1344,8 +1353,7 @@ async function processCall(call: StreamToolCall, ctx: CallContext): Promise<Call
 /** A call answered, here or where it ran: its row and its `tool` message. One that says it failed ends the step as a throw does. */
 function answered(ctx: CallContext, call: StreamToolCall, answer: { content: string; structuredContent?: unknown; isError?: boolean }, parallel?: boolean): CallVerdict {
     ctx.emitter(ended(call.id, answer));
-    ctx.declareCall(call);
-    ctx.append({ role: 'tool', content: answer.content, toolCallId: call.id, toolName: call.name });
+    reply(ctx, call, answer.content);
     return answer.isError && !parallel ? told(ctx, { skip: 'earlier-failure' }) : 'continue';
 }
 
@@ -1479,7 +1487,7 @@ function createStep(turn: CallContext) {
             (verdict) => {
                 if (typeof verdict !== 'object' || !('defer' in verdict)) return;
                 entry.declared = true;
-                entry.pending = { toolCallId: call.id, name: call.name, input: call.input, reason: verdict.defer };
+                entry.pending = waiting(call, verdict.defer);
             },
             // A crash: the first one fails the run, once the others are stopped.
             (error: unknown) => {
@@ -1511,7 +1519,7 @@ function createStep(turn: CallContext) {
             turn.emitter({ type: 'tool-awaiting-approval', toolCallId: call.id, name: call.name, input: call.input });
         }
         entry.declared = true;
-        entry.pending = { toolCallId: call.id, name: call.name, input: call.input, reason };
+        entry.pending = waiting(call, reason);
         entry.settled = true;
     };
 
@@ -1923,5 +1931,5 @@ ${ended.result?.trim() || '(it wrote nothing)'}`;
 /** The one-line text of a handler's crash, for the `tool-failed` event and the row. */
 function errorText(error: unknown): string {
     if (error instanceof Error) return error.message || error.name;
-    return typeof error === 'string' ? error : String(error);
+    return String(error);
 }

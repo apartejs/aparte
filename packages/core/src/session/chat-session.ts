@@ -11,7 +11,7 @@ import type { StreamApprovalResolver, StreamDeferral, StreamDeferredCall, Stream
 import { tryAgain } from '../client/try-again.js';
 import { readableToAsyncIterable } from '../client/readable.js';
 import type { AparteStreamRunEmitter, AparteStreamRunOptions } from '../client/run-events.js';
-import { attachedNote, continuationOf, goesOnAfterFailure, historySummaryOf, INTERRUPTED_TOOL_TEXT, isInFlight, isOpenDeferred, mergeAdjacentMessages, messageWireText, NOT_AGAIN_TOOL_TEXT, noToolText, ownIds, segmentsToWireText, userContent, wireTurns } from '../client/wire-history.js';
+import { attachedNote, continuationOf, goesOnAfterFailure, historySummaryOf, INTERRUPTED_TOOL_TEXT, isInFlight, isLeftOpen, isOpenDeferred, mergeAdjacentMessages, messageWireText, NOT_AGAIN_TOOL_TEXT, noToolText, ownIds, segmentsToWireText, userContent, wireTurns } from '../client/wire-history.js';
 import type { AparteLogicConfig } from '../config/logic-config.js';
 import { carriesNonTextParts, estimateRequestTokens } from '../context/measure.js';
 import type { AparteChatMessage, AparteChatRequest, AparteContentPart, AparteFinishReason, AparteReasoning, AparteRequestMeta, AparteStreamEvent, AparteUsage } from '../types/chat.js';
@@ -60,8 +60,6 @@ interface AparteRunResult {
     /** A server loop suspended on calls the page must answer, with its signed continuation. */
     suspended?: { pending: StreamDeferredCall[]; ticket?: string };
 }
-
-/** What the model reads for a paused call that did not run because an earlier one of the same step was refused. */
 
 /** How long a store may keep silent about an answer. Past it, it is one that failed: the person did answer. */
 const STORE_SILENCE_MS = 10_000;
@@ -550,9 +548,9 @@ export class ChatSession {
             authConfig,
             {
                 rebuild: async () => this._prompt.build(said, this._store.getMessages(), fileParts, sentId),
-                ...(rawFiles.length > 0 ? { files: rawFiles } : {}),
+                files: rawFiles,
                 ...this._prompt.meta(draft),
-                ...(conversationId ? { conversationId } : {}),
+                conversationId,
                 userMessage: { content: userContent(content, fileParts), ...(sentId ? { messageId: sentId } : {}) },
             },
         );
@@ -616,8 +614,7 @@ export class ChatSession {
             return { messageId: newMessageId };
         }
 
-        const chatMessages = this._prompt.again(this._current(historyMessages), resent.byId, failed);
-
+        const again = this._again(historyMessages, asked, resent, failed);
         const systemMessages = this._prompt.systemMessages();
 
         // Retry must produce a DIFFERENT answer than a byte-identical re-run. Most
@@ -627,17 +624,12 @@ export class ChatSession {
         // here would defeat it.)
         await this._turn(
             own, newMessageId, provider,
-            [...systemMessages, ...mergeAdjacentMessages(chatMessages)], modelId || config.defaultModel || '',
+            [...systemMessages, ...again.said()], modelId || config.defaultModel || '',
             authConfig, {
-                ...(provider.retryTemperature !== undefined ? { temperature: provider.retryTemperature } : {}),
+                temperature: provider.retryTemperature,
                 ...this._prompt.meta(asked),
-                ...(conversationId ? { conversationId } : {}),
-                ...(asked ? { userMessage: { content: userContent(messageWireText(asked), resent.parts), messageId: asked.id } } : {}),
-                ...(resent.files.length > 0 ? { files: resent.files } : {}),
-                rebuild: async () => [
-                    ...this._prompt.systemMessages(),
-                    ...mergeAdjacentMessages(this._prompt.again(this._current(historyMessages), resent.byId, failed)),
-                ],
+                conversationId,
+                ...again.with,
             },
         );
         return { messageId: newMessageId };
@@ -709,23 +701,16 @@ export class ChatSession {
             this._fail(newMessageId, AparteError.from(error, AparteErrorCode.UNKNOWN_ERROR));
             return { messageId: newMessageId };
         }
-        const chatMessages = this._prompt.again(this._current(historyMessages), resent.byId);
+        const again = this._again(historyMessages, edited, resent);
 
         await this._turn(
             own, newMessageId, provider,
-            [...systemMessages, ...mergeAdjacentMessages(chatMessages)], config.defaultModel || '',
+            [...systemMessages, ...again.said()], config.defaultModel || '',
             authConfig, {
                 ...this._prompt.meta(edited),
-                ...(conversationId ? { conversationId } : {}),
-                userMessage: {
-                    content: edited ? userContent(messageWireText(edited), resent.parts) : String(newContent),
-                    messageId,
-                },
-                ...(resent.files.length > 0 ? { files: resent.files } : {}),
-                rebuild: async () => [
-                    ...this._prompt.systemMessages(),
-                    ...mergeAdjacentMessages(this._prompt.again(this._current(historyMessages), resent.byId)),
-                ],
+                conversationId,
+                userMessage: { content: newContent, messageId },
+                ...again.with,
             },
         );
         return { messageId: newMessageId };
@@ -770,7 +755,7 @@ export class ChatSession {
             this._ports.warn('[AparteClient] aparte-continue — the files of the question could not be read again', error);
             return null;
         }
-        const chatMessages = this._prompt.again(this._current(historyMessages), resent.byId);
+        const again = this._again(historyMessages, asked, resent);
         // The error a failed Continue left goes: the words add to the reply's last segment.
         const { finishReason, interrupted } = reply;
         const segments = this._store.getMessage(messageId)?.segments ?? [];
@@ -780,22 +765,33 @@ export class ChatSession {
 
         await this._turn(
             own, messageId, provider,
-            [...this._prompt.systemMessages(), ...mergeAdjacentMessages(chatMessages)],
+            [...this._prompt.systemMessages(), ...again.said()],
             reply.model?.modelId || config.defaultModel || '',
             authConfig, {
                 continued: { partial, finishReason, interrupted },
-                ...(reply.model?.reasoning !== undefined ? { reasoning: reply.model.reasoning } : {}),
+                reasoning: reply.model?.reasoning,
                 meta: { ...this._prompt.meta(asked).meta, continuation: { messageId } },
-                ...(conversationId ? { conversationId } : {}),
-                ...(asked ? { userMessage: { content: userContent(messageWireText(asked), resent.parts), messageId: asked.id } } : {}),
-                ...(resent.files.length > 0 ? { files: resent.files } : {}),
-                rebuild: async () => [
-                    ...this._prompt.systemMessages(),
-                    ...mergeAdjacentMessages(this._prompt.again(this._current(historyMessages), resent.byId)),
-                ],
+                conversationId,
+                ...again.with,
             },
         );
         return { messageId };
+    }
+
+    /**
+     * What a turn sends again: `said`, the transcript as the model reads it, and what goes `with` it, the message
+     * `asked` with its files, and the way to build it all anew once a compaction made the transcript shorter.
+     */
+    private _again(history: AparteMessage[], asked: AparteMessage | undefined, { byId, parts, files }: Resent, failed?: AparteMessage[]) {
+        const said = (): AparteChatMessage[] => mergeAdjacentMessages(this._prompt.again(this._current(history), byId, failed));
+        return {
+            said,
+            with: {
+                ...(asked ? { userMessage: { content: userContent(messageWireText(asked), parts), messageId: asked.id } } : {}),
+                files,
+                rebuild: async () => [...this._prompt.systemMessages(), ...said()],
+            },
+        };
     }
 
     /** What a continuation starts from, or `null` where there is none: the one rule {@link can} and {@link continue} read. */
@@ -832,10 +828,7 @@ export class ChatSession {
     }
 
     private async _resume({ messages, last, open, kept, ticket }: NonNullable<ReturnType<ChatSession['_paused']>>, own: AbortController): Promise<ActEnd> {
-        const config = this._config.getModelConfig();
-        // The model the turn ran on, when its provider is still here; else today's default.
-        const recorded = last.model && this._config.getAIProvider(last.model.providerId) ? last.model : undefined;
-        const providerId = recorded?.providerId ?? config.defaultProvider;
+        const { providerId, modelId, ran } = this._recorded(last);
         const provider = this._providerFor(providerId);
         if (!provider) {
             this._ports.warn('[AparteClient] Cannot resume the paused turn: no provider is selected.');
@@ -871,13 +864,12 @@ export class ChatSession {
                 const at = now.findIndex((m) => m.id === last.id);
                 return at >= 0 ? this._prompt.resumed(now, at, byId) : this._prompt.resumed(messages, messages.indexOf(last), byId);
             };
-            await this._turn(own, last.id, provider, await base(), recorded?.modelId ?? config.defaultModel ?? '', authConfig, {
+            await this._turn(own, last.id, provider, await base(), modelId, authConfig, {
                 resume: { pending, ticket },
                 rebuild: base,
-                ...(recorded?.temperature !== undefined ? { temperature: recorded.temperature } : {}),
-                ...(recorded?.reasoning !== undefined ? { reasoning: recorded.reasoning } : {}),
-                ...(conversationId ? { conversationId } : {}),
-                ...(agentNames.size > 0 ? { agentNames } : {}),
+                ...ran,
+                conversationId,
+                agentNames,
             });
         } finally {
             this._resuming.delete(last.id);
@@ -885,11 +877,6 @@ export class ChatSession {
         return { messageId: last.id };
     }
 
-    /**
-     * What a closed page of this chat's own loop left open in the last reply: a question nobody
-     * answered, or a call a person allowed and nobody saw end. `null` where there is none, where
-     * the person went on since, or where nobody can be asked yet: the disk keeps the question.
-     */
     /** The last reply, when it failed after its tools had worked and can go on from there: with no call to open again. */
     private _failedMidWork(messageId: string) {
         const messages = this._store.getMessages(), last = messages.at(-1);
@@ -897,6 +884,12 @@ export class ChatSession {
         if (this.modelRunsElsewhere || !this._ports.autoReplies(this._ports.conversationId())) return null;
         return { messages, last, calls: [] };
     }
+
+    /**
+     * What a closed page of this chat's own loop left open in the last reply: a question nobody
+     * answered, or a call a person allowed and nobody saw end. `null` where there is none, where
+     * the person went on since, or where nobody can be asked yet: the disk keeps the question.
+     */
     private _leftOpen() {
         const messages = this._store.getMessages();
         const last = [...messages].reverse().find(isModelReply);
@@ -918,9 +911,8 @@ export class ChatSession {
 
     /** The run goes on from those calls (`StreamRunOptions.answers`): the model is asked nothing before they are answered. */
     private async _goOn({ messages, last, calls }: { messages: AparteMessage[]; last: AparteMessage; calls: readonly LeftOpenCall[] }, own: AbortController): Promise<ActEnd> {
-        const config = this._config.getModelConfig();
-        const recorded = last.model && this._config.getAIProvider(last.model.providerId) ? last.model : undefined;
-        const provider = this._providerFor(recorded?.providerId ?? config.defaultProvider);
+        const { providerId, modelId, ran } = this._recorded(last);
+        const provider = this._providerFor(providerId);
         if (!provider) return null;
         const conversationId = this._ports.conversationId();
         this._resuming.add(last.id);
@@ -949,11 +941,10 @@ export class ChatSession {
             if (own.signal.aborted) return null;
             this._store.leftOpen?.delete(last.id);
             for (const c of calls) if (c.state !== 'queued') this._reopened.set(c.toolCallId, c);
-            await this._turn(own, last.id, provider, this._prompt.resumed(messages, messages.indexOf(last), byId), recorded?.modelId ?? config.defaultModel ?? '', authConfig, {
+            await this._turn(own, last.id, provider, this._prompt.resumed(messages, messages.indexOf(last), byId), modelId, authConfig, {
                 again: new Set(calls.map((c) => c.toolCallId)),
-                ...(recorded?.temperature !== undefined ? { temperature: recorded.temperature } : {}),
-                ...(recorded?.reasoning !== undefined ? { reasoning: recorded.reasoning } : {}),
-                ...(conversationId ? { conversationId } : {}),
+                ...ran,
+                conversationId,
             });
         } finally {
             this._resuming.delete(last.id);
@@ -962,6 +953,17 @@ export class ChatSession {
             if (release) void keeper!.save().catch(() => { /* the keeper says it */ }).then(release);
         }
         return { messageId: last.id };
+    }
+
+    /** What a reply goes on with: the model it ran on, when its provider is still here, and what that one was asked; else today's default. */
+    private _recorded(reply: AparteMessage) {
+        const config = this._config.getModelConfig();
+        const model = reply.model && this._config.getAIProvider(reply.model.providerId) ? reply.model : undefined;
+        return {
+            providerId: model?.providerId ?? config.defaultProvider,
+            modelId: model?.modelId ?? config.defaultModel ?? '',
+            ran: { temperature: model?.temperature, reasoning: model?.reasoning },
+        };
     }
 
     /** The files of the question a reply answers, to go again with it. One that cannot be read, or not in time, is left out: the reply goes on. */
@@ -1047,12 +1049,12 @@ export class ChatSession {
         modelId: string,
         authConfig: string | Record<string, string> | undefined,
         opts?: {
-            temperature?: number;
+            temperature?: number | undefined;
             /**
              * The level a continuation or a resumed turn goes on at: the one its reply recorded
              * (none if it recorded none). A new turn reads the person's pick from the config.
              */
-            reasoning?: AparteReasoning;
+            reasoning?: AparteReasoning | undefined;
             /** Resume a turn a server loop paused (a reload): skip the first run. */
             resume?: NonNullable<AparteRunResult['suspended']>;
             /** Go on from these calls of the reply, which a closed page left open. */
@@ -1074,7 +1076,7 @@ export class ChatSession {
              * before its first await. Handed to the runner on every run of the turn, the
              * resume of a pause included.
              */
-            conversationId?: string;
+            conversationId?: string | undefined;
             /**
              * The person's message this turn answers, as it was sent — for a runner whose agent
              * keeps its own memory (see `StreamRunOptions.userMessage`). Every run of the turn.
@@ -1408,12 +1410,11 @@ export class ChatSession {
                     // `reader.read()` nor the one on the `error` event can see it — and
                     // `_fail` would add an error to the reply, turning a deliberate stop
                     // into a rendered failure.
-                    this._closeOpenCalls(messageId);
                     if (isStopped()) {
-                        this._ports.emitLifecycleEvent('aparte-message-aborted', { messageId });
-                        this._store.update(messageId, stopped());
+                        endStopped();
                         return;
                     }
+                    this._closeOpenCalls(messageId);
                     const aparteError = AparteError.from(error, AparteErrorCode.UNKNOWN_ERROR);
                     // Once per turn: a second overflow means the summary was not enough.
                     const next = attempt === 0 ? await resendAfterOverflow(aparteError) : 'stands';
@@ -2291,19 +2292,16 @@ export class ChatSession {
      * the wait moves the head. A run in the page ends every call itself: nothing to do.
      */
     private _closeOpenCalls(messageId: string): void {
-        const message = this._store.getMessage(messageId);
-        const segments = message?.segments;
-        const unfinished = (segment: AparteSegment): segment is AparteToolCallSegment =>
-            segment.type === 'tool_call'
-            && ((segment as AparteToolCallSegment).status === 'pending' || (segment as AparteToolCallSegment).status === 'awaiting-approval');
-        const rows = Boolean(segments?.some(unfinished));
-        if (!rows && !message?.deferredCalls?.length) return;
-        this._store.update(messageId, {
-            ...(rows ? {
-                segments: segments!.map((segment) => (unfinished(segment) ? endedCall(segment) : segment)),
-            } : {}),
-            // A sub-agent's paused calls end with the rows: nothing will answer them now.
-            ...(message?.deferredCalls?.length ? { deferredCalls: undefined } : {}),
+        this._endCalls(this._store.getMessage(messageId), isLeftOpen);
+    }
+
+    /** End the calls of `reply` that `open` says, and with them a sub-agent's that wait: no row answers those on the wire. */
+    private _endCalls(reply: AparteMessage | undefined, open: (segment: AparteSegment) => segment is AparteToolCallSegment): void {
+        const rows = reply?.segments?.some(open), waits = reply?.deferredCalls?.length;
+        if (!reply || (!rows && !waits)) return;
+        this._store.update(reply.id, {
+            ...(rows ? { segments: reply.segments!.map((segment) => (open(segment) ? endedCall(segment) : segment)) } : {}),
+            ...(waits ? { deferredCalls: undefined } : {}),
         });
     }
 
@@ -2325,18 +2323,8 @@ export class ChatSession {
      * a request that declares a call with no answer.
      */
     private _closeDeferred(): void {
-        const messages = this._store.getMessages();
         // The AI's last reply, past a notice or an advisor's message that followed it.
-        const last = [...messages].reverse().find(isModelReply);
-        const rows = Boolean(last?.segments?.some(isOpenDeferred));
-        if (!last || (!rows && !last.deferredCalls?.length)) return;
-        this._store.update(last.id, {
-            ...(rows ? {
-                segments: last.segments!.map((segment) => (isOpenDeferred(segment) ? endedCall(segment) : segment)),
-            } : {}),
-            // A sub-agent's wait is closed with them: no row answers it on the wire.
-            ...(last.deferredCalls?.length ? { deferredCalls: undefined } : {}),
-        });
+        this._endCalls([...this._store.getMessages()].reverse().find(isModelReply), isOpenDeferred);
     }
 
     /**

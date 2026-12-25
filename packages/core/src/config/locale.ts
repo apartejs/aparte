@@ -885,7 +885,6 @@ export const APARTE_DEFAULT_LOCALE: AparteLocale = {
     transcript: "Transcript"
 };
 
-
 /**
  * What the chat says for `key`: the locale's word, an empty one included, or English where it has none. For who draws
  * from a locale; `config.t(key)` takes an empty word for a missing one.

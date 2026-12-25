@@ -697,6 +697,15 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     }
   }
 
+  /** A segment's element, the renderer it is to be set up and updated by, and the segment as it is drawn. */
+  private _make(segment: AparteSegment, added = false) {
+    const renderer = resolveSegmentRenderer(segment.type, this._cfg);
+    const drawnAs = renderer ? this._drawnAs(segment, added) : segment;
+    // Renderers are plain functions with no element to resolve from — `_elementOf` exposes
+    // this bubble's config as the ambient render config for the duration.
+    return { ...this._elementOf(segment, renderer), drawnAs };
+  }
+
   private _asText(segment: AparteSegment, error: unknown): HTMLElement {
     console.error('[aparte] A segment could not be drawn, and is shown as text:', segment.type, segment.id, error);
     const el = undrawnSegment(segment);
@@ -708,11 +717,9 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
   private _redrawSegment(segment: AparteSegment): boolean {
     const drawn = this._drawn.get(segment.id);
     if (!drawn) return false;
-    const renderer = resolveSegmentRenderer(segment.type, this._cfg);
     const old = drawn.el;
     this._release(segment.id);
-    const drawnAs = renderer ? this._drawnAs(segment) : segment;
-    const { el, by } = this._elementOf(segment, renderer);
+    const { el, by, drawnAs } = this._make(segment);
     if (!el) { old.remove(); return true; }
     old.replaceWith(el);
     this._install(segment, el, by, drawnAs);
@@ -1562,11 +1569,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
   private _onContinueClick = (): void => {
     const messageId = this.getAttribute('message-id');
     if (!messageId) return;
-    const targetId = this._resolveTargetId();
-    this.dispatchEvent(new CustomEvent<AparteContinueEventDetail>('aparte-continue', {
-      bubbles: true, composed: true,
-      detail: { messageId, ...(targetId ? { targetId } : {}) },
-    }));
+    dispatchChatEvent<AparteContinueEventDetail>(this, 'aparte-continue', { messageId });
   };
 
   /** This message was written by an older compaction, as the host said or as its `data-kind` stamp says. */
@@ -1751,16 +1754,12 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
 
   private _appendSegmentEl(segment: AparteSegment): void {
     if (!this._segmentsEl) {
-        console.warn(`[AparteChatBubble] _appendSegmentEl ABORT: _segmentsEl is null`);
-        return;
+      console.warn('[aparte] The bubble shell has no .aparte-segments: the reply is not drawn.');
+      return;
     }
     // The first segment of a message drawn piece by piece sets the count it is drawn with.
     if (this._segments.length === 1) this._drawnWithVersion = renderingVersionOf(this._cfg);
-    const renderer = resolveSegmentRenderer(segment.type, this._cfg);
-    const drawnAs = renderer ? this._drawnAs(segment, true) : segment;
-    // Renderers are plain functions with no element to resolve from — `_elementOf` exposes
-    // this bubble's config as the ambient render config for the duration.
-    const { el, by } = this._elementOf(segment, renderer);
+    const { el, by, drawnAs } = this._make(segment, true);
     if (el) {
       this._segmentsEl.appendChild(el);
       this._install(segment, el, by, drawnAs);
@@ -2051,7 +2050,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     }
 
     // Ensure we don't overwrite if already rendered (re-entrancy check)
-    if (this.querySelector('.aparte-message')) return;
+    if (this._root()) return;
 
     const displayName = this._getDisplayName();
     const initial = this._getAvatarInitial();
@@ -2070,6 +2069,12 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
       if (out instanceof HTMLElement) this.replaceChildren(out);
       else this.innerHTML = out;
     } else {
+    // The branch move has to be ANNOUNCED. Pressing the arrows deliberately does not
+    // take focus, so without a live region a screen-reader user gets the new
+    // branch and no indication anything changed. The visible label cannot be
+    // the region itself: a custom sibling-nav renderer may replace it with
+    // dots, which reads as nothing. No new locale key — the position is
+    // digits, and the arrows beside it already have translated names.
     this.innerHTML = `
       <div class="aparte-message" data-role="${escapeAttr(role)}" role="article" aria-label="${escapeAttr(this._getAriaLabel())}">
         <div class="aparte-avatar" data-role="${escapeAttr(role)}"></div>
@@ -2092,12 +2097,6 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
             <div class="aparte-branch-picker" hidden>
               <span class="aparte-branch-prev"></span>
               <span class="aparte-branch-label">1 / 1</span>
-              <!-- The move has to be ANNOUNCED. Pressing the arrows deliberately does not
-                   take focus, so without a live region a screen-reader user gets the new
-                   branch and no indication anything changed. The visible label cannot be
-                   the region itself: a custom sibling-nav renderer may replace it with
-                   dots, which reads as nothing. No new locale key — the position is
-                   digits, and the arrows beside it already have translated names. -->
               <span class="aparte-sr-only aparte-branch-status" aria-live="polite"></span>
               <span class="aparte-branch-next"></span>
             </div>
@@ -2114,7 +2113,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     // the author: a markup contract that also demanded a `role` fails the first time
     // somebody forgets one, silently (decision #8 — honoured end to end). A root that
     // already declares a `role` keeps it, which is how a shell overrides the default.
-    const messageEl = this.querySelector('.aparte-message');
+    const messageEl = this._root();
     if (messageEl && !messageEl.hasAttribute('role')) {
       messageEl.setAttribute('role', 'article');
       messageEl.setAttribute('aria-label', this._getAriaLabel());
@@ -2228,7 +2227,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     // nothing — an orphan header in the transcript. The stylesheet hides the whole
     // row on `data-empty`; attachments count as content, and a streaming bubble is
     // never empty (it shows the waiting dots).
-    const message = this.querySelector('.aparte-message') as HTMLElement | null;
+    const message = this._root();
     if (message) {
       message.toggleAttribute('data-empty', empty && !this._streaming && this._attachments.length === 0);
     }
@@ -2343,32 +2342,15 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     pendingAvatarMarks.set(avatar, { bubble: this, role: this._role });
   }
 
-  private _updateRole(): void {
-    const message = this.querySelector('.aparte-message');
-    const avatar = this.querySelector('.aparte-avatar');
-    const nameEl = this.querySelector('.aparte-name');
+  /** What the shell draws the message in. */
+  private _root(): HTMLElement | null {
+    return this.querySelector('.aparte-message');
+  }
 
-    if (message) {
-      message.setAttribute('data-role', this._role);
-      // The accessible name follows the role only on a root whose role the bubble wrote.
-      // A shell that declares its own `role` overrides the default (the shell contract
-      // says so), and an override that kept the role and lost the name would be half
-      // of one.
-      if (this._wroteRootLabel && message.getAttribute('role') === 'article') {
-        message.setAttribute('aria-label', this._getAriaLabel());
-      }
-    }
-    if (avatar) {
-      avatar.setAttribute('data-role', this._role);
-      // Refresh an initial that is ALREADY there; never create one — the default
-      // shell renders this slot empty and the stylesheet hides it while it stays
-      // empty. Same rule as `_updateName`, which is where it was actually costing
-      // something; the reasoning is written out there.
-      if (avatar.textContent && !this._avatarFromProvider) avatar.textContent = this._getAvatarInitial();
-    }
-    if (nameEl) {
-      nameEl.textContent = this._getDisplayName();
-    }
+  private _updateRole(): void {
+    this._root()?.setAttribute('data-role', this._role);
+    this.querySelector('.aparte-avatar')?.setAttribute('data-role', this._role);
+    this._updateName();
     // Re-render the action bar so buttons match the correct role
     // (critical when the role attribute is set after connectedCallback)
     this._updateActionBar();
@@ -2404,9 +2386,11 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
       avatar.textContent = this._getAvatarInitial();
     }
     if (nameEl) nameEl.textContent = this._getDisplayName();
-    // The accessible name follows the author too — on a root whose role the bubble wrote,
-    // the same rule as `_updateRole`.
-    const message = this.querySelector('.aparte-message');
+    // The accessible name follows the author and the role, only on a root whose role the
+    // bubble wrote. A shell that declares its own `role` overrides the default (the shell
+    // contract says so), and an override that kept the role and lost the name would be half
+    // of one.
+    const message = this._root();
     if (this._wroteRootLabel && message?.getAttribute('role') === 'article') message.setAttribute('aria-label', this._getAriaLabel());
   }
 
@@ -2505,9 +2489,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     this._segmentsEl.innerHTML = '';
 
     for (const segment of this._segments) {
-      const renderer = resolveSegmentRenderer(segment.type, this._cfg);
-      const drawnAs = renderer ? this._drawnAs(segment) : segment;
-      const { el, by } = this._elementOf(segment, renderer);
+      const { el, by, drawnAs } = this._make(segment);
       if (!el) continue;
       this._segmentsEl.appendChild(el);
       this._install(segment, el, by, drawnAs);
@@ -2534,7 +2516,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
    * `.aparte-message[data-error]`; custom error content is via setErrorRenderer.
    */
   private _reflectError(): void {
-    const message = this.querySelector('.aparte-message');
+    const message = this._root();
     if (!message) return;
     const hasError = this._segments.some(s => s.type === 'error');
     if (hasError) message.setAttribute('data-error', '');
@@ -3054,7 +3036,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     // reserves no row — except while the branch picker shows, which has to stay in
     // the flow and in view. The picker's visibility is decided here, so the flag that
     // CSS reads is written here too.
-    this.querySelector('.aparte-message')?.toggleAttribute('data-branches', !pickerHidden);
+    this._root()?.toggleAttribute('data-branches', !pickerHidden);
   }
 
   /** The click an action came from, for an app's `onClick(event)`: a component's action has none. */
@@ -3093,12 +3075,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
       }
       case 'retry': {
         if (!messageId) break;
-        const targetId = this._resolveTargetId();
-        const detail: AparteRetryEventDetail = { messageId, targetId };
-        this.dispatchEvent(new CustomEvent<AparteRetryEventDetail>('aparte-retry', {
-          bubbles: true, composed: true,
-          detail,
-        }));
+        dispatchChatEvent<AparteRetryEventDetail>(this, 'aparte-retry', { messageId, targetId: this._resolveTargetId() });
         break;
       }
       case 'edit': {
@@ -3171,7 +3148,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     if (this._editing || !this._contentEl) return;
     this._editReturnAction = from ?? (this.contains(activeElementIn(this)) ? 'edit' : null);
     this._editing = true;
-    this.querySelector('.aparte-message')?.setAttribute('data-editing', '');
+    this._root()?.setAttribute('data-editing', '');
 
     const input = document.createElement('aparte-composer-input') as AparteComposerInput;
     input.setAttribute('placeholder', wordOf(this._cfg.getLocale(), 'edit'));
@@ -3223,7 +3200,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     this._editInput?.remove();
     this._editInput = null;
     if (this._contentEl) this._contentEl.style.display = '';
-    this.querySelector('.aparte-message')?.removeAttribute('data-editing');
+    this._root()?.removeAttribute('data-editing');
     this._editing = false;
     // A frame change that arrived while the editor was open is drawn now.
     this._redrawFrameIfChanged();
@@ -3246,15 +3223,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     if (save && newContent && newContent !== original) {
       const messageId = this.getAttribute('message-id');
       if (messageId) {
-        const detail: AparteEditEventDetail = {
-          messageId,
-          content: newContent,
-          targetId: this._resolveTargetId(),
-        };
-        this.dispatchEvent(new CustomEvent<AparteEditEventDetail>('aparte-edit', {
-          bubbles: true, composed: true,
-          detail,
-        }));
+        dispatchChatEvent<AparteEditEventDetail>(this, 'aparte-edit', { messageId, content: newContent, targetId: this._resolveTargetId() });
       }
     }
   }
@@ -3278,7 +3247,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     this._streaming = streaming;
     // A step lives as long as the reply streams: one nobody closed does not outlive it.
     if (!streaming) this._step = null;
-    const message = this.querySelector('.aparte-message');
+    const message = this._root();
     if (message) {
       message.setAttribute('data-streaming', String(streaming));
       if (streaming) {

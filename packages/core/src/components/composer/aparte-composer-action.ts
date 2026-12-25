@@ -7,6 +7,7 @@ import { subscribeConfigChange } from '../../config/config-subscribe.js';
 import { deferHydrationOf } from '../../interop/defer-hydration.js';
 import { dispatchChatEvent } from '../../interop/chat-events.js';
 import type { AparteChatScoped } from '../../interop/chat-events.js';
+import { composerOf } from './composer-of.js';
 
 /**
  * Generic action button primitive for `<aparte-composer>`.
@@ -92,7 +93,7 @@ export class AparteComposerAction extends HTMLElement {
     connectedCallback(): void {
         this._sync();
         const sync = (): void => this._sync();
-        const root = this._getRoot();
+        const root = composerOf(this);
         if (root) this._unsubscribes.push(root._on('disabled-change', sync), root._on('streaming-change', sync));
         // For the icon set alone: the label is the app's own attribute.
         this._unsubscribes.push(subscribeConfigChange(this, sync));
@@ -111,12 +112,8 @@ export class AparteComposerAction extends HTMLElement {
 
     // ── Private ─────────────────────────────────────────────────────────────
 
-    private _getRoot(): AparteComposer | null {
-        return this.closest('aparte-composer') as AparteComposer | null;
-    }
-
     private _sync(): void {
-        const root = this._getRoot();
+        const root = composerOf(this);
         const icon = (this.getAttribute('icon') ?? '').trim();
         const drawn = icon.startsWith('<') || !!resolveConfig(this).getIcon(icon);
         this._place.ask({
@@ -130,7 +127,7 @@ export class AparteComposerAction extends HTMLElement {
     }
 
     private _act = (): void => {
-        dispatchChatEvent<AparteActionClickEventDetail>(this, 'aparte-action-click', { actionId: this.getAttribute('action-id') ?? '', composer: this._getRoot() });
+        dispatchChatEvent<AparteActionClickEventDetail>(this, 'aparte-action-click', { actionId: this.getAttribute('action-id') ?? '', composer: composerOf(this) });
     };
 }
 

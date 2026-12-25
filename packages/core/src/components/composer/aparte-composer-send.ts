@@ -1,9 +1,10 @@
 import { resolveConfig } from '../../config/index.js';
-import type { AparteComposer, AparteComposerPanelMode } from './aparte-composer.js';
+import type { AparteComposerPanelMode } from './aparte-composer.js';
 import { mountButton, releaseRoles, type RoleHandle } from '../../roles/index.js';
 import { subscribeConfigChange } from '../../config/config-subscribe.js';
 import { deferHydrationOf } from '../../interop/defer-hydration.js';
 import { holdPointer } from '../../elicitation/hold-pointer.js';
+import { composerOf } from './composer-of.js';
 
 /**
  * Submit button primitive for `<aparte-composer>`.
@@ -132,12 +133,8 @@ export class AparteComposerSend extends HTMLElement {
 
     // ── Private ─────────────────────────────────────────────────────────────
 
-    private _getRoot(): AparteComposer | null {
-        return this.closest('aparte-composer') as AparteComposer | null;
-    }
-
     private _connectToRoot(): void {
-        const root = this._getRoot();
+        const root = composerOf(this);
         if (!root) return;
         const sync = (): void => this._sync();
         this._unsubscribes.push(
@@ -168,7 +165,7 @@ export class AparteComposerSend extends HTMLElement {
      * relabelled, only disabled.
      */
     private _sync(): void {
-        const root = this._getRoot();
+        const root = composerOf(this);
         const config = resolveConfig(this);
         const panel = this._panel?.active ? this._panel : null;
         const quiet = panel?.mode === 'none';
@@ -191,7 +188,7 @@ export class AparteComposerSend extends HTMLElement {
         // Not what the person pressed: a reply ended under the press, or this is the rest of a
         // double click. A third press on what is now Stop is somebody who wants it to stop.
         if (this._click && this._meant !== null && this._meant !== act && !(act === 'stop' && this._click > 2)) return;
-        this._getRoot()?.submit();
+        composerOf(this)?.submit();
     };
 }
 

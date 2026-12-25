@@ -215,14 +215,18 @@ export function createReplyWriter(opts: ReplyWriterOptions): AparteStreamRunEmit
         showStep();
     };
 
+    /** A segment as the parser has it now: a new one joins the reply, one already there takes its text. */
+    const put = (segment: AparteSegment): void => {
+        noteText(segment);
+        if (!streaming.has(segment.id)) {
+            streaming.add(segment.id);
+            target.addSegment?.(segment);
+        } else if ('content' in segment) target.updateSegment?.(segment.id, segmentContentUpdate(segment));
+    };
+
     /** The text the parser holds is final: written, and the sources placed again over it. */
     const flushText = (): void => {
-        const finals = parser.finalize();
-        for (const s of finals) {
-            noteText(s);
-            if (!streaming.has(s.id)) target.addSegment?.(s);
-            else if ('content' in s) target.updateSegment?.(s.id, segmentContentUpdate(s));
-        }
+        for (const s of parser.finalize()) put(s);
         // The segments are final now: place again what came before them.
         placeSources();
     };
@@ -240,14 +244,14 @@ export function createReplyWriter(opts: ReplyWriterOptions): AparteStreamRunEmit
     const handle = (e: AparteStreamRunEvent): void => {
         switch (e.type) {
             case 'step-start':
-                steps.push(e.detail ? { name: e.name, detail: e.detail } : { name: e.name });
+                steps.push({ name: e.name, detail: e.detail });
                 showStep();
                 break;
 
             case 'step-update': {
                 // The latest open step of that name says something new; none open, nothing to say.
                 const at = steps.map((s) => s.name).lastIndexOf(e.name);
-                if (at >= 0) steps[at] = e.detail ? { name: e.name, detail: e.detail } : { name: e.name };
+                if (at >= 0) steps[at] = { name: e.name, detail: e.detail };
                 showStep();
                 break;
             }
@@ -335,30 +339,11 @@ export function createReplyWriter(opts: ReplyWriterOptions): AparteStreamRunEmit
                     seam = null;
                 }
                 callText += delta;
-                const result = parser.parse(delta);
-                for (const segment of result.segments) {
-                    noteText(segment);
-                    if (!streaming.has(segment.id)) {
-                        target.addSegment?.(segment);
-                        streaming.add(segment.id);
-                    } else if ('content' in segment) {
-                        target.updateSegment?.(segment.id, segmentContentUpdate(segment));
-                    }
-                }
-                const active = parser.getState().activeSegment;
-                if (active) {
-                    noteText(active);
-                    if (!streaming.has(active.id)) {
-                        target.addSegment?.(active);
-                        streaming.add(active.id);
-                    } else {
-                        target.updateSegment?.(active.id, segmentContentUpdate(active));
-                    }
-                } else if (result.segments.length === 0) {
-                // Nothing: see the note on the other feeder. The parser is holding
-                // an ambiguous prefix, and writing it here duplicated it into
-                // `message.content`, which history preferred over the segments.
-                }
+                for (const segment of parser.parse(delta).segments) put(segment);
+                // Nothing written when the parser holds an ambiguous prefix: writing it here
+                // duplicated it into `message.content`, which history preferred over the segments.
+                const { activeSegment } = parser.getState();
+                if (activeSegment) put(activeSegment);
                 break;
             }
 

@@ -8,6 +8,7 @@
  * takes no room, and the bubble counts it as nothing to show (no orphan header).
  */
 import { contextConfig } from '../../config/index.js';
+import { swapRow } from '../swap-row.js';
 import type { AparteActivityRenderer, AparteActivitySegment, AparteSegmentRenderer } from '../../types/segments.js';
 
 /** An activity nothing draws: empty, hidden, findable by its segment's id. */
@@ -69,20 +70,7 @@ export const activityRenderer: AparteSegmentRenderer<AparteActivitySegment> = {
             element.setAttribute('data-activity-type', segment.activityType);
             return;
         }
-        const out = activityRenderer.render(segment);
-        let rebuilt: HTMLElement | null;
-        if (typeof out === 'string') {
-            const tpl = document.createElement('template');
-            tpl.innerHTML = out.trim();
-            rebuilt = tpl.content.firstElementChild as HTMLElement | null;
-        } else {
-            rebuilt = out;
-        }
-        if (!rebuilt) return;
-        if (!rebuilt.hasAttribute('data-segment-id')) rebuilt.setAttribute('data-segment-id', segment.id);
-        activityRenderer.cleanup?.(element, segment);
-        element.replaceWith(rebuilt);
-        activityRenderer.setup?.(rebuilt, segment);
+        swapRow(element, activityRenderer.render(segment), segment, activityRenderer);
     },
     relabel: (element, segment) => {
         drawnBy.get(element)?.relabel?.(element, segment);
