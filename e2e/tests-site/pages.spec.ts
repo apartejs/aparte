@@ -57,3 +57,19 @@ test('the page being read is the one marked in the list', async ({ page }) => {
     await expect(current).toHaveCount(1);
     await expect(current).toBeInViewport();
 });
+
+test('the page of the skins puts them on a chat', async ({ page }) => {
+    await page.goto('/guides/skins/');
+    const chat = page.frameLocator('[data-skin-picker] iframe').locator('html');
+    await page.locator('[data-skin-picker]').scrollIntoViewIfNeeded();
+    await expect(page.frameLocator('[data-skin-picker] iframe').getByText('Book the Pier Café?')).toBeVisible();
+    const ground = () => chat.evaluate((root) => getComputedStyle(root.querySelector('aparte-chat')!).getPropertyValue('--aparte-bg').trim());
+    const own = await ground();
+    await page.getByRole('button', { name: 'Neon' }).click();
+    await expect(chat).toHaveAttribute('data-aparte-skin', 'neon');
+    await expect(chat, 'a skin of one light brings it').toHaveAttribute('data-aparte-theme', 'dark');
+    expect(await ground(), 'its stylesheet is there').not.toBe(own);
+    await page.getByRole('button', { name: 'Stage' }).click();
+    await expect(chat).not.toHaveAttribute('data-aparte-skin', /./);
+    expect(await ground()).toBe(own);
+});
