@@ -538,6 +538,37 @@ export const scenarios: readonly Scenario[] = [
         },
     },
     {
+        title: 'an exit longer than a second: a dialog gives the focus back, and the field a menu opened keeps it',
+        async play({ page, ok, box, item, seen, gone, roleMenu, partIs, part, rest }) {
+            await page.evaluate(({ ask, menu }) => {
+                const c = window.conformance;
+                // A theme that takes its time, or a page that draws slowly: the box is there well after it was closed.
+                const slow = c.root.ownerDocument.createElement('style');
+                slow.textContent = '[data-aparte-layer] :is([role=dialog], [role=dialog] *, [role=menu]) { animation-duration: 1500ms !important; transition-duration: 1500ms !important; }';
+                c.root.append(slow);
+                c.mount('b', 'button', { label: 'Open' });
+                c.mount('d', 'dialog', { ...ask, open: false, onOpenChange: c.follow('d') });
+                c.mount('m', 'menu', { ...menu, onAct() { c.mount('f', 'field', { label: 'Title', value: 'Plan' }); c.handle('f').focus('input', true); } });
+                c.handle('b').focus();
+                // Core ends an exit after a choice: on a page that draws slowly, that too comes late.
+                Animation.prototype.finish = () => {};
+            }, { ask: DIALOG, menu: MENU });
+            await rest();
+            await page.evaluate(() => window.conformance.update<'dialog'>('d', { open: true }));
+            const dialog = page.getByRole('dialog', { name: 'Settings' });
+            ok(await seen(dialog), 'it opens');
+            await dialog.getByRole('button', { name: 'Close this window' }).click();
+            ok(await gone(dialog), 'its button closes it');
+            ok(await partIs('root'), `the focus goes back to the opener (${await part()})`);
+            await box('m').getByRole('button').click();
+            await seen(item('Rename'));
+            await item('Rename').click();
+            ok(await gone(roleMenu()), 'the menu leaves');
+            await rest(200);
+            ok(await part() === 'input', `the field the choice opened has the focus (${await part()})`);
+        },
+    },
+    {
         title: 'dialog: closing refused, several times in a row',
         async play({ page, ok, seen, rest }) {
             await page.evaluate((ask) => { window.conformance.mount('d', 'dialog', { ...ask, open: true }); }, DIALOG);

@@ -391,6 +391,34 @@ describe('a choice acts at once, and what core opens or focuses next waits', () 
         expect(seen['dialog']!.props['open']).toBe(true);
         vi.useRealTimers();
     });
+    it('one still on the screen after that second is waited for: a page that draws slowly', () => {
+        vi.useFakeTimers();
+        const opener = mountButton(box(), { label: 'Open', onAct() {} }, { owner: chat });
+        opener.focus();
+        mountDialog(box(), { title: 'D', closeLabel: 'x' }, { owner: chat });
+        const drawn = seen['dialog']!.slot.layer.appendChild(document.createElement('div'));
+        drawn.setAttribute('role', 'dialog');
+        drawn.appendChild(document.createElement('button')).focus();
+        say('dialog').onOpenChange(false, 'close');
+        vi.advanceTimersByTime(1400);
+        drawn.remove(); // and the focus with it
+        say('dialog').onClosed();
+        vi.advanceTimersByTime(10);
+        expect(part()).toBe('root');
+        vi.useRealTimers();
+    });
+    it('and not for ever, when the kit leaves it there without a word', () => {
+        vi.useFakeTimers();
+        const closed = vi.fn();
+        mountDialog(box(), { title: 'D', closeLabel: 'x', onClosed: closed }, { owner: chat });
+        seen['dialog']!.slot.layer.appendChild(document.createElement('div')).setAttribute('role', 'dialog');
+        say('dialog').onOpenChange(false, 'close');
+        vi.advanceTimersByTime(4000);
+        expect(closed).not.toHaveBeenCalled();
+        vi.advanceTimersByTime(3000);
+        expect(closed).toHaveBeenCalledTimes(1);
+        vi.useRealTimers();
+    });
     it('a click on what is leaving after Escape is no answer', async () => {
         const act = vi.fn();
         const ask = { kind: 'alert' as const, title: 'Delete?', closeLabel: 'No', actions: [{ id: 'yes', label: 'Yes' }], onAct: act };
