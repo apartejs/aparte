@@ -291,8 +291,8 @@ const recounting = new Set<Element>();
  * @cssprop [--aparte-message-assistant-header=flex] - The row of the name and the hour above a reply, while the assistant has no name; `none` takes "Assistant" away.
  * @cssprop [--aparte-message-user-max-width=85%] - How wide a person's message gets before its words wrap.
  * @cssprop [--aparte-message-content-radius=var(--aparte-radius-bubble)] - Radius of the painted content box.
- * @cssprop [--aparte-message-content-padding=var(--aparte-space-5) var(--aparte-space-8)] - Padding of the user's box.
- * @cssprop [--aparte-message-content-padding-assistant=0] - Padding of the assistant's box, none by default: its reply is plain prose across the column.
+ * @cssprop [--aparte-message-content-padding=var(--aparte-space-5) var(--aparte-space-8)] - Padding of the user's box, and of both bubbles in `message-layout="bubbles"`.
+ * @cssprop [--aparte-message-content-padding-assistant=0] - Padding of the assistant's box, none by default: its reply is plain prose across the column. In bubbles, the user's is read for both.
  * @cssprop [--aparte-message-content-bg-user=var(--aparte-surface-2)] - Background of the user box. in `theme.css` so a rebrand moves it (declare it to override).
  * @cssprop [--aparte-message-content-bg-assistant=transparent] - Background of the assistant box — transparent on purpose (AI-chat convention, not messaging).
  * @cssprop --aparte-message-content-text-user - Colour of the user's words. Unset by default: they keep `--aparte-content-color`.

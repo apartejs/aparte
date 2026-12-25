@@ -76,9 +76,9 @@ person scrolls up, all from that list.
 
 It is one word on the chat: `messageLayout` in React, Vue, Svelte and Angular. It can change while the
 chat is open. The colours and the corners stay those of your theme or of your [skin](/guides/skins/),
-whichever you chose. In a chat narrower than 640px, `log` writes who and when over the words.
+whichever you chose. In a chat narrower than about 640px, `log` writes who and when over the words.
 
-To give each side a colour of yours:
+To give each bubble a colour of yours, or a gradient:
 
 ```css
 aparte-chat, [data-aparte-chat] {
@@ -109,7 +109,8 @@ aparte-chat, [data-aparte-chat] {
 <Variant id="layout-box-dock" caption="dock: the box is the bottom of the panel." />
 
 In the framework packages it is `composerLayout`. What is typed, the files and the focus stay when it
-changes. The default `<aparte-chat>` has no toolbar, so there `under` looks like `inline`: with
+changes; what you put in the toolbar is mounted again when it goes under the box, or comes back from it.
+The default `<aparte-chat>` has no toolbar, so there `under` looks like `inline`: with
 [a toolbar of yours](/guides/customization/composer-toolbar/), you write the composer, and put
 `<aparte-composer-toolbar>` after `.aparte-composer-shell`.
 

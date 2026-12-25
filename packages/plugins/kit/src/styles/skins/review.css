@@ -140,9 +140,12 @@
   .aparte-message[data-role="user"] .aparte-message-content {
     font-size: 1.28em;
     font-style: italic;
-    font-weight: var(--aparte-font-weight-normal);
     line-height: 1.35;
     text-align: end;
+  }
+
+  .aparte-message:is([message-layout="log"] *)[data-role="user"] .aparte-message-content {
+    font-weight: var(--aparte-font-weight-normal);
   }
 
   .aparte-message[data-role="user"] .aparte-content {

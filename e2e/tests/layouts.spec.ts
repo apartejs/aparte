@@ -172,6 +172,83 @@ for (const kit of KITS) {
         }
     });
 
+    test(`[${kit}] what a toolbar under a floating box opens can be pressed, and the thread does not show through it`, async ({ page }) => {
+        await open(page, kit);
+        await lay(page, { box: 'under', width: 760 });
+        await page.evaluate(() => {
+            const { chat } = window.realchat;
+            (chat.querySelector('.aparte-chat-container') ?? chat).setAttribute('overlay-composer', '');
+            chat.querySelector('aparte-composer-toolbar')!.insertAdjacentHTML('beforeend', '<aparte-select id="mode" aria-label="Mode" value="ask"><aparte-option value="ask">Ask first</aparte-option><aparte-option value="plan">Plan</aparte-option><aparte-option value="auto">Go on alone</aparte-option></aparte-select>');
+        });
+        await page.locator('#mode .aparte-select-trigger').click();
+        await expect(page.locator('#mode aparte-option').first()).toBeVisible();
+        const under = await page.locator('#mode aparte-option').evaluateAll((all) => all.map((one) => { const { left, top, width, height } = one.getBoundingClientRect(); return !!document.elementFromPoint(left + width / 2, top + height / 2)?.closest('#mode'); }));
+        expect(under, 'each entry is on top').toEqual([true, true, true]);
+        const ground = await page.locator('aparte-composer-toolbar').evaluate((el) => ['', '::before'].map((part) => getComputedStyle(el, part || undefined).backgroundColor).filter((one) => one !== 'rgba(0, 0, 0, 0)'));
+        expect(ground, 'the bar has a ground').toHaveLength(1);
+    });
+
+    test(`[${kit}] a docked box says that a file can be dropped`, async ({ page }) => {
+        await open(page, kit);
+        await lay(page, { box: 'dock', width: 760 });
+        await page.locator('aparte-composer').evaluate((el) => el.classList.add('aparte-is-dragover'));
+        const [style, color] = await page.locator('.aparte-composer-shell').evaluate((el) => { const css = getComputedStyle(el); return [css.borderTopStyle, css.borderTopColor]; });
+        expect(style).toBe('dashed');
+        expect(color).not.toBe('rgba(0, 0, 0, 0)');
+    });
+
+    test(`[${kit}] the weight and the grounds an app gives are the ones drawn`, async ({ page }) => {
+        await open(page, kit);
+        await page.evaluate(() => { window.realchat.chat.style.fontWeight = '300'; });
+        await lay(page, { width: 760 });
+        expect((await said(page)).map((one) => one.weight), 'saying nothing').toEqual(['300', '300', '300', '300']);
+        await page.evaluate(() => {
+            for (const role of ['user', 'assistant']) window.realchat.chat.style.setProperty(`--aparte-message-content-bg-${role}`, 'linear-gradient(135deg, rgb(79, 70, 229), rgb(147, 51, 234))');
+        });
+        await lay(page, { messages: 'bubbles', width: 760 });
+        for (const { role, grounds } of await said(page)) expect(grounds, role).toContain('rgb(79, 70, 229)');
+    });
+
+    test(`[${kit}] a log leaves alone what is not a message of ours: an avatar of the app's, a shell of its own`, async ({ page }) => {
+        await open(page, kit);
+        await page.evaluate(async () => {
+            const { chat, config, load } = window.realchat;
+            (chat.querySelector('.aparte-chat-container') ?? chat).insertAdjacentHTML('afterbegin', '<p id="who" style="margin:0"><span class="aparte-avatar">MD</span><b>Marie Dupont</b></p>');
+            chat.style.setProperty('--aparte-message-content-bg-user', 'rgb(10, 40, 90)');
+            chat.style.setProperty('--aparte-message-content-text-user', 'rgb(255, 255, 255)');
+            config.setBubbleShellRenderer(({ role }) => `<div class="aparte-message" data-role="${role}"><div class="aparte-message-content"><div class="aparte-segments"></div><div class="aparte-content"></div></div></div>`);
+            await load(0);
+            await load(2);
+        });
+        await lay(page, { messages: 'log', width: 760 });
+        const [avatar, name] = await page.locator('#who > *').evaluateAll((all) => all.map((one) => { const { left, right } = one.getBoundingClientRect(); return { left, right }; }));
+        expect(name!.left, 'its name is beside it').toBeGreaterThanOrEqual(avatar!.right - 0.5);
+        const mine = (await said(page))[0]!;
+        expect([mine.grounds, mine.ink], 'the box stays, and its ink with it').toEqual(['rgb(10, 40, 90)', 'rgb(255, 255, 255)']);
+    });
+
+    test(`[${kit}] in the margin of a log a long name stays in its place, and the line under the thread starts with the words`, async ({ page }) => {
+        await open(page, kit);
+        await page.evaluate(() => {
+            const { chat, config } = window.realchat;
+            config.setAvatarProvider({ render: (_role, host) => { host.textContent = 'M'; } });
+            chat.querySelector('aparte-chat-viewport')!.insertAdjacentHTML('afterend', '<aparte-chat-status id="line" visible text="Reading the file"></aparte-chat-status>');
+            for (const bubble of chat.querySelectorAll('aparte-chat-bubble')) bubble.setAttribute('name', 'Marie-Christine Vandenbroucke');
+        });
+        for (const width of [900, 375]) {
+            await lay(page, { messages: 'log', width });
+            const seen = await said(page);
+            for (const one of seen) {
+                expect(one.who.left, `${width}px: past the avatar`).toBeGreaterThanOrEqual(one.avatar!.right);
+                if (width > 700) expect(one.who.right, 'before the words').toBeLessThanOrEqual(one.words.left);
+                else expect(one.who.bottom, 'over the words').toBeLessThanOrEqual(one.words.top + 1);
+            }
+            const line = await page.locator('#line .aparte-status-content').evaluate((el) => el.getBoundingClientRect().left);
+            // Out of the thread it has not the air a wrapper gives its sides: near the words, not a margin away.
+            expect(Math.abs(line - seen[0]!.words.left), `${width}px`).toBeLessThanOrEqual(30);
+        }
+    });
+
     test(`[${kit}] "reply" is what a chat that says nothing draws`, async ({ page }) => {
         await open(page, kit);
         await lay(page, { width: 760 });
@@ -190,10 +267,13 @@ function said(page: Page) {
             const letters = document.createTreeWalker(words, NodeFilter.SHOW_TEXT, (node) => (node.textContent!.trim() && !node.parentElement!.closest('.aparte-waiting') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP)).nextNode()!;
             // The name and the hour themselves, not the box they are in.
             const range = document.createRange();
-            range.selectNodeContents(message.querySelector('.aparte-header')!);
+            range.selectNodeContents(message.querySelector('.aparte-header') ?? message);
+            const hour = message.querySelector('.aparte-timestamp'), avatar = message.querySelector('.aparte-avatar:not(:empty)');
             return {
-                role: message.getAttribute('data-role')!, words: at(words), column: at(message.querySelector('.aparte-body')!), who: at(range as unknown as Element),
-                name: message.querySelector('.aparte-name')!.textContent!, hour: getComputedStyle(message.querySelector('.aparte-timestamp')!).opacity === '1' ? message.querySelector('.aparte-timestamp')!.textContent! : '',
+                role: message.getAttribute('data-role')!, words: at(words), column: at(message.querySelector('.aparte-body') ?? message), who: at(range as unknown as Element), avatar: avatar && at(avatar),
+                name: message.querySelector('.aparte-name')?.textContent ?? '', hour: hour && getComputedStyle(hour).opacity === '1' ? hour.textContent! : '', weight: css.fontWeight,
+                // What is drawn behind the words, by the box or by a layer of it.
+                grounds: [css, getComputedStyle(words, '::before')].flatMap((one) => [one.backgroundImage, one.backgroundColor]).filter((one) => one !== 'none' && one !== 'rgba(0, 0, 0, 0)' && one !== '').join(),
                 drawn: css.backgroundColor !== 'rgba(0, 0, 0, 0)' || css.backgroundImage !== 'none' || (parseFloat(css.borderTopWidth) > 0 && css.borderTopColor !== 'rgba(0, 0, 0, 0)'),
                 ink: getComputedStyle(letters.parentElement!).color,
             };

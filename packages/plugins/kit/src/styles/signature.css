@@ -105,7 +105,6 @@ aparte-chat:not([overlay-composer], [data-empty]) > aparte-composer:not(:where([
 .aparte-message[data-role="user"] .aparte-message-content:not(:where([data-aparte-skin], [data-aparte-skin] *, [message-layout="bubbles"] *)) {
   position: relative;
   font-family: var(--aparte-title-family) var(--aparte-message-content-bg-user);
-  font-weight: var(--aparte-title-weight) var(--aparte-message-content-bg-user);
   font-size: var(--aparte-content-font-size);
 }
 
@@ -167,11 +166,26 @@ aparte-chat:not([overlay-composer], [data-empty]) > aparte-composer:not(:where([
   font-size: calc(var(--aparte-content-font-size) * 1.1333) var(--aparte-message-content-bg-user);
 }
 
+/* In a log, where core tells a person's words by their weight, the serif tells them. */
+[message-layout="log"] .aparte-message[data-role="user"] .aparte-message-content:not(:where([data-aparte-skin], [data-aparte-skin] *)) {
+  font-weight: var(--aparte-title-weight) var(--aparte-message-content-bg-user);
+}
+
 /* Laid out in bubbles, what a person says stands in one: the ground core gives it, which the empty
    setting above took away, and over it the one of the app. */
 [message-layout="bubbles"] .aparte-message[data-role="user"]:not([data-editing]) .aparte-message-content:not(:where([data-aparte-skin], [data-aparte-skin] *)) {
-  background-color: var(--aparte-surface-2);
-  background-image: linear-gradient(var(--aparte-message-content-bg-user), var(--aparte-message-content-bg-user));
+  position: relative;
+  isolation: isolate;
+  background: var(--aparte-surface-2);
+}
+
+[message-layout="bubbles"] .aparte-message[data-role="user"]:not([data-editing]) .aparte-message-content:not(:where([data-aparte-skin], [data-aparte-skin] *))::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--aparte-message-content-bg-user);
 }
 
 /* An avatar stands on the axis of the parentheses. */

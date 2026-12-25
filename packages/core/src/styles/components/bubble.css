@@ -617,21 +617,36 @@ aparte-chat-bubble[data-date]::before {
   --aparte-message-user-direction: row-reverse;
 }
 
-[message-layout="bubbles"] .aparte-message > .aparte-body > .aparte-message-content {
+/* Room for the other side, whatever width an app allows a person's words. */
+[message-layout="bubbles"] .aparte-message[data-role="user"]:not([data-editing]) > .aparte-body > .aparte-message-content {
+  margin-inline-start: 15%;
+}
+
+/* The paper of the theme, and over it the ground an app gives the reply, a gradient too: transparent
+   until it does. */
+[message-layout="bubbles"] .aparte-message[data-role="assistant"] > .aparte-body > .aparte-message-content {
+  position: relative;
+  isolation: isolate;
   inline-size: fit-content;
   max-inline-size: 92%;
-}
-
-[message-layout="bubbles"] .aparte-message[data-role="user"]:not([data-editing]) > .aparte-body > .aparte-message-content {
-  max-inline-size: min(var(--aparte-message-user-max-width), 85%);
-}
-
-/* The paper of the theme, and over it the ground an app gives the reply: transparent until it does. */
-[message-layout="bubbles"] .aparte-message[data-role="assistant"] > .aparte-body > .aparte-message-content {
   padding: var(--aparte-message-content-padding);
-  background-color: var(--aparte-surface-1);
-  background-image: linear-gradient(var(--aparte-message-content-bg-assistant), var(--aparte-message-content-bg-assistant));
+  background: var(--aparte-surface-1);
   border: var(--aparte-border-width) solid var(--aparte-line);
+}
+
+[message-layout="bubbles"] .aparte-message[data-role="assistant"] > .aparte-body > .aparte-message-content::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--aparte-message-content-bg-assistant);
+}
+
+@media (forced-colors: active) {
+  [message-layout="bubbles"] .aparte-message > .aparte-body > .aparte-message-content {
+    border: var(--aparte-border-width) solid;
+  }
 }
 
 /* A step, a card, some code asks for its room: in a bubble as wide as its words, it had none. */
@@ -646,11 +661,13 @@ aparte-chat-bubble[data-date]::before {
   --aparte-message-user-direction: row;
   --aparte-message-user-header: flex;
   --aparte-message-assistant-header: flex;
+  /* The small step: a name has to fit beside it. */
+  --aparte-avatar-size: var(--aparte-avatar-size-sm);
 }
 
 [message-layout="log"] .aparte-message > .aparte-body {
   display: grid;
-  grid-template-columns: 6rem minmax(0, 1fr);
+  grid-template-columns: 7.5rem minmax(0, 1fr);
   column-gap: var(--aparte-space-8);
   align-items: start;
 }
@@ -666,6 +683,11 @@ aparte-chat-bubble[data-date]::before {
   gap: 0;
   margin: 0;
   text-align: end;
+  overflow-wrap: anywhere;
+}
+
+[message-layout="log"] .aparte-message > .aparte-body > .aparte-message-note {
+  text-align: start;
 }
 
 [message-layout="log"] .aparte-message .aparte-timestamp {
@@ -683,8 +705,9 @@ aparte-chat-bubble[data-date]::before {
   clip-path: none;
 }
 
-/* The ink of a box goes with the box: white on a brand is not read on the page. */
-[message-layout="log"] .aparte-message:not([data-editing]) {
+/* The ink of a box goes with the box: white on a brand is not read on the page. In a shell of the app's
+   with no `.aparte-body`, both stay. */
+[message-layout="log"] .aparte-message:not([data-editing]) > .aparte-body {
   --aparte-message-ink: initial;
   --aparte-message-link: initial;
 }
@@ -699,7 +722,7 @@ aparte-chat-bubble[data-date]::before {
 }
 
 /* With no box around it, what a person says is told by its weight. Weightless: a theme has its own way. */
-:where([message-layout="log"] .aparte-message[data-role="user"]:not([data-editing]) .aparte-message-content) {
+:where([message-layout="log"] .aparte-message[data-role="user"]:not([data-editing]) > .aparte-body > .aparte-message-content) {
   font-weight: var(--aparte-font-weight-semibold);
 }
 
@@ -709,13 +732,18 @@ aparte-chat-bubble[data-date]::before {
 }
 
 /* An avatar is in the margin too, and moves no text: a message without one starts on the same edge. */
-[message-layout="log"] .aparte-avatar {
+[message-layout="log"] .aparte-message > .aparte-avatar {
   position: absolute;
 }
 
-[message-layout="log"] .aparte-avatar:is(:not(:empty), [data-image]) + .aparte-body > .aparte-header {
+[message-layout="log"] .aparte-message > .aparte-avatar:is(:not(:empty), [data-image]) + .aparte-body > .aparte-header {
   min-block-size: var(--aparte-avatar-size);
-  padding-inline-start: calc(var(--aparte-avatar-size) + var(--aparte-space-4));
+  padding-inline-start: calc(var(--aparte-avatar-size) + var(--aparte-space-3));
+}
+
+/* The line that says what is being done, where an app puts it under the thread, has the margin the messages have. */
+[message-layout="log"] > aparte-chat-status {
+  container-type: inline-size;
 }
 
 /* No room for a margin: who and when go over the words. */
