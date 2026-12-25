@@ -10,6 +10,7 @@ import { libraryKit, mounts } from '../../../../core/src/__tests__/library-kit.j
 import { byName, nothingLeft, write } from '../../../../core/src/__tests__/role-hooks.js';
 import { mountedRoles } from '../../../../core/src/kit.js';
 import { aparteKit } from '../../../../core/src/roles/aparte-kit.js';
+import type { AparteDiff } from '../aparte-diff.js';
 import { click, commentForm, flush, gutter, key, mount } from './harness.js';
 
 const EDIT = { path: 'src/parse.ts', before: 'one\ntwo\nthree\nfour\nfive\n', after: 'one\nTWO\nthree\nfour\nFIVE\nsix\n' };
@@ -111,6 +112,19 @@ describe.each(Object.entries(KITS))('a comment drawn by %s', (_name, kit) => {
         el.remove();
         await flush();
         expect(mountedRoles().live).toBe(before);
+    });
+
+    it.each([
+        ['another change is shown', (el: AparteDiff) => { el.diff = { path: 'src/other.ts', before: 'a\n', after: 'b\n' }; }],
+        ['the lines picked are no longer in it', (el: AparteDiff) => { const change = el.diff as { before: string; after: string }; change.before = 'a\n'; change.after = 'b\n'; el.diff = change as never; }],
+        ['nobody comments any more', (el: AparteDiff) => { el.commentable = false; }],
+    ])('leaves the focus on the file, and not on the page, when %s', (_when, goes) => {
+        const el = mount({ ...EDIT }, { commentable: '' });
+        click(gutter(el, 'add', 2));
+        expect(document.activeElement).toBe(commentForm(el)!.input);
+        goes(el);
+        expect(commentForm(el)).toBeNull();
+        expect(document.activeElement).toBe(el.querySelector('.aparte-diff-file__toggle'));
     });
 
     it('keeps the draft of a comment put aside, and of an element moved in the page', async () => {

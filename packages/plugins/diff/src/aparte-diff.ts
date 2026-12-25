@@ -998,10 +998,13 @@ export class AparteDiff extends ElementBase {
         return { label: this._word('diffCommentCancel'), emphasis: 'quiet', size: 'sm', onAct: () => this._letGo(true) };
     }
 
-    /** The field leaves, and what drew it with it. */
+    /** The field leaves, and what drew it with it. A focus still in it goes to its file's header, not to the page. */
     private _closeForm(): void {
         const form = this._form;
         this._form = null;
+        if (form?.node.contains(this.ownerDocument.activeElement)) {
+            form.node.closest('.aparte-diff-file')?.querySelector<HTMLElement>('.aparte-diff-file__toggle')?.focus();
+        }
         form?.field.destroy();
         form?.submit.destroy();
         form?.cancel.destroy();
@@ -1101,16 +1104,20 @@ export class AparteDiff extends ElementBase {
             return;
         }
         const [kind, file, rest] = key.split(':');
-        if (kind === 'form') {
-            this._form?.[file as 'field' | 'submit' | 'cancel'].focus();
+        if (kind === 'form' && this._form?.node.isConnected) {
+            this._form[file as 'field' | 'submit' | 'cancel'].focus();
             return;
         }
-        const index = Number(file);
+        const index = kind === 'form' ? this._selection?.file ?? 0 : Number(file);
         const scope = this._files[index];
         const target = kind === 'toggle' ? scope?.querySelector<HTMLElement>('.aparte-diff-file__toggle')
             : kind === 'gap' ? [...scope?.querySelectorAll<HTMLElement>('.aparte-diff-fold__show') ?? []].find((b) => b.dataset['gap'] === rest)
                 : this._rowOf(index, rest ?? '')?.querySelector<HTMLElement>('.aparte-diff-line__gutter');
-        if (target instanceof HTMLButtonElement) target.focus();
+        target?.focus();
+        // It is gone from the change, or in a file now closed: the header of its file, or of the nearest one.
+        if (!this.contains(this.ownerDocument.activeElement)) {
+            this._files[Math.min(index, this._files.length - 1)]?.querySelector<HTMLElement>('.aparte-diff-file__toggle')?.focus();
+        }
     }
 }
 
