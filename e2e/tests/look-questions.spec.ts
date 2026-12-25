@@ -112,3 +112,41 @@ test.describe('under a finger', () => {
         for (const gap of apart) expect(gap).toBeLessThanOrEqual(1);
     });
 });
+
+const LINES = {
+    'several answers': { message: 'Which days?', schema: { type: 'enum', multiple: true, allowOther: true, options: [{ value: 'x', label: 'Monday' }, { value: 'y', label: 'Tuesday' }] } },
+    'a form': { message: 'Two things first:', schema: { type: 'object', properties: { a: { type: 'enum', title: 'Who will read it?', options: [{ value: 'x', label: 'Developers' }, { value: 'y', label: 'The whole team' }] }, b: { type: 'string', title: 'Which sections?' } } } },
+    'a form with a default': { message: 'Two things first:', schema: { type: 'object', properties: { a: { type: 'enum', title: 'Who will read it?', default: 'y', options: [{ value: 'x', label: 'Developers' }, { value: 'y', label: 'The whole team' }] }, b: { type: 'string', title: 'Which sections?' } } } },
+};
+for (const width of [700, 375]) {
+    for (const theme of ['light', 'dark']) {
+        test(`the line to tick that has the focus has one ring, whole on its four sides, ${width}px ${theme}`, async ({ page }) => {
+            await page.setViewportSize({ width, height: 800 });
+            for (const [name, request] of Object.entries(LINES)) {
+                await ask(page, request);
+                await page.evaluate((value) => { document.documentElement.dataset.aparteTheme = value; }, theme);
+                await page.locator('.aparte-elic-options input:checked, .aparte-elic-options input').first().focus();
+                // From the keyboard and back: a ring is for who moves with it.
+                await page.keyboard.press('Shift+Tab');
+                await page.keyboard.press('Tab');
+                const seen = await page.evaluate(() => {
+                    const at = document.activeElement!, row = at.closest('.aparte-field-choice')!;
+                    const reach = (el: Element): number => { const s = getComputedStyle(el); return s.outlineStyle === 'none' ? 0 : parseFloat(s.outlineWidth) + parseFloat(s.outlineOffset); };
+                    const box = row.getBoundingClientRect(), out = reach(row);
+                    // A box that clips does it at the inner edge of its border.
+                    const cut = { left: 0, top: 0, right: 0, bottom: 0 };
+                    for (let up = row.parentElement; up; up = up.parentElement) {
+                        if (getComputedStyle(up).overflowX === 'visible') continue;
+                        const edge = up.getBoundingClientRect(), left = edge.left + up.clientLeft, top = edge.top + up.clientTop;
+                        cut.left = Math.max(cut.left, left - (box.left - out));
+                        cut.top = Math.max(cut.top, top - (box.top - out));
+                        cut.right = Math.max(cut.right, box.right + out - (left + up.clientWidth));
+                        cut.bottom = Math.max(cut.bottom, box.bottom + out - (top + up.clientHeight));
+                    }
+                    return { cut, line: out, control: reach(at) };
+                });
+                expect(seen, name).toEqual({ cut: { left: 0, top: 0, right: 0, bottom: 0 }, line: 4, control: 0 });
+            }
+        });
+    }
+}

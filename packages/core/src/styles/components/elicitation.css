@@ -70,9 +70,17 @@
   margin: calc(-1 * var(--aparte-elic-ring-room));
   margin-block-start: calc(var(--aparte-elic-gap) - var(--aparte-elic-ring-room));
   scroll-padding: var(--aparte-elic-ring-room);
+  /* A line to tick reaches past the edge by its own padding, so its box stands under the question:
+     the room starts from there. Without it the ring lost its two sides, and the line its corners. */
+  --_line-reach: calc(var(--aparte-space-unit) * 4);
   /* A thin, themed scrollbar: the native one is a grey slab across a soft card. */
   scrollbar-width: thin;
   scrollbar-color: var(--aparte-border) transparent;
+}
+
+.aparte-elic-body:has([data-aparte-role='choice']) {
+  padding-inline: calc(var(--aparte-elic-ring-room) + var(--_line-reach));
+  margin-inline: calc(-1 * (var(--aparte-elic-ring-room) + var(--_line-reach)));
 }
 
 /* An approval's body keeps the panel's rhythm, and nothing in it shrinks: the BODY
@@ -152,7 +160,7 @@
 
   box-sizing: border-box;
   min-block-size: calc(var(--aparte-space-unit) * 18);
-  margin-inline: calc(var(--aparte-space-unit) * -4);
+  margin-inline: calc(-1 * var(--_line-reach));
 }
 
 .aparte-elic-options .aparte-field-choice:is(.aparte-field-choice--selected, :has(:checked)) {
@@ -170,6 +178,11 @@
   /* Keep the dot proportional to the box: the recipe's default is drawn for its own
      18px, and this panel's control is smaller. */
   --aparte-radio-dot-size: calc(var(--aparte-elic-control-size) * 0.45);
+}
+
+/* The line has the ring: its box does not draw a second one inside it. */
+.aparte-elic-options .aparte-field-choice:has(:focus-visible) > :focus-visible {
+  outline: none;
 }
 
 /* An option's label over its description, on a button and beside a control alike. */
