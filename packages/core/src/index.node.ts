@@ -388,6 +388,7 @@ import './types/element-map.js';
 export { isAwaitingReply } from './utils/is-awaiting-reply.js';
 export { isModelReply, authorTypeOf } from './utils/is-model-reply.js';
 export { escapeHtml, escapeAttr } from './utils/escape.js';
+export { showHidden } from './utils/hidden-text.js';
 // Same reasoning as the browser barrel: the gate script and the customization
 // guide both tell a renderer author to use `cssEscape` for a selector, so it has to
 // be importable. It touches no DOM, so the SSR barrel carries it too.

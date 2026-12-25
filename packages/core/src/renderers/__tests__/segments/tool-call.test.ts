@@ -139,7 +139,7 @@ describe('custom tool renderer (consumer registerToolRenderer)', () => {
 
     it('lets a tool draw its own surface while it awaits approval', () => {
         // The exact OPPOSITE of what this asserted, and the inversion is the fix. The
-        // built-in Approve / Reject branch ran BEFORE this lookup, so a registered tool
+        // built-in Allow / Deny branch ran BEFORE this lookup, so a registered tool
         // renderer could never draw anything while its tool waited — a seam reported as
         // missing that was only being shadowed. With the decision at the composer there
         // is nothing left to shadow it with.

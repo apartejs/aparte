@@ -105,7 +105,7 @@ export interface AparteAction {
     /**
      * `'disable'`: the button is disabled when Regenerate and Edit are — while a reply is being
      * written in the transcript, and while the AI is off for the conversation. For an action
-     * that starts a turn ("Regenerate with…"), which the client would refuse then. Without it,
+     * that starts a turn ("Retry with…"), which the client would refuse then. Without it,
      * the button stays as it is.
      */
     whileBusy?: 'disable';

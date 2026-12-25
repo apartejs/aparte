@@ -1,5 +1,5 @@
 import {
-    chatIdOf, deferHydrationOf, dispatchChatEvent, placeFloating, resolveConfig,
+    chatIdOf, deferHydrationOf, dispatchChatEvent, placeFloating, resolveConfig, roleClass,
     type AparteComposer, type AparteComposerInput, type AparteComposerToken,
 } from '@aparte/core';
 import { collectCommands, commandItems } from './collect.js';
@@ -409,7 +409,7 @@ export class AparteTriggers extends HTMLElement {
 
     private _newLevel(owner: HTMLElement | null): Level {
         const panel = document.createElement('div');
-        panel.className = 'aparte-menu';
+        panel.className = roleClass(this, 'menu', 'panel');
         panel.setAttribute('role', 'listbox');
         panel.id = `${this._id}-${this._levels.length}`;
         panel.style.cssText = 'position:fixed;inset:auto;margin:0';
@@ -439,7 +439,7 @@ export class AparteTriggers extends HTMLElement {
         const t = resolveConfig(this);
         if (status) {
             const line = document.createElement('div');
-            line.className = 'aparte-menu__status';
+            line.className = roleClass(this, 'menu', 'status');
             line.setAttribute('role', 'status');
             line.textContent = t.t(status === 'loading' ? 'triggersLoading' : status === 'empty' ? 'triggersEmpty' : 'triggersError');
             panel.appendChild(line);
@@ -462,7 +462,7 @@ export class AparteTriggers extends HTMLElement {
         group.setAttribute('role', 'group');
         group.setAttribute('aria-label', name);
         const label = document.createElement('div');
-        label.className = 'aparte-menu__label';
+        label.className = roleClass(this, 'menu', 'group');
         label.setAttribute('role', 'presentation');
         label.textContent = name;
         group.appendChild(label);
@@ -473,7 +473,7 @@ export class AparteTriggers extends HTMLElement {
     private _rowElement(row: TriggerRow, levelIndex: number, rowIndex: number, level: Level, gutter: boolean): HTMLElement {
         const { item, path } = row;
         const el = document.createElement('div');
-        el.className = 'aparte-menu__item';
+        el.className = roleClass(this, 'menu', 'item');
         el.id = `${this._id}-${levelIndex}-${rowIndex}`;
         el.dataset['level'] = String(levelIndex);
         el.dataset['row'] = String(rowIndex);
@@ -490,7 +490,8 @@ export class AparteTriggers extends HTMLElement {
         else this._fillRow(el, item, path, gutter);
         if (item.children) {
             const chevron = document.createElement('span');
-            chevron.className = 'aparte-menu__chevron';
+            chevron.className = roleClass(this, 'menu', 'chevron');
+            if (item.badge && !custom) chevron.style.marginInlineStart = '0';
             chevron.innerHTML = resolveConfig(this).getIcon('nextBranch') ?? '›'; // safe-text: core's own glyph
             el.appendChild(chevron);
         }
@@ -510,20 +511,22 @@ export class AparteTriggers extends HTMLElement {
             el.appendChild(icon);
         }
         const body = document.createElement('span');
-        body.className = 'aparte-menu__body';
+        body.className = roleClass(this, 'menu', 'body');
         body.append(item.label);
         // Flattened by a search: `A › Open` and `B › Open` must not read the same.
         const detail = path.length ? path.join(' › ') : item.description;
         if (detail) {
             const line = document.createElement('span');
-            line.className = 'aparte-menu__description';
+            line.className = roleClass(this, 'menu', 'description');
             line.textContent = detail;
             body.appendChild(line);
         }
         el.appendChild(body);
         if (item.badge) {
             const badge = document.createElement('span');
-            badge.className = 'aparte-badge aparte-badge--sm aparte-menu__badge';
+            badge.className = roleClass(this, 'menu', 'badge');
+            // At the far edge of the row, whatever draws it, and the chevron right after.
+            badge.style.marginInlineStart = 'auto';
             badge.textContent = item.badge;
             el.appendChild(badge);
         }
@@ -551,7 +554,7 @@ export class AparteTriggers extends HTMLElement {
                 placeFloating({ top, bottom, left: typed.left, right: typed.right }, panel, { side: 'above', gap: 8, rtl });
             } else if (level.owner) {
                 // The menu it opens from may still be growing: measured then, it ends short of its place.
-                for (const entrance of level.owner.closest('.aparte-menu')?.getAnimations?.() ?? []) entrance.finish();
+                for (const entrance of level.owner.closest('[role="listbox"]')?.getAnimations?.() ?? []) entrance.finish();
                 // On the edge of the list its row is in, whatever room a sheet leaves around the rows.
                 const row = level.owner.getBoundingClientRect(), list = level.owner.parentElement?.closest('[role="listbox"], [role="menu"]')?.getBoundingClientRect() ?? row;
                 placeFloating(row, panel, { side: 'beside', gap: rtl ? row.left - list.left : list.right - row.right, rtl });
@@ -777,11 +780,11 @@ export class AparteTriggers extends HTMLElement {
     private _notify(text: string): void {
         if (!this._composer) return;
         const panel = document.createElement('div');
-        panel.className = 'aparte-menu';
+        panel.className = roleClass(this, 'menu', 'panel');
         panel.setAttribute('role', 'status');
         panel.style.cssText = 'position:fixed;inset:auto;margin:0';
         const line = document.createElement('div');
-        line.className = 'aparte-menu__status';
+        line.className = roleClass(this, 'menu', 'status');
         line.textContent = text;
         panel.appendChild(line);
         this.appendChild(panel);

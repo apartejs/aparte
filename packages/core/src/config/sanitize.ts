@@ -346,7 +346,7 @@ function keepAttribute(tag: string, name: string, value: string): string | null 
     if (name === 'class') {
         // `class` is allowlisted because a highlighter's output is mostly
         // classes — and that let model-authored markup WEAR core's own names:
-        // `<div class="aparte-approval-option aparte-btn">Approve</div>` painted
+        // `<div class="aparte-approval-option aparte-btn">Allow</div>` painted
         // a pixel-perfect approval button inside the transcript, and every other
         // core surface can be forged the same way. Core owns the `aparte-` prefix
         // wherever it emits a class, so nothing arriving from a provider keeps

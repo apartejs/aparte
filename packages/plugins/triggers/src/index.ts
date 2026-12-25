@@ -1,7 +1,7 @@
 /**
  * `@aparte/plugin-triggers`: `/` commands, `@` mentions and any other trigger in the composer.
  *
- * Core gives the field a caret and tokens; this draws the menu on core's `.aparte-menu`
+ * Core gives the field a caret and tokens; this draws the menu, in the classes of the chat's kit
  * recipe. Other plugins add commands by answering `aparte-collect-commands`, so none of them
  * imports this package, and this one imports none of them.
  */

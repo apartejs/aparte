@@ -211,7 +211,10 @@ class Mounted implements Drawing {
         const { box, busy } = this.host;
         const waits = typeof IntersectionObserver !== 'undefined' && box.closest('aparte-chat-viewport, .aparte-viewport-container, .aparte-conv-item');
         // The message, not the box: the browser skips the inside of a message far away.
-        const el = (this.watched = waits ? box.closest('aparte-chat-bubble') ?? box : null);
+        let el: HTMLElement | null = waits ? box.closest<HTMLElement>('aparte-chat-bubble') ?? box : null;
+        // A place the layout does not see is never near: what is around it is.
+        while (el?.parentElement && getComputedStyle(el).display === 'contents') el = el.parentElement;
+        this.watched = el;
         if (!el || busy) this.now(); else box.classList.add(WAITS);
         if (!el || this.over) return; // or it failed, and the browser's element is there
         const set = watched.get(el) ?? new Set();

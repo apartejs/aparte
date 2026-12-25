@@ -58,9 +58,9 @@ export const KIT_WORDS = {
         ja: '利用できません', ko: '사용할 수 없음', pt: 'Indisponível', ru: 'Недоступно', zh: '不可用',
     },
     cardsWaiting: {
-        en: 'Waiting for your approval', fr: 'En attente de votre accord', de: 'Wartet auf Ihre Zustimmung',
+        en: 'Waiting for your approval', fr: 'En attente de votre autorisation', de: 'Wartet auf Ihre Genehmigung',
         es: 'Esperando tu aprobación', it: 'In attesa della tua approvazione', ja: '承認を待っています',
-        ko: '승인을 기다리는 중', pt: 'Aguardando sua aprovação', ru: 'Ожидает вашего подтверждения', zh: '等待您的批准',
+        ko: '승인을 기다리는 중', pt: 'Aguardando sua aprovação', ru: 'Ожидает вашего одобрения', zh: '等待您的批准',
     },
     cardsRefused: {
         en: 'Not run', fr: 'Non exécuté', de: 'Nicht ausgeführt', es: 'No ejecutado', it: 'Non eseguito',

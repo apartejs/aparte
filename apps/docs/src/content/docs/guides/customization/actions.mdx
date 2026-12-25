@@ -190,7 +190,8 @@ document.addEventListener('aparte-action-click', (event) => {
 
 [`<aparte-composer-action>`](/components/composer/) sits where you write it, anywhere inside the
 composer, and greys out while a reply streams. `action-id` comes back on the event, which tells two
-of them apart, and `icon` takes a core icon name or SVG markup. Inside an `<aparte-chat>`, write
+of them apart, and `icon` takes a core icon name or SVG markup; with a name the icon set does not
+hold, the button says its `label` in words. Inside an `<aparte-chat>`, write
 the `<aparte-chat-viewport>` too, as [the composer toolbar](/guides/customization/composer-toolbar/)
 shows: a chat with no message list inside replaces its children with the default chat. The
 framework packages draw their own composer row, so put the button in their `toolbar` slot. For

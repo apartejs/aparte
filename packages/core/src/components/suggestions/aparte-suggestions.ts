@@ -1,4 +1,6 @@
 import { resolveConfig } from '../../config/index.js';
+import { buttonBox } from '../../roles/box.js';
+import { mountButton, releaseRoles, type RoleHandle } from '../../roles/index.js';
 import type { AparteComposer } from '../composer/aparte-composer.js';
 import { chatBoundaryOf } from '../../utils/chat-boundary.js';
 import { isTranscriptEmpty } from '../../utils/transcript.js';
@@ -189,6 +191,7 @@ export class AparteSuggestions extends HTMLElement {
         this._transcript = null;
         this._stopHolding();
         window.removeEventListener('aparte-config-change', this._onConfigChange);
+        releaseRoles(this);
     }
 
     attributeChangedCallback(name: string, previous: string | null, value: string | null): void {
@@ -332,41 +335,40 @@ export class AparteSuggestions extends HTMLElement {
         }
     }
 
+    /** One place per starter, and what the chat's kit draws in it. */
+    private _chips: { box: HTMLElement; button: RoleHandle<'button'> }[] = [];
+
+    /**
+     * Drawn again on every assignment, and a wrapper assigns on every render of the app around
+     * it: the chips stay where they are and are told their new words. The focus stays on one,
+     * the row where it was scrolled, and what a kit mounted alive.
+     */
     private _render(): void {
-        // Drawn again on every assignment, and a wrapper assigns on every render of the app around
-        // it: the chip the keyboard was on keeps the focus (the chip with the same text, else the
-        // one at its place), and the row its scroll.
-        const was = this.querySelector<HTMLElement>('.aparte-suggestions');
-        const chips = was ? [...was.querySelectorAll<HTMLElement>('.aparte-suggestion')] : [];
-        const focused = chips.findIndex((chip) => chip === document.activeElement);
-        const focusedText = focused >= 0 ? chips[focused]!.textContent : null;
-        const scroll = was?.scrollLeft ?? 0;
-        this.replaceChildren();
-        if (this._suggestions.length === 0) {
-            this.setAttribute('data-empty', '');
-            return;
+        const list = this._suggestions;
+        this.toggleAttribute('data-empty', list.length === 0);
+        let row = this._chips[0]?.box.parentElement;
+        const kept = row?.parentElement === this;
+        for (const { box, button } of this._chips.splice(kept ? list.length : 0)) { button.destroy(); box.remove(); }
+        // A copy of the element carries a row with nobody behind it, and a page may have emptied this one.
+        if (!kept || list.length === 0) { this.replaceChildren(); row = null; }
+        if (list.length === 0) return;
+        if (!row) {
+            row = document.createElement('div');
+            row.className = 'aparte-suggestions';
+            row.setAttribute('role', 'group');
+            this.append(row);
         }
-        this.removeAttribute('data-empty');
-        const row = document.createElement('div');
-        row.className = 'aparte-suggestions';
-        row.setAttribute('role', 'group');
         row.setAttribute('aria-label', this._groupLabel());
-        for (const suggestion of this._suggestions) {
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.className = 'aparte-btn aparte-btn--surface aparte-btn--pill aparte-suggestion';
-            button.textContent = labelOf(suggestion);
-            const prompt = promptOf(suggestion);
+        list.forEach((suggestion, i) => {
+            const [label, prompt] = [labelOf(suggestion), promptOf(suggestion)];
+            const ask = { label, shape: 'round', onAct: () => this._activate(suggestion) } as const;
+            const box = this._chips[i]?.box ?? buttonBox('aparte-suggestion');
             // The full prompt on hover when the chip shows a shorter label for it.
-            if (prompt !== button.textContent) button.title = prompt;
-            button.addEventListener('click', () => this._activate(suggestion));
-            row.appendChild(button);
-        }
-        this.appendChild(row);
-        row.scrollLeft = scroll;
-        if (focused < 0) return;
-        const next = [...row.children] as HTMLElement[];
-        (next.find((chip) => chip.textContent === focusedText) ?? next[Math.min(focused, next.length - 1)])?.focus();
+            if (prompt !== label) box.title = prompt; else box.removeAttribute('title');
+            if (this._chips[i]) { this._chips[i].button.update(ask); return; }
+            row.append(box);
+            this._chips.push({ box, button: mountButton(box, ask, { owner: this }) });
+        });
     }
 
     private _sending = false;

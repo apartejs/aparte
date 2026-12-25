@@ -58,18 +58,18 @@ describe('a refused call says who refused', () => {
         expect(part(el, 'output')).toBeNull();
     });
 
-    it('a policy: "Refused by policy", and its reason kept for the model only', () => {
+    it('a policy: "Denied by policy", and its reason kept for the model only', () => {
         // The policy's reason is written TO the model ("Describe what you would do
         // instead…"), in English: the person reads the note, not that sentence.
         const el = draw(seg({ status: 'rejected', result: 'Plan mode: write_file changes files.', refusal: { by: 'policy' } }));
-        expect(note(el)?.textContent).toBe('Refused by policy');
+        expect(note(el)?.textContent).toBe('Denied by policy');
         expect(part(el, 'output')).toBeNull();
         expect(el.textContent).not.toContain('Plan mode');
     });
 
     it('the loop, after an earlier refusal', () => {
         const el = draw(seg({ status: 'rejected', result: 'Not run: an earlier call of the same step was refused.', refusal: { by: 'earlier-refusal' } }));
-        expect(note(el)?.textContent).toBe('Not run: an earlier call was refused');
+        expect(note(el)?.textContent).toBe('Not run: an earlier call was denied');
         expect(part(el, 'output')).toBeNull();
     });
 
@@ -84,7 +84,7 @@ describe('a stopped call says why', () => {
     const cases: Array<[NonNullable<AparteToolCallSegment['abortCause']>, string]> = [
         ['timeout', 'Timed out'],
         ['no-handler', 'Not available here'],
-        ['no-resolver', 'No one could approve it'],
+        ['no-resolver', 'No one could allow it'],
         ['turn-limit', 'Turn limit reached'],
         ['page', 'Page closed mid-run; it may have finished'],
     ];

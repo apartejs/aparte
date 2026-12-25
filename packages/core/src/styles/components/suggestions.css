@@ -4,8 +4,8 @@
  * One of the sheets src/index.ts imports in cascade order; check:derived-vars reads
  * them concatenated in that same order, the way a browser does.
  *
- * The chips are `aparte-btn aparte-btn--surface aparte-btn--pill` — the recipe draws
- * them, this sheet only lays them out. No token of its own: the gap is the global
+ * The chips are round buttons the chat's kit draws, each in an `aparte-suggestion` box the row
+ * does not see: this sheet only lays them out. No token of its own: the gap is the global
  * spacing scale, so a theme reaches it without a knob to re-set.
  */
 aparte-suggestions {
@@ -40,13 +40,27 @@ aparte-suggestions[data-empty] {
    the click sends the whole label, so the chip has to show the whole label — a chip that ran
    past the chat's edge showed its first words and sent the rest. */
 .aparte-suggestion {
+  display: contents;
   --aparte-btn-padding: var(--aparte-space-2) var(--aparte-space-7);
+}
 
+.aparte-suggestion > :is(.aparte-btn, .aparte-n-btn) {
   font-weight: var(--aparte-font-weight-normal);
+}
+
+/* Whoever draws it: a library's button holds one line, at one height. */
+.aparte-suggestion [data-aparte-part='root'] {
+  block-size: auto;
+  max-inline-size: 100%;
   white-space: normal;
   overflow-wrap: anywhere;
   text-align: center;
-  max-inline-size: 100%;
+}
+
+/* As tall as it was, on two lines too. */
+.aparte-suggestion > .aparte-n-btn {
+  padding-block: var(--aparte-space-2);
+  line-height: var(--aparte-line-height-snug);
 }
 
 /* Under a welcome they are centred, as it is. */

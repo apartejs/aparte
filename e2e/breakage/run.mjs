@@ -85,7 +85,8 @@ window.texts = (id) => bubbles(id).map((_, i) => text(id, i));
 window.versions = () => bubbles().map((b, i) => (text(undefined, i) + ' ' + (b.querySelector('.aparte-branch-picker')?.textContent.match(/\\d+\\s*\\/\\s*\\d+/)?.[0].replace(/\\s/g, '') ?? '')).trim());
 window.lastId = () => bubbles().at(-1).getAttribute('message-id');
 window.streaming = (id) => root(id).querySelector('aparte-composer').streaming;
-window.approve = (id) => [...root(id).querySelectorAll('button')].filter((b) => b.textContent.trim() === 'Approve' && b.offsetParent);
+// With the number that presses it; Approve is the word of the 1.x, which --ref plays.
+window.approve = (id) => [...root(id).querySelectorAll('button')].filter((b) => /^(Allow|Approve)\\d?$/.test(b.textContent.trim()) && b.offsetParent);
 window.rows = () => [...document.querySelectorAll('.aparte-segment-tool-call')].map((el) => el.dataset.status);
 window.events = () => said.map(([name]) => name);
 window.disk = () => read().map((c) => c.messages.map((m) => m.role[0] + ':' + ((m.segments ?? []).map((s) => (s.type === 'tool_call' ? '<' + s.status + '>' : s.content ?? '')).join('|') || m.content || '')));
@@ -147,7 +148,7 @@ const scripts = Object.fromEntries(await Promise.all(Object.entries(PAGES).map(a
         bundle: true, format: 'esm', target: 'es2022', write: false, logLevel: 'error', loader: { '.css': 'empty' },
         define: { 'process.env.NODE_ENV': '"development"' },
         alias: {
-            '@aparte/core/logic': `${dist.core}/logic.js`, '@aparte/core': `${dist.core}/index.js`, '@aparte/engine': `${dist.engine}/index.js`,
+            '@aparte/core/logic': `${dist.core}/logic.js`, '@aparte/core/elements': `${dist.core}/elements.js`, '@aparte/core': `${dist.core}/index.js`, '@aparte/engine': `${dist.engine}/index.js`,
             '@aparte/react': `${dist.react}/index.js`, '@aparte/plugin-streaming-markdown': `${own['plugin-streaming-markdown']}/index.js`,
             react: dir('react'), 'react-dom': dir('react-dom'),
         },

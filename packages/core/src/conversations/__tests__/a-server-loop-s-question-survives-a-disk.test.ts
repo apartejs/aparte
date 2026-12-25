@@ -68,7 +68,7 @@ describe.each([['a store that reads and writes in one step', true], ['a store th
         page.chat.type('delete a');
         await paused(disk, page);
         const { ticket } = callOf(disk)!.deferred as { ticket: string };
-        await choose(page, 'Approve');
+        await choose(page, 'Allow');
         await vi.waitFor(() => expect(disk.kept('X').at(-1)).toContain('Gone.'));
         expect(ran).toEqual(['a']);
         expect(tickets).toEqual([ticket]);
@@ -88,7 +88,7 @@ describe.each([['a store that reads and writes in one step', true], ['a store th
 
         const second = await openPage(disk, { update, client });
         await second.chat.open('X');
-        await choose(second, 'Approve');
+        await choose(second, 'Allow');
         await vi.waitFor(() => expect(disk.kept('X').at(-1)).toContain('Gone.'));
         expect(tickets).toEqual([ticket]);
         expect(ran).toEqual(['a']);
@@ -105,7 +105,7 @@ describe.each([['a store that reads and writes in one step', true], ['a store th
         first.close();
         const second = await openPage(disk, { update, client });
         await second.chat.open('X');
-        await choose(second, 'Reject');
+        await choose(second, 'Deny');
         await vi.waitFor(() => expect(disk.kept('X').at(-1)).toContain('Left alone.'));
         expect(ran).toEqual([]);
         second.chat.type('hello');

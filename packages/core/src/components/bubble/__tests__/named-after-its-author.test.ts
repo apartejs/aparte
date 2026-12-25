@@ -3,7 +3,7 @@
  * A message is named after its author when the bubble carries one.
  *
  * The accessible name followed the role alone, so every assistant-side bubble was
- * "Assistant response" — a human agent answering on that side included — while the page
+ * "Assistant reply" — a human agent answering on that side included — while the page
  * showed that person's name above it.
  */
 import { describe, it, expect, afterEach } from 'vitest';
@@ -36,7 +36,7 @@ describe('the accessible name of a message', () => {
 
     it('follows a name set or changed after the bubble is drawn', () => {
         const el = mount('assistant');
-        expect(label(el)).toBe('Assistant response');
+        expect(label(el)).toBe('Assistant reply');
         el.setAttribute('name', 'Camille');
         expect(label(el)).toBe('Message from Camille');
     });

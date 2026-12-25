@@ -137,7 +137,7 @@ describe('the wrappers\' forwarding loop, over a live element', () => {
         el.suggestions = [{ label: 'Summarise', prompt: 'Summarise this thread' }];
         await Promise.resolve();
 
-        const chip = el.querySelector<HTMLButtonElement>('button.aparte-suggestion');
+        const chip = el.querySelector<HTMLButtonElement>('.aparte-suggestion button');
         expect(chip, 'the element rendered no chip to click').toBeTruthy();
         chip!.click();
 

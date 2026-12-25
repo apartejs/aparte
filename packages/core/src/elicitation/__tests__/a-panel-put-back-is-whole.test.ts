@@ -11,7 +11,7 @@ import { buildApprovalPanel } from '../approval-panel.js';
 import { buildElicitationPanel } from '../panel.js';
 
 const NOOP = (): void => { /* the panel's onChange, unused here */ };
-const approval = () => buildApprovalPanel('Run it?', [{ value: 'yes', label: 'Approve' }, { value: 'no', label: 'Reject' }], NOOP);
+const approval = () => buildApprovalPanel('Run it?', [{ value: 'yes', label: 'Allow' }, { value: 'no', label: 'Deny' }], NOOP);
 const question = () => buildElicitationPanel('Which?', { type: 'enum', options: [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }], allowOther: false }, NOOP);
 const wait = (ms: number): Promise<void> => new Promise((done) => { setTimeout(done, ms); });
 /** Something else leaves the page, and what was asked for out of it is let go of. */

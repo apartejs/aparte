@@ -599,7 +599,7 @@ export class ChatSession {
         this._before.set(newMessageId, failed);
 
         const config = this._config.getModelConfig();
-        // A retry may name the model to answer with ("Regenerate with…"), for this turn only.
+        // A retry may name the model to answer with ("Retry with…"), for this turn only.
         const providerId = askedProvider || config.defaultProvider;
         const provider = this._providerOrRefusal(newMessageId, providerId);
         if (!provider) return { messageId: newMessageId };
@@ -1103,7 +1103,7 @@ export class ChatSession {
         };
         const registeredTools = this._prompt.tools();
         // The level the person picked, only for a model of this turn that declares it: a model
-        // that does not take it never receives it (a switch, "Regenerate with…"). Compared,
+        // that does not take it never receives it (a switch, "Retry with…"). Compared,
         // never read, so a word core has never heard of and a token budget pass as they are. A
         // reply that goes on (Continue, a resumed pause) goes on at the level it recorded.
         const reasoning = opts?.resume || opts?.again || opts?.continued ? opts.reasoning : this._config.getModelConfig().reasoning;

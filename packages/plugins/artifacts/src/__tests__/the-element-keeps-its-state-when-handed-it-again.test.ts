@@ -9,6 +9,7 @@ import type { AparteMessage } from '@aparte/core';
 import { setupArtifacts } from '../index.js';
 import '../panel.js';
 import { describeElementContract, manifestOf } from '../../../../core/src/__tests__/element-contract.js';
+import { byName } from '../../../../core/src/__tests__/role-hooks.js';
 
 let teardown: (() => void) | null = null;
 beforeAll(() => {
@@ -41,7 +42,7 @@ describeElementContract(manifestOf('packages/plugins/artifacts'), {
         },
         // The source tab chosen, the focus on it.
         use: (el) => {
-            const code = el.querySelector<HTMLButtonElement>('[data-tab-target="code"]')!;
+            const code = byName(el, 'tab', 'Code');
             code.click();
             code.focus();
         },

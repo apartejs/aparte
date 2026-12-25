@@ -28,7 +28,7 @@
                 {
                   "type": "initial",
                   "maximumWarning": "1.5mb",
-                  "maximumError": "2.35mb"
+                  "maximumError": "2.4mb"
                 }
               ],
               "outputHashing": "all"

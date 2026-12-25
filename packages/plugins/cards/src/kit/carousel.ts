@@ -7,7 +7,8 @@
  * a carousel, each slide as "2 of 5" (the WAI-ARIA carousel pattern, without auto-play:
  * nothing here moves on its own).
  */
-import { bindMarkup, type CardContext } from './define.js';
+import { roleClass } from '@aparte/core';
+import { bindMarkup, dress, type CardContext } from './define.js';
 import { el } from './dom.js';
 import { formatNumber } from './format.js';
 import { KIT_WORDS, word } from './strings.js';
@@ -31,10 +32,12 @@ export function carousel(ctx: CardContext, slides: HTMLElement[], { label }: Car
 
     const button = (dir: -1 | 1) => {
         const b = el('button', {
-            class: `aparte-btn aparte-btn--icon aparte-btn--sm aparte-btn--surface aparte-rich-card__nav aparte-rich-card__nav--${dir < 0 ? 'prev' : 'next'}`,
+            class: `aparte-rich-card__nav aparte-rich-card__nav--${dir < 0 ? 'prev' : 'next'}`,
             attrs: { type: 'button' },
         });
-        bindMarkup(b, () => ctx.config.getIcon(dir < 0 ? 'prevBranch' : 'nextBranch'));
+        const icon = dir < 0 ? 'prevBranch' : 'nextBranch';
+        dress(b, (at) => roleClass(at, 'button', 'root', { icon, iconOnly: true, emphasis: 'soft', size: 'sm' }));
+        bindMarkup(b, () => ctx.config.getIcon(icon));
         ctx.bind(b, () => word(ctx.config, dir < 0 ? 'cardsPrevious' : 'cardsNext', dir < 0 ? KIT_WORDS.cardsPrevious : KIT_WORDS.cardsNext), 'aria-label');
         b.addEventListener('click', () => step(dir));
         return b;

@@ -8,8 +8,13 @@
 import { describe, it, expect } from 'vitest';
 import { showHidden } from '../hidden-text.js';
 import { describeToolInput } from '../tool-input.js';
+import * as root from '../../index.js';
 
 describe('showHidden', () => {
+    it('is for a plugin too: what a command prints is read the same way', () => {
+        expect(root.showHidden).toBe(showHidden);
+    });
+
     it.each([
         ['a turned-around file name', 'invoice_\u202Efdp.exe', 'invoice_\\u202Efdp.exe'],
         ['an isolate', 'echo \u2067x\u2069', 'echo \\u2067x\\u2069'],

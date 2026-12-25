@@ -1,6 +1,6 @@
 import type { RoleAsk, RoleProps } from './contract.js';
 import { face, make, order, prune, put, wear, type Draw, type View } from './native-dom.js';
-import { focused } from './focus.js';
+import { focused, shown } from './focus.js';
 import { Live, mount, type RoleHandle, type RoleKind, type RoleOptions } from './engine.js';
 import { fillTabs } from './fill.js';
 import { PART } from './web.js';
@@ -25,7 +25,7 @@ export function nativeTabs(box: HTMLElement, first: RoleProps<HTMLElement>['tabs
         order(root, props.items.map((i) => tabs.get(i.id)!));
     };
     root.addEventListener('keydown', (e) => {
-        const list = props.items.filter((i) => !i.disabled);
+        const list = props.items.filter((i) => !i.disabled && shown(tabs.get(i.id)!));
         const at = list.findIndex((i) => tabs.get(i.id) === focused());
         const to = { ArrowRight: draw.rtl ? at - 1 : at + 1, ArrowLeft: draw.rtl ? at + 1 : at - 1, Home: 0, End: list.length - 1 }[e.key];
         if (to === undefined || at < 0) return;

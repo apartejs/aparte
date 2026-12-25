@@ -5,6 +5,7 @@
  */
 import '../aparte-diff.js';
 import { describeElementContract, manifestOf } from '../../../../core/src/__tests__/element-contract.js';
+import { write } from '../../../../core/src/__tests__/role-hooks.js';
 import { click, FORTY, gutter } from './harness.js';
 
 describeElementContract(manifestOf('packages/plugins/diff'), {
@@ -21,8 +22,7 @@ describeElementContract(manifestOf('packages/plugins/diff'), {
         use: (el) => {
             click(gutter(el, 'context', 18));
             click(gutter(el, 'add', 20), { shiftKey: true });
-            const input = el.querySelector('textarea')!;
-            input.value = 'half written';
+            write(el.querySelector('textarea')!, 'half written');
         },
     },
 });

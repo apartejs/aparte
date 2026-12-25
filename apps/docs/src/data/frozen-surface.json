@@ -297,6 +297,13 @@
         "target"
       ]
     },
+    "aparte-terminal": {
+      "package": "@aparte/plugin-terminal",
+      "attributes": [
+        "data-empty",
+        "for"
+      ]
+    },
     "aparte-triggers": {
       "package": "@aparte/plugin-triggers",
       "attributes": []
@@ -546,6 +553,7 @@
       "sessionOf",
       "setupQuoteSelection",
       "setupSuggestionBlocks",
+      "showHidden",
       "showToast",
       "startSubAgent",
       "subscribeConfigChange",
@@ -815,6 +823,12 @@
       "subagentTranscript",
       "subagentViewElement",
       "subagentsTurnLabel"
+    ],
+    "@aparte/plugin-terminal": [
+      "AparteTerminal",
+      "plainOutput",
+      "setupTerminal",
+      "terminalElement"
     ],
     "@aparte/plugin-titler": [
       "createTitleProvider",

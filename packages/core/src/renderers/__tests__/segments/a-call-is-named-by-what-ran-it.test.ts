@@ -268,3 +268,21 @@ describe('a provider that throws', () => {
         expect(shown(draw(call()), 'name')).toBe('delegate');
     });
 });
+
+describe('the glyph of a line', () => {
+    const glyph = (el: HTMLElement): string => el.querySelector('.aparte-tool-icon')!.innerHTML;
+    const drawnAs = (name: string): string => { const box = document.createElement('span'); box.innerHTML = aparteGlobalConfig.getIcon(name) ?? ''; return box.innerHTML; };
+
+    it('is the provider\'s when the app gave none, and the app\'s when it did', () => {
+        aparteGlobalConfig.setToolLineProvider(() => ({ icon: 'terminal' }));
+        const row = draw(call());
+        expect(glyph(row)).toBe(drawnAs('terminal'));
+        aparteGlobalConfig.registerToolDisplay('delegate', { icon: 'file' });
+        expect(glyph(draw(call()))).toBe(drawnAs('file'));
+    });
+
+    it('is the tool\'s when the provider names one nobody drew', () => {
+        aparteGlobalConfig.setToolLineProvider(() => ({ icon: 'no-such-glyph' }));
+        expect(glyph(draw(call()))).toBe(drawnAs('tool'));
+    });
+});

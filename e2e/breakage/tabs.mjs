@@ -44,7 +44,7 @@ config.registerTool({ name: 'pay', description: 'Pay', inputSchema: { type: 'obj
     return { toolCallId: call.id, content: 'paid' };
 });
 window.panel = () => document.querySelector('[data-aparte-panel]')?.textContent.replace(/\\s+/g, ' ').trim() ?? '';
-window.yes = () => { const button = [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Approve' && b.offsetParent); button?.click(); return Boolean(button); };
+window.yes = () => { const button = [...document.querySelectorAll('button')].find((b) => /^(Allow|Approve)\\d?$/.test(b.textContent.trim()) && b.offsetParent); button?.click(); return Boolean(button); };
 window.paid = () => (localStorage.paid ?? '').trim().split(' ').filter(Boolean).length;
 new AparteClient().start();
 document.body.innerHTML = '<aparte-chat id="chat" style="height: 600px"></aparte-chat>';
@@ -93,7 +93,7 @@ async function bundle(version) {
         stdin: { contents: PAGE, resolveDir: root, loader: 'js' },
         bundle: true, format: 'esm', target: 'es2022', write: false, logLevel: 'error', loader: { '.css': 'empty' },
         define: { 'process.env.NODE_ENV': '"production"' },
-        alias: { '@aparte/core': `${dist.core}/index.js`, '@aparte/engine': `${dist.engine}/index.js`, '@aparte/plugin-storage-idb': `${dist['plugin-storage-idb']}/index.js` },
+        alias: { '@aparte/core/elements': `${dist.core}/elements.js`, '@aparte/core': `${dist.core}/index.js`, '@aparte/engine': `${dist.engine}/index.js`, '@aparte/plugin-storage-idb': `${dist['plugin-storage-idb']}/index.js` },
     });
     return { js: out.outputFiles[0].text, css: readFileSync(`${dist.core}/index.css`, 'utf8') };
 }

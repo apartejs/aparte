@@ -692,7 +692,7 @@
 /* ── Small screens, and stillness ────────────────────────────────────── */
 
 @media (max-width: 380px) {
-  .aparte-place__actions > .aparte-place__action:not(.aparte-btn--icon) { flex: 1 1 auto; justify-content: center; }
+  .aparte-place__actions > .aparte-place__action:not(.aparte-place__action--short) { flex: 1 1 auto; justify-content: center; }
   .aparte-place__hours th { padding-inline-end: var(--aparte-space-4); }
 }
 
@@ -749,22 +749,30 @@
     --_ratio: 1.7778;
 }
 
+.aparte-place__actions > .aparte-place__action {
+    flex: 1 1 auto;
+}
+
 .aparte-place__action.aparte-btn {
     --aparte-btn-size: 32px;
-    flex: 1 1 auto;
-    inline-size: auto;
-    block-size: auto;
     min-block-size: var(--aparte-btn-size-md);
     padding: 0 var(--aparte-space-4);
     border-radius: var(--aparte-radius-md);
     font-size: var(--aparte-font-size-sm);
 }
 
-.aparte-place__action.aparte-btn--icon[title]::after {
+.aparte-place__action-glyph {
+    flex-shrink: 0;
+    inline-size: var(--aparte-icon-size-sm);
+    block-size: var(--aparte-icon-size-sm);
+    pointer-events: none;
+}
+
+.aparte-place__action--short[title]::after {
     content: attr(title);
 }
 
-.aparte-place__action.aparte-btn--icon[title] > .aparte-btn__icon {
+.aparte-place__action--short[title] > .aparte-place__action-glyph {
     display: none;
 }
 
@@ -786,8 +794,11 @@
     gap: var(--aparte-space-1);
 }
 
-.aparte-place--detail .aparte-place__action.aparte-btn {
+.aparte-place--detail .aparte-place__actions > .aparte-place__action {
     flex: 1 1 6.5rem;
+}
+
+.aparte-place--detail .aparte-place__action.aparte-btn {
     min-block-size: var(--aparte-btn-size-lg);
     font-size: var(--aparte-font-size-md);
 }

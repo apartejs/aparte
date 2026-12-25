@@ -17,7 +17,7 @@ export type Tone = 'neutral' | 'primary' | 'success' | 'warning' | 'danger';
 export type Emphasis = 'quiet' | 'soft' | 'solid';
 /** A hint: a library with one size ignores it. */
 export type Size = 'sm' | 'md' | 'lg';
-/** One of core's glyphs, or a name the app registered. */
+/** One of core's glyphs, a name the app registered, or an SVG the APP wrote (`<svg…`), drawn as it is: never the words of a model. */
 export type IconName = keyof typeof APARTE_ICON_GLYPHS | (string & {});
 export type OpenCause = 'trigger' | 'escape' | 'outside' | 'pick' | 'close' | 'other';
 /** Viewport coordinates. */

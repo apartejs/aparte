@@ -34,6 +34,7 @@ export const DOCS_MENU = [
         ['Files', guide('attachments')],
     ] },
     { label: 'Agents', items: [
+        ['Build an agent', guide('build-an-agent')],
         ['Tools and approval', guide('tools')],
         ['Ask the person', guide('elicitation')],
         ['Sub-agents', guide('sub-agents')],

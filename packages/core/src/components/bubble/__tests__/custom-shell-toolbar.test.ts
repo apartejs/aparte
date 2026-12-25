@@ -72,8 +72,8 @@ describe('a custom shell branch picker', () => {
     it('names unnamed arrows from the locale, and follows a language switch', () => {
         aparteGlobalConfig.setBubbleShellRenderer(() => withPicker);
         const el = mount();
-        expect(el.querySelector('.aparte-branch-prev')!.getAttribute('aria-label')).toBe('Previous response');
-        expect(el.querySelector('.aparte-branch-next')!.getAttribute('aria-label')).toBe('Next response');
+        expect(el.querySelector('.aparte-branch-prev')!.getAttribute('aria-label')).toBe('Previous reply');
+        expect(el.querySelector('.aparte-branch-next')!.getAttribute('aria-label')).toBe('Next reply');
         aparteGlobalConfig.setLocale({ ...aparteGlobalConfig.getLocale(), previousResponse: 'Réponse précédente', nextResponse: 'Réponse suivante' });
         expect(el.querySelector('.aparte-branch-prev')!.getAttribute('aria-label')).toBe('Réponse précédente');
     });
@@ -87,7 +87,7 @@ describe('a custom shell branch picker', () => {
 
     it('does not stamp a label over arrows named by their own words', () => {
         // An `aria-label` replaces the button's text as its name: a screen reader would say
-        // "Previous response" over a visible "Précédent", and a voice command saying the
+        // "Previous reply" over a visible "Précédent", and a voice command saying the
         // visible word would find nothing (WCAG 2.5.3).
         aparteGlobalConfig.setBubbleShellRenderer(() => withPicker
             .replace('class="aparte-branch-prev"></button>', 'class="aparte-branch-prev">Précédent</button>')
@@ -104,8 +104,8 @@ describe('a custom shell branch picker', () => {
             .replace('class="aparte-branch-prev"></button>', 'class="aparte-branch-prev"><span class="material-symbols-outlined" aria-hidden="true">chevron_left</span></button>')
             .replace('class="aparte-branch-next"></button>', 'class="aparte-branch-next"><svg aria-hidden="true"><title>Next</title></svg></button>'));
         const el = mount();
-        expect(el.querySelector('.aparte-branch-prev')!.getAttribute('aria-label')).toBe('Previous response');
-        expect(el.querySelector('.aparte-branch-next')!.getAttribute('aria-label')).toBe('Next response');
+        expect(el.querySelector('.aparte-branch-prev')!.getAttribute('aria-label')).toBe('Previous reply');
+        expect(el.querySelector('.aparte-branch-next')!.getAttribute('aria-label')).toBe('Next reply');
     });
 
     it('still names arrows whose only content is a glyph', () => {
@@ -113,7 +113,7 @@ describe('a custom shell branch picker', () => {
             .replace('class="aparte-branch-prev"></button>', 'class="aparte-branch-prev">‹</button>')
             .replace('class="aparte-branch-next"></button>', 'class="aparte-branch-next">›</button>'));
         const el = mount();
-        expect(el.querySelector('.aparte-branch-prev')!.getAttribute('aria-label')).toBe('Previous response');
-        expect(el.querySelector('.aparte-branch-next')!.getAttribute('aria-label')).toBe('Next response');
+        expect(el.querySelector('.aparte-branch-prev')!.getAttribute('aria-label')).toBe('Previous reply');
+        expect(el.querySelector('.aparte-branch-next')!.getAttribute('aria-label')).toBe('Next reply');
     });
 });

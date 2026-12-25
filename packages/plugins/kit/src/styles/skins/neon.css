@@ -300,7 +300,7 @@
     color: var(--aparte-text-muted);
   }
 
-  .aparte-scroll-btn.aparte-btn {
+  .aparte-scroll-btn > .aparte-btn {
     background: var(--aparte-surface-1);
   }
 

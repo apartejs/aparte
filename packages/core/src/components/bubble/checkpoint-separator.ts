@@ -1,4 +1,6 @@
 import type { AparteLocale } from '../../config/locale.js';
+import { answersScripts } from '../../roles/box.js';
+import { mountButton } from '../../roles/index.js';
 
 /** What the separator is saying: a summary written, an older one with no count, one being written, or one that failed. */
 export type CheckpointKind = 'done' | 'legacy' | 'pending' | 'failed';
@@ -14,7 +16,7 @@ export interface CheckpointSeparatorOptions {
     open: boolean;
     /** Restore asked "Send the original messages to the model again?" and waits for the answer. */
     confirming: boolean;
-    /** The id the Show/Hide button points `aria-controls` at; unique on the page. */
+    /** The id of the panel the summary opens in; unique on the page. */
     summaryId: string;
     locale: Partial<AparteLocale>;
 }
@@ -27,12 +29,25 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, te
     return node;
 }
 
-/** One of the separator's actions: a ghost button at the small step, found again by `data-checkpoint-action`. */
-function action(name: string, label: string): HTMLButtonElement {
-    const button = el('button', 'aparte-btn aparte-btn--ghost aparte-btn--sm aparte-checkpoint__action', label);
-    button.type = 'button';
-    button.setAttribute('data-checkpoint-action', name);
-    return button;
+/** The place of one of the separator's actions, found again by `data-checkpoint-action`: `askCheckpointActions` draws in it. */
+const said = new WeakMap<Element, { label: string; expanded: boolean | null }>();
+function action(name: string, label: string, expanded: boolean | null = null): HTMLElement {
+    const box = answersScripts(el('span', 'aparte-checkpoint__action'));
+    box.setAttribute('data-checkpoint-action', name);
+    said.set(box, { label, expanded });
+    return box;
+}
+
+/** Asks the kit for the separator's actions, once it is in the page. */
+export function askCheckpointActions(separator: Element, owner: Element, onAct: (name: string) => void): { draw(): void; focus(name: string): void; release(): void } {
+    const boxes = [...separator.querySelectorAll<HTMLElement>('.aparte-checkpoint__label [data-checkpoint-action]')];
+    const ask = (box: HTMLElement) => ({ size: 'sm', emphasis: 'quiet', ...said.get(box)!, onAct: () => onAct(box.dataset['checkpointAction']!) } as const);
+    const drawn = boxes.map((box) => mountButton(box, ask(box), { owner }));
+    return {
+        draw: () => drawn.forEach((one, i) => one.update(ask(boxes[i]!))),
+        focus: (name) => drawn[boxes.findIndex((box) => box.dataset['checkpointAction'] === name)]?.focus(),
+        release: () => drawn.forEach((one) => one.destroy()),
+    };
 }
 
 /**
@@ -49,7 +64,7 @@ function action(name: string, label: string): HTMLButtonElement {
  *             written by an older compaction replaced the turns, so there is nothing to
  *             restore them from.
  * - `pending` "Summarising the context…" under the shimmer recipe, no actions.
- * - `failed`  "Couldn't summarise the context" and Retry; the reason is the sentence's
+ * - `failed`  "Couldn’t summarise the context" and Retry; the reason is the sentence's
  *             `title` and, for a reader of the accessible tree, visually hidden text.
  *
  * Every string comes from the locale with the English default beside it, the way the rest
@@ -78,7 +93,7 @@ export function buildCheckpointSeparator(options: CheckpointSeparatorOptions): H
     } else if (kind === 'pending') {
         sentence = locale.checkpointPending ?? 'Summarising the context…';
     } else {
-        sentence = locale.checkpointFailed ?? "Couldn't summarise the context";
+        sentence = locale.checkpointFailed ?? "Couldn’t summarise the context";
     }
 
     const text = el('span', 'aparte-checkpoint__text', sentence);
@@ -96,18 +111,16 @@ export function buildCheckpointSeparator(options: CheckpointSeparatorOptions): H
 
     if (kind === 'done' || kind === 'legacy') {
         if (options.confirming && kind === 'done') {
+            // The question names the group of its two answers: a screen reader says it on the way in.
             const confirm = el('span', 'aparte-checkpoint__confirm');
             const question = el('span', 'aparte-checkpoint__question', locale.checkpointRestoreConfirm ?? 'Send the original messages to the model again?');
             question.id = `${options.summaryId}-question`;
-            const yes = action('restore-confirm', locale.checkpointRestore ?? 'Restore');
-            yes.setAttribute('aria-describedby', question.id);
-            confirm.append(question, yes, action('restore-cancel', locale.cancel ?? 'Cancel'));
+            confirm.setAttribute('role', 'group');
+            confirm.setAttribute('aria-labelledby', question.id);
+            confirm.append(question, action('restore-confirm', locale.checkpointRestore ?? 'Restore'), action('restore-cancel', locale.cancel ?? 'Cancel'));
             label.appendChild(confirm);
         } else {
-            const toggle = action('toggle', options.open ? (locale.checkpointHide ?? 'Hide summary') : (locale.checkpointShow ?? 'Show summary'));
-            toggle.setAttribute('aria-expanded', String(options.open));
-            toggle.setAttribute('aria-controls', options.summaryId);
-            label.appendChild(toggle);
+            label.appendChild(action('toggle', options.open ? (locale.checkpointHide ?? 'Hide summary') : (locale.checkpointShow ?? 'Show summary'), options.open));
             if (kind === 'done') label.appendChild(action('restore', locale.checkpointRestore ?? 'Restore'));
         }
     } else if (kind === 'failed') {

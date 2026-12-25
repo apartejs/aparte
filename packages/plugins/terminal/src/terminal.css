@@ -1,0 +1,211 @@
+/*
+ * @aparte/plugin-terminal — a command, and what it writes.
+ *
+ * Under a tool's line the command is a block of its own, which scrolls; in `<aparte-terminal>` it is
+ * one of a list, and the list scrolls. Copy is the chat's own button, placed here and drawn by its kit.
+ *
+ * The eight colours of a terminal are ours: the inks of an error, a success, a warning and a notice,
+ * and two more made from the last, all at the strength the theme gives an ink. Whatever a command
+ * asks for reads, on a light page and on a dark one. On a ground of its own a text is the ink, never
+ * a second colour of the command's, which could be the same one.
+ *
+ * Ten variables, each read with one of core's behind it and never declared here: set on `:root`, on a
+ * chat or on the element, they hold.
+ */
+.aparte-terminal-run {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+    box-sizing: border-box;
+    border: var(--aparte-border-width) solid var(--aparte-line);
+    border-radius: var(--aparte-tool-row-radius);
+    background: var(--aparte-terminal-bg, var(--aparte-surface-1));
+    color: var(--aparte-terminal-ink, var(--aparte-text));
+    font-family: var(--aparte-code-font-family);
+    font-size: var(--aparte-font-size-sm);
+    line-height: var(--aparte-code-block-line-height);
+    /* `=>` is two characters, as the command wrote them: what is lined up stays lined up. */
+    font-variant-ligatures: none;
+    text-align: start;
+}
+
+/* ── The command ─────────────────────────────────────────────────────────── */
+
+.aparte-terminal-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: var(--aparte-space-4);
+    padding-block: var(--aparte-space-3);
+    padding-inline: var(--aparte-space-6) var(--aparte-space-3);
+}
+
+.aparte-terminal-command {
+    flex: 1 1 0;
+    min-inline-size: 12ch;
+    font: inherit;
+    font-weight: var(--aparte-font-weight-semibold);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* A mark, and not a word: it is neither read nor copied. */
+.aparte-terminal-command::before {
+    content: '$ ';
+    content: '$ ' / '';
+    color: var(--aparte-text-muted);
+    font-weight: var(--aparte-font-weight-normal);
+}
+
+.aparte-terminal-cwd,
+.aparte-terminal-state {
+    color: var(--aparte-text-muted);
+}
+
+.aparte-terminal-cwd {
+    overflow-wrap: anywhere;
+}
+
+/* Who ran it: a line of its own over the command, in the chat's face. */
+.aparte-terminal-agent {
+    flex: 1 0 100%;
+    color: var(--aparte-text-muted);
+    font-family: var(--aparte-font-family);
+}
+
+.aparte-terminal-state,
+.aparte-terminal-above,
+.aparte-terminal-none {
+    font-family: var(--aparte-font-family);
+}
+
+.aparte-terminal-run[data-status='failed'] .aparte-terminal-state {
+    color: var(--aparte-error-ink);
+}
+
+.aparte-terminal-copy {
+    align-self: flex-start;
+    flex: none;
+}
+
+/* The tool's line says how the call ended: said once. */
+.aparte-terminal-run:not(aparte-terminal > .aparte-terminal-run) .aparte-terminal-state {
+    display: none;
+}
+
+.aparte-terminal-run :is(.aparte-terminal-agent, .aparte-terminal-cwd, .aparte-terminal-state, .aparte-terminal-copy, .aparte-terminal-above, .aparte-terminal-none, .aparte-terminal-output)[hidden] {
+    display: none;
+}
+
+/* ── What it writes ──────────────────────────────────────────────────────── */
+
+.aparte-terminal-output {
+    max-block-size: var(--aparte-tool-part-max-height);
+    overflow: auto;
+    box-sizing: border-box;
+    padding-block-end: var(--aparte-space-5);
+    padding-inline: var(--aparte-space-6);
+    border-radius: inherit;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    tab-size: 8;
+}
+
+/* An empty line is a line. */
+.aparte-terminal-output > div {
+    min-block-size: 1lh;
+}
+
+.aparte-terminal-above,
+.aparte-terminal-none {
+    margin: 0;
+    color: var(--aparte-text-muted);
+}
+
+.aparte-terminal-above {
+    padding-block-end: var(--aparte-space-3);
+}
+
+.aparte-terminal-output:focus-visible,
+aparte-terminal:focus-visible {
+    outline: var(--aparte-focus-outline-width) solid var(--aparte-border-focus);
+    outline-offset: calc(var(--aparte-focus-outline-width) * -1);
+}
+
+/* ── Its colours ─────────────────────────────────────────────────────────── */
+
+/* Fainter, and still read: the muted ink of the chat. First, so that a colour the command gave it wins. */
+.aparte-terminal-dim { color: var(--aparte-terminal-black, var(--aparte-text-muted)); }
+.aparte-terminal-black { color: var(--aparte-terminal-black, var(--aparte-text-muted)); }
+.aparte-terminal-red { color: var(--aparte-terminal-red, var(--aparte-error-ink)); }
+.aparte-terminal-green { color: var(--aparte-terminal-green, var(--aparte-success-ink)); }
+.aparte-terminal-yellow { color: var(--aparte-terminal-yellow, var(--aparte-warning-ink)); }
+.aparte-terminal-blue { color: var(--aparte-terminal-blue, var(--aparte-info-ink)); }
+.aparte-terminal-magenta { color: var(--aparte-terminal-magenta, color-mix(in oklab, #a04a9c 40%, var(--aparte-text))); }
+.aparte-terminal-cyan { color: var(--aparte-terminal-cyan, color-mix(in oklab, #007a86 40%, var(--aparte-text))); }
+.aparte-terminal-white { color: var(--aparte-terminal-white, var(--aparte-text)); }
+
+[class*='aparte-terminal-on-'] { color: var(--aparte-terminal-ink, var(--aparte-text)); }
+.aparte-terminal-on-black { background: color-mix(in oklab, var(--aparte-terminal-black, var(--aparte-text-muted)) 20%, transparent); }
+.aparte-terminal-on-red { background: color-mix(in oklab, var(--aparte-terminal-red, var(--aparte-error-ink)) 20%, transparent); }
+.aparte-terminal-on-green { background: color-mix(in oklab, var(--aparte-terminal-green, var(--aparte-success-ink)) 20%, transparent); }
+.aparte-terminal-on-yellow { background: color-mix(in oklab, var(--aparte-terminal-yellow, var(--aparte-warning-ink)) 20%, transparent); }
+.aparte-terminal-on-blue { background: color-mix(in oklab, var(--aparte-terminal-blue, var(--aparte-info-ink)) 20%, transparent); }
+.aparte-terminal-on-magenta { background: color-mix(in oklab, var(--aparte-terminal-magenta, #a04a9c) 20%, transparent); }
+.aparte-terminal-on-cyan { background: color-mix(in oklab, var(--aparte-terminal-cyan, #007a86) 20%, transparent); }
+.aparte-terminal-on-white { background: color-mix(in oklab, var(--aparte-terminal-white, var(--aparte-text)) 20%, transparent); }
+.aparte-terminal-on-ink[class] {
+    background: var(--aparte-terminal-ink, var(--aparte-text));
+    color: var(--aparte-terminal-bg, var(--aparte-surface-1));
+}
+
+/* The hue a person calls by that name, as deep and as light as the theme makes a notice. */
+@supports (color: oklch(from red l c h)) {
+    .aparte-terminal-magenta { color: var(--aparte-terminal-magenta, oklch(from var(--aparte-info) var(--aparte-ink-l) c 328)); }
+    .aparte-terminal-cyan { color: var(--aparte-terminal-cyan, oklch(from var(--aparte-info) var(--aparte-ink-l) c 210)); }
+}
+
+.aparte-terminal-bold { font-weight: var(--aparte-font-weight-semibold); }
+.aparte-terminal-italic { font-style: italic; }
+.aparte-terminal-underline { text-decoration: underline; }
+.aparte-terminal-strike { text-decoration: line-through; }
+.aparte-terminal-underline.aparte-terminal-strike { text-decoration: underline line-through; }
+
+/* ── The pane: every command, one under the other ────────────────────────── */
+
+aparte-terminal {
+    display: block;
+    box-sizing: border-box;
+    block-size: 100%;
+    overflow: auto;
+    padding-block: var(--aparte-space-5);
+    background: var(--aparte-terminal-bg, var(--aparte-surface-1));
+}
+
+aparte-terminal[hidden] {
+    display: none;
+}
+
+aparte-terminal > .aparte-terminal-run {
+    border: 0;
+    border-radius: 0;
+    background: none;
+}
+
+aparte-terminal > .aparte-terminal-run > .aparte-terminal-output {
+    max-block-size: none;
+    overflow: visible;
+}
+
+aparte-terminal > .aparte-terminal-run + .aparte-terminal-run {
+    margin-block-start: var(--aparte-space-4);
+}
+
+aparte-terminal > .aparte-terminal-run > .aparte-terminal-head {
+    padding-block: var(--aparte-space-2);
+}
+
+@media (forced-colors: active) {
+    .aparte-terminal-run { border: var(--aparte-border-width) solid CanvasText; }
+    [class*='aparte-terminal-on-'] { outline: var(--aparte-border-width) solid CanvasText; }
+}

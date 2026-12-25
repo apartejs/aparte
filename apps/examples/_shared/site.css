@@ -153,6 +153,36 @@ aparte-chat:not([framework-managed]):not([data-empty]) .welcome,
     display: none;
 }
 
+/* `?terminal`: every command of the conversation, beside the chat (commands.ts); under it on a phone. */
+.site-terminal-pane {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-end: 0;
+    z-index: 20;
+    inline-size: 24rem;
+    border-inline-start: var(--aparte-border-width) solid var(--aparte-border);
+    box-sizing: border-box;
+}
+
+body:has(> .site-terminal-pane) {
+    box-sizing: border-box;
+    padding-inline-end: 24rem;
+}
+
+@media (max-width: 767px) {
+    .site-terminal-pane {
+        inset-block-start: 60%;
+        inline-size: 100%;
+        border-inline-start: 0;
+        border-block-start: var(--aparte-border-width) solid var(--aparte-border);
+    }
+
+    body:has(> .site-terminal-pane) {
+        padding-inline-end: 0;
+        padding-block-end: 40vh;
+    }
+}
+
 /* `?handoff`: the advisor simulator's buttons (handoff.ts), out of the chat's way. */
 .handoff-sim {
     position: fixed;

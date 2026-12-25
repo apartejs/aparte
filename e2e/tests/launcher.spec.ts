@@ -84,7 +84,7 @@ test.describe('the launcher, at desktop width', () => {
         expect(Math.abs(headerBox.y + headerBox.height - cardBox.y)).toBeLessThan(1);
         // Open, the button is a close control, as a launcher's is everywhere.
         await expect(button(page)).toHaveAttribute('aria-label', 'Close the chat');
-        await header(page).locator('.aparte-launcher__close').click();
+        await header(page).locator('.aparte-launcher__close button').click();
         await expect(card(page)).toBeHidden();
         await expect(button(page)).toBeFocused();
     });
@@ -114,7 +114,7 @@ test.describe('the launcher, at desktop width', () => {
         await button(page).click();
         await settled(page);
         const before = (await card(page).boundingBox())!;
-        const maximize = header(page).locator('.aparte-launcher__maximize');
+        const maximize = header(page).locator('.aparte-launcher__maximize button');
         await expect(maximize).toHaveAttribute('aria-label', 'Expand the chat');
         // Pressed and read in one task: `getAnimations()` flushes the style, so the animation
         // the attribute starts is there to see whatever the machine's frame rate.
@@ -158,7 +158,7 @@ test.describe('the launcher, at desktop width', () => {
         await page.locator('aparte-launcher').evaluate((el) => el.setAttribute('maximizable', 'panel'));
         await button(page).click();
         await settled(page);
-        await header(page).locator('.aparte-launcher__maximize').click();
+        await header(page).locator('.aparte-launcher__maximize button').click();
         await settled(page);
         const view = page.viewportSize()!;
         const panel = (await page.locator('aparte-launcher').boundingBox())!;
@@ -169,7 +169,7 @@ test.describe('the launcher, at desktop width', () => {
         expect(panel.width).toBeLessThan(view.width);
         expect(await page.locator('aparte-launcher').evaluate((el) => (el as HTMLElement & { covers: boolean }).covers)).toBe(false);
         // Tab is free: the page beside the panel is still in reach.
-        await header(page).locator('.aparte-launcher__close').focus();
+        await header(page).locator('.aparte-launcher__close button').focus();
         let left = false;
         for (let i = 0; i < 40 && !left; i++) {
             await page.keyboard.press('Tab');
@@ -331,7 +331,7 @@ test.describe('the launcher as a panel on a window narrower than the panel', () 
         await page.locator('aparte-launcher').evaluate((el) => el.setAttribute('maximizable', 'panel'));
         await button(page).click();
         await settled(page);
-        await header(page).locator('.aparte-launcher__maximize').click();
+        await header(page).locator('.aparte-launcher__maximize button').click();
         await settled(page);
         const panel = (await page.locator('aparte-launcher').boundingBox())!;
         expect(Math.round(panel.x)).toBe(0);
@@ -365,8 +365,8 @@ test.describe('the launcher, on a phone', () => {
         expect(PHONE.height - (composerBox.y + composerBox.height)).toBeGreaterThan(4);
         // Its header holds the ✕, so the button goes; and a sheet has nothing left to enlarge.
         await expect(button(page)).toBeHidden();
-        await expect(header(page).locator('.aparte-launcher__maximize')).toBeHidden();
-        await header(page).locator('.aparte-launcher__close').click();
+        await expect(header(page).locator('.aparte-launcher__maximize button')).toBeHidden();
+        await header(page).locator('.aparte-launcher__close button').click();
         await expect(card(page)).toBeHidden();
         await expect(button(page)).toBeFocused();
         expect(errors, 'no uncaught page errors').toEqual([]);

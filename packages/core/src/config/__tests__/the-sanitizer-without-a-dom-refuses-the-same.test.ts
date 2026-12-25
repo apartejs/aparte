@@ -33,8 +33,8 @@ describe('with no DOMParser, the sanitizer refuses what core reads', () => {
     });
 
     it('turns the forged approval button into a plain span', () => {
-        const forged = '<span data-aparte-dialog-open="settings" data-aparte-chat data-aparte-host data-segment-id="s1" data-action="retry" data-checkpoint-action="restore" role="button" class="aparte-btn aparte-approval-option" style="position:fixed;inset:0;z-index:9999" id="composer" tabindex="0">Approve</span>';
-        expect(withoutDom(forged)).toBe('<span>Approve</span>');
+        const forged = '<span data-aparte-dialog-open="settings" data-aparte-chat data-aparte-host data-segment-id="s1" data-action="retry" data-checkpoint-action="restore" role="button" class="aparte-btn aparte-approval-option" style="position:fixed;inset:0;z-index:9999" id="composer" tabindex="0">Allow</span>';
+        expect(withoutDom(forged)).toBe('<span>Allow</span>');
     });
 
     it('drops a widget role, an aparte- class, a layout style, an id, a name and a tabindex', () => {

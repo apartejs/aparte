@@ -208,7 +208,7 @@ export function routeDelegation(request: AparteChatRequest): string | undefined 
 }
 
 /**
- * What a `tool` message says when the call did NOT run: the panel's Reject (with the
+ * What a `tool` message says when the call did NOT run: the panel's Deny (with the
  * user's own words, or without), and the approval policy's own refusal — in `plan` mode
  * the sentence `@aparte/plugin-approval` writes. All three are the loop's, not ours; a
  * canned result (site-setup.ts) says none of them.

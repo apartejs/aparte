@@ -583,7 +583,7 @@ export interface AparteSegmentRenderer<T extends AparteSegmentBase = AparteSegme
      * segment data does not: a mounted sandboxed artifact preview, a reasoning block
      * the reader expanded by clicking `<summary>` (which never writes back to
      * `collapsed`), scroll position inside a long terminal, the focus on an
-     * Approve/Reject gate, and the buffered lookahead of the incremental Markdown
+     * Allow/Deny gate, and the buffered lookahead of the incremental Markdown
      * parser mid-stream. It also fires container-wide childList mutations, which is
      * exactly what the rule above forbids.
      *

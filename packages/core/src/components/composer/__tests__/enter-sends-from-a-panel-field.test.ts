@@ -32,8 +32,8 @@ function mountChat(attrs: Record<string, string> = {}): HTMLElement {
 }
 
 const OPTIONS = [
-    { value: 'allow', label: 'Approve', tone: 'affirm' as const },
-    { value: 'deny', label: 'Reject', tone: 'deny' as const },
+    { value: 'allow', label: 'Allow', tone: 'affirm' as const },
+    { value: 'deny', label: 'Deny', tone: 'deny' as const },
 ];
 
 /** Press a key on a field; answers whether the browser's own effect was cancelled. */

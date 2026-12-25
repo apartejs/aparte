@@ -37,7 +37,7 @@ describe('the sentence an error code reads as', () => {
     it.each([
         ['NET_OFFLINE', 'The assistant can’t be reached right now. Try again in a moment.'],
         ['NET_ERROR', 'The assistant can’t be reached right now. Try again in a moment.'],
-        ['NET_TIMEOUT', 'The answer took too long. Try again in a moment.'],
+        ['NET_TIMEOUT', 'The reply took too long. Try again in a moment.'],
         ['CONFIG_INVALID_KEY', 'The assistant isn’t allowed to answer right now.'],
         ['USAGE_RATE_LIMIT', 'Too many requests right now. Try again in a moment.'],
         ['USAGE_CONTEXT_EXCEEDED', 'This conversation is too long for the model. Start a new one.'],

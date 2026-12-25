@@ -92,13 +92,13 @@ test('the version arrows point to the start and the end of a right-to-left row',
     await chat.sendAndSettle(ARABIC, { expect: MOCK_REPLY_MARK });
     await chat.lastReply.hover();
     await chat.action(chat.lastReply, 'retry').click();
-    const prev = chat.lastReply.locator('.aparte-branch-prev');
+    const prev = chat.lastReply.locator('.aparte-branch-prev button');
     await expect(prev).toBeVisible({ timeout: 15_000 });
 
     // "Previous" sits at the start of the row (the right, by the row's own mirroring); its
     // arrow is turned to point there, and so is "next"'s.
     expect(await prev.locator('> *').first().evaluate((el) => getComputedStyle(el).scale)).toBe('-1 1');
-    expect(await chat.lastReply.locator('.aparte-branch-next > *').first().evaluate((el) => getComputedStyle(el).scale)).toBe('-1 1');
+    expect(await chat.lastReply.locator('.aparte-branch-next button > *').first().evaluate((el) => getComputedStyle(el).scale)).toBe('-1 1');
 });
 
 test('the send arrow points to the left in a right-to-left composer, and only the send arrow', async ({ page }) => {

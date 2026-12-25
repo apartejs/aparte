@@ -11,6 +11,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { aparteGlobalConfig } from '@aparte/core';
 import type { AparteDiffComment } from '../types.js';
+import { write } from '../../../../core/src/__tests__/role-hooks.js';
 import { click, FORTY, gutter, mount } from './harness.js';
 
 afterEach(() => {
@@ -27,7 +28,7 @@ function inUse(change = { ...FORTY }) {
     el.querySelector<HTMLButtonElement>('.aparte-diff-fold__show[data-gap="1"]')!.click();
     click(gutter(el, 'add', 20));
     const input = el.querySelector('textarea')!;
-    input.value = 'half written';
+    write(input, 'half written');
     input.focus();
     const row = gutter(el, 'context', 30).closest('.aparte-diff-line')!;
     let blurs = 0;

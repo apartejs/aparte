@@ -1545,7 +1545,7 @@ export class AparteConfig extends AparteLogicConfig {
      * own: same matcher, same entry.
      *
      * @example
-     * // Approve "write_file notes.md (2 KB)" rather than a JSON object.
+     * // Allow "write_file notes.md (2 KB)" rather than a JSON object.
      * aparteGlobalConfig.registerToolInputFormatter('write_file', (input) =>
      *     `${String(input['path'] ?? '')} (${Math.ceil(String(input['content'] ?? '').length / 1024)} KB)`);
      * // Or an object: the panel writes one line for each key, in your words.

@@ -59,12 +59,16 @@
 /* The actions sit in the line of text, in its muted ink until the pointer is on one, on a tint that
    says they can be pressed. */
 .aparte-checkpoint__action {
+  display: contents;
+}
+
+.aparte-checkpoint__action > :where(.aparte-btn, .aparte-n-btn) {
   --aparte-btn-intent-ink: var(--aparte-text-muted);
   background: var(--aparte-tint);
 }
 
-.aparte-checkpoint__action:hover:not(:disabled),
-.aparte-checkpoint__action:focus-visible {
+.aparte-checkpoint__action > :where(.aparte-btn, .aparte-n-btn):hover:not(:disabled),
+.aparte-checkpoint__action > :where(.aparte-btn, .aparte-n-btn):focus-visible {
   --aparte-btn-intent-ink: var(--aparte-text);
   background: var(--aparte-tint-strong);
 }

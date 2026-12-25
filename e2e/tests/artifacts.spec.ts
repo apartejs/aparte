@@ -28,8 +28,8 @@ test('an <artifact> tag in the prose renders as a card that opens on Code, with 
     // Settled: no pulse, the Preview tab offered, Download enabled.
     await expect(card).toHaveAttribute('data-streaming', 'false');
     await expect(card.locator('.aparte-art-card__pulse')).toHaveCount(0);
-    await expect(card.locator('[data-tab-target="preview"]')).toBeEnabled();
-    await expect(card.locator('[data-action="download"]')).toBeEnabled();
+    await expect(card.getByRole('tab', { name: 'Preview' })).toBeEnabled();
+    await expect(card.getByRole('button', { name: 'Download' })).toBeEnabled();
 
     // Opens on Code, and the code pane shows the SOURCE, escaped — not a rendered <h1>.
     await expect(card).toHaveAttribute('data-tab', 'code');
@@ -60,7 +60,7 @@ test('pressing Preview mounts the sandboxed frame, once, with the policy declare
     await chat.sendAndSettle('write me a page', { expect: 'Tell me what to change' });
 
     const card = chat.segment('artifact-card').first();
-    const previewTab = card.locator('[data-tab-target="preview"]');
+    const previewTab = card.getByRole('tab', { name: 'Preview' });
     await previewTab.click();
 
     await expect(card).toHaveAttribute('data-tab', 'preview');
@@ -78,7 +78,7 @@ test('pressing Preview mounts the sandboxed frame, once, with the policy declare
     await expect(inner).toHaveText(MOCK_ARTIFACT_MARK);
 
     // Back and forth does not mount a second frame — and does not destroy the first.
-    await card.locator('[data-tab-target="code"]').click();
+    await card.getByRole('tab', { name: 'Code' }).click();
     await expect(card).toHaveAttribute('data-tab', 'code');
     await previewTab.click();
     await expect(card.locator('iframe')).toHaveCount(1);
@@ -94,7 +94,7 @@ test('a preview the person opened stays open after the next message', async ({ p
     const chat = new ChatPage(page);
     await page.goto('/');
     await chat.sendAndSettle('write me a page', { expect: 'Tell me what to change' });
-    await chat.segment('artifact-card').first().locator('[data-tab-target="preview"]').click();
+    await chat.segment('artifact-card').first().getByRole('tab', { name: 'Preview' }).click();
     await expect(page.frameLocator('.aparte-art-card__frame').first().locator('h1')).toHaveText(MOCK_ARTIFACT_MARK);
 
     await chat.sendAndSettle('make it blue', { expect: 'Tell me what to change' });
@@ -111,8 +111,8 @@ test('the tablist is one tab stop and the arrow keys move between Code and Previ
     await chat.sendAndSettle('write me a page', { expect: 'Tell me what to change' });
 
     const card = chat.segment('artifact-card').first();
-    const code = card.locator('[data-tab-target="code"]');
-    const preview = card.locator('[data-tab-target="preview"]');
+    const code = card.getByRole('tab', { name: 'Code' });
+    const preview = card.getByRole('tab', { name: 'Preview' });
     await code.focus();
     await expect(code).toBeFocused();
     await page.keyboard.press('ArrowRight');
@@ -131,8 +131,8 @@ test('the card\'s tabs are the kit\'s: End and ArrowLeft wrap round, and the pan
     await chat.sendAndSettle('write me a page', { expect: 'Tell me what to change' });
 
     const card = chat.segment('artifact-card').first();
-    const code = card.locator('[data-tab-target="code"]');
-    const preview = card.locator('[data-tab-target="preview"]');
+    const code = card.getByRole('tab', { name: 'Code' });
+    const preview = card.getByRole('tab', { name: 'Preview' });
     const codePane = card.locator('[data-pane="code"]');
     const previewPane = card.locator('[data-pane="preview"]');
     await expect(previewPane, 'Code opens; the preview pane waits, hidden').toHaveAttribute('hidden', '');

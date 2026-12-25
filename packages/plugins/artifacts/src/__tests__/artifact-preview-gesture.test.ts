@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach, beforeEach } from 'vitest';
 import { getSegmentRenderer, aparteGlobalConfig } from '@aparte/core';
 import { setupArtifacts } from '../index.js';
+import { byName, namesOf } from '../../../../core/src/__tests__/role-hooks.js';
 
 // Re-registered before each test: `aparteGlobalConfig.reset()` in the teardowns
 // below forgets the tool and the grammar, and the card is what every test mounts.
@@ -54,9 +55,7 @@ describe('artifact preview — requires a user gesture', () => {
     it('mounts the iframe when the user presses Preview, sandboxed and CSP-constrained', () => {
         const { card } = mount();
 
-        const preview = card.querySelector<HTMLButtonElement>('[data-tab-target="preview"]');
-        expect(preview, 'a previewable artifact should offer the tab').toBeTruthy();
-        preview!.click();
+        byName(card, 'tab', 'Preview').click();
 
         const frame = card.querySelector('iframe');
         expect(frame, 'pressing Preview should mount the frame').toBeTruthy();
@@ -67,10 +66,10 @@ describe('artifact preview — requires a user gesture', () => {
 
     it('does not mount a second frame on a second press', () => {
         const { card } = mount();
-        const preview = card.querySelector<HTMLButtonElement>('[data-tab-target="preview"]');
-        preview!.click();
-        card.querySelector<HTMLButtonElement>('[data-tab-target="code"]')!.click();
-        preview!.click();
+        const preview = byName(card, 'tab', 'Preview');
+        preview.click();
+        byName(card, 'tab', 'Code').click();
+        preview.click();
         expect(card.querySelectorAll('iframe')).toHaveLength(1);
     });
 
@@ -79,7 +78,7 @@ describe('artifact preview — requires a user gesture', () => {
             id: 'a2', type: 'artifact', mimeType: 'text/csv', artifactType: 'csv',
             content: 'a,b', isStreaming: false,
         });
-        expect(card.querySelector('[data-tab-target="preview"]')).toBeNull();
+        expect(namesOf(card, 'tab')).not.toContain('Preview');
     });
 });
 
@@ -88,7 +87,7 @@ describe('artifact preview — the containment is declared twice', () => {
 
     it('puts the policy inside the document too, since the csp attribute is Chromium-only', () => {
         const { card } = mount();
-        card.querySelector<HTMLButtonElement>('[data-tab-target="preview"]')!.click();
+        byName(card, 'tab', 'Preview').click();
 
         const srcdoc = card.querySelector('iframe')!.getAttribute('srcdoc') ?? '';
         expect(srcdoc).toContain('http-equiv="Content-Security-Policy"');
@@ -100,7 +99,7 @@ describe('artifact preview — the containment is declared twice', () => {
             id: 'a3', type: 'artifact', mimeType: 'text/html', artifactType: 'html',
             content: '<!doctype html><html><body>no head here</body></html>', isStreaming: false,
         });
-        card.querySelector<HTMLButtonElement>('[data-tab-target="preview"]')!.click();
+        byName(card, 'tab', 'Preview').click();
 
         const frame = card.querySelector('iframe')!;
         expect(frame.getAttribute('sandbox')).toBe('allow-scripts');
@@ -131,7 +130,7 @@ describe('artifact preview — the gesture mounts the LATEST content', () => {
         const final = { ...(partial as object), content: '<p>FINAL</p>', isStreaming: false } as never;
         renderer.update?.(card, final);
 
-        card.querySelector<HTMLButtonElement>('[data-tab-target="preview"]')!.click();
+        byName(card, 'tab', 'Preview').click();
 
         const frame = card.querySelector('iframe');
         expect(frame, 'the gesture should have mounted an iframe').toBeTruthy();
@@ -156,7 +155,7 @@ describe('artifact preview — the portable CSP reaches every document shape', (
             artifactType: 'html', title: 'Doc', isStreaming: false, content,
         } as never;
         const { card } = mount(segment);
-        card.querySelector<HTMLButtonElement>('[data-tab-target="preview"]')!.click();
+        byName(card, 'tab', 'Preview').click();
         return card.querySelector('iframe')!.getAttribute('srcdoc') ?? '';
     };
 

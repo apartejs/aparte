@@ -191,28 +191,34 @@ const SUITES: TestFile[] = [
     },
 ];
 
+/** A stretch of what the runner prints, in the colour a terminal gives it: 31 red, 32 green, 36 cyan, 90 grey. */
+const ink = (code: 31 | 32 | 36 | 90, text: string): string => `\u001b[${code}m${text}\u001b[39m`;
+const badge = (text: string): string => `\u001b[30;41m ${text} \u001b[0m`;
+
 /**
- * What `pnpm test [file]` prints for the files as they are. The decimal test passes once
- * `src/parse.ts` no longer reads the amount with `parseInt`.
+ * What `pnpm test [file]` prints for the files as they are, and how it ends. The decimal test
+ * passes once `src/parse.ts` no longer reads the amount with `parseInt`.
  */
-export function runTests(files: Files, only?: string): string {
+export function runTests(files: Files, only?: string): { output: string; exitCode: number } {
     const fixed = !files.get('src/parse.ts')?.includes('parseInt(amount');
     const suites = SUITES.filter((s) => !only || s.path === only);
-    if (suites.length === 0) return `No test files found, exiting with code 1\nfilter: ${only}`;
+    if (suites.length === 0) return { output: `No test files found, exiting with code 1\nfilter: ${only}`, exitCode: 1 };
 
-    const lines = ['', `> spanwise@0.4.1 test`, `> vitest run${only ? ` ${only}` : ''}`, ''];
+    const lines = [ink(90, `> vitest run${only ? ` ${only}` : ''}`), ''];
     let failed = 0;
     let passed = 0;
     for (const suite of suites) {
         const failing = !fixed && suite.decimalTest ? suite.decimalTest : undefined;
         const count = suite.tests.length;
-        lines.push(failing ? ` ❯ ${suite.path} (${count} tests | 1 failed) 7ms` : ` ✓ ${suite.path} (${count} tests) 5ms`);
+        lines.push(failing
+            ? ` ${ink(31, '❯')} ${suite.path} ${ink(90, `(${count} tests |`)} ${ink(31, '1 failed')}${ink(90, ') 7ms')}`
+            : ` ${ink(32, '✓')} ${suite.path} ${ink(90, `(${count} tests) 5ms`)}`);
         for (const test of suite.tests) {
             if (test === failing) {
-                lines.push(`   × ${test}`, '     → expected 3600000 to be 5400000');
+                lines.push(ink(31, `   × ${test}`), ink(31, '     → expected 3600000 to be 5400000'));
                 failed++;
             } else {
-                if (failing) lines.push(`   ✓ ${test}`);
+                if (failing) lines.push(`   ${ink(32, '✓')} ${test}`);
                 passed++;
             }
         }
@@ -220,13 +226,13 @@ export function runTests(files: Files, only?: string): string {
     if (failed > 0) {
         lines.push(
             '',
-            ' FAIL  tests/parse.test.ts > parse > reads decimal amounts',
-            'AssertionError: expected 3600000 to be 5400000',
+            `${badge('FAIL')} tests/parse.test.ts > parse > reads decimal amounts`,
+            ink(31, 'AssertionError: expected 3600000 to be 5400000'),
             '',
-            ' ❯ tests/parse.test.ts:12:31',
-            "     11|     it('reads decimal amounts', () => {",
-            "     12|         expect(parse('1.5h')).toBe(5_400_000);",
-            '       |                               ^',
+            ` ${ink(36, '❯')} tests/parse.test.ts:12:31`,
+            `${ink(90, '     11|')}     it('reads decimal amounts', () => {`,
+            `${ink(90, '     12|')}         expect(parse('1.5h')).toBe(5_400_000);`,
+            `${ink(90, '       |')}                               ${ink(31, '^')}`,
         );
     }
     const failedFiles = failed > 0 ? 1 : 0;
@@ -236,11 +242,11 @@ export function runTests(files: Files, only?: string): string {
         `      Tests  ${tally(failed, passed)}`,
         `   Duration  ${380 + 40 * suites.length}ms`,
     );
-    return lines.join('\n');
+    return { output: lines.join('\n'), exitCode: failed > 0 ? 1 : 0 };
 }
 
 /** "1 failed | 5 passed (6)", the runner's summary line. */
 function tally(failed: number, passed: number): string {
-    const parts = [failed ? `${failed} failed` : '', passed ? `${passed} passed` : ''].filter(Boolean);
-    return `${parts.join(' | ')} (${failed + passed})`;
+    const parts = [failed ? ink(31, `${failed} failed`) : '', passed ? ink(32, `${passed} passed`) : ''].filter(Boolean);
+    return `${parts.join(' | ')} ${ink(90, `(${failed + passed})`)}`;
 }

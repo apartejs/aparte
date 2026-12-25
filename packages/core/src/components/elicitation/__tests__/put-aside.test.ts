@@ -72,12 +72,12 @@ describe('putting an open panel aside', () => {
         const p = requestUserInput({
             kind: 'approval',
             message: 'Run delete_file?',
-            options: [{ value: 'allow', label: 'Approve', tone: 'affirm' }, { value: 'deny', label: 'Reject', tone: 'deny' }],
+            options: [{ value: 'allow', label: 'Allow', tone: 'affirm' }, { value: 'deny', label: 'Deny', tone: 'deny' }],
         });
         hide().click();
         expect(panel().hasAttribute('data-collapsed')).toBe(true);
         reveal().click();
-        byName(panel(), 'button', 'Approve').click();
+        byName(panel(), 'button', 'Allow').click();
         expect(await p).toEqual({ action: 'accept', content: { option: 'allow' } });
     });
 
@@ -114,7 +114,7 @@ describe('putting an open panel aside', () => {
         const p = requestUserInput({
             kind: 'approval',
             message: 'Run delete_file?',
-            options: [{ value: 'allow', label: 'Approve', tone: 'affirm' }, { value: 'deny', label: 'Reject', tone: 'deny' }],
+            options: [{ value: 'allow', label: 'Allow', tone: 'affirm' }, { value: 'deny', label: 'Deny', tone: 'deny' }],
         }).then((r) => { settled = true; return r; });
         write(reachable(panel(), 'textbox')[0]!, 'Only the temp files');
         expect(composer.getState().submitEnabled).toBe(true);

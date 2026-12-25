@@ -1,0 +1,36 @@
+{
+    "name": "@aparte-workspace/example-agent",
+    "version": "0.0.1",
+    "private": true,
+    "type": "module",
+    "engines": {
+        "node": ">=22"
+    },
+    "description": "A coding agent on your machine: it reads a folder, edits its files and runs its commands, and asks before the last two. Runs with no key on a scripted model.",
+    "scripts": {
+        "dev": "vite",
+        "typecheck": "tsc --noEmit"
+    },
+    "nx": {
+        "targets": {
+            "test": {
+                "options": {
+                    "command": "vitest run"
+                }
+            }
+        }
+    },
+    "dependencies": {
+        "@aparte/core": "workspace:*",
+        "@aparte/kit": "workspace:*",
+        "@aparte/plugin-diff": "workspace:*",
+        "@aparte/plugin-streaming-markdown": "workspace:*",
+        "@aparte/plugin-terminal": "workspace:*",
+        "@aparte/provider-openai-compat": "workspace:*",
+        "@aparte/provider-scenario": "workspace:*"
+    },
+    "devDependencies": {
+        "typescript": "^5.4.0",
+        "vite": "^6.0.0"
+    }
+}

@@ -1796,7 +1796,7 @@ export const scenarios: readonly Scenario[] = [
     },
     {
         title: 'what is already open does not replay its entrance',
-        async play({ page, ok, has, box, item, seen, rest }) {
+        async play({ page, ok, has, box, item, seen, rest, until }) {
             if (has.menu !== 'component') return; // the browser's elements have no layer of ours to move
             await page.evaluate((menu) => {
                 const c = window.conformance;
@@ -1819,7 +1819,7 @@ export const scenarios: readonly Scenario[] = [
                 notice.textContent = 'A notice of the app';
                 document.querySelector('[data-aparte-layer]')!.append(notice);
             });
-            await rest(150);
+            await until(() => window.born! >= 1);
             ok(await page.evaluate(() => window.born) === 1, 'a notice in the layer appears once');
             await box('n').getByRole('button').click();
             await seen(item('Rename'));
