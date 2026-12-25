@@ -93,6 +93,7 @@ export class Making {
     relabel(): void { this.cfg = contextConfig(); this.redraw(); }
 
     redraw(): void { runWithConfig(this.cfg, () => { for (const write of this.again) write(); }); }
+    private back(): void { if (this.root.isConnected && !page.owners.has(this.root)) this.redraw(); }
 
     /**
      * The panel is filled: what a question and an approval are from then on. `ask` is what is
@@ -104,7 +105,11 @@ export class Making {
         if (ask) scrollsAlone(ask);
         // An app may build it ahead of showing it, or take it away and put it back: the roles of
         // what stays out of the page are let go of, and asked for again as it shows.
-        resized(root, () => { if (root.isConnected && !page.owners.has(root)) this.redraw(); });
+        resized(root, () => this.back());
+        // A tab behind another one draws nothing, and measures nothing: the page says what came to it. It does not keep
+        // a panel its app has dropped.
+        const made = new WeakRef(this), tell = (): void => { const making = made.deref(); if (making) making.back(); else page.moved.delete(tell); };
+        page.moved.add(tell);
         return {
             relabel: () => this.relabel(),
             // Built before it was in the page, it is there now: the roles find the kit of its chat.
