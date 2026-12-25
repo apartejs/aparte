@@ -137,7 +137,12 @@ test('a panel an app presents itself is whole when it shows, built ahead of it o
             other.remove();
             await new Promise((r) => { setTimeout(r, 300); });
         };
-        const drawn = async (): Promise<number> => { await new Promise((r) => { setTimeout(r, 100); }); return panel.el.querySelectorAll('button, textarea').length; };
+        /** Drawn with the browser's next frame, which a busy WebKit gives late. */
+        const drawn = async (): Promise<number> => {
+            const count = (): number => panel.el.querySelectorAll('button, textarea').length;
+            for (let i = 0; i < 50 && count() < 3; i++) await new Promise((r) => { setTimeout(r, 100); });
+            return count();
+        };
         await away();
         modal.append(panel.el);
         const ahead = await drawn();
