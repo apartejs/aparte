@@ -2,7 +2,7 @@
  * The component libraries `/compose/` can draw the chat with: one entry each, read by the form, the frame and the code.
  * A kit is an app of `apps/examples/`, built for the frame by `scripts/build-home-kits.mjs`.
  */
-export const FRAMEWORKS = ['React', 'Vue', 'Svelte', 'Angular', 'HTML'] as const;
+export const FRAMEWORKS = ['Vanilla', 'React', 'Vue', 'Svelte', 'Angular'] as const;
 export type Framework = (typeof FRAMEWORKS)[number];
 
 interface Kit {

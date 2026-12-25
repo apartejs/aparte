@@ -4,14 +4,36 @@
  */
 import { KIT_IDS, type KitId } from './kits';
 
+export const COLOURS = {
+    ground: { group: 'Surfaces', name: 'Background', to: '--aparte-bg' },
+    raised: { group: 'Surfaces', name: 'Cards', to: '--aparte-surface-1' },
+    hollow: { group: 'Surfaces', name: 'Fills', to: '--aparte-surface-2' },
+    line: { group: 'Surfaces', name: 'Lines', to: '--aparte-border' },
+    text: { group: 'Text', name: 'Text', to: '--aparte-text' },
+    quiet: { group: 'Text', name: 'Quieter text', to: '--aparte-text-muted' },
+    accent: { group: 'Accent', name: 'Accent', to: '--aparte-primary' },
+    onAccent: { group: 'Accent', name: 'On the accent', to: '--aparte-on-primary' },
+    question: { group: 'Pieces', name: 'A question', to: '--aparte-message-content-bg-user' },
+    questionText: { group: 'Pieces', name: 'Its words', to: '--aparte-message-content-text-user' },
+    box: { group: 'Pieces', name: 'Message box', to: '--aparte-input-bg' },
+    code: { group: 'Pieces', name: 'Code', to: '--aparte-code-bg' },
+} as const;
+export type Colour = keyof typeof COLOURS;
+export type Light = 'light' | 'dark';
+/** `#rrggbb` for each colour set, and nothing for one left to the look. */
+export type Colours = Partial<Record<Colour, string>>;
+
 export interface Settings {
     /** Whose components draw the buttons, menus and fields. */
     kit: KitId;
     /** `data-aparte-skin`; '' is aparté's own look. */
     skin: string;
     theme: 'light' | 'dark' | 'system';
-    /** `#rrggbb`, or '' for the colour of the look. */
-    accent: string;
+    /** The colours set by day, and by night: a look has two. */
+    light: Colours;
+    dark: Colours;
+    /** The face of the text; '' is the look's own. */
+    font: '' | 'page' | 'serif' | 'rounded' | 'mono';
     corners: 'square' | 'soft' | 'round';
     spacing: 'tight' | 'regular' | 'airy';
     text: 'small' | 'regular' | 'large';
@@ -31,19 +53,24 @@ export interface Settings {
 }
 
 export const DEFAULTS: Settings = {
-    kit: 'aparte', skin: '', theme: 'light', accent: '', corners: 'soft', spacing: 'regular', text: 'regular',
+    kit: 'aparte', skin: '', theme: 'light', light: {}, dark: {}, font: '', corners: 'soft', spacing: 'regular', text: 'regular',
     composer: 'inline', attach: false, placeholder: '', side: 'end', name: true, avatar: false,
     copy: false, retry: false, edit: false, feedback: false, fold: false, centre: true, welcome: 'What can I help with?',
 };
 
 /** The settings aparté's look answers. With the app's own components, the app's theme decides them. */
-export const OF_OUR_LOOK = ['skin', 'accent', 'corners', 'spacing', 'text'] as const satisfies readonly (keyof Settings)[];
+export const OF_OUR_LOOK = ['skin', 'light', 'dark', 'font', 'corners', 'spacing', 'text'] as const satisfies readonly (keyof Settings)[];
 
-/** The variables of the settings, and nothing for one left as it comes. */
+const FACES = {
+    page: 'inherit', serif: "'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif",
+    rounded: "ui-rounded, 'SF Pro Rounded', Quicksand, Nunito, system-ui, sans-serif", mono: "ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace",
+} as const;
+
+/** The variables of the settings but for the colours, and nothing for one left as it comes. */
 export function variables(s: Settings): Record<string, string> {
     const ours = s.kit === 'aparte';
     return {
-        ...(ours && s.accent ? { '--aparte-primary': s.accent, '--aparte-primary-hover': `color-mix(in srgb, ${s.accent} 82%, black)` } : {}),
+        ...(ours && s.font ? { '--aparte-font-family': FACES[s.font] } : {}),
         ...(ours && s.corners !== 'soft' ? { '--aparte-radius-unit': s.corners === 'square' ? '1px' : '5px' } : {}),
         ...(ours && s.spacing !== 'regular' ? { '--aparte-space-unit': s.spacing === 'tight' ? '1.6px' : '2.4px' } : {}),
         ...(ours && s.text !== 'regular' ? { '--aparte-font-scale': s.text === 'small' ? '1' : '1.25' } : {}),
@@ -52,18 +79,45 @@ export function variables(s: Settings): Record<string, string> {
     };
 }
 
+/** The variables of the colours set for a light. */
+export function colours(s: Settings, light: Light): Record<string, string> {
+    if (s.kit !== 'aparte') return {};
+    const set = Object.entries(s[light]) as [Colour, string][];
+    return Object.fromEntries(set.flatMap(([name, value]) => [
+        [COLOURS[name].to, value],
+        ...(name === 'accent' ? [['--aparte-primary-hover', `color-mix(in srgb, ${value} 84%, ${light === 'dark' ? 'white' : 'black'})`]] : []),
+    ]));
+}
+/**
+ * The sheet an app writes for them. On the root, so the menus and the dialogs have them too, and on the chat, where some
+ * skins say a colour of their own.
+ */
+export function colourSheet(s: Settings): string {
+    const chats = ':is(aparte-chat, [data-aparte-chat])';
+    const block = (on: string, values: Record<string, string>, pad = ''): string => `${pad}${on},\n${pad}${on} ${chats} {\n${Object.entries(values).map(([name, value]) => `${pad}  ${name}: ${value};`).join('\n')}\n${pad}}`;
+    // The page says its light, or the machine does: never one's colours in the other's.
+    return (['light', 'dark'] as const).map((light) => [light, colours(s, light)] as const).filter(([, set]) => Object.keys(set).length).map(([light, set]) => (s.theme === 'system'
+        ? `@media (prefers-color-scheme: ${light}) {\n${block(':root', set, '  ')}\n}`
+        : block(`[data-aparte-theme="${light}"]`, set))).join('\n\n');
+}
+
 export const ACTIONS = ['copy', 'retry', 'edit', 'feedback'] as const;
 export const actions = (s: Settings): (typeof ACTIONS)[number][] => ACTIONS.filter((name) => s[name]);
 
 /** The address holds what differs from the start, so a page can be sent to somebody. */
 export function toQuery(s: Settings): string {
     const query = new URLSearchParams();
-    for (const key of Object.keys(DEFAULTS) as (keyof Settings)[]) if (s[key] !== DEFAULTS[key]) query.set(key, String(s[key]));
+    for (const key of Object.keys(DEFAULTS) as (keyof Settings)[]) {
+        const value = s[key];
+        // `light=ground-f3f1f8.text-1f1a2b`
+        if (typeof value === 'object') { if (Object.keys(value).length) query.set(key, Object.entries(value).map(([name, hex]) => `${name}-${hex.slice(1)}`).join('.')); } else if (value !== DEFAULTS[key]) query.set(key, String(value));
+    }
     return query.toString();
 }
 const ALLOWED: Partial<Record<keyof Settings, readonly string[]>> = {
     kit: KIT_IDS, theme: ['light', 'dark', 'system'], corners: ['square', 'soft', 'round'], spacing: ['tight', 'regular', 'airy'],
     text: ['small', 'regular', 'large'], composer: ['inline', 'stacked'], side: ['end', 'start'],
+    font: ['page', 'serif', 'rounded', 'mono'],
 };
 /** An address is somebody else's text: a value the page does not offer is left out. `skins`: the ids it has. */
 export function fromQuery(text: string, skins: readonly string[]): Settings {
@@ -72,7 +126,7 @@ export function fromQuery(text: string, skins: readonly string[]): Settings {
         const given = query.get(key);
         if (given === null) continue;
         if (typeof start === 'boolean') read[key] = given === 'true';
-        else if (key === 'accent') read[key] = /^#[0-9a-f]{6}$/i.test(given) ? given : start;
+        else if (key === 'light' || key === 'dark') read[key] = Object.fromEntries(given.split('.').map((one) => /^([a-zA-Z]+)-([0-9a-f]{6})$/i.exec(one)).filter((m) => m !== null && Object.hasOwn(COLOURS, m[1]!)).map((m) => [m![1], `#${m![2]!.toLowerCase()}`]));
         else if (key === 'skin') read[key] = skins.includes(given) ? given : start;
         else if (key === 'placeholder' || key === 'welcome') read[key] = given.slice(0, 60);
         else if (ALLOWED[key as keyof Settings]?.includes(given)) read[key] = given;

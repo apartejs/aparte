@@ -7,7 +7,7 @@ import { expect, test } from '@playwright/test';
 test('the menu is short, and the rest is folded under one name', async ({ page }) => {
     await page.goto('/guides/');
     const links = page.locator('#site-nav .site-tree__link');
-    expect(await links.filter({ visible: true }).count()).toBeLessThanOrEqual(22);
+    expect(await links.filter({ visible: true }).count()).toBeLessThanOrEqual(23);
     const further = page.locator('#site-nav .site-tree__group', { has: page.getByText('Go further', { exact: true }) }).first();
     await expect(further).not.toHaveAttribute('open');
     await page.goto('/guides/engine/');

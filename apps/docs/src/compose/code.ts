@@ -1,6 +1,6 @@
 /** The lines an app writes to have the chat of `/compose/`: only what differs from the start, in each framework's own words. */
 import { kitOf, type Framework } from './kits';
-import { actions, variables, type Settings } from './settings';
+import { actions, colourSheet, variables, type Settings } from './settings';
 
 export interface File { name: string; lang: string; code: string }
 export { FRAMEWORKS, SPEAKS, type Framework } from './kits';
@@ -9,7 +9,7 @@ const indent = (code: string, by = 2): string => code.replace(/^(?=.)/gm, ' '.re
 const text = (words: string): string => words.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/\{/g, '&#123;').replace(/\}/g, '&#125;');
 
 function sheets(s: Settings): string[] {
-    return [s.kit === 'aparte' ? '@aparte/kit/styles.css' : '@aparte/core/styles.css', ...(s.kit === 'aparte' && s.skin ? [`@aparte/kit/skins/${s.skin}.css`] : []), ...(Object.keys(variables(s)).length ? ['./chat.css'] : [])];
+    return [s.kit === 'aparte' ? '@aparte/kit/styles.css' : '@aparte/core/styles.css', ...(s.kit === 'aparte' && s.skin ? [`@aparte/kit/skins/${s.skin}.css`] : []), ...(styles(s).length ? ['./chat.css'] : [])];
 }
 
 /** What is said once to aparté, whatever the framework. */
@@ -54,7 +54,8 @@ function page(s: Settings): File[] {
 }
 function styles(s: Settings): File[] {
     const lines = Object.entries(variables(s)).map(([name, value]) => `  ${name}: ${value};`);
-    return lines.length ? [{ name: 'chat.css', lang: 'css', code: `aparte-chat,\n[data-aparte-chat] {\n${lines.join('\n')}\n}` }] : [];
+    const code = [...(lines.length ? [`aparte-chat,\n[data-aparte-chat] {\n${lines.join('\n')}\n}`] : []), ...(colourSheet(s) ? [colourSheet(s)] : [])].join('\n\n');
+    return code ? [{ name: 'chat.css', lang: 'css', code }] : [];
 }
 
 /** The attributes of the chat; `write` spells one in the framework. */

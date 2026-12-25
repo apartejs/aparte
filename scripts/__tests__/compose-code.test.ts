@@ -6,11 +6,12 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { FRAMEWORKS, SPEAKS, files, type Framework } from '../../apps/docs/src/compose/code';
+import { contrast, inkOn, matching } from '../../apps/docs/src/compose/colour';
 import { KIT_IDS, kitOf } from '../../apps/docs/src/compose/kits';
-import { DEFAULTS, fromQuery, toQuery, variables, type Settings } from '../../apps/docs/src/compose/settings';
+import { colourSheet, COLOURS, DEFAULTS, fromQuery, toQuery, variables, type Settings } from '../../apps/docs/src/compose/settings';
 
 const EVERYTHING: Settings = {
-    kit: 'aparte', skin: 'neon', theme: 'dark', accent: '#1d4ed8', corners: 'round', spacing: 'airy', text: 'large', composer: 'stacked', attach: true,
+    kit: 'aparte', skin: 'neon', theme: 'dark', light: { ground: '#fff7ed' }, dark: { accent: '#1d4ed8', raised: '#101820', question: '#22303c' }, font: 'mono', corners: 'round', spacing: 'airy', text: 'large', composer: 'stacked', attach: true,
     placeholder: 'Say "hi" to {me} & <you>', side: 'start', name: false, avatar: true, copy: true, retry: true, edit: true, feedback: true, fold: true, centre: true, welcome: 'A "welcome" for {you} & <me>',
 };
 const CASES: Settings[] = [DEFAULTS, ...KIT_IDS.map((kit) => ({ ...EVERYTHING, kit })), { ...DEFAULTS, welcome: '', centre: false }];
@@ -62,7 +63,7 @@ describe('the code of a composed chat', () => {
         const methods = new Set([...text.matchAll(/aparteGlobalConfig\.(\w+)\(/g)].map((m) => m[1]!));
         expect(methods.size).toBeGreaterThan(4);
         for (const method of methods) expect(config, method).toMatch(new RegExp(`^    ${method}\\(`, 'm'));
-        for (const name of Object.keys(variables(EVERYTHING))) expect(sheets, name).toContain(`${name}:`);
+        for (const name of [...Object.keys(variables(EVERYTHING)), ...Object.values(COLOURS).map(({ to }) => to)]) expect(sheets, name).toContain(name);
         for (const attribute of ['composer-layout', 'center-empty', 'attachments', 'placeholder']) expect(chat, attribute).toMatch(new RegExp(`@attr \\{[^}]+\\} ${attribute} `));
     });
 
@@ -76,6 +77,29 @@ describe('the code of a composed chat', () => {
 
     it('comes back from its address, and takes nothing else from one', () => {
         expect(fromQuery(toQuery(EVERYTHING), ['neon'])).toEqual(EVERYTHING);
-        expect(fromQuery('skin=../x&accent=red;}&composer=diagonal&kit=evil&copy=yes', ['neon'])).toEqual(DEFAULTS);
+        expect(fromQuery('skin=../x&light=ground-red;}.evil-112233.constructor-112233&font=comic&composer=diagonal&kit=evil&copy=yes', ['neon'])).toEqual(DEFAULTS);
+    });
+});
+
+describe('the colours of a composed chat', () => {
+    it('are written for their own light alone', () => {
+        const both = { ...DEFAULTS, light: { ground: '#fff7ed' }, dark: { ground: '#101820' } };
+        const said = colourSheet({ ...both, theme: 'dark' });
+        expect(said).toMatch(/\[data-aparte-theme="light"\],[^{]+\{\n {2}--aparte-bg: #fff7ed;/);
+        expect(said).toMatch(/\[data-aparte-theme="dark"\],[^{]+\{\n {2}--aparte-bg: #101820;/);
+        expect(colourSheet({ ...both, theme: 'system' }).match(/@media \(prefers-color-scheme: (light|dark)\)/g)).toHaveLength(2);
+        expect(colourSheet({ ...both, kit: 'shadcn' }), 'an app with its own components has its own colours').toBe('');
+    });
+
+    // Yellow, white and black are where a palette made from one colour goes wrong.
+    it.each(['#7a4d08', '#1d4ed8', '#facc15', '#ffffff', '#000000', '#22c55e', '#e11d48', '#a3a3a3'])('made from %s, every text is read on every ground', (accent) => {
+        for (const dark of [false, true]) {
+            const p = matching(accent, dark);
+            for (const value of Object.values(p)) expect(value).toMatch(/^#[0-9a-f]{6}$/);
+            for (const ink of [p.text, p.quiet]) for (const ground of [p.ground, p.raised, p.hollow]) expect(contrast(ink, ground), `${ink} on ${ground}`).toBeGreaterThanOrEqual(4.5);
+            expect(contrast(p.accent, p.ground)).toBeGreaterThanOrEqual(4.5);
+            expect(contrast(p.onAccent, p.accent)).toBeGreaterThanOrEqual(4.5);
+            expect(inkOn(p.accent)).toBe(p.onAccent);
+        }
     });
 });

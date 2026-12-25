@@ -1,8 +1,9 @@
 /** `/compose/`: the form, the frame it dresses, and the code it writes. */
 import { LOOKS } from '../home/looks';
 import { files, SPEAKS, type Framework } from './code';
-import { DEFAULTS, fromQuery, toQuery, type Settings } from './settings';
-import type { Moment, Order } from './stage';
+import { contrast, inkOn, matching } from './colour';
+import { DEFAULTS, fromQuery, toQuery, type Colour, type Colours, type Settings } from './settings';
+import type { Moment, Order, Worn } from './stage';
 
 const root = document.querySelector<HTMLElement>('[data-compose]')!;
 const form = root.querySelector<HTMLFormElement>('form')!, frame = root.querySelector<HTMLIFrameElement>('iframe')!;
@@ -10,7 +11,7 @@ const code = root.querySelector<HTMLElement>('.compose__code')!, said = root.que
 const all = <E extends HTMLElement = HTMLElement>(css: string): E[] => [...root.querySelectorAll<E>(css)];
 
 let settings: Settings = fromQuery(location.search, LOOKS.map(({ id }) => id));
-let moment: Moment = 'talk', framework: Framework = 'React', ready = false;
+let moment: Moment = 'talk', framework: Framework = 'Vanilla', ready = false;
 /** The light the person chose, which a skin of one light sets aside and gives back. */
 let light = settings.theme;
 
@@ -23,9 +24,8 @@ function load(): void {
     frame.src = src;
 }
 addEventListener('message', (event) => {
-    if (event.source !== frame.contentWindow || event.origin !== location.origin || event.data?.aparteCompose !== 'ready') return;
-    ready = true;
-    order();
+    if (event.source !== frame.contentWindow || event.origin !== location.origin || !event.data?.aparteCompose) return;
+    if (event.data.aparteCompose === 'ready') { ready = true; order(); } else paint(event.data.aparteCompose as Worn);
 });
 
 /** The form says what the settings are. */
@@ -34,7 +34,7 @@ function fill(): void {
         const value = settings[field.name as keyof Settings];
         if (field.type === 'radio') field.checked = field.value === value;
         else if (field.type === 'checkbox') field.checked = value === true;
-        else if (field.name === 'own') { if (settings.accent) field.value = settings.accent; } else field.value = String(value);
+        else field.value = String(value);
     }
     const ours = settings.kit === 'aparte', only = LOOKS.find(({ id }) => id === settings.skin)?.only;
     for (const set of all('[data-ours]')) set.hidden = !ours;
@@ -48,6 +48,33 @@ function fill(): void {
         one.setAttribute('aria-pressed', String(one.dataset['framework'] === framework));
     }
 }
+
+/** What the chat wears now: a colour is set for the light on the screen, and a row shows it whoever chose it. */
+let wearing: Worn = { light: 'light', colours: {} };
+function paint(next: Worn): void {
+    wearing = next;
+    const { light, colours } = next, set = settings[light];
+    for (const row of all('[data-colour]')) {
+        const name = row.dataset['colour'] as Colour, field = row.querySelector<HTMLInputElement>('input')!, value = colours[name];
+        if (value && document.activeElement !== field) field.value = value;
+        row.toggleAttribute('data-none', !value);
+        row.querySelector<HTMLButtonElement>('button')!.hidden = !set[name];
+    }
+    for (const one of all<HTMLButtonElement>('[data-accent]')) one.setAttribute('aria-pressed', String((set.accent ?? '') === one.dataset['accent']));
+    root.querySelector('[data-light]')!.textContent = light === 'dark' ? 'These are the colours of the dark side.' : 'These are the colours of the light side.';
+    const { ground, raised, hollow, text, quiet, accent, onAccent, question, questionText } = colours;
+    const pairs: [string, string | undefined, string, string | undefined][] = [
+        ['The text', text, 'the background', ground], ['The text', text, 'the cards', raised], ['The text', text, 'the fills', hollow],
+        ['The quieter text', quiet, 'the background', ground], ['The quieter text', quiet, 'the cards', raised],
+        ['What is on the accent', onAccent ?? (accent && inkOn(accent)), 'the accent', accent], ['A question', questionText ?? text, 'its colour', question],
+    ];
+    // Said only for what the person set: the looks answer for theirs.
+    const hard = Object.keys(set).length ? pairs.filter(([, ink, , fill]) => ink && fill && contrast(ink, fill) < 4.5) : [];
+    const warn = root.querySelector<HTMLElement>('[data-hard]')!;
+    warn.hidden = hard.length === 0;
+    warn.textContent = hard.slice(0, 2).map(([what, ink, on, fill]) => `${what} is hard to read on ${on}: ${contrast(ink!, fill!).toFixed(1)} to 1, and it takes 4.5.`).join(' ');
+}
+const setColours = (next: Colours): void => update({ [wearing.light]: next });
 
 let before = new Set<string>();
 /** The code, and a mark on the lines the last change wrote. */
@@ -100,11 +127,26 @@ function update(next: Partial<Settings>): void {
 
 form.addEventListener('input', (event) => {
     const field = event.target as HTMLInputElement;
-    if (field.name === 'own') update({ accent: field.value });
-    else if (field.name === 'skin') update({ skin: field.value, accent: '' });
-    else update({ [field.name]: field.type === 'checkbox' ? field.checked : field.value });
+    if (field.dataset['paint'] !== undefined) { setColours({ ...settings[wearing.light], [field.dataset['paint']]: field.value }); return; }
+    update({ [field.name]: field.type === 'checkbox' ? field.checked : field.value });
     if (field.name === 'welcome' || field.name === 'centre') show('empty');
 });
+for (const button of all('[data-accent]')) button.addEventListener('click', () => {
+    const { accent: _was, ...rest } = settings[wearing.light], accent = button.dataset['accent']!;
+    setColours(accent ? { ...rest, accent } : rest);
+});
+for (const button of all('[data-colour] button')) button.addEventListener('click', () => {
+    const row = button.closest<HTMLElement>('[data-colour]')!, { [row.dataset['colour'] as Colour]: _was, ...rest } = settings[wearing.light];
+    setColours(rest);
+    row.querySelector('input')!.focus();
+});
+root.querySelector('[data-match]')!.addEventListener('click', () => {
+    const accent = settings[wearing.light].accent ?? wearing.colours.accent ?? '#7a4d08';
+    // Both sides at once: the other one is a press away, and nobody should find it in other colours.
+    update({ light: { ...matching(accent, false) }, dark: { ...matching(accent, true) } });
+});
+root.querySelector('[data-unpaint]')!.addEventListener('click', () => update({ light: {}, dark: {} }));
+
 form.addEventListener('reset', (event) => { event.preventDefault(); before = new Set(); update({ ...DEFAULTS }); });
 form.addEventListener('submit', (event) => event.preventDefault());
 

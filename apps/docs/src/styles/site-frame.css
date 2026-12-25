@@ -320,12 +320,14 @@ html {
 }
 .site-tree__link[aria-current='page']::before {
   inset-inline: 0 auto;
+  clip-path: inset(0 1px 0 0); /* the open side stays open on a screen at 125 % */
   border-inline-start-width: 2px;
   border-start-start-radius: 7px 50%;
   border-end-start-radius: 7px 50%;
 }
 .site-tree__link[aria-current='page']::after {
   inset-inline: auto 0;
+  clip-path: inset(0 0 0 1px);
   border-inline-end-width: 2px;
   border-start-end-radius: 7px 50%;
   border-end-end-radius: 7px 50%;

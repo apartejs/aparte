@@ -8,8 +8,10 @@
  */
 import Landing from '../layouts/Landing.astro';
 import { LOOKS } from '../home/looks';
+import { retryIcon as undoIcon } from '@aparte/core/icons';
 import { FRAMEWORKS } from '../compose/code';
 import { KIT_IDS, kitOf } from '../compose/kits';
+import { COLOURS } from '../compose/settings';
 import { REPO_URL } from '../components/site/sections';
 import { PREVIEW } from '../lib/facts';
 import '../styles/compose.css';
@@ -23,6 +25,8 @@ const LOOK: Pick[] = [
     { key: 'text', title: 'Text', ours: true, options: [['small', 'Small'], ['regular', 'Regular'], ['large', 'Large']] },
 ];
 const ACCENTS = [['', 'The look’s own'], ['#1f7a4d', 'Green'], ['#1d4ed8', 'Blue'], ['#b42318', 'Red'], ['#0e7490', 'Teal'], ['#7c3aed', 'Purple']] as const;
+const GROUPS = [...new Set(Object.values(COLOURS).map(({ group }) => group))];
+const FACES = [['', 'The look’s own'], ['page', 'Your page’s'], ['serif', 'Serif'], ['rounded', 'Rounded'], ['mono', 'Code']] as const;
 const UNDER: Switch[] = [{ key: 'copy', label: 'Copy' }, { key: 'retry', label: 'Retry' }, { key: 'edit', label: 'Edit a question' }, { key: 'feedback', label: 'Thumbs up and down' }];
 const MESSAGE: Switch[] = [{ key: 'name', label: '“Assistant” and the hour' }, { key: 'avatar', label: 'Avatars' }, { key: 'fold', label: 'Steps folded into one line' }];
 const MOMENTS = [['talk', 'Conversation'], ['empty', 'Empty'], ['ask', 'Question']] as const;
@@ -60,15 +64,47 @@ const MOMENTS = [['talk', 'Conversation'], ['empty', 'Empty'], ['ask', 'Question
                 </div>
             </fieldset>
 
+            {LOOK.slice(0, 1).map((pick) => (
+                <fieldset>
+                    <legend>{pick.title}</legend>
+                    <div class="compose__picks">
+                        {pick.options.map(([value, label]) => <label class="compose__pick"><input type="radio" name={pick.key} value={value} /><span>{label}</span></label>)}
+                    </div>
+                </fieldset>
+            ))}
+
             <fieldset data-ours>
-                <legend>Colour</legend>
-                <div class="compose__picks compose__picks--swatches">
-                    {ACCENTS.map(([value, label]) => <label class="compose__swatch" title={label}><input type="radio" name="accent" value={value} aria-label={label} /><span style={value ? `background:${value}` : undefined} class:list={[{ 'is-own': !value }]}></span></label>)}
-                    <label class="compose__swatch" title="A colour of yours"><input type="color" name="own" value="#7a4d08" aria-label="A colour of yours" /></label>
+                <legend>Colours</legend>
+                <p class="compose__note"><span data-light>These are the colours of the light side.</span> They go on any skin.</p>
+                <div class="compose__picks" role="group" aria-label="Accent, in one press">
+                    {ACCENTS.map(([value, label]) => <button type="button" class="compose__swatch" data-accent={value} aria-pressed={value ? 'false' : 'true'} aria-label={label} title={label}><span style={value ? `background:${value}` : undefined} class:list={[{ 'is-own': !value }]}></span></button>)}
+                </div>
+                <div class="compose__match">
+                    <button class="aparte-btn aparte-btn--surface aparte-btn--neutral aparte-btn--sm" type="button" data-match>Match the rest to the accent</button>
+                    <button class="aparte-btn aparte-btn--ghost aparte-btn--neutral aparte-btn--sm" type="button" data-unpaint>Take them all back</button>
+                </div>
+                {GROUPS.map((group) => (
+                    <div class="compose__paints" role="group" aria-label={group}>
+                        <span class="compose__group">{group}</span>
+                        {Object.entries(COLOURS).filter(([, one]) => one.group === group).map(([key, { name }]) => (
+                            <div class="compose__paint" data-colour={key}>
+                                <label><input type="color" data-paint={key} value="#ffffff" /><span>{name}</span></label>
+                                <button type="button" hidden aria-label={`${name}: back to the look’s own`} title="Back to the look’s own" set:html={undoIcon} />
+                            </div>
+                        ))}
+                    </div>
+                ))}
+                <p class="compose__warn" role="status" data-hard hidden></p>
+            </fieldset>
+
+            <fieldset data-ours>
+                <legend>Font</legend>
+                <div class="compose__picks">
+                    {FACES.map(([value, label]) => <label class="compose__pick"><input type="radio" name="font" value={value} /><span>{label}</span></label>)}
                 </div>
             </fieldset>
 
-            {LOOK.map((pick) => (
+            {LOOK.slice(1).map((pick) => (
                 <fieldset data-ours={pick.ours ? '' : undefined}>
                     <legend>{pick.title}</legend>
                     <div class="compose__picks">

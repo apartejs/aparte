@@ -58,7 +58,7 @@ for (const [kit, framework, part] of [
         await expect(chat(page).getByRole('button', { name: 'Book it' })).toBeVisible({ timeout: 20_000 });
         await expect(page.getByText('Skin', { exact: true })).toBeHidden();
         await page.getByRole('tab', { name: 'Code' }).click();
-        for (const name of ['React', 'Vue', 'Svelte', 'Angular', 'HTML']) {
+        for (const name of ['Vanilla', 'React', 'Vue', 'Svelte', 'Angular']) {
             await expect(page.getByRole('button', { name, exact: true }), name).toBeVisible({ visible: framework === '' || name === framework });
         }
         expect(await code(page)).toContain(`setKit(${part})`);
@@ -77,3 +77,36 @@ for (const scheme of ['light', 'dark'] as const) {
         }
     });
 }
+
+test('every surface has its colour, by day and by night, and the code says it', async ({ page }) => {
+    await page.goto('/compose/');
+    const seen = (name: string) => chat(page).locator('aparte-chat').evaluate((el, of) => { const probe = el.appendChild(document.createElement('i')); probe.style.color = `var(${of})`; const { color } = getComputedStyle(probe); probe.remove(); return color; }, name);
+    await expect(page.locator('[data-colour="ground"] input'), 'a row shows what the look has').not.toHaveValue('#ffffff');
+    await page.locator('[data-colour="ground"] input').fill('#fff1e0');
+    await page.locator('[data-colour="box"] input').fill('#ffe0c0');
+    await expect.poll(() => seen('--aparte-bg')).toBe('rgb(255, 241, 224)');
+    await expect.poll(() => seen('--aparte-input-bg')).toBe('rgb(255, 224, 192)');
+    await pick(page, 'theme', 'dark');
+    await expect(page.getByText('the colours of the dark side')).toBeVisible();
+    expect(await seen('--aparte-bg'), 'the day stays out of the night').not.toBe('rgb(255, 241, 224)');
+    await page.locator('[data-colour="ground"] input').fill('#101820');
+    await page.getByRole('tab', { name: 'Code' }).click();
+    for (const line of ['[data-aparte-theme="light"]', '--aparte-bg: #fff1e0;', '[data-aparte-theme="dark"]', '--aparte-bg: #101820;']) expect(await code(page)).toContain(line);
+    await page.getByRole('button', { name: 'Background: back to the look’s own' }).click();
+    await expect.poll(() => code(page)).not.toContain('#101820');
+});
+
+test('a palette made from the accent, a warning for a text nobody reads, and all of it on any skin', async ({ page }) => {
+    await page.goto('/compose/');
+    await page.getByRole('button', { name: 'Blue' }).click();
+    await page.getByRole('button', { name: 'Match the rest to the accent' }).click();
+    await expect(page).toHaveURL(/light=ground-.*accent-1d4ed8.*dark=ground-/);
+    await expect(page.locator('[data-hard]')).toBeHidden();
+    await page.locator('[data-colour="text"] input').fill('#c8d0e8');
+    await expect(page.locator('[data-hard]')).toContainText('The text is hard to read on the background');
+    await page.getByRole('button', { name: 'Take them all back' }).click();
+    await expect(page.locator('[data-hard]')).toBeHidden();
+    await pick(page, 'skin', 'retro-95');
+    await page.locator('[data-colour="raised"] input').fill('#c8e6c9');
+    await expect.poll(() => chat(page).locator('aparte-chat').evaluate((el) => getComputedStyle(el).getPropertyValue('--aparte-surface-1').trim())).toBe('#c8e6c9');
+});
