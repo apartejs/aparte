@@ -367,7 +367,7 @@ export class AparteComposerInput extends HTMLElement {
         return this.getAttribute('placeholder')
             || this._getRoot()?.placeholder
             || resolveConfig(this).t('inputPlaceholder')
-            || 'Type a message...';
+            || 'Type a message…';
     }
 
     private _render(): void {

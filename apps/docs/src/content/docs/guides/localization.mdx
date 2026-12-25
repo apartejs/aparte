@@ -147,7 +147,7 @@ import { fr } from '@aparte/locales/fr';
 aparteGlobalConfig.setLocale(fr);
 aparteGlobalConfig.extendLocale({ myPluginRetry: 'Réessayer' });
 
-const label = (): string => aparteGlobalConfig.getLocale().myPluginRetry ?? 'Try again';
+const label = (): string => aparteGlobalConfig.getLocale().myPluginRetry ?? 'Retry';
 
 function mount(el: HTMLElement): () => void {
   const paint = (): void => { el.textContent = label(); };

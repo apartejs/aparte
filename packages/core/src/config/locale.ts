@@ -42,7 +42,7 @@ export type AparteLocale = {
     thinking: string;
     /** What the status line says while a reply is being written, when it carries no `text` (default: "Typing") */
     typing: string;
-    /** The quiet note under a reply the model stopped at its length limit, when the provider said so (default: "Cut off at the model's length limit.") */
+    /** The quiet note under a reply the model stopped at its length limit, when the provider said so (default: "Cut off at the model’s length limit.") */
     responseCutOff?: string;
     /** The quiet note under a reply the page closed on while it was being written, saved as it stood (default: "This reply was interrupted.") */
     responseInterrupted?: string;
@@ -55,7 +55,7 @@ export type AparteLocale = {
      * assistant can’t be reached right now. Try again in a moment.").
      */
     errorUnreachable?: string;
-    /** NET_TIMEOUT (default: "The answer took too long. Try again in a moment."). */
+    /** NET_TIMEOUT (default: "The reply took too long. Try again in a moment."). */
     errorTimeout?: string;
     /** CONFIG_INVALID_KEY, a 401 or a 403 — a key, or an app's own endpoint refusing the session (default: "The assistant isn’t allowed to answer right now."). */
     errorRefused?: string;
@@ -360,7 +360,7 @@ export type AparteLocale = {
     checkpointRestoreConfirm?: string;
     /** What the separator says while the summary is being written (default: "Summarising the context…"). */
     checkpointPending?: string;
-    /** What the separator says when the summary could not be written (default: "Couldn't summarise the context"). */
+    /** What the separator says when the summary could not be written (default: "Couldn’t summarise the context"). */
     checkpointFailed?: string;
     /**
      * What the pill says while the decision is being made elsewhere (default:
@@ -481,7 +481,7 @@ export type AparteLocale = {
     triggersEmpty?: string;
     /** a list that failed (default: "This list could not be loaded"). */
     triggersError?: string;
-    /** the row under a list that failed (default: "Try again"). */
+    /** the row under a list that failed (default: "Retry"). */
     triggersRetry?: string;
     /** the row that leaves a submenu on a phone (default: "Back"). */
     triggersBack?: string;
@@ -489,7 +489,7 @@ export type AparteLocale = {
     triggersCommandNew?: string;
     /** /stop (default: "Stop the reply"). */
     triggersCommandStop?: string;
-    /** /retry (default: "Answer again"). */
+    /** /retry (default: "Retry the last reply"). */
     triggersCommandRetry?: string;
     /** /copy (default: "Copy the last reply"). */
     triggersCommandCopy?: string;
@@ -558,7 +558,7 @@ export type AparteLocale = {
     // block below: a locale package translates one bag, not one per plugin. ---
     /**
      * The `<aparte-model-selector>` trigger before a model is picked (default:
-     * "Select a model..."). The one string that element takes from the locale.
+     * "Select a model…"). The one string that element takes from the locale.
      */
     modelSelectorPlaceholder?: string;
     /**
@@ -685,7 +685,7 @@ export type AparteLocaleExtensions = Record<string, string | undefined>;
  * Hardcoded to ensure the core works out-of-the-box.
  */
 export const APARTE_DEFAULT_LOCALE: AparteLocale = {
-    inputPlaceholder: "Type a message...",
+    inputPlaceholder: "Type a message…",
     sendButton: "Send",
     copy: "Copy",
     copied: "Copied!",
@@ -733,7 +733,7 @@ export const APARTE_DEFAULT_LOCALE: AparteLocale = {
     checkpointRestore: "Restore",
     checkpointRestoreConfirm: "Send the original messages to the model again?",
     checkpointPending: "Summarising the context…",
-    checkpointFailed: "Couldn't summarise the context",
+    checkpointFailed: "Couldn’t summarise the context",
     toolRunning: "Running",
     toolQueued: "Queued",
     toolCompleted: "Done",
@@ -775,11 +775,11 @@ export const APARTE_DEFAULT_LOCALE: AparteLocale = {
     triggersLoading: 'Loading…',
     triggersEmpty: 'No results',
     triggersError: 'This list could not be loaded',
-    triggersRetry: 'Try again',
+    triggersRetry: 'Retry',
     triggersBack: 'Back',
     triggersCommandNew: 'Start a new conversation',
     triggersCommandStop: 'Stop the reply',
-    triggersCommandRetry: 'Answer again',
+    triggersCommandRetry: 'Retry the last reply',
     triggersCommandCopy: 'Copy the last reply',
     triggersCommandCompact: 'Summarise the earlier messages',
     triggersCompactNothing: 'There is nothing to compact yet',
@@ -811,37 +811,37 @@ export const APARTE_DEFAULT_LOCALE: AparteLocale = {
     generating: "Generating…",
     rebuildingPreview: "Rebuilding preview…",
     typing: "Typing",
-    responseCutOff: "Cut off at the model's length limit.",
+    responseCutOff: "Cut off at the model’s length limit.",
     responseInterrupted: 'This reply was interrupted.',
     continueReply: 'Continue',
     error: "Error",
     errorUnreachable: "The assistant can’t be reached right now. Try again in a moment.",
-    errorTimeout: "The answer took too long. Try again in a moment.",
+    errorTimeout: "The reply took too long. Try again in a moment.",
     errorRefused: "The assistant isn’t allowed to answer right now.",
     errorRateLimited: "Too many requests right now. Try again in a moment.",
     errorTooLong: "This conversation is too long for the model. Start a new one.",
     errorTooLarge: "This message is too large to send. Remove a file or send a shorter one.",
     errorFailed: "The assistant couldn’t answer. Try again in a moment.",
     errorNoAnswer: "The assistant couldn’t answer this request.",
-    running: "Running...",
+    running: "Running…",
     run: "Run",
     file: "File",
-    modelSelectorPlaceholder: "Select a model...",
+    modelSelectorPlaceholder: "Select a model…",
     approvalModeLabel: "Approval mode",
     roleNameUser: "You",
     roleNameAssistant: "Assistant",
     yourMessage: "Your message",
-    assistantResponse: "Assistant response",
+    assistantResponse: "Assistant reply",
     messageActions: "Message actions",
     edit: "Edit message",
     editConfirm: "Send",
     editCancel: "Cancel",
     quoteSelection: "Quote",
     quoteAdded: "Quote added to your message",
-    feedbackPositive: "Good response",
-    feedbackNegative: "Bad response",
-    previousResponse: "Previous response",
-    nextResponse: "Next response",
+    feedbackPositive: "Good reply",
+    feedbackNegative: "Bad reply",
+    previousResponse: "Previous reply",
+    nextResponse: "Next reply",
     approveTool: "Allow",
     rejectTool: "Deny",
     messageInfo: "Details",

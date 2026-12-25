@@ -103,7 +103,7 @@ export const es: AparteLocale = {
     triggersBack: 'Atrás',
     triggersCommandNew: 'Iniciar una conversación nueva',
     triggersCommandStop: 'Detener la respuesta',
-    triggersCommandRetry: 'Responder de nuevo',
+    triggersCommandRetry: 'Reintentar la última respuesta',
     triggersCommandCopy: 'Copiar la última respuesta',
     triggersCommandCompact: 'Resumir los mensajes anteriores',
     triggersCompactNothing: 'Aún no hay nada que compactar',

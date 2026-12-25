@@ -1,5 +1,5 @@
 /**
- * "Regenerate with…": a reply of the AI written again by another model.
+ * "Retry with…": a reply of the AI written again by another model.
  *
  * An action at the start of the reply's row, offered only where Regenerate is, opens a menu of
  * the models `<aparte-model-selector>` lists. Choosing one sends `aparte-retry` with its
@@ -24,7 +24,7 @@ function regenerateIsOn(config: AparteConfig): boolean {
 }
 
 /**
- * Adds "Regenerate with…" to the AI's replies, wherever Regenerate is on: a menu of the models
+ * Adds "Retry with…" to the AI's replies, wherever Regenerate is on: a menu of the models
  * `<aparte-model-selector>` lists, and choosing one regenerates the reply with it. It sends
  * `aparte-retry` with `providerId` and `modelId`, which `AparteClient` honours for that turn;
  * the chat's own model stays as it was. Disabled, as Regenerate is, while a reply is being

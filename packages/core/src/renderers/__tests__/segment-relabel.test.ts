@@ -228,7 +228,7 @@ describe('the strings a language switch used to leave in English', () => {
         document.body.appendChild(composer);
 
         const ed = input.querySelector('[contenteditable]')!;
-        expect(ed.getAttribute('data-placeholder') ?? ed.getAttribute('aria-label')).toBe('Type a message...');
+        expect(ed.getAttribute('data-placeholder') ?? ed.getAttribute('aria-label')).toBe('Type a message…');
 
         aparteGlobalConfig.setLocale({ ...FR(), inputPlaceholder: 'Écrivez un message...' });
 

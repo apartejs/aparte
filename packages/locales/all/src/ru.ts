@@ -103,7 +103,7 @@ export const ru: AparteLocale = {
     triggersBack: 'Назад',
     triggersCommandNew: 'Начать новый разговор',
     triggersCommandStop: 'Остановить ответ',
-    triggersCommandRetry: 'Ответить ещё раз',
+    triggersCommandRetry: 'Повторить последний ответ',
     triggersCommandCopy: 'Скопировать последний ответ',
     triggersCommandCompact: 'Обобщить предыдущие сообщения',
     triggersCompactNothing: 'Пока нечего сжимать',

@@ -108,7 +108,7 @@ describe('<aparte-reasoning-selector>', () => {
     it('names itself in the config\'s language', () => {
         const { cfg, name } = mount([GPT_OSS], 'gpt-oss');
         cfg.setLocale({ ...APARTE_DEFAULT_LOCALE, tag: 'fr-FR' });
-        expect(name()).toBe('Raisonnement');
+        expect(name()).toBe('Réflexion');
     });
 
     // The app's word is the one shown while nothing is picked: the picker is called what it shows

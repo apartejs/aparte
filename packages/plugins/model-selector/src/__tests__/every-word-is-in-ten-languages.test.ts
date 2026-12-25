@@ -20,7 +20,7 @@ describe('the word table', () => {
 
     it("says a word in the chat's language, the app's own first", () => {
         aparteGlobalConfig.extendLocale({ tag: 'de' });
-        expect(word(aparteGlobalConfig, 'reasoningLevel')).toBe('Nachdenken');
+        expect(word(aparteGlobalConfig, 'reasoningLevel')).toBe('Überlegung');
         aparteGlobalConfig.extendLocale({ reasoningLevel: 'Denktiefe' } as never);
         expect(word(aparteGlobalConfig, 'reasoningLevel')).toBe('Denktiefe');
     });

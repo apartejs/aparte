@@ -408,5 +408,5 @@ it('the arrows under a person’s message speak of versions, those under a reply
     await settle(20);
     await answer(page.replies[1]!, 'a2');
     const name = (at: number): string | null => page.chat.querySelectorAll('aparte-chat-bubble')[at]!.querySelector('.aparte-branch-prev')!.getAttribute('aria-label');
-    expect([name(0), name(1)]).toEqual(['Previous version', 'Previous response']);
+    expect([name(0), name(1)]).toEqual(['Previous version', 'Previous reply']);
 });

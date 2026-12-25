@@ -103,7 +103,7 @@ export const zhCN: AparteLocale = {
     triggersBack: '返回',
     triggersCommandNew: '开始新对话',
     triggersCommandStop: '停止回复',
-    triggersCommandRetry: '重新回答',
+    triggersCommandRetry: '重试最后一条回复',
     triggersCommandCopy: '复制最后一条回复',
     triggersCommandCompact: '总结之前的消息',
     triggersCompactNothing: '暂无可压缩的内容',

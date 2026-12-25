@@ -74,12 +74,12 @@ const row = (page: Page, id: string): Locator => page.locator(`[data-conv-id="${
 const rowTrigger = (page: Page, id: string): Locator => row(page, id).locator('[data-aparte-part="trigger"]').first();
 const item = (page: Page, name: string | RegExp): Locator => page.getByRole('menuitem', { name }).first();
 const question = (page: Page): Locator => page.getByRole('alertdialog');
-const composer = (page: Page): Locator => page.getByRole('textbox', { name: 'Type a message...' });
+const composer = (page: Page): Locator => page.getByRole('textbox', { name: 'Type a message…' });
 const send = (page: Page): Locator => page.getByRole('button', { name: 'Send', exact: true }).first();
 const stop = (page: Page): Locator => page.getByRole('button', { name: 'Stop', exact: true }).first();
 /** The same, for a page a library hides from the accessibility tree while its menu is open. */
 const writing = (page: Page): Locator => page.locator('aparte-composer-send[data-act="stop"]');
-const lastReply = (page: Page): Locator => page.getByRole('article', { name: 'Assistant response' }).last();
+const lastReply = (page: Page): Locator => page.getByRole('article', { name: 'Assistant reply' }).last();
 const regenerate = (page: Page): Locator => lastReply(page).locator('[data-aparte-part="custom:regenerate-with"]').first();
 const picker = (page: Page): Locator => page.locator('aparte-model-selector [data-aparte-part="trigger"]').first();
 
@@ -395,7 +395,7 @@ const attacks: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
         await key('Home');
         for (let i = 0; i < 8 && !(await focusIsIn(page, '[data-aparte-part="custom:regenerate-with"]')); i++) await key('ArrowRight');
         await key('Enter');
-        await expect.soft.poll(() => focusIsIn(page, '[role=menu]'), '"Regenerate with" opens').toBe(true);
+        await expect.soft.poll(() => focusIsIn(page, '[role=menu]'), '"Retry with" opens').toBe(true);
         await key('Escape');
         await expect.soft.poll(() => focusIsIn(page, '[data-aparte-part="custom:regenerate-with"]'), 'Escape gives the focus back').toBe(true);
     },
@@ -1441,8 +1441,8 @@ for (const kit of OUR_LOOKS) {
         test.skip(browserName !== 'chromium', 'forced colours are emulated in Chromium only');
         await page.emulateMedia({ forcedColors: 'active' });
         await open(page, kit, { messages: 2 });
-        const up = lastReply(page).getByRole('button', { name: 'Good response' });
-        const down = lastReply(page).getByRole('button', { name: 'Bad response' });
+        const up = lastReply(page).getByRole('button', { name: 'Good reply' });
+        const down = lastReply(page).getByRole('button', { name: 'Bad reply' });
         await lastReply(page).hover();
         await up.click();
         await expect.soft(up).toHaveAttribute('aria-pressed', 'true');

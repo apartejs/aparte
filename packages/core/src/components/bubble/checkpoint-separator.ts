@@ -49,7 +49,7 @@ function action(name: string, label: string): HTMLButtonElement {
  *             written by an older compaction replaced the turns, so there is nothing to
  *             restore them from.
  * - `pending` "Summarising the context…" under the shimmer recipe, no actions.
- * - `failed`  "Couldn't summarise the context" and Retry; the reason is the sentence's
+ * - `failed`  "Couldn’t summarise the context" and Retry; the reason is the sentence's
  *             `title` and, for a reader of the accessible tree, visually hidden text.
  *
  * Every string comes from the locale with the English default beside it, the way the rest
@@ -78,7 +78,7 @@ export function buildCheckpointSeparator(options: CheckpointSeparatorOptions): H
     } else if (kind === 'pending') {
         sentence = locale.checkpointPending ?? 'Summarising the context…';
     } else {
-        sentence = locale.checkpointFailed ?? "Couldn't summarise the context";
+        sentence = locale.checkpointFailed ?? "Couldn’t summarise the context";
     }
 
     const text = el('span', 'aparte-checkpoint__text', sentence);

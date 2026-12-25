@@ -372,7 +372,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
   /** What an arrow of the version picker is called: a reply's, or another wording of a person's message. */
   private _versionLabel(locale: AparteLocale, to: 'previous' | 'next'): string {
     if (this.getAttribute('data-role') === 'user') return to === 'previous' ? locale.previousVersion ?? 'Previous version' : locale.nextVersion ?? 'Next version';
-    return to === 'previous' ? locale.previousResponse ?? 'Previous response' : locale.nextResponse ?? 'Next response';
+    return to === 'previous' ? locale.previousResponse ?? 'Previous reply' : locale.nextResponse ?? 'Next reply';
   }
 
   private _contentEl: HTMLDivElement | null = null;
@@ -427,7 +427,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
   /**
    * Which accessible names the bubble wrote itself, and so may refresh on a language switch
    * or a name change. A custom shell's own are its author's: refreshed, a root's or a bar's
-   * label of their own became "Assistant response" or "Message actions" at the first notify.
+   * label of their own became "Assistant reply" or "Message actions" at the first notify.
    */
   private _wroteRootLabel = false;
   private _wroteArrowLabels = false;
@@ -1513,7 +1513,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     const locale = this._cfg.getLocale();
     const said = failed ? '' : this._interrupted
       ? locale.responseInterrupted ?? 'This reply was interrupted.'
-      : locale.responseCutOff ?? "Cut off at the model's length limit.";
+      : locale.responseCutOff ?? "Cut off at the model’s length limit.";
     // Continue, where the provider that wrote the reply can carry it on, and nowhere else: a
     // button nothing honours is not drawn. The reply itself must be one the client carries on
     // (`continuationOf`: words written, no tool call). Only the last reply shows it (`bubble.css`).
@@ -2547,7 +2547,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
   /**
    * Named after its author when it has one: a `name` on the bubble is who wrote it (a human
    * agent answering on the assistant's side, a second assistant), and naming every one of
-   * them "Assistant response" told a screen-reader user the opposite of what the page shows.
+   * them "Assistant reply" told a screen-reader user the opposite of what the page shows.
    * Without a name, the role names it.
    */
   private _getAriaLabel(): string {
@@ -2556,7 +2556,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     if (name) return (locale.messageFrom || 'Message from {name}').replace('{name}', () => name);
     return this._role === 'user'
       ? (locale.yourMessage ?? 'Your message')
-      : (locale.assistantResponse ?? 'Assistant response');
+      : (locale.assistantResponse ?? 'Assistant reply');
   }
 
   // ─────────────────────────────────────────────────────────────────────────
@@ -2850,10 +2850,10 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
         case 'edit': items.push({ id: 'edit', label: locale.edit ?? 'Edit message', icon: 'edit', disabled }); break;
         case 'retry': items.push({ id: 'retry', label: locale.retry ?? 'Retry', icon: 'retry', disabled }); break;
         case 'thumbUp':
-          items.push({ id: 'feedback-positive', label: locale.feedbackPositive ?? 'Good response', icon: 'thumbUp', pressed: this._feedback === 'positive' });
+          items.push({ id: 'feedback-positive', label: locale.feedbackPositive ?? 'Good reply', icon: 'thumbUp', pressed: this._feedback === 'positive' });
           break;
         case 'thumbDown':
-          items.push({ id: 'feedback-negative', label: locale.feedbackNegative ?? 'Bad response', icon: 'thumbDown', pressed: this._feedback === 'negative' });
+          items.push({ id: 'feedback-negative', label: locale.feedbackNegative ?? 'Bad reply', icon: 'thumbDown', pressed: this._feedback === 'negative' });
           break;
         case 'info':
           // Only when there are numbers to show. The popover itself is the app's.

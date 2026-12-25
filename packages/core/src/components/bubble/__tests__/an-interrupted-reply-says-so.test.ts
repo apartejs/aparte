@@ -50,7 +50,7 @@ describe('the interrupted note', () => {
     it('keeps the cut-off wording for a reply that ended on length', () => {
         const el = bubble();
         el.updateMessage({ status: 'completed', finishReason: 'length' });
-        expect(note(el)?.textContent).toBe("Cut off at the model's length limit.");
+        expect(note(el)?.textContent).toBe("Cut off at the model’s length limit.");
     });
 
     it('is not drawn while the reply streams, nor on a user message', () => {

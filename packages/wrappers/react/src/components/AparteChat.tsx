@@ -221,7 +221,7 @@ const isNotHydrating = () => false;
 export const AparteChat = /* @__PURE__ */ Object.assign(/* @__PURE__ */ forwardRef<AparteChatImperativeApi, AparteChatProps>(function AparteChat(
     {
         messages = NO_MESSAGES,
-        placeholder = 'Type a message...',
+        placeholder = 'Type a message…',
         disabled = false,
         isTyping = false,
         typingText,

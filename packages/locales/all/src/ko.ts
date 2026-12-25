@@ -103,7 +103,7 @@ export const ko: AparteLocale = {
     triggersBack: '뒤로',
     triggersCommandNew: '새 대화 시작',
     triggersCommandStop: '응답 중지',
-    triggersCommandRetry: '다시 답변',
+    triggersCommandRetry: '마지막 응답 다시 시도',
     triggersCommandCopy: '마지막 응답 복사',
     triggersCommandCompact: '이전 메시지 요약',
     triggersCompactNothing: '아직 압축할 내용이 없습니다',

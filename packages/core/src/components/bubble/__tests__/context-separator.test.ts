@@ -276,7 +276,7 @@ describe('a compaction in progress, and one that failed', () => {
         const sep = separator(bubble)!;
         expect(sep.getAttribute('data-state')).toBe('failed');
         const text = sep.querySelector<HTMLElement>('.aparte-checkpoint__text')!;
-        expect(text.textContent).toContain("Couldn't summarise the context");
+        expect(text.textContent).toContain("Couldn’t summarise the context");
         expect(text.title).toBe('The provider refused');
         expect(text.querySelector('.aparte-sr-only')!.textContent).toContain('The provider refused');
 

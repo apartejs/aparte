@@ -92,7 +92,7 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   messages: () => [],
-  placeholder: 'Type a message...',
+  placeholder: 'Type a message…',
   disabled: false,
   isTyping: false,
   typingText: undefined,

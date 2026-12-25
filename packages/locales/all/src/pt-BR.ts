@@ -103,7 +103,7 @@ export const ptBR: AparteLocale = {
     triggersBack: 'Voltar',
     triggersCommandNew: 'Iniciar uma nova conversa',
     triggersCommandStop: 'Parar a resposta',
-    triggersCommandRetry: 'Responder novamente',
+    triggersCommandRetry: 'Tentar novamente a última resposta',
     triggersCommandCopy: 'Copiar a última resposta',
     triggersCommandCompact: 'Resumir as mensagens anteriores',
     triggersCompactNothing: 'Ainda não há nada para compactar',

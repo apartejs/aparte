@@ -668,7 +668,7 @@ export class AparteContext extends HTMLElement {
             status.setAttribute('role', 'status');
             nodes.push(status);
         } else if (this._compact === 'failed') {
-            const status = el('p', 'aparte-context__status aparte-context__status--failed', cfg.t('checkpointFailed') || "Couldn't summarise the context");
+            const status = el('p', 'aparte-context__status aparte-context__status--failed', cfg.t('checkpointFailed') || "Couldn’t summarise the context");
             status.setAttribute('role', 'status');
             if (this._failure) {
                 status.title = this._failure;

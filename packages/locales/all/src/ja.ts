@@ -103,7 +103,7 @@ export const ja: AparteLocale = {
     triggersBack: '戻る',
     triggersCommandNew: '新しい会話を始める',
     triggersCommandStop: '応答を停止',
-    triggersCommandRetry: 'もう一度回答',
+    triggersCommandRetry: '最後の応答を再試行',
     triggersCommandCopy: '最後の応答をコピー',
     triggersCommandCompact: '以前のメッセージを要約',
     triggersCompactNothing: 'まだ圧縮するものがありません',

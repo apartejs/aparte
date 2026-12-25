@@ -250,6 +250,22 @@ button too.
 
 A row still has the status `rejected`, and the model still reads the same words.
 
+### One word for one thing
+
+What the model says is a "reply", and asking for another is "Retry", wherever the chat says so. Three dots are one
+character ("…"), and so is an apostrophe ("’"). A test that looks for a text of the chat may need the new one:
+
+| Key | In 1.x | In 2.0 |
+| --- | --- | --- |
+| `inputPlaceholder` | Type a message... | Type a message… |
+| `modelSelectorPlaceholder` | Select a model... | Select a model… |
+| `assistantResponse` | Assistant response | Assistant reply |
+| `previousResponse`, `nextResponse` | Previous response, Next response | Previous reply, Next reply |
+| `feedbackPositive`, `feedbackNegative` | Good response, Bad response | Good reply, Bad reply |
+| `triggersCommandRetry` | Answer again | Retry the last reply |
+| `triggersRetry` | Try again | Retry |
+| `regenerateWith` | Regenerate with… | Retry with… |
+
 ### Anchor to the place an action gives
 
 `onClick` of an action you registered receives a second argument. Use it to place something beside the

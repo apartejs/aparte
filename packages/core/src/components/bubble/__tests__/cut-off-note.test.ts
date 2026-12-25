@@ -21,7 +21,7 @@ type ViewportEl = HTMLElement & {
 };
 
 const note = (root: HTMLElement) => root.querySelector<HTMLElement>('.aparte-finish-note');
-const TEXT = "Cut off at the model's length limit.";
+const TEXT = "Cut off at the model’s length limit.";
 
 function bubble(streaming = false): BubbleEl {
     const el = document.createElement('aparte-chat-bubble') as BubbleEl;

@@ -172,7 +172,7 @@ passes: a rate limit, a provider that is down, the network. The model reads what
 takes the next step, and no tool runs again.
 
 Only the last reply offers Continue, and the button waits while a reply is being written or the AI
-is off. A reply the person stopped offers Regenerate, not Continue, and so does a cut one that called a
+is off. A reply the person stopped offers Retry, not Continue, and so does a cut one that called a
 tool (the request would carry its words without the call and its result) or that was cut before it
 wrote a word. A Continue that fails leaves the reply as it was, cut, with the error under it. Where a runner keeps its own
 memory (an agent behind AG-UI, an n8n workflow) there is no Continue: what asks for it would stay
