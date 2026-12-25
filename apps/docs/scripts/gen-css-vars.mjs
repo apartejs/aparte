@@ -372,7 +372,9 @@ function readsIn(text) {
     const end = j - 1;
     const name = text.slice(i + 4, comma === -1 ? end : comma).trim();
     if (!/^--aparte-[\w-]+$/.test(name)) continue;
-    out.push({ name, fallback: comma === -1 ? '' : text.slice(comma + 1, end).trim() });
+    // A private name inside is how a sheet says it in one place: the default is what is behind it.
+    const fallback = comma === -1 ? '' : text.slice(comma + 1, end).trim();
+    out.push({ name, fallback: /^var\(--_[\w-]+,\s*([^]+)\)$/.exec(fallback)?.[1] ?? fallback });
   }
   return out;
 }

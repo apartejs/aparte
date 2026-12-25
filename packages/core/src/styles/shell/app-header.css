@@ -32,8 +32,8 @@
   gap: var(--aparte-space-3);
   min-height: var(--aparte-app-header-height);
   padding: var(--aparte-space-2) var(--aparte-space-8);
-  background: var(--aparte-surface-1);
-  border-block-end: var(--aparte-border-width) solid var(--aparte-border);
+  background: var(--_bar, var(--aparte-surface-1));
+  border-block-end: var(--aparte-border-width) solid var(--_bar-line, var(--aparte-border));
   color: var(--aparte-text);
 }
 

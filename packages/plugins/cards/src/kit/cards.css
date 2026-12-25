@@ -200,7 +200,7 @@
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: var(--aparte-rich-card-slide-size);
-  column-gap: var(--_gap);
+  column-gap: var(--aparte-rich-card-slide-gap);
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;

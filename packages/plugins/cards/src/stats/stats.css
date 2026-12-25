@@ -22,8 +22,8 @@
   /* A figure with no change to judge it by: its line takes the theme's accent. */
   --aparte-stats-accent: var(--aparte-primary);
   --aparte-stats-tile-bg: var(--aparte-tint);
-  --aparte-stats-tile-border: color-mix(in oklab, var(--aparte-border) 75%, transparent);
-  --aparte-stats-tile-hover-border: color-mix(in oklab, var(--aparte-text) 18%, var(--aparte-border));
+  --aparte-stats-tile-border: transparent;
+  --aparte-stats-tile-hover-border: transparent;
   --aparte-stats-band-bg: transparent;
   --aparte-stats-value-size: calc(1.5rem * var(--aparte-font-scale));
   --aparte-stats-hero-value-size: calc(2.25rem * var(--aparte-font-scale));
@@ -260,8 +260,8 @@
   flex-direction: column;
   gap: var(--aparte-space-1);
   min-inline-size: 0;
-  padding: var(--aparte-space-6);
-  border: 0;
+  padding: calc(var(--aparte-space-6) - var(--aparte-border-width));
+  border: var(--aparte-border-width) solid var(--aparte-stats-tile-border);
   border-radius: var(--aparte-radius-lg);
   background: var(--aparte-stats-tile-bg);
   transition: border-color var(--aparte-duration-fast) var(--aparte-ease);

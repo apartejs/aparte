@@ -89,7 +89,9 @@ for (const file of walk(SRC, '.ts')) {
 const truthOf = (name: string) => {
     // A scoped declaration counts unless a fallback in another sheet reads the knob.
     const scoped = !fallback.has(name) || scopedIn.get(name) === fallbackIn.get(name) ? scopedDecl.get(name) : undefined;
-    return rootDecl.get(name) ?? scoped ?? fallback.get(name);
+    // A private name inside (`var(--_side, …)`) is not for a page: the default is what is behind it.
+    const read = fallback.get(name);
+    return rootDecl.get(name) ?? scoped ?? /^var\(--_[\w-]+, (.+)\)$/.exec(read ?? '')?.[1] ?? read;
 };
 
 describe('@cssprop defaults match the stylesheets', () => {

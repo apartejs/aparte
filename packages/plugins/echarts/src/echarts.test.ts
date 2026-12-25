@@ -750,6 +750,19 @@ describe('the title, the legend and the chart', () => {
         expect(own['legend']).toEqual({ bottom: 0 });
         expect(own['grid']).toEqual({ top: 80, left: 5 });
     });
+    it.each([
+        ['a legend a little over the foot', { legend: { bottom: 10 } }, { top: 8, bottom: 40 }],
+        ['a legend a little under the top', { legend: { top: 10 } }, { top: 48, bottom: 0 }],
+        ['a title a little under the top', { title: { text: 'Trips', top: 10 } }, { top: 56, bottom: 0 }],
+        ['a legend at `bottom`', { legend: { top: 'bottom' } }, { top: 8, bottom: 30 }],
+        ['a zoom slider', { dataZoom: [{ type: 'slider' }] }, { top: 8, bottom: undefined }],
+        ['a legend placed in per cent', { legend: { top: '5%' } }, { top: undefined, bottom: undefined }],
+        ['two titles', { title: [{ text: 'A' }, { text: 'B' }] }, { top: undefined, bottom: undefined }],
+        ['a toolbox', { toolbox: {} }, { top: undefined, bottom: 0 }],
+    ])('leave its room to %s', async (_name, option, room) => {
+        const { top, bottom } = (await laid(option))['grid'];
+        expect({ top, bottom }).toEqual(room);
+    });
     it('leave a pie the room under the title and over a legend at the foot', async () => {
         const pie = await laid({ xAxis: undefined, yAxis: undefined, title: { text: 'Visitors' }, legend: { bottom: 0 }, series: [{ type: 'pie', data: [1] }, { type: 'pie', center: ['20%', '50%'], data: [1] }] });
         expect(pie['series'][0]).toMatchObject({ top: 38, bottom: 30 });

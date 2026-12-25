@@ -41,8 +41,9 @@ if your brand has an opinion, and so is `--aparte-neutral`, which draws the focu
 scrollbar and the neutral buttons. The chat paints `--aparte-bg` behind itself and writes in
 `--aparte-text`, so its text always sits on the ground it was chosen for. Set `--aparte-bg` to your
 page's colour and the chat blends into the page; to let the page show through instead, write
-`aparte-chat, [data-aparte-chat] { background: none; }`, and your page then has to follow the
-chat's theme.
+`aparte-chat, [data-aparte-chat] { background: none; --aparte-composer-fade: transparent; }`, and
+your page then has to follow the chat's theme. (The second takes away the fade over the message box,
+which is drawn in the chat's ground.)
 
 ### The text on a fill
 

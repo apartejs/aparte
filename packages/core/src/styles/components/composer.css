@@ -44,8 +44,9 @@ aparte-composer[data-panel-active] aparte-composer-toolbar:not(:has(aparte-compo
 }
 
 /* In a row with other things — the text beside its model picker — the panel takes the whole of it: on
-   a phone, a question was asked in the half of the box the picker left. What answers it stays. */
-aparte-composer[data-panel-active] .aparte-composer-row:has(> [data-aparte-panel]) > :not([data-aparte-panel]):not(aparte-composer-send):not(:has(aparte-composer-send)) {
+   a phone, a question was asked in the half of the box the picker left. What answers it stays, and what
+   stops the reply. */
+aparte-composer[data-panel-active] .aparte-composer-row:has(> [data-aparte-panel]) > :not([data-aparte-panel]):not(aparte-composer-send):not(aparte-composer-cancel):not(:has(aparte-composer-send)):not(:has(aparte-composer-cancel)) {
   display: none;
 }
 
@@ -316,7 +317,7 @@ aparte-composer-input {
 }
 
 /* Contenteditable editor inside aparte-composer-input */
-aparte-composer-input .aparte-ci-editor {
+:where(aparte-composer-input) .aparte-ci-editor {
   display: block;
   width: 100%;
   min-height: var(--aparte-composer-control-size);
@@ -507,8 +508,9 @@ aparte-composer.aparte-is-dragover:not(:has(.aparte-composer-shell)) {
   border-color: var(--aparte-input-focus-border);
 }
 
-/* The focus is on an answer, which wears a ring of its own. */
-aparte-composer[data-panel-active] .aparte-composer-shell:focus-within {
+/* The focus is on an answer, which wears a ring of its own. When the panel itself has it, taken from
+   somebody who was typing, the box is what shows it. */
+aparte-composer[data-panel-active] .aparte-composer-shell:focus-within:not(:has([data-aparte-panel]:focus)) {
   border-color: var(--aparte-input-border);
 }
 
@@ -569,9 +571,10 @@ aparte-composer[data-panel-active] .aparte-composer-shell:focus-within {
   margin-inline-start: auto;
 }
 
-/* In the row, the text is as near its neighbour as a button is. */
-.aparte-composer-row > aparte-composer-input .aparte-ci-editor {
-  padding-inline: min(var(--aparte-input-padding-x), var(--aparte-space-4));
+/* In the row, the text's inset counts from the edge of the box, whose air the row already has: it ends
+   up as near its neighbour as a button is. No heavier than a rule on the editor itself. */
+:where(.aparte-composer-row > aparte-composer-input) .aparte-ci-editor {
+  padding-inline: max(0px, calc(var(--aparte-input-padding-x) - var(--aparte-space-4) + var(--aparte-border-width)));
 }
 
 /* The mark of the first button stands under the first letter, whatever the size of the button. */

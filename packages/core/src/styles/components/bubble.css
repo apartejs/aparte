@@ -182,7 +182,7 @@ aparte-chat-bubble[data-author-type="human"] .aparte-avatar[data-role="assistant
 
 /* The person's own picture is on their side. */
 .aparte-message:where([data-role="user"]) {
-  flex-direction: row-reverse;
+  flex-direction: var(--aparte-message-user-direction);
 }
 
 /* A question and its answer are one turn: the answer starts closer than the next question does. The

@@ -8,7 +8,7 @@
 /* ─────────────────────────────────────────────────────────────────────────────
    The elicitation panel — a tool asking the user something, inside the composer.
 
-   This lived in a template string injected as a \3c style> from
+   This lived in a template string injected as a <style> from
    `aparte-elicitation.ts`, with every size and radius hardcoded. Three costs, all
    paid: it was the one surface in the library that could not be themed, its
    variables were absent from the generated CSS reference, and the injection was a

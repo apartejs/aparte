@@ -3,7 +3,7 @@
 '@aparte/kit': major
 ---
 
-What a person says sits at the end of the column, with no "You" and no hour above it. Three variables put it back where it was: `--aparte-message-user-align: flex-start`, `--aparte-message-user-header: flex` and `--aparte-message-user-max-width: 100%`.
+What a person says sits at the end of the column, with no "You" and no hour above it. Four variables put it back where it was: `--aparte-message-user-align: flex-start`, `--aparte-message-user-direction: row`, `--aparte-message-user-header: flex` and `--aparte-message-user-max-width: 100%`.
 
 It takes 85 % of the column at most, with its files above it and its actions under it, and it reads the other way round in a right-to-left page. A person who has a name (`author`) keeps it, and the hour.
 
