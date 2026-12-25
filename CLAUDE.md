@@ -39,6 +39,7 @@ apartejs/
 │   ├── docs/                 Starlight (Astro) — EN-first, docs + live showcase
 │   └── examples/             react · vue · svelte5 · angular · angular22 · vanilla (+ vanilla-dist)
 │                             + agents-sdk (an Agents SDK agent over AG-UI, the article's demo)
+│                             + agent (the agent to copy: it really reads, writes and runs, on 127.0.0.1)
 ├── e2e/                      Playwright browser smoke tests — drives the examples
 ├── packages/
 │   ├── core/                 @aparte/core     — vanilla TS web components, ZERO deps
@@ -47,7 +48,7 @@ apartejs/
 │   ├── providers/            ai/: @aparte/provider-{openai-compat, ai-sdk, transformers, scenario}
 │   │                         agent/: @aparte/runner-ag-ui (AG-UI agents, TanStack AI), runner-n8n (Chat Trigger)
 │   ├── plugins/              @aparte/kit (our look: the sheet) + @aparte/plugin-{marked, streaming-markdown, shiki,
-│   │                         model-selector (light), ask-user, approval, compaction, a2ui}
+│   │                         model-selector (light), ask-user, approval, compaction, a2ui, terminal}
 │   ├── tools/                @aparte/docs-mcp — the docs as an MCP server (Node, not in the lib)
 │   └── wrappers/             @aparte/{react, vue, svelte, angular}
 └── nx.json
@@ -117,15 +118,15 @@ put down on purpose, so a future session does not re-derive the answer from scra
   `ai-sdk` return them. The chip is placed by TEXT in the rendered DOM, not by provider
   (`renderers/citations.ts`), which is why it holds under every Markdown provider; the card
   is mounted beside the transcript because the bubble clips what it paints.
-- **A code-interpreter / shell plugin.** The thing every product calls "a terminal" is
-  a **tool call**: the model emits a call whose arguments are code, and the client
-  renders the *result*. So it is a tool plus a tool renderer, the shape
-  `@aparte/plugin-ask-user` already proves — and the tool's NAME belongs to the app
-  (`bash`, `python`, `run_command`), never to core, because that is wire-format
-  knowledge. *Trigger: wanting the human-approval gate demonstrated end to end, which
-  is what such a tool would give it.* The `terminal` segment that used to stand in for
-  this was removed rather than kept: nothing emitted it, and its `exitCode` /
-  `isRunning` fields were the signature of an app that owned the execution.
+- **A shell plugin — DONE 2026-12-25, as `@aparte/plugin-terminal`, and it runs nothing.** What every
+  product calls "a terminal" is a **tool call**: the app's tool runs the command and writes with
+  `context.run.output()`, the plugin draws it under the row (a display's `details`) and in
+  `<aparte-terminal>`, which reads the chat and keeps no copy. The tool's NAME belongs to the app
+  (`bash`, `run_command`), because that is wire-format knowledge. What a command writes is text from
+  elsewhere: `screen.ts` turns its escapes into classes of ours and nothing else, a colour into the
+  nearest of eight taken from the theme, and `showHidden()` writes out what nobody could see. A
+  terminal somebody types in stays the app's (the guide `build-an-agent` has the recipe), and so do a
+  file tree and a tabbed pane (the Agent template has both, to copy).
 - **Grouping consecutive tool calls — DONE 2026-11-09, as `setTurnSummary()`.** Off by
   default, because the reason to wait still holds for a reply with a few steps. The bubble
   MOVES existing rows into one `<details>` (`_syncTurns`), so what somebody opened stays open;
