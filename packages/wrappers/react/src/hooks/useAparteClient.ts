@@ -15,7 +15,7 @@ export interface UseAparteClient {
  */
 const FUNCTION_OPTIONS = [
     'keyResolver', 'approvalResolver', 'requestInterceptor',
-    'history', 'targetResolver', 'fileInjectFilter',
+    'history', 'targetResolver', 'fileInjectFilter', 'onToolError',
 ] as const;
 type FunctionOption = (typeof FUNCTION_OPTIONS)[number];
 type AnyFunction = (...args: unknown[]) => unknown;
@@ -45,8 +45,8 @@ function throughLatest(first: AparteClientOptions, latest: { current: AparteClie
  * Angular's `AparteAiService`.
  *
  * The client is built once, on the first render. Its function options — `keyResolver`,
- * `approvalResolver`, `requestInterceptor`, `history` (as a function), `targetResolver` and
- * `fileInjectFilter` — are called from the LATEST render, so one that closes over state sees
+ * `approvalResolver`, `requestInterceptor`, `history` (as a function), `targetResolver`,
+ * `fileInjectFilter` and `onToolError` — are called from the LATEST render, so one that closes over state sees
  * the state of now, not of the mount. `streamRunner` is read once and handed to the client as
  * it is (the client recognises the engine's own loop by identity); a runner that reads state
  * reads it through a ref. The other options (`config`, `scopeToTargetId`, `maxTurns`…) are
