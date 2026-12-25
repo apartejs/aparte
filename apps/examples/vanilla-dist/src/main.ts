@@ -3,4 +3,5 @@ import '@aparte/kit/styles.css'; // through the export, not a CSS @import
 import { setupAparteKit } from '@aparte/kit';
 
 setupAparteKit();
-await import('./chat');
+// Not awaited: the build targets browsers that have no `await` outside a function.
+void import('./chat');

@@ -88,6 +88,7 @@ const LIST = {
     ],
 };
 
+/** A select of the fixture: the real one is `@aparte/kit`'s. Its detail is a type core exports, as any of core's elements needs. */
 const SELECT = {
     customElement: true,
     tagName: 'aparte-select',
@@ -97,7 +98,7 @@ const SELECT = {
     members: [],
     events: [
         event('aparte-select-open', 'CustomEvent', 'The menu opened. No detail.'),
-        event('aparte-select-change', 'CustomEvent<AparteSelectChangeDetail>', 'The selection changed.'),
+        event('aparte-select-change', 'CustomEvent<AparteTabChangeDetail>', 'The selection changed.'),
     ],
 };
 
@@ -252,7 +253,7 @@ describe('the props: attributes by their HTML names, property-only members, and 
             ['aparte-conversation-rename', 'onConversationRename', 'AparteConversationRenameDetail'],
         ]);
         const select = byTag(bind(), 'aparte-select');
-        expect(select.events.map((e) => [e.prop, e.detail])).toEqual([['onSelectOpen', null], ['onSelectChange', 'AparteSelectChangeDetail']]);
+        expect(select.events.map((e) => [e.prop, e.detail])).toEqual([['onSelectOpen', null], ['onSelectChange', 'AparteTabChangeDetail']]);
     });
 
     it('takes the name from `bindingRenames`, as the Angular outputs do: Stop is `onStop`, not a native `cancel`', () => {
@@ -478,10 +479,10 @@ describe('the script', () => {
         const out = join(dir, 'real');
         const r = runReact(out);
         expect(r.code).toBe(0);
-        expect(r.out).toContain('react elements: 24 components');
+        expect(r.out).toContain('react elements: 20 components');
         const src = readFileSync(join(out, 'element-components.ts'), 'utf8');
         const exported = [...src.matchAll(/^export const (\w+) = \/\* @__PURE__ \*\/ createAparteElement</gm)].map((m) => m[1]);
-        expect(exported).toHaveLength(24);
+        expect(exported).toHaveLength(20);
         expect(exported).toContain('AparteConversationList');
         expect(exported).toContain('AparteLauncher');
         expect(exported).toContain('AparteSplit');

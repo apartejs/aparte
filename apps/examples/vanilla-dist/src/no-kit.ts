@@ -6,4 +6,4 @@ import { aparteGlobalConfig } from '@aparte/core';
 
 if (!new URLSearchParams(location.search).has('unsaid')) aparteGlobalConfig.setKit(null);
 aparteGlobalConfig.setBubbleActions({ copy: true });
-await import('./chat');
+void import('./chat');

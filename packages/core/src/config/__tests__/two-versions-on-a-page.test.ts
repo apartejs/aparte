@@ -151,7 +151,7 @@ describe('a chat of the other version, driven by ours', () => {
         slot[THEIR_PAGE] = theirs();
         undo.push(() => { delete slot[THEIR_PAGE]; });
         const chat = mount();
-        const host = new AparteChatHost({ hostId: 'c', host: chat, viewport: chat.viewport, getMessages: () => [], setMessages: () => undefined, afterRender: (cb) => { cb(); } } as never);
+        const host = new AparteChatHost({ hostId: 'c', host: chat, viewport: chat.viewport, getMessages: () => [], setMessages: () => undefined, afterRender: (cb: () => void) => { cb(); } } as never);
         undo.push(host.bind());
         expect(configOn(chat)).toBe(aparteGlobalConfig);
     });
