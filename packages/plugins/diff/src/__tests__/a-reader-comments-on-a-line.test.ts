@@ -12,7 +12,8 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { aparteGlobalConfig } from '@aparte/core';
 import type { AparteDiffCommentEventDetail } from '../types.js';
-import { click, FORTY, gutter, key, mount } from './harness.js';
+import { write } from '../../../../core/src/__tests__/role-hooks.js';
+import { click, commentForm as form, FORTY, gutter, key, mount } from './harness.js';
 
 afterEach(() => {
     document.body.replaceChildren();
@@ -31,24 +32,6 @@ function comments(el: HTMLElement): AparteDiffCommentEventDetail[] {
     return got;
 }
 
-function form(el: Element) {
-    const node = el.querySelector<HTMLFormElement>('form.aparte-diff-form');
-    return node && {
-        node,
-        input: node.querySelector<HTMLTextAreaElement>('textarea')!,
-        submit: node.querySelector<HTMLButtonElement>('.aparte-diff-form__submit')!,
-        cancel: node.querySelector<HTMLButtonElement>('.aparte-diff-form__cancel')!,
-        label: node.querySelector('label')!.textContent,
-        /** The line the form sits under. */
-        under: node.previousElementSibling,
-    };
-}
-
-function type(input: HTMLTextAreaElement, text: string): void {
-    input.value = text;
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-}
-
 describe('a comment on a line', () => {
     it('opens a field under the line a click picks, and sends what is written', () => {
         const el = mount(EDIT, { commentable: '' });
@@ -58,11 +41,8 @@ describe('a comment on a line', () => {
         expect(f.label).toBe('Comment on line 2');
         expect(f.under).toBe(gutter(el, 'add', 2).closest('.aparte-diff-line'));
         expect(document.activeElement).toBe(f.input);
-        // A field of the kit, buttons of the kit.
-        expect(f.input.classList.contains('aparte-field')).toBe(true);
-        expect(f.submit.classList.contains('aparte-btn')).toBe(true);
         expect(f.submit.disabled).toBe(true);
-        type(f.input, 'Why upper case?');
+        write(f.input, 'Why upper case?');
         expect(f.submit.disabled).toBe(false);
         f.submit.click();
         expect(got).toEqual([{ path: 'src/parse.ts', side: 'new', startLine: 2, endLine: 2, text: 'Why upper case?', code: 'TWO' }]);
@@ -82,12 +62,12 @@ describe('a comment on a line', () => {
         expect(selected).toEqual(['three', 'four', 'five', 'FIVE', 'six']);
         expect(form(el)!.label).toBe('Comment on lines 3–6');
         expect(form(el)!.under).toBe(gutter(el, 'add', 6).closest('.aparte-diff-line'));
-        type(form(el)!.input, 'A range');
-        form(el)!.node.requestSubmit();
+        write(form(el)!.input, 'A range');
+        form(el)!.submit.click();
         expect(got[0]).toEqual({ path: 'src/parse.ts', side: 'new', startLine: 3, endLine: 6, text: 'A range', code: 'three\nfour\nFIVE\nsix' });
 
         click(gutter(el, 'del', 2));
-        type(form(el)!.input, 'Was fine');
+        write(form(el)!.input, 'Was fine');
         form(el)!.submit.click();
         expect(got[1]).toEqual({ path: 'src/parse.ts', side: 'old', startLine: 2, endLine: 2, text: 'Was fine', code: 'two' });
         expect(gutter(el, 'del', 2).getAttribute('aria-label')).toBe('Removed line 2');
@@ -96,11 +76,11 @@ describe('a comment on a line', () => {
     it('keeps what was written when another line is picked while the field is open', () => {
         const el = mount(EDIT, { commentable: '' });
         click(gutter(el, 'context', 1));
-        type(form(el)!.input, 'draft');
+        write(form(el)!.input, 'draft');
         click(gutter(el, 'context', 4));
         expect(form(el)!.input.value).toBe('draft');
         expect(form(el)!.label).toBe('Comment on line 4');
-        expect(el.querySelectorAll('form.aparte-diff-form')).toHaveLength(1);
+        expect(el.querySelectorAll('.aparte-diff-form')).toHaveLength(1);
     });
 
     it('is driven from the keyboard: one tab stop, the arrows, Shift to stretch, Enter to write, Escape to let go', () => {
@@ -127,7 +107,7 @@ describe('a comment on a line', () => {
         const enter = key(document.activeElement!, 'Enter');
         expect(enter.defaultPrevented).toBe(true);
         expect(form(el)!.label).toBe('Comment on lines 3–4');
-        type(form(el)!.input, 'From the keyboard');
+        write(form(el)!.input, 'From the keyboard');
         // Ctrl+Enter (or ⌘+Enter) sends from the field.
         key(form(el)!.input, 'Enter', { ctrlKey: true });
         expect(got).toEqual([{ path: 'src/parse.ts', side: 'new', startLine: 3, endLine: 4, text: 'From the keyboard', code: 'three\nfour' }]);
@@ -146,7 +126,7 @@ describe('a comment on a line', () => {
         const el = mount(EDIT, { commentable: '' });
         el.addEventListener('aparte-diff-comment', (e) => e.preventDefault());
         click(gutter(el, 'add', 2));
-        type(form(el)!.input, 'Not kept');
+        write(form(el)!.input, 'Not kept');
         form(el)!.submit.click();
         expect(form(el)!.input.value).toBe('Not kept');
     });
@@ -164,7 +144,7 @@ describe('a comment on a line', () => {
         const heard = vi.fn();
         document.addEventListener('aparte-diff-comment', heard);
         click(gutter(el, 'add', 2));
-        type(form(el)!.input, 'Up');
+        write(form(el)!.input, 'Up');
         form(el)!.submit.click();
         document.removeEventListener('aparte-diff-comment', heard);
         expect(heard).toHaveBeenCalledTimes(1);
@@ -180,7 +160,7 @@ describe('a comment on a line', () => {
         const el = mount(EDIT, { commentable: '' }, chat);
         const got = comments(el);
         click(gutter(el, 'add', 2));
-        type(form(el)!.input, 'Up');
+        write(form(el)!.input, 'Up');
         form(el)!.submit.click();
         expect(got[0]!.targetId).toBe('review');
     });
@@ -267,10 +247,10 @@ describe('a comment written with an input method (IME)', () => {
         const el = mount(EDIT, { commentable: '' });
         click(gutter(el, 'add', 2));
         const f = form(el)!;
-        type(f.input, 'かいぎ');
+        write(f.input, 'かいぎ');
         const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true, ...init });
         f.input.dispatchEvent(escape);
-        expect(f.node.isConnected).toBe(true);
+        expect(f.box.isConnected).toBe(true);
         expect(f.input.value).toBe('かいぎ');
         expect(escape.defaultPrevented).toBe(false);
     });

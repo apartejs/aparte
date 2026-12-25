@@ -1,5 +1,6 @@
 /** What the element tests share: a mounted `<aparte-diff>`, and its parts by what they are. */
 import '../aparte-diff.js';
+import { byName, nameOf, reachable } from '../../../../core/src/__tests__/role-hooks.js';
 import type { AparteDiff } from '../aparte-diff.js';
 import type { AparteDiffInput } from '../types.js';
 
@@ -25,6 +26,19 @@ export function gutter(el: Element, kind: string, number: number): HTMLElement {
         .find((r) => r.querySelector(`.aparte-diff-line__num[data-side="${side}"]`)?.textContent === String(number));
     if (!row) throw new Error(`no ${kind} row numbered ${number}`);
     return row.querySelector<HTMLElement>('.aparte-diff-line__gutter')!;
+}
+
+/** The comment being written, by what a person sees of it: its field, its two buttons, the line it is under. `null` while none is. */
+export function commentForm(el: Element) {
+    const box = el.querySelector<HTMLElement>('.aparte-diff-form');
+    return box && {
+        box,
+        get input() { return reachable(box, 'textbox')[0] as HTMLTextAreaElement; },
+        get label() { return nameOf(this.input); },
+        get submit() { return byName(box, 'button', 'Comment'); },
+        get cancel() { return byName(box, 'button', 'Cancel'); },
+        get under() { return box.previousElementSibling; },
+    };
 }
 
 /** A pointer click, as a mouse makes one (`detail` 1), with its modifiers. */
