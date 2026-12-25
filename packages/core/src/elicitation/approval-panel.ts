@@ -23,8 +23,7 @@ import type { AparteApprovalOption, AparteApprovalAnswer } from './types.js';
 import { contextConfig } from '../config/config-context.js';
 import { mountField } from '../roles/field.js';
 import { showHidden } from '../utils/hidden-text.js';
-import { holdPointer } from './hold-pointer.js';
-import { el, focusInSight, Making, said, scrollsAlone } from './pieces.js';
+import { el, Making, said } from './pieces.js';
 
 /** What the presenter drives. A superset of the question panel's useful half. */
 export interface BuiltApprovalPanel {
@@ -156,22 +155,14 @@ export function buildApprovalPanel(
         multiline: true, value: typed, onValue: (text) => { typed = text; onChange(); },
     }));
 
-    holdPointer(root, root.children);
-    make.outlasts();
-    if (ask) scrollsAlone(ask);
     return {
         el: root,
         dismiss,
         onSettle: (cb) => { settle = cb; },
         getContent: () => ({ instruction: typed.trim() }),
         isComplete: () => typed.trim().length > 0,
-        focus: () => {
-            // Built before it was in the page, it is there now: the roles find the kit of its chat.
-            make.redraw();
-            // The first option, not the field: the common case is a decision, and landing in a
-            // text box invites typing an answer to a yes/no question.
-            focusInSight(body, () => pieces[0]?.handle.focus());
-        },
-        relabel: () => make.relabel(),
+        // The first option, not the field: the common case is a decision, and landing in a text
+        // box invites typing an answer to a yes/no question.
+        ...make.filled(ask, body, () => pieces[0]?.handle.focus()),
     };
 }

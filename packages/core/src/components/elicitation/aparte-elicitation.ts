@@ -30,6 +30,7 @@ import { holdPointer } from '../../elicitation/hold-pointer.js';
 import { bindOptionKeys } from '../../elicitation/option-keys.js';
 import { el, Making } from '../../elicitation/pieces.js';
 import { releaseRoles } from '../../roles/engine.js';
+import { focused, outward } from '../../roles/focus.js';
 import { isComposing } from '../../utils/escape-key.js';
 import { chatIdOf } from '../../interop/chat-events.js';
 import type { AparteElicitationRequest, AparteElicitationResult, AparteElicitationPresenter } from '../../elicitation/types.js';
@@ -61,21 +62,8 @@ interface Pending {
     relabel(): void;
 }
 
-
-/** The element that really holds the focus: through open shadow roots, down to the field. */
-function deepActiveElement(root: Document | ShadowRoot): Element | null {
-    let active = root.activeElement;
-    while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
-    return active;
-}
-
-/** `ancestor.contains(node)`, across shadow roots: a field inside a component inside the chat is in the chat. */
-function isWithin(node: Node, ancestor: Node): boolean {
-    for (let n: Node | null = node; n; n = n.parentNode ?? (n instanceof ShadowRoot ? n.host : null)) {
-        if (n === ancestor) return true;
-    }
-    return false;
-}
+/** `ancestor.contains(el)`, across shadow roots: a field inside a component inside the chat is in the chat. */
+const isWithin = (el: Element, ancestor: Element): boolean => outward(el, (at) => ancestor.contains(at)) !== null;
 
 /**
  * A way to put an open panel aside and read the transcript behind it — the same for a
@@ -349,7 +337,7 @@ export class AparteElicitation extends HTMLElement implements AparteConfigAware 
              * branches that open a panel and one `close()` that ends both; a value read
              * once, before either, cannot disagree with itself.
              */
-            const focusedBefore = deepActiveElement(document);
+            const before = focused();
             /*
              * Where the focus goes, in one rule.
              *
@@ -369,8 +357,7 @@ export class AparteElicitation extends HTMLElement implements AparteConfigAware 
             const CHAT = 'aparte-chat, [data-aparte-chat], [data-aparte-host]';
             const EDITABLE = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
             const chatRoot = composer.closest(CHAT) ?? composer.parentElement ?? composer;
-            const fromNobody = !(focusedBefore instanceof HTMLElement) || focusedBefore === document.body;
-            const before = fromNobody ? null : (focusedBefore as HTMLElement);
+            const fromNobody = before === null;
             const inChat = before !== null && isWithin(before, chatRoot);
             const typing = before !== null && before.matches(EDITABLE);
             const busyElsewhere = before !== null && !inChat
@@ -416,10 +403,10 @@ export class AparteElicitation extends HTMLElement implements AparteConfigAware 
                  * and pulling the focus back from wherever they went would be the same
                  * theft in the other direction.
                  */
-                const active = deepActiveElement(document);
+                const active = focused();
                 // Safari takes the focus from the page when a button is clicked: left to nobody
                 // by the click that answered, it was here.
-                const focusWasInPanel = !active || active === document.body ? answered : isWithin(active, composer);
+                const focusWasInPanel = active ? isWithin(active, composer) : answered;
 
                 // Scoped to our own panel: finishing late must not tear down the panel
                 // that replaced ours.

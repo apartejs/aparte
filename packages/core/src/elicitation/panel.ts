@@ -18,8 +18,7 @@ import { mountChoice } from '../roles/choice.js';
 import { mountField } from '../roles/field.js';
 import { mountTabs } from '../roles/tabs.js';
 import { PART } from '../roles/web.js';
-import { holdPointer } from './hold-pointer.js';
-import { arrowsIn, el, focusInSight, Making, said, scrollsAlone, type Piece } from './pieces.js';
+import { arrowsIn, el, focusInSight, Making, said, type Piece } from './pieces.js';
 
 export interface BuiltElicitationPanel {
     readonly el: HTMLElement;
@@ -321,16 +320,9 @@ export function buildElicitationPanel(
         el: root, dismiss,
         onSettle: (cb: (content: unknown) => void): void => { settleCb = cb; },
         proceed: () => {},
-        relabel: () => make.relabel(),
     };
     /** Every shape ends here. */
-    const ready = (built: Omit<BuiltElicitationPanel, keyof typeof shared>): BuiltElicitationPanel => {
-        holdPointer(root, root.children);
-        make.outlasts();
-        if (ask) scrollsAlone(ask);
-        // Built before it was in the page, it is there now: the roles find the kit of its chat.
-        return { ...shared, ...built, focus: () => { make.redraw(); focusInSight(body, built.focus); } };
-    };
+    const ready = (built: Omit<BuiltElicitationPanel, keyof typeof shared | 'relabel'>): BuiltElicitationPanel => ({ ...shared, ...built, ...make.filled(ask, body, built.focus) });
 
     if (schema.type !== 'object') {
         // The panel's message IS the question. The ONE place `settle` is handed out, and the

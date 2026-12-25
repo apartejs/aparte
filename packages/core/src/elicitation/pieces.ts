@@ -10,6 +10,7 @@ import type { Role, RoleAsk } from '../roles/contract.js';
 import type { RoleHandle, RoleOptions } from '../roles/engine.js';
 import { page } from '../roles/page.js';
 import { PART } from '../roles/web.js';
+import { holdPointer } from './hold-pointer.js';
 
 export function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] {
     const node = document.createElement(tag);
@@ -23,7 +24,7 @@ export const said = <T extends HTMLElement>(node: T): T => Object.assign(node, {
 
 const resized = (at: HTMLElement, tell: () => void): void => { if (typeof ResizeObserver === 'function') new ResizeObserver(tell).observe(at); };
 /** A long question scrolls by itself, and takes the focus while it does: in WebKit a box that cannot is not scrolled from the keyboard. */
-export const scrollsAlone = (text: HTMLElement): void => resized(text, () => {
+const scrollsAlone = (text: HTMLElement): void => resized(text, () => {
     if (text.scrollHeight > text.clientHeight + 1) text.tabIndex = 0;
     else text.removeAttribute('tabindex');
 });
@@ -84,12 +85,6 @@ export class Making {
 
     constructor(readonly root: HTMLElement) {}
 
-    /**
-     * An app may build a panel ahead of showing it, or take it away and put it back. The roles of
-     * what stays out of the page are let go of: they are asked for again as the panel shows.
-     */
-    outlasts(): void { resized(this.root, () => { if (this.root.isConnected && !page.owners.has(this.root)) this.redraw(); }); }
-
     t(key: keyof AparteLocale): string { return this.cfg.t(key); }
 
     /** `write` now, and each time the language changes. */
@@ -99,6 +94,24 @@ export class Making {
     relabel(): void { this.cfg = contextConfig(); this.redraw(); }
 
     redraw(): void { runWithConfig(this.cfg, () => { for (const write of this.again) write(); }); }
+
+    /**
+     * The panel is filled: what a question and an approval are from then on. `ask` is what is
+     * asked, `body` what scrolls under it, and `first` gives the focus to its first answer.
+     */
+    filled(ask: HTMLElement | null, body: HTMLElement, first: () => void): { relabel(): void; focus(): void } {
+        const { root } = this;
+        holdPointer(root, root.children);
+        if (ask) scrollsAlone(ask);
+        // An app may build it ahead of showing it, or take it away and put it back: the roles of
+        // what stays out of the page are let go of, and asked for again as it shows.
+        resized(root, () => { if (root.isConnected && !page.owners.has(root)) this.redraw(); });
+        return {
+            relabel: () => this.relabel(),
+            // Built before it was in the page, it is there now: the roles find the kit of its chat.
+            focus: () => { this.redraw(); focusInSight(body, first); },
+        };
+    }
 
     /** A role in a box of its own: the last of `parent`, or in front of `before`. */
     role<R extends Role>(
