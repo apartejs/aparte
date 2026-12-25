@@ -73,9 +73,11 @@ npm install @aparte/angular @aparte/core @aparte/kit @aparte/provider-scenario
 ```ts
 import '@aparte/kit/styles.css';
 import { aparteGlobalConfig, AparteClient } from '@aparte/core';
+import { setupAparteKit } from '@aparte/kit';
 import { createScenarioProvider } from '@aparte/provider-scenario';
 import { showcase } from '@aparte/provider-scenario/showcase';
 
+setupAparteKit();
 aparteGlobalConfig.registerAIProvider(createScenarioProvider({ scenarios: showcase }));
 new AparteClient().start();
 ```
@@ -85,11 +87,13 @@ new AparteClient().start();
 
 ```tsx
 import { aparteGlobalConfig } from '@aparte/core';
+import { setupAparteKit } from '@aparte/kit';
 import { createScenarioProvider } from '@aparte/provider-scenario';
 import { showcase } from '@aparte/provider-scenario/showcase';
 import { AparteChat, useAparteClient } from '@aparte/react';
 import '@aparte/kit/styles.css';
 
+setupAparteKit();
 aparteGlobalConfig.registerAIProvider(createScenarioProvider({ scenarios: showcase }));
 
 export function Chat() {
@@ -106,11 +110,13 @@ export function Chat() {
 // main.ts — registered once, before the app mounts
 import { createApp } from 'vue';
 import { aparteGlobalConfig } from '@aparte/core';
+import { setupAparteKit } from '@aparte/kit';
 import { createScenarioProvider } from '@aparte/provider-scenario';
 import { showcase } from '@aparte/provider-scenario/showcase';
 import '@aparte/kit/styles.css';
 import App from './App.vue';
 
+setupAparteKit();
 aparteGlobalConfig.registerAIProvider(createScenarioProvider({ scenarios: showcase }));
 createApp(App).mount('#app');
 ```
@@ -138,9 +144,11 @@ Vue also needs [one line in its Vite config](/frameworks/vue/#install).
 ```svelte
 <script lang="ts" module>
   import { aparteGlobalConfig } from '@aparte/core';
+  import { setupAparteKit } from '@aparte/kit';
   import { createScenarioProvider } from '@aparte/provider-scenario';
   import { showcase } from '@aparte/provider-scenario/showcase';
 
+  setupAparteKit();
   aparteGlobalConfig.registerAIProvider(createScenarioProvider({ scenarios: showcase }));
 </script>
 
@@ -165,10 +173,12 @@ Vue also needs [one line in its Vite config](/frameworks/vue/#install).
 import { bootstrapApplication } from '@angular/platform-browser';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { provideAparte } from '@aparte/angular';
+import { setupAparteKit } from '@aparte/kit';
 import { createScenarioProvider } from '@aparte/provider-scenario';
 import { showcase } from '@aparte/provider-scenario/showcase';
 import { App } from './app';
 
+setupAparteKit();
 bootstrapApplication(App, {
   providers: [
     provideZonelessChangeDetection(),
@@ -283,8 +293,9 @@ For a model on your own machine — Ollama, LM Studio, llama.cpp — see
 
 ## What each package does
 
-`@aparte/kit` is aparté's look: its colours, its buttons, its menus and its dialogs. An app that has components of
-its own can give them to the chat instead, and leave the kit out: [Your components](/guides/kits/).
+`@aparte/kit` is aparté's look: the stylesheet brings its colours, and `setupAparteKit()` gives the chat its buttons, its
+menus and its dialogs. An app that has components of its own gives them to the chat instead, and leaves the kit out:
+[Your components](/guides/kits/).
 
 `@aparte/provider-scenario` is a scripted model for the first reply; drop it once a real model
 answers. In TypeScript, set `moduleResolution` to `bundler`, `node16` or `nodenext`: those read
@@ -295,11 +306,18 @@ the package's `exports` map. No build step at all? See [From a CDN](#from-a-cdn)
 ```ts
 import '@aparte/core';
 import '@aparte/kit/styles.css';
+import { setupAparteKit } from '@aparte/kit';
+
+setupAparteKit();
 ```
 
-The first import defines the `<aparte-*>` elements, the second brings the look. When your
-page's markup is static HTML, import the styles from a stylesheet the `<head>` links instead —
-`@import '@aparte/kit/styles.css';` — so the page never paints without them.
+The first import defines the elements of the chat, the two others bring the look. Without `setupAparteKit()` the chat
+wears the browser's own buttons and fields. When your page's markup is static HTML, import the styles from a
+stylesheet the `<head>` links instead — `@import '@aparte/kit/styles.css';` — so the page never paints without them.
+
+What goes around a chat is not in `@aparte/core`. To write a launcher, a sidebar, a split, the list of conversations,
+suggestions, a context gauge or a scroll rail as a tag, import `@aparte/core/all` instead: it is the same package, with
+those seven defined. In React and Angular you change nothing: a component and a directive define their own element.
 
 ## Add the markup
 
@@ -487,9 +505,12 @@ packages add the person's message for you, so their handler starts the reply and
 <script type="module">
   import { aparteGlobalConfig, AparteClient }
     from 'https://cdn.jsdelivr.net/npm/@aparte/core@${CORE_VERSION}/+esm';
+  import { setupAparteKit }
+    from 'https://cdn.jsdelivr.net/npm/@aparte/kit@${CORE_VERSION}/+esm';
   import { createScenarioProvider }
     from 'https://cdn.jsdelivr.net/npm/@aparte/provider-scenario@${CORE_VERSION}/+esm';
 
+  setupAparteKit();
   aparteGlobalConfig.registerAIProvider(createScenarioProvider({ turns: ['Hello from a page with no build step.'] }));
   new AparteClient().start();
 </script>`} />

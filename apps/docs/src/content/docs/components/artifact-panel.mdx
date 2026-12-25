@@ -41,6 +41,7 @@ npm install @aparte/plugin-artifacts @aparte/core
 ```
 
 ```ts
+import '@aparte/core/all';   // the split
 import { setupArtifacts } from '@aparte/plugin-artifacts';
 import { connectArtifactPanel, type AparteArtifactPanel, type ArtifactPanelSplit } from '@aparte/plugin-artifacts/panel';
 
@@ -72,16 +73,17 @@ declare module 'react' {
 
 ```tsx
 import { useEffect, useRef } from 'react';
-import { AparteChat, useAparteChat } from '@aparte/react';
+import { AparteChat, AparteSplit, useAparteChat } from '@aparte/react';
+import type { AparteSplit as AparteSplitElement } from '@aparte/core';
 import { setupArtifacts } from '@aparte/plugin-artifacts';
-import { connectArtifactPanel, type AparteArtifactPanel, type ArtifactPanelSplit } from '@aparte/plugin-artifacts/panel';
+import { connectArtifactPanel, type AparteArtifactPanel } from '@aparte/plugin-artifacts/panel';
 
 setupArtifacts();
 
 export function Workspace() {
   const chat = useAparteChat();
   const panel = useRef<AparteArtifactPanel>(null);
-  const split = useRef<ArtifactPanelSplit>(null);
+  const split = useRef<AparteSplitElement>(null);
 
   useEffect(
     () => connectArtifactPanel({ chat: chat.getElement()!, panel: panel.current!, split: split.current! }),
@@ -89,10 +91,10 @@ export function Workspace() {
   );
 
   return (
-    <aparte-split ref={split} position="40" single="">
+    <AparteSplit ref={split} position="40" single="">
       <AparteChat ref={chat.ref} messages={chat.messages} onMessagesChange={chat.setMessages} />
       <aparte-artifact-panel ref={panel} />
-    </aparte-split>
+    </AparteSplit>
   );
 }
 ```
@@ -102,6 +104,7 @@ export function Workspace() {
 
 ```vue
 <script setup lang="ts">
+import '@aparte/core/all';
 import { onMounted, onUnmounted, ref } from 'vue';
 import { AparteChat, useAparteChat } from '@aparte/vue';
 import { setupArtifacts } from '@aparte/plugin-artifacts';
@@ -133,6 +136,7 @@ onUnmounted(() => disconnect?.());
 
 ```svelte
 <script lang="ts">
+  import '@aparte/core/all';
   import { onMount } from 'svelte';
   import { AparteChat, type AparteChatImperativeApi } from '@aparte/svelte';
   import { setupArtifacts } from '@aparte/plugin-artifacts';

@@ -6,6 +6,7 @@
  */
 import { aparteGlobalConfig, AparteClient, AparteDirectTransport, APARTE_DEFAULT_LOCALE, sessionOf } from '@aparte/core/all';
 import type { AparteMessage } from '@aparte/core';
+import { setupAparteKit } from '@aparte/kit';
 import { setupAskUser } from '@aparte/plugin-ask-user';
 import { setupStreamingMarkdownProvider } from '@aparte/plugin-streaming-markdown';
 import { createScenarioProvider } from '@aparte/provider-scenario';
@@ -18,6 +19,7 @@ import { ADD_TO_CART, EMAIL_LABEL, setupShopTools } from './tools';
 followTheme();
 
 // Markdown before anything renders: a bubble drawn first would show its raw text, then be drawn again.
+setupAparteKit();
 setupStreamingMarkdownProvider();
 aparteGlobalConfig.setLocale({
     ...APARTE_DEFAULT_LOCALE,

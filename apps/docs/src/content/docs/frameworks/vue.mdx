@@ -49,11 +49,13 @@ does not exist, and you get its warning rather than an inert element.
 // main.ts — registered once, before the app mounts
 import { createApp } from 'vue';
 import { aparteGlobalConfig } from '@aparte/core';
+import { setupAparteKit } from '@aparte/kit';
 import { createScenarioProvider } from '@aparte/provider-scenario';
 import { showcase } from '@aparte/provider-scenario/showcase';
 import '@aparte/kit/styles.css';
 import App from './App.vue';
 
+setupAparteKit();
 aparteGlobalConfig.registerAIProvider(createScenarioProvider({ scenarios: showcase }));
 createApp(App).mount('#app');
 ```
@@ -235,11 +237,14 @@ model — is [the Vue example](https://github.com/apartejs/aparte/tree/main/apps
 
 ```vue
 <template>
-  <aparte-select searchable="" placeholder="Pick a model" @aparte-select-change="(e) => (model = e.detail.value)">
-    <aparte-option value="gpt-6-luna">GPT-6 Luna</aparte-option>
-  </aparte-select>
+  <aparte-launcher heading="Kilnhouse support" @aparte-launcher-toggle="(e) => (open = e.detail.open)">
+    <AparteChat />
+  </aparte-launcher>
 </template>
 ```
+
+A tag written by hand needs its element defined: `import '@aparte/core/all'` in `main.ts` defines the ones that go around
+a chat.
 
 Importing from `@aparte/vue` declares every element of core in `GlobalComponents`, so `vue-tsc`
 checks its attributes in any template: a presence attribute takes `''` to be on and `null` to be

@@ -25,9 +25,11 @@ ollama pull llama3.2               # in a second terminal
 
 ```ts
 import { aparteGlobalConfig, AparteClient } from '@aparte/core';
+import { setupAparteKit } from '@aparte/kit';
 import { createOpenAICompatProvider, presets } from '@aparte/provider-openai-compat';
 import '@aparte/kit/styles.css';
 
+setupAparteKit();
 aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider(presets.OLLAMA));   // http://localhost:11434/v1
 aparteGlobalConfig.setModelConfig({ defaultProvider: 'ollama', defaultModel: 'llama3.2:latest' });
 new AparteClient().start();
@@ -40,9 +42,11 @@ Load a model, start the server in the Developer tab, and turn on **Enable CORS**
 
 ```ts
 import { aparteGlobalConfig, AparteClient } from '@aparte/core';
+import { setupAparteKit } from '@aparte/kit';
 import { createOpenAICompatProvider, presets } from '@aparte/provider-openai-compat';
 import '@aparte/kit/styles.css';
 
+setupAparteKit();
 aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider(presets.LMSTUDIO));   // http://localhost:1234/v1
 aparteGlobalConfig.setModelConfig({ defaultProvider: 'lmstudio', defaultModel: 'qwen2.5-7b-instruct' });   // the id LM Studio shows
 new AparteClient().start();
@@ -57,9 +61,11 @@ llama-server -m ./models/qwen2.5-7b-instruct-q4_k_m.gguf
 
 ```ts
 import { aparteGlobalConfig, AparteClient } from '@aparte/core';
+import { setupAparteKit } from '@aparte/kit';
 import { createOpenAICompatProvider, presets } from '@aparte/provider-openai-compat';
 import '@aparte/kit/styles.css';
 
+setupAparteKit();
 aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider(presets.LLAMACPP));   // http://localhost:8080/v1
 aparteGlobalConfig.setModelConfig({ defaultProvider: 'llamacpp', defaultModel: 'default' });   // it answers with the model it loaded
 new AparteClient().start();
@@ -116,7 +122,8 @@ aparteGlobalConfig.restoreModelPreference();   // before the chat mounts
 ```
 
 A local server lists the models it holds at `/v1/models`, and a local provider fetches that list
-with no key; `llama-server` lists the one it was started with. The
+with no key; `llama-server` lists the one it was started with. The gauge, `<aparte-context>`, is defined by
+`import '@aparte/core/all'`. The
 [model selector](/components/model-selector/) shows the list, `auto-select` picks the first model
 when none is selected, and `persist` makes the pick the model the next message goes to — without
 it, the selector shows a choice nothing sends. The preference provider above keeps the pick across

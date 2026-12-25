@@ -63,8 +63,11 @@ With aparté, the person's message is added for you and the waiting dots show un
 ```tsx
 import { useCallback } from 'react';
 import { uuid } from '@aparte/core';
+import { setupAparteKit } from '@aparte/kit';
 import { AparteChat, useAparteChat } from '@aparte/react';
 import '@aparte/kit/styles.css';
+
+setupAparteKit();
 
 async function* reply(text: string) {
   yield await askMyServer(text);
@@ -153,7 +156,10 @@ If you have no loop worth keeping, remove `onMessageSent` and start a client. Re
 
 ```tsx
 import { AparteChat, useAparteClient } from '@aparte/react';
+import { setupAparteKit } from '@aparte/kit';
 import '@aparte/kit/styles.css';
+
+setupAparteKit();
 
 export function Chat() {
   useAparteClient();

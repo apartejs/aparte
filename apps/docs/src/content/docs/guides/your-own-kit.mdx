@@ -24,7 +24,7 @@ Set yours and every place that asks for a role follows, the ones already on the 
 
 | Your app uses | What to do |
 | --- | --- |
-| aparté's own look | nothing to set: load `@aparte/kit/styles.css` |
+| aparté's own look | `setupAparteKit()`, from `@aparte/kit`, and `@aparte/kit/styles.css` |
 | shadcn/ui, Angular Material, Tailwind, Bootstrap, daisyUI, MUI, Ant Design, Mantine or Vuetify | [a kit made for it](/guides/kits/) |
 | Another library, or components of its own | [make yours, in four steps](#make-yours) |
 | Classes of its own | [name them](#set-a-kit) |
@@ -321,6 +321,10 @@ left in its box is in the chat for its shortcuts, and a letter typed in it goes 
 A library that needs its root, to find a piece by its id or to write its styles, reads
 `slot.layer.getRootNode()`: the document, or the shadow root the chat is in.
 
+An element of yours that opens something by itself, with no `open` from the chat, takes its Escape with
+`answersEscape(el, answer)`. The chat may stand in a dialog of the app, which would hear the key first and close with
+the chat in it. `answer` closes what is open and returns `true`, or returns `false` and the key goes on.
+
 If your components draw in a shadow root, put `data-aparte-part` on the host and the `aria-*` on the
 control inside. If they draw a turn later, make them draw at once in `update`.
 
@@ -556,9 +560,10 @@ each time. Turn the page dark, and make it 360 px wide.
 
 | Call | What draws |
 | --- | --- |
-| nothing | aparté's kit: the look you see by default |
+| nothing | the browser's elements, for every role; the console says it once |
+| `setupAparteKit()` | aparté's look, from `@aparte/kit` |
 | `setKit(yours)` | your kit, and the browser's element for a role it leaves out |
-| `setKit(null)` | the browser's elements, for every role |
+| `setKit(null)` | the browser's elements, on purpose |
 
 On `aparteGlobalConfig` a kit is the page's. On a chat's own configuration it is that chat's, so two
 chats can wear two kits; `getKit()` returns `undefined` on a configuration that follows the page's.

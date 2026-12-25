@@ -345,6 +345,17 @@ const REACT_COMPONENTS = new Map(
  * binding true (the Angular one, the class name) when the package publishes that subpath. Core's
  * wrappers type core's tags only: a plugin's tag is typed by its own subpath, or by nothing.
  */
+/**
+ * The line that defines a tag written by hand, in plain HTML, in Vue and in Svelte: core's root
+ * defines the chat alone, and importing `@aparte/kit` defines nothing. React's component and
+ * Angular's directive define theirs.
+ */
+const AROUND = new Set(/AROUND_TAGS = .*?tags\('([^']+)'\)/.exec(readFileSync(join(CORE_DIR, 'src/utils/undefined-elements.ts'), 'utf8'))[1].split(' ').map((name) => `aparte-${name}`));
+const definedBy = (tag, plugin) =>
+  AROUND.has(tag) ? `import '@aparte/core/all';`
+    : plugin?.pkg === '@aparte/kit' ? `import { setupAparteKit } from '@aparte/kit';\n\nsetupAparteKit();`
+      : '';
+
 function frameworkTabs(decl, { bare = false, plugin = null } = {}) {
   const tag = decl.tagName;
   const attrs = decl.attributes ?? [];
@@ -368,8 +379,11 @@ function frameworkTabs(decl, { bare = false, plugin = null } = {}) {
 
   if (plugin?.spec) return md + specTabs(decl, plugin, { attr, bool, ev, detail, openTag, plain });
 
+  const defined = definedBy(tag, plugin);
+  const once = defined ? `\`\`\`ts\n${defined}   // once, where the app sets the chat up\n\`\`\`\n\n` : '';
   md += `<TabItem label="Vanilla">\n\n\`\`\`html\n${openTag(plain)}\n\`\`\`\n`;
-  if (ev) md += `\n\`\`\`js\nel.addEventListener('${ev.name}', ${detail ? '(e) => use(e.detail)' : '() => onIt()'});\n\`\`\`\n`;
+  const lines = [defined, ev ? `el.addEventListener('${ev.name}', ${detail ? '(e) => use(e.detail)' : '() => onIt()'});` : ''].filter(Boolean);
+  if (lines.length) md += `\n\`\`\`js\n${lines.join('\n\n')}\n\`\`\`\n`;
   md += `\n</TabItem>\n`;
 
   // A plugin's subpath import, shown above the tag in the framework's tab.
@@ -410,9 +424,9 @@ function frameworkTabs(decl, { bare = false, plugin = null } = {}) {
     md += `<TabItem label="React">\n\n${subpath('react')}\`\`\`tsx\n${openTag(plain)}\n\`\`\`\n\n${reactTyping}${bool ? ` A presence attribute takes \`''\`, never \`true\` — React stringifies it, and \`${attr.name}={false}\` would render \`${attr.name}="false"\`, which \`hasAttribute\` reads as on.` : ''}${ev ? ' Events reach you by ref, typed through the DOM.' : ''}\n\n</TabItem>\n`;
   }
 
-  md += `<TabItem label="Vue">\n\n${subpath('vue')}\`\`\`vue\n<template>\n  ${openTag(ev ? `${plain}\n    @${ev.name}="${detail ? '(e) => use(e.detail)' : '() => onIt()'}"\n  ` : plain)}\n</template>\n\`\`\`\n\n${vueTyping}${bool ? ` A presence attribute takes \`''\` to set, or none at all (\`${attr.name}\`), and \`null\` to remove, never \`false\`.` : ''}\n\n</TabItem>\n`;
+  md += `<TabItem label="Vue">\n\n${once}${subpath('vue')}\`\`\`vue\n<template>\n  ${openTag(ev ? `${plain}\n    @${ev.name}="${detail ? '(e) => use(e.detail)' : '() => onIt()'}"\n  ` : plain)}\n</template>\n\`\`\`\n\n${vueTyping}${bool ? ` A presence attribute takes \`''\` to set, or none at all (\`${attr.name}\`), and \`null\` to remove, never \`false\`.` : ''}\n\n</TabItem>\n`;
 
-  md += `<TabItem label="Svelte">\n\n${subpath('svelte')}\`\`\`svelte\n${openTag(ev ? `${plain}\n  on${ev.name}={${detail ? '(e) => use(e.detail)' : '() => onIt()'}}\n` : plain)}\n\`\`\`\n\n${svelteTyping}${bool ? ` A presence attribute takes \`''\`, never \`false\`.` : ''}\n\n</TabItem>\n`;
+  md += `<TabItem label="Svelte">\n\n${once}${subpath('svelte')}\`\`\`svelte\n${openTag(ev ? `${plain}\n  on${ev.name}={${detail ? '(e) => use(e.detail)' : '() => onIt()'}}\n` : plain)}\n\`\`\`\n\n${svelteTyping}${bool ? ` A presence attribute takes \`''\`, never \`false\`.` : ''}\n\n</TabItem>\n`;
 
   const ngSymbol = plugin ? plugin.angular : ANGULAR.get(tag);
   const ngKind = ngSymbol?.endsWith('Component') ? 'component' : 'directive';
@@ -455,17 +469,19 @@ function specTabs(decl, plugin, { attr, bool, ev, detail, openTag, plain }) {
     callback ? `${callback}={${detail ? '(detail) => use(detail)' : '() => onIt()'}}` : null,
   ].filter(Boolean);
   const how = '([how](/frameworks/elements/#your-own-element-or-a-plugins))';
+  const defined = definedBy(tag, plugin);
   let md = `<TabItem label="Vanilla">\n\n\`\`\`html\n${openTag(plain)}\n\`\`\`\n`;
-  if (ev) md += `\n\`\`\`js\nel.addEventListener('${ev.name}', ${detail ? '(e) => use(e.detail)' : '() => onIt()'});\n\`\`\`\n`;
+  const lines = [defined, ev ? `el.addEventListener('${ev.name}', ${detail ? '(e) => use(e.detail)' : '() => onIt()'});` : ''].filter(Boolean);
+  if (lines.length) md += `\n\`\`\`js\n${lines.join('\n\n')}\n\`\`\`\n`;
   md += `\n</TabItem>\n`;
   md += `<TabItem label="React">\n\n\`\`\`tsx\nimport { createAparteElement } from '@aparte/react';\nimport { ${name} } from '${from}';\n\nconst ${component} = createAparteElement(${name});\n\n<${component}${props.length ? ` ${props.join(' ')}` : ''} />\n\`\`\`\n\n`
-    + `\`createAparteElement\` makes a component of the plugin's spec, once, at module level: the tag's attributes as props by their HTML names, its properties as props, each event an \`onXxx\` callback called with \`(detail, event)\` ${how}.\n\n</TabItem>\n`;
+    + `${defined ? 'Call `setupAparteKit()` once in the app: it defines the element. ' : ''}\`createAparteElement\` makes a component of the package's spec, once, at module level: the tag's attributes as props by their HTML names, its properties as props, each event an \`onXxx\` callback called with \`(detail, event)\` ${how}.\n\n</TabItem>\n`;
   md += `<TabItem label="Vue">\n\n\`\`\`ts\nimport type { AparteVueElement } from '@aparte/vue';\nimport type { ${name} } from '${from}';\n\ndeclare module 'vue' {\n  interface GlobalComponents { '${tag}': AparteVueElement<typeof ${name}> }\n}\n\`\`\`\n\n\`\`\`vue\n<template>\n  ${openTag(ev ? `${plain}\n    @${ev.name}="${detail ? '(e) => use(e.detail)' : '() => onIt()'}"\n  ` : plain)}\n</template>\n\`\`\`\n\n`
-    + `Declared through Vue's \`GlobalComponents\` from the plugin's spec, so \`vue-tsc\` checks the tag, its properties and its events ${how}.\n\n</TabItem>\n`;
+    + `Declared through Vue's \`GlobalComponents\` from the package's spec, so \`vue-tsc\` checks the tag, its properties and its events ${how}.${defined ? ' `setupAparteKit()`, called once in the app, defines the element.' : ''}\n\n</TabItem>\n`;
   md += `<TabItem label="Svelte">\n\n\`\`\`ts\nimport type { AparteSvelteElement } from '@aparte/svelte';\nimport type { ${name} } from '${from}';\n\ndeclare module 'svelte/elements' {\n  interface SvelteHTMLElements { '${tag}': AparteSvelteElement<typeof ${name}> }\n}\n\`\`\`\n\n\`\`\`svelte\n${openTag(ev ? `${plain}\n  on${ev.name}={${detail ? '(e) => use(e.detail)' : '() => onIt()'}}\n` : plain)}\n\`\`\`\n\n`
-    + `Declared through \`SvelteHTMLElements\` from the plugin's spec, so \`svelte-check\` covers the attributes, the properties and the events ${how}.\n\n</TabItem>\n`;
+    + `Declared through \`SvelteHTMLElements\` from the package's spec, so \`svelte-check\` covers the attributes, the properties and the events ${how}.${defined ? ' `setupAparteKit()`, called once in the app, defines the element.' : ''}\n\n</TabItem>\n`;
   md += `<TabItem label="Angular">\n\n\`\`\`html\n<${tag}${attr ? ` ${bool ? `[attr.${attr.name}]="on ? '' : null"` : `${attr.name}="…"`}` : ''}${ev ? `\n  (${ev.name})="${detail ? 'use($event.detail)' : 'onIt()'}"` : ''}></${tag}>\n\`\`\`\n\n`
-    + `The plugin's element takes \`CUSTOM_ELEMENTS_SCHEMA\` on the component that hosts it, as any custom element does: \`[x]="v"\` sets a property, \`(event)\` listens for the DOM event ${how}.\n\n</TabItem>\n`;
+    + `The element of another package takes \`CUSTOM_ELEMENTS_SCHEMA\` on the component that hosts it, as any custom element does: \`[x]="v"\` sets a property, \`(event)\` listens for the DOM event ${how}.${defined ? ' `setupAparteKit()`, called once in the app, defines the element.' : ''}\n\n</TabItem>\n`;
   md += `</Tabs>\n\nInstallation and the framework-specific traps: [React](/frameworks/react/) · [Vue](/frameworks/vue/) · [Svelte](/frameworks/svelte/) · [Angular](/frameworks/angular/).\n`;
   return md;
 }

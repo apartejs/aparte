@@ -1,10 +1,10 @@
 {
     "@aparte/angular": {
-        "js": 46080,
+        "js": 45568,
         "css": 0
     },
     "@aparte/core": {
-        "js": 416512,
+        "js": 414208,
         "css": 27136
     },
     "@aparte/docs-mcp": {
@@ -16,7 +16,7 @@
         "css": 0
     },
     "@aparte/kit": {
-        "js": 256,
+        "js": 10752,
         "css": 41216
     },
     "@aparte/kit-material": {
@@ -76,7 +76,7 @@
         "css": 0
     },
     "@aparte/plugin-model-selector": {
-        "js": 12032,
+        "js": 8704,
         "css": 0
     },
     "@aparte/plugin-shiki": {

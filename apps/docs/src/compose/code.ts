@@ -27,7 +27,7 @@ function sheets(s: Settings): string[] {
 function configure(s: Settings): string {
     const buttons = actions(s), kit = kitOf(s.kit);
     return [
-        kit ? `aparteGlobalConfig.setKit(${kit.exports});` : '',
+        kit ? `aparteGlobalConfig.setKit(${kit.exports});` : 'setupAparteKit();',
         kit?.also?.call ?? '',
         buttons.length ? `aparteGlobalConfig.setBubbleActions({ ${buttons.map((name) => `${name}: true`).join(', ')} });` : '',
         s.fold ? 'aparteGlobalConfig.setTurnSummary(true);' : '',
@@ -40,7 +40,7 @@ const MODEL = "createScenarioProvider({ scenarios: showcase })";
 /** Where the app takes its kit from: the place its command wrote it to, or the file that was copied beside. */
 function kitImports(s: Settings, framework: Framework): string[] {
     const kit = kitOf(s.kit);
-    return kit ? [`import { ${kit.exports} } from '${kit.installed?.[framework] ?? './aparte-kit'}';`, ...(kit.also ? [kit.also.import] : [])] : [];
+    return kit ? [`import { ${kit.exports} } from '${kit.installed?.[framework] ?? './aparte-kit'}';`, ...(kit.also ? [kit.also.import] : [])] : ["import { setupAparteKit } from '@aparte/kit';"];
 }
 const terminalImports = (s: Settings, more = ''): string[] => (s.terminal ? [`import { setupTerminal${more} } from '@aparte/plugin-terminal';`] : []);
 /** The imports and the set-up of React, Vue, Svelte and plain HTML. The scripted model is there to try it: yours takes its place. */

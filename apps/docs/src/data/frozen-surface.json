@@ -204,7 +204,7 @@
       ]
     },
     "aparte-optgroup": {
-      "package": "@aparte/core",
+      "package": "@aparte/kit",
       "attributes": [
         "collapsed",
         "collapsible",
@@ -213,7 +213,7 @@
       ]
     },
     "aparte-option": {
-      "package": "@aparte/core",
+      "package": "@aparte/kit",
       "attributes": [
         "data-status",
         "disabled",
@@ -222,7 +222,7 @@
       ]
     },
     "aparte-progress-spinner": {
-      "package": "@aparte/core",
+      "package": "@aparte/kit",
       "attributes": [
         "value"
       ]
@@ -243,7 +243,7 @@
       ]
     },
     "aparte-select": {
-      "package": "@aparte/core",
+      "package": "@aparte/kit",
       "attributes": [
         "disabled",
         "open",
@@ -400,12 +400,8 @@
       "AparteElicitationDirective",
       "AparteIconDirective",
       "AparteLauncherDirective",
-      "AparteOptgroupDirective",
-      "AparteOptionDirective",
-      "AparteProgressSpinnerDirective",
       "AparteScrollRailDirective",
       "AparteSegmentUIDirective",
-      "AparteSelectDirective",
       "AparteSidebarDirective",
       "AparteSplitDirective",
       "AparteSuggestionsDirective",
@@ -461,11 +457,7 @@
       "AparteIcon",
       "AparteLauncher",
       "AparteMessageRepository",
-      "AparteOptgroup",
-      "AparteOption",
-      "AparteProgressSpinner",
       "AparteScrollRail",
-      "AparteSelect",
       "AparteSidebar",
       "AparteSplit",
       "AparteStreamParser",
@@ -571,7 +563,18 @@
       "toolRefusal",
       "unansweredTail"
     ],
-    "@aparte/kit": [],
+    "@aparte/kit": [
+      "AparteOptgroup",
+      "AparteOption",
+      "AparteProgressSpinner",
+      "AparteSelect",
+      "aparteKit",
+      "optgroupElement",
+      "optionElement",
+      "progressSpinnerElement",
+      "selectElement",
+      "setupAparteKit"
+    ],
     "@aparte/locales": [
       "de",
       "es",
@@ -893,12 +896,8 @@
       "AparteElicitation",
       "AparteIcon",
       "AparteLauncher",
-      "AparteOptgroup",
-      "AparteOption",
-      "AparteProgressSpinner",
       "AparteScrollRail",
       "AparteSegmentUI",
-      "AparteSelect",
       "AparteSidebar",
       "AparteSplit",
       "AparteSuggestions",
@@ -2172,32 +2171,6 @@
           "launcherToggle"
         ]
       },
-      "aparte-optgroup": {
-        "inputs": [
-          "collapsed",
-          "collapsible",
-          "label",
-          "loading"
-        ],
-        "outputs": [
-          "optgroupToggle"
-        ]
-      },
-      "aparte-option": {
-        "inputs": [
-          "dataStatus",
-          "disabled",
-          "selected",
-          "value"
-        ],
-        "outputs": []
-      },
-      "aparte-progress-spinner": {
-        "inputs": [
-          "value"
-        ],
-        "outputs": []
-      },
       "aparte-scroll-rail": {
         "inputs": [
           "dataEmpty",
@@ -2206,20 +2179,6 @@
         ],
         "outputs": [
           "scrollRailJump"
-        ]
-      },
-      "aparte-select": {
-        "inputs": [
-          "disabled",
-          "open",
-          "placeholder",
-          "searchable",
-          "value"
-        ],
-        "outputs": [
-          "selectChange",
-          "selectClose",
-          "selectOpen"
         ]
       },
       "aparte-sidebar": {

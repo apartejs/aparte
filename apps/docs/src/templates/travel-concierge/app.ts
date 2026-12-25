@@ -6,6 +6,7 @@
  */
 import { APARTE_DEFAULT_LOCALE, AparteClient, AparteDirectTransport, aparteGlobalConfig, sessionOf } from '@aparte/core/all';
 import type { AparteChatViewport, AparteSendEventDetail } from '@aparte/core';
+import { setupAparteKit } from '@aparte/kit';
 import { readPlaces } from '@aparte/plugin-cards/place';
 import type { PlaceData } from '@aparte/plugin-cards/place';
 import { setupStreamingMarkdownProvider } from '@aparte/plugin-streaming-markdown';
@@ -26,6 +27,7 @@ showTripDates();
 
 // Markdown and the cards before anything renders: a bubble drawn first would show its raw text,
 // or the tool's plain row, then be drawn again.
+setupAparteKit();
 setupStreamingMarkdownProvider();
 setupCards();
 

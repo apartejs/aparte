@@ -98,7 +98,7 @@ The row stays the chat's: its name, its states, the words you gave the tool with
 </aparte-split>
 ```
 
-`<aparte-terminal>` (`AparteTerminal`) lists the commands of the conversation the chat shows, in
+The [split](/components/split/) is defined by `import '@aparte/core/all'`. `<aparte-terminal>` (`AparteTerminal`) lists the commands of the conversation the chat shows, in
 order. It keeps nothing of its own: it is live, it comes back with a saved conversation, and it
 changes when the chat opens another one. The commands of a [sub-agent](/guides/sub-agents/) are in
 the list, under its name. On a phone, where a [split](/components/split/) shows one pane at a time,
@@ -174,7 +174,7 @@ document.querySelector('aparte-terminal')!.chat = document.querySelector('aparte
 <TabItem label="React">
 
 ```tsx
-import { AparteChat, createAparteElement, useAparteChat } from '@aparte/react';
+import { AparteChat, AparteSplit, createAparteElement, useAparteChat } from '@aparte/react';
 import { setupTerminal, terminalElement } from '@aparte/plugin-terminal';
 
 setupTerminal({ tool: 'run_command' });
@@ -183,10 +183,10 @@ const Terminal = createAparteElement(terminalElement);
 export function Agent() {
   const chat = useAparteChat();
   return (
-    <aparte-split>
+    <AparteSplit>
       <AparteChat id="chat" ref={chat.ref} messages={chat.messages} onMessagesChange={chat.setMessages} />
       <Terminal for="chat" />
-    </aparte-split>
+    </AparteSplit>
   );
 }
 ```
@@ -196,6 +196,7 @@ export function Agent() {
 
 ```vue
 <script setup lang="ts">
+import '@aparte/core/all';
 import { ref } from 'vue';
 import type { AparteMessage } from '@aparte/core';
 import { AparteChat } from '@aparte/vue';
@@ -218,6 +219,7 @@ const messages = ref<AparteMessage[]>([]);
 
 ```svelte
 <script lang="ts">
+  import '@aparte/core/all';
   import type { AparteMessage } from '@aparte/core';
   import { AparteChat } from '@aparte/svelte';
   import { setupTerminal } from '@aparte/plugin-terminal';
@@ -238,7 +240,7 @@ const messages = ref<AparteMessage[]>([]);
 ```ts
 import { Component, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import type { AparteMessage } from '@aparte/core';
-import { AparteChatComponent } from '@aparte/angular';
+import { AparteChatComponent, AparteSplitDirective } from '@aparte/angular';
 import { setupTerminal } from '@aparte/plugin-terminal';
 
 setupTerminal({ tool: 'run_command' });
@@ -246,7 +248,7 @@ setupTerminal({ tool: 'run_command' });
 @Component({
   selector: 'app-agent',
   standalone: true,
-  imports: [AparteChatComponent],
+  imports: [AparteChatComponent, AparteSplitDirective],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   template: `
     <aparte-split>

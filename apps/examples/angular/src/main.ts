@@ -1,3 +1,4 @@
+import '../../_shared/kit';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { setupSite } from '../../_shared/site-setup';

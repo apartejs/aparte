@@ -219,7 +219,7 @@ show(mount(null));
 ```tsx
 import { useEffect, useRef, useState } from 'react';
 import type { AparteConversationSelectDetail } from '@aparte/core';
-import { AparteChat, useAparteClient } from '@aparte/react';
+import { AparteChat, AparteConversationList, useAparteClient } from '@aparte/react';
 
 type Live = { key: string; conversationId: string | null };
 
@@ -250,7 +250,7 @@ export function Chats() {
 
   return (
     <>
-      <aparte-conversation-list target="chats" manage="" active-id={chats.find((c) => c.key === shown)?.conversationId ?? ''} />
+      <AparteConversationList target="chats" manage="" active-id={chats.find((c) => c.key === shown)?.conversationId ?? ''} />
       <div id="chats">
         {chats.map((c) => (
           <div key={c.key} hidden={c.key !== shown}>
@@ -268,6 +268,7 @@ export function Chats() {
 
 ```vue
 <script setup lang="ts">
+import '@aparte/core/all';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { AparteClient, type AparteConversationSelectDetail } from '@aparte/core';
 import { AparteChat } from '@aparte/vue';
@@ -319,6 +320,7 @@ const activeId = computed(() => chats.value.find((c) => c.key === shown.value)?.
 
 ```svelte
 <script lang="ts">
+  import '@aparte/core/all';
   import { onMount } from 'svelte';
   import { AparteClient, type AparteConversationSelectDetail } from '@aparte/core';
   import { AparteChat } from '@aparte/svelte';

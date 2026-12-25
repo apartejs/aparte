@@ -12,7 +12,7 @@ One section for each major, the newest first.
 
 ## Upgrading to 2.0
 
-Most apps change one line, look at the result, and are done. Move every `@aparte/*` package to `2` at once.
+Most apps change two lines, look at the result, and are done. Move every `@aparte/*` package to `2` at once.
 
 ### Load the look from `@aparte/kit`
 
@@ -26,10 +26,14 @@ npm install @aparte/kit
 ```diff lang="ts"
 - import '@aparte/core/styles.css';
 + import '@aparte/kit/styles.css';
++ import { setupAparteKit } from '@aparte/kit';
+
++ setupAparteKit();
 ```
 
 It is one stylesheet, with core's in it: load it in place of the other, not beside it. No class and no
-variable changes its name.
+variable changes its name. `setupAparteKit()` goes where you set the chat up, once. Without it the chat wears the
+browser's own controls, and the console says so.
 
 ### Choose your look
 
@@ -52,6 +56,9 @@ Read the left column. If none of it is your app, there is nothing more to change
 
 | In your app | What changes |
 | --- | --- |
+| You write a launcher, a sidebar, a split, the list of conversations, suggestions, a context gauge or a scroll rail as a tag | [Import `@aparte/core/all`](#the-root-defines-the-chat) |
+| You use `<aparte-select>` or `<aparte-progress-spinner>` | [They are in `@aparte/kit`](#the-list-and-the-ring-are-in-apartekit) |
+| You import `@aparte/plugin-model-selector/react`, `/vue`, `/svelte` or `/angular` | [Take its description instead](#the-model-selector-has-one-entry) |
 | You set `--aparte-*` variables, or styled our classes | [Three variables reach further, and the titles have a face of their own](#the-default-look-is-new) |
 | You styled one of our buttons, or a script presses it | [Its class names the place around it](#reach-the-other-buttons-of-a-chat-through-their-place), [in a diff, a document or a sub-agent too](#reach-inside-a-diff-a-document-or-a-sub-agent-by-its-role) |
 | You import `@aparte/svelte` | [Svelte 5.29, and one set of components](#svelte-5-and-one-set-of-components) |
@@ -96,7 +103,8 @@ Upgrade this app from aparté 1.x to 2.0.
 
 1. Read https://apartejs.dev/guides/upgrading/index.md, the part "Upgrading to 2.0", before you touch anything.
 2. Move every @aparte/* package to version 2 together, and add @aparte/kit.
-3. Load @aparte/kit/styles.css in place of @aparte/core/styles.css.
+3. Load @aparte/kit/styles.css in place of @aparte/core/styles.css, and call setupAparteKit(), from @aparte/kit, where
+   the chat is set up. Skip this step if the app gives the chat a kit of its own (setKit).
 4. Go through the table "Does this concern you?". For each row, search the project for what it names, and make the change
    only where you find it. Tell me which rows did not concern this app.
 5. Do not change the look: if the app had no look of its own, ask me whether to keep the one of 1.x (skin "classic").
@@ -104,6 +112,55 @@ Upgrade this app from aparté 1.x to 2.0.
 ```
 
 <Further what="Every change, in detail · Upgrading to 1.0">
+
+### The root defines the chat
+
+`import '@aparte/core'` defines the fourteen elements of a chat. What goes around one is defined by `@aparte/core/all`,
+which is the same package, name for name:
+
+```diff lang="ts"
+- import { AparteClient } from '@aparte/core';
++ import { AparteClient } from '@aparte/core/all';
+```
+
+You need it if you write one of these tags yourself, in HTML, in Vue, in Svelte, or as a raw tag in JSX:
+`<aparte-launcher>`, `<aparte-sidebar>`, `<aparte-split>`, `<aparte-conversation-list>`, `<aparte-suggestions>`,
+`<aparte-context>` and `<aparte-scroll-rail>`. A component of React and a directive of Angular define their own: nothing
+to change there. For one element and no other, [call its function](/frameworks/elements/#define-one-element-and-no-other).
+
+A tag you forgot stays empty, and the console names it with the line to write. An app that shows a chat downloads
+less: [what a chat weighs](/reference/performance/#what-a-chat-weighs).
+
+### The list and the ring are in `@aparte/kit`
+
+`<aparte-select>`, `<aparte-option>`, `<aparte-optgroup>` and `<aparte-progress-spinner>` keep their attributes, their events
+and their variables. `setupAparteKit()` defines them, and their classes and types are imported from `@aparte/kit`. In React
+their components are made from a description, as a plugin's are:
+
+```diff lang="tsx"
+- import { AparteOption, AparteSelect } from '@aparte/react';
++ import { optionElement, selectElement } from '@aparte/kit';
++ import { createAparteElement } from '@aparte/react';
+
++ const AparteSelect = createAparteElement(selectElement);
++ const AparteOption = createAparteElement(optionElement);
+```
+
+In Angular, `AparteSelectDirective`, `AparteOptionDirective`, `AparteOptgroupDirective` and `AparteProgressSpinnerDirective` are
+gone: write the tag, with `CUSTOM_ELEMENTS_SCHEMA`.
+
+### The model selector has one entry
+
+```diff lang="tsx"
+- import '@aparte/plugin-model-selector/react';
++ import { modelSelectorElement } from '@aparte/plugin-model-selector';
++ import { createAparteElement } from '@aparte/react';
+
++ const ModelSelector = createAparteElement(modelSelectorElement);
+```
+
+Vue and Svelte type the tag from the same description, and Angular takes `CUSTOM_ELEMENTS_SCHEMA`:
+[each framework's lines](/components/model-selector/#usage).
 
 ### The default look is new
 
@@ -560,7 +617,7 @@ copies all of `dist/`, not the four files 1.x had. `dist/index.css` has not move
 
 ### Your build does not change
 
-`@aparte/core` still loads whole: nothing of it comes later, and there is nothing to change in your build. A bundle
+What you import of `@aparte/core` still loads whole: nothing of it comes later, and there is nothing to change in your build. A bundle
 in one file, a widget or a worker is made as before. In a worker, import `@aparte/core/logic`: the root defines
 elements, and needs a page.
 

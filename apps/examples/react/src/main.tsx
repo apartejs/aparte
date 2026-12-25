@@ -1,3 +1,4 @@
+import '../../_shared/kit';
 import { createRoot } from 'react-dom/client';
 import { setupSite } from '../../_shared/site-setup';
 import { isWorkbenchView } from './workbench-setup';

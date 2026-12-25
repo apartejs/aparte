@@ -2,8 +2,10 @@ import { type ApplicationConfig, provideZonelessChangeDetection } from '@angular
 import { provideClientHydration } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { aparteGlobalConfig, provideAparte } from '@aparte/angular';
+import { setupAparteKit } from '@aparte/kit';
 import { createScenarioProvider } from '@aparte/provider-scenario';
 
+setupAparteKit();
 aparteGlobalConfig.registerTool(
     { name: 'get_weather', description: 'Current weather for a city.', inputSchema: { type: 'object', properties: { city: { type: 'string' } } } },
     async (call) => ({ toolCallId: call.id, content: 'Cloudy, 14 °C in Lille.' }),

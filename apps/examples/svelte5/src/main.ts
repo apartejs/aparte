@@ -1,3 +1,4 @@
+import '../../_shared/kit';
 import { mount } from 'svelte';
 import '@aparte/core/all'; // the sidebar and the suggestions are tags written by hand in App.svelte
 import { setupSite } from '../../_shared/site-setup';

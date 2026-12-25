@@ -34,7 +34,7 @@ nothing: `aparte-launcher-toggle` fires on every change, for you to remember the
 </aparte-launcher>
 
 <script type="module">
-  import { AparteClient } from '@aparte/core';
+  import { AparteClient } from '@aparte/core/all'; // `@aparte/core`, with the launcher defined
 
   new AparteClient().start(); // the chat inside answers like any other
 </script>
@@ -130,11 +130,11 @@ if (launcher && saved.open) launcher.show();
 
 ```tsx
 import { useEffect, useRef } from 'react';
-import { AparteChat, useAparteEvent } from '@aparte/react';
-import type { AparteLauncher } from '@aparte/core';
+import { AparteChat, AparteLauncher, useAparteEvent } from '@aparte/react';
+import type { AparteLauncher as AparteLauncherElement } from '@aparte/core';
 
 export function Help() {
-  const launcher = useRef<AparteLauncher>(null);
+  const launcher = useRef<AparteLauncherElement>(null);
 
   useAparteEvent(launcher, 'aparte-launcher-toggle', (event) => {
     sessionStorage.setItem('help', JSON.stringify({ open: event.detail.open, maximized: event.detail.maximized }));
@@ -147,9 +147,9 @@ export function Help() {
   }, []);
 
   return (
-    <aparte-launcher ref={launcher} label="Help" maximizable="">
+    <AparteLauncher ref={launcher} label="Help" maximizable="">
       <AparteChat />
-    </aparte-launcher>
+    </AparteLauncher>
   );
 }
 ```
@@ -159,6 +159,7 @@ export function Help() {
 
 ```vue
 <script setup lang="ts">
+import '@aparte/core/all';
 import { onMounted, ref } from 'vue';
 import { AparteChat } from '@aparte/vue';
 import type { AparteLauncher, AparteLauncherToggleDetail } from '@aparte/core';
@@ -187,6 +188,7 @@ onMounted(() => {
 
 ```svelte
 <script lang="ts">
+  import '@aparte/core/all';
   import { onMount } from 'svelte';
   import { AparteChat } from '@aparte/svelte';
   import type { AparteLauncher } from '@aparte/core';
@@ -485,12 +487,12 @@ launcher?.addEventListener('aparte-launcher-toggle', (event) => {
 
 ```tsx
 import { useRef } from 'react';
-import { AparteChat, useAparteEvent } from '@aparte/react';
-import type { AparteLauncher } from '@aparte/core';
+import { AparteChat, AparteLauncher, useAparteEvent } from '@aparte/react';
+import type { AparteLauncher as AparteLauncherElement } from '@aparte/core';
 
 export function App() {
   const page = useRef<HTMLElement>(null);
-  const launcher = useRef<AparteLauncher>(null);
+  const launcher = useRef<AparteLauncherElement>(null);
 
   useAparteEvent(launcher, 'aparte-launcher-toggle', (event) => {
     if (page.current) page.current.inert = event.detail.covers;
@@ -499,9 +501,9 @@ export function App() {
   return (
     <>
       <main ref={page}>your page</main>   {/* never an ancestor of the launcher */}
-      <aparte-launcher ref={launcher} label="Help">
+      <AparteLauncher ref={launcher} label="Help">
         <AparteChat />
-      </aparte-launcher>
+      </AparteLauncher>
     </>
   );
 }
@@ -512,6 +514,7 @@ export function App() {
 
 ```vue
 <script setup lang="ts">
+import '@aparte/core/all';
 import { ref } from 'vue';
 import { AparteChat } from '@aparte/vue';
 
@@ -531,6 +534,7 @@ const page = ref<HTMLElement>();   // your page, never an ancestor of the launch
 
 ```svelte
 <script lang="ts">
+  import '@aparte/core/all';
   import { AparteChat } from '@aparte/svelte';
 
   let page: HTMLElement;   // your page, never an ancestor of the launcher

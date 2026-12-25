@@ -15,6 +15,7 @@ import {
     type AparteMessage,
     type AparteSegment,
 } from '@aparte/core/all';
+import { setupAparteKit } from '@aparte/kit';
 import { setupApproval } from '@aparte/plugin-approval';
 import { setupArtifacts } from '@aparte/plugin-artifacts';
 import { setupPlanCard } from '@aparte/plugin-cards/plan';
@@ -51,6 +52,7 @@ async function main(): Promise<void> {
     // Markdown and highlighting before anything renders: a bubble drawn first would show its raw
     // text, then be drawn again. Shiki's /core entry with the three grammars this app shows, in
     // the colours of the chat.
+    setupAparteKit();
     setupStreamingMarkdownProvider();
     setupShikiProviderFromHighlighter(
         await createHighlighterCore({ themes: [aparteCodeTheme], langs: [typescript, json, diff], engine: createJavaScriptRegexEngine() }),

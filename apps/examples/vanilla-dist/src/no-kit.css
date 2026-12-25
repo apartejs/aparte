@@ -1,0 +1,3 @@
+/* The chat's own sheet, and no kit's: what draws a button here is the browser. */
+@import '@aparte/core/styles.css';
+@import './style.css';

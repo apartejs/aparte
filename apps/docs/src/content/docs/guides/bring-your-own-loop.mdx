@@ -44,7 +44,10 @@ chat.addEventListener('aparte-send', async (event) => {
 import { useCallback } from 'react';
 import { AparteChat, useAparteChat } from '@aparte/react';
 import { uuid } from '@aparte/core';
+import { setupAparteKit } from '@aparte/kit';
 import '@aparte/kit/styles.css';
+
+setupAparteKit();
 
 export function Chat() {
   const chat = useAparteChat();
@@ -68,8 +71,10 @@ export function Chat() {
 <script setup lang="ts">
 import { AparteChat, useAparteChat } from '@aparte/vue';
 import { uuid } from '@aparte/core';
+import { setupAparteKit } from '@aparte/kit';
 import '@aparte/kit/styles.css';
 
+setupAparteKit();
 const chat = useAparteChat();
 
 async function onMessageSent(event: { content: string }) {
@@ -91,8 +96,10 @@ async function onMessageSent(event: { content: string }) {
 <script lang="ts">
   import { AparteChat, type AparteChatImperativeApi } from '@aparte/svelte';
   import { uuid } from '@aparte/core';
+  import { setupAparteKit } from '@aparte/kit';
   import '@aparte/kit/styles.css';
 
+  setupAparteKit();
   let chat = $state<AparteChatImperativeApi>();
 
   async function onMessageSent(event: { content: string }) {
@@ -420,7 +427,7 @@ a provider that sends the reasoning as its own events. The rest, each one line:
 - `contentToText(content)` — the text of a message whose content has several parts.
 - `uuid()` and `copyText(text)` — an id and a copy that work on a plain `http://` address too,
   where `crypto.randomUUID` does not.
-- `registerAllComponents()` — keeps every element in a bundle whose bundler drops side-effect
+- `registerAllComponents()` — names on the console the elements of the chat that a bundler dropped with its side-effect
   imports, and warns naming any tag that is not registered.
 - `populateBubbleFromMessage(bubble, message)` — a message element filled from a message.
 - `AparteChatHost` — what the framework packages bind to, for a framework of your own; the
