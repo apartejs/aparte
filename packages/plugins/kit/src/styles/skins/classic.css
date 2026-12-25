@@ -40,7 +40,7 @@
 }
 
 /* Dark: by the attribute on the box or in it, by the one of the page around it, or by the machine. */
-:where([data-aparte-skin="classic"][data-aparte-theme="dark"], [data-aparte-skin="classic"] [data-aparte-theme="dark"], [data-aparte-theme="dark"] [data-aparte-skin="classic"]:not([data-aparte-theme])):not(aparte-none) {
+:where([data-aparte-skin="classic"][data-aparte-theme="dark"], [data-aparte-skin="classic"] [data-aparte-theme="dark"], [data-aparte-theme="dark"] [data-aparte-skin="classic"]:not([data-aparte-theme], [data-aparte-theme="dark"] [data-aparte-theme="light"] *)):not(aparte-none) {
   --aparte-primary: #d9a24b;
   --aparte-primary-hover: #e7c588;
   --aparte-secondary: #9a8fb0;
@@ -74,7 +74,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :where(html[data-aparte-skin="classic"]:not([data-aparte-theme]), html:not([data-aparte-theme]) [data-aparte-skin="classic"]:not([data-aparte-theme])):not(aparte-none) {
+  :where(html[data-aparte-skin="classic"]:not([data-aparte-theme]), [data-aparte-skin="classic"]:not(html, [data-aparte-theme], [data-aparte-theme] *)):not(aparte-none) {
     --aparte-primary: #d9a24b;
     --aparte-primary-hover: #e7c588;
     --aparte-secondary: #9a8fb0;

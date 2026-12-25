@@ -30,7 +30,7 @@
   --aparte-code-token-link: #6a0a78;
 }
 
-:where([data-aparte-skin="contrast"][data-aparte-theme="dark"], [data-aparte-skin="contrast"] [data-aparte-theme="dark"], [data-aparte-theme="dark"] [data-aparte-skin="contrast"]:not([data-aparte-theme])):not(aparte-none) {
+:where([data-aparte-skin="contrast"][data-aparte-theme="dark"], [data-aparte-skin="contrast"] [data-aparte-theme="dark"], [data-aparte-theme="dark"] [data-aparte-skin="contrast"]:not([data-aparte-theme], [data-aparte-theme="dark"] [data-aparte-theme="light"] *)):not(aparte-none) {
   --aparte-bg: #000000;
   --aparte-surface-1: #000000;
   --aparte-surface-2: #000000;
@@ -61,7 +61,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :where(html[data-aparte-skin="contrast"]:not([data-aparte-theme]), html:not([data-aparte-theme]) [data-aparte-skin="contrast"]:not([data-aparte-theme])):not(aparte-none) {
+  :where(html[data-aparte-skin="contrast"]:not([data-aparte-theme]), [data-aparte-skin="contrast"]:not(html, [data-aparte-theme], [data-aparte-theme] *)):not(aparte-none) {
     --aparte-bg: #000000;
     --aparte-surface-1: #000000;
     --aparte-surface-2: #000000;

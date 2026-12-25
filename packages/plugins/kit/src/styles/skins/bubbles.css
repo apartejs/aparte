@@ -22,7 +22,7 @@
   --aparte-code-token-link: #7a2f77;
 }
 
-:where([data-aparte-skin="bubbles"][data-aparte-theme="dark"], [data-aparte-skin="bubbles"] [data-aparte-theme="dark"], [data-aparte-theme="dark"] [data-aparte-skin="bubbles"]:not([data-aparte-theme])):not(aparte-none) {
+:where([data-aparte-skin="bubbles"][data-aparte-theme="dark"], [data-aparte-skin="bubbles"] [data-aparte-theme="dark"], [data-aparte-theme="dark"] [data-aparte-skin="bubbles"]:not([data-aparte-theme], [data-aparte-theme="dark"] [data-aparte-theme="light"] *)):not(aparte-none) {
   --aparte-bg: #1b1623;
   --aparte-surface-1: #2c2438;
   --aparte-surface-2: #3a3049;
@@ -44,7 +44,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :where(html[data-aparte-skin="bubbles"]:not([data-aparte-theme]), html:not([data-aparte-theme]) [data-aparte-skin="bubbles"]:not([data-aparte-theme])):not(aparte-none) {
+  :where(html[data-aparte-skin="bubbles"]:not([data-aparte-theme]), [data-aparte-skin="bubbles"]:not(html, [data-aparte-theme], [data-aparte-theme] *)):not(aparte-none) {
     --aparte-bg: #1b1623;
     --aparte-surface-1: #2c2438;
     --aparte-surface-2: #3a3049;
