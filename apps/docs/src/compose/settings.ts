@@ -2,9 +2,11 @@
  * What `/compose/` lets a person set. Each one exists in the library: the page writes it on a real chat (stage.ts), and
  * prints the line an app would write (code.ts).
  */
+import { KIT_IDS, type KitId } from './kits';
+
 export interface Settings {
     /** Whose components draw the buttons, menus and fields. */
-    kit: 'aparte' | 'shadcn' | 'material';
+    kit: KitId;
     /** `data-aparte-skin`; '' is aparté's own look. */
     skin: string;
     theme: 'light' | 'dark' | 'system';
@@ -60,7 +62,7 @@ export function toQuery(s: Settings): string {
     return query.toString();
 }
 const ALLOWED: Partial<Record<keyof Settings, readonly string[]>> = {
-    kit: ['aparte', 'shadcn', 'material'], theme: ['light', 'dark', 'system'], corners: ['square', 'soft', 'round'], spacing: ['tight', 'regular', 'airy'],
+    kit: KIT_IDS, theme: ['light', 'dark', 'system'], corners: ['square', 'soft', 'round'], spacing: ['tight', 'regular', 'airy'],
     text: ['small', 'regular', 'large'], composer: ['inline', 'stacked'], side: ['end', 'start'],
 };
 /** An address is somebody else's text: a value the page does not offer is left out. `skins`: the ids it has. */

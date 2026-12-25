@@ -47,7 +47,10 @@ test('leaving a dark skin gives the light back', async ({ page }) => {
     await expect(chat(page).locator('html')).toHaveAttribute('data-aparte-theme', 'light');
 });
 
-for (const [kit, framework, part] of [['shadcn', 'React', 'aparteKit'], ['material', 'Angular', 'materialKit']] as const) {
+for (const [kit, framework, part] of [
+    ['shadcn', 'React', 'aparteKit'], ['material', 'Angular', 'materialKit'], ['mui', 'React', 'muiKit'], ['vuetify', 'Vue', 'vuetifyKit'], ['antd', 'React', 'antdKit'], ['mantine', 'React', 'mantineKit'],
+    ['bootstrap', '', 'bootstrapKit'], ['daisyui', '', 'daisyKit'], // classes: any framework
+] as const) {
     test(`${kit}: the same settings, its own components`, async ({ page }) => {
         await page.goto('/compose/?composer=stacked');
         await pick(page, 'kit', kit);
@@ -55,8 +58,9 @@ for (const [kit, framework, part] of [['shadcn', 'React', 'aparteKit'], ['materi
         await expect(chat(page).getByRole('button', { name: 'Book it' })).toBeVisible({ timeout: 20_000 });
         await expect(page.getByText('Skin', { exact: true })).toBeHidden();
         await page.getByRole('tab', { name: 'Code' }).click();
-        await expect(page.getByRole('button', { name: framework })).toBeVisible();
-        await expect(page.getByRole('button', { name: 'Vue' })).toBeHidden();
+        for (const name of ['React', 'Vue', 'Svelte', 'Angular', 'HTML']) {
+            await expect(page.getByRole('button', { name, exact: true }), name).toBeVisible({ visible: framework === '' || name === framework });
+        }
         expect(await code(page)).toContain(`setKit(${part})`);
     });
 }

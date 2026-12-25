@@ -14,11 +14,10 @@ let moment: Moment = 'talk', framework: Framework = 'React', ready = false;
 /** The light the person chose, which a skin of one light sets aside and gives back. */
 let light = settings.theme;
 
-const FRAME = { aparte: '/preview/skins/', shadcn: '/preview/home/shadcn/index.html', material: '/preview/home/material/index.html' } as const;
 const order = (): void => { if (ready) frame.contentWindow?.postMessage({ aparteCompose: { settings, moment } satisfies Order }, location.origin); };
 /** Each kit is an app of its own: another one is another frame, dressed when it says it is there. */
 function load(): void {
-    const src = `${FRAME[settings.kit]}?state=compose`;
+    const src = `${settings.kit === 'aparte' ? '/preview/skins/' : `/preview/home/${settings.kit}/index.html`}?state=compose`;
     if (frame.getAttribute('src') === src) return;
     ready = false;
     frame.src = src;

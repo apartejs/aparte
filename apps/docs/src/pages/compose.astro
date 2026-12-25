@@ -9,6 +9,7 @@
 import Landing from '../layouts/Landing.astro';
 import { LOOKS } from '../home/looks';
 import { FRAMEWORKS } from '../compose/code';
+import { KIT_IDS, kitOf } from '../compose/kits';
 import { REPO_URL } from '../components/site/sections';
 import { PREVIEW } from '../lib/facts';
 import '../styles/compose.css';
@@ -29,7 +30,7 @@ const MOMENTS = [['talk', 'Conversation'], ['empty', 'Empty'], ['ask', 'Question
 
 <Landing
     title="Compose your chat | aparté"
-    description="Set the look, the message box, the messages and the buttons of an AI chat, see it live with aparté's look, shadcn/ui or Angular Material, and copy the code for React, Vue, Svelte, Angular or HTML."
+    description="Set the look, the message box, the messages and the buttons of an AI chat, see it live with aparté's look or your library's components (shadcn/ui, MUI, Bootstrap, Vuetify and more), and copy the code for React, Vue, Svelte, Angular or HTML."
     canonical="https://apartejs.dev/compose/"
     ogImage="https://apartejs.dev/og/index.png"
     ogImageAlt="aparté: AI chat, drawn with your own components"
@@ -45,11 +46,11 @@ const MOMENTS = [['talk', 'Conversation'], ['empty', 'Empty'], ['ask', 'Question
             <fieldset>
                 <legend>Components</legend>
                 <div class="compose__picks">
-                    {[['aparte', 'aparté'], ['shadcn', 'shadcn/ui'], ['material', 'Angular Material']].map(([value, label]) => (
+                    {KIT_IDS.map((value) => [value, kitOf(value)?.name ?? 'aparté']).map(([value, label]) => (
                         <label class="compose__pick"><input type="radio" name="kit" value={value} /><span>{label}</span></label>
                     ))}
                 </div>
-                <p class="compose__note">Another library, or your own? <a href="/guides/your-own-kit/">Make a kit</a>: eight components to plug in.</p>
+                <p class="compose__note">A kit is a few files to copy: <a href="/guides/kits-to-copy/">what each one needs</a>. Another library, or your own? <a href="/guides/your-own-kit/">Make a kit</a>: eight components to plug in.</p>
             </fieldset>
 
             <fieldset data-ours>

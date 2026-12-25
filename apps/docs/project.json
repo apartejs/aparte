@@ -47,7 +47,13 @@
         "{workspaceRoot}/package.json",
         "{workspaceRoot}/CHANGELOG.md",
         "{workspaceRoot}/apps/examples/kit-shadcn/**/*",
-        "{workspaceRoot}/apps/examples/kit-material/**/*"
+        "{workspaceRoot}/apps/examples/kit-material/**/*",
+        "{workspaceRoot}/apps/examples/kit-bootstrap/**/*",
+        "{workspaceRoot}/apps/examples/kit-daisyui/**/*",
+        "{workspaceRoot}/apps/examples/kit-mui/**/*",
+        "{workspaceRoot}/apps/examples/kit-vuetify/**/*",
+        "{workspaceRoot}/apps/examples/kit-antd/**/*",
+        "{workspaceRoot}/apps/examples/kit-mantine/**/*"
       ]
     }
   }

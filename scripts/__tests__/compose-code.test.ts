@@ -2,21 +2,25 @@
  * The code `/compose/` prints is code somebody pastes: it parses in its own language, and every name in it is one of ours.
  * What it draws is seen in a browser (e2e/tests-site/compose.spec.ts).
  */
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { FRAMEWORKS, SPEAKS, files, type Framework } from '../../apps/docs/src/compose/code';
+import { KIT_IDS, kitOf } from '../../apps/docs/src/compose/kits';
 import { DEFAULTS, fromQuery, toQuery, variables, type Settings } from '../../apps/docs/src/compose/settings';
 
 const EVERYTHING: Settings = {
     kit: 'aparte', skin: 'neon', theme: 'dark', accent: '#1d4ed8', corners: 'round', spacing: 'airy', text: 'large', composer: 'stacked', attach: true,
     placeholder: 'Say "hi" to {me} & <you>', side: 'start', name: false, avatar: true, copy: true, retry: true, edit: true, feedback: true, fold: true, centre: true, welcome: 'A "welcome" for {you} & <me>',
 };
-const CASES: Settings[] = [DEFAULTS, EVERYTHING, { ...EVERYTHING, kit: 'shadcn' }, { ...EVERYTHING, kit: 'material' }, { ...DEFAULTS, welcome: '', centre: false }];
+const CASES: Settings[] = [DEFAULTS, ...KIT_IDS.map((kit) => ({ ...EVERYTHING, kit })), { ...DEFAULTS, welcome: '', centre: false }];
 const all = CASES.flatMap((settings) => SPEAKS[settings.kit].map((framework) => [`${framework}, ${toQuery(settings).slice(0, 40) || 'as it comes'}`, framework, settings] as const));
 const read = (path: string): string => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 /** What an engine would run: the scripts of a file, whatever it is written in. */
 const scripts = (name: string, code: string): string[] => (/\.(tsx?|js)$/.test(name) ? [code] : [...code.matchAll(/<script[^>]*>\n([^]*?)<\/script>/g)].map((m) => m[1]!));
+
+/** The kits of `guides/kits-to-copy`. The two others have an installer of their own. */
+const NEW = new Set<string>(KIT_IDS.filter((id) => !['aparte', 'shadcn', 'material'].includes(id)));
 
 describe('the code of a composed chat', () => {
     it.each(all)('%s: parses', (_name, framework, settings) => {
@@ -25,6 +29,30 @@ describe('the code of a composed chat', () => {
                 const { diagnostics } = ts.transpileModule(script, { fileName: name.endsWith('x') ? 'a.tsx' : 'a.ts', reportDiagnostics: true, compilerOptions: { target: ts.ScriptTarget.ESNext, jsx: ts.JsxEmit.Preserve, experimentalDecorators: true } });
                 expect((diagnostics ?? []).map((d) => ts.flattenDiagnosticMessageText(d.messageText, ' ')), `${name}\n${script}`).toEqual([]);
             }
+        }
+    });
+
+    it.each(KIT_IDS.filter((id) => id !== 'aparte'))('%s: gives the file it imports, and where to copy it from', (id) => {
+        const kit = kitOf(id)!;
+        expect(existsSync(new URL(`../../apps/examples/${kit.from}`, import.meta.url)), kit.from).toBe(true);
+        const source = readdirSync(new URL(`../../apps/examples/${kit.from}/`, import.meta.url)).filter((file) => /\.tsx?$/.test(file)).map((file) => read(`apps/examples/${kit.from}/${file}`)).join('\n');
+        expect(source).toMatch(new RegExp(`export const ${kit.exports}\\b`));
+        // What it imports besides the app's own library, its framework and aparté: said where it is installed.
+        const folder = readdirSync(new URL(`../../apps/examples/${kit.from}/`, import.meta.url)).filter((file) => /\.(tsx?|vue)$/.test(file) && !kit.from.includes('/ui'));
+        const every = folder.map((file) => read(`apps/examples/${kit.from}/${file}`)).join('\n');
+        const packages = new Set([...every.matchAll(/from '((?:@[\w-]+\/)?[\w-]+)/g)].map((m) => m[1]!));
+        const own = [/^@aparte\//, /^(react|react-dom|vue)$/, /^@?(antd|vuetify)$/, /^@mui\/material$/, /^@emotion\/react$/, /^@mantine\/core$/];
+        if (NEW.has(id)) expect([...packages].filter((name) => !own.some((one) => one.test(name))).sort()).toEqual([...(kit.needs ?? [])].sort());
+        if (kit.also) {
+            const [, name, file] = /import \{ (\w+) \} from '\.\/([\w-]+)'/.exec(kit.also.import)!;
+            expect(read(`apps/examples/${kit.from}/${file}.ts`)).toMatch(new RegExp(`export const ${name}\\b`));
+        }
+        for (const framework of SPEAKS[id]) {
+            const written = files(framework, { ...DEFAULTS, kit: id }, 'https://example.test').map(({ code }) => code).join('\n');
+            expect(written, framework).toContain(`import { ${kit.exports} } from './aparte-kit'`);
+            expect(written, framework).toContain(`setKit(${kit.exports})`);
+            expect(written, framework).toContain(kit.from);
+            for (const name of kit.needs ?? []) expect(written.split('\n')[0], framework).toContain(name);
         }
     });
 
