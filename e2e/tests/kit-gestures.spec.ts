@@ -543,7 +543,9 @@ const attacks: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
     'theme and language change under an open menu': async (page, kit) => {
         await open(page, kit);
         await openMenu(page, 'c3');
-        const colours = (): Promise<string> => item(page, /\S/).evaluate((e) => {
+        const colours = (): Promise<string> => item(page, /\S/).evaluate(async (e) => {
+            // Two reads alike are not enough: a slow machine draws one frame of a change for that long.
+            await Promise.all(document.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => a.finished.catch(() => undefined)));
             let ground = '';
             // Not the entry's own: it comes and goes with the focus.
             for (let a: Element | null = e.closest('[role=menu]'); a && !ground; a = a.parentElement) {
