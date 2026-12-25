@@ -162,13 +162,14 @@
 
   /* what the person says: a hot plate, cut twice, hatched on its edge, with its hour above */
   .aparte-message[data-role="user"] .aparte-message-content {
-    --c: 13px;
+    --aparte-skin-cut: 13px;
+    --aparte-skin-plate: #200a1e;
     position: relative;
     isolation: isolate;
     padding: 9px 20px 10px 26px;
     color: #ffeaf4;
     background: var(--aparte-skin-hot);
-    clip-path: polygon(0 0, calc(100% - var(--c)) 0, 100% var(--c), 100% 100%, var(--c) 100%, 0 calc(100% - var(--c)));
+    clip-path: polygon(0 0, calc(100% - var(--aparte-skin-cut)) 0, 100% var(--aparte-skin-cut), 100% 100%, var(--aparte-skin-cut) 100%, 0 calc(100% - var(--aparte-skin-cut)));
   }
 
   .aparte-message[data-role="user"] .aparte-message-content::before {
@@ -176,8 +177,8 @@
     position: absolute;
     z-index: -1;
     inset: 1px;
-    background: linear-gradient(#200a1e, #200a1e) 9px 0 / 100% 100% no-repeat, repeating-linear-gradient(135deg, #ff4a9e 0 2px, #200a1e 2px 6px);
-    clip-path: polygon(0 0, calc(100% - var(--c) + .5px) 0, 100% calc(var(--c) - .5px), 100% 100%, calc(var(--c) - .5px) 100%, 0 calc(100% - var(--c) + .5px));
+    background: linear-gradient(var(--aparte-skin-plate), var(--aparte-skin-plate)) 9px 0 / 100% 100% no-repeat, repeating-linear-gradient(135deg, #ff4a9e 0 2px, var(--aparte-skin-plate) 2px 6px);
+    clip-path: polygon(0 0, calc(100% - var(--aparte-skin-cut) + .5px) 0, 100% calc(var(--aparte-skin-cut) - .5px), 100% 100%, calc(var(--aparte-skin-cut) - .5px) 100%, 0 calc(100% - var(--aparte-skin-cut) + .5px));
   }
 
   .aparte-message[data-role="user"][data-editing] .aparte-message-content {
@@ -316,8 +317,8 @@
   }
 
   .aparte-btn--soft {
-    background: rgb(255 74 158 / .16);
-    color: #ffb3d5;
+    background: color-mix(in srgb, var(--aparte-btn-intent) 17%, transparent);
+    color: var(--aparte-btn-intent-ink);
   }
 
   .aparte-suggestion::before {
@@ -443,6 +444,15 @@
     color: var(--aparte-skin-cold);
   }
 
+  .aparte-segmented__item:has(input:checked),
+  .aparte-segmented__item[aria-pressed='true'],
+  .aparte-tabs--segmented .aparte-tabs__tab[aria-selected='true'],
+  .aparte-btn-group > .aparte-btn.aparte-btn[aria-pressed='true'] {
+    background: rgb(47 224 247 / .18);
+    color: #fff;
+    box-shadow: inset 0 -2px var(--aparte-skin-cold);
+  }
+
   .aparte-menu,
   .aparte-popover,
   .aparte-select-dropdown,
@@ -518,7 +528,7 @@
     .aparte-btn--icon,
     .aparte-btn--sm,
     .aparte-kbd,
-    .aparte-badge,
+    .aparte-badge:where(:not(.aparte-badge--dot)),
     .aparte-tag,
     .aparte-checkbox {
       corner-shape: bevel;

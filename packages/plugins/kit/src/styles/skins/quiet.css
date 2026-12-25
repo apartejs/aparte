@@ -66,7 +66,7 @@
 
 :where([data-aparte-skin="quiet"], [data-aparte-skin="quiet"] :where([data-aparte-theme], [data-aparte-host], [data-aparte-chat], aparte-chat)):not(aparte-none) {
   --aparte-app-header-height: 48px;
-  --aparte-elic-padding: 14px 16px;
+  --aparte-elic-padding: 15px;
   --aparte-approval-option-radius: 6px;
   --aparte-radius-unit: 2px;
   --aparte-font-scale: 1.06;
@@ -79,7 +79,6 @@
   --aparte-elic-option-radius: 6px;
   --aparte-input-border: color-mix(in srgb, var(--aparte-text) 20%, var(--aparte-bg));
   --aparte-sidebar-bg: var(--aparte-bg);
-  --aparte-thinking-rail-width: 0px;
   --aparte-code-bg: var(--aparte-surface-2);
   --aparte-code-border: transparent;
   --aparte-code-header-bg: var(--aparte-surface-2);
