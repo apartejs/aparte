@@ -31,6 +31,8 @@ export function scrollsAlone(text: HTMLElement): void {
 
 /** The boxes of the options a number can press: an answer of a single question, or of an approval. */
 export const OPTION = '.aparte-elic-option--command, .aparte-approval-option';
+/** The panels that hear those numbers (`bindOptionKeys()`). One an app presents itself does not, and shows none. */
+export const numbered = new WeakSet<Element>();
 const drawnIn = (box: Element): HTMLElement | null => box.querySelector<HTMLElement>(`[${PART}="root"]`);
 /** Presses what is drawn in a box, or the element itself when an app wrote it. */
 export const press = (box: HTMLElement): void => (drawnIn(box) ?? box).click();
@@ -81,9 +83,9 @@ export class Making {
         return piece;
     }
 
-    /** An option that IS the answer: a button of the whole width, with the number that presses it. */
+    /** An option that IS the answer: a button of the whole width, with the number that presses it where one is heard. */
     option(list: HTMLElement, className: string, ask: () => Omit<Ask<'button'>, 'onAct'>, onAct: () => void): Piece<'button'> {
         const n = list.querySelectorAll(OPTION).length + 1;
-        return this.button(list, className, () => ({ shape: 'block', keys: n <= 9 ? String(n) : null, ...ask(), onAct }));
+        return this.button(list, className, () => ({ shape: 'block', keys: n <= 9 && numbered.has(this.root) ? String(n) : null, ...ask(), onAct }));
     }
 }

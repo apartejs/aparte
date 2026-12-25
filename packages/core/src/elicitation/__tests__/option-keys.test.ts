@@ -24,11 +24,12 @@ function approval(options = [
     { value: 'allow-always', label: 'Always' },
     { value: 'deny', label: 'Reject', tone: 'deny' as const },
 ]) {
-    const panel = buildApprovalPanel('Run it?', options, NOOP);
+    const root = document.createElement('div');
+    bindOptionKeys(root); // first, as the presenter does: the options wear the numbers that are heard
+    const panel = buildApprovalPanel('Run it?', options, NOOP, undefined, true, undefined, root);
     const settled = vi.fn();
     panel.onSettle(settled);
     document.body.appendChild(panel.el);
-    bindOptionKeys(panel.el);
     return { panel, settled, buttons: reachable(panel.el, 'button') };
 }
 
@@ -39,6 +40,13 @@ describe('options of an approval', () => {
         expect(buttons.map((b) => b.getAttribute('aria-keyshortcuts'))).toEqual(['1', '2', '3']);
         // The number is no part of what the option says.
         expect(lines(buttons[0]!)).toEqual(['Approve']);
+    });
+
+    it('wear no number in a panel an app presents itself, where nothing hears it', () => {
+        for (const { el } of [buildApprovalPanel('Run it?', [{ value: 'allow', label: 'Approve' }], NOOP), buildElicitationPanel('Which?', { type: 'enum', options: [{ value: 'a' }] }, NOOP)]) {
+            expect(reachable(el, 'button').length).toBeGreaterThan(0);
+            expect(el.querySelectorAll('kbd, [aria-keyshortcuts]')).toHaveLength(0);
+        }
     });
 
     it('a digit pressed on an option chooses the n-th one', () => {
@@ -121,9 +129,11 @@ describe('options of an approval', () => {
 describe('options of a single-choice question', () => {
     function question() {
         const settled = vi.fn();
+        const root = document.createElement('div');
+        bindOptionKeys(root);
         const panel = buildElicitationPanel('Which?', {
             type: 'enum', options: [{ value: 'red' }, { value: 'green' }], allowOther: true,
-        } as never, NOOP);
+        } as never, NOOP, root);
         panel.onSettle(settled);
         const skip = document.createElement('button');
         skip.className = 'aparte-btn aparte-elic-skip';
@@ -131,7 +141,6 @@ describe('options of a single-choice question', () => {
         skip.addEventListener('click', declined);
         panel.dismiss.appendChild(skip);
         document.body.appendChild(panel.el);
-        bindOptionKeys(panel.el);
         return { panel, settled, declined, buttons: reachable(panel.el.querySelector('.aparte-elic-options')!, 'button') };
     }
 

@@ -334,6 +334,8 @@ export class AparteElicitation extends HTMLElement implements AparteConfigAware 
             const slot: { token?: symbol } = {};
             /** The panel: in the composer empty, then filled there, so the kit of this chat draws it. */
             const root = el('div');
+            // 1-9 on the options drawn as buttons; Escape is Skip, or the one refusal.
+            bindOptionKeys(root);
             /**
              * Who had the focus before the panel took it.
              *
@@ -503,8 +505,6 @@ export class AparteElicitation extends HTMLElement implements AparteConfigAware 
                     addRetract(make, built.dismiss, () => built.focus(), syncSubmit);
                     return [built, make] as const;
                 });
-                // 1-9 and Escape, on the options drawn as buttons.
-                bindOptionKeys(root);
                 // The instruction holds several lines, and reads as one: Enter follows the editor's own
                 // rule. Heard on its box, since in a field of several lines a kit leaves Enter to the text.
                 root.querySelector<HTMLElement>('.aparte-approval-instruction')?.addEventListener('keydown', (e) => {
@@ -552,8 +552,6 @@ export class AparteElicitation extends HTMLElement implements AparteConfigAware 
                 make.button(built.dismiss, 'aparte-elic-skip', () => ({ label: make.t('elicitationSkip'), emphasis: 'quiet', onAct: () => settle({ action: 'decline' }) }));
                 return [built, make];
             });
-            // 1-9 and Escape (Skip), on a single question whose options are buttons.
-            bindOptionKeys(root);
             /*
              * The click that IS the answer — a single question whose options are
              * buttons. Same wiring as the approval panel's, because it is the same

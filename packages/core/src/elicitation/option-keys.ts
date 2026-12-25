@@ -21,7 +21,7 @@
  */
 import { answersEscape, mustAnswerFirst } from '../utils/escape-key.js';
 import { eventOrigin } from '../utils/event-target.js';
-import { OPTION, press } from './pieces.js';
+import { numbered, OPTION, press } from './pieces.js';
 
 const TEXT_FIELD = 'input:not([type="checkbox"]):not([type="radio"]):not([type="button"]), textarea, select, [contenteditable]:not([contenteditable="false"])';
 
@@ -30,10 +30,12 @@ const typed = (e: KeyboardEvent): boolean => !!(eventOrigin(e) as Element).close
 const modified = (e: KeyboardEvent): boolean => e.ctrlKey || e.metaKey || e.altKey || e.shiftKey;
 
 /**
- * Listen on `panel` for the keys above. Returns the function that stops listening (the panel
- * is removed on close, so a caller may ignore it).
+ * Listen on `panel` for the keys above, before it is filled: its options then wear their number.
+ * Returns the function that stops listening (the panel is removed on close, so a caller may
+ * ignore it).
  */
 export function bindOptionKeys(panel: HTMLElement): () => void {
+    numbered.add(panel);
     const onKeyDown = (e: KeyboardEvent): void => {
         if (e.defaultPrevented || e.repeat || e.isComposing || e.keyCode === 229 || modified(e)) return;
         // A panel put aside (`data-collapsed`) is not the thing the person is looking at.
