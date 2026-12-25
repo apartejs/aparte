@@ -44,8 +44,10 @@ submenus, pills, commands.
 
 ## Styling
 
-Each panel is an `aparte-menu`, the [menu recipe](/components/menu/), with `role="listbox"`. The row
-the keyboard is on wears `aria-selected="true"`. A pill in the field and in a sent message is an
+Each panel wears the classes the chat's kit gives a menu: the [menu recipe](/components/menu/) with
+aparté's look, the `classes.menu` of [a kit of yours](/guides/your-own-kit/#ask-for-a-role-yourself) if it
+has one, else a plain list in your colours. It is a `role="listbox"`, and the row the keyboard is on wears
+`aria-selected="true"`. A pill in the field and in a sent message is an
 `aparte-tag` with the class `aparte-inline-token` and `data-kind` set to the token's `kind`:
 
 ```css
