@@ -552,7 +552,8 @@ pre.aparte-approval-args,
 @container (max-width: 320px) {
   .aparte-elic-panel > .aparte-elic-steps {
     grid-area: 2 / 1 / auto / -1;
-    margin-block-start: var(--aparte-elic-gap);
+    /* Under the corner alone, which gives a part of its height to the question it stands beside. */
+    margin-block-start: calc(var(--aparte-elic-gap) + var(--aparte-space-5));
   }
 }
 
