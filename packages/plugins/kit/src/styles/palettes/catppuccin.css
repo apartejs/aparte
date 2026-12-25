@@ -1,0 +1,114 @@
+/*
+ * Catppuccin: colours for a chat, whatever its skin. Latte by day, Mocha by night. https://github.com/catppuccin/palette (MIT)
+ * A colour of theirs too pale, or too dark, to be read as text on the three grounds keeps its hue and is moved to 4.5 to 1.
+ */
+:where([data-aparte-palette="catppuccin"], [data-aparte-palette="catppuccin"] :is([data-aparte-theme="light"], [data-aparte-skin])):not(aparte-none aparte-none) {
+  --aparte-bg: #e6e9ef;
+  --aparte-surface-1: #eff1f5;
+  --aparte-surface-2: #dce0e8;
+  --aparte-text: #4c4f69;
+  --aparte-text-muted: #52556d;
+  --aparte-neutral: #5c5e74;
+  --aparte-border: #ccd0da;
+  --aparte-primary: #802ee5;
+  --aparte-primary-hover: #6e19ca;
+  --aparte-on-primary: #ffffff;
+  --aparte-skin-accent: #b43500;
+  --aparte-secondary: #006d74;
+  --aparte-info: #0b55e3;
+  --aparte-success: #1a7100;
+  --aparte-warning: #915300;
+  --aparte-error: #c60030;
+  --aparte-error-solid: #c60030;
+  --aparte-error-bg: #ebd9e1;
+  --aparte-error-text: #a3001a;
+  --aparte-error-border: #e19db0;
+  --aparte-on-intent: #ffffff;
+  --aparte-ink-l: 0.4;
+  --aparte-raised-share: 0%;
+  --aparte-photo-bg: #f2f2f3;
+  --aparte-paper: #ffffff;
+  --aparte-scrim: rgb(76 79 105 / 0.35);
+  --aparte-code-token-keyword: #812ee6;
+  --aparte-code-token-string: #1b7200;
+  --aparte-code-token-string-expression: #1b7200;
+  --aparte-code-token-constant: #b53500;
+  --aparte-code-token-function: #0c56e4;
+  --aparte-code-token-link: #006e75;
+  --aparte-code-token-comment: #5f6274;
+}
+
+/* By night: the attribute on it, in it or around it; then the machine's, where no attribute decides. */
+:where([data-aparte-palette="catppuccin"][data-aparte-theme="dark"], [data-aparte-palette="catppuccin"] [data-aparte-theme="dark"], [data-aparte-theme="dark"] :is([data-aparte-palette="catppuccin"], [data-aparte-palette="catppuccin"] [data-aparte-skin]):not([data-aparte-theme])):not(aparte-none aparte-none) {
+  --aparte-bg: #181825;
+  --aparte-surface-1: #1e1e2e;
+  --aparte-surface-2: #313244;
+  --aparte-text: #cdd6f4;
+  --aparte-text-muted: #a8b0cb;
+  --aparte-neutral: #989fb8;
+  --aparte-border: #45475a;
+  --aparte-primary: #cba6f7;
+  --aparte-primary-hover: #d8b9ff;
+  --aparte-on-primary: #11111b;
+  --aparte-skin-accent: #fab387;
+  --aparte-secondary: #94e2d5;
+  --aparte-info: #89b4fa;
+  --aparte-success: #a6e3a1;
+  --aparte-warning: #f9e2af;
+  --aparte-error: #f38ba8;
+  --aparte-error-solid: #f38ba8;
+  --aparte-error-bg: #3c2d3f;
+  --aparte-error-text: #fd94b1;
+  --aparte-error-border: #774c61;
+  --aparte-on-intent: #11111b;
+  --aparte-ink-l: 0.85;
+  --aparte-raised-share: 18%;
+  --aparte-photo-bg: #d6d8e5;
+  --aparte-paper: #b1b8d4;
+  --aparte-scrim: rgb(0 0 0 / 0.62);
+  --aparte-code-token-keyword: #cba6f7;
+  --aparte-code-token-string: #a6e3a1;
+  --aparte-code-token-string-expression: #a6e3a1;
+  --aparte-code-token-constant: #fab387;
+  --aparte-code-token-function: #89b4fa;
+  --aparte-code-token-link: #94e2d5;
+  --aparte-code-token-comment: #959bb3;
+}
+
+@media (prefers-color-scheme: dark) {
+  :where(:is([data-aparte-palette="catppuccin"], [data-aparte-palette="catppuccin"] [data-aparte-skin]):not([data-aparte-theme], [data-aparte-theme] *)):not(aparte-none aparte-none) {
+    --aparte-bg: #181825;
+    --aparte-surface-1: #1e1e2e;
+    --aparte-surface-2: #313244;
+    --aparte-text: #cdd6f4;
+    --aparte-text-muted: #a8b0cb;
+    --aparte-neutral: #989fb8;
+    --aparte-border: #45475a;
+    --aparte-primary: #cba6f7;
+    --aparte-primary-hover: #d8b9ff;
+    --aparte-on-primary: #11111b;
+    --aparte-skin-accent: #fab387;
+    --aparte-secondary: #94e2d5;
+    --aparte-info: #89b4fa;
+    --aparte-success: #a6e3a1;
+    --aparte-warning: #f9e2af;
+    --aparte-error: #f38ba8;
+    --aparte-error-solid: #f38ba8;
+    --aparte-error-bg: #3c2d3f;
+    --aparte-error-text: #fd94b1;
+    --aparte-error-border: #774c61;
+    --aparte-on-intent: #11111b;
+    --aparte-ink-l: 0.85;
+    --aparte-raised-share: 18%;
+    --aparte-photo-bg: #d6d8e5;
+    --aparte-paper: #b1b8d4;
+    --aparte-scrim: rgb(0 0 0 / 0.62);
+    --aparte-code-token-keyword: #cba6f7;
+    --aparte-code-token-string: #a6e3a1;
+    --aparte-code-token-string-expression: #a6e3a1;
+    --aparte-code-token-constant: #fab387;
+    --aparte-code-token-function: #89b4fa;
+    --aparte-code-token-link: #94e2d5;
+    --aparte-code-token-comment: #959bb3;
+  }
+}

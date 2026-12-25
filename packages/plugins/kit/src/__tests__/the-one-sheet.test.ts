@@ -12,9 +12,9 @@ it("puts core's sheet after the recipes: a rule of the chat wins a tie with the 
     expect(imports[0]).toBe('./theme.css');
 });
 
-it('holds every sheet of the package, but the skins, which an app picks one by one', () => {
+it('holds every sheet of the package, but the skins and the palettes, which an app picks one by one', () => {
     const sheets = readdirSync(at('styles'), { recursive: true, encoding: 'utf8' }).map((file) => file.replaceAll('\\', '/'))
-        .filter((file) => file.endsWith('.css') && file !== 'bundle.css' && !file.startsWith('skins/'));
+        .filter((file) => file.endsWith('.css') && file !== 'bundle.css' && !/^(skins|palettes)\//.test(file));
     expect(imports.filter((file) => file.startsWith('./')).map((file) => file.slice(2)).sort()).toEqual(sheets.sort());
 });
 
