@@ -2,6 +2,8 @@
  * What `/compose/` lets a person set. Each one exists in the library: the page writes it on a real chat (stage.ts), and
  * prints the line an app would write (code.ts).
  */
+import { inkOn } from './colour';
+
 export const COLOURS = {
     ground: { group: 'Surfaces', name: 'Background', to: '--aparte-bg' },
     raised: { group: 'Surfaces', name: 'Cards', to: '--aparte-surface-1' },
@@ -87,6 +89,10 @@ export function colours(s: Settings, light: Light): Record<string, string> {
     return Object.fromEntries(set.flatMap(([name, value]) => [
         [COLOURS[name].to, value],
         ...(name === 'accent' ? [['--aparte-primary-hover', `color-mix(in srgb, ${value} 84%, ${light === 'dark' ? 'white' : 'black'})`]] : []),
+        // A look tells day from night by this number: a dark ground in its day has to say so.
+        ...(name === 'ground' && (inkOn(value) === '#ffffff') !== (light === 'dark') ? [['--aparte-ink-l', light === 'dark' ? '0.4' : '0.85']] : []),
+        // The skins take it from the text; aparté's own look says it.
+        ...(name === 'quiet' && !s.skin ? [['--aparte-neutral', value]] : []),
     ]));
 }
 /**

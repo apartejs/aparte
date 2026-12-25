@@ -7,8 +7,9 @@ import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { FRAMEWORKS, SPEAKS, files, type Framework } from '../../apps/docs/src/compose/code';
 import { contrast, inkOn, matching } from '../../apps/docs/src/compose/colour';
-import { PALETTES, shades } from '../../apps/docs/src/compose/palettes';
-import { colourSheet, COLOURS, DEFAULTS, fromQuery, toQuery, variables, type Settings } from '../../apps/docs/src/compose/settings';
+import { shades } from '../../apps/docs/src/compose/palettes';
+import { colours, colourSheet, COLOURS, DEFAULTS, fromQuery, toQuery, variables, type Settings } from '../../apps/docs/src/compose/settings';
+import { PALETTES } from '../../apps/docs/src/home/looks';
 
 const EVERYTHING: Settings = {
     kit: 'aparte', skin: 'neon', palette: 'nord', theme: 'dark', light: { ground: '#fff7ed' }, dark: { accent: '#1d4ed8', raised: '#101820', question: '#22303c' }, font: 'mono', corners: 'round', spacing: 'airy', text: 'large', composer: 'stacked', attach: true,
@@ -57,7 +58,7 @@ describe('the code of a composed chat', () => {
 describe('the colours of a composed chat', () => {
     it('every palette of the kit is offered, with four of its colours for each light', () => {
         const files = readdirSync(new URL('../../packages/plugins/kit/src/styles/palettes/', import.meta.url)).map((file) => file.replace('.css', '')).sort();
-        expect(PALETTES.map(([id]) => id).sort()).toEqual(files);
+        expect(PALETTES.map(({ id }) => id).sort()).toEqual(files);
         for (const id of files) {
             const { light, dark } = shades(read(`packages/plugins/kit/src/styles/palettes/${id}.css`));
             expect([light.length, dark.length], id).toEqual([4, 4]);
@@ -72,6 +73,17 @@ describe('the colours of a composed chat', () => {
         expect(said).toMatch(/\[data-aparte-theme="dark"\],[^{]+\{\n {2}--aparte-bg: #101820;/);
         expect(colourSheet({ ...both, theme: 'system' }).match(/@media \(prefers-color-scheme: (light|dark)\)/g)).toHaveLength(2);
         expect(colourSheet({ ...both, kit: 'shadcn' }), 'an app with its own components has its own colours').toBe('');
+    });
+
+    it('a ground of the other light tells the look, so its reliefs and its inks follow', () => {
+        const by = (light: 'light' | 'dark', ground: string): string | undefined => colours({ ...DEFAULTS, [light]: { ground } }, light)['--aparte-ink-l'];
+        expect([by('light', '#101820'), by('dark', '#fff7ed')]).toEqual(['0.85', '0.4']);
+        expect([by('light', '#fff7ed'), by('dark', '#101820')], 'nothing to say in its own light').toEqual([undefined, undefined]);
+    });
+
+    it('quieter text is the ink of a button with no fill, where the look does not say so itself', () => {
+        const neutral = (skin: string): string | undefined => colours({ ...DEFAULTS, skin, light: { quiet: '#4a5568' } }, 'light')['--aparte-neutral'];
+        expect([neutral(''), neutral('neon')]).toEqual(['#4a5568', undefined]);
     });
 
     // Yellow, white and black are where a palette made from one colour goes wrong.
