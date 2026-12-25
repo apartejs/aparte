@@ -15,9 +15,13 @@
  * the layout.
  */
 import {
+    attachConfig,
     createSegmentList,
     deferHydrationOf,
+    detachConfig,
+    mountButton,
     onRenderersChange,
+    releaseRoles,
     resolveConfig,
     runWithConfig,
     subscribeConfigChange,
@@ -25,6 +29,8 @@ import {
     type AparteLinkClickEventDetail,
     type AparteMessage,
     type AparteSegment,
+    type RoleAsk,
+    type RoleHandle,
 } from '@aparte/core';
 import { LaneDrawing } from './drawing.js';
 import { lastLaneWrite, watchLaneWrites, type LaneWrite } from './lanes.js';
@@ -190,7 +196,11 @@ export class AparteSubagentView extends ElementBase {
     /** A closable view's head: the sub-agent's name and Close. */
     private _head: HTMLElement | null = null;
     private _name: HTMLElement | null = null;
-    private _close: HTMLButtonElement | null = null;
+    private _closeBox: HTMLElement | null = null;
+    /** Close, drawn by the chat's kit while the view is closable. */
+    private _close: RoleHandle<'button'> | null = null;
+    /** The chat's own config, worn by a view that sits outside the chat. */
+    private _worn: AparteConfig | null = null;
     private _drawing: LaneDrawing | null = null;
     /** The config the rows were drawn with, and the segment they were drawn from. */
     private _config: AparteConfig | null = null;
@@ -302,6 +312,7 @@ export class AparteSubagentView extends ElementBase {
         this._stopConfig = null;
         this._stopRenderers?.();
         this._stopRenderers = null;
+        releaseRoles(this);
         // Gone for good, or only moved (a row rebuilt around it, a fold taking its row)?
         // Decided once the move is over.
         if (this._releaseQueued) return;
@@ -468,17 +479,30 @@ export class AparteSubagentView extends ElementBase {
         // Nothing in a head that is not shown: the view's text is its conversation's.
         if (!closable) {
             this._name!.textContent = '';
+            this._close?.destroy();
+            this._close = null;
             return;
         }
         const name = (this._anchor ? subagentOf(this._anchor)?.name?.trim() : '') || word(config, 'subagentsUnnamed');
         if (this._name!.textContent !== name) this._name!.textContent = name;
-        const close = word(config, 'subagentsClose');
-        if (this._close!.getAttribute('aria-label') !== close) {
-            this._close!.setAttribute('aria-label', close);
-            this._close!.title = close;
-            // The chat's icon provider: static SVG the app or core supplied.
-            this._close!.innerHTML = config.getIcon('close');
-        }
+        const close: RoleAsk<HTMLElement>['button'] = {
+            label: word(config, 'subagentsClose'), icon: 'close', iconOnly: true, emphasis: 'quiet', size: 'sm', onAct: () => this._emitClose(),
+        };
+        if (this._close) this._close.update(close);
+        else this._close = mountButton(this._closeBox!, close, { owner: this });
+    }
+
+    /**
+     * Beside the chat, the view is not under the config the chat was given: its Close would take
+     * the kit and the icons of the page. It wears the chat's, unless the app gave it one.
+     */
+    private _wearChat(config: AparteConfig): void {
+        const around = resolveConfig(this.parentElement);
+        if (config === this._worn || resolveConfig(this) !== (this._worn ?? around)) return;
+        if (config === around) {
+            if (this._worn) detachConfig(this);
+            this._worn = null;
+        } else attachConfig(this, (this._worn = config));
     }
 
     // ── Drawing ────────────────────────────────────────────────────────────
@@ -498,14 +522,12 @@ export class AparteSubagentView extends ElementBase {
         const name = this.ownerDocument.createElement('h2');
         name.className = 'aparte-subagent-name';
         name.tabIndex = -1;
-        const close = this.ownerDocument.createElement('button');
-        close.type = 'button';
-        close.className = 'aparte-btn aparte-btn--icon aparte-btn--sm aparte-subagent-close';
-        close.addEventListener('click', () => this._emitClose());
+        const close = this.ownerDocument.createElement('div');
+        close.className = 'aparte-subagent-close';
         head.append(name, close);
         this._head = head;
         this._name = name;
-        this._close = close;
+        this._closeBox = close;
         const task = this.ownerDocument.createElement('p');
         task.className = 'aparte-subagent-task';
         task.hidden = true;
@@ -524,6 +546,7 @@ export class AparteSubagentView extends ElementBase {
         if (this._config && this._config !== config) drawing.clear(this._config);
         this._config = config;
         this._anchor = anchor ?? null;
+        if (!fed.has(this)) this._wearChat(config);
         this.toggleAttribute('data-inline', fed.has(this));
         this.toggleAttribute('data-empty', !anchor);
         const task = (anchor ? subagentOf(anchor)?.description?.trim() : '') ?? '';
