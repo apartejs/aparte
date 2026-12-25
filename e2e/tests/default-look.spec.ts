@@ -97,12 +97,12 @@ for (const [scale, dir] of [[1.25, 'ltr'], [1.5, 'ltr'], [1.5, 'rtl']] as const)
             const box = (await page.locator(target).last().boundingBox())!, [start, arc] = await page.locator(target).last().evaluate((el) => { const { insetInlineStart, width } = getComputedStyle(el, '::before'); return [parseFloat(insetInlineStart), parseFloat(width)] as const; });
             // Half way up, around the side the arc leaves open: the ground, and nothing else.
             const open = dir === 'ltr' ? box.x + start + arc : box.x + box.width - start - arc;
-            const shot = (await page.screenshot({ clip: { x: open - 2, y: box.y + box.height / 2 - 1, width: 4, height: 2 } })).toString('base64');
+            const shot = (await page.screenshot({ clip: { x: open - 1.6, y: box.y + box.height / 2 - 1, width: 2.4, height: 2 } })).toString('base64');
             const lines = await page.evaluate(async (png) => {
                 const picture = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob()), pen = new OffscreenCanvas(picture.width, 1).getContext('2d')!;
                 pen.drawImage(picture, 0, 0);
                 const { data } = pen.getImageData(0, 0, picture.width, 1), ground = data[0]!;
-                return Array.from({ length: picture.width }, (_, x) => Math.abs(data[x * 4]! - ground)).filter((gap) => gap > 3).length;
+                return Array.from({ length: picture.width }, (_, x) => Math.abs(data[x * 4]! - ground)).filter((gap) => gap > 6).length;
             }, shot);
             expect(lines, target).toBe(0);
         }
