@@ -6,6 +6,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { coreStylesheets } from '../../../../scripts/core-stylesheets.mjs';
 import Landing from '../layouts/Landing.astro';
+import { PREVIEW, SITE_VERSION } from '../lib/facts';
 
 /*
  * The roadmap.
@@ -47,6 +48,9 @@ const at = (p: string) => new URL(p, REPO);
 
 /** The shipped version — the one npm serves. */
 const CORE_VERSION: string = JSON.parse(readFileSync(at('packages/core/package.json'), 'utf8')).version;
+
+/** The major these pages are written for: `2.0`. */
+const LINE = SITE_VERSION.split('.').slice(0, 2).join('.');
 
 /**
  * The surface figures are counted the same way: the manifest for the elements, the
@@ -170,8 +174,9 @@ const ROADMAP_IMAGE_ALT =
             <p class="state is-done">Shipped</p>
             <h2 class="serif">On <span class="paren">(</span>npm<span class="paren">)</span></h2>
             <p class="st-lede">
-              <b>{CORE_VERSION}</b> is the line this site was built from: {PACKAGES} packages on a single version,
-              MIT. The docs site deploys from <code>main</code>.
+              {PREVIEW
+                ? <Fragment><b>{CORE_VERSION}</b> is what npm serves, every package on one version, MIT. These pages are written for {LINE}, which is not out yet.</Fragment>
+                : <Fragment><b>{CORE_VERSION}</b> is the line this site was built from: {PACKAGES} packages on a single version, MIT. The docs site deploys from <code>main</code>.</Fragment>}
             </p>
             <p class="st-links">
               <a href="/changelog/">Every release, in full &#8594;</a>
@@ -186,6 +191,15 @@ const ROADMAP_IMAGE_ALT =
             <p class="state is-now">In progress</p>
             <h2 class="serif">Where we <span class="paren">(</span>are<span class="paren">)</span></h2>
             <div class="now-card">
+              {PREVIEW && (
+                <p class="st-lede">
+                  <b>{LINE}</b> is being written on the <code>next</code> branch. A chat is drawn with your own components now:
+                  shadcn/ui, Angular Material, or a <a href="/guides/your-own-kit/">kit you write</a>. Without one it has a new look,
+                  and <a href="/guides/skins/">seven skins</a> beside it. The <a href="/guides/chat-session/">logic of a chat</a> runs
+                  without a page, on a server or in a test, and a React Native chat is built on it: that one is being tried on
+                  phones. <a href="/guides/upgrading/">Upgrading</a> says what changes for an app on 1.x.
+                </p>
+              )}
               <p class="st-lede">
                 <b>1.0</b> is out: the surface the beta froze keeps its names, and what its
                 documentation says they do, until 2.0 (the <a href="/reference/stability/">stability
@@ -224,7 +238,7 @@ const ROADMAP_IMAGE_ALT =
                 loop, in the page or on the server, or from a backend in any language.
               </p>
               <p class="st-lede">
-                Next: a chat that wears your design system, and the parts a full assistant still needs, a canvas among them.
+                Next: the parts a full assistant still needs, a canvas among them.
               </p>
 
 
