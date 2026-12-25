@@ -97,11 +97,15 @@ function exportsOf(specifier) {
     if (!entry) return null;
 
     const names = new Set();
-    for (const rel of [entry.import ?? entry.default, entry.types]) {
-        if (!rel) continue;
-        const file = join(found.dir, rel.replace(/^\.\//, ''));
+    // A set is walked to its end: a file that hands on another's names (`export * from`) adds it.
+    const files = new Set([entry.import ?? entry.default, entry.types].filter(Boolean).map((rel) => join(found.dir, rel.replace(/^\.\//, ''))));
+    for (const file of files) {
         if (!existsSync(file)) continue;
-        for (const m of readFileSync(file, 'utf8').matchAll(EXPORTED)) {
+        const text = readFileSync(file, 'utf8');
+        for (const [, from] of text.matchAll(/export\s+(?:type\s+)?\*\s+from\s+'(\.[^']+)\.js'/g)) {
+            files.add(join(dirname(file), `${from}${file.endsWith('.d.ts') ? '.d.ts' : '.js'}`));
+        }
+        for (const m of text.matchAll(EXPORTED)) {
             if (m[1]) {
                 for (const part of m[1].split(',')) {
                     const n = part.trim();

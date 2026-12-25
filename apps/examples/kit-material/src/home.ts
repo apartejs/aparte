@@ -3,6 +3,6 @@
  * site's (`apps/docs/src/home/scene.ts`), the kit is the one of this app. Built by `apps/docs/scripts/build-home-kits.mjs`.
  */
 import { begin } from '../../../docs/src/home/scene';
-import { materialKit } from './kit';
+import { materialKit } from '@aparte/kit-material';
 
 void begin(materialKit);

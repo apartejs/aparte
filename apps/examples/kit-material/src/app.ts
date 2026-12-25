@@ -13,7 +13,7 @@ import { defineKit, type RoleView } from '@aparte/angular/kit';
 import { aparteGlobalConfig, mountButton, type AparteConversationList, type AparteMessage } from '@aparte/core';
 import type { RoleProps } from '@aparte/core/kit';
 import { draws, startRealChat } from '../../../../e2e/kit/realchat';
-import { materialProviders, materialRoles } from './kit';
+import { ButtonRole, materialProviders, materialRoles } from '@aparte/kit-material';
 
 const query = new URLSearchParams(location.search);
 document.documentElement.classList.toggle('dark', query.has('dark'));
@@ -24,7 +24,7 @@ const WORKSPACE = new InjectionToken<string>('workspace', { factory: () => 'nowh
 @Component({
     selector: 'app-button',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [materialRoles.button.component],
+    imports: [ButtonRole],
     template: `<span [attr.data-workspace]="workspace" style="display: contents"><aparte-mat-button [props]="counted(props())" /></span>`,
 })
 class WorkspaceButton implements RoleView<'button'> {
@@ -129,6 +129,8 @@ class Page {
 }
 
 export async function run(): Promise<void> {
+    // aparté's own look is a sheet of its own (`aparte-look`, in angular.json): only `?kit=aparte` wears it.
+    if (query.get('kit') === 'aparte') document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '/aparte-look.css' }));
     document.body.append(document.createElement('app-root'));
     await bootstrapApplication(Page, { providers: [provideZonelessChangeDetection()] });
 }

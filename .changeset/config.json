@@ -5,7 +5,8 @@
   "fixed": [
     [
       "@aparte/*",
-      "!@aparte/react-native"
+      "!@aparte/react-native",
+      "!@aparte/kit-material"
     ]
   ],
   "linked": [],

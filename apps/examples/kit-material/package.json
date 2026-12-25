@@ -5,6 +5,10 @@
     "type": "module",
     "description": "aparté drawn with Angular Material: a real chat in an app, and the kit conformance page.",
     "nx": {
+        "implicitDependencies": [
+            "!@aparte-workspace/docs",
+            "@aparte/plugin-cards"
+        ],
         "targets": {
             "typecheck": {
                 "dependsOn": [
@@ -35,6 +39,7 @@
         "@aparte/core": "workspace:*",
         "@aparte/engine": "workspace:*",
         "@aparte/kit": "workspace:*",
+        "@aparte/kit-material": "workspace:*",
         "@aparte/plugin-model-selector": "workspace:*",
         "@aparte/plugin-streaming-markdown": "workspace:*",
         "@aparte/provider-scenario": "workspace:*",

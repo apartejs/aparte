@@ -49,6 +49,8 @@ const config = defineConfig({
         // Wrapper glue that only a browser can execute meaningfully (SFC/APF
         // templates, Angular DI wiring) — the E2E suite is what covers it.
         'packages/wrappers/**/*.svelte',
+        // Material's components, drawn in a browser alone: `e2e/tests/kit-*.spec.ts`, 129 tests in three engines.
+        'packages/wrappers/kit-material/src/**',
       ],
       // `json-summary` is what `check:coverage-floors` reads. Without it the per-glob
       // numbers are printed only when a threshold FAILS — which is exactly the moment

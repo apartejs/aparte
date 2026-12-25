@@ -1,37 +1,54 @@
-/* The colours of the chat, taken from the Material theme; sizes Material leaves to the app. Import it after Material's theme. */
-:root:root, :root [data-aparte-theme] {
-  --aparte-actions-height: 36px; --aparte-font-family: var(--mat-sys-body-medium-font);
-  --aparte-bg: var(--mat-sys-surface); --aparte-text: var(--mat-sys-on-surface); --aparte-text-muted: var(--mat-sys-on-surface-variant); --aparte-neutral: var(--mat-sys-on-surface-variant);
-  --aparte-surface-1: var(--mat-sys-surface-container-low); --aparte-surface-2: var(--mat-sys-surface-container); --aparte-surface-3: var(--mat-sys-surface-container-high);
-  --aparte-border: var(--mat-sys-outline-variant); --aparte-primary: var(--mat-sys-primary); --aparte-primary-hover: var(--mat-sys-primary); --aparte-on-primary: var(--mat-sys-on-primary);
-  --aparte-error: var(--mat-sys-error); --aparte-error-solid: var(--mat-sys-error); --aparte-error-text: var(--mat-sys-on-error-container); --aparte-error-bg: var(--mat-sys-error-container); --aparte-error-border: var(--mat-sys-error);
+/* The colours of the chat, taken from the Material theme. Import it after Material's theme.
+   Light and dark follow `color-scheme`, as Material does: a class of yours, or the system. */
+:root:root,
+:root [data-aparte-theme] {
+  --aparte-font-family: var(--mat-sys-body-medium-font);
+  --aparte-actions-height: 36px;
+  --aparte-radius-unit: calc(var(--mat-sys-corner-large) / 6);
+  --aparte-bg: var(--mat-sys-surface);
+  --aparte-text: var(--mat-sys-on-surface);
+  --aparte-text-muted: var(--mat-sys-on-surface-variant);
+  --aparte-surface-1: var(--mat-sys-surface-container-low);
+  --aparte-surface-2: var(--mat-sys-surface-container);
+  --aparte-border: var(--mat-sys-outline-variant);
+  --aparte-primary: var(--mat-sys-primary);
+  --aparte-primary-hover: var(--mat-sys-primary);
+  --aparte-on-primary: var(--mat-sys-on-primary);
+  --aparte-on-intent: var(--mat-sys-on-primary);
+  --aparte-secondary: var(--mat-sys-secondary);
+  --aparte-neutral: var(--mat-sys-on-surface-variant);
+  --aparte-error: var(--mat-sys-error);
+  --aparte-error-solid: var(--mat-sys-error);
+  --aparte-error-text: var(--mat-sys-on-error-container);
+  --aparte-error-bg: var(--mat-sys-error-container);
+  --aparte-error-border: var(--mat-sys-error);
+  /* What Material has no variable for. */
+  --aparte-success: light-dark(#146c2e, #6dd58c);
+  --aparte-warning: light-dark(#8f4e00, #ffb870);
+  --aparte-info: light-dark(#0b57d0, #a8c7fa);
+  --aparte-shadow-relief: none;
+  --aparte-shadow-rest: 0 1px 2px light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.3));
+  --aparte-shadow-composer: 0 1px 2px light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.3));
+  --aparte-shadow-float: 0 2px 6px 2px light-dark(rgb(0 0 0 / 0.15), rgb(0 0 0 / 0.45));
+  --aparte-scrim: light-dark(rgb(0 0 0 / 0.35), rgb(0 0 0 / 0.6));
+  --aparte-photo-bg: light-dark(#f4f4f5, #d4d4d8);
+  --aparte-paper: light-dark(#ffffff, #d4d4d8);
+  /* Two numbers of ours the lines below answer for. */
+  --aparte-ink-l: 0.4;
+  --aparte-raised-share: 0%;
 }
-/* Not colours of a theme: written for each side of YOUR switch, the `dark` class. */
-:root:root {
-  --aparte-scroll-btn-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
-  --aparte-select-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 10px 28px rgba(0, 0, 0, 0.16);
-  --aparte-menu-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-  --aparte-composer-overlay-shadow: 0 -4px 16px rgba(0, 0, 0, 0.06);
-  --aparte-scrim: rgba(0, 0, 0, 0.35);
-  --aparte-popover-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 10px 28px rgba(0, 0, 0, 0.16);
-  --aparte-tooltip-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
-  --aparte-switch-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
-  --aparte-range-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
-  --aparte-ink-l: 0.40;
+/* What the chat works out from a colour, Material has worked out already, for both sides. */
+:root:root,
+:root :is(aparte-chat, [data-aparte-chat], [data-aparte-host], [data-aparte-theme]) {
+  --aparte-primary-ink: var(--aparte-primary);
+  --aparte-secondary-ink: var(--aparte-secondary);
+  --aparte-neutral-ink: var(--aparte-neutral);
+  --aparte-error-ink: var(--aparte-error);
+  --aparte-success-ink: var(--aparte-success);
+  --aparte-warning-ink: var(--aparte-warning);
+  --aparte-info-ink: var(--aparte-info);
+  --aparte-raised: light-dark(var(--mat-sys-surface-container-lowest), var(--mat-sys-surface-container-highest));
 }
-:root:root.dark {
-  --aparte-scroll-btn-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
-  --aparte-select-shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 10px 28px rgba(0, 0, 0, 0.55);
-  --aparte-menu-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
-  --aparte-composer-overlay-shadow: 0 -4px 16px rgba(0, 0, 0, 0.4);
-  --aparte-scrim: rgba(0, 0, 0, 0.6);
-  --aparte-popover-shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 10px 28px rgba(0, 0, 0, 0.55);
-  --aparte-tooltip-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
-  --aparte-switch-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --aparte-range-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --aparte-ink-l: 0.85;
-}
-[data-aparte-theme="dark"], .dark { color-scheme: dark; }
 .aparte-mat-icon { display: inline-block; inline-size: 1em; block-size: 1em; font-size: 24px; line-height: 1; flex: none; }
 .aparte-mat-icon svg { display: block; inline-size: 100%; block-size: 100%; }
 .aparte-mat-row { display: flex; gap: 2px; align-items: center; }
