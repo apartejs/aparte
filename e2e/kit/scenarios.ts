@@ -1041,6 +1041,36 @@ export const scenarios: readonly Scenario[] = [
         },
     },
     {
+        title: 'list: a reader hears its name, and what is chosen',
+        async play({ page, ok, rest, box, seen }) {
+            await page.evaluate(({ groups, search }) => {
+                const c = window.conformance;
+                c.mount('p', 'select', { label: 'Plain', value: 'b', placeholder: 'Choose a model', groups });
+                c.mount('s', 'select', { label: 'Searched', value: 'b', placeholder: 'Choose a model', groups, search, hideLabel: true });
+            }, { groups: GROUPS, search: SEARCH });
+            await rest(100);
+            for (const [id, label] of [['p', 'Plain'], ['s', 'Searched']] as const) {
+                // A list, or a button that opens one and says the choice in its name.
+                const list = box(id).getByRole('combobox', { name: label }).or(box(id).getByRole('button', { name: label }));
+                ok(await seen(list.first()), `${label}: what takes the focus has its name`);
+                /** Its value or its words, and what describes it, for a library that leaves its field empty. A label hides the words of a button. */
+                const heard = () => list.first().evaluate((e) => {
+                    const words = e.cloneNode(true) as HTMLElement;
+                    for (const mute of words.querySelectorAll('[aria-hidden=true]')) mute.remove();
+                    const described = (e.getAttribute('aria-describedby') ?? '').split(' ').map((one) => (one && document.getElementById(one)?.textContent) || '');
+                    const own = e instanceof HTMLSelectElement ? e.selectedOptions[0]?.textContent
+                        : e instanceof HTMLInputElement ? e.value || e.placeholder
+                        : (e.getAttribute('role') ?? 'button') === 'button' && e.getAttribute('aria-label') || words.textContent;
+                    return [own, ...described].join(' ').trim();
+                });
+                ok(/Bravo/.test(await heard()), `${label}: what is chosen is said ("${await heard()}")`);
+                await page.evaluate((name) => window.conformance.update<'select'>(name, { value: null }), id);
+                await rest(100);
+                ok(/Choose a model/.test(await heard()), `${label}: and that nothing is ("${await heard()}")`);
+            }
+        },
+    },
+    {
         title: 'list: searching when something is already chosen',
         async play({ page, ok, until, calls, rest, trigger, isNativeSelect, options, seen, shown, gone }) {
             await page.evaluate(({ groups, search }) => {

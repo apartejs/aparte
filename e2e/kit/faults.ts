@@ -34,5 +34,6 @@ export const FAULTS: Record<string, { scenario: string }> = {
     'nameless-at-a-point': { scenario: 'menu: right click, at a point' },
     'swallows-enter': { scenario: 'field of several lines: Enter writes one, Ctrl with Enter answers' },
     'searches-the-choice': { scenario: 'list: searching when something is already chosen' },
+    'silent-choice': { scenario: 'list: a reader hears its name, and what is chosen' },
     'silent-done': { scenario: 'tabs: one that is done says so' },
 };

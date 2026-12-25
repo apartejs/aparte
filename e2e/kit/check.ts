@@ -275,9 +275,12 @@ const PLAY: { [R in Role]: (desk: Desk) => Promise<void> } = {
         // A button says it, a field holds it, and some write it beside the field.
         const shown = (): string => [text(trigger), (trigger as HTMLInputElement).value ?? '', text(trigger.closest(`[${PART}]`))].join(' ');
         must(await until(() => /Alpha/.test(shown())), 'show the option `value` says');
+        const field = trigger.matches(CONTROL) ? trigger : trigger.querySelector<HTMLElement>(CONTROL) ?? trigger;
+        const said = [field.getAttribute('role') === 'combobox' ? text(field) : nameOf(field), (field as HTMLInputElement).value, byId(field, 'aria-describedby'), field.getAttribute('aria-description')];
+        must(/Alpha/.test(said.join(' ')), 'say the option to a screen reader too: the value or the words of what takes the focus, or its aria-describedby');
         press(trigger);
         must(await until(() => told['onOpenChange']?.at(-1)?.[0] === true), 'say it opens: `onOpenChange(true)`');
-        const list = await until(() => find('[role=listbox]'));
+        const list = await until(() => find('[role=listbox]'), 5000); // told to open, it may be drawn late on a slow page
         must(list, 'open a list (role="listbox")');
         // The field that shows the choice may be the one to type in.
         const search = await until(() => find('input[placeholder="Find a model"]') ?? (trigger.matches('input[aria-autocomplete]') ? trigger : null));
