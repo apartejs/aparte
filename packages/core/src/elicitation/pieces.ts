@@ -128,8 +128,9 @@ export class Making {
 
     button(parent: HTMLElement, className: string, ask: () => Ask<'button'>): Piece<'button'> {
         const piece = this.role(mountButton, parent, className, ask);
-        // The class was on the button itself: a click on what wears it still presses it, the padding an app gives it included.
-        piece.box.addEventListener('click', (e) => { if (e.target === piece.box) drawnIn(piece.box)?.click(); });
+        // The class was on the button itself: a script that presses what wears it still answers. A
+        // pointer does not, beside a button that is narrower than its row: nothing is drawn there.
+        piece.box.addEventListener('click', (e) => { if (e.target === piece.box && !(e.isTrusted && e.detail)) drawnIn(piece.box)?.click(); });
         return piece;
     }
 

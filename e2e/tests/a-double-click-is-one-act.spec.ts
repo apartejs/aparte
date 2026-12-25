@@ -198,6 +198,26 @@ test('a kit that gives its buttons the pointer back is answered no sooner', asyn
     await expect.poll(() => answers(page)).toEqual(['Read the mail? yes']);
 });
 
+for (const kind of ['approval', 'question'] as const) {
+    test(`a click beside a narrow answer gives none: ${kind}`, async ({ page }) => {
+        await askTwice(page, kind);
+        // A kit whose buttons are as wide as their words: the rest of the row is empty, and nothing there says it can be pressed.
+        await page.addStyleTag({ content: ':is(.aparte-approval-option, .aparte-elic-option--command) > * { width: max-content !important; }' });
+        await read(page);
+        const row = (await page.locator(FIRST).first().boundingBox())!, button = (await page.locator(FIRST).first().getByRole('button').boundingBox())!;
+        expect(row.width - button.width, 'there is room beside it').toBeGreaterThan(100);
+        await page.mouse.click(row.x + row.width - 20, row.y + row.height / 2);
+        await read(page);
+        expect(await answers(page)).toEqual([]);
+        await expect(page.locator(ASKED)).toHaveText('Read the mail?');
+        // A script written for the 1.x presses the row: its class was on the button.
+        await page.locator(FIRST).first().evaluate((el) => (el as HTMLElement).click());
+        await expect.poll(() => answers(page)).toHaveLength(1);
+        await page.locator(FIRST).first().getByRole('button').click();
+        await expect.poll(() => answers(page)).toHaveLength(2);
+    });
+}
+
 test('a click made too early is the only one lost', async ({ page }) => {
     await askTwice(page, 'approval');
     await read(page);
