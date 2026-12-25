@@ -1,7 +1,7 @@
 /* `/compose/` (src/pages/compose.astro): the settings and the chat side by side. The page scrolls; the chat stays. */
 .compose { display: grid; grid-template-columns: 20rem minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0 clamp(24px, 3vw, 48px); width: min(1480px, 100% - 2 * clamp(16px, 3vw, 40px)); margin-inline: auto; padding-block: 16px 72px; }
 .compose__head { margin-block: 8px 24px; }
-.compose__head h1 { margin: 0; font: 500 36px/1.05 var(--brand-font-title); letter-spacing: -.03em; }
+.compose__head h1 { margin: 0; font: 500 36px/1.05 var(--brand-font-title); letter-spacing: -.02em; }
 .compose__head p { margin: 10px 0 0; color: var(--brand-dim); }
 
 .compose__set { grid-column: 1; display: grid; align-content: start; gap: 22px; }
@@ -16,15 +16,30 @@
 .compose__pick input:checked + span { border-color: var(--brand-text); background: var(--brand-text); color: var(--brand-surface); }
 .compose__pick input:disabled + span { opacity: .45; }
 .compose__pick input:focus-visible + span { outline: 2px solid var(--brand-focus); outline-offset: 2px; }
-.compose__swatch { position: relative; display: block; width: 34px; height: 34px; }
-.compose__swatch input[type="radio"] { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
-.compose__swatch span, .compose__swatch input[type="color"] { display: block; width: 100%; height: 100%; padding: 0; border: 1px solid var(--brand-line); border-radius: 50%; }
-.compose__swatch input[type="color"] { background: conic-gradient(#e5484d, #f5a524, #30a46c, #0091ff, #8e4ec6, #e5484d); cursor: pointer; }
-.compose__swatch input[type="color"]::-webkit-color-swatch { opacity: 0; }
-.compose__swatch input[type="color"]::-moz-color-swatch { opacity: 0; }
+.compose__swatch { display: block; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.compose__swatch span { display: block; width: 100%; height: 100%; border: 1px solid var(--brand-line); border-radius: 50%; }
 .compose__swatch .is-own { background: linear-gradient(135deg, var(--brand-brass-deco) 50%, var(--brand-plum) 50%); }
-.compose__swatch input:checked + span { outline: 2px solid var(--brand-text); outline-offset: 2px; }
-.compose__swatch input:focus-visible + span, .compose__swatch input[type="color"]:focus-visible { outline: 2px solid var(--brand-focus); outline-offset: 3px; }
+.compose__swatch[aria-pressed="true"] { outline: 2px solid var(--brand-text); outline-offset: 2px; }
+.compose__swatch:focus-visible { outline: 2px solid var(--brand-focus); outline-offset: 4px; }
+.compose__match { display: flex; flex-wrap: wrap; gap: 6px; }
+/* Two rows of colours side by side: what a colour is, its value a press away, and the way back once it is yours. */
+.compose__paints { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; }
+.compose__group { grid-column: 1 / -1; margin-block-start: 4px; color: var(--brand-dim); font-size: 13px; }
+.compose__paint { display: flex; align-items: center; min-width: 0; min-height: 34px; }
+.compose__paint label { display: flex; flex: 1; align-items: center; gap: 9px; min-width: 0; font-size: 14px; line-height: 1.25; cursor: pointer; }
+.compose__paint input { flex: none; width: 28px; height: 28px; padding: 0; border: 1px solid var(--brand-line); border-radius: 8px; background: none; cursor: pointer; }
+.compose__paint input::-webkit-color-swatch-wrapper { padding: 0; }
+.compose__paint input::-webkit-color-swatch { border: 0; border-radius: 7px; }
+.compose__paint input::-moz-color-swatch { border: 0; border-radius: 7px; }
+.compose__paint input:focus-visible { outline: 2px solid var(--brand-focus); outline-offset: 2px; }
+/* The look draws nothing there. */
+.compose__paint[data-none] input { opacity: .35; }
+.compose__paint button { display: grid; flex: none; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--brand-dim); cursor: pointer; --aparte-icon-size: 14px; }
+.compose__paint button[hidden] { display: none; }
+.compose__paint button:hover { background: color-mix(in srgb, var(--brand-text) 7%, transparent); color: var(--brand-text); }
+.compose__paint button:focus-visible { outline: 2px solid var(--brand-focus); }
+.compose__warn { margin: 0; padding: 8px 12px; border-radius: 9px; background: color-mix(in srgb, var(--aparte-warning) 12%, transparent); font-size: 14px; line-height: 1.45; }
+.compose__warn[hidden] { display: none; }
 .compose__switch { display: flex; align-items: center; gap: 10px; min-height: 28px; font-size: 15px; cursor: pointer; }
 .compose__words { display: grid; gap: 6px; font-size: 14px; color: var(--brand-dim); }
 .compose__note { margin: 0; color: var(--brand-dim); font-size: 14px; line-height: 1.5; }

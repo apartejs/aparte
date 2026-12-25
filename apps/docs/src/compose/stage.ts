@@ -6,11 +6,13 @@
 import { AparteClient, aparteGlobalConfig as config, requestUserInput } from '@aparte/core';
 import type { AparteChat, AparteChatViewport, AparteMessage } from '@aparte/core';
 import { place } from '../home/data';
-import { actions, DEFAULTS, variables, type Settings } from './settings';
+import { actions, colourSheet, COLOURS, DEFAULTS, variables, type Colour, type Light, type Settings } from './settings';
 
 /** What the chat is doing while its look is tried. */
 export type Moment = 'talk' | 'empty' | 'ask';
 export interface Order { settings: Settings; moment: Moment }
+/** What the chat wears, said back: the light it is in, and each colour of it; none where the look draws nothing. */
+export interface Worn { light: Light; colours: Partial<Record<Colour, string>> }
 
 const now = Date.now();
 const step = (id: string, name: string, input: Record<string, unknown>) => ({ id, type: 'tool_call', status: 'resolved', toolCall: { id, name, input }, result: 'ok' });
@@ -24,7 +26,24 @@ const TALK = [
     ] },
 ] as unknown as AparteMessage[];
 
-const SET = ['--aparte-primary', '--aparte-primary-hover', '--aparte-radius-unit', '--aparte-space-unit', '--aparte-font-scale', '--aparte-message-user-align', '--aparte-message-user-direction', '--aparte-message-user-header', '--aparte-message-user-max-width', '--aparte-message-assistant-header'];
+const SET = ['--aparte-font-family', '--aparte-radius-unit', '--aparte-space-unit', '--aparte-font-scale', '--aparte-message-user-align', '--aparte-message-user-direction', '--aparte-message-user-header', '--aparte-message-user-max-width', '--aparte-message-assistant-header'];
+
+const sheet = document.head.appendChild(document.createElement('style'));
+const dot = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+/** A colour as a screen shows it on a ground, `#rrggbb`: a look may write it in any space, and see-through. */
+function shown(colour: string, ground: string): string {
+    if (!dot) return ground;
+    for (const fill of [ground, colour]) { dot.fillStyle = fill; dot.fillRect(0, 0, 1, 1); }
+    return `#${[...dot.getImageData(0, 0, 1, 1).data.slice(0, 3)].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+}
+function worn(chat: HTMLElement, light: Light): Worn {
+    const own = getComputedStyle(chat), probe = chat.appendChild(document.createElement('i'));
+    const read = (name: string): string => { probe.style.color = ''; probe.style.color = `var(${name})`; return getComputedStyle(probe).color; };
+    const ground = shown(read(COLOURS.ground.to), '#ffffff');
+    const colours = Object.fromEntries(Object.entries(COLOURS).filter(([, { to }]) => own.getPropertyValue(to).trim() !== '').map(([name, { to }]) => [name, shown(read(to), ground)]));
+    probe.remove();
+    return { light, colours };
+}
 
 let drawn = '';
 let asked: AbortController | null = null;
@@ -81,6 +100,10 @@ function apply({ settings: s, moment }: Order): void {
         if (values[name]) chat.style.setProperty(name, values[name]);
         else chat.style.removeProperty(name);
     }
+    // The very sheet the page prints. The frame always says its light, so the machine's is already in it.
+    sheet.textContent = colourSheet({ ...s, theme: 'light' });
+    document.head.append(sheet);
+    if (parent !== window) parent.postMessage({ aparteCompose: worn(chat, dark ? 'dark' : 'light') }, location.origin);
 }
 
 export async function compose(): Promise<void> {
