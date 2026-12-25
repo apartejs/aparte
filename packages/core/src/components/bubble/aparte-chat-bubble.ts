@@ -91,7 +91,7 @@ let _warnedNoRenderer = false;
 function warnMissingRenderer(type: string): void {
     if (_warnedNoRenderer) return;
     _warnedNoRenderer = true;
-    console.warn(`[aparte] No renderer for segment "${type}". Register one with registerSegmentRenderer({ type: '${type}', render }) from @aparte/core — see https://apartejs.dev/guides/customization/#custom-segment-types`);
+    console.warn(`[aparte] No renderer for segment "${type}": registerSegmentRenderer({ type: '${type}', render }). https://apartejs.dev/guides/customization/#custom-segment-types`);
 }
 
 /**

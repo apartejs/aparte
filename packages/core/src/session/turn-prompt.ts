@@ -162,8 +162,8 @@ export class TurnPrompt {
             if (!warnedUnreadAttachments.has(name)) {
                 warnedUnreadAttachments.add(name);
                 this._ports.warn(
-                    `[aparte] ${name} is not sent again with this retry or edit: the message keeps neither `
-                    + 'its file (`blob`) nor a blob: or data: address to read it from.',
+                    `[aparte] ${name} is not sent again: the message keeps neither its file (\`blob\`) `
+                + 'nor a blob: or data: address.',
                 );
             }
             return undefined;
@@ -255,9 +255,8 @@ export class TurnPrompt {
                 if (!warnedUninlinedFiles.has(file.name)) {
                     warnedUninlinedFiles.add(file.name);
                     this._ports.warn(
-                        `[aparte] ${file.name} (${file.type || 'unknown type'}) is attached to the message but is `
-                        + 'not sent to the model: aparté inlines images and text files only. Handle it in your app '
-                        + '(RAG, an upload) — the chip stays visible either way.',
+                        `[aparte] ${file.name} (${file.type || 'unknown type'}) is shown, and not sent to the model: `
+            + 'aparté sends images and text files only. Handle the others in your app (an upload, RAG).',
                     );
                 }
                 return null;

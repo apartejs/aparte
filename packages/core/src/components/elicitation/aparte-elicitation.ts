@@ -616,11 +616,8 @@ export class AparteElicitation extends HTMLElement implements AparteConfigAware 
             node = node.parentElement;
         }
         console.warn(
-            '[aparte-elicitation] No <aparte-composer> in this element\'s subtree, so the request '
-            + 'could not be shown, so it REJECTED and the turn halted. Nothing was told to the '
-            + 'model — there is nothing true to tell it. Move <aparte-elicitation> '
-            + 'inside the <aparte-chat> it belongs to. It is deliberately NOT borrowing another '
-            + 'chat\'s composer: on a page with two chats that put the question under the wrong one.',
+            '[aparte-elicitation] No <aparte-composer> beside this element, so the question could not be shown: it was '
+                + 'rejected, and the turn stopped. Move <aparte-elicitation> inside the <aparte-chat> it belongs to.',
         );
         return null;
     }

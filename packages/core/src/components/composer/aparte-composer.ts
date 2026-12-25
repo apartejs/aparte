@@ -1169,7 +1169,7 @@ export class AparteComposer extends HTMLElement {
     private _warnIfUnattached(): void {
         if (!this.isConnected || this._ownTargetId()) return;
         if (document.querySelectorAll('aparte-chat, [data-aparte-chat]').length < 2) return;
-        console.warn('[aparte-composer] this composer belongs to no chat while the page has several: give it target="<chat id>" or place it under a chat host with an id, or it will answer to every chat\'s events.');
+        console.warn('[aparte-composer] This composer belongs to no chat, and answers to every chat of the page: give it target="<chat id>", or put it under a chat host with an id.');
     }
 
     private _ownTargetId(): string | undefined {

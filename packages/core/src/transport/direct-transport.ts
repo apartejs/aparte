@@ -107,10 +107,9 @@ export class AparteDirectTransport implements AparteTransport {
         if (this.warnedBrowserKey) return;
         this.warnedBrowserKey = true;
         console.warn(
-            `[Aparte] AparteDirectTransport is sending the "${providerId}" API key straight from the browser — ` +
-            `it is visible to anyone who opens devtools. Fine for BYOK or local models: pass ` +
-            `new AparteDirectTransport({ byok: true }) to silence this. For a server-held key, use ` +
-            `AparteBackendTransport so the key never reaches the client.`,
+            `[aparte] AparteDirectTransport sends the "${providerId}" API key from the browser, where anyone can read it. `
+                + 'For a local model or a key of the user\'s own, new AparteDirectTransport({ byok: true }) says you mean it. '
+                + 'To keep a key of yours on the server, use AparteBackendTransport.',
         );
     }
 }

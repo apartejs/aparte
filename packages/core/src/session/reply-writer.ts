@@ -571,9 +571,8 @@ export function createReplyWriter(opts: ReplyWriterOptions): AparteStreamRunEmit
         if (!observed && !warnedConfigs.has(chat)) {
             warnedConfigs.add(chat);
             console.warn(
-                `[aparte] A sub-agent's events arrived (agent "${String(agentId)}") and nothing draws them: `
-                + 'they are kept out of the reply and not shown. Add @aparte/plugin-subagents (setupSubagents()) '
-                + 'to show one line per sub-agent, or hear them with config.observeRunEvents().',
+                `[aparte] The sub-agent "${String(agentId)}" works, and nothing shows it. Add @aparte/plugin-subagents `
+                    + '(setupSubagents()), or hear it with config.observeRunEvents().',
             );
         }
         // Somebody must still be asked: an app that presents decisions itself listens for

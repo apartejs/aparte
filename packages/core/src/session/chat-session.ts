@@ -454,9 +454,8 @@ export class ChatSession {
         const autoReply = this._ports.autoReplies(conversationId);
         if (modelMissing && autoReply) {
             this._ports.warn(
-                '[AparteClient] Send refused: requireModelSelection is on and no model is selected yet. '
-                + 'The composer blocks this, but this send did not come from it — disable your own '
-                + 'send affordances while `hasSelectedModel()` is false.',
+                '[AparteClient] Send refused: requireModelSelection is on, and no model is selected. Disable your own ways '
+                + 'to send while `hasSelectedModel()` is false, as the composer does.',
             );
             return null;
         }
@@ -1010,10 +1009,8 @@ export class ChatSession {
         if (!providerId && !this._warnedNoModel) {
             this._warnedNoModel = true;
             this._ports.warn(
-                '[AparteClient] Turn refused: no model is selected. Call '
-                + 'aparteGlobalConfig.setModelConfig({ defaultProvider, defaultModel }), mount '
-                + '<aparte-model-selector auto-select persist>, or register one provider with a single '
-                + 'model — that one is selected on its own.',
+                '[AparteClient] Turn refused: no model is selected. Call aparteGlobalConfig.setModelConfig({ defaultProvider, '
+                    + 'defaultModel }), or mount <aparte-model-selector auto-select persist>. A provider alone with one model needs neither.',
             );
         }
         this._fail(messageId, providerId
@@ -1846,7 +1843,7 @@ export class ChatSession {
             else if (reason === 'nobody') {
                 this._ports.warn(
                     `[aparte] "${name}" needs an approval and nobody can be asked, so the call is stopped. `
-                    + 'Read what the session waits for and answer it, or set an approvalResolver.',
+                    + 'Answer what the session waits for, or set an approvalResolver.',
                 );
             }
             throw error;

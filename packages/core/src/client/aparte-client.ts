@@ -248,8 +248,7 @@ export class AparteClient {
      */
     start(): void {
         if (!hasPageEvents()) {
-            console.warn('[aparte] AparteClient.start() did nothing: there is no page here to listen to (no window events). '
-                + 'It answers the chats of a page; in a server render it is started in the browser only.');
+            console.warn('[aparte] AparteClient.start() did nothing: there is no page here. In a server render, start it in the browser only.');
             return;
         }
         // A client that was stopped and started again signs requests with its own
@@ -518,7 +517,7 @@ export class AparteClient {
         }
 
         if (!targetElement) {
-            console.warn('[AparteClient] ⚠️ No target element found with appendMessage support. Provide a targetResolver in AparteClientOptions or ensure the composer has a `target` attribute.');
+            console.warn('[AparteClient] No target element found for this send. Give the composer a `target`, or the client a `targetResolver`.');
             return;
         }
 

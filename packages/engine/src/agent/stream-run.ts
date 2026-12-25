@@ -269,9 +269,7 @@ function warnUnknownStreamEvent(event: unknown): void {
     if (warnedUnknownEvents.has(type)) return;
     warnedUnknownEvents.add(type);
     console.warn(
-        `[runStreamAgent] Ignoring unrecognised stream event "${type}". The reply is`
-        + ' unaffected; this usually means the provider or its SDK emits a part this'
-        + ' version of aparté does not map yet.',
+        `[runStreamAgent] Unknown stream event "${type}", left out: the provider or its SDK emits a part this version does not map yet.`,
     );
 }
 
