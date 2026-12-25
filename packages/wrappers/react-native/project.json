@@ -1,0 +1,40 @@
+{
+    "name": "@aparte/react-native",
+    "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+    "sourceRoot": "packages/wrappers/react-native/src",
+    "projectType": "library",
+    "targets": {
+        "build": {
+            "executor": "nx:run-script",
+            "outputs": [
+                "{projectRoot}/dist",
+                "{projectRoot}/.dist-stamp"
+            ],
+            "options": {
+                "script": "build"
+            }
+        },
+        "test": {
+            "//": "Jest, not Vitest: React Native supports no other runner officially.",
+            "executor": "nx:run-commands",
+            "options": {
+                "command": "jest",
+                "cwd": "{projectRoot}"
+            }
+        },
+        "typecheck": {
+            "//": "Explicit, so the @nx/js/typescript plugin's inferred one, which emits into the dist that build owns, is not used. A typecheck writes nothing and claims nothing.",
+            "executor": "nx:run-commands",
+            "options": {
+                "command": "tsc -p tsconfig.json --noEmit",
+                "cwd": "{projectRoot}"
+            },
+            "cache": true,
+            "inputs": [
+                "default",
+                "^production"
+            ],
+            "outputs": []
+        }
+    }
+}
