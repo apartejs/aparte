@@ -29,7 +29,7 @@ const KITS = ['shadcn', 'aparte', 'material'];
 const THEMES = ['light', 'dark'];
 const TEMPLATES = ['travel-concierge', 'shopping-assistant', 'agent-workshop', 'assistant'];
 /** How much of the page is in the picture of a control: all eleven wide for eight high, so a larger control is drawn smaller. */
-const CHIP = { menu: 440, dialog: 660, select: 440, ask: 550 };
+const CHIP = { menu: 440, dialog: 660, select: 440, ask: 572 };
 
 mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch();
@@ -42,6 +42,8 @@ async function open(url, theme, viewport) {
     // The café is open, whenever the pictures are taken.
     await page.clock.setFixedTime(SHOT_AT);
     // `astro dev` lays its own bar over every page.
+    // A page of the site opens in light whatever the machine says: the choice is the reader's, kept here.
+    await page.addInitScript((choice) => globalThis.localStorage.setItem('starlight-theme', choice), theme);
     await page.addInitScript(() => { addEventListener('DOMContentLoaded', () => document.head.append(Object.assign(document.createElement('style'), { textContent: 'astro-dev-toolbar { display: none !important; }' }))); });
     await page.goto(BASE + url, { waitUntil: 'load' });
     return page;
