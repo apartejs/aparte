@@ -1,0 +1,106 @@
+/* aparté reads your theme: every colour of the chat comes from the variables of Vuetify, whichever theme is on. */
+:root:root,
+:root :is(.v-application, .v-theme-provider) {
+  --aparte-font-family: inherit;
+  --aparte-font-scale: 1;
+  --aparte-font-weight-semibold: 500;
+  --aparte-font-weight-bold: 500;
+  --aparte-actions-height: 32px;
+  --aparte-radius-unit: 2px;
+  --aparte-bg: rgb(var(--v-theme-background));
+  --aparte-surface-1: rgb(var(--v-theme-surface));
+  --aparte-surface-2: color-mix(in srgb, rgb(var(--v-theme-on-surface)) 7%, rgb(var(--v-theme-surface)));
+  --aparte-text: rgb(var(--v-theme-on-background));
+  --aparte-text-muted: color-mix(in srgb, rgb(var(--v-theme-on-background)) 70%, rgb(var(--v-theme-background)));
+  --aparte-border: rgba(var(--v-border-color), var(--v-border-opacity));
+  --aparte-primary: rgb(var(--v-theme-primary));
+  --aparte-on-primary: rgb(var(--v-theme-on-primary));
+  --aparte-primary-hover: color-mix(in srgb, rgb(var(--v-theme-primary)) 92%, rgb(var(--v-theme-on-primary)));
+  --aparte-secondary: rgb(var(--v-theme-secondary));
+  --aparte-on-secondary: rgb(var(--v-theme-on-secondary));
+  --aparte-neutral: rgb(var(--v-theme-on-surface));
+  --aparte-info: rgb(var(--v-theme-info));
+  --aparte-success: rgb(var(--v-theme-success));
+  --aparte-warning: rgb(var(--v-theme-warning));
+  --aparte-error: rgb(var(--v-theme-error));
+  --aparte-error-solid: rgb(var(--v-theme-error));
+  --aparte-error-text: color-mix(in srgb, rgb(var(--v-theme-error)) 60%, rgb(var(--v-theme-on-background)));
+  --aparte-error-bg: color-mix(in srgb, rgb(var(--v-theme-error)) 12%, rgb(var(--v-theme-background)));
+  --aparte-error-border: color-mix(in srgb, rgb(var(--v-theme-error)) 45%, rgb(var(--v-theme-background)));
+  --aparte-shadow-rest: 0 1px 2px rgb(0 0 0 / 0.16);
+  --aparte-shadow-composer: 0 1px 2px rgb(0 0 0 / 0.16);
+  --aparte-shadow-float: 0 1px 3px rgb(0 0 0 / 0.3), 0 4px 8px 3px rgb(0 0 0 / 0.15);
+  --aparte-shadow-relief: none;
+  --aparte-scroll-btn-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+  --aparte-menu-shadow: var(--aparte-shadow-float);
+  --aparte-popover-shadow: var(--aparte-shadow-float);
+  --aparte-composer-overlay-shadow: var(--aparte-shadow-float);
+  --aparte-scrim: rgb(0 0 0 / 0.4);
+}
+/* What the chat works out for itself, on each chat: said there too. The inks are your colours as words, dark enough to be read. */
+:root:root,
+:root :is(.v-application, .v-theme-provider, aparte-chat, [data-aparte-chat], [data-aparte-host]) {
+  --aparte-border-focus: rgb(var(--v-theme-primary));
+  --aparte-neutral-ink: var(--aparte-text-muted);
+  --aparte-primary-ink: color-mix(in oklab, rgb(var(--v-theme-primary)) 40%, rgb(var(--v-theme-on-background)));
+  --aparte-info-ink: color-mix(in oklab, rgb(var(--v-theme-info)) 40%, rgb(var(--v-theme-on-background)));
+  --aparte-success-ink: color-mix(in oklab, rgb(var(--v-theme-success)) 40%, rgb(var(--v-theme-on-background)));
+  --aparte-warning-ink: color-mix(in oklab, rgb(var(--v-theme-warning)) 40%, rgb(var(--v-theme-on-background)));
+  --aparte-error-ink: color-mix(in oklab, rgb(var(--v-theme-error)) 40%, rgb(var(--v-theme-on-background)));
+}
+/* Not colours of a theme: written for each side. `dark` is the name of your dark theme. */
+:root:root,
+:root .v-theme--light:is(.v-application, .v-theme-provider) {
+  --aparte-on-intent: #fff;
+  --aparte-photo-bg: #f2f2f3;
+  --aparte-paper: #fff;
+  --aparte-raised-share: 0%;
+  --aparte-ink-l: 0.4;
+}
+:root .v-theme--dark:is(.v-application, .v-theme-provider) {
+  --aparte-on-intent: #000;
+  --aparte-photo-bg: #dedad5;
+  --aparte-paper: #cfcad9;
+  --aparte-raised-share: 18%;
+  --aparte-ink-l: 0.85;
+}
+
+/* A button of the whole width: its words start at the start, and wrap. */
+.kit-block.v-btn {
+  height: auto;
+  min-height: var(--v-btn-height);
+  padding-block: 8px;
+  justify-content: start;
+  text-align: start;
+  white-space: normal;
+}
+.kit-block .v-btn__content {
+  display: flex;
+  align-items: center;
+  white-space: normal;
+  grid-area: content;
+  justify-self: stretch;
+}
+.kit-block .kit-words {
+  flex: 1;
+}
+.kit-words {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: start;
+}
+.kit-quiet {
+  min-width: 9rem;
+}
+
+/* Under a finger */
+@media (pointer: coarse) {
+  :root:root,
+  :root :is(.v-application, .v-theme-provider) {
+    --aparte-actions-height: 44px;
+  }
+  :is([data-aparte-role], [data-aparte-layer]) .v-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
