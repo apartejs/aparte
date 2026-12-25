@@ -241,7 +241,7 @@ const PLAY: { [R in Role]: (desk: Desk) => Promise<void> } = {
         must(await until(() => /taken/.test(byId(part('input')!, 'aria-describedby') + byId(part('input')!, 'aria-errormessage'))), 'tie the words of `error` to it (aria-describedby)');
     },
     async choice({ ask, told, part, find, must }) {
-        const options = [{ value: 'pdf', label: 'PDF', badge: 'Recommended' }, { value: 'md', label: 'Markdown', keys: '2' }];
+        const options = [{ value: 'pdf', label: 'PDF', badge: 'Recommended', description: 'To print it' }, { value: 'md', label: 'Markdown', keys: '2' }];
         ask({ label: 'Which format?', value: ['pdf'], options });
         const one = await until(() => part('md'));
         must(one && part('pdf'), `put ${PART} on each choice, with its \`value\``);
@@ -253,6 +253,12 @@ const PLAY: { [R in Role]: (desk: Desk) => Promise<void> } = {
         must(on(part('pdf')) && !on(one), 'tick what `value` says');
         press(one);
         must(await until(() => (told['onValue']?.at(-1)?.[0] as string[] | undefined)?.join() === 'md'), 'call `onValue([value])` for a click');
+        ask({ label: 'Which format?', value: ['md'], options });
+        await until(() => on(part('md')));
+        const second = [...all('*')].filter((el) => text(el) === 'To print it').at(-1);
+        must(second, 'show the `description` of a choice');
+        if (second) press(second);
+        must(!second || await until(() => (told['onValue']?.at(-1)?.[0] as string[] | undefined)?.join() === 'pdf'), 'take a choice by its second line too: put its `description` inside its `<label>`');
         ask({ label: 'Which formats?', value: ['pdf'], options, multiple: true });
         const several = await until(() => (part('md')?.matches('[type=checkbox], [role=checkbox]') ? part('md') : null));
         must(several, '`multiple`: draw boxes to tick');

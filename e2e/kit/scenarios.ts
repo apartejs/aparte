@@ -849,6 +849,55 @@ export const scenarios: readonly Scenario[] = [
         },
     },
     {
+        title: 'choice: the whole line of an answer takes it, once',
+        async play({ page, ok, box, calls, rest }) {
+            await page.evaluate(() => {
+                const c = window.conformance;
+                const options = [
+                    { value: 'slow', label: 'Slow', badge: 'Advised', description: 'One walk, long meals' },
+                    { value: 'full', label: 'Full days', description: 'Boats, museums, the lot' },
+                    { value: 'sea', label: 'By sea', description: 'Not in winter', disabled: true },
+                ];
+                for (const [id, multiple] of [['one', false], ['many', true]] as const) {
+                    c.mount(id, 'choice', { label: 'What sort of weekend?', options, multiple, value: [], onValue(v) { c.update<'choice'>(id, { value: v }); } });
+                    c.box(id).style.width = '420px';
+                }
+            });
+            for (const id of ['one', 'many']) {
+                const line = box(id).getByText('One walk, long meals');
+                const { x, width } = (await box(id).boundingBox())!;
+                const second = (await line.boundingBox())!;
+                // Between the control and the first letter, wherever a library puts the two.
+                const gap = await page.evaluate((name) => {
+                    const at = window.conformance.box(name), walk = document.createTreeWalker(at, NodeFilter.SHOW_TEXT), range = document.createRange();
+                    while (walk.nextNode() && !/Slow/.test(walk.currentNode.textContent ?? ''));
+                    range.selectNodeContents(walk.currentNode);
+                    const words = range.getBoundingClientRect(), control = at.querySelector('input, [role=radio], [role=checkbox]')!.getBoundingClientRect();
+                    return { x: (control.right + words.left) / 2, y: words.top + words.height / 2 };
+                }, id);
+                for (const [where, press] of [
+                    ['its words', () => box(id).getByText('Slow', { exact: false }).first().click()],
+                    ['its badge', () => box(id).getByText('Advised').click()],
+                    ['its second line', () => line.click()],
+                    ['the space before its words', () => page.mouse.click(gap.x, gap.y)],
+                    ['the end of its line', () => page.mouse.click(x + width - 12, second.y + second.height / 2)],
+                ] as const) {
+                    await page.evaluate((name) => window.conformance.update<'choice'>(name, { value: [] }), id);
+                    await rest(60);
+                    const before = (await calls(id, 'onValue')).length;
+                    await press();
+                    await rest(80);
+                    const said = (await calls(id, 'onValue')).slice(before).map((l) => l.args[0]);
+                    ok(JSON.stringify(said) === '[["slow"]]', `${id}: a press on ${where} takes the answer, once (${JSON.stringify(said)})`);
+                }
+                const before = (await calls(id, 'onValue')).length;
+                await box(id).getByText('Not in winter').click({ force: true });
+                await rest(80);
+                ok((await calls(id, 'onValue')).length === before, `${id}: the second line of one that is off does nothing`);
+            }
+        },
+    },
+    {
         title: 'panel: badge, key, full width, free Enter, answered tab',
         async play({ page, ok, box, rest }) {
             await page.evaluate(() => {

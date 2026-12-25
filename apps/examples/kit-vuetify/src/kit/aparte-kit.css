@@ -89,6 +89,10 @@
   flex-direction: column;
   align-items: start;
 }
+/* The whole line of an answer is its label: a press at its end takes it. */
+[data-aparte-role] :is(.v-radio, .v-checkbox) .v-label {
+  flex: 1;
+}
 .kit-quiet {
   min-width: 9rem;
 }

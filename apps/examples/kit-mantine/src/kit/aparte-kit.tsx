@@ -492,16 +492,19 @@ function KitField(f: KitProps<'field'>): ReactNode {
 
 function KitChoice(c: KitProps<'choice'>): ReactNode {
   const One = c.multiple ? Checkbox : Radio
+  const id = useId()
   const options = (
     <Stack gap="xs" mt={c.hideLabel ? 0 : 'xs'} mb={c.error ? 'xs' : 0}>
-      {c.options.map((o) => (
+      {c.options.map((o, n) => (
         <One
           key={o.value}
           value={o.value}
           data-aparte-part={o.value}
           disabled={c.disabled || o.disabled}
-          description={o.description}
+          classNames={{ labelWrapper: 'kit-line', label: 'kit-line' }}
+          aria-describedby={o.description ? `${id}${n}` : undefined}
           aria-keyshortcuts={o.keys ?? undefined}
+          // The second line too: Mantine's own `description` is out of the label, where a press answers nothing.
           label={
             <>
               {o.label}
@@ -511,6 +514,11 @@ function KitChoice(c: KitProps<'choice'>): ReactNode {
                   {' '}
                   <Keys>{o.keys}</Keys>
                 </>
+              )}
+              {o.description && (
+                <span aria-hidden>
+                  <Hint id={`${id}${n}`}>{o.description}</Hint>
+                </span>
               )}
             </>
           }
