@@ -660,7 +660,7 @@
     content: 'i';
   }
 
-  .aparte-suggestion {
+  .aparte-suggestion > .aparte-btn {
     box-shadow: var(--aparte-skin-out);
   }
 

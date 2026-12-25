@@ -24,7 +24,7 @@ describeElementContract(manifestOf('packages/core'), {
     'aparte-suggestions': {
         properties: { suggestions: ['Plan a trip', 'Write a haiku'] },
         use: (el) => {
-            el.querySelectorAll<HTMLElement>('.aparte-suggestion')[1]!.focus();
+            el.querySelectorAll<HTMLElement>('.aparte-suggestion button')[1]!.focus();
         },
     },
     'aparte-chat': {

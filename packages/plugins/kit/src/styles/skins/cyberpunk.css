@@ -298,8 +298,7 @@
   }
 
   .aparte-btn--surface:hover:not(:disabled),
-  .aparte-btn--outline:hover:not(:disabled),
-  .aparte-suggestion:hover:not(:disabled) {
+  .aparte-btn--outline:hover:not(:disabled) {
     background: rgb(47 224 247 / .16);
     border-color: var(--aparte-skin-cold);
     color: #fff;
@@ -319,7 +318,7 @@
     color: var(--aparte-btn-intent-ink);
   }
 
-  .aparte-suggestion::before {
+  .aparte-suggestion > .aparte-btn::before {
     content: '>';
     font-family: var(--aparte-skin-mono);
     color: var(--aparte-skin-cold);

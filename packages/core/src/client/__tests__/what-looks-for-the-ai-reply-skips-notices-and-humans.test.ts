@@ -115,7 +115,7 @@ describe('the replies an answer offers', () => {
         line.setAttribute('data-kind', 'notice');
         viewport.appendChild(line);
 
-        await vi.waitFor(() => expect([...replies.querySelectorAll('button.aparte-suggestion')].map((b) => b.textContent)).toEqual(['Yes', 'No']));
+        await vi.waitFor(() => expect([...replies.querySelectorAll('.aparte-suggestion button')].map((b) => b.textContent)).toEqual(['Yes', 'No']));
     });
 });
 

@@ -1,4 +1,5 @@
 import { resolveConfig, APARTE_HOST_ATTR, type AparteConfig } from '../../config/index.js';
+import { mountButton, releaseRoles, type RoleHandle } from '../../roles/index.js';
 import { roleClass } from '../../roles/dress.js';
 import type { AparteAvatarProvider } from '../../config/avatar-provider.js';
 import { presenceOn } from '../../utils/presence.js';
@@ -139,8 +140,8 @@ export class AparteLauncher extends HTMLElement {
     private _avatarCleanup: (() => void) | null = null;
     private _title: HTMLElement | null = null;
     private _subtitle: HTMLElement | null = null;
-    private _maximize: HTMLButtonElement | null = null;
-    private _closeControl: HTMLButtonElement | null = null;
+    private _maximize: HTMLElement | null = null;
+    private _closeControl: HTMLElement | null = null;
     /**
      * Watches the element's own children. The button is the one child that is not the host's,
      * so it is the one a framework reconciling the others knows nothing about: Vue's
@@ -272,6 +273,7 @@ export class AparteLauncher extends HTMLElement {
         // A component the provider mounted in the header goes with the element; the next
         // connect draws it again.
         this._clearAvatar();
+        releaseRoles(this);
         this._ready = false;
     }
 
@@ -473,19 +475,13 @@ export class AparteLauncher extends HTMLElement {
             node instanceof Element && (node.matches(parts) || node.querySelector(parts) !== null));
     }
 
-    /** An icon-only control of the header: the recipe's ghost icon button. */
-    private static _headerButton(part: string): HTMLButtonElement {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = `aparte-btn aparte-btn--icon aparte-btn--ghost aparte-launcher__${part}`;
-        return button;
-    }
-
-    /** A control's name, spoken and shown on hover: an icon alone says nothing to a pointer. */
-    private static _name(button: HTMLElement, name: string, svg: string): void {
-        button.setAttribute('aria-label', name);
-        button.setAttribute('title', name);
-        button.replaceChildren(AparteLauncher._glyph(svg));
+    /** The two controls of the header: each in the place that carries its mark, which is what a click is read from. */
+    private _controls = new Map<HTMLElement, RoleHandle<'button'>>();
+    private _askControl(place: HTMLElement, label: string, icon: string): void {
+        const ask = { label, icon, iconOnly: true, emphasis: 'quiet', onAct: () => { /* `_onClick` hears it, on the place */ } } as const;
+        const had = this._controls.get(place);
+        if (had) had.update(ask);
+        else this._controls.set(place, mountButton(place, ask, { owner: this }));
     }
 
     private _buildHeader(): HTMLElement {
@@ -512,9 +508,11 @@ export class AparteLauncher extends HTMLElement {
         heading.append(this._title, this._subtitle);
         const actions = document.createElement('div');
         actions.className = 'aparte-app-header__actions';
-        this._maximize = AparteLauncher._headerButton('maximize');
+        this._maximize = document.createElement('span');
+        this._maximize.className = 'aparte-launcher__maximize';
         this._maximize.setAttribute('data-aparte-launcher-maximize', '');
-        this._closeControl = AparteLauncher._headerButton('close');
+        this._closeControl = document.createElement('span');
+        this._closeControl.className = 'aparte-launcher__close';
         this._closeControl.setAttribute('data-aparte-launcher-close', '');
         actions.append(this._maximize, this._closeControl);
         header.append(this._avatar, heading, actions);
@@ -531,6 +529,8 @@ export class AparteLauncher extends HTMLElement {
             const hadFocus = !!this._header?.contains(activeElementIn(this));
             this._clearAvatar();
             this._header?.remove();
+            for (const control of this._controls.values()) control.destroy();
+            this._controls.clear();
             // The ✕ or the maximize button held the focus and went with the header.
             if (hadFocus) (this._focusTarget() ?? this._button)?.focus();
             return;
@@ -546,18 +546,16 @@ export class AparteLauncher extends HTMLElement {
         const subtitle = (this.getAttribute('subheading') ?? '').trim();
         this._subtitle!.textContent = subtitle;
         this._subtitle!.hidden = !subtitle;
-        const maximize = this._maximize!;
-        maximize.hidden = !this.hasAttribute('maximizable');
-        AparteLauncher._name(
-            maximize,
-            this.maximized ? (locale.launcherRestore ?? 'Shrink the chat') : (locale.launcherMaximize ?? 'Expand the chat'),
-            config.getIcon(this.maximized ? 'minimize' : 'maximize'),
-        );
-        AparteLauncher._name(this._closeControl!, locale.launcherClose ?? 'Close the chat', config.getIcon('close'));
+        this._maximize!.hidden = !this.hasAttribute('maximizable');
         // First in the DOM, not only on screen (`order` draws it first wherever it is): Tab and a
         // screen reader follow the DOM, and a card prepended after connect would put the whole
         // conversation before the title. Moving the element's own node touches none of the host's.
         if (this.firstElementChild !== header) this.prepend(header);
+        // Once the header is in the page: a kit draws where the place is.
+        this._askControl(this._maximize!,
+            this.maximized ? (locale.launcherRestore ?? 'Shrink the chat') : (locale.launcherMaximize ?? 'Expand the chat'),
+            this.maximized ? 'minimize' : 'maximize');
+        this._askControl(this._closeControl!, locale.launcherClose ?? 'Close the chat', 'close');
         this._markAvatarImage();
     }
 
@@ -649,8 +647,8 @@ export class AparteLauncher extends HTMLElement {
         this.toggleAttribute('data-sheet', sheet);
         // A sheet hides every maximize control: one that held the focus hands it to the ✕.
         const active = activeElementIn(this);
-        if (sheet && active?.matches('[data-aparte-launcher-maximize]') && this.contains(active)) {
-            (this._closeControl?.isConnected ? this._closeControl : this._focusTarget())?.focus();
+        if (sheet && active?.closest('[data-aparte-launcher-maximize]') && this.contains(active)) {
+            (this._closing() ?? this._focusTarget())?.focus();
         }
         if (this._ready && this.open) this._announce();
     }
@@ -683,12 +681,16 @@ export class AparteLauncher extends HTMLElement {
      * when the chat covers the window and its button is hidden — the header's ✕, the one way
      * out left on screen.
      */
-    private _focusTarget(): HTMLElement | undefined {
+    private _focusTarget(): { focus(): void } | undefined {
         const composer = Array.from(this.querySelectorAll<HTMLElement>('[role="textbox"]:not([aria-disabled="true"])'))
             .find((el) => !inRenderedContent(el) && !el.closest('[hidden]') && el.checkVisibility?.() !== false);
         return composer
             ?? this._focusables().find((el) => el !== this._button && !this._header?.contains(el))
-            ?? (this.covers && this._closeControl?.isConnected ? this._closeControl : undefined);
+            ?? (this.covers ? this._closing() : undefined);
+    }
+    /** The header's ✕, while there is one. */
+    private _closing(): RoleHandle<'button'> | undefined {
+        return this._closeControl?.isConnected ? this._controls.get(this._closeControl) : undefined;
     }
 
     /**

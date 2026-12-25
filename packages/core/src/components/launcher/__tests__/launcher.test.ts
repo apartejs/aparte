@@ -53,6 +53,8 @@ function mount(attrs = '', inner = '<div id="chat"><div id="composer" role="text
     return document.querySelector('aparte-launcher') as AparteLauncher;
 }
 
+/** What a button of the kit draws, as `asParsed` gives the icon it was asked for. */
+const drawing = (button: Element): string => asParsed(button.querySelector('svg')!.outerHTML.replace(' aria-hidden="true"', ''));
 const buttonOf = (el: AparteLauncher) => el.querySelector('.aparte-launcher__button') as HTMLButtonElement;
 
 /** The element's children as names: its header and its button by their part, the host's by id or tag. */
@@ -586,7 +588,7 @@ describe('<aparte-launcher>: the focus and the keys', () => {
         const el = mount('open');
         narrow(true);
         const send = document.getElementById('send') as HTMLElement;
-        const close = el.querySelector<HTMLElement>('.aparte-launcher__close')!;
+        const close = el.querySelector<HTMLElement>('.aparte-launcher__close button')!;
         // The ring's last stop wraps to the first, the header's ✕. jsdom draws nothing, so the
         // round button still counts as the last stop here; a browser hides it while the
         // header holds a ✕ (proved in e2e/tests/launcher.spec.ts, the phone's Tab ring).
@@ -629,10 +631,10 @@ describe('<aparte-launcher>: its header', () => {
         expect(header.className).toContain('aparte-app-header');
         expect(part(el, 'title').textContent).toBe('Chat');
         expect(part(el, 'subheading').hidden).toBe(true);
-        const close = part(el, 'close') as HTMLButtonElement;
+        const close = part(el, 'close').querySelector('button')!;
         expect(close.getAttribute('aria-label')).toBe('Close the chat');
         expect(close.getAttribute('title')).toBe('Close the chat');
-        expect(close.querySelector('.aparte-launcher__icon')?.innerHTML).toBe(asParsed(closeIcon));
+        expect(drawing(close)).toBe(asParsed(closeIcon));
         close.focus();
         close.click();
         expect(el.open).toBe(false);
@@ -662,8 +664,8 @@ describe('<aparte-launcher>: its header', () => {
         attachConfig(el.querySelector('#chat') as HTMLElement, config);
         await settle();
         expect(part(el, 'title').textContent).toBe('Discussion');
-        expect(part(el, 'close').getAttribute('aria-label')).toBe('Fermer la discussion');
-        expect(part(el, 'maximize').getAttribute('aria-label')).toBe('Agrandir la discussion');
+        expect(part(el, 'close').querySelector('button')!.getAttribute('aria-label')).toBe('Fermer la discussion');
+        expect(part(el, 'maximize').querySelector('button')!.getAttribute('aria-label')).toBe('Agrandir la discussion');
     });
 
     it('draws none over a card that brings its own header at its top level, and only then', () => {
@@ -814,20 +816,20 @@ describe('<aparte-launcher>: its header', () => {
 });
 
 describe('<aparte-launcher>: maximize', () => {
-    const maximizeOf = (el: AparteLauncher) => el.querySelector<HTMLButtonElement>('.aparte-launcher__maximize')!;
+    const maximizeOf = (el: AparteLauncher) => el.querySelector<HTMLButtonElement>('.aparte-launcher__maximize button')!;
 
     it('shows its maximize button only when maximizable', () => {
         const el = mount();
-        expect(maximizeOf(el).hidden).toBe(true);
+        expect(maximizeOf(el).closest('[hidden]')).not.toBeNull();
         el.setAttribute('maximizable', '');
-        expect(maximizeOf(el).hidden).toBe(false);
+        expect(maximizeOf(el).closest('[hidden]')).toBeNull();
     });
 
     it('enlarges the card and brings it back, the button named for what it will do, and still the one focused', () => {
         const el = mount('maximizable open');
         const button = maximizeOf(el);
         expect(button.getAttribute('aria-label')).toBe('Expand the chat');
-        expect(button.querySelector('.aparte-launcher__icon')?.innerHTML).toBe(asParsed(maximizeIcon));
+        expect(drawing(button)).toBe(asParsed(maximizeIcon));
         button.focus();
         button.click();
         expect(el.maximized).toBe(true);
@@ -837,7 +839,7 @@ describe('<aparte-launcher>: maximize', () => {
         expect(document.activeElement).toBe(button);
         expect(button.getAttribute('aria-label')).toBe('Shrink the chat');
         expect(button.getAttribute('title')).toBe('Shrink the chat');
-        expect(button.querySelector('.aparte-launcher__icon')?.innerHTML).toBe(asParsed(minimizeIcon));
+        expect(drawing(button)).toBe(asParsed(minimizeIcon));
         // Its name says the state; a toggle whose name changes does not also say it is pressed.
         expect(button.hasAttribute('aria-pressed')).toBe(false);
         button.click();
@@ -935,15 +937,15 @@ describe('<aparte-launcher>: maximize', () => {
 
     it('hands the focus to the ✕ when the window turns into a sheet under the focused maximize button', () => {
         const el = mount('open maximizable');
-        const maximize = el.querySelector<HTMLButtonElement>('.aparte-launcher__maximize')!;
+        const maximize = el.querySelector<HTMLButtonElement>('.aparte-launcher__maximize button')!;
         maximize.focus();
         narrow(true);
-        expect(document.activeElement).toBe(el.querySelector('.aparte-launcher__close'));
+        expect(document.activeElement).toBe(el.querySelector('.aparte-launcher__close button'));
     });
 
     it('hands the focus on when the header it was in goes away', () => {
         const el = mount('open');
-        el.querySelector<HTMLButtonElement>('.aparte-launcher__close')!.focus();
+        el.querySelector<HTMLButtonElement>('.aparte-launcher__close button')!.focus();
         el.header = false;
         expect(document.activeElement?.id).toBe('composer');
     });
