@@ -258,6 +258,9 @@ export const SCENARIOS: Record<string, Scenario | ScenarioTurn> = {
         ],
     },
     rerun: { after: 'write_file', turn: [{ tool: 'run_command', input: { command: PARSER_TESTS } }] },
+    // `?outage`: the model's server lets go once, in the middle of the work. The client asks again
+    // by itself, and nothing the agent did is lost.
+    outage: { turn: [{ error: 'The model is overloaded.', code: 'PROVIDER_UNAVAILABLE' }] },
     verified: { turn: verified(true) },
     verifiedApplied: { turn: verified(false) },
     wrapped: {
@@ -317,6 +320,9 @@ function callOf(messages: AparteChatRequest['messages'], id: string | undefined)
     return undefined;
 }
 
+/** How many times the model's server still lets go: once under `?outage`, never otherwise. */
+let outages = typeof location !== 'undefined' && new URLSearchParams(location.search).has('outage') ? 1 : 0;
+
 export function route(request: AparteChatRequest): string | undefined {
     const { messages } = request;
     const last = messages[messages.length - 1];
@@ -354,6 +360,10 @@ export function route(request: AparteChatRequest): string | undefined {
     if (why === 'person') return 'declined';
 
     const name = last.toolName as ToolName | undefined;
+    if (name === 'write_file' && outages > 0) {
+        outages -= 1;
+        return 'outage';
+    }
     // The investigation is started, not over: the agent goes on while the three work.
     if ((name as string | undefined) === 'delegate' && result.startsWith('Started ')) return 'investigating';
     if (name === 'read_file' && callOf(messages, last.toolCallId)?.input['path'] === FAILING_TEST) return 'waiting';

@@ -1,8 +1,8 @@
 /**
- * The Assistant template's behaviour, in the order an app writes it: the renderers (Markdown,
- * highlighting, the reasoning line), the model and its one tool, the client that runs the turns,
+ * The Chat template's behaviour, in the order an app writes it: the renderers (Markdown,
+ * highlighting, the reasoning line), the model and its two tools, the client that runs the turns,
  * then the conversations (a manager over an in-memory store, bound to the chat by a controller),
- * and the three modes (src/templates/runtime.ts). The markup is Template.astro.
+ * a question on the side (aside.ts), and the three modes (src/templates/runtime.ts). The markup is Template.astro.
  */
 import {
     APARTE_DEFAULT_LOCALE,
@@ -27,10 +27,11 @@ import ts from '@shikijs/langs/typescript';
 import { createHighlighterCore } from 'shiki/core';
 import { createJavaScriptRegexEngine } from 'shiki/engine/javascript';
 import { followTheme, reducedMotion, replyPacing, templateMode, typeAndSend, whenShown } from '../runtime';
+import { wireAside } from './aside';
 import { CONVERSATIONS, FIRST_CONVERSATION } from './conversations';
 import { showReasoningDuration } from './reasoning';
 import { brennickWeather, PLAY_QUESTION, pickScenario, scenarios, titleFor, TRIP_RESULTS } from './scenario';
-import { createMemoryStore } from './store';
+import { createMemoryStore } from '../store';
 
 type Composer = HTMLElement & { setValue(value: string): void; submit(): void };
 
@@ -105,6 +106,8 @@ async function main(): Promise<void> {
     // Retry and edit are honoured by the client below, so the bubbles may offer them; copy
     // core does alone, and an assistant's answers are worth copying.
     aparteGlobalConfig.setBubbleActions({ copy: true, retry: true, edit: true });
+    // What it did to answer (it thought, it searched) folds behind one line once it has: the answer is what is read.
+    aparteGlobalConfig.setTurnSummary(true);
     new AparteClient().start();
 
     const chat = document.querySelector<HTMLElement>('.assistant aparte-chat');
@@ -154,6 +157,8 @@ async function main(): Promise<void> {
         chat.querySelector<HTMLElement>('aparte-composer-input')?.focus();
     });
     wireThemeToggle(document.querySelector<HTMLButtonElement>('[data-assistant-theme]'));
+    // A question that stays out of the conversation (aside.ts).
+    wireAside(document.querySelector<HTMLDialogElement>('#assistant-aside')!, chat);
 
     await manager.init();
     const mode = templateMode();

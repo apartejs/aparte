@@ -7,8 +7,9 @@
  * The names are this app's. The library cannot know that `run_command` executes and `search`
  * reads, which is why app.ts sorts them for the approval plugin.
  */
-import type { AparteTool } from '@aparte/core';
+import type { AparteTool, AparteToolResult } from '@aparte/core';
 import type { PlanStatus } from '@aparte/plugin-cards/plan';
+import { plainOutput } from '@aparte/plugin-terminal';
 import { runTests } from './repo';
 import type { Workspace } from './workspace';
 
@@ -91,16 +92,22 @@ export function planReceipt(input: Input): string {
     return `Plan updated: ${steps.filter((step) => step.status === 'done').length} of ${steps.length} done.`;
 }
 
-/** What each tool does, given the workspace it works on. Each returns what the model reads. */
-export function createToolbox(workspace: Workspace): Record<ToolName, (input: Input) => string> {
+/** What a tool answers: what the model reads, and beside it what the person is shown (the change, the command). */
+export type Outcome = Pick<AparteToolResult, 'content' | 'structuredContent' | 'isError'>;
+
+/** What each tool does, given the workspace it works on. */
+export function createToolbox(workspace: Workspace): Record<ToolName, (input: Input) => Outcome> {
     const { files } = workspace;
+    const said = (content: string): Outcome => ({ content });
+    /** A tool that could not do it says so: the row reads "Failed", the model reads why and goes on. */
+    const failed = (content: string): Outcome => ({ content, isError: true });
     return {
         read_file(input) {
             const path = String(input['path'] ?? '');
             const content = files.get(path);
-            if (content === undefined) return `No file at ${path}. The repository has: ${[...files.keys()].join(', ')}.`;
+            if (content === undefined) return failed(`No file at ${path}. The repository has: ${[...files.keys()].join(', ')}.`);
             workspace.open(path, 'read');
-            return content;
+            return said(content);
         },
         search(input) {
             const query = String(input['query'] ?? '');
@@ -112,26 +119,33 @@ export function createToolbox(workspace: Workspace): Record<ToolName, (input: In
                     if (line.includes(query)) hits.push(`${path}:${i + 1}:${line}`);
                 });
             }
-            return hits.length ? hits.join('\n') : `No matches for "${query}".`;
+            return said(hits.length ? hits.join('\n') : `No matches for "${query}".`);
         },
         write_file(input) {
             const path = String(input['path'] ?? '');
-            const find = String(input['find'] ?? '');
-            const content = files.get(path);
-            // Returned, not thrown: a thrown handler ends the run, a result the model can read does not.
-            if (content === undefined) return `No file at ${path}.`;
-            if (!find || !content.includes(find)) return `The text to replace is not in ${path}.`;
-            workspace.write(path, content.replace(find, String(input['replace'] ?? '')));
-            return `Replaced 1 occurrence in ${path}.`;
+            const change = editOf(input, files);
+            if (typeof change === 'string') return failed(change);
+            workspace.write(path, change.after);
+            return { content: `Replaced 1 occurrence in ${path}.`, structuredContent: change };
         },
         run_command(input) {
             const command = String(input['command'] ?? '').trim();
             const test = /^pnpm (?:run )?test(?:\s+(\S+))?$/.exec(command);
-            const output = test ? runTests(files, test[1]) : `sh: ${command.split(' ')[0]}: not available in this workspace (only pnpm test runs here)`;
-            workspace.log(command, output);
-            return output;
+            const run = test ? runTests(files, test[1]) : { output: `sh: ${command.split(' ')[0]}: not available in this workspace (only pnpm test runs here)`, exitCode: 127 };
+            // The model reads what the person sees, without the colours.
+            return { content: plainOutput(run.output), structuredContent: run, isError: run.exitCode !== 0 };
         },
     };
+}
+
+/** What `write_file` would do to its file, for the approval as for the edit itself; or why it cannot. */
+export function editOf(input: Input, files: Workspace['files']): { path: string; before: string; after: string } | string {
+    const path = String(input['path'] ?? '');
+    const find = String(input['find'] ?? '');
+    const before = files.get(path);
+    if (before === undefined) return `No file at ${path}.`;
+    if (!find || !before.includes(find)) return `The text to replace is not in ${path}.`;
+    return { path, before, after: before.replace(find, () => String(input['replace'] ?? '')) };
 }
 
 /** The status line while a tool runs. */
