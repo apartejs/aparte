@@ -10,7 +10,7 @@ import Landing from '../layouts/Landing.astro';
 import { LOOKS, PALETTES } from '../home/looks';
 import { retryIcon as undoIcon } from '@aparte/core/icons';
 import { FRAMEWORKS } from '../compose/code';
-import { KIT_ROWS, kitOf } from '../compose/kits';
+import { KIT_PICKS } from '../compose/kits';
 import { shades } from '../compose/palettes';
 import { COLOURS, STARTS } from '../compose/settings';
 import { EXAMPLES, INSTALL, TAG } from '../lib/kits';
@@ -51,21 +51,26 @@ const MOMENTS = [['talk', 'Conversation'], ['empty', 'Empty'], ['ask', 'Question
         </header>
 
         <form class="compose__set" aria-label="Settings" autocomplete="off">
+            <fieldset>
+                <legend>Framework</legend>
+                <div class="compose__picks compose__picks--line">
+                    {FRAMEWORKS.map((name) => <label class="compose__pick"><input type="radio" name="framework" value={name} /><span>{name}</span></label>)}
+                </div>
+                {/* A chat of the phone's own components: nothing on this page is a setting of it. */}
+                <a class="compose__native" href="/frameworks/react-native/"><b>React Native</b> <span>native components, on their own page</span></a>
+            </fieldset>
+
             <div class="compose__starts" role="group" aria-label="Start from">
                 {Object.entries(STARTS).map(([id, { name, line }]) => <button type="button" data-start={id} aria-pressed="false"><b>{name}</b> <span>{line}</span></button>)}
             </div>
 
             <fieldset>
                 <legend>Components</legend>
-                {KIT_ROWS.map(({ name, kits }) => (
-                    <div class="compose__row" role={name ? 'group' : undefined} aria-label={name || undefined}>
-                        {name && <span class="compose__group">{name}</span>}
-                        <div class="compose__picks">
-                            {kits.map((value) => <label class="compose__pick"><input type="radio" name="kit" value={value} /><span>{kitOf(value)?.name ?? 'aparté'}</span></label>)}
-                        </div>
-                    </div>
-                ))}
-                <p class="compose__note">The first row comes with one command, the others are <a href="/guides/kits/">files to copy</a>. Another library, or your own? <a href="/guides/your-own-kit/">Make a kit</a>.</p>
+                <div class="compose__picks">
+                    {KIT_PICKS.map(({ id, name, speaks }) => <label class="compose__pick" data-in={speaks.join(' ')} hidden={!speaks.includes('Vanilla')}><input type="radio" name="kit" value={id} /><span>{name}</span></label>)}
+                </div>
+                <p class="compose__note" data-in="Vanilla">In React, Vue, Svelte or Angular, its libraries are here too: shadcn, MUI, Ant Design, Mantine, Vuetify, Angular Material.</p>
+                <p class="compose__note"><a href="/guides/kits/">How to add each one</a>. Another library, or your own? <a href="/guides/your-own-kit/">Make a kit</a>.</p>
             </fieldset>
 
             <fieldset data-ours>
@@ -188,9 +193,6 @@ const MOMENTS = [['talk', 'Conversation'], ['empty', 'Empty'], ['ask', 'Question
                 </div>
                 <div class="aparte-btn-group compose__when" role="group" aria-label="What the chat is doing" data-for="chat">
                     {MOMENTS.map(([value, label], i) => <button class="aparte-btn aparte-btn--surface aparte-btn--neutral" type="button" data-moment-of={value} aria-pressed={i === 0 ? 'true' : 'false'}>{label}</button>)}
-                </div>
-                <div class="aparte-btn-group compose__when" role="group" aria-label="Framework" data-for="code" hidden>
-                    {FRAMEWORKS.map((name, i) => <button class="aparte-btn aparte-btn--surface aparte-btn--neutral" type="button" data-framework={name} aria-pressed={i === 0 ? 'true' : 'false'}>{name}</button>)}
                 </div>
             </div>
             <div class="compose__chat" id="compose-chat" role="tabpanel" aria-labelledby="compose-tab-chat"><iframe title="Your chat, live"></iframe></div>

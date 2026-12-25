@@ -1,5 +1,5 @@
 /**
- * The home page's pictures, taken from real apps: the two chats of its first screen that do not live, the controls a kit
+ * The home page's pictures, taken from real apps: the chats of its first screen that do not live, the controls a kit
  * redraws, and the templates. Each in light and in dark, at twice the pixels, as WebP.
  *
  *   public/home/hero-<kit>-<step>-<theme>.webp    the conversation, at its four moments
@@ -7,7 +7,7 @@
  *   public/home/app-<template>-<theme>.webp       a template, once its first run is over
  *   public/skins/skins.webp                       the assistant template in each skin (`sheet-skins`)
  *
- * Run it against the built site, or a docs server that serves the two example apps (`build-home-kits.mjs` first), after the look of the
+ * Run it against the built site, or a docs server that serves the kits' apps (`build-home-kits.mjs` first), after the look of the
  * chat or one of the kits changes, and commit the pictures:
  *
  *   node apps/docs/scripts/shoot-home.mjs [base-url] [hero|role|app|sheet …]     (default http://localhost:4321, all)
@@ -26,7 +26,7 @@ const BASE = (args.find((arg) => arg.startsWith('http')) ?? 'http://localhost:43
 const ONLY = args.filter((arg) => !arg.startsWith('http'));
 const wants = (what) => ONLY.length === 0 || ONLY.some((one) => what.startsWith(one));
 
-const KITS = ['shadcn', 'aparte', 'material'];
+const KITS = ['shadcn', 'aparte', 'material', 'tailwind', 'bootstrap', 'daisyui', 'mui', 'antd', 'mantine', 'vuetify'];
 const THEMES = ['light', 'dark'];
 const TEMPLATES = ['travel-concierge', 'shopping-assistant', 'agent-workshop', 'assistant'];
 /** How much of the page is in the picture of a control: all eleven wide for eight high, so a larger control is drawn smaller. */
@@ -82,8 +82,10 @@ const ROLES = {
         return dialog;
     },
     async select(page) {
-        const picker = page.locator('aparte-model-selector').locator('button, [role="combobox"]').first();
-        await picker.click();
+        const bar = page.locator('aparte-model-selector'), native = bar.locator('select');
+        // The machine draws the list of a native one, over the page: its picture is the field, closed.
+        if (await native.count()) return native;
+        await bar.locator(await bar.locator('.v-field').count() ? '.v-field' : 'button, [role="combobox"]').first().click();
         const list = page.locator('[role="listbox"]:visible').first();
         await list.waitFor();
         return list;

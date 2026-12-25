@@ -5,7 +5,7 @@ import { expect, test, type Page } from '@playwright/test';
 test.beforeEach(({ page }) => page.route(/analytics\./, (route) => route.abort()));
 
 const chat = (page: Page) => page.frameLocator('#compose-chat iframe');
-const pick = (page: Page, name: string, value: string) => page.locator(`input[name="${name}"][value="${value}"]`).check({ force: true });
+const pick = (page: Page, name: string, value: string) => page.locator(`label:not([hidden]) > input[name="${name}"][value="${value}"]`).check({ force: true });
 const code = (page: Page) => page.locator('#compose-code').innerText();
 
 test('the chat is whole on a small computer, and stays while the settings scroll', async ({ page }) => {
@@ -32,9 +32,10 @@ test('a setting is on the chat and in the code, and the address brings it back',
     await expect(chat(page).locator('.aparte-avatar').first()).toBeVisible();
     await page.getByRole('tab', { name: 'Code' }).click();
     for (const line of ['@aparte/kit/skins/neon.css', 'data-aparte-skin="neon" data-aparte-theme="dark"', 'setBubbleActions({ copy: true })', 'setAvatarProvider', '--aparte-message-assistant-header: none']) expect(await code(page)).toContain(line);
-    await page.getByRole('button', { name: 'Svelte' }).click();
+    await pick(page, 'framework', 'Svelte');
     expect(await code(page)).toContain('createAparteClient');
     await page.reload();
+    await expect(page.getByRole('radio', { name: 'Svelte', exact: true })).toBeChecked();
     await expect(chat(page).locator('html')).toHaveAttribute('data-aparte-skin', 'neon');
     await expect(page.getByRole('switch', { name: 'Avatars' })).toBeChecked();
 });
@@ -87,14 +88,18 @@ for (const [kit, frameworks, part] of [
 ] as const) {
     test(`${kit}: the same settings, its own components`, async ({ page }) => {
         await page.goto('/compose/?composer=stacked');
+        for (const name of ANY) {
+            await pick(page, 'framework', name);
+            await expect(page.locator(`label:not([hidden]) > input[name="kit"][value="${kit}"]`), name).toHaveCount((frameworks as readonly string[]).includes(name) ? 1 : 0);
+        }
+        await pick(page, 'framework', frameworks[0]);
         await pick(page, 'kit', kit);
         await page.getByRole('button', { name: 'Question', exact: true }).click();
         await expect(chat(page).getByRole('button', { name: 'Book it' })).toBeVisible({ timeout: 20_000 });
         await expect(page.getByText('Skin', { exact: true })).toBeHidden();
         await page.getByRole('tab', { name: 'Code' }).click();
-        for (const name of ANY) await expect(page.getByRole('button', { name, exact: true }), name).toBeVisible({ visible: (frameworks as readonly string[]).includes(name) });
         for (const framework of frameworks) {
-            await page.getByRole('button', { name: framework, exact: true }).click();
+            await pick(page, 'framework', framework);
             await expect(async () => { expect(await code(page)).toContain(`setKit(${part})`); }).toPass();
         }
     });
@@ -162,6 +167,32 @@ test('a palette goes on a skin, gives it its other light, and is one word in the
     for (const line of ['@aparte/kit/skins/neon.css', '@aparte/kit/palettes/nord.css', 'data-aparte-palette="nord"']) expect(await code(page)).toContain(line);
     await pick(page, 'palette', '');
     await expect(chat(page).locator('html'), 'and the skin is back in its own light').toHaveAttribute('data-aparte-theme', 'dark');
+});
+
+test('the framework comes first: its libraries under their own names, and it is the one of the docs', async ({ page }) => {
+    await page.goto('/compose/');
+    const names = () => page.locator('label:not([hidden]):has(> input[name="kit"])').allInnerTexts();
+    await expect(page.getByRole('radio', { name: 'Vanilla' })).toBeChecked();
+    expect(await names()).toEqual(['aparté', 'Tailwind', 'Bootstrap', 'daisyUI']);
+    await pick(page, 'framework', 'React');
+    expect(await names()).toEqual(['aparté', 'shadcn/ui', 'MUI', 'Ant Design', 'Mantine', 'Tailwind', 'Bootstrap', 'daisyUI']);
+    await pick(page, 'kit', 'shadcn');
+    await pick(page, 'framework', 'Vue');
+    expect(await names()).toEqual(['aparté', 'shadcn-vue', 'Vuetify', 'Tailwind', 'Bootstrap', 'daisyUI']);
+    await expect(page.getByRole('radio', { name: 'shadcn-vue' }), 'the same library, under its name there').toBeChecked();
+    await expect(page).toHaveURL(/kit=shadcn&framework=Vue/);
+    await page.reload();
+    await expect(page.getByRole('radio', { name: 'shadcn-vue' })).toBeChecked();
+    await pick(page, 'framework', 'Angular');
+    await expect(page.getByRole('radio', { name: 'aparté' }), 'one that is not made for it gives ours back').toBeChecked();
+    await page.goto('/guides/getting-started/');
+    await expect(page.getByLabel('Examples in')).toHaveValue('Angular');
+    await page.goto('/compose/');
+    await expect(page.getByRole('radio', { name: 'Angular', exact: true })).toBeChecked();
+    await page.goto('/compose/?kit=mui');
+    await expect(page.getByRole('radio', { name: 'React', exact: true }), 'an address with a library is in its framework').toBeChecked();
+    await page.getByRole('link', { name: /^React Native/ }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Add an AI chat to an Expo app');
 });
 
 test('the guide shows the chat in each library, in the light of the page, and a picture opens it live', async ({ page }) => {
