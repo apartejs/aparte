@@ -189,6 +189,8 @@ function addRetract(make: Making, corner: HTMLElement, reopen: () => void, onTog
  */
 export class AparteElicitation extends HTMLElement implements AparteConfigAware {
     private _pending: Pending | null = null;
+    /** The last answer was given by a pointer, and left the focus to nobody: see `close()`. */
+    private _byHand = false;
     /**
      * A turn ended — cancel the open question only if it was OUR turn.
      *
@@ -378,7 +380,9 @@ export class AparteElicitation extends HTMLElement implements AparteConfigAware 
             const focusPanel = (panel: { el: HTMLElement; focus(): void }, message: string): void => {
                 if (busyElsewhere) { status(message); return; }
                 const x = window.scrollX, y = window.scrollY;
-                if (typing && inChat) {
+                // So does one that comes after an answer given by a pointer: nobody is at the
+                // keyboard of this panel, and a space typed for the page would press "Approve".
+                if ((typing && inChat) || (fromNobody && this._byHand)) {
                     if (!panel.el.hasAttribute('tabindex')) panel.el.setAttribute('tabindex', '-1');
                     if (!panel.el.hasAttribute('role')) panel.el.setAttribute('role', 'group');
                     if (message && !panel.el.hasAttribute('aria-label')) panel.el.setAttribute('aria-label', message);
@@ -389,9 +393,14 @@ export class AparteElicitation extends HTMLElement implements AparteConfigAware 
                 }
                 if (fromNobody && (window.scrollX !== x || window.scrollY !== y)) window.scrollTo(x, y);
             };
+            /** The last thing the person did here was with a mouse or a finger. */
+            let byHand = false;
+            const ended = new AbortController();
+            for (const type of ['pointerdown', 'keydown']) composer.addEventListener(type, () => { byHand = type === 'pointerdown'; }, { capture: true, signal: ended.signal });
             const close = (answered = false): boolean => {
                 if (done) return false;
                 done = true;
+                ended.abort();
                 this._pending = null;
                 /*
                  * Read BEFORE `hidePanel`, because that removes the focused element and
@@ -408,23 +417,25 @@ export class AparteElicitation extends HTMLElement implements AparteConfigAware 
                 // by the click that answered, it was here.
                 const focusWasInPanel = active ? isWithin(active, composer) : answered;
 
+                /*
+                 * Back to whoever had it, when that is still a place to be: connected, not
+                 * `<body>`, not inside the composer whose panel is closing, and someone the
+                 * panel took it from. Otherwise the composer — the editor is where a reader
+                 * who just answered writes next, and `<body>` would drop a keyboard user at
+                 * the top of the page (2.4.3). But a pointer that answers moves nobody into a
+                 * text they were not writing: on a phone each answer opened the keyboard.
+                 */
+                const back = !busyElsewhere && before?.isConnected && !isWithin(before, composer) ? before : null;
+                const to = back ?? (byHand && !(typing && isWithin(before, composer)) ? null : composer);
+                this._byHand = focusWasInPanel && !to;
+                if (this._byHand) active?.blur(); // the composer takes the focus its panel leaves
+
                 // Scoped to our own panel: finishing late must not tear down the panel
                 // that replaced ours.
                 composer.hidePanel(slot.token);
                 releaseRoles(root);
                 status('');
-
-                /*
-                 * Back to whoever had it, when that is still a place to be: connected, not
-                 * `<body>`, not inside the composer whose panel just closed, and someone the
-                 * panel took it from. Otherwise the composer — the editor is where a reader
-                 * who just answered writes next, and `<body>` would drop a keyboard user at
-                 * the top of the page (2.4.3).
-                 */
-                if (focusWasInPanel) {
-                    const back = !busyElsewhere && before !== null && before.isConnected && !isWithin(before, composer) ? before : null;
-                    (back ?? composer).focus();
-                }
+                if (focusWasInPanel) to?.focus();
                 return true;
             };
             const settle = (result: AparteElicitationResult): void => {

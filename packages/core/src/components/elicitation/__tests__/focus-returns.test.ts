@@ -38,6 +38,12 @@ function mountChat(): HTMLButtonElement {
     return trigger;
 }
 
+const editor = (): HTMLElement => document.querySelector<HTMLElement>('aparte-composer-input [contenteditable]')!;
+/** With a mouse or a finger: a pointer goes down first, which no script and no screen reader says. */
+const pressOption = (label: string): void => {
+    byName(document.querySelector('.aparte-elic-panel')!, 'button', label).dispatchEvent(new Event('pointerdown', { bubbles: true, composed: true }));
+    clickOption(label);
+};
 const clickOption = (label: string): void => byName(document.querySelector('.aparte-elic-panel')!, 'button', label).click();
 
 afterEach(() => {
@@ -70,6 +76,42 @@ describe('elicitation focus (SC 2.4.3)', () => {
         clickOption('Yes');
         await p;
         expect(document.activeElement!.closest('aparte-composer-input')).not.toBeNull();
+    });
+
+    it('gives it back to the message box a pointer answers over, if one was writing there', async () => {
+        mountChat();
+        editor().focus();
+        const p = requestUserInput({ message: 'Go on?', schema: { type: 'boolean' } });
+        (document.activeElement as HTMLElement).blur(); // as Safari does under the click
+        pressOption('Yes');
+        await p;
+        expect(document.activeElement).toBe(editor());
+    });
+
+    it('moves nobody into the message box with a finger: a phone would open its keyboard at each answer', async () => {
+        mountChat();
+        const p = requestUserInput({ message: 'Go on?', schema: { type: 'boolean' } });
+        expect(document.querySelector('.aparte-elic-panel')!.contains(document.activeElement)).toBe(true);
+        pressOption('Yes');
+        await p;
+        expect(document.activeElement).toBe(document.body);
+        // The next one, a moment later, takes it on itself: nobody asked for the key that is pressed now to answer.
+        const next = requestUserInput({ message: 'And now?', schema: { type: 'boolean' } });
+        await new Promise((r) => setTimeout(r, 0));
+        const panel = document.querySelector('.aparte-elic-panel');
+        expect(panel).not.toBeNull();
+        expect(document.activeElement).toBe(panel);
+        clickOption('Yes');
+        await next;
+    });
+
+    it('answered from the keyboard after a look with the mouse, it goes to the message box', async () => {
+        mountChat();
+        const p = requestUserInput({ message: 'Go on?', schema: { type: 'boolean' } });
+        document.querySelector('.aparte-elic-message')!.dispatchEvent(new Event('pointerdown', { bubbles: true, composed: true }));
+        byName(document.querySelector('.aparte-elic-panel')!, 'button', 'Yes').dispatchEvent(new KeyboardEvent('keydown', { key: '1', bubbles: true, cancelable: true }));
+        await p;
+        expect(document.activeElement).toBe(editor());
     });
 
     it('leaves it to nobody when the question is taken away', async () => {

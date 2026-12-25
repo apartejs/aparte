@@ -924,7 +924,12 @@ const questions: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
         expect.soft(await sending(page), 'no button to send').toBeNull();
         await option(page, /^Firefox/).click();
         await expectAnswer(page, accepted('ff'));
-        await expect.soft(composer(page), 'the focus goes back to what one writes in').toBeFocused();
+        await expect.soft(composer(page), 'nobody was writing: a phone would open its keyboard').not.toBeFocused();
+        await composer(page).click();
+        await put(page, REQUESTS.single, { typing: true });
+        await option(page, /^Firefox/).click();
+        await expectAnswer(page, accepted('ff'));
+        await expect.soft(composer(page), 'the focus goes back to what one was writing in').toBeFocused();
     },
     'a question: the keyboard answers it': async (page, kit) => {
         await open(page, kit);
