@@ -249,7 +249,7 @@
     border-color: var(--aparte-text);
   }
 
-  .aparte-btn--sm:not(.aparte-btn--icon) {
+  .aparte-btn--sm:not(.aparte-btn--icon, .aparte-place__action--short) {
     font-size: var(--aparte-font-size-md);
   }
 
