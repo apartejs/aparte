@@ -39,10 +39,10 @@ describe('an edit', () => {
         expect(requests[1]!.messages.map((m) => m.content)).toEqual(['two']);
         expect(picker(0).hidden).toBe(false);
         expect(picker(0).textContent).toContain('2 / 2');
-        picker(0).querySelector<HTMLButtonElement>('.aparte-branch-prev')!.click();
+        picker(0).querySelector<HTMLButtonElement>('.aparte-branch-prev button')!.click();
         await vi.waitFor(() => expect(shown()).toEqual(['one', 'answer one']));
         expect(picker(0).textContent).toContain('1 / 2');
-        picker(0).querySelector<HTMLButtonElement>('.aparte-branch-next')!.click();
+        picker(0).querySelector<HTMLButtonElement>('.aparte-branch-next button')!.click();
         await vi.waitFor(() => expect(shown()).toEqual(['two', 'answer two']));
     });
 

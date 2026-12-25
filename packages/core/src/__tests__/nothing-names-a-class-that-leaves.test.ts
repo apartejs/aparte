@@ -23,32 +23,7 @@ const THEIR_OWN: Record<string, string> = {
     'core/src/interop/dialog-triggers.ts': 'opens and closes a `.aparte-dialog` the app wrote',
     'core/src/index.ts': 'defines the two elements',
     'core/src/types/element-map.ts': 'types them',
-};
-
-/** Not yet asked as a role, nor dressed by `roleClass()`: each goes with the work it names. */
-const STILL_TO_DO: Record<string, string> = {
-    'core/src/components/composer/aparte-composer-add-attachment.ts': 'the message box',
-    'core/src/components/composer/aparte-composer-cancel.ts': 'the message box',
-    'core/src/components/composer/aparte-composer-action.ts': 'the message box',
-    'core/src/components/composer/aparte-composer.ts': 'the queue',
-    'core/src/components/bubble/aparte-chat-bubble.ts': 'Continue, and the versions of a message',
-    'core/src/components/bubble/checkpoint-separator.ts': 'the checkpoint',
-    'core/src/components/bubble/feedback-reasons.ts': 'the reasons of a feedback',
-    'core/src/components/suggestions/aparte-suggestions.ts': 'the first screen',
-    'core/src/components/launcher/aparte-launcher.ts': 'the header of the launcher',
-    'core/src/components/viewport/aparte-chat-viewport.ts': 'the button that scrolls down',
-    'plugins/approval/src/aparte-approval-mode.ts': 'the lists of the message box',
-    'plugins/model-selector/src/aparte-reasoning-selector.ts': 'the lists of the message box',
-    'plugins/artifacts/src/binary-file.ts': 'the artifact',
-    'plugins/artifacts/src/card.ts': 'the artifact',
-    'plugins/artifacts/src/panel/aparte-artifact-panel.ts': 'the artifact',
-    'plugins/subagents/src/aparte-subagent-view.ts': 'the sub-agent\'s view',
-    'plugins/cards/src/kit/carousel.ts': 'the cards',
-    'plugins/cards/src/kit/define.ts': 'the cards',
-    'plugins/cards/src/media/index.ts': 'the cards',
-    'plugins/cards/src/place/index.ts': 'the cards',
-    'plugins/diff/src/aparte-diff.ts': 'the diff',
-    'plugins/triggers/src/aparte-triggers.ts': 'the list of commands',
+    'plugins/cards/src/media/index.ts': 'marks its lightbox as the dialog that `dialog-triggers.ts` closes from outside',
 };
 
 const sources = [join(packages, 'core/src'), ...readdirSync(join(packages, 'plugins')).map((name) => join(packages, 'plugins', name, 'src'))]
@@ -66,7 +41,7 @@ function named(file: string): string[] {
         .replace(/\bfrom '[^']*'|\bimport\('[^']*'\)/g, '');
     return code.split('\n').flatMap((line, i) => [...line.matchAll(LEAVES)].filter((m) => !EVENTS.has(m[0])).map((m) => `${file}:${i + 1} ${m[0]}`));
 }
-const allowed = (file: string, list: Record<string, string>): boolean => Object.keys(list).some((at) => (at.endsWith('/') ? file.startsWith(at) : file === at));
+const theirOwn = (file: string): boolean => Object.keys(THEIR_OWN).some((at) => (at.endsWith('/') ? file.startsWith(at) : file === at));
 
 describe('a class that leaves with the kit', () => {
     it('read every source of core and of the plugins', () => {
@@ -75,12 +50,14 @@ describe('a class that leaves with the kit', () => {
     });
 
     it('is written by the kit alone: ask for a role, else for `roleClass()`', () => {
-        const written = sources.filter((file) => !allowed(file, THEIR_OWN) && !allowed(file, STILL_TO_DO)).flatMap(named);
+        const written = sources.filter((file) => !theirOwn(file)).flatMap(named);
         expect(written).toEqual([]);
     });
 
-    it.each(Object.keys(STILL_TO_DO))('%s still writes one: once it does not, take it off the list', (file) => {
-        expect(named(file)).not.toEqual([]);
+    it('nor drawn by the sheet of a page with no kit: what it gave one, a kit\'s own button took too', () => {
+        const sheet = readFileSync(join(packages, 'core/src/styles/native.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+        expect(sheet.length).toBeGreaterThan(5000);
+        expect(sheet.match(/\.aparte-(?:btn|field|tabs|menu|dialog)(?![a-z])[\w-]*/g) ?? []).toEqual([]);
     });
 
     it.each(Object.keys(THEIR_OWN))('%s still needs to', (at) => {

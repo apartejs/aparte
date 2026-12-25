@@ -28,21 +28,21 @@ describe('the scroll button label', () => {
 
         const vp = document.createElement('aparte-chat-viewport');
         document.body.appendChild(vp);
-        expect(vp.querySelector('.aparte-scroll-btn')?.getAttribute('aria-label')).toBe('Tout en bas');
+        expect(vp.querySelector('.aparte-scroll-btn button')?.getAttribute('aria-label')).toBe('Tout en bas');
 
         const managed = document.createElement('aparte-chat-viewport');
         managed.setAttribute('framework-managed', '');
         document.body.appendChild(managed);
-        expect(managed.querySelector('.aparte-scroll-btn')?.getAttribute('aria-label')).toBe('Tout en bas');
+        expect(managed.querySelector('.aparte-scroll-btn button')?.getAttribute('aria-label')).toBe('Tout en bas');
     });
 
     it('follows a language switch on a viewport already on screen', () => {
         const vp = document.createElement('aparte-chat-viewport');
         document.body.appendChild(vp);
-        expect(vp.querySelector('.aparte-scroll-btn')?.getAttribute('aria-label')).toBe('Scroll to bottom');
+        expect(vp.querySelector('.aparte-scroll-btn button')?.getAttribute('aria-label')).toBe('Scroll to bottom');
 
         // `setLocale` notifies, and the viewport listens — the same path that flips `dir`.
         aparteGlobalConfig.setLocale({ ...APARTE_DEFAULT_LOCALE, scrollToBottom: 'Aller en bas' });
-        expect(vp.querySelector('.aparte-scroll-btn')?.getAttribute('aria-label')).toBe('Aller en bas');
+        expect(vp.querySelector('.aparte-scroll-btn button')?.getAttribute('aria-label')).toBe('Aller en bas');
     });
 });

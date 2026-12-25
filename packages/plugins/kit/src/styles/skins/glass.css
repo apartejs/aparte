@@ -213,7 +213,7 @@
   }
 
   /* what opens nothing, or scrolls, is frosted itself: a layer inside would scroll away with the list */
-  :is(.aparte-select-dropdown, .aparte-menu[role='listbox'], .aparte-popover, .aparte-alert, .aparte-scroll-btn.aparte-btn) {
+  :is(.aparte-select-dropdown, .aparte-menu[role='listbox'], .aparte-popover, .aparte-alert, .aparte-scroll-btn > .aparte-btn) {
     border-color: transparent;
     background: var(--aparte-skin-pane-2);
     -webkit-backdrop-filter: var(--aparte-skin-frost);

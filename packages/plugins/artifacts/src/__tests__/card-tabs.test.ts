@@ -12,6 +12,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { AparteConfig, runWithConfig } from '@aparte/core';
 import { artifactRenderer } from '../card.js';
 import type { ArtifactSegment as AparteArtifactSegment } from '../segment.js';
+import { byName } from '../../../../core/src/__tests__/role-hooks.js';
 
 const SEGMENT = {
     id: 'seg-1', type: 'artifact', artifactType: 'html', mimeType: 'text/html',
@@ -29,7 +30,7 @@ function mount(segment: AparteArtifactSegment): HTMLElement {
     if (typeof out === 'string') host.innerHTML = out;
     else host.appendChild(out);
     document.body.appendChild(host);
-    return host;
+    return host.firstElementChild as HTMLElement;
 }
 
 let host: HTMLElement;
@@ -57,65 +58,38 @@ describe('artifact card — the tablist pattern', () => {
         }
     });
 
-    it('the tablist is ONE tab stop, not one per tab', () => {
-        const stops = tabs().filter((t) => t.tabIndex === 0);
-        expect(stops, 'exactly one tab is in the tab order').toHaveLength(1);
-        expect(stops[0]?.getAttribute('aria-selected')).toBe('true');
+    it('a tab chosen shows its panel and puts the other out of reach', () => {
+        const shown = () => [...host.querySelectorAll<HTMLElement>('[role="tabpanel"]')].filter((pane) => !pane.hidden).map((pane) => pane.dataset['pane']);
+        expect(shown()).toEqual(['code']);
+        byName(host, 'tab', 'Preview').click();
+        expect(shown()).toEqual(['preview']);
+        expect(byName(host, 'tab', 'Preview').getAttribute('aria-selected')).toBe('true');
+        byName(host, 'tab', 'Code').click();
+        expect(shown()).toEqual(['code']);
     });
 
-    it('an arrow moves the selection, and the tab stop with it', () => {
-        const [first, second] = tabs();
-        expect(second, 'this artifact is previewable, so there are two tabs').toBeTruthy();
-
-        first!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
-
-        expect(second!.getAttribute('aria-selected')).toBe('true');
-        expect(second!.tabIndex).toBe(0);
-        expect(first!.getAttribute('aria-selected')).toBe('false');
-        expect(first!.tabIndex).toBe(-1);
+    it('an arrow is a choice too: the pane follows the tab it reaches', () => {
+        byName(host, 'tab', 'Code').focus();
+        byName(host, 'tab', 'Code').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+        expect(document.activeElement).toBe(byName(host, 'tab', 'Preview'));
+        expect(host.getAttribute('data-tab')).toBe('preview');
     });
 
-    const press = (tab: HTMLElement, key: string): KeyboardEvent => {
-        const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
-        tab.dispatchEvent(event);
-        return event;
-    };
-
-    it('End and Home reach the last and the first tab, and ArrowLeft wraps round', () => {
-        const [first, second] = tabs();
-        press(first!, 'End');
-        expect(second!.getAttribute('aria-selected')).toBe('true');
-        press(second!, 'Home');
-        expect(first!.getAttribute('aria-selected')).toBe('true');
-        press(first!, 'ArrowLeft');
-        expect(second!.getAttribute('aria-selected'), 'from the first tab, the one before is the last').toBe('true');
-    });
-
-    it('any other key leaves the selection, and the key, alone', () => {
-        const [first] = tabs();
-        const event = press(first!, 'a');
-        expect(first!.getAttribute('aria-selected')).toBe('true');
-        expect(event.defaultPrevented, 'a letter typed on a tab is not swallowed').toBe(false);
-    });
-
-    it('skips Preview while the artifact streams, instead of trapping the focus on it', () => {
+    it('has nothing to preview while the artifact is written, and a press on it runs nothing', () => {
         document.body.innerHTML = '';
         const streaming = { ...SEGMENT, id: 'seg-2', content: '<p>h', isStreaming: true } as AparteArtifactSegment;
         host = mount(streaming);
         artifactRenderer.setup?.(host, streaming);
-        const preview = host.querySelector<HTMLButtonElement>('[role="tab"][data-tab-target="preview"]')!;
-        const code = host.querySelector<HTMLButtonElement>('[role="tab"][data-tab-target="code"]')!;
-        expect(preview.disabled, 'nothing to preview yet').toBe(true);
-        (document.activeElement as HTMLElement | null)?.blur();
-        press(code, 'End');
-        // Skipped, the press lands on the next enabled tab, which takes the focus — here Code
-        // itself. Selecting the disabled tab would do nothing, and the focus would stay put.
-        expect(document.activeElement, 'the focus moved on, past the disabled tab').toBe(code);
-        expect(preview.getAttribute('aria-selected')).not.toBe('true');
+        expect(byName(host, 'tab', 'Preview').disabled).toBe(true);
+        byName(host, 'tab', 'Preview').click();
+        expect(host.getAttribute('data-tab')).toBe('code');
+        expect(host.querySelector('iframe')).toBeNull();
     });
 
     it('ids are unique per card, so two cards do not collide', () => {
-        const other = mount({ ...SEGMENT, id: 'seg-2' } as AparteArtifactSegment);
+        const second = { ...SEGMENT, id: 'seg-2' } as AparteArtifactSegment;
+        const other = mount(second);
+        artifactRenderer.setup?.(other, second);
 
         const a = host.querySelector('[role="tab"]')!.id;
         const b = other.querySelector('[role="tab"]')!.id;

@@ -62,6 +62,18 @@ export function connectArtifactPanel(options: ConnectArtifactPanelOptions): () =
 
     /** The card whose button opened the panel, to give the focus back to. */
     let opener: HTMLElement | null = null;
+    /**
+     * Open on that card has the focus again. Looked for now: a kit may have drawn it again
+     * since, and may mark as the part a frame around its button.
+     */
+    const backToOpen = (): boolean => {
+        const part = opener?.querySelector<HTMLElement>('.aparte-art-card__actions [data-aparte-part="open"]');
+        for (const el of part ? [part, ...part.querySelectorAll<HTMLElement>('button, a[href], [tabindex]')] : []) {
+            el.focus();
+            if (el === el.ownerDocument.activeElement) return true;
+        }
+        return false;
+    };
 
     const open = (focus: boolean): void => {
         if (split) {
@@ -83,8 +95,7 @@ export function connectArtifactPanel(options: ConnectArtifactPanelOptions): () =
 
     const onOpen = (event: Event): void => {
         const { documentId, segmentId } = (event as HTMLElementEventMap['aparte-artifact-open']).detail;
-        const target = event.target as HTMLElement | null;
-        opener = target?.querySelector<HTMLElement>('[data-action="open"]') ?? target;
+        opener = event.target as HTMLElement | null;
         panel.show(documentId, { segmentId });
         open(true);
     };
@@ -96,8 +107,7 @@ export function connectArtifactPanel(options: ConnectArtifactPanelOptions): () =
         fold();
         // Back where the reader was: the button that opened the panel, if it is still
         // there; else the composer, so the focus is not left on a pane that is gone.
-        if (opener?.isConnected) opener.focus();
-        else if (adrift) focusComposer(chat);
+        if (!backToOpen() && adrift) focusComposer(chat);
         opener = null;
     };
 

@@ -18,7 +18,7 @@ export interface View<P> {
 
 /** What core's own small sheet (`native.css`) calls each part: for the drawings, and for what stays ours beside them (`roleClass()`). */
 export const PLAIN = {
-    menu: { panel: 'aparte-n-menu', item: 'aparte-n-item', body: 'aparte-n-body', description: 'aparte-n-note', group: 'aparte-n-group', status: 'aparte-n-note', chevron: 'aparte-n-chevron' },
+    menu: { panel: 'aparte-n-menu', item: 'aparte-n-item', body: 'aparte-n-body', description: 'aparte-n-note', group: 'aparte-n-group', status: 'aparte-n-note', chevron: 'aparte-n-chevron', badge: 'aparte-n-badge' },
     dialog: { root: 'aparte-n-dialog', header: 'aparte-n-head', title: 'aparte-n-title', close: 'aparte-n-btn aparte-n-btn--quiet aparte-n-btn--icon' },
 } as const;
 export const plainButton = (p: Pick<RoleProps<HTMLElement>['button'], 'emphasis' | 'size' | 'iconOnly' | 'shape' | 'tone'>): string => [

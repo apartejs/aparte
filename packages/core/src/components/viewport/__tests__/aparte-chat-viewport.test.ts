@@ -565,9 +565,19 @@ describe('AparteChatViewport', () => {
 
     describe('scroll-to-bottom button', () => {
         it('renders a button with class aparte-scroll-btn', () => {
-            const btn = viewport.querySelector('.aparte-scroll-btn');
-            expect(btn).not.toBeNull();
-            expect(btn?.tagName).toBe('BUTTON');
+            expect(viewport.querySelectorAll('.aparte-scroll-btn button')).toHaveLength(1);
+        });
+
+        it('a transcript brought back from its HTML, or copied, has one, and it answers', () => {
+            const copy = viewport.cloneNode(true) as HTMLElement;
+            viewport.after(copy);
+            expect(copy.querySelectorAll('.aparte-scroll-btn button')).toHaveLength(1);
+            const surface = copy.querySelector<HTMLElement>('.aparte-viewport-container')!;
+            const glide = vi.fn();
+            surface.scrollTo = glide as never;
+            copy.querySelector<HTMLElement>('.aparte-scroll-btn button')!.click();
+            expect(glide).toHaveBeenCalled();
+            copy.remove();
         });
 
         it('button is hidden by default (aparte-scroll-btn--hidden)', () => {
@@ -576,7 +586,7 @@ describe('AparteChatViewport', () => {
         });
 
         it('button has type=button and aria-label', () => {
-            const btn = viewport.querySelector<HTMLButtonElement>('.aparte-scroll-btn');
+            const btn = viewport.querySelector<HTMLButtonElement>('.aparte-scroll-btn button');
             expect(btn?.getAttribute('type')).toBe('button');
             expect(btn?.getAttribute('aria-label')).toBeTruthy();
         });

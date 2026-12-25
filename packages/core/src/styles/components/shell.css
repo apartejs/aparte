@@ -295,20 +295,10 @@ aparte-chat-viewport.aparte-viewport--framework::-webkit-scrollbar-thumb {
 
 /* ─── Scroll-to-bottom button ─────────────────────────────────────────────── */
 
-/* The button wears `aparte-btn--lg aparte-btn--circle`: `--lg` gives it the 20px glyph
-   and the lg step of the scale (36px), `--circle` the round corner, and
-   `--aparte-scroll-btn-size` (the same step, named for this button so a theme can move
-   it alone) is fed to the recipe below. What stays here is only what is genuinely this
-   button's — where it floats, and its own surface.
-
-   It used to redraw all three: its own width/height, its own `border-radius: 50%`, and
-   an icon-size override that existed only because the box was declared OUTSIDE the size
-   scale, so the glyph stayed at the medium default — a 16px arrow in a 36px circle.
-   Naming the size on the recipe's own token makes the override disappear.
-
-   `--aparte-scroll-btn-size` stays the public knob, fed to the recipe. */
+/* The place of a round button the chat's kit draws, at the large step. What stays here is only
+   what is this button's — where it floats, how it comes and goes, and its shadow. */
 .aparte-scroll-btn {
-  --aparte-btn-size: var(--aparte-scroll-btn-size);
+  display: flex;
   position: absolute;
   /* Rides the overlay clearance (0 outside overlay mode), so it floats above a
      composer laid over the transcript rather than behind it. */
@@ -316,15 +306,30 @@ aparte-chat-viewport.aparte-viewport--framework::-webkit-scrollbar-thumb {
   left: 50%;
   transform: translateX(-50%);
   z-index: var(--aparte-z-floating);
-  /* The one thing the recipe has no word for: this button FLOATS over the transcript,
-     and nothing else in the library does. Everything else it used to declare here —
-     background, colour, border, and the hover ground — was `aparte-btn--surface`
-     written a second time through four aliases that resolved to the very same values
-     (`--aparte-scroll-btn-bg` WAS `var(--aparte-surface-1)`, and so on down the list).
-     Four names for one thing is the drift the recipes exist to end, so they are gone
-     and the fill is the fill. */
-  box-shadow: var(--aparte-scroll-btn-shadow);
   pointer-events: auto;
+  transition: opacity var(--aparte-duration-fast) var(--aparte-ease), transform var(--aparte-duration-fast) var(--aparte-ease);
+}
+
+/* The one thing a kit has no word for: this button FLOATS over the transcript, and nothing else in
+   the library does. Its fill is the fill of the kit. */
+.aparte-scroll-btn [data-aparte-part='root'] {
+  box-shadow: var(--aparte-scroll-btn-shadow);
+}
+
+/* `--aparte-scroll-btn-size` is the public knob: the large step, named for this button so a theme can
+   move it alone. */
+.aparte-scroll-btn > .aparte-btn {
+  --aparte-btn-size: var(--aparte-scroll-btn-size);
+}
+
+.aparte-scroll-btn > .aparte-n-btn {
+  min-block-size: var(--aparte-scroll-btn-size);
+  min-inline-size: var(--aparte-scroll-btn-size);
+  background: var(--aparte-surface-1);
+}
+
+.aparte-scroll-btn > .aparte-n-btn:hover {
+  background: var(--aparte-surface-2);
 }
 
 .aparte-scroll-btn--hidden {

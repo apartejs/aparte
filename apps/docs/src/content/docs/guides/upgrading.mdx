@@ -53,6 +53,7 @@ Read the left column. If none of it is your app, there is nothing more to change
 | In your app | What changes |
 | --- | --- |
 | You set `--aparte-*` variables, or styled our classes | [Three variables reach further, and the titles have a face of their own](#the-default-look-is-new) |
+| You styled one of our buttons, or a script presses it | [Its class names the place around it](#reach-the-other-buttons-of-a-chat-through-their-place), [in a diff, a document or a sub-agent too](#reach-inside-a-diff-a-document-or-a-sub-agent-by-its-role) |
 | You import `@aparte/svelte` | [Svelte 5.29, and one set of components](#svelte-5-and-one-set-of-components) |
 | You are on Angular 19 or 20 | [Angular 21 or 22](#angular-21-or-22) |
 | Your server or your tests run on Node 18 or 20 | [Node 22](#node-22-on-a-server-and-in-tests) |
@@ -343,6 +344,37 @@ character ("…"), and so is an apostrophe ("’"). A test that looks for a text
 | `triggersCommandRetry` | Answer again | Retry the last reply |
 | `triggersRetry` | Try again | Retry |
 | `regenerateWith` | Regenerate with… | Retry with… |
+
+### Reach the other buttons of a chat through their place
+
+Every button of the chat is drawn by its kit now: Attach, a separate Stop, your own composer buttons,
+Continue, the arrows between two versions, the suggestions, the launcher's header and the button that
+scrolls down. An app has nothing to change, and a script that clicks a class still presses the button.
+The class names the box around it, so a stylesheet or a test that goes further changes:
+
+| In 1.x | In 2.0 |
+| --- | --- |
+| `.aparte-suggestion { background: … }` | `.aparte-suggestion > * { background: … }`, and so for `.aparte-scroll-btn`, `.aparte-action-button`, `.aparte-cc-button`, `.aparte-checkpoint__action`, `.aparte-branch-prev` and `.aparte-branch-next` |
+| `page.locator('.aparte-branch-prev').click()` | `page.getByRole('button', { name: 'Previous response' }).click()` |
+| `page.locator('.aparte-composer-queue__remove')` | `page.getByRole('button', { name: 'Remove' })`, in the toolbar named after the message |
+| `<aparte-composer-action icon="star">` with no `star` in the icon set wrote "star" | it writes its `label` |
+
+### Reach inside a diff, a document or a sub-agent by its role
+
+The buttons, the tabs and the comment field of three plugins are drawn by the chat's kit as well. An app
+has nothing to change. A stylesheet, a script or a test that named one of them does: the class is on the
+box around it now, and a script that clicks the box presses nothing.
+
+| In 1.x | In 2.0 |
+| --- | --- |
+| `diff.querySelector('.aparte-diff-form__submit').click()`, and `__cancel` | `diff.querySelector('.aparte-diff-form__submit button').click()` |
+| `form.aparte-diff-form`, `textarea.aparte-diff-form__input`, `.aparte-diff-form__label` | `.aparte-diff-form` and `.aparte-diff-form__input textarea`; the label is the field's own, `getByLabel('Comment on line 12')` |
+| `.aparte-art-card__btn`, `[data-tab-target="preview"]` | `getByRole('button', { name: 'Copy' })`, `getByRole('tab', { name: 'Preview' })`; in a stylesheet, `[data-aparte-part='copy']` (`download`, `open`, `code`, `preview`) |
+| `.aparte-art-file__btn { … }` | `.aparte-art-file__btn > .aparte-btn { … }`, with aparté's look |
+| `.aparte-art-panel__close`, `.aparte-art-panel__version`, `.aparte-subagent-close` | the same class, and the button inside it |
+
+A button of a card (`ctx.action()` of `@aparte/plugin-cards`) is still a button you can add classes to. It
+wears the classes your kit gives a button, so it has an `aparte-btn` with aparté's look alone.
 
 ### Anchor to the place an action gives
 

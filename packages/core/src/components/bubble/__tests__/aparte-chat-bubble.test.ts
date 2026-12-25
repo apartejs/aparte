@@ -215,22 +215,22 @@ describe('AparteChatBubble', () => {
         it('disables prev button at first sibling (index 0)', () => {
             bubble = createBubble({ 'data-role': 'assistant', 'message-id': 'bp4' });
             bubble.setSiblings(3, 0);
-            const prevBtn = bubble.querySelector('.aparte-branch-prev') as HTMLButtonElement;
+            const prevBtn = bubble.querySelector('.aparte-branch-prev button') as HTMLButtonElement;
             expect(prevBtn?.disabled).toBe(true);
         });
 
         it('disables next button at last sibling', () => {
             bubble = createBubble({ 'data-role': 'assistant', 'message-id': 'bp5' });
             bubble.setSiblings(3, 2);
-            const nextBtn = bubble.querySelector('.aparte-branch-next') as HTMLButtonElement;
+            const nextBtn = bubble.querySelector('.aparte-branch-next button') as HTMLButtonElement;
             expect(nextBtn?.disabled).toBe(true);
         });
 
         it('enables both buttons in the middle', () => {
             bubble = createBubble({ 'data-role': 'assistant', 'message-id': 'bp6' });
             bubble.setSiblings(3, 1);
-            const prevBtn = bubble.querySelector('.aparte-branch-prev') as HTMLButtonElement;
-            const nextBtn = bubble.querySelector('.aparte-branch-next') as HTMLButtonElement;
+            const prevBtn = bubble.querySelector('.aparte-branch-prev button') as HTMLButtonElement;
+            const nextBtn = bubble.querySelector('.aparte-branch-next button') as HTMLButtonElement;
             expect(prevBtn?.disabled).toBe(false);
             expect(nextBtn?.disabled).toBe(false);
         });
@@ -290,16 +290,12 @@ describe('AparteChatBubble', () => {
 
     describe('aparte-branch-navigate event', () => {
         /**
-         * The click survives a RE-RENDER, which is the whole reason this is delegated.
+         * The click survives a RE-RENDER: the arrows a person is pressing are the ones they were.
          *
-         * The arrows used to get a fresh listener each, attached by `_render()` to the
-         * buttons `_render()` had just created. A click landing while a re-render swapped
-         * those nodes hit an element about to be discarded and did nothing at all — not
-         * late, nothing. Invisible on a fast machine; reproducible on WebKit-Linux in CI,
-         * where the picker stayed on "2 / 2" while a 20-second assertion watched it.
-         *
-         * Re-rendering between the setup and the click is what the old binding could not
-         * survive: the buttons under the cursor are not the ones the listeners knew.
+         * They used to be made again by each render, with a fresh listener. A click landing in
+         * between hit an element about to be discarded and did nothing at all — not late,
+         * nothing. Invisible on a fast machine; reproducible on WebKit-Linux in CI, where the
+         * picker stayed on "2 / 2" while a 20-second assertion watched it.
          */
         it('still fires after the bubble re-renders', () => {
             bubble = createBubble({ 'data-role': 'assistant', 'message-id': 'bn-rerender' });
@@ -308,20 +304,15 @@ describe('AparteChatBubble', () => {
             document.body.addEventListener('aparte-branch-navigate', (e: Event) => {
                 detail = (e as CustomEvent).detail;
             });
+            const prev = bubble.querySelector('.aparte-branch-prev button') as HTMLButtonElement;
 
-            // What a re-render does, from a listener's point of view: the node under
-            // the cursor is a DIFFERENT node, carrying no listener of its own. Cloning
-            // reproduces exactly that, without depending on when `_render()` chooses to
-            // rebuild — the first version of this test asserted a replacement that
-            // `_render()` did not actually perform, and the precondition caught it.
-            const before = bubble.querySelector('.aparte-branch-prev')!;
-            before.replaceWith(before.cloneNode(true));
-            const after = bubble.querySelector('.aparte-branch-prev') as HTMLButtonElement;
-            expect(after, 'a different node, with no listener of its own').not.toBe(before);
+            bubble.setSiblings(3, 2);
+            bubble.setContent('more words');
+            bubble.setSiblings(3, 1);
 
-            after.click();
-
-            expect(detail?.direction, 'a delegated listener does not care').toBe('prev');
+            expect(bubble.querySelector('.aparte-branch-prev button')).toBe(prev);
+            prev.click();
+            expect(detail?.direction).toBe('prev');
             expect(detail?.messageId).toBe('bn-rerender');
         });
 
@@ -332,7 +323,7 @@ describe('AparteChatBubble', () => {
             document.body.addEventListener('aparte-branch-navigate', (e: Event) => {
                 detail = (e as CustomEvent).detail;
             });
-            const prevBtn = bubble.querySelector('.aparte-branch-prev') as HTMLButtonElement;
+            const prevBtn = bubble.querySelector('.aparte-branch-prev button') as HTMLButtonElement;
             prevBtn?.click();
             expect(detail?.direction).toBe('prev');
             expect(detail?.messageId).toBe('bn1');
@@ -345,7 +336,7 @@ describe('AparteChatBubble', () => {
             document.body.addEventListener('aparte-branch-navigate', (e: Event) => {
                 detail = (e as CustomEvent).detail;
             });
-            const nextBtn = bubble.querySelector('.aparte-branch-next') as HTMLButtonElement;
+            const nextBtn = bubble.querySelector('.aparte-branch-next button') as HTMLButtonElement;
             nextBtn?.click();
             expect(detail?.direction).toBe('next');
         });
@@ -355,7 +346,7 @@ describe('AparteChatBubble', () => {
             bubble.setSiblings(3, 0); // at first → prev disabled
             let fired = false;
             document.body.addEventListener('aparte-branch-navigate', () => { fired = true; });
-            const prevBtn = bubble.querySelector('.aparte-branch-prev') as HTMLButtonElement;
+            const prevBtn = bubble.querySelector('.aparte-branch-prev button') as HTMLButtonElement;
             prevBtn?.click();
             expect(fired).toBe(false);
         });
@@ -763,7 +754,7 @@ describe('AparteChatBubble', () => {
             bubble = createBubble({ 'data-role': 'assistant', 'message-id': 'e7', content: 'hi' });
             bubble.setSiblings(2, 1);
             const retry = bubble.querySelector('[data-action="retry"]') as HTMLButtonElement;
-            const prev = bubble.querySelector('.aparte-branch-prev') as HTMLButtonElement;
+            const prev = bubble.querySelector('.aparte-branch-prev button') as HTMLButtonElement;
             expect(retry.disabled).toBe(false);
             expect(prev.disabled).toBe(false);
             bubble.setTranscriptBusy(true);

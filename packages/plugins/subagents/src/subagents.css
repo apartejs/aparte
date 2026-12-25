@@ -65,6 +65,7 @@ aparte-subagent-view[data-empty] {
 }
 
 .aparte-subagent-close {
+    display: flex;
     flex: none;
 }
 

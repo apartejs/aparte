@@ -58,6 +58,8 @@ describe('a line that opens elsewhere', () => {
         expect(open).not.toBeNull();
         expect(open.tagName).toBe('BUTTON');
         expect(open.type).toBe('button');
+        // A plugin beside the row finds it by the name of the part, as it finds what a kit draws.
+        expect(row.querySelector('[data-aparte-part="open"]')).toBe(open);
         expect(open.classList.contains('aparte-btn')).toBe(true);
         expect(open.getAttribute('aria-label')).toBe('Open Explorer');
         expect(open.title).toBe('Open Explorer');

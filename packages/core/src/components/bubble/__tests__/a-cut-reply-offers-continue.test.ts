@@ -39,7 +39,7 @@ function mount(messages: AparteMessage[]): ViewportEl {
     return viewport;
 }
 const continueButton = (root: ParentNode = document) =>
-    root.querySelector<HTMLButtonElement>('aparte-chat-bubble[message-id="a1"] .aparte-finish-note [data-action="continue"]');
+    root.querySelector<HTMLButtonElement>('aparte-chat-bubble[message-id="a1"] .aparte-finish-note [data-action="continue"] button');
 
 afterEach(() => {
     aparteGlobalConfig.reset();

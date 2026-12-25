@@ -26,7 +26,7 @@ test('Continue carries a reply cut off on in the same bubble', async ({ page }) 
 
     const note = chat.lastReply.locator('.aparte-finish-note');
     await expect(note).toContainText("Cut off at the model’s length limit.");
-    const button = note.locator('[data-action="continue"]');
+    const button = note.locator('[data-action="continue"] button');
     await expect(button).toBeVisible();
     await button.click();
 
@@ -50,8 +50,8 @@ test('only the last reply offers Continue', async ({ page }) => {
 
     const [first, last] = [chat.bubbles('assistant').first(), chat.lastReply];
     await expect(first.locator('.aparte-finish-note')).toBeVisible();
-    await expect(first.locator('[data-action="continue"]')).toBeHidden();
-    await expect(last.locator('[data-action="continue"]')).toBeVisible();
+    await expect(first.locator('[data-action="continue"] button')).toBeHidden();
+    await expect(last.locator('[data-action="continue"] button')).toBeVisible();
 });
 
 /**
@@ -64,7 +64,7 @@ test('what Continue wrote is still there after a reload', async ({ page }) => {
     const chat = new ChatPage(page);
     await page.goto('/?persist&fast');
     await chat.sendAndSettle('Tell me a story', { expect: MOCK_CUT_FIRST });
-    await chat.lastReply.locator('.aparte-finish-note [data-action="continue"]').click();
+    await chat.lastReply.locator('.aparte-finish-note [data-action="continue"] button').click();
     await expect(chat.lastReply).toContainText(MOCK_CUT_FIRST + MOCK_CUT_REST);
     await expect(chat.streaming()).toHaveCount(0);
 

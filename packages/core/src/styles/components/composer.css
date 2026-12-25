@@ -373,6 +373,65 @@ aparte-composer-cancel {
   display: contents;
 }
 
+/* ── Attach, a separate Stop, the app's own button ──
+   Each is a box of ours, which the row does not see, around what the kit draws. The row's size
+   first, this button's own second (see `.aparte-composer-row`): undefined anywhere else, so only
+   the second applies there. */
+.aparte-action-button,
+.aparte-cc-button {
+  --aparte-btn-radius: var(--aparte-radius-action-btn);
+}
+
+.aparte-action-button[data-aparte-role],
+.aparte-cc-button {
+  display: contents;
+}
+
+.aparte-cc-button[hidden] {
+  display: none;
+}
+
+.aparte-action-button > .aparte-btn--icon {
+  --aparte-btn-size: var(--aparte-composer-row-control-size, var(--aparte-input-action-btn-size));
+}
+
+.aparte-cc-button > .aparte-btn--icon {
+  --aparte-btn-size: var(--aparte-composer-row-control-size, var(--aparte-btn-size-md));
+}
+
+/* A button the app wrote may wear the class itself, for the same look. */
+.aparte-action-button:where(:not([data-aparte-role])) {
+  width: var(--aparte-composer-row-control-size, var(--aparte-input-action-btn-size));
+  height: var(--aparte-composer-row-control-size, var(--aparte-input-action-btn-size));
+}
+
+.aparte-action-button:where(:not([data-aparte-role])):hover,
+.aparte-action-button > :where(.aparte-btn):hover {
+  color: var(--aparte-primary);
+}
+
+.aparte-cc-button > :where(.aparte-btn):hover {
+  color: var(--aparte-text);
+}
+
+.aparte-action-button svg {
+  width: var(--aparte-input-action-btn-icon-size);
+  height: var(--aparte-input-action-btn-icon-size);
+}
+
+/* The browser's own button, in a page with no kit: the row's size too, Send's with them. */
+:is(.aparte-action-button, .aparte-cc-button, .aparte-send-box) > .aparte-n-btn--icon {
+  --_side: var(--aparte-composer-row-control-size, var(--aparte-input-action-btn-size));
+  min-block-size: var(--_side);
+  min-inline-size: var(--_side);
+  border-radius: var(--aparte-radius-action-btn);
+}
+
+.aparte-send-box > .aparte-n-btn--icon {
+  --_side: var(--aparte-composer-row-control-size, var(--aparte-send-btn-size));
+  border-radius: var(--aparte-radius-send-btn);
+}
+
 /* ── The attachment strip: lays out the thumbnail tiles (.aparte-thumb) ──
    One rule. It used to be two, fifteen lines apart in this same file, repeating
    `display`, `flex-wrap` and `gap` at identical values — so the later block silently
@@ -437,8 +496,15 @@ aparte-composer-attachments[hidden] {
   color: var(--aparte-text);
 }
 
-.aparte-composer-queue__item .aparte-btn {
+.aparte-composer-queue__actions {
+  display: flex;
+  flex: none;
+  gap: var(--aparte-space-1);
   color: var(--aparte-text-muted);
+}
+
+.aparte-composer-queue__actions > .aparte-btn {
+  color: inherit;
 }
 
 .aparte-composer-queue__text {
@@ -583,7 +649,7 @@ aparte-composer[data-panel-active] .aparte-composer-shell:focus-within:not(:has(
 }
 
 /* The mark of the first button stands under the first letter, whatever the size of the button. */
-.aparte-composer-row > aparte-composer-add-attachment:first-child .aparte-btn {
+.aparte-composer-row > aparte-composer-add-attachment:first-child :is(.aparte-btn, .aparte-n-btn) {
   margin-inline-start: calc((var(--aparte-btn-size-md) - var(--aparte-composer-row-control-size)) / 2);
 }
 
@@ -667,30 +733,6 @@ aparte-composer-toolbar[data-empty],
    its room forever. Split, that engine loses only the first frame. */
 aparte-composer-toolbar:not(:defined):not(:has(*)) {
   display: none;
-}
-
-/* The cancel button.
-   It used to be "cancel/dictate", paired in every one of these selectors with
-   `aparte-composer-dictate .aparte-cd-button` — an element that does not exist and
-   never has. No file defines it, nothing emits it, and git history has never deleted
-   one: it was written for a component that was planned and never landed. An unknown
-   element name is a valid selector that matches nothing, so it broke nothing; it just
-   shipped three dead selectors to every consumer and told the next reader that a
-   dictate component was somewhere to be found. */
-aparte-composer-cancel .aparte-cc-button[hidden] {
-  display: none !important;
-}
-
-/* The chrome is `.aparte-btn`. Only the padding stays: this one sits inside the
-   composer row, tighter than a standalone icon button. */
-aparte-composer-cancel .aparte-cc-button {
-  --aparte-btn-radius: var(--aparte-radius-action-btn);
-  padding: var(--aparte-space-3);
-}
-
-aparte-composer-cancel .aparte-cc-button:hover {
-  color: var(--aparte-text);
-  background: var(--aparte-surface-2);
 }
 
 .aparte-chat-container--auto-center aparte-composer {

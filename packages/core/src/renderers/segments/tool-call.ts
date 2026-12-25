@@ -550,7 +550,7 @@ function openMarkup(line: AparteToolLine | undefined): string {
     const label = escapeAttr(typeof open.label === 'string' ? open.label.trim() : '');
     const dress = escapeAttr(openClass());
     const icon = contextConfig().getIcon('maximize');  // safe-text: the icon provider's SVG — the same contract as getIcon, where escaping would print the source
-    return `<button type="button" class="${dress} aparte-tool-open" aria-label="${label}" title="${label}"${open.current ? ' aria-current="true"' : ''}>${icon}</button>`;
+    return `<button type="button" class="${dress} aparte-tool-open" data-aparte-part="open" aria-label="${label}" title="${label}"${open.current ? ' aria-current="true"' : ''}>${icon}</button>`;
 }
 
 /**

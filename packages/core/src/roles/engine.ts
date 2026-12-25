@@ -81,6 +81,7 @@ function inWords(v: unknown, drawn: (name: string) => string): void {
     for (const x of Object.values(v)) if (typeof x === 'object') inWords(x, drawn);
 }
 function iconOf(config: AparteConfig, name: string): string {
+    if (name.startsWith('<')) return name; // an app's own drawing: `<aparte-composer-action icon="<svg…">`
     if (!name.startsWith('custom:')) return config.getIcon(name) ?? '';
     // An app's action: its own drawing, else a name of the icon set, else its fallback.
     const action = config.getActions('bubble').find((a) => `custom:${a.id}` === name);
@@ -175,6 +176,7 @@ export class Live<R extends Role = Role> implements RoleHost {
     }
     update(ask: Asked<R>): void {
         this.ask = ask;
+        if (typeof document === 'undefined') return; // a timer, once the page is gone: a test that ended
         if (!this.gone) { if (!this.placed && this.box.isConnected) this.arrive(); this.sync(); }
         // Its owner left the page and came back (a tab kept in memory): the role comes back with it.
         else if (belongs(this.owner) && !page.boxes.has(this.box)) this.start();

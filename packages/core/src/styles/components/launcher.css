@@ -91,6 +91,15 @@ aparte-launcher > .aparte-launcher__header {
   padding-inline-start: var(--aparte-space-8);
 }
 
+/* The place of each control, which the row does not see. */
+:is(.aparte-launcher__maximize, .aparte-launcher__close)[data-aparte-role] {
+  display: contents;
+}
+
+:is(.aparte-launcher__maximize, .aparte-launcher__close)[hidden] {
+  display: none;
+}
+
 /* Its controls take the header's ink, so a coloured header — a `background` and a `color`
    on `.aparte-launcher__header` — carries its buttons with it. The recipe's tokens,
    declared: its ghost button reads them. */

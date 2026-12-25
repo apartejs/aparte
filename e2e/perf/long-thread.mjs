@@ -90,7 +90,7 @@ async function bundle(contents, core) {
         bundle: true, minify: true, write: false, format: 'iife', platform: 'browser', logLevel: 'error',
         define: { 'process.env.NODE_ENV': '"production"' }, loader: { '.css': 'empty' },
         alias: {
-            '@aparte/core': path.resolve(core, 'index.js'), '@aparte/engine': dist('engine'), '@aparte/react': dist('wrappers/react'),
+            '@aparte/core/elements': path.resolve(core, 'elements.js'), '@aparte/core': path.resolve(core, 'index.js'), '@aparte/engine': dist('engine'), '@aparte/react': dist('wrappers/react'),
             '@aparte/plugin-marked': dist('plugins/marked'), '@aparte/plugin-streaming-markdown': dist('plugins/streaming-markdown'),
             react: folderOf('react'), 'react-dom': folderOf('react-dom'),
         },

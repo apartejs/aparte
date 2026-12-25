@@ -363,7 +363,9 @@ export class AparteElicitation extends HTMLElement implements AparteConfigAware 
             const inChat = before !== null && isWithin(before, chatRoot);
             const typing = before !== null && before.matches(EDITABLE);
             const busyElsewhere = before !== null && !inChat
-                && (typing || before.tagName === 'IFRAME' || before.closest(CHAT) !== null);
+                && (typing || before.tagName === 'IFRAME'
+                    // The header of the launcher this chat is in is no other chat.
+                    || (before.closest(CHAT) !== null && !before.closest('aparte-launcher')?.contains(composer)));
             const status = (text: string): void => {
                 let region = composer.querySelector<HTMLElement>(':scope > .aparte-elic-status');
                 if (!region) {

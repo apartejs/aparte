@@ -16,6 +16,9 @@ import { populateBubbleFromMessage, type SyncableBubble } from '../bubble/bubble
 import { cssEscape } from '../../utils/css-escape.js';
 import { KeptBubble } from '../../utils/kept-bubble.js';
 import { activeElementIn } from '../../utils/event-target.js';
+import { buttonBox } from '../../roles/box.js';
+import { mountButton, releaseRoles, type RoleHandle } from '../../roles/index.js';
+import { focusStays, type FocusStays } from './focus-stays.js';
 import { isAwaitingReply } from '../../utils/is-awaiting-reply.js';
 import { presenceOn } from '../../utils/presence.js';
 import { revokeAttachmentUrls } from '../../utils/files-to-attachments.js';
@@ -32,6 +35,14 @@ function longDate(at: Date, tag?: string): string {
     } catch {
         return at.toDateString();
     }
+}
+
+/** Out of reach until there is something under the fold. */
+function scrollBox(): HTMLElement {
+    const box = buttonBox('aparte-scroll-btn aparte-scroll-btn--hidden');
+    box.setAttribute('inert', '');
+    box.setAttribute('aria-hidden', 'true');
+    return box;
 }
 
 /**
@@ -156,7 +167,9 @@ export class AparteChatViewport extends HTMLElement {
     // The scroll surface: an internal `.aparte-viewport-container` div (core mode)
     // or the host element itself (framework-managed mode). HTMLElement covers both.
     private _container: HTMLElement | null = null;
-    private _scrollBtn: HTMLButtonElement | null = null;
+    /** The place of the button that scrolls down: ours, so it floats, hides and stays last. What is drawn in it is the kit's. */
+    private _scrollBtn: HTMLElement | null = null;
+    private _scrollRole: { box: HTMLElement; button: RoleHandle<'button'> } | null = null;
     private _bottomSpacer: HTMLDivElement | null = null;
     /**
      * In framework-managed mode there is no spacer ELEMENT (an extra child would
@@ -497,7 +510,7 @@ export class AparteChatViewport extends HTMLElement {
         this._applyDirection();
         // The button's accessible name is locale text too — a language switch is
         // documented as live, and this was the one chrome string that stayed put.
-        this._scrollBtn?.setAttribute('aria-label', resolveConfig(this).t('scrollToBottom'));
+        this._askScrollButton();
         // The transcript's own name is locale text on the same terms.
         const surface = this._frameworkManagedDOM ? this : this.querySelector('.aparte-viewport-container');
         surface?.setAttribute('aria-label', resolveConfig(this).t('transcript'));
@@ -1467,16 +1480,10 @@ export class AparteChatViewport extends HTMLElement {
             this._syncLoading();
 
             // Scroll-to-bottom button — absolutely positioned over the viewport
-            this._scrollBtn = document.createElement('button');
-            this._scrollBtn.className = 'aparte-btn aparte-btn--surface aparte-btn--circle aparte-btn--lg aparte-scroll-btn aparte-scroll-btn--hidden';
-            this._scrollBtn.setAttribute('type', 'button');
-            this._scrollBtn.setAttribute('aria-label', resolveConfig(this).t('scrollToBottom'));
-            const scrollIcon = resolveConfig(this).getIcon('scrollDown');
-            this._scrollBtn.innerHTML = scrollIcon;
-            this.appendChild(this._scrollBtn);
+            this.appendChild(this._scrollBtn = scrollBox());
         } else {
             this._container = this.querySelector('.aparte-viewport-container');
-            this._scrollBtn = this.querySelector('.aparte-scroll-btn');
+            this._scrollBtn = this._ownScrollBox(this.querySelector<HTMLElement>('.aparte-scroll-btn'));
             this._bottomSpacer = this.querySelector('.aparte-bottom-spacer');
         }
     }
@@ -1497,21 +1504,14 @@ export class AparteChatViewport extends HTMLElement {
         this._container = this;
         this._bottomSpacer = null;
         if (this.classList.contains('aparte-viewport--framework')) {
-            this._scrollBtn = this.querySelector(':scope > .aparte-scroll-btn') as HTMLButtonElement | null;
+            this._scrollBtn = this._ownScrollBox(this.querySelector<HTMLElement>(':scope > .aparte-scroll-btn'));
             return; // already set up (re-entrant _render)
         }
         this.classList.add('aparte-viewport--framework');
         this._nameScrollSurface(this);
         this._applyDirection();
 
-        const scrollBtn = document.createElement('button');
-        scrollBtn.className = 'aparte-btn aparte-btn--surface aparte-btn--circle aparte-btn--lg aparte-scroll-btn aparte-scroll-btn--hidden';
-        scrollBtn.setAttribute('type', 'button');
-        scrollBtn.setAttribute('aria-label', resolveConfig(this).t('scrollToBottom'));
-        const scrollIcon = resolveConfig(this).getIcon('scrollDown');
-        scrollBtn.innerHTML = scrollIcon;
-        this.appendChild(scrollBtn);
-        this._scrollBtn = scrollBtn;
+        this.appendChild(this._scrollBtn = scrollBox());
     }
 
     /**
@@ -1624,9 +1624,12 @@ export class AparteChatViewport extends HTMLElement {
         }
     };
 
+    private _focusStays: FocusStays | null = null;
     private readonly _onBranchNavigate = (e: Event): void => {
         const evt = e as CustomEvent<{ messageId: string; direction: 'prev' | 'next' }>;
         evt.stopPropagation();
+        const versions = this._store.getBranches(evt.detail.messageId);
+        this._focusStays?.goes(evt.detail.direction, versions[versions.indexOf(evt.detail.messageId) + (evt.detail.direction === 'prev' ? -1 : 1)]);
         this.navigateBranch(evt.detail.messageId, evt.detail.direction);
     };
 
@@ -1647,8 +1650,9 @@ export class AparteChatViewport extends HTMLElement {
         // sends no pointerup nor pointercancel after a native drag, so the press stayed held for
         // the rest of the turn, and the engine's own settle read as the reader scrolling up.
         document.addEventListener('dragstart', this._releasePointer, true);
-        this._scrollBtn?.addEventListener('click', this._onScrollBtnClick);
+        this._askScrollButton();
         this.addEventListener('aparte-branch-navigate', this._onBranchNavigate);
+        this._focusStays ??= focusStays(this, () => this._container);
     }
 
     /** The person saw it, once: one that is never shown is driven by its app, and is nobody's to come back to. */
@@ -2289,28 +2293,45 @@ export class AparteChatViewport extends HTMLElement {
         // what changes: `classList.toggle` is already idempotent, `setAttribute` is not
         // — it produces a mutation record whatever the value it writes, and the two
         // below sit in the hottest path the component has. The state is read back from
-        // the button rather than cached in a field, because the button is rebuilt on
+        // the box rather than cached in a field, because the box is rebuilt on
         // every re-render and a cached flag would skip the stamp on the new one.
         if (btn.classList.contains('aparte-scroll-btn--hidden') === hidden
-            && btn.hasAttribute('tabindex') === hidden) return;
+            && btn.hasAttribute('inert') === hidden) return;
+        // Pressed from the keyboard, it hides at the bottom with the focus on it: left there, a
+        // screen reader sat on a node gone from the tree and Space kept pressing nothing. The
+        // transcript is a named tab stop, where the reader just arrived. Before `inert`, which
+        // drops the focus on the page.
+        if (hidden && btn.contains(activeElementIn(this))) this._container?.focus({ preventScroll: true });
         btn.classList.toggle('aparte-scroll-btn--hidden', hidden);
         // Hidden is opacity 0 and no pointer, which the tab order cannot see: the
         // button stayed a stop while invisible, so a keyboard user landed on nothing
         // between the transcript and the composer — and the transcript's own stop,
         // once it had one, pushed the composer past the eighth Tab on the vanilla
-        // example. A control nobody can see is not a control anybody can reach.
-        if (hidden) {
-            // Pressed from the keyboard, it hides at the bottom with the focus on it: left there, a
-            // screen reader sat on a node gone from the tree and Space kept pressing nothing. The
-            // transcript is a named tab stop, where the reader just arrived.
-            const surface = this._container;
-            if (surface && activeElementIn(this) === btn) surface.focus({ preventScroll: true });
-            btn.setAttribute('tabindex', '-1');
-            btn.setAttribute('aria-hidden', 'true');
-        } else {
-            btn.removeAttribute('tabindex');
-            btn.removeAttribute('aria-hidden');
-        }
+        // example. A control nobody can see is not a control anybody can reach. `inert` takes
+        // out whatever a kit drew in it; a few readers of the tree know `aria-hidden` alone.
+        btn.toggleAttribute('inert', hidden);
+        if (hidden) btn.setAttribute('aria-hidden', 'true');
+        else btn.removeAttribute('aria-hidden');
+    }
+
+    /** One found in a transcript that was copied, or brought back from its HTML, has nobody behind it. */
+    private _ownScrollBox(found: HTMLElement | null): HTMLElement | null {
+        if (!found || found === this._scrollBtn) return found;
+        const box = scrollBox();
+        found.replaceWith(box);
+        return box;
+    }
+
+    /** Asked for once its place is in the page, and again when its words or its icon change. */
+    private _askScrollButton(): void {
+        const box = this._scrollBtn;
+        if (!box) return;
+        const ask = {
+            label: resolveConfig(this).t('scrollToBottom'), icon: 'scrollDown', iconOnly: true, shape: 'round', size: 'lg', onAct: this._onScrollBtnClick,
+        } as const;
+        if (this._scrollRole?.box === box) { this._scrollRole.button.update(ask); return; }
+        this._scrollRole?.button.destroy();
+        this._scrollRole = { box, button: mountButton(box, ask, { owner: this }) };
     }
 
     /**
@@ -2478,8 +2499,10 @@ export class AparteChatViewport extends HTMLElement {
         document.removeEventListener('pointercancel', this._releasePointer, true);
         document.removeEventListener('dragstart', this._releasePointer, true);
         this._pointerHeld = false;
-        this._scrollBtn?.removeEventListener('click', this._onScrollBtnClick);
+        releaseRoles(this);
         this.removeEventListener('aparte-branch-navigate', this._onBranchNavigate);
+        this._focusStays?.release();
+        this._focusStays = null;
         this._resizeObserver?.disconnect();
         this._mutationObserver?.disconnect();
         this._tailObserver?.disconnect();

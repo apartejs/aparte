@@ -14,6 +14,9 @@ const LOOK: Record<Emphasis, string> = { quiet: 'aparte-btn--ghost', soft: 'apar
 /** The class a message's action has had since 1.0: an app's stylesheet knows it. */
 const actionClass = (id: string): string => `aparte-action-${id.startsWith('custom:') ? 'custom' : id.replace('positive', 'pos').replace('negative', 'neg')}`;
 
+/** Attach, a separate Stop, the app's own: the row of the message box gives them their size, not a step of the scale. */
+const IN_THE_ROW = '.aparte-caa-button, .aparte-cc-button, .aparte-cact-button';
+
 type SelectProps = RoleProps<HTMLElement>['select'];
 function optionsHtml(props: SelectProps, folded: ReadonlySet<string>): string {
     return props.groups.map((g) => {
@@ -104,20 +107,21 @@ export const aparteKit: AparteKit = {
             root: (p, box) => box.closest('aparte-composer-send')
                 ? join('aparte-btn aparte-btn--primary aparte-btn--solid aparte-btn--icon aparte-cs-button aparte-send-button',
                     box.closest('[data-act="stop"]') && 'aparte-is-streaming')
+                : box.matches(IN_THE_ROW) ? join('aparte-btn', p.iconOnly && 'aparte-btn--icon')
                 : join('aparte-btn', LOOK[p.emphasis], tone(p.tone), p.iconOnly && 'aparte-btn--icon', p.size !== 'md' && `aparte-btn--${p.size}`,
                     p.shape === 'round' && (p.iconOnly ? 'aparte-btn--circle' : 'aparte-btn--pill'), p.shape === 'block' && 'aparte-btn--block'),
             label: 'aparte-menu__body', description: 'aparte-menu__description', keys: 'aparte-kbd', badge: 'aparte-tag aparte-tag--sm',
         },
         actions: {
             item: (i, box) => join('aparte-btn aparte-btn--sm', i.iconOnly && 'aparte-btn--icon', i.pressed === null && tone(i.tone),
-                box.classList.contains('aparte-action-bar') && `aparte-action-btn ${actionClass(i.id)}`),
+                box.classList.contains('aparte-action-bar') ? `aparte-action-btn ${actionClass(i.id)}` : 'aparte-btn--ghost'),
         },
         menu: {
             trigger: (_p, box) => join('aparte-btn aparte-btn--icon aparte-btn--sm', !!box.closest('aparte-conversation-list') && 'aparte-conv-item__more'),
             panel: (_p, box) => join('aparte-menu', !!box.closest('aparte-conversation-list') && 'aparte-conv-menu'),
             item: (e) => join('aparte-menu__item', e.kind === 'item' && e.tone === 'danger' && 'aparte-conv-menu__item--danger'),
             body: 'aparte-menu__body', description: 'aparte-menu__description', group: 'aparte-menu__label',
-            separator: 'aparte-menu__separator', status: 'aparte-menu__status', chevron: 'aparte-menu__chevron',
+            separator: 'aparte-menu__separator', status: 'aparte-menu__status', chevron: 'aparte-menu__chevron', badge: 'aparte-badge aparte-badge--sm aparte-menu__badge',
         },
         dialog: {
             root: (p) => join('aparte-dialog', p.size !== 'md' && `aparte-dialog--${p.size}`),
@@ -136,6 +140,6 @@ export const aparteKit: AparteKit = {
             input: (p) => (p.multiple ? 'aparte-checkbox' : 'aparte-radio'),
         },
         select: { draw: drawSelect },
-        tabs: { root: (_p, box) => `aparte-tabs aparte-tabs--${box.classList.contains('aparte-elic-steps') ? 'underline' : 'segmented'}`, tab: 'aparte-tabs__tab' },
+        tabs: { root: 'aparte-tabs aparte-tabs--underline', tab: 'aparte-tabs__tab' },
     },
 };

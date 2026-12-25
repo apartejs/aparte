@@ -22,6 +22,7 @@
  */
 import { describe, it, expect, afterEach } from 'vitest';
 import '../aparte-chat-viewport.js';
+import { reachable } from '../../../__tests__/role-hooks.js';
 import { aparteGlobalConfig } from '../../../config/index.js';
 import { APARTE_DEFAULT_LOCALE } from '../../../config/locale.js';
 
@@ -112,15 +113,15 @@ describe('the scroll-to-bottom button and the tab order', () => {
         // composer slid past the eighth Tab on the vanilla example.
         const el = mount();
         const box = surface(el);
-        const btn = el.querySelector<HTMLButtonElement>('.aparte-scroll-btn')!;
+        const btn = el.querySelector<HTMLElement>('.aparte-scroll-btn')!;
         geometry(box, 0, 500, 500);   // nothing below the fold: hidden
         expect(btn.classList.contains('aparte-scroll-btn--hidden')).toBe(true);
-        expect(btn.getAttribute('tabindex')).toBe('-1');
+        expect(reachable(btn, 'button')).toHaveLength(0);
         expect(btn.getAttribute('aria-hidden')).toBe('true');
 
         geometry(box, 0, 2000, 500);  // a screen and more below: shown, and reachable
         expect(btn.classList.contains('aparte-scroll-btn--hidden')).toBe(false);
-        expect(btn.hasAttribute('tabindex')).toBe(false);
+        expect(reachable(btn, 'button')).toHaveLength(1);
         expect(btn.hasAttribute('aria-hidden')).toBe(false);
     });
 });

@@ -456,7 +456,7 @@
   }
 
   :is(.aparte-approval-option, .aparte-elic-option--command) > .aparte-btn.aparte-btn--surface,
-  .aparte-suggestion.aparte-btn {
+  .aparte-suggestion > .aparte-btn {
     border: 1.5px solid color-mix(in srgb, var(--aparte-primary) 55%, transparent);
     background: var(--aparte-surface-1);
     box-shadow: none;
@@ -464,7 +464,7 @@
   }
 
   :is(.aparte-approval-option, .aparte-elic-option--command) > .aparte-btn.aparte-btn--surface:hover:not(:disabled),
-  .aparte-suggestion.aparte-btn:hover:not(:disabled) {
+  .aparte-suggestion > .aparte-btn:hover:not(:disabled) {
     --aparte-text-muted: var(--aparte-on-primary);
 
     border-color: var(--aparte-primary);
@@ -493,7 +493,7 @@
   }
 
   /* ── The rest of the kit ── */
-  .aparte-btn--surface:not(.aparte-suggestion) {
+  .aparte-btn--surface:not(.aparte-suggestion > *) {
     border-color: transparent;
   }
 

@@ -240,13 +240,13 @@ describe('roleClass()', () => {
     });
 
     it('gives the parts of a menu and of a dialog', () => {
-        const parts = ['panel', 'item', 'body', 'description', 'group', 'status', 'chevron'] as const;
+        const parts = ['panel', 'item', 'body', 'description', 'group', 'status', 'chevron', 'badge'] as const;
         const at = document.body;
-        expect(parts.map((part) => roleClass(at, 'menu', part))).toEqual(['aparte-menu', 'aparte-menu__item', 'aparte-menu__body', 'aparte-menu__description', 'aparte-menu__label', 'aparte-menu__status', 'aparte-menu__chevron']);
+        expect(parts.map((part) => roleClass(at, 'menu', part))).toEqual(['aparte-menu', 'aparte-menu__item', 'aparte-menu__body', 'aparte-menu__description', 'aparte-menu__label', 'aparte-menu__status', 'aparte-menu__chevron', 'aparte-badge aparte-badge--sm aparte-menu__badge']);
         expect(roleClass(at, 'dialog', 'root', { size: 'lg' })).toBe('aparte-dialog aparte-dialog--lg');
         expect(roleClass(at, 'dialog', 'close')).toBe('aparte-btn aparte-btn--ghost aparte-btn--icon aparte-btn--sm aparte-dialog__close');
         aparteGlobalConfig.setKit(null);
-        expect(parts.map((part) => roleClass(at, 'menu', part))).toEqual(['aparte-n-menu', 'aparte-n-item', 'aparte-n-body', 'aparte-n-note', 'aparte-n-group', 'aparte-n-note', 'aparte-n-chevron']);
+        expect(parts.map((part) => roleClass(at, 'menu', part))).toEqual(['aparte-n-menu', 'aparte-n-item', 'aparte-n-body', 'aparte-n-note', 'aparte-n-group', 'aparte-n-note', 'aparte-n-chevron', 'aparte-n-badge']);
         expect(roleClass(at, 'dialog', 'root', { size: 'lg' })).toBe('aparte-n-dialog aparte-n-dialog--lg');
         expect(roleClass(at, 'dialog', 'title')).toBe('aparte-n-title');
     });

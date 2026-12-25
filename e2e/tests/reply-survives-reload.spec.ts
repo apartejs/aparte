@@ -80,7 +80,7 @@ for (const { store, query, idb } of [
         // The note says what happened; the example's local provider can carry the reply on, so
         // the note offers Continue beside it (continue.spec drives it).
         await expect(chat.lastReply.locator(`${NOTE} > span`)).toHaveText('This reply was interrupted.');
-        await expect(chat.lastReply.locator(`${NOTE} [data-action="continue"]`)).toBeVisible();
+        await expect(chat.lastReply.locator(`${NOTE} [data-action="continue"] button`)).toBeVisible();
         await expect(chat.streaming()).toHaveCount(0);
 
         // Not a turn still running: the next message is answered, and its reply has no note.

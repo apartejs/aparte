@@ -10,7 +10,7 @@
  * One medium, several (`[...]`), or `{ title, items: [...] }`. Three variants of one card:
  * `single` (the first medium large, its caption under it), `gallery` (a mosaic, the first
  * larger, "+3" on the last tile) and `strip` (square thumbnails that scroll sideways). Every
- * picture opens in a lightbox: the browser's own `<dialog>`, wearing core's `.aparte-dialog`.
+ * picture opens in a lightbox: the browser's own `<dialog>`, wearing the chat's kit.
  *
  * Nothing here plays a third party: a video is the native `<video>`, a sound the native
  * `<audio>`, and a YouTube or Vimeo page is a poster that LINKS to it — no iframe, no
@@ -20,9 +20,9 @@
  * `<video>` only where the browser says it can (Safari, for HLS); elsewhere it would need a
  * player script, so it is a poster that links out, like a YouTube page.
  */
-import type { AparteConfig } from '@aparte/core';
+import { roleClass, type AparteConfig } from '@aparte/core';
 import { carousel } from '../kit/carousel.js';
-import { defineCard, type CardContext, type CardSetupHandle, type CardSetupOptions } from '../kit/define.js';
+import { defineCard, dress, redress, type CardContext, type CardSetupHandle, type CardSetupOptions } from '../kit/define.js';
 import { el, glyph, num, safeUrl, str, webUrl, type Loose } from '../kit/dom.js';
 import { formatNumber, formatUnit } from '../kit/format.js';
 import { KIT_WORDS, word, type CardWord } from '../kit/strings.js';
@@ -576,7 +576,7 @@ function live(ctx: CardContext, target: Element, compute: () => string, attr?: s
 /**
  * The lightbox: one `<dialog>` per card, made the first time it is opened, shown modally —
  * the browser traps the focus in it, closes it on Escape and puts the page behind it out of
- * reach; core's `.aparte-dialog` draws it and closes it from its backdrop. Arrows step
+ * reach; the chat's kit draws it and core closes it from its backdrop. Arrows step
  * through the media (mirrored in a right-to-left page), Home and End jump to the ends, and
  * the focus goes back to the tile that opened it. Returns the function that opens it.
  */
@@ -619,10 +619,12 @@ function lightbox(ctx: CardContext, items: Medium[], host: () => HTMLElement): (
 
     function navButton(dir: -1 | 1): HTMLButtonElement {
         const button = el('button', {
-            class: `aparte-btn aparte-btn--icon aparte-btn--circle aparte-btn--surface aparte-media__lb-nav aparte-media__lb-nav--${dir < 0 ? 'prev' : 'next'}`,
+            class: `aparte-media__lb-nav aparte-media__lb-nav--${dir < 0 ? 'prev' : 'next'}`,
             attrs: { type: 'button' },
         });
-        button.innerHTML = ctx.config.getIcon(dir < 0 ? 'prevBranch' : 'nextBranch');
+        const icon = dir < 0 ? 'prevBranch' : 'nextBranch';
+        dress(button, (at) => roleClass(at, 'button', 'root', { icon, iconOnly: true, emphasis: 'soft', shape: 'round' }));
+        button.innerHTML = ctx.config.getIcon(icon);
         ctx.bind(button, () => word(ctx.config, dir < 0 ? 'cardsPrevious' : 'cardsNext', dir < 0 ? KIT_WORDS.cardsPrevious : KIT_WORDS.cardsNext), 'aria-label');
         button.addEventListener('click', () => go(index + dir));
         navs.push([button, dir]);
@@ -651,7 +653,8 @@ function lightbox(ctx: CardContext, items: Medium[], host: () => HTMLElement): (
 
     function build(): HTMLDialogElement {
         const id = `aparte-media-lightbox-${++lightboxes}`;
-        const title = el('h2', { class: 'aparte-dialog__title aparte-media__lb-title', attrs: { id } });
+        const title = el('h2', { class: 'aparte-media__lb-title', attrs: { id } });
+        dress(title, (at) => roleClass(at, 'dialog', 'title'));
         refresh.push(live(ctx, title, () => nameOf(ctx.config, items[index]!, many ? index : undefined)));
         const heading = el('div', { class: 'aparte-media__lb-heading' }, title);
         if (many) {
@@ -661,7 +664,8 @@ function lightbox(ctx: CardContext, items: Medium[], host: () => HTMLElement): (
             })));
             heading.append(counter);
         }
-        const close = el('button', { class: 'aparte-btn aparte-btn--icon aparte-btn--sm aparte-btn--ghost aparte-dialog__close aparte-media__lb-close', attrs: { type: 'button' } });
+        const close = el('button', { class: 'aparte-media__lb-close', attrs: { type: 'button' } });
+        dress(close, (at) => roleClass(at, 'dialog', 'close'));
         close.innerHTML = ctx.config.getIcon('close');
         ctx.bind(close, () => word(ctx.config, 'cardsMediaClose', M.cardsMediaClose), 'aria-label');
         close.addEventListener('click', shut);
@@ -669,8 +673,12 @@ function lightbox(ctx: CardContext, items: Medium[], host: () => HTMLElement): (
         caption = el('div', { class: 'aparte-media__lb-caption' });
         const body = el('div', { class: 'aparte-media__lb-body' }, stage);
         if (many) body.append(navButton(-1), navButton(1));
-        const node = el('dialog', { class: 'aparte-dialog aparte-dialog--lg aparte-media__lightbox', attrs: { 'aria-labelledby': id } },
-            el('div', { class: 'aparte-dialog__header aparte-media__lb-head' }, heading, close), body, caption);
+        const head = el('div', { class: 'aparte-media__lb-head' }, heading, close);
+        dress(head, (at) => roleClass(at, 'dialog', 'header'));
+        // `aparte-dialog` whatever the kit: by it core closes a dialog from its backdrop, and holds
+        // the page still behind one.
+        const node = el('dialog', { class: 'aparte-dialog aparte-media__lightbox', attrs: { 'aria-labelledby': id } }, head, body, caption);
+        dress(node, (at) => roleClass(at, 'dialog', 'root', { size: 'lg' }));
         node.addEventListener('keydown', onKey);
         node.addEventListener('close', () => {
             // A video left playing behind a closed dialog would go on talking.
@@ -684,6 +692,7 @@ function lightbox(ctx: CardContext, items: Medium[], host: () => HTMLElement): (
         if (!dialog) {
             dialog = build();
             host().append(dialog);
+            redress(dialog); // in its chat now: its kit is the chat's
         }
         opener = from;
         show(i);
