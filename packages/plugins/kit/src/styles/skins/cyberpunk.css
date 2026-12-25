@@ -584,3 +584,11 @@
     text-shadow: 3px 0 var(--aparte-skin-cold), -3px 0 var(--aparte-skin-hot);
   }
 }
+
+@media (forced-colors: active) {
+  [data-aparte-skin="cyberpunk"] {
+    .aparte-progress__bar {
+      background: Highlight;
+    }
+  }
+}

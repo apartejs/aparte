@@ -429,6 +429,13 @@
     box-shadow: var(--aparte-skin-in);
   }
 
+  /* The button's ring falls inside it: here it would be on the tick. */
+  .aparte-checkbox:focus-visible,
+  .aparte-radio:focus-visible {
+    outline: 1px dotted var(--aparte-text);
+    outline-offset: 2px;
+  }
+
   .aparte-radio {
     border-radius: 50%;
   }
@@ -909,5 +916,13 @@
   .aparte-tabs--segmented .aparte-tabs__tab[aria-selected='true'] {
     background: var(--aparte-skin-weave);
     box-shadow: var(--aparte-skin-down);
+  }
+}
+
+@media (forced-colors: active) {
+  [data-aparte-skin="retro-95"] {
+    .aparte-progress__bar {
+      background: Highlight;
+    }
   }
 }

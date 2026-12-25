@@ -148,6 +148,10 @@
     border: 0;
   }
 
+  .aparte-sidebar[data-drawer] {
+    background: var(--aparte-bg);
+  }
+
   .aparte-app-header {
     background: none;
     border: 0;
