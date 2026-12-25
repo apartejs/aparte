@@ -21,7 +21,8 @@ import { test, expect, type Page } from '@playwright/test';
 import { collectPageErrors } from '../helpers/actions.js';
 import { ChatPage } from '../helpers/chat.js';
 
-const AGENT = 'http://localhost:5399/api/agent';
+const SERVER = `http://localhost:${5399 + Number(process.env['E2E_PORT_SHIFT'] ?? 0)}`;
+const AGENT = `${SERVER}/api/agent`;
 
 const APPROVAL_PANEL = '.aparte-elic-panel.aparte-approval-panel';
 const APPROVE = '.aparte-approval-option--affirm';
@@ -168,8 +169,8 @@ test('each turn names the conversation it was sent in, and the resume names it a
  * told to, with `relaxedRunFraming` (`&agui-framing=relaxed`).
  */
 for (const [agent, AGUI, framing] of [
-    ['an AG-UI agent', 'http://localhost:5399/agui', ''],
-    ['a TanStack AI route', 'http://localhost:5399/agui/tanstack', '&agui-framing=relaxed'],
+    ['an AG-UI agent', `${SERVER}/agui`, ''],
+    ['a TanStack AI route', `${SERVER}/agui/tanstack`, '&agui-framing=relaxed'],
 ] as const) {
 
 async function openAgUiSite(page: Page): Promise<ChatPage> {
@@ -237,8 +238,8 @@ test.describe(agent, () => {
  * second turn shows the workflow kept the first. `/n8n/whole/chat` answers once, as a trigger
  * that waits for its last node does.
  */
-const N8N = 'http://localhost:5399/n8n/aparte/chat';
-const N8N_WHOLE = 'http://localhost:5399/n8n/whole/chat';
+const N8N = `${SERVER}/n8n/aparte/chat`;
+const N8N_WHOLE = `${SERVER}/n8n/whole/chat`;
 
 async function openN8nSite(page: Page, webhookUrl = N8N): Promise<ChatPage> {
     const chat = new ChatPage(page);
