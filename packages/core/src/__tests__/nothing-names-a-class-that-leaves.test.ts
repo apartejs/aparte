@@ -23,6 +23,7 @@ const THEIR_OWN: Record<string, string> = {
     'core/src/interop/dialog-triggers.ts': 'opens and closes a `.aparte-dialog` the app wrote',
     'core/src/index.ts': 'defines the two elements',
     'core/src/types/element-map.ts': 'types them',
+    'plugins/cards/src/media/index.ts': 'marks its lightbox as the dialog that `dialog-triggers.ts` closes from outside',
 };
 
 /** Not yet asked as a role, nor dressed by `roleClass()`: each goes with the work it names. */
@@ -39,16 +40,6 @@ const STILL_TO_DO: Record<string, string> = {
     'core/src/components/viewport/aparte-chat-viewport.ts': 'the button that scrolls down',
     'plugins/approval/src/aparte-approval-mode.ts': 'the lists of the message box',
     'plugins/model-selector/src/aparte-reasoning-selector.ts': 'the lists of the message box',
-    'plugins/artifacts/src/binary-file.ts': 'the artifact',
-    'plugins/artifacts/src/card.ts': 'the artifact',
-    'plugins/artifacts/src/panel/aparte-artifact-panel.ts': 'the artifact',
-    'plugins/subagents/src/aparte-subagent-view.ts': 'the sub-agent\'s view',
-    'plugins/cards/src/kit/carousel.ts': 'the cards',
-    'plugins/cards/src/kit/define.ts': 'the cards',
-    'plugins/cards/src/media/index.ts': 'the cards',
-    'plugins/cards/src/place/index.ts': 'the cards',
-    'plugins/diff/src/aparte-diff.ts': 'the diff',
-    'plugins/triggers/src/aparte-triggers.ts': 'the list of commands',
 };
 
 const sources = [join(packages, 'core/src'), ...readdirSync(join(packages, 'plugins')).map((name) => join(packages, 'plugins', name, 'src'))]
