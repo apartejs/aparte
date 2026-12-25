@@ -523,13 +523,19 @@ export class DocumentPanelComponent {
 </TabItem>
 </Tabs>
 
-To hide a built-in button, hide it: the panel is light DOM.
+To hide Download, hide it: the panel is light DOM, and each button the chat's kit draws in it wears its name.
 
 ```css
-aparte-artifact-panel [data-action='download'] {
+aparte-artifact-panel [data-aparte-part='download'] {
   display: none;
 }
 ```
+
+Keep Copy: the Tab key enters the row by its first button. For no Preview tab, use
+`setupArtifacts({ preview: false })`, not a stylesheet.
+
+The buttons and the tabs are drawn by the [kit](/guides/your-own-kit/) of the chat the panel shows, even
+when that chat has a config of its own.
 
 ### Draw one kind yourself
 
@@ -668,7 +674,8 @@ Vue and Svelte; `CUSTOM_ELEMENTS_SCHEMA` in Angular, where `[render]` sets the p
   button that opened it, or to the composer when it opened by itself.
 - Escape inside the panel closes it.
 - The version arrows are buttons named "Previous version" and "Next version"; the group says
-  "Version 2 of 3". The strings are the `previousVersion`, `nextVersion`, `artifactVersion` and
+  "Version 2 of 3". At the first or the last version the arrow goes out, and the focus goes to the other
+  one. The strings are the `previousVersion`, `nextVersion`, `artifactVersion` and
   `closeArtifact` locale keys.
 
 ## Related

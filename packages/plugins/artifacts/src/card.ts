@@ -17,8 +17,8 @@
  * applied to a tier-(c) affordance. The document it mounts comes from
  * `./preview-document.ts`, or from the consumer's own builder.
  */
-import { escapeHtml, escapeAttr, copyText, contextConfig, dispatchChatEvent, enhanceTabs, renderCodeLanguages } from '@aparte/core';
-import type { AparteSegmentRenderer } from '@aparte/core';
+import { escapeHtml, escapeAttr, copyText, contextConfig, dispatchChatEvent, mountActions, mountTabs, renderCodeLanguages, roleClass } from '@aparte/core';
+import type { AparteConfig, AparteSegmentRenderer, RoleAsk, RoleHandle } from '@aparte/core';
 import { ARTIFACT_SEGMENT_TYPE, type ArtifactSegment } from './segment.js';
 import { deriveArtifactKind } from './kinds.js';
 import { stripCodeFences, labelForKind } from './shared.js';
@@ -26,6 +26,8 @@ import { streamHighlight } from './highlight.js';
 import { PREVIEW_CSP, buildSafePreviewDocument } from './preview-document.js';
 import { renderOptions, type ArtifactOpenEventDetail } from './options.js';
 import {
+    cleanupBinaryFileArtifact,
+    relabelBinaryFileArtifact,
     renderBinaryFileArtifact,
     setupBinaryFileArtifact,
     updateBinaryFileArtifact,
@@ -91,6 +93,110 @@ export interface ArtifactCardOptions {
 /** How each mounted card was asked to be drawn, for the handlers that run later. */
 const cardOptions = new WeakMap<Element, ArtifactCardOptions>();
 
+/** The card's row of buttons and its tabs, drawn by the chat's kit in two boxes of the card. */
+interface CardRoles {
+    /** The chat's, as the card is set up: a press runs later. */
+    cfg: AparteConfig;
+    actions?: RoleHandle<'actions'>;
+    tabs?: RoleHandle<'tabs'>;
+    /** The app shows the document elsewhere: an Open button among the others. */
+    opens: boolean;
+    /** The words were just copied: Copy says so for a moment. */
+    copied: ReturnType<typeof setTimeout> | null;
+}
+const cardRoles = new WeakMap<Element, CardRoles>();
+
+/** What the Open button of a card on one line wears of the chat's kit: a button that names more than the word it shows. */
+const openClass = (cfg: AparteConfig): string => `${roleClass(cfg, 'button', 'root', { emphasis: 'soft', size: 'sm' })} aparte-art-card__open`;
+
+/** It, in the card's own header: a class the model wrote in its document is not it. */
+const lineButton = (element: Element): HTMLButtonElement | null =>
+    element.querySelector('.aparte-art-card__actions')?.querySelector<HTMLButtonElement>(':scope > .aparte-art-card__open') ?? null;
+
+const titleOf = (element: Element): string => element.querySelector('.aparte-art-card__title')?.textContent ?? '';
+const paneOf = (element: Element, name: 'code' | 'preview'): HTMLElement | undefined =>
+    [...element.querySelectorAll<HTMLElement>('.aparte-art-card__pane')].find((pane) => pane.dataset['pane'] === name);
+const isWriting = (element: Element): boolean => element.getAttribute('data-streaming') === 'true';
+/** A preview runs what the model wrote: not before it is written. Prose runs nothing. */
+const previewWaits = (element: Element): boolean => isWriting(element) && !element.querySelector('.aparte-art-card__prose');
+
+/** Copy at any time; the rest once the document is written, or the app would get half of one. */
+function actionsAsk(element: HTMLElement, { cfg, opens, copied }: CardRoles): RoleAsk<HTMLElement>['actions'] {
+    const disabled = isWriting(element);
+    return {
+        label: titleOf(element),
+        items: [
+            copied ? { id: 'copy', label: cfg.t('copied'), icon: 'check' } : { id: 'copy', label: cfg.t('copy'), icon: 'copy' },
+            { id: 'download', label: cfg.t('download'), icon: 'download', disabled },
+            ...(opens ? [{ id: 'open', label: cfg.t('openArtifact'), icon: 'expand', disabled }] : []),
+        ],
+        onAct: (id) => {
+            if (id === 'copy') copyDocument(element);
+            else if (id === 'download') downloadTextArtifact(latestSegment.get(element)!);
+            else openDocument(element);
+        },
+    };
+}
+
+function tabsAsk(element: HTMLElement, { cfg }: CardRoles): RoleAsk<HTMLElement>['tabs'] {
+    return {
+        label: titleOf(element),
+        value: element.getAttribute('data-tab') ?? 'code',
+        items: (['code', 'preview'] as const).flatMap((id) => {
+            const pane = paneOf(element, id);
+            return pane ? [{ id, label: cfg.t(id), disabled: id === 'preview' && previewWaits(element), tabId: pane.getAttribute('aria-labelledby')!, panelId: pane.id }] : [];
+        }),
+        onValue: (id) => {
+            if (id === element.getAttribute('data-tab') || (id === 'preview' && previewWaits(element))) return;
+            showPane(element, id);
+            say(element);
+            // What the person chose, kept for this card drawn again (see `openedPreviews`).
+            const opened = openedPreviews.get(cfg) ?? new Set<string>();
+            openedPreviews.set(cfg, opened);
+            const key = previewKey(latestSegment.get(element)!);
+            if (id === 'preview') opened.add(key);
+            else opened.delete(key);
+        },
+    };
+}
+
+/** The buttons and the tabs again: the language, the tab, or whether the document is written changed. What did not change is not drawn again. */
+function say(element: HTMLElement): void {
+    const roles = cardRoles.get(element);
+    roles?.actions?.update(actionsAsk(element, roles));
+    roles?.tabs?.update(tabsAsk(element, roles));
+}
+
+/** One pane at a time: the other is out of reach too. For Preview, the one place the frame is created. */
+function showPane(element: HTMLElement, name: string): void {
+    if (name === 'preview') mountPreviewFrame(element, latestSegment.get(element)!);
+    element.setAttribute('data-tab', name);
+    for (const pane of element.querySelectorAll<HTMLElement>('.aparte-art-card__pane')) pane.hidden = pane.dataset['pane'] !== name;
+}
+
+function copyDocument(element: HTMLElement): void {
+    void copyText(documentOf(latestSegment.get(element)!)).catch(() => { /* best-effort: a failed clipboard write degrades silently */ });
+    const roles = cardRoles.get(element);
+    if (!roles) return;
+    if (roles.copied) clearTimeout(roles.copied);
+    roles.copied = setTimeout(() => {
+        roles.copied = null;
+        say(element);
+    }, 1500);
+    say(element);
+}
+
+/** Handed to the app, which shows it where it wants. */
+function openDocument(element: HTMLElement): void {
+    const latest = latestSegment.get(element)!;
+    // As the card shows it, copies it and downloads it: without the code fences a
+    // model may wrap the content in.
+    const artifact = { ...latest, content: documentOf(latest) };
+    // Which document, and which appearance of it: what a panel needs to show
+    // this very version among the document's others (`artifactDocuments`).
+    dispatchChatEvent<ArtifactOpenEventDetail>(element, 'aparte-artifact-open', { artifact, documentId: latest.documentId ?? latest.id, segmentId: latest.id });
+}
+
 /**
  * A Markdown document read as prose: in the panel only. Rendering it runs nothing (the
  * Markdown provider's output goes through core's sanitizer), so unlike a page or a
@@ -123,31 +229,19 @@ const card = {
         // APARTE_DEFAULT_LOCALE, so the English lives in ONE place instead of being
         // re-typed at each call site — and `setLocale()` REPLACES rather than merges,
         // which makes a partial locale the normal case rather than an edge one.
-        // `download` is title AND aria-label: they disagreed on the button next door,
-        // whose title went through `t('copy')` while its aria-label said "Copy" in
-        // every language.
         const cfg = contextConfig();
-        const downloadLabel = cfg.t('download');
         const openLabel = cfg.t('openArtifact');
-        const openable = !!renderOptions(cfg).open && options.surface !== 'panel';
-        const oneLine = openable && renderOptions(cfg).open === 'line';
+        const oneLine = renderOptions(cfg).open === 'line' && options.surface !== 'panel';
+        const dress = escapeAttr(openClass(cfg));
         // Prose opens on its rendering and can be read while it is written; everything
         // else opens on Code, and its preview waits for a press (see below).
         const firstTab = prose ? 'preview' : 'code';
-        const previewLocked = isStreaming && !prose;
-        const previewLabel = cfg.t('preview');
-        const codeLabel = cfg.t('code');
         const isBinary = BINARY_FILE_KINDS.has(kind);
         const cleanContent = documentOf(segment);
         /*
-         * Ids, so the tabs can POINT at their panels.
-         *
-         * The card announced `role="tablist"` with `role="tab"` buttons and shipped none
-         * of the pattern's obligations: no `aria-controls`, no `role="tabpanel"`, no ids
-         * and no arrow keys. A role is a promise about behaviour — declaring tablist and
-         * then behaving like two ordinary buttons tells a screen-reader user to expect a
-         * relationship and a keyboard model that are not there, which is worse than the
-         * plain buttons it actually was.
+         * Ids, so the tabs can POINT at their panels: a role is a promise about behaviour, and
+         * a tablist whose tabs open nothing a screen reader can find is worse than two buttons.
+         * The tabs themselves are drawn by the chat's kit (`setup`), which is told these ids.
          *
          * A COUNTER, not the segment's id. The segment's id is the model's — a tool-call
          * segment is `tool-${toolCallId}` straight off the wire — so two calls answering
@@ -190,29 +284,17 @@ const card = {
                         <span class="aparte-art-card__title">${escapeHtml(title)}</span>
                         ${isStreaming ? `<span class="aparte-dot aparte-art-card__pulse" role="img" aria-label="${escapeAttr(cfg.t('generating'))}"></span>` : ''}
                     </div>
-                    <div class="aparte-art-card__actions">
-                        <button type="button" class="aparte-btn aparte-btn--icon aparte-art-card__btn" data-action="copy" title="${escapeAttr(contextConfig().t('copy'))}" aria-label="${escapeAttr(contextConfig().t('copy'))}">
-                            ${contextConfig().getIcon('copy')}
-                        </button>
-                        <button type="button" class="aparte-btn aparte-btn--icon aparte-art-card__btn" data-action="download" title="${escapeAttr(downloadLabel)}" aria-label="${escapeAttr(downloadLabel)}" ${isStreaming ? 'disabled' : ''}>
-                            ${contextConfig().getIcon('download')}
-                        </button>
-                        ${openable && !oneLine ? `<button type="button" class="aparte-btn aparte-btn--icon aparte-art-card__btn" data-action="open" title="${escapeAttr(openLabel)}" aria-label="${escapeAttr(openLabel)}" ${isStreaming ? 'disabled' : ''}>${contextConfig().getIcon('expand')}</button>` : ''}
-                        ${oneLine ? `<button type="button" class="aparte-btn aparte-btn--surface aparte-btn--sm" data-action="open" aria-label="${escapeAttr(`${openLabel}: ${title}`)}" ${isStreaming ? 'disabled' : ''}>${escapeHtml(openLabel)}</button>` : ''}
-                    </div>
+                    <div class="aparte-art-card__actions">${oneLine ? `<button type="button" class="${dress}" data-aparte-part="open" aria-label="${escapeAttr(`${openLabel}: ${title}`)}" ${isStreaming ? 'disabled' : ''}>${escapeHtml(openLabel)}</button>` : ''}</div>
                 </header>
-                <nav class="aparte-tabs aparte-tabs--underline aparte-art-card__tabs" role="tablist">
-                    <button type="button" class="aparte-tabs__tab" role="tab" id="aparte-art-${cardId}-tab-code" aria-controls="aparte-art-${cardId}-pane-code" aria-selected="${prose ? 'false' : 'true'}" tabindex="${prose ? '-1' : '0'}" data-tab-target="code">${escapeHtml(codeLabel)}</button>
-                    ${previewable ? `<button type="button" class="aparte-tabs__tab" role="tab" id="aparte-art-${cardId}-tab-preview" aria-controls="aparte-art-${cardId}-pane-preview" aria-selected="${prose ? 'true' : 'false'}" tabindex="${prose ? '0' : '-1'}" data-tab-target="preview" ${previewLocked ? 'disabled' : ''}>${escapeHtml(previewLabel)}</button>` : ''}
-                </nav>
+                ${oneLine ? '' : '<div class="aparte-art-card__tabs"></div>'}
                 <div class="aparte-art-card__body">
-                    <div class="aparte-art-card__pane" role="tabpanel" id="aparte-art-${cardId}-pane-code" aria-labelledby="aparte-art-${cardId}-tab-code" tabindex="0" data-pane="code">
+                    <div class="aparte-art-card__pane" role="tabpanel" id="aparte-art-${cardId}-pane-code" aria-labelledby="aparte-art-${cardId}-tab-code" tabindex="0" data-pane="code"${prose ? ' hidden' : ''}>
                         <div class="aparte-code-content-wrapper">
                             <pre><code class="language-${escapeHtml(displayLang)}">${escapeHtml(cleanContent)}</code></pre>
                         </div>
                     </div>
                     ${previewable ? `
-                        <div class="aparte-art-card__pane" role="tabpanel" id="aparte-art-${cardId}-pane-preview" aria-labelledby="aparte-art-${cardId}-tab-preview" tabindex="0" data-pane="preview">
+                        <div class="aparte-art-card__pane" role="tabpanel" id="aparte-art-${cardId}-pane-preview" aria-labelledby="aparte-art-${cardId}-tab-preview" tabindex="0" data-pane="preview"${prose ? '' : ' hidden'}>
                             ${prose ? proseMarkup(cleanContent) : `<div class="aparte-art-card__pending">${escapeHtml(cfg.t('previewPending'))}</div>`}
                         </div>
                     ` : ''}
@@ -221,50 +303,25 @@ const card = {
         `;
     },
     /**
-     * Every string this card shows: the copy button's tooltip, glyph and accessible
-     * name, the download button's title and label, and the two tab names. They were
-     * all hardcoded literals until they got locale keys — including the copy button's
-     * `aria-label`, which said "Copy" while its own `title` one attribute away already
-     * went through `t('copy')`, so a French reader got a French tooltip and an English
-     * announcement.
+     * Every word this card shows: its buttons, its two tabs, and on one line its Open.
      *
-     * Nothing here touches the tab state or the preview pane: a mounted iframe is
-     * running model-authored code, and re-rendering this card is exactly what the
-     * hook exists to avoid.
+     * Nothing here touches the tab somebody chose or the preview pane: a mounted iframe is
+     * running model-authored code, and re-rendering this card is exactly what the hook
+     * exists to avoid.
      */
     relabel: (element: HTMLElement) => {
         const cfg = contextConfig();
-        const copyBtn = element.querySelector('.aparte-art-card__btn[data-action="copy"]');
-        if (copyBtn) {
-            copyBtn.setAttribute('title', cfg.t('copy'));
-            copyBtn.setAttribute('aria-label', cfg.t('copy'));
-            copyBtn.innerHTML = cfg.getIcon('copy');
-        }
-        const dl = element.querySelector('.aparte-art-card__btn[data-action="download"]');
-        if (dl) {
-            const label = cfg.t('download');
-            dl.setAttribute('title', label);
-            dl.setAttribute('aria-label', label);
-        }
-        const open = element.querySelector('[data-action="open"]');
-        if (open) {
-            const label = cfg.t('openArtifact');
-            // One line: the word is the button's own, and its name says which document.
-            if (element.hasAttribute('data-line')) {
-                open.textContent = label;
-                open.setAttribute('aria-label', `${label}: ${element.querySelector('.aparte-art-card__title')?.textContent ?? ''}`);
-            } else {
-                open.setAttribute('title', label);
-                open.setAttribute('aria-label', label);
-            }
-        }
-        // Text only, and never `aria-selected` or `data-tab`: which pane is open is
-        // the reader's state, not the locale's. A relabel that touched it would close
-        // a preview somebody had opened.
-        const previewTab = element.querySelector('[data-tab-target="preview"]');
-        if (previewTab) previewTab.textContent = cfg.t('preview');
-        const codeTab = element.querySelector('[data-tab-target="code"]');
-        if (codeTab) codeTab.textContent = cfg.t('code');
+        const roles = cardRoles.get(element);
+        if (roles) roles.cfg = cfg;
+        say(element);
+        relabelBinaryFileArtifact(element);
+        const open = lineButton(element);
+        if (!open) return;
+        // The word is the button's own, and its name says which document.
+        const label = cfg.t('openArtifact');
+        open.textContent = label;
+        open.setAttribute('aria-label', `${label}: ${titleOf(element)}`);
+        open.className = openClass(cfg);
     },
     setup: (element: HTMLElement, segment: AparteArtifactSegment, options: ArtifactCardOptions = {}): void => {
         cardOptions.set(element, options);
@@ -289,87 +346,31 @@ const card = {
             }).catch(() => { /* best-effort: a failed highlight degrades silently */ });
         }
 
-        /*
-         * Tab switching — and, for Preview, the one place the frame is created.
-         *
-         * A `tablist` is a SINGLE tab stop with arrow keys inside it, not N tab stops.
-         * This shipped as two ordinary buttons under a tablist role: Tab landed on each
-         * in turn and the arrows did nothing, so the role promised a keyboard model the
-         * card did not have. That model is core's `enhanceTabs` now, the kit's own: the
-         * roving `tabindex`, the arrows (the other way in a right-to-left card), Home and
-         * End, Preview skipped while it streams and is disabled, and the panes' `hidden`.
-         * `aria-controls` / `role="tabpanel"` in the markup are the other half. What is the
-         * card's is what a tab MEANS, read off the change before the pane shows.
-         */
-        // Read now, while the chat's config is the one setting the card up: a click runs later.
+        // One line: its button is in the markup, and there is nothing else to press.
+        const line = lineButton(element);
+        line?.addEventListener('click', () => { if (!line.disabled) openDocument(element); });
+        const buttons = element.querySelector<HTMLElement>('.aparte-art-card__actions');
+        const tabs = element.querySelector<HTMLElement>('.aparte-art-card__tabs');
+        if (line || !buttons || !tabs) return;
+
+        // Read now, while the chat's config is the one setting the card up: a press runs later.
         const cfg = contextConfig();
-        const tablist = element.querySelector<HTMLElement>('.aparte-art-card__tabs');
-        if (tablist) {
-            tablist.addEventListener('aparte-tab-change', (e) => {
-                const target = e.detail.tab.getAttribute('data-tab-target');
-                if (!target) return;
-                if (target === 'preview') mountPreviewFrame(element, segment);
-                element.setAttribute('data-tab', target);
-                // What the person chose, kept for this card drawn again (see `openedPreviews`).
-                const opened = openedPreviews.get(cfg) ?? new Set<string>();
-                openedPreviews.set(cfg, opened);
-                const key = previewKey(latestSegment.get(element) ?? segment);
-                if (target === 'preview') opened.add(key);
-                else opened.delete(key);
-            });
-            // Its listeners are on the card's own tablist and leave with it: nothing to release.
-            enhanceTabs(tablist);
-        }
-
         // Drawn again after the person opened its preview: open again, the same document.
-        // Never while it streams (the tab is disabled), never a document nobody previewed.
-        const previewTab = element.querySelector<HTMLButtonElement>('[data-tab-target="preview"]');
-        if (previewTab && !previewTab.disabled && openedPreviews.get(cfg)?.has(previewKey(segment))) previewTab.click();
-
-        // Open — handed to the app, which shows it where it wants. The LATEST segment.
-        const openBtn = element.querySelector<HTMLButtonElement>('[data-action="open"]');
-        if (openBtn) {
-            openBtn.addEventListener('click', () => {
-                // Not while it streams, like Download: the app would get a half-written document.
-                if (openBtn.disabled) return;
-                const latest = latestSegment.get(element) ?? segment;
-                // As the card shows it, copies it and downloads it: without the code fences a
-                // model may wrap the content in.
-                const artifact = { ...latest, content: documentOf(latest) };
-                // Which document, and which appearance of it: what a panel needs to show
-                // this very version among the document's others (`artifactDocuments`).
-                dispatchChatEvent<ArtifactOpenEventDetail>(element, 'aparte-artifact-open', { artifact, documentId: latest.documentId ?? latest.id, segmentId: latest.id });
-            });
-        }
-
-        // Copy
-        const copyBtn = element.querySelector<HTMLButtonElement>('[data-action="copy"]');
-        if (copyBtn) {
-            copyBtn.addEventListener('click', () => {
-                // Late execution (user click) — resolve from the element, and copy the
-                // latest segment, not the one this closure captured: see `latestSegment`.
-                const code = documentOf(latestSegment.get(element) ?? segment);
-                void copyText(code).catch(() => { /* best-effort: a failed clipboard write degrades silently */ });
-                const original = copyBtn.innerHTML;
-                copyBtn.innerHTML = contextConfig(copyBtn).getIcon('check');
-                copyBtn.setAttribute('title', contextConfig(copyBtn).t('copied'));
-                setTimeout(() => {
-                    copyBtn.innerHTML = original;
-                    copyBtn.setAttribute('title', contextConfig(copyBtn).t('copy'));
-                }, 1500);
-            });
-        }
-
-        // Download — a text artifact downloads from its own content. (A binary one
-        // never reaches here: its setup returned above, and its file card owns the
-        // button.) The LATEST segment, not the one this closure captured.
-        const dlBtn = element.querySelector<HTMLButtonElement>('[data-action="download"]');
-        if (dlBtn) {
-            dlBtn.addEventListener('click', () => {
-                if (dlBtn.disabled) return;
-                downloadTextArtifact(latestSegment.get(element) ?? segment);
-            });
-        }
+        // Never while it streams, never a document nobody previewed.
+        if (paneOf(element, 'preview') && !previewWaits(element) && openedPreviews.get(cfg)?.has(previewKey(segment))) showPane(element, 'preview');
+        const roles: CardRoles = { cfg, opens: !!renderOptions(cfg).open && options.surface !== 'panel', copied: null };
+        cardRoles.set(element, roles);
+        roles.actions = mountActions(buttons, actionsAsk(element, roles), { owner: element });
+        roles.tabs = mountTabs(tabs, tabsAsk(element, roles), { owner: element });
+    },
+    /** The card leaves the page for good: what was drawn for it goes with it. */
+    cleanup: (element: HTMLElement): void => {
+        const roles = cardRoles.get(element);
+        cardRoles.delete(element);
+        if (roles?.copied) clearTimeout(roles.copied);
+        roles?.actions?.destroy();
+        roles?.tabs?.destroy();
+        cleanupBinaryFileArtifact(element);
     },
     update: (element: HTMLElement, segment: AparteArtifactSegment) => {
         // Keep the click handler's view of the artifact current, and throw away a
@@ -442,14 +443,11 @@ const card = {
                 }).catch(() => { /* best-effort: a failed highlight degrades silently */ });
             }
 
-            // Enable previously-disabled buttons (download, preview tab)
-            element.querySelectorAll<HTMLButtonElement>('button[disabled]').forEach(b => {
-                b.disabled = false;
-            });
-
-            // Nothing to build and nothing to switch: enabling the Preview button
-            // above is the whole of it. The frame is mounted by the tab handler, on
-            // a real user press — see the note at `initialTab`.
+            // Download, Open and Preview can be pressed now. Nothing to build and nothing to
+            // switch: the frame is mounted by the tab, on a real press (`showPane`).
+            say(element);
+            const line = lineButton(element);
+            if (line) line.disabled = false;
         }
     },
 };
@@ -460,6 +458,7 @@ export const artifactRenderer: AparteSegmentRenderer<ArtifactSegment> = {
     relabel: card.relabel,
     setup: (element, segment) => card.setup(element, segment),
     update: card.update,
+    cleanup: card.cleanup,
     // The card's sheet, injected once per document by core — the seam a renderer that
     // is not core's has onto the page. It is a real `.css` file, inlined at build.
     getStyles: () => artifactStyles,

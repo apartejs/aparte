@@ -332,8 +332,11 @@
     background: none;
 }
 
-.aparte-rich-card > .aparte-rich-card__actions > .aparte-btn {
+.aparte-rich-card > .aparte-rich-card__actions > .aparte-rich-card__action {
     flex: 1 1 6.5rem;
+}
+
+.aparte-rich-card > .aparte-rich-card__actions > .aparte-btn {
     min-block-size: var(--aparte-btn-size-lg);
     font-size: var(--aparte-font-size-md);
 }
@@ -448,12 +451,20 @@
     --_start: 56px;
 }
 
+.aparte-rich-card__carousel > .aparte-rich-card__nav {
+    inset-block-start: calc(var(--aparte-space-3) + var(--aparte-rich-card-slide-size) / var(--_ratio) / 2);
+    box-shadow: var(--aparte-shadow-float);
+}
+
 .aparte-rich-card__nav.aparte-btn {
     --aparte-btn-size: 32px;
     --aparte-btn-icon-size: 16px;
-    inset-block-start: calc(var(--aparte-space-3) + var(--aparte-rich-card-slide-size) / var(--_ratio) / 2);
     border-color: var(--aparte-border);
-    box-shadow: var(--aparte-shadow-float);
+}
+
+/* It lies over the slides: with no kit it needs a ground of its own. */
+.aparte-rich-card__nav.aparte-n-btn {
+    background: var(--aparte-surface-1);
 }
 
 /* What a card plays as it arrives, a seal that sets or a line that draws itself, is played in the

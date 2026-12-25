@@ -13,3 +13,5 @@ export function readStyles(page: Page): Promise<ReadElement[]>;
 export function styleChanges(before: ReadElement[], after: ReadElement[]): string[];
 /** The same page, with cards of `@aparte/plugin-cards` as `window.cards`, by name. */
 export function cardsInPage(names: string[]): Promise<string>;
+/** The same page, with the plugins that draw buttons of their own as `window.artifacts`, `window.diff`…, and `window.kits.defineKit`. */
+export function pluginsInPage(): Promise<string>;

@@ -144,7 +144,7 @@ export function connectSubagentView(options: ConnectSubagentViewOptions): () => 
         }
         const id = key ?? detail.agentId;
         for (const root of roots()) {
-            for (const row of root.querySelectorAll<HTMLElement>('.aparte-segment-tool-call[data-tool-call-id]')) {
+            for (const row of root.querySelectorAll<HTMLElement>('[data-segment-id][data-tool-call-id]')) {
                 if (row.getAttribute('data-tool-call-id') === id && openButtonOf(row)) return row;
             }
         }

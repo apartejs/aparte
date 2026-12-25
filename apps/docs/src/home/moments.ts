@@ -279,7 +279,7 @@ function diff(host: HTMLElement): Piece {
                 for (let i = 1; i <= note.length; i++) { field.value = note.slice(0, i); await clock.wait(30); }
                 field.dispatchEvent(new Event('input', { bubbles: true }));
                 await clock.wait(700);
-                view.querySelector<HTMLElement>('.aparte-diff-form__submit')?.click();
+                view.querySelector<HTMLElement>('.aparte-diff-form__submit [data-aparte-part]')?.click();
             }
             await clock.wait(3400);
             aim(null);

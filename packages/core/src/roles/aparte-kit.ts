@@ -121,7 +121,7 @@ export const aparteKit: AparteKit = {
             panel: (_p, box) => join('aparte-menu', !!box.closest('aparte-conversation-list') && 'aparte-conv-menu'),
             item: (e) => join('aparte-menu__item', e.kind === 'item' && e.tone === 'danger' && 'aparte-conv-menu__item--danger'),
             body: 'aparte-menu__body', description: 'aparte-menu__description', group: 'aparte-menu__label',
-            separator: 'aparte-menu__separator', status: 'aparte-menu__status', chevron: 'aparte-menu__chevron',
+            separator: 'aparte-menu__separator', status: 'aparte-menu__status', chevron: 'aparte-menu__chevron', badge: 'aparte-badge aparte-badge--sm aparte-menu__badge',
         },
         dialog: {
             root: (p) => join('aparte-dialog', p.size !== 'md' && `aparte-dialog--${p.size}`),
@@ -140,6 +140,6 @@ export const aparteKit: AparteKit = {
             input: (p) => (p.multiple ? 'aparte-checkbox' : 'aparte-radio'),
         },
         select: { draw: drawSelect },
-        tabs: { root: (_p, box) => `aparte-tabs aparte-tabs--${box.classList.contains('aparte-elic-steps') ? 'underline' : 'segmented'}`, tab: 'aparte-tabs__tab' },
+        tabs: { root: 'aparte-tabs aparte-tabs--underline', tab: 'aparte-tabs__tab' },
     },
 };

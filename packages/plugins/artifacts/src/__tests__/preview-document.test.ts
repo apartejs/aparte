@@ -12,6 +12,7 @@ import { getSegmentRenderer } from '@aparte/core';
 import { buildSafePreviewDocument, PREVIEW_CSP } from '../preview-document.js';
 import { setupArtifacts } from '../index.js';
 import artifactStyles from '../artifact.css?raw';
+import { namesOf } from '../../../../core/src/__tests__/role-hooks.js';
 
 beforeAll(() => { setupArtifacts(); });
 
@@ -52,7 +53,7 @@ describe('the artifact card’s own layout', () => {
         // purpose, so a component must STATE what its layout depends on: a docs site's
         // bare `nav { justify-content: space-between }` once moved the card's tabs.
         expect(artifactStyles).toContain('justify-content: flex-end');
-        expect(artifactStyles).toMatch(/\.aparte-art-card__tabs\s*\{[^}]*padding:/);
+        expect(artifactStyles).toMatch(/:where\(\.aparte-art-card__tabs\) > \.aparte-tabs\s*\{[^}]*padding:/);
         expect(getSegmentRenderer('artifact')!.getStyles!()).toBe(artifactStyles);
     });
 
@@ -66,13 +67,15 @@ describe('the artifact card’s own layout', () => {
 describe('the artifact card’s tab order', () => {
     it('puts Code first, because Code is the tab it opens on', () => {
         const renderer = getSegmentRenderer('artifact')!;
-        const html = renderer.render({
+        const segment = {
             id: 'a1', type: 'artifact', artifactType: 'svg', mimeType: 'image/svg+xml',
             content: '<svg viewBox="0 0 8 8"/>', isStreaming: false,
-        } as never) as string;
-        expect(html).toContain('data-tab="code"');
-        expect(html.indexOf('data-tab-target="code"'))
-            .toBeLessThan(html.indexOf('data-tab-target="preview"'));
+        } as never;
+        document.body.innerHTML = renderer.render(segment) as string;
+        const card = document.body.firstElementChild as HTMLElement;
+        renderer.setup?.(card, segment);
+        expect(card.getAttribute('data-tab')).toBe('code');
+        expect(namesOf(card, 'tab')).toEqual(['Code', 'Preview']);
     });
 });
 

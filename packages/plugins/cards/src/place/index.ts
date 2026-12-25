@@ -919,12 +919,12 @@ function actionsOf(ctx: CardContext, place: Place, settings: Settings, iconOnly:
         const label = () => word(ctx.config, ACTION_WORD[kind], P[ACTION_WORD[kind]]);
         const primary = kind === 'directions' && !iconOnly;
         const button = ctx.action({ id: kind, label: label(), url, primary }, place,
-            `aparte-place__action${iconOnly ? ' aparte-btn--icon aparte-btn--circle' : ''}`)!;
+            `aparte-place__action${iconOnly ? ' aparte-place__action--short' : ''}`)!;
         // The kit writes the label as plain text; the place's buttons carry a glyph, and a
         // word that follows the language.
         button.textContent = '';
         button.setAttribute('data-action', kind);
-        button.append(glyph(ACTION_GLYPH[kind], 'aparte-rich-card__glyph aparte-btn__icon'));
+        button.append(glyph(ACTION_GLYPH[kind], 'aparte-rich-card__glyph aparte-place__action-glyph'));
         if (iconOnly) {
             ctx.bind(button, label, 'aria-label');
             ctx.bind(button, label, 'title');

@@ -112,6 +112,9 @@ setupArtifacts({
 | `onBinary` | — | Produces the file for a binary kind; see below. |
 | `open` | `false` | `true`: an Open button on the card, which dispatches `aparte-artifact-open`. `'line'`: the card is one line with that button. See below. |
 
+The card's buttons and its two tabs are drawn by the chat's [kit](/guides/your-own-kit/). With aparté's
+look, `--aparte-art-card-btn-size` on `.aparte-segment-artifact-card` is the size of the buttons.
+
 The built-in preview document is `buildSafePreviewDocument`, under the policy `PREVIEW_CSP`,
 declared both as the frame's attribute and in a `<meta>`.
 

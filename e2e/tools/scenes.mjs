@@ -200,6 +200,24 @@ export async function cardsInPage(names) {
     return made.outputFiles[0].text;
 }
 
+/** The same, with the plugins that draw buttons of their own, and `defineKit` for a kit of the page's: each in `window`, by name. */
+export async function pluginsInPage() {
+    const dist = (name, file) => path.join(root, 'packages', name, 'dist', `${file}.js`);
+    const from = {
+        '@aparte/core/kit': dist('core', 'kit'), '@aparte/core/icons': dist('core', 'icons'),
+        '@aparte/plugin-artifacts/panel': dist('plugins/artifacts', 'panel'), '@aparte/plugin-artifacts': dist('plugins/artifacts', 'index'),
+        '@aparte/plugin-diff': dist('plugins/diff', 'index'), '@aparte/plugin-subagents': dist('plugins/subagents', 'index'), '@aparte/plugin-triggers': dist('plugins/triggers', 'index'),
+        ...Object.fromEntries(['media', 'place', 'product'].map((name) => [`@aparte/plugin-cards/${name}`, dist('plugins/cards', name)])),
+        '@aparte/core': dist('core', 'index'), '@aparte/engine': dist('engine', 'index'),
+    };
+    const names = { A: '@aparte/core', kits: '@aparte/core/kit', artifacts: '@aparte/plugin-artifacts', panel: '@aparte/plugin-artifacts/panel', diff: '@aparte/plugin-diff', subagents: '@aparte/plugin-subagents', triggers: '@aparte/plugin-triggers', media: '@aparte/plugin-cards/media', place: '@aparte/plugin-cards/place', product: '@aparte/plugin-cards/product' };
+    const made = await esbuild.build({
+        stdin: { contents: `${Object.entries(names).map(([name, at]) => `import * as ${name} from '${at}';`).join(' ')} Object.assign(window, { ${Object.keys(names).join(', ')} });`, resolveDir: root, loader: 'js' },
+        bundle: true, format: 'iife', write: false, target: 'es2022', logLevel: 'error', loader: { '.css': 'empty' }, alias: from,
+    });
+    return made.outputFiles[0].text;
+}
+
 /**
  * Nothing that moves, and every bubble drawn: one off the screen keeps the size it had when it was
  * last drawn, or 320px when it never was, so its height would say when it was read and not under

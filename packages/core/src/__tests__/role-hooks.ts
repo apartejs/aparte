@@ -38,6 +38,8 @@ export function lines(el: Element): string[] {
 /** Every part of this role a person can reach in `root`, in the page's order: not one that is hidden, `inert` or `aria-hidden`. */
 export const reachable = (root: ParentNode, role: DrawnRole): HTMLElement[] =>
     [...root.querySelectorAll<HTMLElement>(DRAWN[role])].filter((el) => !el.closest('[hidden], [inert], [aria-hidden="true"], [style*="display: none"]'));
+/** The names of every part of this role a person can reach: what is offered here, and what is not. */
+export const namesOf = (root: ParentNode, role: DrawnRole): string[] => reachable(root, role).map(nameOf);
 /** The one part of this role with this name. None, or two: it throws, and says the names it saw. */
 export function byName<E extends HTMLElement = HTMLButtonElement>(root: ParentNode, role: DrawnRole, name: string | RegExp): E {
     const all = reachable(root, role), found = all.filter((el) => named(el, name));

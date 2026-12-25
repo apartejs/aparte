@@ -49,7 +49,7 @@ async function openSelect(page, host) {
 
 /** The artifact card opens on its code; the picture shows what a reader came for, the preview. */
 async function showPreview(page) {
-    await page.locator('[data-tab-target="preview"]').click();
+    await page.getByRole('tab', { name: 'Preview' }).click();
     await page.locator('[data-pane="preview"] iframe').waitFor();
     await page.waitForTimeout(1200);
 }
