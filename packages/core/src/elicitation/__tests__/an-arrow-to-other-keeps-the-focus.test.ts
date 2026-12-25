@@ -44,6 +44,23 @@ describe.each<[string, AparteKit | null]>([['with aparté\'s look', aparteKit], 
         expect(document.activeElement).toBe(field(panel));
     });
 
+    it('"Other…" pressed by its words writes, where the label then gives the box the focus', async () => {
+        aparteGlobalConfig.setKit(kit);
+        const panel = open({ type: 'enum', options: DAYS, multiple: true });
+        const other = byName<HTMLInputElement>(panel, 'checkbox', 'Other…');
+        // What WebKit does on Linux with a press on a label: the box is clicked, then focused.
+        other.click();
+        other.focus();
+        await vi.waitFor(() => expect(document.activeElement).toBe(field(panel)));
+        other.click();
+        other.click();
+        other.click();
+        other.focus();
+        await new Promise((done) => { setTimeout(done, 20); });
+        expect(field(panel), 'closed again meanwhile').toBeUndefined();
+        expect(document.activeElement).toBe(other);
+    });
+
     it('ticking another day beside "Other…" does not send the focus back to the field', () => {
         aparteGlobalConfig.setKit(kit);
         const panel = open({ type: 'enum', options: DAYS, multiple: true });
