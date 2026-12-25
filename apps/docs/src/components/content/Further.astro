@@ -2,12 +2,14 @@
 /**
  * The rest of a guide, folded: a page opens on what most readers came for, and what a few need is one press away, whole, at
  * the address it always had. A link to a heading in here opens it, and so does a search in the page where the browser
- * does that itself.
+ * does that itself. `what` says what is folded, where its headings are too many to be listed.
  */
+interface Props { what?: string }
+const { what } = Astro.props;
 ---
 
 <details class="further" data-further>
-    <summary class="further__summary"><span>Go further</span><span class="further__what" data-further-what></span></summary>
+    <summary class="further__summary"><span>Go further</span><span class="further__what" data-further-what>{what}</span></summary>
     <div class="further__body"><slot /></div>
 </details>
 
@@ -15,7 +17,8 @@
     const further = document.querySelector<HTMLDetailsElement>('[data-further]');
     if (further) {
         const names = [...further.querySelectorAll<HTMLElement>('h2')].map((h) => h.firstChild?.textContent?.trim() ?? h.textContent!.trim());
-        further.querySelector('[data-further-what]')!.textContent = names.join(' · ');
+        const said = further.querySelector('[data-further-what]')!;
+        if (!said.textContent) said.textContent = names.join(' · ');
         // The outline lists what is on the page: what is folded joins it when it opens.
         const folded = new Set([...further.querySelectorAll<HTMLElement>('[id]')].map((e) => e.id));
         const links = [...document.querySelectorAll<HTMLElement>('[data-toc-slug]')].filter((link) => folded.has(link.dataset['tocSlug'] ?? ''));
