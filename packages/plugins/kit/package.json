@@ -27,6 +27,10 @@
             "@aparte-workspace/source": "./src/styles/skins/*.css",
             "default": "./dist/skins/*.css"
         },
+        "./palettes/*.css": {
+            "@aparte-workspace/source": "./src/styles/palettes/*.css",
+            "default": "./dist/palettes/*.css"
+        },
         "./package.json": "./package.json"
     },
     "files": [

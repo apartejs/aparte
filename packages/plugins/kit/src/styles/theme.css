@@ -49,8 +49,8 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  html:not([data-aparte-theme], [data-aparte-skin]),
-  :where(html[data-aparte-skin]:not([data-aparte-theme])),
+  html:not([data-aparte-theme], [data-aparte-skin], [data-aparte-palette]),
+  :where(html:is([data-aparte-skin], [data-aparte-palette]):not([data-aparte-theme])),
   :host(:not([data-aparte-theme])) {
     --aparte-select-shadow: var(--aparte-shadow-float);
     --aparte-tooltip-shadow: var(--aparte-shadow-float);
@@ -79,6 +79,7 @@
 :host,
 :where([data-aparte-theme]),
 :where([data-aparte-skin]),
+:where([data-aparte-palette]),
 :where([data-aparte-host]),
 :where([data-aparte-chat]),
 :where(aparte-chat) {
@@ -160,6 +161,7 @@
   :host,
   :where([data-aparte-theme]),
   :where([data-aparte-skin]),
+  :where([data-aparte-palette]),
   :where([data-aparte-host]),
   :where([data-aparte-chat]),
   :where(aparte-chat) {

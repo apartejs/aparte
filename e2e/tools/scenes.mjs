@@ -70,7 +70,7 @@ export const SCENES = {
     one: () => {
         document.body.innerHTML = '<div style="width:900px;height:760px"><aparte-chat></aparte-chat></div>';
         window.A.requestUserInput({ message: 'Only one', target: document.querySelector('aparte-chat'), schema: { type: 'enum',
-            options: [{ value: 'x', label: 'Option X' }, { value: 'y', label: 'Option Y' }] } }).catch(() => {});
+            options: [{ value: 'x', label: 'Option X', recommended: true }, { value: 'y', label: 'Option Y' }] } }).catch(() => {});
     },
     shell: (_png, at) => {
         document.body.innerHTML = '<div style="width:1000px;height:760px"><div class="aparte-app-shell">'

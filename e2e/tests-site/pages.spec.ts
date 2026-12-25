@@ -68,7 +68,15 @@ test('the page of the skins puts them on a chat', async ({ page }) => {
     await page.getByRole('button', { name: 'Neon' }).click();
     await expect(chat).toHaveAttribute('data-aparte-skin', 'neon');
     await expect(chat, 'a skin of one light brings it').toHaveAttribute('data-aparte-theme', 'dark');
-    expect(await ground(), 'its stylesheet is there').not.toBe(own);
+    const night = await ground();
+    expect(night, 'its stylesheet is there').not.toBe(own);
+    await page.getByRole('button', { name: 'Nord' }).click();
+    await expect(chat).toHaveAttribute('data-aparte-palette', 'nord');
+    await expect(chat, 'and a palette the other light').toHaveAttribute('data-aparte-theme', 'light');
+    expect(await ground(), 'its stylesheet too').not.toBe(night);
+    await expect(page.locator('[data-skin-code]')).toHaveText('<html data-aparte-skin="neon" data-aparte-palette="nord">');
+    await page.getByRole('button', { name: 'Its own' }).click();
+    await expect(chat).not.toHaveAttribute('data-aparte-palette', /./);
     await page.getByRole('button', { name: 'Stage' }).click();
     await expect(chat).not.toHaveAttribute('data-aparte-skin', /./);
     expect(await ground()).toBe(own);
