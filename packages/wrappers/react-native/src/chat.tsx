@@ -1,14 +1,14 @@
 import { createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { ComponentType, ReactNode, RefObject } from 'react';
 import { AccessibilityInfo, FlatList, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View, useColorScheme } from 'react-native';
-import { AparteErrorCode, describeToolInput, errorSentence, showHidden } from '@aparte/core/logic';
+import { AparteErrorCode, describeToolInput, errorSentence, showHidden, toolInputLines } from '@aparte/core/logic';
 import type {
-    AparteApprovalScope, AparteChatSession, AparteLocale, AparteMessage, AparteSegment, AparteToolCallSegment, AparteWaiting, AparteWaitingApproval,
-    AparteWaitingQuestion,
+    AparteApprovalScope, AparteChatSession, AparteLocale, AparteMessage, AparteSegment, AparteToolCallSegment, AparteToolInputLine, AparteWaiting,
+    AparteWaitingApproval, AparteWaitingQuestion,
 } from '@aparte/core/logic';
 import { useChatMessage, useSessionSnapshot } from './hooks.js';
 import { KitContext, Role, type AparteNativeKit } from './kit.js';
-import { AparteMarkdown, Code, type AparteMarkdownProps } from './markdown.js';
+import { AparteMarkdown, Code, MONO, type AparteMarkdownProps } from './markdown.js';
 import { spoken } from './markdown-parse.js';
 import { ThemeContext, aparteDarkTheme, aparteLightTheme, useTheme, type AparteTheme } from './theme.js';
 import { FOOT, partsOf, useRows, type Row } from './thread.js';
@@ -89,14 +89,34 @@ const widerYeses = (scopes: readonly AparteApprovalScope[]): { id: string; label
     } catch { return []; }
 });
 
-/** What the person says yes or no to: everything the tool will be given. The answers weigh the same. */
+/**
+ * Everything the tool will be given: what will run, as code, then a line for each argument. The values have
+ * a column of their own: one that holds line breaks does not read as another argument.
+ */
+function Given({ input }: { input: unknown }): ReactNode {
+    const t = useTheme();
+    // Not an object: it has no names, and reads as it was sent. `''`: the tool is given nothing.
+    const lines = toolInputLines(input) ?? [describeToolInput(input)].filter(Boolean).map((value): AparteToolInputLine => ({ value, code: true }));
+    if (!lines.length) return null;
+    return (
+        <View testID="aparte-asked" style={styles.asked}>
+            {lines.map(({ name, value, code }, i) => (name === undefined ? <Code key={i} text={value} whole /> : (
+                <View key={i} accessible style={styles.argument}>
+                    <Text style={[styles.argumentName, { color: t.muted }]}>{name}</Text>
+                    <Text selectable style={[styles.argumentValue, { color: t.text }, code && styles.machine]}>{value}</Text>
+                </View>
+            )))}
+        </View>
+    );
+}
+
+/** What the person says yes or no to. The answers weigh the same. */
 function Approval({ wait }: { wait: AparteWaitingApproval }): ReactNode {
     const t = useTheme();
     const { session } = useShared();
-    const given = describeToolInput(wait.input);
     return (
         <>
-            {given ? <Code text={given} whole /> : null}
+            <Given input={wait.input} />
             {wait.mayHaveRun ? <Text style={{ color: t.danger, fontSize: 14 }}>{word(session, 'approvalMayHaveRun')}</Text> : null}
             <Role
                 role="actions"
@@ -498,6 +518,11 @@ const styles = StyleSheet.create({
     piece: { paddingBottom: 12 },
     foot: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingBottom: 12 },
     box: { borderWidth: 1, borderColor: 'transparent', borderRadius: 12, padding: 12, gap: 8 },
+    asked: { gap: 8 },
+    argument: { flexDirection: 'row', gap: 12 },
+    argumentName: { width: '35%', fontSize: 14, lineHeight: 22 },
+    argumentValue: { flex: 1, fontSize: 16, lineHeight: 22 },
+    machine: { fontFamily: MONO, fontSize: 14, writingDirection: 'ltr' },
     questions: { flexGrow: 0, flexShrink: 1, maxHeight: '50%' },
     question: { marginHorizontal: 12, marginBottom: 12 },
     tint: { opacity: 0.08, borderRadius: 12 },

@@ -16,7 +16,7 @@ export interface AparteMarkdownProps {
 }
 
 /** Every phone has one. iOS knows no `monospace`. */
-const MONO = Platform.select({ ios: 'Menlo', default: 'monospace' });
+export const MONO = Platform.select({ ios: 'Menlo', default: 'monospace' });
 
 function inline(spans: readonly Span[], t: AparteTheme): ReactNode[] {
     return spans.map((span, i) => {

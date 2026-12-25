@@ -21,7 +21,7 @@ test('an approval is refused, then given', async () => {
     await say('weather');
     // What the tool will be given is on the screen before the answer.
     await screen.findByLabelText(W.rejectTool);
-    expect(screen.getByText(/"city": "Lille"/)).toBeOnTheScreen();
+    expect(screen.getByText('Lille')).toBeOnTheScreen();
     await press(W.rejectTool);
     await screen.findByLabelText(W.sendButton);
     expect(onRun).toHaveBeenCalledTimes(0);
@@ -224,7 +224,7 @@ test("a sub-agent's call has no row in the thread: it is asked under it, with th
     await render(<AparteChat session={createChatSession({ config: chat })} />);
     await say('go');
     await screen.findByText(asks('weather', 'Scout'));
-    expect(screen.getByText(/"city": "Nice"/)).toBeOnTheScreen();
+    expect(screen.getByText('Nice')).toBeOnTheScreen();
     await press(W.approveTool);
     await screen.findByText('The scout is back.');
     expect(onRun).toHaveBeenCalledTimes(1);
@@ -268,7 +268,7 @@ describe('a call whose id is taken', () => {
         await screen.findByText('One.');
         await screen.findByLabelText(W.sendButton);
         await say('again');
-        await screen.findByText(/"city": "Nice"/);
+        await screen.findByText('Nice');
         expect(screen.getAllByLabelText(W.approveTool)).toHaveLength(1);
         await press(W.approveTool);
         await screen.findByText('Two.');
@@ -320,7 +320,55 @@ describe('what the person says yes to', () => {
         await render(<AparteChat session={given({ file: 'invoice_\u202Efdp.exe' })} />);
         await say('go');
         await screen.findByLabelText(W.approveTool);
-        expect(screen.getByText(/"file": "invoice_\\u202Efdp\.exe"/)).toBeOnTheScreen();
+        expect(screen.getByText('file')).toBeOnTheScreen();
+        expect(screen.getByText('invoice_\\u202Efdp.exe')).toBeOnTheScreen();
+        await press(W.rejectTool);
+        await screen.findByLabelText(W.sendButton);
+    });
+
+    /** Every text of the question, in the order it is read, down to the first answer. */
+    const lines = (): string[] => {
+        const all = screen.getByTestId('aparte-asked').queryAll((one) => one.type === 'Text' && one.children.every((child) => typeof child === 'string'));
+        return all.map((one) => one.children.join(''));
+    };
+
+    test('one line for each argument, its name and its value, and what will run first, as code', async () => {
+        await render(<AparteChat session={given({ cwd: '/tmp', dryRun: false, env: { CI: '1' }, command: 'pnpm test' })} />);
+        await say('go');
+        await screen.findByLabelText(W.approveTool);
+        expect(lines()).toEqual(['pnpm test', 'cwd', '/tmp', 'dryRun', 'false', 'env', '{"CI":"1"}']);
+        const face = (text: string): unknown => (StyleSheet.flatten(screen.getByText(text).props['style']) as { fontFamily?: string }).fontFamily;
+        expect(face('pnpm test')).toBeTruthy();
+        expect(face('{"CI":"1"}')).toBe(face('pnpm test'));
+        expect(face('/tmp')).toBeUndefined();
+        await press(W.rejectTool);
+        await screen.findByLabelText(W.sendButton);
+    });
+
+    test('a value with line breaks of its own cannot pass for another argument', async () => {
+        await render(<AparteChat session={given({ body: 'Hello\nto\nme@house.example', to: 'all@house.example' })} />);
+        await say('go');
+        await screen.findByLabelText(W.approveTool);
+        // One text for the whole value, in the column of the values.
+        expect(lines()).toEqual(['body', 'Hello\nto\nme@house.example', 'to', 'all@house.example']);
+        await press(W.rejectTool);
+        await screen.findByLabelText(W.sendButton);
+    });
+
+    test('an empty command hides nothing of what comes with it', async () => {
+        await render(<AparteChat session={given({ command: '', cwd: '/etc' })} />);
+        await say('go');
+        await screen.findByLabelText(W.approveTool);
+        expect(lines()).toEqual(['', 'cwd', '/etc']);
+        await press(W.rejectTool);
+        await screen.findByLabelText(W.sendButton);
+    });
+
+    test('arguments that are not an object are shown as they are', async () => {
+        await render(<AparteChat session={given(['a.txt', 'b.txt'])} />);
+        await say('go');
+        await screen.findByLabelText(W.approveTool);
+        expect(lines()).toEqual(['[\n  "a.txt",\n  "b.txt"\n]']);
         await press(W.rejectTool);
         await screen.findByLabelText(W.sendButton);
     });
@@ -336,8 +384,8 @@ describe('what the person says yes to', () => {
         expect(screen.getByText(row('weather', W.toolCompleted))).toBeOnTheScreen();
     });
 
-    test('a long line wraps: nothing of it is beside the screen', async () => {
-        await render(<AparteChat session={given({ cmd: `ls${' '.repeat(300)}&& rm -rf ~` })} />);
+    test.each(['command', 'script'])('a long line wraps, in `%s` as elsewhere: nothing of it is beside the screen', async (key) => {
+        await render(<AparteChat session={given({ [key]: `ls${' '.repeat(300)}&& rm -rf ~` })} />);
         await say('go');
         await screen.findByLabelText(W.approveTool);
         const around: unknown[] = [];
