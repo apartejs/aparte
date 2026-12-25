@@ -1,12 +1,13 @@
 /** `/compose/`: the form, the frame it dresses, and the code it writes. */
 import { LOOKS } from '../home/looks';
-import { files, SPEAKS, type Framework } from './code';
+import { files, SPEAKS, type Framework, type Kits } from './code';
 import { DEFAULTS, fromQuery, toQuery, type Settings } from './settings';
 import type { Moment, Order } from './stage';
 
 const root = document.querySelector<HTMLElement>('[data-compose]')!;
 const form = root.querySelector<HTMLFormElement>('form')!, frame = root.querySelector<HTMLIFrameElement>('iframe')!;
 const code = root.querySelector<HTMLElement>('.compose__code')!, said = root.querySelector<HTMLElement>('[data-said]')!;
+const kits = JSON.parse(root.dataset['kits']!) as Kits;
 const all = <E extends HTMLElement = HTMLElement>(css: string): E[] => [...root.querySelectorAll<E>(css)];
 
 let settings: Settings = fromQuery(location.search, LOOKS.map(({ id }) => id));
@@ -54,7 +55,7 @@ let before = new Set<string>();
 /** The code, and a mark on the lines the last change wrote. */
 function write(): void {
     const now = new Set<string>();
-    code.replaceChildren(...files(framework, settings, root.dataset['source']!).map((file) => {
+    code.replaceChildren(...files(framework, settings, kits).map((file) => {
         const box = document.createElement('div'), head = document.createElement('div'), name = document.createElement('span'), copy = document.createElement('button'), pre = document.createElement('pre');
         box.className = 'compose__file';
         head.className = 'compose__name';

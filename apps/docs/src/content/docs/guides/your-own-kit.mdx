@@ -1,6 +1,6 @@
 ---
 title: Draw the chat with your own components
-description: Give aparté a kit — a table of eight roles, from the button to the dialog — and its buttons, menus and dialogs wear your classes. What a role is, what each one says, and a whole kit to start from.
+description: Give aparté a kit — a table of eight roles, from the button to the dialog — and its buttons, menus and dialogs become yours, in any framework. A file to copy, a check that says what is missing, and what each role promises.
 sidebar:
   order: 3
   label: Your own kit
@@ -9,23 +9,111 @@ sidebar:
 import Cards from '../../../components/content/Cards.astro';
 import Further from '../../../components/content/Further.astro';
 import { Tabs, TabItem } from '../../../components/content/tabs';
+import KitDemo from '../../../components/kits/KitDemo.astro';
+import Preview from '../../../components/kits/Preview.astro';
+import StartFiles from '../../../components/kits/StartFiles.astro';
+import { EXAMPLES } from '../../../lib/kits';
 
 The chat never draws a button by itself: it asks for a **role** — "a button named Retry", "a menu for
 this conversation" — and a **kit** says how that role is drawn. aparté's look is one of these kits.
 Set yours and every place that asks for a role follows, the ones already on the screen included.
 
+<KitDemo kit="shadcn" caption="The same chat, with the buttons, the menus and the dialogs of another library." />
+
 ## Start from a kit
 
-| Your app uses | Start from |
+| Your app uses | What to do |
 | --- | --- |
 | aparté's own look | nothing to set: load `@aparte/kit/styles.css` |
-| shadcn/ui, in React | `aparteKit`, from `aparte-kit.tsx` |
-| Angular Material | `materialKit`, in a folder of files |
-| Classes of its own | [`setKit()`](#set-a-kit) |
-| Components of its own | [`defineKit()`](#use-the-components-of-your-app) |
+| shadcn/ui, in React, Vue or Svelte | [one command](/guides/kit-shadcn/) |
+| Angular Material | [install `@aparte/kit-material`](/guides/kit-material/) |
+| Another library, or components of its own | [make yours, in four steps](#make-yours) |
+| Classes of its own | [name them](#set-a-kit) |
 
-The shadcn/ui and Material kits are files you copy into your app. [Compose your chat](/compose/) shows
-the chat with each of them, and says where to copy the files from.
+## Make yours
+
+<Preview />
+
+### 1. Copy a first file
+
+Three roles, drawn by plain elements. An arrow says where your component goes; the rest is what the chat counts on.
+
+<Tabs syncKey="framework">
+<TabItem label="React">
+
+<StartFiles way="react" />
+
+</TabItem>
+<TabItem label="Vue">
+
+<StartFiles way="vue" />
+
+</TabItem>
+<TabItem label="Svelte">
+
+<StartFiles way="svelte" />
+
+</TabItem>
+<TabItem label="Angular">
+
+<StartFiles way="angular" />
+
+</TabItem>
+<TabItem label="Vanilla">
+
+<StartFiles way="html" />
+
+</TabItem>
+</Tabs>
+
+### 2. Set it
+
+With the chat's own stylesheet, which has no buttons in it:
+
+{/* doc-check: skip `./my-kit` is the file of the step before */}
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+import '@aparte/core/styles.css';
+import { myKit } from './my-kit';
+
+aparteGlobalConfig.setKit(myKit);
+```
+
+The chat has your buttons, your fields and your dialogs. The other roles are the browser's elements, in the colours of
+the chat.
+
+### 3. Check it
+
+Copy this second file beside the first. It draws each role in a corner of the page, presses it, types in it, and says what
+is missing:
+
+<StartFiles />
+
+{/* doc-check: skip `./kit-check` and `./my-kit` are the files of the steps before */}
+```ts
+import { checkKit } from './kit-check';
+import { myKit } from './my-kit';
+
+console.table(await checkKit(myKit));
+```
+
+| role | drawnBy | missing |
+| --- | --- | --- |
+| `button` | your component | |
+| `menu` | the browser | |
+| `dialog` | your component | call `onClosed` once the dialog has left the page |
+
+### 4. Write the next role
+
+And check again. A good order: `actions`, the row under each message; `menu`; `select`, the list of models; then
+`choice` and `tabs`, which only questions ask for. [What each role promises](#what-each-role-promises) is the list to
+hold. The kits for shadcn/ui are the eight of them, written out:
+<a href={`${EXAMPLES}/kit-shadcn/src/components/aparte-kit.tsx`}>in React</a>,
+<a href={`${EXAMPLES}/kit-shadcn-vue/src/components/aparte-kit`}>in Vue</a>,
+<a href={`${EXAMPLES}/kit-shadcn-svelte/src/lib/components/aparte-kit`}>in Svelte</a>.
+
+Then [give the chat your colours](#give-the-chat-your-colours): your kit draws the controls, and the chat paints its
+bubbles, its message box and its list.
 
 ## Set a kit
 
@@ -66,6 +154,7 @@ eight: `button`, `actions`, `menu`, `dialog`, `field`, `choice`, `select` and `t
 | Add a button of mine that looks like the others | [`mountButton`](#ask-for-a-role-yourself) |
 | Give one chat another kit | [`setKit()` on its configuration](#which-kit-draws) |
 | Find out why a control looks plain | [the console](#check-your-kit) |
+| Find out what my kit misses | [`checkKit()`](#make-yours) |
 
 <Further>
 
@@ -456,6 +545,10 @@ It answers for a `button`, for the parts of a `menu` (`panel`, `item`, `body`, `
 
 Open the console first. A component that throws is replaced by the browser's element with one warning,
 and the page looks fine.
+
+[`checkKit()`](#make-yours) finds what a script can: a name, a callback, an Escape that gets out. Then take the
+keyboard yourself, in the chat: open the menu of a conversation, rename it, delete it, and see where the focus is
+each time. Turn the page dark, and make it 360 px wide.
 
 ## Which kit draws
 
