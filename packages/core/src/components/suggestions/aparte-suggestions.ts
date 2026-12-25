@@ -214,7 +214,7 @@ export class AparteSuggestions extends HTMLElement {
     }
 
     private _groupLabel(): string {
-        return resolveConfig(this).t('suggestionsLabel') || 'Suggested prompts';
+        return resolveConfig(this).t('suggestionsLabel');
     }
 
     private _parsed: string | null = null;

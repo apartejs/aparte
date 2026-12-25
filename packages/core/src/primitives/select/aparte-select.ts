@@ -264,8 +264,8 @@ export class AparteSelect extends HTMLElement {
         // Two locale keys, not literals. The placeholder is VISIBLE text — a
         // French page opened the model picker and read "Search..." in the box —
         // and the aria-label is the field's only name.
-        searchInput.placeholder = cfg.t('selectSearchPlaceholder') || 'Search…';
-        searchInput.setAttribute('aria-label', cfg.t('selectSearchLabel') || 'Search options');
+        searchInput.placeholder = cfg.t('selectSearchPlaceholder');
+        searchInput.setAttribute('aria-label', cfg.t('selectSearchLabel'));
         // This field takes the focus, so it is the combobox (see the trigger in `_render`).
         searchInput.setAttribute('role', 'combobox');
         searchInput.setAttribute('aria-haspopup', 'listbox');

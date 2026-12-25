@@ -7,7 +7,7 @@ import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { FRAMEWORKS, SPEAKS, files, type Framework, type Kits } from '../../apps/docs/src/compose/code';
 import { contrast, inkOn, matching } from '../../apps/docs/src/compose/colour';
-import { KIT_IDS, KIT_ROWS, kitOf } from '../../apps/docs/src/compose/kits';
+import { KIT_IDS, KIT_PICKS, kitOf, SHELF } from '../../apps/docs/src/compose/kits';
 import { shades } from '../../apps/docs/src/compose/palettes';
 import { colours, colourSheet, COLOURS, DEFAULTS, fromQuery, isOn, STARTS, toQuery, variables, type Settings } from '../../apps/docs/src/compose/settings';
 import { PALETTES } from '../../apps/docs/src/home/looks';
@@ -56,11 +56,15 @@ describe('the code of a composed chat', () => {
         }
     });
 
-    it('has every kit in one row of the form, and each is installed or copied', () => {
-        expect(KIT_ROWS.flatMap(({ kits }) => kits).sort()).toEqual([...KIT_IDS].sort());
+    it('offers each framework the kits made for it, once and ours first, and each is installed or copied', () => {
+        for (const framework of FRAMEWORKS) {
+            const offered = KIT_PICKS.filter(({ speaks }) => speaks.includes(framework)).map(({ id }) => id);
+            expect(offered[0], framework).toBe('aparte');
+            expect([...offered].sort(), framework).toEqual(KIT_IDS.filter((id) => SPEAKS[id].includes(framework)).sort());
+        }
+        expect(SHELF.map(({ id }) => id).sort(), 'and the home shows them all').toEqual([...KIT_IDS].sort());
         for (const id of KIT_IDS.filter((one) => one !== 'aparte')) expect([kitOf(id)!.installed, kitOf(id)!.copy].filter(Boolean), id).toHaveLength(1);
         for (const id of KIT_IDS) for (const framework of Object.keys(kitOf(id)?.installed ?? {})) expect(SPEAKS[id], id).toContain(framework);
-        expect(KIT_ROWS[0]!.kits[0]).toBe('aparte');
         expect(FRAMEWORKS[0]).toBe('Vanilla');
     });
 

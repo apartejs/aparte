@@ -16,6 +16,7 @@ import { roleClass } from '../../roles/dress.js';
 import { quoteIcon } from '../../icons/glyphs.js';
 import { placeFloating } from '../../utils/place-floating.js';
 import type { AparteComposerToken } from '../../types/index.js';
+import { wordOf } from '../../config/locale.js';
 
 /** The longest passage a quote carries, in UTF-16 units; a longer one is cut and ends with "…". */
 const MAX_QUOTE = 4000;
@@ -236,7 +237,7 @@ export function setupQuoteSelection(options: { format?: (text: string) => string
         });
         input.focusEnd();
         hide();
-        announce(contextConfig(bubble).getLocale().quoteAdded ?? 'Quote added to your message');
+        announce(wordOf(contextConfig(bubble).getLocale(), 'quoteAdded'));
     };
 
     const show = (found: Picked): void => {
@@ -252,7 +253,7 @@ export function setupQuoteSelection(options: { format?: (text: string) => string
         const dress = roleClass(found.bubble, 'button', 'root', { emphasis: 'soft', size: 'sm' });
         button.className = `${dress} aparte-quote-btn`;
         const label = doc.createElement('span');
-        label.textContent = locale.quoteSelection ?? 'Quote';
+        label.textContent = wordOf(locale, 'quoteSelection');
         button.innerHTML = config.getIcon(ACTION_ID) ?? quoteIcon;
         button.append(label);
         // It inherits nothing from the transcript it sits beside: it takes its direction.

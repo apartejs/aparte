@@ -26,7 +26,7 @@ export function runEventObservers(
             } catch (error) {
                 if (!reported.has(fn)) {
                     reported.add(fn);
-                    console.error('[aparte] A run-event observer threw; the reply goes on without it. Further throws from it in this reply are not reported.', error);
+                    console.error('[aparte] A run-event observer threw; the reply goes on without it (said once a reply).', error);
                 }
             }
         }

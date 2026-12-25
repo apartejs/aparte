@@ -24,14 +24,20 @@ const drawn = async (page: import('@playwright/test').Page, png: Buffer) => page
 const PARTS = [['chat', 0], ['chat', 12], ['chat', 24], ['cards', 0], ['cards', 12], ['layout', 0], ['kit', 0], ['kit', 12], ['kit', 24]] as const;
 for (const [group, from] of PARTS) {
     test(`the tiles of ${group}, from ${from + 1}: each shows its component, and none is empty or a speck`, async ({ page }) => {
-        test.setTimeout(120_000);
+        test.setTimeout(240_000);
         await page.setViewportSize({ width: 1440, height: 1000 });
         await page.goto('/components/');
         const tiles = page.locator(`.catalogue-grid[data-group="${group}"] .catalogue-tile__frame`), poor: string[] = [];
         for (const tile of (await tiles.all()).slice(from, from + 12)) {
             await tile.scrollIntoViewIfNeeded();
+            // It waits its turn, then loads a page: only once it is there does a blank tile mean anything.
+            await expect(tile.locator('.frame-skeleton')).toHaveCount(0, { timeout: 30_000 });
             let wide = 0, high = 0;
-            await expect.poll(async () => { [wide, high] = await drawn(page, await tile.screenshot()); return Math.max(wide, high); }, { timeout: 10_000 }).toBeGreaterThan(0.28).catch(() => undefined);
+            // Counted in pictures, not in seconds: one takes WebKit up to fourteen on a machine without a graphics card.
+            for (let picture = 0; picture < 6 && Math.max(wide, high) <= 0.28; picture += 1) {
+                if (picture) await page.waitForTimeout(500);
+                [wide, high] = await drawn(page, await tile.screenshot());
+            }
             if (Math.max(wide, high) <= 0.28) poor.push(`${await tile.locator('..').locator('a').innerText()}: ${wide.toFixed(2)} by ${high.toFixed(2)}`);
         }
         expect(poor).toEqual([]);
@@ -57,25 +63,29 @@ test('the pictures fit a phone, and nothing goes past the side', async ({ page }
 
 for (const [name, path, count] of [['components', '/components/', 4], ['templates', '/templates/', 2]] as const) {
     test(`the live tiles of ${name} load a few at a time, the ones on screen first`, async ({ page }) => {
+        test.setTimeout(120_000);
         await page.setViewportSize({ width: 1440, height: 1000 });
         await page.addInitScript(() => {
             if (top !== self) return;
-            const asked: { src: string; onScreen: boolean; atOnce: number }[] = Object.assign(window, { asked: [] }).asked, going = new Set<HTMLIFrameElement>();
+            const asked: { src: string; onScreen: boolean; atOnce: number }[] = Object.assign(window, { asked: [] }).asked, going = new Map<HTMLIFrameElement, number>();
             document.addEventListener('load', (event) => going.delete(event.target as HTMLIFrameElement), true);
             new MutationObserver((changes) => {
                 for (const { target } of changes) {
                     const frame = target as HTMLIFrameElement, box = frame.parentElement!.getBoundingClientRect();
-                    going.add(frame);
-                    asked.push({ src: frame.src, onScreen: box.bottom > 0 && box.top < innerHeight, atOnce: going.size });
+                    going.set(frame, performance.now());
+                    // One that takes four seconds gives its turn to the next.
+                    const atOnce = [...going.values()].filter((since) => performance.now() - since < 3900).length;
+                    asked.push({ src: frame.src, onScreen: box.bottom > 0 && box.top < innerHeight, atOnce });
                 }
             }).observe(document, { subtree: true, attributes: true, attributeFilter: ['src'] });
         });
         await page.goto(path);
         const asked = () => page.evaluate(() => (window as unknown as { asked: { src: string; onScreen: boolean; atOnce: number }[] }).asked);
+        // A browser says what is on screen when it likes: WebKit, a second after the page has loaded.
+        await expect.poll(async () => (await asked()).filter((one) => one.onScreen).length, { timeout: 20_000 }).toBeGreaterThanOrEqual(count);
         // Only the tiles near the screen: the list stops growing well before the end of the page.
         await expect(page.locator('iframe[src] + .frame-skeleton')).toHaveCount(0, { timeout: 20_000 });
         const order = (await asked()).map((one) => one.onScreen), all = await page.locator('iframe[data-src]').count();
-        expect(order.filter(Boolean).length).toBeGreaterThanOrEqual(count);
         expect(order.indexOf(false) === -1 || order.indexOf(false) >= order.filter(Boolean).length).toBe(true);
         expect(Math.max(...(await asked()).map((one) => one.atOnce))).toBeLessThanOrEqual(3);
         if (name === 'components') expect(order.length).toBeLessThan(all / 2);

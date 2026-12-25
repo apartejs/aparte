@@ -9,6 +9,8 @@ export type Framework = (typeof FRAMEWORKS)[number];
 interface Kit {
     /** What the form calls it. */
     name: string;
+    /** Its name in a framework, where it is a library of its own. */
+    names?: Partial<Record<Framework, string>>;
     /** The framework it is written in: one that wears components of React is no use to an app in Vue. Classes serve them all. */
     speaks: readonly Framework[];
     /** What its file exports. */
@@ -31,7 +33,7 @@ interface Kit {
 
 export const KITS = {
     shadcn: {
-        name: 'shadcn/ui', speaks: ['React', 'Vue', 'Svelte'], exports: 'aparteKit', theme: 'class',
+        name: 'shadcn/ui', names: { Vue: 'shadcn-vue', Svelte: 'shadcn-svelte' }, speaks: ['React', 'Vue', 'Svelte'], exports: 'aparteKit', theme: 'class',
         installed: { React: '@/components/aparte-kit', Vue: '@/components/aparte-kit', Svelte: '#lib/components/aparte-kit/index.js' },
     },
     material: {
@@ -81,9 +83,14 @@ export const kitOf = (id: KitId): Kit | null => (id === 'aparte' ? null : KITS[i
 export const KIT_IDS = ['aparte', ...Object.keys(KITS)] as readonly KitId[];
 export const SPEAKS = Object.fromEntries(KIT_IDS.map((id) => [id, kitOf(id)?.speaks ?? FRAMEWORKS])) as Record<KitId, readonly Framework[]>;
 
-/** The rows of the form: ours first, those that serve any app, then a row a framework. */
-export const KIT_ROWS: readonly { name: string; kits: readonly KitId[] }[] = [
-    { name: '', kits: KIT_IDS.filter((id) => !kitOf(id)?.copy) },
-    { name: 'Any app', kits: KIT_IDS.filter((id) => kitOf(id)?.copy && SPEAKS[id] === FRAMEWORKS) },
-    ...FRAMEWORKS.map((name) => ({ name, kits: KIT_IDS.filter((id) => kitOf(id)?.copy && SPEAKS[id].length === 1 && SPEAKS[id][0] === name) })),
-].filter(({ kits }) => kits.length > 0);
+/** The choices of the form, for the framework it is in: ours, the libraries of that framework, then the ones any app can wear. */
+export const KIT_PICKS: readonly { id: KitId; name: string; speaks: readonly Framework[] }[] = [
+    { id: 'aparte', name: 'aparté', speaks: FRAMEWORKS },
+    ...Object.entries(KITS as Record<string, Kit>)
+        .sort(([, a], [, b]) => Number(a.speaks === FRAMEWORKS) - Number(b.speaks === FRAMEWORKS))
+        .flatMap(([id, { name, names, speaks }]) => (names ? speaks.map((one) => ({ id: id as KitId, name: names[one] ?? name, speaks: [one] })) : [{ id: id as KitId, name, speaks }])),
+];
+
+/** The libraries as the home shows them: classes on one side, components of a framework on the other, and aparté between. */
+export const SHELF = (['bootstrap', 'daisyui', 'tailwind', 'shadcn', 'aparte', 'material', 'mui', 'antd', 'mantine', 'vuetify'] as const satisfies readonly KitId[])
+    .map((id) => ({ id, name: kitOf(id)?.name ?? 'aparté', line: id === 'aparte' ? 'its own look' : SPEAKS[id] === FRAMEWORKS ? 'any app' : SPEAKS[id].join(', ') }));

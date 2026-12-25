@@ -187,7 +187,7 @@ function stackIn(home: Home, target: Element | undefined, corner: AparteToastCor
     stack.setAttribute('role', 'region');
     // Polite: a toast waits for what is being read to end, except an alert, which says so itself.
     stack.setAttribute('aria-live', 'polite');
-    stack.setAttribute('aria-label', resolveConfig(at instanceof ShadowRoot ? at.host : at).t('notifications') || 'Notifications');
+    stack.setAttribute('aria-label', resolveConfig(at instanceof ShadowRoot ? at.host : at).t('notifications'));
     at.append(stack);
     const waiting: Array<() => void> = [];
     settling.set(stack, waiting);
@@ -247,7 +247,7 @@ export function showToast(text: string, options: AparteToastOptions = {}): Apart
     const dismiss = document.createElement('button');
     dismiss.type = 'button';
     dismiss.className = 'aparte-alert__dismiss';
-    dismiss.setAttribute('aria-label', config.t('dismissNotification') || 'Dismiss');
+    dismiss.setAttribute('aria-label', config.t('dismissNotification'));
     dismiss.innerHTML = config.getIcon('close');  // safe-text: the icon provider's SVG markup, not text
     toast.append(body, dismiss);
 

@@ -17,7 +17,7 @@
  * chat's own frame); an incremental Markdown provider, as it sets an `href` on a live node; and a
  * plugin that draws links itself. The last two ask `AparteConfig.decideLink`.
  */
-import { escapeAttr } from '../utils/escape.js';
+import { ASCII_LETTER, RAW_TEXT, attrOf, commentEnd, startTag, type TagAttrs } from './html-text.js';
 import { CONTROL_WS, linkAttributes, readTag } from './sanitize.js';
 
 /** Where the links a reply holds open: every one in a new tab, or only the ones to another site. */
@@ -121,35 +121,17 @@ function applyInTemplate(html: string, mode: AparteLinkTarget): string {
     return changed ? template.innerHTML : html;
 }
 
-/** Elements whose text a browser does not read as markup: the pass copies them through. */
-const RAW_TEXT = new Set(['script', 'style', 'textarea', 'title', 'xmp', 'iframe', 'noembed', 'noframes', 'noscript', 'plaintext']);
-const ASCII_LETTER = /[A-Za-z]/;
-const SAFE_NAME = /^[a-z][a-z0-9_.:-]*$/;
-/** Where a comment ends, as a browser reads it: `-->` or `--!>`. */
-const COMMENT_END = /--!?>/g;
-
-/** Past the end of the comment whose `<!--` ends at `at`; an unclosed one runs to the end. */
-function commentEnd(html: string, at: number): number {
-    if (html[at] === '>') return at + 1;
-    if (html.startsWith('->', at)) return at + 2;
-    COMMENT_END.lastIndex = at;
-    const m = COMMENT_END.exec(html);
-    return m ? m.index + m[0].length : html.length;
-}
-
 /** One `<a>` start tag, written again only when what it carries is not what is decided. */
-function linkTag(written: string, attrs: Array<[string, string]>, mode: AparteLinkTarget): string {
-    const attr = (name: string): string | undefined => attrs.find(([key]) => key === name)?.[1];
-    const href = attr('href');
+function linkTag(written: string, attrs: TagAttrs, mode: AparteLinkTarget): string {
+    const href = attrOf(attrs, 'href'), target = attrOf(attrs, 'target');
     if (href === undefined) return written;
-    const decided = linkTargetAttributes(mode, href, attr('target') ?? '');
-    const settled = settle(decided, attr('target'), attr('rel'));
+    const decided = linkTargetAttributes(mode, href, target ?? '');
+    const settled = settle(decided, target, attrOf(attrs, 'rel'));
     if (!settled) return written;
-    const kept = attrs.filter(([name]) => name !== 'target' && (settled.rel === undefined || name !== 'rel') && SAFE_NAME.test(name));
-    const added: Array<[string, string]> = [];
-    if (settled.target !== undefined) added.push(['target', settled.target]);
-    if (settled.rel !== undefined) added.push(['rel', settled.rel]);
-    return `<a${[...kept, ...added].map(([name, value]) => ` ${name}="${escapeAttr(value)}"`).join('')}>`;
+    const kept = attrs.filter(([name]) => name !== 'target' && (settled.rel === undefined || name !== 'rel'));
+    if (settled.target !== undefined) kept.push(['target', settled.target]);
+    if (settled.rel !== undefined) kept.push(['rel', settled.rel]);
+    return startTag('a', kept);
 }
 
 /**

@@ -624,7 +624,8 @@ if (cssPropDeclared.size < CSSPROP_FLOOR) {
  * highlighters look for on a `<code>`.
  */
 const CLASS_SITE_FLOOR = 1020;
-const CLASS_TOKEN_FLOOR = 1320;
+// 1277 read: the stroked glyphs write their class once, in the frame they share.
+const CLASS_TOKEN_FLOOR = 1230;
 /** The `el(tag, { class })` form alone: the cards' only one, so its own floor (measured 2026-10-31). */
 const EL_CLASS_FLOOR = 600;
 

@@ -248,12 +248,7 @@ export class AparteChat extends HTMLElement {
     // five. Not observed and never taken off: it says what this element is, not a state.
     this.setAttribute('data-aparte-chat', '');
     this._render();
-    this._forwardAttr('placeholder');
-    this._forwardAttr('disabled');
-    this._forwardAttr('submit-on-enter');
-    this._forwardAttr('type-to-focus');
-    this._forwardAttr('stop-key');
-    this._forwardAttr('edit-last-key');
+    for (const name of ['placeholder', 'disabled', 'submit-on-enter', 'type-to-focus', 'stop-key', 'edit-last-key']) this._forwardAttr(name);
     this._syncEmptyWatch();
     this._syncLoadingWatch();
     this._watchForViewport();
@@ -282,15 +277,7 @@ export class AparteChat extends HTMLElement {
       this._syncLayout();
       return;
     }
-    // Where a typed key goes, and which key stops a reply, say nothing about the files already
-    // picked: mirrored as is, without the attachment reset the forwards below end with.
-    if (name === 'type-to-focus' || name === 'stop-key' || name === 'edit-last-key') {
-      const composer = this.querySelector('aparte-composer');
-      if (newValue !== null) composer?.setAttribute(name, newValue);
-      else composer?.removeAttribute(name);
-      return;
-    }
-    // placeholder / disabled forward to the inner composer. An explicit removal
+    // The others forward to the inner composer. An explicit removal
     // mirrors through; a never-set attribute is left alone (so a caller-provided
     // composer keeps its own). While the transcript is on its way the composer stays
     // disabled whatever the consumer does to the attribute — the gate lifts with the wait.

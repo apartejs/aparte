@@ -28,6 +28,7 @@
  * live node; and a plugin that draws pictures itself, through `AparteConfig.decideImage`.
  */
 import { escapeAttr, escapeHtml } from '../utils/escape.js';
+import { ASCII_LETTER, RAW_TEXT, attrOf, commentEnd, startTag, type TagAttrs } from './html-text.js';
 import { readTag } from './sanitize.js';
 
 /** What a picture a model or a tool chose does: load now, wait for a click, or go. */
@@ -408,18 +409,14 @@ function applyInTemplate(html: string, decide: (address: string) => AparteImageD
     return changed ? template.innerHTML : html;
 }
 
-/** Elements whose text a browser does not read as markup: the pass copies them through. */
-const RAW_TEXT = new Set(['script', 'style', 'textarea', 'title', 'xmp', 'iframe', 'noembed', 'noframes', 'noscript', 'plaintext']);
 /** Elements with no end tag. */
 const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
-const ASCII_LETTER = /[A-Za-z]/;
-const SAFE_NAME = /^[a-z][a-z0-9_.:-]*$/;
 
 /** A start tag written again from its attributes, `replace` setting (a value) or removing (`null`) some. */
-function writeTag(tag: string, attrs: Array<[string, string]>, replace: Record<string, string | null>): string {
-    const kept = attrs.filter(([name]) => !(name in replace) && SAFE_NAME.test(name));
+function writeTag(tag: string, attrs: TagAttrs, replace: Record<string, string | null>): string {
+    const kept = attrs.filter(([name]) => !(name in replace));
     const added = Object.entries(replace).filter((entry): entry is [string, string] => entry[1] !== null);
-    return `<${tag}${[...kept, ...added].map(([name, value]) => ` ${name}="${escapeAttr(value)}"`).join('')}>`;
+    return startTag(tag, [...kept, ...added]);
 }
 
 /**
@@ -463,8 +460,7 @@ export function applyImagePolicyWithoutDom(html: string, decide: (address: strin
         if (lt < 0) { out += html.slice(i); break; }
         out += html.slice(i, lt);
         if (html.startsWith('<!--', lt)) {
-            const close = html.indexOf('-->', lt + 4);
-            const stop = close < 0 ? n : close + 3;
+            const stop = commentEnd(html, lt + 4);
             out += html.slice(lt, stop);
             i = stop;
             continue;
@@ -483,7 +479,7 @@ export function applyImagePolicyWithoutDom(html: string, decide: (address: strin
             out += written;
             continue;
         }
-        const attr = (name: string): string | undefined => attrs.find(([key]) => key === name)?.[1];
+        const attr = (name: string): string | undefined => attrOf(attrs, name);
         if (RAW_TEXT.has(tag)) {
             const close = lower.indexOf(`</${tag}`, end);
             const stop = close < 0 ? n : close;

@@ -43,7 +43,7 @@ export function sessionOf(node: Element | null | undefined): AparteChatSession |
     const elsewhere = here.length > 0 ? undefined : [...startedClients()].find((client) => client.config === config && client.scope !== undefined && client.scope !== named);
     if (elsewhere) {
         console.warn(
-            `[aparte] No client answers this chat${named ? ` ("${named}")` : ''}: the one started on its config is kept to "${elsewhere.scope}". `
+            `[aparte] No client answers this chat${named ? ` ("${named}")` : ''}: the one on its config is kept to "${elsewhere.scope}". `
             + `Start another with { config, scopeToTargetId: ${named ? `'${named}'` : 'the id you give the chat'} }, or start that one without scopeToTargetId.`,
         );
     }

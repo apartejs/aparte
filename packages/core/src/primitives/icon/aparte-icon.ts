@@ -95,9 +95,8 @@ export class AparteIcon extends HTMLElement {
             if (resolveConfig(this).getIcon(name) !== undefined) return;
             warnedNames.add(name);
             console.warn(
-                `[aparte] <aparte-icon name="${name}"> draws nothing: no icon has that name. A glyph of ` // safe-attr: a console message, never markup
-                + `@aparte/core/icons is named once registered: aparteGlobalConfig.registerIcons({ ${JSON.stringify(name)}: () => svg }). `
-                + 'Core\'s own names: https://apartejs.dev/reference/icons/',
+                `[aparte] <aparte-icon name="${name}">: no icon has that name. Core's: https://apartejs.dev/reference/icons/. One of @aparte/core/icons, ` // safe-attr: a console message, never markup
+                + `or yours: aparteGlobalConfig.registerIcons({ ${JSON.stringify(name)}: () => svg }).`,
             );
         }, 0);
     }

@@ -18,6 +18,7 @@ import type { AparteApprovalScope, AparteTurnContext } from '../types/tools.js';
 import { showHidden } from '../utils/hidden-text.js';
 import { describeToolInput, toolInputLines } from '../utils/tool-input.js';
 import { toolAskedOf } from '../utils/tool-line.js';
+import { wordOf } from '../config/locale.js';
 
 /**
  * What the call would do, as the tool's display draws it for the approval panel
@@ -70,11 +71,11 @@ function approvalRequest(item: AparteWaitingApproval, words: AparteConfig, chat:
             } as AparteToolCallSegment;
             const tool = toolAskedOf(call, chat, details !== '');
             const ask = !agentName
-                ? (loc.approvalAsk ?? 'Allow {tool}?').replace('{tool}', () => tool)
+                ? wordOf(loc, 'approvalAsk').replace('{tool}', () => tool)
                 // One pass, so a name that reads "{tool}" is not filled in a second time.
-                : (loc.approvalAskBy ?? 'Allow {tool} for {agent}?')
+                : wordOf(loc, 'approvalAskBy')
                     .replace(/\{(agent|tool)\}/g, (_, key: string) => (key === 'agent' ? agentName : tool));
-            return item.mayHaveRun ? `${ask} ${loc.approvalMayHaveRun ?? 'It was allowed before the page closed, and may have run already.'}` : ask;
+            return item.mayHaveRun ? `${ask} ${wordOf(loc, 'approvalMayHaveRun')}` : ask;
         },
         // A plain string, not a function: the arguments are the model's — its JSON, or
         // the tool's own formatter's reading of it — and do not change with the
@@ -85,12 +86,12 @@ function approvalRequest(item: AparteWaitingApproval, words: AparteConfig, chat:
         // Functions, not strings, same as the question: these follow a language
         // switch while the request is open, which a resolved string cannot.
         options: [
-            { value: 'allow', label: () => words.getLocale().approveTool ?? 'Allow', tone: 'affirm' },
+            { value: 'allow', label: () => wordOf(words.getLocale(), 'approveTool'), tone: 'affirm' },
             ...(item.scopes ?? []).map((scope) => ({
                 value: scopeOption(scope), label: scope.label, tone: 'affirm' as const,
                 ...(scope.description ? { description: scope.description } : {}),
             })),
-            { value: 'deny', label: () => words.getLocale().rejectTool ?? 'Deny', tone: 'deny' },
+            { value: 'deny', label: () => wordOf(words.getLocale(), 'rejectTool'), tone: 'deny' },
         ],
         ...(preview !== undefined ? { preview } : {}),
     };

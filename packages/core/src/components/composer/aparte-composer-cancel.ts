@@ -1,9 +1,9 @@
 import { resolveConfig } from '../../config/index.js';
-import type { AparteComposer } from './aparte-composer.js';
 import { releaseRoles } from '../../roles/index.js';
 import { ButtonPlace } from './button-place.js';
 import { subscribeConfigChange } from '../../config/config-subscribe.js';
 import { deferHydrationOf } from '../../interop/defer-hydration.js';
+import { composerOf } from './composer-of.js';
 
 /**
  * Cancel/stop streaming button primitive for `<aparte-composer>`.
@@ -53,7 +53,7 @@ export class AparteComposerCancel extends HTMLElement {
     connectedCallback(): void {
         this._sync();
         const sync = (): void => this._sync();
-        const root = this._getRoot();
+        const root = composerOf(this);
         if (root) this._unsubscribes.push(root._on('streaming-change', sync), root._on('stop-label-change', sync));
         // A new icon set, another language.
         this._unsubscribes.push(subscribeConfigChange(this, sync));
@@ -67,17 +67,13 @@ export class AparteComposerCancel extends HTMLElement {
 
     // ── Private ─────────────────────────────────────────────────────────────
 
-    private _getRoot(): AparteComposer | null {
-        return this.closest('aparte-composer') as AparteComposer | null;
-    }
-
     /** It is the box that is hidden, and not what a kit drew in it. */
     private _sync(): void {
-        const root = this._getRoot();
+        const root = composerOf(this);
         this._place.ask({
             // The composer's `stopLabel` first: the app named what this stop interrupts.
-            label: root?.stopLabel || resolveConfig(this).t('stopButton') || 'Stop', icon: 'stop', iconOnly: true, emphasis: 'quiet', size: 'lg',
-            onAct: () => this._getRoot()?.cancel(),
+            label: root?.stopLabel || resolveConfig(this).t('stopButton'), icon: 'stop', iconOnly: true, emphasis: 'quiet', size: 'lg',
+            onAct: () => composerOf(this)?.cancel(),
         });
         const box = this._place.box!;
         // Pressed from the keyboard, it goes with the reply and would take the focus with it.

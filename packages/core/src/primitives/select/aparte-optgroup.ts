@@ -167,7 +167,7 @@ export class AparteOptgroup extends HTMLElement {
                 // page's language, and the product's word for what a generic group holds.
                 const spinner = document.createElement('span');
                 spinner.className = 'aparte-spinner-small';
-                loader.replaceChildren(spinner, ` ${resolveConfig(this).t('loading') || 'Loading…'}`);
+                loader.replaceChildren(spinner, ` ${resolveConfig(this).t('loading')}`);
                 this.appendChild(loader);
             }
         } else if (loader) {

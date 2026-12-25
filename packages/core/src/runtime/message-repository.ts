@@ -251,16 +251,7 @@ export class AparteMessageRepository {
     clearChildren(parentId: string): void {
         const parent = this._nodes.get(parentId);
         if (!parent) return;
-        // deleteDescendants only handles children-of-node, so iterate manually
-        for (const childId of [...parent.children]) {
-            const child = this._nodes.get(childId);
-            if (child) {
-                this._deleteDescendants(child);
-                this._nodes.delete(childId);
-            }
-        }
-        parent.children = [];
-        parent.next = null;
+        this._deleteDescendants(parent);
         this._head = parent;
     }
 
@@ -338,7 +329,7 @@ export class AparteMessageRepository {
 
     private _link(parent: RepoNode | null, child: RepoNode): void {
         const parentOrRoot: RepoNode | RepoRoot = parent ?? this._root;
-        parentOrRoot.children = [...parentOrRoot.children, child.current.id];
+        if (!parentOrRoot.children.includes(child.current.id)) parentOrRoot.children = [...parentOrRoot.children, child.current.id];
         // Auto-set active child if parent has none
         if (parentOrRoot.next === null) {
             parentOrRoot.next = child;
@@ -360,15 +351,7 @@ export class AparteMessageRepository {
                 oldParentOrRoot.next = nextId ? this._nodes.get(nextId) ?? null : null;
             }
         }
-        // Attach to new parent
-        child.prev = newParent;
-        const newParentOrRoot: RepoNode | RepoRoot = newParent ?? this._root;
-        if (!newParentOrRoot.children.includes(child.current.id)) {
-            newParentOrRoot.children = [...newParentOrRoot.children, child.current.id];
-        }
-        if (newParentOrRoot.next === null) {
-            newParentOrRoot.next = child;
-        }
+        this._link(newParent, child);
         this._updateLevels(child, newParent ? newParent.level + 1 : 0);
     }
 

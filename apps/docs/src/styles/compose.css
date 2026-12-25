@@ -18,10 +18,16 @@
 .compose__starts button[aria-pressed="true"] { border-color: var(--brand-text); box-shadow: inset 0 0 0 1px var(--brand-text); }
 .compose__starts button:focus-visible { outline: 2px solid var(--brand-focus); outline-offset: 2px; }
 .compose__picks[hidden] { display: none; }
-/* A row of kits, and whose app it serves. */
-.compose__row { display: flex; align-items: baseline; gap: 6px; }
-.compose__row > .compose__group { flex: none; width: 4em; margin: 0; white-space: nowrap; }
 .compose__pick { position: relative; }
+.compose__native { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 7px; margin-block-start: 6px; padding: 7px 12px; border: 1px solid var(--brand-line); border-radius: 9px; background: var(--brand-surface); color: var(--brand-text); font-size: 14px; line-height: 1.35; text-decoration: none; }
+.compose__native b { font-weight: 400; }
+.compose__native span { color: var(--brand-dim); font-size: 13px; }
+.compose__native::after { content: '→'; margin-inline-start: auto; }
+.compose__native:hover { border-color: var(--brand-dim); }
+.compose__native:focus-visible { outline: 2px solid var(--brand-focus); outline-offset: 2px; }
+/* The five frameworks on one line, whatever the width of the form. */
+.compose__picks--line .compose__pick { flex: 1; }
+.compose__picks--line .compose__pick span { padding-inline: 4px; text-align: center; }
 .compose__pick input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
 .compose__pick span { display: block; padding: 7px 12px; border: 1px solid var(--brand-line); border-radius: 9px; background: var(--brand-surface); font-size: 14px; line-height: 1.35; }
 .compose__pick input:hover + span { border-color: var(--brand-dim); }

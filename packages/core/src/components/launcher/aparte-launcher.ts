@@ -9,6 +9,7 @@ import { activeElementIn, eventOrigin } from '../../utils/event-target.js';
 import { inRenderedContent } from '../../utils/rendered-content.js';
 import { deferHydrationOf } from '../../interop/defer-hydration.js';
 import { answersEscape, isComposing, mustAnswerFirst } from '../../utils/escape-key.js';
+import { wordOf } from '../../config/locale.js';
 
 /** Detail of `aparte-launcher-toggle`: the state just entered. */
 export interface AparteLauncherToggleDetail {
@@ -430,7 +431,7 @@ export class AparteLauncher extends HTMLElement {
         button.className = `${dress} aparte-launcher__button`;
         button.setAttribute('aria-expanded', String(open));
         if (label) button.removeAttribute('aria-label');
-        else button.setAttribute('aria-label', open ? (locale.launcherClose ?? 'Close the chat') : (locale.launcherOpen ?? 'Open the chat'));
+        else button.setAttribute('aria-label', wordOf(locale, open ? 'launcherClose' : 'launcherOpen'));
         // The launcher's own names first, so a theme can redraw this button alone: `close` and
         // `messageSquare` are every other close button's and the chat's too.
         const parts: Node[] = [AparteLauncher._glyph(open
@@ -540,7 +541,7 @@ export class AparteLauncher extends HTMLElement {
         const locale = config.getLocale();
         // Unset, the name the page already gave the chat on its button, before a generic word.
         const label = (this.getAttribute('label') ?? '').trim();
-        const title = (this.getAttribute('heading') ?? (label || (locale.launcherHeading ?? 'Chat'))).trim();
+        const title = (this.getAttribute('heading') ?? (label || wordOf(locale, 'launcherHeading'))).trim();
         this._title!.textContent = title;
         this._title!.hidden = !title;
         this._drawAvatar(config);
@@ -561,9 +562,9 @@ export class AparteLauncher extends HTMLElement {
         }
         // Once the header is in the page: a kit draws where the place is.
         this._askControl(this._maximize!,
-            this.maximized ? (locale.launcherRestore ?? 'Shrink the chat') : (locale.launcherMaximize ?? 'Expand the chat'),
+            wordOf(locale, this.maximized ? 'launcherRestore' : 'launcherMaximize'),
             this.maximized ? 'minimize' : 'maximize', () => { this.maximized = !this.maximized; });
-        this._askControl(this._closeControl!, locale.launcherClose ?? 'Close the chat', 'close', () => this.close());
+        this._askControl(this._closeControl!, wordOf(locale, 'launcherClose'), 'close', () => this.close());
         this._markAvatarImage();
     }
 

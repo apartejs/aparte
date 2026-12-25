@@ -16,6 +16,7 @@ import type {
 } from '../../types/index.js';
 import { injectToolRendererStyles } from '../tool-renderer-styles.js';
 import { copyButtonMarkup, wireCopyButton, relabelCopyButton } from '../copy-button.js';
+import { swapRow } from '../swap-row.js';
 import { describeToolInput } from '../../utils/tool-input.js';
 import { toolNameOf, toolTargetPartsOf, toolLineOf, toolActivityOf, toolLineNoteOf } from '../../utils/tool-line.js';
 
@@ -110,11 +111,8 @@ function noteOf(segment: AparteToolCallSegment, line: AparteToolLine | undefined
  * instead…"), so the person reads the note and no Output. A refused segment saved before
  * `refusal` existed keeps its Output, as it always read.
  */
-function outcomeOf(segment: AparteToolCallSegment): { key: 'toolOutput'; text: string } | null {
-    const text = displayText(segment.result ?? '');
-    if (!text) return null;
-    if (segment.status === 'rejected' && segment.refusal) return null;
-    return { key: 'toolOutput', text };
+function outcomeOf(segment: AparteToolCallSegment): string {
+    return segment.status === 'rejected' && segment.refusal ? '' : displayText(segment.result ?? '');
 }
 
 /**
@@ -289,57 +287,61 @@ function setNote(element: Element, segment: AparteToolCallSegment, line: AparteT
     else el.removeAttribute('title');
 }
 
+/** What the model chose, and what the tool returned: a part of the detail each, under its name. */
+type Part = 'input' | 'output';
+const PART_NAME = { input: 'toolInput', output: 'toolOutput' } as const;
+
+/**
+ * One part, with its name and its copy button. The body is a scrolling region past
+ * --aparte-tool-part-max-height: focusable and named, so a keyboard can reach what overflows (the
+ * reasoning block's precedent).
+ */
+function partMarkup(part: Part, text: string): string {
+    const name = contextConfig().t(PART_NAME[part]);
+    const copy = copyButtonMarkup('aparte-tool-copy');  // safe-text: markup built by copyButtonMarkup, whose own interpolations are each escaped or marked there
+    return `
+                <div class="aparte-tool-part" data-part="${escapeAttr(part)}">
+                    <div class="aparte-tool-part-head"><span class="aparte-tool-part-label">${escapeHtml(name)}</span>${copy}</div>
+                    <div class="aparte-tool-part-body" role="region" tabindex="0" aria-label="${escapeAttr(name)}"><pre><code>${escapeHtml(text)}</code></pre></div>
+                </div>`;
+}
+
+/** A part's name in the reader's language: its label, and the region's own name. */
+function namePart(element: Element, part: Part): void {
+    const name = contextConfig().t(PART_NAME[part]);
+    const at = `[data-part="${part}"] .aparte-tool-part`;  // safe-attr: selector position, and `part` is a typed literal union ('input' | 'output') — not input
+    const label = element.querySelector(`${at}-label`);
+    if (label && label.textContent !== name) label.textContent = name;
+    element.querySelector(`${at}-body`)?.setAttribute('aria-label', name);
+}
+
 /**
  * Write one part's text, or take the part out when there is nothing to show.
  *
- * `textContent`, never `innerHTML`: the arguments are the MODEL's and the result is
- * whatever a tool returned, so both are the exact shape the escaping guard exists for.
- * The colour comes afterwards, from a provider whose output is sanitised.
+ * By `textContent`: the arguments are the MODEL's and the result is whatever a tool returned, so both are
+ * the exact shape the escaping guard exists for. The colour comes afterwards, from a provider whose output is sanitised.
  */
-function setPart(element: HTMLElement, part: 'input' | 'output', text: string, labelKey: 'toolInput' | 'toolOutput'): void {
+function setPart(element: HTMLElement, part: Part, text: string): void {
     const existing = element.querySelector<HTMLElement>(`[data-part="${part}"]`);  // safe-attr: selector position, and `part` is a typed literal union ('input' | 'output') — not input
     if (!text) { existing?.remove(); return; }
     if (existing) {
         const code = existing.querySelector('code');
         if (code && code.textContent !== text) code.textContent = text;
-        const label = existing.querySelector('.aparte-tool-part-label');
-        const word = contextConfig().t(labelKey);
-        if (label && label.textContent !== word) label.textContent = word;
-        existing.querySelector('.aparte-tool-part-body')?.setAttribute('aria-label', word);
+        namePart(element, part);
         return;
     }
     // The part appeared between two updates — a call that had no result now has one.
     const detail = element.querySelector('.aparte-tool-detail');
     if (!detail) return;
-    const cfg = contextConfig();
-    const wrap = document.createElement('div');
-    wrap.className = 'aparte-tool-part';
-    wrap.dataset['part'] = part;  // safe-attr: a typed literal union ('input' | 'output'), not input
-    const head = document.createElement('div');
-    head.className = 'aparte-tool-part-head';
-    const label = document.createElement('span');
-    label.className = 'aparte-tool-part-label';
-    label.textContent = cfg.t(labelKey);
     const tpl = document.createElement('template');
-    tpl.innerHTML = copyButtonMarkup('aparte-tool-copy');
-    head.append(label, tpl.content);
-    const body = document.createElement('div');
-    body.className = 'aparte-tool-part-body';
-    // A scrolling region past --aparte-tool-part-max-height: focusable and named, so a
-    // keyboard can reach what overflows (the reasoning block's precedent).
-    body.setAttribute('role', 'region');
-    body.tabIndex = 0;
-    body.setAttribute('aria-label', label.textContent);
-    const pre = document.createElement('pre');
-    const code = document.createElement('code');
-    code.textContent = text;
-    pre.appendChild(code);
-    body.appendChild(pre);
-    wrap.append(head, body);
+    tpl.innerHTML = partMarkup(part, '').trim();
+    const made = tpl.content.firstElementChild!;
+    // As text: read as markup, a progress bar's `\r` would become a line.
+    made.querySelector('code')!.textContent = text;
     // Input before output, whichever arrived first.
-    if (part === 'input') detail.prepend(wrap);
-    else detail.appendChild(wrap);
-    wireParts(wrap);
+    if (part === 'input') detail.prepend(made);
+    else detail.append(made);
+    wireParts(made);
 }
 
 /**
@@ -656,8 +658,12 @@ function pillMarkup(segment: AparteToolCallSegment, line: AparteToolLine | undef
  * model's history; only its row is empty.
  */
 function placeholderMarkup(segment: AparteToolCallSegment): string {
-    return `<div class="aparte-segment aparte-segment-tool-call" data-segment-id="${escapeHtml(segment.id)}" data-status="${escapeAttr(segment.status ?? 'pending')}" data-tool-call-id="${escapeAttr(segment.toolCall?.id ?? '')}" data-tool-name="${escapeAttr(segment.toolCall?.name ?? 'tool')}" hidden></div>`;
+    return `<div${rowAttrs(segment)} hidden></div>`;
 }
+
+/** What every shape of the row wears: its class, and which call it is. */
+const rowAttrs = (segment: AparteToolCallSegment): string =>
+    ` class="aparte-segment aparte-segment-tool-call" data-segment-id="${escapeHtml(segment.id)}" data-status="${escapeAttr(segment.status ?? 'pending')}" data-tool-call-id="${escapeAttr(segment.toolCall?.id ?? '')}" data-tool-name="${escapeAttr(segment.toolCall?.name ?? 'tool')}"`;
 
 const isPlaceholder = (element: Element): boolean =>
     (element as HTMLElement).hidden && element.classList.contains('aparte-segment-tool-call') && element.childElementCount === 0;
@@ -702,9 +708,6 @@ function drawerOf(element: Element, current: AparteToolRenderer | null): AparteT
  */
 function drawDefault(segment: AparteToolCallSegment, behind: Behind, line: AparteToolLine | undefined): HTMLElement | string {
     const name = segment.toolCall?.name ?? 'tool';
-    const status = segment.status ?? 'pending';
-    const toolCallId = segment.toolCall?.id ?? '';
-
     // Status/tool glyphs come from the icon provider (fallbacks: ✓ / ✕ / 🔧)
     // so icon packs and skins restyle the pill like everything else.
     /*
@@ -718,9 +721,8 @@ function drawDefault(segment: AparteToolCallSegment, behind: Behind, line: Apart
     const pill = pillMarkup(segment, line);  // safe-text: markup built by pillMarkup, whose own interpolations are each escaped or marked there
     // The quiet line, for a stylesheet: the target in the chat's font, the chevron at the end.
     // And a call waiting its turn, which runs nothing yet.
-    const quiet = (isQuiet(segment) ? ' data-quiet' : '') + (isQueued(segment) ? ' data-queued' : '');
     // The marks of a line that opens elsewhere: fixed attribute names, no value of the provider's.
-    const opensAt = openAttrs(line);
+    const attrs = rowAttrs(segment) + (isQuiet(segment) ? ' data-quiet' : '') + (isQueued(segment) ? ' data-queued' : '') + openAttrs(line);  // safe-attr: every value is escaped in rowAttrs, the rest are fixed names
     const toggle = contextConfig().getIcon('expand');  // safe-text: the icon provider's SVG — the same contract as every other getIcon in this file, where escaping would print the source
 
     /*
@@ -745,19 +747,17 @@ function drawDefault(segment: AparteToolCallSegment, behind: Behind, line: Apart
      * click from raw JSON.
      */
     const input = behind.kind === 'parts' ? describeInput(segment) : '';
-    const outcome = behind.kind === 'parts' ? outcomeOf(segment) : null;
-    if (behind.kind === 'none' || (behind.kind === 'parts' && !input && !outcome)) {
+    const output = behind.kind === 'parts' ? outcomeOf(segment) : '';
+    if (behind.kind === 'none' || (behind.kind === 'parts' && !input && !output)) {
         return `
-        <div class="aparte-segment aparte-segment-tool-call" data-segment-id="${escapeHtml(segment.id)}" data-status="${escapeAttr(status)}" data-tool-call-id="${escapeAttr(toolCallId)}" data-tool-name="${escapeAttr(name)}"${quiet}${opensAt}><div class="aparte-tool-line">${pill}</div>
+        <div${attrs}><div class="aparte-tool-line">${pill}</div>
         </div>
     `;
     }
 
-    const cfg = contextConfig();
-    const copy = copyButtonMarkup('aparte-tool-copy');  // safe-text: markup built by copyButtonMarkup, whose own interpolations are each escaped or marked there
     // Closed unless asked: the segment's own `collapsed` (a segment default reaches it
     // at insertion), else the tool's display. Read here only — `update` never forces it.
-    const open = segment.collapsed !== undefined ? !segment.collapsed : cfg.getToolDisplay(name)?.open === true;
+    const open = segment.collapsed !== undefined ? !segment.collapsed : contextConfig().getToolDisplay(name)?.open === true;
     /*
      * A line that opens elsewhere keeps its Open button OUT of the summary. A summary is the
      * disclosure's button: a control inside it is not one of its own (its label merges into
@@ -770,8 +770,8 @@ function drawDefault(segment: AparteToolCallSegment, behind: Behind, line: Apart
     const openButton = openMarkup(line);  // safe-text: markup built by openMarkup, whose own interpolations are each escaped or marked there
     const disclosure = openButton ? `<details class="aparte-tool-disclosure"${open ? ' open' : ''}>` : '';  // safe-text: a fixed tag, its one attribute a literal
     const rowStart = openButton
-        ? `<div class="aparte-segment aparte-segment-tool-call" data-segment-id="${escapeHtml(segment.id)}" data-status="${escapeAttr(status)}" data-tool-call-id="${escapeAttr(toolCallId)}" data-tool-name="${escapeAttr(name)}"${quiet}${opensAt}>${disclosure}`
-        : `<details class="aparte-segment aparte-segment-tool-call" data-segment-id="${escapeHtml(segment.id)}" data-status="${escapeAttr(status)}" data-tool-call-id="${escapeAttr(toolCallId)}" data-tool-name="${escapeAttr(name)}"${quiet}${opensAt}${open ? ' open' : ''}>`;
+        ? `<div${attrs}>${disclosure}`
+        : `<details${attrs}${open ? ' open' : ''}>`;
     // The slot is the summary's first line again, beside it: the button is centred on it there.
     const rowEnd = openButton ? `</details><span class="aparte-tool-open-slot">${openButton}</span></div>` : '</details>';
     const summaryPill = pillMarkup(segment, line, false);  // safe-text: markup built by pillMarkup, whose own interpolations are each escaped or marked there
@@ -792,16 +792,8 @@ function drawDefault(segment: AparteToolCallSegment, behind: Behind, line: Apart
         ${rowStart}
             <summary class="aparte-tool-summary"><span class="aparte-tool-toggle">${toggle}</span>${summaryPill}</summary>
             <div class="aparte-tool-detail">
-                ${input ? `
-                <div class="aparte-tool-part" data-part="input">
-                    <div class="aparte-tool-part-head"><span class="aparte-tool-part-label">${escapeHtml(cfg.t('toolInput'))}</span>${copy}</div>
-                    <div class="aparte-tool-part-body" role="region" tabindex="0" aria-label="${escapeAttr(cfg.t('toolInput'))}"><pre><code>${escapeHtml(input)}</code></pre></div>
-                </div>` : ''}
-                ${outcome ? `
-                <div class="aparte-tool-part" data-part="output">
-                    <div class="aparte-tool-part-head"><span class="aparte-tool-part-label">${escapeHtml(cfg.t(outcome.key))}</span>${copy}</div>
-                    <div class="aparte-tool-part-body" role="region" tabindex="0" aria-label="${escapeAttr(cfg.t(outcome.key))}"><pre><code>${escapeHtml(outcome.text)}</code></pre></div>
-                </div>` : ''}
+                ${input && partMarkup('input', input)}
+                ${output && partMarkup('output', output)}
             </div>
         ${rowEnd}
     `;
@@ -879,14 +871,9 @@ export const toolCallRenderer: AparteSegmentRenderer<AparteToolCallSegment> = {
         setActivity(element, segment, line);
         setNote(element, segment, line);
         setOpen(element, line, false);
-        // The part labels are locale text too; the parts themselves stay (relabel adds none).
-        const inputLabel = element.querySelector('[data-part="input"] .aparte-tool-part-label');
-        if (inputLabel) inputLabel.textContent = cfg.t('toolInput');
-        element.querySelector('[data-part="input"] .aparte-tool-part-body')?.setAttribute('aria-label', cfg.t('toolInput'));
-        const outcome = outcomeOf(segment);
-        const outputLabel = element.querySelector('[data-part="output"] .aparte-tool-part-label');
-        if (outputLabel && outcome) outputLabel.textContent = cfg.t(outcome.key);
-        if (outcome) element.querySelector('[data-part="output"] .aparte-tool-part-body')?.setAttribute('aria-label', cfg.t(outcome.key));
+        // The part names are locale text too; the parts themselves stay (relabel adds none).
+        namePart(element, 'input');
+        namePart(element, 'output');
         for (const button of element.querySelectorAll<HTMLElement>('.aparte-tool-copy')) relabelCopyButton(button, 'aparte-tool-copy');
         // An app's detail may hold words in the reader's language too: its function is
         // asked again, and what it draws now is written into the nodes already there.
@@ -965,26 +952,8 @@ export const toolCallRenderer: AparteSegmentRenderer<AparteToolCallSegment> = {
             drawn.update(element, segment);
             return;
         }
-        const rebuild = (out: HTMLElement | string): HTMLElement | null => {
-            // A `<template>`, not the bubble's own converter: this file is a renderer
-            // and must not import from the component that consumes it.
-            const tpl = document.createElement('template');
-            tpl.innerHTML = typeof out === 'string' ? out.trim() : '';
-            const rebuilt = (typeof out === 'string' ? tpl.content.firstElementChild : out) as HTMLElement | null;
-            if (rebuilt) {
-                // The bubble stamps a renderer's root on its own render; this path must too,
-                // or the next update misses the row and the whole bubble is drawn again.
-                if (!rebuilt.hasAttribute('data-segment-id')) rebuilt.setAttribute('data-segment-id', segment.id);
-                // This row is replaced HERE, not by the bubble: what drew it cleans up first
-                // (the bubble follows the new element and cleans that one up when it goes).
-                toolCallRenderer.cleanup?.(element, segment);
-                element.replaceWith(rebuilt);
-                toolCallRenderer.setup?.(rebuilt, segment);
-            }
-            return rebuilt;
-        };
         if (custom || drawn || hidden || isPlaceholder(element)) {
-            rebuild(toolCallRenderer.render(segment));
+            swapRow(element, toolCallRenderer.render(segment), segment, toolCallRenderer);
             return;
         }
         // Asked here, past the hide and the renderer, so an app's `details` is never asked
@@ -992,8 +961,8 @@ export const toolCallRenderer: AparteSegmentRenderer<AparteToolCallSegment> = {
         const line = toolLineOf(segment, contextConfig());
         const behind = behindOf(segment, line, element);
         const input = behind.kind === 'parts' ? describeInput(segment) : '';
-        const outcome = behind.kind === 'parts' ? outcomeOf(segment) : null;
-        const wantsDetail = behind.kind === 'body' || !!input || !!outcome;
+        const output = behind.kind === 'parts' ? outcomeOf(segment) : '';
+        const wantsDetail = behind.kind === 'body' || !!input || !!output;
         const holdsAppDetail = !!appDetailOf(element);
         const disclosure = disclosureOf(element);
         // A row with a detail and an Open button wraps its disclosure (see `drawDefault`): the
@@ -1002,7 +971,7 @@ export const toolCallRenderer: AparteSegmentRenderer<AparteToolCallSegment> = {
         if (wantsDetail !== !!disclosure || (wantsDetail && (behind.kind === 'body') !== holdsAppDetail)
             || (wantsDetail && wrapped !== !!openOf(line))) {
             const wasOpen = disclosure?.open;
-            const now = rebuild(drawDefault(segment, behind, line));
+            const now = swapRow(element, drawDefault(segment, behind, line), segment, toolCallRenderer);
             const next = now && wasOpen !== undefined ? disclosureOf(now) : null;
             if (next && wasOpen !== undefined) next.open = wasOpen;
             return;
@@ -1027,8 +996,8 @@ export const toolCallRenderer: AparteSegmentRenderer<AparteToolCallSegment> = {
             setBody(element, behind.body);
             return;
         }
-        setPart(element, 'input', input, 'toolInput');
-        setPart(element, 'output', outcome?.text ?? '', outcome?.key ?? 'toolOutput');
+        setPart(element, 'input', input);
+        setPart(element, 'output', output);
         highlightParts(element);
     },
     setup: (element, segment) => {

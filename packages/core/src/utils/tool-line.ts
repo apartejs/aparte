@@ -24,7 +24,7 @@ export function toolLineOf(segment: AparteToolCallSegment, config: AparteConfig)
         } catch (err) {
             if (!reported.has(provider)) {
                 reported.add(provider);
-                console.error('[aparte] A tool-line provider threw; the row keeps its default line. Further throws from it are not reported.', err);
+                console.error('[aparte] A tool-line provider threw; the row keeps its default line (said once).', err);
             }
         }
     }

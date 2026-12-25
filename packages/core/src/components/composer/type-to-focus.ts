@@ -60,10 +60,10 @@ function focused(doc: Document): Element | null {
 }
 
 /**
- * Listen for the composer; the function returned stops listening. The chat a composer
+ * Listen for the composer until `signal` aborts. The chat a composer
  * answers for is the one it sits in, else the one its `target` names, and always itself.
  */
-export function installTypeToFocus(composer: HTMLElement): () => void {
+export function installTypeToFocus(composer: HTMLElement, signal: AbortSignal): void {
     const doc = composer.ownerDocument;
     let pointerInChat = false;
 
@@ -96,10 +96,6 @@ export function installTypeToFocus(composer: HTMLElement): () => void {
     // The pointer in the capture phase: a control that stops its own pointerdown still
     // counts as "in the chat". The key in the bubble phase: whoever handles it first can
     // cancel it, and a cancelled key is left alone.
-    doc.addEventListener('pointerdown', onPointerDown, true);
-    doc.addEventListener('keydown', onKeyDown);
-    return () => {
-        doc.removeEventListener('pointerdown', onPointerDown, true);
-        doc.removeEventListener('keydown', onKeyDown);
-    };
+    doc.addEventListener('pointerdown', onPointerDown, { capture: true, signal });
+    doc.addEventListener('keydown', onKeyDown, { signal });
 }

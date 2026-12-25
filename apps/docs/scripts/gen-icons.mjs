@@ -32,14 +32,16 @@ function read(file) {
     // `(?:[^*]|\*(?!\/))*` cannot cross a `*/`, which a lazy `[\s\S]*?` could and did:
     // it swallowed the file's own module block and printed it as the first glyph's
     // meaning. A doc comment must be THE one immediately above the export.
-    const re = /\/\*\*((?:[^*]|\*(?!\/))*)\*\/\s*\nexport const (\w+)Icon = (?:`(<svg[\s\S]*?<\/svg>)`|(\w+Icon));/g;
+    const re = /\/\*\*((?:[^*]|\*(?!\/))*)\*\/\s*\nexport const (\w+)Icon = (?:`(<svg[\s\S]*?<\/svg>)`|\/\* @__PURE__ \*\/ glyph\(`([\s\S]*?)`\)|(\w+Icon));/g;
+    // The frame the glyphs of the file share, `${shapes}` where each one's own drawing goes.
+    const frame = src.match(/^const glyph = \(shapes: string\): string =>\s*`(<svg[\s\S]*?<\/svg>)`;/m)?.[1];
     for (const m of src.matchAll(re)) {
         const doc = m[1]
             .split('\n')
             .map((l) => l.replace(/^\s*\*?\s?/, '').trim())
             .join(' ')
             .trim();
-        out.push({ name: m[2], doc, svg: m[3] ?? null, aliasOf: m[4] ?? null });
+        out.push({ name: m[2], doc, svg: m[3] ?? (m[4] !== undefined ? frame.replace('${shapes}', () => m[4]) : null), aliasOf: m[5] ?? null });
     }
     // Assert we read ALL of them, not merely enough: a floor catches a corpus that
     // collapses, this catches one glyph quietly falling out of the page.

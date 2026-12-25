@@ -15,6 +15,17 @@ resolve a bare name on its own. Use a bundler — Vite, Next, Astro, esbuild, an
 snippet here assumes, or load the packages from a CDN by URL, as in
 [From a CDN](/guides/getting-started/#from-a-cdn).
 
+## Bun builds an empty file
+
+On Windows, Bun 1.3 drops `import '@aparte/core'` when the line stands alone: the build says nothing, and the page has
+no chat. Bun 1.5 keeps it. Before that, import a name from it:
+
+```ts
+import { AparteClient } from '@aparte/core';
+
+new AparteClient().start();
+```
+
 ## CORS on local BYOK (LM Studio / Ollama)
 
 The server's log shows the request, and the reply ends in *The assistant can’t be reached right
@@ -70,11 +81,10 @@ keep the composer from sending until a model is chosen,
 A page that never calls `new AparteClient().start()` looks the same from the outside: nothing
 streams, because nothing answers the send.
 
-## "Sending the API key straight from the browser" warning
+## The warning about an API key sent from the browser
 
 ```
-[Aparte] AparteDirectTransport is sending the "<provider>" API key straight from the browser —
-it is visible to anyone who opens devtools. …
+[aparte] AparteDirectTransport sends the "<provider>" API key from the browser, where anyone can read it. …
 ```
 
 `AparteDirectTransport` sent a real key from the browser, and says so once per transport. When the key is the

@@ -558,6 +558,12 @@ modules in an import map adds the line. The charts and the diagrams (`@aparte/pl
 `dist/index.js` imports the others by relative paths: a page that copies files out of the package
 copies all of `dist/`, not the four files 1.x had. `dist/index.css` has not moved.
 
+### Your build does not change
+
+`@aparte/core` still loads whole: nothing of it comes later, and there is nothing to change in your build. A bundle
+in one file, a widget or a worker is made as before. In a worker, import `@aparte/core/logic`: the root defines
+elements, and needs a page.
+
 ### Name the presets you list in your own order
 
 `presets`, from `@aparte/provider-openai-compat`, holds the same nine endpoints under the same names,
