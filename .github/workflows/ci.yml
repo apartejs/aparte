@@ -670,9 +670,9 @@ jobs:
           - { name: kits-webkit, app: 'kit-shadcn,kit-shadcn-radix,kit-material', projects: --project=kit-shadcn-webkit --project=kit-shadcn-radix-webkit --project=kit-material-webkit, shard: '' }
           # The kits a reader copies (guides/kits-to-copy), in the two engines that differ most.
           - { name: kits-to-copy 1-2, app: 'kit-bootstrap,kit-daisyui,kit-mui,kit-vuetify', projects: --project=kit-bootstrap --project=kit-daisyui --project=kit-mui --project=kit-vuetify, shard: '' }
-          - { name: kits-to-copy 2-2, app: 'kit-antd,kit-mantine', projects: --project=kit-antd --project=kit-mantine, shard: '' }
+          - { name: kits-to-copy 2-2, app: 'kit-antd,kit-mantine,kit-tailwind', projects: --project=kit-antd --project=kit-mantine --project=kit-tailwind, shard: '' }
           - { name: kits-to-copy-firefox 1-2, app: 'kit-bootstrap,kit-daisyui,kit-mui,kit-vuetify', projects: --project=kit-bootstrap-firefox --project=kit-daisyui-firefox --project=kit-mui-firefox --project=kit-vuetify-firefox, shard: '' }
-          - { name: kits-to-copy-firefox 2-2, app: 'kit-antd,kit-mantine', projects: --project=kit-antd-firefox --project=kit-mantine-firefox, shard: '' }
+          - { name: kits-to-copy-firefox 2-2, app: 'kit-antd,kit-mantine,kit-tailwind', projects: --project=kit-antd-firefox --project=kit-mantine-firefox --project=kit-tailwind-firefox, shard: '' }
     # Runs INSIDE Playwright's own image: the browsers and the system libraries
     # WebKit needs are already there, so this job stops apt-getting them on every
     # run (0.9 to 20+ minutes, depending on the Ubuntu mirror).

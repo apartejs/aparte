@@ -36,6 +36,7 @@ const BY_PROJECT: Record<string, Partial<Limits>> = {
     'kit-material': { tabsArePaged: true },
     'kit-bootstrap': { drawsByClass: true },
     'kit-daisyui': { drawsByClass: true },
+    'kit-tailwind': { drawsByClass: true },
     /** These two lay a veil on the page behind a dialog and leave it there for a reader: axe measures its words through the veil. */
     'kit-vuetify': { axeUnderneath: ['color-contrast'] },
     'kit-mantine': { axeUnderneath: ['color-contrast'] },

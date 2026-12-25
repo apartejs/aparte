@@ -43,6 +43,7 @@ const PORTS = {
     'kit-vuetify': 5317 + SHIFT,
     'kit-antd': 5318 + SHIFT,
     'kit-mantine': 5319 + SHIFT,
+    'kit-tailwind': 5322 + SHIFT,
 } as const;
 
 type AppKey = keyof typeof PORTS;
@@ -68,6 +69,7 @@ const APP_DIRS: Record<AppKey, string> = {
     'kit-vuetify': 'apps/examples/kit-vuetify',
     'kit-antd': 'apps/examples/kit-antd',
     'kit-mantine': 'apps/examples/kit-mantine',
+    'kit-tailwind': 'apps/examples/kit-tailwind',
 };
 
 // Vite dev server for `app`, forcing the port.
@@ -164,6 +166,7 @@ const APPS: Record<AppKey, { server: ReturnType<typeof viteServer> }> = {
     'kit-vuetify': { server: viteServer('kit-vuetify') },
     'kit-antd': { server: viteServer('kit-antd') },
     'kit-mantine': { server: viteServer('kit-mantine') },
+    'kit-tailwind': { server: viteServer('kit-tailwind') },
 };
 
 // The apps that carry a UI kit run the kit's specs only: they are no chat site.
@@ -527,12 +530,13 @@ const KIT_APPS: Record<KitApp, { chromium: RegExp; others: RegExp }> = {
     'kit-vuetify': { chromium: /\[app\] /, others: /\[app\] / },
     'kit-antd': { chromium: /\[app\] /, others: /\[app\] / },
     'kit-mantine': { chromium: /\[app\] /, others: /\[app\] / },
+    'kit-tailwind': { chromium: /\[app\] /, others: /\[app\] / },
 };
 
 /** The sheet of a kit to copy: the app's colours, and nothing of the machine's. */
 const KITS_TO_COPY = /[\\/]kits-to-copy\.spec\.ts$/;
 /** Files a reader copies, and no package of ours: two engines judge them, and `kits` keeps the third on what we ship. */
-const COPIED_KITS: readonly KitApp[] = ['kit-bootstrap', 'kit-daisyui', 'kit-mui', 'kit-vuetify', 'kit-antd', 'kit-mantine'];
+const COPIED_KITS: readonly KitApp[] = ['kit-bootstrap', 'kit-daisyui', 'kit-mui', 'kit-vuetify', 'kit-antd', 'kit-mantine', 'kit-tailwind'];
 
 export default defineConfig({
     testDir: './tests',
