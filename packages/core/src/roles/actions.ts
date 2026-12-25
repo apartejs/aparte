@@ -1,5 +1,5 @@
 import type { ActionItem, MenuBody, MenuBodyAsk, RoleAsk, RoleProps } from './contract.js';
-import { focused } from './focus.js';
+import { focused, shown } from './focus.js';
 import { button } from './button.js';
 import { keepsOpen } from './entries.js';
 import type { menuPanel } from './menu.js';
@@ -33,7 +33,7 @@ export function nativeActions(box: HTMLElement, first: RoleProps<HTMLElement>['a
     };
     const onKeydown = (e: KeyboardEvent): void => {
         if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key) || (e.target as Element).closest('[role="menu"]')) return;
-        const list = free();
+        const list = free().filter(shown);
         const from = list.indexOf(focused() as HTMLButtonElement);
         if (!list.length || (from === -1 && e.key.startsWith('Arrow'))) return;
         const rtl = (box.closest('[dir]')?.getAttribute('dir') ?? document.documentElement.dir) === 'rtl';
