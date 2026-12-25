@@ -54,8 +54,8 @@ export interface AparteChatProps extends AparteChatEventCallbacks, AparteElement
      * The order of the parts of the message box: `'inline'`, one line, Attach, the text, the toolbar,
      * then Send; `'stacked'`, the text over a row that holds the rest; `'under'`, one line with the
      * toolbar under the box; `'dock'`, stacked, from side to side with no frame. It can change after
-     * mount: what is typed stays. Default: `'stacked'` with a `toolbar`, `'inline'` without. No effect
-     * with a `composer` of your own.
+     * mount: what is typed stays. Default: `'stacked'` with a `toolbar`, `'inline'` without. With a
+     * `composer` of your own, the order is the one you wrote, and `'dock'` still takes its frame off.
      */
     composerLayout?: AparteComposerLayout;
     /**

@@ -716,17 +716,27 @@ aparte-composer-toolbar,
 }
 
 /* Under the box (`composer-layout="under"`), on its edges. */
-aparte-composer > aparte-composer-toolbar {
+[composer-layout="under"] > aparte-composer > aparte-composer-toolbar {
   box-sizing: border-box;
   max-inline-size: var(--aparte-message-max-width);
   margin-inline: auto;
   padding-block: var(--aparte-space-2) 0;
 }
 
-/* Where the box floats over the thread, what is under it has a ground: the page's, to the bottom edge. */
-[overlay-composer] > aparte-composer > aparte-composer-toolbar {
-  background: var(--aparte-bg);
-  box-shadow: 0 0 0 100vmax var(--aparte-bg);
+/* Where the box floats over the thread, what is under it has a ground, from side to side and to the
+   bottom edge. A layer of its own: cut on the bar itself, it would cut a list the bar opens upward. */
+[composer-layout="under"][overlay-composer] > aparte-composer > aparte-composer-toolbar {
+  position: relative;
+  isolation: isolate;
+}
+
+[composer-layout="under"][overlay-composer] > aparte-composer > aparte-composer-toolbar::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--aparte-composer-fade, var(--aparte-bg));
+  box-shadow: 0 0 0 100vmax var(--aparte-composer-fade, var(--aparte-bg));
   clip-path: inset(0 -100vmax -100vmax);
 }
 
@@ -747,7 +757,7 @@ aparte-chat:has(> [composer-layout="dock"]) {
   border-block-start: var(--aparte-border-width) solid var(--aparte-input-border);
 }
 
-[composer-layout="dock"] > aparte-composer > .aparte-composer-shell.aparte-composer-shell {
+[composer-layout="dock"] > aparte-composer:not(.aparte-is-dragover) > .aparte-composer-shell.aparte-composer-shell {
   background: none;
   border-color: transparent;
   border-radius: 0;

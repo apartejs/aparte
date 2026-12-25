@@ -225,12 +225,16 @@
     margin-block-end: 3px;
   }
 
+  .aparte-message[data-role="user"]:not(:is([message-layout="log"] *)) .aparte-name {
+    display: none;
+  }
+
   .aparte-message:is([message-layout="log"] *)[data-role="user"]:not([data-editing]) .aparte-header {
     justify-content: flex-start;
   }
 
-  .aparte-message[data-role="user"] .aparte-name {
-    display: none;
+  .aparte-message:is([message-layout="log"] *)[data-role="user"] .aparte-name {
+    color: var(--aparte-skin-hot);
   }
 
   .aparte-timestamp.aparte-timestamp {

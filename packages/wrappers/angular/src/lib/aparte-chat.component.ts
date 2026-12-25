@@ -434,8 +434,8 @@ export class AparteChatComponent extends AparteChatEvents implements AfterViewIn
      * then Send; `'stacked'`, the text over a row that holds the rest; `'under'`, one line with the
      * toolbar under the box; `'dock'`, stacked, from side to side with no frame. It can change after
      * mount: what is typed stays. Default `'inline'`: Angular cannot tell whether you project a `[slot='toolbar']`,
-     * so with one, write `composerLayout="stacked"` to have it under the text. No effect with a
-     * `[slot='composer']` of your own.
+     * so with one, write `composerLayout="stacked"` to have it under the text. With a
+     * `[slot='composer']` of your own, the order is the one you wrote, and `'dock'` still takes its frame off.
      */
     readonly composerLayout = input<AparteComposerLayout>('inline');
     protected readonly over = computed(() => this.composerLayout() === 'stacked' || this.composerLayout() === 'dock');
