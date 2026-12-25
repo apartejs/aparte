@@ -39,6 +39,25 @@ test('a setting is on the chat and in the code, and the address brings it back',
     await expect(page.getByRole('switch', { name: 'Avatars' })).toBeChecked();
 });
 
+test('an agent, in one press: its log, its commands beside, and the code of it', async ({ page }) => {
+    await page.goto('/compose/');
+    await page.getByRole('button', { name: /^Agent/ }).click();
+    await expect(chat(page).locator('aparte-chat')).toHaveAttribute('message-layout', 'log');
+    await expect(chat(page).locator('aparte-terminal')).toContainText('pnpm test');
+    await expect(page.getByRole('button', { name: /^Agent/ })).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', { name: 'Question', exact: true }).click();
+    await expect(chat(page).getByRole('button', { name: /^Allow/ })).toBeVisible();
+    await page.getByRole('tab', { name: 'Code' }).click();
+    for (const line of ["setupTerminal({ tool: 'run_command' })", 'message-layout="log"', '<aparte-terminal for="chat">']) expect(await code(page)).toContain(line);
+    // A look goes on it, and the other start takes its place.
+    await pick(page, 'skin', 'terminal');
+    await expect(page.getByRole('button', { name: /^Agent/ })).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('tab', { name: 'Chat' }).click();
+    await page.getByRole('button', { name: /^Chat Its steps/ }).click();
+    await expect(chat(page).locator('aparte-terminal')).toHaveCount(0);
+    await expect(chat(page).locator('html')).toHaveAttribute('data-aparte-skin', 'terminal');
+});
+
 test('leaving a dark skin gives the light back', async ({ page }) => {
     await page.goto('/compose/');
     await pick(page, 'skin', 'cyberpunk');

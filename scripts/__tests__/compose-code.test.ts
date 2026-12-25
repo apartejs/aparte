@@ -9,15 +9,15 @@ import { FRAMEWORKS, SPEAKS, files, type Framework, type Kits } from '../../apps
 import { contrast, inkOn, matching } from '../../apps/docs/src/compose/colour';
 import { KIT_IDS, KIT_ROWS, kitOf } from '../../apps/docs/src/compose/kits';
 import { shades } from '../../apps/docs/src/compose/palettes';
-import { colours, colourSheet, COLOURS, DEFAULTS, fromQuery, toQuery, variables, type Settings } from '../../apps/docs/src/compose/settings';
+import { colours, colourSheet, COLOURS, DEFAULTS, fromQuery, isOn, STARTS, toQuery, variables, type Settings } from '../../apps/docs/src/compose/settings';
 import { PALETTES } from '../../apps/docs/src/home/looks';
 
 const EVERYTHING: Settings = {
-    kit: 'aparte', skin: 'neon', palette: 'nord', theme: 'dark', light: { ground: '#fff7ed' }, dark: { accent: '#1d4ed8', raised: '#101820', question: '#22303c' }, font: 'mono', corners: 'round', spacing: 'airy', text: 'large', composer: 'stacked', attach: true,
+    kit: 'aparte', skin: 'neon', palette: 'nord', theme: 'dark', light: { ground: '#fff7ed' }, dark: { accent: '#1d4ed8', raised: '#101820', question: '#22303c' }, font: 'mono', corners: 'round', spacing: 'airy', text: 'large', composer: 'stacked', messages: 'log', terminal: true, attach: true,
     placeholder: 'Say "hi" to {me} & <you>', side: 'start', name: false, avatar: true, copy: true, retry: true, edit: true, feedback: true, fold: true, centre: true, welcome: 'A "welcome" for {you} & <me>',
 };
 const KITS: Kits = { tag: '@next', examples: 'https://example.test/examples', install: { React: 'add react', Vue: 'add vue', Svelte: 'add svelte', Angular: 'npm install @aparte/kit-material@next' } };
-const CASES: Settings[] = [DEFAULTS, ...KIT_IDS.map((kit) => ({ ...EVERYTHING, kit })), { ...DEFAULTS, welcome: '', centre: false }];
+const CASES: Settings[] = [DEFAULTS, ...KIT_IDS.map((kit) => ({ ...EVERYTHING, kit })), { ...DEFAULTS, welcome: '', centre: false }, { ...DEFAULTS, ...STARTS.chat.sets }, { ...DEFAULTS, ...STARTS.agent.sets }, { ...DEFAULTS, ...STARTS.agent.sets, welcome: '' }];
 const all = CASES.flatMap((settings) => SPEAKS[settings.kit].map((framework) => [`${framework}, ${toQuery(settings).slice(0, 40) || 'as it comes'}`, framework, settings] as const));
 const read = (path: string): string => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 /** What an engine would run: the scripts of a file, whatever it is written in. */
@@ -71,7 +71,7 @@ describe('the code of a composed chat', () => {
         expect(methods.size).toBeGreaterThan(4);
         for (const method of methods) expect(config, method).toMatch(new RegExp(`^    ${method}\\(`, 'm'));
         for (const name of [...Object.keys(variables(EVERYTHING)), ...Object.values(COLOURS).map(({ to }) => to)]) expect(sheets, name).toContain(name);
-        for (const attribute of ['composer-layout', 'center-empty', 'attachments', 'placeholder']) expect(chat, attribute).toMatch(new RegExp(`@attr \\{[^}]+\\} ${attribute} `));
+        for (const attribute of ['composer-layout', 'message-layout', 'center-empty', 'attachments', 'placeholder']) expect(chat, attribute).toMatch(new RegExp(`@attr \\{[^}]+\\} ${attribute} `));
     });
 
     it('says nothing of what is left as it comes', () => {
@@ -109,6 +109,23 @@ describe('the code of a composed chat', () => {
     it('comes back from its address, and takes nothing else from one', () => {
         expect(fromQuery(toQuery(EVERYTHING), ['neon'], ['nord'])).toEqual(EVERYTHING);
         expect(fromQuery('skin=../x&palette=../y&light=ground-red;}.evil-112233.constructor-112233&font=comic&composer=diagonal&kit=evil&copy=yes', ['neon'])).toEqual(DEFAULTS);
+    });
+
+    it('an agent has its log and its commands beside, in every framework', () => {
+        const agent = { ...DEFAULTS, ...STARTS.agent.sets };
+        for (const framework of FRAMEWORKS) {
+            const text = files(framework, agent, KITS).map(({ code }) => code).join('\n');
+            expect(text, framework).toMatch(/(messageLayout|message-layout)="log"/);
+            expect(text, framework).toContain("setupTerminal({ tool: 'run_command' });");
+            expect(text, framework).toMatch(/npm install .*@aparte\/plugin-terminal/);
+            expect(text, framework).toMatch(/<(aparte-split|AparteSplit)[\s\S]*id="chat"[\s\S]*for="chat"/);
+        }
+    });
+
+    it('a start is on while everything it sets is as it set it', () => {
+        const agent = { ...DEFAULTS, ...STARTS.agent.sets };
+        expect([isOn('agent', agent), isOn('chat', agent), isOn('agent', { ...agent, skin: 'neon' }), isOn('agent', { ...agent, messages: 'reply' })]).toEqual([true, false, true, false]);
+        expect([isOn('chat', DEFAULTS), isOn('agent', DEFAULTS)], 'nothing is chosen for who has just come').toEqual([false, false]);
     });
 });
 

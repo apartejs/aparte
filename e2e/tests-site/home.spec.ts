@@ -141,3 +141,11 @@ test('the header names the version the pages are written for', async ({ page }) 
     const answer = await page.request.get(href!.split('#')[0]!);
     expect(answer.ok(), href!).toBe(true);
 });
+
+test('every library that has a kit is one press away', async ({ page }) => {
+    await page.goto('/');
+    const also = page.locator('.home-also a');
+    expect(await also.allInnerTexts()).toEqual(expect.arrayContaining(['Tailwind', 'Bootstrap', 'daisyUI', 'MUI', 'Ant Design', 'Mantine', 'Vuetify']));
+    await also.filter({ hasText: 'Tailwind' }).click();
+    await expect(page.getByRole('radio', { name: 'Tailwind' })).toBeChecked();
+});

@@ -12,7 +12,7 @@ import { retryIcon as undoIcon } from '@aparte/core/icons';
 import { FRAMEWORKS } from '../compose/code';
 import { KIT_ROWS, kitOf } from '../compose/kits';
 import { shades } from '../compose/palettes';
-import { COLOURS } from '../compose/settings';
+import { COLOURS, STARTS } from '../compose/settings';
 import { EXAMPLES, INSTALL, TAG } from '../lib/kits';
 import { SITE_LABEL, PREVIEW } from '../lib/facts';
 import '../styles/compose.css';
@@ -51,6 +51,10 @@ const MOMENTS = [['talk', 'Conversation'], ['empty', 'Empty'], ['ask', 'Question
         </header>
 
         <form class="compose__set" aria-label="Settings" autocomplete="off">
+            <div class="compose__starts" role="group" aria-label="Start from">
+                {Object.entries(STARTS).map(([id, { name, line }]) => <button type="button" data-start={id} aria-pressed="false"><b>{name}</b> <span>{line}</span></button>)}
+            </div>
+
             <fieldset>
                 <legend>Components</legend>
                 {KIT_ROWS.map(({ name, kits }) => (
@@ -137,6 +141,7 @@ const MOMENTS = [['talk', 'Conversation'], ['empty', 'Empty'], ['ask', 'Question
                 <div class="compose__picks">
                     <label class="compose__pick"><input type="radio" name="composer" value="inline" /><span>One line</span></label>
                     <label class="compose__pick"><input type="radio" name="composer" value="stacked" /><span>Two rows</span></label>
+                    <label class="compose__pick"><input type="radio" name="composer" value="dock" /><span>From edge to edge</span></label>
                 </div>
                 <label class="compose__switch"><input type="checkbox" role="switch" class="aparte-switch" name="attach" /><span>Attach files</span></label>
                 <label class="compose__words"><span>Its hint</span><input class="aparte-field" type="text" name="placeholder" maxlength="60" placeholder="Type a message…" /></label>
@@ -145,10 +150,20 @@ const MOMENTS = [['talk', 'Conversation'], ['empty', 'Empty'], ['ask', 'Question
             <fieldset>
                 <legend>Messages</legend>
                 <div class="compose__picks">
+                    <label class="compose__pick"><input type="radio" name="messages" value="reply" /><span>Replies</span></label>
+                    <label class="compose__pick"><input type="radio" name="messages" value="bubbles" /><span>Bubbles</span></label>
+                    <label class="compose__pick"><input type="radio" name="messages" value="log" /><span>A log</span></label>
+                </div>
+                <div class="compose__picks" data-reply>
                     <label class="compose__pick"><input type="radio" name="side" value="end" /><span>Questions on the right</span></label>
                     <label class="compose__pick"><input type="radio" name="side" value="start" /><span>On the left</span></label>
                 </div>
                 {MESSAGE.map(({ key, label }) => <label class="compose__switch"><input type="checkbox" role="switch" class="aparte-switch" name={key} /><span>{label}</span></label>)}
+            </fieldset>
+
+            <fieldset>
+                <legend>Beside the chat</legend>
+                <label class="compose__switch"><input type="checkbox" role="switch" class="aparte-switch" name="terminal" /><span>The commands an agent runs</span></label>
             </fieldset>
 
             <fieldset>
