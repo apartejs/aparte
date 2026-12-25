@@ -5,7 +5,7 @@
   --aparte-surface-2: #e9f2ef;
   --aparte-text: #14312b;
   --aparte-text-muted: #4a645d;
-  --aparte-neutral: #2d7466;
+  --aparte-neutral: #256456;
   --aparte-border: #cfe0da;
   --aparte-primary: #1f6b5d;
   --aparte-primary-hover: #17564a;
@@ -107,7 +107,6 @@
   --aparte-message-content-padding: 11px 18px;
   --aparte-code-border: transparent;
   --aparte-code-header-bg: transparent;
-  --aparte-thinking-rail-width: 0px;
   --aparte-input-border: transparent;
   --aparte-input-focus-border: var(--aparte-primary);
   --aparte-sidebar-bg: transparent;
@@ -116,7 +115,9 @@
   --aparte-conv-item-bg-active: var(--aparte-surface-1);
   --aparte-conv-item-bg-hover: color-mix(in srgb, var(--aparte-surface-1) 60%, transparent);
   --aparte-avatar-radius-ratio: 0.5;
-  --aparte-elic-padding: 20px 20px 16px;
+  --aparte-avatar-fallback-bg: var(--aparte-surface-1);
+  --aparte-avatar-bg-assistant: var(--aparte-surface-1);
+  --aparte-elic-padding: 19px;
   --aparte-approval-option-radius: 22px;
   --aparte-checkbox-size: 20px;
   --aparte-radio-size: 20px;
@@ -208,9 +209,11 @@
     --aparte-btn-radius: 22px;
   }
 
-  .aparte-approval-options .aparte-btn {
+  .aparte-approval-options .aparte-btn,
+  .aparte-elic-option--command {
     border-radius: 22px;
     background: var(--aparte-surface-2);
+    border-color: transparent;
     box-shadow: none;
   }
 

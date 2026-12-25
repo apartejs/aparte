@@ -222,6 +222,11 @@
     color: var(--aparte-text);
   }
 
+  .aparte-btn:is(.aparte-btn--outline, .aparte-btn--soft):is(.aparte-btn--success, .aparte-btn--warning, .aparte-btn--danger, .aparte-btn--info) {
+    border-color: color-mix(in srgb, var(--aparte-btn-intent) 55%, var(--aparte-bg));
+    color: var(--aparte-btn-intent-ink);
+  }
+
   .aparte-btn--solid:not(:disabled) {
     background: none;
     color: var(--aparte-skin-red);
@@ -266,8 +271,20 @@
     background: var(--aparte-surface-1);
   }
 
-  .aparte-btn-group > .aparte-btn[aria-pressed='true'] {
-    background: var(--aparte-tint-strong);
+  .aparte-btn-group:has(> [aria-pressed='true']) {
+    background: none;
+    box-shadow: inset 0 0 0 1px var(--aparte-skin-glass);
+  }
+
+  .aparte-btn-group:has(> [aria-pressed='true']) > .aparte-btn.aparte-btn {
+    border-color: transparent;
+    border-radius: 99px;
+  }
+
+  .aparte-btn-group > .aparte-btn.aparte-btn[aria-pressed='true'] {
+    background: none;
+    color: var(--aparte-skin-white);
+    box-shadow: inset 0 0 0 2px var(--aparte-skin-white);
   }
 
   .aparte-btn-group,
@@ -442,7 +459,7 @@
 
   /* everything else is glass, off */
   .aparte-segment-code,
-  .aparte-card,
+  .aparte-card:where(:not(.aparte-weather-card)),
   .aparte-diff-file,
   .aparte-popover,
   .aparte-menu,
@@ -478,8 +495,7 @@
     border-radius: 18px;
   }
 
-  .aparte-badge--solid,
-  .aparte-badge.aparte-badge--solid {
+  .aparte-badge.aparte-badge--solid:where(:not(.aparte-product__flags *)) {
     background: none;
     border: 1.5px solid var(--aparte-badge-intent);
     color: var(--aparte-badge-intent);
