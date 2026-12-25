@@ -446,7 +446,7 @@
   }
 
   .aparte-btn--icon.aparte-btn--surface,
-  .aparte-scroll-btn.aparte-btn {
+  .aparte-scroll-btn > .aparte-btn {
     background: var(--aparte-bg);
     border: var(--aparte-skin-line);
   }

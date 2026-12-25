@@ -6,7 +6,18 @@
  * the reader did to it — a file folded, a run of unchanged lines shown, a selection, a comment
  * being written — and the lines' colours once the highlighter gave them.
  */
-import { dispatchChatEvent, resolveConfig, subscribeConfigChange, type AparteConfig } from '@aparte/core';
+import {
+    dispatchChatEvent,
+    mountButton,
+    mountField,
+    releaseRoles,
+    resolveConfig,
+    roleClass,
+    subscribeConfigChange,
+    type AparteConfig,
+    type RoleAsk,
+    type RoleHandle,
+} from '@aparte/core';
 import { diffTexts, splitLines } from './compute.js';
 import { highlightLines, languageOfPath } from './highlight.js';
 import { parseUnifiedDiff } from './parse.js';
@@ -65,13 +76,12 @@ interface Selection {
     focus: string;
 }
 
-/** The comment field: one per element, moved under the selection. */
+/** The comment field and its two buttons, drawn by the chat's kit: one form per element, moved under the selection. */
 interface CommentForm {
-    node: HTMLFormElement;
-    input: HTMLTextAreaElement;
-    label: HTMLLabelElement;
-    submit: HTMLButtonElement;
-    cancel: HTMLButtonElement;
+    node: HTMLElement;
+    field: RoleHandle<'field'>;
+    submit: RoleHandle<'button'>;
+    cancel: RoleHandle<'button'>;
 }
 
 /** A file's tag beside its path, by what happened to it: its word and its badge's intent. */
@@ -274,6 +284,8 @@ export class AparteDiff extends ElementBase {
     private _stopConfig: (() => void) | null = null;
     private _selection: Selection | null = null;
     private _form: CommentForm | null = null;
+    /** What is written in the field, kept when it is put aside. */
+    private _draft = '';
     /** Whether the reader opened the field (it then follows the selection through a redraw). */
     private _writing = false;
     /** Each line row's line. */
@@ -339,7 +351,7 @@ export class AparteDiff extends ElementBase {
     private _dropSelection(): void {
         this._selection = null;
         this._writing = false;
-        this._form?.node.remove();
+        this._closeForm();
     }
 
     /**
@@ -408,15 +420,12 @@ export class AparteDiff extends ElementBase {
         this.removeEventListener('keyup', this._onKeyup);
         this._stopConfig?.();
         this._stopConfig = null;
+        releaseRoles(this);
     }
 
     attributeChangedCallback(name: string, previous: string | null, value: string | null): void {
         if (name !== 'commentable' || (previous === null) === (value === null)) return;
-        if (value === null) {
-            this._selection = null;
-            this._writing = false;
-            this._form?.node.remove();
-        }
+        if (value === null) this._dropSelection();
         if (this.isConnected) this._render();
     }
 
@@ -479,7 +488,7 @@ export class AparteDiff extends ElementBase {
         root.dataset['file'] = String(index);
 
         const head = el(doc, 'div', 'aparte-diff-file__head');
-        const toggle = el(doc, 'button', 'aparte-btn aparte-btn--ghost aparte-btn--sm aparte-diff-file__toggle');
+        const toggle = el(doc, 'button', this._ownButton('aparte-diff-file__toggle'));
         toggle.type = 'button';
         toggle.setAttribute('aria-expanded', String(!shown.collapsed));
         toggle.setAttribute('aria-controls', `${this._id}-f${index}`);
@@ -512,6 +521,11 @@ export class AparteDiff extends ElementBase {
         } else this._fillLines(lines, index);
         root.append(head, lines);
         return root;
+    }
+
+    /** A button that says more than a word (a path, a name with its lines): drawn here, in the classes the chat's kit gives a quiet one. */
+    private _ownButton(own: string): string {
+        return `${roleClass(this, 'button', 'root', { size: 'sm' })} ${own}`;
     }
 
     private _message(className: string, key: WordKey): HTMLElement {
@@ -567,7 +581,7 @@ export class AparteDiff extends ElementBase {
         head.setAttribute('aria-labelledby', label.id);
         head.append(label);
         this._hunkActions.forEach((action, i) => {
-            const button = el(doc, 'button', 'aparte-btn aparte-btn--ghost aparte-btn--sm aparte-diff-hunk__action', action.label);
+            const button = el(doc, 'button', this._ownButton('aparte-diff-hunk__action'), action.label);
             button.type = 'button';
             button.dataset['hunk'] = String(index);
             button.dataset['action'] = action.id;
@@ -587,7 +601,7 @@ export class AparteDiff extends ElementBase {
         const count = gap.to - gap.from + 1;
         if (count > 0) {
             if (expandable) {
-                const show = el(doc, 'button', 'aparte-btn aparte-btn--ghost aparte-btn--sm aparte-diff-fold__show', this._word('diffShowUnchanged', { n: count }));
+                const show = el(doc, 'button', this._ownButton('aparte-diff-fold__show'), this._word('diffShowUnchanged', { n: count }));
                 show.type = 'button';
                 show.dataset['file'] = String(file);
                 show.dataset['gap'] = String(gap.index);
@@ -790,18 +804,13 @@ export class AparteDiff extends ElementBase {
         const target = event.target as Element | null;
         if (!target || !this.commentable) return;
         if (this._form?.node.contains(target)) {
-            // A key that confirms or cancels a word being composed (IME) is the composition's:
-            // Firefox and Chromium say so with `isComposing`, Safari with keyCode 229 after it ends.
-            if (event.isComposing || event.keyCode === 229) return;
-            if (event.key === 'Escape') {
-                // The field's own Escape: a pane around the diff that closes on Escape stays open.
-                event.preventDefault();
-                event.stopPropagation();
-                this._letGo(true);
-            } else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && target === this._form.input) {
-                event.preventDefault();
-                this._send();
-            }
+            // On one of its buttons: the field hears its own Escape. A pane around the diff that
+            // closes on Escape stays open. One that cancels a word being composed (IME) is the
+            // composition's: Safari says so with keyCode 229 after it ends.
+            if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
+            event.preventDefault();
+            event.stopPropagation();
+            this._letGo(true);
             return;
         }
         const gutter = target.closest<HTMLElement>('button.aparte-diff-line__gutter');
@@ -925,56 +934,91 @@ export class AparteDiff extends ElementBase {
         const rows = this._selectedRows();
         const range = this._range();
         if (!rows.length || !range) return;
-        const form = this._form ?? this._buildForm();
-        form.label.textContent = range.startLine === range.endLine
-            ? this._word('diffCommentLine', { n: range.startLine })
-            : this._word('diffCommentLines', { start: range.startLine, end: range.endLine });
-        form.input.placeholder = this._word('diffCommentPlaceholder');
-        form.submit.textContent = this._word('diffCommentSubmit');
-        form.cancel.textContent = this._word('diffCommentCancel');
-        form.submit.disabled = !form.input.value.trim();
-        rows[rows.length - 1]!.after(form.node);
-        if (focus) form.input.focus();
+        const under = rows[rows.length - 1]!;
+        if (this._form) {
+            under.after(this._form.node);
+            this._form.field.update(this._fieldAsk(range));
+            this._form.submit.update(this._submitAsk());
+            this._form.cancel.update(this._cancelAsk());
+        } else this._form = this._openForm(under, range);
+        if (!focus) return;
+        // A role takes the focus without scrolling what is around it, and a library that draws later
+        // takes it later: the form comes in sight as it does, but not under a finger.
+        const { node, field } = this._form;
+        const seen = new AbortController();
+        for (const type of ['focusin', 'pointerdown']) node.addEventListener(type, () => {
+            seen.abort();
+            if (type === 'focusin') node.scrollIntoView?.({ block: 'nearest' });
+        }, { signal: seen.signal });
+        field.focus('input');
     }
 
-    private _buildForm(): CommentForm {
+    /** Its boxes, then what is drawn in them: in the page first, since the kit that draws is the one of the chat around. */
+    private _openForm(under: Element, range: { startLine: number; endLine: number }): CommentForm {
         const doc = this.ownerDocument;
-        const node = el(doc, 'form', 'aparte-diff-form');
+        const node = el(doc, 'div', 'aparte-diff-form');
         node.setAttribute('dir', 'auto');
-        const label = el(doc, 'label', 'aparte-diff-form__label');
-        const input = el(doc, 'textarea', 'aparte-field aparte-field--sm aparte-field--textarea aparte-diff-form__input');
-        input.id = `${this._id}-comment`;
-        input.rows = 3;
-        input.setAttribute('dir', 'auto');
-        label.htmlFor = input.id;
+        const input = el(doc, 'div', 'aparte-diff-form__input');
         const actions = el(doc, 'div', 'aparte-diff-form__actions');
-        const cancel = el(doc, 'button', 'aparte-btn aparte-btn--ghost aparte-btn--sm aparte-diff-form__cancel');
-        cancel.type = 'button';
-        const submit = el(doc, 'button', 'aparte-btn aparte-btn--primary aparte-btn--solid aparte-btn--sm aparte-diff-form__submit');
-        submit.type = 'submit';
+        const cancel = el(doc, 'div', 'aparte-diff-form__cancel');
+        const submit = el(doc, 'div', 'aparte-diff-form__submit');
         actions.append(cancel, submit);
-        node.append(label, input, actions);
-        input.addEventListener('input', () => {
-            submit.disabled = !input.value.trim();
-        });
-        node.addEventListener('submit', (event) => {
-            event.preventDefault();
-            this._send();
-        });
-        cancel.addEventListener('click', () => this._letGo(true));
-        this._form = { node, input, label, submit, cancel };
-        return this._form;
+        node.append(input, actions);
+        under.after(node);
+        const owner = { owner: this };
+        return {
+            node,
+            field: mountField(input, this._fieldAsk(range), owner),
+            cancel: mountButton(cancel, this._cancelAsk(), owner),
+            submit: mountButton(submit, this._submitAsk(), owner),
+        };
+    }
+
+    private _fieldAsk({ startLine: start, endLine: end }: { startLine: number; endLine: number }): RoleAsk<HTMLElement>['field'] {
+        return {
+            label: start === end ? this._word('diffCommentLine', { n: start }) : this._word('diffCommentLines', { start, end }),
+            placeholder: this._word('diffCommentPlaceholder'),
+            multiline: true,
+            size: 'sm',
+            value: this._draft,
+            onValue: (text) => {
+                this._draft = text;
+                this._form?.submit.update(this._submitAsk());
+            },
+            onEnter: () => this._send(),
+            onEscape: () => this._letGo(true),
+        };
+    }
+
+    private _submitAsk(): RoleAsk<HTMLElement>['button'] {
+        return { label: this._word('diffCommentSubmit'), tone: 'primary', emphasis: 'solid', size: 'sm', disabled: !this._draft.trim(), onAct: () => this._send() };
+    }
+
+    private _cancelAsk(): RoleAsk<HTMLElement>['button'] {
+        return { label: this._word('diffCommentCancel'), emphasis: 'quiet', size: 'sm', onAct: () => this._letGo(true) };
+    }
+
+    /** The field leaves, and what drew it with it. A focus still in it goes to its file's header, not to the page. */
+    private _closeForm(): void {
+        const form = this._form;
+        this._form = null;
+        if (form?.node.contains(this.ownerDocument.activeElement)) {
+            form.node.closest('.aparte-diff-file')?.querySelector<HTMLElement>('.aparte-diff-file__toggle')?.focus();
+        }
+        form?.field.destroy();
+        form?.submit.destroy();
+        form?.cancel.destroy();
+        form?.node.remove();
     }
 
     private _send(): void {
-        const form = this._form;
         const range = this._range();
-        const text = form?.input.value.trim() ?? '';
-        if (!form || !range || !text) return;
+        const text = this._draft.trim();
+        if (!this._form || !range || !text) return;
         const detail: AparteDiffCommentEventDetail = { ...range, text };
         const kept = dispatchChatEvent(this, 'aparte-diff-comment', detail, { cancelable: true });
         if (!kept) return;
-        form.input.value = '';
+        this._draft = '';
         this._letGo(true);
     }
 
@@ -983,9 +1027,10 @@ export class AparteDiff extends ElementBase {
         const last = this._selectedRows().at(-1);
         this._selection = null;
         this._writing = false;
-        this._form?.node.remove();
-        this._paintSelection();
+        // First: the form leaves with the focus already elsewhere.
         if (returnFocus && last) this._focusRow(last);
+        this._closeForm();
+        this._paintSelection();
     }
 
     /** Show the unchanged run `gap` of file `index`, and carry on from its first line. */
@@ -1012,7 +1057,9 @@ export class AparteDiff extends ElementBase {
     // ── Focus across a redraw ──────────────────────────────────────────────
 
     private _focusKey(active: Element): string | null {
-        if (this._form && active === this._form.input) return 'form';
+        if (this._form?.node.contains(active)) {
+            return `form:${active.closest('.aparte-diff-form__submit') ? 'submit' : active.closest('.aparte-diff-form__cancel') ? 'cancel' : 'field'}`;
+        }
         const file = active.closest<HTMLElement>('.aparte-diff-file')?.dataset['file'];
         if (file === undefined) return null;
         if (active.closest('.aparte-diff-file__toggle')) return `toggle:${file}`;
@@ -1052,21 +1099,25 @@ export class AparteDiff extends ElementBase {
     }
 
     private _restoreFocus(key: string): void {
-        if (key === 'form') {
-            if (this._form?.node.isConnected) this._form.input.focus();
-            return;
-        }
         if (key.startsWith('hunk:')) {
             this._restoreHunkFocus(...(JSON.parse(key.slice(5)) as [string, number, number, string]));
             return;
         }
         const [kind, file, rest] = key.split(':');
-        const index = Number(file);
+        if (kind === 'form' && this._form?.node.isConnected) {
+            this._form[file as 'field' | 'submit' | 'cancel'].focus();
+            return;
+        }
+        const index = kind === 'form' ? this._selection?.file ?? 0 : Number(file);
         const scope = this._files[index];
         const target = kind === 'toggle' ? scope?.querySelector<HTMLElement>('.aparte-diff-file__toggle')
             : kind === 'gap' ? [...scope?.querySelectorAll<HTMLElement>('.aparte-diff-fold__show') ?? []].find((b) => b.dataset['gap'] === rest)
                 : this._rowOf(index, rest ?? '')?.querySelector<HTMLElement>('.aparte-diff-line__gutter');
-        if (target instanceof HTMLButtonElement) target.focus();
+        target?.focus();
+        // It is gone from the change, or in a file now closed: the header of its file, or of the nearest one.
+        if (!this.contains(this.ownerDocument.activeElement)) {
+            this._files[Math.min(index, this._files.length - 1)]?.querySelector<HTMLElement>('.aparte-diff-file__toggle')?.focus();
+        }
     }
 }
 

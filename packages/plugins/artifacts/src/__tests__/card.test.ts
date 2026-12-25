@@ -9,6 +9,7 @@ import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { getSegmentRenderer, aparteGlobalConfig } from '@aparte/core';
 import { setupArtifacts, type ArtifactsSetupOptions } from '../index.js';
 import { resetBinaryArtifacts } from '../binary-file.js';
+import { byName, namesOf } from '../../../../core/src/__tests__/role-hooks.js';
 
 let teardown: (() => void) | null = null;
 function install(options: ArtifactsSetupOptions = {}): void {
@@ -76,7 +77,7 @@ describe('the artifact card', () => {
             id: 'dl1', type: 'artifact', mimeType: 'image/svg+xml', artifactType: 'svg',
             title: '  My Chart: v2!  ', content: '```svg\n<svg/>\n```', isStreaming: false,
         });
-        (el.querySelector('[data-action="download"]') as HTMLElement).click();
+        byName(el, 'button', 'Download').click();
 
         expect(saved).toHaveLength(1);
         // Slug: lowercased, runs of punctuation collapsed to one dash, no trailing
@@ -98,7 +99,7 @@ describe('the artifact card', () => {
             id: 'dl2', type: 'artifact', artifactType: 'weird', title: '***',
             content: 'x', isStreaming: false,
         });
-        (el.querySelector('[data-action="download"]') as HTMLElement).click();
+        byName(el, 'button', 'Download').click();
 
         expect(saved).toEqual(['artifact.txt']);
         click.mockRestore();
@@ -136,15 +137,14 @@ describe('the artifact card', () => {
     });
 
     it('offers the preview tab once settled, but mounts no frame until asked', () => {
-        const renderer = getSegmentRenderer('artifact')!;
-        const html = renderer.render({
+        const el = mountCard({
             id: 'a4', type: 'artifact', mimeType: 'text/html', artifactType: 'html',
             content: '<p>done</p>', isStreaming: false,
-        } as any);
-        expect(html).toContain('data-tab="code"');
-        expect(html).toContain('data-previewable="true"');
-        expect(html).toContain('data-tab-target="preview"');
-        expect(html).not.toContain('<iframe');
+        });
+        expect(el.getAttribute('data-tab')).toBe('code');
+        expect(el.getAttribute('data-previewable')).toBe('true');
+        expect(namesOf(el, 'tab')).toEqual(['Code', 'Preview']);
+        expect(el.querySelector('iframe')).toBeNull();
     });
 
     it('offers no preview tab at all with preview: false', () => {
@@ -154,7 +154,7 @@ describe('the artifact card', () => {
             content: '<p>done</p>', isStreaming: false,
         });
         expect(el.getAttribute('data-previewable')).toBe('false');
-        expect(el.querySelector('[data-tab-target="preview"]')).toBeNull();
+        expect(namesOf(el, 'tab')).not.toContain('Preview');
     });
 
     it('stops pulsing when the stream stops', () => {
@@ -181,7 +181,7 @@ describe('the artifact card', () => {
             const el = mountCard(streaming);
             renderer.update!(el, { ...streaming, content: '<p>half' } as never);
             renderer.update!(el, { ...streaming, content: '<p>done</p>', isStreaming: false } as never);
-            el.querySelector<HTMLButtonElement>('[data-action="copy"]')!.click();
+            byName(el, 'button', 'Copy').click();
             expect(writeText).toHaveBeenCalledWith('<p>done</p>');
         } finally {
             Reflect.deleteProperty(navigator, 'clipboard');
@@ -205,17 +205,16 @@ describe('the artifact card', () => {
             id: 'a6', type: 'artifact', mimeType: 'text/html', artifactType: 'html',
             content: '<p>x</p>', title: 'Doc', isStreaming: false,
         });
-        card.querySelector<HTMLButtonElement>('[data-tab-target="preview"]')!.click();
+        byName(card, 'tab', 'Preview').click();
         expect(card.querySelector('iframe')!.getAttribute('srcdoc')).toContain('CUSTOM html Doc');
     });
 
     it('keeps the download button for a text artifact with nothing declared', () => {
-        const renderer = getSegmentRenderer('artifact')!;
-        const html = renderer.render({
+        const el = mountCard({
             id: 'a-dl-text', type: 'artifact', mimeType: 'text/x-python', artifactType: 'python',
             content: 'print(1)', isStreaming: false,
-        } as any);
-        expect(html).toContain('data-action="download"');
+        });
+        expect(byName(el, 'button', 'Download').disabled).toBe(false);
     });
 
     it('strips a wrapping markdown code fence from the content before rendering', () => {
@@ -233,7 +232,7 @@ describe('the artifact card', () => {
             id: 'a8', type: 'artifact', mimeType: 'text/html', artifactType: 'html',
             content: '<p>hi</p>', isStreaming: false,
         });
-        const codeTabBtn = el.querySelector<HTMLButtonElement>('[data-tab-target="code"]')!;
+        const codeTabBtn = byName(el, 'tab', 'Code');
         codeTabBtn.click();
         expect(el.getAttribute('data-tab')).toBe('code');
         expect(codeTabBtn.getAttribute('aria-selected')).toBe('true');
@@ -255,16 +254,16 @@ describe('a binary artifact', () => {
         install();
         const el = mountCard(pdf('b0', false));
         expect(el.getAttribute('data-state')).toBe('source');
-        expect(el.querySelector('[data-action="download"]')).toBeNull();
+        expect(namesOf(el, 'button')).not.toContain('Download');
     });
 
     it('renders a streaming card with a disabled download and "Generating…" when the app can produce it', () => {
         install({ onBinary: async () => ({ buffer: 'x', mime: 'application/pdf', filename: 'x.pdf' }) });
-        const html = getSegmentRenderer('artifact')!.render(pdf('b1', true) as never);
-        expect(html).toContain('aparte-segment-artifact-file');
-        expect(html).toContain('data-state="streaming"');
-        expect(html).toContain('Generating…');
-        expect(html).toContain('data-action="download" disabled');
+        const el = mountCard(pdf('b1', true));
+        expect(el.classList.contains('aparte-segment-artifact-file')).toBe(true);
+        expect(el.getAttribute('data-state')).toBe('streaming');
+        expect(el.textContent).toContain('Generating…');
+        expect(byName(el, 'button', 'Download').disabled).toBe(true);
     });
 
     it('asks onBinary once the source settles, then shows the file and enables download', async () => {
@@ -279,7 +278,7 @@ describe('a binary artifact', () => {
         expect(el.getAttribute('data-state')).toBe('ready');
         expect(el.querySelector('[data-role="file-name"]')!.textContent).toBe('report.pdf');
         expect(el.querySelector('[data-role="file-sub"]')!.textContent).toContain('PDF');
-        expect(el.querySelector<HTMLButtonElement>('[data-action="download"]')!.disabled).toBe(false);
+        expect(byName(el, 'button', 'Download').disabled).toBe(false);
         expect(el.querySelector('[data-role="preview-pane"]')!.innerHTML).toContain('cell');
         // A second mount of the same segment (a branch switch back) asks nobody.
         const again = mountCard(pdf('b2', false));
@@ -328,14 +327,13 @@ describe('the Open button', () => {
 
     it('is not offered unless the app asked', () => {
         install();
-        expect(mountCard(segment).querySelector('[data-action="open"]')).toBeNull();
+        expect(namesOf(mountCard(segment), 'button')).not.toContain('Open');
     });
 
     it("hands the latest artifact over in aparte-artifact-open, out to the page", () => {
         install({ open: true });
         const el = mountCard(segment);
-        const btn = el.querySelector<HTMLButtonElement>('[data-action="open"]')!;
-        expect(btn.getAttribute('aria-label')).toBe('Open');
+        const btn = byName(el, 'button', 'Open');
         getSegmentRenderer('artifact')!.update!(el, { ...segment, content: '<p>v2</p>' } as never);
         const seen: string[] = [];
         document.addEventListener('aparte-artifact-open', (e) => seen.push(e.detail.artifact.content));
@@ -349,7 +347,7 @@ describe('the Open button', () => {
         const el = mountCard(fenced);
         const seen: string[] = [];
         document.addEventListener('aparte-artifact-open', (e) => seen.push(e.detail.artifact.content));
-        el.querySelector<HTMLButtonElement>('[data-action="open"]')!.click();
+        byName(el, 'button', 'Open').click();
         expect(seen).toEqual(['<p>v1</p>']);
     });
 
@@ -358,6 +356,6 @@ describe('the Open button', () => {
         const el = mountCard(segment);
         aparteGlobalConfig.setLocale({ ...aparteGlobalConfig.getLocale(), openArtifact: 'Ouvrir' });
         getSegmentRenderer('artifact')!.relabel?.(el, segment as never);
-        expect(el.querySelector('[data-action="open"]')!.getAttribute('aria-label')).toBe('Ouvrir');
+        expect(namesOf(el, 'button')).toContain('Ouvrir');
     });
 });

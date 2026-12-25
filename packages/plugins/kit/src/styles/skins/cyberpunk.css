@@ -324,8 +324,7 @@
   }
 
   .aparte-btn--surface:hover:not(:disabled),
-  .aparte-btn--outline:hover:not(:disabled),
-  .aparte-suggestion:hover:not(:disabled) {
+  .aparte-btn--outline:hover:not(:disabled) {
     background: color-mix(in srgb, var(--aparte-skin-cold) 16%, transparent);
     border-color: var(--aparte-skin-cold);
     color: var(--aparte-skin-ink);
@@ -345,13 +344,13 @@
     color: var(--aparte-btn-intent-ink);
   }
 
-  .aparte-suggestion::before {
+  .aparte-suggestion > .aparte-btn::before {
     content: '>';
     font-family: var(--aparte-skin-mono);
     color: var(--aparte-skin-cold);
   }
 
-  .aparte-scroll-btn.aparte-btn {
+  .aparte-scroll-btn > .aparte-btn {
     background: var(--aparte-surface-2);
     border-color: var(--aparte-skin-cold);
     color: var(--aparte-skin-cold);
@@ -549,7 +548,7 @@
       border-radius: 0 18px 0 18px;
     }
 
-    .aparte-btn--icon,
+    .aparte-btn--icon:where(:not(.aparte-scroll-btn *)),
     .aparte-btn--sm,
     .aparte-kbd,
     .aparte-badge:where(:not(.aparte-badge--dot)),

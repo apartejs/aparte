@@ -891,8 +891,11 @@
     font-size: var(--aparte-font-size-sm);
 }
 
-.aparte-order__view.aparte-btn {
+.aparte-order__view.aparte-order__view {
     flex: 1;
+}
+
+.aparte-order__view.aparte-btn {
     min-block-size: var(--aparte-btn-size-lg);
     border-radius: var(--aparte-radius-md);
     font-size: var(--aparte-font-size-md);

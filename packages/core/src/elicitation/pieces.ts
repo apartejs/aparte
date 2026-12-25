@@ -5,11 +5,11 @@
 import type { AparteConfig } from '../config/aparte-config.js';
 import { contextConfig, runWithConfig } from '../config/config-context.js';
 import type { AparteLocale } from '../config/locale.js';
+import { answersScripts, drawnIn } from '../roles/box.js';
 import { mountButton } from '../roles/button.js';
 import type { Role, RoleAsk } from '../roles/contract.js';
 import type { RoleHandle, RoleOptions } from '../roles/engine.js';
 import { page } from '../roles/page.js';
-import { PART } from '../roles/web.js';
 import { holdPointer } from './hold-pointer.js';
 
 export function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] {
@@ -49,7 +49,6 @@ export function focusInSight(body: HTMLElement, focus: () => void): void {
 export const OPTION = '.aparte-elic-option--command, .aparte-approval-option';
 /** The panels that hear those numbers (`bindOptionKeys()`). One an app presents itself does not, and shows none. */
 export const numbered = new WeakSet<Element>();
-const drawnIn = (box: Element): HTMLElement | null => box.querySelector<HTMLElement>(`[${PART}="root"]`);
 /** Presses what is drawn in a box, or the element itself when an app wrote it. */
 export const press = (box: HTMLElement): void => (drawnIn(box) ?? box).click();
 
@@ -133,9 +132,7 @@ export class Making {
 
     button(parent: HTMLElement, className: string, ask: () => Ask<'button'>): Piece<'button'> {
         const piece = this.role(mountButton, parent, className, ask);
-        // The class was on the button itself: a script that presses what wears it still answers. A
-        // pointer does not, beside a button that is narrower than its row: nothing is drawn there.
-        piece.box.addEventListener('click', (e) => { if (e.target === piece.box && !(e.isTrusted && e.detail)) drawnIn(piece.box)?.click(); });
+        answersScripts(piece.box);
         return piece;
     }
 

@@ -9,7 +9,7 @@
      gallery   a mosaic: two to six tiles, the first larger from three, "+n" on the last
                when there are more. Several media in `single` are drawn this way too.
      strip     square thumbnails that scroll sideways.
-   Every tile opens the lightbox: a native <dialog> wearing core's `.aparte-dialog`, its
+   Every tile opens the lightbox: a native <dialog> wearing the chat's kit, its
    picture on a dark stage.
    Every colour is a core token or a `--aparte-media-*` one here. The stage is black in
    either theme — what a photo is looked at on — and so is the scrim over a picture: they
@@ -631,7 +631,20 @@
 /* Two classes: it must win over the recipe's `--lg` whatever order the sheets land in. */
 .aparte-dialog.aparte-media__lightbox { --aparte-dialog-width: 56rem; }
 
-.aparte-media__lb-head { padding-block-end: var(--aparte-space-4); }
+/* What our kit gives a dialog and the plain drawing does not: the picture runs to the edges, the
+   head keeps its own room, and what is behind steps back. */
+.aparte-n-dialog.aparte-media__lightbox {
+  inline-size: min(56rem, calc(100vw - 32px));
+  padding: 0;
+}
+
+.aparte-n-dialog.aparte-media__lightbox::backdrop { background: var(--aparte-scrim); }
+
+.aparte-n-head.aparte-media__lb-head { padding: var(--aparte-space-8) var(--aparte-space-8) 0; }
+
+.aparte-media__lb-nav.aparte-n-btn { background: var(--aparte-surface-1); }
+
+.aparte-media__lb-head.aparte-media__lb-head { padding-block-end: var(--aparte-space-4); }
 
 .aparte-media__lb-heading {
   display: flex;

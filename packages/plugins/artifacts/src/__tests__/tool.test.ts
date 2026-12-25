@@ -7,6 +7,7 @@ import { AparteConfig, AparteStreamParser, aparteGlobalConfig, getSegmentRendere
 import type { AparteSegment, AparteToolCallSegment } from '@aparte/core';
 import { setupArtifacts, createArtifactTool, artifactHandler, artifactBlock, artifactFromToolCall, ARTIFACT_SYSTEM_PROMPT, deriveArtifactKind } from '../index.js';
 import type { ArtifactSegment } from '../index.js';
+import { byName, namesOf } from '../../../../core/src/__tests__/role-hooks.js';
 
 describe('the create_artifact tool', () => {
     it('is a real tool: a name, a schema the model sees, and a system prompt', () => {
@@ -77,7 +78,7 @@ describe('the tool renderer draws the card from the call', () => {
         const el = host.firstElementChild as HTMLElement;
         document.body.appendChild(host);
         generic.setup?.(el, pending);
-        el.querySelector<HTMLButtonElement>('[data-tab-target="preview"]')!.click();
+        byName(el, 'tab', 'Preview').click();
         const frame = el.querySelector('iframe');
         expect(frame, 'the reader opened the preview').not.toBeNull();
         generic.update?.(el, call({ status: 'resolved', result: 'Artifact created', structuredResult: { mimeType: 'image/svg+xml', title: 'Mark', content: '<svg/>' } }));
@@ -160,7 +161,7 @@ describe('the card follows the call', () => {
             const { el } = draw(call(status));
             expect(el().textContent).toContain('Not created');
             expect(el().textContent).toContain('Mark');
-            expect(el().querySelector('[data-action="download"]')).toBeNull();
+            expect(namesOf(el(), 'button')).not.toContain('Download');
             expect(el().querySelector('button')).toBeNull();
         });
     }
@@ -168,14 +169,14 @@ describe('the card follows the call', () => {
     it('a call waiting for a decision says so, and has no card yet', () => {
         const { el } = draw(call('awaiting-approval'));
         expect(el().textContent).toContain('Waiting');
-        expect(el().querySelector('[data-action="download"]')).toBeNull();
+        expect(namesOf(el(), 'button')).not.toContain('Download');
     });
 
     it('approved and run, the waiting block becomes the card', () => {
         const { el } = draw(call('awaiting-approval'));
         getSegmentRenderer('tool_call')!.update!(el(), resolved());
         expect(el().classList.contains('aparte-segment-artifact-card')).toBe(true);
-        expect(el().querySelector<HTMLButtonElement>('[data-action="download"]')?.disabled).toBe(false);
+        expect(byName(el(), 'button', 'Download').disabled).toBe(false);
     });
 
     it('refused, the waiting block says it was not created', () => {

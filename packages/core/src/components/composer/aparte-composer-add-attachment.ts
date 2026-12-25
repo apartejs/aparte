@@ -1,6 +1,7 @@
 import { resolveConfig } from '../../config/index.js';
 import type { AparteComposer } from './aparte-composer.js';
-import { escapeAttr } from '../../utils/escape.js';
+import { releaseRoles } from '../../roles/index.js';
+import { ButtonPlace } from './button-place.js';
 import { subscribeConfigChange } from '../../config/config-subscribe.js';
 import { deferHydrationOf } from '../../interop/defer-hydration.js';
 import { acceptsFile } from './accepts-file.js';
@@ -28,15 +29,16 @@ import { acceptsFile } from './accepts-file.js';
  * `streaming` does neither — a file queued while a reply arrives is part of preparing
  * the next message, and only the send is gated meanwhile.
  *
- * The label and the icon are not attributes — they come from the config (`t('actionUpload')`
- * and the `paperclip` icon), so a locale or icon-provider change rewrites the existing
- * button in place instead of re-rendering it.
+ * The button is drawn by the chat's kit, inside the `.aparte-caa-button` box this element puts
+ * in itself. Its label and its icon are not attributes — they come from the config
+ * (`t('actionUpload')` and the `paperclip` icon), so a locale or icon-provider change is told to
+ * the same button.
  *
- * A child already carrying `class="aparte-caa-button"` suppresses core's own render — and
- * core then wires nothing to it: no click listener (so no picker opens), and no label,
- * icon or disabled writes. Drag & drop still works, since it is installed on the
- * root regardless. Any other child is replaced on the first render. The file input itself
- * is never a child: it is created on `document.body` per click and removed again.
+ * A button of your own carrying `class="aparte-caa-button"` suppresses core's — and core then
+ * wires nothing to it: no click listener (so no picker opens), and no label, icon or disabled
+ * writes. Drag & drop still works, since it is installed on the root regardless. Any other
+ * child is replaced on the first render. The file input itself is never a child: it is created
+ * on `document.body` per click and removed again.
  *
  * @element aparte-composer-add-attachment
  *
@@ -65,41 +67,35 @@ import { acceptsFile } from './accepts-file.js';
  * </aparte-composer>
  */
 export class AparteComposerAddAttachment extends HTMLElement {
-    private _button: HTMLButtonElement | null = null;
+    private readonly _place = new ButtonPlace(this, 'aparte-caa-button aparte-action-button', 'aparte-caa-button');
     private _dragCleanup: (() => void) | null = null;
     private _unsubscribes: (() => void)[] = [];
-
-    // Bound handler
-    private _onClick = this._handleClick.bind(this);
 
     static get observedAttributes(): string[] {
         return ['accept', 'multiple', 'disabled'];
     }
 
     connectedCallback(): void {
-        this._render();
-        // Bound here, never in _render — disconnect removes it and a reconnect's
-        // _render keeps the existing DOM (see aparte-composer-input for the full
-        // rule). The drag/drop pair below already lives on the right side.
-        this._button = this.querySelector('.aparte-caa-button');
-        this._button?.addEventListener('click', this._onClick);
-        this._connectToRoot();
+        this._sync();
         this._setupDragDrop();
-        this._unsubscribes.push(subscribeConfigChange(this, () => this._refreshChrome()));
+        const sync = (): void => this._sync();
+        const root = this._getRoot();
+        // Not `streaming`: a file for the next message is picked while a reply streams.
+        if (root) this._unsubscribes.push(root._on('disabled-change', sync));
+        // A new icon set, another language.
+        this._unsubscribes.push(subscribeConfigChange(this, sync));
     }
 
     disconnectedCallback(): void {
-        this._button?.removeEventListener('click', this._onClick);
         this._dragCleanup?.();
         this._unsubscribes.forEach(fn => fn());
         this._unsubscribes = [];
+        releaseRoles(this);
     }
 
     attributeChangedCallback(name: string, _old: string | null, value: string | null): void {
         if (_old === value) return; // the same string is no news: a wrapper re-applying its props writes it again
-        if (name === 'disabled' && this._button) {
-            this._button.disabled = value !== null;
-        }
+        if (name === 'disabled' && this._place.box) this._sync();
     }
 
     // ── Private ─────────────────────────────────────────────────────────────
@@ -108,62 +104,14 @@ export class AparteComposerAddAttachment extends HTMLElement {
         return this.closest('aparte-composer') as AparteComposer | null;
     }
 
-    /**
-     * Re-read the label and the icon on the button that already exists.
-     *
-     * Deliberately not a re-render: `_render()` returns early once the button is
-     * there, and rebuilding it would drop focus if the user were on it — a locale or
-     * icon change is not a reason to lose the keyboard.
-     * The native file input and the drag listeners live outside this element
-     * (on `document.body` and on the composer root), so they are untouched either way.
-     */
-    private _refreshChrome(): void {
-        if (!this._button) return;
-        const cfg = resolveConfig(this);
-        const label = cfg.t('actionUpload') || 'Attach file';
-        this._button.setAttribute('aria-label', label);
-        this._button.setAttribute('title', label);
-        this._button.innerHTML = cfg.getIcon('paperclip');
+    private _sync(): void {
+        this._place.ask({
+            label: resolveConfig(this).t('actionUpload') || 'Attach file', icon: 'paperclip', iconOnly: true, emphasis: 'quiet', size: 'lg',
+            disabled: this.hasAttribute('disabled') || !!this._getRoot()?.disabled, onAct: this._pick,
+        });
     }
 
-    private _render(): void {
-        if (this.querySelector('.aparte-caa-button')) return;
-
-        const label = resolveConfig(this).t('actionUpload') || 'Attach file';
-        const icon = resolveConfig(this).getIcon('paperclip');
-        const disabled = this.hasAttribute('disabled') || this._getRoot()?.disabled || false;
-
-        this.innerHTML = `<button
-            class="aparte-btn aparte-btn--icon aparte-caa-button aparte-action-button"
-            aria-label="${escapeAttr(label)}"
-            title="${escapeAttr(label)}"
-            type="button"
-            ${disabled ? 'disabled' : ''}
-        >${icon}</button>`;
-
-    }
-
-    private _connectToRoot(): void {
-        const root = this._getRoot();
-        if (!root) return;
-
-        this._unsubscribes.push(
-            root._on('disabled-change', ({ disabled }) => {
-                if (this._button) this._button.disabled = disabled;
-            })
-        );
-        this._unsubscribes.push(
-            root._on('streaming-change', ({ streaming }) => {
-                // Attaching is part of preparing the next message, which stays possible
-                // while a reply streams; only `disabled` blocks it. `streaming` is read so
-                // the subscription still refreshes the button when a turn ends.
-                void streaming;
-                if (this._button) this._button.disabled = root.disabled;
-            })
-        );
-    }
-
-    private _handleClick(): void {
+    private _pick = (): void => {
         const input = document.createElement('input');
         input.type = 'file';
         input.multiple = !this.hasAttribute('multiple') || this.getAttribute('multiple') !== 'false';
@@ -177,7 +125,7 @@ export class AparteComposerAddAttachment extends HTMLElement {
             document.body.removeChild(input);
         }, { once: true });
         input.click();
-    }
+    };
 
     /** Attach the files `accept` admits: the dialog's "All files" and a drop both bypass the browser's filter. */
     private _admit(files: FileList | File[]): void {

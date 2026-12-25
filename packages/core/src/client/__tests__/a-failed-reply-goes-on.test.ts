@@ -24,7 +24,7 @@ async function failed(status = 503) {
     reply.end();
     await vi.waitFor(() => expect(page.viewport.getMessages().at(-1)!.status).toBe('error'));
     await settle();
-    const button = (): HTMLButtonElement | null => page.chat.querySelector('[data-action="continue"]');
+    const button = (): HTMLButtonElement | null => page.chat.querySelector('[data-action="continue"] button');
     return { page, button, id: page.viewport.getMessages().at(-1)!.id };
 }
 

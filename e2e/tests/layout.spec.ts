@@ -807,7 +807,7 @@ test.describe('the chat beside its documents', () => {
         await chat.sendAndSettle('write me a page', { expect: 'Tell me what to change' });
 
         // The wiring turned the card's Open button on; nothing opens by itself.
-        const open = chat.segment('artifact-card').first().locator('[data-action="open"]');
+        const open = chat.segment('artifact-card').first().getByRole('button', { name: 'Open', exact: true });
         await expect(open).toBeVisible();
         await expect(split).toHaveAttribute('single', '');
 
@@ -821,14 +821,14 @@ test.describe('the chat beside its documents', () => {
         // One version: no arrows. The card's tabs and buttons sit in the panel's header row.
         await expect(panel.locator('.aparte-art-panel__versions')).toBeHidden();
         const header = await title.boundingBox();
-        expect(offRow(await panel.locator('[data-tab-target="code"]').boundingBox(), header), 'the tabs are on the row of the title').toBeLessThan(header!.height);
-        expect(offRow(await panel.locator('[data-action="copy"]').boundingBox(), header), 'Copy is on the row of the title').toBeLessThan(header!.height);
-        await expect(panel.locator('[data-action="open"]'), 'an open document has no Open button').toHaveCount(0);
+        expect(offRow(await panel.getByRole('tab', { name: 'Code' }).boundingBox(), header), 'the tabs are on the row of the title').toBeLessThan(header!.height);
+        expect(offRow(await panel.getByRole('button', { name: 'Copy' }).boundingBox(), header), 'Copy is on the row of the title').toBeLessThan(header!.height);
+        await expect(panel.getByRole('button', { name: 'Open', exact: true }), 'an open document has no Open button').toHaveCount(0);
 
         // A page is the model's code: it is shown as source, and runs only on a press.
         await expect(panel.locator('[data-pane="code"]')).toContainText(`<h1>${MOCK_ARTIFACT_MARK}</h1>`);
         await expect(panel.locator('iframe')).toHaveCount(0);
-        await panel.locator('[data-tab-target="preview"]').click();
+        await panel.getByRole('tab', { name: 'Preview' }).click();
         const frame = panel.locator('iframe');
         await expect(frame).toHaveCount(1);
         const body = await panel.locator('.aparte-art-card__body').boundingBox();
@@ -844,7 +844,7 @@ test.describe('the chat beside its documents', () => {
     test('the model rewrites the document it reads the id of: two versions of one document', async ({ page }) => {
         const { errors, chat, panel } = await openDocuments(page);
         await chat.sendAndSettle('write me a page', { expect: 'Tell me what to change' });
-        await chat.segment('artifact-card').first().locator('[data-action="open"]').click();
+        await chat.segment('artifact-card').first().getByRole('button', { name: 'Open', exact: true }).click();
         await expect(panel.locator('[data-pane="code"]')).toContainText(MOCK_ARTIFACT_MARK);
 
         await chat.sendAndSettle('make it better', { expect: 'Anything else' });
@@ -865,7 +865,7 @@ test.describe('the chat beside its documents', () => {
         await expect(panel.locator('[data-pane="code"]')).toContainText(MOCK_ARTIFACT_REVISED);
 
         // The older card in the conversation opens its own version.
-        await chat.segment('artifact-card').first().locator('[data-action="open"]').click();
+        await chat.segment('artifact-card').first().getByRole('button', { name: 'Open', exact: true }).click();
         await expect(panel.locator('.aparte-art-panel__count')).toHaveText('1 / 2');
         expect(errors, `uncaught page errors:\n${errors.join('\n')}`).toEqual([]);
     });
@@ -874,7 +874,7 @@ test.describe('the chat beside its documents', () => {
         await page.setViewportSize(PHONE);
         const { errors, chat, split, panel } = await openDocuments(page);
         await chat.sendAndSettle('write me a page', { expect: 'Tell me what to change' });
-        await chat.segment('artifact-card').first().locator('[data-action="open"]').click();
+        await chat.segment('artifact-card').first().getByRole('button', { name: 'Open', exact: true }).click();
 
         await expect(split).toHaveAttribute('data-stacked', '');
         await expect(split).toHaveAttribute('pane', 'end');

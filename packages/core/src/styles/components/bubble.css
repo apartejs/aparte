@@ -282,6 +282,10 @@ aparte-chat-bubble:not([name]) .aparte-message[data-role="assistant"] .aparte-he
   color: var(--aparte-text-muted);
   font-family: var(--aparte-font-family);
 }
+.aparte-continue {
+  display: contents;
+}
+
 /* Continue carries on the last reply only (`aparte-continue` refuses any other), so an older
    reply cut off keeps its note and no button. */
 aparte-chat-bubble:not(:last-of-type) .aparte-finish-note [data-action="continue"] {
@@ -464,15 +468,22 @@ aparte-chat-bubble:not([data-kind]):not(:has(~ aparte-chat-bubble:not([data-kind
   display: none;
 }
 
-/* The arrows wear `--sm` and the recipe draws the box: this rule used to redraw
+/* The arrow is the class itself in an app's own frame, a button it wrote; in ours the class is on
+   the box around what the kit draws. `--sm` draws the box of the button: this rule used to redraw
    width/height to a 20px token over it — two sources for one measure. */
+:is(.aparte-branch-prev, .aparte-branch-next)[data-aparte-role] {
+  display: contents;
+}
+
 .aparte-branch-prev,
-.aparte-branch-next {
+.aparte-branch-next,
+:is(.aparte-branch-prev, .aparte-branch-next) > :where(.aparte-btn, .aparte-n-btn) {
   color: var(--aparte-branch-picker-btn-color);
 }
 
 .aparte-branch-prev:hover:not(:disabled),
-.aparte-branch-next:hover:not(:disabled) {
+.aparte-branch-next:hover:not(:disabled),
+:is(.aparte-branch-prev, .aparte-branch-next) > :where(.aparte-btn, .aparte-n-btn):hover:not(:disabled) {
   color: var(--aparte-branch-picker-btn-hover-color);
   background: var(--aparte-action-bar-btn-hover-bg);
 }
@@ -481,14 +492,15 @@ aparte-chat-bubble:not([data-kind]):not(:has(~ aparte-chat-bubble:not([data-kind
    opacity over it read the arrow at 1.74:1 — as absent, where the picker means "no
    further". `default` and not `not-allowed`: the end of a list is not a refusal. */
 .aparte-branch-prev:disabled,
-.aparte-branch-next:disabled {
+.aparte-branch-next:disabled,
+:is(.aparte-branch-prev, .aparte-branch-next) > .aparte-btn:disabled {
   cursor: default;
 }
 
 /* Previous points to the start, next to the end: in a right-to-left page the arrows turn
    with the row, or "previous" pointed at the next version. */
-.aparte-branch-prev:dir(rtl) > *,
-.aparte-branch-next:dir(rtl) > * {
+:is(.aparte-branch-prev, .aparte-branch-next):dir(rtl):not([data-aparte-role]) > *,
+:is(.aparte-branch-prev, .aparte-branch-next):dir(rtl) [data-aparte-part] > * {
   scale: -1 1;
 }
 
@@ -514,27 +526,6 @@ aparte-chat-bubble:not([data-kind]):not(:has(~ aparte-chat-bubble:not([data-kind
    hovering to its own. */
 .aparte-action-btn.aparte-action-edit-save:hover { background: var(--aparte-success-surface); }
 .aparte-action-btn.aparte-action-edit-cancel:hover { background: var(--aparte-error-surface); }
-
-/* Action Buttons in Input */
-/* The composer row's size first, this button's own second — see `.aparte-composer-row`
-   in composer.css. Undefined anywhere else, so only the second applies there. */
-.aparte-action-button {
-  --aparte-btn-radius: var(--aparte-radius-action-btn);
-  width: var(--aparte-composer-row-control-size, var(--aparte-input-action-btn-size));
-  height: var(--aparte-composer-row-control-size, var(--aparte-input-action-btn-size));
-}
-
-.aparte-action-button:hover {
-  color: var(--aparte-primary);
-  /* Derive the hover tint from --aparte-primary instead of hardcoding indigo, so a
-     custom theme's action buttons tint with its own accent. */
-  background-color: color-mix(in srgb, var(--aparte-primary) 10%, transparent);
-}
-
-.aparte-action-button svg {
-  width: var(--aparte-input-action-btn-icon-size);
-  height: var(--aparte-input-action-btn-icon-size);
-}
 
 /* Errored bubble state — the whole message carries `data-error` while it holds
    an error segment (set by the bubble in _reflectError). Kept subtle by default

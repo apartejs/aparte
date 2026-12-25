@@ -392,7 +392,7 @@ describe('variants', () => {
         expect(tiles).toHaveLength(3);
         expect([...tiles].map((t) => t.getAttribute('data-kind'))).toEqual(['restaurant', 'cafe', 'hotel']);
         const first = tiles[0]!.querySelector('.aparte-place__action')!;
-        expect(first.className).toContain('aparte-btn--icon');
+        expect(first.className).toContain('aparte-place__action--short');
         expect(first.className).not.toContain('aparte-btn--primary');
         expect(first.getAttribute('aria-label')).toBe('Directions');
         expect(first.getAttribute('title')).toBe('Directions');

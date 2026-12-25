@@ -78,6 +78,27 @@ describe('a row of actions', () => {
         expect([...row.querySelectorAll('button')]).toEqual(before);
         expect(before[0]!.textContent).toBe('A2');
     });
+
+    it('the arrows pass over a button the app\'s sheet hides, in a row and among tabs: a hidden tab is chosen by nobody', () => {
+        const press = (el: HTMLElement, key: string): void => { el.focus(); el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })); };
+        mountActions(box(), { label: 'Message', items: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }, { id: 'c', label: 'C' }], onAct: none }, { owner: chat });
+        const [a, b, c] = [...chat.querySelectorAll<HTMLButtonElement>('button')];
+        b!.style.display = 'none';
+        press(a!, 'ArrowRight');
+        expect(document.activeElement).toBe(c);
+        c!.style.display = 'none';
+        press(a!, 'ArrowRight');
+        expect(document.activeElement).toBe(a);
+        expect([a, b, c].map((one) => one!.tabIndex)).toEqual([0, -1, -1]);
+
+        const chosen = vi.fn();
+        mountTabs(box(), { label: 'View', value: 'code', items: [{ id: 'code', label: 'Code' }, { id: 'preview', label: 'Preview' }], onValue: chosen }, { owner: chat });
+        const [code, preview] = [...chat.querySelectorAll<HTMLElement>('[role="tab"]')];
+        preview!.style.display = 'none';
+        press(code!, 'ArrowRight');
+        expect(chosen).not.toHaveBeenCalledWith('preview');
+        expect(document.activeElement).toBe(code);
+    });
 });
 
 describe('a menu', () => {
@@ -192,7 +213,7 @@ describe('tabs', () => {
 });
 
 describe('the classes of a kit', () => {
-    /** Every part of `RoleClasses`, but the two that cannot show: `select.draw`, and the chevron of a sub-menu we draw as a step. */
+    /** Every part of `RoleClasses`, but the three that cannot show: `select.draw`, the chevron of a sub-menu we draw as a step, and the badge of a list that stays ours. */
     const PARTS = {
         button: ['root', 'label', 'badge', 'description', 'keys'], actions: ['root', 'item'],
         menu: ['trigger', 'panel', 'item', 'body', 'description', 'group', 'separator', 'status'],

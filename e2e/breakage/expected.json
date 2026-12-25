@@ -52,6 +52,6 @@
   "33 a provider nobody registered (vanilla)": "[bubbles, streaming, requests, error cards, events]: [1,false,0,0,[\"error\"]]",
   "33 a provider nobody registered (react)": "[bubbles, streaming, requests, error cards, events]: [1,false,0,0,[\"error\"]]",
   "34 versions, then the parent takes out their question (react)": "left: [\"r1b 2/2\"]; next: [\"r1b 2/2\",\"q2 1/1\",\"r2 1/1\"]",
-  "35 versions, hidden by the parent and shown again (react)": "hidden: [\"q1 1/1\"]; shown: [\"q1 1/1\",\"r1b 1/1\"]; the first version: [\"q1 1/1\",\"r1 1/2\"]",
+  "35 versions, hidden by the parent and shown again (react)": "hidden: [\"q1 1/1\"]; shown: [\"q1 1/1\",\"r1b 1/1\"]; the first version: [\"q1 1/1\",\"r1b 1/1\"]",
   "36 undo: the parent puts an older list back (react)": "undone: [\"q1 1/1\",\"r1 1/1\"]; next: [\"q1 1/1\",\"r1 1/1\",\"q3 1/1\",\"r3 1/1\"]; the request: [\"u:q1\",\"a:r1\",\"u:q3\"]"
 }

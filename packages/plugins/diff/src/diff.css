@@ -2,8 +2,8 @@
  * @aparte/plugin-diff — a change, line by line.
  *
  * Only what is the plugin's own: the file's frame and header, the grid of lines, the folds,
- * the comments. The buttons are core's `aparte-btn`, the field core's `aparte-field`, the
- * tags core's `aparte-badge`; this sheet places them and draws none of them.
+ * the comments. The buttons and the field are drawn by the chat's kit, the tags are core's
+ * `aparte-badge`; this sheet places them and draws none of them.
  *
  * The lines are one grid per file — old number, new number, marker, code — so the numbers
  * line up whatever their width, and each row is a subgrid that paints its own tint. The grid
@@ -352,13 +352,17 @@ button.aparte-diff-line__gutter:focus-visible {
     display: grid;
     gap: var(--aparte-space-4);
 }
-.aparte-diff-form__label {
-    color: var(--aparte-text-muted);
+/* A comment is typed in its writer's own direction, whatever the page's. */
+.aparte-diff-form__input textarea {
+    unicode-bidi: plaintext;
 }
 .aparte-diff-form__actions {
     display: flex;
     justify-content: flex-end;
     gap: var(--aparte-space-4);
+}
+.aparte-diff-form__actions > * {
+    display: flex;
 }
 @media (prefers-reduced-motion: reduce) {
     .aparte-diff-file__chevron {

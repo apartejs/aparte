@@ -6,27 +6,6 @@
 /* A component's place before it is mounted: the kit says how high its rows are. */
 .aparte-role-waits { min-block-size: var(--aparte-actions-height); }
 
-/* The buttons core draws itself, in a page with no kit: a glyph or a word at the size of the row it is
-   in, not the grey box of the browser. No weight, so a kit's button and an app's own win. */
-:where(button.aparte-btn) {
-  display: inline-flex; align-items: center; justify-content: center; gap: var(--aparte-space-3); box-sizing: border-box; flex: none; min-block-size: var(--aparte-btn-size-md); padding: 0 var(--aparte-space-5);
-  font: inherit; font-size: var(--aparte-font-size-md); color: inherit; background: none; border: var(--aparte-border-width) solid transparent; border-radius: var(--aparte-radius-sm); cursor: pointer;
-}
-:where(button.aparte-btn--icon) { min-inline-size: var(--aparte-btn-size-md); padding: 0; }
-:where(button.aparte-btn--sm) { min-block-size: var(--aparte-btn-size-sm); font-size: var(--aparte-font-size-sm); }
-:where(button.aparte-btn--sm.aparte-btn--icon) { min-inline-size: var(--aparte-btn-size-sm); }
-:where(button.aparte-btn--surface) { background: var(--aparte-surface-1); border-color: var(--aparte-border-control); }
-:where(button.aparte-btn:disabled) { opacity: .55; cursor: default; }
-/* And the fields and tabs a plugin draws. */
-:where(input.aparte-field, textarea.aparte-field) {
-  box-sizing: border-box; inline-size: 100%; min-inline-size: 0; min-block-size: var(--aparte-btn-size-lg); padding: var(--aparte-space-2) var(--aparte-space-6);
-  font: inherit; color: inherit; background: var(--aparte-surface-1); border: var(--aparte-border-width) solid var(--aparte-border-control); border-radius: var(--aparte-radius-md);
-}
-:where(.aparte-tabs) { display: flex; }
-:where(button.aparte-tabs__tab) { padding: var(--aparte-space-2) 0; font: inherit; color: var(--aparte-text-muted); background: none; border: 0; border-block-end: 2px solid transparent; cursor: pointer; }
-:where(button.aparte-tabs__tab[aria-selected='true']) { color: var(--aparte-text); border-block-end-color: currentColor; }
-@media (hover: hover) { :where(button.aparte-btn:hover:not(:disabled)) { background: var(--aparte-tint-strong); } }
-
 .aparte-n-row { display: flex; align-items: center; gap: var(--aparte-space-1); }
 .aparte-n-btn {
   display: inline-flex; vertical-align: middle; align-items: center; justify-content: center; gap: var(--aparte-space-3); box-sizing: border-box; flex: none;
@@ -113,9 +92,9 @@
 
 :is(.aparte-n-btn, .aparte-n-item, .aparte-n-tab, .aparte-n-input):focus-visible { outline: var(--aparte-focus-outline-width) solid var(--aparte-border-focus); outline-offset: var(--aparte-focus-outline-offset); }
 
-/* A finger: the three places 1.x widened (`responsive.css`), on the browser's button too. */
+/* A finger: the places 1.x widened (`responsive.css`), on the browser's button too. */
 @media (pointer: coarse) {
-  :is(.aparte-action-bar, .aparte-conv-item__menu, aparte-composer-send) .aparte-n-btn {
+  :is(.aparte-action-bar, .aparte-conv-item__menu, aparte-composer-send, .aparte-launcher__header) .aparte-n-btn {
     min-block-size: var(--aparte-touch-target-size);
     min-inline-size: var(--aparte-touch-target-size);
   }
