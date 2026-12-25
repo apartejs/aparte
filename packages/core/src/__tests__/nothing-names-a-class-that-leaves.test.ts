@@ -54,6 +54,12 @@ describe('a class that leaves with the kit', () => {
         expect(written).toEqual([]);
     });
 
+    it('nor drawn by the sheet of a page with no kit: what it gave one, a kit\'s own button took too', () => {
+        const sheet = readFileSync(join(packages, 'core/src/styles/native.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+        expect(sheet.length).toBeGreaterThan(5000);
+        expect(sheet.match(/\.aparte-(?:btn|field|tabs|menu|dialog)(?![a-z])[\w-]*/g) ?? []).toEqual([]);
+    });
+
     it.each(Object.keys(THEIR_OWN))('%s still needs to', (at) => {
         expect(sources.filter((file) => (at.endsWith('/') ? file.startsWith(at) : file === at)).flatMap(named)).not.toEqual([]);
     });
