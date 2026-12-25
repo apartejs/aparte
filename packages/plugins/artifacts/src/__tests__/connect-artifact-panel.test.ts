@@ -11,7 +11,10 @@ import type { AparteMessage, AparteSegment, AparteToolCallSegment } from '@apart
 import { setupArtifacts, artifactFromToolCall } from '../index.js';
 import { connectArtifactPanel } from '../panel.js';
 import type { AparteArtifactPanel, ArtifactPanelSplit } from '../panel.js';
+import { libraryKit } from '../../../../core/src/__tests__/library-kit.js';
 import { byName, namesOf } from '../../../../core/src/__tests__/role-hooks.js';
+import { aparteKit } from '../../../../core/src/roles/aparte-kit.js';
+import type { AparteKit } from '../../../../core/src/roles/web.js';
 
 let teardown: (() => void) | null = null;
 let n = 0;
@@ -54,7 +57,7 @@ function cardIn(chat: HTMLElement, segment: AparteToolCallSegment): HTMLButtonEl
 
 describe('connectArtifactPanel', () => {
     beforeEach(() => { teardown = setupArtifacts(); });
-    afterEach(() => { teardown?.(); teardown = null; aparteGlobalConfig.reset(); document.body.innerHTML = ''; });
+    afterEach(() => { teardown?.(); teardown = null; aparteGlobalConfig.reset(); aparteGlobalConfig.setKit(aparteKit); document.body.innerHTML = ''; });
 
     it('turns the card\'s Open button on, since it is what listens to it, and off again when undone', () => {
         const { chat, panel, split } = page();
@@ -100,6 +103,25 @@ describe('connectArtifactPanel', () => {
         expect(split.single).toBe(true);
         expect(split.pane).toBe('start');
         expect(document.activeElement).toBe(open);
+    });
+
+    const DRAWN: [string, () => AparteKit | null, true | 'line'][] = [
+        ['the browser\'s button', () => null, true], ['aparté\'s look', () => aparteKit, true], ['a library', () => libraryKit(), true],
+        ['a document on one line', () => aparteKit, 'line'], ['a document on one line, beside a library', () => libraryKit(), 'line'],
+    ];
+    it.each(DRAWN)('Close gives it back to Open drawn by %s', (_name, kit, open) => {
+        teardown?.();
+        teardown = setupArtifacts({ open });
+        aparteGlobalConfig.setKit(kit());
+        const segment = call('doc_1', 'one');
+        const { chat, panel, split } = page([reply('a1', segment)]);
+        connectArtifactPanel({ chat, panel, split });
+        cardIn(chat, segment);
+        const button = byName(chat, 'button', /^Open/);
+        button.click();
+        expect(panel.contains(document.activeElement)).toBe(true);
+        byName(panel, 'button', 'Close').click();
+        expect(document.activeElement).toBe(button);
     });
 
     it('Close with no button to go back to: the focus goes to the chat\'s composer, not nowhere', async () => {

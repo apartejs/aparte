@@ -207,6 +207,26 @@ describe('a panel beside a chat with a config of its own', () => {
         expect(byName(panel, 'button', 'Close').tagName).toBe('BUTTON');
     });
 
+    it('goes back to the page\'s once it shows no chat, and wears the chat a wrapper\'s handle stands for', async () => {
+        const own = new AparteConfig();
+        own.setKit(libraryKit());
+        const chat = Object.assign(document.createElement('div'), { getMessages: (): AparteMessage[] => [] });
+        chat.id = 'chat';
+        attachConfig(chat, own);
+        const panel = document.createElement('aparte-artifact-panel');
+        document.body.append(chat, panel);
+        const drawnBy = async (): Promise<string> => { await Promise.resolve(); return byName(panel, 'button', 'Close').tagName; };
+        panel.setAttribute('for', 'chat');
+        expect(await drawnBy()).toBe('DIV');
+        panel.removeAttribute('for');
+        expect(await drawnBy()).toBe('BUTTON');
+        // What a wrapper gives: an object that reads the messages, and names its element.
+        panel.chat = { getMessages: () => [], getElement: () => chat } as never;
+        expect(await drawnBy()).toBe('DIV');
+        panel.chat = { getMessages: () => [] };
+        expect(await drawnBy()).toBe('BUTTON');
+    });
+
     it('keeps the config the app gave the panel itself', () => {
         const own = new AparteConfig();
         const panels = new AparteConfig();

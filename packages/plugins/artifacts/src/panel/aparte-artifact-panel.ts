@@ -271,7 +271,11 @@ export class AparteArtifactPanel extends ElementBase {
 
     private _config(): AparteConfig {
         const source = this._source();
-        return resolveConfig(typeof Element !== 'undefined' && source instanceof Element ? source : this);
+        const chat = typeof Element !== 'undefined' && source instanceof Element ? source
+            : (source as { getElement?: () => Element | null } | null)?.getElement?.();
+        // No chat to read: the config around the panel, not the one it wore for the chat it showed before.
+        const own = resolveConfig(this);
+        return resolveConfig(chat ?? (own === this._worn ? this.parentElement : this));
     }
 
     /** The documents: the app's, else the conversation's, the one touched last coming last. */

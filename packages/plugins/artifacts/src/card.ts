@@ -284,7 +284,7 @@ const card = {
                         <span class="aparte-art-card__title">${escapeHtml(title)}</span>
                         ${isStreaming ? `<span class="aparte-dot aparte-art-card__pulse" role="img" aria-label="${escapeAttr(cfg.t('generating'))}"></span>` : ''}
                     </div>
-                    <div class="aparte-art-card__actions">${oneLine ? `<button type="button" class="${dress}" aria-label="${escapeAttr(`${openLabel}: ${title}`)}" ${isStreaming ? 'disabled' : ''}>${escapeHtml(openLabel)}</button>` : ''}</div>
+                    <div class="aparte-art-card__actions">${oneLine ? `<button type="button" class="${dress}" data-aparte-part="open" aria-label="${escapeAttr(`${openLabel}: ${title}`)}" ${isStreaming ? 'disabled' : ''}>${escapeHtml(openLabel)}</button>` : ''}</div>
                 </header>
                 ${oneLine ? '' : '<div class="aparte-art-card__tabs"></div>'}
                 <div class="aparte-art-card__body">
