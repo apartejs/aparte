@@ -1,0 +1,135 @@
+---
+/**
+ * `/compose/`: a chat, and what can be set on it. The settings on one side, the chat they make on the other, and the code
+ * of that chat one press away. The page scrolls as any page does; the chat stays beside the settings.
+ *
+ * What it offers is in src/compose/settings.ts, the lines it prints in src/compose/code.ts, and the chat in the frame is
+ * src/compose/stage.ts, drawn by the kit that is picked.
+ */
+import Landing from '../layouts/Landing.astro';
+import { LOOKS } from '../home/looks';
+import { FRAMEWORKS } from '../compose/code';
+import { REPO_URL } from '../components/site/sections';
+import { PREVIEW } from '../lib/facts';
+import '../styles/compose.css';
+
+interface Pick { key: string; title: string; line?: string; ours?: boolean; options: [value: string, label: string][] }
+interface Switch { key: string; label: string }
+const LOOK: Pick[] = [
+    { key: 'theme', title: 'Light', options: [['light', 'Light'], ['dark', 'Dark'], ['system', 'System']] },
+    { key: 'corners', title: 'Corners', ours: true, options: [['square', 'Square'], ['soft', 'Soft'], ['round', 'Round']] },
+    { key: 'spacing', title: 'Spacing', ours: true, options: [['tight', 'Tight'], ['regular', 'Regular'], ['airy', 'Airy']] },
+    { key: 'text', title: 'Text', ours: true, options: [['small', 'Small'], ['regular', 'Regular'], ['large', 'Large']] },
+];
+const ACCENTS = [['', 'The look’s own'], ['#1f7a4d', 'Green'], ['#1d4ed8', 'Blue'], ['#b42318', 'Red'], ['#0e7490', 'Teal'], ['#7c3aed', 'Purple']] as const;
+const UNDER: Switch[] = [{ key: 'copy', label: 'Copy' }, { key: 'retry', label: 'Retry' }, { key: 'edit', label: 'Edit a question' }, { key: 'feedback', label: 'Thumbs up and down' }];
+const MESSAGE: Switch[] = [{ key: 'name', label: '“Assistant” and the hour' }, { key: 'avatar', label: 'Avatars' }, { key: 'fold', label: 'Steps folded into one line' }];
+const MOMENTS = [['talk', 'Conversation'], ['empty', 'Empty'], ['ask', 'Question']] as const;
+---
+
+<Landing
+    title="Compose your chat | aparté"
+    description="Set the look, the message box, the messages and the buttons of an AI chat, see it live with aparté's look, shadcn/ui or Angular Material, and copy the code for React, Vue, Svelte, Angular or HTML."
+    canonical="https://apartejs.dev/compose/"
+    ogImage="https://apartejs.dev/og/index.png"
+    ogImageAlt="aparté: AI chat, drawn with your own components"
+    bleed
+>
+    <div class="compose" data-compose data-source={`${REPO_URL}/tree/${PREVIEW ? 'next' : 'main'}`}>
+        <header class="compose__head">
+            <h1>Compose your chat</h1>
+            <p>Every setting here is one of the library’s. Set it, see it, copy the code.</p>
+        </header>
+
+        <form class="compose__set" aria-label="Settings" autocomplete="off">
+            <fieldset>
+                <legend>Components</legend>
+                <div class="compose__picks">
+                    {[['aparte', 'aparté'], ['shadcn', 'shadcn/ui'], ['material', 'Angular Material']].map(([value, label]) => (
+                        <label class="compose__pick"><input type="radio" name="kit" value={value} /><span>{label}</span></label>
+                    ))}
+                </div>
+                <p class="compose__note">Another library, or your own? <a href="/guides/your-own-kit/">Make a kit</a>: eight components to plug in.</p>
+            </fieldset>
+
+            <fieldset data-ours>
+                <legend>Skin</legend>
+                <div class="compose__picks">
+                    {LOOKS.map(({ id, name, only }) => <label class="compose__pick"><input type="radio" name="skin" value={id} data-only={only} /><span>{name}</span></label>)}
+                </div>
+            </fieldset>
+
+            <fieldset data-ours>
+                <legend>Colour</legend>
+                <div class="compose__picks compose__picks--swatches">
+                    {ACCENTS.map(([value, label]) => <label class="compose__swatch" title={label}><input type="radio" name="accent" value={value} aria-label={label} /><span style={value ? `background:${value}` : undefined} class:list={[{ 'is-own': !value }]}></span></label>)}
+                    <label class="compose__swatch" title="A colour of yours"><input type="color" name="own" value="#7a4d08" aria-label="A colour of yours" /></label>
+                </div>
+            </fieldset>
+
+            {LOOK.map((pick) => (
+                <fieldset data-ours={pick.ours ? '' : undefined}>
+                    <legend>{pick.title}</legend>
+                    <div class="compose__picks">
+                        {pick.options.map(([value, label]) => <label class="compose__pick"><input type="radio" name={pick.key} value={value} /><span>{label}</span></label>)}
+                    </div>
+                </fieldset>
+            ))}
+            <p class="compose__note compose__theirs" hidden>With your components, the skin, the colours and the sizes are your app’s.</p>
+
+            <fieldset>
+                <legend>Message box</legend>
+                <div class="compose__picks">
+                    <label class="compose__pick"><input type="radio" name="composer" value="inline" /><span>One line</span></label>
+                    <label class="compose__pick"><input type="radio" name="composer" value="stacked" /><span>Two rows</span></label>
+                </div>
+                <label class="compose__switch"><input type="checkbox" role="switch" class="aparte-switch" name="attach" /><span>Attach files</span></label>
+                <label class="compose__words"><span>Its hint</span><input class="aparte-field" type="text" name="placeholder" maxlength="60" placeholder="Type a message..." /></label>
+            </fieldset>
+
+            <fieldset>
+                <legend>Messages</legend>
+                <div class="compose__picks">
+                    <label class="compose__pick"><input type="radio" name="side" value="end" /><span>Questions on the right</span></label>
+                    <label class="compose__pick"><input type="radio" name="side" value="start" /><span>On the left</span></label>
+                </div>
+                {MESSAGE.map(({ key, label }) => <label class="compose__switch"><input type="checkbox" role="switch" class="aparte-switch" name={key} /><span>{label}</span></label>)}
+            </fieldset>
+
+            <fieldset>
+                <legend>Buttons under a message</legend>
+                {UNDER.map(({ key, label }) => <label class="compose__switch"><input type="checkbox" role="switch" class="aparte-switch" name={key} /><span>{label}</span></label>)}
+            </fieldset>
+
+            <fieldset>
+                <legend>Before the first message</legend>
+                <label class="compose__switch"><input type="checkbox" role="switch" class="aparte-switch" name="centre" /><span>Message box in the middle</span></label>
+                <label class="compose__words"><span>Its welcome</span><input class="aparte-field" type="text" name="welcome" maxlength="60" /></label>
+            </fieldset>
+
+            <button class="aparte-btn aparte-btn--surface aparte-btn--neutral" type="reset">Start again</button>
+        </form>
+
+        <section class="compose__side" aria-label="Your chat">
+            <div class="compose__bar">
+                <div class="aparte-btn-group" role="tablist" aria-label="View">
+                    <button class="aparte-btn aparte-btn--surface aparte-btn--neutral" type="button" role="tab" id="compose-tab-chat" aria-controls="compose-chat" aria-selected="true" data-view="chat">Chat</button>
+                    <button class="aparte-btn aparte-btn--surface aparte-btn--neutral" type="button" role="tab" id="compose-tab-code" aria-controls="compose-code" aria-selected="false" tabindex="-1" data-view="code">Code</button>
+                </div>
+                <div class="aparte-btn-group compose__when" role="group" aria-label="What the chat is doing" data-for="chat">
+                    {MOMENTS.map(([value, label], i) => <button class="aparte-btn aparte-btn--surface aparte-btn--neutral" type="button" data-moment-of={value} aria-pressed={i === 0 ? 'true' : 'false'}>{label}</button>)}
+                </div>
+                <div class="aparte-btn-group compose__when" role="group" aria-label="Framework" data-for="code" hidden>
+                    {FRAMEWORKS.map((name, i) => <button class="aparte-btn aparte-btn--surface aparte-btn--neutral" type="button" data-framework={name} aria-pressed={i === 0 ? 'true' : 'false'}>{name}</button>)}
+                </div>
+            </div>
+            <div class="compose__chat" id="compose-chat" role="tabpanel" aria-labelledby="compose-tab-chat"><iframe title="Your chat, live"></iframe></div>
+            <div class="compose__code" id="compose-code" role="tabpanel" aria-labelledby="compose-tab-code" tabindex="0" hidden></div>
+            <p class="aparte-sr-only" role="status" data-said></p>
+        </section>
+    </div>
+
+    <script>
+        import '../compose/page';
+    </script>
+</Landing>

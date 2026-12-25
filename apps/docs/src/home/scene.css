@@ -9,4 +9,5 @@ body { overflow: hidden; background: var(--aparte-bg); color: var(--aparte-text)
 .scene__chat > aparte-chat { height: 100%; --aparte-elic-max-height: 64vh; }
 .scene__list { grid-row: 1 / -1; padding: 12px; }
 /* A phone's width: who speaks reads from the side, and the hour says nothing here. */
-.scene .aparte-timestamp { display: none; }
+.scene:not(.scene--compose) .aparte-timestamp { display: none; }
+.scene--compose { grid-template-rows: minmax(0, 1fr); }

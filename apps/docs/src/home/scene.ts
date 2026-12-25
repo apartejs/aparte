@@ -6,7 +6,8 @@
  * (`scripts/build-home-kits.mjs`), and `scripts/shoot-home.mjs` photographs each of them at the same moments.
  *
  * `?state=` stops it at a moment (`empty`, `weather`, `approval`, `done`), or shows a question with its tabs (`ask`) or
- * the list of conversations (`list`), whose menus and dialogs are pictured too. Without it, the scene plays and says each
+ * the list of conversations (`list`), whose menus and dialogs are pictured too; `compose` hands the page to `/compose/`
+ * (src/compose/stage.ts). Without it, the scene plays and says each
  * moment to the page around it, which turns the two pictures with it.
  */
 import { APARTE_DEFAULT_LOCALE, AparteClient, AparteDirectTransport, aparteGlobalConfig as config, requestUserInput } from '@aparte/core';
@@ -183,6 +184,10 @@ function keepFocus(): void {
 /** Draws the scene and plays it. `kit` draws the controls; without one, the one the page has set does. */
 export async function begin(kit?: AparteKit): Promise<void> {
     keepFocus();
+    if (state === 'compose') {
+        wire(kit);
+        return (await import('../compose/stage')).compose();
+    }
     wearTheme(query.get('theme') === 'dark' ? 'dark' : 'light');
     addEventListener('message', (event) => { if (event.source === parent && event.data?.aparteTheme) wearTheme(event.data.aparteTheme === 'dark' ? 'dark' : 'light'); });
     wire(kit);
