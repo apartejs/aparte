@@ -606,6 +606,132 @@ aparte-chat-bubble[data-date]::before {
   text-align: center;
 }
 
+/* ── The layouts of the messages (`message-layout`) ───────────────────────────
+   `reply` is everything above. The two others say where things stand, and take every colour from the
+   theme. Where the two meet (what a theme draws around the words), the layout wins: its rules go
+   through `.aparte-body >`, which outweighs a theme's own. */
+
+/* A bubble on each side, and neither fills the column. */
+[message-layout="bubbles"] .aparte-message {
+  --aparte-message-user-align: flex-end;
+  --aparte-message-user-direction: row-reverse;
+}
+
+[message-layout="bubbles"] .aparte-message > .aparte-body > .aparte-message-content {
+  inline-size: fit-content;
+  max-inline-size: 92%;
+}
+
+[message-layout="bubbles"] .aparte-message[data-role="user"]:not([data-editing]) > .aparte-body > .aparte-message-content {
+  max-inline-size: min(var(--aparte-message-user-max-width), 85%);
+}
+
+/* The paper of the theme, and over it the ground an app gives the reply: transparent until it does. */
+[message-layout="bubbles"] .aparte-message[data-role="assistant"] > .aparte-body > .aparte-message-content {
+  padding: var(--aparte-message-content-padding);
+  background-color: var(--aparte-surface-1);
+  background-image: linear-gradient(var(--aparte-message-content-bg-assistant), var(--aparte-message-content-bg-assistant));
+  border: var(--aparte-border-width) solid var(--aparte-line);
+}
+
+/* A step, a card, some code asks for its room: in a bubble as wide as its words, it had none. */
+[message-layout="bubbles"] .aparte-message[data-role="assistant"] > .aparte-body > .aparte-message-content:has(> .aparte-segments > :not(.aparte-segment-text)),
+[message-layout="bubbles"] .aparte-message[data-editing] > .aparte-body > .aparte-message-content {
+  inline-size: 100%;
+}
+
+/* Who spoke and when in a margin, the words of both in one column: a transcript, or a journal of work. */
+[message-layout="log"] .aparte-message {
+  --aparte-message-user-align: flex-start;
+  --aparte-message-user-direction: row;
+  --aparte-message-user-header: flex;
+  --aparte-message-assistant-header: flex;
+}
+
+[message-layout="log"] .aparte-message > .aparte-body {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  column-gap: var(--aparte-space-8);
+  align-items: start;
+}
+
+[message-layout="log"] .aparte-message > .aparte-body > * {
+  grid-column: 2;
+}
+
+[message-layout="log"] .aparte-message > .aparte-body > .aparte-header {
+  grid-area: 1 / 1 / span 9;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0;
+  margin: 0;
+  text-align: end;
+}
+
+[message-layout="log"] .aparte-message .aparte-timestamp {
+  opacity: 1;
+}
+
+/* The person's words stand as the reply's do: no box, on the same edge. */
+[message-layout="log"] .aparte-message[data-role]:not([data-editing]) > .aparte-body > .aparte-message-content {
+  max-inline-size: 100%;
+  padding: 0;
+  text-align: start;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  clip-path: none;
+}
+
+/* The ink of a box goes with the box: white on a brand is not read on the page. */
+[message-layout="log"] .aparte-message:not([data-editing]) {
+  --aparte-message-ink: initial;
+  --aparte-message-link: initial;
+}
+
+[message-layout="log"] .aparte-message[data-role]:not([data-editing]) > .aparte-body > .aparte-message-content::before,
+[message-layout="log"] .aparte-message[data-role]:not([data-editing]) > .aparte-body > .aparte-message-content::after {
+  display: none;
+}
+
+[message-layout="log"] .aparte-message[data-role]:not([data-editing]) > .aparte-body > .aparte-message-content > :is(.aparte-content, .aparte-segments) {
+  margin: 0;
+}
+
+/* With no box around it, what a person says is told by its weight. Weightless: a theme has its own way. */
+:where([message-layout="log"] .aparte-message[data-role="user"]:not([data-editing]) .aparte-message-content) {
+  font-weight: var(--aparte-font-weight-semibold);
+}
+
+/* What was asked opens each turn. */
+[message-layout="log"] aparte-chat-bubble[data-role="user"]:not(:first-of-type) > .aparte-message {
+  border-block-start: var(--aparte-border-width) solid var(--aparte-line);
+}
+
+/* An avatar is in the margin too, and moves no text: a message without one starts on the same edge. */
+[message-layout="log"] .aparte-avatar {
+  position: absolute;
+}
+
+[message-layout="log"] .aparte-avatar:is(:not(:empty), [data-image]) + .aparte-body > .aparte-header {
+  min-block-size: var(--aparte-avatar-size);
+  padding-inline-start: calc(var(--aparte-avatar-size) + var(--aparte-space-4));
+}
+
+/* No room for a margin: who and when go over the words. */
+@container (max-width: 640px) {
+  [message-layout="log"] .aparte-message > .aparte-body {
+    display: block;
+  }
+
+  [message-layout="log"] .aparte-message > .aparte-body > .aparte-header {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--aparte-space-3);
+    margin-block-end: var(--aparte-space-1);
+  }
+}
+
 /* The last message rises into place, and it alone: opening an old conversation replays nothing. */
 @media (prefers-reduced-motion: no-preference) {
   aparte-chat-bubble:last-of-type > .aparte-message {
