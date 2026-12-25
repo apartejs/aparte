@@ -7,11 +7,11 @@ import type {} from '../kit/harness';
  * components"): it finds nothing to say of a kit that is whole, and names what a faulty one does not do. It is a script
  * in a page, not a person at a keyboard: `kit-conformance` judges our kits, this only has to be right.
  */
-async function check(page: Page, query = ''): Promise<Checked[]> {
+async function check(page: Page, query = '', within = ''): Promise<Checked[]> {
     page.setDefaultNavigationTimeout(30_000);
     await page.goto(`/conformance/${query}`);
     await page.waitForFunction(() => document.documentElement.dataset['conformance'] === 'ready');
-    return page.evaluate(() => window.conformance.check());
+    return page.evaluate((css) => window.conformance.check(css), within);
 }
 const missing = (rows: Checked[]): Record<string, string> => Object.fromEntries(rows.filter((row) => row.missing).map((row) => [row.role, row.missing]));
 
@@ -32,11 +32,19 @@ test('[start] the checker finds nothing to say of the kit a reader starts from',
     expect(rows.filter((row) => row.drawnBy === 'your component').map((row) => row.role)).toEqual(['button', 'dialog', 'field']);
 });
 
+/** `shadow-kit.ts`: its button is in a shadow root, and wants something of the app around it. */
+test('[vanilla] a control in a shadow root is read, and a component is drawn where the app is', async ({ page }) => {
+    const button = (rows: Checked[]): Checked => rows.find((row) => row.role === 'button')!;
+    expect(button(await check(page, '?kit=shadow')).missing, 'out of the app').toMatch(/it threw.*no theme/);
+    await page.evaluate(() => { document.body.insertAdjacentHTML('beforeend', '<main data-app-theme></main>'); });
+    expect(button(await page.evaluate(() => window.conformance.check('[data-app-theme]')))).toEqual({ role: 'button', drawnBy: 'your component', missing: '' });
+});
+
 /** What a fault of `kit-vanilla` makes the checker say, by the words of the page of the guide. */
 const SEEN: Record<string, RegExp> = {
     'no-ready': /slot\.ready/, 'no-part': /data-aparte-part/, 'deaf': /draw again when `update` comes/, 'leaves-everything': /leave nothing behind/,
     'acts-twice': /call `onAct\(id\)` once/, 'no-onclosed': /call `onClosed`/, 'escape-leaks': /stop that Escape/,
-    'outside-layer': /slot\.layer/, 'keeps-removed': /take away an action/, 'no-tab-stop': /one tab stop/, 'no-invalid': /aria-invalid/,
+    'outside-layer': /slot\.layer/, 'keeps-removed': /take away an action/, 'no-tab-stop': /one tab stop/, 'no-way-in': /one tab stop/, 'no-invalid': /aria-invalid/,
     'falls': /it threw/, 'nameless-at-a-point': /opens at a point/, 'silent-done': /doneLabel/,
 };
 for (const [fault, says] of Object.entries(SEEN)) {

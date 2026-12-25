@@ -1,7 +1,8 @@
-/** The kit a page of this app runs with: `?kit=native|aparte|vanilla|mixed|start`, `?fault=<name>`. */
+/** The kit a page of this app runs with: `?kit=native|aparte|vanilla|mixed|shadow|start`, `?fault=<name>`. */
 import { aparteGlobalConfig } from '@aparte/core';
 import type { AparteKit } from '@aparte/core/kit';
 import { mixedKit } from './mixed-kit';
+import { shadowKit } from './shadow-kit';
 import { myKit } from './start/my-kit';
 import { FAULT_NAMES, vanillaKit, type Fault } from './vanilla-kit';
 import './vanilla-kit.css';
@@ -18,6 +19,7 @@ export function kitFromAddress(): AparteKit | null {
         case 'aparte': return aparteGlobalConfig.getKit() ?? null;
         case 'vanilla': return vanillaKit(fault as Fault | null);
         case 'mixed': return mixedKit();
+        case 'shadow': return shadowKit;
         // The file a reader starts from, on the page "Draw the chat with your own components".
         case 'start': return myKit;
         default: throw new Error(`no kit called '${name}'`);

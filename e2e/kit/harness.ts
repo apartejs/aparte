@@ -75,7 +75,7 @@ export interface Conformance {
     ownKit(el: HTMLElement, next: AparteKit | null): AparteConfig;
     faulty(when: FaultMoment): AparteKit;
     /** What the checker a reader copies beside their kit says of this one (`check.ts`). */
-    check(): Promise<Checked[]>;
+    check(within?: string): Promise<Checked[]>;
     /** Asks for a role in a new box, with the callbacks noted. */
     mount<R extends Role>(name: string, role: R, ask: Ask<R>, options?: { parent?: Element; owner?: Element }): RoleHandle<R>;
     update<R extends Role>(name: string, patch: Patch<R>): void;
@@ -238,7 +238,7 @@ export function startConformance(kit: AparteKit | null, options: ConformanceOpti
             return own;
         },
         faulty: (when) => options.faulty?.(when) ?? throwingKit(when),
-        check: () => checkKit(kit ?? { contract: 1, name: 'native', roles: {} }),
+        check: (within) => checkKit(kit ?? { contract: 1, name: 'native', roles: {} }, { within: within ? document.querySelector(within) : undefined }),
         mount<R extends Role>(name: string, role: R, ask: Ask<R>, at: { parent?: Element; owner?: Element } = {}) {
             const box = document.createElement('div');
             box.className = 'stage-box';

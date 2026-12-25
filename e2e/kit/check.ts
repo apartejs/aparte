@@ -4,6 +4,10 @@
  *     import { checkKit } from './kit-check';
  *     console.table(await checkKit(myKit));
  *
+ * If your components read something your app provides, a theme for one, give it your chat, to draw them there:
+ *
+ *     checkKit(myKit, { within: document.querySelector('[data-aparte-chat]') });
+ *
  * It presses, types and reads as the chat does, with events made by a script: what only a real keyboard or a screen
  * reader shows is still yours to try. For development: nothing of the chat needs it.
  */
@@ -27,6 +31,24 @@ async function until<T>(read: () => T): Promise<T> {
     }
     return read();
 }
+/** The elements that answer `css`, the ones in an open shadow root too: a library of web components draws its controls there. */
+function* all(css: string, root: ParentNode = document): Generator<HTMLElement> {
+    for (const el of root.querySelectorAll<HTMLElement>('*')) {
+        if (el.matches(css)) yield el;
+        if (el.shadowRoot) yield* all(css, el.shadowRoot);
+    }
+}
+/** What is around an element, itself first, through the shadow roots it is in. */
+function* around(el: Element | null): Generator<Element> {
+    for (let at: Node | null = el; at; at = at.parentNode ?? (at as ShadowRoot).host ?? null) if (at instanceof Element) yield at;
+}
+const holds = (box: Element, el: Element | null): boolean => [...around(el)].includes(box);
+const isIn = (css: string, el: Element | null): boolean => [...around(el)].some((one) => one.matches(css));
+const focused = (): Element | null => {
+    let at = document.activeElement;
+    while (at?.shadowRoot?.activeElement) at = at.shadowRoot.activeElement;
+    return at;
+};
 /** What an element says to a screen reader: its words, without the ones it hides from one. */
 const text = (el: Element | null | undefined): string => {
     const heard = el?.cloneNode(true) as Element | undefined;
@@ -117,10 +139,12 @@ const PLAY: { [R in Role]: (desk: Desk) => Promise<void> } = {
         must(nameOf(find('[role=toolbar]')) === 'Message actions', 'make the row a toolbar named by `label` (role="toolbar", aria-label)');
         if (!first || !part('retry')) return;
         must(nameOf(first) === 'Copy', 'name a button that is an icon alone (aria-label)');
-        must(items.map(({ id }) => part(id)!).filter((el) => el.tabIndex >= 0).length <= 1, 'one tab stop for the whole row (tabindex)');
+        const row = find('[role=toolbar]'), stops = items.filter(({ id }) => part(id)!.tabIndex >= 0).length;
+        // Some libraries put it on the row itself, until somebody is in it.
+        must(stops === 1 || (!stops && row && row.tabIndex >= 0), 'one tab stop for the whole row (tabindex)');
         first.focus();
         key('ArrowRight', first);
-        must(await until(() => part('retry')!.contains(document.activeElement)), 'go from a button to the next with the arrows');
+        must(await until(() => holds(part('retry')!, focused())), 'go from a button to the next with the arrows');
         press(part('retry')!);
         must(told['onAct']?.length === 1 && told['onAct'][0]![0] === 'retry', 'call `onAct(id)` once for a click');
         ask({ label: 'Message actions', items: items.slice(0, 1) });
@@ -140,9 +164,9 @@ const PLAY: { [R in Role]: (desk: Desk) => Promise<void> } = {
         must(layered(menu), 'open it in `slot.layer`: under the chat it is cut, and a letter typed in it goes to the message box');
         const entry = await until(() => part('rename'));
         must(entry, `put ${PART} on each entry, with its \`id\``);
-        must(await until(() => menu.contains(document.activeElement)), 'take the focus when it opens');
+        must(await until(() => holds(menu, focused())), 'take the focus when it opens');
         must(part('pin')?.getAttribute('aria-checked') === 'true', 'say `checked` (role="menuitemcheckbox", aria-checked)');
-        const free = key('Escape', menu.contains(document.activeElement) ? document.activeElement! : menu);
+        const free = key('Escape', holds(menu, focused()) ? focused()! : menu);
         must(await until(() => told['onOpenChange']!.some(([open]) => open === false)), 'close on Escape: `onOpenChange(false, \'escape\')`');
         must(!free, 'stop that Escape (preventDefault and stopPropagation): a dialog of your app around the chat would close too');
         must(await until(() => told['onClosed']?.length), 'call `onClosed` once the menu has left the page');
@@ -166,7 +190,7 @@ const PLAY: { [R in Role]: (desk: Desk) => Promise<void> } = {
             must(nameOf(box) === 'Delete it?', 'name it by `title` (aria-labelledby)');
             must(layered(box), 'open it in `slot.layer`');
             must(part('no') && part('yes'), `put ${PART} on each answer, with its \`id\``);
-            must(await until(() => part('no')?.contains(document.activeElement)), 'put the focus of a question on the answer marked `safe`');
+            must(await until(() => part('no') && holds(part('no')!, focused())), 'put the focus of a question on the answer marked `safe`');
             must(!part('close'), 'no close button on a question: it is answered');
             if (part('yes')) press(part('yes')!);
             must(await until(() => told['onAct']?.length === 1 && told['onAct'][0]![0] === 'yes'), 'call `onAct(id)` once for a click on an answer');
@@ -179,10 +203,10 @@ const PLAY: { [R in Role]: (desk: Desk) => Promise<void> } = {
         const plain = await until(() => find('[role=dialog]'));
         must(plain, 'draw the other kind as role="dialog"');
         if (plain) {
-            must(await until(() => plain.contains(content)), 'put `content` in it');
+            must(await until(() => holds(plain, content)), 'put `content` in it');
             must(await until(() => nameOf(part('close')) === 'Close this window'), `give it a close button named by \`closeLabel\`, with ${PART}="close"`);
             const before = told['onOpenChange']?.length ?? 0;
-            key('Escape', plain.contains(document.activeElement) ? document.activeElement! : plain);
+            key('Escape', holds(plain, focused()) ? focused()! : plain);
             must(await until(() => (told['onOpenChange']?.length ?? 0) > before), 'close on Escape: `onOpenChange(false, \'escape\')`');
         }
         ask({ title: 'Settings', closeLabel: 'Close this window', open: false, content });
@@ -240,8 +264,8 @@ const PLAY: { [R in Role]: (desk: Desk) => Promise<void> } = {
         must(list, 'open a list (role="listbox")');
         const search = await until(() => find('input[placeholder="Find a model"]'));
         must(search, 'offer the `search`, with its `placeholder`');
-        must(!search || await until(() => search.contains(document.activeElement)), 'put the focus on the search when the list opens');
-        const bravo = await until(() => [...document.querySelectorAll<HTMLElement>('[role=option]')].find((el) => /Bravo/.test(text(el))) ?? null);
+        must(!search || await until(() => holds(search, focused())), 'put the focus on the search when the list opens');
+        const bravo = await until(() => [...all('[role=option]')].find((el) => /Bravo/.test(text(el))) ?? null);
         if (bravo) press(bravo);
         must(await until(() => told['onValue']?.at(-1)?.[0] === 'b'), 'call `onValue(value)` for a click on an option');
         must(await until(() => told['onOpenChange']?.at(-1)?.[0] === false), 'close after a choice: `onOpenChange(false)`');
@@ -252,7 +276,7 @@ const PLAY: { [R in Role]: (desk: Desk) => Promise<void> } = {
         const [one, two] = [await until(() => part('one')), part('two')];
         must(one && two, `put ${PART} on each tab, with its \`id\``);
         if (!one || !two) return;
-        must(one.getAttribute('role') === 'tab' && one.closest('[role=tablist]'), 'draw tabs in a tablist (role="tab", role="tablist")');
+        must(one.getAttribute('role') === 'tab' && isIn('[role=tablist]', one), 'draw tabs in a tablist (role="tab", role="tablist")');
         must(one.getAttribute('aria-selected') === 'true', 'say which one is chosen (aria-selected)');
         must(one.id === 'kit-check-t1' && one.getAttribute('aria-controls') === 'kit-check-p1', 'write `tabId` as its id and `panelId` as its aria-controls');
         must(/Answered/.test(nameOf(one)), 'read `doneLabel` with a tab that is `done`');
@@ -262,7 +286,7 @@ const PLAY: { [R in Role]: (desk: Desk) => Promise<void> } = {
 };
 
 /** What each role of `kit` does not do yet; an empty `missing` is a role that is whole. */
-export async function checkKit(kit: AparteKit): Promise<Checked[]> {
+export async function checkKit(kit: AparteKit, { within = document.body }: { within?: Element | null } = {}): Promise<Checked[]> {
     const rows: Checked[] = [];
     for (const role of Object.keys(PLAY) as Role[]) {
         const how = kit.roles[role];
@@ -286,7 +310,7 @@ export async function checkKit(kit: AparteKit): Promise<Checked[]> {
             } catch (error) { fell = String(error); throw error; }
         };
         // A chat of its own, in a corner of the window: a component is drawn once it is near the screen.
-        const stage = document.body.appendChild(document.createElement('div'));
+        const stage = (within ?? document.body).appendChild(document.createElement('div'));
         stage.setAttribute('data-aparte-chat', '');
         stage.style.cssText = 'position: fixed; inset: 8px auto auto 8px; inline-size: 420px; z-index: 2147483000';
         const config = new AparteConfig();
@@ -301,11 +325,11 @@ export async function checkKit(kit: AparteKit): Promise<Checked[]> {
                 if (handle) handle.update(whole); else handle = MOUNT[role](box, whole, { owner: box });
             },
             part(name) {
-                const el = [...document.querySelectorAll<HTMLElement>(`[${PART}="${CSS.escape(name)}"]`)].find((one) => stage.contains(one)) ?? null;
-                return el?.matches(CONTROL) ? el : el?.querySelector<HTMLElement>(CONTROL) ?? el;
+                const el = [...all(`[${PART}="${CSS.escape(name)}"]`)].find((one) => holds(stage, one)) ?? null;
+                return !el || el.matches(CONTROL) ? el : [...(el.shadowRoot ? all(CONTROL, el.shadowRoot) : []), ...all(CONTROL, el)][0] ?? el;
             },
-            find: (css) => [...document.querySelectorAll<HTMLElement>(css)].find((el) => el.checkVisibility() && (stage.contains(el) || !el.closest('[data-aparte-chat]'))) ?? null,
-            layered: (el) => !!el?.closest('[data-aparte-layer]'),
+            find: (css) => [...all(css)].find((el) => el.checkVisibility() && (holds(stage, el) || !isIn('[data-aparte-chat]', el))) ?? null,
+            layered: (el) => isIn('[data-aparte-layer]', el),
             must(cond, otherwise) { if (!cond) missing.push(otherwise); },
         };
         try { await PLAY[role](desk); } catch (error) { missing.push(`the check stopped: ${String(error)}`); }
