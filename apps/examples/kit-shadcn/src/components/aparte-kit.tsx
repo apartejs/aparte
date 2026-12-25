@@ -2,6 +2,7 @@
 // aparté's chat, drawn with this app's own shadcn/ui components (Base UI flavour). The file is yours to edit.
 // Update: npx shadcn@latest add @aparte/chat-kit-file --diff
 import {
+  useEffect,
   useId,
   useMemo,
   useRef,
@@ -477,7 +478,19 @@ function MenuRole(p: P['menu']) {
 // ─── Dialog ──────────────────────────────────────────────────────────────────
 
 const WIDTH = { sm: '', md: 'sm:max-w-md', lg: 'sm:max-w-3xl' }
+/** A press on the veil of a dialog does not take the focus out of it: Escape and Enter go on answering. */
+function useVeil() {
+  const { layer } = useRoleSlot()
+  useEffect(() => {
+    const keep = (e: Event) => {
+      if ((e.target as Element).matches('[data-slot$=overlay]')) e.preventDefault()
+    }
+    layer.addEventListener('mousedown', keep)
+    return () => layer.removeEventListener('mousedown', keep)
+  }, [layer])
+}
 function DialogRole(p: P['dialog']) {
+  useVeil()
   const safe = useRef<HTMLButtonElement>(null)
   if (p.kind === 'alert')
     return (

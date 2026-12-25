@@ -46,7 +46,7 @@ const SEEN: Record<string, RegExp> = {
     'no-ready': /slot\.ready/, 'no-part': /data-aparte-part/, 'deaf': /draw again when `update` comes/, 'leaves-everything': /leave nothing behind/,
     'acts-twice': /call `onAct\(id\)` once/, 'no-onclosed': /call `onClosed`/, 'escape-leaks': /stop that Escape/,
     'outside-layer': /slot\.layer/, 'keeps-removed': /take away an action/, 'no-tab-stop': /one tab stop/, 'no-way-in': /one tab stop/, 'no-invalid': /aria-invalid/,
-    'falls': /it threw/, 'nameless-at-a-point': /opens at a point/, 'silent-done': /doneLabel/,
+    'falls': /it threw/, 'nameless-at-a-point': /opens at a point/, 'silent-done': /doneLabel/, 'veil-takes-focus': /around a question is pressed/,
 };
 for (const [fault, says] of Object.entries(SEEN)) {
     test(`[fault] the checker sees ${fault}`, async ({ page }) => {

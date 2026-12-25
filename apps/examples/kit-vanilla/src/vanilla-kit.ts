@@ -11,7 +11,7 @@ export const FAULT_NAMES = [
     'no-ready', 'no-part', 'deaf', 'leaves-everything', 'no-name', 'acts-twice', 'no-onclosed', 'loses-focus',
     'escape-leaks', 'outside-layer', 'keeps-removed', 'no-tab-stop', 'no-way-in', 'no-rtl', 'drops-focus', 'closes-itself',
     'hardcoded-text', 'duplicate-ids', 'ignores-ime', 'no-invalid', 'forces-value', 'no-filter', 'silent-groups',
-    'clock-exit', 'falls', 'nameless-at-a-point', 'swallows-enter', 'searches-the-choice', 'silent-done',
+    'clock-exit', 'falls', 'nameless-at-a-point', 'swallows-enter', 'searches-the-choice', 'silent-done', 'veil-takes-focus',
 ] as const;
 export type Fault = (typeof FAULT_NAMES)[number];
 
@@ -348,7 +348,7 @@ export function vanillaKit(fault: Fault | null = null): AparteKit {
                 class: 'kv-dialog', role: p.kind === 'alert' ? 'alertdialog' : 'dialog',
                 'aria-modal': 'true', tabindex: '-1', 'aria-labelledby': id,
             });
-            veil.addEventListener('mousedown', (e) => e.preventDefault()); // the focus stays inside
+            veil.addEventListener('mousedown', (e) => { if (!is('veil-takes-focus')) e.preventDefault(); }); // the focus stays inside
             veil.addEventListener('click', () => { if (get().kind === 'dialog') get().onOpenChange(false, 'outside'); });
             el.addEventListener('keydown', (e) => {
                 if (e.key !== 'Escape' || e.defaultPrevented || composing(e)) return;
