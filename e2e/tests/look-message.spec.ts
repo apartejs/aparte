@@ -84,6 +84,17 @@ test('three settings put a person\'s message back at the start, under its name, 
     })).toEqual([0, 0]);
 });
 
+test('one setting takes "Assistant" away, and an assistant with a name keeps its own', async ({ page }) => {
+    const css = ':root{--aparte-message-assistant-header:none}';
+    await thread(page, [ASKED, REPLY]);
+    await expect(page.locator('.aparte-message[data-role="assistant"] .aparte-name')).toBeVisible();
+    await thread(page, [ASKED, REPLY, { ...REPLY, id: 'named', author: { id: 'ada', name: 'Ada' } }], { css });
+    const names = page.locator('.aparte-message[data-role="assistant"] .aparte-name');
+    await expect(names.first()).toBeHidden();
+    await expect(names.last()).toHaveText('Ada');
+    await expect(names.last()).toBeVisible();
+});
+
 test('the first action of a reply starts with its text', async ({ page }) => {
     await thread(page, [REPLY]);
     const [bar, text] = await page.evaluate(() => {
