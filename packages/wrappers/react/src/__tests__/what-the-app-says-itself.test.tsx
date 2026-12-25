@@ -46,6 +46,8 @@ describe.each(Object.keys(gives) as (keyof typeof gives)[])('an app with no mana
         await ask(container, 'q');
         const asked = read(container);
         go(to);
+        await vi.waitFor(() => expect(read(container)).toEqual(holds));
+        // And it stays so.
         await wait(20);
         expect({ asked, shown: read(container) }).toEqual({ asked: ['one', 'ONE', 'q'], shown: holds });
     });

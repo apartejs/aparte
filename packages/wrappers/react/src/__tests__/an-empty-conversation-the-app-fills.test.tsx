@@ -3,7 +3,7 @@
  * gives is its word, even when each message has the id of one in the conversation just left.
  */
 import { useState } from 'react';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cleanup, render } from '@testing-library/react';
 import { registerAllComponents, type AparteConversation, type AparteMessage } from '@aparte/core';
 import { AparteChat } from '../components/AparteChat';
@@ -50,6 +50,8 @@ describe('a conversation the app has just made', () => {
         const kept = p.held().slice(0, 2);
         const id = await p.begin();
         await p.write(() => kept);
+        // A text is drawn a frame after its bubble.
+        await vi.waitFor(() => expect(p.shown()).toEqual(['one', 'ONE']));
         const shown = p.shown();
         await p.open('c1');
         expect({ shown, disk: p.kept(id) }).toEqual({ shown: ['one', 'ONE'], disk: ['one', 'ONE'] });
