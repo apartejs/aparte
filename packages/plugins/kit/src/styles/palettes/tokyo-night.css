@@ -1,0 +1,114 @@
+/*
+ * Tokyo Night: colours for a chat, whatever its skin. Tokyo Night Light by day. https://github.com/tokyo-night/tokyo-night-vscode-theme (MIT)
+ * A colour of theirs too pale, or too dark, to be read as text on the three grounds keeps its hue and is moved to 4.5 to 1.
+ */
+:where([data-aparte-palette="tokyo-night"], [data-aparte-palette="tokyo-night"] :is([data-aparte-theme="light"], [data-aparte-skin])):not(aparte-none aparte-none) {
+  --aparte-bg: #d6d8df;
+  --aparte-surface-1: #e6e7ed;
+  --aparte-surface-2: #caccd2;
+  --aparte-text: #343b58;
+  --aparte-text-muted: #40434f;
+  --aparte-neutral: #51535f;
+  --aparte-border: #c1c2c7;
+  --aparte-primary: #2353a3;
+  --aparte-primary-hover: #15428c;
+  --aparte-on-primary: #ffffff;
+  --aparte-skin-accent: #874217;
+  --aparte-secondary: #7037ad;
+  --aparte-info: #005d77;
+  --aparte-success: #385f0d;
+  --aparte-warning: #7a4b00;
+  --aparte-error: #873e4d;
+  --aparte-error-solid: #873e4d;
+  --aparte-error-bg: #ddd6dd;
+  --aparte-error-text: #732d3d;
+  --aparte-error-border: #c5acb5;
+  --aparte-on-intent: #ffffff;
+  --aparte-ink-l: 0.4;
+  --aparte-raised-share: 0%;
+  --aparte-photo-bg: #f2f2f3;
+  --aparte-paper: #ffffff;
+  --aparte-scrim: rgb(52 59 88 / 0.35);
+  --aparte-code-token-keyword: #65359d;
+  --aparte-code-token-string: #385f0d;
+  --aparte-code-token-string-expression: #385f0d;
+  --aparte-code-token-constant: #884319;
+  --aparte-code-token-function: #2453a4;
+  --aparte-code-token-link: #2e5e58;
+  --aparte-code-token-comment: #54565d;
+}
+
+/* By night: the attribute on it, in it or around it; then the machine's, where no attribute decides. */
+:where([data-aparte-palette="tokyo-night"][data-aparte-theme="dark"], [data-aparte-palette="tokyo-night"] [data-aparte-theme="dark"], [data-aparte-theme="dark"] :is([data-aparte-palette="tokyo-night"], [data-aparte-palette="tokyo-night"] [data-aparte-skin]):not([data-aparte-theme], [data-aparte-theme="dark"] [data-aparte-theme="light"] *)):not(aparte-none aparte-none) {
+  --aparte-bg: #16161e;
+  --aparte-surface-1: #1a1b26;
+  --aparte-surface-2: #202330;
+  --aparte-text: #c0caf5;
+  --aparte-text-muted: #a9b1d6;
+  --aparte-neutral: #898daa;
+  --aparte-border: #3b4261;
+  --aparte-primary: #7aa2f7;
+  --aparte-primary-hover: #90b3fc;
+  --aparte-on-primary: #16161e;
+  --aparte-skin-accent: #ff9e64;
+  --aparte-secondary: #bb9af7;
+  --aparte-info: #7dcfff;
+  --aparte-success: #9ece6a;
+  --aparte-warning: #e0af68;
+  --aparte-error: #f7768e;
+  --aparte-error-solid: #f7768e;
+  --aparte-error-bg: #392835;
+  --aparte-error-text: #ff879e;
+  --aparte-error-border: #774152;
+  --aparte-on-intent: #16161e;
+  --aparte-ink-l: 0.85;
+  --aparte-raised-share: 18%;
+  --aparte-photo-bg: #cfd2e5;
+  --aparte-paper: #a3acd2;
+  --aparte-scrim: rgb(0 0 0 / 0.62);
+  --aparte-code-token-keyword: #bb9af7;
+  --aparte-code-token-string: #9ece6a;
+  --aparte-code-token-string-expression: #9ece6a;
+  --aparte-code-token-constant: #ff9e64;
+  --aparte-code-token-function: #7aa2f7;
+  --aparte-code-token-link: #73daca;
+  --aparte-code-token-comment: #8089b0;
+}
+
+@media (prefers-color-scheme: dark) {
+  :where(:is([data-aparte-palette="tokyo-night"], [data-aparte-palette="tokyo-night"] [data-aparte-skin]):not([data-aparte-theme], [data-aparte-theme] *)):not(aparte-none aparte-none) {
+    --aparte-bg: #16161e;
+    --aparte-surface-1: #1a1b26;
+    --aparte-surface-2: #202330;
+    --aparte-text: #c0caf5;
+    --aparte-text-muted: #a9b1d6;
+    --aparte-neutral: #898daa;
+    --aparte-border: #3b4261;
+    --aparte-primary: #7aa2f7;
+    --aparte-primary-hover: #90b3fc;
+    --aparte-on-primary: #16161e;
+    --aparte-skin-accent: #ff9e64;
+    --aparte-secondary: #bb9af7;
+    --aparte-info: #7dcfff;
+    --aparte-success: #9ece6a;
+    --aparte-warning: #e0af68;
+    --aparte-error: #f7768e;
+    --aparte-error-solid: #f7768e;
+    --aparte-error-bg: #392835;
+    --aparte-error-text: #ff879e;
+    --aparte-error-border: #774152;
+    --aparte-on-intent: #16161e;
+    --aparte-ink-l: 0.85;
+    --aparte-raised-share: 18%;
+    --aparte-photo-bg: #cfd2e5;
+    --aparte-paper: #a3acd2;
+    --aparte-scrim: rgb(0 0 0 / 0.62);
+    --aparte-code-token-keyword: #bb9af7;
+    --aparte-code-token-string: #9ece6a;
+    --aparte-code-token-string-expression: #9ece6a;
+    --aparte-code-token-constant: #ff9e64;
+    --aparte-code-token-function: #7aa2f7;
+    --aparte-code-token-link: #73daca;
+    --aparte-code-token-comment: #8089b0;
+  }
+}

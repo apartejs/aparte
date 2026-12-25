@@ -54,7 +54,7 @@ describe('packageWeight', () => {
         expect(css).toBeLessThan(KB);
     });
 
-    it('counts one skin, the heaviest, since a page wears one', () => {
+    it('counts one skin and one palette, the heaviest, since a page wears one of each', () => {
         const dir = temp();
         mkdirSync(join(dir, 'skins'));
         writeFileSync(join(dir, 'index.css'), code(20 * KB));
@@ -64,6 +64,11 @@ describe('packageWeight', () => {
         for (const name of ['light', 'other']) writeFileSync(join(dir, 'skins', `${name}.css`), code(10 * KB, name));
         expect(one).toBeGreaterThan(plain * 1.5);
         expect(packageWeight(dir).css).toBe(one);
+        // And one palette over it.
+        mkdirSync(join(dir, 'palettes'));
+        for (const name of ['nord', 'sand']) writeFileSync(join(dir, 'palettes', `${name}.css`), code(10 * KB, name));
+        expect(packageWeight(dir).css).toBeGreaterThan(one * 1.1);
+        expect(packageWeight(dir).css).toBeLessThan(one * 1.4);
     });
 });
 

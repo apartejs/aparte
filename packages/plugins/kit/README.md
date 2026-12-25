@@ -33,8 +33,20 @@ import '@aparte/kit/skins/pebble.css';
 <html data-aparte-skin="pebble">
 ```
 
-`quiet`, `pebble`, `review`, `contrast`, `retro-95`, `neon`, `cyberpunk`, and `classic`, the look of the 1.x. On the page,
-on one chat or on any box: see [Skins](https://apartejs.dev/guides/skins/).
+`quiet`, `pebble`, `review`, `contrast`, `bubbles`, `terminal`, `glass`, `brutal`, `retro-95`, `neon`, `cyberpunk`, and
+`classic`, the look of the 1.x. On the page, on one chat or on any box: see [Skins](https://apartejs.dev/guides/skins/).
+
+Any of them in other colours, by day and by night:
+
+```ts
+import '@aparte/kit/palettes/nord.css';
+```
+
+```html
+<html data-aparte-skin="pebble" data-aparte-palette="nord">
+```
+
+`catppuccin`, `nord`, `dracula`, `solarized`, `gruvbox`, `tokyo-night`, `rose-pine`, `slate`, `sand` and `forest`.
 
 ## License
 

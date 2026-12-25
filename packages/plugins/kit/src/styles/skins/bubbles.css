@@ -1,0 +1,627 @@
+/* Bubbles: two people writing to each other. What each one says is a bubble with a tail, and a long answer comes as a burst
+   of them, one under the other: the last carries the tail. Everything a finger may press is a pill, as an answer ready to send.
+   `--aparte-skin-accent` colours the paper behind the thread, the dots of who is typing, and what is quoted. */
+:where([data-aparte-skin="bubbles"], [data-aparte-skin="bubbles"] [data-aparte-theme="light"]):not(aparte-none) {
+  --aparte-bg: #ffe2ea;
+  --aparte-surface-1: #ffffff;
+  --aparte-surface-2: #fbd1dd;
+  --aparte-text: #2a1722;
+  --aparte-text-muted: #6a4555;
+  --aparte-neutral: var(--aparte-text-muted);
+  --aparte-border: #f3c4d2;
+  --aparte-primary: #3a3dc4;
+  --aparte-primary-hover: #2a2da6;
+  --aparte-on-primary: #ffffff;
+  --aparte-secondary: #8a3c58;
+  --aparte-skin-accent: #b81f4e;
+  --aparte-code-token-keyword: #3a3dc4;
+  --aparte-code-token-string: #a51d47;
+  --aparte-code-token-string-expression: #a51d47;
+  --aparte-code-token-constant: #86500a;
+  --aparte-code-token-function: #7a2f77;
+  --aparte-code-token-link: #7a2f77;
+}
+
+:where([data-aparte-skin="bubbles"][data-aparte-theme="dark"], [data-aparte-skin="bubbles"] [data-aparte-theme="dark"], [data-aparte-theme="dark"] [data-aparte-skin="bubbles"]:not([data-aparte-theme], [data-aparte-theme="dark"] [data-aparte-theme="light"] *)):not(aparte-none) {
+  --aparte-bg: #1b1623;
+  --aparte-surface-1: #2c2438;
+  --aparte-surface-2: #3a3049;
+  --aparte-text: #f6eef0;
+  --aparte-text-muted: #c0afbd;
+  --aparte-neutral: var(--aparte-text-muted);
+  --aparte-border: #453a55;
+  --aparte-primary: #aab0ff;
+  --aparte-primary-hover: #c3c7ff;
+  --aparte-on-primary: #15143a;
+  --aparte-secondary: #e3a6bb;
+  --aparte-skin-accent: #ff9ab4;
+  --aparte-code-token-keyword: #aab0ff;
+  --aparte-code-token-string: #ffabc0;
+  --aparte-code-token-string-expression: #ffabc0;
+  --aparte-code-token-constant: #f0c987;
+  --aparte-code-token-function: #e6a8e2;
+  --aparte-code-token-link: #e6a8e2;
+}
+
+@media (prefers-color-scheme: dark) {
+  :where(html[data-aparte-skin="bubbles"]:not([data-aparte-theme]), [data-aparte-skin="bubbles"]:not(html, [data-aparte-theme], [data-aparte-theme] *)):not(aparte-none) {
+    --aparte-bg: #1b1623;
+    --aparte-surface-1: #2c2438;
+    --aparte-surface-2: #3a3049;
+    --aparte-text: #f6eef0;
+    --aparte-text-muted: #c0afbd;
+    --aparte-neutral: var(--aparte-text-muted);
+    --aparte-border: #453a55;
+    --aparte-primary: #aab0ff;
+    --aparte-primary-hover: #c3c7ff;
+    --aparte-on-primary: #15143a;
+    --aparte-secondary: #e3a6bb;
+    --aparte-skin-accent: #ff9ab4;
+    --aparte-code-token-keyword: #aab0ff;
+    --aparte-code-token-string: #ffabc0;
+    --aparte-code-token-string-expression: #ffabc0;
+    --aparte-code-token-constant: #f0c987;
+    --aparte-code-token-function: #e6a8e2;
+    --aparte-code-token-link: #e6a8e2;
+  }
+}
+
+:where([data-aparte-skin="bubbles"], [data-aparte-skin="bubbles"] :where([data-aparte-theme], [data-aparte-palette], [data-aparte-host], [data-aparte-chat], aparte-chat)):not(aparte-none) {
+  --aparte-skin-night: clamp(0, (var(--aparte-ink-l) - .6) * 1000, 1);
+  --aparte-skin-shade: color-mix(in srgb, var(--aparte-text) calc(100% - 100% * var(--aparte-skin-night)), #000);
+  /* The paper of the thread: loose dots, in the second colour. */
+  --aparte-skin-dot: color-mix(in srgb, var(--aparte-skin-accent) 15%, transparent);
+  --aparte-skin-paper: radial-gradient(circle at 25% 30%, var(--aparte-skin-dot) 0 2.5px, transparent 3px) 0 0 / 46px 46px, radial-gradient(circle at 75% 80%, var(--aparte-skin-dot) 0 1.5px, transparent 2px) 0 0 / 46px 46px;
+  /* A bubble, the corner where two of a burst meet, and the tail: a wedge cut by a circle. */
+  --aparte-skin-round: 20px;
+  --aparte-skin-tight: 6px;
+  --aparte-skin-tail: radial-gradient(9px 17px at 100% 0, transparent 95%, #000);
+  --aparte-skin-quiet: color-mix(in srgb, var(--aparte-surface-1) 62%, transparent);
+  --aparte-font-family: 'Avenir Next', Avenir, 'Segoe UI Variable Text', 'Segoe UI', Roboto, 'Helvetica Neue', system-ui, sans-serif;
+  --aparte-font-scale: 1.09;
+  --aparte-line-height-loose: 1.5;
+  --aparte-radius-unit: 4px;
+  --aparte-btn-radius: 999px;
+  --aparte-field-radius: 999px;
+  --aparte-radius-select: 999px;
+  --aparte-radius-action-btn: 999px;
+  --aparte-radius-send-btn: 999px;
+  --aparte-radius-input: 25px;
+  --aparte-radius-menu: 18px;
+  --aparte-radius-popover: 18px;
+  --aparte-radius-dialog: 26px;
+  --aparte-radius-code: var(--aparte-skin-round);
+  --aparte-card-radius: var(--aparte-skin-round);
+  --aparte-tag-radius: 999px;
+  --aparte-conv-item-radius: 14px;
+  --aparte-elic-option-radius: 18px;
+  --aparte-approval-option-radius: 18px;
+  --aparte-tool-row-radius: 14px;
+  --aparte-message-max-width: 720px;
+  --aparte-message-gap: 10px;
+  --aparte-message-padding-block: 5px;
+  --aparte-message-assistant-header: none;
+  --aparte-message-user-max-width: min(78%, 30rem);
+  --aparte-message-content-bg-user: var(--aparte-primary);
+  --aparte-message-content-text-user: var(--aparte-on-primary);
+  --aparte-message-content-radius: var(--aparte-skin-round);
+  --aparte-message-content-padding: 9px 15px;
+  --aparte-btn-padding: 4px 16px;
+  --aparte-btn-padding-sm: 2px 11px;
+  --aparte-field-padding: 4px 15px;
+  --aparte-field-padding-sm: 2px 13px;
+  --aparte-action-bar-btn-size: 24px;
+  --aparte-composer-control-size: 36px;
+  --aparte-send-btn-size: 36px;
+  --aparte-input-border: transparent;
+  --aparte-input-focus-border: var(--aparte-primary);
+  --aparte-app-header-height: 58px;
+  --aparte-sidebar-bg: var(--aparte-surface-1);
+  --aparte-sidebar-inset: 10px;
+  --aparte-conv-item-padding: 10px 13px;
+  --aparte-conv-list-gap: 3px;
+  --aparte-conv-item-bg-active: var(--aparte-primary);
+  --aparte-conv-item-color-active: var(--aparte-text);
+  --aparte-conv-item-bg-hover: color-mix(in srgb, var(--aparte-primary) 9%, transparent);
+  --aparte-code-border: transparent;
+  --aparte-avatar-fallback-bg: var(--aparte-surface-1);
+  --aparte-elic-padding: 17px;
+  --aparte-checkbox-size: 20px;
+  --aparte-radio-size: 20px;
+  --aparte-shadow-rest: 0 1px 1.5px color-mix(in srgb, var(--aparte-skin-shade) calc(9% + 26% * var(--aparte-skin-night)), transparent);
+  --aparte-shadow-composer: 0 2px 10px -2px color-mix(in srgb, var(--aparte-skin-shade) calc(14% + 30% * var(--aparte-skin-night)), transparent);
+  --aparte-shadow-relief: none;
+  --aparte-shadow-float: 0 12px 34px -10px color-mix(in srgb, var(--aparte-skin-shade) calc(38% + 40% * var(--aparte-skin-night)), transparent), 0 1px 3px color-mix(in srgb, var(--aparte-skin-shade) calc(12% + 22% * var(--aparte-skin-night)), transparent);
+  --aparte-menu-shadow: var(--aparte-shadow-float);
+  --aparte-popover-shadow: var(--aparte-shadow-float);
+  --aparte-select-shadow: var(--aparte-shadow-float);
+  --aparte-tooltip-shadow: var(--aparte-shadow-rest);
+  --aparte-scroll-btn-shadow: var(--aparte-shadow-float);
+  --aparte-composer-overlay-shadow: var(--aparte-shadow-float);
+  --aparte-switch-thumb-shadow: var(--aparte-shadow-rest);
+  --aparte-range-thumb-shadow: var(--aparte-shadow-rest);
+}
+
+[data-aparte-skin="bubbles"] {
+  /* the thread lies on its paper, the list and the title on theirs */
+  aparte-chat,
+  [data-aparte-chat],
+  &:is(aparte-chat),
+  &[data-aparte-chat] {
+    background: var(--aparte-skin-paper), var(--aparte-bg);
+  }
+
+  .aparte-app-header {
+    background: var(--aparte-surface-1);
+    border: 0;
+    padding-inline: 18px;
+    box-shadow: 0 1px 0 var(--aparte-border);
+    position: relative;
+    z-index: 1;
+  }
+
+  .aparte-sidebar {
+    border-inline-end: 1px solid var(--aparte-border);
+  }
+
+  .aparte-sidebar__footer {
+    border-color: var(--aparte-border);
+  }
+
+  .aparte-conv-group__label {
+    padding-inline: 13px;
+  }
+
+  .aparte-conv-item--active,
+  .aparte-conv-item.aparte-conv-item--active:hover:not(:disabled):not([aria-disabled='true']) {
+    background: var(--aparte-primary);
+    color: var(--aparte-on-primary);
+  }
+
+  .aparte-conv-item--active :is(.aparte-conv-item__more, .aparte-conv-item__meta) {
+    color: var(--aparte-on-primary);
+  }
+
+  /* ── What the person says ── */
+  .aparte-message[data-role="user"] .aparte-message-content {
+    position: relative;
+    border-end-end-radius: var(--aparte-skin-tight);
+  }
+
+  .aparte-message[data-role="user"] .aparte-message-content::after,
+  .aparte-message[data-role="assistant"] :is(.aparte-segments > .aparte-segment-text:last-child, .aparte-content:not(:empty), .aparte-waiting:not([hidden]))::after {
+    content: '';
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline-end: -9px;
+    inline-size: 18px;
+    block-size: 17px;
+    background: inherit;
+    -webkit-mask: var(--aparte-skin-tail);
+    mask: var(--aparte-skin-tail);
+    pointer-events: none;
+  }
+
+  .aparte-message[data-role="user"]:dir(rtl) .aparte-message-content::after {
+    scale: -1 1;
+  }
+
+  /* said again before an answer: one burst, one tail */
+  aparte-chat-bubble[data-role="user"]:has(+ aparte-chat-bubble[data-role="user"]) .aparte-message-content::after {
+    display: none;
+  }
+
+  aparte-chat-bubble[data-role="user"] + aparte-chat-bubble[data-role="user"] .aparte-message-content {
+    border-start-end-radius: var(--aparte-skin-tight);
+  }
+
+  .aparte-message[data-role="user"][data-editing] .aparte-message-content {
+    border-radius: 0;
+  }
+
+  .aparte-message[data-role="user"][data-editing] .aparte-message-content::after {
+    display: none;
+  }
+
+  /* the turn after: a breath */
+  aparte-chat-bubble[data-role="assistant"] + aparte-chat-bubble[data-role="user"] .aparte-message {
+    padding-block-start: 16px;
+  }
+
+  aparte-chat-bubble[data-role="user"] + aparte-chat-bubble[data-role="assistant"]:not([data-kind]) .aparte-message {
+    padding-block-start: 5px;
+  }
+
+  aparte-chat-bubble[data-role="user"]:has(+ aparte-chat-bubble[data-role="user"]) .aparte-message {
+    padding-block-end: 0;
+  }
+
+  aparte-chat-bubble[data-role="user"] + aparte-chat-bubble[data-role="user"] .aparte-message {
+    padding-block-start: 0;
+  }
+
+  .aparte-message[data-editing] .aparte-footer.aparte-footer {
+    position: static;
+  }
+
+  /* ── What answers: a burst, each part on its own ── */
+  .aparte-message[data-role="assistant"] .aparte-segments {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .aparte-message[data-role="assistant"] .aparte-segments > * {
+    max-inline-size: 100%;
+    margin-block: 0;
+  }
+
+  .aparte-message[data-role="assistant"] .aparte-segments > :is(.aparte-segment-code, .aparte-segment-tool-call[open], .aparte-segment-tool-call:has(details[open]), .aparte-segment-thinking[open], .aparte-segment:has(> .aparte-card), .aparte-segment:has(> .aparte-carousel)) {
+    align-self: stretch;
+  }
+
+  .aparte-message[data-role="assistant"] :is(.aparte-segments > .aparte-segment-text, .aparte-content:not(:empty), .aparte-waiting:not([hidden])) {
+    position: relative;
+    box-sizing: border-box;
+    inline-size: fit-content;
+    max-inline-size: min(100%, 38rem);
+    padding: 9px 15px;
+    background: var(--aparte-surface-1);
+    border-radius: var(--aparte-skin-round);
+    box-shadow: var(--aparte-shadow-rest);
+  }
+
+  /* By the side of the message, not of its words: those may run the other way. */
+  .aparte-message[data-role="assistant"]:dir(ltr) :is(.aparte-segments > .aparte-segment-text, .aparte-content:not(:empty), .aparte-waiting:not([hidden])) {
+    border-bottom-left-radius: var(--aparte-skin-tight);
+  }
+
+  .aparte-message[data-role="assistant"]:dir(rtl) :is(.aparte-segments > .aparte-segment-text, .aparte-content:not(:empty), .aparte-waiting:not([hidden])) {
+    border-bottom-right-radius: var(--aparte-skin-tight);
+  }
+
+  .aparte-message[data-role="assistant"] .aparte-segments > .aparte-segment-text:empty {
+    display: none;
+  }
+
+  .aparte-message[data-role="assistant"]:dir(ltr) .aparte-segments > .aparte-segment-text:not(:first-child) {
+    border-top-left-radius: var(--aparte-skin-tight);
+  }
+
+  .aparte-message[data-role="assistant"]:dir(rtl) .aparte-segments > .aparte-segment-text:not(:first-child) {
+    border-top-right-radius: var(--aparte-skin-tight);
+  }
+
+  .aparte-message[data-role="assistant"]:dir(ltr) :is(.aparte-segments > .aparte-segment-text:last-child, .aparte-content:not(:empty), .aparte-waiting:not([hidden]))::after {
+    right: auto;
+    left: -9px;
+    scale: -1 1;
+  }
+
+  .aparte-message[data-role="assistant"]:dir(rtl) :is(.aparte-segments > .aparte-segment-text:last-child, .aparte-content:not(:empty), .aparte-waiting:not([hidden]))::after {
+    right: -9px;
+    left: auto;
+  }
+
+  /* somebody is typing */
+  .aparte-waiting:not([hidden]) {
+    min-block-size: 40px;
+    color: var(--aparte-skin-accent);
+  }
+
+  .aparte-waiting .aparte-dot {
+    inline-size: 8px;
+    block-size: 8px;
+    background: var(--aparte-skin-accent);
+  }
+
+  .aparte-segments:not(:empty) ~ .aparte-waiting:not([hidden]) {
+    margin-block-start: 4px;
+    border-start-start-radius: var(--aparte-skin-tight);
+  }
+
+  /* what it did meanwhile: small, between two bubbles */
+  .aparte-segment-tool-call + .aparte-segment-tool-call::before {
+    display: none;
+  }
+
+  :is(.aparte-tool-summary, .aparte-tool-line),
+  .aparte-segment-thinking > .aparte-thinking-header,
+  .aparte-turn > .aparte-turn__summary {
+    margin-inline: 0;
+    padding-inline: 12px;
+    min-block-size: 30px;
+    max-inline-size: 100%;
+    background: var(--aparte-skin-quiet);
+    border-radius: 15px;
+  }
+
+  .aparte-tool-summary:hover,
+  .aparte-segment-thinking > .aparte-thinking-header:is(:hover, :active):not(:disabled):not([aria-disabled='true']),
+  .aparte-turn > .aparte-turn__summary:is(:hover, :active):not(:disabled):not([aria-disabled='true']) {
+    background: var(--aparte-surface-1);
+  }
+
+  .aparte-tool-detail,
+  .aparte-segment-thinking > .aparte-thinking-content {
+    margin: 4px 0 0;
+    padding: 12px 15px;
+    border: 0;
+    border-radius: var(--aparte-skin-round);
+    background: var(--aparte-surface-1);
+    box-shadow: var(--aparte-shadow-rest);
+  }
+
+  .aparte-tool-part-body pre {
+    border: 0;
+    background: var(--aparte-tint);
+  }
+
+  .aparte-notice__text {
+    padding: 4px 13px;
+    border-radius: 99px;
+    background: var(--aparte-skin-quiet);
+    color: var(--aparte-text);
+  }
+
+  .aparte-notice::before,
+  .aparte-notice::after {
+    visibility: hidden;
+  }
+
+  /* files, code and cards are bubbles too */
+  .aparte-segment-code,
+  .aparte-card:where(:not(.aparte-weather-card)),
+  .aparte-thumb.aparte-thumb--file,
+  .aparte-diff-file {
+    border-color: transparent;
+    box-shadow: var(--aparte-shadow-rest);
+  }
+
+  .aparte-thumb.aparte-thumb--file {
+    border-radius: 16px;
+    background: var(--aparte-surface-1);
+  }
+
+  .aparte-thumb--file .aparte-thumbnail__label {
+    border-radius: 10px;
+    border: 0;
+    background: color-mix(in srgb, var(--aparte-skin-accent) 16%, var(--aparte-surface-1));
+    color: var(--aparte-text);
+  }
+
+  :is(.aparte-segment-content, .aparte-content) tr:last-child td {
+    border: 0;
+  }
+
+  /* a quote is a message answered to */
+  :is(.aparte-segment-content, .aparte-content) blockquote {
+    margin-inline: 0;
+    padding: 7px 12px;
+    border-inline-start: 4px solid var(--aparte-skin-accent);
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--aparte-skin-accent) 9%, transparent);
+    color: var(--aparte-text);
+  }
+
+  :is(.aparte-segment-content, .aparte-content) :not(pre) > code {
+    border-radius: 6px;
+  }
+
+  .aparte-citation.aparte-tag {
+    border-radius: 99px;
+    background: color-mix(in srgb, var(--aparte-skin-accent) 14%, transparent);
+    color: var(--aparte-text);
+  }
+
+  /* ── The box ── */
+  .aparte-composer-shell {
+    border-width: 1.5px;
+  }
+
+  .aparte-composer-shell .aparte-select-trigger {
+    box-shadow: none;
+  }
+
+  .aparte-field:not(textarea, .aparte-field--textarea, .aparte-field-group > *),
+  .aparte-field-group {
+    border-color: transparent;
+    background: var(--aparte-surface-2);
+  }
+
+  .aparte-field--textarea,
+  textarea.aparte-field {
+    border-radius: 18px;
+    border-color: transparent;
+    background: var(--aparte-surface-2);
+  }
+
+  .aparte-field-group > .aparte-field {
+    background: none;
+  }
+
+  .aparte-field[aria-invalid='true'] {
+    border-color: var(--aparte-error);
+  }
+
+  .aparte-checkbox {
+    border-radius: 50%;
+  }
+
+  /* answers ready to send */
+  .aparte-elic-message {
+    font-size: var(--aparte-font-size-lg);
+    font-weight: 600;
+  }
+
+  :is(.aparte-approval-option, .aparte-elic-option--command) > .aparte-btn.aparte-btn--surface,
+  .aparte-suggestion > .aparte-btn {
+    border: 1.5px solid color-mix(in srgb, var(--aparte-primary) 55%, transparent);
+    background: var(--aparte-surface-1);
+    box-shadow: none;
+    color: var(--aparte-primary-ink);
+  }
+
+  :is(.aparte-approval-option, .aparte-elic-option--command) > .aparte-btn.aparte-btn--surface:hover:not(:disabled),
+  .aparte-suggestion > .aparte-btn:hover:not(:disabled) {
+    --aparte-text-muted: var(--aparte-on-primary);
+
+    border-color: var(--aparte-primary);
+    background: var(--aparte-primary);
+    color: var(--aparte-on-primary);
+  }
+
+  .aparte-elic-option--command > .aparte-btn:hover :is(.aparte-tag, .aparte-badge) {
+    background: color-mix(in srgb, currentColor 22%, transparent);
+    color: inherit;
+  }
+
+  :is(.aparte-approval-option, .aparte-elic-option--command) .aparte-kbd {
+    border: 0;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--aparte-primary) 14%, transparent);
+    color: inherit;
+  }
+
+  :is(.aparte-approval-option, .aparte-elic-option--command) > .aparte-btn:hover:not(:disabled) .aparte-kbd {
+    background: color-mix(in srgb, currentColor 22%, transparent);
+  }
+
+  .aparte-elic-options .aparte-field-choice {
+    border-radius: 18px;
+  }
+
+  /* ── The rest of the kit ── */
+  .aparte-btn--surface:not(.aparte-suggestion > *) {
+    border-color: transparent;
+  }
+
+  :is(.aparte-menu, .aparte-popover, .aparte-dialog, .aparte-select-dropdown) {
+    border-color: transparent;
+  }
+
+  .aparte-menu__item,
+  aparte-option {
+    border-radius: 11px;
+  }
+
+  .aparte-select-dropdown {
+    border-radius: 18px;
+  }
+
+  .aparte-tabs--segmented,
+  .aparte-segmented,
+  .aparte-btn-group:has(> [aria-pressed='true']) {
+    border-radius: 99px;
+  }
+
+  .aparte-tabs--segmented .aparte-tabs__tab,
+  .aparte-segmented__item,
+  .aparte-btn-group:has(> [aria-pressed='true']) > .aparte-btn.aparte-btn {
+    border-radius: 99px;
+  }
+
+  .aparte-tabs--segmented .aparte-tabs__tab[aria-selected='true'],
+  .aparte-segmented__item:has(input:checked),
+  .aparte-segmented__item[aria-pressed='true'],
+  .aparte-btn-group > .aparte-btn.aparte-btn[aria-pressed='true'],
+  .aparte-btn-group > .aparte-btn.aparte-btn[aria-pressed='true']:hover:not(:disabled) {
+    background: var(--aparte-primary);
+    color: var(--aparte-on-primary);
+  }
+
+  .aparte-tabs--underline {
+    border: 0;
+  }
+
+  .aparte-tabs--underline .aparte-tabs__tab {
+    margin-block-end: 0;
+    border-block-end-width: 3px;
+  }
+
+  .aparte-progress {
+    block-size: 8px;
+    border-radius: 99px;
+  }
+
+  .aparte-progress__bar {
+    border-radius: 99px;
+  }
+
+  .aparte-badge:where(:not(.aparte-badge--dot)) {
+    border-radius: 99px;
+    padding-inline: 8px;
+  }
+
+  .aparte-alert {
+    border: 0;
+    border-radius: var(--aparte-skin-round);
+    border-end-start-radius: var(--aparte-skin-tight);
+    box-shadow: var(--aparte-shadow-rest);
+  }
+
+  .aparte-icon {
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+
+/* What can be done with an older message is a small pill, on the lower edge of its bubble: the thread leaves no row for it. */
+@media (hover: hover) and (pointer: fine) {
+  [data-aparte-skin="bubbles"] {
+    :is(aparte-chat-bubble:not(:last-of-type) .aparte-message, aparte-chat-bubble:last-of-type .aparte-message[data-role="user"]):not([data-branches], [data-editing]) .aparte-footer {
+      inset-block-end: -13px;
+      margin-inline: 10px;
+    }
+
+    :is(aparte-chat-bubble:not(:last-of-type) .aparte-message, aparte-chat-bubble:last-of-type .aparte-message[data-role="user"]):not([data-branches], [data-editing]) .aparte-action-bar {
+      margin: 0;
+      padding-inline: 4px;
+      border-radius: 99px;
+      background: var(--aparte-surface-1);
+      box-shadow: var(--aparte-shadow-rest), 0 0 0 1px var(--aparte-border);
+    }
+
+    /* between two messages of a burst there is less room */
+    aparte-chat-bubble[data-role="user"]:has(+ aparte-chat-bubble[data-role="user"]) .aparte-message:not([data-branches], [data-editing]) .aparte-footer {
+      inset-block-end: -9px;
+    }
+  }
+}
+
+@media (forced-colors: active) {
+  [data-aparte-skin="bubbles"] {
+    .aparte-message :is(.aparte-message-content, .aparte-segment-text) {
+      border: 1px solid CanvasText;
+    }
+
+    .aparte-message-content::after,
+    .aparte-segment-text::after {
+      display: none;
+    }
+  }
+}
+
+/* A bubble that arrives grows out of its tail. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-aparte-skin="bubbles"] {
+    aparte-chat-bubble:last-of-type > .aparte-message[data-role="assistant"] .aparte-segments > .aparte-segment-text:last-child {
+      transform-origin: 0 100%;
+      animation: aparte-skin-pop .22s cubic-bezier(.2, .9, .3, 1.2) backwards;
+    }
+
+    aparte-chat-bubble:last-of-type > .aparte-message[data-role="user"] .aparte-message-content {
+      transform-origin: 100% 100%;
+      animation: aparte-skin-pop .22s cubic-bezier(.2, .9, .3, 1.2) backwards;
+    }
+  }
+}
+
+@keyframes aparte-skin-pop {
+  from {
+    opacity: 0;
+    transform: scale(.86) translateY(6px);
+  }
+}

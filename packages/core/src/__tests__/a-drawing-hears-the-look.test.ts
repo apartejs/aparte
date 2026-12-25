@@ -6,11 +6,11 @@ const settle = (): Promise<void> => new Promise((done) => { setTimeout(done, 0);
 
 afterEach(() => {
     vi.unstubAllGlobals();
-    for (const name of ['data-aparte-theme', 'data-aparte-skin']) document.documentElement.removeAttribute(name);
+    for (const name of ['data-aparte-theme', 'data-aparte-skin', 'data-aparte-palette']) document.documentElement.removeAttribute(name);
     document.body.replaceChildren();
 });
 
-it('hears the theme and the skin, on the page, on a chat, and in a shadow root it is given', async () => {
+it('hears the theme, the skin and the palette, on the page, on a chat, and in a shadow root it is given', async () => {
     const changed = vi.fn();
     const watch = watchTheme(changed);
     const chat = document.body.appendChild(document.createElement('div'));
@@ -19,7 +19,7 @@ it('hears the theme and the skin, on the page, on a chat, and in a shadow root i
     watch.add(shadow);
     let heard = 0;
     for (const el of [document.documentElement, chat, inside]) {
-        for (const [name, value] of [['data-aparte-theme', 'dark'], ['data-aparte-skin', 'ocean'], ['data-aparte-skin', 'night']] as const) {
+        for (const [name, value] of [['data-aparte-theme', 'dark'], ['data-aparte-skin', 'ocean'], ['data-aparte-skin', 'night'], ['data-aparte-palette', 'nord']] as const) {
             el.setAttribute(name, value);
             await settle();
             expect(changed, `${name}=${value}`).toHaveBeenCalledTimes(++heard);
