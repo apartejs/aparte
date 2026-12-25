@@ -151,7 +151,10 @@ to change. A stylesheet or a test that goes further needs what is inside:
 | `page.locator('.aparte-approval-option').first().focus()` | `page.getByRole('button', { name: 'Approve' }).focus()` |
 | `page.locator('.aparte-approval-instruction').fill(…)`, and so for `.aparte-elic-text` and `.aparte-elic-other-input` | `page.locator('.aparte-approval-instruction').getByRole('textbox').fill(…)` |
 | `input[value="paris"]` | `page.getByRole('checkbox', { name: 'Paris' })`, or `'radio'` |
+| `.aparte-elic-option { … }` for an answer with a box or a radio | `.aparte-elic-options .aparte-field-choice { … }`, with aparté's look |
+| `.aparte-elic-option-title`, `.aparte-elic-option-desc`, `.aparte-elic-control` | the answer's name, its description, and the control itself, by their role |
 | `.aparte-elic-step` | `page.getByRole('tab', { name: 'City' })` |
+| `--aparte-elic-dismiss-room: 120px` | nothing: the question stands beside Skip, however long the word is |
 | `button.textContent === 'Approve'` | its accessible name: the number that presses it is in its text now, "Approve1" |
 
 ### Anchor to the place an action gives
