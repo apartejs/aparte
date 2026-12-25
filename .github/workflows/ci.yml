@@ -230,7 +230,7 @@ jobs:
           # And a PR that touches no package needs no changeset: a workflow, a script,
           # a docs page, the site.
           changed="$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")"
-          if printf '%s\n' "$changed" | grep -qxE 'CHANGELOG\.md|packages/wrappers/react-native/CHANGELOG\.md'; then
+          if printf '%s\n' "$changed" | grep -qxE 'CHANGELOG\.md|packages/wrappers/(react-native|kit-material)/CHANGELOG\.md'; then
             echo "release PR (its CHANGELOG.md moved) — the changesets were consumed here"
           elif ! printf '%s\n' "$changed" | grep -q '^packages/'; then
             echo "no package changed — no changeset needed"
@@ -692,6 +692,11 @@ jobs:
           - { name: kits, app: 'kit-shadcn,kit-shadcn-radix,kit-material', projects: --project=kit-shadcn --project=kit-shadcn-radix --project=kit-material, shard: '' }
           - { name: kits-firefox, app: 'kit-shadcn,kit-shadcn-radix,kit-material', projects: --project=kit-shadcn-firefox --project=kit-shadcn-radix-firefox --project=kit-material-firefox, shard: '' }
           - { name: kits-webkit, app: 'kit-shadcn,kit-shadcn-radix,kit-material', projects: --project=kit-shadcn-webkit --project=kit-shadcn-radix-webkit --project=kit-material-webkit, shard: '' }
+          # The other kits, in three lines (guides/kits). Those a reader copies are judged by Chromium here, and by Firefox in
+          # `pnpm e2e`; the two a command installs, by the three engines.
+          - { name: kits-more 1-2, app: 'kit-bootstrap,kit-daisyui,kit-tailwind,kit-mui,kit-vuetify', projects: --project=kit-bootstrap --project=kit-daisyui --project=kit-tailwind --project=kit-mui --project=kit-vuetify, shard: '' }
+          - { name: kits-more 2-2, app: 'kit-antd,kit-mantine,kit-shadcn-vue,kit-shadcn-svelte', projects: --project=kit-antd --project=kit-mantine --project=kit-shadcn-vue --project=kit-shadcn-svelte, shard: '' }
+          - { name: kits-more-engines, app: 'kit-shadcn-vue,kit-shadcn-svelte', projects: --project=kit-shadcn-vue-firefox --project=kit-shadcn-svelte-firefox --project=kit-shadcn-vue-webkit --project=kit-shadcn-svelte-webkit, shard: '' }
     # Runs INSIDE Playwright's own image: the browsers and the system libraries
     # WebKit needs are already there, so this job stops apt-getting them on every
     # run (0.9 to 20+ minutes, depending on the Ubuntu mirror).

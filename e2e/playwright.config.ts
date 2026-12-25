@@ -36,6 +36,16 @@ const PORTS = {
     'kit-shadcn': 5311 + SHIFT,
     'kit-shadcn-radix': 5312 + SHIFT,
     'kit-material': 5313 + SHIFT,
+    'kit-shadcn-vue': 5320 + SHIFT,
+    'kit-shadcn-svelte': 5321 + SHIFT,
+    // The kits to copy for the popular libraries — see guides/kits.
+    'kit-bootstrap': 5314 + SHIFT,
+    'kit-daisyui': 5315 + SHIFT,
+    'kit-mui': 5316 + SHIFT,
+    'kit-vuetify': 5317 + SHIFT,
+    'kit-antd': 5318 + SHIFT,
+    'kit-mantine': 5319 + SHIFT,
+    'kit-tailwind': 5322 + SHIFT,
 } as const;
 
 type AppKey = keyof typeof PORTS;
@@ -55,6 +65,15 @@ const APP_DIRS: Record<AppKey, string> = {
     'kit-shadcn': 'apps/examples/kit-shadcn',
     'kit-shadcn-radix': 'apps/examples/kit-shadcn-radix',
     'kit-material': 'apps/examples/kit-material',
+    'kit-shadcn-vue': 'apps/examples/kit-shadcn-vue',
+    'kit-shadcn-svelte': 'apps/examples/kit-shadcn-svelte',
+    'kit-bootstrap': 'apps/examples/kit-bootstrap',
+    'kit-daisyui': 'apps/examples/kit-daisyui',
+    'kit-mui': 'apps/examples/kit-mui',
+    'kit-vuetify': 'apps/examples/kit-vuetify',
+    'kit-antd': 'apps/examples/kit-antd',
+    'kit-mantine': 'apps/examples/kit-mantine',
+    'kit-tailwind': 'apps/examples/kit-tailwind',
 };
 
 // Vite dev server for `app`, forcing the port.
@@ -103,6 +122,13 @@ function viteServer(app: AppKey) {
     };
 }
 
+// SvelteKit's dev server stalls when eight pages ask it for five hundred files each: its app is built,
+// from the packages' sources as the others are (`--mode development`, see its vite.config.ts), then served.
+function svelteKitServer(app: 'kit-shadcn-svelte') {
+    const vite = 'node node_modules/vite/bin/vite.js';
+    return { ...viteServer(app), command: `${vite} build --mode development && ${vite} preview --mode development --port ${PORTS[app]} --strictPort`, timeout: 180_000 };
+}
+
 // Angular uses its own CLI dev server (no Vite command to run). Same reasoning as viteServer: the
 // CLI's own JS entry, no shim.
 function angularServer(app: 'angular' | 'angular22' | 'kit-material') {
@@ -145,6 +171,15 @@ const APPS: Record<AppKey, { server: ReturnType<typeof viteServer> }> = {
     'kit-shadcn': { server: viteServer('kit-shadcn') },
     'kit-shadcn-radix': { server: viteServer('kit-shadcn-radix') },
     'kit-material': { server: angularServer('kit-material') },
+    'kit-shadcn-vue': { server: viteServer('kit-shadcn-vue') },
+    'kit-shadcn-svelte': { server: svelteKitServer('kit-shadcn-svelte') },
+    'kit-bootstrap': { server: viteServer('kit-bootstrap') },
+    'kit-daisyui': { server: viteServer('kit-daisyui') },
+    'kit-mui': { server: viteServer('kit-mui') },
+    'kit-vuetify': { server: viteServer('kit-vuetify') },
+    'kit-antd': { server: viteServer('kit-antd') },
+    'kit-mantine': { server: viteServer('kit-mantine') },
+    'kit-tailwind': { server: viteServer('kit-tailwind') },
 };
 
 // The apps that carry a UI kit run the kit's specs only: they are no chat site.
@@ -497,15 +532,31 @@ const firefoxSuiteFor = (k: AppKey): RegExp[] =>
 const skipFirefox = !process.env.CI && process.env.E2E_NO_FIREFOX === '1';
 
 // What a UI kit must do (`e2e/kit/`), and which of the spec's titles each kit app runs: the
-// prefix is the kit. A kit of yours is `[app]`. The faults prove the suite, so one engine is
-// enough for them.
-const KIT_SUITE: RegExp[] = [/[\\/]kit-(conformance|gestures)\.spec\.ts$/];
+// prefix is the kit. A kit of yours is `[app]`. The faults prove the suite, and `[start]` is the file a
+// reader starts from (one for React, in the Base UI app): one engine is enough for them.
+const KIT_SUITE: RegExp[] = [/[\\/](kit-(conformance|gestures|look|theme|check)|layouts)\.spec\.ts$/];
 const KIT_APPS: Record<KitApp, { chromium: RegExp; others: RegExp }> = {
-    'kit-vanilla': { chromium: /\[(native|aparte|vanilla|mixed|fault)\] /, others: /\[(native|aparte|vanilla|mixed)\] / },
-    'kit-shadcn': { chromium: /\[app\] /, others: /\[app\] / },
+    'kit-vanilla': { chromium: /\[(native|aparte|vanilla|mixed|fault|start)\] /, others: /\[(native|aparte|vanilla|mixed)\] / },
+    'kit-shadcn': { chromium: /\[(app|start)\] /, others: /\[app\] / },
     'kit-shadcn-radix': { chromium: /\[app\] /, others: /\[app\] / },
-    'kit-material': { chromium: /\[app\] /, others: /\[app\] / },
+    'kit-material': { chromium: /\[(app|start)\] /, others: /\[app\] / },
+    'kit-shadcn-vue': { chromium: /\[(app|start)\] /, others: /\[app\] / },
+    'kit-shadcn-svelte': { chromium: /\[(app|start)\] /, others: /\[app\] / },
+    'kit-bootstrap': { chromium: /\[app\] /, others: /\[app\] / },
+    'kit-daisyui': { chromium: /\[app\] /, others: /\[app\] / },
+    'kit-mui': { chromium: /\[app\] /, others: /\[app\] / },
+    'kit-vuetify': { chromium: /\[app\] /, others: /\[app\] / },
+    'kit-antd': { chromium: /\[app\] /, others: /\[app\] / },
+    'kit-mantine': { chromium: /\[app\] /, others: /\[app\] / },
+    'kit-tailwind': { chromium: /\[app\] /, others: /\[app\] / },
 };
+
+/** The sheet of a kit to copy: the app's colours, and nothing of the machine's. */
+const KITS_TO_COPY = /[\\/]kits-to-copy\.spec\.ts$/;
+/** Files a reader copies, and no package of ours: Chromium judges them on a pull request, and Firefox with it here. */
+const COPIED_KITS: readonly KitApp[] = ['kit-bootstrap', 'kit-daisyui', 'kit-mui', 'kit-vuetify', 'kit-antd', 'kit-mantine', 'kit-tailwind'];
+/** Core draws a kit of classes, so on a pull request Bootstrap's plays the gestures for these two. */
+const SAME_GESTURES: readonly KitApp[] = process.env.CI ? ['kit-daisyui', 'kit-tailwind'] : [];
 
 export default defineConfig({
     testDir: './tests',
@@ -576,12 +627,13 @@ export default defineConfig({
         // The UI kits, in the three engines (their own specs, so none of the projects above).
         ...selected.filter(isKitApp).flatMap((k) => [
             { name: k, device: 'Desktop Chrome', grep: KIT_APPS[k].chromium },
-            ...(skipWebkit ? [] : [{ name: `${k}-webkit`, device: 'Desktop Safari', grep: KIT_APPS[k].others }]),
-            ...(skipFirefox ? [] : [{ name: `${k}-firefox`, device: 'Desktop Firefox', grep: KIT_APPS[k].others }]),
+            ...(skipWebkit || COPIED_KITS.includes(k) ? [] : [{ name: `${k}-webkit`, device: 'Desktop Safari', grep: KIT_APPS[k].others }]),
+            ...(skipFirefox || (process.env.CI && COPIED_KITS.includes(k)) ? [] : [{ name: `${k}-firefox`, device: 'Desktop Firefox', grep: KIT_APPS[k].others }]),
         ].map(({ name, device, grep }) => ({
             name,
             use: { ...devices[device], baseURL: url(k) },
-            testMatch: KIT_SUITE,
+            testMatch: COPIED_KITS.includes(k) ? [...KIT_SUITE, KITS_TO_COPY] : KIT_SUITE,
+            ...(SAME_GESTURES.includes(k) ? { testIgnore: /[\\/]kit-gestures\.spec\.ts$/ } : {}),
             grep,
             expect: { timeout: 20_000 },
         }))),

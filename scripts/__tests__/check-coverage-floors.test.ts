@@ -51,6 +51,9 @@ const ROOTS = [...packageDirs(join(REPO, 'packages'))]
     .map((dir) => `${dir.slice(REPO.length + 1).split(/[\\/]/).join('/')}/src`)
     .filter((root) => !NOT_VITEST.includes(root));
 
+/** Left out of the measure whole, in the config's `exclude`: nothing of them draws without a browser, and the kit suite plays them there. */
+const IN_A_BROWSER = ['packages/wrappers/kit-material/src'];
+
 describe('coverage floors cover every published package', () => {
     it('finds the published roots at all', () => {
         expect(ROOTS.length).toBeGreaterThanOrEqual(ROOT_FLOOR);
@@ -63,8 +66,13 @@ describe('coverage floors cover every published package', () => {
         // A sub-directory glob is deliberately NOT accepted: `packages/core/src/client/**`
         // and `packages/core/src/renderers/**` both existed while the other ~100 files
         // under `packages/core/src` had no floor at all.
-        const unfloored = ROOTS.filter((root) => !globs.has(`${root}/**`));
+        const unfloored = ROOTS.filter((root) => !globs.has(`${root}/**`) && !IN_A_BROWSER.includes(root));
         expect(unfloored, `no coverage threshold covers: ${unfloored.join(', ')}`).toEqual([]);
+    });
+
+    it('leaves out of the measure what it asks no floor of', () => {
+        const config = readFileSync(CONFIG, 'utf8');
+        for (const root of IN_A_BROWSER) expect(config.slice(0, config.indexOf('thresholds: {'))).toContain(`'${root}/**',`);
     });
 
     it('declares no threshold over a directory that does not exist', () => {

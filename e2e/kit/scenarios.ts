@@ -115,9 +115,14 @@ export function tools(page: Page, engine: string, has: Has) {
         await trigger(name).click();
         await options().filter({ hasText: label }).first().click();
     };
-    /** What a `select` shows as chosen. */
-    const shown = (name: string): Promise<string> => trigger(name).evaluate(
-        (e) => (e instanceof HTMLSelectElement ? e.selectedOptions[0]?.textContent : e instanceof HTMLInputElement ? e.value || e.placeholder : e.textContent) ?? '');
+    /** What a `select` shows as chosen: its text, or that of the field a library writes it in. */
+    const shown = (name: string): Promise<string> => trigger(name).evaluate((e) => {
+        if (e instanceof HTMLSelectElement) return e.selectedOptions[0]?.textContent ?? '';
+        const seen = (i: HTMLInputElement): string => i.value || i.placeholder;
+        if (e instanceof HTMLInputElement) return seen(e);
+        const inside = [...e.querySelectorAll('input')].filter((i) => i.type !== 'hidden' && !i.closest('[aria-hidden=true]') && (i.checkVisibility?.({ opacityProperty: true }) ?? true));
+        return [...inside.map(seen), e.textContent].filter(Boolean).join(' ');
+    });
 
     return { page, engine, has, ok, until, rest, calls, part, partIs, left, box, roleMenu, item, seen, still, gone, trigger, isNativeSelect, options, pick, shown };
 }
@@ -844,6 +849,55 @@ export const scenarios: readonly Scenario[] = [
         },
     },
     {
+        title: 'choice: the whole line of an answer takes it, once',
+        async play({ page, ok, box, calls, rest }) {
+            await page.evaluate(() => {
+                const c = window.conformance;
+                const options = [
+                    { value: 'slow', label: 'Slow', badge: 'Advised', description: 'One walk, long meals' },
+                    { value: 'full', label: 'Full days', description: 'Boats, museums, the lot' },
+                    { value: 'sea', label: 'By sea', description: 'Not in winter', disabled: true },
+                ];
+                for (const [id, multiple] of [['one', false], ['many', true]] as const) {
+                    c.mount(id, 'choice', { label: 'What sort of weekend?', options, multiple, value: [], onValue(v) { c.update<'choice'>(id, { value: v }); } });
+                    c.box(id).style.width = '420px';
+                }
+            });
+            for (const id of ['one', 'many']) {
+                const line = box(id).getByText('One walk, long meals');
+                const { x, width } = (await box(id).boundingBox())!;
+                const second = (await line.boundingBox())!;
+                // Between the control and the first letter, wherever a library puts the two.
+                const gap = await page.evaluate((name) => {
+                    const at = window.conformance.box(name), walk = document.createTreeWalker(at, NodeFilter.SHOW_TEXT), range = document.createRange();
+                    while (walk.nextNode() && !/Slow/.test(walk.currentNode.textContent ?? ''));
+                    range.selectNodeContents(walk.currentNode);
+                    const words = range.getBoundingClientRect(), control = at.querySelector('input, [role=radio], [role=checkbox]')!.getBoundingClientRect();
+                    return { x: (control.right + words.left) / 2, y: words.top + words.height / 2 };
+                }, id);
+                for (const [where, press] of [
+                    ['its words', () => box(id).getByText('Slow', { exact: false }).first().click()],
+                    ['its badge', () => box(id).getByText('Advised').click()],
+                    ['its second line', () => line.click()],
+                    ['the space before its words', () => page.mouse.click(gap.x, gap.y)],
+                    ['the end of its line', () => page.mouse.click(x + width - 12, second.y + second.height / 2)],
+                ] as const) {
+                    await page.evaluate((name) => window.conformance.update<'choice'>(name, { value: [] }), id);
+                    await rest(60);
+                    const before = (await calls(id, 'onValue')).length;
+                    await press();
+                    await rest(80);
+                    const said = (await calls(id, 'onValue')).slice(before).map((l) => l.args[0]);
+                    ok(JSON.stringify(said) === '[["slow"]]', `${id}: a press on ${where} takes the answer, once (${JSON.stringify(said)})`);
+                }
+                const before = (await calls(id, 'onValue')).length;
+                await box(id).getByText('Not in winter').click({ force: true });
+                await rest(80);
+                ok((await calls(id, 'onValue')).length === before, `${id}: the second line of one that is off does nothing`);
+            }
+        },
+    },
+    {
         title: 'panel: badge, key, full width, free Enter, answered tab',
         async play({ page, ok, box, rest }) {
             await page.evaluate(() => {
@@ -906,6 +960,8 @@ export const scenarios: readonly Scenario[] = [
             ok(await trigger('s').evaluate((e) => (e.getAttribute('aria-label') ?? '')
                 + ((e as HTMLSelectElement).labels?.[0]?.textContent ?? '')
                 + (e.getAttribute('aria-labelledby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent ?? '').join('')
+                // Or the field inside, when that is what takes the focus.
+                + (e.querySelector('[role=combobox]')?.getAttribute('aria-label') ?? '')
                 + (e.textContent ?? '')).then((name) => name.includes('Model')), 'it is named by its label');
             await page.evaluate(() => window.conformance.handle('s').focus('trigger'));
             await rest();
@@ -921,7 +977,7 @@ export const scenarios: readonly Scenario[] = [
                 await rest(200);
                 const names = (await options().allInnerTexts()).join('|').replace(/\s+/g, ' ');
                 ok(/Bravo/.test(names) && !/Alpha/.test(names), `the search filters (${names})`);
-                ok(await page.locator('[placeholder="Find a model"]').count() > 0 || has.select !== 'component', 'the search placeholder is ours');
+                ok(await page.locator('[placeholder="Find a model"]').or(page.getByText('Find a model', { exact: true })).count() > 0 || has.select !== 'component', 'the search placeholder is ours');
                 await page.keyboard.press('Enter');
                 await rest(150);
                 if (!(await calls('s', 'onValue')).length) await options().filter({ hasText: 'Bravo' }).first().click();
@@ -1061,10 +1117,11 @@ export const scenarios: readonly Scenario[] = [
                 c.mount('m', 'menu', { label: 'Plan actions', trigger: { label: 'Open menu', icon: 'nobody-drew-it', iconOnly: true }, entries: [{ id: 'a', label: 'Rename', icon: 'nobody-drew-it' }] });
             });
             await rest(100);
-            ok(/Copy/.test(await box('b').innerText()), 'a button');
-            ok(/Share/.test(await box('r').innerText()), 'one of a row');
-            ok(!/Close/.test(await box('r').innerText()), 'and not the one that has its icon');
-            ok(/Open menu/.test(await box('m').innerText()), 'the button of a menu');
+            // Any case: a library may write its buttons in capitals.
+            ok(/Copy/i.test(await box('b').innerText()), 'a button');
+            ok(/Share/i.test(await box('r').innerText()), 'one of a row');
+            ok(!/Close/i.test(await box('r').innerText()), 'and not the one that has its icon');
+            ok(/Open menu/i.test(await box('m').innerText()), 'the button of a menu');
             await box('m').getByRole('button').click();
             ok(await seen(item('Rename')), 'whose entry reads');
         },
@@ -1190,7 +1247,7 @@ export const scenarios: readonly Scenario[] = [
     },
     {
         title: 'transformed ancestor with hidden overflow',
-        async play({ page, ok, box, item, seen, rest, calls, roleMenu }) {
+        async play({ page, ok, box, item, seen, rest, calls, roleMenu, until }) {
             await page.evaluate(({ menu, ask }) => {
                 const c = window.conformance;
                 const chat = c.root.firstElementChild as HTMLElement;
@@ -1206,9 +1263,11 @@ export const scenarios: readonly Scenario[] = [
             ok(t && m && Math.abs(m.x - t.x) < 260 && m.y > t.y - 330 && m.y < t.y + 60,
                 `beside its button (${t && m && Math.round(m.x - t.x)}, ${t && m && Math.round(m.y - t.y)})`);
             if (limits().menuKeepsToTheClip) await roleMenu().evaluate((menu) => { menu.scrollTop = menu.scrollHeight; });
-            ok(await item('Delete').evaluate((e) => {
-                const r = e.getBoundingClientRect();
-                const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+            // Waited for: a menu that is still opening may take no pointer yet.
+            ok(await until(() => {
+                const e = [...document.querySelectorAll('[role^=menuitem]')].find((one) => /Delete/.test(one.textContent ?? ''));
+                if (!e) return false;
+                const r = e.getBoundingClientRect(), top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
                 return e === top || e.contains(top);
             }), 'the last entry is not cut off');
             await item('Delete').click();
@@ -1650,6 +1709,38 @@ export const scenarios: readonly Scenario[] = [
             await page.keyboard.press('Escape');
             await rest(300);
             ok(await partIs('trigger'), `Escape closes it, the focus goes back to the menu it came from (${await part()})`);
+        },
+    },
+    {
+        title: 'question: a press on what is around it leaves the focus inside, and Escape still answers',
+        async play({ page, ok, seen, rest, part, calls, until }) {
+            await page.evaluate(() => {
+                window.conformance.mount('q', 'dialog', {
+                    kind: 'alert', title: 'Really?', closeLabel: 'No',
+                    actions: [{ id: 'no', label: 'No', safe: true }, { id: 'yes', label: 'Yes', tone: 'danger' }],
+                });
+            });
+            const question = page.getByRole('alertdialog', { name: 'Really?' });
+            const inside = () => question.evaluate((e) => e.contains(document.activeElement));
+            ok(await seen(question), 'the question opens');
+            // The second click of a double one on what asked: it lands on the veil while the question is still coming.
+            await page.mouse.click(8, 8);
+            await until(() => [...document.querySelectorAll('[role=alertdialog]')].some((e) => e.contains(document.activeElement)), undefined, 3000);
+            await rest(300);
+            ok(await inside(), `a click while it opens: the focus is inside (${await part()})`);
+            const around = page.viewportSize()!;
+            for (const [where, x, y] of [['a corner', 8, 8], ['the middle of the veil', around.width / 2, 40], ['the other end', around.width - 8, around.height - 8]] as const) {
+                await page.mouse.click(x, y);
+                ok(await inside(), `a click on ${where}: the focus is inside at once (${await part()})`);
+                await page.mouse.dblclick(x, y);
+                await rest(120);
+                ok(await inside(), `a double click on ${where}: and it stays there (${await part()})`);
+            }
+            const before = (await calls('q', 'onOpenChange')).length;
+            await page.keyboard.press('Escape');
+            await rest(200);
+            const said = (await calls('q', 'onOpenChange')).slice(before);
+            ok(said.length === 1 && said[0]!.args[0] === false && said[0]!.args[1] === 'escape', `Escape answers it (${JSON.stringify(said.map((l) => l.args))})`);
         },
     },
     {

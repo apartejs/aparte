@@ -1,0 +1,130 @@
+/* aparté reads your theme: every colour of the chat comes from the variables of Mantine, light and dark. */
+:root:root,
+:root [data-mantine-color-scheme] {
+  --aparte-font-family: var(--mantine-font-family);
+  --aparte-code-font-family: var(--mantine-font-family-monospace);
+  --aparte-font-scale: 0.9334;
+  --aparte-radius-unit: calc(var(--mantine-radius-default) / 3);
+  --aparte-actions-height: 26px;
+  --aparte-bg: var(--mantine-color-body);
+  --aparte-surface-1: var(--mantine-color-body);
+  --aparte-text: var(--mantine-color-text);
+  --aparte-border: var(--mantine-color-default-border);
+  --aparte-primary: var(--mantine-primary-color-filled);
+  --aparte-primary-hover: var(--mantine-primary-color-filled-hover);
+  --aparte-on-primary: var(--mantine-primary-color-contrast);
+  --aparte-secondary: var(--mantine-color-violet-filled);
+  --aparte-neutral: var(--aparte-text-muted);
+  --aparte-info: var(--mantine-color-blue-filled);
+  --aparte-success: var(--mantine-color-green-filled);
+  --aparte-warning: var(--mantine-color-yellow-filled);
+  --aparte-error: var(--mantine-color-red-filled);
+  --aparte-error-solid: var(--mantine-color-red-filled);
+  --aparte-error-bg: var(--mantine-color-red-light);
+  --aparte-error-border: var(--mantine-color-red-outline);
+  --aparte-shadow-rest: var(--mantine-shadow-xs);
+  --aparte-shadow-composer: var(--mantine-shadow-xs);
+  --aparte-shadow-float: var(--mantine-shadow-md);
+  --aparte-shadow-relief: none;
+  --aparte-scroll-btn-shadow: var(--mantine-shadow-sm);
+  --aparte-menu-shadow: var(--mantine-shadow-md);
+  --aparte-popover-shadow: var(--mantine-shadow-md);
+  --aparte-composer-overlay-shadow: var(--mantine-shadow-md);
+  --aparte-scrim: rgb(0 0 0 / 0.6);
+}
+/* What the chat works out for itself, on each chat: said there. */
+:root:root,
+:root :is(aparte-chat, [data-aparte-chat], [data-aparte-host], [data-aparte-theme]) {
+  --aparte-border-focus: var(--mantine-primary-color-filled);
+  --aparte-border-control: var(--mantine-color-default-border);
+}
+/* Mantine has one grey for each side. Not `dimmed`: at 11 px, as the hour of a message is, it is too pale to read. */
+:root:root,
+:root [data-mantine-color-scheme='light'] {
+  --aparte-surface-2: var(--mantine-color-gray-1);
+  --aparte-text-muted: var(--mantine-color-gray-7);
+  --aparte-error-text: var(--mantine-color-red-9);
+  --aparte-on-intent: #fff;
+  --aparte-photo-bg: #f2f2f3;
+  --aparte-paper: #fff;
+  --aparte-raised-share: 0%;
+  --aparte-ink-l: 0.4;
+}
+:root:root[data-mantine-color-scheme='dark'],
+:root [data-mantine-color-scheme='dark'] {
+  --aparte-surface-2: var(--mantine-color-dark-6);
+  --aparte-text-muted: var(--mantine-color-dark-1);
+  --aparte-error-text: var(--mantine-color-red-2);
+  --aparte-on-intent: #000;
+  --aparte-photo-bg: #dedad5;
+  --aparte-paper: #cfcad9;
+  --aparte-raised-share: 18%;
+  --aparte-ink-l: 0.85;
+}
+
+/* The small words of a field and of an answer, and its errors: Mantine's own are too pale to read. */
+[data-aparte-role] :is(.mantine-InputWrapper-description, .mantine-Radio-description, .mantine-Checkbox-description),
+[data-aparte-layer] :is(.mantine-Combobox-groupLabel, .mantine-Menu-label) {
+  color: var(--aparte-text-muted);
+}
+[data-aparte-role] :is(.mantine-InputWrapper-error, .mantine-Radio-error, .mantine-Checkbox-error) {
+  color: var(--aparte-error-ink);
+}
+
+/* The app's glyphs have no size of their own: they take the place Mantine gives an icon. */
+.kit-icon {
+  display: inline-flex;
+  inline-size: 16px;
+  block-size: 16px;
+}
+.kit-icon svg {
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+/* A row under a message sits in the page: Mantine's bar has a ground and a padding. */
+.kit-row {
+  background: none;
+  padding: 0;
+  gap: 2px;
+  flex-wrap: nowrap;
+}
+.kit-row [data-toolbar-toggle]:not([data-active], :hover) {
+  border-color: transparent;
+  background: none;
+}
+
+/* A long answer wraps, a second line shows: Mantine's button is one line of a fixed height. */
+.kit-tall {
+  block-size: auto;
+  min-block-size: var(--button-height);
+  padding-block: 6px;
+  text-align: start;
+  line-height: 1.35;
+}
+.kit-tall :is([class*='-Button-label'], [class*='-Button-inner']) {
+  white-space: normal;
+  block-size: auto;
+  overflow: visible;
+}
+.kit-tall[data-block] [class*='-Button-label'] {
+  flex: 1;
+}
+
+/* The words of an answer: the whole line is its label. */
+.kit-line {
+  display: block;
+  flex: 1;
+}
+
+/* Under a finger */
+@media (pointer: coarse) {
+  :root:root {
+    --aparte-actions-height: 44px;
+  }
+  :is([data-aparte-role], [data-aparte-layer])
+    :is(.mantine-Button-root, .mantine-ActionIcon-root, [data-toolbar-toggle]) {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+  }
+}

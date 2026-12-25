@@ -1,0 +1,234 @@
+/* aparté reads your theme: every colour of the chat comes from the Bootstrap variables, light and dark. */
+:root:root,
+:root [data-bs-theme] {
+  --aparte-font-family: var(--bs-body-font-family);
+  --aparte-font-scale: 1;
+  --aparte-actions-height: 31px;
+  --aparte-radius-unit: calc(var(--bs-border-radius) / 3);
+  --aparte-bg: var(--bs-body-bg);
+  --aparte-surface-1: var(--bs-body-bg);
+  --aparte-surface-2: var(--bs-tertiary-bg);
+  --aparte-text: var(--bs-body-color);
+  --aparte-text-muted: var(--bs-secondary-color);
+  --aparte-border: var(--bs-border-color);
+  --aparte-primary: var(--bs-primary);
+  --aparte-primary-hover: var(--bs-link-hover-color);
+  --aparte-on-primary: #fff;
+  --aparte-secondary: var(--bs-secondary);
+  --aparte-neutral: var(--bs-secondary-color);
+  --aparte-info: var(--bs-info-text-emphasis);
+  --aparte-success: var(--bs-success-text-emphasis);
+  --aparte-warning: var(--bs-warning-text-emphasis);
+  --aparte-error: var(--bs-danger);
+  --aparte-error-solid: var(--bs-danger);
+  --aparte-error-text: var(--bs-danger-text-emphasis);
+  --aparte-error-bg: var(--bs-danger-bg-subtle);
+  --aparte-error-border: var(--bs-danger-border-subtle);
+  --aparte-shadow-rest: var(--bs-box-shadow-sm);
+  --aparte-shadow-float: var(--bs-box-shadow);
+  --aparte-shadow-composer: var(--bs-box-shadow-sm);
+  --aparte-shadow-relief: none;
+  --aparte-scroll-btn-shadow: var(--bs-box-shadow-sm);
+  --aparte-menu-shadow: var(--bs-box-shadow);
+  --aparte-popover-shadow: var(--bs-box-shadow);
+  --aparte-composer-overlay-shadow: var(--bs-box-shadow);
+  --aparte-scrim: rgb(0 0 0 / 0.5);
+}
+/* What the chat works out for itself, on each chat: said there. */
+:root:root,
+:root [data-bs-theme],
+:root :is(aparte-chat, [data-aparte-chat], [data-aparte-host], [data-aparte-theme]) {
+  --aparte-surface-3: var(--bs-secondary-bg);
+  --aparte-border-control: var(--bs-border-color);
+  --aparte-border-focus: var(--bs-primary);
+  --aparte-primary-ink: var(--bs-link-color);
+  --aparte-error-ink: var(--bs-danger-text-emphasis);
+}
+/* Not colours of a theme: written for each side of YOUR switch, `data-bs-theme`. */
+:root:root,
+:root [data-bs-theme='light'] {
+  --aparte-on-intent: #fff;
+  --aparte-photo-bg: #f2f2f3;
+  --aparte-paper: #fff;
+  --aparte-raised-share: 0%;
+  --aparte-ink-l: 0.4;
+}
+:root:root[data-bs-theme='dark'],
+:root [data-bs-theme='dark'] {
+  --aparte-on-intent: #000;
+  --aparte-photo-bg: #dedad5;
+  --aparte-paper: #cfcad9;
+  --aparte-raised-share: 18%;
+  --aparte-ink-l: 0.85;
+}
+
+/* Buttons: an icon beside its words, and the two that Bootstrap has no variant for. */
+.btn.aparte-bs-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  --aparte-icon-size: 1rem;
+}
+.btn.aparte-bs-icon {
+  aspect-ratio: 1;
+  padding-inline: 0;
+  block-size: calc(1.5em + 2 * var(--bs-btn-padding-y) + 2 * var(--bs-btn-border-width));
+}
+.btn.aparte-bs-soft {
+  --bs-btn-border-color: var(--bs-border-color);
+  --bs-btn-hover-bg: var(--bs-tertiary-bg);
+  --bs-btn-hover-border-color: var(--bs-border-color);
+  --bs-btn-active-bg: var(--bs-secondary-bg);
+  --bs-btn-active-border-color: var(--bs-border-color);
+  --bs-btn-disabled-border-color: var(--bs-border-color);
+  --bs-btn-focus-shadow-rgb: var(--bs-primary-rgb);
+}
+.btn.aparte-bs-quiet {
+  --bs-btn-color: var(--bs-secondary-color);
+  --bs-btn-hover-color: var(--bs-body-color);
+  --bs-btn-hover-bg: var(--bs-secondary-bg);
+  --bs-btn-active-color: var(--bs-body-color);
+  --bs-btn-active-bg: var(--bs-secondary-bg);
+  --bs-btn-active-border-color: transparent;
+  --bs-btn-disabled-color: var(--bs-secondary-color);
+  --bs-btn-focus-shadow-rgb: var(--bs-primary-rgb);
+}
+.btn.aparte-bs-quiet-primary {
+  --bs-btn-color: var(--bs-link-color);
+  --bs-btn-hover-color: var(--bs-link-hover-color);
+}
+.btn.aparte-bs-quiet-success {
+  --bs-btn-color: var(--bs-success-text-emphasis);
+  --bs-btn-hover-color: var(--bs-success-text-emphasis);
+}
+.btn.aparte-bs-quiet-warning {
+  --bs-btn-color: var(--bs-warning-text-emphasis);
+  --bs-btn-hover-color: var(--bs-warning-text-emphasis);
+}
+.btn.aparte-bs-quiet-danger {
+  --bs-btn-color: var(--bs-danger-text-emphasis);
+  --bs-btn-hover-color: var(--bs-danger-text-emphasis);
+  --bs-btn-hover-bg: var(--bs-danger-bg-subtle);
+}
+.btn.aparte-bs-block {
+  inline-size: 100%;
+  justify-content: flex-start;
+  text-align: start;
+}
+.aparte-bs-row {
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+}
+.aparte-bs-lines {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-inline-size: 0;
+}
+.aparte-bs-note {
+  font-size: 0.875em;
+  color: var(--bs-secondary-color);
+}
+.aparte-bs-keys {
+  margin-inline-start: auto;
+}
+
+/* Menus and dialogs: the chat opens them above the page, so they need none of Bootstrap's placing. The values are those of `.dropdown-menu`. */
+.aparte-bs-menu {
+  --bs-dropdown-link-color: var(--bs-body-color);
+  --bs-dropdown-link-hover-color: var(--bs-body-color);
+  --bs-dropdown-link-hover-bg: var(--bs-tertiary-bg);
+  --bs-dropdown-link-active-color: #fff;
+  --bs-dropdown-link-active-bg: var(--bs-primary);
+  --bs-dropdown-link-disabled-color: var(--bs-tertiary-color);
+  --bs-dropdown-item-padding-x: 1rem;
+  --bs-dropdown-item-padding-y: 0.25rem;
+  --bs-dropdown-item-border-radius: 0;
+  --bs-dropdown-header-color: var(--bs-secondary-color);
+  --bs-dropdown-header-padding-x: 1rem;
+  --bs-dropdown-header-padding-y: 0.5rem;
+  --bs-dropdown-divider-bg: var(--bs-border-color-translucent);
+  --bs-dropdown-divider-margin-y: 0.5rem;
+  inline-size: max-content;
+  min-inline-size: 10rem;
+  max-inline-size: 20rem;
+  max-block-size: calc(100dvh - 1rem);
+  overflow: auto;
+  padding: 0.5rem 0;
+  color: var(--bs-body-color);
+  background: var(--bs-body-bg);
+  border: var(--bs-border-width) solid var(--bs-border-color-translucent);
+  border-radius: var(--bs-border-radius);
+  box-shadow: var(--bs-box-shadow);
+}
+.dropdown-item.aparte-bs-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  white-space: normal;
+  --aparte-icon-size: 1rem;
+}
+.dropdown-item.aparte-bs-item[aria-checked='true']::after {
+  content: '\2713';
+  margin-inline-start: auto;
+}
+.dropdown-item.aparte-bs-item-danger {
+  --bs-dropdown-link-color: var(--bs-danger-text-emphasis);
+  --bs-dropdown-link-hover-color: var(--bs-danger-text-emphasis);
+  --bs-dropdown-link-hover-bg: var(--bs-danger-bg-subtle);
+}
+.aparte-bs-chevron {
+  margin-inline-start: auto;
+}
+.modal.aparte-bs-modal {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  inline-size: min(var(--bs-modal-width), calc(100% - 2 * var(--bs-modal-margin)));
+  block-size: fit-content;
+  max-block-size: calc(100% - 2 * var(--bs-modal-margin));
+  padding: 0;
+}
+.modal.aparte-bs-modal::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+.btn-close.aparte-bs-close > svg {
+  display: none;
+}
+
+/* Fields */
+.aparte-bs-field {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+.aparte-bs-check {
+  display: flex;
+  gap: 0.5rem;
+  padding-inline-start: 0;
+}
+.form-check.aparte-bs-check .form-check-input {
+  float: none;
+  flex: none;
+  margin-inline-start: 0;
+}
+.form-select.aparte-bs-select-quiet {
+  inline-size: auto;
+  border-color: transparent;
+  background-color: transparent;
+}
+
+/* Under a finger */
+@media (pointer: coarse) {
+  :root:root {
+    --aparte-actions-height: 44px;
+  }
+  .btn.aparte-bs-btn {
+    min-block-size: 44px;
+  }
+  .btn.aparte-bs-icon {
+    min-inline-size: 44px;
+  }
+}

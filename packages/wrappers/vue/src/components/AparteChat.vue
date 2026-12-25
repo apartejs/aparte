@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { getCurrentInstance, ref, computed, watch, onMounted, onBeforeUnmount, nextTick, useId, useSlots, toRaw, type ComponentPublicInstance } from 'vue';
-import { AparteChatHost, aparteGlobalConfig, authorTypeOf, isAwaitingReply, releaseDeferredHydration, type AparteChatHostBinding, type AparteConfig, type AparteChatSession, type AparteChatImperativeApi, type AparteComposer, type AparteComposerLayout, type AparteTypeToFocus } from '@aparte/core';
+import { AparteChatHost, aparteGlobalConfig, authorTypeOf, isAwaitingReply, releaseDeferredHydration, type AparteChatHostBinding, type AparteConfig, type AparteChatSession, type AparteChatImperativeApi, type AparteComposer, type AparteComposerLayout, type AparteMessageLayout, type AparteTypeToFocus } from '@aparte/core';
 import type { AparteMessage, AparteSegment } from '../types.js';
 import { APARTE_CHAT_EVENT_BINDINGS, type AparteChatEventEmits } from '../generated/chat-events.js';
 import { leaveOutlet } from '../internal/outlet.js';
@@ -48,11 +48,18 @@ interface Props {
   overlayComposer?: boolean;
   /**
    * The order of the parts of the message box: `'inline'`, one line, Attach, the text, the toolbar,
-   * then Send; `'stacked'`, the text over a row that holds the rest. It can change after mount: what
-   * is typed stays. Default: `'stacked'` with a `toolbar`, `'inline'` without. No effect with a
-   * `composer` of your own.
+   * then Send; `'stacked'`, the text over a row that holds the rest; `'under'`, one line with the
+   * toolbar under the box; `'dock'`, stacked, from side to side with no frame. It can change after
+   * mount: what is typed stays. Default: `'stacked'` with a `toolbar`, `'inline'` without. With a
+   * `composer` of your own, the order is the one you wrote, and `'dock'` still takes its frame off.
    */
   composerLayout?: AparteComposerLayout;
+  /**
+   * How the messages stand: `'reply'`, yours at the end of the column and the reply across it;
+   * `'bubbles'`, a bubble on each side; `'log'`, who spoke and when in a margin, the words of both in
+   * one column. The colours stay your theme's. It can change at any time. Default: `'reply'`.
+   */
+  messageLayout?: AparteMessageLayout;
   /**
    * Add the file picker + chips strip to the default composer shell. **Off by
    * default**, because the capability needs a host that consumes the files: an
@@ -130,6 +137,7 @@ const emit = defineEmits<AparteChatEventEmits & HostEmits>();
 const slots = useSlots();
 /** Asked at each render, as a slot is: a toolbar that comes or goes moves the text over its row or back. */
 const layout = (): AparteComposerLayout => props.composerLayout ?? (slots.toolbar ? 'stacked' : 'inline');
+const over = (): boolean => layout() === 'stacked' || layout() === 'dock';
 
 // useId() (Vue 3.5+) is SSR-stable — server and client agree, no hydration mismatch.
 // A caller-supplied `id` wins, so `scopeToTargetId` has something to match; the
@@ -322,6 +330,7 @@ defineExpose({
     :defer-hydration="hydrating ? '' : null"
     :overlay-composer="overlayComposer ? '' : null"
     :composer-layout="layout()"
+    :message-layout="messageLayout"
     :data-aparte-empty="centerWhenEmpty && internalMessages.length === 0 && !waiting ? '' : null"
     :id="hostId"
     :ref="setRoot"
@@ -388,20 +397,23 @@ defineExpose({
       <slot name="composer">
         <div class="aparte-composer-shell">
           <aparte-composer-attachments v-if="attachments"></aparte-composer-attachments>
-          <aparte-composer-input v-if="layout() === 'stacked'"></aparte-composer-input>
+          <aparte-composer-input v-if="over()"></aparte-composer-input>
           <div class="aparte-composer-row">
             <aparte-composer-add-attachment v-if="attachments"></aparte-composer-add-attachment>
-            <aparte-composer-input v-if="layout() !== 'stacked'"></aparte-composer-input>
+            <aparte-composer-input v-if="!over()"></aparte-composer-input>
             <!-- What sits beside Send. ONE slot: placement is the DOM order, and
                  `margin-inline-start: auto` pushes a control to the end (a logical
                  property, so it reads correctly in RTL). Nothing is rendered at all when
                  the slot is unused. -->
-            <aparte-composer-toolbar v-if="$slots.toolbar">
+            <aparte-composer-toolbar v-if="$slots.toolbar && layout() !== 'under'">
               <slot name="toolbar" />
             </aparte-composer-toolbar>
             <aparte-composer-send></aparte-composer-send>
           </div>
         </div>
+        <aparte-composer-toolbar v-if="$slots.toolbar && layout() === 'under'">
+          <slot name="toolbar" />
+        </aparte-composer-toolbar>
       </slot>
     </aparte-composer>
   </div>

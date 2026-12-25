@@ -21,7 +21,7 @@ import { chatIdOf, dispatchChatEvent } from '../../interop/chat-events.js';
 import type { AparteChatScoped } from '../../interop/chat-events.js';
 
 /** The order of the parts of the message box: one line, or the text over a row. See `composer-layout` on `<aparte-chat>`. */
-export type AparteComposerLayout = 'inline' | 'stacked';
+export type AparteComposerLayout = 'inline' | 'stacked' | 'under' | 'dock';
 
 /**
  * What the composer's one button means while a panel is up — and whether it is

@@ -1,0 +1,32 @@
+{
+    "name": "@aparte-workspace/example-kit-bootstrap",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "description": "aparté drawn with Bootstrap 5: a real chat in an app, and the kit conformance page.",
+    "scripts": {
+        "dev": "vite",
+        "build": "vite build",
+        "preview": "vite preview",
+        "typecheck": "tsc --noEmit"
+    },
+    "dependencies": {
+        "@aparte/core": "workspace:*",
+        "@aparte/plugin-model-selector": "workspace:*",
+        "@aparte/plugin-streaming-markdown": "workspace:*",
+        "@aparte/provider-scenario": "workspace:*",
+        "@popperjs/core": "^2.11.8",
+        "bootstrap": "^5.3.9"
+    },
+    "devDependencies": {
+        "@types/bootstrap": "^5.2.10",
+        "typescript": "^5.4.0",
+        "vite": "^6.0.0"
+    },
+    "nx": {
+        "implicitDependencies": [
+            "!@aparte-workspace/docs",
+            "@aparte/plugin-cards"
+        ]
+    }
+}

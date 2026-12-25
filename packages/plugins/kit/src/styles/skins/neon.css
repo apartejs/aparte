@@ -238,6 +238,10 @@
     padding: 1px;
   }
 
+  aparte-composer[data-panel-active]:is([composer-layout="dock"] > *) > .aparte-composer-shell {
+    border-radius: var(--aparte-radius-input);
+  }
+
   aparte-composer-input .aparte-ci-editor {
     caret-color: var(--aparte-skin-lit-2);
   }

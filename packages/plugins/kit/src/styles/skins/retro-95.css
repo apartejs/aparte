@@ -534,6 +534,11 @@
     box-shadow: 2px 2px 0 #00000040;
   }
 
+  .aparte-message:is([message-layout="bubbles"] *)[data-role="assistant"] > .aparte-body > .aparte-message-content {
+    border: 0;
+    box-shadow: var(--aparte-skin-out);
+  }
+
   .aparte-segment-code {
     border: 0;
     box-shadow: var(--aparte-skin-window);
@@ -829,30 +834,6 @@
   .aparte-switch:focus-visible {
     outline: 1px dotted var(--aparte-text);
     outline-offset: 2px;
-  }
-
-  [composer-layout="dock"] .aparte-composer-shell,
-  [composer-layout="messenger"] .aparte-composer-shell,
-  &[composer-layout="dock"] .aparte-composer-shell,
-  &[composer-layout="messenger"] .aparte-composer-shell {
-    box-shadow: none;
-  }
-
-  [composer-layout="under"] .aparte-composer-shell,
-  &[composer-layout="under"] .aparte-composer-shell {
-    box-shadow: var(--aparte-skin-window);
-    background: var(--aparte-input-bg);
-  }
-
-  [composer-layout="under"] .aparte-composer-row,
-  &[composer-layout="under"] .aparte-composer-row {
-    background: none;
-  }
-
-  [composer-layout="dock"] aparte-composer,
-  &[composer-layout="dock"] aparte-composer {
-    box-shadow: inset 0 1px var(--aparte-skin-gleam);
-    border: 0;
   }
 
   .aparte-diff-file__toggle.aparte-btn {

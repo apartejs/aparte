@@ -68,6 +68,115 @@ export const GUIDE_DEMOS: DemoEntry[] = [
 </script>`,
     },
     {
+        id: 'layout-messages-bubbles',
+        title: 'Messages in bubbles, one on each side',
+        plugins: ['markdown'],
+        html: `<!-- One word on the chat: a bubble on each side, in the colours of your theme. -->
+<aparte-chat message-layout="bubbles" style="height: 19rem">
+  <aparte-chat-viewport>
+    <aparte-chat-bubble message-id="u1" data-role="user" timestamp="2026-10-15T09:41:00" content="My order has not arrived."></aparte-chat-bubble>
+    <aparte-chat-bubble message-id="a1" data-role="assistant" timestamp="2026-10-15T09:41:00" content="It has been at the depot in Lyon since this morning. You will have it **tomorrow before noon**."></aparte-chat-bubble>
+    <aparte-chat-bubble message-id="u2" data-role="user" timestamp="2026-10-15T09:42:00" content="Can it go to my neighbour instead?"></aparte-chat-bubble>
+    <aparte-chat-bubble message-id="a2" data-role="assistant" timestamp="2026-10-15T09:42:00" content="Yes. Tell me the name on the door, and I change it."></aparte-chat-bubble>
+  </aparte-chat-viewport>
+  <aparte-composer>
+    <div class="aparte-composer-shell">
+      <div class="aparte-composer-row">
+        <aparte-composer-input></aparte-composer-input>
+        <aparte-composer-send></aparte-composer-send>
+      </div>
+    </div>
+  </aparte-composer>
+</aparte-chat>`,
+    },
+    {
+        id: 'layout-messages-log',
+        title: 'Messages in a log, who and when in a margin',
+        plugins: ['markdown'],
+        html: `<!-- One word on the chat: who spoke and when in a margin, the words of both in one column. -->
+<aparte-chat message-layout="log" style="height: 18rem">
+  <aparte-chat-viewport>
+    <aparte-chat-bubble message-id="u1" data-role="user" timestamp="2026-10-15T14:02:00" content="Why is the build slower since Monday?"></aparte-chat-bubble>
+    <aparte-chat-bubble message-id="a1" data-role="assistant" timestamp="2026-10-15T14:03:00" content="The type check went from **9 to 21 seconds**: it reads the dist folder too."></aparte-chat-bubble>
+    <aparte-chat-bubble message-id="u2" data-role="user" timestamp="2026-10-15T14:07:00" content="Fix it, and show me what you change."></aparte-chat-bubble>
+    <aparte-chat-bubble message-id="a2" data-role="assistant" timestamp="2026-10-15T14:08:00" content="One line in tsconfig.json, which leaves dist out. The build takes 15 seconds again."></aparte-chat-bubble>
+  </aparte-chat-viewport>
+  <aparte-composer>
+    <div class="aparte-composer-shell">
+      <div class="aparte-composer-row">
+        <aparte-composer-input></aparte-composer-input>
+        <aparte-composer-send></aparte-composer-send>
+      </div>
+    </div>
+  </aparte-composer>
+</aparte-chat>`,
+    },
+    {
+        id: 'layout-messages-reply',
+        title: 'Messages as a question and its reply, the default',
+        plugins: ['markdown'],
+        html: `<!-- The default: write nothing and you have it. -->
+<aparte-chat message-layout="reply" style="height: 18rem">
+  <aparte-chat-viewport>
+    <aparte-chat-bubble message-id="u1" data-role="user" timestamp="2026-10-15T14:02:00" content="Why is the build slower since Monday?"></aparte-chat-bubble>
+    <aparte-chat-bubble message-id="a1" data-role="assistant" timestamp="2026-10-15T14:03:00" content="The type check went from **9 to 21 seconds**: it reads the dist folder too."></aparte-chat-bubble>
+    <aparte-chat-bubble message-id="u2" data-role="user" timestamp="2026-10-15T14:07:00" content="Fix it, and show me what you change."></aparte-chat-bubble>
+    <aparte-chat-bubble message-id="a2" data-role="assistant" timestamp="2026-10-15T14:08:00" content="One line in tsconfig.json, which leaves dist out. The build takes 15 seconds again."></aparte-chat-bubble>
+  </aparte-chat-viewport>
+  <aparte-composer>
+    <div class="aparte-composer-shell">
+      <div class="aparte-composer-row">
+        <aparte-composer-input></aparte-composer-input>
+        <aparte-composer-send></aparte-composer-send>
+      </div>
+    </div>
+  </aparte-composer>
+</aparte-chat>`,
+    },
+    {
+        id: 'layout-box-under',
+        title: 'The message box with its toolbar under it',
+        html: `<!-- What sets the chat up stands under the box. In React, Vue, Svelte and Angular, composerLayout="under"
+     writes this: the toolbar after the shell, not in its row. -->
+<aparte-chat composer-layout="under" style="height: 16rem">
+  <aparte-chat-viewport></aparte-chat-viewport>
+  <aparte-composer placeholder="Ask about the release…">
+    <div class="aparte-composer-shell">
+      <div class="aparte-composer-row">
+        <aparte-composer-add-attachment></aparte-composer-add-attachment>
+        <aparte-composer-input></aparte-composer-input>
+        <aparte-composer-send></aparte-composer-send>
+      </div>
+    </div>
+    <aparte-composer-toolbar>
+      <button class="aparte-btn aparte-btn--ghost aparte-btn--sm" type="button">Fast model</button>
+      <button class="aparte-btn aparte-btn--ghost aparte-btn--sm" type="button" style="margin-inline-start: auto">Ask before acting</button>
+    </aparte-composer-toolbar>
+  </aparte-composer>
+</aparte-chat>`,
+    },
+    {
+        id: 'layout-box-dock',
+        title: 'The message box as the bottom of a panel',
+        html: `<!-- From one side of the chat to the other, a line over it and no frame. -->
+<aparte-chat composer-layout="dock" style="height: 16rem">
+  <aparte-chat-viewport></aparte-chat-viewport>
+  <aparte-composer placeholder="Ask about this file…">
+    <div class="aparte-composer-shell">
+      <aparte-composer-input></aparte-composer-input>
+      <div class="aparte-composer-row">
+        <aparte-composer-add-attachment></aparte-composer-add-attachment>
+        <aparte-composer-toolbar>
+          <button class="aparte-btn aparte-btn--ghost aparte-btn--sm" type="button">Fast model</button>
+          <button class="aparte-btn aparte-btn--ghost aparte-btn--sm" type="button" style="margin-inline-start: auto">Ask before acting</button>
+        </aparte-composer-toolbar>
+        <aparte-composer-send></aparte-composer-send>
+      </div>
+    </div>
+  </aparte-composer>
+</aparte-chat>`,
+    },
+    {
         id: 'layout-reading-column',
         title: 'The reading column: an unboxed chat, the column from a token',
         html: `<!-- The ChatGPT shape. Do NOT box the chat — let it span whatever sizes it — and let

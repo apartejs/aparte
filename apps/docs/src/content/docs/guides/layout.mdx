@@ -1,6 +1,6 @@
 ---
 title: Place the chat on your page
-description: Size the chat, fill the page like ChatGPT, float the composer, put a preview beside it, centre the welcome state, add a rail for long threads, and build the whole page around it.
+description: Size the chat, lay its messages out as replies, bubbles or a log, fill the page like ChatGPT, float the composer, put a preview beside it, centre the welcome state, and build the whole page around it.
 sidebar:
   order: 4
   label: Layouts
@@ -42,6 +42,8 @@ person scrolls up, all from that list.
 | My case | Go to |
 | --- | --- |
 | A box inside my page, or the whole window | [A height](#give-the-chat-a-height) |
+| Messages in bubbles, or as a log | [`message-layout`](#lay-out-the-messages) |
+| The parts of the message box in another order | [`composer-layout`](#lay-out-the-message-box) |
 | The chat is the page, like ChatGPT | [An unboxed chat](#fill-the-page-like-chatgpt) |
 | A support chat that opens from a corner | [`<aparte-launcher>`](/components/launcher/) |
 | A list of conversations beside, a header above | [`.aparte-app-shell`](#the-whole-page-sidebar-header-and-chat) |
@@ -51,7 +53,66 @@ person scrolls up, all from that list.
 | A welcome in the middle of an empty chat | [`center-empty`](#centre-the-welcome-state) |
 | Jump back to a question in a long thread | [`<aparte-scroll-rail>`](#jump-back-in-a-long-thread) |
 
+## Lay out the messages
+
+```html
+<aparte-chat message-layout="bubbles"></aparte-chat>
+```
+
+<Variant id="layout-messages-bubbles" caption="A bubble on each side: a support chat, a conversation between people." />
+
+```html
+<aparte-chat message-layout="log"></aparte-chat>
+```
+
+<Variant id="layout-messages-log" caption="Who spoke and when in a margin, the words of both in one column: a transcript, the work of an agent." />
+
+```html
+<!-- the default: write nothing and you have it -->
+<aparte-chat message-layout="reply"></aparte-chat>
+```
+
+<Variant id="layout-messages-reply" caption="Your words at the end of the column, the reply across it." />
+
+It is one word on the chat: `messageLayout` in React, Vue, Svelte and Angular. It can change while the
+chat is open. The colours and the corners stay those of your theme or of your [skin](/guides/skins/),
+whichever you chose. In a chat narrower than about 640px, `log` writes who and when over the words.
+
+To give each bubble a colour of yours, or a gradient:
+
+```css
+aparte-chat, [data-aparte-chat] {
+  --aparte-message-content-bg-user: #1d4ed8;
+  --aparte-message-content-text-user: #fff;
+  --aparte-message-content-bg-assistant: #e0e7ff;
+  --aparte-message-content-text-assistant: #1e1b4b;
+}
+```
+
 <Further>
+
+## Lay out the message box
+
+```html
+<aparte-chat composer-layout="under"></aparte-chat>
+```
+
+| Write | Attach, the text, your toolbar, Send |
+| --- | --- |
+| `inline` | on one line. The default |
+| `stacked` | the text over a row with the rest. The default of the framework packages with a `toolbar` |
+| `under` | one line, and your toolbar under the box |
+| `dock` | as `stacked`, from one side of the chat to the other, with no frame: a panel beside an editor |
+
+<Variant id="layout-box-under" caption="under: the box holds the text, what sets the chat up stands below it." />
+
+<Variant id="layout-box-dock" caption="dock: the box is the bottom of the panel." />
+
+In the framework packages it is `composerLayout`. What is typed, the files and the focus stay when it
+changes; what you put in the toolbar is mounted again when it goes under the box, or comes back from it.
+The default `<aparte-chat>` has no toolbar, so there `under` looks like `inline`: with
+[a toolbar of yours](/guides/customization/composer-toolbar/), you write the composer, and put
+`<aparte-composer-toolbar>` after `.aparte-composer-shell`.
 
 ## Fill the page, like ChatGPT
 

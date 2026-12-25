@@ -1,13 +1,14 @@
 /** `/compose/`: the form, the frame it dresses, and the code it writes. */
 import { LOOKS, PALETTES } from '../home/looks';
-import { files, SPEAKS, type Framework } from './code';
+import { files, SPEAKS, type Framework, type Kits } from './code';
 import { contrast, inkOn, matching } from './colour';
-import { DEFAULTS, fromQuery, toQuery, type Colour, type Colours, type Settings } from './settings';
+import { DEFAULTS, fromQuery, isOn, STARTS, toQuery, type Colour, type Colours, type Settings, type Start } from './settings';
 import type { Moment, Order, Worn } from './stage';
 
 const root = document.querySelector<HTMLElement>('[data-compose]')!;
 const form = root.querySelector<HTMLFormElement>('form')!, frame = root.querySelector<HTMLIFrameElement>('iframe')!;
 const code = root.querySelector<HTMLElement>('.compose__code')!, said = root.querySelector<HTMLElement>('[data-said]')!;
+const kits = JSON.parse(root.dataset['kits']!) as Kits;
 const all = <E extends HTMLElement = HTMLElement>(css: string): E[] => [...root.querySelectorAll<E>(css)];
 
 let settings: Settings = fromQuery(location.search, LOOKS.map(({ id }) => id), PALETTES.map(({ id }) => id));
@@ -17,11 +18,10 @@ let moment: Moment = 'talk', framework: Framework = 'Vanilla', ready = false;
 /** The light the person chose, which a skin of one light sets aside and gives back. */
 let light = settings.theme;
 
-const FRAME = { aparte: '/preview/skins/', shadcn: '/preview/home/shadcn/index.html', material: '/preview/home/material/index.html' } as const;
 const order = (): void => { if (ready) frame.contentWindow?.postMessage({ aparteCompose: { settings, moment } satisfies Order }, location.origin); };
 /** Each kit is an app of its own: another one is another frame, dressed when it says it is there. */
 function load(): void {
-    const src = `${FRAME[settings.kit]}?state=compose`;
+    const src = `${settings.kit === 'aparte' ? '/preview/skins/' : `/preview/home/${settings.kit}/index.html`}?state=compose`;
     if (frame.getAttribute('src') === src) return;
     ready = false;
     frame.src = src;
@@ -44,6 +44,8 @@ function fill(): void {
     root.querySelector<HTMLElement>('.compose__theirs')!.hidden = ours;
     // A skin of one light has no other: the choice waits for a skin that has both.
     for (const one of all<HTMLInputElement>('input[name="theme"]')) one.disabled = only !== undefined && one.value !== only;
+    root.querySelector<HTMLElement>('[data-reply]')!.hidden = settings.messages !== 'reply';
+    for (const one of all('[data-start]')) one.setAttribute('aria-pressed', String(isOn(one.dataset['start'] as Start, settings)));
     const speaks = SPEAKS[settings.kit];
     if (!speaks.includes(framework)) framework = speaks[0]!;
     for (const one of all('[data-framework]')) {
@@ -83,7 +85,7 @@ let before = new Set<string>();
 /** The code, and a mark on the lines the last change wrote. */
 function write(): void {
     const now = new Set<string>();
-    code.replaceChildren(...files(framework, settings, root.dataset['source']!).map((file) => {
+    code.replaceChildren(...files(framework, settings, kits).map((file) => {
         const box = document.createElement('div'), head = document.createElement('div'), name = document.createElement('span'), copy = document.createElement('button'), pre = document.createElement('pre');
         box.className = 'compose__file';
         head.className = 'compose__name';
@@ -149,6 +151,8 @@ root.querySelector('[data-match]')!.addEventListener('click', () => {
     update({ light: { ...matching(accent, false) }, dark: { ...matching(accent, true) } });
 });
 root.querySelector('[data-unpaint]')!.addEventListener('click', () => update({ light: {}, dark: {} }));
+
+for (const button of all('[data-start]')) button.addEventListener('click', () => { update({ ...STARTS[button.dataset['start'] as Start].sets }); show('talk'); });
 
 form.addEventListener('reset', (event) => { event.preventDefault(); before = new Set(); update({ ...DEFAULTS }); });
 form.addEventListener('submit', (event) => event.preventDefault());

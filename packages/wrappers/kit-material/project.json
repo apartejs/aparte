@@ -1,0 +1,14 @@
+{
+    "name": "@aparte/kit-material",
+    "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+    "sourceRoot": "packages/wrappers/kit-material/src",
+    "projectType": "library",
+    "targets": {
+        "build": {
+            "executor": "nx:run-script",
+            "dependsOn": ["^build"],
+            "outputs": ["{projectRoot}/dist", "{projectRoot}/.dist-stamp"],
+            "options": { "script": "build" }
+        }
+    }
+}

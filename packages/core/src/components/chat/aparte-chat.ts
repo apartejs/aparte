@@ -8,6 +8,9 @@ import { isTranscriptEmpty } from '../../utils/transcript.js';
 import { gateGlide } from './glide-gate.js';
 import { deferHydrationOf } from '../../interop/defer-hydration.js';
 
+/** How the messages of a chat stand. See `message-layout` on `<aparte-chat>`. */
+export type AparteMessageLayout = 'reply' | 'bubbles' | 'log';
+
 /**
  * AparteChat - The Shell
  *
@@ -119,9 +122,15 @@ import { deferHydrationOf } from '../../interop/defer-hydration.js';
  *   wrapper's `[data-aparte-chat]` root.
  * @attr {string} composer-layout - The order of the parts of the message box: `inline`, one line,
  *   Attach, the text, then Send; `stacked`, the text over a row that starts with Attach and ends with
- *   Send. Can be changed after the chat mounts: what is typed, the files and the focus stay. The
- *   default is `inline`, and `stacked` in a wrapper given a `toolbar` (`composerLayout` there). A
- *   composer you write yourself is laid out by its own markup.
+ *   Send; `under`, one line with the toolbar under the box; `dock`, as `stacked`, from side to side of
+ *   the chat with no frame, the way an editor's panel has it. Can be changed after the chat mounts:
+ *   what is typed, the files and the focus stay. The default is `inline`, and `stacked` in a wrapper
+ *   given a `toolbar` (`composerLayout` there). A composer you write yourself is laid out by its own
+ *   markup.
+ * @attr {string} message-layout - How the messages stand: `reply`, the default, the person's at the end
+ *   of the column and the reply across it; `bubbles`, a bubble on each side; `log`, who spoke and when
+ *   in a margin, the words of both in one column (one over the other under 640px). The colours stay
+ *   the theme's. Can be changed at any time. The four wrappers expose it as `messageLayout`.
  * @attr {boolean} framework-managed - The wrapper's explicit hands-off signal: set it and this
  *   element composes none of its own children, because the framework owns them. Read once at
  *   connect (it is not observed), so it has to be in the initial markup. Angular's wrapper sets
@@ -351,7 +360,7 @@ export class AparteChat extends HTMLElement {
   }
 
   private _isStacked(): boolean {
-    return this.getAttribute('composer-layout') === 'stacked';
+    return ['stacked', 'dock'].includes(this.getAttribute('composer-layout')!);
   }
 
   /**

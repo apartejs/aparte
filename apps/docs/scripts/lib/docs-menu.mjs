@@ -26,7 +26,7 @@ export const DOCS_MENU = [
         ['Compose your chat', '/compose/'],
         ['Skins', guide('skins')],
         ['Your colours', guide('theming')],
-        ['Your components', guide('your-own-kit')],
+        ['Your components', guide('kits')],
     ] },
     { label: 'Conversations', items: [
         ['Save them', guide('conversation-persistence')],
@@ -60,6 +60,11 @@ export const DOCS_MENU = [
             ['React Native (experimental)', '/frameworks/react-native/'],
             ['Laravel', '/frameworks/laravel/'],
             ['Elements, typed', '/frameworks/elements/'],
+        ] },
+        { label: 'Kits', items: [
+            ['With shadcn/ui', guide('kit-shadcn')],
+            ['With Angular Material', guide('kit-material')],
+            ['Your own kit', guide('your-own-kit')],
         ] },
         { label: 'The message and its box', items: [
             ['Overview', guide('customization')],

@@ -1,0 +1,43 @@
+{
+    "name": "@aparte-workspace/example-kit-mui",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "description": "aparté drawn with MUI (Material UI): a real chat in an app, and the kit conformance page.",
+    "scripts": {
+        "dev": "vite",
+        "build": "vite build",
+        "preview": "vite preview",
+        "typecheck": "tsc --noEmit"
+    },
+    "dependencies": {
+        "@aparte/core": "workspace:*",
+        "@aparte/plugin-model-selector": "workspace:*",
+        "@aparte/plugin-streaming-markdown": "workspace:*",
+        "@aparte/provider-scenario": "workspace:*",
+        "@aparte/react": "workspace:*",
+        "@emotion/cache": "^11.14.0",
+        "@emotion/react": "^11.14.0",
+        "@emotion/styled": "^11.14.1",
+        "@fontsource/roboto": "^5.0.0",
+        "@mui/material": "^9.6.0",
+        "@mui/stylis-plugin-rtl": "^9.6.0",
+        "react": "^19.0.0",
+        "react-dom": "^19.0.0",
+        "stylis": "^4.4.0"
+    },
+    "devDependencies": {
+        "@types/react": "^19.0.0",
+        "@types/react-dom": "^19.0.0",
+        "@types/stylis": "^4.2.7",
+        "@vitejs/plugin-react": "^4.3.0",
+        "typescript": "^5.4.0",
+        "vite": "^6.0.0"
+    },
+    "nx": {
+        "implicitDependencies": [
+            "!@aparte-workspace/docs",
+            "@aparte/plugin-cards"
+        ]
+    }
+}

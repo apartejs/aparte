@@ -3,6 +3,7 @@
  * prints the line an app would write (code.ts).
  */
 import { inkOn } from './colour';
+import { KIT_IDS, type KitId } from './kits';
 
 export const COLOURS = {
     ground: { group: 'Surfaces', name: 'Background', to: '--aparte-bg' },
@@ -26,7 +27,7 @@ export type Colours = Partial<Record<Colour, string>>;
 
 export interface Settings {
     /** Whose components draw the buttons, menus and fields. */
-    kit: 'aparte' | 'shadcn' | 'material';
+    kit: KitId;
     /** `data-aparte-skin`; '' is aparté's own look. */
     skin: string;
     /** `data-aparte-palette`; '' leaves the look its own colours. */
@@ -40,9 +41,11 @@ export interface Settings {
     corners: 'square' | 'soft' | 'round';
     spacing: 'tight' | 'regular' | 'airy';
     text: 'small' | 'regular' | 'large';
-    composer: 'inline' | 'stacked';
+    composer: 'inline' | 'stacked' | 'dock';
     attach: boolean;
     placeholder: string;
+    messages: 'reply' | 'bubbles' | 'log';
+    /** Where a question stands in `reply`: the two others say it themselves. */
     side: 'end' | 'start';
     name: boolean;
     avatar: boolean;
@@ -51,15 +54,26 @@ export interface Settings {
     edit: boolean;
     feedback: boolean;
     fold: boolean;
+    /** The commands an agent runs, in a pane beside the chat. */
+    terminal: boolean;
     centre: boolean;
     welcome: string;
 }
 
 export const DEFAULTS: Settings = {
     kit: 'aparte', skin: '', palette: '', theme: 'light', light: {}, dark: {}, font: '', corners: 'soft', spacing: 'regular', text: 'regular',
-    composer: 'inline', attach: false, placeholder: '', side: 'end', name: true, avatar: false,
-    copy: false, retry: false, edit: false, feedback: false, fold: false, centre: true, welcome: 'What can I help with?',
+    composer: 'inline', attach: false, placeholder: '', messages: 'reply', side: 'end', name: true, avatar: false,
+    copy: false, retry: false, edit: false, feedback: false, fold: false, terminal: false, centre: true, welcome: 'What can I help with?',
 };
+
+/** Where most chats begin. A start sets how the chat works, and leaves its look alone. */
+export const STARTS = {
+    chat: { name: 'Chat', line: 'Its steps in one line, and buttons under each reply', sets: { messages: 'reply', composer: 'stacked', attach: true, copy: true, retry: true, edit: true, feedback: true, fold: true, terminal: false, welcome: 'What can I help with?' } },
+    agent: { name: 'Agent', line: 'Every step in view, and its commands beside', sets: { messages: 'log', composer: 'stacked', attach: false, copy: false, retry: false, edit: false, feedback: false, fold: false, terminal: true, welcome: 'What should I work on?' } },
+} as const satisfies Record<string, { name: string; line: string; sets: Partial<Settings> }>;
+export type Start = keyof typeof STARTS;
+/** A start is on while everything it sets is as it set it. */
+export const isOn = (start: Start, s: Settings): boolean => Object.entries(STARTS[start].sets).every(([key, value]) => s[key as keyof Settings] === value);
 
 /** The settings aparté's look answers. With the app's own components, the app's theme decides them. */
 export const OF_OUR_LOOK = ['skin', 'palette', 'light', 'dark', 'font', 'corners', 'spacing', 'text'] as const satisfies readonly (keyof Settings)[];
@@ -77,7 +91,7 @@ export function variables(s: Settings): Record<string, string> {
         ...(ours && s.corners !== 'soft' ? { '--aparte-radius-unit': s.corners === 'square' ? '1px' : '5px' } : {}),
         ...(ours && s.spacing !== 'regular' ? { '--aparte-space-unit': s.spacing === 'tight' ? '1.6px' : '2.4px' } : {}),
         ...(ours && s.text !== 'regular' ? { '--aparte-font-scale': s.text === 'small' ? '1' : '1.25' } : {}),
-        ...(s.side === 'start' ? { '--aparte-message-user-align': 'flex-start', '--aparte-message-user-direction': 'row', '--aparte-message-user-header': 'flex', '--aparte-message-user-max-width': '100%' } : {}),
+        ...(s.side === 'start' && s.messages === 'reply' ? { '--aparte-message-user-align': 'flex-start', '--aparte-message-user-direction': 'row', '--aparte-message-user-header': 'flex', '--aparte-message-user-max-width': '100%' } : {}),
         ...(s.name ? {} : { '--aparte-message-assistant-header': 'none' }),
     };
 }
@@ -122,8 +136,8 @@ export function toQuery(s: Settings): string {
     return query.toString();
 }
 const ALLOWED: Partial<Record<keyof Settings, readonly string[]>> = {
-    kit: ['aparte', 'shadcn', 'material'], theme: ['light', 'dark', 'system'], corners: ['square', 'soft', 'round'], spacing: ['tight', 'regular', 'airy'],
-    text: ['small', 'regular', 'large'], composer: ['inline', 'stacked'], side: ['end', 'start'],
+    kit: KIT_IDS, theme: ['light', 'dark', 'system'], corners: ['square', 'soft', 'round'], spacing: ['tight', 'regular', 'airy'],
+    text: ['small', 'regular', 'large'], composer: ['inline', 'stacked', 'dock'], messages: ['reply', 'bubbles', 'log'], side: ['end', 'start'],
     font: ['page', 'serif', 'rounded', 'mono'],
 };
 /** An address is somebody else's text: a value the page does not offer is left out. `skins` and `palettes`: the ids it has. */

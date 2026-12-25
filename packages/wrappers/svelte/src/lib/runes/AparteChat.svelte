@@ -29,6 +29,7 @@
     loading = false,
     overlayComposer = false,
     composerLayout,
+    messageLayout,
     attachments = false,
     elicitation = true,
     class: className = '',
@@ -74,6 +75,7 @@
   let hostLoading = $state(false);
   const waiting = $derived(loading || hostLoading);
   const layout = $derived(composerLayout ?? (toolbar ? 'stacked' : 'inline'));
+  const over = $derived(layout === 'stacked' || layout === 'dock');
 
   // Bumped on every config change: the two labels below are locale text.
   let localeTick = $state(0);
@@ -315,7 +317,7 @@
   data-aparte-chat
   {...(serverRender ? { 'defer-hydration': '' } : {})}
   {...(overlayComposer ? { 'overlay-composer': '' } : {})}
-  {...{ 'composer-layout': layout }}
+  {...{ 'composer-layout': layout, 'message-layout': messageLayout }}
   data-aparte-empty={centerWhenEmpty && internalMessages.length === 0 && !waiting ? '' : null}
   id={hostId}
   bind:this={rootRef}
@@ -362,16 +364,19 @@
     {:else}
       <div class="aparte-composer-shell">
         {#if attachments}<aparte-composer-attachments></aparte-composer-attachments>{/if}
-        {#if layout === 'stacked'}<aparte-composer-input></aparte-composer-input>{/if}
+        {#if over}<aparte-composer-input></aparte-composer-input>{/if}
         <div class="aparte-composer-row">
           {#if attachments}<aparte-composer-add-attachment></aparte-composer-add-attachment>{/if}
-          {#if layout !== 'stacked'}<aparte-composer-input></aparte-composer-input>{/if}
-          {#if toolbar}
+          {#if !over}<aparte-composer-input></aparte-composer-input>{/if}
+          {#if toolbar && layout !== 'under'}
             <aparte-composer-toolbar>{@render toolbar()}</aparte-composer-toolbar>
           {/if}
           <aparte-composer-send></aparte-composer-send>
         </div>
       </div>
+      {#if toolbar && layout === 'under'}
+        <aparte-composer-toolbar>{@render toolbar()}</aparte-composer-toolbar>
+      {/if}
     {/if}
   </aparte-composer>
 </div>

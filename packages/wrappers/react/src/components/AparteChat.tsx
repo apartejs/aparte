@@ -12,7 +12,7 @@ import React, {
 } from 'react';
 import { afterReactRender } from '../internal/after-render.js';
 import { useOutlet } from '../internal/outlet.js';
-import { AparteChatHost, aparteGlobalConfig, authorTypeOf, isAwaitingReply, releaseDeferredHydration, type AparteChatHostBinding, type AparteConfig, type AparteChatSession, type AparteChatImperativeApi, type AparteComposer, type AparteComposerLayout, type AparteTypeToFocus } from '@aparte/core';
+import { AparteChatHost, aparteGlobalConfig, authorTypeOf, isAwaitingReply, releaseDeferredHydration, type AparteChatHostBinding, type AparteConfig, type AparteChatSession, type AparteChatImperativeApi, type AparteComposer, type AparteComposerLayout, type AparteMessageLayout, type AparteTypeToFocus } from '@aparte/core';
 import type { AparteMessage } from '../types.js';
 import { APARTE_CHAT_EVENT_BINDINGS, type AparteChatEventProps } from '../generated/chat-events.js';
 
@@ -82,11 +82,19 @@ export interface AparteChatProps extends AparteChatEventProps {
     overlayComposer?: boolean;
     /**
      * The order of the parts of the message box: `'inline'`, one line, Attach, the text, the toolbar,
-     * then Send; `'stacked'`, the text over a row that holds the rest. It can change after mount: what
-     * is typed stays. Default: `'stacked'` with a `toolbar`, `'inline'` without. No effect
-     * with a `composer` of your own.
+     * then Send; `'stacked'`, the text over a row that holds the rest; `'under'`, one line with the
+     * toolbar under the box; `'dock'`, stacked, from side to side with no frame. It can change after
+     * mount: what is typed stays. Default: `'stacked'` with a `toolbar`, `'inline'` without. With a
+     * `composer` of your own, the order is the one you wrote, and `'dock'` still takes its frame off.
      */
     composerLayout?: AparteComposerLayout;
+
+    /**
+     * How the messages stand: `'reply'`, yours at the end of the column and the reply across it;
+     * `'bubbles'`, a bubble on each side; `'log'`, who spoke and when in a margin, the words of both in
+     * one column. The colours stay your theme's. It can change at any time. Default: `'reply'`.
+     */
+    messageLayout?: AparteMessageLayout;
     /**
      * Add the file picker + chips strip to the default composer shell. **Off by
      * default**, because the capability needs a host that consumes the files: an
@@ -234,6 +242,7 @@ export const AparteChat = /* @__PURE__ */ Object.assign(/* @__PURE__ */ forwardR
         loading = false,
         overlayComposer = false,
         composerLayout,
+        messageLayout,
         attachments = false,
         elicitation = true,
         className,
@@ -486,6 +495,7 @@ export const AparteChat = /* @__PURE__ */ Object.assign(/* @__PURE__ */ forwardR
     // `false` is what `condition && <Row />` gives, and draws nothing.
     const bar = toolbar != null && toolbar !== false && <aparte-composer-toolbar>{toolbar}</aparte-composer-toolbar>;
     const layout = composerLayout ?? (bar ? 'stacked' : 'inline');
+    const over = layout === 'stacked' || layout === 'dock';
 
     return (
         <div
@@ -495,6 +505,7 @@ export const AparteChat = /* @__PURE__ */ Object.assign(/* @__PURE__ */ forwardR
             {...(hydrating ? { 'defer-hydration': '' } : {})}
             {...(overlayComposer ? { 'overlay-composer': '' } : {})}
             composer-layout={layout}
+            message-layout={messageLayout}
             data-aparte-empty={centerWhenEmpty && renderMessages.length === 0 && !waiting ? '' : undefined}
             id={hostId}
             ref={hostElRef}
@@ -545,16 +556,19 @@ export const AparteChat = /* @__PURE__ */ Object.assign(/* @__PURE__ */ forwardR
                 edit-last-key={editLastKey === 'off' ? 'off' : undefined}
             >
                 {composer ?? (
-                    <div className="aparte-composer-shell">
-                        {attachments && <aparte-composer-attachments />}
-                        {layout === 'stacked' && <aparte-composer-input />}
-                        <div className="aparte-composer-row">
-                            {attachments && <aparte-composer-add-attachment />}
-                            {layout !== 'stacked' && <aparte-composer-input />}
-                            {bar}
-                            <aparte-composer-send />
+                    <>
+                        <div className="aparte-composer-shell">
+                            {attachments && <aparte-composer-attachments />}
+                            {over && <aparte-composer-input />}
+                            <div className="aparte-composer-row">
+                                {attachments && <aparte-composer-add-attachment />}
+                                {!over && <aparte-composer-input />}
+                                {layout !== 'under' && bar}
+                                <aparte-composer-send />
+                            </div>
                         </div>
-                    </div>
+                        {layout === 'under' && bar}
+                    </>
                 )}
             </aparte-composer>
             {drawn}

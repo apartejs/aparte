@@ -36,6 +36,7 @@ import type {
     AparteChatSession,
     AparteComposer,
     AparteComposerLayout,
+    AparteMessageLayout,
     AparteTypeToFocus,
 } from '@aparte/core';
 import { AparteChatHost, aparteGlobalConfig, authorTypeOf, isAwaitingReply, releaseDeferredHydration, uuid } from '@aparte/core';
@@ -88,6 +89,7 @@ function onUnlessFalse(value: unknown): boolean {
       [class.aparte-chat-container--auto-center]="centerWhenEmpty()"
       [attr.overlay-composer]="overlayComposer() ? '' : null"
       [attr.composer-layout]="composerLayout()"
+      [attr.message-layout]="messageLayout() ?? null"
       [attr.data-aparte-empty]="centerWhenEmpty() && messages().length === 0 && !waiting() ? '' : null"
     >
       <aparte-chat-viewport #viewport framework-managed="" [attr.loading]="waiting() ? '' : null">
@@ -159,34 +161,43 @@ function onUnlessFalse(value: unknown): boolean {
              when the attachments input is set). Project your own
              aparte-composer-* layout for a skin-specific composer. -->
         <ng-content select="[slot='composer']">
+          <!-- What sits beside Send, or under the box. ONE slot: placement is the DOM order of
+               what you project, and margin-inline-start:auto pushes a control to the end (a
+               logical property, so it reads correctly in RTL). Content is projected in one place
+               only, hence the template, drawn where the layout has it.
+               Angular cannot test whether anything projects into an ng-content, so
+               unlike the other three wrappers the element is always rendered -- but it
+               declares itself data-empty when nothing lands in it, and the stylesheet
+               hides it then. The guarantee no longer depends on Angular stripping
+               template whitespace. -->
+          <ng-template #bar>
+            <aparte-composer-toolbar>
+              <ng-content select="[slot='toolbar']"></ng-content>
+            </aparte-composer-toolbar>
+          </ng-template>
           <div class="aparte-composer-shell">
             @if (attachments()) {
               <aparte-composer-attachments></aparte-composer-attachments>
             }
-            @if (composerLayout() === 'stacked') {
+            @if (over()) {
               <aparte-composer-input></aparte-composer-input>
             }
             <div class="aparte-composer-row">
               @if (attachments()) {
                 <aparte-composer-add-attachment></aparte-composer-add-attachment>
               }
-              @if (composerLayout() !== 'stacked') {
+              @if (!over()) {
                 <aparte-composer-input></aparte-composer-input>
               }
-              <!-- What sits beside Send. ONE slot: placement is the DOM order of
-                   what you project, and margin-inline-start:auto pushes a control to the
-                   end (a logical property, so it reads correctly in RTL).
-                   Angular cannot test whether anything projects into an ng-content, so
-                   unlike the other three wrappers the element is always rendered -- but it
-                   declares itself data-empty when nothing lands in it, and the stylesheet
-                   hides it then. The guarantee no longer depends on Angular stripping
-                   template whitespace. -->
-              <aparte-composer-toolbar>
-                <ng-content select="[slot='toolbar']"></ng-content>
-              </aparte-composer-toolbar>
+              @if (composerLayout() !== 'under') {
+                <ng-container [ngTemplateOutlet]="bar"></ng-container>
+              }
               <aparte-composer-send></aparte-composer-send>
             </div>
           </div>
+          @if (composerLayout() === 'under') {
+            <ng-container [ngTemplateOutlet]="bar"></ng-container>
+          }
         </ng-content>
       </aparte-composer>
     </div>
@@ -420,12 +431,21 @@ export class AparteChatComponent extends AparteChatEvents implements AfterViewIn
 
     /**
      * The order of the parts of the message box: `'inline'`, one line, Attach, the text, the toolbar,
-     * then Send; `'stacked'`, the text over a row that holds the rest. It can change after mount: what
-     * is typed stays. Default `'inline'`: Angular cannot tell whether you project a `[slot='toolbar']`,
-     * so with one, write `composerLayout="stacked"` to have it under the text. No effect with a
-     * `[slot='composer']` of your own.
+     * then Send; `'stacked'`, the text over a row that holds the rest; `'under'`, one line with the
+     * toolbar under the box; `'dock'`, stacked, from side to side with no frame. It can change after
+     * mount: what is typed stays. Default `'inline'`: Angular cannot tell whether you project a `[slot='toolbar']`,
+     * so with one, write `composerLayout="stacked"` to have it under the text. With a
+     * `[slot='composer']` of your own, the order is the one you wrote, and `'dock'` still takes its frame off.
      */
     readonly composerLayout = input<AparteComposerLayout>('inline');
+    protected readonly over = computed(() => this.composerLayout() === 'stacked' || this.composerLayout() === 'dock');
+
+    /**
+     * How the messages stand: `'reply'`, yours at the end of the column and the reply across it;
+     * `'bubbles'`, a bubble on each side; `'log'`, who spoke and when in a margin, the words of both in
+     * one column. The colours stay your theme's. It can change at any time. Default: `'reply'`.
+     */
+    readonly messageLayout = input<AparteMessageLayout>();
 
     /**
      * Add the file picker + chips strip to the default composer shell. **Off by

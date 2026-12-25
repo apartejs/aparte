@@ -1,0 +1,15 @@
+---
+/** Said on a page whose packages are not out yet, and gone by itself the day they are (`lib/facts.ts`). */
+import { PREVIEW, SITE_LABEL } from '../../lib/facts';
+---
+
+{PREVIEW && (
+    <p class="kit-preview">
+        <strong>{SITE_LABEL}.</strong> aparté 2.0 is being prepared: what this page installs is there once its preview is on npm. aparté 1.x has no
+        kits, and the chat keeps its own look.
+    </p>
+)}
+
+<style>
+    .kit-preview { padding: var(--aparte-space-3) var(--aparte-space-4); border: var(--aparte-border-width) solid var(--aparte-border); border-radius: var(--aparte-radius-md); background: var(--aparte-surface-1); }
+</style>

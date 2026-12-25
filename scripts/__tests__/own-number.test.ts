@@ -1,5 +1,6 @@
 /**
- * A package that carries a number of its own: `@aparte/react-native`, experimental, on 0.x.
+ * A package that carries a number of its own: `@aparte/react-native`, experimental, on 0.x, and
+ * `@aparte/kit-material`, which follows Angular Material.
  *
  * It leaves in the same job as the others and never with them: first, on a tag nobody installs,
  * and `latest` moves once the core it asks for is out.
@@ -10,6 +11,7 @@ import { git, setVersions, tree, type Registry, type Versions } from './release-
 
 const M = ALLOWED_MAJOR;
 const NATIVE = '@aparte/react-native';
+const MATERIAL = '@aparte/kit-material';
 const NEXT = { mode: 'pre', tag: 'next' };
 const stable = `${M}.4.0`;
 const served = (version: string, more: Record<string, string> = {}): Registry[string] => ({ versions: ['0.0.0', version], tags: { beta: version, latest: version, ...more } });
@@ -31,12 +33,23 @@ describe('its number', () => {
     const pkg = (version: string) => ({ name: NATIVE, version, dir: 'packages/wrappers/react-native' });
 
     it('may be 0.x, and nothing else, while the others stay on theirs', () => {
-        expect(OWN_NUMBERS).toEqual({ [NATIVE]: 0 });
+        expect(OWN_NUMBERS).toEqual({ [NATIVE]: 0, [MATERIAL]: 1 });
         expect(offMajor([pkg('0.1.0'), pkg('0.2.0-next.1')])).toEqual([]);
         expect(offMajor([pkg('1.0.0')])).toEqual([`${NATIVE}@1.0.0`]);
         expect(offMajor([{ name: '@aparte/core', version: '0.1.0', dir: 'packages/core' }])).toEqual(['@aparte/core@0.1.0']);
         expect(majorRefusal([`${NATIVE}@1.0.0`])).toContain('OWN_NUMBERS');
         expect(majorRefusal(['@aparte/core@3.0.0'])).not.toContain('OWN_NUMBERS');
+    });
+
+    it('is 1.x for the kit of Angular Material, while it is not out as much as after', () => {
+        const kit = (version: string) => ({ name: MATERIAL, version, dir: 'packages/wrappers/kit-material' });
+        expect(offMajor([kit('1.0.0-next.0'), kit('1.0.0'), kit('1.4.2')])).toEqual([]);
+        // In the repository, and never released: no number yet, so none that is wrong.
+        expect(offMajor([kit('0.0.0')])).toEqual([]);
+        expect(offMajor([kit('2.0.0'), kit('0.1.0')])).toEqual([`${MATERIAL}@2.0.0`, `${MATERIAL}@0.1.0`]);
+        const { root } = tree({ ...at(stable, '0.1.0'), 'kit-material': '1.0.0' }, null, npm(stable));
+        expect(train(root).map(({ name }) => name)).toEqual(['@aparte/core', '@aparte/react']);
+        expect(onTheirOwn(root).map(({ name }) => name).sort()).toEqual([MATERIAL, NATIVE]);
     });
 
     it('is out of the packages released together', () => {

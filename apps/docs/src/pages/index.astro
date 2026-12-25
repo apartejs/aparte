@@ -13,6 +13,7 @@ import Bit from '../components/home/Bit.astro';
 import HowItFits from '../components/home/HowItFits.astro';
 import Picture from '../components/home/Picture.astro';
 import World from '../components/home/World.astro';
+import { KITS as LIBRARIES } from '../compose/kits';
 import { REPO_URL } from '../components/site/sections';
 import { LANDING_DESCRIPTION, LANDING_IMAGE_ALT, LANDING_TITLE } from '../data/landing-meta';
 import { FIRST_CHAT, INSTALL, SERVER } from '../home/code';
@@ -30,10 +31,12 @@ const ROLES = [
     { id: 'ask', title: 'The forms', line: 'Questions the model asks, with choices, tabs and fields.' },
 ];
 const KITS = [
-    { id: 'shadcn', name: 'shadcn/ui', line: 'React' },
+    { id: 'shadcn', name: 'shadcn/ui', line: 'React, Vue, Svelte' },
     { id: 'aparte', name: 'aparté', line: 'its own look' },
     { id: 'material', name: 'Angular Material', line: 'Angular' },
 ] as const;
+/** The libraries that have a kit too, and no column. */
+const ALSO = Object.entries(LIBRARIES).filter(([id]) => !KITS.some((kit) => kit.id === id));
 
 const templates = ['travel-concierge', 'shopping-assistant', 'agent-workshop', 'assistant'].map((slug) => {
     const template = findTemplate(slug);
@@ -210,6 +213,7 @@ const FACTS = [
                     </div>
                 ))}
             </div>
+            <p class="home-also">Also ready: {ALSO.map(([id, { name }]) => <a href={`/compose/?kit=${id}`}>{name}</a>)} <a class="is-own" href="/guides/your-own-kit/">or make yours</a></p>
         </section>
 
         <section class="wear" data-wear aria-labelledby="looks">

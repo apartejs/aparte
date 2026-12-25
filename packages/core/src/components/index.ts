@@ -1,5 +1,5 @@
 // Components barrel export
-export { AparteChat } from './chat/index.js';
+export { AparteChat, type AparteMessageLayout } from './chat/index.js';
 export { AparteChatBubble, populateBubbleFromMessage } from './bubble/index.js';
 export type { SyncableBubble } from './bubble/index.js';
 export { AparteChatStatus } from './status/index.js';

@@ -1,0 +1,153 @@
+/* What Ant Design has no property for. The colours are not here: `ChatTheme` reads them from your theme. */
+.kit-glyph {
+  display: inline-flex;
+}
+.kit-glyph > svg {
+  display: block;
+  inline-size: 1em;
+  block-size: 1em;
+}
+.kit-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.kit-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.kit-lines {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  text-align: start;
+}
+/* A long answer wraps, and starts at the start: the button of Ant Design is one line of a fixed height. */
+.kit-tall.kit-tall {
+  block-size: auto;
+  min-block-size: 32px;
+  padding-block: 5px;
+  justify-content: flex-start;
+  white-space: normal;
+  line-height: 1.5;
+}
+.kit-tall .kit-lines {
+  flex: 1;
+}
+.kit-keys {
+  margin-inline-start: auto;
+}
+.kit-note {
+  font-weight: 400;
+  color: var(--aparte-text-muted);
+}
+.kit-error {
+  color: var(--aparte-error-ink);
+}
+[data-aparte-layer] .ant-select-item-group.ant-select-item-group {
+  color: var(--aparte-text-muted);
+}
+/* The choice while something else is looked for: Ant Design leaves it a quarter of its ink. */
+[data-aparte-role] .ant-select-open :is(.ant-select-content, .ant-select-placeholder) {
+  color: var(--aparte-text-muted) !important;
+  opacity: 1 !important;
+}
+.kit-tabs .ant-tabs-tab-active .ant-tabs-tab-btn.ant-tabs-tab-btn {
+  color: var(--aparte-primary-ink);
+}
+/* Its red: 3.3 to 1 under white words, where a word needs 4.5. */
+.ant-dropdown-menu-item.kit-danger.kit-danger:not(:hover),
+.ant-btn-variant-text.kit-danger.kit-danger,
+.ant-btn-variant-outlined.kit-danger.kit-danger {
+  color: var(--aparte-error-ink) !important;
+}
+.ant-dropdown-menu-item.kit-danger.kit-danger:hover,
+.ant-btn-variant-solid.kit-danger.kit-danger {
+  background: color-mix(in srgb, var(--ant-color-error) 78%, #000) !important;
+}
+.ant-btn-variant-solid.kit-danger.kit-danger:hover {
+  background: color-mix(in srgb, var(--ant-color-error) 70%, #000) !important;
+}
+/* The name of a button never stands between the pointer and the button under it. */
+.kit-tip {
+  pointer-events: none;
+}
+.kit-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-inline-size: 0;
+}
+.kit-options.kit-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.kit-option.kit-option {
+  align-items: flex-start;
+  margin: 0;
+}
+.kit-option > :is(.ant-radio, .ant-checkbox) {
+  align-self: flex-start;
+  margin-block-start: 3px;
+}
+.kit-option > span:last-child {
+  flex: 1;
+  min-inline-size: 0;
+}
+.kit-option-text {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+/* The steps of a question: the panels are the chat's own. */
+.kit-tabs .ant-tabs-body,
+.kit-tabs .ant-tabs-body-holder {
+  display: none;
+}
+.kit-tabs .ant-tabs-nav.ant-tabs-nav {
+  margin: 0;
+}
+/* "Tab 1 of 2", in English whatever the language of the page, and in the name of the tab. */
+.kit-tabs [role='tab'] > [aria-live] {
+  display: none;
+}
+.kit-home {
+  display: contents;
+}
+.kit-point {
+  position: fixed;
+  inline-size: 1px;
+  block-size: 1px;
+  pointer-events: none;
+}
+
+/* A menu and a list open in place, by their opacity alone. Ant Design folds them to nothing for one frame, then unfolds them:
+   an entry slid from under a press that had begun on it, and the click was lost. */
+[data-aparte-layer] :is(.ant-dropdown, .ant-select-dropdown):is([class*='-enter-start'], [class*='-appear-start']) {
+  transform: none !important;
+}
+[data-aparte-layer] :is(.ant-dropdown, .ant-select-dropdown):is([class*='-enter-active'], [class*='-appear-active']) {
+  transform: none !important;
+  animation-name: kit-in !important;
+}
+@keyframes kit-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Under a finger */
+@media (pointer: coarse) {
+  :root:root {
+    --aparte-actions-height: 44px;
+  }
+  :is([data-aparte-role], [data-aparte-layer]) .ant-btn {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+  }
+}

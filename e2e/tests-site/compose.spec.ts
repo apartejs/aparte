@@ -39,6 +39,25 @@ test('a setting is on the chat and in the code, and the address brings it back',
     await expect(page.getByRole('switch', { name: 'Avatars' })).toBeChecked();
 });
 
+test('an agent, in one press: its log, its commands beside, and the code of it', async ({ page }) => {
+    await page.goto('/compose/');
+    await page.getByRole('button', { name: /^Agent/ }).click();
+    await expect(chat(page).locator('aparte-chat')).toHaveAttribute('message-layout', 'log');
+    await expect(chat(page).locator('aparte-terminal')).toContainText('pnpm test');
+    await expect(page.getByRole('button', { name: /^Agent/ })).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', { name: 'Question', exact: true }).click();
+    await expect(chat(page).getByRole('button', { name: /^Allow/ })).toBeVisible();
+    await page.getByRole('tab', { name: 'Code' }).click();
+    for (const line of ["setupTerminal({ tool: 'run_command' })", 'message-layout="log"', '<aparte-terminal for="chat">']) expect(await code(page)).toContain(line);
+    // A look goes on it, and the other start takes its place.
+    await pick(page, 'skin', 'terminal');
+    await expect(page.getByRole('button', { name: /^Agent/ })).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('tab', { name: 'Chat' }).click();
+    await page.getByRole('button', { name: /^Chat Its steps/ }).click();
+    await expect(chat(page).locator('aparte-terminal')).toHaveCount(0);
+    await expect(chat(page).locator('html')).toHaveAttribute('data-aparte-skin', 'terminal');
+});
+
 test('leaving a dark skin gives the light back', async ({ page }) => {
     await page.goto('/compose/');
     await pick(page, 'skin', 'cyberpunk');
@@ -47,7 +66,12 @@ test('leaving a dark skin gives the light back', async ({ page }) => {
     await expect(chat(page).locator('html')).toHaveAttribute('data-aparte-theme', 'light');
 });
 
-for (const [kit, framework, part] of [['shadcn', 'React', 'aparteKit'], ['material', 'Angular', 'materialKit']] as const) {
+const ANY = ['Vanilla', 'React', 'Vue', 'Svelte', 'Angular'];
+for (const [kit, frameworks, part] of [
+    ['shadcn', ['React', 'Vue', 'Svelte'], 'aparteKit'], ['material', ['Angular'], 'materialKit'],
+    ['tailwind', ANY, 'tailwindKit'], ['bootstrap', ANY, 'bootstrapKit'], ['daisyui', ANY, 'daisyKit'], // classes
+    ['mui', ['React'], 'muiKit'], ['antd', ['React'], 'antdKit'], ['mantine', ['React'], 'mantineKit'], ['vuetify', ['Vue'], 'vuetifyKit'],
+] as const) {
     test(`${kit}: the same settings, its own components`, async ({ page }) => {
         await page.goto('/compose/?composer=stacked');
         await pick(page, 'kit', kit);
@@ -55,9 +79,11 @@ for (const [kit, framework, part] of [['shadcn', 'React', 'aparteKit'], ['materi
         await expect(chat(page).getByRole('button', { name: 'Book it' })).toBeVisible({ timeout: 20_000 });
         await expect(page.getByText('Skin', { exact: true })).toBeHidden();
         await page.getByRole('tab', { name: 'Code' }).click();
-        await expect(page.getByRole('button', { name: framework })).toBeVisible();
-        await expect(page.getByRole('button', { name: 'Vue' })).toBeHidden();
-        expect(await code(page)).toContain(`setKit(${part})`);
+        for (const name of ANY) await expect(page.getByRole('button', { name, exact: true }), name).toBeVisible({ visible: (frameworks as readonly string[]).includes(name) });
+        for (const framework of frameworks) {
+            await page.getByRole('button', { name: framework, exact: true }).click();
+            await expect(async () => { expect(await code(page)).toContain(`setKit(${part})`); }).toPass();
+        }
     });
 }
 
@@ -123,4 +149,22 @@ test('a palette goes on a skin, gives it its other light, and is one word in the
     for (const line of ['@aparte/kit/skins/neon.css', '@aparte/kit/palettes/nord.css', 'data-aparte-palette="nord"']) expect(await code(page)).toContain(line);
     await pick(page, 'palette', '');
     await expect(chat(page).locator('html'), 'and the skin is back in its own light').toHaveAttribute('data-aparte-theme', 'dark');
+});
+
+test('the guide shows the chat in each library, in the light of the page, and a picture opens it live', async ({ page }) => {
+    const fetched: string[] = [];
+    page.on('request', (request) => { const name = /\/kits\/([\w-]+)\.webp$/.exec(request.url())?.[1]; if (name) fetched.push(name); });
+    await page.goto('/guides/kits/');
+    const pictures = page.locator('.kits-board a');
+    await expect(pictures).toHaveCount(9);
+    for (const picture of await pictures.all()) {
+        const image = picture.locator('img:visible');
+        await image.scrollIntoViewIfNeeded();
+        await expect(image).toHaveAttribute('alt', /drawn with .+: .+/);
+        await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+    }
+    expect(fetched.filter((name) => name.endsWith('-dark')), 'the pictures of the other light stay where they are').toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    await page.getByRole('link', { name: /drawn with Mantine/ }).click();
+    await expect(page.locator('input[name="kit"][value="mantine"]')).toBeChecked();
 });
