@@ -2,7 +2,7 @@
 title: Pick a skin for the chat, or write one
 description: Ready-made themes for the chat — one stylesheet and one attribute, on the page, on one chat or on any box — how to change them live, and how to write your own.
 sidebar:
-  order: 2
+  order: 1.5
   label: Skins
 guide:
   group: look
@@ -24,6 +24,8 @@ import '@aparte/kit/skins/pebble.css';
 
 With no attribute you have Stage, the look aparté comes with: nothing to add.
 
+<img src="/skins/skins.webp" width="1520" height="1560" loading="lazy" alt="The same conversation in quiet, pebble, review, contrast, retro-95, neon and cyberpunk, then in pebble by night." />
+
 ## The skins
 
 | Name | What it looks like | Light and dark |
@@ -37,8 +39,8 @@ With no attribute you have Stage, the look aparté comes with: nothing to add.
 | `cyberpunk` | A machine's display in the rain: cut corners, hatching, two colours that clash | dark |
 | `classic` | The look of aparté 1.x | both |
 
-Each skin's text is checked at a contrast of 4.5 to 1, at rest and under the pointer. `contrast` is not
-a mode the chat turns on by itself: offer it to the people who need it.
+The text of each one, `classic` apart, is checked at a contrast of 4.5 to 1, at rest and under the
+pointer. `contrast` is not a mode the chat turns on by itself: offer it to the people who need it.
 
 ## Where it applies
 
@@ -65,23 +67,28 @@ drawings come from a tool with themes of its own, so that they follow too:
 
 ```ts
 document.documentElement.dataset.aparteSkin = 'review'; // wear another
-delete document.documentElement.dataset.aparteSkin;     // back to the look aparté comes with
+delete document.documentElement.dataset.aparteSkin;     // back to Stage
 ```
 
-Nothing reloads, and an open menu follows. Load the stylesheet of each skin you offer: one that is not
+Nothing reloads. Load the stylesheet of each skin you offer: one that is not
 named draws nothing.
 
 ## Adjust one
 
-A rule of yours on the chat wins over the skin, whichever stylesheet loads last:
+Put a class of yours on the chat. What it sets wins over the skin, whichever stylesheet loads last:
+
+```html
+<aparte-chat class="help-chat"></aparte-chat>
+```
 
 ```css
-aparte-chat,
-[data-aparte-chat] {
+.help-chat {
   --aparte-primary: #087ea4;
+  --aparte-font-family: 'Inter', sans-serif;
 }
 ```
 
+A value on `:root` is not enough: the skin sets its colours and its measures on the chat itself.
 Every variable is on [the reference page](/reference/css-variables/).
 
 ## Write your own

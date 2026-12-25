@@ -21,6 +21,21 @@ are then that kit's, or the browser's.
 Every colour, size and radius is a CSS variable (`--aparte-primary`, `--aparte-btn-radius`): see
 [Theming](https://apartejs.dev/guides/theming/). The classes are on the [kit's pages](https://apartejs.dev/kit/).
 
+## Skins
+
+A finished look, in one more stylesheet and one attribute:
+
+```ts
+import '@aparte/kit/skins/pebble.css';
+```
+
+```html
+<html data-aparte-skin="pebble">
+```
+
+`quiet`, `pebble`, `review`, `contrast`, `retro-95`, `neon`, `cyberpunk`, and `classic`, the look of the 1.x. On the page,
+on one chat or on any box: see [Skins](https://apartejs.dev/guides/skins/).
+
 ## License
 
 MIT
