@@ -19,7 +19,8 @@ test('the app is on the first screen, and one app lives', async ({ page }) => {
 test('it plays up to the approval, and leaves the reader where they are', async ({ page }) => {
     await page.goto('/');
     // Reading further down: a panel that opens in a frame, or in a piece, must not bring them back up.
-    await page.locator('#code').scrollIntoViewIfNeeded();
+    // An edge of the frame stays on the screen: WebKit holds one that nobody sees.
+    await page.evaluate(() => scrollTo(0, scrollY + document.querySelector('.trio')!.getBoundingClientRect().bottom - 140));
     await page.waitForTimeout(300);
     const before = await page.evaluate(() => scrollY);
     await expect.poll(() => step(page), { timeout: 30_000 }).toBe('approval');

@@ -93,6 +93,8 @@ for (const name of skins) {
             for (const scene of ['beside the thread', 'shell', 'one', 'prose', 'parts'] satisfies (keyof typeof SCENES)[]) {
                 await drawScene(page, js, `${unsigned}\n${css}`, scene);
                 await wear(page, { 'data-aparte-skin': name, 'data-aparte-theme': theme });
+                // Given again once the skin is on, as the other one will be: the message box measures its text when a sheet comes.
+                await setSheet(page, `${unsigned}\n${css}`);
                 const without = await atRest(page);
                 await setSheet(page, `${whole}\n${css}`);
                 expect(styleChanges(without, await atRest(page)), scene).toEqual([]);
