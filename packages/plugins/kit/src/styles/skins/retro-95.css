@@ -10,7 +10,7 @@
   --aparte-surface-2: #c4c4c4;
   --aparte-text: #000000;
   --aparte-text-muted: #3c3c3c;
-  --aparte-neutral: #000000;
+  --aparte-neutral: var(--aparte-text);
   --aparte-border: #808080;
   --aparte-primary: #0a1f7a;
   --aparte-primary-hover: #0a1f7a;
@@ -383,7 +383,6 @@
   }
 
   .aparte-composer-shell {
-    background: var(--aparte-skin-face);
     border: 0;
     box-shadow: var(--aparte-skin-window);
     padding: 6px 8px 0;
@@ -555,7 +554,7 @@
 
   .aparte-code-content-wrapper {
     box-shadow: var(--aparte-skin-in);
-    background: var(--aparte-bg);
+    background: var(--aparte-code-bg);
     margin-block-start: 3px;
     padding: 2px;
   }
@@ -842,7 +841,7 @@
   [composer-layout="under"] .aparte-composer-shell,
   &[composer-layout="under"] .aparte-composer-shell {
     box-shadow: var(--aparte-skin-window);
-    background: var(--aparte-skin-face);
+    background: var(--aparte-input-bg);
   }
 
   [composer-layout="under"] .aparte-composer-row,
@@ -864,7 +863,7 @@
 
   .aparte-segment-code.aparte-segment-code,
   .aparte-segment-code.aparte-segment-code .shiki {
-    background-color: var(--aparte-bg) !important;
+    background-color: var(--aparte-code-bg) !important;
   }
 
   .aparte-approval-options.aparte-approval-options {

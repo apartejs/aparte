@@ -7,12 +7,12 @@
   --aparte-surface-2: #cddbe6;
   --aparte-text: #10232f;
   --aparte-text-muted: #41586a;
-  --aparte-neutral: #3f5b70;
+  --aparte-neutral: var(--aparte-text-muted);
   --aparte-border: #b4c8d6;
   --aparte-primary: #0b5a78;
   --aparte-primary-hover: #07455d;
   --aparte-on-primary: #ffffff;
-  --aparte-secondary: #41586a;
+  --aparte-secondary: var(--aparte-text-muted);
   --aparte-skin-accent: #ff8f4d;
   --aparte-code-token-keyword: #0b5a78;
   --aparte-code-token-string: #9a4312;
@@ -28,12 +28,12 @@
   --aparte-surface-2: #26394c;
   --aparte-text: #eaf2f8;
   --aparte-text-muted: #a9bccb;
-  --aparte-neutral: #9db6c8;
+  --aparte-neutral: var(--aparte-text-muted);
   --aparte-border: #35495c;
   --aparte-primary: #8fd2ee;
   --aparte-primary-hover: #b3e2f6;
   --aparte-on-primary: #06202c;
-  --aparte-secondary: #a9bccb;
+  --aparte-secondary: var(--aparte-text-muted);
   --aparte-skin-accent: #dfe6ff;
   --aparte-code-token-keyword: #8fd2ee;
   --aparte-code-token-string: #ffc99a;
@@ -50,12 +50,12 @@
     --aparte-surface-2: #26394c;
     --aparte-text: #eaf2f8;
     --aparte-text-muted: #a9bccb;
-    --aparte-neutral: #9db6c8;
+    --aparte-neutral: var(--aparte-text-muted);
     --aparte-border: #35495c;
     --aparte-primary: #8fd2ee;
     --aparte-primary-hover: #b3e2f6;
     --aparte-on-primary: #06202c;
-    --aparte-secondary: #a9bccb;
+    --aparte-secondary: var(--aparte-text-muted);
     --aparte-skin-accent: #dfe6ff;
     --aparte-code-token-keyword: #8fd2ee;
     --aparte-code-token-string: #ffc99a;
@@ -86,7 +86,8 @@
   --aparte-action-bar-btn-color: var(--aparte-skin-soft);
   --aparte-text-secondary: var(--aparte-skin-soft);
   /* A pane, full: seen through further down, where it can be. */
-  --aparte-skin-pane: var(--aparte-surface-1);
+  --aparte-skin-share: 100%;
+  --aparte-skin-pane: color-mix(in srgb, var(--aparte-surface-1) var(--aparte-skin-share), transparent);
   --aparte-skin-pane-2: var(--aparte-surface-1);
   --aparte-skin-frost: none;
   --aparte-skin-edge: rgb(255 255 255 / calc(.85 - .68 * var(--aparte-skin-night)));
@@ -109,7 +110,7 @@
   --aparte-approval-option-radius: 14px;
   --aparte-message-content-radius: 20px;
   --aparte-message-content-padding: 11px 17px;
-  --aparte-message-content-bg-user: var(--aparte-skin-pane);
+  --aparte-message-content-bg-user: color-mix(in srgb, var(--aparte-primary) 16%, var(--aparte-skin-pane));
   --aparte-code-bg: var(--aparte-surface-1);
   --aparte-prose-code-bg: var(--aparte-skin-pane-2);
   --aparte-code-border: transparent;
@@ -148,7 +149,7 @@
 /* Seen through, in a browser that frosts what is behind. */
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   :where([data-aparte-skin="glass"], [data-aparte-skin="glass"] :where([data-aparte-theme], [data-aparte-palette], [data-aparte-host], [data-aparte-chat], aparte-chat)):not(aparte-none) {
-    --aparte-skin-pane: color-mix(in srgb, var(--aparte-surface-1) calc(56% + 2% * var(--aparte-skin-night)), transparent);
+    --aparte-skin-share: calc(56% + 2% * var(--aparte-skin-night));
     --aparte-skin-pane-2: color-mix(in srgb, var(--aparte-surface-1) calc(84% + 2% * var(--aparte-skin-night)), transparent);
     --aparte-skin-frost: blur(26px) saturate(1.7);
   }
@@ -157,7 +158,7 @@
 /* And full again for a person who asked for less transparency. */
 @media (prefers-reduced-transparency: reduce) {
   :where([data-aparte-skin="glass"], [data-aparte-skin="glass"] :where([data-aparte-theme], [data-aparte-palette], [data-aparte-host], [data-aparte-chat], aparte-chat)):not(aparte-none) {
-    --aparte-skin-pane: var(--aparte-surface-1);
+    --aparte-skin-share: 100%;
     --aparte-skin-pane-2: var(--aparte-surface-1);
     --aparte-skin-frost: none;
   }
@@ -229,7 +230,15 @@
   }
 
   .aparte-message[data-role="user"]:not([data-editing]) .aparte-message-content::before {
-    background: color-mix(in srgb, var(--aparte-primary) 16%, var(--aparte-skin-pane));
+    background: var(--aparte-message-content-bg-user);
+  }
+
+  .aparte-composer-shell.aparte-composer-shell::before {
+    background: var(--aparte-input-bg);
+  }
+
+  .aparte-segment-code.aparte-segment-code::before {
+    background: color-mix(in srgb, var(--aparte-code-bg) var(--aparte-skin-share), transparent);
   }
 
   /* the list hangs in the window, a pane of its own; over the page, as a drawer, it is full: the page behind it is dimmed */

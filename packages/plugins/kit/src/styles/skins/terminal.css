@@ -7,12 +7,12 @@
   --aparte-surface-2: #e6efe2;
   --aparte-text: #1b261d;
   --aparte-text-muted: #4c5c4f;
-  --aparte-neutral: #3d5243;
+  --aparte-neutral: var(--aparte-text-muted);
   --aparte-border: #b7c6b5;
   --aparte-primary: #17683a;
   --aparte-primary-hover: #0f5029;
   --aparte-on-primary: #ffffff;
-  --aparte-secondary: #4c5c4f;
+  --aparte-secondary: var(--aparte-text-muted);
   --aparte-skin-accent: #a04a00;
   --aparte-code-token-keyword: #17683a;
   --aparte-code-token-string: #a04a00;
@@ -28,12 +28,12 @@
   --aparte-surface-2: #332f29;
   --aparte-text: #ebe4d4;
   --aparte-text-muted: #b3a992;
-  --aparte-neutral: #a89e88;
+  --aparte-neutral: var(--aparte-text-muted);
   --aparte-border: #4d473c;
   --aparte-primary: #ffb735;
   --aparte-primary-hover: #ffc966;
   --aparte-on-primary: #211700;
-  --aparte-secondary: #b3a992;
+  --aparte-secondary: var(--aparte-text-muted);
   --aparte-skin-accent: #7ed6bb;
   --aparte-code-token-keyword: #ffb735;
   --aparte-code-token-string: #a9d47a;
@@ -50,12 +50,12 @@
     --aparte-surface-2: #332f29;
     --aparte-text: #ebe4d4;
     --aparte-text-muted: #b3a992;
-    --aparte-neutral: #a89e88;
+    --aparte-neutral: var(--aparte-text-muted);
     --aparte-border: #4d473c;
     --aparte-primary: #ffb735;
     --aparte-primary-hover: #ffc966;
     --aparte-on-primary: #211700;
-    --aparte-secondary: #b3a992;
+    --aparte-secondary: var(--aparte-text-muted);
     --aparte-skin-accent: #7ed6bb;
     --aparte-code-token-keyword: #ffb735;
     --aparte-code-token-string: #a9d47a;
@@ -106,6 +106,7 @@
   --aparte-conv-item-padding: 0 4px 0 2.6ch;
   --aparte-code-bg: var(--aparte-bg);
   --aparte-code-border: transparent;
+  --aparte-input-bg: var(--aparte-bg);
   --aparte-input-border: var(--aparte-border-control);
   --aparte-input-focus-border: var(--aparte-primary-ink);
   --aparte-btn-gap: .8ch;
@@ -281,7 +282,6 @@
   .aparte-segment-code {
     border: 0;
     border-block-end: var(--aparte-skin-line);
-    background: var(--aparte-bg);
   }
 
   .aparte-code-header {
@@ -290,7 +290,7 @@
   }
 
   .aparte-code-header > * {
-    background: var(--aparte-bg);
+    background: var(--aparte-code-bg);
   }
 
   .aparte-code-header > span {
@@ -304,7 +304,7 @@
 
   .aparte-segment-code,
   .aparte-segment-code .shiki {
-    background-color: var(--aparte-bg) !important;
+    background-color: var(--aparte-code-bg) !important;
   }
 
   /* ── what the machine runs, behind its own prompt ── */
@@ -608,6 +608,10 @@
   .aparte-thumb.aparte-thumb--file {
     border: var(--aparte-skin-line);
     background: var(--aparte-bg);
+  }
+
+  .aparte-composer-shell {
+    background: var(--aparte-input-bg);
   }
 
   .aparte-composer-shell:focus-within {

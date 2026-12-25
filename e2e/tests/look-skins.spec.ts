@@ -63,6 +63,55 @@ test('what the browser opens stays where it puts it', async ({ page }) => {
     }
 });
 
+test('a question, its words, the message box and code each take the colour an app gives them', async ({ page }) => {
+    const PIECES = [
+        ['--aparte-message-content-bg-user', '.aparte-message[data-role="user"] .aparte-message-content', 'ground'], ['--aparte-message-content-text-user', '.aparte-message[data-role="user"] .aparte-content', 'words'],
+        ['--aparte-input-bg', '.aparte-composer-shell', 'ground'], ['--aparte-code-bg', '.aparte-segment-code', 'ground'],
+    ] as const;
+    const deaf: string[] = [];
+    for (const skin of SKINS) {
+        await drawScene(page, js, sheets[skin]!, 'chat');
+        for (const mode of lights(skin)) {
+            for (const [variable, piece, what] of PIECES) {
+                const drawn = await page.evaluate(([skin, mode, variable, piece, what]) => {
+                    Object.assign(document.documentElement.dataset, { aparteSkin: skin, aparteTheme: mode });
+                    const el = document.querySelector(piece)!;
+                    const read = (): string => (what === 'words' ? getComputedStyle(el).color : ['', '::before'].map((part) => { const { backgroundColor, backgroundImage } = getComputedStyle(el, part || undefined); return `${backgroundColor} ${backgroundImage}`; }).join());
+                    const mine = document.createElement('style'), first = read();
+                    mine.textContent = `[data-aparte-theme="${mode}"], [data-aparte-theme="${mode}"] :is(aparte-chat, [data-aparte-chat]) { ${variable}: rgb(1, 2, 3); }`;
+                    document.head.append(mine);
+                    const then = read();
+                    mine.remove();
+                    return { first, then };
+                }, [skin, mode, variable, piece, what] as const);
+                if (drawn.first === drawn.then) deaf.push(`${skin}, ${mode}: ${variable}`);
+            }
+        }
+    }
+    expect(deaf).toEqual([]);
+});
+
+test('the accent and the words an app sets reach the light around a question, and the plain buttons', async ({ page }) => {
+    const stay: string[] = [];
+    for (const skin of SKINS) {
+        for (const mode of lights(skin)) {
+            await drawScene(page, js, sheets[skin]!, 'chat');
+            const [first, then] = await page.evaluate(([skin, mode]) => {
+                Object.assign(document.documentElement.dataset, { aparteSkin: skin, aparteTheme: mode });
+                const chat = document.querySelector('aparte-chat')!, plain = chat.appendChild(document.createElement('i'));
+                plain.style.color = 'var(--aparte-neutral)';
+                const read = (): { plain: string; around: string } => { const { boxShadow, borderTopColor } = getComputedStyle(document.querySelector('.aparte-message[data-role="user"] .aparte-message-content')!); return { plain: getComputedStyle(plain).color, around: `${borderTopColor} ${boxShadow}` }; };
+                const first = read();
+                document.head.appendChild(document.createElement('style')).textContent = `[data-aparte-theme="${mode}"], [data-aparte-theme="${mode}"] :is(aparte-chat, [data-aparte-chat]) { --aparte-primary: rgb(20, 90, 200); --aparte-text: rgb(30, 60, 90); --aparte-text-muted: rgb(60, 90, 120); }`;
+                return [first, read()];
+            }, [skin, mode] as const);
+            if (first!.plain === then!.plain) stay.push(`${skin}, ${mode}: a plain button is still ${first!.plain}`);
+            if (skin === 'neon') expect(then!.around.match(/(?:rgba?|oklch|color)\((?:[^()]|\([^()]*\))*\)/g)!.filter((one) => first!.around.includes(one))).toEqual([]);
+        }
+    }
+    expect(stay).toEqual([]);
+});
+
 test('a light box in a dark page wears a skin by day, and a dark one in a light page by night', async ({ page }) => {
     for (const skin of SKINS.filter((name) => lights(name).length > 1)) {
         const ground = async (html: string, box: string): Promise<string> => {
