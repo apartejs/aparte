@@ -230,7 +230,7 @@ jobs:
           # And a PR that touches no package needs no changeset: a workflow, a script,
           # a docs page, the site.
           changed="$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")"
-          if printf '%s\n' "$changed" | grep -qxE 'CHANGELOG\.md|packages/wrappers/react-native/CHANGELOG\.md'; then
+          if printf '%s\n' "$changed" | grep -qxE 'CHANGELOG\.md|packages/wrappers/(react-native|kit-material)/CHANGELOG\.md'; then
             echo "release PR (its CHANGELOG.md moved) — the changesets were consumed here"
           elif ! printf '%s\n' "$changed" | grep -q '^packages/'; then
             echo "no package changed — no changeset needed"

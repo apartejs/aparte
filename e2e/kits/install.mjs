@@ -33,7 +33,8 @@ const local = options.from === 'local';
 
 /** Each command line, as the kits were last played with it. `kits-latest.yml` plays the newest every week. */
 const PINNED = { shadcn: '4.24.1', 'shadcn-vue': '2.9.0', 'shadcn-svelte': '1.8.2', sv: '1.12.1', '@angular/cli': '22.3.2', node: '24.15.0' };
-const cli = (name) => `${name}@${options.latest ? 'latest' : PINNED[name]}`;
+/** Node's own `latest` is a version nobody runs yet: the newest of the line Angular is played on. */
+const cli = (name) => `${name}@${!options.latest ? PINNED[name] : name === 'node' ? PINNED.node.split('.')[0] : 'latest'}`;
 const npmHome = [join(dirname(process.execPath), 'node_modules/npm/bin'), join(dirname(process.execPath), '../lib/node_modules/npm/bin')].find(existsSync);
 if (!npmHome) throw new Error(`no npm beside ${process.execPath}`);
 
@@ -197,6 +198,8 @@ const KITS = {
         build: (app) => run(app, 'npm', ['run', 'build']),
         async play(app) {
             const port = 5333, page = spawn(process.execPath, [join(app, 'node_modules/next/dist/bin/next'), 'start', '-p', String(port)], { cwd: app, windowsHide: true, stdio: 'ignore' });
+            // It listens a little after it is started.
+            for (let tries = 0; tries < 60 && !await fetch(`http://localhost:${port}`).then(() => true, () => false); tries++) await new Promise((done) => { setTimeout(done, 500); });
             try { await suite('kit-next', `http://localhost:${port}`, 'kit-installed.spec.ts'); } finally { page.kill(); }
         },
     },

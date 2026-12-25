@@ -80,7 +80,7 @@ describe('what a kit of one’s own starts from', () => {
         for (const file of files) {
             const written = readFileSync(join(to, 'start', way, file), 'utf8');
             const imported = [...written.matchAll(/from\s+['"]([^'"]+)['"]/g)].map(([, name]) => name!);
-            expect(imported.filter((name) => !/^(\.\/My\w+|@aparte\/(core|react|vue|svelte|angular)(\/kit)?|react|react-dom|vue|@angular\/[\w-]+)/.test(name)), file).toEqual([]);
+            expect(imported.filter((name) => !/^(\.\/My\w+|@aparte\/(core|react|vue|svelte|angular)(\/kit)?|react|react-dom|vue|svelte|@angular\/[\w-]+)/.test(name)), file).toEqual([]);
         }
     });
     it('the checker comes with them, on core alone', () => {
