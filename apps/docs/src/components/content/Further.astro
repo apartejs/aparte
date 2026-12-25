@@ -1,0 +1,46 @@
+---
+/**
+ * The rest of a guide, folded: a page opens on what most readers came for, and what a few need is one press away, whole, at
+ * the address it always had. A link to a heading in here opens it, and so does a search in the page where the browser
+ * does that itself.
+ */
+---
+
+<details class="further" data-further>
+    <summary class="further__summary"><span>Go further</span><span class="further__what" data-further-what></span></summary>
+    <div class="further__body"><slot /></div>
+</details>
+
+<script>
+    const further = document.querySelector<HTMLDetailsElement>('[data-further]');
+    if (further) {
+        const names = [...further.querySelectorAll<HTMLElement>('h2')].map((h) => h.firstChild?.textContent?.trim() ?? h.textContent!.trim());
+        further.querySelector('[data-further-what]')!.textContent = names.join(' · ');
+        // The outline lists what is on the page: what is folded joins it when it opens.
+        const folded = new Set([...further.querySelectorAll<HTMLElement>('[id]')].map((e) => e.id));
+        const links = [...document.querySelectorAll<HTMLElement>('[data-toc-slug]')].filter((link) => folded.has(link.dataset['tocSlug'] ?? ''));
+        const outline = (): void => { for (const link of links) link.closest('li')!.hidden = !further.open; };
+        const reach = (): void => {
+            const target = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+            if (!target || !further.contains(target)) return;
+            further.open = true;
+            target.scrollIntoView();
+        };
+        outline();
+        reach();
+        further.addEventListener('toggle', outline);
+        addEventListener('hashchange', reach);
+    }
+</script>
+
+<style is:global>
+    .further { margin-block-start: 3rem; border: 1px solid var(--brand-line); border-radius: 14px; background: var(--brand-surface); }
+    .further__summary { display: grid; gap: 4px; padding: 16px 20px; cursor: pointer; list-style: none; font-weight: 600; }
+    .further > .further__summary::-webkit-details-marker, .further > .further__summary::before { display: none; }
+    .further__summary > span:first-child::after { content: ''; display: inline-block; inline-size: .5em; block-size: .5em; margin-inline-start: .6em; border: solid currentColor; border-width: 0 1.5px 1.5px 0; rotate: 45deg; translate: 0 -.2em; }
+    .further[open] > .further__summary > span:first-child::after { rotate: -135deg; translate: 0 .1em; }
+    .further__what { color: var(--brand-dim); font-weight: 400; font-size: .9375rem; line-height: 1.5; }
+    .further[open] { border-color: transparent; background: none; }
+    .further[open] > .further__summary { padding-inline: 0; border-block-start: 1px solid var(--brand-hairline); }
+    .further[open] .further__what { display: none; }
+</style>
