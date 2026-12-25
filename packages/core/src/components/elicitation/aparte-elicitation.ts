@@ -361,8 +361,9 @@ export class AparteElicitation extends HTMLElement implements AparteConfigAware 
              * goes to the panel itself, not to its first option: the next key the reader
              * presses must not be Enter on "Approve". From a button (this chat's or the app's
              * own beside it) or from nobody (`<body>`: a click in Safari, a screen reader's
-             * activation, a script), it goes to the first control, without the page jumping
-             * when it came from nobody.
+             * activation, a script), it goes to the first control. The page goes with it from
+             * the button of somebody, who would press unseen what the focus is on now; it does
+             * not jump when it came from nobody.
              */
             const messageText = (): string => { const m = request.message as unknown; return typeof m === 'function' ? String((m as () => unknown)()) : String(m ?? ''); };
             const CHAT = 'aparte-chat, [data-aparte-chat], [data-aparte-host]';
@@ -397,6 +398,7 @@ export class AparteElicitation extends HTMLElement implements AparteConfigAware 
                     panel.el.focus();
                 } else {
                     panel.focus();
+                    if (!fromNobody) root.scrollIntoView?.({ block: 'nearest' });
                 }
                 if (fromNobody && (window.scrollX !== x || window.scrollY !== y)) window.scrollTo(x, y);
             };

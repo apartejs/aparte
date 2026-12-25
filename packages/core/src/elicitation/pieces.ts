@@ -29,6 +29,22 @@ export function scrollsAlone(text: HTMLElement): void {
     }).observe(text);
 }
 
+/**
+ * Gives the focus to something in `body`, which scrolls, and brings it in sight: a role takes the
+ * focus without scrolling what is around it, and Enter then pressed an answer nobody could see. In
+ * the middle, as a browser does, so the answers beside it show too. It may take it a moment later,
+ * with a library that draws later; a person who presses something first is not moved under.
+ */
+export function focusInSight(body: HTMLElement, focus: () => void): void {
+    const over = new AbortController();
+    for (const type of ['focusin', 'pointerdown']) body.addEventListener(type, ({ target }) => {
+        over.abort();
+        const at = (target as Element).getBoundingClientRect(), box = body.getBoundingClientRect();
+        if (type === 'focusin' && (at.top < box.top || at.bottom > box.bottom)) body.scrollTop += (at.top + at.bottom - box.top - box.bottom) / 2;
+    }, { signal: over.signal });
+    focus();
+}
+
 /** The boxes of the options a number can press: an answer of a single question, or of an approval. */
 export const OPTION = '.aparte-elic-option--command, .aparte-approval-option';
 /** The panels that hear those numbers (`bindOptionKeys()`). One an app presents itself does not, and shows none. */

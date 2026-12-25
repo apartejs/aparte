@@ -19,7 +19,7 @@ import { mountField } from '../roles/field.js';
 import { mountTabs } from '../roles/tabs.js';
 import { PART } from '../roles/web.js';
 import { holdPointer } from './hold-pointer.js';
-import { arrowsIn, el, Making, said, scrollsAlone, type Piece } from './pieces.js';
+import { arrowsIn, el, focusInSight, Making, said, scrollsAlone, type Piece } from './pieces.js';
 
 export interface BuiltElicitationPanel {
     readonly el: HTMLElement;
@@ -328,7 +328,7 @@ export function buildElicitationPanel(
         holdPointer(root, root.children);
         if (ask) scrollsAlone(ask);
         // Built before it was in the page, it is there now: the roles find the kit of its chat.
-        return { ...shared, ...built, focus: () => { make.redraw(); built.focus(); } };
+        return { ...shared, ...built, focus: () => { make.redraw(); focusInSight(body, built.focus); } };
     };
 
     if (schema.type !== 'object') {
@@ -395,6 +395,7 @@ export function buildElicitationPanel(
             const moved = id !== String(current);
             current = Number(id);
             show();
+            if (moved) body.scrollTop = 0; // a question begins at its beginning, not where the last one was left
             tabs.redraw();
             if (moved && !byArrow()) enter();
         },
@@ -409,7 +410,7 @@ export function buildElicitationPanel(
      */
     const byArrow = arrowsIn(tabs.box);
     let soon: ReturnType<typeof setTimeout>;
-    const enter = (): void => { clearTimeout(soon); soon = setTimeout(() => fields[current]!.field.focus(), 0); };
+    const enter = (): void => { clearTimeout(soon); soon = setTimeout(() => focusInSight(body, form.focus), 0); };
     tabs.box.addEventListener('click', (e) => { if ((e.target as Element).closest(`[${PART}]`)?.getAttribute(PART) === String(current)) enter(); });
     return ready(form);
 }

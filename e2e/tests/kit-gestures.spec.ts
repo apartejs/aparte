@@ -856,7 +856,7 @@ const DAYS = [{ value: 'mo', label: 'Monday' }, { value: 'tu', label: 'Tuesday' 
 const CITY = { type: 'enum' as const, title: 'Which city?', header: 'City', allowOther: false, options: [{ value: 'li', label: 'Lille' }, { value: 'ly', label: 'Lyon', description: 'By train' }] };
 const DAY = { type: 'enum' as const, title: 'Which days?', header: 'Days', multiple: true, allowOther: false, options: DAYS };
 /** What a request says, without the elements it can carry: it goes to the page as data. */
-type Asks = Pick<AparteElicitationRequest, 'kind' | 'message' | 'schema' | 'details' | 'options'>;
+type Asks = Pick<AparteElicitationRequest, 'kind' | 'message' | 'schema' | 'details' | 'options'> & { preview?: string };
 const REQUESTS = {
     single: { message: 'Which browser do you use?', schema: { type: 'enum', options: [{ value: 'cr', label: 'Chromium', recommended: true }, { value: 'ff', label: 'Firefox', description: 'By Mozilla' }, { value: 'sf', label: 'Safari' }] } },
     several: { message: 'Which days suit you?', schema: { type: 'enum', multiple: true, options: DAYS } },
@@ -865,6 +865,8 @@ const REQUESTS = {
     form: { message: 'Your trip', schema: { type: 'object', properties: { city: CITY, day: DAY } } },
     untitled: { message: 'About you', schema: { type: 'object', required: ['name', 'ok'], properties: { name: { type: 'string', title: 'Your name', header: 'Name' }, ok: { type: 'boolean', title: 'Do you agree?' }, note: { type: 'string', title: 'A note', header: 'Note', required: false } } } },
     line: { message: 'What is your name?', schema: { type: 'string' } },
+    /** Two questions longer than the panel. */
+    long: { message: 'Your year', schema: { type: 'object', properties: Object.fromEntries(['Months', 'Weeks'].map((header) => [header, { type: 'enum', title: `Which ${header.toLowerCase()}?`, header, multiple: true, allowOther: false, options: Array.from({ length: 14 }, (_, i) => ({ value: `${i + 1}`, label: `${header.slice(0, -1)} ${i + 1}` })) }])) } },
     text: { message: 'Tell us more', schema: { type: 'string', multiline: true, maxLength: 200 } },
     approval: {
         kind: 'approval', message: 'Allow delete_file?', details: '{\n  "path": "report-2026.md"\n}',
@@ -1113,6 +1115,38 @@ const questions: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
         await option(page, /^Go on$/).dblclick();
         await expectAnswer(page, accepted({ option: 'yes' }));
     },
+    'what takes the focus is in sight: Enter presses nothing that cannot be seen': async (page, kit) => {
+        await open(page, kit);
+        const seen = async (what: Locator, why: string): Promise<void> => { await expect.soft(what, why).toBeInViewport({ ratio: 0.99 }); };
+        // A call and what it would do, longer than the panel.
+        const line = (what: string, n: number): string => Array.from({ length: n }, (_, i) => `${what} ${i + 1}`).join('\n');
+        await put(page, { ...REQUESTS.approval, details: line('argument', 30), preview: `<pre>${line('+ line', 30)}</pre>` });
+        await expect(option(page, /^Go on$/)).toBeFocused();
+        await seen(option(page, /^Go on$/), 'the answer Enter would give');
+        await seen(panel(page).getByText('Allow delete_file?'), 'and its question');
+        await page.keyboard.press('Escape');
+        await expectAnswer(page, accepted({ option: 'no' }));
+        // The next question of a form begins at its beginning.
+        await put(page, REQUESTS.long);
+        await panel(page).getByText('Month 14').click();
+        await panel(page).getByRole('tab', { name: /^Weeks/ }).click();
+        await expect.poll(() => isLanded(page)).toBe(true);
+        await seen(panel(page).locator('.aparte-elic-title', { hasText: 'Which weeks?' }), 'what is asked');
+        await seen(panel(page).getByText('Week 1', { exact: true }).last(), 'its first answer, which has the focus');
+        await page.evaluate(() => { window.asked!.stop.abort(); });
+        await expect(panel(page)).toHaveCount(0);
+        // Asked from a button far up the page, whose reader has to see what the key would press now.
+        await page.evaluate(() => {
+            document.body.insertAdjacentHTML('afterbegin', '<div id="above" style="height: 1500px"><button>Clean up</button></div>');
+            document.querySelector<HTMLElement>('#above button')!.focus();
+        });
+        await put(page, REQUESTS.approval, { typing: true });
+        await expect(option(page, /^Go on$/)).toBeFocused();
+        await seen(option(page, /^Go on$/), 'the page goes to it');
+        await page.keyboard.press('1');
+        await expectAnswer(page, accepted({ option: 'yes' }));
+        await page.evaluate(() => { document.querySelector('#above')!.remove(); });
+    },
     'an approval answered by an instruction of two lines': async (page, kit) => {
         await open(page, kit);
         await put(page, REQUESTS.approval);
@@ -1218,6 +1252,19 @@ const questions: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
         }
     },
 };
+
+// A finger's click comes after it is up, a moment of its own that no mouse leaves: several times, for it is a race.
+test.describe('under a finger', () => {
+    test.use({ hasTouch: true });
+    for (const kit of KITS) test(`[${kit}] a tap on the tab of a question goes on into it`, async ({ page }) => {
+        await open(page, kit);
+        await put(page, { message: 'About you', schema: { type: 'object', properties: { a: { type: 'string', title: 'Your name', header: 'Name' }, b: { type: 'string', title: 'A note', header: 'Note' } } } });
+        for (let i = 0; i < 8; i++) for (const [tab, field] of [['Note', 'A note'], ['Name', 'Your name']] as const) {
+            await panel(page).getByRole('tab', { name: tab }).tap();
+            await expect(panel(page).getByRole('textbox', { name: field }), `tap ${i + 1}`).toBeFocused({ timeout: 2000 });
+        }
+    });
+});
 
 for (const kit of KITS) {
     for (const [title, play] of Object.entries({ ...gestures, ...attacks, ...questions })) {

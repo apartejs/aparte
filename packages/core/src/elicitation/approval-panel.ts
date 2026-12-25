@@ -24,7 +24,7 @@ import { contextConfig } from '../config/config-context.js';
 import { mountField } from '../roles/field.js';
 import { showHidden } from '../utils/hidden-text.js';
 import { holdPointer } from './hold-pointer.js';
-import { el, Making, said, scrollsAlone } from './pieces.js';
+import { el, focusInSight, Making, said, scrollsAlone } from './pieces.js';
 
 /** What the presenter drives. A superset of the question panel's useful half. */
 export interface BuiltApprovalPanel {
@@ -169,7 +169,7 @@ export function buildApprovalPanel(
             make.redraw();
             // The first option, not the field: the common case is a decision, and landing in a
             // text box invites typing an answer to a yes/no question.
-            pieces[0]?.handle.focus();
+            focusInSight(body, () => pieces[0]?.handle.focus());
         },
         relabel: () => make.relabel(),
     };
