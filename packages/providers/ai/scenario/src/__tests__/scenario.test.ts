@@ -142,6 +142,12 @@ describe('steps', () => {
         expect(events[4]).not.toHaveProperty('citations');
     });
 
+    it('says the code of the error it fails with, so that a failure that passes is one the client asks again', async () => {
+        const events = await drain(playTurn([{ error: 'overloaded', code: 'PROVIDER_UNAVAILABLE' }], request(user('x')), 'instant'));
+        expect(events).toEqual([{ type: 'error', message: 'overloaded', code: 'PROVIDER_UNAVAILABLE' }]);
+        expect(await drain(playTurn([{ error: 'boom' }], request(user('x')), 'instant'))).toEqual([{ type: 'error', message: 'boom' }]);
+    });
+
     it('an error step fails the turn: an error event, then the stream closes without done', async () => {
         const events = await drain(playTurn([{ text: 'so far so good' }, { error: 'boom' }, { text: 'never' }], request(user('x')), 'instant'));
         expect(events.map((e) => e.type)).toEqual(['text', 'error']);
