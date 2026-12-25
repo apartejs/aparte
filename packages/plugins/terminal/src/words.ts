@@ -36,6 +36,11 @@ export const WORDS = {
         en: 'exit {n}', fr: 'code {n}', de: 'Exit-Code {n}', es: 'código {n}', it: 'codice {n}',
         ja: '終了コード {n}', ko: '종료 코드 {n}', pt: 'código {n}', ru: 'код {n}', zh: '退出码 {n}',
     },
+    /** What an approval asks about: « Allow this command? », which core writes around it. */
+    terminalThisCommand: {
+        en: 'this command', fr: 'cette commande', de: 'Diesen Befehl', es: 'este comando', it: 'questo comando',
+        ja: 'このコマンド', ko: '이 명령', pt: 'este comando', ru: 'эту команду', zh: '此命令',
+    },
     /** What the pane is called. */
     terminalCommands: {
         en: 'Commands', fr: 'Commandes', de: 'Befehle', es: 'Comandos', it: 'Comandi',

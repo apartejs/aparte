@@ -18,6 +18,7 @@ test('the Agent finishes its work through a failure, a server that lets go, and 
     await page.getByRole('button', { name: 'Fix issue #42' }).click();
 
     // The first run of the tests is asked about, and allowed for the conversation.
+    await expect(question(page).locator('.aparte-elic-message')).toHaveText('Allow this command?');
     await expect(question(page)).toContainText('pnpm test tests/parse.test.ts');
     await question(page).getByRole('button', { name: 'Allow in this conversation' }).click();
     const terminal = page.locator('#aw-panel-terminal aparte-terminal');

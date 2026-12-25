@@ -79,6 +79,8 @@ and hide from them. A command runs on somebody's machine: keep the question that
 The row stays the chat's: its name, its states, the words you gave the tool with
 `registerToolDisplay`. Behind it are the whole command and what it wrote.
 
+- **An approval asks "Allow this command?"**, with the command under the question. With a label of
+  yours, it says that one.
 - **Closed until the reader opens it.** A command that failed opens by itself, with its exit code on
   the line.
 - **It follows the end** as the command writes, until the reader scrolls up.
@@ -287,7 +289,7 @@ scrolls: give it a height, as a split does.
 
 Its words are in the ten languages the [locales](/guides/localization/) ship, in the chat's
 language. Change one with `extendLocale`, under its key: `terminalNoOutput`, `terminalLinesAbove`,
-`terminalExit`, `terminalCommands`, `terminalEmpty`.
+`terminalExit`, `terminalThisCommand`, `terminalCommands`, `terminalEmpty`.
 
 ## Accessibility
 

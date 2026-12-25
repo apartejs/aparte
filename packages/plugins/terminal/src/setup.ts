@@ -103,7 +103,11 @@ function lineProvider(all: Installed): LineProvider {
     };
     return (segment) => {
         const run = answer(all, segment)?.run;
-        return run && { icon: 'terminal', target: run.command, note: run.exitCode ? word(contextConfig(), 'terminalExit', run.exitCode) : '', details };
+        const config = contextConfig();
+        return run && {
+            icon: 'terminal', target: run.command, asked: word(config, 'terminalThisCommand'),
+            note: run.exitCode ? word(config, 'terminalExit', run.exitCode) : '', details,
+        };
     };
 }
 

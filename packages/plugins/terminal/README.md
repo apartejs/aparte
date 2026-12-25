@@ -19,7 +19,8 @@ const stop = setupTerminal({ tool: 'run_command' });
 
 The row keeps everything aparté gives it: its name, its states, the words you gave the tool. Behind its line are the
 command and what it wrote, closed until the reader opens it, and opened by itself when the command failed. It follows
-the end as the command writes, until the reader scrolls up. Copy takes what it wrote, without its colours.
+the end as the command writes, until the reader scrolls up. Copy takes what it wrote, without its colours. A tool that
+needs a yes asks "Allow this command?", with the command under the question.
 
 What it shows is what your tool writes with `context.run.output(text)`, then its answer:
 

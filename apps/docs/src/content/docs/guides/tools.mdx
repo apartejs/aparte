@@ -132,8 +132,11 @@ to ask, the call is stopped. While it waits, the row says which tool waits. Its 
 
 The question names the call the way its row does: `{tool}` is the row's label (else the tool's
 identifier), then what the summary says it targets. With a label and a summary it can read "Allow
-Delete a file a.ts?". The question belongs to the built-in approval channel, `AparteClient`'s; an
-app with its own loop writes its own. `approvalAsk` is the lever for the wording of this one:
+Delete a file a.ts?". A plugin that draws a tool you gave no label may have its own words: with
+[`setupTerminal`](/components/terminal/), "Allow this command?", the command under it.
+
+The question belongs to the built-in approval channel, `AparteClient`'s; an app with its own loop writes
+its own. `approvalAsk` is the lever for the wording of this one:
 `extendLocale({ approvalAsk: 'Run {tool}?' })`. The arguments block under the question is
 unchanged.
 
