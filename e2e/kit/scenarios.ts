@@ -1277,6 +1277,43 @@ export const scenarios: readonly Scenario[] = [
         },
     },
     {
+        title: 'Escape at once, on a page that draws slowly, closes what has just come and nothing else',
+        async play({ page, ok, box, seen, gone, roleMenu, trigger, isNativeSelect, options, until }) {
+            await page.evaluate(({ menu, ask, groups }) => {
+                const c = window.conformance;
+                const host = document.createElement('dialog');
+                host.id = 'host';
+                host.style.cssText = 'width:600px;height:400px';
+                const chat = c.root.firstElementChild!;
+                c.root.append(host);
+                host.append(chat);
+                host.showModal();
+                c.mount('m', 'menu', menu, { parent: chat });
+                c.mount('s', 'select', { label: 'Model', value: null, groups }, { parent: chat });
+                c.mount('d', 'dialog', { ...ask, open: false, onOpenChange: c.follow('d') }, { parent: chat });
+                // Six pictures a second: a library that waits for one to take the focus has not got it yet.
+                window.requestAnimationFrame = (draw) => window.setTimeout(() => draw(performance.now()), 160);
+            }, { menu: MENU, ask: DIALOG, groups: GROUPS });
+            const host = () => page.evaluate(() => document.querySelector<HTMLDialogElement>('#host')!.open);
+            const dialog = page.getByRole('dialog', { name: 'Settings' });
+            for (const [what, open, shown] of [
+                ['the menu', () => box('m').getByRole('button').click(), roleMenu()],
+                ['the list', () => trigger('s').click(), options().first()],
+                ['the dialog', () => page.evaluate(() => window.conformance.update<'dialog'>('d', { open: true })), dialog],
+            ] as const) {
+                if (what === 'the list' && await isNativeSelect('s')) continue;
+                await open();
+                ok(await seen(shown), `${what} opens`);
+                await page.keyboard.press('Escape');
+                ok(await gone(shown), `${what} closes`);
+                ok(await host(), `${what}: the dialog around it stays`);
+                await page.evaluate(() => { const at = document.querySelector<HTMLDialogElement>('#host')!; if (!at.open) at.showModal(); });
+                // Its exit too is drawn slowly.
+                await until(() => !document.querySelector('[data-aparte-layer] :is([role=menu], [role=listbox], [role=dialog])'), undefined, 3000);
+            }
+        },
+    },
+    {
         title: 'transformed ancestor with hidden overflow',
         async play({ page, ok, box, item, seen, rest, calls, roleMenu, until }) {
             await page.evaluate(({ menu, ask }) => {

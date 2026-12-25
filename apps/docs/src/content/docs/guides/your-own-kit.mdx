@@ -277,7 +277,7 @@ without components does not download it.
 | floats its menus, lists and dialogs in `slot.layer` | it stays above the page, in the chat's colours and language |
 | calls `onAct(id)` inside the click or the key press, and nothing else | the browser lets a person's gesture copy or open a window, and nothing later; the chat closes the menu or the question itself, before the choice acts, and leaves it open when the entry says `keepOpen` |
 | says `onClosed()` once what it opened has left the page, its exit animation included | what the choice opens next waits for it. A library's "exited" callback often comes one render too early |
-| on an Escape that closes something of its own, calls `preventDefault()` and `stopPropagation()` | an app's own dialog around the chat would close on the same press |
+| on an Escape that closes something of its own, calls `preventDefault()` and `stopPropagation()` | an app's own dialog around the chat would close on the same press. If your library shows a menu before it gives it the focus, answer from the moment it is open: the key is still pressed on its button |
 | takes the focus when it opens, with the mouse too, and leaves it alone when it closes | the chat gives it back to what opened it, or to what the choice opened. A library that gives it back by itself is told not to |
 | shows the old value again when `update` says it | the chat may refuse a change, and your component may already have moved |
 | calls `slot.failed(error)` when it cannot draw | the browser's element takes its place |
