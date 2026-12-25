@@ -11,6 +11,7 @@ import type { AparteMessage, AparteSegment, AparteToolCallSegment } from '@apart
 import { setupArtifacts, artifactFromToolCall } from '../index.js';
 import { connectArtifactPanel } from '../panel.js';
 import type { AparteArtifactPanel, ArtifactPanelSplit } from '../panel.js';
+import { byName, namesOf } from '../../../../core/src/__tests__/role-hooks.js';
 
 let teardown: (() => void) | null = null;
 let n = 0;
@@ -48,7 +49,7 @@ function cardIn(chat: HTMLElement, segment: AparteToolCallSegment): HTMLButtonEl
     const element = host.firstElementChild as HTMLElement;
     chat.append(host);
     renderer.setup?.(element, artifact as never);
-    return element.querySelector<HTMLButtonElement>('[data-action="open"]');
+    return namesOf(element, 'button').includes('Open') ? byName<HTMLButtonElement>(element, 'button', 'Open') : null;
 }
 
 describe('connectArtifactPanel', () => {
@@ -94,7 +95,7 @@ describe('connectArtifactPanel', () => {
         const open = cardIn(chat, segment)!;
         open.click();
 
-        panel.querySelector<HTMLButtonElement>('.aparte-art-panel__close')!.click();
+        byName(panel, 'button', 'Close').click();
 
         expect(split.single).toBe(true);
         expect(split.pane).toBe('start');
@@ -114,7 +115,7 @@ describe('connectArtifactPanel', () => {
 
         // As in a browser that does not focus a clicked button: the focus is on the body.
         (document.activeElement as HTMLElement | null)?.blur();
-        panel.querySelector<HTMLButtonElement>('.aparte-art-panel__close')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        byName(panel, 'button', 'Close').dispatchEvent(new MouseEvent('click', { bubbles: true }));
 
         expect(input.focused).toBe(1);
     });
@@ -141,7 +142,7 @@ describe('connectArtifactPanel', () => {
         connectArtifactPanel({ chat, panel, split, pane: 'start' });
         cardIn(chat, segment)!.click();
         expect(split.pane).toBe('start');
-        panel.querySelector<HTMLButtonElement>('.aparte-art-panel__close')!.click();
+        byName(panel, 'button', 'Close').click();
         expect(split.pane).toBe('end');
     });
 
@@ -151,7 +152,7 @@ describe('connectArtifactPanel', () => {
         const seen: string[] = [];
         connectArtifactPanel({ chat, panel, onOpen: () => seen.push('open'), onClose: () => seen.push('close') });
         cardIn(chat, segment)!.click();
-        panel.querySelector<HTMLButtonElement>('.aparte-art-panel__close')!.click();
+        byName(panel, 'button', 'Close').click();
         expect(seen).toEqual(['open', 'close']);
     });
 

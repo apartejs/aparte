@@ -13,7 +13,7 @@
  * a service that existed in no package. What is left is a function call and its two
  * outcomes: the bytes, or an error shown in the card.
  */
-import { escapeHtml, escapeAttr, contextConfig, type AparteConfig } from '@aparte/core';
+import { escapeHtml, escapeAttr, contextConfig, mountButton, type AparteConfig, type RoleAsk, type RoleHandle } from '@aparte/core';
 import type { ArtifactSegment } from './segment.js';
 import { stripCodeFences, labelForKind } from './shared.js';
 import { streamHighlight } from './highlight.js';
@@ -56,7 +56,6 @@ export function renderBinaryFileArtifact(segment: ArtifactSegment, kind: string)
     const iconLabel = FILE_ICON_LABEL[kind] ?? kind.toUpperCase();
     const isStreaming = !!segment.isStreaming;
     const canProduce = typeof renderOptions(cfg).onBinary === 'function';
-    const downloadLabel = escapeHtml(cfg.t('download'));
     const done = produced.get(segment.id);
 
     // Already produced (a re-mount): the file, at once.
@@ -73,9 +72,7 @@ export function renderBinaryFileArtifact(segment: ArtifactSegment, kind: string)
                         <div class="aparte-art-file__meta-name" data-role="file-name">${escapeHtml(done.filename)}</div>
                         <div class="aparte-art-file__meta-sub" data-role="file-sub">${escapeHtml(formatBytes(byteLength(done.buffer)))} · ${escapeHtml(kind.toUpperCase())}</div>
                     </div>
-                    <div class="aparte-art-file__actions">
-                        <button type="button" class="aparte-btn aparte-btn--primary aparte-btn--solid aparte-art-file__btn aparte-art-file__btn--primary" data-action="download">${downloadLabel}</button>
-                    </div>
+                    <div class="aparte-art-file__actions"><div class="aparte-art-file__btn aparte-art-file__btn--primary"></div></div>
                 </div>
                 <div class="aparte-art-file__body">
                     <div class="aparte-art-file__code-pane" data-role="code-pane" hidden>
@@ -102,9 +99,7 @@ export function renderBinaryFileArtifact(segment: ArtifactSegment, kind: string)
                     <div class="aparte-art-file__meta-name" data-role="file-name">${escapeHtml(title)}</div>
                     <div class="aparte-art-file__meta-sub" data-role="file-sub">${escapeHtml(subText)}</div>
                 </div>
-                <div class="aparte-art-file__actions">
-                    ${canProduce ? `<button type="button" class="aparte-btn aparte-btn--primary aparte-btn--solid aparte-art-file__btn aparte-art-file__btn--primary" data-action="download" disabled>${downloadLabel}</button>` : ''}
-                </div>
+                <div class="aparte-art-file__actions">${canProduce ? '<div class="aparte-art-file__btn aparte-art-file__btn--primary"></div>' : ''}</div>
             </div>
             <div class="aparte-art-file__body">
                 <div class="aparte-art-file__code-pane" data-role="code-pane">
@@ -116,17 +111,40 @@ export function renderBinaryFileArtifact(segment: ArtifactSegment, kind: string)
     `;
 }
 
+/** Download, drawn by the chat's kit in its box of the card, and whose words it says. */
+const downloads = new WeakMap<Element, { cfg: AparteConfig; id: string; button: RoleHandle<'button'> }>();
+
+/** Not the act of the page: the document is there to be read. Nothing to download before the file is made. */
+const downloadAsk = (element: Element, cfg: AparteConfig, id: string): RoleAsk<HTMLElement>['button'] => ({
+    label: cfg.t('download'),
+    disabled: element.getAttribute('data-state') !== 'ready',
+    onAct: () => {
+        const bin = produced.get(id);
+        if (bin) downloadBinary(bin);
+    },
+});
+
+function sayDownload(element: Element): void {
+    const drawn = downloads.get(element);
+    drawn?.button.update(downloadAsk(element, drawn.cfg, drawn.id));
+}
+
+export function relabelBinaryFileArtifact(element: Element): void {
+    const drawn = downloads.get(element);
+    if (drawn) drawn.cfg = contextConfig();
+    sayDownload(element);
+}
+
+export function cleanupBinaryFileArtifact(element: Element): void {
+    downloads.get(element)?.button.destroy();
+    downloads.delete(element);
+}
+
 export function setupBinaryFileArtifact(element: HTMLElement, segment: ArtifactSegment, kind: string): void {
-    if (element.dataset['aparteInit'] !== 'true') {
-        element.dataset['aparteInit'] = 'true';
-        element.addEventListener('click', (ev) => {
-            const target = ev.target as HTMLElement;
-            // Only the card's own button: `data-action` in a converter's `previewHtml` is not it.
-            const action = target.closest<HTMLElement>('.aparte-art-file__actions [data-action]')?.getAttribute('data-action');
-            if (action !== 'download') return;
-            const bin = produced.get(segment.id);
-            if (bin) downloadBinary(bin);
-        });
+    const box = element.querySelector<HTMLElement>('.aparte-art-file__actions > .aparte-art-file__btn');
+    if (box && !downloads.has(element)) {
+        const cfg = contextConfig();
+        downloads.set(element, { cfg, id: segment.id, button: mountButton(box, downloadAsk(element, cfg, segment.id), { owner: element }) });
     }
     if (segment.isStreaming) return;
     settle(element, segment, kind);
@@ -219,8 +237,7 @@ function swapToPreview(element: HTMLElement, bin: ArtifactBinary, kind: string):
     if (nameEl) nameEl.textContent = bin.filename;
     const sub = element.querySelector<HTMLElement>('[data-role="file-sub"]');
     if (sub) sub.textContent = `${formatBytes(byteLength(bin.buffer))} · ${kind.toUpperCase()}`;
-    const dlBtn = element.querySelector<HTMLButtonElement>('.aparte-art-file__actions [data-action="download"]');
-    if (dlBtn) dlBtn.disabled = false;
+    sayDownload(element);
 }
 
 function downloadBinary(bin: ArtifactBinary): void {

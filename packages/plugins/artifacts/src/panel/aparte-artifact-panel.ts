@@ -14,8 +14,8 @@
  * ones the app wrote, so a framework that owns those children keeps owning them.
  */
 import {
-    dispatchChatEvent, resolveConfig, runWithConfig, subscribeConfigChange,
-    type AparteChatScoped, type AparteConfig, type AparteLinkClickEventDetail, type AparteMessage,
+    attachConfig, detachConfig, dispatchChatEvent, mountButton, releaseRoles, resolveConfig, runWithConfig, subscribeConfigChange,
+    type AparteChatScoped, type AparteConfig, type AparteLinkClickEventDetail, type AparteMessage, type RoleAsk, type RoleHandle,
 } from '@aparte/core';
 import { artifactCard } from '../card.js';
 import { artifactDocuments, type ArtifactDocument, type ArtifactDocumentsOptions, type ArtifactVersion } from '../documents.js';
@@ -106,9 +106,12 @@ export class AparteArtifactPanel extends ElementBase {
     private _title: HTMLElement | null = null;
     private _versions: HTMLElement | null = null;
     private _count: HTMLElement | null = null;
-    private _prev: HTMLButtonElement | null = null;
-    private _next: HTMLButtonElement | null = null;
-    private _close: HTMLButtonElement | null = null;
+    /** The three buttons of the header, drawn by the chat's kit: each asks again what it says now. */
+    private _buttons: Array<{ role: RoleHandle<'button'>; ask: () => RoleAsk<HTMLElement>['button'] }> = [];
+    /** The version shown and how many there are: what the two arrows go by. */
+    private _place = { index: 1, total: 1 };
+    /** The chat's own config, worn by a panel that sits outside the chat. */
+    private _worn: AparteConfig | null = null;
     private _body: HTMLElement | null = null;
 
     /** What the body shows now, to tell an update of it from another version. */
@@ -234,7 +237,11 @@ export class AparteArtifactPanel extends ElementBase {
         this._listen();
         this.addEventListener('keydown', this._onKeydown);
         this.addEventListener('click', this._onClick);
-        this._stopConfig = subscribeConfigChange(this, () => this._schedule());
+        this._stopConfig = subscribeConfigChange(this, () => {
+            const card = this._shown?.card;
+            if (card) runWithConfig(this._config(), () => artifactCard.relabel(card));
+            this._schedule();
+        });
         this.refresh();
     }
 
@@ -245,6 +252,7 @@ export class AparteArtifactPanel extends ElementBase {
         this._stopConfig?.();
         this._stopConfig = null;
         this._clearBody();
+        releaseRoles(this);
     }
 
     attributeChangedCallback(name: string, previous: string | null, value: string | null): void {
@@ -337,34 +345,55 @@ export class AparteArtifactPanel extends ElementBase {
         this._versions = part('div', 'aparte-art-panel__versions');
         this._versions.setAttribute('role', 'group');
         this._versions.hidden = true;
-        this._prev = part('button', 'aparte-btn aparte-btn--icon aparte-btn--sm aparte-art-panel__version');
-        this._next = part('button', 'aparte-btn aparte-btn--icon aparte-btn--sm aparte-art-panel__version');
+        const previous = part('div', 'aparte-art-panel__version');
+        const next = part('div', 'aparte-art-panel__version');
         this._count = part('span', 'aparte-art-panel__count');
-        for (const button of [this._prev, this._next]) button.type = 'button';
-        this._prev.addEventListener('click', () => this._step(-1));
-        this._next.addEventListener('click', () => this._step(1));
-        this._versions.append(this._prev, this._count, this._next);
-
-        this._close = part('button', 'aparte-btn aparte-btn--icon aparte-btn--sm aparte-art-panel__close');
-        this._close.type = 'button';
-        this._close.addEventListener('click', () => this._emitClose());
+        this._versions.append(previous, this._count, next);
+        const close = part('div', 'aparte-art-panel__close');
 
         this._body = part('div', 'aparte-art-panel__body');
 
         // Around the app's children, never through them: the title and the versions first,
         // Close and the body last. The grid places each (panel.css).
         this.prepend(this._title, this._versions);
-        this.append(this._close, this._body);
+        this.append(close, this._body);
         this.setAttribute('role', 'region');
+
+        // In the page now: the kit that draws them is the one of the chat this shows.
+        this._wearChat();
+        const button = (box: HTMLElement, name: 'previousVersion' | 'nextVersion' | 'closeArtifact', icon: string, act: () => void, disabled = (): boolean => false): void => {
+            const ask = (): RoleAsk<HTMLElement>['button'] => ({ label: this._config().t(name), icon, iconOnly: true, emphasis: 'quiet', size: 'sm', disabled: disabled(), onAct: act });
+            this._buttons.push({ role: mountButton(box, ask(), { owner: this }), ask });
+        };
+        button(previous, 'previousVersion', 'prevBranch', () => this._step(-1), () => this._place.index <= 1);
+        button(next, 'nextVersion', 'nextBranch', () => this._step(1), () => this._place.index >= this._place.total);
+        button(close, 'closeArtifact', 'close', () => this._emitClose());
+    }
+
+    /**
+     * Beside the chat, the panel is not under the config the chat was given: its buttons would
+     * take the kit and the icons of the page. It wears the chat's, unless the app gave it one.
+     */
+    private _wearChat(): void {
+        const config = this._config();
+        const around = resolveConfig(this.parentElement);
+        if (config === this._worn || resolveConfig(this) !== (this._worn ?? around)) return;
+        if (config === around) {
+            if (this._worn) detachConfig(this);
+            this._worn = null;
+        } else attachConfig(this, (this._worn = config));
     }
 
     /** Read the conversation again and draw what it says. Called on its own as the conversation changes. */
     refresh(): void {
         if (!this._body || !this._title) return;
+        this._wearChat();
         const config = this._config();
         const current = this._current();
         this.toggleAttribute('data-empty', !current);
         this._label(config, current);
+        this._place = { index: current?.version.index ?? 1, total: current?.document.versions.length ?? 1 };
+        for (const { role, ask } of this._buttons) role.update(ask());
         if (!current) {
             this._clearBody();
             this._announced = null;
@@ -375,8 +404,6 @@ export class AparteArtifactPanel extends ElementBase {
 
         this._versions!.hidden = total < 2;
         this._count!.textContent = `${version.index} / ${total}`;
-        this._prev!.disabled = version.index <= 1;
-        this._next!.disabled = version.index >= total;
 
         runWithConfig(config, () => this._draw(document, version));
 
@@ -388,7 +415,7 @@ export class AparteArtifactPanel extends ElementBase {
         this._announced = announced;
     }
 
-    /** The strings: in the chat's locale, written again each time since a locale can change. */
+    /** The words around the buttons: in the chat's locale, written again each time since a locale can change. */
     private _label(config: AparteConfig, current: { document: ArtifactDocument; version: ArtifactVersion } | null): void {
         const title = current ? (current.document.title ?? current.version.title ?? labelForKind(current.version.artifactType)) : '';
         this._title!.textContent = title;
@@ -401,15 +428,6 @@ export class AparteArtifactPanel extends ElementBase {
             if (label) this.setAttribute('aria-label', label);
             else this.removeAttribute('aria-label');
         }
-        const name = (button: HTMLButtonElement, text: string, icon: string): void => {
-            button.title = text;
-            button.setAttribute('aria-label', text);
-            // An icon from the chat's icon provider: static SVG the app or core supplied.
-            button.innerHTML = config.getIcon(icon as never);
-        };
-        name(this._prev!, config.t('previousVersion'), 'prevBranch');
-        name(this._next!, config.t('nextVersion'), 'nextBranch');
-        name(this._close!, config.t('closeArtifact'), 'close');
         if (current) {
             const spoken = config.t('artifactVersion')
                 .replace('{n}', () => String(current.version.index))
@@ -454,7 +472,7 @@ export class AparteArtifactPanel extends ElementBase {
         if (!card) return;
         body.append(card);
         // The card with tabs lends its tabs and its buttons to the panel's header (panel.css).
-        const tabbed = card.querySelector('[role="tablist"]') !== null;
+        const tabbed = card.querySelector('.aparte-art-card__tabs') !== null;
         body.classList.toggle('aparte-art-panel__body--card', tabbed);
         artifactCard.setup(card, segment, { surface: 'panel' });
         this._shown = { key, card, cleanup: null };
@@ -462,6 +480,7 @@ export class AparteArtifactPanel extends ElementBase {
 
     private _clearBody(): void {
         this._shown?.cleanup?.();
+        if (this._shown?.card) artifactCard.cleanup(this._shown.card);
         this._shown = null;
         this._body?.classList.remove('aparte-art-panel__body--card');
         this._body?.replaceChildren();
@@ -470,6 +489,7 @@ export class AparteArtifactPanel extends ElementBase {
     // ── What the reader does ───────────────────────────────────────────────
 
     private _step(by: number): void {
+        const held = this._versions!.contains((this.getRootNode() as Document | ShadowRoot).activeElement);
         const current = this._current();
         if (!current) return;
         const total = current.document.versions.length;
@@ -480,6 +500,10 @@ export class AparteArtifactPanel extends ElementBase {
         if (index >= total) this.removeAttribute('version');
         else this.setAttribute('version', String(index));
         this.refresh();
+        // The arrow pressed goes out at the end: the other one is where a keyboard goes on.
+        const [previous, next] = this._buttons;
+        const [pressed, other] = by < 0 ? [previous!, next!] : [next!, previous!];
+        if (held) (pressed.ask().disabled ? other : pressed).role.focus();
     }
 
     private _emitClose(): void {

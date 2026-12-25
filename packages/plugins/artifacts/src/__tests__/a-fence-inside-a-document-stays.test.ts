@@ -8,6 +8,7 @@ import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { getSegmentRenderer, aparteGlobalConfig } from '@aparte/core';
 import { setupArtifacts } from '../index.js';
 import { stripCodeFences } from '../shared.js';
+import { byName } from '../../../../core/src/__tests__/role-hooks.js';
 
 const lines = (...parts: string[]): string => parts.join('\n');
 
@@ -93,7 +94,7 @@ describe('the card', () => {
         const opened: string[] = [];
         const listener = (e: Event): void => { opened.push((e as CustomEvent<{ artifact: { content: string } }>).detail.artifact.content); };
         document.addEventListener('aparte-artifact-open', listener);
-        mounted(opensOnACodeBlock).querySelector<HTMLButtonElement>('[data-action="open"]')!.click();
+        byName(mounted(opensOnACodeBlock), 'button', 'Open').click();
         document.removeEventListener('aparte-artifact-open', listener);
         expect(opened).toEqual([opensOnACodeBlock]);
     });
@@ -102,7 +103,7 @@ describe('the card', () => {
         const writeText = vi.fn().mockResolvedValue(undefined);
         Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
         try {
-            mounted(opensOnACodeBlock).querySelector<HTMLButtonElement>('[data-action="copy"]')!.click();
+            byName(mounted(opensOnACodeBlock), 'button', 'Copy').click();
             await new Promise((resolve) => setTimeout(resolve, 0));
             expect(writeText).toHaveBeenCalledWith(opensOnACodeBlock);
         } finally {

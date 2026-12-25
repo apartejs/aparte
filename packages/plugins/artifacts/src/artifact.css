@@ -147,35 +147,40 @@
     --aparte-status-color: var(--aparte-accent);
 }
 .aparte-art-card__actions { display: flex; }
-.aparte-art-card__btn {
-  /* Same as .aparte-action-btn: declare the size, let the recipe draw. */
-  --aparte-btn-size: var(--aparte-art-card-btn-size);
-}
-.aparte-art-card__tabs {
-    /* justify-content and the padding are DECLARED, not left to a default.
-       Core is light DOM on purpose - no shadow root, no ::part(), any selector
-       reaches in - and the corollary is that a component must state what its
-       layout depends on, because an undeclared property has nothing to override
-       a host rule with. A consuming page with a bare nav selector setting
-       justify-content: space-between and padding-top (this library's own docs
-       site had exactly that) otherwise pushes these two tabs to opposite ends of
-       the card and pads the row out.
+/* From here on a rule that draws names the class of OUR kit inside the box, so what another kit
+   draws there never meets it; one that places names the box.
 
-       flex-end, and Code first in the DOM. The card OPENS on Code - mounting the
-       preview would execute model-authored code with no gesture (ratified
-       decision #8) - and a selected tab sitting second reads backwards. Right,
-       because the header above puts the artifact's identity on the left and its
-       copy/download buttons on the right, so this keeps every control in one
-       column. DOM order is also keyboard order, so the tab a reader lands on
-       first is the one already showing. */
-    display: flex; justify-content: flex-end; align-items: center; align-self: center; gap: var(--aparte-space-1);
+   A row of actions is small in our kit. In this bar it has a size of its own, a knob the browser's
+   button takes too, and the glyphs and the corners of any other button. */
+:where(.aparte-art-card__actions) > .aparte-btn {
+    --aparte-btn-size: var(--aparte-art-card-btn-size);
+    --aparte-btn-icon-size: inherit;
+    --aparte-btn-radius: inherit;
+    min-inline-size: var(--aparte-btn-size-md);
+}
+:where(.aparte-art-card__actions) > .aparte-n-btn {
+    min-block-size: var(--aparte-art-card-btn-size);
+    min-inline-size: var(--aparte-art-card-btn-size);
+}
+/* Code first in the page, and the buttons after them on the right, which keeps every control in one
+   column: the card OPENS on Code - mounting the preview would execute model-authored code with no
+   gesture (ratified decision #8) - and a selected tab sitting second reads backwards. The box is what
+   is placed: a framework puts an element of its own between it and the tabs. */
+.aparte-art-card__tabs {
+    display: flex; align-items: center; align-self: center;
+}
+/* Our kit draws tabs on a line; on the one bar of the card they are two small buttons, the chosen
+   one on the ground of what is chosen. They fill their box, whatever room a skin gives a row of
+   tabs. What the row is laid out with is DECLARED, not left to a default: core is light DOM, and an
+   undeclared property has nothing to override a host rule with. */
+:where(.aparte-art-card__tabs) > .aparte-tabs {
+    flex: 1 1 auto;
+    justify-content: flex-end; align-items: center; gap: var(--aparte-space-1);
     margin: 0;
     padding: 0;
     border: 0;
     background: none;
 }
-/* The tabs are `.aparte-tabs--underline`; on the one bar of the card they are two small buttons, the
-   chosen one on the ground of what is chosen. */
 .aparte-art-card__tabs .aparte-tabs__tab {
     min-block-size: 28px;
     margin: 0;
@@ -190,7 +195,7 @@
 }
 /* One line (`setupArtifacts({ open: 'line' })`): the document is read where the app shows it. What it
    holds stays out of the page's reach, not only out of sight. */
-.aparte-segment-artifact-card[data-line] :is(.aparte-art-card__tabs, .aparte-art-card__body, .aparte-art-card__btn) {
+.aparte-segment-artifact-card[data-line] > .aparte-art-card__body {
     display: none;
 }
 
@@ -204,7 +209,11 @@
     }
     .aparte-segment-artifact-card:not(.aparte-art-panel__body *) .aparte-art-card__tabs {
         grid-area: 2 / 1 / 3 / -1;
+        padding: 0 var(--aparte-space-5) var(--aparte-space-4);
+    }
+    .aparte-segment-artifact-card:not(.aparte-art-panel__body *) .aparte-art-card__tabs > .aparte-tabs {
         justify-content: flex-start;
+        margin: 0 calc(-1 * var(--aparte-space-5)) calc(-1 * var(--aparte-space-4));
         padding: 0 var(--aparte-space-5) var(--aparte-space-4);
     }
     .aparte-segment-artifact-card:not(.aparte-art-panel__body *) .aparte-art-card__body {
@@ -313,20 +322,20 @@
 }
 .aparte-art-file__actions { display: flex; gap: var(--aparte-space-3); flex-shrink: 0; }
 /* A quiet button: the document is there to be read, and downloading it is not the act of the page. */
-.aparte-art-file__btn.aparte-btn {
+.aparte-art-file__btn > .aparte-btn {
     background: transparent;
     border-color: var(--aparte-border-control);
     color: var(--aparte-text);
     box-shadow: none;
 }
-.aparte-art-file__btn.aparte-btn:hover:not(:disabled) {
+.aparte-art-file__btn > .aparte-btn:hover:not(:disabled) {
     background: var(--aparte-tint);
     filter: none;
 }
 /* Hide the download button until the sandbox has produced the buffer.
    Avoids confusing the user with a disabled-but-styled-primary button
    during streaming / compiling. */
-.aparte-segment-artifact-file:not([data-state="ready"]) .aparte-art-file__btn[data-action="download"] {
+.aparte-segment-artifact-file:not([data-state="ready"]) .aparte-art-file__btn {
     display: none;
 }
 .aparte-art-file__preview-pane th,

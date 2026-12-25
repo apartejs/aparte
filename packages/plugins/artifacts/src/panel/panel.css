@@ -101,6 +101,11 @@ aparte-artifact-panel > [slot='actions'] {
     gap: var(--aparte-space-2);
 }
 
+/* A box around one button: no taller than it. */
+:is(.aparte-art-panel__version, .aparte-art-panel__close) {
+    display: flex;
+}
+
 .aparte-art-panel__close {
     grid-area: 1 / 6;
     margin-inline: var(--aparte-space-1) var(--aparte-space-4);
@@ -135,8 +140,14 @@ aparte-artifact-panel > [slot='actions'] {
 .aparte-art-panel__body--card .aparte-art-card__tabs {
     grid-area: 1 / 4;
     align-self: stretch;
+    padding-inline: var(--aparte-space-2);
+}
+
+/* Our kit's are as tall as the header. */
+.aparte-art-panel__body--card :where(.aparte-art-card__tabs) > .aparte-tabs {
+    align-self: stretch;
     align-items: stretch;
-    margin: 0;
+    margin: 0 calc(-1 * var(--aparte-space-2));
     padding-inline: var(--aparte-space-2);
     border: 0;
     background: none;
