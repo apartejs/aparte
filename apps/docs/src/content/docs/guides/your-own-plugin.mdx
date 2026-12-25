@@ -1,0 +1,321 @@
+---
+title: Create your own plugin
+description: Write a plugin for aparté — a setup function that draws a tool call as your card, with a button that follows the app's kit, words that can be translated and an undo function — then ship and test it.
+since: "2.0"
+sidebar:
+  label: Your own plugin
+---
+
+import Cards from '../../../components/content/Cards.astro';
+import Further from '../../../components/content/Further.astro';
+
+By the end of this page you have a plugin of your own: one function that an app calls to get a new thing
+in its chat, and another that takes it away.
+
+## The smallest working plugin
+
+This one draws the calls of a tool named `open_url` as a card with a **Copy link** button.
+
+```ts
+import {
+  aparteGlobalConfig, contextConfig, copyText, mountButton, type AparteConfig, type RoleHandle,
+} from '@aparte/core';
+
+export function setupUrlCard(config: AparteConfig = aparteGlobalConfig): () => void {
+  const buttons = new WeakMap<Element, RoleHandle<'button'>>();
+
+  return config.overrideToolRenderer('open_url', {
+    render(segment) {
+      const card = document.createElement('div');
+      card.className = 'aparte-card aparte-card__body url-card';
+      card.textContent = String(segment.toolCall.input['url'] ?? '');
+      return card;
+    },
+    setup(card, segment) {
+      const url = String(segment.toolCall.input['url'] ?? '');
+      const box = card.appendChild(document.createElement('span'));
+      const label = String(contextConfig().getLocale()['urlCopy'] ?? 'Copy link');
+      const onAct = (): void => void copyText(url).catch(() => {});
+      buttons.set(card, mountButton(box, { label, icon: 'copy', onAct }, { owner: card }));
+    },
+    cleanup(card) {
+      buttons.get(card)?.destroy();
+    },
+  });
+}
+```
+
+Call `setupUrlCard()` once, when the app starts. The app registers the `open_url`
+[tool](/guides/tools/) itself; the plugin only draws its calls.
+
+A plugin of aparté is nothing more than this:
+
+- **A setup function.** It registers on the config it is given, or on the page's global one.
+- **Something drawn.** The model chose the URL, so it goes in with `textContent`, never as markup.
+- **A button the app's kit draws.** `mountButton` asks for a button and says what it does. The app's
+  [kit](/guides/your-own-kit/) decides how it looks.
+- **A word of its own.** The app can translate `urlCopy`; without that, the card says "Copy link".
+- **An undo.** `overrideToolRenderer` returns a function that puts back what was there before. The setup
+  function returns it.
+
+## What you may want to change
+
+| I want to add… | Use |
+| --- | --- |
+| A card for a tool | [`overrideToolRenderer`](/guides/tool-ui/#when-a-card-is-mounted-updated-and-unmounted) |
+| Words and an icon on a tool's line, with no card | [`registerToolDisplay`](/guides/tool-display/) |
+| A block in a reply, from a code fence | [`registerCodeLanguageRenderer`](/guides/blocks/#a-language-of-your-own) |
+| A kind of content of my own | [a segment renderer](/guides/customization/segments/#register-a-renderer) |
+| A button under a message | [`registerAction`](/guides/customization/actions/#add-a-button-to-a-message) |
+| A button in the message box | [`<aparte-composer-action>`](/guides/customization/actions/#add-a-button-to-the-composer) |
+| A slash command | [the `aparte-collect-commands` event](/guides/commands-and-mentions/#add-your-own) |
+| Colours for a code language | [a highlighter](/guides/markdown/#ship-only-the-grammars-you-need) |
+| A store for conversations | [a storage adapter](/guides/conversation-persistence/#write-a-storage-adapter) |
+| A model | [a provider](/providers/#write-your-own-provider) |
+| A look for every button, menu and dialog | [a kit](/guides/your-own-kit/#set-a-kit) |
+
+<Further>
+
+## The whole example
+
+The same shape, grown to be useful: an `http_request` tool shows its request, its state and its answer,
+with a **Copy as cURL** button. It is one TypeScript file and one style sheet.
+
+```ts
+/** A card for a tool that calls a URL: the request, what came back, and a "Copy as cURL" button. */
+import {
+    aparteGlobalConfig, contextConfig, copyText, mountButton,
+    type AparteConfig, type AparteToolCallSegment, type AparteToolMatcher, type AparteToolRenderer, type RoleHandle,
+} from '@aparte/core';
+
+export interface CurlCardOptions {
+    /** The tool to draw. Its input is `{ url, method?, body? }`. */
+    tool?: AparteToolMatcher;
+}
+
+const STATE = {
+    pending: 'toolRunning', resolved: 'toolCompleted', failed: 'toolFailed', aborted: 'toolStopped',
+    rejected: 'toolRejected', 'awaiting-approval': 'approvalWaiting',
+} as const;
+
+/** One shell word: inside single quotes, the shell runs nothing the model wrote. */
+const quote = (text: string): string => `'${text.replaceAll("'", `'\\''`)}'`;
+
+/** The request as a command, or `null` when it is not safe to offer one. */
+export function toCurl(input: Record<string, unknown>): string | null {
+    const url = String(input['url'] ?? '');
+    const method = String(input['method'] ?? 'GET').toUpperCase();
+    if (!/^https?:\/\//i.test(url) || !/^[A-Z]+$/.test(method)) return null;
+    // `--data-raw`, not `-d`: with `-d`, a body that starts with `@` sends a file of yours.
+    const body = typeof input['body'] === 'string' ? ` --data-raw ${quote(input['body'])}` : '';
+    const command = `curl -g -X ${method}${body} -- ${quote(url)}`;
+    // A control character can act on the terminal the command is pasted into.
+    return /[^\P{Cc}\t\n]/u.test(command) ? null : command;
+}
+const part = (tag: string, className: string, text = ''): HTMLElement => {
+    const element = document.createElement(tag);
+    element.className = className;
+    element.textContent = text;
+    return element;
+};
+const stateOf = (segment: AparteToolCallSegment): string => contextConfig().t(STATE[segment.status]);
+
+/** Draw a tool's calls as cards. Returns the function that takes the cards off again. */
+export function setupCurlCard(options: CurlCardOptions = {}, config: AparteConfig = aparteGlobalConfig): () => void {
+    const buttons = new WeakMap<Element, RoleHandle<'button'>>();
+    // `curlCopy` is the plugin's own word; `copied` is one the chat already has.
+    const ask = (card: Element, command: string, chat: AparteConfig, copied = false) => ({
+        label: copied ? chat.t('copied') : String(chat.getLocale()['curlCopy'] ?? 'Copy as cURL'),
+        icon: copied ? 'check' as const : 'copy' as const,
+        size: 'sm' as const,
+        onAct: (): void => void copyText(command).then(() => {
+            buttons.get(card)?.update(ask(card, command, chat, true));
+            setTimeout(() => buttons.get(card)?.update(ask(card, command, chat)), 2000);
+        }, () => {}),
+    });
+    const renderer: AparteToolRenderer = {
+        render(segment) {
+            const { method = 'GET', url = '' } = segment.toolCall.input;
+            const card = part('div', 'aparte-card curl-card');
+            card.append(
+                part('code', 'curl-card-request', `${String(method).toUpperCase()} ${String(url)}`),
+                part('span', 'curl-card-state', stateOf(segment)),
+                part('pre', 'curl-card-response', segment.result),
+                part('span', 'curl-card-copy'),
+            );
+            return card;
+        },
+        // Called once the card is in the page, so the button wears the kit of its chat.
+        setup(card, segment) {
+            const box = card.querySelector<HTMLElement>('.curl-card-copy');
+            const command = toCurl(segment.toolCall.input);
+            if (box && command) buttons.set(card, mountButton(box, ask(card, command, contextConfig()), { owner: card }));
+        },
+        // The language changed: change the words, keep the elements.
+        relabel(card, segment) {
+            const state = card.querySelector('.curl-card-state');
+            if (state) state.textContent = stateOf(segment);
+            const command = toCurl(segment.toolCall.input);
+            if (command) buttons.get(card)?.update(ask(card, command, contextConfig()));
+        },
+        cleanup(card) {
+            buttons.get(card)?.destroy();
+            buttons.delete(card);
+        },
+    };
+    return config.overrideToolRenderer(options.tool ?? 'http_request', renderer);
+}
+```
+
+```css
+.curl-card { gap: var(--aparte-space-2); padding: var(--aparte-space-3); }
+.curl-card-request { font-family: var(--aparte-code-font-family); overflow-wrap: anywhere; }
+.curl-card-state { color: var(--aparte-text-muted); font-size: var(--aparte-font-size-sm); }
+.curl-card-response { margin: 0; max-block-size: 12rem; overflow: auto; white-space: pre-wrap; }
+.curl-card-response:empty { display: none; }
+.curl-card-copy { align-self: flex-start; }
+```
+
+The command is something a person pastes into a terminal, and the model wrote its parts. So `toCurl`
+quotes each part and returns `null` for what it cannot make safe: then the card has no button.
+
+The `setup` function of a renderer is where the button goes. The card is in the page by then, so the
+button wears the kit of the chat that holds it. There is no `update` here: aparté draws the card again
+when the call changes, and calls `cleanup` on the old one.
+
+## Ship it
+
+```json
+{
+  "name": "aparte-plugin-curl",
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": { "types": "./dist/curl-card.d.ts", "default": "./dist/curl-card.js" },
+    "./curl-card.css": "./dist/curl-card.css"
+  },
+  "sideEffects": ["**/*.css"],
+  "files": ["dist"],
+  "peerDependencies": { "@aparte/core": "^2.0.0" }
+}
+```
+
+- `peerDependencies`: the app and your plugin must share one copy of `@aparte/core`, or you register on a
+  config no chat reads.
+- `"type": "module"`: ship ES modules.
+- `sideEffects`: tells the app's bundler to keep the style sheet. The JavaScript does nothing until it
+  is called, so it can be dropped when unused.
+- `types`: build with `declaration: true`, so the options are typed for whoever installs you.
+
+The build compiles with `tsc` and copies the CSS into `dist/`. The app then writes two lines:
+
+{/* doc-check: skip the package is the reader's own, and is installed nowhere here */}
+```ts
+import 'aparte-plugin-curl/curl-card.css';
+import { setupCurlCard } from 'aparte-plugin-curl';
+```
+
+## Test it
+
+Vitest with jsdom is enough to test a renderer: ask the config for it, and call it as the chat does.
+
+```ts
+// @vitest-environment jsdom
+import { expect, it } from 'vitest';
+import { aparteGlobalConfig, type AparteToolCallSegment } from '@aparte/core';
+
+declare function setupCurlCard(): () => void; // import it from your own file
+
+const call: AparteToolCallSegment = {
+  id: 'segment_1',
+  type: 'tool_call',
+  status: 'resolved',
+  result: '<img src=x onerror=alert(1)>',
+  toolCall: { id: 'call_1', name: 'http_request', input: { url: 'https://example.com' } },
+};
+
+it('draws the card as text, and takes it off', () => {
+  const undo = setupCurlCard();
+  const renderer = aparteGlobalConfig.getToolRenderer('http_request');
+  const card = renderer?.render(call) as HTMLElement;
+  document.body.append(card);
+  renderer?.setup?.(card, call);
+  expect(card.querySelector('img')).toBeNull();
+  expect(card.querySelector('button')?.textContent).toBe('Copy as cURL');
+  undo();
+  expect(aparteGlobalConfig.getToolRenderer('http_request')).toBeUndefined();
+});
+```
+
+Check these:
+
+- A text from the model that looks like markup shows as text.
+- The card reads well while the call runs, waits for approval, fails and is refused.
+- After `cleanup`, nothing of yours is left: no button and no listener.
+- After the undo function, calls are drawn as they were before.
+
+A test that mounts a whole `<aparte-chat>` needs one more line of configuration:
+[testing your components](/frameworks/elements/#testing-your-components).
+
+## React, Vue, Svelte and Angular
+
+You write no code for them. A plugin registers on the config, and every chat reads the config, whatever
+drew the chat. The app calls your setup function once, in its entry file.
+
+If one chat has a configuration of its own, the app passes it: `setupCurlCard({}, config)`.
+
+## Translate it
+
+Read your words with `getLocale()`, with an English default. The app adds its own:
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+
+aparteGlobalConfig.extendLocale({ curlCopy: 'Copier en cURL' });
+```
+
+`setLocale` replaces the whole locale, your keys included, so an app sets the language first and adds
+your words after. Draw words again in `relabel`, so a chat on screen follows a language switch. Change
+text there, and do not add or remove elements. More in [localization](/guides/localization/).
+
+The words for a call's state (Running, Done, Failed) are the chat's. Read them with `t()`, and they are
+already translated.
+
+## Follow every skin and kit
+
+- Colours, spaces and fonts: read the `--aparte-*` variables, so your card follows the app's theme.
+- Shapes: wear a recipe of the chat, such as `aparte-card`, before you draw your own.
+- Buttons, menus, fields and dialogs: ask for a role (`mountButton` and the others), so they look like the
+  app's own.
+
+## What not to do
+
+- Do not put the model's text in `innerHTML`: it can run code in the app's page.
+- Do not import React or another framework: your plugin would only work for its users.
+- Do not use class names starting with `aparte-` for your own: they belong to aparté and can collide.
+- Do not write a fixed colour: it breaks in the dark theme or in another skin.
+- Do not draw your own `<button>` for an action: it will not follow the app's kit.
+- Do not register anything when the module is imported: the app chooses when, and on which config.
+- Do not assume a finished call: `status` can be pending, failed, rejected or waiting for approval.
+
+## Before you publish
+
+- The setup function takes options and a config, and returns an undo function.
+- Model text goes in with `textContent`.
+- Every word a person reads can be translated.
+- It looks right with a light theme, a dark one and a kit.
+- `@aparte/core` is a peer dependency, and the CSS is listed in `sideEffects`.
+- The types are built, and a test passes.
+- The README shows the two lines that turn it on.
+
+</Further>
+
+## Next
+
+<Cards
+    cards={[
+        { href: '/guides/tool-ui/', title: 'Your components in tool calls', line: 'What a card is given, and when it is mounted and unmounted.' },
+        { href: '/guides/your-own-kit/', title: 'Your own kit', line: 'The roles a button, a menu or a dialog is asked through.' },
+        { href: '/guides/blocks/', title: 'Blocks in a text answer', line: 'Draw a code fence as part of the interface.' },
+    ]}
+/>

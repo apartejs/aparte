@@ -43,6 +43,7 @@ export const DOCS_MENU = [
         ['Cards', guide('cards')],
         ['Charts', guide('charts')],
         ['Sources', guide('citations')],
+        ['Your own plugin', guide('your-own-plugin')],
     ] },
     { label: 'Go further', collapsed: true, items: [
         { label: 'About aparté', items: [
