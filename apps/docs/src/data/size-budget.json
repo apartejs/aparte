@@ -28,11 +28,11 @@
         "css": 0
     },
     "@aparte/plugin-approval": {
-        "js": 5376,
+        "js": 5120,
         "css": 0
     },
     "@aparte/plugin-artifacts": {
-        "js": 26368,
+        "js": 22528,
         "css": 0
     },
     "@aparte/plugin-ask-user": {
@@ -40,11 +40,11 @@
         "css": 0
     },
     "@aparte/plugin-cards": {
-        "js": 191744,
+        "js": 171264,
         "css": 0
     },
     "@aparte/plugin-chartjs": {
-        "js": 12544,
+        "js": 12288,
         "css": 0
     },
     "@aparte/plugin-compaction": {
@@ -52,7 +52,7 @@
         "css": 0
     },
     "@aparte/plugin-diff": {
-        "js": 24064,
+        "js": 23296,
         "css": 0
     },
     "@aparte/plugin-echarts": {
@@ -92,7 +92,7 @@
         "css": 0
     },
     "@aparte/plugin-terminal": {
-        "js": 12544,
+        "js": 11776,
         "css": 0
     },
     "@aparte/plugin-titler": {
@@ -108,7 +108,7 @@
         "css": 0
     },
     "@aparte/provider-openai-compat": {
-        "js": 11264,
+        "js": 11008,
         "css": 0
     },
     "@aparte/provider-scenario": {
