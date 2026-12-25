@@ -91,6 +91,37 @@ for (const width of [360, 375]) {
     });
 }
 
+/** What is written in what the kit drew and says nothing: a bracket a template let through reads as a sign of its own. */
+const strayText = (page: Page): Promise<string[]> => page.evaluate(() => [...document.querySelectorAll('aparte-composer, aparte-conversation-list, [data-aparte-role], [data-aparte-layer]')].flatMap((root) => {
+    const found: string[] = [], place = document.createRange(), walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+        const text = node.textContent!.trim();
+        place.selectNodeContents(node);
+        // Its place on the page, and not `checkVisibility()`: a component's own tag has no box, and what it writes is there.
+        if (text && !/[\p{L}\p{N}]/u.test(text) && place.getClientRects().length) found.push(text);
+    }
+    return found;
+}));
+
+test('[app] nothing is written that says nothing: in the message box, a menu, a question, a rename and the list', async ({ page }) => {
+    await openChat(page, '', 2);
+    await expect(picker(page)).toBeVisible();
+    expect.soft(await strayText(page), 'in the chat').toEqual([]);
+    await openRowMenu(page, 'c1');
+    expect.soft(await strayText(page), 'a menu open').toEqual([]);
+    await page.getByRole('menuitem', { name: 'Rename' }).click();
+    await page.getByRole('textbox', { name: 'Conversation title' }).waitFor();
+    expect.soft(await strayText(page), 'a title being changed').toEqual([]);
+    await page.keyboard.press('Escape');
+    await askToDelete(page, 'c3');
+    expect.soft(await strayText(page), 'the question').toEqual([]);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+    await picker(page).click();
+    await list(page).waitFor();
+    expect.soft(await strayText(page), 'the list').toEqual([]);
+});
+
 /** The names of core's icons drawn by core itself in what the kit drew, by the part they are in. */
 const coreIcons = (page: Page, within: string): Promise<string[]> => page.evaluate((css) => [...document.querySelectorAll(css)]
     .filter((root) => root.checkVisibility())

@@ -24,7 +24,7 @@ import type { RoleView } from '@aparte/angular/kit';
   selector: 'aparte-mat-field',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MatFormFieldModule, MatInput, CdkTextareaAutosize],
-  template: `@let p = props(); ><mat-form-field
+  template: `@let p = props(); <mat-form-field
       appearance="outline"
       subscriptSizing="dynamic"
       [class]="'aparte-mat-field aparte-mat-' + p.size"
@@ -196,7 +196,7 @@ export class Choice implements RoleView<'choice'> {
   selector: 'aparte-mat-select',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MatFormFieldModule, MatSelectModule],
-  template: `@let p = props(); ><mat-form-field
+  template: `@let p = props(); <mat-form-field
       appearance="outline"
       subscriptSizing="dynamic"
       floatLabel="always"

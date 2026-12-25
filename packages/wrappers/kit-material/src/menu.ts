@@ -68,7 +68,7 @@ const lines = (entries: readonly MenuEntry[]): Line[] =>
           }
           @case ('item') {
             @let i = $any(e);
-            ><button
+            <button
               mat-menu-item
               type="button"
               [attr.data-aparte-part]="i.id"
