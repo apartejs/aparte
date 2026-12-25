@@ -149,6 +149,21 @@ test('after a double click on Approve, Escape still refuses the next question', 
     await expect.poll(() => answers(page)).toEqual(['Read the mail? yes', 'Wire the money? no']);
 });
 
+test('a key held down on Approve answers the question that was read, and not the next one', async ({ page }) => {
+    await openChat(page);
+    // Asked from a button, each question gives it the focus back and the next one takes it: a finger
+    // slow to leave the key said yes to all of them.
+    await page.evaluate(() => { document.body.insertAdjacentHTML('afterbegin', '<button id="ask">Ask</button>'); document.querySelector<HTMLElement>('#ask')!.focus(); });
+    await ask(page, 'approval');
+    await expect(page.getByRole('button', { name: 'Approve' })).toBeFocused();
+    for (let i = 0; i < 6; i++) { await page.keyboard.down('Enter'); await page.waitForTimeout(40); }
+    await page.keyboard.up('Enter');
+    expect(await answers(page)).toEqual(['Read the mail? yes']);
+    await expect(page.locator(ASKED)).toHaveText('Wire the money?');
+    await page.keyboard.press('Enter');
+    await expect.poll(() => answers(page)).toEqual(['Read the mail? yes', 'Wire the money? yes']);
+});
+
 test('a double click on Skip does not skip the next question', async ({ page }) => {
     await askTwice(page, 'question');
     await read(page);

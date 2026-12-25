@@ -13,6 +13,9 @@
  *    refusal was meant. Once it acted the key is cancelled and goes no further: the launcher
  *    closes on an Escape nobody handled, and an app's own dialog on any it hears.
  *
+ * And **Enter held down** presses nothing: on a button each repeat of it is a click, and one question
+ * leaves its place to the next under the same finger.
+ *
  * Inert in a text field (the "Other" field, the instruction), on a repeated key, with a
  * modifier, and during IME composition — a digit or Escape there means something else.
  */
@@ -65,6 +68,13 @@ export function bindOptionKeys(panel: HTMLElement): () => void {
         if (e.repeat || modified(e) || panel.hasAttribute('data-collapsed') || typed(e)) return false;
         return mustAnswerFirst(e, panel) && escape();
     });
+    // Before whatever the kit draws hears it: some buttons act on the key itself.
+    const onHeld = (e: KeyboardEvent): void => {
+        if (!e.repeat || e.key !== 'Enter' || typed(e)) return;
+        e.preventDefault();
+        e.stopPropagation();
+    };
+    panel.addEventListener('keydown', onHeld, true);
     panel.addEventListener('keydown', onKeyDown);
-    return () => panel.removeEventListener('keydown', onKeyDown);
+    return () => { panel.removeEventListener('keydown', onHeld, true); panel.removeEventListener('keydown', onKeyDown); };
 }

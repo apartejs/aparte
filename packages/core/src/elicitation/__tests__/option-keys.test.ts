@@ -99,6 +99,18 @@ describe('options of an approval', () => {
         expect(none.settled).not.toHaveBeenCalled();
     });
 
+    it('Enter still held from what was there before presses nothing, whatever draws the option', () => {
+        const { panel, settled, buttons } = approval();
+        // A library's button may act on the key itself, before the panel hears of it.
+        buttons[0]!.addEventListener('keydown', () => buttons[0]!.click());
+        const held = key(buttons[0]!, { key: 'Enter', repeat: true });
+        expect(held.defaultPrevented, 'on a button, each repeat of the key is a click').toBe(true);
+        expect(settled).not.toHaveBeenCalled();
+        expect(key(reachable(panel.el, 'textbox')[0]!, { key: 'Enter', repeat: true }).defaultPrevented, 'in a field it writes lines').toBe(false);
+        expect(key(buttons[0]!, { key: 'Enter' }).defaultPrevented).toBe(false);
+        expect(settled).toHaveBeenCalledWith({ option: 'allow' });
+    });
+
     it('Escape in the instruction field is left to the field', () => {
         const { panel, settled } = approval();
         key(reachable(panel.el, 'textbox')[0]!, { key: 'Escape' });
