@@ -10,7 +10,8 @@ export default defineConfig(({ mode }) => ({
     base: './',
     // The wrapper's sources write aparté's elements as tags.
     plugins: [vue({ template: { compilerOptions: { isCustomElement: (tag) => tag.startsWith('aparte-') } } }), tailwindcss()],
-    build: { rollupOptions: { input: { chat: page('./index.html'), conformance: page('./conformance/index.html') } } },
+    // The sheet of `?kit=aparte` is awaited at the top of the entry; every browser 2.0 runs in knows how.
+    build: { target: 'es2022', rollupOptions: { input: { chat: page('./index.html'), conformance: page('./conformance/index.html') } } },
     resolve: {
         // The pages import the harness and the real chat from `e2e/kit/`: their bare imports
         // resolve from here, and Vue is one for the app and for the wrapper.
