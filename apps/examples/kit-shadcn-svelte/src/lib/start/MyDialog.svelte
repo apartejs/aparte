@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { useRoleSlot, type KitProps } from '@aparte/svelte/kit';
 
 	let { open, kind, title, description, closeLabel, size, content, actions, onOpenChange, onAct, onClosed }: KitProps<'dialog'> = $props();
@@ -8,8 +9,8 @@
 	const shown = (box: HTMLDialogElement) => {
 		layer.append(box);
 		box.showModal();
-		// A question gives the focus to the answer that changes nothing.
-		const safe = actions.find((a) => a.safe);
+		// A question gives the focus to the answer that changes nothing. Read once: tracked, it would open again with every new answer.
+		const safe = untrack(() => actions.find((a) => a.safe));
 		if (safe) box.querySelector<HTMLElement>(`[data-aparte-part="${CSS.escape(safe.id)}"]`)?.focus();
 		return () => {
 			box.remove();
