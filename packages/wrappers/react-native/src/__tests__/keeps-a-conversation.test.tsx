@@ -198,7 +198,8 @@ describe('a session kept on the phone', () => {
         expect(screen.getByLabelText(W.inputPlaceholder)).toHaveDisplayValue('before');
         expect(screen.getByLabelText(W.sendButton)).toBeDisabled();
         await waitFor(() => expect(session.getMessages().filter(({ role }) => role === 'user').map(({ content }) => content)).toEqual(['hi', 'before']), { timeout: 3000 });
-        expect(screen.getByText('before')).toBeOnTheScreen();
+        // The session has it before the screen is drawn again.
+        expect(await screen.findByText('before')).toBeOnTheScreen();
         expect(screen.getByLabelText(W.inputPlaceholder)).toHaveDisplayValue('');
         await screen.findByLabelText(W.sendButton);
         await settle(150);
