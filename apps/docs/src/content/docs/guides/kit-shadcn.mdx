@@ -12,6 +12,7 @@ import { Tabs, TabItem } from '../../../components/content/tabs';
 import Command from '../../../components/kits/Command.astro';
 import KitDemo from '../../../components/kits/KitDemo.astro';
 import Preview from '../../../components/kits/Preview.astro';
+import { TOGETHER } from '../../../lib/kits';
 
 Your app has shadcn/ui already: its buttons, menus, dialogs, fields and lists become the chat's, in your theme.
 Without shadcn/ui, there is nothing to install here: [aparté's own look](/guides/skins/) is one stylesheet.
@@ -49,6 +50,9 @@ the command asks to write over it, answer no.
 
 ## Set it
 
+<Tabs syncKey="framework">
+<TabItem label="React">
+
 {/* doc-check: skip `@/components/aparte-kit` is the file the command wrote in the reader's app */}
 ```ts
 import { aparteGlobalConfig } from '@aparte/core';
@@ -57,6 +61,35 @@ import { aparteKit } from '@/components/aparte-kit';
 
 aparteGlobalConfig.setKit(aparteKit);
 ```
+
+</TabItem>
+<TabItem label="Vue">
+
+{/* doc-check: skip `@/components/aparte-kit` is the folder the command wrote in the reader's app */}
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+import '@aparte/core/styles.css';
+import { aparteKit } from '@/components/aparte-kit';
+
+aparteGlobalConfig.setKit(aparteKit);
+```
+
+</TabItem>
+<TabItem label="Svelte">
+
+{/* doc-check: skip `#lib/components/aparte-kit` is the folder the command wrote in the reader's app */}
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+import '@aparte/core/styles.css';
+import { aparteKit } from '#lib/components/aparte-kit/index.js';
+
+aparteGlobalConfig.setKit(aparteKit);
+```
+
+With SvelteKit 2, write `$lib/components/aparte-kit`: the alias is the one your `components.json` names.
+
+</TabItem>
+</Tabs>
 
 Once, before the chat is on the page. The stylesheet is `@aparte/core/styles.css`, the chat without a look:
 `@aparte/kit/styles.css` is aparté's own buttons, which you no longer need.
@@ -103,7 +136,7 @@ What a role receives, and what the chat counts on, is in
 
 The files are yours, so nothing changes them behind your back. To take the new ones:
 
-1. Move every aparté package together: `npm install @aparte/core@latest @aparte/react@latest`, and the others you have.
+1. Move every aparté package together: <code>{TOGETHER}</code>, and the others you have.
 2. Commit, so that the folder is clean.
 3. Take the files alone, and no component and no package with them, by the command below.
 4. Read `git diff`, and put your own lines back.

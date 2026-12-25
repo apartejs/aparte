@@ -27,6 +27,8 @@ export const UPDATE = {
     Svelte: `npx shadcn-svelte@latest add ${REGISTRY}/svelte/chat-kit-file.json --overwrite`,
 } as const;
 export type Shadcn = keyof typeof UPDATE;
+/** Before the files, the packages they are written for: together, and on the version this site is about. */
+export const TOGETHER = `npm install @aparte/core${TAG || '@latest'} @aparte/react${TAG || '@latest'}`;
 
 const repo = new URL('../../', pathToFileURL(`${process.cwd()}/`).href);
 const read = (path: string): string => readFileSync(new URL(path, repo), 'utf8').trimEnd();

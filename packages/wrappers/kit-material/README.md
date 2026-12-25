@@ -58,8 +58,8 @@ aparteGlobalConfig.setKit(defineKit({
 
 ## Its number
 
-This package has a number of its own: it moves with Angular Material, whose releases are not aparté's. It works
-with any `@aparte/core` of the major it asks for.
+This package has a number of its own: it moves with Angular Material, whose releases are not aparté's. It asks for
+the aparté that was out with it, or a later one of the same major: take both together.
 
 The whole page: [The chat with Angular Material](https://apartejs.dev/guides/kit-material/).
 

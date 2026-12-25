@@ -103,6 +103,9 @@ console.table(await checkKit(myKit));
 | `menu` | the browser | |
 | `dialog` | your component | call `onClosed` once the dialog has left the page |
 
+If your components read something your app provides, a theme for one, they need it here too. Give the check your chat, and
+it draws them there: `checkKit(myKit, { within: document.querySelector('[data-aparte-chat]') })`.
+
 ### 4. Write the next role
 
 And check again. A good order: `actions`, the row under each message; `menu`; `select`, the list of models; then
