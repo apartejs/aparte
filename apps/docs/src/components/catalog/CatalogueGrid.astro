@@ -4,7 +4,7 @@
  * component itself in the middle of it and as large as the tile lets it be (tiles.ts). Read from the pages' own `catalog`
  * blocks, so a page that joins the catalogue joins the grid.
  *
- * The frames load as they approach the screen (`loading="lazy"`) and take no input: the tile is a
+ * The frames load as they approach the screen, a few at a time (frame-queue.ts), and take no input: the tile is a
  * link, and the frame is a picture of what the link leads to. No screenshot is involved — the
  * site shows the components themselves.
  */
@@ -39,9 +39,8 @@ const entries = only
                     <div class="catalogue-tile__frame">
                         {demo && (
                             <iframe
-                                src={`/preview/demo/${demo}/?tile${tile?.play ? `&play=${encodeURIComponent(tile.play)}` : ''}`}
+                                data-src={`/preview/demo/${demo}/?tile${tile?.play ? `&play=${encodeURIComponent(tile.play)}` : ''}`}
                                 title={`${entry.data.title}, live`}
-                                loading="lazy"
                                 tabindex="-1"
                                 aria-hidden="true"
                                 inert
@@ -68,6 +67,7 @@ const entries = only
 <script>
     import '../frame-skeleton';
     import './tiles';
+    import '../frame-queue';
 </script>
 
 <style>
