@@ -77,10 +77,9 @@
 }
 .kit-block .v-btn__content {
   display: flex;
+  flex: 1; /* the whole button: the number of an answer is at its end */
   align-items: center;
   white-space: normal;
-  grid-area: content;
-  justify-self: stretch;
 }
 .kit-block .kit-words {
   flex: 1;

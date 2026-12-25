@@ -53,15 +53,17 @@ import { Surface } from './menu';
         @if (p.icon) {
           <aparte-mat-icon matButtonIcon [name]="p.icon" />
         }
-        {{ p.label }}
-        @if (p.badge) {
-          &ngsp;<small class="aparte-mat-badge">{{ p.badge }}</small>
-        }
+        <span class="aparte-mat-words">
+          {{ p.label }}
+          @if (p.badge) {
+            &ngsp;<small class="aparte-mat-badge">{{ p.badge }}</small>
+          }
+          @if (p.description) {
+            <small [id]="id">{{ p.description }}</small>
+          }
+        </span>
         @if (p.keys) {
           <kbd aria-hidden="true">{{ p.keys }}</kbd>
-        }
-        @if (p.description) {
-          <small [id]="id">{{ p.description }}</small>
         }
       </button>
     }`,

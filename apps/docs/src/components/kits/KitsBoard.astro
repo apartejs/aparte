@@ -1,0 +1,44 @@
+---
+/**
+ * The same question of the chat, drawn by each library: what a kit is, before a word of it. A picture leads to the live
+ * one. Taken by `scripts/shoot-kits.mjs`; only the ones of the light on the screen are fetched.
+ */
+import { KITS } from '../../compose/kits';
+
+/** What is seen of each, for who does not see it: a kit with no line here does not compile. */
+const SEEN: Record<keyof typeof KITS, string> = {
+    shadcn: 'its tabs in a grey pill, a black choice and a black button',
+    material: 'its tabs underlined, a blue choice and a round blue button',
+    tailwind: 'an indigo tab, the choice on an indigo ground and an indigo button',
+    bootstrap: 'its tabs as blue links, a grey badge and a large blue button',
+    daisyui: 'its tabs underlined, a black badge and a violet button with a relief',
+    mui: 'its tabs in capitals, a blue choice and a round blue button',
+    antd: 'a thin blue line under its tab, a pale blue badge and a small blue button',
+    mantine: 'green ticks on its tabs, a blue choice and a blue button',
+    vuetify: 'a blue tab, large choices and a round blue button',
+};
+---
+
+<ul class="kits-board not-content">
+    {(Object.keys(SEEN) as (keyof typeof KITS)[]).map((kit) => (
+        <li>
+            <a href={`/compose/?kit=${kit}`}>
+                {(['light', 'dark'] as const).map((theme) => (
+                    <img class={`kits-board__${theme}`} src={`/kits/${kit}-${theme}.webp`} width="560" height="470" alt={`A question of the chat, drawn with ${KITS[kit].name}: ${SEEN[kit]}.`} loading="lazy" decoding="async" />
+                ))}
+                <span aria-hidden="true">{KITS[kit].name}</span>
+            </a>
+        </li>
+    ))}
+</ul>
+
+<style>
+    .kits-board { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(9.5rem, 30%), 1fr)); gap: 14px; margin: 1.25rem 0 1.75rem; padding: 0; list-style: none; }
+    .kits-board a { display: block; overflow: hidden; border: 1px solid var(--brand-line); border-radius: 12px; background: var(--brand-surface); color: var(--brand-text); text-decoration: none; transition: border-color 160ms, translate 160ms; }
+    .kits-board a:hover { border-color: var(--brand-brass-deco); translate: 0 -2px; }
+    .kits-board a:focus-visible { outline: 2px solid var(--brand-focus); outline-offset: 3px; }
+    .kits-board img { display: block; inline-size: 100%; block-size: auto; border-block-end: 1px solid var(--brand-hairline); }
+    .kits-board span { display: block; padding: 8px 12px 9px; font-size: .9375rem; font-weight: 550; }
+    :global(:root[data-theme='dark']) .kits-board__light, :global(:root:not([data-theme='dark'])) .kits-board__dark { display: none; }
+    @media (prefers-reduced-motion: reduce) { .kits-board a { transition: none; } .kits-board a:hover { translate: none; } }
+</style>

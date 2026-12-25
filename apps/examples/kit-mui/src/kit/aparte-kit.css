@@ -74,6 +74,14 @@
 .kit-row {
   align-items: center;
 }
+/* A tab that gets its tick stays as high as it was: MUI's row grows from 48 to 72 pixels with an icon. */
+[data-aparte-role] .MuiTab-root.MuiTab-labelIcon {
+  min-height: 48px;
+  padding-block: 12px;
+}
+.MuiTab-root .kit-glyph {
+  margin-inline-end: 8px;
+}
 .kit-hidden {
   position: absolute;
   width: 1px;

@@ -117,6 +117,6 @@ export const bootstrapKit: AparteKit = {
                     s.emphasis === 'quiet' && 'aparte-bs-select-quiet',
                 ),
         },
-        tabs: { root: 'nav nav-underline', tab: (t) => join('nav-link', t.selected && 'active') },
+        tabs: { root: 'nav nav-underline', tab: (t) => join('nav-link d-inline-flex align-items-center gap-1', t.selected && 'active') },
     },
 };

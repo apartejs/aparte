@@ -8,16 +8,20 @@ sidebar:
 
 import Cards from '../../../components/content/Cards.astro';
 import Further from '../../../components/content/Further.astro';
+import KitsBoard from '../../../components/kits/KitsBoard.astro';
 import Preview from '../../../components/kits/Preview.astro';
 import { EXAMPLES, TAG } from '../../../lib/kits';
 
 export const files = (kit) => `${EXAMPLES}/kit-${kit}/src/kit`;
 
 A **kit** hands the components your app already has to the chat: its buttons, menus, dialogs, fields and lists
-become yours, and its colours follow your theme, in light and in dark. [See the chat with each of
-them](/compose/), and copy the code around it.
+become yours, and its colours follow your theme, in light and in dark.
 
 ## Pick yours
+
+The same question, in the nine libraries that have their kit. Each picture opens the live chat, with its code.
+
+<KitsBoard />
 
 | Your app uses | It is in | How the kit comes |
 | --- | --- | --- |

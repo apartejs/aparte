@@ -64,6 +64,12 @@ describe('the code of a composed chat', () => {
         expect(FRAMEWORKS[0]).toBe('Vanilla');
     });
 
+    it('has a picture of every kit for the board of guides/kits, by day and by night, and light to fetch', () => {
+        const folder = new URL('../../apps/docs/public/kits/', import.meta.url), pictures = readdirSync(folder);
+        expect(pictures.sort()).toEqual(KIT_IDS.filter((id) => id !== 'aparte').flatMap((id) => [`${id}-dark.webp`, `${id}-light.webp`]).sort());
+        expect(pictures.reduce((sum, name) => sum + readFileSync(new URL(name, folder)).length, 0)).toBeLessThan(250_000);
+    });
+
     it('uses names of the library alone', () => {
         const config = readdirSync(new URL('../../packages/core/src/config/', import.meta.url)).filter((file) => file.endsWith('.ts')).map((file) => read(`packages/core/src/config/${file}`)).join('\n'), sheets = read('packages/core/src/styles/theme.css') + read('packages/plugins/kit/src/styles/skins/pebble.css'), chat = read('packages/core/src/components/chat/aparte-chat.ts');
         const text = all.flatMap(([, framework, settings]) => files(framework as Framework, settings, KITS)).map(({ code }) => code).join('\n');

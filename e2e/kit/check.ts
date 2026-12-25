@@ -192,6 +192,15 @@ const PLAY: { [R in Role]: (desk: Desk) => Promise<void> } = {
             must(part('no') && part('yes'), `put ${PART} on each answer, with its \`id\``);
             must(await until(() => part('no') && holds(part('no')!, focused())), 'put the focus of a question on the answer marked `safe`');
             must(!part('close'), 'no close button on a question: it is answered');
+            // The veil is what the far corner of the window shows. A press made by a script moves no focus: what a browser does of
+            // it is done here, unless the kit has cancelled one of the two events that begin it.
+            const veil = document.elementFromPoint(innerWidth - 2, innerHeight - 2), began = { bubbles: true, cancelable: true, composed: true };
+            if (veil && !holds(box, veil) && veil.dispatchEvent(new PointerEvent('pointerdown', began)) && veil.dispatchEvent(new MouseEvent('mousedown', began))) {
+                const next = veil.closest<HTMLElement>('button, input, a[href], [tabindex]');
+                if (next) next.focus(); else (focused() as HTMLElement | null)?.blur();
+            }
+            veil?.dispatchEvent(new MouseEvent('click', began));
+            must(await until(() => holds(box, focused())), 'keep the focus in it when what is around a question is pressed: its veil cancels `mousedown`');
             if (part('yes')) press(part('yes')!);
             must(await until(() => told['onAct']?.length === 1 && told['onAct'][0]![0] === 'yes'), 'call `onAct(id)` once for a click on an answer');
         }
