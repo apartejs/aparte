@@ -53,6 +53,18 @@ describe('packageWeight', () => {
         expect(css).toBeGreaterThan(0);
         expect(css).toBeLessThan(KB);
     });
+
+    it('counts one skin, the heaviest, since a page wears one', () => {
+        const dir = temp();
+        mkdirSync(join(dir, 'skins'));
+        writeFileSync(join(dir, 'index.css'), code(20 * KB));
+        const plain = packageWeight(dir).css;
+        writeFileSync(join(dir, 'skins', 'heavy.css'), code(20 * KB, 'heavy'));
+        const one = packageWeight(dir).css;
+        for (const name of ['light', 'other']) writeFileSync(join(dir, 'skins', `${name}.css`), code(10 * KB, name));
+        expect(one).toBeGreaterThan(plain * 1.5);
+        expect(packageWeight(dir).css).toBe(one);
+    });
 });
 
 describe('scenarioWeight', () => {
