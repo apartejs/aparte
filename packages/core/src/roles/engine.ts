@@ -176,6 +176,7 @@ export class Live<R extends Role = Role> implements RoleHost {
     }
     update(ask: Asked<R>): void {
         this.ask = ask;
+        if (typeof document === 'undefined') return; // a timer, once the page is gone: a test that ended
         if (!this.gone) { if (!this.placed && this.box.isConnected) this.arrive(); this.sync(); }
         // Its owner left the page and came back (a tab kept in memory): the role comes back with it.
         else if (belongs(this.owner) && !page.boxes.has(this.box)) this.start();
