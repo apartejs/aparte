@@ -221,23 +221,19 @@ textarea.aparte-elic-text {
    it declines the lot. */
 .aparte-elic-dismiss {
   position: absolute;
-  inset-block-start: 0;
-  inset-inline-end: 0;
-  /* As a padding, which takes what the setting takes, one length or four: in a `calc()`, a panel of
-     two paddings lost its corner, and Skip was written over the question. */
-  padding: var(--aparte-elic-padding);
-  margin-inline-end: calc(var(--aparte-space-2) * -1);
-  pointer-events: none;
+  /* `inset` takes what a padding takes, one length or four: in a `calc()`, a panel of two paddings
+     lost its corner, and Skip was written over the question. As wide as what it holds, pushed to
+     the end: a padding here would lie over the question, and take its clicks. */
+  inset: var(--aparte-elic-padding);
+  inline-size: max-content;
+  block-size: max-content;
+  margin-inline: auto calc(var(--aparte-space-2) * -1);
   z-index: var(--aparte-z-raised);
   /* The hide button, then a question's Skip, on one line. */
   display: flex;
   align-items: center;
   gap: 0;
   color: var(--aparte-text-muted);
-}
-
-.aparte-elic-dismiss > * {
-  pointer-events: auto;
 }
 
 /* Two quiet marks in the corner: neither is an answer. */
