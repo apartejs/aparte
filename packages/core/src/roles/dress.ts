@@ -35,7 +35,7 @@ const dialogOf = (size: Size): RoleProps<HTMLElement>['dialog'] => ({
  *   `icon` and `iconOnly`. For a dialog, its `size`.
  */
 export function roleClass(at: Element | AparteConfig, role: 'button', part: 'root', look?: ButtonLook): string;
-export function roleClass(at: Element | AparteConfig, role: 'menu', part: 'panel' | 'item' | 'body' | 'description' | 'group' | 'status' | 'chevron'): string;
+export function roleClass(at: Element | AparteConfig, role: 'menu', part: 'panel' | 'item' | 'body' | 'description' | 'group' | 'status' | 'chevron' | 'badge'): string;
 export function roleClass(at: Element | AparteConfig, role: 'dialog', part: 'root' | 'header' | 'title' | 'close', look?: { size?: Size }): string;
 export function roleClass(at: Element | AparteConfig, role: 'button' | 'menu' | 'dialog', part: string, look: ButtonLook = {}): string {
     const button = fillButton({ emphasis: 'quiet', ...look, label: '', onAct: none });

@@ -192,7 +192,7 @@ describe('tabs', () => {
 });
 
 describe('the classes of a kit', () => {
-    /** Every part of `RoleClasses`, but the two that cannot show: `select.draw`, and the chevron of a sub-menu we draw as a step. */
+    /** Every part of `RoleClasses`, but the three that cannot show: `select.draw`, the chevron of a sub-menu we draw as a step, and the badge of a list that stays ours. */
     const PARTS = {
         button: ['root', 'label', 'badge', 'description', 'keys'], actions: ['root', 'item'],
         menu: ['trigger', 'panel', 'item', 'body', 'description', 'group', 'separator', 'status'],
