@@ -37,6 +37,22 @@ const drawnIn = (box: Element): HTMLElement | null => box.querySelector<HTMLElem
 /** Presses what is drawn in a box, or the element itself when an app wrote it. */
 export const press = (box: HTMLElement): void => (drawnIn(box) ?? box).click();
 
+/**
+ * Whether an arrow made the change that `box` just told of: arrow keys SELECT as they move among
+ * radios or tabs, so that change is not consent, and sending the focus on would carry a keyboard
+ * reader out of the group (SC 3.2.2). The key is the only truthful discriminator: a browser sends
+ * a `click` with the arrow that selects a radio. Heard before whatever the kit draws in the box,
+ * and good for a moment after the key is up: some libraries move a turn later. Asked once a
+ * change: the next one may be a click with nothing before it, a screen reader's.
+ */
+export function arrowsIn(box: HTMLElement): () => boolean {
+    let until = 0;
+    box.addEventListener('keydown', (e) => { until = /^(Arrow|Home|End)/.test(e.key) ? Infinity : 0; }, true);
+    box.addEventListener('keyup', () => { if (until) until = performance.now() + 100; }, true);
+    box.addEventListener('pointerdown', () => { until = 0; }, true);
+    return () => { const arrowed = performance.now() < until; until = 0; return arrowed; };
+}
+
 type Ask<R extends Role> = RoleAsk<HTMLElement>[R];
 
 export interface Piece<R extends Role> {

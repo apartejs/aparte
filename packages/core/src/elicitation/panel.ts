@@ -19,7 +19,7 @@ import { mountField } from '../roles/field.js';
 import { mountTabs } from '../roles/tabs.js';
 import { PART } from '../roles/web.js';
 import { holdPointer } from './hold-pointer.js';
-import { el, Making, said, scrollsAlone, type Piece } from './pieces.js';
+import { arrowsIn, el, Making, said, scrollsAlone, type Piece } from './pieces.js';
 
 export interface BuiltElicitationPanel {
     readonly el: HTMLElement;
@@ -196,14 +196,6 @@ interface Choices extends BuiltField { getValue(): string[] }
 function choices(at: At, wrap: HTMLElement, name: string, options: Option[], allowOther: boolean, multiple: boolean, defaults: readonly string[]): Choices {
     const { make } = at;
     let picked: readonly string[] = defaults.filter((v) => options.some((o) => o.value === v));
-    /*
-     * Arrow keys SELECT as they move among radios, so a choice made by one is not consent:
-     * sending the focus to the free text on it would carry a keyboard reader out of the group
-     * (SC 3.2.2). The field opens; the focus waits for a real activation. The key is the only
-     * truthful discriminator: a browser sends a `click` with the arrow that selects a radio.
-     * Heard on the box, before whatever the kit draws in it.
-     */
-    let arrowed = false;
     const piece = make.role(mountChoice, wrap, 'aparte-elic-options', () => ({
         label: name || make.t('elicitationAnswerLabel'), hideLabel: true, multiple, value: picked,
         options: [
@@ -214,15 +206,14 @@ function choices(at: At, wrap: HTMLElement, name: string, options: Option[], all
             const was = picked.includes(OTHER);
             picked = value;
             piece.redraw();
-            // Only "Other…" itself moves the focus: ticking another box beside it is not asking to write.
-            const on = picked.includes(OTHER);
+            const on = picked.includes(OTHER), arrowed = byArrow();
+            // Only "Other…" itself moves the focus: ticking another box beside it is not asking to
+            // write. By an arrow the field opens; the focus waits for a real activation.
             if (on !== was) other.show(on, !arrowed);
-            arrowed = false; // the next choice may be a click with nothing before it, a screen reader's
             at.onChange();
         },
     }));
-    piece.box.addEventListener('keydown', (e) => { arrowed = e.key.startsWith('Arrow'); }, true);
-    for (const type of ['keyup', 'pointerdown']) piece.box.addEventListener(type, () => { arrowed = false; }, true);
+    const byArrow = arrowsIn(piece.box);
     const other = freeText(at, wrap);
     const getValue = (): string[] => {
         const free = picked.includes(OTHER) ? other.text() : '';
@@ -400,27 +391,25 @@ export function buildElicitationPanel(
         label: asked || make.t('elicitationAnswerLabel'), value: String(current), doneLabel: make.t('elicitationAnswered'),
         // The position when the model gave no short label: honest, and it never truncates a sentence.
         items: fields.map((f, i) => ({ id: String(i), label: f.header || String(i + 1), done: f.field.isComplete(), tabId: `${scope}-tab-${i}`, panelId: `${scope}-panel-${i}` })),
-        onValue: (id) => { current = Number(id); show(); tabs.redraw(); },
+        onValue: (id) => {
+            const moved = id !== String(current);
+            current = Number(id);
+            show();
+            tabs.redraw();
+            if (moved && !byArrow()) enter();
+        },
     }), body);
     steps = tabs;
     /*
-     * An arrow stays among the tabs; a press goes on into the question. Not by the click alone:
-     * some libraries change tab as the pointer goes DOWN, the panel changes height under it, and
-     * the click lands elsewhere. So the pointer coming up says it, on a tab or once it has moved
-     * to another; a click with no count is Enter, or a screen reader.
+     * An arrow stays among the tabs; a press goes on into the question. Told by the tab that
+     * changes, not by the click: some libraries change it as the pointer goes DOWN, the panel
+     * changes height under it, and the click lands elsewhere; a finger's click comes a moment
+     * after it is up. A click is needed only on the tab one is on, which changes nothing. Then a
+     * turn, for the browser to have given the focus to the tab that was pressed.
      */
-    const enter = (): void => fields[current]!.field.focus();
-    tabs.box.addEventListener('click', (e) => { if (e.detail === 0) enter(); });
-    tabs.box.addEventListener('pointerdown', (e) => {
-        if (e.button || !(e.target as Element).closest(`[${PART}]`)) return;
-        const before = current;
-        const over = new AbortController();
-        const up = (event: Event): void => {
-            over.abort();
-            // After the click this release makes, which is what changes the tab of a plain button.
-            if (event.type === 'pointerup') setTimeout(() => { if (current !== before || tabs.box.contains(event.target as Node)) enter(); }, 0);
-        };
-        for (const type of ['pointerup', 'pointercancel']) addEventListener(type, up, { signal: over.signal });
-    }, true);
+    const byArrow = arrowsIn(tabs.box);
+    let soon: ReturnType<typeof setTimeout>;
+    const enter = (): void => { clearTimeout(soon); soon = setTimeout(() => fields[current]!.field.focus(), 0); };
+    tabs.box.addEventListener('click', (e) => { if ((e.target as Element).closest(`[${PART}]`)?.getAttribute(PART) === String(current)) enter(); });
     return ready(form);
 }
