@@ -100,7 +100,9 @@ export class Gone implements OnDestroy {
     this.aparteMatGone.emit();
   }
 }
+/** An Escape that cancels a word being composed is the word's: Safari sends it afterwards, with 229 and no `isComposing`. */
+export const composing = (e: KeyboardEvent) => e.isComposing || e.keyCode === 229;
 /** A part of this very role, by the name core gave it. */
 export const partIn = (el: HTMLElement, part: string) =>
-  el.closest('[data-aparte-role]')?.querySelector<HTMLElement>(`[data-aparte-part="${CSS.escape(part)}"]`) ??
+  el.closest('[data-aparte-role]')?.querySelector<HTMLElement>(`[data-aparte-part="${CSS.escape(part)}"]`) ?? // safe-attr: escaped by the browser itself
   null;

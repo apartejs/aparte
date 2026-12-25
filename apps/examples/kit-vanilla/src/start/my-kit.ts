@@ -30,6 +30,9 @@ const button: RoleMount<'button'> = (box, first, slot) => {
     el.type = 'button';
     el.dataset['apartePart'] = 'root';
     el.addEventListener('click', () => p.onAct());
+    const icon = make('span');
+    icon.ariaHidden = 'true';
+    let drawn = '';
     const draw = (): void => {
         const alone = p.iconOnly && !!p.icon;
         el.className = `my-button my-button--${p.emphasis} my-button--${p.size} my-button--${p.tone}`;
@@ -40,9 +43,9 @@ const button: RoleMount<'button'> = (box, first, slot) => {
             'aria-describedby': p.description && !alone ? id : null,
             'aria-pressed': p.pressed, 'aria-expanded': p.expanded, 'aria-keyshortcuts': p.keys,
         });
-        const icon = make('span');
-        icon.ariaHidden = 'true';
-        icon.innerHTML = p.icon ? slot.icon(p.icon) : ''; // safe-text: the chat's own icon, which is code. Yours: a table from the name to it
+        const svg = p.icon ? slot.icon(p.icon) : ''; // yours: a table from the name to it
+        // Kept while it is the same: written again between the press and the release, it would lose the click.
+        if (svg !== drawn) icon.innerHTML = drawn = svg; // safe-text: the chat's own icon, which is code
         const keys = make('kbd', p.keys ?? '');
         keys.ariaHidden = 'true';
         el.replaceChildren(...[p.icon && icon, ...(alone ? [] : [p.label, p.badge && make('small', ` ${p.badge}`), p.keys && keys, p.description && make('small', p.description, id)])].filter((one): one is string | HTMLElement => !!one));
@@ -95,7 +98,7 @@ const dialog: RoleMount<'dialog'> = (_box, first, slot) => {
     const [title, text, content, answers] = [make('h2', '', id), make('p', '', `${id}d`), make('div'), make('div')];
     el.append(title, text, content, answers);
     el.addEventListener('keydown', (e) => {
-        if (e.key !== 'Escape' || e.defaultPrevented) return;
+        if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing) return;
         e.preventDefault();
         e.stopPropagation(); // or a dialog of your app around the chat closes on the same press
         p.onOpenChange(false, 'escape');

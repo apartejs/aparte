@@ -10,13 +10,17 @@ import {
 } from '@/components/ui/dropdown-menu'
 import Entries from './Entries.vue'
 import Exit from './Exit.vue'
+import { onEscape } from './look'
 
 const p = defineProps<{ menu: MenuBody; at?: Point | null; label?: string }>()
-// Reka hears Escape on the window, after whoever listens on the page: it stops here.
-const leave = (e: Event) => {
-  e.preventDefault()
-  e.stopPropagation()
+const leave = onEscape(() => {
   if (p.menu.open) p.menu.onOpenChange(false, 'escape')
+})
+/** Reka says that it closes, and not why. */
+let cause: 'outside' | 'other' = 'other'
+const change = (open: boolean) => {
+  p.menu.onOpenChange(open, open ? 'trigger' : cause)
+  cause = 'other'
 }
 // Without a button there is always a point: Reka does not see a `reference` that comes with the opening.
 const point = computed(() =>
@@ -30,7 +34,7 @@ const point = computed(() =>
   <DropdownMenu
     :modal="false"
     :open="menu.open"
-    @update:open="menu.onOpenChange($event, $event ? 'trigger' : 'other')"
+    @update:open="change"
   >
     <DropdownMenuTrigger v-if="$slots.default" as-child><slot /></DropdownMenuTrigger>
     <DropdownMenuContent
@@ -40,7 +44,7 @@ const point = computed(() =>
       :aria-label="label"
       :aria-labelledby="label ? '' : undefined"
       @keydown.esc="leave"
-      @pointer-down-outside="menu.onOpenChange(false, 'outside')"
+      @pointer-down-outside="cause = 'outside'"
       @close-auto-focus="point && $event.preventDefault()"
     >
       <Entries

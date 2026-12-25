@@ -18,7 +18,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import Level from './Level.vue'
-import { sized } from './look'
+import { onEscape, sized } from './look'
 
 const p = defineProps<KitProps['select']>()
 const open = ref(false)
@@ -35,12 +35,9 @@ const show = (now: boolean) => {
   open.value = now
   p.onOpenChange(now)
 }
-// Reka hears Escape on the window, after whoever listens on the page: it stops here.
-const leave = (e: Event) => {
-  e.preventDefault()
-  e.stopPropagation()
+const leave = onEscape(() => {
   if (open.value) show(false)
-}
+})
 const choose = (value: string) => {
   p.onValue(value)
   show(false)

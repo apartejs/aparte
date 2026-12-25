@@ -102,7 +102,7 @@ function Dialog(p: KitProps<'dialog'>) {
       aria-labelledby={id}
       aria-describedby={p.description ? `${id}d` : undefined}
       onKeyDown={(e) => {
-        if (e.key !== 'Escape' || e.defaultPrevented) return
+        if (e.key !== 'Escape' || e.defaultPrevented || e.nativeEvent.isComposing) return
         e.preventDefault()
         e.stopPropagation() // or a dialog of your app around the chat closes on the same press
         p.onOpenChange(false, 'escape')

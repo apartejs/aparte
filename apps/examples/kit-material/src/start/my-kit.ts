@@ -47,10 +47,9 @@ class MyButton implements RoleView<'button'> {
   private readonly slot = inject(ROLE_SLOT);
   private readonly sanitizer = inject(DomSanitizer);
   /** The chat's own icon, which is code and not something a model wrote. Yours: a table from the name to your component. */
-  protected readonly icon = computed(() => {
-    const { icon } = this.props();
-    return icon ? this.sanitizer.bypassSecurityTrustHtml(this.slot.icon(icon)) : null;
-  });
+  private readonly svg = computed(() => { const { icon } = this.props(); return icon ? this.slot.icon(icon) : ''; });
+  /** Of its own: read with the props, it would be written again at each of their changes, and a click could be lost under it. */
+  protected readonly icon = computed(() => (this.svg() ? this.sanitizer.bypassSecurityTrustHtml(this.svg()) : null));
 }
 
 @Component({
@@ -174,7 +173,7 @@ class MyDialog implements RoleView<'dialog'> {
     });
   }
   protected leave(e: Event): void {
-    if (e.defaultPrevented) return;
+    if (e.defaultPrevented || (e as KeyboardEvent).isComposing) return;
     e.preventDefault();
     e.stopPropagation(); // or a dialog of your app around the chat closes on the same press
     this.props().onOpenChange(false, 'escape');

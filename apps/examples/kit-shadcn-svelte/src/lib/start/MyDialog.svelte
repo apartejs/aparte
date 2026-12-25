@@ -18,7 +18,7 @@
 		};
 	};
 	const onkeydown = (e: KeyboardEvent) => {
-		if (e.key !== 'Escape' || e.defaultPrevented) return;
+		if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing) return;
 		e.preventDefault();
 		e.stopPropagation(); // or a dialog of your app around the chat closes on the same press
 		onOpenChange(false, 'escape');

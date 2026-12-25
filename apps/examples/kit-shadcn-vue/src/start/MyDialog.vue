@@ -16,7 +16,7 @@ watch(() => p.open, async (open, was) => {
   } else if (was) p.onClosed() // it has left the page: with an exit animation, say it once that is over
 }, { immediate: true })
 const leave = (e: KeyboardEvent) => {
-  if (e.defaultPrevented) return
+  if (e.defaultPrevented || e.isComposing) return
   e.preventDefault()
   e.stopPropagation() // or a dialog of your app around the chat closes on the same press
   p.onOpenChange(false, 'escape')

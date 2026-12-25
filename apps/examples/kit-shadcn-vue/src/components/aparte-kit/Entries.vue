@@ -15,7 +15,7 @@ import Glyph from './Glyph.vue'
 const p = defineProps<{
   entries: readonly MenuEntry[]
   act(id: string): void
-  leave(e: Event): void
+  leave(e: KeyboardEvent): void
 }>()
 const pick = (e: Event, i: MenuItem) => {
   if (i.keepOpen) e.preventDefault()

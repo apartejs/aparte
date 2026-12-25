@@ -317,7 +317,7 @@ function ButtonRole(p: P['button']) {
         </>
       )}
       {p.keys && !square && (
-        <kbd aria-hidden className="ml-auto text-xs text-muted-foreground">
+        <kbd aria-hidden className="ms-auto text-xs text-muted-foreground">
           {p.keys}
         </kbd>
       )}
@@ -828,7 +828,7 @@ function SelectRole(p: P['select']) {
           >
             <SelectValue placeholder={p.placeholder}>{now?.label}</SelectValue>
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent aria-label={p.label}>
             {p.groups.map((g) => (
               <SelectGroup key={g.id}>
                 {g.label && <SelectLabel>{g.label}</SelectLabel>}

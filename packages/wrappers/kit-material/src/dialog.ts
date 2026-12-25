@@ -15,7 +15,7 @@ import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatDialog, MatDialogModule, type MatDialogRef } from '@angular/material/dialog';
 import type { RoleProps } from '@aparte/core/kit';
 import type { RoleView } from '@aparte/angular/kit';
-import { Icon, Place } from './shared';
+import { composing, Icon, Place } from './shared';
 
 @Component({
   selector: 'aparte-mat-dialog',
@@ -76,7 +76,7 @@ export class DialogRole implements RoleView<'dialog'> {
         viewContainerRef,
         disableClose: true,
         restoreFocus: false,
-        autoFocus: safe ? `[data-aparte-part="${CSS.escape(safe.id)}"]` : 'first-tabbable',
+        autoFocus: safe ? `[data-aparte-part="${CSS.escape(safe.id)}"]` : 'first-tabbable', // safe-attr: escaped by the browser itself
         role: kind === 'alert' ? 'alertdialog' : 'dialog',
         ariaModal: true,
         ariaDescribedBy: description ? this.id : null,
@@ -87,7 +87,7 @@ export class DialogRole implements RoleView<'dialog'> {
         if (this.props().kind === 'dialog') this.props().onOpenChange(false, 'outside');
       });
       ref.keydownEvents().subscribe((e) => {
-        if (e.key === 'Escape' && !e.defaultPrevented) {
+        if (e.key === 'Escape' && !e.defaultPrevented && !composing(e)) {
           e.preventDefault();
           this.props().onOpenChange(false, 'escape');
         }

@@ -19,6 +19,7 @@ import { MatRadioModule, type MatRadioChange } from '@angular/material/radio';
 import { MatSelect, MatSelectModule, type MatSelectChange } from '@angular/material/select';
 import { filterGroups, type RoleProps } from '@aparte/core/kit';
 import type { RoleView } from '@aparte/angular/kit';
+import { composing } from './shared';
 
 @Component({
   selector: 'aparte-mat-field',
@@ -324,6 +325,7 @@ export class Select implements RoleView<'select'> {
   /** Material has no search in its select, and opens inside it: a key would be read by the panel, then by the select around it. */
   protected typed(e: KeyboardEvent) {
     e.stopPropagation();
+    if (composing(e)) return;
     if (e.key === 'Escape') {
       e.preventDefault();
       this.list().close();

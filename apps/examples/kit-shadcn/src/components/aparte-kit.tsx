@@ -300,7 +300,7 @@ function ButtonRole(p: P['button']) {
         </>
       )}
       {p.keys && !square && (
-        <kbd aria-hidden className="ml-auto text-xs text-muted-foreground">
+        <kbd aria-hidden className="ms-auto text-xs text-muted-foreground">
           {p.keys}
         </kbd>
       )}

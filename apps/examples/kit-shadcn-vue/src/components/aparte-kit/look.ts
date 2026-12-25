@@ -16,6 +16,16 @@ export const reddened = (tone: Tone, emphasis: Emphasis) =>
     : emphasis === 'solid'
       ? 'bg-destructive! text-white! dark:text-black!'
       : 'text-destructive'
+/**
+ * Reka hears Escape on the window, after whoever listens on the page: it stops here, and `leave` closes. One that
+ * cancels a word being composed is the word's: Safari sends it afterwards, with 229 and no `isComposing`.
+ */
+export const onEscape = (leave: () => void) => (e: KeyboardEvent) => {
+  e.stopPropagation()
+  if (e.isComposing || e.keyCode === 229) return
+  e.preventDefault()
+  leave()
+}
 /** The attributes there is something to say in: an `undefined` would hide what Reka says on the same button. */
 export const there = (all: Record<string, string | boolean | null>) =>
   Object.fromEntries(Object.entries(all).filter(([, value]) => value !== null))

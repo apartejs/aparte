@@ -6,6 +6,7 @@ import * as D from '@/components/ui/dialog'
 import Act from './Act.vue'
 import Exit from './Exit.vue'
 import Level from './Level.vue'
+import { onEscape } from './look'
 
 const p = defineProps<KitProps['dialog']>()
 const C = computed(() =>
@@ -37,12 +38,9 @@ const first = (e: Event) => {
     .querySelector<HTMLElement>(`[data-aparte-part="${CSS.escape(safe.id)}"]`)
     ?.focus()
 }
-// Reka hears Escape on the window, after whoever listens on the page: it stops here.
-const leave = (e: Event) => {
-  e.preventDefault()
-  e.stopPropagation()
+const leave = onEscape(() => {
   if (p.open) p.onOpenChange(false, 'escape')
-}
+})
 const more = computed(() => ({
   ...(p.kind === 'dialog' && { showCloseButton: false }),
   ...(!p.description && { 'aria-describedby': undefined }),

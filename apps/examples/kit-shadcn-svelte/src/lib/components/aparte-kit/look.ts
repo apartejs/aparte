@@ -16,10 +16,14 @@ export const reddened = (tone: Tone, emphasis: Emphasis) =>
 		: emphasis === 'solid'
 			? 'bg-destructive! text-white! dark:text-black!'
 			: 'text-destructive';
-/** Bits hears Escape on the page, after whoever listens there: it stops here, and `leave` closes. */
+/**
+ * Bits hears Escape on the page, after whoever listens there: it stops here, and `leave` closes. One that
+ * cancels a word being composed is the word's: Safari sends it afterwards, with 229 and no `isComposing`.
+ */
 export const onEscape = (leave: () => void) => (e: KeyboardEvent) => {
 	if (e.key !== 'Escape') return;
-	e.preventDefault();
 	e.stopPropagation();
+	if (e.isComposing || e.keyCode === 229) return;
+	e.preventDefault();
 	leave();
 };
