@@ -25,7 +25,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="chat-page" :style="{ display: 'grid', height }">
+  <div class="chat-page" :style="{ height }">
     <div class="chat-side" style="overflow: auto; padding: 8px"><AparteUi ref="list" name="aparte-conversation-list" /></div>
     <AparteChat ref="chat" v-model:messages="messages" style="min-width: 0; height: 100%">
       <template #toolbar><AparteUi name="aparte-model-selector" :props="picker" /></template>

@@ -45,8 +45,9 @@ What degrades instead:
 - **A filled button's ink** — the text on a solid brand colour — is computed with relative colour
   syntax under `@supports`; without it, the fixed `--aparte-on-intent` is used, readable on the
   default palette except on the neutral fill (3.38:1 in light) ([the text on a fill](/guides/theming/#the-text-on-a-fill)).
-- **`:dir()`** places the active conversation's mark on the right in a right-to-left page; Chrome
-  before 120 keeps it on the left.
+- **`:dir()`** places the active conversation's mark on the right in a right-to-left page, and turns the
+  arrows; Chrome before 120 keeps them as they are. A bundler that builds for older browsers, as Vite 8
+  does by default, writes it as a list of languages: give the page its `lang`, and not its `dir` alone.
 - **`content-visibility`** is a rendering hint, ignored where it is not supported.
 
 ## On a plain `http://` address
