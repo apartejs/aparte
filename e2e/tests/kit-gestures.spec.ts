@@ -1448,6 +1448,29 @@ const places: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
         await row.getByRole('button', { name: 'One' }).click();
         await expect(page.locator('aparte-chat-bubble[data-role="user"]').filter({ hasText: 'One' })).toHaveCount(1);
     },
+    'the level of reasoning is a list of the kit: one is picked, and it goes with a model that has none': async (page, kit) => {
+        await open(page, kit, { messages: 0 });
+        await page.evaluate(() => {
+            const { config, chat } = window.realchat;
+            const options = [{ value: 'low', label: 'Low' }, { value: 'high', label: 'High' }];
+            const models = [{ id: 'thinks', name: 'Thinks', reasoning: { options, default: 'low' } }, { id: 'plain', name: 'Plain' }];
+            config.registerAIProvider({ id: 'levels', getMetadata: () => ({ id: 'levels', name: 'Levels' }), getModels: () => models, chat: async () => '' } as never);
+            config.setModelConfig({ defaultProvider: 'levels', defaultModel: 'thinks' });
+            chat.querySelector('aparte-composer-send')!.before(document.createElement('aparte-reasoning-selector'));
+        });
+        const levels = page.locator('aparte-reasoning-selector [data-aparte-part="trigger"]').first();
+        await expect(levels).toHaveAccessibleName(/Reasoning/);
+        if (await levels.evaluate((el) => el.tagName === 'SELECT')) await levels.selectOption({ label: 'High' });
+        else {
+            await levels.click();
+            await page.getByRole('option', { name: 'High' }).click();
+            await expect(levels).toContainText('High');
+        }
+        await expect.poll(() => page.evaluate(() => window.realchat.config.getModelConfig().reasoning)).toBe('high');
+        await page.evaluate(() => window.realchat.config.setModelConfig({ defaultProvider: 'levels', defaultModel: 'plain' }));
+        await expect(page.locator('aparte-reasoning-selector')).toBeHidden();
+        expect(await page.evaluate(() => window.realchat.mountedRoles().stray.length)).toBe(0);
+    },
     'regenerating from the keyboard leaves the focus in the chat': async (page, kit) => {
         await open(page, kit, { messages: 4 });
         await lastReply(page).hover();

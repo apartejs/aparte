@@ -5,7 +5,9 @@ import {
     type AparteConfig,
     type AparteConfigAware,
     type AparteReasoningOption,
-    type AparteSelectChangeDetail,
+    mountSelect,
+    releaseRoles,
+    type RoleHandle,
 } from '@aparte/core';
 import { word } from './words.js';
 
@@ -36,15 +38,14 @@ export class AparteReasoningSelector extends HTMLElement implements AparteConfig
     /** Config governing this element: the nearest instance boundary, else the global one. */
     private _cfg: AparteConfig = aparteGlobalConfig;
     private _unsubscribe: (() => void) | null = null;
-    private _select: HTMLElement | null = null;
-    /** The levels the select was built from, and the same as one string to tell a new list. */
+    private _box: HTMLElement | null = null;
+    private _list: RoleHandle<'select'> | null = null;
+    /** The levels it lists. */
     private _options: readonly AparteReasoningOption[] = [];
-    private _optionsKey = '';
     /** The composer we sit in, if any: its `disabled` is ours too. */
     private _composer: Element | null = null;
-    private readonly _onComposerChange = (): void => { this._syncDisabled(); };
-    private readonly _onChange = (e: Event): void => {
-        const { value } = (e as CustomEvent<AparteSelectChangeDetail>).detail;
+    private readonly _onComposerChange = (): void => { this._render(); };
+    private readonly _onValue = (value: string): void => {
         // The option's value is its index, so a budget comes back the number it was.
         const option = this._options[Number(value)];
         if (option) this._cfg.setModelConfig({ reasoning: option.value });
@@ -67,6 +68,7 @@ export class AparteReasoningSelector extends HTMLElement implements AparteConfig
         this._composer = null;
         this._unsubscribe?.();
         this._unsubscribe = null;
+        releaseRoles(this);
     }
 
     /** The boundary above us appeared or changed: read the other config. See {@link AparteConfigAware}. */
@@ -93,50 +95,36 @@ export class AparteReasoningSelector extends HTMLElement implements AparteConfig
     private _render(): void {
         const levels = this._cfg.getCurrentModel()?.reasoning;
         const options = levels?.options ?? [];
-        if (options.length === 0) {
-            this.hidden = true;
+        this._options = options;
+        this.hidden = options.length === 0;
+        if (this.hidden) {
+            this._list?.destroy();
+            this._list = null;
             this.replaceChildren();
-            this._select = null;
-            this._options = [];
-            this._optionsKey = '';
             return;
         }
-        this.hidden = false;
-        const key = JSON.stringify(options);
-        if (!this._select || key !== this._optionsKey) {
-            // A new list (another model): a new select. The same list keeps its select, so an
-            // open dropdown survives a config change that is not about it.
-            const select = document.createElement('aparte-select');
-            // In the message box, whose own frame is around it.
-            select.classList.toggle('aparte-select--quiet', this.closest('aparte-composer') !== null);
-            options.forEach((option, index) => {
-                const item = document.createElement('aparte-option');
-                item.setAttribute('value', String(index));
-                item.textContent = option.label ?? String(option.value);
-                select.appendChild(item);
-            });
-            select.addEventListener('aparte-select-change', this._onChange);
-            this.replaceChildren(select);
-            this._select = select;
-            this._options = options;
-            this._optionsKey = key;
-        }
-        const select = this._select;
-        // The placeholder is also the picker's name, as for the model picker: it is called what it
-        // shows while nothing is picked, and an app's own word survives a change of language.
-        select.setAttribute('placeholder', this.getAttribute('placeholder') || word(this._cfg, 'reasoningLevel'));
         // The pick if this model takes it, else what the model runs at with none sent.
         const picked = this._cfg.getModelConfig().reasoning;
         let index = options.findIndex((option) => option.value === picked);
         if (index < 0 && levels?.default !== undefined) index = options.findIndex((option) => option.value === levels.default);
-        if (index >= 0) select.setAttribute('value', String(index));
-        else select.removeAttribute('value');
-        this._syncDisabled();
-    }
-
-    private _syncDisabled(): void {
-        const disabled = this.hasAttribute('disabled') || (this._composer?.hasAttribute('disabled') ?? false);
-        this._select?.toggleAttribute('disabled', disabled);
+        // The placeholder is also the picker's name, as for the model picker: it is called what it
+        // shows while nothing is picked, and an app's own word survives a change of language.
+        const name = this.getAttribute('placeholder') || word(this._cfg, 'reasoningLevel');
+        const ask = {
+            label: name, hideLabel: true, placeholder: name, value: index >= 0 ? String(index) : null,
+            // The option's value is its index, so a budget comes back the number it was.
+            groups: [{ id: 'levels', options: options.map((option, i) => ({ value: String(i), label: option.label ?? String(option.value) })) }],
+            // In the message box, whose own frame is around it.
+            emphasis: this._composer ? 'quiet' : 'soft',
+            disabled: this.hasAttribute('disabled') || (this._composer?.hasAttribute('disabled') ?? false),
+            onValue: this._onValue,
+        } as const;
+        // The same list whatever changed: told, one that is open stays open.
+        if (this._list && this._box?.parentElement === this) { this._list.update(ask); return; }
+        this._list?.destroy();
+        this._box = document.createElement('div');
+        this.replaceChildren(this._box); // then the ask: a kit draws where the box is
+        this._list = mountSelect(this._box, ask, { owner: this });
     }
 }
 
