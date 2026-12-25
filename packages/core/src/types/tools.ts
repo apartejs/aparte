@@ -463,6 +463,12 @@ export interface AparteToolLine {
     /** What the call targets, when the display declares no summary. */
     target?: string;
     /**
+     * What an approval calls the call, in the words of its question: `'this command'`, for "Allow this
+     * command?". Read when the display declares no label, and the arguments are shown under the
+     * question: they say which.
+     */
+    asked?: string;
+    /**
      * A second line under the name: what the call is doing now, and once it is over what it
      * did, in every state the provider gives it. Give it for the call's whole life, or never:
      * a line that comes and goes changes the row's height, and every row under it moves.

@@ -290,6 +290,23 @@ describe('the question names the call as its row does', () => {
     it('with a summary alone, after the identifier', async () => {
         expect(await asked((cfg) => cfg.registerToolSummary('delete_file', path))).toBe('Allow delete_file a.ts?');
     });
+
+    describe('or in the words of a plugin that draws it', () => {
+        const plugin = (cfg: AparteConfig): void => { cfg.registerToolLineProvider(() => ({ target: 'a.ts', asked: 'this deletion' })); };
+
+        it('when the app gave none: the arguments under it say which', async () => {
+            expect(await asked(plugin)).toBe('Allow this deletion?');
+        });
+
+        it("a label of the app's comes first; a summary alone would leave the model's word", async () => {
+            expect(await asked((cfg) => { plugin(cfg); cfg.registerToolDisplay('delete_file', { label: 'Delete a file' }); })).toBe('Allow Delete a file a.ts?');
+            expect(await asked((cfg) => { plugin(cfg); cfg.registerToolSummary('delete_file', path); })).toBe('Allow this deletion?');
+        });
+
+        it('never when the arguments are not shown: the question would not say of what', async () => {
+            expect(await asked((cfg) => { plugin(cfg); cfg.registerToolInputFormatter('delete_file', () => ''); })).toBe('Allow delete_file a.ts?');
+        });
+    });
 });
 
 describe('a rule that offers a yes that covers more', () => {
