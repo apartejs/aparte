@@ -313,6 +313,26 @@ test.describe('on a touch screen', () => {
 });
 
 /*
+ * A message out of view is not drawn, and keeps the height it had. Firefox lost its bottom padding
+ * when the message also said `overflow: hidden`: the thread moved by that much for every message
+ * that came into view, under the hand of whoever scrolled up, and a jump landed off its message.
+ */
+test('a message keeps its height out of view', async ({ page, browserName }) => {
+    const chat = new ChatPage(page);
+    await page.goto('/');
+    await chat.sendAndSettle('Question 1');
+    await chat.sendAndSettle('Question 2');
+    const heights = () => page.locator('aparte-chat-bubble').evaluateAll((all) => all.slice(0, 2).map((e) => Math.round(e.getBoundingClientRect().height)));
+    const drawn = await heights();
+    for (let i = 3; i <= 6; i++) await chat.sendAndSettle(`Question ${i}`);
+    // The others draw further out of view than six short turns reach.
+    if (browserName === 'firefox') {
+        await expect.poll(() => page.locator('.aparte-message').first().evaluate((e) => e.checkVisibility({ contentVisibilityAuto: true })), 'the first message is not drawn any more').toBe(false);
+    }
+    expect(await heights()).toEqual(drawn);
+});
+
+/*
  * A jump under a header that floats over the transcript (`--aparte-top-inset`). `scrollIntoView`
  * lands the message below the surface's scroll padding, and the rail's landing check measured from
  * the surface's top: it read the inset as a miss and scrolled again, pass after pass.

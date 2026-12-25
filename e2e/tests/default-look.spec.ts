@@ -12,12 +12,16 @@ import { coreInPage, drawScene, readStyles, SCENES, setSheet, styleChanges } fro
 
 const at = (path: string): string => fileURLToPath(new URL(`../../packages/${path}`, import.meta.url));
 const built = (path: string): string => readFileSync(at(path), 'utf8').trimEnd();
-const core = built('core/dist/index.css');
-const whole = built('plugins/kit/dist/index.css');
-/** The kit's sheet up to its signature, which closes it. */
-const unsigned = whole.slice(0, whole.indexOf(':where(:root),:host{--aparte-message-content-bg-user:'));
-const skins = readdirSync(at('plugins/kit/dist/skins')).filter((file) => file.endsWith('.css'))
-    .map((file) => ({ name: file.replace('.css', ''), css: built(`plugins/kit/dist/skins/${file}`) }));
+// Read when a test runs: the list of the tests is asked for where nothing is built. The names come from the source.
+let core = '', whole = '', unsigned = '';
+test.beforeAll(() => {
+    core = built('core/dist/index.css');
+    whole = built('plugins/kit/dist/index.css');
+    // The kit's sheet up to its signature, which closes it.
+    unsigned = whole.slice(0, whole.indexOf(':where(:root),:host{--aparte-message-content-bg-user:'));
+});
+const skins = readdirSync(at('plugins/kit/src/styles/skins')).filter((file) => file.endsWith('.css')).map((file) => file.replace('.css', ''));
+const skin = (name: string): string => built(`plugins/kit/dist/skins/${name}.css`);
 
 const BUBBLE = '.aparte-message[data-role="user"] .aparte-message-content';
 
@@ -71,9 +75,10 @@ test('the signature closes the sheet of the kit, and core draws none of it', asy
     expect(await message(page)).toMatchObject({ strokes: 2, ground: 'rgba(0, 0, 0, 0)' });
 });
 
-for (const { name, css } of skins) {
+for (const name of skins) {
     for (const theme of ['light', 'dark']) {
         test(`${name}, ${theme}: not one style moves with the signature loaded or not`, async ({ page }) => {
+            const css = skin(name);
             for (const scene of ['beside the thread', 'shell', 'one', 'prose', 'parts'] satisfies (keyof typeof SCENES)[]) {
                 await drawScene(page, js, `${unsigned}\n${css}`, scene);
                 await wear(page, { 'data-aparte-skin': name, 'data-aparte-theme': theme });
@@ -206,7 +211,7 @@ test.describe('moving', () => {
     });
 
     test('classic keeps the old timings', async ({ page }) => {
-        const classic = skins.find(({ name }) => name === 'classic')!;
+        const classic = { css: skin('classic') };
         await live(page, `${whole}\n${classic.css}`);
         await wear(page, { 'data-aparte-skin': 'classic' });
         expect(await lengths(page)).toEqual(['120ms', '150ms', '200ms', '300ms', 'ease']);
@@ -215,7 +220,7 @@ test.describe('moving', () => {
 
     test('and less motion is less in classic too', async ({ browser }) => {
         const page = await browser.newPage({ reducedMotion: 'reduce' });
-        await live(page, `${whole}\n${skins.find(({ name }) => name === 'classic')!.css}`);
+        await live(page, `${whole}\n${skin('classic')}`);
         await wear(page, { 'data-aparte-skin': 'classic' });
         expect((await lengths(page)).slice(0, 4)).toEqual(Array(4).fill(expect.stringMatching(/^0?\.01ms$/)));
         await page.close();

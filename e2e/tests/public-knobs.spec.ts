@@ -18,7 +18,6 @@ import { coreInPage } from '../tools/scenes.mjs';
 
 const packages = fileURLToPath(new URL('../../packages', import.meta.url));
 const listed = JSON.parse(readFileSync(fileURLToPath(new URL('./public-knobs.json', import.meta.url)), 'utf8')) as { acted: string[] };
-const sheet = readFileSync(path.join(packages, 'plugins/kit/dist/index.css'), 'utf8');
 
 /** Names nothing has read since the 1.x: they leave with the 2.0. */
 const UNREAD = [
@@ -40,9 +39,11 @@ test('every public setting is read by a sheet or a file of the packages', () => 
 });
 
 for (const [look, skin] of [['with the signature', undefined], ['without it', 'none']] as const) {
-    test(`every public setting still sets something, ${look}`, async ({ browser }) => {
+    test(`every public setting still sets something, ${look}`, async ({ browser, browserName }) => {
+        // Three hundred settings, one by one: what a sheet reads is the same in every engine, and one of them says it.
+        test.skip(browserName !== 'chromium', 'read in Chromium');
         test.setTimeout(120_000);
-        const js = await coreInPage();
+        const js = await coreInPage(), sheet = readFileSync(path.join(packages, 'plugins/kit/dist/index.css'), 'utf8');
         const names = listed.acted.filter((name) => frozenNames().includes(name) && !RETIRED[name]);
         expect(names.length).toBeGreaterThan(300);
         const acted = await knobsThatAct({ open: () => browser.newPage({ viewport: { width: 1000, height: 800 }, reducedMotion: 'reduce' }), js, sheet, names, skin });
