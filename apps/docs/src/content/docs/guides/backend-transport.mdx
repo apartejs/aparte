@@ -4,11 +4,10 @@ description: Send each request through your own /api/chat — the page names a p
 sidebar:
   order: 2
   label: Key on your server
-guide:
-  group: models
 ---
 
 import Cards from '../../../components/content/Cards.astro';
+import Further from '../../../components/content/Further.astro';
 
 ## Write the route
 
@@ -30,6 +29,46 @@ export const POST = createAparteChatHandler({
 });
 ```
 
+The route takes the page's request, calls the model with your key and streams the reply back. `authorize`
+says who may call it.
+
+:::caution[`authorize` has to authenticate]
+`Boolean(req.headers.get('cookie'))` passes any request that carries any cookie, a cross-site one
+included, and the route then spends your key for anyone who can load it. Call the session lookup
+that guards your other routes.
+:::
+
+## Point the page at it
+
+```ts
+import { aparteGlobalConfig, AparteClient, AparteBackendTransport } from '@aparte/core';
+import { createOpenAICompatProvider, presets } from '@aparte/provider-openai-compat';
+
+aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider(presets.OPENAI));   // the id the route knows, no key
+aparteGlobalConfig.setTransport(new AparteBackendTransport({ endpoint: '/api/chat' }));
+aparteGlobalConfig.setModelConfig({ defaultProvider: 'openai', defaultModel: 'gpt-4.1-mini' });
+new AparteClient().start();
+```
+
+The page posts `{ providerId, request }` to your route and streams the reply into the chat; no key
+is in it.
+
+## What you may want to change
+
+| I want to… | Use |
+| --- | --- |
+| Refuse requests from other sites | [`allowedOrigins`](#the-routes-options) |
+| Read the key from somewhere else | [`resolveKey`](#the-routes-options) |
+| Limit which models the page can ask for | [A check of yours](#what-the-route-accepts) |
+| Send a token with each request | [`headers`, `fetch`](#headers-tokens-and-your-own-body) |
+| Keep my server on the Vercel AI SDK | [Its four helpers](#if-your-server-already-uses-the-ai-sdk) |
+| Write the route without the handler | [NDJSON events](#write-the-stream-yourself) |
+| Run the tools on my server too | [The server loop](/guides/server-loop/) |
+
+<Further>
+
+## The route's options
+
 `createAparteChatHandler` returns a Fetch handler, `Request` to `Response`, for a Next.js route in
 the Node runtime, Node, Deno or Bun. It reads `{ providerId, request }`, runs that provider on the server — the
 request, the key, the vendor call, the stream — and streams the reply back as NDJSON, one event
@@ -47,12 +86,6 @@ a Vercel edge route.
 | `fetchImpl` | the `fetch` that calls the vendor |
 
 These are the `AparteChatHandlerOptions`.
-
-:::caution[`authorize` has to authenticate]
-`Boolean(req.headers.get('cookie'))` passes any request that carries any cookie, a cross-site one
-included, and the route then spends your key for anyone who can load it. Call the session lookup
-that guards your other routes.
-:::
 
 :::note[A page on another site can post to this route]
 It does so with your visitor's cookie, in a form that needs no preflight. The handler refuses any
@@ -72,20 +105,9 @@ The rest of the request is the page's: `modelId`, the messages, the system promp
 send. To limit the models or the size, check the body in a wrapper of yours, or in `authorize`
 through `req.clone().json()`: clone it, because the handler reads the body itself.
 
-## Point the page at it
+## Headers, tokens and your own body
 
-```ts
-import { aparteGlobalConfig, AparteClient, AparteBackendTransport } from '@aparte/core';
-import { createOpenAICompatProvider, presets } from '@aparte/provider-openai-compat';
-
-aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider(presets.OPENAI));   // the id the route knows, no key
-aparteGlobalConfig.setTransport(new AparteBackendTransport({ endpoint: '/api/chat' }));
-aparteGlobalConfig.setModelConfig({ defaultProvider: 'openai', defaultModel: 'gpt-4.1-mini' });
-new AparteClient().start();
-```
-
-The page posts `{ providerId, request }` to your route and streams the reply into the chat; no key
-is in it. Register a provider under each id the route knows: the page reads what a model can do
+Register a provider under each id the route knows: the page reads what a model can do
 from it, and refuses to send to an id it does not have. `BackendTransportOptions` takes the
 `endpoint`, `headers` sent with every request, and `buildBody(request, providerId)` for a route
 that expects another body. A cookie goes along only to a route on the page's own origin, so a
@@ -260,6 +282,8 @@ the header only when your CORS layer names it in `Access-Control-Expose-Headers`
 you add them to its `Response`.
 A transport of your own that reads such a stream passes the same promise on:
 `parseAparteEventStream(body, { strictEnd: true })` (`ParseAparteEventStreamOptions`).
+
+</Further>
 
 ## Next
 

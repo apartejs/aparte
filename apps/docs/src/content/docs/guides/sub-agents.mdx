@@ -5,31 +5,20 @@ since: "1.6"
 sidebar:
   order: 4.5
   label: Sub-agents
-guide:
-  group: agents
 ---
 
 import Since from '../../../components/Since.astro';
 import Cards from '../../../components/content/Cards.astro';
 import Variant from '../../../components/catalog/Variant.astro';
 import { Tabs, TabItem } from '../../../components/content/tabs';
-
-A sub-agent is an agent another agent hands part of its work to: it gets one task, works on it with
-its own model calls and its own tools, and reports back. Its work is not the reply, so the chat keeps
-it out of the reply and out of what the model reads next. With `@aparte/plugin-subagents`, each
-sub-agent becomes one line in the reply.
+import Further from '../../../components/content/Further.astro';
 
 <Variant id="subagents" play="Why does the CSV import break on quoted fields?" caption="Three sub-agents side by side, each on its own line. The model here is scripted; the loop and the tools are real." />
 
-The line says who works and on what: its name, then its task. Under it, a second line says what it
-is on — *Starting…*, then its latest tool call — and once it is over what it did: `3 tools · 12s`.
-That second line is there from its start to its end, so the line keeps its height and nothing
-under it moves while it works. It reads one of six states: **Running**,
-**Waiting** (a call of its own waits for a person), **Done**, **Cut short** (its run stopped before it
-answered), **Failed**, or **Stopped** (a Stop, or a reload while it worked). By default the line has nothing behind it; what it can open on is
-[yours to choose](#what-the-line-shows).
-
 ## Turn it on
+
+A sub-agent is an agent another agent hands part of its work to. With `@aparte/plugin-subagents`,
+each one becomes a line in the reply, with its name and its task, so the person sees who does what.
 
 ```bash
 npm install @aparte/plugin-subagents @aparte/core
@@ -41,12 +30,23 @@ import { setupSubagents } from '@aparte/plugin-subagents';
 setupSubagents();
 ```
 
-`setupSubagents()` works on the page's config, or on the one you pass last, like every setup
-function, and returns the function that takes it off again. The words follow the chat's language:
-the counts (`subagentsTools`), the word before its first call (`subagentsStarting`) and the name of
-an agent given none (`subagentsUnnamed`) ship with the
-plugin in the same ten languages as [`@aparte/locales`](/guides/localization/), and `extendLocale`
-replaces them.
+Nothing else to place on the page: the lines show up in the reply. The sub-agents come from your
+agent or your loop. Find your case below.
+
+## What you may want to change
+
+| My case | Go to |
+| --- | --- |
+| My agent speaks AG-UI (LangGraph, Mastra, Google ADK…) | [An AG-UI agent](#an-ag-ui-agent) |
+| My agent is an n8n workflow | [An n8n workflow](#an-n8n-workflow) |
+| My tools run in `AparteClient` or in aparté's server loop | [`runSubAgent`](#a-tool-of-your-own-loop) |
+| My backend is not JavaScript | [A backend in any language](#a-backend-in-any-language) |
+| Choose what a line shows, or hide it | [`setupSubagents` options](#what-the-line-shows) |
+| Show a sub-agent's conversation beside the chat | [`<aparte-subagent-view>`](#show-the-conversation-elsewhere) |
+| Ask a person before a sub-agent acts | [Approvals](#approvals) |
+| Try it with no model | [the scenario provider](#test-it-with-no-model) |
+
+<Further>
 
 ## Four ways sub-agents reach the page
 
@@ -349,6 +349,253 @@ With [a turn's steps folded behind one line](/guides/tool-display/#fold-a-turn-b
 sub-agent drawn on its call's line folds with the turn's other steps. One with a line of its own
 stays in view, as a step that waits or failed does.
 
+## Show the conversation elsewhere
+
+`<aparte-subagent-view>` shows a sub-agent's conversation where you put it: the other pane of a
+[split](/components/split/), a canvas, a dialog. Name the chat with `for`, the reply with
+`message-id` and the sub-agent with `agent-id`; `aparte-subagent-start`, which bubbles out of the
+chat as each sub-agent starts, carries the three:
+
+<Variant id="subagent-view" play="Why do quoted fields break?" caption="The pane opens when the sub-agent starts, and follows it live." />
+
+```html
+<aparte-split position="50" single>
+  <aparte-chat id="chat"></aparte-chat>
+  <aparte-subagent-view for="chat"></aparte-subagent-view>
+</aparte-split>
+```
+
+<Tabs syncKey="framework">
+<TabItem label="Vanilla">
+
+```ts
+import { setupSubagents } from '@aparte/plugin-subagents';
+
+setupSubagents();
+
+const split = document.querySelector('aparte-split')!;
+const view = document.querySelector('aparte-subagent-view')!;
+document.getElementById('chat')!.addEventListener('aparte-subagent-start', (event) => {
+  view.setAttribute('message-id', event.detail.messageId);
+  view.setAttribute('agent-id', event.detail.agentId);
+  split.removeAttribute('single');
+});
+```
+
+</TabItem>
+<TabItem label="React">
+
+```tsx
+import { useState } from 'react';
+import { AparteChat, useAparteChat, useAparteEvent } from '@aparte/react';
+import { setupSubagents } from '@aparte/plugin-subagents';   // its events join HTMLElementEventMap
+
+setupSubagents();
+
+export function Workspace() {
+  const chat = useAparteChat();
+  const [shown, setShown] = useState<{ messageId: string; agentId: string }>();
+
+  useAparteEvent(chat.ref, 'aparte-subagent-start', (event) =>
+    setShown({ messageId: event.detail.messageId, agentId: event.detail.agentId }));
+
+  return (
+    <aparte-split position="50" single={shown ? undefined : ''}>
+      <AparteChat id="chat" ref={chat.ref} messages={chat.messages} onMessagesChange={chat.setMessages} />
+      {shown && <aparte-subagent-view for="chat" message-id={shown.messageId} agent-id={shown.agentId} />}
+    </aparte-split>
+  );
+}
+```
+
+</TabItem>
+<TabItem label="Vue">
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue';
+import { AparteChat } from '@aparte/vue';
+import { setupSubagents } from '@aparte/plugin-subagents';
+
+setupSubagents();
+
+const shown = ref<{ messageId: string; agentId: string }>();
+</script>
+
+<template>
+  <aparte-split position="50" :single="shown ? undefined : ''">
+    <AparteChat id="chat" @aparte-subagent-start="(event) => (shown = event.detail)" />
+    <aparte-subagent-view v-if="shown" for="chat" :message-id="shown.messageId" :agent-id="shown.agentId" />
+  </aparte-split>
+</template>
+```
+
+</TabItem>
+<TabItem label="Svelte">
+
+```svelte
+<script lang="ts">
+  import { AparteChat } from '@aparte/svelte';
+  import { setupSubagents } from '@aparte/plugin-subagents';
+
+  setupSubagents();
+
+  let shown = $state<{ messageId: string; agentId: string }>();
+</script>
+
+<aparte-split position="50" single={shown ? undefined : ''}>
+  <AparteChat id="chat" onaparte-subagent-start={(event) => (shown = event.detail)} />
+  {#if shown}
+    <aparte-subagent-view for="chat" message-id={shown.messageId} agent-id={shown.agentId}></aparte-subagent-view>
+  {/if}
+</aparte-split>
+```
+
+</TabItem>
+<TabItem label="Angular">
+
+```ts
+import { Component, CUSTOM_ELEMENTS_SCHEMA, signal } from '@angular/core';
+import { AparteChatComponent, AparteSplitDirective } from '@aparte/angular';
+import { setupSubagents } from '@aparte/plugin-subagents';
+import type { AparteSubagentStartEventDetail } from '@aparte/plugin-subagents';
+
+setupSubagents();
+
+@Component({
+  selector: 'app-workspace',
+  standalone: true,
+  imports: [AparteChatComponent, AparteSplitDirective],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  template: `
+    <aparte-split position="50" [single]="!shown()">
+      <aparte-chat id="chat" (aparte-subagent-start)="shown.set($any($event).detail)"></aparte-chat>
+      @if (shown(); as agent) {
+        <aparte-subagent-view for="chat" [attr.message-id]="agent.messageId" [attr.agent-id]="agent.agentId"></aparte-subagent-view>
+      }
+    </aparte-split>
+  `,
+})
+export class WorkspaceComponent {
+  readonly shown = signal<AparteSubagentStartEventDetail | null>(null);
+}
+```
+
+</TabItem>
+</Tabs>
+
+It follows the sub-agent live, shows the saved conversation after a reload, and draws nothing until
+there is something to show. `aparte-subagent-end` says how each one ended. The
+[component page](/components/subagent-view/) has the rest.
+
+### Open a sub-agent beside the chat
+
+<Since v="1.7" />
+
+To let the reader pick the sub-agent, give each line an Open button with
+`setupSubagents({ open: 'event' })`, and wire the view with `connectSubagentView`:
+
+```html
+<aparte-split position="55">
+  <aparte-chat id="chat"></aparte-chat>
+  <aparte-subagent-view for="chat"></aparte-subagent-view>
+</aparte-split>
+```
+
+```ts
+import { connectSubagentView, setupSubagents } from '@aparte/plugin-subagents';
+import type { SubagentViewSplit } from '@aparte/plugin-subagents';
+
+setupSubagents({ open: 'event' });
+
+const disconnect = connectSubagentView({
+  chat: document.getElementById('chat')!,
+  view: document.querySelector('aparte-subagent-view')!,
+  split: document.querySelector<SubagentViewSplit>('aparte-split')!,
+});
+```
+
+The button sits at the end of each sub-agent's line, named "Open Researcher" in the chat's
+language. Pressing it (click, Enter or Space) dispatches `aparte-subagent-open`
+(`AparteSubagentOpenEventDetail`: `messageId`, `agentId`, `name`, and `toolCallId` when the line is
+that call's row). `connectSubagentView` then:
+
+- points the view at that sub-agent and opens the split's second pane (on a phone, where the split
+  shows one pane, it shows the view);
+- marks the line: the row gets `data-current` and its button `aria-current="true"`, until another
+  one is opened or the view closes;
+- makes the view `closable`: the sub-agent's name and a Close button above its conversation. Close,
+  or Escape inside the view, folds the pane and puts the focus back on the button that opened it.
+
+A line with nothing behind it also opens on a click anywhere on it. With `details: 'transcript'`
+too, the line keeps opening the conversation under itself and only the button opens it beside
+the chat, so one click never means two things. A sub-agent's own sub-agents are lines inside the
+view, and they open in the same view. Without `open`, the line has no button and opens nothing.
+
+Without a split, pass `onOpen` and `onClose` and show the view your own way (a tab, a drawer).
+`disconnect()` undoes all of it.
+
+In a framework the element is a plain tag, and the plugin's events reach the chat's root like any
+other: each wrapper hears them by the event's own name (`useAparteEvent`, `@aparte-…`,
+`onaparte-…`, `(aparte-…)`), as the tabs above do. A Vue or Svelte template accepts the tag as it
+is, and Angular with `CUSTOM_ELEMENTS_SCHEMA` on the component that hosts it (bind with
+`[attr.message-id]`). In React, `createAparteElement(subagentViewElement)` makes a typed component of it, with
+the spec the plugin exports ([a plugin's element](/frameworks/elements/#your-own-element-or-a-plugins)). To write
+the raw tag in a `.tsx` file, as above, declare it once:
+
+```ts
+import type { DetailedHTMLProps, HTMLAttributes } from 'react';
+
+declare module 'react' {
+  namespace JSX {
+    interface IntrinsicElements {
+      'aparte-subagent-view': DetailedHTMLProps<HTMLAttributes<HTMLElement>, HTMLElement> & {
+        for?: string;
+        'message-id'?: string;
+        'agent-id'?: string;
+      };
+    }
+  }
+}
+```
+
+`connectSubagentView` takes elements, not tags: in a framework, pass `chat.getElement()` for the chat
+and a ref (`useRef`, `bind:this`, `viewChild`) for each of the other two, once they are mounted.
+
+## Approvals
+
+A sub-agent's tool asks like any other: a `needsApproval` tool, or a call your
+[approval policy](/components/approval-mode/) answers `ask`, opens the
+[approval panel](/guides/tools/#require-approval-human-in-the-loop), and the question names the
+sub-agent: "Allow read_file for Researcher?", from the locale key `approvalAskBy`
+(`Allow {tool} for {agent}?`). Its line reads **Waiting** until the person answers. A sub-agent
+with no name is asked about with `approvalAsk`.
+
+In the [server loop](/guides/server-loop/), a sub-agent's call cannot ask: the run there pauses
+instead of waiting, and a sub-agent lives inside one tool call, which must answer. A call of a
+sub-agent that needs a decision is stopped (`tool-aborted`, cause `no-resolver`). Give the tools a
+sub-agent calls on the server no `needsApproval`, and let the approval sit on the tool that opens
+the sub-agent. Or, in a host that lives as long as the conversation, run the loop yourself with a
+resolver that waits: see [the server loop](/guides/server-loop/).
+
+An [AG-UI agent](/providers/agent/ag-ui/) can pause on a call its own sub-agent made (an interrupt
+raised inside the sub-agent). That pause survives a reload: the call has no row in the reply, so the
+reply keeps it, in `deferredCalls`, with the name its sub-agent was announced with and the agent's
+ticket. A conversation saved while it waits is asked again when it is loaded, under the sub-agent's
+name, and the agent resumes with the answer:
+
+```ts
+import type { AparteDeferredCall } from '@aparte/core';
+
+// What the saved reply carries while the sub-agent waits; removed once the pause is answered.
+const waiting: AparteDeferredCall = {
+  toolCallId: 'd1', name: 'delete_file', input: { path: '/x' }, reason: 'approval',
+  agentId: 's1', agentName: 'cleaner', ticket: '…',
+};
+```
+
+A Stop, or a new message, closes the wait like any other pause.
+
 ## Where the sub-agents stand
 
 <Since v="1.12" />
@@ -623,266 +870,6 @@ sub-agent's, so the runner hands it on as a `plan` activity of the reply, one st
 progress when the agent starts and done or failed when it ends. `setupPlanCard({ activity: 'plan' })`
 draws it.
 
-## Show the conversation elsewhere
-
-`<aparte-subagent-view>` shows a sub-agent's conversation where you put it: the other pane of a
-[split](/components/split/), a canvas, a dialog. Name the chat with `for`, the reply with
-`message-id` and the sub-agent with `agent-id`; `aparte-subagent-start`, which bubbles out of the
-chat as each sub-agent starts, carries the three:
-
-<Variant id="subagent-view" play="Why do quoted fields break?" caption="The pane opens when the sub-agent starts, and follows it live." />
-
-```html
-<aparte-split position="50" single>
-  <aparte-chat id="chat"></aparte-chat>
-  <aparte-subagent-view for="chat"></aparte-subagent-view>
-</aparte-split>
-```
-
-<Tabs syncKey="framework">
-<TabItem label="Vanilla">
-
-```ts
-import { setupSubagents } from '@aparte/plugin-subagents';
-
-setupSubagents();
-
-const split = document.querySelector('aparte-split')!;
-const view = document.querySelector('aparte-subagent-view')!;
-document.getElementById('chat')!.addEventListener('aparte-subagent-start', (event) => {
-  view.setAttribute('message-id', event.detail.messageId);
-  view.setAttribute('agent-id', event.detail.agentId);
-  split.removeAttribute('single');
-});
-```
-
-</TabItem>
-<TabItem label="React">
-
-```tsx
-import { useState } from 'react';
-import { AparteChat, useAparteChat, useAparteEvent } from '@aparte/react';
-import { setupSubagents } from '@aparte/plugin-subagents';   // its events join HTMLElementEventMap
-
-setupSubagents();
-
-export function Workspace() {
-  const chat = useAparteChat();
-  const [shown, setShown] = useState<{ messageId: string; agentId: string }>();
-
-  useAparteEvent(chat.ref, 'aparte-subagent-start', (event) =>
-    setShown({ messageId: event.detail.messageId, agentId: event.detail.agentId }));
-
-  return (
-    <aparte-split position="50" single={shown ? undefined : ''}>
-      <AparteChat id="chat" ref={chat.ref} messages={chat.messages} onMessagesChange={chat.setMessages} />
-      {shown && <aparte-subagent-view for="chat" message-id={shown.messageId} agent-id={shown.agentId} />}
-    </aparte-split>
-  );
-}
-```
-
-</TabItem>
-<TabItem label="Vue">
-
-```vue
-<script setup lang="ts">
-import { ref } from 'vue';
-import { AparteChat } from '@aparte/vue';
-import { setupSubagents } from '@aparte/plugin-subagents';
-
-setupSubagents();
-
-const shown = ref<{ messageId: string; agentId: string }>();
-</script>
-
-<template>
-  <aparte-split position="50" :single="shown ? undefined : ''">
-    <AparteChat id="chat" @aparte-subagent-start="(event) => (shown = event.detail)" />
-    <aparte-subagent-view v-if="shown" for="chat" :message-id="shown.messageId" :agent-id="shown.agentId" />
-  </aparte-split>
-</template>
-```
-
-</TabItem>
-<TabItem label="Svelte">
-
-```svelte
-<script lang="ts">
-  import { AparteChat } from '@aparte/svelte';
-  import { setupSubagents } from '@aparte/plugin-subagents';
-
-  setupSubagents();
-
-  let shown = $state<{ messageId: string; agentId: string }>();
-</script>
-
-<aparte-split position="50" single={shown ? undefined : ''}>
-  <AparteChat id="chat" onaparte-subagent-start={(event) => (shown = event.detail)} />
-  {#if shown}
-    <aparte-subagent-view for="chat" message-id={shown.messageId} agent-id={shown.agentId}></aparte-subagent-view>
-  {/if}
-</aparte-split>
-```
-
-</TabItem>
-<TabItem label="Angular">
-
-```ts
-import { Component, CUSTOM_ELEMENTS_SCHEMA, signal } from '@angular/core';
-import { AparteChatComponent, AparteSplitDirective } from '@aparte/angular';
-import { setupSubagents } from '@aparte/plugin-subagents';
-import type { AparteSubagentStartEventDetail } from '@aparte/plugin-subagents';
-
-setupSubagents();
-
-@Component({
-  selector: 'app-workspace',
-  standalone: true,
-  imports: [AparteChatComponent, AparteSplitDirective],
-  schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  template: `
-    <aparte-split position="50" [single]="!shown()">
-      <aparte-chat id="chat" (aparte-subagent-start)="shown.set($any($event).detail)"></aparte-chat>
-      @if (shown(); as agent) {
-        <aparte-subagent-view for="chat" [attr.message-id]="agent.messageId" [attr.agent-id]="agent.agentId"></aparte-subagent-view>
-      }
-    </aparte-split>
-  `,
-})
-export class WorkspaceComponent {
-  readonly shown = signal<AparteSubagentStartEventDetail | null>(null);
-}
-```
-
-</TabItem>
-</Tabs>
-
-It follows the sub-agent live, shows the saved conversation after a reload, and draws nothing until
-there is something to show. `aparte-subagent-end` says how each one ended. The
-[component page](/components/subagent-view/) has the rest.
-
-### Open a sub-agent beside the chat
-
-<Since v="1.7" />
-
-To let the reader pick the sub-agent, give each line an Open button with
-`setupSubagents({ open: 'event' })`, and wire the view with `connectSubagentView`:
-
-```html
-<aparte-split position="55">
-  <aparte-chat id="chat"></aparte-chat>
-  <aparte-subagent-view for="chat"></aparte-subagent-view>
-</aparte-split>
-```
-
-```ts
-import { connectSubagentView, setupSubagents } from '@aparte/plugin-subagents';
-import type { SubagentViewSplit } from '@aparte/plugin-subagents';
-
-setupSubagents({ open: 'event' });
-
-const disconnect = connectSubagentView({
-  chat: document.getElementById('chat')!,
-  view: document.querySelector('aparte-subagent-view')!,
-  split: document.querySelector<SubagentViewSplit>('aparte-split')!,
-});
-```
-
-The button sits at the end of each sub-agent's line, named "Open Researcher" in the chat's
-language. Pressing it (click, Enter or Space) dispatches `aparte-subagent-open`
-(`AparteSubagentOpenEventDetail`: `messageId`, `agentId`, `name`, and `toolCallId` when the line is
-that call's row). `connectSubagentView` then:
-
-- points the view at that sub-agent and opens the split's second pane (on a phone, where the split
-  shows one pane, it shows the view);
-- marks the line: the row gets `data-current` and its button `aria-current="true"`, until another
-  one is opened or the view closes;
-- makes the view `closable`: the sub-agent's name and a Close button above its conversation. Close,
-  or Escape inside the view, folds the pane and puts the focus back on the button that opened it.
-
-A line with nothing behind it also opens on a click anywhere on it. With `details: 'transcript'`
-too, the line keeps opening the conversation under itself and only the button opens it beside
-the chat, so one click never means two things. A sub-agent's own sub-agents are lines inside the
-view, and they open in the same view. Without `open`, the line has no button and opens nothing.
-
-Without a split, pass `onOpen` and `onClose` and show the view your own way (a tab, a drawer).
-`disconnect()` undoes all of it.
-
-In a framework the element is a plain tag, and the plugin's events reach the chat's root like any
-other: each wrapper hears them by the event's own name (`useAparteEvent`, `@aparte-…`,
-`onaparte-…`, `(aparte-…)`), as the tabs above do. A Vue or Svelte template accepts the tag as it
-is, and Angular with `CUSTOM_ELEMENTS_SCHEMA` on the component that hosts it (bind with
-`[attr.message-id]`). In React, `createAparteElement(subagentViewElement)` makes a typed component of it, with
-the spec the plugin exports ([a plugin's element](/frameworks/elements/#your-own-element-or-a-plugins)). To write
-the raw tag in a `.tsx` file, as above, declare it once:
-
-```ts
-import type { DetailedHTMLProps, HTMLAttributes } from 'react';
-
-declare module 'react' {
-  namespace JSX {
-    interface IntrinsicElements {
-      'aparte-subagent-view': DetailedHTMLProps<HTMLAttributes<HTMLElement>, HTMLElement> & {
-        for?: string;
-        'message-id'?: string;
-        'agent-id'?: string;
-      };
-    }
-  }
-}
-```
-
-`connectSubagentView` takes elements, not tags: in a framework, pass `chat.getElement()` for the chat
-and a ref (`useRef`, `bind:this`, `viewChild`) for each of the other two, once they are mounted.
-
-## Approvals
-
-A sub-agent's tool asks like any other: a `needsApproval` tool, or a call your
-[approval policy](/components/approval-mode/) answers `ask`, opens the
-[approval panel](/guides/tools/#require-approval-human-in-the-loop), and the question names the
-sub-agent: "Allow read_file for Researcher?", from the locale key `approvalAskBy`
-(`Allow {tool} for {agent}?`). Its line reads **Waiting** until the person answers. A sub-agent
-with no name is asked about with `approvalAsk`.
-
-In the [server loop](/guides/server-loop/), a sub-agent's call cannot ask: the run there pauses
-instead of waiting, and a sub-agent lives inside one tool call, which must answer. A call of a
-sub-agent that needs a decision is stopped (`tool-aborted`, cause `no-resolver`). Give the tools a
-sub-agent calls on the server no `needsApproval`, and let the approval sit on the tool that opens
-the sub-agent. Or, in a host that lives as long as the conversation, run the loop yourself with a
-resolver that waits: see [the server loop](/guides/server-loop/).
-
-An [AG-UI agent](/providers/agent/ag-ui/) can pause on a call its own sub-agent made (an interrupt
-raised inside the sub-agent). That pause survives a reload: the call has no row in the reply, so the
-reply keeps it, in `deferredCalls`, with the name its sub-agent was announced with and the agent's
-ticket. A conversation saved while it waits is asked again when it is loaded, under the sub-agent's
-name, and the agent resumes with the answer:
-
-```ts
-import type { AparteDeferredCall } from '@aparte/core';
-
-// What the saved reply carries while the sub-agent waits; removed once the pause is answered.
-const waiting: AparteDeferredCall = {
-  toolCallId: 'd1', name: 'delete_file', input: { path: '/x' }, reason: 'approval',
-  agentId: 's1', agentName: 'cleaner', ticket: '…',
-};
-```
-
-A Stop, or a new message, closes the wait like any other pause.
-
-## What it does not do yet
-
-- **What the model was told stays in the run.** The message saying the sub-agents started in the
-  background are back is in that run's history only: the next turn's history is drawn from the
-  reply, and reads the model's answer to it, not the message.
-- **A sub-agent waiting in the page does not survive a reload.** A sub-agent that the page's own
-  loop runs, waiting for an approval, reads **Stopped** after a reload and does not resume: the run
-  it lived in was the page's. A pause an agent elsewhere holds (above) does resume.
-- **Without the plugin, a sub-agent is neither drawn nor kept.** Its text and its tool calls stay
-  out of the reply either way; the call that opened it shows as an ordinary tool row, and the
-  console says once that nothing draws sub-agents. `config.observeRunEvents` hears their events,
-  once each and with their `agentId`, if you draw them yourself.
-
 ## Test it with no model
 
 The [scenario provider](/providers/ai/scenario/#sub-agents) scripts a model that delegates: a
@@ -912,6 +899,45 @@ aparteGlobalConfig.setTransport(new AparteDirectTransport({ byok: true }));
 setupSubagents();
 new AparteClient().start();
 ```
+
+## What a line says
+
+A sub-agent is an agent another agent hands part of its work to: it gets one task, works on it with
+its own model calls and its own tools, and reports back. Its work is not the reply, so the chat keeps
+it out of the reply and out of what the model reads next. With `@aparte/plugin-subagents`, each
+sub-agent becomes one line in the reply.
+
+The line says who works and on what: its name, then its task. Under it, a second line says what it
+is on — *Starting…*, then its latest tool call — and once it is over what it did: `3 tools · 12s`.
+That second line is there from its start to its end, so the line keeps its height and nothing
+under it moves while it works. It reads one of six states: **Running**,
+**Waiting** (a call of its own waits for a person), **Done**, **Cut short** (its run stopped before it
+answered), **Failed**, or **Stopped** (a Stop, or a reload while it worked). By default the line has nothing behind it; what it can open on is
+[yours to choose](#what-the-line-shows).
+
+## Setup and words
+
+`setupSubagents()` works on the page's config, or on the one you pass last, like every setup
+function, and returns the function that takes it off again. The words follow the chat's language:
+the counts (`subagentsTools`), the word before its first call (`subagentsStarting`) and the name of
+an agent given none (`subagentsUnnamed`) ship with the
+plugin in the same ten languages as [`@aparte/locales`](/guides/localization/), and `extendLocale`
+replaces them.
+
+## What it does not do yet
+
+- **What the model was told stays in the run.** The message saying the sub-agents started in the
+  background are back is in that run's history only: the next turn's history is drawn from the
+  reply, and reads the model's answer to it, not the message.
+- **A sub-agent waiting in the page does not survive a reload.** A sub-agent that the page's own
+  loop runs, waiting for an approval, reads **Stopped** after a reload and does not resume: the run
+  it lived in was the page's. A pause an agent elsewhere holds (above) does resume.
+- **Without the plugin, a sub-agent is neither drawn nor kept.** Its text and its tool calls stay
+  out of the reply either way; the call that opened it shows as an ordinary tool row, and the
+  console says once that nothing draws sub-agents. `config.observeRunEvents` hears their events,
+  once each and with their `agentId`, if you draw them yourself.
+
+</Further>
 
 ## Next
 

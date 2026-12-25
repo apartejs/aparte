@@ -4,11 +4,10 @@ description: Draw the ```echarts and ```chartjs fences a model writes, and a too
 sidebar:
   order: 3.65
   label: Charts
-guide:
-  group: look
 ---
 
 import Cards from '../../../components/content/Cards.astro';
+import Further from '../../../components/content/Further.astro';
 import Variant from '../../../components/catalog/Variant.astro';
 
 <Variant id="charts-streaming" caption="An ECharts fence, then a Chart.js one, drawn as they stream." />
@@ -27,30 +26,44 @@ from a fenced block in a reply, or from a tool's result in place of its row.
 
 ## Install and register
 
+Install one of the two, with its library.
+
 ```bash
 npm install @aparte/plugin-echarts echarts
 # or
 npm install @aparte/plugin-chartjs chart.js
 ```
 
+Then call its setup function once:
+
 ```ts
 import { setupECharts } from '@aparte/plugin-echarts';
-import { setupChartjs } from '@aparte/plugin-chartjs';
 
 setupECharts();
+```
+
+or, for Chart.js:
+
+```ts
+import { setupChartjs } from '@aparte/plugin-chartjs';
+
 setupChartjs();
 ```
 
-The library is loaded on the first chart, not before, and a chart is drawn only once it comes
-near the screen, so reopening a long conversation stays fast. Every fence in a reply is a block
-of its own, so either plugin works with any Markdown provider, or none.
+A fenced `echarts` or `chartjs` block in a reply is then drawn as a chart, while the reply streams.
 
-## While the reply streams
+## What you may want to change
 
-A chart is drawn from the part of its JSON that has arrived — its last whole value, brackets
-closed — at most every 300 ms, so the bars appear as the model writes their numbers. Each frame
-updates the same chart. Once the fence closes, a body that is not a chart shows a short note and
-its source. A drawn chart wears no code card: no header and no copy button over it.
+| I want to… | Use |
+| --- | --- |
+| Draw what my tool returns | [`tool` and `map`](#a-tools-result) |
+| Know what shows while the model is still writing | [While the reply streams](#while-the-reply-streams) |
+| Change the colours | [`--aparte-primary` and the chat's tokens](#the-chats-colours) |
+| Know what a model cannot put in a chart | [What is taken out](#what-a-models-config-cannot-do) |
+| Change the words a screen reader hears | [`extendLocale`](#screen-readers) |
+| Ship only the chart types I use | [the `/core` entry](#bring-your-own-library) |
+
+<Further>
 
 ## A tool's result
 
@@ -73,6 +86,12 @@ setupChartjs({
 While the tool runs, a quiet box stands where the chart will be. A call waiting for approval,
 refused, stopped or failed is one line that says so.
 
+## When a chart is drawn
+
+The library is loaded on the first chart, not before, and a chart is drawn only once it comes
+near the screen, so reopening a long conversation stays fast. Every fence in a reply is a block
+of its own, so either plugin works with any Markdown provider, or none.
+
 ## The chat's colours
 
 A chart wears the chat's tokens — `--aparte-text`, `--aparte-text-muted`, `--aparte-border`,
@@ -81,41 +100,12 @@ hues chosen to stay apart for colour-blind readers, the same in ECharts, Chart.j
 candlestick rises in `--aparte-success` and falls in `--aparte-error`. A light/dark switch, or another skin,
 recolours the chart in place. Anything the config sets itself wins.
 
-## What a model's config cannot do
+## While the reply streams
 
-The config comes from a model or a tool, so it is read as untrusted data before it is drawn:
-nothing in it becomes HTML, no request leaves the page, no code can arrive — JSON carries no
-function — and no size in it can freeze the tab.
-
-- **ECharts** (`sanitizeEChartsOption`): tooltips are drawn as text (`renderMode: 'richText'`);
-  the toolbox's download and data view, pictures, links, a CSS `url()` however it is spelled
-  (escapes included) and anything beyond a font name in a font are taken out; a colour key
-  takes colour syntax only and a `cursor` (`cursorGrab`, `cursorGrabbing`) only a keyword; a dataset filter's regular expression (`reg`) is dropped. A fence
-  that is JSON with nothing to draw shows the note.
-- **Chart.js** (`readChartConfig`): the config's own `plugins` list is dropped, and so is any
-  string where Chart.js would call a function (tooltip callbacks, a dataset's included, and legend callbacks), and a looping
-  animation. A chart carries 5000 points, labels and datasets at most (`maxPoints`), and a
-  scale a hundred ticks.
-
-Each package's README lists every rule.
-
-## Screen readers
-
-A chart is a `figure` named by its title, else "Chart", with a visually hidden table of its
-numbers when the config says plainly what they are — bounded at 10 000 cells, and saying so when
-it lists only part of them. Under reduced motion nothing in a chart moves. Its words follow the
-chat's language, ten built in, and can be set with `extendLocale()`:
-
-```ts
-import { aparteGlobalConfig } from '@aparte/core';
-
-aparteGlobalConfig.extendLocale({
-  echartsChart: 'Graphique',
-  chartjsChart: 'Graphique',
-  echartsTableCut: 'Seule une partie des données est listée.',
-  chartjsTableCut: 'Seule une partie des données est listée.',
-});
-```
+A chart is drawn from the part of its JSON that has arrived — its last whole value, brackets
+closed — at most every 300 ms, so the bars appear as the model writes their numbers. Each frame
+updates the same chart. Once the fence closes, a body that is not a chart shows a short note and
+its source. A drawn chart wears no code card: no header and no copy button over it.
 
 ## Bring your own library
 
@@ -143,6 +133,44 @@ setupChartjsWith(Chart);
 
 A chart of a type your build lacks shows the note. Every setup function returns a function that
 removes the renderers and releases the charts it drew.
+
+## Screen readers
+
+A chart is a `figure` named by its title, else "Chart", with a visually hidden table of its
+numbers when the config says plainly what they are — bounded at 10 000 cells, and saying so when
+it lists only part of them. Under reduced motion nothing in a chart moves. Its words follow the
+chat's language, ten built in, and can be set with `extendLocale()`:
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+
+aparteGlobalConfig.extendLocale({
+  echartsChart: 'Graphique',
+  chartjsChart: 'Graphique',
+  echartsTableCut: 'Seule une partie des données est listée.',
+  chartjsTableCut: 'Seule une partie des données est listée.',
+});
+```
+
+## What a model's config cannot do
+
+The config comes from a model or a tool, so it is read as untrusted data before it is drawn:
+nothing in it becomes HTML, no request leaves the page, no code can arrive — JSON carries no
+function — and no size in it can freeze the tab.
+
+- **ECharts** (`sanitizeEChartsOption`): tooltips are drawn as text (`renderMode: 'richText'`);
+  the toolbox's download and data view, pictures, links, a CSS `url()` however it is spelled
+  (escapes included) and anything beyond a font name in a font are taken out; a colour key
+  takes colour syntax only and a `cursor` (`cursorGrab`, `cursorGrabbing`) only a keyword; a dataset filter's regular expression (`reg`) is dropped. A fence
+  that is JSON with nothing to draw shows the note.
+- **Chart.js** (`readChartConfig`): the config's own `plugins` list is dropped, and so is any
+  string where Chart.js would call a function (tooltip callbacks, a dataset's included, and legend callbacks), and a looping
+  animation. A chart carries 5000 points, labels and datasets at most (`maxPoints`), and a
+  scale a hundred ticks.
+
+Each package's README lists every rule.
+
+</Further>
 
 ## Next
 

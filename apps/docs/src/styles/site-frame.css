@@ -291,7 +291,7 @@ html {
 .site-tree__link {
   position: relative;
   display: block;
-  padding: 0.3125rem var(--aparte-space-3);
+  padding: 0.25rem var(--aparte-space-3);
   border-radius: var(--aparte-radius-sm);
   color: var(--brand-dim);
   font-size: 0.9375rem;
@@ -335,7 +335,7 @@ html {
   align-items: center;
   justify-content: space-between;
   gap: var(--aparte-space-2);
-  padding: var(--aparte-space-2) var(--aparte-space-3);
+  padding: 0.375rem var(--aparte-space-3);
   border-radius: var(--aparte-radius-sm);
   color: var(--brand-text);
   font-size: 0.9375rem;

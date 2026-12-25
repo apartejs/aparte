@@ -6,6 +6,8 @@
  * The section being read is the last heading whose top has passed the line just under
  * the sticky header — the same line an anchor jump lands on (Starlight's
  * `scroll-padding-top`), so a click on a link marks that very link.
+ *
+ * What a page folds (content/Further.astro) is left out of the outline until it opens.
  */
 import TocList from './TocList.astro';
 
@@ -21,6 +23,13 @@ const { toc } = Astro.locals.starlightRoute;
     )
 }
 
+<script is:inline>
+    // While the page is parsed, so the outline is never drawn whole and then cut.
+    for (const link of document.querySelectorAll('.site-toc [data-toc-slug]')) {
+        link.closest('li').hidden = !!document.getElementById(link.dataset.tocSlug)?.closest('[data-further]:not([open])');
+    }
+</script>
+
 <script>
     const links = [...document.querySelectorAll<HTMLAnchorElement>('.site-toc [data-toc-slug]')];
     const headings = links
@@ -35,6 +44,7 @@ const { toc } = Astro.locals.starlightRoute;
             const line = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
             let active = headings[0]!;
             for (const h of headings) {
+                if (h.closest('[data-further]:not([open])')) continue;
                 if (h.getBoundingClientRect().top - line <= 1) active = h;
                 else break;
             }

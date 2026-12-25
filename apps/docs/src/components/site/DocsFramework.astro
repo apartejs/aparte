@@ -1,0 +1,46 @@
+---
+/**
+ * The framework of every example, said once at the top of the menu. The tabs of the pages already follow one another by the
+ * key `framework` (content/Tabs.astro): this is one more hand on the same choice.
+ */
+const FRAMEWORKS = ['React', 'Vue', 'Svelte', 'Angular', 'Vanilla'];
+---
+
+<label class="docs-framework">
+    <span>Examples in</span>
+    <select data-docs-framework>
+        {FRAMEWORKS.map((name) => <option value={name}>{name}</option>)}
+    </select>
+</label>
+
+<script is:inline>
+    (() => {
+        const select = document.querySelector('[data-docs-framework]');
+        let kept = null;
+        try { kept = localStorage.getItem('site-tabs:framework'); } catch {}
+        // The first tab of every group is Vanilla: with no choice made yet, that is what the pages show.
+        select.value = [...select.options].some((o) => o.value === kept) ? kept : 'Vanilla';
+    })();
+</script>
+
+<script>
+    const select = document.querySelector<HTMLSelectElement>('[data-docs-framework]')!;
+    const groups = 'starlight-tabs[data-sync-key="framework"] > [role="tablist"] > [role="tab"]';
+    select.addEventListener('change', () => {
+        try { localStorage.setItem('site-tabs:framework', select.value); } catch { /* It holds for this page. */ }
+        // One tab is enough: the others follow it.
+        [...document.querySelectorAll<HTMLElement>(groups)].find((tab) => tab.textContent?.trim() === select.value)?.click();
+    });
+    document.addEventListener('aparte-tab-change', (event) => {
+        const tab = (event as CustomEvent<{ tab: HTMLElement }>).detail.tab, name = tab.textContent?.trim() ?? '';
+        if (tab.closest('[data-sync-key="framework"]') && [...select.options].some((o) => o.value === name)) select.value = name;
+    });
+</script>
+
+<style>
+    .docs-framework { display: flex; align-items: center; gap: 8px; margin: 0 var(--aparte-space-2) 14px; padding-inline-start: 12px; border: 1px solid var(--brand-line); border-radius: 10px; background: var(--brand-surface); color: var(--brand-dim); font-size: .9375rem; }
+    .docs-framework:focus-within { outline: 2px solid var(--brand-focus); outline-offset: 2px; }
+    .docs-framework select { flex: 1; min-width: 0; padding: 9px 10px 9px 0; border: 0; background: none; color: var(--brand-text); font: 600 .9375rem/1.2 var(--brand-font-sans); cursor: pointer; }
+    .docs-framework select:focus-visible { outline: none; }
+    .docs-framework option { background: var(--brand-surface); color: var(--brand-text); }
+</style>

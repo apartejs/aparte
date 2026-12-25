@@ -12,8 +12,10 @@ sidebar:
 import Cards from '../../../components/content/Cards.astro';
 import { WRAPPER_PEERS } from '../../../data/wrapper-peers';
 import { TESTED_FRAMEWORKS as T } from '../../../data/tested-frameworks';
+import Further from '../../../components/content/Further.astro';
+import Variant from '../../../components/catalog/Variant.astro';
 
-Tested in CI with React {T.react}: in the example a browser drives, and in a Next {T.next} App Router page rendered on the server and hydrated.
+<Variant id="chat" />
 
 ## Install
 
@@ -43,11 +45,23 @@ export function Chat() {
 
 That is a whole chat: `<AparteChat>` keeps its own thread, and the client `useAparteClient` starts
 streams each reply into it from the scripted model — no state of yours, no key. In the Next App
-Router, put `'use client'` at the top of this file: hooks run in a client component — a server
-component can render `<AparteChat>` itself, the package is a client boundary. Next renders it to
-HTML on the server, and the browser hydrates it with no mismatch: the elements wait until React has
-the page ([Hydration](/frameworks/elements/#hydration)). This is tested in CI: a Next {T.next} App
-Router page built for production, served, and checked in a browser.
+Router, put `'use client'` at the top of this file.
+
+## What you may want to change
+
+| I want to… | Use |
+| --- | --- |
+| Hold the messages myself | [`useAparteChat`](#hold-the-messages-yourself) |
+| Connect a real model | [`useAparteClient`](#stream-a-model) |
+| React when a message is sent | [`onMessageSent`](#props-and-callbacks) |
+| Put my own content in the chat | [`emptyState`, `toolbar`, `renderBubble`](#put-your-own-ui-in-it) |
+| Draw a tool call with my component | [`<AparteToolUI>`](#your-components-in-tool-calls) |
+| Save the conversations | [`useConversationManager()`](#control-it-from-code) |
+| Send, stop or answer from my own code | [`useChatSession`](#give-it-a-session) |
+| Put two chats on a page | [`id` and `scopeToTargetId`](#props-and-callbacks) |
+| Render it on a server | [`'use client'`](#server-rendering) |
+
+<Further>
 
 ## Hold the messages yourself
 
@@ -67,13 +81,6 @@ yourself; `onMessageSent` fires after, for a side effect.
 
 What you take out of the list is taken out of the conversation, and is not sent to the model again.
 To hide a message, hide it when you draw it.
-
-## Give it a session
-
-To send, stop or answer from your own code, give the chat a session. `useChatSession` makes one that lives
-as long as the component, and [A chat as an object](/guides/chat-session/#in-a-framework) shows it with a
-conversation that is saved. One you make yourself with `createChatSession` goes on when no component shows
-it.
 
 ## Stream a model
 
@@ -183,6 +190,24 @@ function Chat() {
 }
 ```
 
+## Give it a session
+
+To send, stop or answer from your own code, give the chat a session. `useChatSession` makes one that lives
+as long as the component, and [A chat as an object](/guides/chat-session/#in-a-framework) shows it with a
+conversation that is saved. One you make yourself with `createChatSession` goes on when no component shows
+it.
+
+## Server rendering
+
+Tested in CI with React {T.react}: in the example a browser drives, and in a Next {T.next} App Router page rendered on the server and hydrated.
+
+In the Next App
+Router, put `'use client'` at the top of the chat's file: hooks run in a client component — a server
+component can render `<AparteChat>` itself, the package is a client boundary. Next renders it to
+HTML on the server, and the browser hydrates it with no mismatch: the elements wait until React has
+the page ([Hydration](/frameworks/elements/#hydration)). This is tested in CI: a Next {T.next} App
+Router page built for production, served, and checked in a browser.
+
 ## Any element, typed
 
 Every element of core is a component: `<AparteConversationList>`, `<AparteSelect>`, `<AparteSplit>`,
@@ -243,6 +268,8 @@ upgrades under jsdom: alias it to `@aparte/core/browser`
 
 A whole chat site in React — the conversation sidebar, the header, settings, tools and the
 scripted model — is [the React example](https://github.com/apartejs/aparte/tree/main/apps/examples/react).
+
+</Further>
 
 ## Next
 

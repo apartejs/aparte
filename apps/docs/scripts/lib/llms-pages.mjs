@@ -8,7 +8,7 @@
  * page now has a markdown twin at `<page>/index.md` (src/pages/[...slug]/index.md.ts), and
  * this is the list of them, in the sidebar's order.
  *
- * Read from the files at config time, as the sidebar is (`guides.mjs`, `catalogue.mjs`): the
+ * Read from the files at config time, as the sidebar is (`docs-menu.mjs`, `catalogue.mjs`): the
  * plugin builds `/llms.txt` from a string it is given, not from the collection. A page the
  * sections below do not place still gets a line, under "More pages", so a new folder cannot
  * drop out of the list.
@@ -17,7 +17,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
-import { guideGroups } from './guides.mjs';
+import { DOCS_MENU, linksOf } from './docs-menu.mjs';
 import { GROUPS, readCatalogue } from './catalogue.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -50,9 +50,6 @@ function readPages(dir = DOCS_DIR) {
     return pages;
 }
 
-/** The links of sidebar items, nested groups flattened. */
-const links = (items = []) => items.flatMap((item) => (item.items ? links(item.items) : [item.link]));
-
 /** The pages under a folder, as Starlight's `autogenerate` orders them: `sidebar.order`, then the path. */
 const under = (pages, prefix) => [...pages.keys()]
     .filter((route) => route.startsWith(prefix))
@@ -64,22 +61,14 @@ const under = (pages, prefix) => [...pages.keys()]
  */
 export function llmsPageIndex(site, dir = DOCS_DIR) {
     const pages = readPages(dir);
-    const guides = guideGroups();
     const catalogue = readCatalogue();
     const sections = [
-        ['Start here', links(guides.start)],
-        ['Look and content', links(guides.look)],
-        ['Frameworks', under(pages, '/frameworks/')],
-        ['Conversations', links(guides.conversations)],
-        ['Agents and tools', links(guides.agents)],
-        ['Models and agents', ['/providers/', ...under(pages, '/providers/ai/'), ...under(pages, '/providers/agent/'), ...links(guides.models)]],
-        ['Other plugins', under(pages, '/other-plugins/')],
-        ['Help', links(guides.help)],
+        ...DOCS_MENU.flatMap(({ label, items }) => (Array.isArray(items[0]) ? [[label, linksOf(items)]] : items.map((group) => [group.label, linksOf(group.items)]))),
         ...GROUPS.map((g) => [`Components: ${g.label}`, catalogue.filter((e) => e.group === g.id).map((e) => `/components/${e.slug}/`)]),
         ['Indexes', ['/components/', '/components/elements/', ...under(pages, '/segments/'), ...under(pages, '/kit/')]],
         ['Reference', under(pages, '/reference/')],
         ['Articles', under(pages, '/articles/')],
-        ['About aparté', ['/why/', '/compare/']],
+        ['Why aparté', ['/why/', '/compare/']],
     ];
     const listed = new Set();
     const line = (route) => {

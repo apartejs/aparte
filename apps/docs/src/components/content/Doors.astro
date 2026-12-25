@@ -1,0 +1,42 @@
+---
+/** The six ways into the docs, each with a picture of what it leads to. The pictures are the home's, taken from real chats. */
+interface Door { href: string; title: string; line: string; picture: string; at?: string; both?: boolean }
+const DOORS: Door[] = [
+    { href: '/guides/getting-started/', title: 'Put a chat in my app', line: 'Install it, and write to it five minutes later.', picture: '/home/hero-aparte-weather', at: '50% 15%', both: true },
+    { href: '/compose/', title: 'Make it look like mine', line: 'A skin, your colours, or your own components.', picture: '/home/door-skins', at: '50% 100%' },
+    { href: '/providers/', title: 'Connect my model', line: 'OpenAI, a local model, your server or your agent.', picture: '/home/role-select-aparte', at: '30% 100%', both: true },
+    { href: '/guides/tools/', title: 'Let it act', line: 'Give it tools. A person says yes first, when you want.', picture: '/home/hero-aparte-approval', at: '50% 88%', both: true },
+    { href: '/guides/conversation-persistence/', title: 'Keep the conversations', line: 'Save them, list them, come back to one.', picture: '/home/role-menu-aparte', at: '0 0', both: true },
+    { href: '/guides/cards/', title: 'Show more than text', line: 'Cards, charts, maths, diagrams, sources.', picture: '/cards/weather', at: '50% 58%' },
+];
+const file = ({ picture, both }: Door, theme: 'light' | 'dark') => (both ? `${picture}-${theme}.webp` : picture.startsWith('/cards') ? `${picture}${theme === 'dark' ? '-dark' : ''}.png` : `${picture}.webp`);
+---
+
+<ul class="doors not-content">
+    {DOORS.map((door) => (
+        <li>
+            <a class="doors__door" href={door.href}>
+                <span class="doors__picture" style={`--at: ${door.at ?? '50% 50%'}`}>
+                    <img class="doors__light" src={file(door, 'light')} alt="" loading="lazy" />
+                    <img class="doors__dark" src={file(door, 'dark')} alt="" loading="lazy" />
+                </span>
+                <span class="doors__title">{door.title}</span>
+                <span class="doors__line">{door.line}</span>
+            </a>
+        </li>
+    ))}
+</ul>
+
+<style>
+    .doors { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr)); gap: 18px; margin: 0 0 2rem; padding: 0; list-style: none; }
+    .doors li { display: grid; }
+    .doors__door { display: grid; grid-template-rows: auto auto 1fr; overflow: hidden; border: 1px solid var(--brand-line); border-radius: 16px; background: var(--brand-surface); color: var(--brand-text); text-decoration: none; transition: border-color 160ms, translate 160ms; }
+    .doors__door:hover { border-color: var(--brand-brass-deco); translate: 0 -2px; }
+    .doors__door:focus-visible { outline: 2px solid var(--brand-focus); outline-offset: 3px; }
+    .doors__picture { display: block; block-size: 10.5rem; overflow: hidden; border-block-end: 1px solid var(--brand-hairline); }
+    .doors__picture img { display: block; inline-size: 100%; max-inline-size: none; block-size: 100%; object-fit: cover; object-position: var(--at); }
+    .doors__title { padding: 16px 18px 4px; font: 500 1.4rem/1.15 var(--brand-font-title); letter-spacing: -.015em; }
+    .doors__line { padding: 0 18px 18px; color: var(--brand-dim); font-size: .9375rem; line-height: 1.45; }
+    :global(:root[data-theme='dark']) .doors__light, :global(:root:not([data-theme='dark'])) .doors__dark { display: none; }
+    @media (prefers-reduced-motion: reduce) { .doors__door { transition: none; } .doors__door:hover { translate: none; } }
+</style>

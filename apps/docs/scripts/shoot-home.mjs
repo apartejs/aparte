@@ -91,7 +91,23 @@ const ROLES = {
 };
 const STATE = { menu: 'list', dialog: 'list', select: 'empty', ask: 'ask' };
 
-const work = [];
+/** The docs' first page: one question in three skins, side by side, half of what a phone shows of each. */
+const STRIP = { width: 342, height: 504 };
+async function skins(name) {
+    const strips = [];
+    for (const [skin, theme] of [['pebble', 'light'], ['neon', 'dark'], ['retro-95', 'light']]) {
+        const page = await open(`/preview/skins/?skin=${skin}&theme=${theme}&state=approval`, theme, { width: 360, height: 590 });
+        await stopped(page);
+        await page.waitForTimeout(400);
+        const png = await page.screenshot({ clip: { x: 0, y: 590 - 360 * STRIP.height / STRIP.width, width: 360, height: 360 * STRIP.height / STRIP.width } });
+        strips.push(await sharp(png).resize(STRIP).toBuffer());
+        await page.context().close();
+    }
+    await sharp({ create: { width: STRIP.width * strips.length, height: STRIP.height, channels: 3, background: '#fff' } })
+        .composite(strips.map((input, i) => ({ input, left: i * STRIP.width, top: 0 }))).webp({ quality: 82, effort: 5 }).toFile(join(OUT, `${name}.webp`));
+}
+
+const work = [['door-skins', skins]];
 for (const theme of THEMES) {
     for (const kit of KITS) {
         for (const step of ['empty', 'weather', 'approval', 'done']) work.push([`hero-${kit}-${step}-${theme}`, async (name) => {

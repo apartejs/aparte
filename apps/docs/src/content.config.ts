@@ -25,11 +25,6 @@ const catalog = z
   })
   .optional();
 
-/** A guide names its group in the Docs sidebar; scripts/lib/guides.mjs reads the same field. */
-const guide = z
-  .object({ group: z.enum(['start', 'models', 'agents', 'conversations', 'look', 'help']) })
-  .optional();
-
 /**
  * The release a page's SUBJECT arrived in, not the page: a guide written later about something
  * that was always there has none. A component page needs none either, its element is dated.
@@ -37,7 +32,7 @@ const guide = z
 const since = z.string().regex(/^\d+\.\d+(\.\d+)?$/, 'since is a release in quotes: "1.10"').optional();
 
 export const collections = {
-  docs: defineCollection({ loader: docsLoader(), schema: docsSchema({ extend: z.object({ catalog, guide, since }) }) }),
+  docs: defineCollection({ loader: docsLoader(), schema: docsSchema({ extend: z.object({ catalog, since }) }) }),
   // The path is relative to THIS Starlight project, so two levels up is the repo root.
   changelogs: defineCollection({
     loader: changelogsLoader([

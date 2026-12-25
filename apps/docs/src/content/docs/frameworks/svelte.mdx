@@ -12,8 +12,10 @@ sidebar:
 import Cards from '../../../components/content/Cards.astro';
 import { WRAPPER_PEERS } from '../../../data/wrapper-peers';
 import { TESTED_FRAMEWORKS as T } from '../../../data/tested-frameworks';
+import Further from '../../../components/content/Further.astro';
+import Variant from '../../../components/catalog/Variant.astro';
 
-Tested in CI with Svelte {T.svelte}: in the example a browser drives, and in a SvelteKit {T.sveltekit} page rendered on the server and hydrated.
+<Variant id="chat" />
 
 ## Install
 
@@ -55,6 +57,22 @@ That is a whole chat: `<AparteChat>` keeps its own thread, and the client `creat
 streams each reply into it from the scripted model — no state of yours, no key. The module script
 runs once, however many times the component mounts.
 
+## What you may want to change
+
+| I want to… | Use |
+| --- | --- |
+| Hold the messages myself | [`bind:messages`](#hold-the-messages-yourself) |
+| Connect a real model | [`createAparteClient`](#stream-a-model) |
+| React when a message is sent | [`onmessageSent`](#callbacks) |
+| Put my own content in the chat | [`emptyState`, `toolbar`, `bubble`](#put-your-own-ui-in-it) |
+| Draw a tool call with my component | [`<AparteToolUI>`](#your-components-in-tool-calls) |
+| Save the conversations | [`createConversations()`](#control-it-from-code) |
+| Send, stop or answer from my own code | [`createAparteSession`](#give-it-a-session) |
+| Put two chats on a page | [`id` and `scopeToTargetId`](#props) |
+| Render it on a server | [SvelteKit](#sveltekit-and-tests) |
+
+<Further>
+
 ## Hold the messages yourself
 
 ```svelte
@@ -74,13 +92,6 @@ send, so do not add it yourself; `onmessageSent` fires after, for a side effect.
 
 What you take out of the list is taken out of the conversation, and is not sent to the model again.
 To hide a message, hide it when you draw it.
-
-## Give it a session
-
-To send, stop or answer from your own code, give the chat a session. `createAparteSession` makes one that
-lives as long as the component, and [A chat as an object](/guides/chat-session/#in-a-framework) shows it with
-a conversation that is saved. One you make yourself with `createChatSession` goes on when no component shows
-it.
 
 ## Stream a model
 
@@ -141,24 +152,6 @@ once per call and updated in place, until it unmounts and the calls go back to c
 `<AparteSegmentUI type="…">` does the same for a segment type
 ([Your components in tool calls](/guides/tool-ui/)).
 
-## Props
-
-```svelte
-<AparteChat id="support" class="flex-1 min-h-0" loading={isFetchingHistory} attachments />
-```
-
-The ones you reach for: `placeholder`, `disabled` and `submitOnEnter`; `typeToFocus`
-([where a typed key goes](/components/composer/#customize)); `stopKey`, a key that stops the
-reply (`"Escape"`); `editLastKey`, `"off"` so <kbd>↑</kbd> does not [edit your last message](/components/composer/#customize); `centerWhenEmpty`;
-`loading`, for a wait of your own; `isTyping` and `typingText`, a waiting line you drive yourself;
-`overlayComposer`; `composerLayout`, one line or the text over its row
-([The composer toolbar](/guides/customization/composer-toolbar/)); `attachments`, off by default ([Attachments](/guides/attachments/));
-`elicitation={false}` when you draw the questions yourself; `conversationId`, `config` and
-`layoutTransitionMs`, how long the list holds its layout after a conversation swap. The root takes
-`class` and a `style` string. `id` is the chat's id, which every event carries. One client answers every
-chat of the page; to answer one with options of its own, give it an `id` and a second client with
-`scopeToTargetId` set to it ([Wrapper surface](/reference/wrappers/)).
-
 ## Control it from code
 
 ```svelte
@@ -183,6 +176,49 @@ lists, creates, archives and pins saved conversations as reactive state once you
 chat has no callback for — a plugin's, such as `aparte-subagent-open` — is Svelte's event
 attribute on `<AparteChat>`, `onaparte-subagent-open={(event) => …}`, set on that root.
 
+## Props
+
+```svelte
+<AparteChat id="support" class="flex-1 min-h-0" loading={isFetchingHistory} attachments />
+```
+
+The ones you reach for: `placeholder`, `disabled` and `submitOnEnter`; `typeToFocus`
+([where a typed key goes](/components/composer/#customize)); `stopKey`, a key that stops the
+reply (`"Escape"`); `editLastKey`, `"off"` so <kbd>↑</kbd> does not [edit your last message](/components/composer/#customize); `centerWhenEmpty`;
+`loading`, for a wait of your own; `isTyping` and `typingText`, a waiting line you drive yourself;
+`overlayComposer`; `composerLayout`, one line or the text over its row
+([The composer toolbar](/guides/customization/composer-toolbar/)); `attachments`, off by default ([Attachments](/guides/attachments/));
+`elicitation={false}` when you draw the questions yourself; `conversationId`, `config` and
+`layoutTransitionMs`, how long the list holds its layout after a conversation swap. The root takes
+`class` and a `style` string. `id` is the chat's id, which every event carries. One client answers every
+chat of the page; to answer one with options of its own, give it an `id` and a second client with
+`scopeToTargetId` set to it ([Wrapper surface](/reference/wrappers/)).
+
+## Give it a session
+
+To send, stop or answer from your own code, give the chat a session. `createAparteSession` makes one that
+lives as long as the component, and [A chat as an object](/guides/chat-session/#in-a-framework) shows it with
+a conversation that is saved. One you make yourself with `createChatSession` goes on when no component shows
+it.
+
+## SvelteKit and tests
+
+Tested in CI with Svelte {T.svelte}: in the example a browser drives, and in a SvelteKit {T.sveltekit} page rendered on the server and hydrated.
+
+Under SvelteKit, render the chat with server rendering on: the server sends its HTML, and the
+browser hydrates it with no mismatch — the elements wait until Svelte has the page
+([Hydration](/frameworks/elements/#hydration)). Register your provider in the page's
+`<script module>`, and call `createAparteClient()` in the component: the client starts in the
+browser only. This is tested in CI: a SvelteKit {T.sveltekit} page with `@sveltejs/adapter-node`,
+built for production, served, and checked in a browser. `@aparte/core` imports on a server through
+its entry without elements ([On the server](/frameworks/elements/#on-the-server)). Vitest runs on
+Node, so alias
+`@aparte/core` to `@aparte/core/browser` for the elements to upgrade
+([Testing your components](/frameworks/elements/#testing-your-components)).
+
+A whole chat site in Svelte — the conversation sidebar, the header, settings, tools and the
+scripted model — is [the Svelte example](https://github.com/apartejs/aparte/tree/main/apps/examples/svelte5).
+
 ## Any element, typed
 
 ```svelte
@@ -205,21 +241,7 @@ tag and sets its props; it forwards core's events, so name your element's own in
 `onelementEvent` gets the element's own event. Bound, it gives `ui.getElement()` and
 `ui.callMethod(name, ...args)`.
 
-## SvelteKit and tests
-
-Under SvelteKit, render the chat with server rendering on: the server sends its HTML, and the
-browser hydrates it with no mismatch — the elements wait until Svelte has the page
-([Hydration](/frameworks/elements/#hydration)). Register your provider in the page's
-`<script module>`, and call `createAparteClient()` in the component: the client starts in the
-browser only. This is tested in CI: a SvelteKit {T.sveltekit} page with `@sveltejs/adapter-node`,
-built for production, served, and checked in a browser. `@aparte/core` imports on a server through
-its entry without elements ([On the server](/frameworks/elements/#on-the-server)). Vitest runs on
-Node, so alias
-`@aparte/core` to `@aparte/core/browser` for the elements to upgrade
-([Testing your components](/frameworks/elements/#testing-your-components)).
-
-A whole chat site in Svelte — the conversation sidebar, the header, settings, tools and the
-scripted model — is [the Svelte example](https://github.com/apartejs/aparte/tree/main/apps/examples/svelte5).
+</Further>
 
 ## Next
 

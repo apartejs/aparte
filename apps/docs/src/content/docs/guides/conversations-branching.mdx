@@ -4,12 +4,11 @@ description: Let people retry an answer without losing the first one, edit what 
 sidebar:
   order: 1
   label: Conversations and branches
-guide:
-  group: conversations
 ---
 
 import Since from '../../../components/Since.astro';
 import BranchTree from '../../../components/content/BranchTree.astro';
+import Further from '../../../components/content/Further.astro';
 import Cards from '../../../components/content/Cards.astro';
 import Variant from '../../../components/catalog/Variant.astro';
 
@@ -45,11 +44,24 @@ messages. With `AparteClient` running — `useAparteClient` in React and Vue,
 
 A retry asks the model again from the same point and puts the new answer beside the old one, not
 over it. As soon as a message has two versions, its footer shows the `‹ 2 / 2 ›` picker, and its
-arrows switch the version on screen with nothing for you to wire. The request is the same, and a model
-that samples answers it differently. A provider whose model would repeat itself, such as the
-[in-browser one](/providers/ai/transformers/), sets a `retryTemperature` that the retry is sent with.
-Offered on the person's own messages too —
-`setBubbleActions({ user: ['edit', 'retry', 'copy'] })` — a retry answers that message afresh.
+arrows switch the version on screen with nothing for you to wire.
+
+An edit does the same with the person's message: the old wording stays, as another version, with the
+answers it had. Retry and edit are disabled while a reply is written.
+
+## What you may want to change
+
+| I want to… | Use |
+| --- | --- |
+| Show one button and not the other | [`setBubbleActions`](#restyle-it-or-take-it-back) |
+| Replace the old message instead of keeping it | [`mode: 'replace'`](#edit-a-sent-message) |
+| Answer retry and edit with my own code | [`addSiblingOf`](#with-your-own-loop) |
+| Let a reply that was cut off go on | [`continueRequest`](#continue-a-reply-that-was-cut-off) |
+| Draw the counter my way | [`setSiblingNavRenderer`](#restyle-it-or-take-it-back) |
+| Style my own buttons while a reply is written | [`data-busy`](#while-a-reply-streams) |
+| Keep every version after a reload | [Save conversations](/guides/conversation-persistence/#save-the-branches-and-the-title) |
+
+<Further>
 
 ## Edit a sent message
 
@@ -71,6 +83,14 @@ declare const messageId: string;
 
 await sessionOf(chat)?.edit(messageId, 'The new wording', { mode: 'replace' });
 ```
+
+## What a retry sends
+
+The request is the same, and a model
+that samples answers it differently. A provider whose model would repeat itself, such as the
+[in-browser one](/providers/ai/transformers/), sets a `retryTemperature` that the retry is sent with.
+Offered on the person's own messages too —
+`setBubbleActions({ user: ['edit', 'retry', 'copy'] })` — a retry answers that message afresh.
 
 ## With your own loop
 
@@ -203,6 +223,8 @@ A `user` or `assistant` list replaces the flags for that role: to drop retry the
 the list. The picker needs no switch of its own: it shows only on a message that has versions. Its counter
 can be drawn your way, dots for instance, with
 [`setSiblingNavRenderer`](/guides/customization/render-hooks/).
+
+</Further>
 
 ## Next
 

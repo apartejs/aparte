@@ -4,38 +4,47 @@ description: Name your tools in words, give them icons, keep the raw JSON from a
 sidebar:
   order: 2
   label: Showing tool calls
-guide:
-  group: agents
 ---
 
 import Since from '../../../components/Since.astro';
 import Cards from '../../../components/content/Cards.astro';
 import Variant from '../../../components/catalog/Variant.astro';
+import Further from '../../../components/content/Further.astro';
 
-A tool call is drawn as a row that names the tool by its identifier, `web_search` or
-`delete_file`, because that is all core knows: the identifier is your wire format, and core never
-turns it into words. Who reads the row decides what it should say. A person asking a question wants
-"Searching the web"; a developer watching an agent wants the raw input and output, open. Both are
-one call, `registerToolDisplay(match, display)`.
+<Variant id="tool-display" caption="Labels, icons and summaries on three tools." />
+
+## Name a tool in words
+
+A row names a tool by its identifier, such as `read_file`. A person reads it better as words.
 
 ```ts
 import { aparteGlobalConfig } from '@aparte/core';
-import type { AparteToolDisplay } from '@aparte/core';
 
-const display: AparteToolDisplay = {
-  label: 'Web search',   // in place of web_search
-  icon: 'search',        // an icon-provider key
-  summary: (segment) => String(segment.toolCall.input['query'] ?? ''),
-  formatInput: (input) => String(input['query'] ?? ''),
-  hidden: false,         // true draws nothing
-  open: false,           // true opens the row
-  // details: true       // the raw input and output behind the line; or a function that draws what is there
-};
-
-aparteGlobalConfig.registerToolDisplay('web_search', display);
+aparteGlobalConfig.registerToolDisplay('read_file', {
+  label: 'Reading the file',
+  summary: (segment) => String(segment.toolCall.input['path'] ?? ''),
+});
 ```
 
-Every field is optional, and what you leave out keeps core's row.
+The row now says "Reading the file" and not `read_file`, then the path the model asked for. Who
+reads the row decides what it says: a person asking a question, or a developer who wants the raw
+input and output. Every field is optional, and what you leave out keeps the row as it was. Register it on the page
+once, and it works the same under every framework.
+
+## What you may want to change
+
+| I want to… | Use |
+| --- | --- |
+| Say "Searching…" then "Searched" | [`label` as a function](#a-consumer-chat) |
+| Hide the calls a person does not need | [`hidden: true`](#a-consumer-chat) |
+| Show the raw input and output | [`details: true`](#a-developers-view) |
+| Put my own content behind the line | [`details` as a function](#whats-behind-the-line) |
+| Fold many calls into one line | [`setTurnSummary`](#fold-a-turn-behind-one-line) |
+| Name every MCP tool at once | [a `RegExp` or `'*'`](#how-a-display-is-matched) |
+| Say why a call failed | [`note`](#say-why-a-call-failed) |
+| Add a button that opens the file | [`setToolLineProvider`](#open-what-a-call-names) |
+
+<Further>
 
 ## A consumer chat
 
@@ -71,8 +80,6 @@ aparteGlobalConfig.registerToolDisplay('fetch_page', {
   summary: (segment) => String(segment.toolCall.input['url'] ?? ''),
 });
 ```
-
-<Variant id="tool-display" caption="Labels, icons and summaries on three tools." />
 
 What the person sees:
 
@@ -119,6 +126,33 @@ aparteGlobalConfig.registerToolDisplay('delete_file', {
 ```
 
 A label that throws, or is empty, falls back to the identifier.
+
+## Every field of a display
+
+A tool call is drawn as a row that names the tool by its identifier, `web_search` or
+`delete_file`, because that is all core knows: the identifier is your wire format, and core never
+turns it into words. Who reads the row decides what it should say. A person asking a question wants
+"Searching the web"; a developer watching an agent wants the raw input and output, open. Both are
+one call, `registerToolDisplay(match, display)`.
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+import type { AparteToolDisplay } from '@aparte/core';
+
+const display: AparteToolDisplay = {
+  label: 'Web search',   // in place of web_search
+  icon: 'search',        // an icon-provider key
+  summary: (segment) => String(segment.toolCall.input['query'] ?? ''),
+  formatInput: (input) => String(input['query'] ?? ''),
+  hidden: false,         // true draws nothing
+  open: false,           // true opens the row
+  // details: true       // the raw input and output behind the line; or a function that draws what is there
+};
+
+aparteGlobalConfig.registerToolDisplay('web_search', display);
+```
+
+Every field is optional, and what you leave out keeps core's row.
 
 ## Fold a turn behind one line
 
@@ -546,6 +580,8 @@ The row keeps its state word whatever the width (a quiet row shows it only when 
 wrong or waits for approval, and then keeps it too). The note, the target and the activity give
 way first, cut with an ellipsis, and the note carries its full text as a `title`, so a hover still
 reads it.
+
+</Further>
 
 ## Next
 

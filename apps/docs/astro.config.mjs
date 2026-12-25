@@ -9,7 +9,7 @@ import starlightLlmsTxt from 'starlight-llms-txt';
 import starlightLinksValidator from 'starlight-links-validator';
 import { REDIRECTS } from './scripts/lib/redirects.mjs';
 import { catalogueSidebar } from './scripts/lib/catalogue.mjs';
-import { guideGroups } from './scripts/lib/guides.mjs';
+import { docsSidebar } from './scripts/lib/docs-menu.mjs';
 import { CHANGELOG_COMPARE } from './src/lib/changelog-compare.mjs';
 import { aparteCodeBlock, rehypeAparteAsides } from './src/lib/markdown.mjs';
 import { LLMS_SETS } from './src/data/llms-sets.mjs';
@@ -22,8 +22,6 @@ const LASTMOD = JSON.parse(readFileSync(new URL('./src/data/lastmod.json', impor
 // builds keep consuming the published `dist`, so deploys are unchanged.
 const isDev = process.env.npm_lifecycle_event === 'dev';
 
-// The Docs sidebar's groups, from each guide's own `guide.group` (scripts/lib/guides.mjs).
-const guides = guideGroups();
 
 /**
  * External links leave the site, so they open in their own tab.
@@ -161,28 +159,8 @@ export default defineConfig({
       // first visit does not need open start collapsed; Starlight opens whichever holds the
       // current page.
       sidebar: [
-        // The Docs section, by what a reader came to do. Each guide names its own group
-        // (scripts/lib/guides.mjs); the framework and provider pages are listed by folder.
-        // The look comes right after the start, and the models last but for help.
-        { label: 'Start here', items: guides.start },
-        { label: 'Look and content', items: guides.look },
-        { label: 'Frameworks', collapsed: true, items: [{ autogenerate: { directory: 'frameworks' } }] },
-        { label: 'Conversations', items: guides.conversations },
-        { label: 'Agents and tools', items: guides.agents },
-        {
-          label: 'Models and agents',
-          collapsed: true,
-          items: [
-            { label: 'Overview', link: '/providers/' },
-            { label: 'Models', items: [{ autogenerate: { directory: 'providers/ai' } }] },
-            { label: 'Agent frameworks', items: [{ autogenerate: { directory: 'providers/agent' } }] },
-            ...guides.models,
-          ],
-        },
-        // Packages built on aparté that live in their own repositories, on their own versions,
-        // pinned to exact aparté versions — the library's own consumers, listed for their users.
-        { label: 'Other plugins', collapsed: true, items: [{ autogenerate: { directory: 'other-plugins' } }] },
-        { label: 'Help', items: guides.help },
+        // The Docs section, by what a reader came to do: a short list, and the rest folded under it.
+        ...docsSidebar(),
         // The catalogue, by what a reader sees: Chat, Cards, Layout, Kit, one page per thing, read
         // from each page's own `catalog` block (scripts/lib/catalogue.mjs). Every element,
         // segment type and kit family now has its page there.

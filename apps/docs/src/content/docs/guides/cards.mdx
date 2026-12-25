@@ -4,13 +4,12 @@ description: "Generative UI for AI chat: draw what a tool returns as an interact
 sidebar:
   order: 3.7
   label: Cards
-guide:
-  group: look
 ---
 
 import Since from '../../../components/Since.astro';
 import Variant from '../../../components/catalog/Variant.astro';
 import { Tabs, TabItem } from '../../../components/content/tabs';
+import Further from '../../../components/content/Further.astro';
 
 <Variant id="cards-weather" caption="One tool, one card, three variants chosen from the data." />
 
@@ -40,6 +39,44 @@ setupWeatherCard({
   }),
 });
 ```
+
+`tool` is the name of your tool. `map` turns what the tool returns into the card's fields: here `city`,
+`sky` and `temp_c` are the names your tool uses.
+
+## The other cards
+
+Every card is plugged in the same way: its own entry, `tool`, `map`, `variant`, `actions`.
+
+| To show… | Use |
+| --- | --- |
+| The weather | [`weather`](#the-weather-cards-fields) |
+| Search results, articles, recommendations | [`items`](#articles-and-results--items) |
+| A price, a rating, the stock | [`product`](#products--product) |
+| A restaurant, a shop, a museum | [`place`](#places--place) |
+| Revenue, orders and other key figures | [`stats`](#key-figures--stats) |
+| An order or a booking | [`order`](#orders-and-bookings--order) |
+| A stock, a crypto-currency, a currency pair | [`stock`](#market-quotes--stock) |
+| The steps an agent is working through | [`plan`](#an-agents-plan--plan) |
+| A match or a scoreboard | [`score`](#matches--score) |
+| Pictures, videos, sounds | [`media`](#pictures-videos-sounds--media) |
+| The preview of a web page | [`link`](#web-pages--link) |
+
+## What you may want to change
+
+| I want to… | Use |
+| --- | --- |
+| Lay the card out another way | [`variant`](#variants) |
+| Put buttons under the card | [`actions`](#buttons) |
+| Add a card from my server or my code, with no tool | [`weatherCard.segment()`](#a-card-without-a-tool) |
+| Let a model write a card in its answer | [`setupCardFences()`](#a-card-written-in-the-answer) |
+| Show pictures from my own host with no click | [`setImagePolicy`](#pictures-and-the-image-policy) |
+| Change the words | [`extendLocale`](#words-and-languages) |
+| Change the colours | [`--aparte-weather-*`](#colours) |
+| Make a card of my own | [`defineCard`](#a-card-of-your-own) |
+
+<Further>
+
+## What `map` receives
 
 Each card has its own entry, so an app ships only the cards it imports. `tool` names the tool
 (a string or a `RegExp`, or several in an array); `map` turns the tool's result into the card's
@@ -102,9 +139,7 @@ setupWeatherCard({
 
 `readWeather` is the card's own reading of its fields, for a test of your `map`.
 
-## The other cards
-
-Every card is plugged in the same way: its own entry, `tool`, `map`, `variant`, `actions`.
+## Each card in detail
 
 ### Articles and results — `items`
 
@@ -265,7 +300,7 @@ lines. `readQuotes` takes Yahoo Finance, Alpha Vantage, Finnhub, CoinGecko and B
 come, into the `StockData` it draws. `directionOf` says which way a quote moved, `baselineOf` what
 its chart is measured against — the previous close for a day, where the series starts for
 anything longer — and `digitsOf` how many decimals its price wears. Its variants are
-`StockVariant`; a range is a `StockRange` — the next section shows the buttons that change it.
+`StockVariant`; a range is a `StockRange` — [Cards that change in place](#cards-that-change-in-place) shows the buttons that change it.
 
 ### An agent's plan — `plan`
 
@@ -358,48 +393,6 @@ Twitter keys and the results of Google's Custom Search, SerpAPI, Brave, Tavily a
 `LinkData` of `Link`s. A link's badge is its `LinkType` (`article`, `video`, `repo`, `product`,
 `website`), read from the page when the data does not say. Its options are `LinkCardOptions`, its
 variants `LinkVariant`.
-
-## Pictures and the image policy
-
-A card's pictures come from data a model or a tool wrote, so they follow the chat's image policy:
-one from a host the app has not allowed is not fetched until the reader allows it. The card
-draws what it draws without a picture (the initial, the monogram, the placeholder) and adds one
-"Show images" button that names the hosts. A click loads them and draws the card again. To load
-your own CDN with no click:
-
-```ts
-import { aparteGlobalConfig } from '@aparte/core';
-
-aparteGlobalConfig.setImagePolicy(['self', 'https://cdn.example.com']);
-```
-
-The levers, the reason and the limits are in
-[the Markdown guide](/guides/markdown/#pictures-a-reply-can-load).
-
-A card you write with `defineCard` asks the policy through its context. `ctx.image(src, props)`
-returns an `<img>` that loads, sent without a referrer, or `null` when the policy does not let it
-load; `ctx.loads(url)` answers the same for a video, a sound or a poster. Either one lists a held
-picture under "Show images", so draw the card without it meanwhile:
-
-```ts
-import type { CardContext } from '@aparte/plugin-cards';
-
-declare const ctx: CardContext;
-declare const photo: string;
-
-const img = ctx.image(photo, { class: 'my-card-photo', attrs: { loading: 'lazy', alt: '' } });
-const cover = img ?? document.createElement('div'); // no picture yet: a plain block
-```
-
-## While the call runs, and when it does not
-
-While the tool runs, the card shows its skeleton with what the call's input already says — the
-city before the forecast. Each card knows the usual input fields for its kind of tool (the
-weather card reads `city`, `location`, `place`, `q` or `query`); `mapInput` reads yours when it
-names them otherwise. Once the result lands, the same element is filled in place.
-
-A call waiting for a person's approval, refused, stopped or failed is not drawn as a card: it is
-one line that says so. A result from a call that did not run is never shown as if it had.
 
 ## Buttons
 
@@ -667,6 +660,48 @@ code, so put a sentence before it. A card written this way has the origin `fence
 the model's, so keep its buttons' `send` fixed (see [Buttons](#buttons)). It works with any Markdown provider, or none, like the
 [charts](/guides/charts/).
 
+## Pictures and the image policy
+
+A card's pictures come from data a model or a tool wrote, so they follow the chat's image policy:
+one from a host the app has not allowed is not fetched until the reader allows it. The card
+draws what it draws without a picture (the initial, the monogram, the placeholder) and adds one
+"Show images" button that names the hosts. A click loads them and draws the card again. To load
+your own CDN with no click:
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+
+aparteGlobalConfig.setImagePolicy(['self', 'https://cdn.example.com']);
+```
+
+The levers, the reason and the limits are in
+[the Markdown guide](/guides/markdown/#pictures-a-reply-can-load).
+
+A card you write with `defineCard` asks the policy through its context. `ctx.image(src, props)`
+returns an `<img>` that loads, sent without a referrer, or `null` when the policy does not let it
+load; `ctx.loads(url)` answers the same for a video, a sound or a poster. Either one lists a held
+picture under "Show images", so draw the card without it meanwhile:
+
+```ts
+import type { CardContext } from '@aparte/plugin-cards';
+
+declare const ctx: CardContext;
+declare const photo: string;
+
+const img = ctx.image(photo, { class: 'my-card-photo', attrs: { loading: 'lazy', alt: '' } });
+const cover = img ?? document.createElement('div'); // no picture yet: a plain block
+```
+
+## While the call runs, and when it does not
+
+While the tool runs, the card shows its skeleton with what the call's input already says — the
+city before the forecast. Each card knows the usual input fields for its kind of tool (the
+weather card reads `city`, `location`, `place`, `q` or `query`); `mapInput` reads yours when it
+names them otherwise. Once the result lands, the same element is filled in place.
+
+A call waiting for a person's approval, refused, stopped or failed is not drawn as a card: it is
+one line that says so. A result from a call that did not run is never shown as if it had.
+
 ## Words and languages
 
 A card's words come in the ten languages of `@aparte/locales`, picked by the locale's `tag`;
@@ -737,3 +772,5 @@ in place. The kit also has `carousel`, `rating`, `sparkline`, `glyph`, `safeUrl`
 `word`, `languageOf`, `intlTag`, `formatNumber`, `formatPercent`, `formatPrice`, `currencyCode`,
 `formatUnit`, `formatDay`, `formatHour`, `formatWhen`, `toDate`, `sparklinePath` and
 `CARD_SEGMENT_TYPE`.
+
+</Further>

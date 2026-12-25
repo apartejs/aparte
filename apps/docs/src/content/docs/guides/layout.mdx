@@ -4,13 +4,14 @@ description: Size the chat, fill the page like ChatGPT, float the composer, put 
 sidebar:
   order: 4
   label: Layouts
-guide:
-  group: look
 ---
 
 import Cards from '../../../components/content/Cards.astro';
 import Variant from '../../../components/catalog/Variant.astro';
 import { Tabs, TabItem } from '../../../components/content/tabs';
+import Further from '../../../components/content/Further.astro';
+
+<Variant id="app-shell" caption="The sidebar, the header, the chat. In a narrow frame the sidebar is a drawer behind the header's button." />
 
 ## Give the chat a height
 
@@ -36,6 +37,22 @@ and never scrolls. `100dvh` follows a phone's browser bar as it hides and shows.
 chat follows a streaming reply, offers the jump back to the bottom and stops following when the
 person scrolls up, all from that list.
 
+## What you may want to change
+
+| My case | Go to |
+| --- | --- |
+| A box inside my page, or the whole window | [A height](#give-the-chat-a-height) |
+| The chat is the page, like ChatGPT | [An unboxed chat](#fill-the-page-like-chatgpt) |
+| A support chat that opens from a corner | [`<aparte-launcher>`](/components/launcher/) |
+| A list of conversations beside, a header above | [`.aparte-app-shell`](#the-whole-page-sidebar-header-and-chat) |
+| A preview or a document beside the chat | [`<aparte-split>`](#put-a-preview-beside-the-chat) |
+| A side panel, or a wide feed | [Pick a shape](#pick-a-shape) |
+| The message box floating over the messages | [`overlay-composer`](#float-the-composer-over-the-transcript) |
+| A welcome in the middle of an empty chat | [`center-empty`](#centre-the-welcome-state) |
+| Jump back to a question in a long thread | [`<aparte-scroll-rail>`](#jump-back-in-a-long-thread) |
+
+<Further>
+
 ## Fill the page, like ChatGPT
 
 ```css
@@ -52,35 +69,6 @@ person scrolls up, all from that list.
 The messages and the composer share one centred column, `--aparte-message-max-width` wide, inside
 a list that spans the chat. Leave the chat unboxed and the scrollbar lands on the window's edge
 while the reading column stays centred.
-
-## Float the composer over the transcript
-
-```html
-<aparte-chat overlay-composer></aparte-chat>
-```
-
-<Variant id="layout-overlay" caption="The scrollbar runs past the composer to the bottom edge, and the last message stays clear of it." />
-
-With `overlay-composer`, the message list takes the whole chat and the composer floats over its
-bottom, so the scrollbar runs the full height. Every other child of the chat, except the
-[scroll rail](#jump-back-in-a-long-thread), floats at the bottom with the composer, and the list
-measures that stack to keep the last message, and the jump-to-bottom button, clear of it. The
-framework packages take it as `overlayComposer`. It can be set or removed after the chat mounts:
-the list follows the attribute.
-
-A composer of your own, floated without the attribute, sets the space it covers itself:
-`aparte-chat-viewport { --aparte-bottom-inset: 96px; }`.
-
-A header that floats over the top of the transcript sets the space it covers the same way:
-
-```css
-aparte-chat, [data-aparte-chat] { --aparte-top-inset: 56px; }
-```
-
-The first message then starts below it, and a jump to a message, from the
-[scroll rail](#jump-back-in-a-long-thread) or `scrollIntoView`, lands below it. Write the header
-outside the chat, positioned over it: a child of an `overlay-composer` chat floats at the bottom
-with the composer.
 
 ## Pick a shape
 
@@ -110,6 +98,49 @@ The same spacing at any width is a class on the chat, for a widget or a panel wi
 ```
 
 In React, Vue, Svelte and Angular it is the chat component's `className` or `class`.
+
+## The whole page: sidebar, header and chat
+
+```html
+<div class="aparte-app-shell" style="height: 100dvh">
+  <aparte-sidebar>
+    <div class="aparte-sidebar__header">
+      <span class="aparte-sidebar__brand">My app</span>
+      <button class="aparte-btn aparte-btn--icon aparte-btn--sm" type="button"
+              aria-label="Toggle the sidebar" data-aparte-sidebar-toggle><aparte-icon name="menu"></aparte-icon></button>
+    </div>
+    <div class="aparte-sidebar__search aparte-field-group">
+      <input class="aparte-field aparte-field--sm" type="search" placeholder="Search"
+             aria-label="Search conversations" data-aparte-sidebar-search />
+    </div>
+    <div class="aparte-sidebar__body">
+      <aparte-conversation-list></aparte-conversation-list>
+    </div>
+  </aparte-sidebar>
+  <header class="aparte-app-header">
+    <button class="aparte-btn aparte-btn--icon aparte-app-header__toggle" type="button"
+            aria-label="Toggle the sidebar" data-aparte-sidebar-toggle><aparte-icon name="menu"></aparte-icon></button>
+    <span class="aparte-app-header__title">New chat</span>
+    <div class="aparte-app-header__actions"></div>
+  </header>
+  <main class="aparte-app-shell__main">
+    <aparte-chat></aparte-chat>
+  </main>
+</div>
+```
+
+[`.aparte-app-shell`](/components/app-shell/) lays out the page: the sidebar beside, the
+[header](/components/header/) above, the chat in the rest. [`<aparte-sidebar>`](/components/sidebar/)
+collapses, and becomes a drawer on a narrow screen, with a scrim, Escape to close and the focus
+handed back. Its search field filters the [conversation list](/components/conversation-list/) by
+title, and any control with `data-aparte-sidebar-toggle` opens and closes it: the header's button
+shows while the sidebar is closed, and always on a narrow screen, so the one in the sidebar's own
+header is what closes it on a wide one. None of it needs script. A split goes in `__main` the same
+way as a chat. Settings belong in the kit's [dialog](/components/dialog/), and where the
+conversations come from is [Save conversations](/guides/conversation-persistence/).
+
+When the shell is static HTML, link `@aparte/kit/styles.css` from the `<head>` so it never paints
+bare — [Register the components](/guides/getting-started/#register-the-components) shows the line.
 
 ## Put a preview beside the chat
 
@@ -301,6 +332,35 @@ tool again with a handler of yours: it returns the plugin's result, so the card 
 it puts the same document in the pane. The [Research assistant](/templates/research-assistant/)
 template does this with its report.
 
+## Float the composer over the transcript
+
+```html
+<aparte-chat overlay-composer></aparte-chat>
+```
+
+<Variant id="layout-overlay" caption="The scrollbar runs past the composer to the bottom edge, and the last message stays clear of it." />
+
+With `overlay-composer`, the message list takes the whole chat and the composer floats over its
+bottom, so the scrollbar runs the full height. Every other child of the chat, except the
+[scroll rail](#jump-back-in-a-long-thread), floats at the bottom with the composer, and the list
+measures that stack to keep the last message, and the jump-to-bottom button, clear of it. The
+framework packages take it as `overlayComposer`. It can be set or removed after the chat mounts:
+the list follows the attribute.
+
+A composer of your own, floated without the attribute, sets the space it covers itself:
+`aparte-chat-viewport { --aparte-bottom-inset: 96px; }`.
+
+A header that floats over the top of the transcript sets the space it covers the same way:
+
+```css
+aparte-chat, [data-aparte-chat] { --aparte-top-inset: 56px; }
+```
+
+The first message then starts below it, and a jump to a message, from the
+[scroll rail](#jump-back-in-a-long-thread) or `scrollIntoView`, lands below it. Write the header
+outside the chat, positioned over it: a child of an `overlay-composer` chat floats at the bottom
+with the composer.
+
 ## Centre the welcome state
 
 ```html
@@ -371,50 +431,7 @@ older history, then call `rail.jumpTo(messageId)` yourself and let that second e
 Outside the chat — beside a framework component, say — give the chat an `id` and the rail a
 `target` naming it.
 
-## The whole page: sidebar, header and chat
-
-```html
-<div class="aparte-app-shell" style="height: 100dvh">
-  <aparte-sidebar>
-    <div class="aparte-sidebar__header">
-      <span class="aparte-sidebar__brand">My app</span>
-      <button class="aparte-btn aparte-btn--icon aparte-btn--sm" type="button"
-              aria-label="Toggle the sidebar" data-aparte-sidebar-toggle><aparte-icon name="menu"></aparte-icon></button>
-    </div>
-    <div class="aparte-sidebar__search aparte-field-group">
-      <input class="aparte-field aparte-field--sm" type="search" placeholder="Search"
-             aria-label="Search conversations" data-aparte-sidebar-search />
-    </div>
-    <div class="aparte-sidebar__body">
-      <aparte-conversation-list></aparte-conversation-list>
-    </div>
-  </aparte-sidebar>
-  <header class="aparte-app-header">
-    <button class="aparte-btn aparte-btn--icon aparte-app-header__toggle" type="button"
-            aria-label="Toggle the sidebar" data-aparte-sidebar-toggle><aparte-icon name="menu"></aparte-icon></button>
-    <span class="aparte-app-header__title">New chat</span>
-    <div class="aparte-app-header__actions"></div>
-  </header>
-  <main class="aparte-app-shell__main">
-    <aparte-chat></aparte-chat>
-  </main>
-</div>
-```
-
-<Variant id="app-shell" caption="The sidebar, the header, the chat. In a narrow frame the sidebar is a drawer behind the header's button." />
-
-[`.aparte-app-shell`](/components/app-shell/) lays out the page: the sidebar beside, the
-[header](/components/header/) above, the chat in the rest. [`<aparte-sidebar>`](/components/sidebar/)
-collapses, and becomes a drawer on a narrow screen, with a scrim, Escape to close and the focus
-handed back. Its search field filters the [conversation list](/components/conversation-list/) by
-title, and any control with `data-aparte-sidebar-toggle` opens and closes it: the header's button
-shows while the sidebar is closed, and always on a narrow screen, so the one in the sidebar's own
-header is what closes it on a wide one. None of it needs script. A split goes in `__main` the same
-way as a chat. Settings belong in the kit's [dialog](/components/dialog/), and where the
-conversations come from is [Save conversations](/guides/conversation-persistence/).
-
-When the shell is static HTML, link `@aparte/kit/styles.css` from the `<head>` so it never paints
-bare — [Register the components](/guides/getting-started/#register-the-components) shows the line.
+</Further>
 
 ## Next
 

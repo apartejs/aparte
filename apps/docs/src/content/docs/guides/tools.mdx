@@ -4,41 +4,100 @@ description: Register a tool the model can call, show each call as it runs, say 
 sidebar:
   order: 1
   label: Tools and approval
-guide:
-  group: agents
 ---
 
 import Since from '../../../components/Since.astro';
 import Cards from '../../../components/content/Cards.astro';
+import Further from '../../../components/content/Further.astro';
 import Variant from '../../../components/catalog/Variant.astro';
+
+<Variant id="approval" caption="The model wants to act. The person reads what it will do, and answers." />
 
 ## Register a tool
 
+A tool is a name, a sentence that tells the model what it is for, and a function of yours, its handler.
+
 ```ts
 import { aparteGlobalConfig, AparteClient } from '@aparte/core';
-import type { AparteTool, AparteToolHandler } from '@aparte/core';
 
-const getTime: AparteTool = {
-  name: 'get_time',
-  description: 'Return the current time in a given IANA timezone.',
-  inputSchema: {
-    type: 'object',
-    properties: { timezone: { type: 'string' } },
-    required: ['timezone'],
+aparteGlobalConfig.registerTool(
+  {
+    name: 'get_time',
+    description: 'Return the current time in a given IANA timezone.',
+    inputSchema: {
+      type: 'object',
+      properties: { timezone: { type: 'string' } },
+      required: ['timezone'],
+    },
   },
-};
+  async (call) => ({
+    toolCallId: call.id,
+    content: new Date().toLocaleString('en-US', { timeZone: String(call.input['timezone']) }),
+  }),
+);
 
-const handleGetTime: AparteToolHandler = async (call) => ({
-  toolCallId: call.id,
-  content: new Date().toLocaleString('en-US', { timeZone: String(call.input['timezone']) }),
-});
-
-aparteGlobalConfig.registerTool(getTime, handleGetTime);
 new AparteClient().start();
 ```
 
 `AparteClient` offers every registered tool to the model, runs your handler when the model calls
 it, gives the result back, and lets the model go on. `inputSchema` is a JSON Schema, sent as it is.
+
+## Require approval (human-in-the-loop)
+
+Add `needsApproval: true`, and nothing runs before a person has said yes:
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+
+aparteGlobalConfig.registerTool(
+  {
+    name: 'delete_file',
+    description: 'Delete a file from the workspace.',
+    inputSchema: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] },
+    needsApproval: true,
+  },
+  async (call) => ({ toolCallId: call.id, content: `Deleted ${String(call.input['path'])}` }),
+);
+```
+
+The question is asked above the message box, with the arguments the model chose. There is nothing to
+place: `<aparte-chat>` and the framework wrappers already hold it.
+
+- **Approve** runs the handler. A yes for [the whole conversation](/components/approval-mode/#a-yes-for-the-whole-conversation)
+  is one option of the approval plugin.
+- **Reject** never runs it: the model reads the refusal, the other calls of that turn are skipped,
+  and the model gets a turn to answer it.
+- **Writing instead of choosing** is a refusal that carries your words, which the model reads and
+  the row quotes back to the person (`You said: “…”`) —
+  except when an [AG-UI agent](/providers/agent/ag-ui/) paused on its own tool (an interrupt),
+  which gets only `{ approved: false }`.
+- **Stop** ends the reply, and the call shows Stopped; the model is told nothing.
+
+:::caution[Approval is not authorization]
+The approval runs in the browser: it spares the person a surprise, it does not protect your
+system. A tool that acts on your backend is checked there, in the endpoint it calls, every time:
+who is calling, and whether they may. When the loop runs on your server, the handler reads the
+caller from `context.request` ([server loop](/guides/server-loop/)).
+:::
+
+## What you may want to change
+
+| I want to… | Use |
+| --- | --- |
+| Show "Reading the file" and not `read_file` | [`registerToolDisplay`](/guides/tool-display/) |
+| Show which file, which order, which city | [`registerToolSummary`](#show-what-a-call-targets) |
+| Say the arguments in plain words before a yes | [`registerToolInputFormatter`](#show-the-arguments-as-a-person-reads-them) |
+| Ask for some calls and not for others | [`setApprovalPolicy`](#decide-in-code) |
+| Let the person choose how much is asked | [the approval modes](/components/approval-mode/) |
+| Draw the call myself | [`registerToolRenderer`](#custom-tool-renderer) |
+| Watch a long command as it runs | [`context.run.output`](#show-what-a-tool-writes-while-it-runs) |
+| Run several reads at once | [`parallel: true`](#several-calls-in-one-reply) |
+| Change the words | [`extendLocale`](#change-the-words) |
+
+<Further>
+
+## What the handler receives
+
 The handler gets the call — `{ id, name, input }` — an `AbortSignal` that fires when the turn is
 stopped or the tool runs too long, and a context whose `target` is the chat the turn belongs to. Read
 `context.target` when you use it, not before: the person may have opened
@@ -64,6 +123,185 @@ sooner when the model makes the same calls three times in a row and reads the sa
 the model asks until some work ends (`job_status`) says so with a `maxTurns` of its own, and is then
 asked up to that turn. The person writes to go on, and the model has everything it did. A model whose declared `capabilities` leave out
 `function_calling` gets no tools; a model that declares nothing gets them.
+
+## What the approval asks
+
+The panel is `<aparte-elicitation>`; a layout you compose yourself has to include it, or, with no one
+to ask, the call is stopped. While it waits, the row says which tool waits. Its words are the locale keys
+`approvalAsk` (`Allow {tool}?`), `approveTool`, `rejectTool` and `approvalInstructionPlaceholder`.
+
+The question names the call the way its row does: `{tool}` is the row's label (else the tool's
+identifier), then what the summary says it targets. With a label and a summary it can read "Allow
+Delete a file a.ts?". The question belongs to the built-in approval channel, `AparteClient`'s; an
+app with its own loop writes its own. `approvalAsk` is the lever for the wording of this one:
+`extendLocale({ approvalAsk: 'Run {tool}?' })`. The arguments block under the question is
+unchanged.
+
+When the call belongs to a sub-agent that was given a name, the question says who asks:
+"Allow Delete a file a.ts for Researcher?", from the locale key `approvalAskBy`
+(`Allow {tool} for {agent}?`). A sub-agent with no name gets the `approvalAsk` question
+([Sub-agents](/guides/sub-agents/#approvals)).
+
+Each time a call starts to wait, the chat sends `aparte-tool-approval-request` with
+`{ toolCallId, toolName, input, messageId, conversationId }`, for a notification of yours:
+`messageId` is the reply the call belongs to, `conversationId` the conversation open when the
+person sent the message, absent when the chat has none. When the loop runs on your server,
+the same panel answers its tools, even after a reload:
+[approvals across the network](/guides/server-loop/#approvals-across-the-network).
+
+## Decide in code
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+
+declare const sandboxes: Set<string>;   // yours: the conversations that run in a sandbox
+
+aparteGlobalConfig.setApprovalPolicy((call, _tool, turn) => {
+  if (call.name === 'run_command' && String(call.input['cmd']).startsWith('rm '))
+    return { verdict: 'deny', reason: 'Deleting is off in this workspace.' };
+  if (call.name.startsWith('read_')) return { verdict: 'allow' };
+  if (turn?.conversationId && sandboxes.has(turn.conversationId)) return { verdict: 'allow' };
+  return undefined;   // the tool's own needsApproval decides
+});
+```
+
+Its third argument is the turn the call belongs to, `{ conversationId, messageId, targetId }`:
+absent only when you call `config.ruleOnToolCall(call)` yourself, outside a turn. A policy rules on
+each call before anyone is asked: `allow` runs it, `ask` asks the person as
+`needsApproval` would, and `deny` refuses it, with the `reason` the model reads; the row says
+`Refused by policy`; the person does not read the reason, the model does. The modes people
+know from agent apps — plan, ask, auto-edit, auto — with a switch in the composer's toolbar, are
+[`@aparte/plugin-approval`](/components/approval-mode/).
+
+A ruling that asks may also offer a yes that covers more than the call. Each of its `scopes`
+(`AparteApprovalScope`: an `id`, a `label`, a `description`) is an answer of its own, between yes and no, and `granted` is told which one the person took. Core keeps none of it: your
+policy answers `allow` from then on.
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+
+declare const allowed: Set<string>;   // yours: saved with the workspace
+
+aparteGlobalConfig.setApprovalPolicy((call) => {
+  if (call.name !== 'run_command') return undefined;
+  const cmd = String(call.input['cmd']);
+  if (allowed.has(cmd)) return { verdict: 'allow' };
+  return {
+    verdict: 'ask',
+    scopes: [{ id: 'workspace', label: 'Always allow in this workspace', description: cmd }],
+    granted: () => { allowed.add(cmd); },
+  };
+});
+```
+
+Say in `description` what it reaches: that is what the person signs. For "in this conversation", the
+[approval modes](/components/approval-mode/#a-yes-for-the-whole-conversation) do it with one option.
+
+A policy may rule asynchronously, for a ruling that needs a lookup: the page a browser tool acts on,
+a rules file, a policy service. While it rules, the calls the model made after this one wait, as
+they wait for a person's answer, so nothing overtakes it. A promise that rejects asks the person
+(the reason goes to the console): a call is never run because its ruling could not be made. The
+server handler's `approvalPolicy` takes the same. `config.ruleOnToolCall(call)` stays synchronous
+and answers `ask` for a policy still ruling; `config.ruleOnToolCallAsync(call)` waits for it.
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+
+declare function siteOf(tabId: string): Promise<string>;   // yours: the page the browser tool acts on
+
+aparteGlobalConfig.setApprovalPolicy(async (call) => {
+  if (call.name !== 'browser_click') return undefined;
+  const site = await siteOf(String(call.input['tab']));
+  return site.endsWith('.bank.example') ? { verdict: 'ask' } : { verdict: 'allow' };
+});
+```
+
+A rule that reads a setting the person can switch has one more thing to say. A conversation
+[left while its reply goes on](/guides/conversation-persistence/#a-reply-goes-on-in-another-conversation) must
+stay under the setting it was left in: `leave()` returns the rule as it stands at that moment, and `back` puts
+the setting back when the person opens the conversation again. The approval modes do it already, and an app that
+registers another policy at each switch has nothing to write.
+
+```ts
+import { aparteGlobalConfig, type AparteApprovalPolicy } from '@aparte/core';
+
+let trusted = false;   // your switch
+const ruleOf = (get: () => boolean): AparteApprovalPolicy => () => ({ verdict: get() ? 'allow' : 'ask' });
+
+aparteGlobalConfig.setApprovalPolicy(Object.assign(ruleOf(() => trusted), {
+  leave() {
+    const then = trusted;
+    return { rule: ruleOf(() => then), back: () => { trusted = then; } };
+  },
+}));
+```
+
+To answer with no panel at all — from a command line, a webhook, a team channel — give the client
+an `approvalResolver`. It answers every call of a `needsApproval` tool, and a policy set with
+`setApprovalPolicy`, the approval modes included, is then not consulted: rule on the call in the
+resolver, or use a policy, not both.
+
+```ts
+import { AparteClient } from '@aparte/core';
+
+declare function askTheTeam(conversationId: string | undefined, name: string, input: Record<string, unknown>, signal: AbortSignal): Promise<boolean>;
+
+new AparteClient({
+  approvalResolver: async (call, signal, { conversationId }) => ({
+    approved: await askTheTeam(conversationId, call.name, call.input, signal),
+    instruction: 'Use the staging bucket instead.',   // read by the model on a refusal
+    by: 'person',   // the row quotes the instruction back: You said: “…”
+  }),
+}).start();
+```
+
+The third argument is the turn the call belongs to (`AparteTurnContext`): `conversationId`, the
+conversation open in the chat when the person sent the message, absent when it has none;
+`messageId`, the reply; `targetId`, the chat's id. It is the turn's own, read when the person
+acted: a paused call asked again when its conversation is loaded carries that conversation, even
+before your framework has rendered it. A call of a sub-agent names it in `call.agent`.
+`requestInterceptor(request, turn)` receives the same turn.
+
+A resolver may also answer a `payload`, an object merged into the arguments before the handler
+runs, to correct a path while approving; the row still shows what the model sent. On a refusal it
+may answer `by: 'policy'` when a rule refused the call and not a person, so the row says
+`Refused by policy` and not `You said: …`; without `by`, a `reason` is read as a policy's and an
+`instruction` as the person's. So an answer that carries a `reason` of its own and no `by` shows
+`Refused by policy`: say `by: 'person'` when a person gave it.
+
+## When a tool fails
+
+A handler that throws marks its call failed, the model reads `The tool failed:` and the error's
+message, and the reply goes on: the model tries another way, or says what it could not do. To choose
+what it reads, return it, with `isError: true`:
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+
+aparteGlobalConfig.registerTool(
+  { name: 'read_file', description: 'Read a file', inputSchema: { type: 'object', properties: { path: { type: 'string' } } } },
+  async (call) => {
+    const response = await fetch(`/api/files?path=${encodeURIComponent(String(call.input['path']))}`);
+    if (!response.ok) {
+      return { toolCallId: call.id, isError: true, content: 'No such file. List the folder first.' };
+    }
+    return { toolCallId: call.id, content: await response.text() };
+  },
+);
+```
+
+- **The calls after it, in the same step, do not run.** The model wrote them together, counting on
+  the first: a backup that fails must not be followed by the deletion it was made for. It reads that
+  they did not run, and calls them again if it still wants them. Tools marked `parallel: true` do not
+  wait for each other, so one that fails stops none of them.
+- **`onToolError(error, call)`**, an option of `AparteClient` and of a session, writes the sentence
+  for a handler that throws, for an app whose errors hold what a model must not read. Return
+  `undefined` and the reply ends on the error.
+- **A model call that fails** is another matter: before its first word, for a reason that passes (a
+  429, a 5xx, the network), it is made again after 1 second, then 4. `maxRetries` says how many
+  times, 2 by default; `0` ends the reply at the first. A reply that fails all the same keeps what
+  its tools did: the model reads it at the next message, and **Continue** under the reply goes on
+  from there.
 
 ## Several calls in one reply
 
@@ -204,95 +442,6 @@ its result is the sentence written for the model, a policy's reason included. On
 `'no-handler'`, `'no-resolver'`, `'turn-limit'`, or `'page'` for a call that was running when the
 page closed and that a saved conversation brings back; `result` stays the model's sentence.
 
-## When a tool fails
-
-A handler that throws marks its call failed, the model reads `The tool failed:` and the error's
-message, and the reply goes on: the model tries another way, or says what it could not do. To choose
-what it reads, return it, with `isError: true`:
-
-```ts
-import { aparteGlobalConfig } from '@aparte/core';
-
-aparteGlobalConfig.registerTool(
-  { name: 'read_file', description: 'Read a file', inputSchema: { type: 'object', properties: { path: { type: 'string' } } } },
-  async (call) => {
-    const response = await fetch(`/api/files?path=${encodeURIComponent(String(call.input['path']))}`);
-    if (!response.ok) {
-      return { toolCallId: call.id, isError: true, content: 'No such file. List the folder first.' };
-    }
-    return { toolCallId: call.id, content: await response.text() };
-  },
-);
-```
-
-- **The calls after it, in the same step, do not run.** The model wrote them together, counting on
-  the first: a backup that fails must not be followed by the deletion it was made for. It reads that
-  they did not run, and calls them again if it still wants them. Tools marked `parallel: true` do not
-  wait for each other, so one that fails stops none of them.
-- **`onToolError(error, call)`**, an option of `AparteClient` and of a session, writes the sentence
-  for a handler that throws, for an app whose errors hold what a model must not read. Return
-  `undefined` and the reply ends on the error.
-- **A model call that fails** is another matter: before its first word, for a reason that passes (a
-  429, a 5xx, the network), it is made again after 1 second, then 4. `maxRetries` says how many
-  times, 2 by default; `0` ends the reply at the first. A reply that fails all the same keeps what
-  its tools did: the model reads it at the next message, and **Continue** under the reply goes on
-  from there.
-
-## Show what a tool writes while it runs
-
-<Since v="2.0" />
-
-A command that takes a minute can be watched. `context.run.output(text)` adds to what the call has
-written, as it writes it:
-
-```ts
-import { aparteGlobalConfig } from '@aparte/core';
-
-declare function build(options: { signal: AbortSignal; onLine(line: string): void }): Promise<{ exitCode: number; end: string }>;
-
-aparteGlobalConfig.registerTool(
-  { name: 'run_build', description: 'Build the project', inputSchema: { type: 'object', properties: {} } },
-  async (call, signal, context) => {
-    const { exitCode, end } = await build({ signal, onLine: (line) => context?.run?.output(`${line}\n`) });
-    return { toolCallId: call.id, content: `exit ${exitCode}\n${end}`, isError: exitCode !== 0 };
-  },
-);
-
-// Behind the row's line, the output as it comes, then the result in its place.
-aparteGlobalConfig.registerToolDisplay('run_build', { label: 'Build', details: true });
-```
-
-- **It is for the person.** The model reads what you return, never this, so return what it needs: the
-  end of the output, the exit code. When a call is cut while it runs, the model reads the last 2,000
-  characters of what it had written, with the sentence that says it may have acted.
-- **Write at any pace.** It goes out every 50 ms at most, the last of it before the call's end, and a
-  row holds the last 100,000 characters: `segment.result` while the call runs, for a display's
-  `details` or a renderer of yours. Give that renderer an `update`: without one it is drawn again each time.
-- **On [a server](/guides/server-loop/)** the page shows it as you write it: keep out of it what the page
-  must not read. A tool of the page that a server asks for has no `run`, so it shows nothing.
-
-## Change the words
-
-The words are locale keys, and `extendLocale` changes them:
-
-```ts
-import { aparteGlobalConfig } from '@aparte/core';
-
-aparteGlobalConfig.extendLocale({
-  toolRunning: 'Working…', toolQueued: 'Next', toolCompleted: 'Done', toolRejected: 'Refused',
-  toolStopped: 'Stopped', toolFailed: 'Failed', approvalWaiting: 'Waiting',
-  toolInput: 'Arguments', toolOutput: 'Result',
-  // the notes after the word
-  toolRejectedSaid: 'You answered: “{instruction}”', toolRefusedByPolicy: 'Blocked by a rule',
-  toolNotRunAfterRefusal: 'Skipped', toolNotRunAfterFailure: 'Skipped', toolTimedOut: 'Took too long',
-  toolUnavailable: 'Not available', toolNoApprover: 'Nobody to ask', toolTurnLimit: 'Too many steps',
-});
-```
-
-The row is `.aparte-segment-tool-call`: its line `.aparte-tool-summary`, rounded by
-`--aparte-tool-row-radius`, the word `.aparte-tool-state`, the note `.aparte-tool-note`, and the
-opened part `.aparte-tool-detail`. The [class reference](/reference/classes/) lists them all.
-
 ## Show what a call targets
 
 ```ts
@@ -343,186 +492,38 @@ written first, as code.
 Like the summary, it is a field of the tool's display (`formatInput`), takes a name, a `RegExp`
 or `'*'`, and `unregisterToolInputFormatter` drops only that field.
 
-## Require approval (human-in-the-loop)
+## Show what a tool writes while it runs
+
+<Since v="2.0" />
+
+A command that takes a minute can be watched. `context.run.output(text)` adds to what the call has
+written, as it writes it:
 
 ```ts
 import { aparteGlobalConfig } from '@aparte/core';
+
+declare function build(options: { signal: AbortSignal; onLine(line: string): void }): Promise<{ exitCode: number; end: string }>;
 
 aparteGlobalConfig.registerTool(
-  {
-    name: 'delete_file',
-    description: 'Delete a file from the workspace.',
-    inputSchema: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] },
-    needsApproval: true,
+  { name: 'run_build', description: 'Build the project', inputSchema: { type: 'object', properties: {} } },
+  async (call, signal, context) => {
+    const { exitCode, end } = await build({ signal, onLine: (line) => context?.run?.output(`${line}\n`) });
+    return { toolCallId: call.id, content: `exit ${exitCode}\n${end}`, isError: exitCode !== 0 };
   },
-  async (call) => ({ toolCallId: call.id, content: `Deleted ${String(call.input['path'])}` }),
 );
+
+// Behind the row's line, the output as it comes, then the result in its place.
+aparteGlobalConfig.registerToolDisplay('run_build', { label: 'Build', details: true });
 ```
 
-<Variant id="approval" caption="The decision, asked at the composer: the question, the arguments, the choices." />
-
-With `needsApproval`, the call waits before its handler runs. The row says which tool waits, and
-the decision is asked at the composer: the question, the arguments the model chose, the choices,
-and a field to write something else. The panel is `<aparte-elicitation>`, which `<aparte-chat>`
-and the framework wrappers already hold; a layout you compose yourself has to include it, or, with
-no one to ask, the call is stopped. Its words are the locale keys `approvalAsk` (`Allow {tool}?`),
-`approveTool`, `rejectTool` and `approvalInstructionPlaceholder`.
-
-The question names the call the way its row does: `{tool}` is the row's label (else the tool's
-identifier), then what the summary says it targets. With a label and a summary it can read "Allow
-Delete a file a.ts?". The question belongs to the built-in approval channel, `AparteClient`'s; an
-app with its own loop writes its own. `approvalAsk` is the lever for the wording of this one:
-`extendLocale({ approvalAsk: 'Run {tool}?' })`. The arguments block under the question is
-unchanged.
-
-When the call belongs to a sub-agent that was given a name, the question says who asks:
-"Allow Delete a file a.ts for Researcher?", from the locale key `approvalAskBy`
-(`Allow {tool} for {agent}?`). A sub-agent with no name gets the `approvalAsk` question
-([Sub-agents](/guides/sub-agents/#approvals)).
-
-- **Approve** runs the handler. A yes for [the whole conversation](/components/approval-mode/#a-yes-for-the-whole-conversation)
-  is one option of the approval plugin.
-- **Reject** never runs it: the model reads the refusal, the other calls of that turn are skipped,
-  and the model gets a turn to answer it.
-- **Writing instead of choosing** is a refusal that carries your words, which the model reads and
-  the row quotes back to the person (`You said: “…”`) —
-  except when an [AG-UI agent](/providers/agent/ag-ui/) paused on its own tool (an interrupt),
-  which gets only `{ approved: false }`.
-- **Stop** ends the reply, and the call shows Stopped; the model is told nothing.
-
-Each time a call starts to wait, the chat sends `aparte-tool-approval-request` with
-`{ toolCallId, toolName, input, messageId, conversationId }`, for a notification of yours:
-`messageId` is the reply the call belongs to, `conversationId` the conversation open when the
-person sent the message, absent when the chat has none. When the loop runs on your server,
-the same panel answers its tools, even after a reload:
-[approvals across the network](/guides/server-loop/#approvals-across-the-network).
-
-:::caution[Approval is not authorization]
-The approval runs in the browser: it spares the person a surprise, it does not protect your
-system. A tool that acts on your backend is checked there, in the endpoint it calls, every time:
-who is calling, and whether they may. When the loop runs on your server, the handler reads the
-caller from `context.request` ([server loop](/guides/server-loop/)).
-:::
-
-## Decide in code
-
-```ts
-import { aparteGlobalConfig } from '@aparte/core';
-
-declare const sandboxes: Set<string>;   // yours: the conversations that run in a sandbox
-
-aparteGlobalConfig.setApprovalPolicy((call, _tool, turn) => {
-  if (call.name === 'run_command' && String(call.input['cmd']).startsWith('rm '))
-    return { verdict: 'deny', reason: 'Deleting is off in this workspace.' };
-  if (call.name.startsWith('read_')) return { verdict: 'allow' };
-  if (turn?.conversationId && sandboxes.has(turn.conversationId)) return { verdict: 'allow' };
-  return undefined;   // the tool's own needsApproval decides
-});
-```
-
-Its third argument is the turn the call belongs to, `{ conversationId, messageId, targetId }`:
-absent only when you call `config.ruleOnToolCall(call)` yourself, outside a turn. A policy rules on
-each call before anyone is asked: `allow` runs it, `ask` asks the person as
-`needsApproval` would, and `deny` refuses it, with the `reason` the model reads; the row says
-`Refused by policy`; the person does not read the reason, the model does. The modes people
-know from agent apps — plan, ask, auto-edit, auto — with a switch in the composer's toolbar, are
-[`@aparte/plugin-approval`](/components/approval-mode/).
-
-A ruling that asks may also offer a yes that covers more than the call. Each of its `scopes`
-(`AparteApprovalScope`: an `id`, a `label`, a `description`) is an answer of its own, between yes and no, and `granted` is told which one the person took. Core keeps none of it: your
-policy answers `allow` from then on.
-
-```ts
-import { aparteGlobalConfig } from '@aparte/core';
-
-declare const allowed: Set<string>;   // yours: saved with the workspace
-
-aparteGlobalConfig.setApprovalPolicy((call) => {
-  if (call.name !== 'run_command') return undefined;
-  const cmd = String(call.input['cmd']);
-  if (allowed.has(cmd)) return { verdict: 'allow' };
-  return {
-    verdict: 'ask',
-    scopes: [{ id: 'workspace', label: 'Always allow in this workspace', description: cmd }],
-    granted: () => { allowed.add(cmd); },
-  };
-});
-```
-
-Say in `description` what it reaches: that is what the person signs. For "in this conversation", the
-[approval modes](/components/approval-mode/#a-yes-for-the-whole-conversation) do it with one option.
-
-A policy may rule asynchronously, for a ruling that needs a lookup: the page a browser tool acts on,
-a rules file, a policy service. While it rules, the calls the model made after this one wait, as
-they wait for a person's answer, so nothing overtakes it. A promise that rejects asks the person
-(the reason goes to the console): a call is never run because its ruling could not be made. The
-server handler's `approvalPolicy` takes the same. `config.ruleOnToolCall(call)` stays synchronous
-and answers `ask` for a policy still ruling; `config.ruleOnToolCallAsync(call)` waits for it.
-
-```ts
-import { aparteGlobalConfig } from '@aparte/core';
-
-declare function siteOf(tabId: string): Promise<string>;   // yours: the page the browser tool acts on
-
-aparteGlobalConfig.setApprovalPolicy(async (call) => {
-  if (call.name !== 'browser_click') return undefined;
-  const site = await siteOf(String(call.input['tab']));
-  return site.endsWith('.bank.example') ? { verdict: 'ask' } : { verdict: 'allow' };
-});
-```
-
-A rule that reads a setting the person can switch has one more thing to say. A conversation
-[left while its reply goes on](/guides/conversation-persistence/#a-reply-goes-on-in-another-conversation) must
-stay under the setting it was left in: `leave()` returns the rule as it stands at that moment, and `back` puts
-the setting back when the person opens the conversation again. The approval modes do it already, and an app that
-registers another policy at each switch has nothing to write.
-
-```ts
-import { aparteGlobalConfig, type AparteApprovalPolicy } from '@aparte/core';
-
-let trusted = false;   // your switch
-const ruleOf = (get: () => boolean): AparteApprovalPolicy => () => ({ verdict: get() ? 'allow' : 'ask' });
-
-aparteGlobalConfig.setApprovalPolicy(Object.assign(ruleOf(() => trusted), {
-  leave() {
-    const then = trusted;
-    return { rule: ruleOf(() => then), back: () => { trusted = then; } };
-  },
-}));
-```
-
-To answer with no panel at all — from a command line, a webhook, a team channel — give the client
-an `approvalResolver`. It answers every call of a `needsApproval` tool, and a policy set with
-`setApprovalPolicy`, the approval modes included, is then not consulted: rule on the call in the
-resolver, or use a policy, not both.
-
-```ts
-import { AparteClient } from '@aparte/core';
-
-declare function askTheTeam(conversationId: string | undefined, name: string, input: Record<string, unknown>, signal: AbortSignal): Promise<boolean>;
-
-new AparteClient({
-  approvalResolver: async (call, signal, { conversationId }) => ({
-    approved: await askTheTeam(conversationId, call.name, call.input, signal),
-    instruction: 'Use the staging bucket instead.',   // read by the model on a refusal
-    by: 'person',   // the row quotes the instruction back: You said: “…”
-  }),
-}).start();
-```
-
-The third argument is the turn the call belongs to (`AparteTurnContext`): `conversationId`, the
-conversation open in the chat when the person sent the message, absent when it has none;
-`messageId`, the reply; `targetId`, the chat's id. It is the turn's own, read when the person
-acted: a paused call asked again when its conversation is loaded carries that conversation, even
-before your framework has rendered it. A call of a sub-agent names it in `call.agent`.
-`requestInterceptor(request, turn)` receives the same turn.
-
-A resolver may also answer a `payload`, an object merged into the arguments before the handler
-runs, to correct a path while approving; the row still shows what the model sent. On a refusal it
-may answer `by: 'policy'` when a rule refused the call and not a person, so the row says
-`Refused by policy` and not `You said: …`; without `by`, a `reason` is read as a policy's and an
-`instruction` as the person's. So an answer that carries a `reason` of its own and no `by` shows
-`Refused by policy`: say `by: 'person'` when a person gave it.
+- **It is for the person.** The model reads what you return, never this, so return what it needs: the
+  end of the output, the exit code. When a call is cut while it runs, the model reads the last 2,000
+  characters of what it had written, with the sentence that says it may have acted.
+- **Write at any pace.** It goes out every 50 ms at most, the last of it before the call's end, and a
+  row holds the last 100,000 characters: `segment.result` while the call runs, for a display's
+  `details` or a renderer of yours. Give that renderer an `update`: without one it is drawn again each time.
+- **On [a server](/guides/server-loop/)** the page shows it as you write it: keep out of it what the page
+  must not read. A tool of the page that a server asks for has no `run`, so it shows nothing.
 
 ## Custom tool renderer
 
@@ -607,6 +608,30 @@ function openMenu(trigger: HTMLElement): HTMLElement {
   return menu;
 }
 ```
+
+## Change the words
+
+The words are locale keys, and `extendLocale` changes them:
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+
+aparteGlobalConfig.extendLocale({
+  toolRunning: 'Working…', toolQueued: 'Next', toolCompleted: 'Done', toolRejected: 'Refused',
+  toolStopped: 'Stopped', toolFailed: 'Failed', approvalWaiting: 'Waiting',
+  toolInput: 'Arguments', toolOutput: 'Result',
+  // the notes after the word
+  toolRejectedSaid: 'You answered: “{instruction}”', toolRefusedByPolicy: 'Blocked by a rule',
+  toolNotRunAfterRefusal: 'Skipped', toolNotRunAfterFailure: 'Skipped', toolTimedOut: 'Took too long',
+  toolUnavailable: 'Not available', toolNoApprover: 'Nobody to ask', toolTurnLimit: 'Too many steps',
+});
+```
+
+The row is `.aparte-segment-tool-call`: its line `.aparte-tool-summary`, rounded by
+`--aparte-tool-row-radius`, the word `.aparte-tool-state`, the note `.aparte-tool-note`, and the
+opened part `.aparte-tool-detail`. The [class reference](/reference/classes/) lists them all.
+
+</Further>
 
 ## Next
 

@@ -4,12 +4,11 @@ description: Drive the chat from a loop that runs elsewhere — your backend, a 
 sidebar:
   order: 6
   label: Your own loop
-guide:
-  group: agents
 ---
 
 import Cards from '../../../components/content/Cards.astro';
 import { Tabs, TabItem } from '../../../components/content/tabs';
+import Further from '../../../components/content/Further.astro';
 
 When the loop lives somewhere else, the chat only shows it: your code puts messages and tokens in,
 and the chat draws, streams and scrolls them as it does for `AparteClient`. No client, no provider,
@@ -138,6 +137,26 @@ export class ChatComponent {
 </TabItem>
 </Tabs>
 
+`myAgentLoop` stands for your code: any async generator that produces text. The chat shows waiting dots
+until the first piece arrives, then writes the reply as it comes.
+
+## What you may want to change
+
+| I want to… | Use |
+| --- | --- |
+| Feed it from a WebSocket or an Electron bridge | [`createTokenQueue`](#from-a-source-that-pushes) |
+| Show reasoning and tool calls | [`addSegment`](#show-reasoning-and-tool-calls) |
+| Let the person stop the reply | [`aparte-abort`](#make-stop-work) |
+| Show a saved conversation again | [`{ historical: true }`](#replay-a-stored-conversation) |
+| Know which buttons stop working | [What you give up](#what-you-give-up) |
+| Turn my model's text into code blocks and reasoning | [`AparteStreamParser`](#the-pieces-core-exports-for-this) |
+| Run a chat with no page | [`createChatSession`](/guides/chat-session/) |
+| Not write the loop myself | [`runStreamAgent`](#apartés-loop-elsewhere) |
+
+<Further>
+
+## How the reply is streamed
+
 `myAgentLoop` is any `AsyncIterable<string>`: an async generator over a fetch stream, a model's
 SDK, whatever produces tokens. The framework packages add the person's message when it is sent; in
 plain HTML, add it yourself, as above. Then add an empty assistant message, which shows the waiting
@@ -149,32 +168,6 @@ the message list alone, out of your `messages`. A new `injectTokenStream` cancel
 `injectTokenStream` also sends the turn's events: the send button is Stop while it streams, Stop
 cancels it, and the [conversation manager](/guides/conversation-persistence/) saves the reply when
 it ends. In plain HTML, [Make Stop work](#make-stop-work) shows the events to send yourself.
-
-## From a source that pushes
-
-```ts
-function createTokenQueue() {
-  const buffer: string[] = [];
-  let notify: (() => void) | null = null;
-  let done = false;
-  return {
-    push(token: string) { buffer.push(token); notify?.(); },
-    end() { done = true; notify?.(); },
-    async *stream(): AsyncGenerator<string> {
-      for (;;) {
-        while (buffer.length) yield buffer.shift()!;
-        if (done) return;
-        await new Promise<void>((resolve) => { notify = resolve; });
-        notify = null;
-      }
-    },
-  };
-}
-```
-
-A WebSocket, an Electron bridge or `postMessage` pushes its tokens rather than being pulled: push
-them into the queue, call `end()` when the reply is done, and stream `queue.stream()` into the
-message.
 
 ## Show reasoning and tool calls
 
@@ -247,6 +240,32 @@ window.addEventListener('aparte-abort', (event) => {
 });
 ```
 
+## From a source that pushes
+
+```ts
+function createTokenQueue() {
+  const buffer: string[] = [];
+  let notify: (() => void) | null = null;
+  let done = false;
+  return {
+    push(token: string) { buffer.push(token); notify?.(); },
+    end() { done = true; notify?.(); },
+    async *stream(): AsyncGenerator<string> {
+      for (;;) {
+        while (buffer.length) yield buffer.shift()!;
+        if (done) return;
+        await new Promise<void>((resolve) => { notify = resolve; });
+        notify = null;
+      }
+    },
+  };
+}
+```
+
+A WebSocket, an Electron bridge or `postMessage` pushes its tokens rather than being pulled: push
+them into the queue, call `end()` when the reply is done, and stream `queue.stream()` into the
+message.
+
 ## Replay a stored conversation
 
 ```ts
@@ -273,47 +292,6 @@ with `aparteGlobalConfig.setBubbleActions({ retry: true, edit: true })` they onl
 person attaches arrive on the send event, for your loop to read, as in
 [Attachments](/guides/attachments/#with-your-own-loop). `requestUserInput` still asks the person
 anything, from your code ([Ask the user a question](/guides/elicitation/)).
-
-## The pieces core exports for this
-
-```ts
-import { aparteGlobalConfig, AparteStreamParser } from '@aparte/core';
-
-const parser = new AparteStreamParser({
-  blocks: aparteGlobalConfig.getStreamBlocks(),
-  thinkingDelimiters: [
-    { start: '<think>', end: '</think>' },
-    { start: '<|begin_of_thought|>', end: '<|end_of_thought|>' },
-  ],
-});
-
-for (const delta of ['Here: ', '```', 'ts\n', 'const x = 1;\n', '```']) {
-  const { segments } = parser.parse(delta);   // the segments each delta completes
-}
-parser.finalize();                             // and whatever is still buffered
-```
-
-`AparteStreamParser` turns a model's text into segments as it streams — text, code fences,
-reasoning, and the tags registered with `aparteGlobalConfig.registerStreamBlock` when you pass
-them as its `blocks`, as above. Its reasoning delimiters replace the default `<think>` and
-`<thinking>`: list every pair you want. They are this parser's own: `AparteClient` reads the
-defaults, so a model that marks its reasoning another way needs this parser in a loop of yours, or
-a provider that sends the reasoning as its own events. The rest, each one line:
-
-- `parseMarkdownToSegments(text, options)` — the same, for a whole reply at once, to store or
-  inspect it.
-- `readableToAsyncIterable(events, signal)` — the event stream `parseAparteEventStream` returns,
-  as something you can `for await`, stopped by a signal.
-- `parseAparteEventStream(body)` — the stream a [backend transport](/guides/backend-transport/)
-  endpoint answers, read back into events.
-- `contentToText(content)` — the text of a message whose content has several parts.
-- `uuid()` and `copyText(text)` — an id and a copy that work on a plain `http://` address too,
-  where `crypto.randomUUID` does not.
-- `registerAllComponents()` — keeps every element in a bundle whose bundler drops side-effect
-  imports, and warns naming any tag that is not registered.
-- `populateBubbleFromMessage(bubble, message)` — a message element filled from a message.
-- `AparteChatHost` — what the framework packages bind to, for a framework of your own; the
-  [client reference](/reference/core/client/) has its binding.
 
 ## Without a page
 
@@ -387,12 +365,55 @@ complete what a chat asks of a button, a message's actions and the message box, 
 [a kit](/guides/your-own-kit/) receives. `errorSentence(code, (key) => config.t(key))` is what a person
 reads for an error's code, or `undefined` when the error keeps its own words.
 
+## The pieces core exports for this
+
+```ts
+import { aparteGlobalConfig, AparteStreamParser } from '@aparte/core';
+
+const parser = new AparteStreamParser({
+  blocks: aparteGlobalConfig.getStreamBlocks(),
+  thinkingDelimiters: [
+    { start: '<think>', end: '</think>' },
+    { start: '<|begin_of_thought|>', end: '<|end_of_thought|>' },
+  ],
+});
+
+for (const delta of ['Here: ', '```', 'ts\n', 'const x = 1;\n', '```']) {
+  const { segments } = parser.parse(delta);   // the segments each delta completes
+}
+parser.finalize();                             // and whatever is still buffered
+```
+
+`AparteStreamParser` turns a model's text into segments as it streams — text, code fences,
+reasoning, and the tags registered with `aparteGlobalConfig.registerStreamBlock` when you pass
+them as its `blocks`, as above. Its reasoning delimiters replace the default `<think>` and
+`<thinking>`: list every pair you want. They are this parser's own: `AparteClient` reads the
+defaults, so a model that marks its reasoning another way needs this parser in a loop of yours, or
+a provider that sends the reasoning as its own events. The rest, each one line:
+
+- `parseMarkdownToSegments(text, options)` — the same, for a whole reply at once, to store or
+  inspect it.
+- `readableToAsyncIterable(events, signal)` — the event stream `parseAparteEventStream` returns,
+  as something you can `for await`, stopped by a signal.
+- `parseAparteEventStream(body)` — the stream a [backend transport](/guides/backend-transport/)
+  endpoint answers, read back into events.
+- `contentToText(content)` — the text of a message whose content has several parts.
+- `uuid()` and `copyText(text)` — an id and a copy that work on a plain `http://` address too,
+  where `crypto.randomUUID` does not.
+- `registerAllComponents()` — keeps every element in a bundle whose bundler drops side-effect
+  imports, and warns naming any tag that is not registered.
+- `populateBubbleFromMessage(bubble, message)` — a message element filled from a message.
+- `AparteChatHost` — what the framework packages bind to, for a framework of your own; the
+  [client reference](/reference/core/client/) has its binding.
+
 ## aparté's loop, elsewhere
 
 If the loop is yours to write, `runStreamAgent` from [`@aparte/engine`](/guides/engine/) is the loop
 `AparteClient` runs — headless, with no DOM — in Node, a worker or an Electron process. On a server,
 [the server loop](/guides/server-loop/) runs it next to your tools and keeps the page's tool rows,
 Stop and approvals.
+
+</Further>
 
 ## Next
 

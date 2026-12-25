@@ -5,16 +5,146 @@ since: "1.10"
 sidebar:
   order: 7
   label: Several live chats
-guide:
-  group: conversations
 ---
 
 import { Tabs, TabItem } from '../../../components/content/tabs';
+import Further from '../../../components/content/Further.astro';
 
 One chat is enough for a reply to go on in conversation A while the person reads or writes in B
 ([A reply goes on in another conversation](/guides/conversation-persistence/#a-reply-goes-on-in-another-conversation)).
 Keep one chat mounted per conversation to show two of them side by side, or to keep each one's scroll
 and its open folds as they were left: show the ones you want, and let the list choose which.
+
+## Show two side by side
+
+Give each chat its own `id` and its own conversation. One client answers them both. `c-1` and `c-2` are two
+saved conversations, so a [conversation manager](/guides/conversation-persistence/#register-a-manager) is on
+the config first.
+
+<Tabs syncKey="framework">
+<TabItem label="Vanilla">
+
+```html
+<aparte-chat id="left"></aparte-chat>
+<aparte-chat id="right"></aparte-chat>
+```
+
+```ts
+import { AparteClient, AparteConversationController, type AparteChat } from '@aparte/core';
+
+new AparteClient().start();
+
+for (const [id, conversationId] of [['left', 'c-1'], ['right', 'c-2']] as const) {
+  const chat = document.getElementById(id) as AparteChat;
+  const viewport = chat.viewport!;
+  const controller = new AparteConversationController({
+    hostId: id,
+    host: chat,
+    getMessages: () => viewport.getMessages(),
+    setMessages: (messages) => viewport.setMessages(messages),
+    appendMessage: (message) => viewport.appendMessage(message),
+    clearMessages: (options) => viewport.clearAll(options),
+  });
+  controller.bind();
+  void controller.setConversationId(conversationId);
+}
+```
+
+</TabItem>
+<TabItem label="React">
+
+```tsx
+import { AparteChat, useAparteClient } from '@aparte/react';
+
+export function TwoChats() {
+  useAparteClient();
+  return (
+    <>
+      <AparteChat id="left" conversationId="c-1" />
+      <AparteChat id="right" conversationId="c-2" />
+    </>
+  );
+}
+```
+
+</TabItem>
+<TabItem label="Vue">
+
+```vue
+<script setup lang="ts">
+import { AparteChat, useAparteClient } from '@aparte/vue';
+
+useAparteClient();
+</script>
+
+<template>
+  <AparteChat id="left" conversation-id="c-1" />
+  <AparteChat id="right" conversation-id="c-2" />
+</template>
+```
+
+</TabItem>
+<TabItem label="Svelte">
+
+```svelte
+<script lang="ts">
+  import { AparteChat, createAparteClient } from '@aparte/svelte';
+
+  createAparteClient();
+</script>
+
+<AparteChat id="left" conversationId="c-1" />
+<AparteChat id="right" conversationId="c-2" />
+```
+
+</TabItem>
+<TabItem label="Angular">
+
+```ts
+import { Component, OnDestroy } from '@angular/core';
+import { AparteClient } from '@aparte/core';
+import { AparteChatComponent } from '@aparte/angular';
+
+@Component({
+  selector: 'app-two-chats',
+  standalone: true,
+  imports: [AparteChatComponent],
+  template: `
+    <aparte-chat [id]="'left'" conversationId="c-1"></aparte-chat>
+    <aparte-chat [id]="'right'" conversationId="c-2"></aparte-chat>
+  `,
+})
+export class TwoChatsComponent implements OnDestroy {
+  private readonly client = new AparteClient();
+
+  constructor() {
+    this.client.start();
+  }
+
+  ngOnDestroy(): void {
+    this.client.stop();
+  }
+}
+```
+
+</TabItem>
+</Tabs>
+
+## What you may want to change
+
+| I want to… | Use |
+| --- | --- |
+| Pick the chat from a list of conversations | [`target` on the list](#one-chat-for-each-row-of-the-list) |
+| Add a New chat button | [`aparte-conversation-select`](#one-chat-for-each-row-of-the-list) |
+| Give one chat another key or history | [`scopeToTargetId`](#one-chat-for-each-row-of-the-list) |
+| Know which conversation a chat shows | [`getConversationId()`](#which-conversation-a-chat-shows) |
+| Open another conversation in a chat | [`setConversationId()`](#which-conversation-a-chat-shows) |
+| Scroll a hidden chat to its end when I show it | [`scrollToBottom()`](#a-chat-you-do-not-show) |
+| Keep one chat, and let a reply go on while I read another | [One chat](/guides/conversation-persistence/#a-reply-goes-on-in-another-conversation) |
+
+<Further>
+
+## One chat for each row of the list
 
 It takes four things:
 
@@ -330,3 +460,5 @@ if it should open at the end of the reply.
 
 It keeps the [approval mode](/components/approval-mode/) it was left in, as a chat behind a `<KeepAlive>` does:
 *Auto* chosen in the chat on screen runs nothing in the others without asking.
+
+</Further>

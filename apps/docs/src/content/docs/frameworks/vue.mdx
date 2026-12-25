@@ -12,8 +12,10 @@ sidebar:
 import Cards from '../../../components/content/Cards.astro';
 import { WRAPPER_PEERS } from '../../../data/wrapper-peers';
 import { TESTED_FRAMEWORKS as T } from '../../../data/tested-frameworks';
+import Further from '../../../components/content/Further.astro';
+import Variant from '../../../components/catalog/Variant.astro';
 
-Tested in CI with Vue {T.vue}: in the example a browser drives, and in a Nuxt {T.nuxt} page rendered on the server and hydrated.
+<Variant id="chat" />
 
 ## Install
 
@@ -74,6 +76,22 @@ useAparteClient();
 That is a whole chat: `<AparteChat>` keeps its own thread, and the client `useAparteClient` starts
 streams each reply into it from the scripted model — no state of yours, no key.
 
+## What you may want to change
+
+| I want to… | Use |
+| --- | --- |
+| Hold the messages myself | [`v-model:messages`](#hold-the-messages-yourself) |
+| Connect a real model | [`useAparteClient`](#stream-a-model) |
+| React when a message is sent | [`@message-sent`](#props-and-events) |
+| Put my own content in the chat | [`#empty-state`, `#toolbar`, `#bubble`](#put-your-own-ui-in-it) |
+| Draw a tool call with my component | [`<AparteToolUI>`](#your-components-in-tool-calls) |
+| Save the conversations | [`useConversationManager()`](#control-it-from-code) |
+| Send, stop or answer from my own code | [`useChatSession`](#give-it-a-session) |
+| Put two chats on a page | [`id` and `scopeToTargetId`](#props-and-events) |
+| Render it on a server | [Nuxt](#nuxt-and-tests) |
+
+<Further>
+
 ## Hold the messages yourself
 
 ```vue
@@ -97,13 +115,6 @@ is added when they send, so do not add it yourself; `@message-sent` fires after,
 
 What you take out of the list is taken out of the conversation, and is not sent to the model again.
 To hide a message, hide it when you draw it.
-
-## Give it a session
-
-To send, stop or answer from your own code, give the chat a session. `useChatSession` makes one that lives
-as long as the component, and [A chat as an object](/guides/chat-session/#in-a-framework) shows it with a
-conversation that is saved. One you make yourself with `createChatSession` goes on when no component shows
-it.
 
 ## Stream a model
 
@@ -195,6 +206,31 @@ one — and the chat switches between them through `conversation-id`
 An event the chat has no emit for — a plugin's, such as `aparte-subagent-open` — is written
 `@aparte-subagent-open="onOpen"` on `<AparteChat>`: it falls through to that root.
 
+## Give it a session
+
+To send, stop or answer from your own code, give the chat a session. `useChatSession` makes one that lives
+as long as the component, and [A chat as an object](/guides/chat-session/#in-a-framework) shows it with a
+conversation that is saved. One you make yourself with `createChatSession` goes on when no component shows
+it.
+
+## Nuxt and tests
+
+Tested in CI with Vue {T.vue}: in the example a browser drives, and in a Nuxt {T.nuxt} page rendered on the server and hydrated.
+
+Under Nuxt, render the chat in a page as it is: the server sends its HTML, and the browser
+hydrates it with no mismatch — the elements wait until Vue has the page
+([Hydration](/frameworks/elements/#hydration)). Start the client in a plugin that runs in the
+browser only (`plugins/aparte.client.ts`, `new AparteClient().start()` after registering your
+provider), and give `nuxt.config.ts` `vue.compilerOptions.isCustomElement: isAparteElement`. This is
+tested in CI: a Nuxt {T.nuxt} page built for production, served by its server, and checked in a
+browser. `@aparte/core` imports on a server through its entry without elements
+([On the server](/frameworks/elements/#on-the-server)). Vitest runs on Node, so alias
+`@aparte/core` to `@aparte/core/browser` for the elements to upgrade
+([Testing your components](/frameworks/elements/#testing-your-components)).
+
+A whole chat site in Vue — the conversation sidebar, the header, settings, tools and the scripted
+model — is [the Vue example](https://github.com/apartejs/aparte/tree/main/apps/examples/vue).
+
 ## Any element, typed
 
 ```vue
@@ -218,21 +254,7 @@ own in `events`:
 </template>
 ```
 
-## Nuxt and tests
-
-Under Nuxt, render the chat in a page as it is: the server sends its HTML, and the browser
-hydrates it with no mismatch — the elements wait until Vue has the page
-([Hydration](/frameworks/elements/#hydration)). Start the client in a plugin that runs in the
-browser only (`plugins/aparte.client.ts`, `new AparteClient().start()` after registering your
-provider), and give `nuxt.config.ts` `vue.compilerOptions.isCustomElement: isAparteElement`. This is
-tested in CI: a Nuxt {T.nuxt} page built for production, served by its server, and checked in a
-browser. `@aparte/core` imports on a server through its entry without elements
-([On the server](/frameworks/elements/#on-the-server)). Vitest runs on Node, so alias
-`@aparte/core` to `@aparte/core/browser` for the elements to upgrade
-([Testing your components](/frameworks/elements/#testing-your-components)).
-
-A whole chat site in Vue — the conversation sidebar, the header, settings, tools and the scripted
-model — is [the Vue example](https://github.com/apartejs/aparte/tree/main/apps/examples/vue).
+</Further>
 
 ## Next
 

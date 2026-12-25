@@ -9,6 +9,13 @@ sidebar:
 import Since from '../../../../components/Since.astro';
 import Cards from '../../../../components/content/Cards.astro';
 import { SHOWCASE_ROWS, SHOWCASE_TOOLS } from '../../../../data/scenario-showcase';
+import Variant from '../../../../components/catalog/Variant.astro';
+import Further from '../../../../components/content/Further.astro';
+
+<Variant
+    id="getting-started-scripted"
+    caption="A chat on a scripted model, with no key. Ask it for a haiku, a table or some code."
+/>
 
 ## Script the replies
 
@@ -38,7 +45,25 @@ new AparteClient().start();
 ```
 
 The provider never calls a model: it replays the turns you wrote, and everything around it — the
-loop, your tools, the transcript — runs for real. `turns` answers the calls in order and repeats
+loop, your tools, the transcript — runs for real. Each entry of `turns` answers one call, and the last one repeats.
+
+## What you may want to change
+
+| I want to… | Use |
+| --- | --- |
+| Answer by what the person typed | [`scenarios`, `when`](#answer-by-what-was-asked) |
+| Call one of my tools, or fail a turn | [`{ tool }`, `{ error }`](#turns-and-steps) |
+| Follow the option the person picked | [`match`](#branch-on-the-persons-answer) |
+| Show sub-agents at work | [`{ subagents }`](#sub-agents) |
+| Slow the text down, or send it at once | [`pacing`](#pace-usage-and-models) |
+| Use the replies the live examples of this site run on | [`showcase`](#the-ready-made-showcase) |
+| Test my app with no chat provider | [`playTurn`](#in-your-tests) |
+
+<Further>
+
+## Turns and steps
+
+`turns` answers the calls in order and repeats
 the last one; every call advances, a retry and the second half of a tool round-trip included.
 Given both `turns` and `scenarios`, `turns` answers. The client adds the person's message itself. A turn, a `ScenarioTurn`, is a string — one text step —
 or a list of `ScenarioStep`s:
@@ -80,6 +105,56 @@ registered one of that name; one that is not fails the call, as it would with a 
 A tool with no `after` route hands its result to whatever that rule picks next. When that is the
 scenario that called the tool, the call repeats until the chat stops it (three times), so the
 provider warns when you create it.
+
+## In your tests
+
+```ts
+import type { AparteChatRequest } from '@aparte/core';
+import { playTurn } from '@aparte/provider-scenario';
+
+const request: AparteChatRequest = { messages: [{ role: 'user', content: 'Hi' }], modelId: 'scripted' };
+const reader = playTurn([{ text: 'Hello.' }, { tool: 'search', input: { q: 'docs' } }], request, 'instant').getReader();
+
+const events = [];
+for (let next = await reader.read(); !next.done; next = await reader.read()) events.push(next.value);
+// { type: 'text', delta: 'Hello.' }, then { type: 'tool_use', name: 'search', … }, then { type: 'done', usage }
+```
+
+A chat on this provider behaves the same at every run, which is what a test of your app around the
+chat needs; `playTurn` gives the events of one turn with no provider at all. It stands in for the
+whole provider: what sits above it runs for real, and what sits below — a wire format, the
+network, a provider of yours — does not run at all, so test that layer with a fake of its own.
+
+## The ready-made showcase
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+import { createScenarioProvider } from '@aparte/provider-scenario';
+import { showcase } from '@aparte/provider-scenario/showcase';
+
+aparteGlobalConfig.registerAIProvider(createScenarioProvider({ scenarios: showcase }));
+```
+
+`showcase` is the set this site's live examples run on: Markdown, a table, code, reasoning, tool
+calls, questions, an artifact, a slow turn and a failure. It ships on its own entry point, so your
+own scenarios never bring it into your bundle. It answers what the person types:
+
+<table>
+  <thead>
+    <tr><th>Scenario</th><th>Starts when the message matches</th></tr>
+  </thead>
+  <tbody>
+    {SHOWCASE_ROWS.map((row) => (
+      <tr><td><code>{row.key}</code></td><td><code>{row.when}</code></td></tr>
+    ))}
+  </tbody>
+</table>
+
+It calls {SHOWCASE_TOOLS.map((tool, i) => <>{i > 0 && (i === SHOWCASE_TOOLS.length - 1 ? ' and ' : ', ')}<code>{tool}</code></>)}:
+register those tools with `aparteGlobalConfig.registerTool` for its tool turns to run,
+`ask_user` through `setupAskUser()` from
+[`@aparte/plugin-ask-user`](/guides/elicitation/#let-the-model-ask), and `setupArtifacts()` from
+the [artifacts plugin](/components/artifact/) for its artifact to be drawn as a card.
 
 ## Branch on the person's answer
 
@@ -232,55 +307,7 @@ otherwise. The `turns` cursor belongs
 to the provider, so two chats on one provider take turns from the same script: create one per
 chat, or use `scenarios`, which answers from the request and keeps nothing.
 
-## The ready-made showcase
-
-```ts
-import { aparteGlobalConfig } from '@aparte/core';
-import { createScenarioProvider } from '@aparte/provider-scenario';
-import { showcase } from '@aparte/provider-scenario/showcase';
-
-aparteGlobalConfig.registerAIProvider(createScenarioProvider({ scenarios: showcase }));
-```
-
-`showcase` is the set this site's live examples run on: Markdown, a table, code, reasoning, tool
-calls, questions, an artifact, a slow turn and a failure. It ships on its own entry point, so your
-own scenarios never bring it into your bundle. It answers what the person types:
-
-<table>
-  <thead>
-    <tr><th>Scenario</th><th>Starts when the message matches</th></tr>
-  </thead>
-  <tbody>
-    {SHOWCASE_ROWS.map((row) => (
-      <tr><td><code>{row.key}</code></td><td><code>{row.when}</code></td></tr>
-    ))}
-  </tbody>
-</table>
-
-It calls {SHOWCASE_TOOLS.map((tool, i) => <>{i > 0 && (i === SHOWCASE_TOOLS.length - 1 ? ' and ' : ', ')}<code>{tool}</code></>)}:
-register those tools with `aparteGlobalConfig.registerTool` for its tool turns to run,
-`ask_user` through `setupAskUser()` from
-[`@aparte/plugin-ask-user`](/guides/elicitation/#let-the-model-ask), and `setupArtifacts()` from
-the [artifacts plugin](/components/artifact/) for its artifact to be drawn as a card.
-
-## In your tests
-
-```ts
-import type { AparteChatRequest } from '@aparte/core';
-import { playTurn } from '@aparte/provider-scenario';
-
-const request: AparteChatRequest = { messages: [{ role: 'user', content: 'Hi' }], modelId: 'scripted' };
-const reader = playTurn([{ text: 'Hello.' }, { tool: 'search', input: { q: 'docs' } }], request, 'instant').getReader();
-
-const events = [];
-for (let next = await reader.read(); !next.done; next = await reader.read()) events.push(next.value);
-// { type: 'text', delta: 'Hello.' }, then { type: 'tool_use', name: 'search', … }, then { type: 'done', usage }
-```
-
-A chat on this provider behaves the same at every run, which is what a test of your app around the
-chat needs; `playTurn` gives the events of one turn with no provider at all. It stands in for the
-whole provider: what sits above it runs for real, and what sits below — a wire format, the
-network, a provider of yours — does not run at all, so test that layer with a fake of its own.
+</Further>
 
 ## Next
 

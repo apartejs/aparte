@@ -4,12 +4,11 @@ description: Ready-made themes for the chat — one stylesheet and one attribute
 sidebar:
   order: 1.5
   label: Skins
-guide:
-  group: look
 ---
 
 import SkinPicker from '../../../components/catalog/SkinPicker.astro';
 import Cards from '../../../components/content/Cards.astro';
+import Further from '../../../components/content/Further.astro';
 
 A **skin** is a finished look, in one stylesheet of `@aparte/kit`. Load it, name it, and the chat wears
 it: its buttons, menus, dialogs and fields, its questions, its cards and its code. Try them on:
@@ -43,8 +42,17 @@ box and the buttons beside the skin, [compose your chat](/compose/) and copy its
 | `cyberpunk` | A machine's display in the rain: cut corners, hatching, two colours that clash | dark |
 | `classic` | The look of aparté 1.x | both |
 
-The text of each one, `classic` apart, is checked at a contrast of 4.5 to 1, at rest and under the
-pointer. `contrast` is not a mode the chat turns on by itself: offer it to the people who need it.
+## What you may want to change
+
+| I want to… | Use |
+| --- | --- |
+| Dress one chat or one box, not the page | [`data-aparte-skin` on it](#where-it-applies) |
+| Have the skin in light or in dark | [`data-aparte-theme`](#light-and-dark) |
+| Let a person switch skins | [`dataset.aparteSkin`](#change-it-while-the-page-is-open) |
+| Keep a skin, with my own colour or font | [a class on the chat](#adjust-one) |
+| Make a skin of my own | [`[data-aparte-skin="ocean"]`](#write-your-own) |
+
+<Further>
 
 ## Where it applies
 
@@ -135,10 +143,17 @@ To start from one of ours, copy its file from
 [the kit's `skins` folder](https://github.com/apartejs/aparte/tree/main/packages/plugins/kit/src/styles/skins)
 and change its name everywhere in it.
 
+## Contrast of the skins
+
+The text of each one, `classic` apart, is checked at a contrast of 4.5 to 1, at rest and under the
+pointer. `contrast` is not a mode the chat turns on by itself: offer it to the people who need it.
+
 ## With your own components
 
 A skin dresses the parts of `@aparte/kit`. An app with [a kit of its own](/guides/your-own-kit/) has its
 own look already: set your colours with [variables](/guides/theming/) instead.
+
+</Further>
 
 <Cards
     cards={[

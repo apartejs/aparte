@@ -69,8 +69,8 @@ const welcome = (s: Settings, className = 'class', slot = ''): string => `<div${
 /** The kits are files to copy until they can be installed. `source` is the repository at the branch these pages are written for. */
 function kit(s: Settings, source: string): File[] {
     if (s.kit === 'aparte') return [];
-    const [name, path] = s.kit === 'shadcn' ? ['aparte-kit.tsx', 'apps/examples/kit-shadcn/src/components/aparte-kit.tsx'] : ['aparte-kit.ts', 'apps/examples/kit-material/src/kit'];
-    return [{ name: name!, lang: 'ts', code: `// Your components, given to the chat. Copy it from:\n// ${source}/${path}` }];
+    const [name, path, copy] = s.kit === 'shadcn' ? ['aparte-kit.tsx', 'apps/examples/kit-shadcn/src/components', 'Copy aparte-kit.tsx and aparte-kit.css from'] : ['aparte-kit.ts', 'apps/examples/kit-material/src/kit', 'Copy the folder'];
+    return [{ name: name!, lang: 'ts', code: `// Your components, given to the chat. ${copy}:\n// ${source}/${path}` }];
 }
 
 export function files(framework: Framework, s: Settings, source: string): File[] {

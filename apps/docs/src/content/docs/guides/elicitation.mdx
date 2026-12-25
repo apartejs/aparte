@@ -4,11 +4,10 @@ description: Pause a run and get a choice, a yes or no, some text or a small for
 sidebar:
   order: 4
   label: Ask the user a question
-guide:
-  group: agents
 ---
 
 import Since from '../../../components/Since.astro';
+import Further from '../../../components/content/Further.astro';
 import Cards from '../../../components/content/Cards.astro';
 import Variant from '../../../components/catalog/Variant.astro';
 
@@ -37,7 +36,8 @@ if (answer.action === 'accept') {
 
 `requestUserInput` asks in a panel at the composer and resolves with the answer. It needs no
 client: call it from a tool handler, a button, anywhere. `message` can be a function, so the
-question follows a change of language while it waits.
+question follows a change of language while it waits. `<aparte-chat>` and the framework
+components already hold the panel.
 
 | `schema.type` | Drawn as | `content` on accept |
 | --- | --- | --- |
@@ -45,16 +45,52 @@ question follows a change of language while it waits.
 | `boolean` | two choices, labelled `trueLabel` and `falseLabel` | `boolean` |
 | `string` | one line, or a box with `multiline: true` | `string` |
 
-A single choice — an `enum` without `multiple` or `default`, a `boolean` without `default` — is a
-row of buttons, and a click answers it. With a `default`, or after
-`aparteGlobalConfig.setElicitationOptions({ answerOnClick: false })`, it is radios, which the
-composer's button sends; `multiple: true` makes checkboxes.
+## When there is no answer
 
-A field also takes a `title`, a `description` and a `default`; a `string` takes a `placeholder`,
-`required`, `minLength` and `maxLength`. An `enum` offers an **Other…** entry for an answer of the
-person's own, which `allowOther: false` on the field closes;
-`aparteGlobalConfig.setElicitationOptions({ allowOther: false })` closes it everywhere, and a
-field's own setting wins.
+The person can press **Skip**, and the request resolves `{ action: 'decline' }`. A request that ends
+without an answer, because the turn was stopped for instance, rejects with an
+`AparteElicitationAbortError`.
+
+## What you may want to change
+
+| I want to… | Use |
+| --- | --- |
+| Allow several choices, or remove **Other…** | [`multiple`, `allowOther`](#choices-and-fields) |
+| Ask several questions at once | [an `object` schema](#ask-several-things) |
+| Ask while a tool runs | [`signal`, `context.target`](#ask-from-a-tool) |
+| Let the model decide when to ask | [`setupAskUser`](#let-the-model-ask) |
+| Offer approve and reject options of my own | [`kind: 'approval'`](#ask-for-a-decision) |
+| Change how a question looks | [`setElicitationFieldRenderer`](#draw-it-yourself) |
+| Answer from an inbox or a notification | [`observeElicitations`](#answer-from-outside-the-chat) |
+
+<Further>
+
+## Ask from a tool
+
+```ts
+import { requestUserInput } from '@aparte/core';
+import type { AparteToolHandler } from '@aparte/core';
+
+export const deleteBranch: AparteToolHandler = async (call, signal, context) => {
+  const branch = String(call.input['branch']);
+  const answer = await requestUserInput({
+    message: `Delete ${branch}? This cannot be undone.`,
+    schema: { type: 'boolean', trueLabel: 'Delete it', falseLabel: 'Keep it' },
+    signal,
+    target: context?.target,
+  });
+  if (answer.action !== 'accept' || answer.content !== true) {
+    return { toolCallId: call.id, content: 'The user did not confirm; nothing was deleted.' };
+  }
+  return { toolCallId: call.id, content: `Deleted ${branch}.` };
+};
+```
+
+Register the handler as any [tool](/guides/tools/#register-a-tool), with
+`aparteGlobalConfig.registerTool(tool, deleteBranch)`. Pass it the handler's `signal`, so a stopped
+turn or a timeout takes the question away, and the context's `target`, so the right chat asks when
+a page has several. Answer a refusal with a result the model reads, rather than an error, so it can
+say what happened.
 
 ## Ask several things
 
@@ -89,7 +125,20 @@ all of them must — and a text left empty comes back as `''`.
 `aparteGlobalConfig.setElicitationOptions({ layout: 'stacked' })` shows the questions all at once,
 as a form.
 
-## When there is no answer
+## Choices and fields
+
+A single choice — an `enum` without `multiple` or `default`, a `boolean` without `default` — is a
+row of buttons, and a click answers it. With a `default`, or after
+`aparteGlobalConfig.setElicitationOptions({ answerOnClick: false })`, it is radios, which the
+composer's button sends; `multiple: true` makes checkboxes.
+
+A field also takes a `title`, a `description` and a `default`; a `string` takes a `placeholder`,
+`required`, `minLength` and `maxLength`. An `enum` offers an **Other…** entry for an answer of the
+person's own, which `allowOther: false` on the field closes;
+`aparteGlobalConfig.setElicitationOptions({ allowOther: false })` closes it everywhere, and a
+field's own setting wins.
+
+## Catch a request with no answer
 
 ```ts
 import { requestUserInput, AparteElicitationAbortError } from '@aparte/core';
@@ -114,32 +163,24 @@ with an
 the turn was stopped, a signal fired or the question was taken away, and `'no-presenter'` when
 nothing on the page can ask. A request you start without awaiting it therefore needs a `.catch()`.
 
-## Ask from a tool
+## Let the model ask
 
 ```ts
-import { requestUserInput } from '@aparte/core';
-import type { AparteToolHandler } from '@aparte/core';
+import { setupAskUser } from '@aparte/plugin-ask-user';
 
-export const deleteBranch: AparteToolHandler = async (call, signal, context) => {
-  const branch = String(call.input['branch']);
-  const answer = await requestUserInput({
-    message: `Delete ${branch}? This cannot be undone.`,
-    schema: { type: 'boolean', trueLabel: 'Delete it', falseLabel: 'Keep it' },
-    signal,
-    target: context?.target,
-  });
-  if (answer.action !== 'accept' || answer.content !== true) {
-    return { toolCallId: call.id, content: 'The user did not confirm; nothing was deleted.' };
-  }
-  return { toolCallId: call.id, content: `Deleted ${branch}.` };
-};
+setupAskUser({ maxOptions: 4, maxQuestions: 3 });
 ```
 
-Register the handler as any [tool](/guides/tools/#register-a-tool), with
-`aparteGlobalConfig.registerTool(tool, deleteBranch)`. Pass it the handler's `signal`, so a stopped
-turn or a timeout takes the question away, and the context's `target`, so the right chat asks when
-a page has several. Answer a refusal with a result the model reads, rather than an error, so it can
-say what happened.
+<Variant id="question-receipt" caption="What the model asked and what the person chose, kept in the conversation." />
+
+`@aparte/plugin-ask-user` gives the model an `ask_user` tool: it asks when it decides a choice is
+needed, and the answer, with what was asked, stays in the conversation as a receipt. Its options
+are the tool's `name` and `description`, the `systemPrompt` that tells the model when to ask
+(`false` for none), the most options and questions in one call, and `receipt: false` to keep the
+receipt out (the call is then hidden, not removed: it stays in the history the model reads, as
+a [hidden tool call](/guides/tool-display/#hide-or-draw-something-else)). A declined question's
+receipt line follows the chat's language (`questionDeclined`, "You declined to answer."). Ask from your own code when your code knows what to ask; let the model ask when it
+should decide. The [Question](/components/question/) page shows both.
 
 ## Ask for a decision
 
@@ -173,25 +214,6 @@ under an **Arguments** heading, never as markup; `detailLines`, a list of `{ nam
 line for each instead (`code: true` for a command). The
 [tool approval](/guides/tools/#require-approval-human-in-the-loop) is this request, with two
 options.
-
-## Let the model ask
-
-```ts
-import { setupAskUser } from '@aparte/plugin-ask-user';
-
-setupAskUser({ maxOptions: 4, maxQuestions: 3 });
-```
-
-<Variant id="question-receipt" caption="What the model asked and what the person chose, kept in the conversation." />
-
-`@aparte/plugin-ask-user` gives the model an `ask_user` tool: it asks when it decides a choice is
-needed, and the answer, with what was asked, stays in the conversation as a receipt. Its options
-are the tool's `name` and `description`, the `systemPrompt` that tells the model when to ask
-(`false` for none), the most options and questions in one call, and `receipt: false` to keep the
-receipt out (the call is then hidden, not removed: it stays in the history the model reads, as
-a [hidden tool call](/guides/tool-display/#hide-or-draw-something-else)). A declined question's
-receipt line follows the chat's language (`questionDeclined`, "You declined to answer."). Ask from your own code when your code knows what to ask; let the model ask when it
-should decide. The [Question](/components/question/) page shows both.
 
 ## Draw it yourself
 
@@ -309,6 +331,8 @@ if (first) await session?.answer(first.id, { action: 'decline' });
 
 An approval a client's `approvalResolver` decides never reaches the chat, so never reaches here
 either. A question waiting behind another in the same chat reaches you when its turn comes.
+
+</Further>
 
 ## Next
 

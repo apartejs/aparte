@@ -4,10 +4,9 @@ description: Show the sources a reply draws on — a chip at the end of each cit
 sidebar:
   order: 3.7
   label: Citations
-guide:
-  group: look
 ---
 
+import Further from '../../../components/content/Further.astro';
 import Cards from '../../../components/content/Cards.astro';
 import Variant from '../../../components/catalog/Variant.astro';
 
@@ -24,13 +23,7 @@ people already read them:
   <kbd>Tab</kbd> past its last control, closes it and gives the focus back to the chip;
 - **the list** under the reply: a closed "3 sources", every source once, each a link.
 
-Nothing is drawn for a reply that cites nothing. No favicon is fetched: an icon service would
-learn which sites your replies cite, so a source is shown by its domain, as text.
-
-A source's link, in the card or in the list, is a link of the reply: it opens in a new tab, and
-before it does the chat fires the same cancelable `aparte-link-click` as for a link in the text,
-the card's included although the card is drawn outside the message
-([Route the links a model writes](/guides/markdown/#route-the-links-a-model-writes)).
+Nothing is drawn for a reply that cites nothing.
 
 ## Where the sources come from
 
@@ -52,6 +45,19 @@ const perplexity = createOpenAICompatProvider(presets.PERPLEXITY);
 
 A source with no position — the AI SDK's are message-level — goes in the list only. aparté never
 guesses where a chip should go.
+
+## What you may want to change
+
+| I want to… | Use |
+| --- | --- |
+| Send sources from my own provider | [a `sources` event](#from-a-provider-of-your-own) |
+| Add sources without a provider | [`sources`, `citations`](#on-a-segment) |
+| Keep the chips and hide the list | [`.aparte-sources`](#styling) |
+| Restyle the chip or the card | [`.aparte-citation`](#styling) |
+| Keep the chips in my own text renderer | [`renderCitations`](#how-a-chip-finds-its-place) |
+| Route the links of a source | [`aparte-link-click`](#links-and-favicons) |
+
+<Further>
 
 ## From a provider of your own
 
@@ -100,6 +106,13 @@ const segment: AparteTextSegment = {
 | `sources` | `AparteTextSegment` | `{ id, url?, title?, snippet? }` — `url` is linked only when it is an absolute `http(s)` address the sanitizer's URL policy allows |
 | `citations` | `AparteTextSegment` | `{ start?, end, sources, marker? }` — `sources` are ids, in the order the card pages through them |
 
+## Styling
+
+Core is light DOM: the chip is `.aparte-citation` (it wears the tag recipe), the card
+`.aparte-citation-card` (the popover recipe), the list `.aparte-sources`. To show the sources
+without the list, `.aparte-sources { display: none }`. The words — "3 sources", "Previous
+source", "(opens in a new tab)" — are locale keys, translated in `@aparte/locales`.
+
 ## How a chip finds its place
 
 The offsets say where a passage ends in the segment's Markdown; the screen shows that Markdown
@@ -121,12 +134,17 @@ function drawText(contentEl: HTMLElement, segment: AparteTextSegment): void {
 }
 ```
 
-## Styling
+## Links and favicons
 
-Core is light DOM: the chip is `.aparte-citation` (it wears the tag recipe), the card
-`.aparte-citation-card` (the popover recipe), the list `.aparte-sources`. To show the sources
-without the list, `.aparte-sources { display: none }`. The words — "3 sources", "Previous
-source", "(opens in a new tab)" — are locale keys, translated in `@aparte/locales`.
+No favicon is fetched: an icon service would
+learn which sites your replies cite, so a source is shown by its domain, as text.
+
+A source's link, in the card or in the list, is a link of the reply: it opens in a new tab, and
+before it does the chat fires the same cancelable `aparte-link-click` as for a link in the text,
+the card's included although the card is drawn outside the message
+([Route the links a model writes](/guides/markdown/#route-the-links-a-model-writes)).
+
+</Further>
 
 <Cards
     cards={[
