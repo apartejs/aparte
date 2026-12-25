@@ -274,6 +274,8 @@ export class Live<R extends Role = Role> implements RoleHost {
     /** The first thing around that takes the focus: the transcript or the field beside, never the page. */
     private focusAround(): void {
         const from = this.owner.isConnected ? this.owner : this.around;
+        // A part of the page put to sleep takes no focus, and sends it nowhere else: the person is elsewhere.
+        if (from?.closest('[inert]')) return;
         // In the composer, what one writes in: beside Send there may be the list of models, where a letter picks one.
         const input = from?.closest('aparte-composer')?.querySelector('aparte-composer-input');
         if (input && give(focusIn(input))) return;
