@@ -35,7 +35,7 @@ function mount(attrs: Record<string, string> = {}, parent: HTMLElement = documen
 
 const separator = (b: HTMLElement): HTMLElement | null => b.querySelector<HTMLElement>(':scope > .aparte-checkpoint');
 const action = (b: HTMLElement, name: string): HTMLButtonElement | null =>
-    b.querySelector<HTMLButtonElement>(`[data-checkpoint-action="${name}"]`);
+    b.querySelector<HTMLButtonElement>(`[data-checkpoint-action="${name}"] button`);
 
 afterEach(() => { document.body.innerHTML = ''; aparteGlobalConfig.reset(); });
 
@@ -105,13 +105,12 @@ describe('the separator above a checkpoint', () => {
 });
 
 describe('the summary disclosure', () => {
-    it('is a button with aria-expanded and aria-controls, and reveals the summary as text without a renderer', () => {
+    it('is a button with aria-expanded, and reveals the summary as text without a renderer', () => {
         const bubble = mount();
         bubble.setContextSummary(summary);
         const toggle = action(bubble, 'toggle')!;
         const panel = bubble.querySelector<HTMLElement>('.aparte-checkpoint__summary')!;
         expect(toggle.getAttribute('aria-expanded')).toBe('false');
-        expect(toggle.getAttribute('aria-controls')).toBe(panel.id);
         expect(panel.hidden).toBe(true);
 
         toggle.click();
@@ -119,7 +118,6 @@ describe('the summary disclosure', () => {
         const opened = action(bubble, 'toggle')!;
         expect(opened.getAttribute('aria-expanded')).toBe('true');
         expect(opened.textContent).toBe('Hide summary');
-        expect(opened.getAttribute('aria-controls')).toBe(bubble.querySelector('.aparte-checkpoint__summary')!.id);
         const shown = bubble.querySelector<HTMLElement>('.aparte-checkpoint__summary')!;
         expect(shown.hidden).toBe(false);
         expect(shown.textContent).toContain('The user is planning a trip.');

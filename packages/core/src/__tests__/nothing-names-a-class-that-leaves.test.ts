@@ -27,9 +27,6 @@ const THEIR_OWN: Record<string, string> = {
 
 /** Not yet asked as a role, nor dressed by `roleClass()`: each goes with the work it names. */
 const STILL_TO_DO: Record<string, string> = {
-    'core/src/components/bubble/aparte-chat-bubble.ts': 'Continue, and the versions of a message',
-    'core/src/components/bubble/checkpoint-separator.ts': 'the checkpoint',
-    'core/src/components/bubble/feedback-reasons.ts': 'the reasons of a feedback',
     'core/src/components/suggestions/aparte-suggestions.ts': 'the first screen',
     'core/src/components/launcher/aparte-launcher.ts': 'the header of the launcher',
     'core/src/components/viewport/aparte-chat-viewport.ts': 'the button that scrolls down',

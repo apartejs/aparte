@@ -62,6 +62,7 @@ describe('inside a host <form>', () => {
             { id: 'x', type: 'text', content: 'The answer.' },
             { id: 'c', type: 'code', language: 'ts', content: 'const a = 1;' },
         ]);
+        (bubble as unknown as { setSiblings(count: number, index: number): void }).setSiblings(2, 1);
         const buttons = [...bubble.querySelectorAll('button')];
         expect(buttons.length).toBeGreaterThanOrEqual(3);
         expect(buttons.filter((b) => b.getAttribute('type') !== 'button').map((b) => b.className)).toEqual([]);

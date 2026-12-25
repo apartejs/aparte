@@ -65,13 +65,13 @@ describe('the transcript while a reply streams', () => {
         expect(newId).toBe('a1b');
         expect(vp.getMessages().map((m) => m.id)).toEqual(['u1', 'a1b']);
         expect(vp.hasAttribute('data-busy')).toBe(true);
-        expect(button('a1b', '.aparte-branch-prev')?.disabled, 'the arrow that would swap under the stream').toBe(true);
+        expect(button('a1b', '.aparte-branch-prev button')?.disabled, 'the arrow that would swap under the stream').toBe(true);
 
         vp.navigateBranch('a1b', 'prev');
         expect(vp.getMessages().map((m) => m.id), 'no swap while streaming').toEqual(['u1', 'a1b']);
 
         vp.updateMessage('a1b', { status: 'completed' });
-        expect(button('a1b', '.aparte-branch-prev')?.disabled).toBe(false);
+        expect(button('a1b', '.aparte-branch-prev button')?.disabled).toBe(false);
         vp.navigateBranch('a1b', 'prev');
         expect(vp.getMessages().map((m) => m.id), 'the swap works again once the reply landed').toEqual(['u1', 'a1']);
     });

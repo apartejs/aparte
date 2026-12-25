@@ -16,6 +16,7 @@ import { populateBubbleFromMessage, type SyncableBubble } from '../bubble/bubble
 import { cssEscape } from '../../utils/css-escape.js';
 import { KeptBubble } from '../../utils/kept-bubble.js';
 import { activeElementIn } from '../../utils/event-target.js';
+import { focusStays, type FocusStays } from './focus-stays.js';
 import { isAwaitingReply } from '../../utils/is-awaiting-reply.js';
 import { presenceOn } from '../../utils/presence.js';
 import { revokeAttachmentUrls } from '../../utils/files-to-attachments.js';
@@ -1624,9 +1625,12 @@ export class AparteChatViewport extends HTMLElement {
         }
     };
 
+    private _focusStays: FocusStays | null = null;
     private readonly _onBranchNavigate = (e: Event): void => {
         const evt = e as CustomEvent<{ messageId: string; direction: 'prev' | 'next' }>;
         evt.stopPropagation();
+        const versions = this._store.getBranches(evt.detail.messageId);
+        this._focusStays?.goes(evt.detail.direction, versions[versions.indexOf(evt.detail.messageId) + (evt.detail.direction === 'prev' ? -1 : 1)]);
         this.navigateBranch(evt.detail.messageId, evt.detail.direction);
     };
 
@@ -1649,6 +1653,7 @@ export class AparteChatViewport extends HTMLElement {
         document.addEventListener('dragstart', this._releasePointer, true);
         this._scrollBtn?.addEventListener('click', this._onScrollBtnClick);
         this.addEventListener('aparte-branch-navigate', this._onBranchNavigate);
+        this._focusStays ??= focusStays(this, () => this._container);
     }
 
     /** The person saw it, once: one that is never shown is driven by its app, and is nobody's to come back to. */
@@ -2480,6 +2485,8 @@ export class AparteChatViewport extends HTMLElement {
         this._pointerHeld = false;
         this._scrollBtn?.removeEventListener('click', this._onScrollBtnClick);
         this.removeEventListener('aparte-branch-navigate', this._onBranchNavigate);
+        this._focusStays?.release();
+        this._focusStays = null;
         this._resizeObserver?.disconnect();
         this._mutationObserver?.disconnect();
         this._tailObserver?.disconnect();

@@ -85,12 +85,13 @@ describe('a live locale switch reaches a mounted bubble', () => {
     it('re-labels the branch arrows and the action toolbar (announced strings)', () => {
         aparteGlobalConfig.setBubbleActions({ copy: true });
         const bubble = mount('aparte-chat-bubble', { 'data-role': 'assistant', 'message-id': 'a2', content: 'Some words' });
+        (bubble as HTMLElement & { setSiblings(count: number, index: number): void }).setSiblings(2, 1);
 
         aparteGlobalConfig.setLocale(FR);
 
-        expect(bubble.querySelector('.aparte-branch-prev')?.getAttribute('aria-label'))
+        expect(bubble.querySelector('.aparte-branch-prev button')?.getAttribute('aria-label'))
             .toBe('Réponse précédente');
-        expect(bubble.querySelector('.aparte-branch-next')?.getAttribute('aria-label'))
+        expect(bubble.querySelector('.aparte-branch-next button')?.getAttribute('aria-label'))
             .toBe('Réponse suivante');
         expect(bubble.querySelector('.aparte-action-bar')?.getAttribute('aria-label'))
             .toBe('Actions du message');

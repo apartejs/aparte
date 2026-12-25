@@ -54,7 +54,6 @@ import { activityRenderer, activityRendererThatDrew } from '../../renderers/segm
 import { resolveConfig, runWithConfig, type AparteConfigAware } from '../../config/config-context.js';
 import { openConversationOf } from '../../conversations/open-conversation.js';
 import { chatBoundaryOf, chatStoreNear } from '../../utils/chat-boundary.js';
-import { cssEscape } from '../../utils/css-escape.js';
 import { copyText } from '../../utils/copy-text.js';
 import { mergeSegmentUpdate, isSegmentSettled } from '../../utils/segments.js';
 import { pluralize } from '../../utils/plural.js';
@@ -64,7 +63,7 @@ import { placeInRow, planTurns, rowOf, turnDuration, type TurnRole } from './tur
 import type { AparteComposerInput } from '../composer/aparte-composer-input.js';
 import type { AparteMessageToken, AparteTurnSummaryOptions } from '../../types/index.js';
 import { drawMessageTokens } from './message-tokens.js';
-import { buildFeedbackReasons } from './feedback-reasons.js';
+import { askFeedbackReasons } from './feedback-reasons.js';
 import type { AparteFeedbackReasonEventDetail } from '../../types/index.js';
 import { escapeAttr, escapeHtml } from '../../utils/escape.js';
 import { isSafeUrl } from '../../config/sanitize.js';
@@ -72,12 +71,14 @@ import { deferHydrationOf } from '../../interop/defer-hydration.js';
 import { installImageHoldsOnce } from '../../interop/image-holds.js';
 import { chatIdOf, dispatchChatEvent } from '../../interop/chat-events.js';
 import { restoreContext } from '../../context/restore.js';
-import { buildCheckpointSeparator, type CheckpointKind } from './checkpoint-separator.js';
+import { askCheckpointActions, buildCheckpointSeparator, type CheckpointKind } from './checkpoint-separator.js';
 import type { AparteAIProvider } from '../../types/model-provider.js';
 import { continuationOf, goesOnAfterFailure } from '../../client/wire-history.js';
 import type { AparteActionContext } from '../../config/action-provider.js';
-import { mountActions, releaseRoles, type ActionItemAsk, type AparteKit, type MenuEntryAsk, type RoleHandle } from '../../roles/index.js';
+import { answersScripts, buttonBox } from '../../roles/box.js';
+import { mountActions, mountButton, releaseRoles, type ActionItemAsk, type AparteKit, type MenuEntryAsk, type RoleHandle } from '../../roles/index.js';
 import { kitFor } from '../../roles/dress.js';
+import { letGo } from '../../roles/engine.js';
 import { activeElementIn } from '../../utils/event-target.js';
 import { answersEscape, isComposing, opensInside } from '../../utils/escape-key.js';
 
@@ -200,6 +201,9 @@ function flushAvatarMarks(): void {
 }
 
 /** Hands each bubble its own `id` for the separator's panel, so two bubbles' `aria-controls` never point at one element. */
+/** An arrow an app's frame wrote, and not a place left to the kit: a button, or something with content of its own. */
+const isOwnArrow = (el: Element): boolean => !el.hasAttribute('data-aparte-role') && (el.localName === 'button' || el.childNodes.length > 0);
+
 let checkpointIds = 0;
 
 /** The transcripts whose messages are being told, this turn, what stands after them. */
@@ -494,6 +498,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     this._updateLocalizedLabels();
     this._updateWaiting();
     this._updateFinishNote();
+    this._drawReasons?.();
     // The separator's words are locale and its summary is Markdown: drawn again, not patched.
     this._checkpointDrawn = '';
     this._updateCheckpoint();
@@ -820,6 +825,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
       set('.aparte-branch-prev', this._versionLabel(locale, 'previous'));
       set('.aparte-branch-next', this._versionLabel(locale, 'next'));
     }
+    if (this._arrows.size) this._syncArrows();
   }
 
   /**
@@ -863,8 +869,14 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     }
     window.addEventListener('aparte-config-change', this._onConfigChange);
     this._offRenderers ??= onRenderersChange(this._onRenderersChange);
-    // Drawn before it was in the page, or back after a while away: the row is asked for again.
+    // Drawn before it was in the page, or back after a while away: what a kit draws is asked for again.
     if (!this._bar || this._leftPage) this._updateActionBar();
+    if (this._leftPage) {
+      this._syncContinue();
+      this._updateBranchPicker();
+      this._drawReasons?.();
+      this._checkpointActions?.draw();
+    }
     this._leftPage = false;
     this._home = this.parentElement;
     // A notice that comes, or an older message that comes before one: the row of somebody changes.
@@ -1018,17 +1030,24 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
   private _askFeedbackReason(messageId: string): void {
     const reasons = this._cfg.getBubbleActions().feedbackReasons;
     if (!reasons?.length || this.querySelector('.aparte-feedback-reasons')) return;
-    const panel = buildFeedbackReasons({
-      reasons,
-      title: this._cfg.t('feedbackReasonTitle'),
-      dismiss: this._cfg.t('feedbackReasonDismiss'),
-      onPick: (reason) => {
-        panel.remove();
-        dispatchChatEvent<AparteFeedbackReasonEventDetail>(this, 'aparte-feedback-reason', { messageId, reason });
-      },
-      onClose: () => panel.remove(),
+    const footer = this.querySelector('.aparte-footer');
+    if (!footer) return;
+    const row = document.createElement('div');
+    footer.after(row); // then the asks: a kit draws where the box is
+    const draw = askFeedbackReasons(row, reasons, (reason) => {
+      this._dropFeedbackReasons();
+      if (reason !== null) dispatchChatEvent<AparteFeedbackReasonEventDetail>(this, 'aparte-feedback-reason', { messageId, reason });
     });
-    this.querySelector('.aparte-footer')?.after(panel);
+    this._drawReasons = () => draw(this._cfg.t('feedbackReasonTitle'), this._cfg.t('feedbackReasonDismiss'));
+    this._drawReasons();
+  }
+  /** The reasons on screen, said again: another language, or back in the page. */
+  private _drawReasons: (() => void) | null = null;
+  private _dropFeedbackReasons(): void {
+    const row = this.querySelector('.aparte-feedback-reasons');
+    if (row) letGo(row);
+    row?.remove();
+    this._drawReasons = null;
   }
 
   /** The tokens a user message was written with, drawn as they looked in the composer. */
@@ -1501,6 +1520,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     let note = this.querySelector<HTMLElement>('.aparte-finish-note');
     if (!show) {
       note?.remove();
+      this._dropContinue();
       return;
     }
     if (!note) {
@@ -1521,23 +1541,20 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
       && typeof this._provider()?.continueRequest === 'function'
       && continuationOf(this._segments) !== null);
     if (!continues) {
+      this._dropContinue();
       note.textContent = said;
       return;
     }
-    // The same button kept across redraws (a config change, a sync): the focus stays on it.
-    let button = note.querySelector<HTMLButtonElement>('[data-action="continue"]');
-    if (!button) {
-      button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'aparte-btn aparte-btn--ghost aparte-btn--sm';
-      button.setAttribute('data-action', 'continue');
-      button.addEventListener('click', this._onContinueClick);
-      note.replaceChildren(document.createElement('span'), ' ', button);
+    // The same place kept across redraws (a config change, a sync): the focus stays in it.
+    if (!note.querySelector(':scope > .aparte-continue')) {
+      const box = buttonBox('aparte-continue', 'div'); // the note's words are its one `<span>`
+      box.setAttribute('data-action', 'continue');
+      note.replaceChildren(document.createElement('span'), ' ', box);
     }
     note.firstElementChild!.textContent = said;
-    button.textContent = locale.continueReply ?? 'Continue';
     this._syncContinue();
   }
+  private _continue: RoleHandle<'button'> | null = null;
 
   /** The provider that wrote the reply, or would now. */
   private _provider(): AparteAIProvider | undefined {
@@ -1604,6 +1621,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
       // place in the transcript; the message the checkpoint sat on is the nearest thing
       // that is still there.
       const holdsFocus = current && current.contains(activeElementIn(this));
+      this._dropCheckpointActions();
       current?.remove();
       this._checkpointDrawn = '';
       if (holdsFocus) {
@@ -1625,7 +1643,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
 
     const active = activeElementIn(this);
     const hadFocus = current && active && current.contains(active)
-      ? (active as HTMLElement).getAttribute('data-checkpoint-action')
+      ? active.closest('[data-checkpoint-action]')?.getAttribute('data-checkpoint-action')
       : null;
 
     const next = buildCheckpointSeparator({
@@ -1653,7 +1671,15 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     this._checkpointDrawn = signature;
 
     const wanted = focus ?? hadFocus;
-    if (wanted) (next.querySelector(`[data-checkpoint-action="${cssEscape(wanted)}"]`) as HTMLElement | null)?.focus();
+    const actions = askCheckpointActions(next, this);
+    if (wanted) actions.focus(wanted);
+    this._dropCheckpointActions(); // the last one's, once the focus is on its way to this one
+    this._checkpointActions = actions;
+  }
+  private _checkpointActions: ReturnType<typeof askCheckpointActions> | null = null;
+  private _dropCheckpointActions(): void {
+    this._checkpointActions?.release();
+    this._checkpointActions = null;
   }
 
   /**
@@ -2048,7 +2074,8 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     this._drawnShell = shell ?? null;
     this._avatarFromProvider = false;   // a new frame, a new slot
     // The default frame's names are all the bubble's; a custom one's, only those stamped below.
-    this._wroteRootLabel = this._wroteArrowLabels = !shell;
+    this._wroteRootLabel = !shell;
+    this._wroteArrowLabels = false;
     if (shell) {
       const out = runWithConfig(this._cfg, () => shell({ role: this._role, name: displayName, avatarInitial: initial }));
       if (out instanceof HTMLElement) this.replaceChildren(out);
@@ -2074,16 +2101,16 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
           </div>
           <div class="aparte-footer">
             <div class="aparte-branch-picker" hidden>
-              <button type="button" class="aparte-btn aparte-btn--icon aparte-btn--sm aparte-branch-prev" aria-label="${escapeAttr(this._versionLabel(this._cfg.getLocale(), 'previous'))}">${this._cfg.getIcon('prevBranch')}</button>
+              <span class="aparte-branch-prev"></span>
               <span class="aparte-branch-label">1 / 1</span>
               <!-- The move has to be ANNOUNCED. Pressing the arrows deliberately does not
                    take focus, so without a live region a screen-reader user gets the new
                    branch and no indication anything changed. The visible label cannot be
                    the region itself: a custom sibling-nav renderer may replace it with
                    dots, which reads as nothing. No new locale key — the position is
-                   digits, and the buttons beside it already carry translated labels. -->
+                   digits, and the arrows beside it already have translated names. -->
               <span class="aparte-sr-only aparte-branch-status" aria-live="polite"></span>
-              <button type="button" class="aparte-btn aparte-btn--icon aparte-btn--sm aparte-branch-next" aria-label="${escapeAttr(this._versionLabel(this._cfg.getLocale(), 'next'))}">${this._cfg.getIcon('nextBranch')}</button>
+              <span class="aparte-branch-next"></span>
             </div>
             <div class="aparte-action-bar"></div>
           </div>
@@ -2113,14 +2140,15 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
       this._barClick = e;
       setTimeout(() => { if (this._barClick === e) this._barClick = null; }, 0);
     }, true);
-    // The branch arrows are icon buttons, and the contract asks no ARIA of a shell's author:
+    // An empty arrow that is no button is where the kit draws one, with its name; an app's own is its own.
+    const [prev, next] = [this.querySelector<HTMLElement>('.aparte-branch-prev'), this.querySelector<HTMLElement>('.aparte-branch-next')]
+      .map((arrow) => (!arrow || isOwnArrow(arrow) ? arrow : (answersScripts(arrow), null))) as [HTMLElement | null, HTMLElement | null];
+    // An app's arrows are icon buttons, and the contract asks no ARIA of a shell's author:
     // unnamed ones get the locale's names, and keep them through a language switch. A shell
     // that named either arrow keeps both as it wrote them — by an attribute, or by words in
     // the button, which a glyph like ‹ is not: a label stamped over a visible word is a name
     // the reader cannot see, and a voice command saying the word finds nothing.
     if (shell) {
-      const prev = this.querySelector('.aparte-branch-prev');
-      const next = this.querySelector('.aparte-branch-next');
       // Only words a reader can hear: an icon font's ligature or an SVG title under
       // `aria-hidden` is text in the DOM and no name at all.
       const audible = (arrow: Element): string => {
@@ -2673,7 +2701,8 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
   // ─────────────────────────────────────────────────────────────────────────
 
   /**
-   * The branch arrows are handled by DELEGATION, on this element, bound once.
+   * The arrows an app's frame wrote are handled by DELEGATION, on this element, bound once.
+   * Ours are roles, and answer by themselves.
    *
    * The listener lives on the host, which is never replaced, and `closest()` finds
    * whichever button exists at the moment of the click — so a click that lands while
@@ -2683,12 +2712,14 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
    * field, so a re-connect never stacks listeners.
    */
   private _onBranchPickerClick = (event: Event): void => {
-    // `aparte-branch-navigate` is dispatched from this arrow field, which the manifest
-    // analyser (methods only) does not visit: it is declared by hand in the class `@fires`.
     const target = event.target as HTMLElement | null;
     const button = target?.closest?.('.aparte-branch-prev, .aparte-branch-next');
-    if (!button || !this.contains(button)) return;
-    const direction = button.classList.contains('aparte-branch-prev') ? 'prev' : 'next';
+    if (!button || !this.contains(button) || !isOwnArrow(button)) return;
+    this._goToVersion(button.classList.contains('aparte-branch-prev') ? 'prev' : 'next');
+  };
+  // `aparte-branch-navigate` is dispatched from this arrow field, which the manifest
+  // analyser (methods only) does not visit: it is declared by hand in the class `@fires`.
+  private _goToVersion = (direction: 'prev' | 'next'): void => {
     const messageId = this.getAttribute('message-id');
     if (!messageId) return;
     const detail: AparteBranchNavigateEventDetail = { messageId, direction };
@@ -2741,8 +2772,18 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
 
   /** Continue starts a turn: not while one is written, nor while the AI is off for this conversation. */
   private _syncContinue(): void {
-    const carryOn = this.querySelector<HTMLButtonElement>('.aparte-finish-note [data-action="continue"]');
-    if (carryOn) carryOn.disabled = this._startsNoTurn();
+    const box = this.querySelector<HTMLElement>('.aparte-finish-note > .aparte-continue');
+    if (!box || !this.isConnected) return;
+    const ask = {
+      label: this._cfg.getLocale().continueReply ?? 'Continue', size: 'sm', emphasis: 'quiet',
+      disabled: this._startsNoTurn(), onAct: this._onContinueClick,
+    } as const;
+    if (this._continue) this._continue.update(ask);
+    else this._continue = mountButton(box, ask, { owner: this });
+  }
+  private _dropContinue(): void {
+    this._continue?.destroy();
+    this._continue = null;
   }
 
   private _startsNoTurn(): boolean {
@@ -2754,6 +2795,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     // A question has versions as a reply has: an edit keeps the one it changes.
     if (this._siblingCount <= 1 || (this._role !== 'assistant' && this._role !== 'user')) {
       this._branchPickerEl.hidden = true;
+      this._dropArrows();
       this._syncFooterVisibility();
       return;
     }
@@ -2779,10 +2821,44 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
       if (status.textContent !== position) status.textContent = position;
     }
 
-    const prevBtn = this._branchPickerEl.querySelector('.aparte-branch-prev') as HTMLButtonElement | null;
-    const nextBtn = this._branchPickerEl.querySelector('.aparte-branch-next') as HTMLButtonElement | null;
-    if (prevBtn) prevBtn.disabled = this._transcriptBusy || this._siblingIndex === 0;
-    if (nextBtn) nextBtn.disabled = this._transcriptBusy || this._siblingIndex === this._siblingCount - 1;
+    this._syncArrows();
+  }
+
+  /** The two arrows, asked for once there are two versions. */
+  private _arrows = new Map<'prev' | 'next', RoleHandle<'button'>>();
+  /** The arrow the reader pressed on the version this one took the place of: the focus goes on from there. */
+  private _pressed: 'prev' | 'next' | null = null;
+  private _syncArrows(): void {
+    const locale = this._cfg.getLocale();
+    const off = { prev: this._transcriptBusy || this._siblingIndex === 0, next: this._transcriptBusy || this._siblingIndex === this._siblingCount - 1 };
+    for (const [way, label, icon] of [
+      ['prev', this._versionLabel(locale, 'previous'), 'prevBranch'],
+      ['next', this._versionLabel(locale, 'next'), 'nextBranch'],
+    ] as const) {
+      const place = this._branchPickerEl?.querySelector<HTMLElement>(`.aparte-branch-${way}`);
+      if (!place) continue;
+      const own = isOwnArrow(place);
+      if (own) (place as HTMLButtonElement).disabled = off[way];
+      const ask = { label, icon, iconOnly: true, size: 'sm', emphasis: 'quiet', disabled: off[way], onAct: () => this._goToVersion(way) } as const;
+      const had = this._arrows.get(way);
+      if (had) had.update(ask);
+      else if (!own && this.isConnected) this._arrows.set(way, mountButton(place, ask, { owner: this }));
+      // The last version has nothing after it: its other arrow, rather than nothing.
+      if (this._pressed && (off[this._pressed] ? this._pressed !== way : this._pressed === way) && !off[way]) {
+        this._pressed = null;
+        if (own) place.focus({ preventScroll: true });
+        else this._arrows.get(way)?.focus();
+      }
+    }
+  }
+  /** @internal */
+  _goesOnFrom(way: 'prev' | 'next'): void {
+    this._pressed = way;
+    this._updateBranchPicker();
+  }
+  private _dropArrows(): void {
+    for (const arrow of this._arrows.values()) arrow.destroy();
+    this._arrows.clear();
   }
 
   // ─────────────────────────────────────────────────────────────────────────
@@ -2964,8 +3040,11 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     this._syncFooterVisibility();
   }
 
-  /** The frame goes, or the message left the page. */
+  /** The frame goes, and what a kit drew in it. */
   private _releaseBar(): void {
+    this._dropContinue();
+    this._dropArrows();
+    this._dropFeedbackReasons();
     if (this._copied) clearTimeout(this._copied);
     this._copied = null;
     this._bar?.destroy();
@@ -3056,7 +3135,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
         const detail: AparteFeedbackEventDetail = { messageId, value };
         dispatchChatEvent(this, 'aparte-feedback', detail);
         if (value === 'negative') this._askFeedbackReason(messageId);
-        else this.querySelector('.aparte-feedback-reasons')?.remove();
+        else this._dropFeedbackReasons();
         break;
       }
       case 'info': {
