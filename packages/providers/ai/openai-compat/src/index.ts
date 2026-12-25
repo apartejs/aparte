@@ -157,27 +157,7 @@ function toOpenAIContent(content: string | AparteContentPart[]): unknown {
         : { type: 'image_url', image_url: { url: p.image } }));
 }
 
-/**
- * The two roles a tool turn used to wear. `AparteChatMessage` no longer allows either, so
- * the comparison is on the role as a string: a message carrying one comes from code built
- * against an older aparté, which no type here can catch. Warned once per role, then
- * skipped — passing it on would put an unknown role on the wire and 400 the whole request.
- */
-const LEGACY_TOOL_ROLES = new Set(['tool_call', 'tool_result']);
-const warnedLegacyRoles = new Set<string>();
-function warnLegacyToolRole(role: string): void {
-    if (warnedLegacyRoles.has(role)) return;
-    warnedLegacyRoles.add(role);
-    console.warn(
-        `[@aparte/provider-openai-compat] Skipping a message with the removed role "${role}".`
-        + " A tool turn is now an assistant message carrying its calls — { role: 'assistant',"
-        + " content: <what it said>, toolCalls } — followed by one { role: 'tool', content:"
-        + ' <result>, toolCallId, toolName } per call. This warning is removed in 0.18.',
-    );
-}
-
-// The other half of that legacy shape, and it is deliberately NOT warned: an assistant
-// message built by hand with both `toolCalls` and image parts loses the images here.
+// An assistant message built by hand with both `toolCalls` and image parts loses the images here.
 // Chat Completions does not carry them — an assistant message's content parts are `text`
 // and `refusal`, never `image_url` — so the mapping that used to emit them was a 400
 // waiting to happen, and the loop cannot mint the shape (`stream-run.ts` builds an
@@ -199,11 +179,6 @@ function participantName(name: string | undefined): string | undefined {
 function toOpenAIMessages(messages: AparteChatMessage[], sendNames = false): unknown[] {
     const out: unknown[] = [];
     for (const msg of messages) {
-        const role: string = msg.role;
-        if (LEGACY_TOOL_ROLES.has(role)) {
-            warnLegacyToolRole(role);
-            continue;
-        }
         if (msg.role === 'tool') {
             out.push({ role: 'tool', tool_call_id: msg.toolCallId, content: contentToText(msg.content) });
             continue;
@@ -525,7 +500,7 @@ export function createOpenAICompatProvider(opts: OpenAICompatProviderOptions): O
         // `reasoning_effort` takes words: OpenAI, Ollama, Mistral and the rest refuse a number.
         if (!warnedBudget) {
             warnedBudget = true;
-            console.warn(`[${displayName}] A reasoning budget (${level}) is not a word reasoning_effort takes, so it is not sent: give the provider a \`reasoning\` option that writes it the way your server reads it.`);
+            console.warn(`[${displayName}] A reasoning budget (${level}) is not sent: reasoning_effort takes a word. Write it the way your server reads it in the provider's \`reasoning\` option.`);
         }
         return {};
     };
@@ -794,7 +769,7 @@ export function parseOpenAICompatStream(
                 input = entry.args.trim() ? JSON.parse(entry.args) : {};
             } catch {
                 if (!complete) {
-                    console.warn(`[openai-compat] Tool "${entry.name}" was cut mid-arguments (the turn ended without finish_reason 'tool_calls'); the call is dropped. Raw:`, entry.args);
+                    console.warn(`[openai-compat] Tool "${entry.name}" was cut mid-arguments (no finish_reason 'tool_calls'), and is dropped. Raw:`, entry.args);
                     continue;
                 }
                 console.warn(
