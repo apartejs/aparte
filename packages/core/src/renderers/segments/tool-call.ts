@@ -453,10 +453,10 @@ function nameOf(segment: AparteToolCallSegment, line: AparteToolLine | undefined
     return toolNameOf(segment, contextConfig(), line);
 }
 
-/** The row's glyph: the display's icon key when the provider knows it, else `subagent` or `tool`. */
-function iconOf(segment: AparteToolCallSegment): string {
+/** The row's glyph: the display's icon key, else the tool-line provider's, when the icon provider knows it; else `subagent` or `tool`. */
+function iconOf(segment: AparteToolCallSegment, line: AparteToolLine | undefined): string {
     const cfg = contextConfig();
-    const key = cfg.getToolDisplay(segment.toolCall?.name ?? '')?.icon;
+    const key = cfg.getToolDisplay(segment.toolCall?.name ?? '')?.icon ?? line?.icon;
     return (key ? cfg.getIcon(key) : undefined) || cfg.getIcon('subagent' in segment && segment.subagent ? 'subagent' : 'tool');
 }
 
@@ -627,7 +627,7 @@ function wireOpen(row: HTMLElement): void {
  */
 function pillMarkup(segment: AparteToolCallSegment, line: AparteToolLine | undefined, withOpen = true): string {
     const badge = stateBadge(segment);  // safe-text: escaped locale text plus the icon provider's SVG — the same contract as getIcon, where escaping would print the source
-    const icon = iconOf(segment);  // safe-text: the icon provider's SVG — the same contract as getIcon, where escaping would print the source
+    const icon = iconOf(segment, line);  // safe-text: the icon provider's SVG — the same contract as getIcon, where escaping would print the source
     const target = toolTarget(segment, line);
     const activity = toolActivityOf(segment, line, contextConfig());
     const note = noteOf(segment, line);
@@ -873,7 +873,7 @@ export const toolCallRenderer: AparteSegmentRenderer<AparteToolCallSegment> = {
         // The provider is asked again: its words are in the reader's language too.
         const line = toolLineOf(segment, cfg);
         const icon = element.querySelector('.aparte-tool-icon');
-        if (icon) icon.innerHTML = iconOf(segment);
+        if (icon) icon.innerHTML = iconOf(segment, line);
         setName(element, segment, line);
         setTarget(element, segment, line);
         setActivity(element, segment, line);

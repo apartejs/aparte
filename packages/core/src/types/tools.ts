@@ -451,13 +451,15 @@ export type AparteToolDetails = (segment: AparteToolCallSegment, held?: HTMLElem
  * fills the default row with it; every field is plain text, never HTML, and every field is
  * optional.
  *
- * The app's display always wins, field by field: `label`, `target`, `activity` and `note`
+ * The app's display always wins, field by field: `label`, `icon`, `target`, `activity` and `note`
  * are read only when the display gives none, and `details` when the display gives none or
  * says `true`.
  */
 export interface AparteToolLine {
     /** What the call goes by, when the display declares no label. */
     label?: string;
+    /** The row's glyph, an icon-provider key, when the display declares none. */
+    icon?: AparteIconName | (string & {});
     /** What the call targets, when the display declares no summary. */
     target?: string;
     /**
