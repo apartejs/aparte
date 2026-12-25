@@ -7,7 +7,7 @@ import type { Moment } from './moments';
 import { LOOKS } from './looks';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const phone = matchMedia('(max-width: 900px)');
+const phone = matchMedia('(max-width: 760px)');
 const root = document.documentElement;
 const theme = (): string => root.dataset['theme'] ?? 'light';
 const all = <E extends HTMLElement = HTMLElement>(selector: string, within: ParentNode = document): E[] => [...within.querySelectorAll<E>(selector)];

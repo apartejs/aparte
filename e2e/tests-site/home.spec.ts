@@ -53,7 +53,7 @@ test('it holds still for who asked', async ({ page }) => {
     await page.goto('/');
     expect(await step(page)).toBe('approval');
     await page.locator('.bits').scrollIntoViewIfNeeded();
-    await expect(page.locator('[data-moment="composer"] aparte-composer')).toBeVisible();
+    await expect(page.locator('[data-moment="composer"] aparte-composer').first()).toBeVisible();
     const drawn = () => page.locator('[data-moment="composer"], [data-moment="approval"], [data-moment="agents"]').evaluateAll((all) => all.map((one) => one.textContent).join('|'));
     await page.waitForTimeout(500);
     const first = await drawn();
@@ -95,3 +95,48 @@ for (const theme of ['light', 'dark'] as const) {
         expect(violations.map((one) => `${one.id}: ${one.nodes.map((node) => node.target.flat().join(' ')).join(', ')}`)).toEqual([]);
     });
 }
+
+for (const width of [768, 1024, 1280, 1536]) {
+    test(`every piece reads at ${width}`, async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await page.setViewportSize({ width, height: 720 });
+        await page.goto('/');
+        await page.locator('.bits').scrollIntoViewIfNeeded();
+        await expect(page.locator('[data-moment="agents"] aparte-chat-bubble').first()).toBeVisible();
+        const tiles = await page.locator('.bit').evaluateAll((all) => all.map((tile) => {
+            const edge = tile.getBoundingClientRect();
+            const inside = [...tile.querySelectorAll('.bit__piece, .bit__piece .aparte-rich-card, .bit__code')].every((one) => one.getBoundingClientRect().right <= edge.right + 1 && one.scrollWidth <= one.clientWidth + 1);
+            return { words: tile.querySelector('.bit__say p')!.getBoundingClientRect().width >= 200, inside };
+        }));
+        expect(tiles).toEqual(Array(6).fill({ words: true, inside: true }));
+    });
+}
+
+test('nothing under a piece moves while it plays', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto('/');
+    for (const name of ['composer', 'sources', 'diff']) {
+        await page.locator(`[data-moment="${name}"]`).scrollIntoViewIfNeeded();
+        await expect(page.locator(`[data-moment="${name}"] .moment__room`)).toBeAttached();
+    }
+    await page.waitForTimeout(800);
+    // The diff has the tallest play: a note is opened, written and sent.
+    const heights = await page.evaluate(async () => {
+        const seen = new Set<number>(), end = performance.now() + 7000;
+        while (performance.now() < end) {
+            seen.add(document.querySelector<HTMLElement>('.bits')!.offsetHeight);
+            await new Promise((done) => { requestAnimationFrame(done); });
+        }
+        return [...seen];
+    });
+    expect(heights).toHaveLength(1);
+});
+
+test('the header names the version the pages are written for', async ({ page }) => {
+    await page.goto('/');
+    const chip = page.locator('.site-version');
+    await expect(chip).toHaveText(/^v\d+\.\d+/);
+    const href = await chip.getAttribute('href');
+    const answer = await page.request.get(href!.split('#')[0]!);
+    expect(answer.ok(), href!).toBe(true);
+});

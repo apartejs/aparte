@@ -31,6 +31,8 @@ export interface Moment {
 interface Piece {
     loop(clock: Clock, aim: Aim): Promise<void>;
     still(): Promise<void>;
+    /** Its tallest moment, held by a twin nobody sees: the page keeps that room, so nothing under a piece moves while it plays. */
+    tallest?(): Promise<void>;
     wear?(skin: Skin): void;
 }
 
@@ -124,6 +126,7 @@ function composer(host: HTMLElement): Piece {
             await clock.wait(500);
         },
         async still() { empty(); box.addAttachments(files()); box.setValue(text); },
+        async tallest() { box.addAttachments(files()); box.setValue(text); },
     };
 }
 
@@ -169,6 +172,7 @@ function approval(host: HTMLElement): Piece {
             await clock.wait(500);
         },
         async still() { host.dataset['step'] = 'ask'; await ask(); },
+        async tallest() { await ask(); book(); },
     };
 }
 
@@ -240,6 +244,7 @@ function sources(host: HTMLElement): Piece {
             await clock.wait(700);
         },
         async still() { reply.setSegments([{ id: 'text', type: 'text', content: text, ...cited }]); reply.removeAttribute('streaming'); },
+        async tallest() { reply.setSegments([{ id: 'text', type: 'text', content: text, ...cited }]); reply.removeAttribute('streaming'); },
     };
 }
 
@@ -259,13 +264,14 @@ function diff(host: HTMLElement): Piece {
             after: line(['    total += Number(amount) * UNITS[unit];'], [...around, '  }', '  if (!total) throw new RangeError(input);', '  return total;', '}']),
         };
     };
+    const open = (): void => { [...view.querySelectorAll<HTMLElement>('button.aparte-diff-line__gutter')].find((g) => /Number\(amount\)/.test(g.parentElement?.textContent ?? ''))?.click(); };
     view.addEventListener('aparte-diff-comment', (event) => { view.comments = [...view.comments, { ...(event as CustomEvent).detail, state: 'sent' }]; });
     return {
         async loop(clock, aim) {
             fresh();
             aim(view);
             await clock.wait(1900);
-            [...view.querySelectorAll<HTMLElement>('button.aparte-diff-line__gutter')].find((g) => /Number\(amount\)/.test(g.parentElement?.textContent ?? ''))?.click();
+            open();
             await clock.wait(350);
             const field = view.querySelector<HTMLTextAreaElement>('textarea');
             if (field) {
@@ -280,6 +286,7 @@ function diff(host: HTMLElement): Piece {
             await clock.wait(500);
         },
         async still() { fresh(); view.comments = [{ path: 'src/parse.ts', side: 'new', startLine: 4, endLine: 4, text: note, state: 'sent' }]; },
+        async tallest() { fresh(); await until(() => view.querySelector('button.aparte-diff-line__gutter')); open(); },
     };
 }
 
@@ -323,6 +330,7 @@ function agents(host: HTMLElement): Piece {
             await clock.wait(500);
         },
         async still() { reply.setSegments([intro, row(0, 'done'), row(1, 'done'), row(2, 'work')]); },
+        async tallest() { reply.setSegments([intro, row(0, 'work'), row(1, 'work'), row(2, 'work'), { id: 'end', type: 'text', content: end }]); },
     };
 }
 
@@ -427,6 +435,13 @@ export function mount(name: string, host: HTMLElement, { live = false, aim = ():
     box.inert = !live;
     if (!live) box.setAttribute('aria-hidden', 'true');
     const piece = build(box), clock = new Clock();
+    if (piece.tallest) {
+        const room = host.appendChild(document.createElement('div'));
+        room.className = 'moment__box moment__room';
+        room.inert = true;
+        room.setAttribute('aria-hidden', 'true');
+        void build(room).tallest!();
+    }
     let held = false, going = false;
     const take = (): void => { held = true; clock.over = true; };
     if (live) for (const gesture of ['pointerdown', 'keydown']) box.addEventListener(gesture, (event) => { if (event.isTrusted) take(); }, true);
