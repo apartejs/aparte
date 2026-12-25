@@ -93,7 +93,7 @@ async function bundle(version) {
         stdin: { contents: PAGE, resolveDir: root, loader: 'js' },
         bundle: true, format: 'esm', target: 'es2022', write: false, logLevel: 'error', loader: { '.css': 'empty' },
         define: { 'process.env.NODE_ENV': '"production"' },
-        alias: { '@aparte/core': `${dist.core}/index.js`, '@aparte/engine': `${dist.engine}/index.js`, '@aparte/plugin-storage-idb': `${dist['plugin-storage-idb']}/index.js` },
+        alias: { '@aparte/core/elements': `${dist.core}/elements.js`, '@aparte/core': `${dist.core}/index.js`, '@aparte/engine': `${dist.engine}/index.js`, '@aparte/plugin-storage-idb': `${dist['plugin-storage-idb']}/index.js` },
     });
     return { js: out.outputFiles[0].text, css: readFileSync(`${dist.core}/index.css`, 'utf8') };
 }

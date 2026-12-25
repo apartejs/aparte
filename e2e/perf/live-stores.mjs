@@ -42,7 +42,7 @@ const out = await esbuild.build({
     stdin: { contents: PAGE, resolveDir: root, loader: 'js' },
     bundle: true, format: 'esm', target: 'es2022', write: false, logLevel: 'error', loader: { '.css': 'empty' },
     define: { 'process.env.NODE_ENV': '"production"' },
-    alias: { '@aparte/core': `${dist.core}/index.js`, '@aparte/engine': `${dist.engine}/index.js` },
+    alias: { '@aparte/core/elements': `${dist.core}/elements.js`, '@aparte/core': `${dist.core}/index.js`, '@aparte/engine': `${dist.engine}/index.js` },
 });
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext();
