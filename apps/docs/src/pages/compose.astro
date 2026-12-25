@@ -10,10 +10,11 @@ import Landing from '../layouts/Landing.astro';
 import { LOOKS, PALETTES } from '../home/looks';
 import { retryIcon as undoIcon } from '@aparte/core/icons';
 import { FRAMEWORKS } from '../compose/code';
+import { KIT_ROWS, kitOf } from '../compose/kits';
 import { shades } from '../compose/palettes';
 import { COLOURS } from '../compose/settings';
-import { REPO_URL } from '../components/site/sections';
-import { PREVIEW } from '../lib/facts';
+import { EXAMPLES, INSTALL, TAG } from '../lib/kits';
+import { SITE_LABEL, PREVIEW } from '../lib/facts';
 import '../styles/compose.css';
 
 interface Pick { key: string; title: string; line?: string; ours?: boolean; options: [value: string, label: string][] }
@@ -36,27 +37,31 @@ const MOMENTS = [['talk', 'Conversation'], ['empty', 'Empty'], ['ask', 'Question
 
 <Landing
     title="Compose your chat | aparté"
-    description="Set the look, the message box, the messages and the buttons of an AI chat, see it live with aparté's look, shadcn/ui or Angular Material, and copy the code for React, Vue, Svelte, Angular or HTML."
+    description="Set the look, the message box, the messages and the buttons of an AI chat, see it live with aparté's look or your library's components (shadcn/ui, MUI, Bootstrap, Vuetify and more), and copy the code for React, Vue, Svelte, Angular or HTML."
     canonical="https://apartejs.dev/compose/"
     ogImage="https://apartejs.dev/og/index.png"
     ogImageAlt="aparté: AI chat, drawn with your own components"
     bleed
 >
-    <div class="compose" data-compose data-source={`${REPO_URL}/tree/${PREVIEW ? 'next' : 'main'}`}>
+    <div class="compose" data-compose data-kits={JSON.stringify({ install: INSTALL, tag: TAG, examples: EXAMPLES })}>
         <header class="compose__head">
             <h1>Compose your chat</h1>
             <p>Every setting here is one of the library’s. Set it, see it, copy the code.</p>
+            {PREVIEW && <p class="compose__note">This is the {SITE_LABEL}: its packages are on npm once it is ready.</p>}
         </header>
 
         <form class="compose__set" aria-label="Settings" autocomplete="off">
             <fieldset>
                 <legend>Components</legend>
-                <div class="compose__picks">
-                    {[['aparte', 'aparté'], ['shadcn', 'shadcn/ui'], ['material', 'Angular Material']].map(([value, label]) => (
-                        <label class="compose__pick"><input type="radio" name="kit" value={value} /><span>{label}</span></label>
-                    ))}
-                </div>
-                <p class="compose__note">Another library, or your own? <a href="/guides/your-own-kit/">Make a kit</a>: eight components to plug in.</p>
+                {KIT_ROWS.map(({ name, kits }) => (
+                    <div class="compose__row" role={name ? 'group' : undefined} aria-label={name || undefined}>
+                        {name && <span class="compose__group">{name}</span>}
+                        <div class="compose__picks">
+                            {kits.map((value) => <label class="compose__pick"><input type="radio" name="kit" value={value} /><span>{kitOf(value)?.name ?? 'aparté'}</span></label>)}
+                        </div>
+                    </div>
+                ))}
+                <p class="compose__note">The first row comes with one command, the others are <a href="/guides/kits/">files to copy</a>. Another library, or your own? <a href="/guides/your-own-kit/">Make a kit</a>.</p>
             </fieldset>
 
             <fieldset data-ours>
@@ -134,7 +139,7 @@ const MOMENTS = [['talk', 'Conversation'], ['empty', 'Empty'], ['ask', 'Question
                     <label class="compose__pick"><input type="radio" name="composer" value="stacked" /><span>Two rows</span></label>
                 </div>
                 <label class="compose__switch"><input type="checkbox" role="switch" class="aparte-switch" name="attach" /><span>Attach files</span></label>
-                <label class="compose__words"><span>Its hint</span><input class="aparte-field" type="text" name="placeholder" maxlength="60" placeholder="Type a message..." /></label>
+                <label class="compose__words"><span>Its hint</span><input class="aparte-field" type="text" name="placeholder" maxlength="60" placeholder="Type a message…" /></label>
             </fieldset>
 
             <fieldset>

@@ -125,6 +125,11 @@ E2E_ONLY=react pnpm e2e                              # one example: one dev serv
 pnpm exec nx affected -t build --base=origin/main     # what the hook does
 ```
 
+A UI kit is played twice. `E2E_ONLY=kit-shadcn pnpm e2e` plays the suite on its example, and
+`node e2e/kits/install.mjs --kit shadcn` on a new app that installed it by the command of its page, from
+packages and a registry served by this machine. Run the second when you touch a kit's files, its registry
+or what it imports: an example has everything around it that a reader's app has not.
+
 If a build ever looks suspiciously fast, that is the nx cache doing its job — `nx reset` clears
 it. The cache key covers each project's own files, its dependencies' files, and the root
 `tsconfig.base.json` / `pnpm-lock.yaml` / `nx.json` (`sharedGlobals`), so touching any of those

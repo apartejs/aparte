@@ -1,0 +1,97 @@
+/* aparté reads your theme: every colour of the chat comes from the daisyUI variables, whichever theme is on. */
+:root:root,
+:root [data-theme] {
+  --aparte-font-family: inherit;
+  --aparte-font-scale: 1;
+  --aparte-actions-height: 32px;
+  --aparte-radius-unit: calc(var(--radius-field) / 2);
+  --aparte-bg: var(--color-base-100);
+  --aparte-surface-1: var(--color-base-100);
+  --aparte-surface-2: var(--color-base-200);
+  --aparte-surface-3: var(--color-base-300);
+  --aparte-text: var(--color-base-content);
+  --aparte-text-muted: color-mix(in oklab, var(--color-base-content) 70%, var(--color-base-100));
+  --aparte-border: var(--color-base-300);
+  --aparte-border-control: color-mix(in oklab, var(--color-base-content) 20%, var(--color-base-100));
+  --aparte-primary: var(--color-primary);
+  --aparte-primary-hover: var(--color-primary);
+  --aparte-on-primary: var(--color-primary-content);
+  --aparte-secondary: var(--color-secondary);
+  --aparte-neutral: var(--aparte-text-muted);
+  --aparte-info: var(--color-info);
+  --aparte-success: var(--color-success);
+  --aparte-warning: var(--color-warning);
+  --aparte-error: var(--color-error);
+  --aparte-on-info: var(--color-info-content);
+  --aparte-on-success: var(--color-success-content);
+  --aparte-on-warning: var(--color-warning-content);
+  --aparte-on-error: var(--color-error-content);
+  --aparte-on-intent: var(--color-primary-content);
+  --aparte-error-solid: var(--color-error);
+  --aparte-error-text: color-mix(in oklab, var(--color-error) 40%, var(--color-base-content));
+  --aparte-error-bg: color-mix(in oklab, var(--color-error) 10%, var(--color-base-100));
+  --aparte-error-border: color-mix(in oklab, var(--color-error) 40%, var(--color-base-100));
+  --aparte-shadow-rest: 0 1px 2px rgb(0 0 0 / 0.08);
+  --aparte-shadow-float: 0 4px 6px -4px rgb(0 0 0 / 0.1), 0 10px 15px -3px rgb(0 0 0 / 0.1);
+  --aparte-shadow-composer: 0 1px 2px rgb(0 0 0 / 0.08);
+  --aparte-shadow-relief: none;
+  --aparte-scroll-btn-shadow: var(--aparte-shadow-rest);
+  --aparte-menu-shadow: var(--aparte-shadow-float);
+  --aparte-popover-shadow: var(--aparte-shadow-float);
+  --aparte-composer-overlay-shadow: var(--aparte-shadow-float);
+  --aparte-scrim: rgb(0 0 0 / 0.4);
+  /* Not colours of a theme: one for each side, and every theme of daisyUI says its own (`color-scheme`). */
+  --aparte-photo-bg: light-dark(#f2f2f3, #dedad5);
+  --aparte-paper: light-dark(#fff, #cfcad9);
+  --aparte-raised-share: 0%;
+  --aparte-ink-l: 0.4;
+}
+/* The colours as words, from the theme's own text: right in a light theme and in a dark one. Said again on the chat, which works them out for itself. */
+:root:root,
+:root [data-theme],
+:root :is(aparte-chat, [data-aparte-chat], [data-aparte-host], [data-aparte-theme]) {
+  --aparte-primary-ink: color-mix(in oklab, var(--color-primary) 40%, var(--color-base-content));
+  --aparte-neutral-ink: var(--aparte-text-muted);
+  --aparte-raised: light-dark(
+    var(--color-base-100),
+    color-mix(in srgb, var(--color-base-content) 18%, var(--color-base-100))
+  );
+  --aparte-info-ink: color-mix(in oklab, var(--color-info) 40%, var(--color-base-content));
+  --aparte-success-ink: color-mix(in oklab, var(--color-success) 40%, var(--color-base-content));
+  --aparte-warning-ink: color-mix(in oklab, var(--color-warning) 40%, var(--color-base-content));
+  --aparte-error-ink: color-mix(in oklab, var(--color-error) 40%, var(--color-base-content));
+}
+.aparte-row {
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+}
+.aparte-menu-box {
+  display: flex;
+  flex-direction: column;
+  inline-size: max-content;
+  min-inline-size: 11rem;
+  max-inline-size: 20rem;
+  max-block-size: calc(100dvh - 1rem);
+  overflow: auto;
+}
+.aparte-menu-box [aria-checked='true']::after {
+  content: '\2713';
+  margin-inline-start: auto;
+}
+[data-aparte-role] .btn {
+  --aparte-icon-size: 1rem;
+}
+
+/* Under a finger */
+@media (pointer: coarse) {
+  :root:root {
+    --aparte-actions-height: 44px;
+  }
+  :is([data-aparte-role], .aparte-menu-box) .btn {
+    min-block-size: 44px;
+  }
+  [data-aparte-role] :is(.btn-square, .btn-circle) {
+    min-inline-size: 44px;
+  }
+}

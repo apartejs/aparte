@@ -81,12 +81,12 @@ const SAID: Record<State, string> = { done: 'shipped', now: 'in progress', open:
 /** What 2.0 adds. Done is on the branch these pages are built from. */
 const STEPS: { state: State; name: string; says: string; href?: string }[] = [
     { state: 'done', name: 'Drawn with your components', href: '/guides/your-own-kit/', says: 'The buttons, menus, fields and dialogs of the chat are the ones of your library: shadcn/ui, Angular Material, or a kit you write.' },
+    { state: 'done', name: 'Your library, already done', href: '/guides/kits/', says: 'A kit to install for shadcn/ui and Angular Material, and one to copy for Tailwind, Bootstrap, daisyUI, MUI, Ant Design, Mantine and Vuetify.' },
     { state: 'done', name: 'Thirteen looks, ten palettes', href: '/guides/skins/', says: 'One stylesheet and one attribute each, and any look in any colours.' },
     { state: 'done', name: 'Compose your chat', href: '/compose/', says: 'Set it, see it, copy the code, in your framework.' },
     { state: 'done', name: 'A chat with no page', href: '/guides/chat-session/', says: 'Its logic runs on a server, in a test, or under an interface of your own.' },
-    { state: 'now', name: 'Your library, already done', says: 'Kits to copy for the libraries people use most.' },
-    { state: 'now', name: 'What an agent runs, as it runs', says: 'A command and its output under the line of its tool, and an agent to start from.' },
-    { state: 'now', name: 'React Native', says: 'The same chat in an Expo app, with native views. It is being tried on phones.' },
+    { state: 'done', name: 'What an agent runs, as it runs', href: '/guides/build-an-agent/', says: 'A command and its output under the line of its tool, and an agent to start from.' },
+    { state: 'now', name: 'React Native', href: '/frameworks/react-native/', says: 'The same chat in an Expo app, with native views. It is being tried on phones.' },
 ];
 /** What has to be true before it ships. */
 const BEFORE: { state: State; name: string }[] = [

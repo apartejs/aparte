@@ -59,12 +59,12 @@ it('an arrow goes on to the version it brought, and to the other arrow at the en
         arrow.click();
         await turn(5);
     };
-    await press('a3', 'Previous response');
+    await press('a3', 'Previous reply');
     expect(reply('a2').contains(document.activeElement)).toBe(true);
-    expect(focusName()).toBe('Previous response');
-    await press('a2', 'Previous response');
+    expect(focusName()).toBe('Previous reply');
+    await press('a2', 'Previous reply');
     expect(reply('a1').contains(document.activeElement)).toBe(true);
-    expect(focusName(), 'nothing before the first one').toBe('Next response');
+    expect(focusName(), 'nothing before the first one').toBe('Next reply');
 });
 
 it('a message a framework wrapped in an element of its own is seen leaving with it', async () => {

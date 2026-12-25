@@ -1,0 +1,207 @@
+/* aparté reads your theme: every colour of the chat comes from the variables of MUI, light and dark. They are there when the
+   theme is made with `cssVariables: true`; `.dark` below is your `colorSchemeSelector`. */
+:root:root,
+:root :is(.light, .dark) {
+  --aparte-font-family: inherit;
+  --aparte-font-scale: 1;
+  --aparte-font-weight-semibold: 500;
+  --aparte-font-weight-bold: 500;
+  --aparte-actions-height: 30px;
+  --aparte-radius-unit: calc(var(--mui-shape-borderRadius) / 2);
+  --aparte-bg: var(--mui-palette-background-default);
+  --aparte-surface-1: var(--mui-palette-background-paper);
+  --aparte-surface-2: color-mix(in srgb, var(--mui-palette-text-primary) 6%, var(--mui-palette-background-paper));
+  --aparte-text: var(--mui-palette-text-primary);
+  --aparte-text-muted: var(--mui-palette-text-secondary);
+  --aparte-border: var(--mui-palette-divider);
+  --aparte-primary: var(--mui-palette-primary-main);
+  --aparte-primary-hover: var(--mui-palette-primary-dark);
+  --aparte-on-primary: var(--mui-palette-primary-contrastText);
+  --aparte-secondary: var(--mui-palette-secondary-main);
+  --aparte-on-secondary: var(--mui-palette-secondary-contrastText);
+  --aparte-neutral: var(--mui-palette-text-secondary);
+  --aparte-info: var(--mui-palette-info-main);
+  --aparte-success: var(--mui-palette-success-main);
+  --aparte-warning: var(--mui-palette-warning-main);
+  --aparte-error: var(--mui-palette-error-main);
+  --aparte-error-solid: var(--mui-palette-error-main);
+  --aparte-error-text: var(--mui-palette-Alert-errorColor);
+  --aparte-error-bg: var(--mui-palette-Alert-errorStandardBg);
+  --aparte-error-border: var(--mui-palette-error-main);
+  --aparte-shadow-rest: var(--mui-shadows-1);
+  --aparte-shadow-composer: var(--mui-shadows-1);
+  --aparte-shadow-float: var(--mui-shadows-8);
+  --aparte-shadow-relief: none;
+  --aparte-scroll-btn-shadow: var(--mui-shadows-2);
+  --aparte-menu-shadow: var(--mui-shadows-8);
+  --aparte-popover-shadow: var(--mui-shadows-8);
+  --aparte-composer-overlay-shadow: var(--mui-shadows-8);
+  --aparte-scrim: rgb(0 0 0 / 0.5);
+}
+/* What the chat works out for itself, on each chat: said there. */
+:root:root,
+:root :is(aparte-chat, [data-aparte-chat], [data-aparte-host], [data-aparte-theme]) {
+  --aparte-border-focus: var(--mui-palette-primary-main);
+}
+/* Not colours of a theme: written for each side of your switch. */
+:root:root,
+:root .light {
+  --aparte-on-intent: #fff;
+  --aparte-photo-bg: #f2f2f3;
+  --aparte-paper: #fff;
+  --aparte-raised-share: 0%;
+  --aparte-ink-l: 0.4;
+}
+:root:root.dark,
+:root .dark {
+  --aparte-on-intent: #000;
+  --aparte-photo-bg: #dedad5;
+  --aparte-paper: #cfcad9;
+  --aparte-raised-share: 18%;
+  --aparte-ink-l: 0.85;
+}
+
+.kit-glyph {
+  display: inline-flex;
+  flex-shrink: 0;
+  font-size: 1.25rem;
+}
+.kit-glyph > svg {
+  display: block;
+  width: 1em;
+  height: 1em;
+}
+.kit-row {
+  align-items: center;
+}
+.kit-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.kit-round.kit-round {
+  border-radius: 9999px;
+}
+/* Twice the class: MUI's own come after this sheet. */
+.kit-block.kit-block {
+  justify-content: flex-start;
+  text-align: start;
+  text-transform: none;
+}
+.kit-button.kit-button {
+  gap: 8px;
+}
+.kit-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  text-align: start;
+}
+.kit-block .kit-body {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.kit-description.kit-description {
+  opacity: 0.8;
+  text-transform: none;
+}
+.kit-keys.kit-keys {
+  font-family: inherit;
+  padding-inline: 6px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  opacity: 0.7;
+}
+.kit-title.kit-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.kit-group.kit-group {
+  line-height: 32px;
+  background: transparent;
+}
+.kit-chevron {
+  display: inline-flex;
+  margin-inline-start: 16px;
+}
+[dir='rtl'] .kit-chevron {
+  scale: -1 1;
+}
+.kit-tone-error.kit-tone-error,
+.kit-tone-error .kit-glyph {
+  color: var(--aparte-error-ink);
+}
+.kit-tone-warning.kit-tone-warning,
+.kit-tone-warning .kit-glyph {
+  color: var(--mui-palette-warning-main);
+}
+.kit-tone-success.kit-tone-success,
+.kit-tone-success .kit-glyph {
+  color: var(--mui-palette-success-main);
+}
+.kit-tone-primary.kit-tone-primary,
+.kit-tone-primary .kit-glyph {
+  color: var(--mui-palette-primary-main);
+}
+/* MUI's IconButton has no filled variant: its contained Button's colours, on the round one. */
+.kit-solid.kit-solid {
+  background: var(--mui-palette-primary-main);
+  color: var(--mui-palette-primary-contrastText);
+}
+.kit-solid.kit-solid:hover {
+  background: var(--mui-palette-primary-dark);
+}
+.kit-solid-error.kit-solid-error {
+  background: var(--mui-palette-error-main);
+  color: var(--mui-palette-error-contrastText);
+}
+.kit-solid-error.kit-solid-error:hover {
+  background: var(--mui-palette-error-dark);
+}
+/* White words on the red of a dark theme are too pale to be read: your darker one. */
+.dark :is([data-aparte-role], [data-aparte-layer]) :is(.kit-solid-error, .MuiButton-contained.MuiButton-colorError) {
+  background-color: var(--mui-palette-error-dark);
+}
+.dark :is([data-aparte-role], [data-aparte-layer]) :is(.kit-solid-error, .MuiButton-contained.MuiButton-colorError):hover {
+  background-color: color-mix(in srgb, var(--mui-palette-error-dark) 88%, #000);
+}
+.kit-solid.kit-solid:disabled {
+  background: var(--mui-palette-action-disabledBackground);
+  color: var(--mui-palette-action-disabled);
+}
+.kit-option-label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.kit-select {
+  min-width: 180px;
+}
+.kit-popper {
+  min-width: 260px;
+}
+.kit-options {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kit-list-group.kit-list-group {
+  top: -8px;
+  background-image: var(--Paper-overlay);
+}
+
+/* Under a finger */
+@media (pointer: coarse) {
+  :root:root {
+    --aparte-actions-height: 44px;
+  }
+  :is([data-aparte-role], [data-aparte-layer]) .MuiButtonBase-root:is(.MuiButton-root, .MuiIconButton-root) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

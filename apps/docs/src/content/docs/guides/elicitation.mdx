@@ -189,12 +189,12 @@ import { requestUserInput } from '@aparte/core';
 
 const answer = await requestUserInput({
   kind: 'approval',
-  message: 'Run git status?',
+  message: 'Allow this command?',
   details: JSON.stringify({ cmd: 'git status' }, null, 2),
   options: [
-    { value: 'allow', label: 'Approve', tone: 'affirm' },
-    { value: 'allow-always', label: 'Approve, and always for git', description: 'git *', tone: 'affirm' },
-    { value: 'deny', label: 'Reject', tone: 'deny' },
+    { value: 'allow', label: 'Allow once', tone: 'affirm' },
+    { value: 'allow-always', label: 'Always allow', description: 'git *', tone: 'affirm' },
+    { value: 'deny', label: 'Deny', tone: 'deny' },
   ],
 });
 

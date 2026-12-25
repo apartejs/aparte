@@ -17,7 +17,7 @@ import type { AparteToolCallSegment } from '../types/segments.js';
 import type { AparteApprovalScope, AparteTurnContext } from '../types/tools.js';
 import { showHidden } from '../utils/hidden-text.js';
 import { describeToolInput, toolInputLines } from '../utils/tool-input.js';
-import { toolNameOf, toolTargetOf } from '../utils/tool-line.js';
+import { toolAskedOf } from '../utils/tool-line.js';
 
 /**
  * What the call would do, as the tool's display draws it for the approval panel
@@ -52,6 +52,7 @@ function approvalRequest(item: AparteWaitingApproval, words: AparteConfig, chat:
     const input = item.input as Record<string, unknown>;
     const preview = previewOf(item, chat);
     const lines = toolInputLines(input, chat.getToolInputFormatter(item.name));
+    const details = describeToolInput(input, chat.getToolInputFormatter(item.name));
     return {
         kind: 'approval',
         /*
@@ -67,9 +68,7 @@ function approvalRequest(item: AparteWaitingApproval, words: AparteConfig, chat:
                 id: `tool-${item.id}`, type: 'tool_call', status: 'awaiting-approval',
                 toolCall: { id: item.id, name: item.name, input },
             } as AparteToolCallSegment;
-            const name = toolNameOf(call, chat).text;
-            const what = toolTargetOf(call, chat);
-            const tool = what ? `${name} ${what}` : name;
+            const tool = toolAskedOf(call, chat, details !== '');
             const ask = !agentName
                 ? (loc.approvalAsk ?? 'Allow {tool}?').replace('{tool}', () => tool)
                 // One pass, so a name that reads "{tool}" is not filled in a second time.
@@ -81,17 +80,17 @@ function approvalRequest(item: AparteWaitingApproval, words: AparteConfig, chat:
         // the tool's own formatter's reading of it — and do not change with the
         // language. Same text the transcript row shows, from the same function and the
         // same config, so the two surfaces cannot disagree about what is being run.
-        details: describeToolInput(input, chat.getToolInputFormatter(item.name)),
+        details,
         ...(lines ? { detailLines: lines } : {}),
         // Functions, not strings, same as the question: these follow a language
         // switch while the request is open, which a resolved string cannot.
         options: [
-            { value: 'allow', label: () => words.getLocale().approveTool ?? 'Approve', tone: 'affirm' },
+            { value: 'allow', label: () => words.getLocale().approveTool ?? 'Allow', tone: 'affirm' },
             ...(item.scopes ?? []).map((scope) => ({
                 value: scopeOption(scope), label: scope.label, tone: 'affirm' as const,
                 ...(scope.description ? { description: scope.description } : {}),
             })),
-            { value: 'deny', label: () => words.getLocale().rejectTool ?? 'Reject', tone: 'deny' },
+            { value: 'deny', label: () => words.getLocale().rejectTool ?? 'Deny', tone: 'deny' },
         ],
         ...(preview !== undefined ? { preview } : {}),
     };

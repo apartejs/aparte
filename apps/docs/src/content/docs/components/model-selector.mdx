@@ -200,14 +200,14 @@ export async function confirmSwitch(
 }
 ```
 
-### Regenerate a reply with another model
+### Retry with another model
 
 <Since v="1.19" />
 
-`setupRegenerateWith()` puts a "Regenerate with…" button at the start of the AI's replies' row. It
+`setupRegenerateWith()` puts a "Retry with…" button at the start of the AI's replies' row. It
 opens a menu of the models this selector lists, and the model chosen writes the reply again, as a
 new version beside the first. The chat's own model does not change: the next message goes to the
-model selected as before. The button follows Regenerate, so it shows only where `retry` is on, and
+model selected as before. The button follows Retry, so it shows only where `retry` is on, and
 it is disabled while a reply is being written.
 
 ```ts

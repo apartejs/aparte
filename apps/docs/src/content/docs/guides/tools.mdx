@@ -63,9 +63,9 @@ aparteGlobalConfig.registerTool(
 The question is asked above the message box, with the arguments the model chose. There is nothing to
 place: `<aparte-chat>` and the framework wrappers already hold it.
 
-- **Approve** runs the handler. A yes for [the whole conversation](/components/approval-mode/#a-yes-for-the-whole-conversation)
+- **Allow** runs the handler. A yes for [the whole conversation](/components/approval-mode/#a-yes-for-the-whole-conversation)
   is one option of the approval plugin.
-- **Reject** never runs it: the model reads the refusal, the other calls of that turn are skipped,
+- **Deny** never runs it: the model reads the refusal, the other calls of that turn are skipped,
   and the model gets a turn to answer it.
 - **Writing instead of choosing** is a refusal that carries your words, which the model reads and
   the row quotes back to the person (`You said: “…”`) —
@@ -132,8 +132,11 @@ to ask, the call is stopped. While it waits, the row says which tool waits. Its 
 
 The question names the call the way its row does: `{tool}` is the row's label (else the tool's
 identifier), then what the summary says it targets. With a label and a summary it can read "Allow
-Delete a file a.ts?". The question belongs to the built-in approval channel, `AparteClient`'s; an
-app with its own loop writes its own. `approvalAsk` is the lever for the wording of this one:
+Delete a file a.ts?". A plugin that draws a tool you gave no label may have its own words: with
+[`setupTerminal`](/components/terminal/), "Allow this command?", the command under it.
+
+The question belongs to the built-in approval channel, `AparteClient`'s; an app with its own loop writes
+its own. `approvalAsk` is the lever for the wording of this one:
 `extendLocale({ approvalAsk: 'Run {tool}?' })`. The arguments block under the question is
 unchanged.
 
@@ -169,7 +172,7 @@ Its third argument is the turn the call belongs to, `{ conversationId, messageId
 absent only when you call `config.ruleOnToolCall(call)` yourself, outside a turn. A policy rules on
 each call before anyone is asked: `allow` runs it, `ask` asks the person as
 `needsApproval` would, and `deny` refuses it, with the `reason` the model reads; the row says
-`Refused by policy`; the person does not read the reason, the model does. The modes people
+`Denied by policy`; the person does not read the reason, the model does. The modes people
 know from agent apps — plan, ask, auto-edit, auto — with a switch in the composer's toolbar, are
 [`@aparte/plugin-approval`](/components/approval-mode/).
 
@@ -265,9 +268,9 @@ before your framework has rendered it. A call of a sub-agent names it in `call.a
 A resolver may also answer a `payload`, an object merged into the arguments before the handler
 runs, to correct a path while approving; the row still shows what the model sent. On a refusal it
 may answer `by: 'policy'` when a rule refused the call and not a person, so the row says
-`Refused by policy` and not `You said: …`; without `by`, a `reason` is read as a policy's and an
+`Denied by policy` and not `You said: …`; without `by`, a `reason` is read as a policy's and an
 `instruction` as the person's. So an answer that carries a `reason` of its own and no `by` shows
-`Refused by policy`: say `by: 'person'` when a person gave it.
+`Denied by policy`: say `by: 'person'` when a person gave it.
 
 ## When a tool fails
 
@@ -345,7 +348,7 @@ in the order it wrote them: a call waiting its turn reads **Queued** (`toolQueue
 until it runs. A call that waits for an [approval](#require-approval-human-in-the-loop)
 holds the calls made after it, those of `parallel` tools included, until the person has answered:
 the command does not run while the edit waits, and if the edit is refused the command is not run
-at all (`Not run: an earlier call was refused`). [Several calls in one
+at all (`Not run: an earlier call was denied`). [Several calls in one
 reply](/guides/engine/#several-calls-in-one-reply) has every rule.
 
 A tool from an MCP server says whether it only reads with its `readOnlyHint` annotation, and that
@@ -424,14 +427,14 @@ scroll. What a tool is called, and whether its row is drawn at all, is yours to 
 | `pending`, with `queued` | Queued | | the call waits its turn behind another call of the same reply: no spinner, no shimmer, the word shown on every row |
 | `pending` | Running | | the handler runs, with a spinner on an agent's row and a shimmer on a quiet one |
 | `resolved` | Done | | the handler answered |
-| `rejected` | Rejected | `You said: “…”`, when the person wrote something instead of choosing | a person refused it |
-| `rejected` | Rejected | `Refused by policy` | a [policy](#decide-in-code) refused it |
-| `rejected` | Rejected | `Not run: an earlier call was refused` | a call the model made earlier in the same reply was refused, here or when a paused [server](/guides/server-loop/) or agent run asked about several calls |
-| `rejected` | Rejected | `Not run: an earlier call failed` | a call the model made before this one, in the same step, failed |
+| `rejected` | Denied | `You said: “…”`, when the person wrote something instead of choosing | a person refused it |
+| `rejected` | Denied | `Denied by policy` | a [policy](#decide-in-code) refused it |
+| `rejected` | Denied | `Not run: an earlier call was denied` | a call the model made earlier in the same reply was refused, here or when a paused [server](/guides/server-loop/) or agent run asked about several calls |
+| `rejected` | Denied | `Not run: an earlier call failed` | a call the model made before this one, in the same step, failed |
 | `aborted` | Stopped | none | the reply was stopped (Stop) |
 | `aborted` | Stopped | `Timed out` | the handler outlived `toolTimeoutMs` |
 | `aborted` | Stopped | `Not available here` | no handler is registered for the tool; the model reads that there is none, and goes on |
-| `aborted` | Stopped | `No one could approve it` | the call needs approval and nothing can ask |
+| `aborted` | Stopped | `No one could allow it` | the call needs approval and nothing can ask |
 | `aborted` | Stopped | `Turn limit reached` | the tool's own `maxTurns` ran out |
 | `failed` | Failed | | the handler threw, or returned `isError: true` |
 

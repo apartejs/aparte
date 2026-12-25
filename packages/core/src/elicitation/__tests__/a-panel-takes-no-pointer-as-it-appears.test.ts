@@ -10,7 +10,7 @@ import { buildApprovalPanel } from '../approval-panel.js';
 import { buildElicitationPanel } from '../panel.js';
 
 const NOOP = (): void => { /* the panel's onChange, unused here */ };
-const approval = () => buildApprovalPanel('Run it?', [{ value: 'yes', label: 'Approve' }], NOOP);
+const approval = () => buildApprovalPanel('Run it?', [{ value: 'yes', label: 'Allow' }], NOOP);
 const question = () => buildElicitationPanel('Which?', { type: 'enum', options: [{ value: 'yes', label: 'Yes' }] }, NOOP);
 
 beforeEach(() => { vi.useFakeTimers(); });

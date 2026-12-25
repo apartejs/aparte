@@ -62,7 +62,7 @@ row was not verified for that library, and we do not guess.
 | Sub-agents | **Yes** — [one line per sub-agent](/guides/sub-agents/), its conversation under the line or in a pane of yours; from an AG-UI agent, from your own loop (held, or working while the chat goes on) or a backend | Yes, React: a task lane per sub-agent (opt-in), its conversation nested, from AG-UI or LangChain | No sub-agent component: the AI SDK streams one as a tool's output, drawn by your own code | not measured | No: a flat list of tool calls | No: a flat list of steps |
 | Edit / retry / branch a conversation | **[Yes, with a version picker](/guides/conversations-branching/)** | Yes | Partial | — | Partial | — |
 | Persistence | [An IndexedDB adapter in the browser (`@aparte/plugin-storage-idb`), or a storage interface for your own database](/guides/conversation-persistence/) | Assistant Cloud (a free tier, then paid), or threads you persist yourself | Your own | — | — | — |
-| Theming | [CSS variables, light DOM](/guides/theming/), no fork; [ready-made skins](/guides/skins/), or [your own components](/guides/your-own-kit/) for the buttons, menus, fields and dialogs | Tailwind / shadcn — fork the markup | shadcn — the code lives in your app | Config object | CSS variables | CSS variables (Shadow DOM) |
+| Theming | [CSS variables, light DOM](/guides/theming/), no fork; [ready-made skins](/guides/skins/), or [your own components](/guides/kits/) for the buttons, menus, fields and dialogs | Tailwind / shadcn — fork the markup | shadcn — the code lives in your app | Config object | CSS variables | CSS variables (Shadow DOM) |
 | Run a model in the browser | Yes — the [transformers provider](/providers/ai/transformers/) | — | — | Yes (Web LLM) | — | — |
 | Scripted demo/test provider | **Yes — [the scenario provider](/providers/ai/scenario/)** (deterministic turns: thinking, tools, artifacts) | — | — | Demo mode (canned) | — | — |
 | Markdown, code, reasoning | Yes ([opt-in plugins](/guides/how-it-fits/#which-package-does-what)) | Yes | Yes | Yes | Yes | Yes |
@@ -77,8 +77,8 @@ row was not verified for that library, and we do not guess.
 The rows read as *what aparté is for*: the runtime and the connection to your backend first,
 the catalogue after. The catalogue is no longer the thin half: aparté draws {COMPONENTS.total}
 components, including eleven tool-result cards, charts, maths and diagrams. Where it is still behind is
-voice, the breadth of React integrations, and the code-oriented parts AI Elements built
-(sandbox, terminal, workflow graph).
+voice, the breadth of React integrations, and some of the code-oriented parts AI Elements built
+(sandbox, file tree, workflow graph).
 
 **What a wrapper is, and is not.** Each wrapper gives you the chat in your framework's own
 syntax — props or inputs, slots or snippets, callbacks or outputs, a bindable list of messages,
@@ -144,7 +144,7 @@ listed above you compose yourself.
 **Pick aparté when** you are not on React, or when you want the parts to update as a
 dependency rather than as copied source. One thing to know: AI Elements' file tree,
 terminal and test results are **app-fed views**, not message types — the same conclusion
-aparté reached when it removed those segment kinds. A tool result rendered richly —
+aparté reached: its [terminal](/components/terminal/) shows what a tool of yours ran. A tool result rendered richly —
 generative UI, in the term the field settled on — is the seam both libraries converge on.
 
 ## deep-chat

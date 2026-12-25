@@ -39,7 +39,7 @@ async function tabs() {
     };
     return { ...w, page, chat, send, go: async (to: string) => { tab.value = to; await nextTick(); await wait(); } };
 }
-const approve = () => [...document.body.querySelectorAll('button')].find((b) => b.textContent?.trim().startsWith('Approve'));
+const approve = () => [...document.body.querySelectorAll('button')].find((b) => b.textContent?.trim().startsWith('Allow'));
 
 it('a reply that ends behind the tab: back on it, Enter sends', async () => {
     const t = await tabs();

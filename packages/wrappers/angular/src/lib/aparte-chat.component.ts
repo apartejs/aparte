@@ -340,7 +340,7 @@ export class AparteChatComponent extends AparteChatEvents implements AfterViewIn
     });
 
     /** Input placeholder text */
-    readonly placeholder = input<string>('Type a message...');
+    readonly placeholder = input<string>('Type a message…');
 
     /** Whether the input is disabled */
     readonly disabled = input(false, { transform: booleanAttribute });

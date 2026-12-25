@@ -12,13 +12,19 @@
         "{projectRoot}/src/content/docs/components/index.mdx",
         "{projectRoot}/src/content/docs/kit",
         "{projectRoot}/src/content/docs/segments",
-        "{projectRoot}/src/generated"
+        "{projectRoot}/src/generated",
+        "{projectRoot}/public/r"
       ],
       "inputs": [
         "production",
         "^production",
         "{workspaceRoot}/scripts/*.mjs",
-        "{workspaceRoot}/package.json"
+        "{workspaceRoot}/package.json",
+        "{workspaceRoot}/.changeset/pre.json",
+        "{workspaceRoot}/apps/examples/kit-shadcn*/src/**/aparte-kit*",
+        "{workspaceRoot}/apps/examples/kit-shadcn*/src/**/aparte-kit/**/*",
+        "{workspaceRoot}/apps/examples/kit-*/src/**/start/*",
+        "{workspaceRoot}/e2e/kit/check.ts"
       ]
     },
     "build": {
@@ -26,7 +32,7 @@
         "^gen",
         "^build",
         "gen",
-        { "projects": ["@aparte/react", "@aparte/angular"], "target": "build" }
+        { "projects": ["@aparte/react", "@aparte/angular", "@aparte/kit-material"], "target": "build" }
       ],
       "outputs": [
         "{projectRoot}/dist",
@@ -38,7 +44,8 @@
         "{projectRoot}/src/content/docs/components/index.mdx",
         "{projectRoot}/src/content/docs/kit",
         "{projectRoot}/src/content/docs/segments",
-        "{projectRoot}/src/generated"
+        "{projectRoot}/src/generated",
+        "{projectRoot}/public/r"
       ],
       "inputs": [
         "production",
@@ -46,8 +53,8 @@
         "{workspaceRoot}/scripts/*.mjs",
         "{workspaceRoot}/package.json",
         "{workspaceRoot}/CHANGELOG.md",
-        "{workspaceRoot}/apps/examples/kit-shadcn/**/*",
-        "{workspaceRoot}/apps/examples/kit-material/**/*"
+        "{workspaceRoot}/.changeset/pre.json",
+        "{workspaceRoot}/apps/examples/kit-*/**/*"
       ]
     }
   }

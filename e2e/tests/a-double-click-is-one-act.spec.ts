@@ -58,7 +58,7 @@ async function ask(page: Page, kind: Kind): Promise<void> {
             void requestUserInput({
                 message, target: document.querySelector<HTMLElement>('aparte-composer'),
                 ...(kind === 'approval'
-                    ? { kind, options: [{ value: 'yes', label: 'Approve', tone: 'affirm' as const }, { value: 'no', label: 'Reject', tone: 'deny' as const }] }
+                    ? { kind, options: [{ value: 'yes', label: 'Allow', tone: 'affirm' as const }, { value: 'no', label: 'Deny', tone: 'deny' as const }] }
                     : { schema: kind === 'question' ? { type: 'enum' as const, options: [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }], allowOther: false } : { type: 'boolean' as const, default: true } }),
             }).then((answer) => { given.push(`${message} ${(answer as { content?: { option?: string } }).content?.option ?? answer.action}`); });
         }
@@ -71,7 +71,7 @@ const read = (page: Page): Promise<void> => page.waitForTimeout(700);
 // 110 ms is a quick double click, 350 a slow one; 700 is what a system can be set to for somebody
 // whose hand is slower, and only the series says those two clicks go together.
 for (const gap of [60, 110, 350, 700]) {
-    test(`a double click on Approve answers the question that was read, and not the next one (${gap} ms)`, async ({ page }) => {
+    test(`a double click on Allow answers the question that was read, and not the next one (${gap} ms)`, async ({ page }) => {
         await askTwice(page, 'approval');
         await read(page);
 
@@ -140,7 +140,7 @@ test('the end of a double click on an answer does not stop the reply', async ({ 
     await expect(chat.lastReply).toContainText(MOCK_REPLY_MARK);
 });
 
-test('after a double click on Approve, Escape still refuses the next question', async ({ page }) => {
+test('after a double click on Allow, Escape still refuses the next question', async ({ page }) => {
     await askTwice(page, 'approval');
     await read(page);
     await clicks(page, page.locator(FIRST).first());
@@ -149,13 +149,13 @@ test('after a double click on Approve, Escape still refuses the next question', 
     await expect.poll(() => answers(page)).toEqual(['Read the mail? yes', 'Wire the money? no']);
 });
 
-test('a key held down on Approve answers the question that was read, and not the next one', async ({ page }) => {
+test('a key held down on Allow answers the question that was read, and not the next one', async ({ page }) => {
     await openChat(page);
     // Asked from a button, each question gives it the focus back and the next one takes it: a finger
     // slow to leave the key said yes to all of them.
     await page.evaluate(() => { document.body.insertAdjacentHTML('afterbegin', '<button id="ask">Ask</button>'); document.querySelector<HTMLElement>('#ask')!.focus(); });
     await ask(page, 'approval');
-    await expect(page.getByRole('button', { name: 'Approve', exact: true })).toBeFocused();
+    await expect(page.getByRole('button', { name: 'Allow', exact: true })).toBeFocused();
     for (let i = 0; i < 6; i++) { await page.keyboard.down('Enter'); await page.waitForTimeout(40); }
     await page.keyboard.up('Enter');
     expect(await answers(page)).toEqual(['Read the mail? yes']);

@@ -384,6 +384,9 @@ export { isModelReply, authorTypeOf } from './utils/is-model-reply.js';
 // Nine private copies existed before this line; three of them had drifted to
 // escape only four of the five characters that matter.
 export { escapeHtml, escapeAttr } from './utils/escape.js';
+// The characters a person cannot see, written out: for whoever shows a text that came from a model or
+// a command, so that it reads the same in a plugin's drawing as in the approval question.
+export { showHidden } from './utils/hidden-text.js';
 // `cssEscape` belongs beside them: `pnpm check:attr-escaping` tells a renderer
 // author "in a selector, use cssEscape()", and the customization guide says the
 // same — while it was not exported at all, so the only way to follow that advice

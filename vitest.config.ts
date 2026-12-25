@@ -49,6 +49,8 @@ const config = defineConfig({
         // Wrapper glue that only a browser can execute meaningfully (SFC/APF
         // templates, Angular DI wiring) — the E2E suite is what covers it.
         'packages/wrappers/**/*.svelte',
+        // Material's components, drawn in a browser alone: `e2e/tests/kit-*.spec.ts`, 129 tests in three engines.
+        'packages/wrappers/kit-material/src/**',
         // Tested by Jest, the only runner React Native supports (`pnpm test:native`): Vitest runs none of it.
         'packages/wrappers/react-native/**',
       ],
@@ -252,6 +254,8 @@ const config = defineConfig({
         // plugin-subagents (2026-11-12): measured 100 / 92.99 / 98.48 when the package landed;
         // 99.9 / 92.98 / 99.08 with the transcript and the standalone view.
         'packages/plugins/subagents/src/**': { lines: 99, statements: 99, functions: 98, branches: 91 },
+        // plugin-terminal (2026-12-25): measured 99.68 / 95.44 / 95.65 when the package landed.
+        'packages/plugins/terminal/src/**': { lines: 98, statements: 98, functions: 94, branches: 94 },
         'packages/plugins/titler/src/**': { lines: 99, statements: 99, functions: 99, branches: 99 },
         // plugin-triggers (2026-11-09): the menu's placement needs a real layout, proved in e2e.
         'packages/plugins/triggers/src/**': { lines: 96, statements: 96, functions: 94, branches: 90 },

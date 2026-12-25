@@ -26,5 +26,5 @@ export type {
 // Svelte. Data only, generated from the manifest: it defines nothing.
 export { modelSelectorElement, reasoningSelectorElement } from './generated/element-specs.js';
 
-// "Regenerate with…": a reply of the AI written again by another model. Off until called.
+// "Retry with…": a reply of the AI written again by another model. Off until called.
 export { setupRegenerateWith } from './regenerate-with.js';

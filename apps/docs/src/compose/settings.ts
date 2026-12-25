@@ -3,6 +3,7 @@
  * prints the line an app would write (code.ts).
  */
 import { inkOn } from './colour';
+import { KIT_IDS, type KitId } from './kits';
 
 export const COLOURS = {
     ground: { group: 'Surfaces', name: 'Background', to: '--aparte-bg' },
@@ -26,7 +27,7 @@ export type Colours = Partial<Record<Colour, string>>;
 
 export interface Settings {
     /** Whose components draw the buttons, menus and fields. */
-    kit: 'aparte' | 'shadcn' | 'material';
+    kit: KitId;
     /** `data-aparte-skin`; '' is aparté's own look. */
     skin: string;
     /** `data-aparte-palette`; '' leaves the look its own colours. */
@@ -122,7 +123,7 @@ export function toQuery(s: Settings): string {
     return query.toString();
 }
 const ALLOWED: Partial<Record<keyof Settings, readonly string[]>> = {
-    kit: ['aparte', 'shadcn', 'material'], theme: ['light', 'dark', 'system'], corners: ['square', 'soft', 'round'], spacing: ['tight', 'regular', 'airy'],
+    kit: KIT_IDS, theme: ['light', 'dark', 'system'], corners: ['square', 'soft', 'round'], spacing: ['tight', 'regular', 'airy'],
     text: ['small', 'regular', 'large'], composer: ['inline', 'stacked'], side: ['end', 'start'],
     font: ['page', 'serif', 'rounded', 'mono'],
 };

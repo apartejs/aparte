@@ -845,7 +845,7 @@ describe('<aparte-triggers>', () => {
             type('@');
             await flush();
             expect(element.querySelector('.aparte-menu__status')!.textContent).toBe('This list could not be loaded');
-            expect(labels(element)).toEqual(['Try again']);
+            expect(labels(element)).toEqual(['Retry']);
             fails = false;
             key('Enter');
             await flush();

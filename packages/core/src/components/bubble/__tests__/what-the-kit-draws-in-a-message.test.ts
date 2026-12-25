@@ -49,7 +49,7 @@ describe('the arrows of the versions', () => {
         const bubble = mount();
         bubble.setSiblings(3, 1);
         const steps = heard('aparte-branch-navigate');
-        byName(bubble, 'button', 'Previous response').click();
+        byName(bubble, 'button', 'Previous reply').click();
         expect(steps).toMatchObject([{ messageId: 'a1', direction: 'prev' }]);
         bubble.querySelector<HTMLElement>('.aparte-branch-next')!.click();
         expect(steps).toHaveLength(2);
@@ -69,7 +69,7 @@ describe('the arrows of the versions', () => {
     it('leave the focus in the message when the last one goes off under it', () => {
         const bubble = mount();
         bubble.setSiblings(2, 0);
-        byName(bubble, 'button', 'Next response').focus();
+        byName(bubble, 'button', 'Next reply').focus();
         bubble.setSiblings(2, 1);
         expect(bubble.contains(document.activeElement)).toBe(true);
     });
@@ -99,7 +99,7 @@ describe('the arrows of the versions', () => {
             const bubble = mount();
             bubble.setSiblings(3, 1);
             const steps = heard('aparte-branch-navigate');
-            byName(bubble, 'button', 'Next response').click();
+            byName(bubble, 'button', 'Next reply').click();
             expect(steps).toMatchObject([{ direction: 'next' }]);
             aparteGlobalConfig.extendLocale({ nextResponse: 'Réponse suivante' });
             expect(nameOf(bubble.querySelector('.aparte-branch-next button')!)).toBe('Réponse suivante');
@@ -143,7 +143,7 @@ describe('Continue', () => {
         const bubble = cut();
         const before = live();
         aparteGlobalConfig.setModelConfig({ defaultProvider: 'another', defaultModel: 'm' });
-        expect(bubble.querySelector('.aparte-finish-note')!.textContent).toBe("Cut off at the model's length limit.");
+        expect(bubble.querySelector('.aparte-finish-note')!.textContent).toBe("Cut off at the model’s length limit.");
         expect(live()).toBe(before - 1);
         aparteGlobalConfig.setModelConfig({ defaultProvider: 'writes', defaultModel: 'm' });
         expect(byName(bubble, 'button', 'Continue')).toBeTruthy();
@@ -227,7 +227,7 @@ it('a message taken out of the page and put back later has its buttons again', a
     bubble.querySelector<HTMLElement>('[data-action="feedback-negative"]')!.click();
     const names = (): string[] => [...bubble.querySelectorAll('button')].map(nameOf);
     const before = names();
-    expect(before).toEqual(expect.arrayContaining(['Continue', 'Previous response', 'Next response', 'Show summary', 'Restore', 'Wrong', 'Not now']));
+    expect(before).toEqual(expect.arrayContaining(['Continue', 'Previous reply', 'Next reply', 'Show summary', 'Restore', 'Wrong', 'Not now']));
     bubble.remove();
     await settled();
     expect(live()).toBe(0);
@@ -235,6 +235,6 @@ it('a message taken out of the page and put back later has its buttons again', a
     expect(names()).toEqual(before);
     const steps = vi.fn();
     document.body.addEventListener('aparte-branch-navigate', steps);
-    byName(bubble, 'button', 'Next response').click();
+    byName(bubble, 'button', 'Next reply').click();
     expect(steps).toHaveBeenCalledTimes(1);
 });

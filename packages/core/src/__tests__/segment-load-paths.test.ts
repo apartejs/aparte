@@ -137,7 +137,7 @@ describe.each(PATHS)('history through $name', (path) => {
 
     it('closes a request for a human decision nobody can answer any more', () => {
         const pending = history();
-        // A tab closed on a tool call that was waiting for Approve / Reject. The loop
+        // A tab closed on a tool call that was waiting for Allow / Deny. The loop
         // that awaited it is gone and the promise it would have settled went with the
         // page, so nothing can answer it — yet `status` survived the round trip
         // untouched, which is a different hole from the `isStreaming` one above:

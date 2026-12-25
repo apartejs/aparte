@@ -78,9 +78,11 @@ for (const c of CASES) {
         // A few frames are enough to see a direction change. WebKit on the CI machine draws
         // few of them, fewer still after the click that opens the line: 9 in one run, 4 in another,
         // which says nothing of the thread. One more exchange is read then.
-        for (let n = 0; n < 2 && written.length <= 4; n++) written = await frames(page, chat, c);
-        expect(written.length, 'frames read while the reasoning was written').toBeGreaterThan(4);
-        expect(Math.min(...written.map((f) => f.scrollTop)), 'the thread scrolled while the reasoning was written').toBeGreaterThan(0);
+        const scrolled = () => written.filter((f) => f.scrollTop > 0).length;
+        for (let n = 0; n < 2 && scrolled() <= 4; n++) written = await frames(page, chat, c);
+        // The first words can come while the thread is still on its way down to the question: a thread that goes back up is
+        // seen in what follows, by the message that goes down.
+        expect(scrolled(), 'frames read while the reasoning was written, the thread scrolled').toBeGreaterThan(4);
         expect(reversals(written), 'the person\'s message, frame by frame').toEqual([]);
         expect(errors, 'no uncaught page errors').toEqual([]);
     });

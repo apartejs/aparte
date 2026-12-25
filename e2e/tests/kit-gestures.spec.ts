@@ -74,12 +74,12 @@ const row = (page: Page, id: string): Locator => page.locator(`[data-conv-id="${
 const rowTrigger = (page: Page, id: string): Locator => row(page, id).locator('[data-aparte-part="trigger"]').first();
 const item = (page: Page, name: string | RegExp): Locator => page.getByRole('menuitem', { name }).first();
 const question = (page: Page): Locator => page.getByRole('alertdialog');
-const composer = (page: Page): Locator => page.getByRole('textbox', { name: 'Type a message...' });
+const composer = (page: Page): Locator => page.getByRole('textbox', { name: 'Type a message…' });
 const send = (page: Page): Locator => page.getByRole('button', { name: 'Send', exact: true }).first();
 const stop = (page: Page): Locator => page.getByRole('button', { name: 'Stop', exact: true }).first();
 /** The same, for a page a library hides from the accessibility tree while its menu is open. */
 const writing = (page: Page): Locator => page.locator('aparte-composer-send[data-act="stop"]');
-const lastReply = (page: Page): Locator => page.getByRole('article', { name: 'Assistant response' }).last();
+const lastReply = (page: Page): Locator => page.getByRole('article', { name: 'Assistant reply' }).last();
 const regenerate = (page: Page): Locator => lastReply(page).locator('[data-aparte-part="custom:regenerate-with"]').first();
 const picker = (page: Page): Locator => page.locator('aparte-model-selector [data-aparte-part="trigger"]').first();
 
@@ -339,7 +339,8 @@ const gestures: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
 
 const attacks: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
     'the keyboard alone: rename, delete, send, regenerate': async (page, kit) => {
-        await open(page, kit);
+        // A reply at the pace of typing ends between two looks on a busy machine, and its Stop is never seen.
+        await open(page, kit, { query: 'slow' });
         const key = async (name: string): Promise<void> => {
             await page.keyboard.press(name);
             await page.waitForTimeout(45); // a person's pace: a kit draws a turn later
@@ -395,9 +396,36 @@ const attacks: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
         await key('Home');
         for (let i = 0; i < 8 && !(await focusIsIn(page, '[data-aparte-part="custom:regenerate-with"]')); i++) await key('ArrowRight');
         await key('Enter');
-        await expect.soft.poll(() => focusIsIn(page, '[role=menu]'), '"Regenerate with" opens').toBe(true);
+        await expect.soft.poll(() => focusIsIn(page, '[role=menu]'), '"Retry with" opens').toBe(true);
         await key('Escape');
         await expect.soft.poll(() => focusIsIn(page, '[data-aparte-part="custom:regenerate-with"]'), 'Escape gives the focus back').toBe(true);
+    },
+    'a second press on the button of a menu closes it': async (page, kit) => {
+        await open(page, kit);
+        await openMenu(page, 'c1');
+        // Where the button is, whatever a library lays over the page meanwhile.
+        const at = (await rowTrigger(page, 'c1').boundingBox())!;
+        await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
+        await expect.soft(page.getByRole('menu'), 'and does not open it again').toHaveCount(0);
+        await expect.soft(rowTrigger(page, 'c1')).toHaveAttribute('aria-expanded', 'false');
+        await rowTrigger(page, 'c1').click();
+        await expect.soft(page.getByRole('menu').first(), 'a third one opens it').toBeVisible();
+    },
+    'Escape that cancels a word being composed closes nothing': async (page, kit) => {
+        await open(page, kit);
+        if (await picker(page).evaluate((e) => e.tagName === 'SELECT')) return;
+        await picker(page).click();
+        const list = page.getByRole('listbox');
+        await expect(list).toBeVisible();
+        // The two ways a browser says it: Safari sends the key once the word is gone, with 229 alone.
+        for (const said of [{ isComposing: true }, { keyCode: 229 }]) await page.evaluate((how) => {
+            document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true, composed: true, ...how }));
+        }, said);
+        await page.evaluate(() => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); }));
+        // On the button, or on the field inside the box a library draws.
+        await expect.soft(picker(page).locator('xpath=descendant-or-self::*[@aria-expanded]').first()).toHaveAttribute('aria-expanded', 'true');
+        await page.keyboard.press('Escape');
+        await expect.soft(list, 'the real one closes the list').toHaveCount(0);
     },
     'typing right after Rename loses no letter': async (page, kit) => {
         await open(page, kit);
@@ -543,7 +571,11 @@ const attacks: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
     'theme and language change under an open menu': async (page, kit) => {
         await open(page, kit);
         await openMenu(page, 'c3');
-        const colours = (): Promise<string> => item(page, /\S/).evaluate((e) => {
+        const colours = (): Promise<string> => item(page, /\S/).evaluate(async (e) => {
+            // Two reads alike are not enough: a slow machine draws one frame of a change for that long.
+            const moving = document.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => a.finished);
+            // One that another takes over may never say it is done.
+            await Promise.race([Promise.allSettled(moving), new Promise((done) => { setTimeout(done, 1500); })]);
             let ground = '';
             // Not the entry's own: it comes and goes with the focus.
             for (let a: Element | null = e.closest('[role=menu]'); a && !ground; a = a.parentElement) {
@@ -734,6 +766,8 @@ const attacks: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
         await page.keyboard.press('Escape');
         await expect(question(page)).toHaveCount(0);
         await picker(page).click();
+        // Its button names the list once the list is there: read before, it names nothing yet.
+        if (await picker(page).evaluate((e) => e.tagName !== 'SELECT')) await page.getByRole('listbox').waitFor();
         await scan('the list of models', true);
         await page.keyboard.press('Escape');
         await openMenu(page, 'c4');
@@ -1342,20 +1376,20 @@ const places: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
     'the arrows of the versions: the last one goes off under the keyboard, and the focus stays in the message': async (page, kit) => {
         await open(page, kit, { messages: 4 });
         await versions(page, 3);
-        await expect(arrow(page, 'Next response')).toBeDisabled();
-        for (const [on, left] of [['2 / 3', 'Previous response'], ['1 / 3', 'Next response']] as const) {
-            await arrow(page, 'Previous response').focus();
+        await expect(arrow(page, 'Next reply')).toBeDisabled();
+        for (const [on, left] of [['2 / 3', 'Previous reply'], ['1 / 3', 'Next reply']] as const) {
+            await arrow(page, 'Previous reply').focus();
             await page.keyboard.press('Enter');
             await expect(lastReply(page)).toContainText(on);
             await expect(arrow(page, left), 'the way on, or back when there is nothing further').toBeFocused();
         }
-        await expect(arrow(page, 'Previous response')).toBeDisabled();
+        await expect(arrow(page, 'Previous reply')).toBeDisabled();
     },
     'in a chat read from right to left, an arrow of the versions turns, and not its place': async (page, kit) => {
         await open(page, kit, { messages: 4 });
         await versions(page, 3);
         await page.evaluate(() => window.realchat.config.extendLocale({ direction: 'rtl' }));
-        const [prev, next] = [arrow(page, 'Previous response'), arrow(page, 'Next response')];
+        const [prev, next] = [arrow(page, 'Previous reply'), arrow(page, 'Next reply')];
         await expect(prev).toBeVisible();
         const [a, b] = [(await prev.boundingBox())!, (await next.boundingBox())!];
         expect(a.x, 'the one before is on the right').toBeGreaterThan(b.x);
@@ -1505,6 +1539,7 @@ for (const kit of KITS) {
 // ─── The app's own tree ──────────────────────────────────────────────────────
 
 test('[app] the kit reads what the app provides above the chat', async ({ page }) => {
+    test.skip(limits().drawsByClass, 'a kit of classes has no component to read it');
     await open(page, 'app');
     await expect(page.locator('aparte-composer-send [data-workspace]')).toHaveAttribute('data-workspace', 'acme');
     await ask(page, 'c3');
@@ -1655,8 +1690,8 @@ for (const kit of OUR_LOOKS) {
         test.skip(browserName !== 'chromium', 'forced colours are emulated in Chromium only');
         await page.emulateMedia({ forcedColors: 'active' });
         await open(page, kit, { messages: 2 });
-        const up = lastReply(page).getByRole('button', { name: 'Good response' });
-        const down = lastReply(page).getByRole('button', { name: 'Bad response' });
+        const up = lastReply(page).getByRole('button', { name: 'Good reply' });
+        const down = lastReply(page).getByRole('button', { name: 'Bad reply' });
         await lastReply(page).hover();
         await up.click();
         await expect.soft(up).toHaveAttribute('aria-pressed', 'true');

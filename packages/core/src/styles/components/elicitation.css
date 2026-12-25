@@ -307,7 +307,7 @@
    of opposite polarity and the composer's one button cannot carry both. So they
    settle on the first click, and approving costs one gesture rather than two.
 
-   The colours are the ones the inline Approve / Reject pair used, moved here from
+   The colours are the ones the inline Allow / Deny pair used, moved here from
    the runtime-injected `getStyles()` string in the tool_call renderer. That move is
    the point: injected CSS is invisible to a consumer's own rules, absent from the
    generated CSS reference, and unreachable by `check:derived-vars`. The elicitation
@@ -315,7 +315,7 @@
 /* A COLUMN, not a row of pills.
    The panel lives in a composer, which is narrow — two or three labels side by side
    either wrap into an unreadable jumble or get squeezed. And the labels are not short:
-   a scope option reads "Approve, and always for this tool". A stacked list is also what
+   a scope option reads "Allow, and always for this tool". A stacked list is also what
    every reference implementation of this shows, for the same reason: one target per
    line, full width, so the choice is read rather than aimed at. */
 .aparte-approval-options {
@@ -354,7 +354,7 @@
 :where(.aparte-approval-option, .aparte-elic-option--command) > .aparte-btn {
   justify-content: flex-start;
   text-align: start;
-  /* An option reads "Approve, and always for this tool" inside a composer narrow enough
+  /* An option reads "Allow, and always for this tool" inside a composer narrow enough
      to make that two lines, and a path in it may have no space to break at. */
   overflow-wrap: anywhere;
   min-block-size: calc(var(--aparte-space-unit) * 17);
@@ -389,7 +389,7 @@
    whole of what a person approves — were only in the transcript row, behind a closed
    disclosure. Capped and scrollable rather than unbounded: the panel itself is capped
    at half the viewport, and a plan or a diff arriving as a tool argument would
-   otherwise push the Approve button off the bottom of the surface it is asked on.
+   otherwise push the Allow button off the bottom of the surface it is asked on.
 
    A command is code, what it is given is text: a name in the quiet ink, its value in the text's. */
 .aparte-approval-args-label {
@@ -453,7 +453,7 @@ pre.aparte-approval-args,
 }
 
 /* What the call would do, drawn by the tool's display (`approvalPreview`): a diff for an
-   edit. It scrolls like the arguments do, for the same reason: the Approve button must
+   edit. It scrolls like the arguments do, for the same reason: the Allow button must
    not leave the surface. The element it holds brings its own look. */
 .aparte-approval-preview {
   max-height: var(--aparte-approval-preview-max-height, 14rem);

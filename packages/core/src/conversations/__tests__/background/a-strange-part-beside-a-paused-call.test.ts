@@ -36,9 +36,9 @@ describe('a stored reply with a call that waits', () => {
             let opened = 'ok';
             try { await p.open('c'); } catch (e) { opened = String(e); }
             await tick(20);
-            const asked = p.panel().includes('Approve');
+            const asked = p.panel().includes('Allow');
             if (asked) {
-                p.press('Approve');
+                p.press('Allow');
                 await until(() => expect(p.replies.length).toBe(1)).catch(() => {});
                 if (p.replies[0]) { await p.replies[0].text('done, it is paid'); await p.replies[0].end(); }
                 await tick(30);

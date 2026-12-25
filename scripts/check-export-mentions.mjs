@@ -103,6 +103,7 @@ const BARRELS = [
     { pkg: '@aparte/plugin-storage-idb', types: 'packages/plugins/storage-idb/dist/index.d.ts', readme: 'packages/plugins/storage-idb/README.md' },
     { pkg: '@aparte/plugin-subagents', types: 'packages/plugins/subagents/dist/index.d.ts', readme: 'packages/plugins/subagents/README.md' },
     { pkg: '@aparte/plugin-diff', types: 'packages/plugins/diff/dist/index.d.ts', readme: 'packages/plugins/diff/README.md' },
+    { pkg: '@aparte/plugin-terminal', types: 'packages/plugins/terminal/dist/index.d.ts', readme: 'packages/plugins/terminal/README.md' },
     { pkg: '@aparte/plugin-a2ui', types: 'packages/plugins/a2ui/dist/index.d.ts', readme: 'packages/plugins/a2ui/README.md' },
     { pkg: '@aparte/provider-scenario', types: 'packages/providers/ai/scenario/dist/index.d.ts', readme: 'packages/providers/ai/scenario/README.md' },
     { pkg: '@aparte/runner-ag-ui', types: 'packages/providers/agent/ag-ui/dist/index.d.ts', readme: 'packages/providers/agent/ag-ui/README.md' },
@@ -218,6 +219,8 @@ const MAX_UNMENTIONED = new Map([
     ['@aparte/plugin-subagents', 0],
     // plugin-diff: every export is in its README and on its component page (/components/diff/).
     ['@aparte/plugin-diff', 0],
+    // plugin-terminal: every export is in its README and on its component page (/components/terminal/).
+    ['@aparte/plugin-terminal', 0],
     // plugin-a2ui: every export is in its README and on its guide (/guides/a2ui/).
     ['@aparte/plugin-a2ui', 0],
     ['@aparte/provider-scenario', 1],

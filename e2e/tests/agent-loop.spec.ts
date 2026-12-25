@@ -39,7 +39,7 @@ async function openSite(page: Page): Promise<ChatPage> {
     return chat;
 }
 
-test('a server tool that needs a person asks in the page, and Approve lets it run on the server', async ({ page }) => {
+test('a server tool that needs a person asks in the page, and Allow lets it run on the server', async ({ page }) => {
     const errors = collectPageErrors(page);
     const chat = await openSite(page);
 
@@ -60,7 +60,7 @@ test('a server tool that needs a person asks in the page, and Approve lets it ru
     expect(errors, 'no uncaught page errors').toEqual([]);
 });
 
-test('Reject crosses the network: the server does not run the tool, and the model answers the refusal', async ({ page }) => {
+test('Deny crosses the network: the server does not run the tool, and the model answers the refusal', async ({ page }) => {
     const errors = collectPageErrors(page);
     const chat = await openSite(page);
 
@@ -181,7 +181,7 @@ async function openAgUiSite(page: Page): Promise<ChatPage> {
 }
 
 test.describe(agent, () => {
-    test('pauses on an interrupt, asks in the page, and Approve runs the tool on the agent', async ({ page }) => {
+    test('pauses on an interrupt, asks in the page, and Allow runs the tool on the agent', async ({ page }) => {
         const errors = collectPageErrors(page);
         const chat = await openAgUiSite(page);
         await chat.send('what is the weather?');
@@ -198,7 +198,7 @@ test.describe(agent, () => {
         expect(errors, 'no uncaught page errors').toEqual([]);
     });
 
-    test('Reject goes back in the resume batch, and the agent answers the refusal', async ({ page }) => {
+    test('Deny goes back in the resume batch, and the agent answers the refusal', async ({ page }) => {
         const errors = collectPageErrors(page);
         const chat = await openAgUiSite(page);
         await chat.send('what is the weather?');

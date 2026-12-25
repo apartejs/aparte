@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * `setupRegenerateWith()`: a "Regenerate with…" action on the AI's replies, offered only where
+ * `setupRegenerateWith()`: a "Retry with…" action on the AI's replies, offered only where
  * Regenerate is, that opens a menu of the models `<aparte-model-selector>` lists. Choosing one
  * sends `aparte-retry` with its ids; `AparteClient` runs the new reply on it.
  */
@@ -54,10 +54,10 @@ async function ready() {
     return mount();
 }
 
-describe('the Regenerate with… action', () => {
+describe('the Retry with… action', () => {
     it('is offered on the AI\'s replies where Regenerate is, and not on the person\'s messages', async () => {
         const { reply, question } = await ready();
-        expect(action(reply)?.getAttribute('aria-label')).toBe('Regenerate with…');
+        expect(action(reply)?.getAttribute('aria-label')).toBe('Retry with…');
         expect(action(question)).toBeNull();
     });
 
@@ -77,9 +77,9 @@ describe('the Regenerate with… action', () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
         const { reply } = await ready();
         aparteGlobalConfig.setLocale({ ...APARTE_DEFAULT_LOCALE, tag: 'fr-FR' });
-        expect(action(reply)?.getAttribute('aria-label')).toBe('Régénérer avec…');
+        expect(action(reply)?.getAttribute('aria-label')).toBe('Réessayer avec…');
         aparteGlobalConfig.setLocale({ ...APARTE_DEFAULT_LOCALE, tag: 'de-DE' });
-        expect(action(reply)?.getAttribute('aria-label')).toBe('Neu generieren mit…');
+        expect(action(reply)?.getAttribute('aria-label')).toBe('Erneut versuchen mit…');
         expect(warn.mock.calls.flat().join(' ')).not.toContain('already registered');
         expect(aparteGlobalConfig.getActions('bubble').filter((a) => a.id === 'regenerate-with')).toHaveLength(1);
         warn.mockRestore();
@@ -88,7 +88,7 @@ describe('the Regenerate with… action', () => {
     it('takes the app\'s own word first, and English for a language the table does not have', async () => {
         const { reply } = await ready();
         aparteGlobalConfig.setLocale({ ...APARTE_DEFAULT_LOCALE, tag: 'nl-NL' });
-        expect(action(reply)?.getAttribute('aria-label')).toBe('Regenerate with…');
+        expect(action(reply)?.getAttribute('aria-label')).toBe('Retry with…');
         aparteGlobalConfig.extendLocale({ regenerateWith: 'Opnieuw met…' });
         expect(action(reply)?.getAttribute('aria-label')).toBe('Opnieuw met…');
     });
@@ -119,7 +119,7 @@ describe('the menu', () => {
         await vi.waitFor(() => expect(items().length).toBeGreaterThan(0));
         expect(Array.from(menu()!.querySelectorAll('.aparte-menu__label')).map((l) => l.textContent)).toEqual(['Provider openai', 'Provider anthropic']);
         expect(items().map((i) => i.textContent)).toEqual(['GPT-B', 'CLAUDE-A']);
-        expect(menu()!.getAttribute('aria-label')).toBe('Regenerate with…');
+        expect(menu()!.getAttribute('aria-label')).toBe('Retry with…');
     });
 
     it('sends aparte-retry for the reply with the model chosen, and closes', async () => {

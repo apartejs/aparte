@@ -2,15 +2,16 @@
  * The workspace panel beside the chat: three kit tabs over the repository the agent works in.
  *
  * - Files: the file tree, and the file the agent last read or wrote (or the one you picked).
- * - Terminal: every command the agent ran, with its output.
+ * - Terminal: every command the agent ran, its sub-agents' too (`<aparte-terminal>`, which reads the
+ *   conversation itself: nothing here writes in it).
  * - Changes: the diff of every file the agent edited (`<aparte-diff commentable>`). A comment on
  *   a line is kept here, pending, until Send review sends them all to the agent as one message.
  * - A sub-agent, once its line is opened: its conversation, live (`<aparte-subagent-view>`, wired
  *   in app.ts). While it is the tab on screen, the tools no longer switch tabs as they run: the
  *   reader chose to watch that sub-agent, and its own reads and runs would take them away.
  *
- * The panel draws; it decides nothing. The tool handlers (tools.ts) call it as they run, so it
- * follows what the agent did without listening to the chat at all. Code is highlighted through
+ * The panel draws; it decides nothing. The tool handlers (tools.ts) call it as they run, so Files and
+ * Changes follow what the agent did without listening to the chat at all. Code is highlighted through
  * the library's own highlighter (`aparteGlobalConfig.highlightCode`), the one the chat's code
  * blocks use, so a file in the panel and a snippet in a reply look the same.
  */
@@ -33,6 +34,9 @@ const NOTES: Record<FileNote, { label: string; badge: string } | null> = {
     opened: null,
 };
 
+/** What Files opens on. */
+export const FIRST_FILE = 'src/parse.ts';
+
 const TABS: WorkspaceTab[] = ['files', 'terminal', 'changes', 'agent'];
 
 export interface Workspace {
@@ -41,9 +45,11 @@ export interface Workspace {
     open(path: string, note: FileNote): void;
     /** Replace a file's content, record its diff in Changes, and show it. */
     write(path: string, content: string): void;
-    /** Add a command and its output to the Terminal, and select the tab. */
-    log(command: string, output: string): void;
     select(tab: WorkspaceTab): void;
+    /** Select a tab for what a tool does there, unless the reader is watching a sub-agent. */
+    follow(tab: WorkspaceTab): void;
+    /** Another task: the files as the branch had them, and nothing changed. */
+    reset(): void;
     /** Show the sub-agent tab, named after it, and select it. */
     showAgent(name: string): void;
     /** Take the sub-agent tab away, and go back to Files. */
@@ -62,7 +68,6 @@ export function createWorkspace(root: HTMLElement, files: Files, options: Worksp
     const path = root.querySelector<HTMLElement>('[data-workspace="path"]')!;
     const note = root.querySelector<HTMLElement>('[data-workspace="note"]')!;
     const code = root.querySelector<HTMLElement>('[data-workspace="code"]')!;
-    const terminal = root.querySelector<HTMLElement>('[data-workspace="terminal"]')!;
     const changeCount = root.querySelector<HTMLElement>('[data-workspace="change-count"]')!;
     const noChanges = root.querySelector<HTMLElement>('[data-workspace="changes-empty"]')!;
     const diff = root.querySelector<AparteDiff>('[data-workspace="diff"]')!;
@@ -200,12 +205,6 @@ export function createWorkspace(root: HTMLElement, files: Files, options: Worksp
 
     drawTree();
 
-    // A pane that was hidden (the phone's Chat view) has no height to scroll: when the terminal
-    // gets one, show the newest run.
-    new ResizeObserver(() => {
-        terminal.scrollTop = terminal.scrollHeight;
-    }).observe(terminal);
-
     // The tab pattern's keyboard half is the kit's: one tab stop, the arrows (the other way in
     // a right-to-left page), Home and End, the panel shown and the others hidden. The
     // sub-agent's tab is skipped while it is hidden. The panel lives as long as the page.
@@ -227,29 +226,16 @@ export function createWorkspace(root: HTMLElement, files: Files, options: Worksp
             drawChanges();
             follow('changes');
         },
-        log(command, output) {
-            terminal.querySelector('[data-workspace="terminal-empty"]')?.remove();
-            const run = document.createElement('div');
-            run.className = 'agent-workshop__run';
-            const prompt = document.createElement('div');
-            prompt.className = 'agent-workshop__prompt';
-            prompt.textContent = `$ ${command}`;
-            const out = document.createElement('pre');
-            out.className = 'agent-workshop__output';
-            for (const line of output.split('\n')) {
-                const row = document.createElement('span');
-                row.textContent = `${line}\n`;
-                const tone = toneOf(line);
-                if (tone) row.className = `agent-workshop__${tone}`;
-                out.append(row);
-            }
-            run.append(prompt, out);
-            terminal.append(run);
-            // Selected first: a hidden panel has no height to scroll.
-            follow('terminal');
-            terminal.scrollTop = terminal.scrollHeight;
+        select,
+        follow,
+        reset() {
+            for (const [file, content] of original) files.set(file, content);
+            comments.length = 0;
+            diff.comments = comments;
+            drawChanges();
+            void show(FIRST_FILE, 'opened');
+            select('files');
         },
-        select: (tab) => select(tab),
         showAgent(name) {
             const tab = tabs.get('agent')!;
             root.querySelector<HTMLElement>('[data-workspace="agent-name"]')!.textContent = name;
@@ -261,14 +247,6 @@ export function createWorkspace(root: HTMLElement, files: Files, options: Worksp
             select('files');
         },
     };
-}
-
-/** How a line of test output reads at a glance: a failure, a pass, or the runner's own chatter. */
-function toneOf(line: string): 'fail' | 'ok' | 'dim' | undefined {
-    if (/^\s*(×|→|FAIL|AssertionError)/.test(line) || line.includes(' failed')) return 'fail';
-    if (/^\s*✓/.test(line) || /passed \(\d+\)$/.test(line)) return 'ok';
-    if (/^\s*(>|❯|\d+\||\|)/.test(line)) return 'dim';
-    return undefined;
 }
 
 /** A comment on the diff, with the lines it is about (the event's `code`), as the review quotes it. */

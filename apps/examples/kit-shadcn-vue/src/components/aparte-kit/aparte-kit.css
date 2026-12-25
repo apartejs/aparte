@@ -1,0 +1,59 @@
+/* aparté reads your theme: every colour of the chat comes from the shadcn variables, light and dark. */
+:root:root,
+:root [data-aparte-theme] {
+  --aparte-font-family: inherit;
+  --aparte-actions-height: 32px;
+  --aparte-radius-unit: calc(var(--radius) / 4);
+  --aparte-icon-stroke: 1.33px; /* lucide's, at 16 pixels */
+  --aparte-bg: var(--background);
+  --aparte-text: var(--foreground);
+  --aparte-text-muted: var(--muted-foreground);
+  --aparte-surface-1: var(--card);
+  --aparte-surface-2: var(--muted);
+  --aparte-border: var(--border);
+  --aparte-primary: var(--primary);
+  --aparte-primary-hover: var(--primary);
+  --aparte-on-primary: var(--primary-foreground);
+  --aparte-on-intent: var(--primary-foreground);
+  --aparte-secondary: var(--muted-foreground);
+  --aparte-neutral: var(--muted-foreground);
+  --aparte-error: var(--destructive);
+  --aparte-error-solid: var(--destructive);
+  --aparte-error-text: color-mix(in oklab, var(--destructive) 80%, var(--foreground));
+  --aparte-error-bg: color-mix(in oklab, var(--destructive) 10%, var(--background));
+  --aparte-error-border: color-mix(in oklab, var(--destructive) 40%, var(--background));
+  --aparte-shadow-relief: none;
+}
+/* What shadcn has no variable for, written for each side of YOUR switch: the `dark` class. */
+:root:root,
+:root [data-aparte-theme="light"] {
+  --aparte-success: #059669;
+  --aparte-warning: #d97706;
+  --aparte-info: #2563eb;
+  --aparte-shadow-rest: 0 1px 2px rgb(0 0 0 / 0.05);
+  --aparte-shadow-composer: 0 1px 2px rgb(0 0 0 / 0.05);
+  --aparte-shadow-float: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --aparte-scrim: rgb(0 0 0 / 0.35);
+  --aparte-photo-bg: #f4f4f5;
+  --aparte-paper: #ffffff;
+  --aparte-raised-share: 0%;
+  --aparte-ink-l: 0.4;
+}
+:root:root.dark,
+:root [data-aparte-theme="dark"] {
+  --aparte-success: #34d399;
+  --aparte-warning: #fbbf24;
+  --aparte-info: #60a5fa;
+  --aparte-shadow-rest: 0 1px 2px rgb(0 0 0 / 0.3);
+  --aparte-shadow-composer: 0 1px 2px rgb(0 0 0 / 0.3);
+  --aparte-shadow-float: 0 4px 12px rgb(0 0 0 / 0.45);
+  --aparte-scrim: rgb(0 0 0 / 0.6);
+  --aparte-photo-bg: #d4d4d8;
+  --aparte-paper: #d4d4d8;
+  --aparte-raised-share: 18%;
+  --aparte-ink-l: 0.85;
+}
+/* A tooltip never takes the click meant for the button beside it. */
+[data-aparte-layer] :is(:has(> [data-slot="tooltip-content"]), [data-slot="tooltip-content"]) {
+  pointer-events: none;
+}

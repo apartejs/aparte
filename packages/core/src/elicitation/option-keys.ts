@@ -6,7 +6,7 @@
  *
  *  - **1 to 9** press the n-th option, and only while an option has the focus. The panel
  *    deliberately focuses its own container while the person is typing in the composer
- *    (so Enter is never "Approve"), and a digit typed then belongs to the sentence, not to
+ *    (so Enter is never "Allow"), and a digit typed then belongs to the sentence, not to
  *    the list: "I have 2…" must not pick option 2.
  *  - **Escape** is "Skip" on a question, and on an approval the option whose tone is
  *    `deny` — only when there is exactly one, because with two a key cannot know which

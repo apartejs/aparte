@@ -9,6 +9,9 @@
 .compose__set :is(fieldset, .compose__note)[hidden] { display: none; }
 .compose__set legend { margin-block-end: 8px; padding: 0; font-size: 15px; font-weight: 550; }
 .compose__picks { display: flex; flex-wrap: wrap; gap: 6px; }
+/* A row of kits, and whose app it serves. */
+.compose__row { display: flex; align-items: baseline; gap: 6px; }
+.compose__row > .compose__group { flex: none; width: 4em; margin: 0; white-space: nowrap; }
 .compose__pick { position: relative; }
 .compose__pick input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
 .compose__pick span { display: block; padding: 7px 12px; border: 1px solid var(--brand-line); border-radius: 9px; background: var(--brand-surface); font-size: 14px; line-height: 1.35; }

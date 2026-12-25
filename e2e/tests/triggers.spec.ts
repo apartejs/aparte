@@ -126,7 +126,7 @@ test('Enter on a card that opens over the menu is the card\'s', async ({ page })
     await expect(page.locator(LIST)).toBeVisible();
 
     // An agent can ask while someone is typing the next message. The menu used to stay
-    // open and take the Enter meant for Approve, and run its first command instead.
+    // open and take the Enter meant for Allow, and run its first command instead.
     await page.evaluate(() => {
         const composer = document.querySelector('aparte-composer') as HTMLElement & { showPanel(el: HTMLElement, o: object): symbol };
         const card = document.createElement('button');

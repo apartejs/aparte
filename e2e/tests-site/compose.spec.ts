@@ -47,7 +47,12 @@ test('leaving a dark skin gives the light back', async ({ page }) => {
     await expect(chat(page).locator('html')).toHaveAttribute('data-aparte-theme', 'light');
 });
 
-for (const [kit, framework, part] of [['shadcn', 'React', 'aparteKit'], ['material', 'Angular', 'materialKit']] as const) {
+const ANY = ['Vanilla', 'React', 'Vue', 'Svelte', 'Angular'];
+for (const [kit, frameworks, part] of [
+    ['shadcn', ['React', 'Vue', 'Svelte'], 'aparteKit'], ['material', ['Angular'], 'materialKit'],
+    ['tailwind', ANY, 'tailwindKit'], ['bootstrap', ANY, 'bootstrapKit'], ['daisyui', ANY, 'daisyKit'], // classes
+    ['mui', ['React'], 'muiKit'], ['antd', ['React'], 'antdKit'], ['mantine', ['React'], 'mantineKit'], ['vuetify', ['Vue'], 'vuetifyKit'],
+] as const) {
     test(`${kit}: the same settings, its own components`, async ({ page }) => {
         await page.goto('/compose/?composer=stacked');
         await pick(page, 'kit', kit);
@@ -55,9 +60,11 @@ for (const [kit, framework, part] of [['shadcn', 'React', 'aparteKit'], ['materi
         await expect(chat(page).getByRole('button', { name: 'Book it' })).toBeVisible({ timeout: 20_000 });
         await expect(page.getByText('Skin', { exact: true })).toBeHidden();
         await page.getByRole('tab', { name: 'Code' }).click();
-        await expect(page.getByRole('button', { name: framework })).toBeVisible();
-        await expect(page.getByRole('button', { name: 'Vue' })).toBeHidden();
-        expect(await code(page)).toContain(`setKit(${part})`);
+        for (const name of ANY) await expect(page.getByRole('button', { name, exact: true }), name).toBeVisible({ visible: (frameworks as readonly string[]).includes(name) });
+        for (const framework of frameworks) {
+            await page.getByRole('button', { name: framework, exact: true }).click();
+            await expect(async () => { expect(await code(page)).toContain(`setKit(${part})`); }).toPass();
+        }
     });
 }
 

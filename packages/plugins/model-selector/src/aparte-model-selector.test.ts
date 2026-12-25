@@ -60,7 +60,7 @@ describe('aparte-model-selector', () => {
         const sel = await mountSelector(document.createElement('div'));
         await new Promise((r) => setTimeout(r, 20));
         const select = sel.querySelector('aparte-select')!;
-        expect(select.getAttribute('placeholder')).toBe('Select a model...');
+        expect(select.getAttribute('placeholder')).toBe('Select a model…');
 
         // Count what the switch touches, rather than asserting node identity: the
         // claim is "one attribute, no option rebuilt", and a mutation record is the

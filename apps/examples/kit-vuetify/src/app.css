@@ -1,0 +1,8 @@
+/* The page around the chat: the app's own, not the kit's. */
+body { margin: 0; }
+.chat-page { display: grid; grid-template-columns: 260px minmax(0, 1fr); background: rgb(var(--v-theme-background)); color: rgb(var(--v-theme-on-background)); }
+.chat-side { overflow: auto; padding: 8px; border-inline-end: 1px solid rgba(var(--v-border-color), var(--v-border-opacity)); }
+@media (max-width: 640px) {
+  .chat-page { grid-template: minmax(0, 2fr) minmax(0, 3fr) / minmax(0, 1fr); }
+  .chat-side { border-inline-end: 0; border-block-end: 1px solid rgba(var(--v-border-color), var(--v-border-opacity)); }
+}

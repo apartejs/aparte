@@ -61,10 +61,11 @@ export interface GatedViolation {
     nodes: Array<{ target: string; summary: string | undefined }>;
 }
 
-/** Scan, and return only what the gate cares about — shaped so a failure is readable. */
-export async function gatedViolations(page: Page): Promise<GatedViolation[]> {
+/** Scan the page, or what `within` selects, and return only what the gate cares about — shaped so a failure is readable. */
+export async function gatedViolations(page: Page, within?: string): Promise<GatedViolation[]> {
     await settleTransitions(page);
-    const results = await new AxeBuilder({ page }).analyze();
+    const axe = new AxeBuilder({ page });
+    const results = await (within ? axe.include(within) : axe).analyze();
     return results.violations
         .filter((v) => v.impact && GATED_IMPACTS.includes(v.impact))
         .map((v) => ({

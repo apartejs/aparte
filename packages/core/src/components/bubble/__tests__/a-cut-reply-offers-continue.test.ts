@@ -67,7 +67,7 @@ describe('Continue under a reply cut off', () => {
     it('is not offered where the provider cannot: the note stays, alone', () => {
         aparteGlobalConfig.registerAIProvider(provider('writes', false) as never);
         mount([question, cut()]);
-        expect(document.querySelector('.aparte-finish-note')?.textContent).toBe("Cut off at the model's length limit.");
+        expect(document.querySelector('.aparte-finish-note')?.textContent).toBe("Cut off at the model’s length limit.");
         expect(continueButton()).toBeNull();
     });
 

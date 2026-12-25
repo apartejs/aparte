@@ -1,0 +1,10 @@
+---
+/** `@aparte/plugin-terminal` for a demo frame: the import defines `<aparte-terminal>`, and `setupTerminal` is on `window.apartePlugins.terminal`. */
+---
+
+<script>
+    import * as terminal from '@aparte/plugin-terminal';
+
+    const host = window as unknown as { apartePlugins?: Record<string, unknown> };
+    (host.apartePlugins ??= {}).terminal = terminal;
+</script>

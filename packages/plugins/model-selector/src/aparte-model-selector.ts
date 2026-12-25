@@ -417,9 +417,9 @@ export class AparteModelSelector extends HTMLElement implements AparteConfigAwar
         const tokens = this.hasAttribute('details') ? this._tokenFormat() : null;
         const several = this._providerModels.length > 1;
         return {
-            label: this._cfg.getLocale()['modelSelectorPlaceholder'] || 'Select a model...',
+            label: this._cfg.getLocale()['modelSelectorPlaceholder'] || 'Select a model…',
             hideLabel: true,
-            placeholder: this.getAttribute('placeholder') || this._cfg.getLocale()['modelSelectorPlaceholder'] || 'Select a model...',
+            placeholder: this.getAttribute('placeholder') || this._cfg.getLocale()['modelSelectorPlaceholder'] || 'Select a model…',
             value: this._currentModelId ? `${this._currentProviderId}::${this._currentModelId}` : null,
             disabled: this._isDisabled(),
             size: 'sm',

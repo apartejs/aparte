@@ -115,9 +115,14 @@ export function tools(page: Page, engine: string, has: Has) {
         await trigger(name).click();
         await options().filter({ hasText: label }).first().click();
     };
-    /** What a `select` shows as chosen. */
-    const shown = (name: string): Promise<string> => trigger(name).evaluate(
-        (e) => (e instanceof HTMLSelectElement ? e.selectedOptions[0]?.textContent : e instanceof HTMLInputElement ? e.value || e.placeholder : e.textContent) ?? '');
+    /** What a `select` shows as chosen: its text, or that of the field a library writes it in. */
+    const shown = (name: string): Promise<string> => trigger(name).evaluate((e) => {
+        if (e instanceof HTMLSelectElement) return e.selectedOptions[0]?.textContent ?? '';
+        const seen = (i: HTMLInputElement): string => i.value || i.placeholder;
+        if (e instanceof HTMLInputElement) return seen(e);
+        const inside = [...e.querySelectorAll('input')].filter((i) => i.type !== 'hidden' && !i.closest('[aria-hidden=true]') && (i.checkVisibility?.({ opacityProperty: true }) ?? true));
+        return [...inside.map(seen), e.textContent].filter(Boolean).join(' ');
+    });
 
     return { page, engine, has, ok, until, rest, calls, part, partIs, left, box, roleMenu, item, seen, still, gone, trigger, isNativeSelect, options, pick, shown };
 }
@@ -906,6 +911,8 @@ export const scenarios: readonly Scenario[] = [
             ok(await trigger('s').evaluate((e) => (e.getAttribute('aria-label') ?? '')
                 + ((e as HTMLSelectElement).labels?.[0]?.textContent ?? '')
                 + (e.getAttribute('aria-labelledby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent ?? '').join('')
+                // Or the field inside, when that is what takes the focus.
+                + (e.querySelector('[role=combobox]')?.getAttribute('aria-label') ?? '')
                 + (e.textContent ?? '')).then((name) => name.includes('Model')), 'it is named by its label');
             await page.evaluate(() => window.conformance.handle('s').focus('trigger'));
             await rest();
@@ -921,7 +928,7 @@ export const scenarios: readonly Scenario[] = [
                 await rest(200);
                 const names = (await options().allInnerTexts()).join('|').replace(/\s+/g, ' ');
                 ok(/Bravo/.test(names) && !/Alpha/.test(names), `the search filters (${names})`);
-                ok(await page.locator('[placeholder="Find a model"]').count() > 0 || has.select !== 'component', 'the search placeholder is ours');
+                ok(await page.locator('[placeholder="Find a model"]').or(page.getByText('Find a model', { exact: true })).count() > 0 || has.select !== 'component', 'the search placeholder is ours');
                 await page.keyboard.press('Enter');
                 await rest(150);
                 if (!(await calls('s', 'onValue')).length) await options().filter({ hasText: 'Bravo' }).first().click();
@@ -1061,10 +1068,11 @@ export const scenarios: readonly Scenario[] = [
                 c.mount('m', 'menu', { label: 'Plan actions', trigger: { label: 'Open menu', icon: 'nobody-drew-it', iconOnly: true }, entries: [{ id: 'a', label: 'Rename', icon: 'nobody-drew-it' }] });
             });
             await rest(100);
-            ok(/Copy/.test(await box('b').innerText()), 'a button');
-            ok(/Share/.test(await box('r').innerText()), 'one of a row');
-            ok(!/Close/.test(await box('r').innerText()), 'and not the one that has its icon');
-            ok(/Open menu/.test(await box('m').innerText()), 'the button of a menu');
+            // Any case: a library may write its buttons in capitals.
+            ok(/Copy/i.test(await box('b').innerText()), 'a button');
+            ok(/Share/i.test(await box('r').innerText()), 'one of a row');
+            ok(!/Close/i.test(await box('r').innerText()), 'and not the one that has its icon');
+            ok(/Open menu/i.test(await box('m').innerText()), 'the button of a menu');
             await box('m').getByRole('button').click();
             ok(await seen(item('Rename')), 'whose entry reads');
         },
@@ -1788,7 +1796,7 @@ export const scenarios: readonly Scenario[] = [
     },
     {
         title: 'what is already open does not replay its entrance',
-        async play({ page, ok, has, box, item, seen, rest }) {
+        async play({ page, ok, has, box, item, seen, rest, until }) {
             if (has.menu !== 'component') return; // the browser's elements have no layer of ours to move
             await page.evaluate((menu) => {
                 const c = window.conformance;
@@ -1811,7 +1819,7 @@ export const scenarios: readonly Scenario[] = [
                 notice.textContent = 'A notice of the app';
                 document.querySelector('[data-aparte-layer]')!.append(notice);
             });
-            await rest(150);
+            await until(() => window.born! >= 1);
             ok(await page.evaluate(() => window.born) === 1, 'a notice in the layer appears once');
             await box('n').getByRole('button').click();
             await seen(item('Rename'));

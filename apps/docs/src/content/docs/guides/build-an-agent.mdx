@@ -1,0 +1,266 @@
+---
+title: Build an agent that reads, writes and runs
+description: From a chat to a coding agent — instructions, tools, approvals, its commands and its changes on screen, and a loop next to the tools — with one agent to copy and run on your machine.
+sidebar:
+  order: 0
+  label: Build an agent
+---
+
+import Cards from '../../../components/content/Cards.astro';
+import Further from '../../../components/content/Further.astro';
+import Variant from '../../../components/catalog/Variant.astro';
+
+<Variant id="terminal" play="Does it still work?" caption="It builds, runs the tests and says what fails. The commands show in the reply, and beside it." />
+
+An agent is not another chat. It is the same one, with tools, a person who says yes, and a reply that
+shows its work. To start from a whole one, open the [Agent](/templates/agent-workshop/), or
+[run one on your machine](#an-agent-to-copy).
+
+## Say what it is
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+
+aparteGlobalConfig.setSystemPrompt(`You are a coding agent in this repository.
+Read before you write. Run the tests after a change, and read what they say.
+When you are done, say what changed and what you did not check.`);
+```
+
+It goes first in every request, and nobody sees it in the chat. Say how it works and when it is
+done; what each tool does goes in the tool's own `description`.
+
+## Give it tools
+
+```bash
+npm install @aparte/plugin-terminal @aparte/plugin-diff @aparte/plugin-approval
+```
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+import { plainOutput } from '@aparte/plugin-terminal';
+
+/** Yours: they reach your files and your machine. */
+declare function readText(path: string): Promise<string>;
+declare function run(command: string, options: { signal: AbortSignal; onText(text: string): void }): Promise<{ output: string; exitCode: number }>;
+
+const text = { type: 'string' };
+
+aparteGlobalConfig.registerTool(
+  { name: 'read_file', description: 'Read a file.', parallel: true, inputSchema: { type: 'object', properties: { path: text }, required: ['path'] } },
+  async (call) => ({ toolCallId: call.id, content: await readText(String(call.input['path'])) }),
+);
+
+aparteGlobalConfig.registerTool(
+  { name: 'run_command', description: 'Run a command in the repository.', inputSchema: { type: 'object', properties: { command: text }, required: ['command'] } },
+  async (call, signal, context) => {
+    const { output, exitCode } = await run(String(call.input['command']), { signal, onText: (said) => context?.run?.output(said) });
+    return { toolCallId: call.id, content: plainOutput(output).slice(-8000), structuredContent: { output, exitCode }, isError: exitCode !== 0 };
+  },
+);
+```
+
+A tool that fails does not end the reply. `isError: true`, or an error it throws, is read by the
+model, which tries something else. `plainOutput` gives the model what the person sees, without the
+colours, and without what a command could hide from them.
+
+## Ask before it acts
+
+```ts
+import { setupApproval } from '@aparte/plugin-approval';
+
+setupApproval({
+  classify: { read: ['read_file'], write: ['write_file'], exec: ['run_command'] },
+  mode: 'ask',
+  remember: true,
+});
+```
+
+It reads alone, and asks before it writes or runs. An `<aparte-approval-mode>` in the
+[toolbar](/components/approval-mode/) lets the person say how much it does by itself, and
+`remember` adds a third answer, for the rest of the conversation.
+
+## Show its work
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+import { setupDiff } from '@aparte/plugin-diff';
+import { setupTerminal } from '@aparte/plugin-terminal';
+
+setupTerminal({ tool: 'run_command' });   // the command and what it writes, live
+setupDiff({ tool: 'write_file' });        // the change, in the question and in the reply
+
+// Each step in sight while it works, folded behind one line once it has answered.
+aparteGlobalConfig.setTurnSummary({ openWhileRunning: true });
+```
+
+An `<aparte-terminal for="chat">` beside the chat lists [every command](/components/terminal/#beside-the-chat).
+
+## Start it
+
+```ts
+import { AparteClient } from '@aparte/core';
+
+new AparteClient({ maxTurns: 100 }).start();
+```
+
+A reply takes 25 steps, then the model says where it stands and the person writes to go on. A coding
+agent needs more. One that asks the same thing three times and reads the same answer is stopped sooner,
+whatever the number.
+
+## What you may want to change
+
+| I want to… | Use |
+| --- | --- |
+| Keep the tools and the key on my server | [the loop on a server](#where-the-loop-runs) |
+| Try a whole agent now | [an agent to copy](#an-agent-to-copy) |
+| Know what happens when something breaks | [what a failure does](#what-a-failure-does) |
+| Show its plan | [the plan card](/components/plan-card/) |
+| Hand parts of the work to others | [sub-agents](/guides/sub-agents/) |
+| Give each conversation a mode of its own | [a mode per conversation](#a-mode-per-conversation) |
+| Let the person type commands too | [a terminal to type in](#a-terminal-to-type-in) |
+| Follow how full the context is | [the context gauge](/components/context-gauge/) |
+
+<Further>
+
+## Where the loop runs
+
+The loop asks the model, runs the tools it calls, gives it the results, and asks again. It runs in
+one of two places, and the page looks the same.
+
+**In the page**, as above: right for tools that live there (a canvas, an editor, your own API), and
+to try things out.
+
+**On a server, next to the tools**, when they reach a file system or a machine. The page then holds
+no tool and no key: it draws what the server sends, and answers for the person.
+
+```ts
+import { randomBytes } from 'node:crypto';
+import { createAparteAgentHandler, type AparteAgentTool } from '@aparte/core';
+import { createOpenAICompatProvider, presets } from '@aparte/provider-openai-compat';
+
+declare const tools: AparteAgentTool[];                 // yours, `needsApproval: true` on what acts
+declare function isSignedIn(req: Request): boolean;     // yours
+
+export const POST = createAparteAgentHandler({
+  providers: { openai: createOpenAICompatProvider(presets.OPENAI) },
+  resolveKey: () => process.env.OPENAI_API_KEY,
+  authorize: (req) => isSignedIn(req),
+  secret: process.env.AGENT_SECRET ?? randomBytes(32).toString('hex'),
+  tools,
+  maxTurns: 100,
+  // The instructions live here too: what a page sends is what anyone could send.
+  prepareRequest: (request) => ({
+    ...request,
+    messages: [{ role: 'system', content: 'You are a coding agent…' }, ...request.messages.filter((m) => m.role !== 'system')],
+  }),
+});
+```
+
+The page keeps `setupTerminal`, `setupDiff` and the approval panel, and its client reads the server:
+
+```ts
+import { AparteClient, createAgentStreamRunner } from '@aparte/core';
+
+new AparteClient({ streamRunner: createAgentStreamRunner({ endpoint: '/api/agent' }) }).start();
+```
+
+[The loop on your server](/guides/server-loop/) has the rest: who may call, what a pause signs, and
+the same in another language.
+
+## An agent to copy
+
+[`apps/examples/agent`](https://github.com/apartejs/aparte/tree/main/apps/examples/agent) is a whole
+one, in about 250 lines: a page, a loop and three tools that really read, write and run, in a folder
+of your machine. It starts with no key, on a script, and any Chat Completions server takes its place.
+
+It is made to be read before it is run:
+
+- it listens on `127.0.0.1` alone, and refuses the pages of other sites open in your browser;
+- each write and each command waits for your yes;
+- its files stay in the folder. **Its commands do not**: one you allow can reach everything you can.
+  To let an agent run without asking, put it in a container.
+
+## What a failure does
+
+| What happens | What the agent does |
+| --- | --- |
+| A tool answers `isError`, or throws | the model reads it, and goes on. The calls after it in the same step do not run, unless that tool said `parallel` |
+| The model names a tool that does not exist | it reads that there is none, and goes on |
+| The model's server fails before it says a word | it is asked again, twice, after 1 then 4 seconds. Never once it has spoken: nothing is done twice |
+| It fails for good | the reply says so, and keeps what was done. "Continue" takes it up from there |
+| A tool runs for more than five minutes | it is stopped, and the reply ends. A build that takes longer says so, with a `timeoutMs` on its tool |
+| The person presses Stop during a command | the command's `signal` fires. The model reads, next time, that it was cut and may have changed something |
+| It has used its steps | it says what is done and what is left, and waits |
+
+`onToolError` on the client says what the model reads of an error, or ends the reply on it
+([Tools](/guides/tools/#when-a-tool-fails)).
+
+## A mode per conversation
+
+The mode of `setupApproval` is the page's: a person who picks *Auto* in one conversation has picked it
+for the next one they open. To give each its own, keep it beside the
+[conversations](/guides/conversation-persistence/), and follow the one that is open:
+
+```ts
+import type { AparteConversationManager } from '@aparte/core';
+import { setupApproval, type ApprovalMode } from '@aparte/plugin-approval';
+
+declare const manager: AparteConversationManager;   // the one your chat keeps its conversations in
+
+const modes = new Map<string, ApprovalMode>();
+const known = new Set(manager.conversations.map(({ id }) => id));
+let open = manager.activeId;
+
+const approval = setupApproval({
+  classify: { read: ['read_file'], write: ['write_file'], exec: ['run_command'] },
+  onModeChange: (mode) => { if (open) modes.set(open, mode); },
+});
+
+manager.subscribe(() => {
+  const before = open;
+  open = manager.activeId;
+  if (open !== before) {
+    // The first message of a new chat makes its conversation: the mode picked for it goes with it.
+    if (open && !before && !known.has(open)) modes.set(open, approval.getMode());
+    else approval.setMode(modes.get(open ?? '') ?? 'ask');
+  }
+  for (const { id } of manager.conversations) known.add(id);
+});
+```
+
+A new chat starts on *Ask*, whatever the one before was on. A conversation left while its agent works keeps the mode it was left in: what you pick elsewhere does
+not allow what it asks next.
+
+## A terminal to type in
+
+`<aparte-terminal>` shows what the agent ran. A terminal where the person types is another thing: a
+process on your server, and a screen that speaks its language. Put [xterm.js](https://xtermjs.org/) in
+a pane, on a socket of yours:
+
+{/* doc-check: skip excerpt — xterm.js is not a dependency of this site, and the socket is your server's */}
+```ts
+import { Terminal } from '@xterm/xterm';
+import '@xterm/xterm/css/xterm.css';
+
+const screen = new Terminal();
+screen.open(document.getElementById('shell')!);
+
+const socket = new WebSocket('/api/shell');            // your server: a process behind a login
+socket.onmessage = (event) => screen.write(event.data);
+screen.onData((typed) => socket.send(typed));
+```
+
+What the person types there is theirs: the model reads none of it, unless you hand it over in a
+message.
+
+</Further>
+
+## Next
+
+<Cards
+    cards={[
+        { href: '/components/terminal/', title: 'Terminal', line: 'What a command writes, under its line and in a pane.' },
+        { href: '/components/approval-mode/', title: 'Approval modes', line: 'Plan, ask, auto-edit, auto: how much it does alone.' },
+        { href: '/guides/server-loop/', title: 'Run the loop on your server', line: 'The tools and the key next to each other, and nothing in the page.' },
+    ]}
+/>

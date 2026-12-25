@@ -25,7 +25,7 @@ test('Continue carries a reply cut off on in the same bubble', async ({ page }) 
     await chat.sendAndSettle('Tell me a story', { expect: MOCK_CUT_FIRST });
 
     const note = chat.lastReply.locator('.aparte-finish-note');
-    await expect(note).toContainText("Cut off at the model's length limit.");
+    await expect(note).toContainText("Cut off at the model’s length limit.");
     const button = note.locator('[data-action="continue"] button');
     await expect(button).toBeVisible();
     await button.click();

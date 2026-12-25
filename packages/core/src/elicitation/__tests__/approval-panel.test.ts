@@ -16,9 +16,9 @@ import type { AparteApprovalAnswer } from '../types.js';
 import { byName, focusName, lines, nameOf, reachable, write } from '../../__tests__/role-hooks.js';
 
 const OPTIONS = [
-    { value: 'allow', label: 'Approve', tone: 'affirm' as const },
-    { value: 'allow', label: 'Approve, and always for this tool', tone: 'affirm' as const },
-    { value: 'deny', label: 'Reject', tone: 'deny' as const },
+    { value: 'allow', label: 'Allow', tone: 'affirm' as const },
+    { value: 'allow', label: 'Allow, and always for this tool', tone: 'affirm' as const },
+    { value: 'deny', label: 'Deny', tone: 'deny' as const },
 ];
 
 const NOOP = (): void => { /* the panel's onChange, unused here */ };
@@ -28,7 +28,7 @@ afterEach(() => { aparteGlobalConfig.reset(); document.body.innerHTML = ''; });
 describe('buildApprovalPanel', () => {
     it('renders exactly the options it was given, in order', () => {
         const panel = buildApprovalPanel('Run delete_file?', OPTIONS, NOOP);
-        expect(reachable(panel.el, 'button').map(nameOf)).toEqual(['Approve', 'Approve, and always for this tool', 'Reject']);
+        expect(reachable(panel.el, 'button').map(nameOf)).toEqual(['Allow', 'Allow, and always for this tool', 'Deny']);
     });
 
     it('draws an option\'s description under its label, so two "always" scopes differ on screen (#37)', () => {
@@ -63,7 +63,7 @@ describe('buildApprovalPanel', () => {
 
     it('offers no options when the request carried none', () => {
         // Not a crash and not a default pair: a gate that declares nothing has nothing
-        // core can honour, and inventing Approve/Reject here would be core deciding what
+        // core can honour, and inventing Allow/Deny here would be core deciding what
         // the host meant.
         const panel = buildApprovalPanel('?', [], NOOP);
         expect(reachable(panel.el, 'button')).toHaveLength(0);
@@ -74,7 +74,7 @@ describe('buildApprovalPanel', () => {
         const seen: AparteApprovalAnswer[] = [];
         panel.onSettle((a) => seen.push(a));
 
-        byName(panel.el, 'button', 'Reject').click();
+        byName(panel.el, 'button', 'Deny').click();
 
         expect(seen).toEqual([{ option: 'deny' }]);
     });
@@ -132,7 +132,7 @@ describe('buildApprovalPanel', () => {
         document.body.appendChild(panel.el);
         panel.focus();
         // Landing in a text box invites typing an answer to a yes/no question.
-        expect(focusName()).toBe('Approve');
+        expect(focusName()).toBe('Allow');
     });
 
     it('relabels its own strings in place', () => {
@@ -157,7 +157,7 @@ describe('buildApprovalPanel', () => {
 /**
  * The panel shows the CALL, not only its name.
  *
- * "Run delete_file?" over Approve/Reject asks for a signature on a blank page: which
+ * "Run delete_file?" over Allow/Deny asks for a signature on a blank page: which
  * file, which path, which amount is the whole of what a person is deciding, and it
  * lived only in the transcript row, behind a disclosure that stays closed on purpose.
  *

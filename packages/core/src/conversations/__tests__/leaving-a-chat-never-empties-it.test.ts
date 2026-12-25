@@ -96,7 +96,8 @@ describe('a chat that leaves a conversation in the middle of a reply, where noth
         const two = await send('two');
         two.say('whole');
         two.end();
-        await settle(80);
+        // Written when the store is done with it: a loaded machine takes longer than the store does.
+        await vi.waitFor(() => expect(disk.said('X')).toEqual(['before', 'two', 'whole']), { timeout: 5_000 });
         expect(disk.said(first)).toEqual(['one', 'half']);
         expect(disk.messages(first)[1]).toMatchObject({ interrupted: 'page' });
         expect(disk.said('X')).toEqual(['before', 'two', 'whole']);

@@ -5,7 +5,8 @@
 import { StrictMode, createContext, startTransition, useContext, useEffect, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { aparteGlobalConfig } from '@aparte/core'
-import '@aparte/kit/styles.css'
+// The chat's own sheet: an app with a kit of its own does not load aparté's look.
+import '@aparte/core/styles.css'
 import { defineKit } from '@aparte/react/kit'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { aparteKit, chatRoles } from '@/components/aparte-kit'
@@ -16,6 +17,7 @@ import './app.css'
 
 const query = new URLSearchParams(location.search)
 document.documentElement.classList.toggle('dark', query.has('dark'))
+if (query.get('kit') === 'aparte') await import('@aparte/kit/styles.css')
 
 /** A context of the app, above the chat: the buttons of the kit read it, which no kit could without the wrapper. */
 const Workspace = createContext('nowhere')

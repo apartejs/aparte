@@ -3,7 +3,8 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import type { AparteKit, RoleProps } from '@aparte/core/kit';
 import { defineKit, type RoleView } from '@aparte/angular/kit';
 import { startConformance } from '../../../../e2e/kit/harness';
-import { materialKit, materialProviders, materialRoles } from './kit';
+import { myKit } from './start/my-kit';
+import { materialKit, materialProviders, materialRoles } from '@aparte/kit-material';
 
 /** A component that throws is a real one of Angular: in its template, or in what its click calls. */
 const faulty = (when: 'mount' | 'update' | 'click'): AparteKit => {
@@ -28,4 +29,5 @@ const faulty = (when: 'mount' | 'update' | 'click'): AparteKit => {
         contract: 1, name: `faulty at its ${when}`, providers: materialProviders, roles: { ...materialRoles, button: { component: Faulty } },
     });
 };
-startConformance(materialKit, { faulty });
+// `?start`: the kit a reader starts theirs from, instead of this app's.
+startConformance(location.search.includes('start') ? myKit : materialKit, { faulty });

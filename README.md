@@ -48,7 +48,7 @@ support widget, a research assistant, a shopping assistant, a travel concierge �
 - **Agents, not only models.** Put the chat on an AG-UI agent (Agno, LangGraph, Mastra, CrewAI,
   or a TanStack AI route), on an n8n chat workflow, or on a
   [server-side loop](https://apartejs.dev/guides/server-loop/) behind your own `/api/chat`.
-- **A human in the loop.** Mark a tool `needsApproval` and the user approves or rejects the
+- **A human in the loop.** Mark a tool `needsApproval` and the user allows or denies the
   call; the agent can ask typed questions; and with the
   [server loop](https://apartejs.dev/guides/server-loop/) an approval survives a reload.
 - **Safe with what a model writes.** Replies go through a built-in sanitizer, and a picture a
@@ -170,6 +170,7 @@ Runnable examples for every framework (plus vanilla) live in
 | `@aparte/plugin-artifacts` | A `create_artifact` tool the model calls, and the card that shows its result: the code, and a live preview |
 | `@aparte/plugin-subagents` | An agent's sub-agents, one line each — name, task, what it is doing now — with its conversation under the line or in a pane |
 | `@aparte/plugin-diff` | A file change as hunks with line numbers, in the reply or beside it, with comments on a line for a review |
+| `@aparte/plugin-terminal` | The commands an agent runs: what each one writes under its line, live, and all of them in a pane beside the chat |
 | `@aparte/plugin-storage-idb` | Keep conversations in the browser: an IndexedDB storage adapter, attachments kept as files, no server |
 | `@aparte/plugin-titler` | A title for every conversation, from a small model that runs in the browser |
 | `@aparte/locales` | The UI strings in nine languages — French, Spanish, Portuguese (Brazil), German, Italian, Russian, Japanese, Korean, Chinese (Simplified); English is core's built-in default |

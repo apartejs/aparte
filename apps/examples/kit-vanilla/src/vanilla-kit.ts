@@ -9,7 +9,7 @@ import { defineKit, type AparteKit, type RoleMount, type RoleProps, type RoleSlo
 
 export const FAULT_NAMES = [
     'no-ready', 'no-part', 'deaf', 'leaves-everything', 'no-name', 'acts-twice', 'no-onclosed', 'loses-focus',
-    'escape-leaks', 'outside-layer', 'keeps-removed', 'no-tab-stop', 'no-rtl', 'drops-focus', 'closes-itself',
+    'escape-leaks', 'outside-layer', 'keeps-removed', 'no-tab-stop', 'no-way-in', 'no-rtl', 'drops-focus', 'closes-itself',
     'hardcoded-text', 'duplicate-ids', 'ignores-ime', 'no-invalid', 'forces-value', 'no-filter', 'silent-groups',
     'clock-exit', 'falls', 'nameless-at-a-point', 'swallows-enter', 'searches-the-choice', 'silent-done',
 ] as const;
@@ -24,6 +24,9 @@ type Entry = NonNullable<MenuBody['entries']>[number];
 type Attributes = Record<string, string | boolean | null | undefined>;
 type Child = Node | string | null | false | undefined;
 type ButtonLook = { label: string; icon: string | null; iconOnly: boolean; pressed?: boolean | null; disabled?: boolean };
+
+/** The keys of a word being composed are the word's: Safari sends its Escape afterwards, with 229 and no `isComposing`. */
+const composing = (e: KeyboardEvent): boolean => e.isComposing || e.keyCode === 229;
 
 function h<K extends keyof HTMLElementTagNameMap>(tag: K, attributes: Attributes = {}, ...children: Child[]): HTMLElementTagNameMap[K] {
     const el = document.createElement(tag);
@@ -156,6 +159,7 @@ export function vanillaKit(fault: Fault | null = null): AparteKit {
         });
         const items = (): HTMLButtonElement[] => [...(panel?.querySelectorAll<HTMLButtonElement>('.kv-item:not(:disabled)') ?? [])];
         const onKey = (e: KeyboardEvent): void => {
+            if (composing(e)) return;
             if (e.key === 'Escape') {
                 if (!is('escape-leaks')) { e.preventDefault(); e.stopPropagation(); }
                 close('escape');
@@ -257,7 +261,7 @@ export function vanillaKit(fault: Fault | null = null): AparteKit {
                 const free = (): HTMLButtonElement[] => [...row.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')];
                 const set = (current: HTMLButtonElement | undefined): void => {
                     if (is('no-tab-stop')) return;
-                    for (const el of row.querySelectorAll('button')) el.tabIndex = el === current ? 0 : -1;
+                    for (const el of row.querySelectorAll('button')) el.tabIndex = el === current && !is('no-way-in') ? 0 : -1;
                 };
                 row.addEventListener('keydown', (e) => {
                     const all = free();
@@ -347,7 +351,7 @@ export function vanillaKit(fault: Fault | null = null): AparteKit {
             veil.addEventListener('mousedown', (e) => e.preventDefault()); // the focus stays inside
             veil.addEventListener('click', () => { if (get().kind === 'dialog') get().onOpenChange(false, 'outside'); });
             el.addEventListener('keydown', (e) => {
-                if (e.key !== 'Escape' || e.defaultPrevented) return;
+                if (e.key !== 'Escape' || e.defaultPrevented || composing(e)) return;
                 e.preventDefault();
                 e.stopPropagation();
                 if (is('closes-itself')) { el.remove(); veil!.remove(); panel = null; }
@@ -525,7 +529,7 @@ export function vanillaKit(fault: Fault | null = null): AparteKit {
             (get().search ? search : list.querySelector<HTMLElement>('[role=option]'))?.focus();
         }
         const keys = (e: KeyboardEvent): void => {
-            if (!open) return;
+            if (!open || composing(e)) return;
             if (e.key === 'Escape') {
                 if (!is('escape-leaks')) { e.preventDefault(); e.stopPropagation(); }
                 set(false);

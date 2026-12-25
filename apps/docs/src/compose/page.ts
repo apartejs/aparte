@@ -1,6 +1,6 @@
 /** `/compose/`: the form, the frame it dresses, and the code it writes. */
 import { LOOKS, PALETTES } from '../home/looks';
-import { files, SPEAKS, type Framework } from './code';
+import { files, SPEAKS, type Framework, type Kits } from './code';
 import { contrast, inkOn, matching } from './colour';
 import { DEFAULTS, fromQuery, toQuery, type Colour, type Colours, type Settings } from './settings';
 import type { Moment, Order, Worn } from './stage';
@@ -8,6 +8,7 @@ import type { Moment, Order, Worn } from './stage';
 const root = document.querySelector<HTMLElement>('[data-compose]')!;
 const form = root.querySelector<HTMLFormElement>('form')!, frame = root.querySelector<HTMLIFrameElement>('iframe')!;
 const code = root.querySelector<HTMLElement>('.compose__code')!, said = root.querySelector<HTMLElement>('[data-said]')!;
+const kits = JSON.parse(root.dataset['kits']!) as Kits;
 const all = <E extends HTMLElement = HTMLElement>(css: string): E[] => [...root.querySelectorAll<E>(css)];
 
 let settings: Settings = fromQuery(location.search, LOOKS.map(({ id }) => id), PALETTES.map(({ id }) => id));
@@ -17,11 +18,10 @@ let moment: Moment = 'talk', framework: Framework = 'Vanilla', ready = false;
 /** The light the person chose, which a skin of one light sets aside and gives back. */
 let light = settings.theme;
 
-const FRAME = { aparte: '/preview/skins/', shadcn: '/preview/home/shadcn/index.html', material: '/preview/home/material/index.html' } as const;
 const order = (): void => { if (ready) frame.contentWindow?.postMessage({ aparteCompose: { settings, moment } satisfies Order }, location.origin); };
 /** Each kit is an app of its own: another one is another frame, dressed when it says it is there. */
 function load(): void {
-    const src = `${FRAME[settings.kit]}?state=compose`;
+    const src = `${settings.kit === 'aparte' ? '/preview/skins/' : `/preview/home/${settings.kit}/index.html`}?state=compose`;
     if (frame.getAttribute('src') === src) return;
     ready = false;
     frame.src = src;
@@ -83,7 +83,7 @@ let before = new Set<string>();
 /** The code, and a mark on the lines the last change wrote. */
 function write(): void {
     const now = new Set<string>();
-    code.replaceChildren(...files(framework, settings, root.dataset['source']!).map((file) => {
+    code.replaceChildren(...files(framework, settings, kits).map((file) => {
         const box = document.createElement('div'), head = document.createElement('div'), name = document.createElement('span'), copy = document.createElement('button'), pre = document.createElement('pre');
         box.className = 'compose__file';
         head.className = 'compose__name';

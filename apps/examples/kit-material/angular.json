@@ -18,7 +18,8 @@
             "tsConfig": "tsconfig.app.json",
             "inlineStyleLanguage": "scss",
             "styles": [
-              "src/styles.scss"
+              "src/styles.scss",
+              { "input": "node_modules/@aparte/kit/dist/index.css", "bundleName": "aparte-look", "inject": false }
             ],
             "optimization": false,
             "extractLicenses": false,

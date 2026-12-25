@@ -80,7 +80,7 @@ describe('the open conversation is chosen again, during its reply', () => {
         await until(() => expect(p.panel()).toContain('pay'));
         await p.open(id);
         expect(p.seen().at(-1)).toContain('<pay:awaiting-approval>');
-        p.press('Approve');
+        p.press('Allow');
         await until(() => expect(ran).toBe(1));
         await (await nth(p, 3)).end();
         await until(() => expect(p.seen().at(-1)).toBe('a:I pay. |<pay:resolved>'));

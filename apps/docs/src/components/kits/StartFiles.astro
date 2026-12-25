@@ -1,0 +1,27 @@
+---
+/** The files a kit of one's own starts from, whole: to read, to copy, or to download as they are. */
+import Code from '../content/Code.astro';
+import { CHECKER, startFiles, type Way } from '../../lib/kits';
+
+interface Props { way?: Way }
+const { way } = Astro.props;
+const files = way ? startFiles(way) : [CHECKER];
+const lang = (name: string): string => name.split('.').at(-1)!;
+---
+
+{files.map(({ name, code, href }) => (
+    <details class="start-file">
+        <summary><code>{name}</code> <span class="start-file__size">{code.split('\n').length} lines</span> <a class="aparte-btn aparte-btn--surface aparte-btn--neutral aparte-btn--sm" href={href} download={name}>Download</a></summary>
+        <Code code={code} lang={lang(name)} />
+    </details>
+))}
+
+<style>
+    .start-file { margin-block: var(--aparte-space-3); padding: var(--aparte-space-2) var(--aparte-space-4); border: var(--aparte-border-width) solid var(--aparte-border); border-radius: var(--aparte-radius-md); }
+
+    .start-file summary { display: flex; flex-wrap: wrap; align-items: center; gap: var(--aparte-space-3); min-block-size: 2.5rem; cursor: pointer; }
+
+    .start-file__size { margin-inline-end: auto; color: var(--aparte-text-muted); font-size: 0.875em; }
+
+    .start-file :global(pre) { max-block-size: 32rem; overflow: auto; }
+</style>

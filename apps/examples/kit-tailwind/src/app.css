@@ -1,0 +1,10 @@
+/* The app's own sheet: Tailwind, dark by a class on the page, then the chat's colours. */
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+@import "./kit/aparte-kit.css";
+
+@layer base {
+    body {
+        @apply bg-white text-gray-900 dark:bg-gray-900 dark:text-gray-100;
+    }
+}

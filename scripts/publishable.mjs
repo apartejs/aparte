@@ -46,9 +46,10 @@ export const ALLOWED_MAJOR = 1;
 /**
  * The packages that carry a number of their own, and the major each may carry. They stand outside
  * the `fixed` group of `.changeset/config.json`: a fix of one publishes neither core nor the
- * others, and a release of core does not publish it. `@aparte/react-native` is experimental, on 0.x.
+ * others, and a release of core does not publish it. `@aparte/react-native` is experimental, on 0.x;
+ * `@aparte/kit-material` follows Angular Material, whose releases are not ours.
  */
-export const OWN_NUMBERS = { '@aparte/react-native': 0 };
+export const OWN_NUMBERS = { '@aparte/react-native': 0, '@aparte/kit-material': 1 };
 
 /** The packages released together, on core's number: {@link publishable} without the others. */
 export const train = (root) => publishable(root).filter(({ name }) => !(name in OWN_NUMBERS));
@@ -124,9 +125,12 @@ export function tagsToAlign(root, current) {
 /** The same, for a package of {@link OWN_NUMBERS}: `beta` was the line of the others, never one of its. */
 export const ownTagsToAlign = (root, current) => tagsToAlign(root, current).filter((tag) => tag !== 'beta');
 
-/** The packages whose version is off {@link ALLOWED_MAJOR}, or off their own, as `name@version`; empty when none is. */
+/**
+ * The packages whose version is off {@link ALLOWED_MAJOR}, or off their own, as `name@version`; empty
+ * when none is. A package of {@link OWN_NUMBERS} that was never released is at 0.0.0, which is no number yet.
+ */
 export function offMajor(packages) {
-    return packages.filter((pkg) => parse(pkg.version).core[0] !== (OWN_NUMBERS[pkg.name] ?? ALLOWED_MAJOR)).map((pkg) => `${pkg.name}@${pkg.version}`);
+    return packages.filter((pkg) => !(pkg.name in OWN_NUMBERS && pkg.version === '0.0.0') && parse(pkg.version).core[0] !== (OWN_NUMBERS[pkg.name] ?? ALLOWED_MAJOR)).map((pkg) => `${pkg.name}@${pkg.version}`);
 }
 
 /** The refusal the three callers print, so they say the same thing. */

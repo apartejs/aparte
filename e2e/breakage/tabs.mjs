@@ -44,7 +44,7 @@ config.registerTool({ name: 'pay', description: 'Pay', inputSchema: { type: 'obj
     return { toolCallId: call.id, content: 'paid' };
 });
 window.panel = () => document.querySelector('[data-aparte-panel]')?.textContent.replace(/\\s+/g, ' ').trim() ?? '';
-window.yes = () => { const button = [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Approve' && b.offsetParent); button?.click(); return Boolean(button); };
+window.yes = () => { const button = [...document.querySelectorAll('button')].find((b) => /^(Allow|Approve)\\d?$/.test(b.textContent.trim()) && b.offsetParent); button?.click(); return Boolean(button); };
 window.paid = () => (localStorage.paid ?? '').trim().split(' ').filter(Boolean).length;
 new AparteClient().start();
 document.body.innerHTML = '<aparte-chat id="chat" style="height: 600px"></aparte-chat>';

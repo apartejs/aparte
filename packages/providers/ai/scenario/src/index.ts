@@ -41,6 +41,7 @@ import type {
     AparteFinishReason,
     AparteSource,
     AparteCitation,
+    AparteErrorCode,
 } from '@aparte/core';
 
 // ─── What a turn is made of ──────────────────────────────────────────────────
@@ -86,8 +87,12 @@ export type ScenarioStep =
      * never read by the model; in a scripted sub-agent it is the sub-agent's.
      */
     | { activity: { type: string; content: unknown; id?: string } }
-    /** Fail the turn with this message — what a provider error looks like to the UI. */
-    | { error: string }
+    /**
+     * Fail the turn with this message — what a provider error looks like to the UI. With the `code`
+     * of a failure that passes (`PROVIDER_UNAVAILABLE`, `USAGE_RATE_LIMIT`…), a turn that opens on
+     * it is asked again by the client, as a real one is; without a code, the reply fails at once.
+     */
+    | { error: string; code?: `${AparteErrorCode}` }
     /** Pause, in milliseconds — a slow model, a long tool. */
     | { wait: number }
     /**
@@ -355,7 +360,7 @@ function play(
                         const { type, content, id } = step.activity;
                         controller.enqueue({ type: 'activity', id: id ?? `scenario_${++sequence}`, activityType: type, content });
                     } else if ('error' in step) {
-                        controller.enqueue({ type: 'error', message: step.error });
+                        controller.enqueue({ type: 'error', message: step.error, ...(step.code === undefined ? {} : { code: step.code as AparteErrorCode }) });
                         controller.close();
                         return;
                     } else if ('sources' in step) {

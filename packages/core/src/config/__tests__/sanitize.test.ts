@@ -314,7 +314,7 @@ describe('defaultSanitizer', () => {
     /*
      * `class` is allowlisted (a highlighter's output is mostly classes), which
      * let model-authored markup WEAR core's own names: a bubble containing
-     * `<div class="aparte-approval-option aparte-btn">Approve</div>` painted a
+     * `<div class="aparte-approval-option aparte-btn">Allow</div>` painted a
      * pixel-perfect approval button inside the transcript. Core owns the
      * `aparte-` prefix everywhere it emits a class, so nothing arriving from a
      * provider may carry one. `language-*` is the one class a highlighter needs
@@ -322,8 +322,8 @@ describe('defaultSanitizer', () => {
      */
     describe('model markup cannot wear core class names', () => {
         it('strips an aparte- class token', () => {
-            const out = s('<div class="aparte-approval-option aparte-btn">Approve</div>');
-            expect(out).toContain('Approve');
+            const out = s('<div class="aparte-approval-option aparte-btn">Allow</div>');
+            expect(out).toContain('Allow');
             expect(out).not.toContain('aparte-');
             expect(out).not.toContain('class=');
         });

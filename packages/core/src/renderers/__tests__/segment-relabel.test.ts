@@ -7,7 +7,7 @@
  * the bottom of this file: rebuilding destroys state the DOM owns and the segment
  * data does not — a reasoning block the reader expanded by clicking `<summary>`
  * (which never writes back to `collapsed`), scroll position inside a long pane, the
- * focus on an Approve/Reject gate, a mounted sandboxed preview running model-authored
+ * focus on an Allow/Deny gate, a mounted sandboxed preview running model-authored
  * code — and it fires container-wide childList mutations, which the viewport reads as
  * "scroll to the bottom".
  *
@@ -88,7 +88,7 @@ describe('relabel reaches a rendered segment', () => {
     });
 
     it('a tool waiting for a person — a label that outlasts a language switch', () => {
-        // This used to assert the Approve / Reject labels. Those live on the composer's
+        // This used to assert the Allow / Deny labels. Those live on the composer's
         // panel now, which relabels itself; what is left in the transcript is the pill
         // saying WHY nothing is happening. Still worth pinning: the request it describes
         // stays open for as long as somebody takes to decide, which is exactly long
@@ -123,7 +123,7 @@ describe('relabel reaches a rendered segment', () => {
     it.each([
         ['resolved', 'Done', 'Terminé'],
         ['pending', 'Running', 'En cours'],
-        ['rejected', 'Rejected', 'Refusé'],
+        ['rejected', 'Denied', 'Refusé'],
         ['aborted', 'Stopped', 'Arrêté'],
     ] as const)('a %s tool call keeps its word through a language switch', (status, en, fr) => {
         const el = mount([{
@@ -228,7 +228,7 @@ describe('the strings a language switch used to leave in English', () => {
         document.body.appendChild(composer);
 
         const ed = input.querySelector('[contenteditable]')!;
-        expect(ed.getAttribute('data-placeholder') ?? ed.getAttribute('aria-label')).toBe('Type a message...');
+        expect(ed.getAttribute('data-placeholder') ?? ed.getAttribute('aria-label')).toBe('Type a message…');
 
         aparteGlobalConfig.setLocale({ ...FR(), inputPlaceholder: 'Écrivez un message...' });
 

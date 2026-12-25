@@ -239,7 +239,7 @@ export interface AparteRetryEventDetail {
     /** Optional id of the host element (aparte-chat) — used by `scopeToTargetId`. */
     targetId?: string;
     /**
-     * Regenerate with THIS model, for this one turn — "Regenerate with…". `AparteClient`
+     * Regenerate with THIS model, for this one turn — "Retry with…". `AparteClient`
      * honours both fields, as it does on `aparte-send`, and the new reply records them in
      * `message.model`; the chat's own model is left as it was. The bubble's Regenerate never
      * sends them.

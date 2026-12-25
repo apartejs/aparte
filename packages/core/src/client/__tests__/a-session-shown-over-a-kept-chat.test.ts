@@ -410,5 +410,5 @@ it('the arrows under a person’s message speak of versions, those under a reply
     const bubbles = page.chat.querySelectorAll<HTMLElement & { setSiblings(count: number, index: number): void }>('aparte-chat-bubble');
     bubbles[1]!.setSiblings(2, 1); // its arrows are drawn once it has two
     const name = (at: number): string | null => bubbles[at]!.querySelector('.aparte-branch-prev button')!.getAttribute('aria-label');
-    expect([name(0), name(1)]).toEqual(['Previous version', 'Previous response']);
+    expect([name(0), name(1)]).toEqual(['Previous version', 'Previous reply']);
 });

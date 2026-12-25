@@ -1,5 +1,5 @@
 /**
- * The models `<aparte-model-selector>` lists, and the "Regenerate with…" menu with it: every
+ * The models `<aparte-model-selector>` lists, and the "Retry with…" menu with it: every
  * provider's, in registration order, through the config's `modelFilters`. One reading, so the
  * two never offer different lists.
  */

@@ -118,6 +118,7 @@ const MANIFESTS = [
     ['@aparte/plugin-diff', 'packages/plugins/diff/dist/custom-elements.json'],
     ['@aparte/plugin-model-selector', 'packages/plugins/model-selector/dist/custom-elements.json'],
     ['@aparte/plugin-subagents', 'packages/plugins/subagents/dist/custom-elements.json'],
+    ['@aparte/plugin-terminal', 'packages/plugins/terminal/dist/custom-elements.json'],
     ['@aparte/plugin-triggers', 'packages/plugins/triggers/dist/custom-elements.json'],
 ];
 const ELEMENT_FLOOR = 20;
@@ -207,6 +208,7 @@ const PACKAGE_FLOOR = 18;
 const NOT_FROZEN = new Map([
     ['@aparte/docs-mcp', 'a Node CLI that serves the docs to an agent, not part of the library surface'],
     ['@aparte/react-native', 'experimental, on its own 0.x number'],
+    ['@aparte/kit-material', 'on its own number, which moves with Angular Material'],
 ]);
 
 /**

@@ -130,7 +130,7 @@ describe('a chat unmounted, or a conversation archived, with something open out 
         void p.replies[0]!.end();
         await until(() => expect(p.panel()).toContain('pay'));
         const id = p.controller.activeId!;
-        p.press('Approve');
+        p.press('Allow');
         await tick(30);
         await p.open(null);
         p.unbind();
@@ -220,7 +220,7 @@ it.each([['approval', 0], ['external', 1]] as const)('a server’s pause (%s) he
     undo.push(() => second.stop());
     await b.open(id);
     await tick(30);
-    if (reason === 'approval') b.press('Approve');
+    if (reason === 'approval') b.press('Allow');
     for (const done of free) done();
     await until(() => expect(b.seen().at(-1)).toContain('Done.'));
     await tick(20);
