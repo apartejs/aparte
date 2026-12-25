@@ -134,7 +134,11 @@ if (broken.length) {
  */
 // '/' links inward rather than being linked to; llms*.txt are meant to be FETCHED by a
 // model, not navigated; '/404' is served on a miss and by definition nothing links to it.
-const REACH_EXEMPT = new Set(['/', '/llms.txt/', '/llms-full.txt/', '/404']);
+const REACH_EXEMPT = new Set([
+    '/', '/llms.txt/', '/llms-full.txt/', '/404',
+    // The three chats of the home's first screen: its script opens them in a frame (src/home/page.ts).
+    '/preview/home/aparte/', '/preview/home/shadcn/', '/preview/home/material/',
+]);
 
 // Redirect pages (detected above) are exempt here too: nothing should link to them.
 const orphans = [...idsByRoute.keys()]

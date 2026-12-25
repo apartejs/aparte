@@ -22,6 +22,12 @@
       ]
     },
     "build": {
+      "dependsOn": [
+        "^gen",
+        "^build",
+        "gen",
+        { "projects": ["@aparte/react", "@aparte/angular"], "target": "build" }
+      ],
       "outputs": [
         "{projectRoot}/dist",
         "{projectRoot}/src/content/docs/reference",
@@ -39,7 +45,9 @@
         "^production",
         "{workspaceRoot}/scripts/*.mjs",
         "{workspaceRoot}/package.json",
-        "{workspaceRoot}/CHANGELOG.md"
+        "{workspaceRoot}/CHANGELOG.md",
+        "{workspaceRoot}/apps/examples/kit-shadcn/**/*",
+        "{workspaceRoot}/apps/examples/kit-material/**/*"
       ]
     }
   }

@@ -53,7 +53,7 @@ html {
 }
 /* A section is a word in the row, at the size of the page's small text, and no button. */
 .site-header__sections .aparte-btn {
-  --aparte-btn-px: 0.65rem;
+  padding-inline: 0.65rem;
   color: var(--brand-dim);
   font-size: 0.9375rem;
   font-weight: 400;
@@ -83,7 +83,7 @@ html {
 }
 
 /* "Made with aparté" (a section marked `apart` in sections.ts): a brass pill after the sections,
-   its last word in the wordmark's face. The header shows it from 66rem, where the row has room;
+   its last word in the wordmark's face. The header shows it from 78rem, where the row has room;
    under that, the drawer and the footer carry it. */
 .site-made {
   display: inline-flex;
@@ -115,7 +115,7 @@ html {
 .site-header__sections .site-made {
   align-self: center;
 }
-@media (max-width: 66rem) {
+@media (max-width: 78rem) {
   .site-header__sections .site-made {
     display: none;
   }
@@ -143,8 +143,8 @@ html {
   text-decoration: none;
   white-space: nowrap;
 }
-/* Below 60rem the section links need the room: the version is in the footer too. */
-@media (max-width: 60rem) {
+/* Under that the section links need the room: the version is in the footer too. */
+@media (max-width: 72rem) {
   .site-version {
     display: none;
   }
@@ -158,9 +158,14 @@ html {
   color: var(--aparte-text-muted);
   font-weight: var(--aparte-font-weight-normal, 400);
 }
-@media (max-width: 60rem) {
-  .site-search__open {
-    min-inline-size: 10rem;
+@media (max-width: 64rem) {
+  .site-header__sections .aparte-btn {
+    padding-inline: 0.4rem;
+  }
+}
+@media (max-width: 52rem) {
+  .site-header__sections .aparte-btn {
+    padding-inline: 0.25rem;
   }
 }
 /* Inside a button the key loses its bevel: the thicker bottom edge lifted its label off the
@@ -190,13 +195,17 @@ html {
 .site-search__open-icon {
   display: none;
 }
-@media (max-width: 48rem) {
-  .site-header__sections,
+@media (max-width: 64rem) {
   .site-search__open {
     display: none;
   }
   .site-search__open-icon {
     display: inline-flex;
+  }
+}
+@media (max-width: 48rem) {
+  .site-header__sections {
+    display: none;
   }
 }
 

@@ -27,6 +27,7 @@ __screenshots__/
 test-results/
 playwright-report/
 playwright-report-ssr/
+playwright-report-site/
 blob-report/
 .playwright/
 
