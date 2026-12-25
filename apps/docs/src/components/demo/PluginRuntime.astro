@@ -26,6 +26,7 @@ import MarkdownRuntime from './MarkdownRuntime.astro';
 import ModelSelectorPlugin from './plugins/ModelSelectorPlugin.astro';
 import ScenarioRuntime from '../ScenarioRuntime.astro';
 import SubagentsPlugin from './plugins/SubagentsPlugin.astro';
+import TerminalPlugin from './plugins/TerminalPlugin.astro';
 import type { DemoPlugin } from './plugins';
 
 interface Props {
@@ -48,4 +49,5 @@ const has = (name: DemoPlugin) => plugins.includes(name);
 {has('artifacts') && <ArtifactsPlugin />}
 {has('subagents') && <SubagentsPlugin />}
 {has('diff') && <DiffPlugin />}
+{has('terminal') && <TerminalPlugin />}
 {has('scenario') && <ScenarioRuntime />}

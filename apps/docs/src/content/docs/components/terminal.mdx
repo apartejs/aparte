@@ -1,0 +1,315 @@
+---
+title: Terminal
+description: The commands an agent runs, on screen — what each one writes under its tool's line, live and in colour, and every command of the conversation in a pane beside the chat.
+catalog:
+  group: chat
+  order: 13
+  claims:
+    elements: [aparte-terminal]
+    plugin: '@aparte/plugin-terminal'
+  demos: [terminal, terminal-tool]
+---
+
+import Since from '../../../components/Since.astro';
+import Variant from '../../../components/catalog/Variant.astro';
+import { Tabs, TabItem } from '../../../components/content/tabs';
+import Further from '../../../components/content/Further.astro';
+import TerminalApi from '../../../generated/api/elements/aparte-terminal.api.mdx';
+
+<Variant id="terminal" play="Does it still work?" />
+
+<Since v="2.0" />
+
+An agent that runs commands should show them. `setupTerminal` puts what a command writes under its
+tool's line, as the command writes it, and `<aparte-terminal>` lists every command of the
+conversation beside the chat.
+
+It is there to watch. **Your app runs the command**, in a tool of its own; the plugin shows it, and
+there is nothing to type.
+
+## Usage
+
+```bash
+npm install @aparte/plugin-terminal @aparte/core
+```
+
+One call, with the name of your tool:
+
+```ts
+import { setupTerminal } from '@aparte/plugin-terminal';
+
+setupTerminal({ tool: 'run_command' });
+```
+
+Your tool writes as it goes with `context.run.output(text)`, then answers:
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+import { plainOutput } from '@aparte/plugin-terminal';
+
+/** Yours: a sandbox, a container, a call to your server. */
+declare function run(command: string, options: { signal: AbortSignal; onText(text: string): void }): Promise<{ output: string; exitCode: number }>;
+
+aparteGlobalConfig.registerTool(
+  {
+    name: 'run_command',
+    description: 'Run a command in the project.',
+    inputSchema: { type: 'object', properties: { command: { type: 'string' } }, required: ['command'] },
+    needsApproval: true,
+  },
+  async (call, signal, context) => {
+    const { output, exitCode } = await run(String(call.input['command']), {
+      signal,
+      onText: (text) => context?.run?.output(text),
+    });
+    // The model reads `content`; the person sees `output`, and how it ended.
+    return { toolCallId: call.id, content: plainOutput(output).slice(-8000), structuredContent: { output, exitCode }, isError: exitCode !== 0 };
+  },
+);
+```
+
+`plainOutput` is the text as the person sees it: no colours, and nothing a command would show the model
+and hide from them. A command runs on somebody's machine: keep the question that comes before it
+([Tools and approval](/guides/tools/#require-approval-human-in-the-loop)).
+
+## Under its line
+
+<Variant id="terminal-tool" />
+
+The row stays the chat's: its name, its states, the words you gave the tool with
+`registerToolDisplay`. Behind it are the whole command and what it wrote.
+
+- **Closed until the reader opens it.** A command that failed opens by itself, with its exit code on
+  the line.
+- **It follows the end** as the command writes, until the reader scrolls up.
+- **Copy** takes what it wrote, without its colours.
+- **A tool that throws** leaves its error under what the command had written. Only the error is kept
+  with the conversation: catch it, and answer with what was written, to keep both.
+
+## Beside the chat
+
+```html
+<aparte-split>
+  <aparte-chat id="chat"></aparte-chat>
+  <aparte-terminal for="chat"></aparte-terminal>
+</aparte-split>
+```
+
+`<aparte-terminal>` (`AparteTerminal`) lists the commands of the conversation the chat shows, in
+order. It keeps nothing of its own: it is live, it comes back with a saved conversation, and it
+changes when the chat opens another one. The commands of a [sub-agent](/guides/sub-agents/) are in
+the list, under its name. On a phone, where a [split](/components/split/) shows one pane at a time,
+nothing is lost: each command is still under its line.
+
+<Further>
+
+## Read your tool's own fields
+
+Without a `map`, the command is `command` or `cmd` in the input (a text, or a list of words), with
+`cwd` before it when there is one. What it wrote is `output`, or `stdout` then `stderr`, and its
+`exitCode`, in the result's `structuredContent`, or in a result that is the JSON of those. Else it is
+the result's text. A tool of another shape says so (`CommandMap`):
+
+```ts
+import { setupTerminal } from '@aparte/plugin-terminal';
+
+setupTerminal({
+  tool: ['shell', /^mcp__sandbox__/],
+  map: (segment) => {
+    const { script, folder } = segment.toolCall.input as { script?: string; folder?: string };
+    if (!script) return null; // ran no command
+    return { command: script, output: segment.result ?? '', cwd: folder };
+  },
+  open: true,
+});
+```
+
+- `tool`: a name, a pattern, or a list;
+- `map`: returns an `AparteCommandRun`, `{ command, output, cwd?, exitCode? }`, or `null`. It is asked
+  again at each change of the call: while the command runs, `segment.result` is what it has written so far;
+- `open`: `true` opens every command, `false` none, not even one that failed.
+
+`TerminalSetupOptions` holds the three. The config comes second, the page's by default, and the call
+returns the function that takes it off. What you say of the tool with `registerToolDisplay`, its label, its
+icon, its summary, wins over what `setupTerminal` says, whichever comes first. Two setups on one page are
+asked from the last; one whose `map` returns `null` leaves the call to the other.
+
+## What a command writes is text
+
+It comes from a machine, and part of it from whoever wrote what the command read. So it is never
+HTML, and nothing in it is a link.
+
+- Its colours, 16, 256 or 24 bits, and its styles become classes. Each colour is the nearest of
+  eight, taken from your theme, so what a command writes reads on a light page and on a dark one.
+- A carriage return writes over its line, as a progress bar expects. What was written over is gone from
+  the screen, as in any terminal: `plainOutput` leaves it out of what the model reads too.
+- Links, titles, moves of the cursor and everything else a terminal understands are dropped. So is
+  "hide this text": it is shown. A title or a message to the terminal longer than a line is shown too.
+- A character nobody can see, or one that turns the text around, is written out (`\u202E`). It is what
+  [`showHidden`](/reference/core/utilities/) does, for a drawing of your own.
+
+The last 5,000 lines are kept on screen, with how many came before. Of a command that was stopped, or
+that a reload cut, the conversation keeps the end of what it had written, 100,000 characters at most.
+
+## In a framework
+
+The plugin exports `terminalElement`, the element's spec, and every framework binds it as it binds
+[any plugin's element](/frameworks/elements/#your-own-element-or-a-plugins). The chat is named by its
+`id`, or given through `chat` (`AparteTerminalSource`): an element, or anything with `getMessages()`.
+
+<Tabs syncKey="framework">
+<TabItem label="Vanilla">
+
+```ts
+import { setupTerminal } from '@aparte/plugin-terminal';
+
+setupTerminal({ tool: 'run_command' });
+document.querySelector('aparte-terminal')!.chat = document.querySelector('aparte-chat');
+```
+
+</TabItem>
+<TabItem label="React">
+
+```tsx
+import { AparteChat, createAparteElement, useAparteChat } from '@aparte/react';
+import { setupTerminal, terminalElement } from '@aparte/plugin-terminal';
+
+setupTerminal({ tool: 'run_command' });
+const Terminal = createAparteElement(terminalElement);
+
+export function Agent() {
+  const chat = useAparteChat();
+  return (
+    <aparte-split>
+      <AparteChat id="chat" ref={chat.ref} messages={chat.messages} onMessagesChange={chat.setMessages} />
+      <Terminal for="chat" />
+    </aparte-split>
+  );
+}
+```
+
+</TabItem>
+<TabItem label="Vue">
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue';
+import type { AparteMessage } from '@aparte/core';
+import { AparteChat } from '@aparte/vue';
+import { setupTerminal } from '@aparte/plugin-terminal';
+
+setupTerminal({ tool: 'run_command' });
+const messages = ref<AparteMessage[]>([]);
+</script>
+
+<template>
+  <aparte-split>
+    <AparteChat id="chat" v-model:messages="messages" />
+    <aparte-terminal for="chat" />
+  </aparte-split>
+</template>
+```
+
+</TabItem>
+<TabItem label="Svelte">
+
+```svelte
+<script lang="ts">
+  import type { AparteMessage } from '@aparte/core';
+  import { AparteChat } from '@aparte/svelte';
+  import { setupTerminal } from '@aparte/plugin-terminal';
+
+  setupTerminal({ tool: 'run_command' });
+  let messages = $state<AparteMessage[]>([]);
+</script>
+
+<aparte-split>
+  <AparteChat id="chat" bind:messages />
+  <aparte-terminal for="chat"></aparte-terminal>
+</aparte-split>
+```
+
+</TabItem>
+<TabItem label="Angular">
+
+```ts
+import { Component, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import type { AparteMessage } from '@aparte/core';
+import { AparteChatComponent } from '@aparte/angular';
+import { setupTerminal } from '@aparte/plugin-terminal';
+
+setupTerminal({ tool: 'run_command' });
+
+@Component({
+  selector: 'app-agent',
+  standalone: true,
+  imports: [AparteChatComponent],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  template: `
+    <aparte-split>
+      <aparte-chat id="chat" [(messages)]="messages" />
+      <aparte-terminal for="chat"></aparte-terminal>
+    </aparte-split>
+  `,
+})
+export class AgentComponent {
+  messages: AparteMessage[] = [];
+}
+```
+
+</TabItem>
+</Tabs>
+
+## Customize
+
+The drawing is light DOM, like the chat: its classes are `aparte-terminal-*`, and Copy is the button
+of your [kit](/guides/your-own-kit/). Ten variables set its colours, each falling back to one of the
+chat's, so a [skin](/guides/skins/) or your own theme moves them:
+
+```css
+:root {
+  --aparte-terminal-bg: var(--aparte-surface-1);
+  --aparte-terminal-ink: var(--aparte-text);
+  --aparte-terminal-black: var(--aparte-text-muted);
+  --aparte-terminal-red: var(--aparte-error-ink);
+  --aparte-terminal-green: var(--aparte-success-ink);
+  --aparte-terminal-yellow: var(--aparte-warning-ink);
+  --aparte-terminal-blue: var(--aparte-info-ink);
+  --aparte-terminal-white: var(--aparte-text);
+  /* Made from the colour of a notice, unless you give your own. */
+  --aparte-terminal-magenta: #a04a9c;
+  --aparte-terminal-cyan: #2f6473;
+}
+```
+
+A block under a line grows to `--aparte-tool-part-max-height`, then scrolls. In the pane, the pane
+scrolls: give it a height, as a split does.
+
+Its words are in the ten languages the [locales](/guides/localization/) ship, in the chat's
+language. Change one with `extendLocale`, under its key: `terminalNoOutput`, `terminalLinesAbove`,
+`terminalExit`, `terminalCommands`, `terminalEmpty`.
+
+## Accessibility
+
+What a command wrote is a region named by the command, which the keyboard reaches and scrolls. It is not read out line by
+line as it comes, which would talk over everything else; the row says "Running", then how it ended.
+The pane is a region called "Commands", unless you name it with `aria-label`. Everything in it reads
+left to right, in a right-to-left page too.
+
+## A terminal to type in
+
+This is not one. A real terminal, with a prompt and a process behind it, belongs to your app: put
+[xterm.js](https://xtermjs.org/) and your server in a pane of the split, and keep `setupTerminal` for
+what the agent ran, in the reply.
+
+## API
+
+<TerminalApi />
+
+</Further>
+
+## Related
+
+- [Build an agent](/guides/build-an-agent/) — tools, approval, commands and a loop, from nothing.
+- [Tools and approval](/guides/tools/) — the tool that runs a command, and the question before it.
+- [Diff](/components/diff/) — what the agent changed, line by line.

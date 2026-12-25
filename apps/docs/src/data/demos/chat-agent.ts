@@ -468,6 +468,83 @@ export const CHAT_AGENT_DEMOS: DemoEntry[] = [
 </script>`,
     },
 
+    // ── Commands ──────────────────────────────────────────────────────────────
+    {
+        id: 'terminal',
+        title: 'An agent runs two commands, in the reply and in a pane beside it',
+        plugins: ['scenario', 'terminal'],
+        html: `<!-- The model here is scripted, and the tool writes canned lines: in your app it runs the command.
+     import { setupTerminal } from '@aparte/plugin-terminal'. -->
+<aparte-split position="50" breakpoint="30rem" style="height: 28rem">
+  <aparte-chat id="chat" placeholder="Ask the agent"></aparte-chat>
+  <aparte-terminal for="chat"></aparte-terminal>
+</aparte-split>
+
+<script>
+  const { aparteGlobalConfig } = window.aparte;
+  const { createScenarioProvider } = window.apartePlugins.scenario;
+  const { setupTerminal } = window.apartePlugins.terminal;
+
+  const model = createScenarioProvider({
+    id: 'tester',
+    name: 'Tester',
+    models: [{ id: 'tester', name: 'Tester' }],
+    turns: [
+      [{ text: 'I build it, then I run the tests.' }, { tool: 'bash', input: { command: 'pnpm build' } }, { tool: 'bash', input: { command: 'pnpm test' } }],
+      'The build is clean. One test fails: 1.5h is read as an hour.',
+    ],
+  });
+  aparteGlobalConfig.registerAIProvider(model);
+  aparteGlobalConfig.setModelConfig({ defaultProvider: 'tester', defaultModel: 'tester' });
+
+  // What each command writes, with the colours a real one sends.
+  const written = {
+    'pnpm build': ['\\x1b[36mvite v6.4.3 \\x1b[32mbuilding for production...\\x1b[39m', '\\x1b[32m✓\\x1b[39m 312 modules transformed.', '\\x1b[2mdist/\\x1b[22m\\x1b[36mindex.js\\x1b[39m  27.31 kB', '\\x1b[32m✓\\x1b[39m built in 1.24s'],
+    'pnpm test': [' \\x1b[32m✓\\x1b[39m src/format.test.ts \\x1b[2m(6 tests)\\x1b[22m', ' \\x1b[31m❯\\x1b[39m src/parse.test.ts \\x1b[2m(5 tests |\\x1b[22m \\x1b[31m1 failed\\x1b[39m\\x1b[2m)\\x1b[22m', '', '\\x1b[30;41m FAIL \\x1b[0m parse > reads decimal hours', '\\x1b[31mAssertionError: expected 60 to be 90\\x1b[39m'],
+  };
+  aparteGlobalConfig.registerTool(
+    { name: 'bash', description: 'Run a command.', inputSchema: { type: 'object', properties: { command: { type: 'string' } }, required: ['command'] } },
+    async (call, signal, context) => {
+      const lines = written[call.input.command];
+      for (const line of lines) {
+        await new Promise((done) => setTimeout(done, 350));
+        context.run.output(line + '\\n');
+      }
+      const exitCode = call.input.command === 'pnpm test' ? 1 : 0;
+      const output = lines.join('\\n');
+      return { toolCallId: call.id, content: output, structuredContent: { output, exitCode }, isError: exitCode !== 0 };
+    },
+  );
+  setupTerminal({ tool: 'bash' });
+</script>`,
+    },
+    {
+        id: 'terminal-tool',
+        title: 'A command that worked, one that failed and one still running, under their lines',
+        plugins: ['markdown', 'terminal'],
+        html: `<!-- In your app: import { setupTerminal } from '@aparte/plugin-terminal'. -->
+<aparte-chat-viewport></aparte-chat-viewport>
+
+<script>
+  const { setupTerminal } = window.apartePlugins.terminal;
+  setupTerminal({ tool: 'run_command' });
+
+  const call = (id, command, status, result, exitCode) => ({
+    id, type: 'tool_call', status, result,
+    toolCall: { id, name: 'run_command', input: { command } },
+    ...(exitCode === undefined ? {} : { structuredResult: { output: result, exitCode } }),
+  });
+  document.querySelector('aparte-chat-viewport').appendMessage({
+    id: 'a1', role: 'assistant', content: '', timestamp: Date.now(), status: 'streaming', isStreaming: true,
+    segments: [
+      call('t1', 'pnpm lint', 'resolved', '\\x1b[32m✓\\x1b[39m 24 files, no problem', 0),
+      call('t2', 'pnpm test', 'failed', '\\x1b[30;41m FAIL \\x1b[0m parse > reads decimal hours\\n\\x1b[31mAssertionError: expected 60 to be 90\\x1b[39m', 1),
+      { ...call('t3', 'pnpm build', 'pending', '\\x1b[36mvite v6.4.3 \\x1b[32mbuilding for production...\\x1b[39m\\n'), collapsed: false },
+    ],
+  });
+</script>`,
+    },
+
     // ── Sub-agents ────────────────────────────────────────────────────────────
     {
         id: 'subagents',
