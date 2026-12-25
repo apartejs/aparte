@@ -54,6 +54,20 @@ test('the framework is said once, and every example follows it', async ({ page }
     await expect(select, 'and it follows a tab').toHaveValue('Angular');
 });
 
+test('React Native is a choice too: no example is written in it, so it opens its page', async ({ page }) => {
+    await page.goto('/guides/getting-started/');
+    const select = page.getByLabel('Examples in');
+    const shown = () => select.evaluate((el: HTMLSelectElement) => el.selectedOptions[0]!.text);
+    await select.selectOption('Svelte');
+    await select.selectOption({ label: 'React Native' });
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Add an AI chat to an Expo app');
+    expect(await shown(), 'its page says where one is').toBe('React Native');
+    await page.goBack();
+    await expect(page).toHaveURL(/getting-started/);
+    expect(await shown(), 'and who comes back finds the examples as they were').toBe('Svelte');
+    await expect(page.locator('[data-sync-key="framework"] [role="tab"][aria-selected="true"]').first()).toHaveText('Svelte');
+});
+
 for (const width of [375, 1024, 1280, 1600]) {
     test(`nothing leaves the page at ${width}`, async ({ page }) => {
         await page.setViewportSize({ width, height: 800 });
