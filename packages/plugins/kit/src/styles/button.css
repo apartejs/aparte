@@ -398,6 +398,12 @@
   border-radius: var(--aparte-btn-radius);
   color: var(--aparte-text-muted);
 }
+/* Under the pointer the ink answers, as in `aparte-segmented`: a ground laid on the track left the
+   label at 3.9 to 1. */
+.aparte-btn-group:where(:has(> :is([aria-pressed='true'], [aria-selected='true'], [aria-current]:not([aria-current='false'])))) > .aparte-btn:hover:not(:disabled) {
+  background: transparent;
+  color: var(--aparte-text);
+}
 .aparte-btn-group > .aparte-btn:is([aria-pressed='true'], [aria-selected='true'], [aria-current]:not([aria-current='false'])) {
   background: var(--aparte-raised);
   border-color: transparent;
