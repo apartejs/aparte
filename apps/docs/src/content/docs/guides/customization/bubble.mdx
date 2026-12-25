@@ -56,7 +56,8 @@ What the frame must carry:
   status. Keep `aria-live` on the status, the one thing a screen reader hears when the version
   changes. The glyphs are yours. Arrows you leave unnamed are named from the locale's
   `previousResponse` and `nextResponse`, and follow a language switch; a name you write yourself
-  (an `aria-label`, or a word in the button) stays as you wrote it.
+  (an `aria-label`, or a word in the button) stays as you wrote it. To have them drawn by the kit of
+  the chat instead, leave the place empty: `<span class="aparte-branch-prev"></span>`.
 - **`.aparte-action-bar`**: the message puts its buttons there, and they share one tab stop with
   the arrow keys between them. Without a `role` of yours it becomes a `toolbar` named from the
   locale's `messageActions`, which follows a language switch; a role and a label of your own

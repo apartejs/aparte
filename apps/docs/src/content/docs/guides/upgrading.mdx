@@ -225,6 +225,20 @@ stylesheet or a test that goes further needs what is inside:
 | `--aparte-elic-dismiss-room: 120px` | nothing: the question stands beside Skip, however long the word is |
 | `button.textContent === 'Approve'` | its accessible name: the number that presses it is in its text now, "Approve1" |
 
+### Reach the other buttons of a chat through their place
+
+Every button of the chat is drawn by its kit now: Attach, a separate Stop, your own composer buttons,
+Continue, the arrows between two versions, the suggestions, the launcher's header and the button that
+scrolls down. An app has nothing to change, and a script that clicks a class still presses the button.
+The class names the box around it, so a stylesheet or a test that goes further changes:
+
+| In 1.x | In 2.0 |
+| --- | --- |
+| `.aparte-suggestion { background: … }` | `.aparte-suggestion > * { background: … }`, and so for `.aparte-scroll-btn`, `.aparte-action-button`, `.aparte-cc-button`, `.aparte-checkpoint__action`, `.aparte-branch-prev` and `.aparte-branch-next` |
+| `page.locator('.aparte-branch-prev').click()` | `page.getByRole('button', { name: 'Previous response' }).click()` |
+| `page.locator('.aparte-composer-queue__remove')` | `page.getByRole('button', { name: 'Remove' })`, in the toolbar named after the message |
+| `<aparte-composer-action icon="star">` with no `star` in the icon set wrote "star" | it writes its `label` |
+
 ### Anchor to the place an action gives
 
 `onClick` of an action you registered receives a second argument. Use it to place something beside the
