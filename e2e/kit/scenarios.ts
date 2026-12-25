@@ -891,12 +891,13 @@ export const scenarios: readonly Scenario[] = [
                 ];
                 for (const [id, multiple] of [['one', false], ['many', true]] as const) {
                     c.mount(id, 'choice', { label: 'What sort of weekend?', options, multiple, value: [], onValue(v) { c.update<'choice'>(id, { value: v }); } });
-                    c.box(id).style.width = '420px';
                 }
             });
-            for (const id of ['one', 'many']) {
+            // Two widths: answers that follow one another as words do share a line in one, and not in the other.
+            for (const width of [420, 640]) for (const id of ['one', 'many']) {
+                await page.evaluate(([name, px]) => { window.conformance.box(name).style.width = `${px}px`; }, [id, width] as const);
                 const line = box(id).getByText('One walk, long meals');
-                const { x, width } = (await box(id).boundingBox())!;
+                const { x } = (await box(id).boundingBox())!;
                 const second = (await line.boundingBox())!;
                 // Between the control and the first letter, wherever a library puts the two.
                 const gap = await page.evaluate((name) => {
@@ -919,7 +920,7 @@ export const scenarios: readonly Scenario[] = [
                     await press();
                     await rest(80);
                     const said = (await calls(id, 'onValue')).slice(before).map((l) => l.args[0]);
-                    ok(JSON.stringify(said) === '[["slow"]]', `${id}: a press on ${where} takes the answer, once (${JSON.stringify(said)})`);
+                    ok(JSON.stringify(said) === '[["slow"]]', `${id}: a press on ${where} takes the answer, once, at ${width}px (${JSON.stringify(said)})`);
                 }
                 const before = (await calls(id, 'onValue')).length;
                 await box(id).getByText('Not in winter').click({ force: true });

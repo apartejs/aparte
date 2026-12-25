@@ -457,7 +457,7 @@ export function vanillaKit(fault: Fault | null = null): AparteKit {
                         get().onValue(!p.multiple ? [o.value] : input.checked ? [...value, o.value] : value.filter((x) => x !== o.value));
                     });
                     const second = o.description ? h('small', {}, o.description) : null;
-                    const label = h('label', {}, input, o.label, o.badge ? h('em', {}, ` ${o.badge}`) : null, is('half-a-line') ? null : second);
+                    const label = h('label', { class: 'kv-option' }, input, o.label, o.badge ? h('em', {}, ` ${o.badge}`) : null, is('half-a-line') ? null : second);
                     return is('half-a-line') ? h('div', {}, label, second) : label;
                 });
                 box.replaceChildren(h('div', {
