@@ -82,10 +82,6 @@
 [data-aparte-role] .btn {
   --aparte-icon-size: 1rem;
 }
-/* Tailwind's own `[hidden]` gives way to a class: the chat closes a menu a moment before it takes it away. */
-.aparte-menu-box[hidden] {
-  display: none;
-}
 
 /* Under a finger */
 @media (pointer: coarse) {
