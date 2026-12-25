@@ -29,8 +29,8 @@ export default defineConfig({
     ],
     ...(process.env.SITE_URL ? {} : {
         webServer: {
-            command: `pnpm exec astro preview --port ${PORT}`,
-            cwd: fileURLToPath(new URL('../apps/docs', import.meta.url)),
+            command: `node tools/serve-site.mjs ../apps/docs/dist ${PORT}`,
+            cwd: fileURLToPath(new URL('.', import.meta.url)),
             url: site,
             reuseExistingServer: !process.env.CI,
             timeout: 60_000,

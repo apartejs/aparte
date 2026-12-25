@@ -32,6 +32,17 @@ test.use({ viewport: { width: 1000, height: 800 }, contextOptions: { reducedMoti
 const wear = (page: Page, attributes: Record<string, string>): Promise<void> => page.evaluate((given) => {
     for (const [name, value] of Object.entries(given)) document.documentElement.setAttribute(name, value);
 }, attributes);
+/** The styles once two readings in a row are the same: a skin changes measures the chat answers in its own time, longer on a busy machine. */
+const atRest = async (page: Page): Promise<Awaited<ReturnType<typeof readStyles>>> => {
+    let last = await readStyles(page);
+    for (let i = 0; i < 20; i++) {
+        await page.waitForTimeout(60);
+        const next = await readStyles(page);
+        if (styleChanges(last, next).length === 0) return next;
+        last = next;
+    }
+    return last;
+};
 /** What an app adds to its own page, after our sheet. */
 const app = (page: Page, css: string): Promise<unknown> => page.addStyleTag({ content: css });
 /** A conversation of one question and one reply, and the list with one row open. */
@@ -82,9 +93,9 @@ for (const name of skins) {
             for (const scene of ['beside the thread', 'shell', 'one', 'prose', 'parts'] satisfies (keyof typeof SCENES)[]) {
                 await drawScene(page, js, `${unsigned}\n${css}`, scene);
                 await wear(page, { 'data-aparte-skin': name, 'data-aparte-theme': theme });
-                const without = await readStyles(page);
+                const without = await atRest(page);
                 await setSheet(page, `${whole}\n${css}`);
-                expect(styleChanges(without, await readStyles(page)), scene).toEqual([]);
+                expect(styleChanges(without, await atRest(page)), scene).toEqual([]);
             }
         });
     }
