@@ -23,7 +23,7 @@ export type {
 } from './types/model-provider.js';
 export type {
     AparteApprovalPolicy, AparteApprovalRuling, AparteApprovalScope, AparteTool, AparteToolCall, AparteToolContext, AparteToolHandler,
-    AparteToolResult, AparteToolRun, AparteTurnContext,
+    AparteToolInputLine, AparteToolResult, AparteToolRun, AparteTurnContext,
 } from './types/tools.js';
 export type {
     AparteCompactDoneEventDetail, AparteCompactor, AparteCompactorOutcome, AparteCompactorReason, AparteCompactorRequest,
@@ -39,7 +39,7 @@ export type {
 // The three a native screen asks for. On a page, core fills an ask itself: `mountButton()` and its siblings, on the root.
 export { fillActions, fillButton, fillField } from './roles/fill.js';
 // What a person reads before they say yes to a call: on a page, the approval panel writes it with these.
-export { describeToolInput } from './utils/tool-input.js';
+export { describeToolInput, toolInputLines } from './utils/tool-input.js';
 export { showHidden } from './utils/hidden-text.js';
 
 // ── A conversation: its messages, its parser, its storage, what the model reads of it ──

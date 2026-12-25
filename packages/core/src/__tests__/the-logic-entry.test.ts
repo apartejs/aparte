@@ -22,7 +22,7 @@ const VALUES = [
     'startSubAgent', 'toolRefusal', 'uuid', 'withoutAbandonedTurns',
 ];
 /** What a screen drawn without a page asks for: on a page, core reads these for it, and the root does not have them. */
-const FOR_A_NATIVE_SCREEN = ['describeToolInput', 'errorSentence', 'fillActions', 'fillButton', 'fillField', 'showHidden'];
+const FOR_A_NATIVE_SCREEN = ['describeToolInput', 'errorSentence', 'fillActions', 'fillButton', 'fillField', 'showHidden', 'toolInputLines'];
 
 type Same<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;
 
@@ -55,6 +55,8 @@ describe('@aparte/core/logic', () => {
         expect(logic.errorSentence('NET_ERROR', (key) => config.t(key))).toBe(logic.APARTE_DEFAULT_LOCALE.errorUnreachable);
         expect(logic.describeToolInput({ file: 'a\u202Eb' })).toBe('{\n  "file": "a\\u202Eb"\n}');
         expect(logic.describeToolInput({})).toBe('');
+        expect(logic.toolInputLines({ to: 'a\u202Eb', command: 'ls' })).toEqual([{ value: 'ls', code: true }, { name: 'to', value: 'a\\u202Eb' }] satisfies logic.AparteToolInputLine[]);
+        expect(logic.toolInputLines({})).toBeNull();
         expect(logic.showHidden('a\u202Eb')).toBe('a\\u202Eb');
         const icon: logic.IconName = 'send';
         expect(icon).toBe('send');
