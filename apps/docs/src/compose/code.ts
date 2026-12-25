@@ -14,7 +14,7 @@ const LOOK = { aparte: '@aparte/kit/styles.css', shadcn: '@aparte/core/styles.cs
 const KIT = { shadcn: 'aparteKit', material: 'materialKit' } as const;
 
 function sheets(s: Settings): string[] {
-    return [LOOK[s.kit], ...(s.kit === 'aparte' && s.skin ? [`@aparte/kit/skins/${s.skin}.css`] : []), ...(styles(s).length ? ['./chat.css'] : [])];
+    return [LOOK[s.kit], ...(s.kit === 'aparte' && s.skin ? [`@aparte/kit/skins/${s.skin}.css`] : []), ...(s.kit === 'aparte' && s.palette ? [`@aparte/kit/palettes/${s.palette}.css`] : []), ...(styles(s).length ? ['./chat.css'] : [])];
 }
 
 /** What is said once to aparté, whatever the framework. */
@@ -45,9 +45,9 @@ function setup(s: Settings, { client = false, css = true } = {}): string {
 
 const install = (s: Settings, wrapper: string): File => ({ name: 'Terminal', lang: 'bash', code: `npm install @aparte/core${wrapper}${s.kit === 'aparte' ? ' @aparte/kit' : ''} @aparte/provider-scenario` });
 
-/** The skin and the light are said on the page, so the chat, its menus and its dialogs wear them together. */
+/** The skin, the palette and the light are said on the page, so the chat, its menus and its dialogs wear them together. */
 function page(s: Settings): File[] {
-    const named = [...(s.kit === 'aparte' && s.skin ? [`data-aparte-skin="${s.skin}"`] : []), ...(s.theme === 'system' ? [] : [`data-aparte-theme="${s.theme}"`])];
+    const named = [...(s.kit === 'aparte' && s.skin ? [`data-aparte-skin="${s.skin}"`] : []), ...(s.kit === 'aparte' && s.palette ? [`data-aparte-palette="${s.palette}"`] : []), ...(s.theme === 'system' ? [] : [`data-aparte-theme="${s.theme}"`])];
     return named.length ? [{ name: 'index.html', lang: 'html', code: `<html ${named.join(' ')}>` }] : [];
 }
 function styles(s: Settings): File[] {

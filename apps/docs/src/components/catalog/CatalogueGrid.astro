@@ -1,8 +1,8 @@
 ---
 /**
- * One group of the catalogue as a grid of live tiles: each tile is the page's hero demo, running
- * in a frame and scaled down, with the page's name and line under it. Read from the pages' own
- * `catalog` blocks, so a page that joins the catalogue joins the grid.
+ * One group of the catalogue as a grid of live tiles: each tile is the page's first demo, running in a frame, with the
+ * component itself in the middle of it and as large as the tile lets it be (tiles.ts). Read from the pages' own `catalog`
+ * blocks, so a page that joins the catalogue joins the grid.
  *
  * The frames load as they approach the screen (`loading="lazy"`) and take no input: the tile is a
  * link, and the frame is a picture of what the link leads to. No screenshot is involved — the
@@ -17,9 +17,8 @@ interface Props {
 }
 
 const { group, only } = Astro.props;
-// A chat demo is written for a wide frame and reads at 40%; a kit example is a few controls and
-// would be a speck at that size, so the kit's frames zoom less.
-const scale = group === 'kit' ? 0.6 : 0.4;
+/** "The bar above a chat — a button for the sidebar, …": a tile has room for what comes before the dash. */
+const line = (description = ''): string => description.split(' — ')[0]!.replace(/[,:]$/, '');
 const slug = (id: string) => id.replace(/^components\//, '');
 const all = (await getCollection('docs')).filter((entry) => entry.data.catalog?.group === group);
 const entries = only
@@ -31,21 +30,25 @@ const entries = only
     : all.sort((a, b) => (a.data.catalog?.order ?? 0) - (b.data.catalog?.order ?? 0));
 ---
 
-<ul class="catalogue-grid not-content" style={`--tile-scale: ${scale}`}>
+<ul class="catalogue-grid not-content" data-group={group}>
     {
         entries.map((entry) => {
-            const demo = entry.data.catalog?.demos?.[0];
+            const tile = entry.data.catalog?.tile, demo = tile?.demo ?? entry.data.catalog?.demos?.[0];
             return (
                 <li class="catalogue-tile aparte-card">
                     <div class="catalogue-tile__frame">
                         {demo && (
                             <iframe
-                                src={`/preview/demo/${demo}/?tile`}
+                                src={`/preview/demo/${demo}/?tile${tile?.play ? `&play=${encodeURIComponent(tile.play)}` : ''}`}
                                 title={`${entry.data.title}, live`}
                                 loading="lazy"
                                 tabindex="-1"
                                 aria-hidden="true"
                                 inert
+                                data-focus={tile?.focus ?? (group === 'cards' ? '.aparte-segments' : undefined)}
+                                data-press={tile?.press}
+                                data-show={tile?.show}
+                                style={tile?.width ? `--stage: ${tile.width}px` : undefined}
                             />
                         )}
                         {demo && <span class="aparte-skeleton frame-skeleton" aria-hidden="true" />}
@@ -54,7 +57,7 @@ const entries = only
                         <a class="catalogue-tile__link" href={`/${entry.id}/`}>
                             {entry.data.title}
                         </a>
-                        <p class="catalogue-tile__line">{entry.data.description}</p>
+                        <p class="catalogue-tile__line">{line(entry.data.description)}</p>
                     </div>
                 </li>
             );
@@ -64,12 +67,13 @@ const entries = only
 
 <script>
     import '../frame-skeleton';
+    import './tiles';
 </script>
 
 <style>
     .catalogue-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr));
         gap: var(--aparte-space-6);
         margin: var(--aparte-space-6) 0 var(--aparte-space-10);
         padding: 0;
@@ -88,12 +92,9 @@ const entries = only
         outline: var(--aparte-focus-outline-width, 2px) solid var(--aparte-border-focus, var(--aparte-primary));
         outline-offset: 2px;
     }
-    /* A window onto the demo at --tile-scale of its size: the frame is laid out that many times
-       wider and taller than the tile, then scaled back, so the demo renders at a width it was
-       written for. */
     .catalogue-tile__frame {
         position: relative;
-        aspect-ratio: 16 / 10;
+        aspect-ratio: 3 / 2;
         overflow: hidden;
         background: var(--aparte-bg);
         border-block-end: var(--aparte-border-width, 1px) solid var(--aparte-border);
@@ -101,12 +102,24 @@ const entries = only
     .catalogue-tile__frame iframe {
         position: absolute;
         inset: 0 auto auto 0;
-        width: calc(100% / var(--tile-scale));
-        height: calc(100% / var(--tile-scale));
+        /* The demo is laid out in a small window of its own; tiles.ts then puts its subject in the middle of the tile. */
+        width: var(--stage, 400px);
+        height: 640px;
         border: 0;
-        transform: scale(var(--tile-scale));
         transform-origin: 0 0;
         pointer-events: none;
+    }
+    /* It goes on past the tile: its edge fades rather than being cut. */
+    .catalogue-tile__frame::after {
+        content: '';
+        position: absolute;
+        inset: auto 0 0;
+        block-size: 1.75rem;
+        background: linear-gradient(to top, var(--aparte-bg), transparent);
+        opacity: 0;
+    }
+    .catalogue-tile__frame:has([data-past])::after {
+        opacity: 1;
     }
     .catalogue-tile__text {
         display: grid;

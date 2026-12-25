@@ -366,6 +366,38 @@ export const CHAT_AGENT_DEMOS: DemoEntry[] = [
 
     // ── Approval mode ─────────────────────────────────────────────────────────
     {
+        id: 'triggers',
+        title: 'Commands and mentions, in the composer',
+        plugins: ['triggers'],
+        html: `<!-- In your app: import '@aparte/plugin-triggers'. The menu opens over the field, so this one leaves room above. -->
+<aparte-composer placeholder="Type / for a command, @ for a person" style="margin-block-start: 13rem">
+  <aparte-triggers></aparte-triggers>
+  <div class="aparte-composer-shell">
+    <div class="aparte-composer-row">
+      <aparte-composer-input></aparte-composer-input>
+      <aparte-composer-send></aparte-composer-send>
+    </div>
+  </div>
+</aparte-composer>
+
+<script>
+  document.querySelector('aparte-triggers').triggers = [
+    { char: '/', at: 'message', items: [
+      { id: 'summarise', label: 'Summarise', description: 'This conversation, in five lines' },
+      { id: 'translate', label: 'Translate', description: 'The last answer' },
+      { id: 'issue', label: 'Open an issue', description: 'From what was said' },
+    ] },
+    { char: '@', kind: 'mention', items: [{ id: 'anna', label: 'Anna' }, { id: 'karim', label: 'Karim' }, { id: 'lou', label: 'Lou' }] },
+  ];
+  // Opened here as if you had just typed it.
+  document.querySelector('aparte-composer-input').setValue('/');
+  const field = document.querySelector('[role="textbox"]');
+  getSelection().collapse(field.firstChild ?? field, 1);
+  field.dispatchEvent(new InputEvent('input', { bubbles: true }));
+</script>`,
+    },
+
+    {
         id: 'approval-mode',
         title: 'The approval mode switch in the composer',
         plugins: ['approval'],

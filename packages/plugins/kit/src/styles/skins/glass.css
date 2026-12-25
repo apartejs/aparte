@@ -1,0 +1,426 @@
+/* Glass: panes in front of a window. Outside, a sun by day and a moon by night; what stands before them is frosted, and takes
+   their colour. A pane has a bright edge on top, where the light catches it, and a shadow of its own. Where a browser cannot
+   blur, or a person asked for less transparency, the panes are full. `--aparte-skin-accent` is the light outside. */
+:where([data-aparte-skin="glass"], [data-aparte-skin="glass"] [data-aparte-theme="light"]):not(aparte-none) {
+  --aparte-bg: #dde8f0;
+  --aparte-surface-1: #f8fbfd;
+  --aparte-surface-2: #cddbe6;
+  --aparte-text: #10232f;
+  --aparte-text-muted: #41586a;
+  --aparte-neutral: var(--aparte-text-muted);
+  --aparte-border: #b4c8d6;
+  --aparte-primary: #0b5a78;
+  --aparte-primary-hover: #07455d;
+  --aparte-on-primary: #ffffff;
+  --aparte-secondary: var(--aparte-text-muted);
+  --aparte-skin-accent: #ff8f4d;
+  --aparte-code-token-keyword: #0b5a78;
+  --aparte-code-token-string: #9a4312;
+  --aparte-code-token-string-expression: #9a4312;
+  --aparte-code-token-constant: #7c4a00;
+  --aparte-code-token-function: #5a3f94;
+  --aparte-code-token-link: #5a3f94;
+}
+
+:where([data-aparte-skin="glass"][data-aparte-theme="dark"], [data-aparte-skin="glass"] [data-aparte-theme="dark"], [data-aparte-theme="dark"] [data-aparte-skin="glass"]:not([data-aparte-theme], [data-aparte-theme="dark"] [data-aparte-theme="light"] *)):not(aparte-none) {
+  --aparte-bg: #0b1622;
+  --aparte-surface-1: #1a2a3a;
+  --aparte-surface-2: #26394c;
+  --aparte-text: #eaf2f8;
+  --aparte-text-muted: #a9bccb;
+  --aparte-neutral: var(--aparte-text-muted);
+  --aparte-border: #35495c;
+  --aparte-primary: #8fd2ee;
+  --aparte-primary-hover: #b3e2f6;
+  --aparte-on-primary: #06202c;
+  --aparte-secondary: var(--aparte-text-muted);
+  --aparte-skin-accent: #dfe6ff;
+  --aparte-code-token-keyword: #8fd2ee;
+  --aparte-code-token-string: #ffc99a;
+  --aparte-code-token-string-expression: #ffc99a;
+  --aparte-code-token-constant: #f0d48a;
+  --aparte-code-token-function: #cdb9f5;
+  --aparte-code-token-link: #cdb9f5;
+}
+
+@media (prefers-color-scheme: dark) {
+  :where(html[data-aparte-skin="glass"]:not([data-aparte-theme]), [data-aparte-skin="glass"]:not(html, [data-aparte-theme], [data-aparte-theme] *)):not(aparte-none) {
+    --aparte-bg: #0b1622;
+    --aparte-surface-1: #1a2a3a;
+    --aparte-surface-2: #26394c;
+    --aparte-text: #eaf2f8;
+    --aparte-text-muted: #a9bccb;
+    --aparte-neutral: var(--aparte-text-muted);
+    --aparte-border: #35495c;
+    --aparte-primary: #8fd2ee;
+    --aparte-primary-hover: #b3e2f6;
+    --aparte-on-primary: #06202c;
+    --aparte-secondary: var(--aparte-text-muted);
+    --aparte-skin-accent: #dfe6ff;
+    --aparte-code-token-keyword: #8fd2ee;
+    --aparte-code-token-string: #ffc99a;
+    --aparte-code-token-string-expression: #ffc99a;
+    --aparte-code-token-constant: #f0d48a;
+    --aparte-code-token-function: #cdb9f5;
+    --aparte-code-token-link: #cdb9f5;
+  }
+}
+
+:where([data-aparte-skin="glass"], [data-aparte-skin="glass"] :where([data-aparte-theme], [data-aparte-palette], [data-aparte-host], [data-aparte-chat], aparte-chat)):not(aparte-none) {
+  --aparte-skin-night: clamp(0, (var(--aparte-ink-l) - .6) * 1000, 1);
+  --aparte-skin-shade: color-mix(in srgb, var(--aparte-text) calc(100% - 100% * var(--aparte-skin-night)), #000);
+  /* Outside: the disc, its glow, and the water under it that keeps some of the light. */
+  --aparte-skin-disc: color-mix(in srgb, var(--aparte-skin-accent) 24%, var(--aparte-bg));
+  --aparte-skin-glow: color-mix(in srgb, var(--aparte-skin-disc) calc(66% - 14% * var(--aparte-skin-night)), var(--aparte-bg));
+  --aparte-skin-far: color-mix(in srgb, var(--aparte-primary) 20%, var(--aparte-bg));
+  --aparte-skin-outside: radial-gradient(circle at 82% 24%, var(--aparte-skin-disc) 0 5.4rem, var(--aparte-skin-glow) 5.5rem, transparent 19rem), radial-gradient(120% 60% at 12% 108%, var(--aparte-skin-far) 0 34%, transparent 78%), var(--aparte-bg);
+  /* The small words, a little stronger: they stand before a sky. */
+  --aparte-skin-soft: color-mix(in srgb, var(--aparte-text) 45%, var(--aparte-text-muted));
+  --aparte-name-color: var(--aparte-skin-soft);
+  --aparte-timestamp-color: var(--aparte-skin-soft);
+  --aparte-status-color: var(--aparte-skin-soft);
+  --aparte-thinking-text: var(--aparte-skin-soft);
+  --aparte-thinking-content: var(--aparte-skin-soft);
+  --aparte-code-header-text: var(--aparte-skin-soft);
+  --aparte-input-placeholder: var(--aparte-skin-soft);
+  --aparte-action-bar-btn-color: var(--aparte-skin-soft);
+  --aparte-text-secondary: var(--aparte-skin-soft);
+  /* A pane, full: seen through further down, where it can be. */
+  --aparte-skin-share: 100%;
+  --aparte-skin-pane: color-mix(in srgb, var(--aparte-surface-1) var(--aparte-skin-share), transparent);
+  --aparte-skin-pane-2: var(--aparte-surface-1);
+  --aparte-skin-frost: none;
+  --aparte-skin-edge: rgb(255 255 255 / calc(.85 - .68 * var(--aparte-skin-night)));
+  --aparte-skin-rim: inset 0 1px 0 var(--aparte-skin-edge), inset 0 0 0 1px rgb(255 255 255 / calc(.4 - .33 * var(--aparte-skin-night)));
+  --aparte-font-family: 'Segoe UI Variable Text', 'Segoe UI', 'Helvetica Neue', system-ui, sans-serif;
+  --aparte-font-scale: 1.08;
+  --aparte-radius-unit: 4px;
+  --aparte-radius-input: 24px;
+  --aparte-radius-menu: 18px;
+  --aparte-radius-popover: 18px;
+  --aparte-radius-dialog: 28px;
+  --aparte-radius-code: 18px;
+  --aparte-card-radius: 22px;
+  --aparte-btn-radius: 12px;
+  --aparte-field-radius: 12px;
+  --aparte-radius-select: 12px;
+  --aparte-radius-send-btn: 12px;
+  --aparte-conv-item-radius: 12px;
+  --aparte-elic-option-radius: 14px;
+  --aparte-approval-option-radius: 14px;
+  --aparte-message-content-radius: 20px;
+  --aparte-message-content-padding: 11px 17px;
+  --aparte-message-content-bg-user: color-mix(in srgb, var(--aparte-primary) 16%, var(--aparte-skin-pane));
+  --aparte-code-bg: var(--aparte-surface-1);
+  --aparte-prose-code-bg: var(--aparte-skin-pane-2);
+  --aparte-code-border: transparent;
+  --aparte-input-bg: var(--aparte-skin-pane);
+  --aparte-input-border: transparent;
+  --aparte-input-focus-border: transparent;
+  --aparte-line: color-mix(in srgb, var(--aparte-text) 13%, transparent);
+  --aparte-border-control: color-mix(in srgb, var(--aparte-text) 40%, transparent);
+  --aparte-tint: color-mix(in srgb, var(--aparte-text) 6%, transparent);
+  --aparte-tint-strong: color-mix(in srgb, var(--aparte-text) 10%, transparent);
+  --aparte-sidebar-bg: transparent;
+  --aparte-sidebar-inset: 12px;
+  --aparte-app-header-height: 58px;
+  --aparte-conv-item-bg-active: var(--aparte-skin-pane-2);
+  --aparte-shadow-rest: 0 1px 2px color-mix(in srgb, var(--aparte-skin-shade) calc(10% + 22% * var(--aparte-skin-night)), transparent);
+  --aparte-shadow-relief: inset 0 1px 0 rgb(255 255 255 / .35), 0 2px 6px -1px color-mix(in srgb, var(--aparte-skin-shade) calc(28% + 20% * var(--aparte-skin-night)), transparent);
+  --aparte-shadow-composer: 0 14px 34px -14px color-mix(in srgb, var(--aparte-skin-shade) calc(42% + 30% * var(--aparte-skin-night)), transparent);
+  --aparte-shadow-float: 0 22px 54px -16px color-mix(in srgb, var(--aparte-skin-shade) calc(48% + 34% * var(--aparte-skin-night)), transparent);
+  --aparte-menu-shadow: var(--aparte-skin-rim), var(--aparte-shadow-float);
+  --aparte-popover-shadow: var(--aparte-skin-rim), var(--aparte-shadow-float);
+  --aparte-select-shadow: var(--aparte-skin-rim), var(--aparte-shadow-float);
+  --aparte-tooltip-shadow: var(--aparte-shadow-float);
+  --aparte-scroll-btn-shadow: var(--aparte-skin-rim), var(--aparte-shadow-composer);
+  --aparte-composer-overlay-shadow: var(--aparte-shadow-float);
+  --aparte-switch-thumb-shadow: var(--aparte-shadow-rest);
+  --aparte-range-thumb-shadow: var(--aparte-shadow-rest);
+}
+
+/* The disc is as pale by day, and as dim by night, as the words over it need, whatever its colour. */
+@supports (color: oklch(from red l c h)) {
+  :where([data-aparte-skin="glass"], [data-aparte-skin="glass"] :where([data-aparte-theme], [data-aparte-palette], [data-aparte-host], [data-aparte-chat], aparte-chat)):not(aparte-none) {
+    --aparte-skin-disc: oklch(from var(--aparte-skin-accent) calc(.86 - .515 * var(--aparte-skin-night)) calc(c * (.58 + .3 * var(--aparte-skin-night))) h);
+  }
+}
+
+/* Seen through, in a browser that frosts what is behind. */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :where([data-aparte-skin="glass"], [data-aparte-skin="glass"] :where([data-aparte-theme], [data-aparte-palette], [data-aparte-host], [data-aparte-chat], aparte-chat)):not(aparte-none) {
+    --aparte-skin-share: calc(56% + 2% * var(--aparte-skin-night));
+    --aparte-skin-pane-2: color-mix(in srgb, var(--aparte-surface-1) calc(84% + 2% * var(--aparte-skin-night)), transparent);
+    --aparte-skin-frost: blur(26px) saturate(1.7);
+  }
+}
+
+/* And full again for a person who asked for less transparency. */
+@media (prefers-reduced-transparency: reduce) {
+  :where([data-aparte-skin="glass"], [data-aparte-skin="glass"] :where([data-aparte-theme], [data-aparte-palette], [data-aparte-host], [data-aparte-chat], aparte-chat)):not(aparte-none) {
+    --aparte-skin-share: 100%;
+    --aparte-skin-pane-2: var(--aparte-surface-1);
+    --aparte-skin-frost: none;
+  }
+}
+
+[data-aparte-skin="glass"] {
+  /* the window */
+  .aparte-app-shell,
+  aparte-chat,
+  [data-aparte-chat],
+  &:is(aparte-chat),
+  &[data-aparte-chat] {
+    background: var(--aparte-skin-outside);
+  }
+
+  .aparte-app-shell :is(aparte-chat, [data-aparte-chat]) {
+    background: none;
+  }
+
+  :is(aparte-chat, [data-aparte-chat]) > *,
+  &:is(aparte-chat, [data-aparte-chat]) > *,
+  .aparte-app-shell > :not(.aparte-app-shell__main, aparte-chat, [data-aparte-chat]) {
+    --aparte-text-muted: var(--aparte-skin-soft);
+  }
+
+  /* the panes. The frost is a layer under what the pane holds: on the pane itself, a menu it opens would be held inside it. */
+  :is(.aparte-composer-shell, .aparte-segment-code, .aparte-card:where(:not(.aparte-weather-card, .aparte-product-card)), .aparte-product--tile, .aparte-diff-file, .aparte-thumb.aparte-thumb--file, .aparte-menu:not([role='listbox']), .aparte-dialog),
+  .aparte-message[data-role="user"]:not([data-editing]) .aparte-message-content {
+    isolation: isolate;
+    border-color: transparent;
+    background: none;
+    box-shadow: var(--aparte-skin-rim), var(--aparte-shadow-composer);
+  }
+
+  :is(.aparte-composer-shell, .aparte-segment-code, .aparte-card:where(:not(.aparte-weather-card, .aparte-product-card)), .aparte-product--tile, .aparte-diff-file, .aparte-thumb.aparte-thumb--file, .aparte-menu:not([role='listbox']), .aparte-dialog)::before,
+  .aparte-message[data-role="user"]:not([data-editing]) .aparte-message-content::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    margin: 0;
+    border: 0;
+    border-radius: inherit;
+    background: var(--aparte-skin-pane);
+    -webkit-backdrop-filter: var(--aparte-skin-frost);
+    backdrop-filter: var(--aparte-skin-frost);
+    pointer-events: none;
+  }
+
+  :is(.aparte-composer-shell, .aparte-segment-code, .aparte-card, .aparte-product--tile, .aparte-diff-file, .aparte-message-content) {
+    position: relative;
+  }
+
+  /* what opens nothing, or scrolls, is frosted itself: a layer inside would scroll away with the list */
+  :is(.aparte-select-dropdown, .aparte-menu[role='listbox'], .aparte-popover, .aparte-alert, .aparte-scroll-btn.aparte-btn) {
+    border-color: transparent;
+    background: var(--aparte-skin-pane-2);
+    -webkit-backdrop-filter: var(--aparte-skin-frost);
+    backdrop-filter: var(--aparte-skin-frost);
+  }
+
+  /* what floats is nearer: more frost, more shadow */
+  :is(.aparte-menu, .aparte-popover, .aparte-select-dropdown, .aparte-dialog) {
+    box-shadow: var(--aparte-skin-rim), var(--aparte-shadow-float);
+  }
+
+  :is(.aparte-menu:not([role='listbox']), .aparte-dialog)::before {
+    background: var(--aparte-skin-pane-2);
+  }
+
+  .aparte-message[data-role="user"]:not([data-editing]) .aparte-message-content::before {
+    background: var(--aparte-message-content-bg-user);
+  }
+
+  .aparte-composer-shell.aparte-composer-shell::before {
+    background: var(--aparte-input-bg);
+  }
+
+  .aparte-segment-code.aparte-segment-code::before {
+    background: color-mix(in srgb, var(--aparte-code-bg) var(--aparte-skin-share), transparent);
+  }
+
+  /* the list hangs in the window, a pane of its own; over the page, as a drawer, it is full: the page behind it is dimmed */
+  .aparte-sidebar[data-drawer] {
+    background: var(--aparte-surface-1);
+  }
+
+  .aparte-sidebar:not([data-drawer]) {
+    position: relative;
+    isolation: isolate;
+    padding: 10px 0 10px 10px;
+    border: 0;
+  }
+
+  .aparte-sidebar:not([data-drawer])::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset-block: 10px;
+    inset-inline: 10px 0;
+    border-radius: 24px;
+    background: var(--aparte-skin-pane);
+    box-shadow: var(--aparte-skin-rim), var(--aparte-shadow-composer);
+    -webkit-backdrop-filter: var(--aparte-skin-frost);
+    backdrop-filter: var(--aparte-skin-frost);
+    pointer-events: none;
+  }
+
+  .aparte-sidebar__footer {
+    border-color: var(--aparte-line);
+  }
+
+  .aparte-app-header {
+    border-color: var(--aparte-line);
+    background: none;
+  }
+
+  .aparte-app-shell > .aparte-app-header {
+    border: 0;
+    padding-inline: 22px;
+  }
+
+  .aparte-conv-item--active {
+    box-shadow: var(--aparte-skin-rim), var(--aparte-shadow-rest);
+  }
+
+  /* a chat that floats is one pane, header and all, before a page it does not know; as a sheet it has its own window */
+  aparte-launcher[open]:not([data-sheet], [maximized]):has(> .aparte-launcher__header) > :not(.aparte-launcher__button) {
+    border-color: transparent;
+    background: none;
+  }
+
+  aparte-launcher[open]:not([data-sheet], [maximized]):has(> .aparte-launcher__header)::before {
+    background: var(--aparte-skin-pane-2);
+    box-shadow: var(--aparte-popover-shadow);
+    -webkit-backdrop-filter: var(--aparte-skin-frost);
+    backdrop-filter: var(--aparte-skin-frost);
+  }
+
+  aparte-launcher > .aparte-launcher__header.aparte-launcher__header {
+    border-block-end-color: var(--aparte-line);
+  }
+
+  aparte-launcher:is([data-sheet], [maximized]) > .aparte-launcher__header {
+    background: var(--aparte-surface-1);
+  }
+
+  /* the box one types in */
+  .aparte-composer-shell:focus-within {
+    box-shadow: var(--aparte-skin-rim), 0 0 0 1.5px var(--aparte-primary-ink), var(--aparte-shadow-composer);
+  }
+
+  /* what is set in a pane is a drop of the same glass, or a hollow in it */
+  .aparte-btn--surface,
+  .aparte-field,
+  .aparte-field-group,
+  .aparte-select-trigger,
+  .aparte-field-choice--boxed {
+    border-color: transparent;
+    background: var(--aparte-skin-pane-2);
+    box-shadow: var(--aparte-skin-rim), var(--aparte-shadow-rest);
+  }
+
+  .aparte-field,
+  .aparte-field-group {
+    background: color-mix(in srgb, var(--aparte-text) 6%, transparent);
+    box-shadow: inset 0 1px 3px color-mix(in srgb, var(--aparte-skin-shade) calc(20% + 24% * var(--aparte-skin-night)), transparent), 0 1px 0 var(--aparte-skin-edge);
+  }
+
+  .aparte-field-group > .aparte-field,
+  .aparte-composer-shell .aparte-select-trigger {
+    background: none;
+    box-shadow: none;
+  }
+
+  .aparte-field[aria-invalid='true'] {
+    border-color: var(--aparte-error);
+  }
+
+  .aparte-btn--surface:hover:not(:disabled) {
+    background: var(--aparte-surface-1);
+  }
+
+  :is(.aparte-approval-option, .aparte-elic-option--command) > .aparte-btn.aparte-btn--surface {
+    border-color: transparent;
+    background: color-mix(in srgb, var(--aparte-surface-1) 45%, transparent);
+    box-shadow: var(--aparte-skin-rim);
+  }
+
+  :is(.aparte-approval-option, .aparte-elic-option--command) > .aparte-btn.aparte-btn--surface:hover:not(:disabled) {
+    background: var(--aparte-surface-1);
+  }
+
+  .aparte-tabs--segmented,
+  .aparte-segmented,
+  .aparte-btn-group:has(> [aria-pressed='true']) {
+    border-radius: 13px;
+    box-shadow: inset 0 1px 3px color-mix(in srgb, var(--aparte-skin-shade) 22%, transparent);
+  }
+
+  .aparte-tabs--segmented .aparte-tabs__tab,
+  .aparte-segmented__item,
+  .aparte-btn-group:has(> [aria-pressed='true']) > .aparte-btn.aparte-btn {
+    border-radius: 10px;
+  }
+
+  .aparte-tabs--segmented .aparte-tabs__tab[aria-selected='true'],
+  .aparte-segmented__item:has(input:checked),
+  .aparte-segmented__item[aria-pressed='true'],
+  .aparte-btn-group > .aparte-btn.aparte-btn[aria-pressed='true'] {
+    background: var(--aparte-skin-pane-2);
+    box-shadow: var(--aparte-skin-rim), var(--aparte-shadow-rest);
+  }
+
+  .aparte-segment-code,
+  .aparte-segment-code .shiki,
+  .aparte-code-content-wrapper pre {
+    background-color: transparent !important;
+  }
+
+  .aparte-tool-part-body pre,
+  .aparte-approval-args {
+    border-color: transparent;
+    background: color-mix(in srgb, var(--aparte-text) 7%, transparent);
+  }
+
+  :is(.aparte-segment-content, .aparte-content) table {
+    inline-size: fit-content;
+  }
+
+  .aparte-alert {
+    border-radius: 18px;
+    background: color-mix(in srgb, var(--aparte-alert-intent) 16%, var(--aparte-skin-pane-2));
+    box-shadow: var(--aparte-skin-rim), var(--aparte-shadow-composer);
+  }
+
+  .aparte-progress {
+    block-size: 8px;
+    border-radius: 99px;
+    box-shadow: inset 0 1px 2px color-mix(in srgb, var(--aparte-skin-shade) 30%, transparent);
+  }
+
+  .aparte-progress__bar {
+    border-radius: 99px;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .4);
+  }
+
+  .aparte-menu__item,
+  aparte-option {
+    border-radius: 11px;
+  }
+
+  .aparte-select-dropdown {
+    border-radius: 18px;
+  }
+
+  .aparte-icon {
+    stroke-width: 1.7;
+  }
+}
+
+/* A menu drawn in the page holds its frost. One the browser opens is placed already. */
+:where([data-aparte-skin="glass"] .aparte-menu:not([popover])):not(aparte-none) {
+  position: relative;
+}

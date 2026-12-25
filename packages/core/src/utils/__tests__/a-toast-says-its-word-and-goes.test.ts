@@ -155,6 +155,14 @@ describe('a toast for an element', () => {
         expect(toasts()[0]!.getAttribute('data-aparte-theme')).toBe('dark');
     });
 
+    it('wears the palette of its target, in the light the target has', () => {
+        document.body.innerHTML = '<div data-aparte-palette="nord"><div data-aparte-theme="dark"><div class="chat"></div></div></div>';
+        showToast('Saved.', { target: document.querySelector('.chat')! });
+        vi.advanceTimersByTime(50);
+        expect(toasts()[0]!.getAttribute('data-aparte-palette')).toBe('nord');
+        expect(toasts()[0]!.getAttribute('data-aparte-theme')).toBe('dark');
+    });
+
     it('wears the theme its target wears', () => {
         document.body.innerHTML = '<div data-aparte-theme="dark"><div class="chat"></div></div>';
         showToast('Saved.', { target: document.querySelector('.chat')! });

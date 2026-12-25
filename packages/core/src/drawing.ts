@@ -8,12 +8,12 @@
  * @packageDocumentation
  */
 
-/** What changes the colours a chat is drawn in: its light or dark, and its skin. */
-const LOOK = ['data-aparte-theme', 'data-aparte-skin'];
+/** What changes the colours a chat is drawn in: its light or dark, its skin and its palette. */
+const LOOK = ['data-aparte-theme', 'data-aparte-skin', 'data-aparte-palette'];
 
 /**
- * Call `changed` when the look of the chat may have: `data-aparte-theme` or `data-aparte-skin`, on
- * the page or on any element of it, and the system's colour scheme.
+ * Call `changed` when the look of the chat may have: `data-aparte-theme`, `data-aparte-skin` or
+ * `data-aparte-palette`, on the page or on any element of it, and the system's colour scheme.
  *
  * ```ts
  * const watch = watchTheme(() => { for (const chart of charts) redraw(chart); });

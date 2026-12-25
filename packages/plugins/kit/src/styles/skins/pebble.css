@@ -1,21 +1,18 @@
-/* Pebble: nothing has an edge. Full rounds, no lines, depth from a soft green shadow, one warm button. */
+/* Pebble: nothing has an edge. Full rounds, no lines, depth from a soft shadow in the ink of the text, one warm button.
+   The warm one is `--aparte-skin-accent`. */
 :where([data-aparte-skin="pebble"], [data-aparte-skin="pebble"] [data-aparte-theme="light"]):not(aparte-none) {
   --aparte-bg: #dfebe7;
   --aparte-surface-1: #fafdfc;
   --aparte-surface-2: #e9f2ef;
   --aparte-text: #14312b;
   --aparte-text-muted: #4a645d;
-  --aparte-neutral: #256456;
+  --aparte-neutral: color-mix(in srgb, var(--aparte-primary) 90%, #5b2517);
   --aparte-border: #cfe0da;
   --aparte-primary: #1f6b5d;
   --aparte-primary-hover: #17564a;
   --aparte-on-primary: #ffffff;
   --aparte-secondary: #6d8a82;
-  --aparte-skin-warm: #f08a68;
-  --aparte-skin-warm-hover: #f49c7f;
-  --aparte-skin-warm-ink: #2d1008;
-  --aparte-skin-lift: 0 1px 0 #ffffffb3 inset, 0 10px 24px -14px #14312b66, 0 2px 4px #14312b14;
-  --aparte-shadow-float: 0 18px 40px -16px #0a1f1a80, 0 2px 6px #0a1f1a1f;
+  --aparte-skin-accent: #f08a68;
   --aparte-code-token-keyword: #1f6b5d;
   --aparte-code-token-string: #a2452a;
   --aparte-code-token-string-expression: #a2452a;
@@ -24,23 +21,19 @@
   --aparte-code-token-link: #2a5f8a;
 }
 
-:where([data-aparte-skin="pebble"][data-aparte-theme="dark"], [data-aparte-skin="pebble"] [data-aparte-theme="dark"], [data-aparte-theme="dark"] [data-aparte-skin="pebble"]:not([data-aparte-theme])):not(aparte-none) {
+:where([data-aparte-skin="pebble"][data-aparte-theme="dark"], [data-aparte-skin="pebble"] [data-aparte-theme="dark"], [data-aparte-theme="dark"] [data-aparte-skin="pebble"]:not([data-aparte-theme], [data-aparte-theme="dark"] [data-aparte-theme="light"] *)):not(aparte-none) {
   --aparte-bg: #0f1f1b;
   --aparte-surface-1: #1a302a;
   --aparte-surface-2: #234038;
   --aparte-text: #e6f3ee;
   --aparte-text-muted: #a4c0b7;
-  --aparte-neutral: #7cc4b1;
+  --aparte-neutral: var(--aparte-primary);
   --aparte-border: #2b4a41;
   --aparte-primary: #7cc4b1;
   --aparte-primary-hover: #9bd6c6;
   --aparte-on-primary: #0c1f1a;
-  --aparte-secondary: #a4c0b7;
-  --aparte-skin-warm: #f49c7f;
-  --aparte-skin-warm-hover: #f8b39c;
-  --aparte-skin-warm-ink: #2d1008;
-  --aparte-skin-lift: 0 1px 0 #ffffff14 inset, 0 12px 26px -14px #000000b3, 0 2px 4px #00000040;
-  --aparte-shadow-float: 0 18px 40px -16px #000000cc, 0 2px 6px #00000059;
+  --aparte-secondary: var(--aparte-text-muted);
+  --aparte-skin-accent: #f49c7f;
   --aparte-code-token-keyword: #7cc4b1;
   --aparte-code-token-string: #f6b09a;
   --aparte-code-token-string-expression: #f6b09a;
@@ -50,23 +43,19 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :where(html[data-aparte-skin="pebble"]:not([data-aparte-theme]), html:not([data-aparte-theme]) [data-aparte-skin="pebble"]:not([data-aparte-theme])):not(aparte-none) {
+  :where(html[data-aparte-skin="pebble"]:not([data-aparte-theme]), [data-aparte-skin="pebble"]:not(html, [data-aparte-theme], [data-aparte-theme] *)):not(aparte-none) {
     --aparte-bg: #0f1f1b;
     --aparte-surface-1: #1a302a;
     --aparte-surface-2: #234038;
     --aparte-text: #e6f3ee;
     --aparte-text-muted: #a4c0b7;
-    --aparte-neutral: #7cc4b1;
+    --aparte-neutral: var(--aparte-primary);
     --aparte-border: #2b4a41;
     --aparte-primary: #7cc4b1;
     --aparte-primary-hover: #9bd6c6;
     --aparte-on-primary: #0c1f1a;
-    --aparte-secondary: #a4c0b7;
-    --aparte-skin-warm: #f49c7f;
-    --aparte-skin-warm-hover: #f8b39c;
-    --aparte-skin-warm-ink: #2d1008;
-    --aparte-skin-lift: 0 1px 0 #ffffff14 inset, 0 12px 26px -14px #000000b3, 0 2px 4px #00000040;
-    --aparte-shadow-float: 0 18px 40px -16px #000000cc, 0 2px 6px #00000059;
+    --aparte-secondary: var(--aparte-text-muted);
+    --aparte-skin-accent: #f49c7f;
     --aparte-code-token-keyword: #7cc4b1;
     --aparte-code-token-string: #f6b09a;
     --aparte-code-token-string-expression: #f6b09a;
@@ -76,7 +65,20 @@
   }
 }
 
-:where([data-aparte-skin="pebble"], [data-aparte-skin="pebble"] :where([data-aparte-theme], [data-aparte-host], [data-aparte-chat], aparte-chat)):not(aparte-none) {
+:where([data-aparte-skin="pebble"], [data-aparte-skin="pebble"] :where([data-aparte-theme], [data-aparte-palette], [data-aparte-host], [data-aparte-chat], aparte-chat)):not(aparte-none) {
+  /* 1 by night, 0 by day. By day a shadow is the ink of the text; by night it is black, and longer. */
+  --aparte-skin-night: clamp(0, (var(--aparte-ink-l) - .6) * 1000, 1);
+  --aparte-skin-shade: color-mix(in srgb, var(--aparte-text) calc(100% - 100% * var(--aparte-skin-night)), #000);
+  --aparte-skin-deep: color-mix(in srgb, var(--aparte-skin-shade) 60%, #000);
+  --aparte-skin-lift: 0 1px 0 rgb(255 255 255 / calc(.7 - .62 * var(--aparte-skin-night))) inset, 0 calc(10px + 2px * var(--aparte-skin-night)) calc(24px + 2px * var(--aparte-skin-night)) -14px color-mix(in srgb, var(--aparte-skin-shade) calc(40% + 30% * var(--aparte-skin-night)), transparent), 0 2px 4px color-mix(in srgb, var(--aparte-skin-shade) calc(8% + 17% * var(--aparte-skin-night)), transparent);
+  --aparte-shadow-rest: 0 1px 2px color-mix(in srgb, var(--aparte-skin-shade) calc(7% + 23% * var(--aparte-skin-night)), transparent), inset 0 1px 0 rgb(255 255 255 / calc(.03 * var(--aparte-skin-night)));
+  --aparte-shadow-relief: inset 0 1px 0 rgb(255 255 255 / calc(.16 - .16 * var(--aparte-skin-night))), 0 1px 2px color-mix(in srgb, var(--aparte-skin-shade) calc(16% + 24% * var(--aparte-skin-night)), transparent);
+  --aparte-switch-thumb-shadow: var(--aparte-shadow-rest);
+  --aparte-range-thumb-shadow: var(--aparte-shadow-rest);
+  --aparte-shadow-float: 0 18px 40px -16px color-mix(in srgb, var(--aparte-skin-deep) calc(50% + 30% * var(--aparte-skin-night)), transparent), 0 2px 6px color-mix(in srgb, var(--aparte-skin-deep) calc(12% + 23% * var(--aparte-skin-night)), transparent);
+  /* The warm button: a little lighter under the pointer, and an ink of its own colour. */
+  --aparte-skin-warm-hover: color-mix(in srgb, var(--aparte-skin-accent) 82%, #fff);
+  --aparte-skin-warm-ink: var(--aparte-on-intent);
   --aparte-font-family: ui-rounded, 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Quicksand, Nunito, 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
   --aparte-radius-unit: 6px;
   --aparte-space-unit: 2.25px;
@@ -129,6 +131,14 @@
   --aparte-composer-overlay-shadow: var(--aparte-shadow-float);
 }
 
+/* The same two, for the browsers that can work a colour out of another. */
+@supports (color: oklch(from red l c h)) {
+  :where([data-aparte-skin="pebble"], [data-aparte-skin="pebble"] :where([data-aparte-theme], [data-aparte-palette], [data-aparte-host], [data-aparte-chat], aparte-chat)):not(aparte-none) {
+    --aparte-skin-warm-hover: oklch(from var(--aparte-skin-accent) calc(l + .039 + .012 * var(--aparte-skin-night)) calc(c * (.85 - .082 * var(--aparte-skin-night))) h);
+    --aparte-skin-warm-ink: oklch(from var(--aparte-skin-accent) clamp(.217, (var(--aparte-ink-flip) - l) * 1000, 1) .0505 calc(h - 2.5));
+  }
+}
+
 [data-aparte-skin="pebble"] {
   .aparte-app-shell {
     background: var(--aparte-bg);
@@ -136,6 +146,10 @@
 
   :is(.aparte-sidebar, .aparte-sidebar__footer) {
     border: 0;
+  }
+
+  .aparte-sidebar[data-drawer] {
+    background: var(--aparte-bg);
   }
 
   .aparte-app-header {
@@ -157,7 +171,7 @@
   }
 
   .aparte-send-button:not(:disabled) {
-    --aparte-btn-intent: var(--aparte-skin-warm);
+    --aparte-btn-intent: var(--aparte-skin-accent);
     --aparte-btn-on-intent: var(--aparte-skin-warm-ink);
   }
 

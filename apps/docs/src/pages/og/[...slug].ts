@@ -40,7 +40,7 @@ const pages = Object.fromEntries([
     // one and change the other.
     // /products/ too: an Astro page on the frame. Its og:image:alt (in products.astro) is written from this entry.
     ['products', { title: 'Made with aparté', description: 'A support desk, a browser assistant, a chat for n8n, and more, each on the same chat.' }],
-    ['roadmap', { title: 'One road, no dates', description: 'What npm serves, where the current branch stands, and the conditions the beta and 1.0 each had to meet.' }],
+    ['roadmap', { title: 'One road, no dates', description: 'What you can install today, what 2.0 adds, what comes after it, and what we will not build.' }],
     // /models/ and each model's page are Astro pages on the same frame. Their
     // og:image:alt strings (in each page) are written FROM these entries.
     ['models', { title: 'Small models, one task each', description: 'The models aparté publishes: built for one job in a chat, light enough to run in the browser, with no API call.' }],

@@ -36,7 +36,7 @@ const theme = sheet('theme.css');
  * so dropping a twin is a red test and not a silent light island.
  */
 const DARK_ATTR = /:where\(\[data-aparte-theme="dark"\]\),\s*:host\(\[data-aparte-theme="dark"\]\)\s*\{([^}]*)\}/;
-const DARK_MEDIA = /@media \(prefers-color-scheme: dark\)[^{]*\{\s*html:not\(\[data-aparte-theme\], \[data-aparte-skin\]\),\s*:where\(html\[data-aparte-skin\]:not\(\[data-aparte-theme\]\)\),\s*:host\(:not\(\[data-aparte-theme\]\)\)\s*\{([^}]*)\}/;
+const DARK_MEDIA = /@media \(prefers-color-scheme: dark\)[^{]*\{\s*html:not\(\[data-aparte-theme\], \[data-aparte-skin\], \[data-aparte-palette\]\),\s*:where\(html:is\(\[data-aparte-skin\], \[data-aparte-palette\]\):not\(\[data-aparte-theme\]\)\),\s*:host\(:not\(\[data-aparte-theme\]\)\)\s*\{([^}]*)\}/;
 const LIGHT_VETO = /:where\(\[data-aparte-theme="light"\]\),\s*:host\(\[data-aparte-theme="light"\]\)\s*\{([^}]*)\}/;
 
 /** The declarations of one block, comments stripped, matched from a selector. */
@@ -50,7 +50,7 @@ describe('the theme follows the system by default', () => {
         expect(theme).toMatch(/@media \(prefers-color-scheme: dark\)/);
         // The attribute, when set, decides: light beats a dark OS, and dark is the
         // attribute block's alone, where a host's rebrand can win (#95).
-        expect(theme).toMatch(/html:not\(\[data-aparte-theme\], \[data-aparte-skin\]\)/);
+        expect(theme).toMatch(/html:not\(\[data-aparte-theme\], \[data-aparte-skin\], \[data-aparte-palette\]\)/);
     });
 
     it("core's palette yields to a host's rule, whichever sheet loads last (#95)", () => {
@@ -62,7 +62,7 @@ describe('the theme follows the system by default', () => {
         expect(css).toMatch(/^:where\(\[data-aparte-theme="light"\]\),/m);
         // (0,1,1) for the OS: above a bare \`:root\`, so a light-only rebrand stays light on
         // a dark OS; below \`:root:not(...)\`, the guide's selector for a host's own dark.
-        expect(css).toMatch(/^\s+html:not\(\[data-aparte-theme\], \[data-aparte-skin\]\),/m);
+        expect(css).toMatch(/^\s+html:not\(\[data-aparte-theme\], \[data-aparte-skin\], \[data-aparte-palette\]\),/m);
     });
 
     it('every palette block reaches a shadow host as well as the document root', () => {

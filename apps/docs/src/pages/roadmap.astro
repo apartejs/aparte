@@ -1,10 +1,6 @@
 ---
-import { bundled } from '../lib/bundled-model';
-// The titler model, measured — a hand-typed figure here once disagreed with the model page's own.
-const TITLER = bundled('@aparte/titler-latin');
 import { readFileSync, readdirSync } from 'node:fs';
-import { fileURLToPath, pathToFileURL } from 'node:url';
-import { coreStylesheets } from '../../../../scripts/core-stylesheets.mjs';
+import { pathToFileURL } from 'node:url';
 import Landing from '../layouts/Landing.astro';
 import { PREVIEW, SITE_VERSION } from '../lib/facts';
 
@@ -24,11 +20,7 @@ import { PREVIEW, SITE_VERSION } from '../lib/facts';
  *      promise about the calendar; every line here is a promise about a CONDITION —
  *      what has to be true for the next thing to ship. A condition can be checked by
  *      the reader; a date can only be missed.
- *   2. Nothing is claimed that is not on the tree. The numbers below were measured,
- *      and the ones that are cheap to re-measure are read at build time (the version,
- *      the stamped test count) rather than typed here — the same rule the
- *      landing follows, for the same reason: a line that describes the code has to be
- *      re-measured, not trusted.
+ *   2. Nothing is claimed that is not on the tree: the version, the packages and the languages are read at build time.
  *
  * The road is one brass line down the left gutter, drawn PER STATION rather than as
  * one page-long gradient, so that it dims ahead of the present station whatever
@@ -52,54 +44,14 @@ const CORE_VERSION: string = JSON.parse(readFileSync(at('packages/core/package.j
 /** The major these pages are written for: `2.0`. */
 const LINE = SITE_VERSION.split('.').slice(0, 2).join('.');
 
-/**
- * The surface figures are counted the same way: the manifest for the elements, the
- * typed event map for the events, the generated references for the variables and the
- * classes, the tree for the kit families and the plugins. Typed here, they drifted
- * inside a week (45 events against 46 generated, 456 variables against 469). Each has
- * a fallback for a clone where a generated file is missing, like the test count above.
- */
+/** Counted, with a fallback for a clone where a folder is missing. */
 function count(read: () => number, fallback: number): number {
     try { return read() || fallback; } catch { return fallback; }
 }
-const ELEMENTS = count(() => {
-    const m = JSON.parse(readFileSync(at('packages/core/dist/custom-elements.json'), 'utf8'));
-    return m.modules.flatMap((x: { declarations?: unknown[] }) => x.declarations ?? [])
-        .filter((d: { customElement?: boolean; tagName?: string }) => d.customElement && d.tagName).length;
-}, 24);
-const EVENTS = count(() =>
-    (readFileSync(at('packages/core/src/types/event-map.ts'), 'utf8').match(/^\s*'aparte-[a-z-]+'/gm) ?? []).length, 40);
-const CSS_VARS = count(() =>
-    (readFileSync(at('apps/docs/src/content/docs/reference/css-variables.md'), 'utf8').match(/^\| `--aparte-/gm) ?? []).length, 469);
-// Core's and the kit's, from the one list every reader of the sheets takes.
-const SHEETS = count(() => coreStylesheets(false, fileURLToPath(REPO)).length, 55);
-const CSS_CLASSES = count(() => {
-    const md = readFileSync(at('apps/docs/src/content/docs/reference/classes.mdx'), 'utf8');
-    return new Set(md.match(/`\.?aparte-[a-z0-9_-]+`/g) ?? []).size;
-}, 350);
-// From the generator's data, not its pages: a family claimed by the catalogue has no kit page.
-const KIT_FAMILIES = count(() =>
-    (JSON.parse(readFileSync(at('apps/docs/src/generated/api/kit.json'), 'utf8')) as unknown[]).length, 25);
-const PLUGINS = count(() =>
-    readdirSync(at('packages/plugins/'), { withFileTypes: true }).filter((e) => e.isDirectory()).length, 9);
 // One file per language in @aparte/locales, plus English, which is core's built-in. Typed,
 // this line went on asking for es and de after both had shipped.
 const LOCALES = count(() =>
     readdirSync(at('packages/locales/all/src/')).filter((f) => /^[a-z]{2}(-[A-Z]{2})?\.ts$/.test(f)).length + 1, 10);
-
-/**
- * How many tests actually RAN, stamped by `scripts/stamp-test-count.mjs` on every
- * `pnpm test:coverage` (the gate's run; the site the same gate builds shows the run before). Absent (a fresh clone that has never run the suite) the page falls
- * back to the last measured figures rather than to a guess.
- */
-let TESTS = 2067;
-let FILES = 183;
-try {
-    const stamp = JSON.parse(readFileSync(at('apps/docs/src/data/test-counts.json'), 'utf8'));
-    TESTS = stamp.tests ?? TESTS;
-    FILES = stamp.files ?? FILES;
-} catch { /* never measured in this clone — the last measured figures stand */ }
-const TESTS_LABEL = TESTS.toLocaleString('en-US');
 
 /**
  * Published packages — counted, never typed. The landing counts the SAME way
@@ -122,11 +74,32 @@ function countPackages(dir: URL): number {
 }
 const PACKAGES = countPackages(at('packages/'));
 
+type State = 'done' | 'now' | 'open';
+const MARK: Record<State, string> = { done: '&#9679;', now: '&#9680;', open: '&#160;' };
+/** The marks are shapes: what one means, for somebody who does not see it. */
+const SAID: Record<State, string> = { done: 'shipped', now: 'in progress', open: 'open' };
+/** What 2.0 adds. Done is on the branch these pages are built from. */
+const STEPS: { state: State; name: string; says: string; href?: string }[] = [
+    { state: 'done', name: 'Drawn with your components', href: '/guides/your-own-kit/', says: 'The buttons, menus, fields and dialogs of the chat are the ones of your library: shadcn/ui, Angular Material, or a kit you write.' },
+    { state: 'done', name: 'Thirteen looks, ten palettes', href: '/guides/skins/', says: 'One stylesheet and one attribute each, and any look in any colours.' },
+    { state: 'done', name: 'Compose your chat', href: '/compose/', says: 'Set it, see it, copy the code, in your framework.' },
+    { state: 'done', name: 'A chat with no page', href: '/guides/chat-session/', says: 'Its logic runs on a server, in a test, or under an interface of your own.' },
+    { state: 'done', name: 'What an agent runs, as it runs', href: '/guides/build-an-agent/', says: 'A command and its output under the line of its tool, and an agent to start from.' },
+    { state: 'now', name: 'Your library, already done', says: 'Kits to copy for the libraries people use most.' },
+    { state: 'now', name: 'React Native', says: 'The same chat in an Expo app, with native views. It is being tried on phones.' },
+];
+/** What has to be true before it ships. */
+const BEFORE: { state: State; name: string }[] = [
+    { state: 'now', name: 'Every gesture passes in Chrome, Firefox and Safari, with each kit.' },
+    { state: 'open', name: 'The phone chat has been used on a real iPhone and a real Android.' },
+    { state: 'open', name: 'Somebody new to aparté follows one page to a chat in their own colours.' },
+    { state: 'open', name: 'An app on 1.x moves with the upgrade guide alone.' },
+];
+
 const ROADMAP_TITLE = 'aparté — roadmap: where the library is, and what comes next';
 const ROADMAP_DESCRIPTION =
-    'Where aparté stands and what comes next: what npm serves, what the current branch carries, '
-    + 'the conditions the beta and 1.0 each had to meet, what is still to build — and what we '
-    + 'decided not to build. Conditions, not dates.';
+    'Where aparté stands and what comes next: what you can install today, what 2.0 adds, what has to be true before it '
+    + 'ships, what comes after, and what we decided not to build. Conditions, not dates.';
 
 /**
  * What the 1200x630 card actually shows — the same discipline landing-meta.ts
@@ -139,8 +112,7 @@ const ROADMAP_DESCRIPTION =
  */
 const ROADMAP_IMAGE_ALT =
     'A dark card with a brass edge and the aparté mascot, headed “One road, no dates”, '
-    + 'over the line “What npm serves, where the current branch stands, and the conditions '
-    + 'the beta and 1.0 each had to meet.”';
+    + 'over the line “What you can install today, what 2.0 adds, what comes after it, and what we will not build.”';
 ---
 
 <Landing
@@ -155,10 +127,8 @@ const ROADMAP_IMAGE_ALT =
           <p class="eyebrow">The road &mdash; <b>conditions, not dates</b></p>
           <h1 class="thesis serif">One road, no <em>dates.</em></h1>
           <p class="lede">
-            apart&eacute; ships when a barrier is cleared, not when a month arrives &#8212; so this
-            page carries no calendar. What npm serves, what the current branch holds, the conditions
-            the beta and 1.0 each had to meet, what is still to build, and what we decided
-            <b>not</b> to build, with the reason.
+            What you can install today, what {LINE} adds, what comes after it, and what we will not build. Each thing ships
+            when it is ready, so this page has no calendar.
           </p>
           <ul class="legend" aria-label="What the marks mean">
             <li><span class="g g-done" aria-hidden="true">(<b>&#9679;</b>)</span> shipped</li>
@@ -187,251 +157,57 @@ const ROADMAP_IMAGE_ALT =
 
           <!-- ── station: the present. One card, one spotlight. ───────────── -->
           <li class="station st-now">
-            <span class="mark g-now" aria-hidden="true">(<b>&#9680;</b>)</span>
-            <p class="state is-now">In progress</p>
-            <h2 class="serif">Where we <span class="paren">(</span>are<span class="paren">)</span></h2>
+            <span class={PREVIEW ? 'mark g-now' : 'mark g-done'} aria-hidden="true">(<b set:html={PREVIEW ? '&#9680;' : '&#9679;'} />)</span>
+            <p class:list={['state', PREVIEW ? 'is-now' : 'is-done']}>{PREVIEW ? 'In progress' : 'Shipped'}</p>
+            <h2 class="serif"><span class="paren">(</span>{LINE}<span class="paren">)</span></h2>
             <div class="now-card">
+              <p class="st-lede">
+                <b>A chat that looks like your app.</b> Your own components draw it, or a look of ours that you pick and
+                recolour. Already on 1.x? <a href="/guides/upgrading/">Here is what changes</a>.
+              </p>
+              <ul class="checks">
+                {STEPS.map(({ state, name, says, href }) => (
+                  <li>
+                    <span class={`g g-${state}`} aria-hidden="true">(<b set:html={MARK[state]} />)</span>
+                    <span class="b-text">{href ? <a href={href}>{name}</a> : name}<span class="aparte-sr-only">, {SAID[state]}</span></span>
+                    <em class="b-state">{says}</em>
+                  </li>
+                ))}
+              </ul>
               {PREVIEW && (
-                <p class="st-lede">
-                  <b>{LINE}</b> is being written on the <code>next</code> branch. A chat is drawn with your own components now:
-                  shadcn/ui, Angular Material, or a <a href="/guides/your-own-kit/">kit you write</a>. Without one it has a new look,
-                  and <a href="/guides/skins/">seven skins</a> beside it. The <a href="/guides/chat-session/">logic of a chat</a> runs
-                  without a page, on a server or in a test, and a React Native chat is built on it: that one is being tried on
-                  phones. <a href="/guides/upgrading/">Upgrading</a> says what changes for an app on 1.x.
-                </p>
+                <Fragment>
+                  <p class="st-sub">It ships when</p>
+                  <ul class="checks">
+                    {BEFORE.map(({ state, name }) => (
+                      <li>
+                        <span class={`g g-${state}`} aria-hidden="true">(<b set:html={MARK[state]} />)</span>
+                        <span class="b-text">{name}<span class="aparte-sr-only">, {SAID[state]}</span></span>
+                      </li>
+                    ))}
+                  </ul>
+                </Fragment>
               )}
-              <p class="st-lede">
-                <b>1.0</b> is out: the surface the beta froze keeps its names, and what its
-                documentation says they do, until 2.0 (the <a href="/reference/stability/">stability
-                page</a> says what that covers). Since the wrappers &#8212; React, Vue, Svelte and Angular each written in its framework&#8217;s
-                own idiom, and a server-rendered chat proved in Next, Nuxt, SvelteKit and Angular SSR,
-                in CI &#8212; a reply has learned to show what models write:
-                <a href="/guides/math/">maths</a> and <a href="/guides/diagrams/">diagrams</a> drawn
-                while they stream, the <a href="/guides/citations/">sources it cites</a>, as a chip
-                after the passage, a card and a list, and <a href="/guides/charts/">charts</a>, with
-                ECharts or Chart.js. A tool&#8217;s result can be a <a href="/guides/cards/">rich
-                card</a> now &#8212; eleven of them, from the weather to a market quote, read from the
-                tool&#8217;s own fields, and redrawn in place when a control on them, like the stock card&#8217;s range buttons,
-                is pressed. Compaction no longer rewrites the history it summarises.
-              </p>
-              <p class="st-lede">
-                Around the chat, the library grew too. The <a href="/components/launcher/">launcher</a>
-                floats the chat in a corner of the page, as a card, and as a full-window sheet on a phone.
-                An answer can offer <a href="/components/suggestions/">quick replies</a>. The
-                <a href="/providers/agent/n8n/">n8n runner</a> draws an n8n chat workflow, and the
-                <a href="/other-plugins/n8n-chat/">n8n widget</a> replaces n8n&#8217;s own chat widget on your page, with the same <code>createChat()</code> call.
-                The chat speaks {LOCALES} languages, English in core and the rest in <code>@aparte/locales</code>, and
-                <a href="/guides/conversation-persistence/#keep-them-in-the-browser">conversations
-                can be kept in the browser&#8217;s IndexedDB</a>. Right-to-left was checked in a real
-                browser, Chromium and WebKit, in two rounds of fixes.
-              </p>
-              <p class="st-lede">
-                The composer now takes <a href="/guides/commands-and-mentions/">slash commands, mentions and any other trigger</a>,
-                with submenus and pills, and the other plugins add their own commands to the list. A
-                <a href="/guides/tool-display/#fold-a-turn-behind-one-line">turn&#8217;s steps can fold behind one line</a>.
-              </p>
-              <p class="st-lede">
-                An agent&#8217;s <a href="/guides/sub-agents/">sub-agents</a> are drawn as what they are:
-                one line each in the reply, saying who works on what, what it is doing now and how far
-                it got, with its conversation kept out of the answer and shown under the line or in a
-                pane beside the chat. They come from an AG-UI agent, from a tool of aparté&#8217;s own
-                loop, in the page or on the server, or from a backend in any language.
-              </p>
-              <p class="st-lede">
-                Next: the parts a full assistant still needs, a canvas among them.
-              </p>
-
-
-              <div class="cluster">
-                <h3>Dogfooding</h3>
-                <ul>
-                  <li><a href="https://paulrichez.fr/" target="_blank" rel="noopener">paulrichez.fr</a> &#8212; Angular 19, the agent loop server-side over its own SSE events: the first public site running on the library.</li>
-                  <li>bonaparte &#8212; a local-AI harness on the React wrapper, private: the first consumer, and where most of the frictions the library fixed were found.</li>
-                  <li><a href="/other-plugins/n8n-chat/">@aparte/n8n-chat</a> &#8212; n8n&#8217;s chat widget drawn by apart&eacute;, in its own repository and pinned to exact versions: the first integration built outside this one.</li>
-                </ul>
-              </div>
-
-
-
-              <p class="fig-head">Counted on the tree</p>
-              <div class="figures">
-                <div class="fig"><b>{ELEMENTS}</b><span>elements</span></div>
-                <div class="fig"><b>{KIT_FAMILIES}</b><span>kit families</span></div>
-                <div class="fig"><b>{EVENTS}</b><span>typed events</span></div>
-                <div class="fig"><b>{CSS_VARS}</b><span>CSS variables<em>documented</em></span></div>
-                <div class="fig"><b>{CSS_CLASSES}</b><span>CSS classes<em>across {SHEETS} sheets</em></span></div>
-                <div class="fig"><b>{PLUGINS}</b><span>plugins</span></div>
-                <div class="fig"><b>4</b><span>wrappers<em>React, Vue, Svelte, Angular &#8212; plus vanilla</em></span></div>
-                <div class="fig"><b>{TESTS_LABEL}</b><span>tests<em>in {FILES} files</em></span></div>
-                <div class="fig"><b>0</b><span>third-party deps<em>core&#8217;s one dependency is @aparte/engine, first-party</em></span></div>
-              </div>
-
             </div>
-          </li>
-
-          <!-- ── station: beta ────────────────────────────────────────────── -->
-          <li class="station st-beta">
-            <span class="mark g-done" aria-hidden="true">(<b>&#9679;</b>)</span>
-            <p class="state is-done">Shipped</p>
-            <h2 class="serif"><span class="paren">(</span>Beta<span class="paren">)</span></h2>
-            <p class="st-lede">
-              The beta ran from <b>0.17.0</b> to <b>0.32.1</b>, a dist-tag and a promise: the
-              <b>declared surface</b> &#8212; elements and their attributes, event names, the
-              exports of each package&#8217;s main entry, locale keys and CSS token names &#8212; was
-              <a href="/reference/stability/">frozen</a>, and a name left only after a notice
-              release. The alpha broke cleanly; the beta warned. Since 1.0.0 a bare
-              <code>npm i @aparte/core</code> installs the stable line, and the <code>beta</code>
-              tag follows it.
-            </p>
-            <p class="st-sub">The barrier, item by item</p>
-            <ol class="barrier">
-              <li>
-                <span class="g g-done" aria-hidden="true">(<b>&#9679;</b>)</span>
-                <span class="b-text">One agent loop, one unified tool model.</span>
-                <em class="b-state">done</em>
-              </li>
-              <li>
-                <span class="g g-done" aria-hidden="true">(<b>&#9679;</b>)</span>
-                <span class="b-text">No critical or major review finding left open.</span>
-                <em class="b-state">done &#183; re-checked by a fresh review of the whole tree</em>
-              </li>
-              <li>
-                <span class="g g-done" aria-hidden="true">(<b>&#9679;</b>)</span>
-                <span class="b-text">The frozen surface declared on a <a href="/reference/stability/">stability page</a>.</span>
-                <em class="b-state">done &#183; the page declares what is frozen, and an automated check refuses a removal without a notice</em>
-              </li>
-              <li>
-                <span class="g g-done" aria-hidden="true">(<b>&#9679;</b>)</span>
-                <span class="b-text">The visible UI defects fixed.</span>
-                <em class="b-state">done</em>
-              </li>
-              <li>
-                <span class="g g-done" aria-hidden="true">(<b>&#9679;</b>)</span>
-                <span class="b-text">Professional hygiene: <code>SECURITY.md</code>, issue templates, <code>main</code> protected server-side.</span>
-                <em class="b-state">done</em>
-              </li>
-              <li>
-                <span class="g g-done" aria-hidden="true">(<b>&#9679;</b>)</span>
-                <span class="b-text">Docs with no first-minute gap: every public export documented, the compare page, the support matrix.</span>
-                <em class="b-state">done</em>
-              </li>
-              <li>
-                <span class="g g-done" aria-hidden="true">(<b>&#9679;</b>)</span>
-                <span class="b-text">The browser matrix, the coverage floors, <code>publint</code> and <code>attw</code> green on every release.</span>
-                <em class="b-state">done &#183; recurring</em>
-              </li>
-              <li>
-                <span class="g g-now" aria-hidden="true">(<b>&#9680;</b>)</span>
-                <span class="b-text">An external consumer that followed a release without breaking.</span>
-                <em class="b-state">in progress &#183; the first signs are in</em>
-              </li>
-            </ol>
-            <p class="st-note">The beta shipped on the seven conditions this list can measure. The two it cannot hold: a fresh review of the whole tree ran before the cut, and soak time is what the barrier below is for.</p>
-            <p class="st-sub">What 0.17.0 carries</p>
-              <div class="cluster">
-                <h3>In the library</h3>
-                <ul>
-                  <li>The <b>comfortable</b> default density.</li>
-                  <li>Compaction left core for <code>@aparte/plugin-compaction</code>.</li>
-                  <li><code>@aparte/plugin-artifacts</code> &#8212; the artifact card as a tool renderer, and as a stream block.</li>
-                  <li>The model&#8217;s question to the person, reworked in <code>@aparte/plugin-ask-user</code>, and <code>@aparte/plugin-approval</code>.</li>
-                  <li>A title for every conversation: the manager takes a <b>title provider</b>, and <code>@aparte/plugin-titler</code> binds one to <a href="/models/titler/">a {TITLER.kb} KB model that runs in the browser</a>, in 17 languages.</li>
-                  <li>The scroll rail measured against the market and reworked: a list of ticks capped at a share of the transcript, centred on it, and a jump that lands where it aimed.</li>
-                </ul>
-              </div>
-
-              <div class="cluster">
-                <h3>New elements and recipes</h3>
-                <ul>
-                  <li>The application shell: <code>&lt;aparte-sidebar&gt;</code>, plus the app-shell and app-header recipes.</li>
-                  <li><code>&lt;aparte-split&gt;</code> &#8212; two panes and a seam you can drag, arrow or collapse.</li>
-                  <li><code>&lt;aparte-scroll-rail&gt;</code>.</li>
-                  <li><code>&lt;aparte-context&gt;</code>, as a bar or as a ring.</li>
-                  <li><code>&lt;aparte-suggestions&gt;</code>.</li>
-                  <li><code>&lt;aparte-elicitation&gt;</code>, the typed-question panel.</li>
-                  <li>The kit dialog, on a native <code>&lt;dialog&gt;</code>.</li>
-                  <li>Markdown tables, styled like the prose around them.</li>
-                </ul>
-              </div>
-
-              <div class="cluster">
-                <h3>On the site, and on the project</h3>
-                <ul>
-                  <li>A live demo per <a href="/guides/layout/">layout family</a>: reading column, feed, builder split, side panel, empty state, an artifact in a pane.</li>
-                  <li>A <a href="/components/button/">UI kit</a> section &#8212; twenty-five families, live preview first.</li>
-                  <li>The <a href="/components/">components</a> grouped by purpose: conversation, input, shell, utility.</li>
-                  <li>The <a href="/compare/">compare</a> page, and the <a href="/reference/support/">support matrix</a>.</li>
-                  <li><code>SECURITY.md</code>, and <code>main</code> protected.</li>
-                </ul>
-              </div>
-          </li>
-
-          <!-- ── station: 1.0 ─────────────────────────────────────────────── -->
-          <li class="station st-v1">
-            <span class="mark g-done" aria-hidden="true">(<b>&#9679;</b>)</span>
-            <p class="state is-done">Shipped</p>
-            <h2 class="serif"><span class="paren">(</span>1.0<span class="paren">)</span></h2>
-            <p class="st-lede">The barrier from beta to 1.0, and how each condition was met.</p>
-            <ul class="checks">
-              <li><span class="g g-done" aria-hidden="true">(<b>&#9679;</b>)</span><span class="b-text">A quiet beta &#8212; no unannounced breaking change.</span><em class="b-state">done &#183; every breaking change since 0.17.0 is in the notes of its release, and the <a href="/reference/stability/">stability page</a> lists those that changed what a name did &#8212; one name, in 0.27.0, left without a notice release</em></li>
-              <li><span class="g g-done" aria-hidden="true">(<b>&#9679;</b>)</span><span class="b-text">A published and guarded performance budget: token-to-paint, the memory of a 500-message conversation, gzip per package.</span><em class="b-state">done &#183; the <a href="/reference/performance/">performance budget</a> lists each ceiling, and every pull request is checked against it</em></li>
-              <li><span class="g g-done" aria-hidden="true">(<b>&#9679;</b>)</span><span class="b-text">SSR proven on Next, Nuxt and SvelteKit, in CI.</span><em class="b-state">done &#183; Angular SSR too: a production build of each, rendered on the server and hydrated in a browser</em></li>
-              <li><span class="g g-done" aria-hidden="true">(<b>&#9679;</b>)</span><span class="b-text">An accessibility statement, and a real RTL audit.</span><em class="b-state">done &#183; the <a href="/guides/accessibility/">accessibility guide</a> says what is covered and what is tested, and right-to-left was checked in a real browser, Chromium and WebKit, in two rounds of fixes</em></li>
-              <li><span class="g g-done" aria-hidden="true">(<b>&#9679;</b>)</span><span class="b-text">Every locale carries every key.</span><em class="b-state">done &#183; an automated check refuses a locale that misses one</em></li>
-              <li><span class="g g-done" aria-hidden="true">(<b>&#9679;</b>)</span><span class="b-text">npm provenance, and a written semver and deprecation policy.</span><em class="b-state">done &#183; every package is published from CI with its provenance, and the <a href="/reference/stability/">stability page</a> writes the notice-then-removal path</em></li>
-              <li><span class="g g-done" aria-hidden="true">(<b>&#9679;</b>)</span><span class="b-text">The 1.0 versioning decision, taken cold.</span><em class="b-state">done &#183; 1.0 keeps the beta&#8217;s names, removes what the beta marked deprecated, and the <a href="/reference/stability/">stability page</a> writes what 1.x promises</em></li>
-              <li><span class="g g-done" aria-hidden="true">(<b>&#9679;</b>)</span><span class="b-text">The engine competitors re-evaluated (TanStack AI), and engine&#8217;s run events mapped onto the AG-UI / A2A vocabulary if interop becomes a demand.</span><em class="b-state">done &#183; TanStack AI and any AG-UI agent plug in through <code>@aparte/runner-ag-ui</code>, which passes the AG-UI 1.0 conformance fixtures</em></li>
-            </ul>
-            <p class="st-note">
-              <b>What 1.0 promises:</b> semver on the declared surface &#8212; a frozen name keeps
-              its name, and what its documentation says it does, until 2.0.
-            </p>
           </li>
 
           <!-- ── station: still to build ──────────────────────────────────── -->
           <li class="station st-build">
             <span class="mark g-open" aria-hidden="true">(<b>&#160;</b>)</span>
             <p class="state is-open">Open</p>
-            <h2 class="serif">Still to <span class="paren">(</span>build<span class="paren">)</span></h2>
-            <p class="st-lede">Named, and not scheduled. Every one of them waits on the same thing &#8212; the last line of this page.</p>
-
-            <div class="cluster">
-              <h3>A full assistant</h3>
-              <ul>
-                <li><b>Workflows</b>: an agent&#8217;s steps and what it is busy with, drawn as such in the conversation, as its sub-agents already are.</li>
-                <li>A <b>canvas</b>: a document open beside the conversation, that the model writes and the reader keeps working on.</li>
-                <li><b>Artifacts</b>, reworked: today they stay in a card inside the reply.</li>
-                <li>An <b>example app</b> that puts it all together, as the proof that a ChatGPT- or Claude-style assistant can be built from these parts.</li>
-              </ul>
-            </div>
-            <div class="cluster">
-              <h3>Plugins</h3>
-              <ul>
-                <li><code>@aparte/plugin-speech</code> &#8212; microphone input, over the Web Speech API.</li>
-                <li>More locales, beyond the {LOCALES} that ship: each is one file in <code>@aparte/locales</code>. The ideal first contribution.</li>
-              </ul>
-            </div>
-            <div class="cluster">
-              <h3>The site</h3>
-              <ul>
-                <li>Framework tabs &#8212; React, Vue, Svelte, Angular, vanilla &#8212; on every demo whose wiring differs by framework. A demo that only places an element shows it once: all five render the same element.</li>
-                <li><b>The Builder</b>: a live chat beside a composition panel that exports the exact install and setup of your selection, with the theme editor folded in.</li>
-              </ul>
-            </div>
-            <div class="cluster">
-              <h3>Not hostage to our UI</h3>
-              <ul>
-                <li>First <b>skin packs</b>: ready-made token sheets, pure CSS.</li>
-                <li>Then a <b>control-renderer seam</b>, so a design system&#8217;s own buttons &#8212; PrimeNG under Angular, shadcn under React &#8212; draw apart&eacute;&#8217;s controls without a single CSS override.</li>
-              </ul>
-            </div>
-            <div class="cluster">
-              <h3>Also on the list</h3>
-              <ul>
-                <li>A raw-completion provider for llama.cpp, when a consumer needs one.</li>
-                <li>Conversation export &#8212; a recipe first.</li>
-              </ul>
-            </div>
+            <h2 class="serif">After <span class="paren">(</span>that<span class="paren">)</span></h2>
+            <p class="st-lede">Named, and not promised. What people ask for goes first: <a href="https://github.com/apartejs/aparte/issues" target="_blank" rel="noopener">say so</a>.</p>
+            <dl class="nope">
+              <dt>A canvas</dt>
+              <dd>A document open beside the conversation, that the model writes and the reader keeps working on. Today a document opens in a pane, and only the model writes in it.</dd>
+              <dt>An agent&#8217;s workflow</dt>
+              <dd>Its steps, and the one it is on, drawn in the conversation as its <a href="/guides/sub-agents/">sub-agents</a> already are.</dd>
+              <dt>Speaking to the chat</dt>
+              <dd>A microphone in the composer, as a plugin.</dd>
+              <dt>More languages</dt>
+              <dd>{LOCALES} ship. Each one is a single file, and the easiest first contribution.</dd>
+              <dt>Taking a conversation out</dt>
+              <dd>As a file, for the reader. A recipe first.</dd>
+            </dl>
           </li>
 
           <!-- ── station: the refusals ────────────────────────────────────── -->
@@ -439,7 +215,7 @@ const ROADMAP_IMAGE_ALT =
             <span class="mark g-none" aria-hidden="true">(<b>&#215;</b>)</span>
             <p class="state is-open">Decided</p>
             <h2 class="serif">What we said <span class="paren">(</span>no<span class="paren">)</span> to</h2>
-            <p class="st-lede">With the reason, so that nobody re-derives the answer from scratch.</p>
+            <p class="st-lede">And why.</p>
             <dl class="nope">
               <dt>Real-time voice sessions</dt>
               <dd>Large, and vendor-specific. Microphone input yes; sessions no.</dd>
@@ -451,13 +227,38 @@ const ROADMAP_IMAGE_ALT =
               <dd>A runner per wire protocol, not per framework: <code>@aparte/runner-ag-ui</code> serves every agent that speaks AG-UI, and <code>@aparte/runner-n8n</code> the n8n Chat Trigger. Anything else uses your own loop.</dd>
               <dt>A backend, a database, routing, settings</dt>
               <dd>The product&#8217;s, never the library&#8217;s. Storage is an interface; the one adapter that ships, <code>@aparte/plugin-storage-idb</code>, keeps conversations in the browser and is opt-in.</dd>
-              <dt>A citation type in the segment union</dt>
-              <dd>An annotation on a range of text, not a member of the union &#8212; which is how citations shipped, once two providers in this repo returned them.</dd>
             </dl>
-            <p class="principle">
-              A capability ships when an in-repo consumer exercises it end to end. A layer no caller
-              uses is a contract maintained for nobody.
-            </p>
+          </li>
+
+          <!-- ── station: behind us. Folded: a reader comes for what is ahead. ── -->
+          <li class="station st-past">
+            <span class="mark g-done" aria-hidden="true">(<b>&#9679;</b>)</span>
+            <p class="state is-done">Shipped</p>
+            <h2 class="serif">Behind <span class="paren">(</span>us<span class="paren">)</span></h2>
+            <details class="past">
+              <summary><b>1.0</b> The names stop moving, and the chat learns to show what models write.</summary>
+              <p>
+                A frozen name keeps its name, and what its documentation says it does, until the next major: the
+                <a href="/reference/stability/">stability page</a> lists them. A <a href="/reference/performance/">performance budget</a> is
+                checked on every change, a page rendered on the server works in Next, Nuxt, SvelteKit and Angular, and
+                the <a href="/guides/accessibility/">accessibility guide</a> says what is tested.
+              </p>
+              <p>
+                Then, release after release: <a href="/guides/math/">maths</a>, <a href="/guides/diagrams/">diagrams</a> and
+                <a href="/guides/charts/">charts</a>, the <a href="/guides/citations/">sources</a> an answer cites,
+                <a href="/guides/cards/">cards</a> for what a tool returns, a <a href="/components/launcher/">launcher</a>,
+                <a href="/guides/commands-and-mentions/">commands and mentions</a>, <a href="/guides/sub-agents/">sub-agents</a>,
+                and <a href="/guides/conversation-persistence/#keep-them-in-the-browser">conversations kept in the browser</a>.
+              </p>
+            </details>
+            <details class="past">
+              <summary><b>Beta</b> From 0.17 to 0.32: one agent loop, one way to declare a tool, and every public name written down.</summary>
+              <p>
+                The alpha broke cleanly; the beta warned first. The sidebar, the split, the scroll rail, the suggestions and the typed
+                questions date from it, and so do compaction, documents and approvals as plugins. The
+                <a href="/changelog/">changelog</a> has each release.
+              </p>
+            </details>
           </li>
         </ol>
       </div>
@@ -520,7 +321,7 @@ const ROADMAP_IMAGE_ALT =
          inline margins that centre the column, and a later `margin: 0` silently
          took them back: the road sat flush against the left edge of the wrap
          while the header stayed centred. */
-      .road { list-style: none; margin: 0 auto; padding: 0; display: grid; gap: var(--rd-gap); }
+      .road { list-style: none; margin: 0 auto; padding: 0 0 var(--rd-gap); display: grid; gap: var(--rd-gap); }
       .station { position: relative; padding-inline-start: var(--rd-gutter); }
       .station::before {
         content: ""; position: absolute; top: .5em; bottom: calc(var(--rd-gap) * -1);
@@ -531,10 +332,9 @@ const ROADMAP_IMAGE_ALT =
          ahead, and gone by the end — the road literally dims into the ground. */
       .st-shipped::before { background: linear-gradient(to bottom, transparent, var(--accent) 55%); }
       .st-now::before     { background: var(--accent); }
-      .st-beta::before    { background: linear-gradient(to bottom, var(--accent), color-mix(in oklab, var(--accent) 34%, transparent)); }
-      .st-v1::before      { background: linear-gradient(to bottom, color-mix(in oklab, var(--accent) 34%, transparent), var(--line)); }
-      .st-build::before   { background: linear-gradient(to bottom, var(--line), color-mix(in oklab, var(--line) 45%, transparent)); }
-      .st-no::before      { background: linear-gradient(to bottom, color-mix(in oklab, var(--line) 45%, transparent), transparent); }
+      .st-build::before   { background: linear-gradient(to bottom, var(--accent), var(--line)); }
+      .st-no::before      { background: linear-gradient(to bottom, var(--line), color-mix(in oklab, var(--line) 45%, transparent)); }
+      .st-past::before    { background: linear-gradient(to bottom, color-mix(in oklab, var(--line) 45%, transparent), transparent); }
 
       /* The mark sits ON the line, and hides the millimetre of line behind it.
          The patch is a radial fade, not a flat fill: `.stage-glow` is `position:
@@ -561,9 +361,6 @@ const ROADMAP_IMAGE_ALT =
       .st-lede { margin: 0 0 18px; color: var(--dim); font-size: 16.5px; line-height: 1.62; }
       .st-lede b { color: var(--text); font-weight: 600; }
       .st-sub { margin: 22px 0 12px; color: var(--dim); font-size: 14px; }
-      .st-note { margin: 20px 0 0; color: var(--dim); font-size: 14.5px; line-height: 1.55; }
-      .st-note b { color: var(--text); font-weight: 600; }
-      .st-note em { color: var(--accent-text); font-style: italic; font-family: Georgia, serif; }
       .st-links { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 0; font-size: 14px; }
       .st-links a { color: var(--accent-text); text-decoration: none; }
       .st-links a:hover { text-decoration: underline; }
@@ -584,49 +381,17 @@ const ROADMAP_IMAGE_ALT =
          spent once, on the station the reader is standing in. */
       .now-card::before { content: ""; position: absolute; inset-inline: 0; top: 0; block-size: 2px; background: linear-gradient(to right, var(--accent), transparent 78%); }
 
-      .cluster { margin-top: 22px; }
-      .cluster h3 { margin: 0 0 8px; font-size: 14px; color: var(--accent-text); font-weight: 600; }
-      .cluster ul { margin: 0; padding: 0; list-style: none; }
-      .cluster li { position: relative; padding: 6px 0 6px 18px; border-top: 1px solid var(--line); color: var(--dim); font-size: 14.5px; line-height: 1.5; }
-      .cluster li:first-child { border-top: none; }
-      /* A hairline dash rather than a bullet: the page already has one round mark
-         per station and a second dot vocabulary would compete with it. */
-      .cluster li::before { content: ""; position: absolute; inset-inline-start: 0; top: 1.02em; inline-size: 8px; block-size: 1px; background: var(--line); }
-      .cluster li b { color: var(--text); font-weight: 600; }
-      .cluster a { color: var(--accent-text); text-decoration: none; }
-      .cluster a:hover { text-decoration: underline; }
-
-      .fig-head { margin: 26px 0 12px; font-size: 14px; color: var(--dim); }
-      /* A grid, not the landing's flex-wrap recipe. That recipe was borrowed from
-         .proof, which holds exactly four cards and therefore cannot show the artifact:
-         ten figures in a wrapping flex row leave a REMAINDER, and flex-grow stretches
-         it — the last two tiles came out 2.07x the width of the eight above them, so a
-         block meant to read as a measured ledger ended on a different rhythm.
-         `auto-fill`, never `auto-fit`: auto-fit collapses the empty tracks and
-         re-stretches the last row, which is the same bug spelled differently. Empty
-         tracks are invisible here — the tile paints the background, the cell does not. */
-      .figures { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; }
-      .fig { background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 12px 13px 13px; }
-      .fig b { display: block; font-family: var(--brand-font-mono); font-variant-numeric: tabular-nums; font-size: 22px; font-weight: 500; letter-spacing: -.02em; color: var(--text); line-height: 1.15; }
-      .fig span { display: block; margin-top: 4px; color: var(--dim); font-size: 12.5px; line-height: 1.35; }
-      /* --dim at full strength, not faded: at 72% this measured 3.73:1 dark and
-         2.83:1 light, and it is 11px text carrying whole sentences (the zero-dep
-         claim, "23 of them guards"). The 11px size and the line of its own are what
-         separate it from .fig span; the transparency was buying that same distinction
-         a second time, at the cost of the only thing that matters here. */
-      .fig em { display: block; margin-top: 3px; font-style: normal; font-size: 11px; line-height: 1.35; color: var(--dim); }
-
-      /* ── the two barriers ─────────────────────────────────────────────────
-         Numbered because the source list IS numbered — eight conditions people
-         refer to by number. The v1 list below is not, because it is a set. */
-      .barrier { margin: 0; padding: 0; list-style: none; counter-reset: barrier; }
-      .barrier > li, .checks > li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 2px 10px; align-items: baseline; padding: 9px 0; border-top: 1px solid var(--line); color: var(--dim); font-size: 15px; line-height: 1.5; }
-      .barrier > li:first-child, .checks > li:first-child { border-top: none; }
-      .barrier > li { counter-increment: barrier; }
-      .barrier > li .b-text::before { content: counter(barrier) ". "; font-family: Georgia, serif; font-style: italic; color: var(--accent-text); margin-right: 3px; }
-      .b-text { color: var(--text); }
-      .b-state { grid-column: 2; font-style: normal; font-size: 14px; color: var(--dim); }
-      .barrier > li:has(.g-now) .b-state { color: var(--accent-text); }
+      .checks > li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 2px 10px; align-items: baseline; padding: 11px 0; border-top: 1px solid var(--line); color: var(--dim); font-size: 15px; line-height: 1.5; }
+      .checks > li:first-child { border-top: none; }
+      .b-text { color: var(--text); font-weight: 600; }
+      .st-sub + .checks .b-text { font-weight: 400; }
+      .b-text a { color: inherit; text-decoration-color: var(--accent); text-underline-offset: .22em; }
+      .b-state { grid-column: 2; font-style: normal; font-size: 14.5px; color: var(--dim); }
+      .nope a, .past a, .st-lede a { color: var(--accent-text); text-underline-offset: .2em; }
+      .past { border-top: 1px solid var(--line); color: var(--dim); font-size: 15px; line-height: 1.6; }
+      .past summary { padding: 12px 0; cursor: pointer; }
+      .past summary b { margin-inline-end: 8px; color: var(--text); font-weight: 600; }
+      .past p { margin: 0 0 14px; }
       .checks { margin: 0; padding: 0; list-style: none; }
 
       /* ── the refusals: the thing, and the reason, on one line each ─────── */
@@ -641,11 +406,9 @@ const ROADMAP_IMAGE_ALT =
       .nope dd { padding: 10px 0; padding-inline-start: 24px; border-top: 1px solid var(--line); margin: 0; color: var(--dim); font-size: 14.5px; line-height: 24px; }
       .nope dt:first-of-type, .nope dt:first-of-type + dd { border-top: none; }
 
-      .principle { margin: 26px 0 0; padding-inline-start: 16px; border-inline-start: 2px solid var(--accent); font-family: Georgia, "Iowan Old Style", serif; font-style: italic; font-size: 17px; line-height: 1.55; color: var(--text); max-width: 56ch; }
-
       /* Motion: a hover on the links, and nothing else. No scroll effect, nothing
          that moves on its own. */
-      .st-links a, .cluster a { transition: color .2s; }
+      .st-links a { transition: color .2s; }
       @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
       @media (max-width: 720px) {

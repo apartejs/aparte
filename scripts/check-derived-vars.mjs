@@ -69,7 +69,7 @@ const REF_FLOOR = 500;
 const origin = [];
 
 /** Every place a palette can change, and therefore every place the layer re-anchors. */
-const ANCHORS = [':where(:root)', ':host', ':where([data-aparte-theme])', ':where([data-aparte-skin])', ':where([data-aparte-host])', ':where([data-aparte-chat])', ':where(aparte-chat)'];
+const ANCHORS = [':where(:root)', ':host', ':where([data-aparte-theme])', ':where([data-aparte-skin])', ':where([data-aparte-palette])', ':where([data-aparte-host])', ':where([data-aparte-chat])', ':where(aparte-chat)'];
 /**
  * The literal palette's own selector list, which must stay exactly this. `:where(:root)`
  * and not `:root`: at zero weight, a host's rebrand wins whichever sheet loads last (#95).
@@ -943,7 +943,7 @@ for (const theme of SHEETS.filter((s) => s.endsWith('/styles/theme.css'))) {
     // hexes on the host, where a local declaration beats the inherited dark value.
     // The selector lists are matched in full so that dropping a twin fails here.
     const darkAttr = themeCss.match(/:where\(\[data-aparte-theme="dark"\]\),\s*:host\(\[data-aparte-theme="dark"\]\)\s*\{([^}]*)\}/)?.[1];
-    const darkMedia = themeCss.match(/@media \(prefers-color-scheme: dark\)\s*\{\s*html:not\(\[data-aparte-theme\], \[data-aparte-skin\]\),\s*:where\(html\[data-aparte-skin\]:not\(\[data-aparte-theme\]\)\),\s*:host\(:not\(\[data-aparte-theme\]\)\)\s*\{([^}]*)\}/)?.[1];
+    const darkMedia = themeCss.match(/@media \(prefers-color-scheme: dark\)\s*\{\s*html:not\(\[data-aparte-theme\], \[data-aparte-skin\], \[data-aparte-palette\]\),\s*:where\(html:is\(\[data-aparte-skin\], \[data-aparte-palette\]\):not\(\[data-aparte-theme\]\)\),\s*:host\(:not\(\[data-aparte-theme\]\)\)\s*\{([^}]*)\}/)?.[1];
     const lightVeto = themeCss.match(/:where\(\[data-aparte-theme="light"\]\),\s*:host\(\[data-aparte-theme="light"\]\)\s*\{([^}]*)\}/)?.[1];
     if (!darkAttr || !darkMedia || !lightVeto) {
         problems.push(`${theme}: the dark attribute block, its prefers-color-scheme copy or the light veto is missing, or one of them lost its \`:host(...)\` twin — the system-default theme lost a leg, or a chat in a shadow root went light.`);

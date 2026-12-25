@@ -27,6 +27,7 @@ import ModelSelectorPlugin from './plugins/ModelSelectorPlugin.astro';
 import ScenarioRuntime from '../ScenarioRuntime.astro';
 import SubagentsPlugin from './plugins/SubagentsPlugin.astro';
 import TerminalPlugin from './plugins/TerminalPlugin.astro';
+import TriggersPlugin from './plugins/TriggersPlugin.astro';
 import type { DemoPlugin } from './plugins';
 
 interface Props {
@@ -50,4 +51,5 @@ const has = (name: DemoPlugin) => plugins.includes(name);
 {has('subagents') && <SubagentsPlugin />}
 {has('diff') && <DiffPlugin />}
 {has('terminal') && <TerminalPlugin />}
+{has('triggers') && <TriggersPlugin />}
 {has('scenario') && <ScenarioRuntime />}

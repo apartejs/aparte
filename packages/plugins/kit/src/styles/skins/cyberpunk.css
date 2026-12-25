@@ -1,13 +1,17 @@
 /* Cyberpunk: a machine's display, at night, in the rain. Two colours that clash, each with a job:
-   magenta is the person and what acts, cyan is the machine and what answers. Cut corners, codes, hatching, tight. */
-:where([data-aparte-skin="cyberpunk"], [data-aparte-skin="cyberpunk"] [data-aparte-theme]):not(aparte-none) {
+   magenta is the person and what acts, cyan is the machine and what answers. Cut corners, codes, hatching, tight.
+   Two variables: `--aparte-primary` is the hot one, `--aparte-skin-accent` the cold one. */
+:where([data-aparte-skin="cyberpunk"]:not([data-aparte-palette], [data-aparte-palette] *), [data-aparte-skin="cyberpunk"] [data-aparte-theme]:not([data-aparte-palette], [data-aparte-palette] *)):not(aparte-none) {
   color-scheme: dark;
+}
+
+:where([data-aparte-skin="cyberpunk"], [data-aparte-skin="cyberpunk"] [data-aparte-theme]):not(aparte-none) {
   --aparte-bg: #050912;
   --aparte-surface-1: #0b1424;
   --aparte-surface-2: #13213a;
   --aparte-text: #d8e8f8;
   --aparte-text-muted: #8da7c6;
-  --aparte-neutral: #a6bdd8;
+  --aparte-neutral: color-mix(in srgb, var(--aparte-text) 34%, var(--aparte-text-muted));
   --aparte-border: #24395a;
   --aparte-primary: #ff4a9e;
   --aparte-primary-hover: #ff78b7;
@@ -22,11 +26,7 @@
   --aparte-error-bg: #1d0d12;
   --aparte-error-border: #7d322e;
   --aparte-ink-l: 0.82;
-  --aparte-skin-hot: #ff4a9e;
-  --aparte-skin-cold: #2fe0f7;
-  --aparte-skin-hatch: repeating-linear-gradient(135deg, currentColor 0 2px, transparent 2px 6px);
-  /* the rain, and the two lights of the street */
-  --aparte-skin-street: repeating-linear-gradient(101deg, rgb(150 205 255 / .024) 0 1px, transparent 1px 9px), radial-gradient(58% 24rem at 100% -4rem, rgb(47 224 247 / .13), transparent), radial-gradient(52% 22rem at 0% 100%, rgb(255 74 158 / .14), transparent);
+  --aparte-skin-accent: #2fe0f7;
   --aparte-on-intent: #14100a;
   --aparte-message-content-bg-assistant: transparent;
   --aparte-photo-bg: #dedad5;
@@ -36,13 +36,6 @@
   --aparte-shadow-rest: none;
   --aparte-shadow-composer: none;
   --aparte-shadow-relief: none;
-  --aparte-shadow-float: 0 0 0 1px #050912, 0 18px 44px -8px #000;
-  --aparte-menu-shadow: var(--aparte-shadow-float);
-  --aparte-popover-shadow: var(--aparte-shadow-float);
-  --aparte-select-shadow: var(--aparte-shadow-float);
-  --aparte-tooltip-shadow: var(--aparte-shadow-float);
-  --aparte-scroll-btn-shadow: none;
-  --aparte-composer-overlay-shadow: var(--aparte-shadow-float);
   --aparte-code-token-keyword: #ff78b7;
   --aparte-code-token-string: #3df0a4;
   --aparte-code-token-string-expression: #3df0a4;
@@ -51,7 +44,29 @@
   --aparte-code-token-link: #2fe0f7;
 }
 
-:where([data-aparte-skin="cyberpunk"], [data-aparte-skin="cyberpunk"] :where([data-aparte-theme], [data-aparte-host], [data-aparte-chat], aparte-chat)):not(aparte-none) {
+:where([data-aparte-skin="cyberpunk"], [data-aparte-skin="cyberpunk"] :where([data-aparte-theme], [data-aparte-palette], [data-aparte-host], [data-aparte-chat], aparte-chat)):not(aparte-none) {
+  /* 1 by night, 0 by day: a palette may turn the display to paper. */
+  --aparte-skin-night: clamp(0, (var(--aparte-ink-l) - .6) * 1000, 1);
+  --aparte-skin-ink: color-mix(in srgb, #fff calc(100% * var(--aparte-skin-night)), #000);
+  --aparte-skin-hot: var(--aparte-primary);
+  --aparte-skin-cold: var(--aparte-skin-accent);
+  --aparte-skin-hatch: repeating-linear-gradient(135deg, currentColor 0 2px, transparent 2px 6px);
+  /* the rain, and the two lights of the street */
+  --aparte-skin-street: repeating-linear-gradient(101deg, color-mix(in srgb, var(--aparte-neutral) 2.4%, transparent) 0 1px, transparent 1px 9px), radial-gradient(58% 24rem at 100% -4rem, color-mix(in srgb, var(--aparte-skin-cold) calc(5% + 8% * var(--aparte-skin-night)), transparent), transparent), radial-gradient(52% 22rem at 0% 100%, color-mix(in srgb, var(--aparte-skin-hot) calc(5% + 9% * var(--aparte-skin-night)), transparent), transparent);
+  /* the plate behind what the person says, the ink on a cold label, the edge of a control and of a card, a wire */
+  --aparte-skin-slab: color-mix(in srgb, var(--aparte-skin-hot) 9%, var(--aparte-bg));
+  --aparte-skin-on-cold: var(--aparte-bg);
+  --aparte-skin-edge: color-mix(in srgb, var(--aparte-text-muted) 23%, var(--aparte-border));
+  --aparte-skin-frame: color-mix(in srgb, var(--aparte-text-muted) 12%, var(--aparte-border));
+  --aparte-skin-wire: var(--aparte-neutral);
+  --aparte-skin-wash: var(--aparte-neutral);
+  --aparte-shadow-float: 0 0 0 1px var(--aparte-bg), 0 18px 44px -8px rgb(0 0 0 / calc(.35 + .65 * var(--aparte-skin-night)));
+  --aparte-menu-shadow: var(--aparte-shadow-float);
+  --aparte-popover-shadow: var(--aparte-shadow-float);
+  --aparte-select-shadow: var(--aparte-shadow-float);
+  --aparte-tooltip-shadow: var(--aparte-shadow-float);
+  --aparte-scroll-btn-shadow: none;
+  --aparte-composer-overlay-shadow: var(--aparte-shadow-float);
   --aparte-font-family: Bahnschrift, 'DIN Alternate', 'Roboto Condensed', 'Arial Narrow', system-ui, sans-serif;
   --aparte-skin-mono: 'Cascadia Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   --aparte-app-header-height: 46px;
@@ -63,16 +78,28 @@
   --aparte-border-focus: var(--aparte-skin-cold);
   --aparte-input-border: var(--aparte-border);
   --aparte-input-focus-border: var(--aparte-skin-cold);
-  --aparte-border-control: #35507a;
-  --aparte-line: rgb(120 170 225 / .24);
-  --aparte-tint: rgb(80 170 230 / .08);
-  --aparte-tint-strong: rgb(80 170 230 / .16);
+  --aparte-border-control: var(--aparte-skin-edge);
+  --aparte-line: color-mix(in srgb, var(--aparte-skin-wire) 24%, transparent);
+  --aparte-tint: color-mix(in srgb, var(--aparte-skin-wash) 8%, transparent);
+  --aparte-tint-strong: color-mix(in srgb, var(--aparte-skin-wash) 16%, transparent);
   --aparte-sidebar-bg: transparent;
-  --aparte-message-content-bg-user: transparent;
+  --aparte-message-content-bg-user: var(--aparte-skin-slab);
   --aparte-code-bg: var(--aparte-surface-1);
   --aparte-code-header-bg: transparent;
-  --aparte-conv-item-bg-active: rgb(47 224 247 / .13);
+  --aparte-conv-item-bg-active: color-mix(in srgb, var(--aparte-skin-cold) 13%, transparent);
   --aparte-conv-item-bg-hover: var(--aparte-tint);
+}
+
+/* The same, each from its colour, for the browsers that can work one out of another. */
+@supports (color: oklch(from red l c h)) {
+  :where([data-aparte-skin="cyberpunk"], [data-aparte-skin="cyberpunk"] :where([data-aparte-theme], [data-aparte-palette], [data-aparte-host], [data-aparte-chat], aparte-chat)):not(aparte-none) {
+    --aparte-skin-slab: oklch(from var(--aparte-skin-hot) calc(.95 - .76 * var(--aparte-skin-night)) calc(c * .222) calc(h - 25.7 * var(--aparte-skin-night)));
+    --aparte-skin-on-cold: oklch(from var(--aparte-skin-cold) clamp(.173, (var(--aparte-ink-flip) - l) * 1000, 1) calc(c * .198) calc(h + 24.9));
+    --aparte-skin-edge: oklch(from var(--aparte-border) calc(l - .2 + .286 * var(--aparte-skin-night)) calc(c * 1.207) calc(h - .2));
+    --aparte-skin-frame: oklch(from var(--aparte-border) calc(l - .08 + .125 * var(--aparte-skin-night)) calc(c * 1.154) calc(h - .8));
+    --aparte-skin-wire: oklch(from var(--aparte-neutral) calc(l - .066) calc(c * 2.099) calc(h - 1));
+    --aparte-skin-wash: oklch(from var(--aparte-neutral) calc(l - .082) calc(c * 2.667) calc(h - 11.8));
+  }
 }
 
 [data-aparte-skin="cyberpunk"] {
@@ -148,7 +175,7 @@
 
   /* the open conversation: a cold bar */
   .aparte-conv-item--active {
-    color: #fff;
+    color: var(--aparte-skin-ink);
   }
 
   .aparte-conv-item--active::after {
@@ -163,11 +190,11 @@
   /* what the person says: a hot plate, cut twice, hatched on its edge, with its hour above */
   .aparte-message[data-role="user"] .aparte-message-content {
     --aparte-skin-cut: 13px;
-    --aparte-skin-plate: #200a1e;
+    --aparte-skin-plate: var(--aparte-message-content-bg-user);
     position: relative;
     isolation: isolate;
     padding: 9px 20px 10px 26px;
-    color: #ffeaf4;
+    color: var(--aparte-message-content-text-user, color-mix(in srgb, var(--aparte-skin-hot) 11.5%, var(--aparte-skin-ink)));
     background: var(--aparte-skin-hot);
     clip-path: polygon(0 0, calc(100% - var(--aparte-skin-cut)) 0, 100% var(--aparte-skin-cut), 100% 100%, var(--aparte-skin-cut) 100%, 0 calc(100% - var(--aparte-skin-cut)));
   }
@@ -177,7 +204,7 @@
     position: absolute;
     z-index: -1;
     inset: 1px;
-    background: linear-gradient(var(--aparte-skin-plate), var(--aparte-skin-plate)) 9px 0 / 100% 100% no-repeat, repeating-linear-gradient(135deg, #ff4a9e 0 2px, var(--aparte-skin-plate) 2px 6px);
+    background: linear-gradient(var(--aparte-skin-plate), var(--aparte-skin-plate)) 9px 0 / 100% 100% no-repeat, repeating-linear-gradient(135deg, var(--aparte-skin-hot) 0 2px, var(--aparte-skin-plate) 2px 6px);
     clip-path: polygon(0 0, calc(100% - var(--aparte-skin-cut) + .5px) 0, 100% calc(var(--aparte-skin-cut) - .5px), 100% 100%, calc(var(--aparte-skin-cut) - .5px) 100%, 0 calc(100% - var(--aparte-skin-cut) + .5px));
   }
 
@@ -219,7 +246,7 @@
     letter-spacing: .08em;
     font-size: var(--aparte-font-size-xs);
     font-weight: 600;
-    color: #04121a;
+    color: var(--aparte-skin-on-cold);
     background: var(--aparte-skin-cold);
     padding: 1px 12px 1px 7px;
     clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
@@ -228,8 +255,7 @@
   /* the box you type in */
   /* one colour on the four sides: Chrome draws a cut corner wrong when they differ. The cold line is a shadow */
   .aparte-composer-shell {
-    background: var(--aparte-surface-1);
-    border-color: #35507a;
+    border-color: var(--aparte-skin-edge);
     box-shadow: inset 0 2px 0 var(--aparte-skin-cold);
   }
 
@@ -245,7 +271,7 @@
   /* a decision: hazard hatching along the top, in place of the box's own line */
   aparte-composer[data-panel-active] .aparte-composer-shell,
   aparte-composer[data-panel-active] .aparte-composer-shell:focus-within {
-    border-color: #35507a;
+    border-color: var(--aparte-skin-edge);
     box-shadow: none;
   }
 
@@ -279,7 +305,7 @@
 
   :is(.aparte-approval-option, .aparte-elic-option--command) > .aparte-btn:hover:not(:disabled),
   .aparte-elic-options .aparte-field-choice:hover {
-    background: rgb(47 224 247 / .14) !important;
+    background: color-mix(in srgb, var(--aparte-skin-cold) 14%, transparent) !important;
   }
 
   .aparte-approval-args,
@@ -292,17 +318,17 @@
   /* buttons */
   .aparte-btn--surface,
   .aparte-btn--outline {
-    background: rgb(47 224 247 / .06);
-    border-color: #35507a;
+    background: color-mix(in srgb, var(--aparte-skin-cold) 6%, transparent);
+    border-color: var(--aparte-skin-edge);
     color: var(--aparte-text);
   }
 
   .aparte-btn--surface:hover:not(:disabled),
   .aparte-btn--outline:hover:not(:disabled),
   .aparte-suggestion:hover:not(:disabled) {
-    background: rgb(47 224 247 / .16);
+    background: color-mix(in srgb, var(--aparte-skin-cold) 16%, transparent);
     border-color: var(--aparte-skin-cold);
-    color: #fff;
+    color: var(--aparte-skin-ink);
   }
 
   .aparte-btn--solid:not(:disabled) {
@@ -359,7 +385,7 @@
   }
 
   :is(.aparte-segment-content, .aparte-content) strong {
-    color: #fff;
+    color: var(--aparte-skin-ink);
   }
 
   :is(.aparte-segment-content, .aparte-content) a:where(:not(.aparte-image-held)) {
@@ -376,23 +402,23 @@
   }
 
   :is(.aparte-segment-content, .aparte-content) :not(pre) > code {
-    background: rgb(47 224 247 / .13);
-    color: #bff5fd;
+    background: color-mix(in srgb, var(--aparte-skin-cold) 13%, transparent);
+    color: color-mix(in srgb, var(--aparte-skin-cold) 31%, var(--aparte-skin-ink));
   }
 
   .aparte-segment-code,
   .aparte-diff-file,
   .aparte-card {
-    border-color: #2b456c;
+    border-color: var(--aparte-skin-frame);
   }
 
   .aparte-segment-code,
   .aparte-segment-code .shiki {
-    background-color: var(--aparte-surface-1) !important;
+    background-color: var(--aparte-code-bg) !important;
   }
 
   .aparte-code-header {
-    background: linear-gradient(90deg, rgb(47 224 247 / .12), transparent);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--aparte-skin-cold) 12%, transparent), transparent);
   }
 
   /* controls */
@@ -425,7 +451,7 @@
   }
 
   .aparte-progress {
-    background: rgb(47 224 247 / .14);
+    background: color-mix(in srgb, var(--aparte-skin-cold) 14%, transparent);
   }
 
   .aparte-progress__bar {
@@ -446,8 +472,8 @@
   .aparte-segmented__item[aria-pressed='true'],
   .aparte-tabs--segmented .aparte-tabs__tab[aria-selected='true'],
   .aparte-btn-group > .aparte-btn.aparte-btn[aria-pressed='true'] {
-    background: rgb(47 224 247 / .18);
-    color: #fff;
+    background: color-mix(in srgb, var(--aparte-skin-cold) 18%, transparent);
+    color: var(--aparte-skin-ink);
     box-shadow: inset 0 -2px var(--aparte-skin-cold);
   }
 
@@ -461,13 +487,13 @@
   .aparte-menu__item:not(.aparte-conv-item):hover:not(:disabled):not([aria-disabled='true']),
   aparte-option:hover,
   aparte-option[data-active] {
-    background: rgb(47 224 247 / .17);
-    color: #fff;
+    background: color-mix(in srgb, var(--aparte-skin-cold) 17%, transparent);
+    color: var(--aparte-skin-ink);
   }
 
   .aparte-citation.aparte-tag {
-    background: rgb(47 224 247 / .13);
-    color: #a8f1fc;
+    background: color-mix(in srgb, var(--aparte-skin-cold) 13%, transparent);
+    color: color-mix(in srgb, var(--aparte-skin-cold) 41.5%, var(--aparte-skin-ink));
     font-family: var(--aparte-skin-mono);
   }
 
@@ -550,10 +576,18 @@
 @keyframes aparte-skin-slip {
   from {
     translate: 14px 0;
-    text-shadow: -7px 0 #2fe0f7, 7px 0 #ff4a9e;
+    text-shadow: -7px 0 var(--aparte-skin-cold), 7px 0 var(--aparte-skin-hot);
   }
   45% {
     translate: -4px 0;
-    text-shadow: 3px 0 #2fe0f7, -3px 0 #ff4a9e;
+    text-shadow: 3px 0 var(--aparte-skin-cold), -3px 0 var(--aparte-skin-hot);
+  }
+}
+
+@media (forced-colors: active) {
+  [data-aparte-skin="cyberpunk"] {
+    .aparte-progress__bar {
+      background: Highlight;
+    }
   }
 }

@@ -1,0 +1,113 @@
+/*
+ * Forest: colours for a chat, whatever its skin. Ours. Moss and pine, amber for the second.
+ */
+:where([data-aparte-palette="forest"], [data-aparte-palette="forest"] :is([data-aparte-theme="light"], [data-aparte-skin])):not(aparte-none aparte-none) {
+  --aparte-bg: #e6ede3;
+  --aparte-surface-1: #f6faf4;
+  --aparte-surface-2: #d3dfcf;
+  --aparte-text: #16241a;
+  --aparte-text-muted: #445749;
+  --aparte-neutral: #4b6253;
+  --aparte-border: #bccdb9;
+  --aparte-primary: #23633a;
+  --aparte-primary-hover: #13512c;
+  --aparte-on-primary: #ffffff;
+  --aparte-skin-accent: #8f4b0c;
+  --aparte-secondary: #496551;
+  --aparte-info: #1f6672;
+  --aparte-success: #2d6c1a;
+  --aparte-warning: #7c5900;
+  --aparte-error: #a93434;
+  --aparte-error-solid: #a93434;
+  --aparte-error-bg: #eee6e1;
+  --aparte-error-text: #962024;
+  --aparte-error-border: #dbb5b1;
+  --aparte-on-intent: #ffffff;
+  --aparte-ink-l: 0.4;
+  --aparte-raised-share: 0%;
+  --aparte-photo-bg: #f2f2f3;
+  --aparte-paper: #ffffff;
+  --aparte-scrim: rgb(22 36 26 / 0.35);
+  --aparte-code-token-keyword: #23633a;
+  --aparte-code-token-string: #8f4b0c;
+  --aparte-code-token-string-expression: #8f4b0c;
+  --aparte-code-token-constant: #7d5a00;
+  --aparte-code-token-function: #1f6672;
+  --aparte-code-token-link: #5a4f9c;
+  --aparte-code-token-comment: #4e6556;
+}
+
+/* By night: the attribute on it, in it or around it; then the machine's, where no attribute decides. */
+:where([data-aparte-palette="forest"][data-aparte-theme="dark"], [data-aparte-palette="forest"] [data-aparte-theme="dark"], [data-aparte-theme="dark"] :is([data-aparte-palette="forest"], [data-aparte-palette="forest"] [data-aparte-skin]):not([data-aparte-theme], [data-aparte-theme="dark"] [data-aparte-theme="light"] *)):not(aparte-none aparte-none) {
+  --aparte-bg: #0e1611;
+  --aparte-surface-1: #16211a;
+  --aparte-surface-2: #223127;
+  --aparte-text: #e4efe5;
+  --aparte-text-muted: #a2b6a6;
+  --aparte-neutral: #87a08d;
+  --aparte-border: #34483a;
+  --aparte-primary: #86cf9c;
+  --aparte-primary-hover: #9fddb1;
+  --aparte-on-primary: #0e1611;
+  --aparte-skin-accent: #eeb56a;
+  --aparte-secondary: #a9c3ae;
+  --aparte-info: #86cbd3;
+  --aparte-success: #a8d672;
+  --aparte-warning: #e6c869;
+  --aparte-error: #f0938b;
+  --aparte-error-solid: #f0938b;
+  --aparte-error-bg: #35312a;
+  --aparte-error-text: #f59890;
+  --aparte-error-border: #725149;
+  --aparte-on-intent: #0e1611;
+  --aparte-ink-l: 0.85;
+  --aparte-raised-share: 18%;
+  --aparte-photo-bg: #e1e5dd;
+  --aparte-paper: #c1cdc3;
+  --aparte-scrim: rgb(0 0 0 / 0.62);
+  --aparte-code-token-keyword: #86cf9c;
+  --aparte-code-token-string: #eeb56a;
+  --aparte-code-token-string-expression: #eeb56a;
+  --aparte-code-token-constant: #e6c869;
+  --aparte-code-token-function: #86cbd3;
+  --aparte-code-token-link: #b9b0ee;
+  --aparte-code-token-comment: #87a08d;
+}
+
+@media (prefers-color-scheme: dark) {
+  :where(:is([data-aparte-palette="forest"], [data-aparte-palette="forest"] [data-aparte-skin]):not([data-aparte-theme], [data-aparte-theme] *)):not(aparte-none aparte-none) {
+    --aparte-bg: #0e1611;
+    --aparte-surface-1: #16211a;
+    --aparte-surface-2: #223127;
+    --aparte-text: #e4efe5;
+    --aparte-text-muted: #a2b6a6;
+    --aparte-neutral: #87a08d;
+    --aparte-border: #34483a;
+    --aparte-primary: #86cf9c;
+    --aparte-primary-hover: #9fddb1;
+    --aparte-on-primary: #0e1611;
+    --aparte-skin-accent: #eeb56a;
+    --aparte-secondary: #a9c3ae;
+    --aparte-info: #86cbd3;
+    --aparte-success: #a8d672;
+    --aparte-warning: #e6c869;
+    --aparte-error: #f0938b;
+    --aparte-error-solid: #f0938b;
+    --aparte-error-bg: #35312a;
+    --aparte-error-text: #f59890;
+    --aparte-error-border: #725149;
+    --aparte-on-intent: #0e1611;
+    --aparte-ink-l: 0.85;
+    --aparte-raised-share: 18%;
+    --aparte-photo-bg: #e1e5dd;
+    --aparte-paper: #c1cdc3;
+    --aparte-scrim: rgb(0 0 0 / 0.62);
+    --aparte-code-token-keyword: #86cf9c;
+    --aparte-code-token-string: #eeb56a;
+    --aparte-code-token-string-expression: #eeb56a;
+    --aparte-code-token-constant: #e6c869;
+    --aparte-code-token-function: #86cbd3;
+    --aparte-code-token-link: #b9b0ee;
+    --aparte-code-token-comment: #87a08d;
+  }
+}

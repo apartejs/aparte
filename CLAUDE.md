@@ -419,6 +419,13 @@ pnpm run docs                # apps/docs (Starlight dev) — `run` required: bar
   every rule of it stops at a skin (`the-signature-stops-at-a-skin.test.ts`). `skins/classic.css` is the
   1.x by its values: a default that moves is given back there, in the same commit. `:root` reaches a
   chat for a literal, not for a value core works out (the anchored block of `theme.css`).
+- **A skin is a shape; its colours are its first blocks, and nothing after them writes one**
+  (`any-skin-in-any-colour.test.ts`). Below them every colour is worked out from the public variables, in the
+  anchored block, by a formula that gives the skin's own colour back when nobody sets anything. Its second colour
+  is `--aparte-skin-accent`. `--aparte-skin-night` (from `--aparte-ink-l`) says whether it is night: a palette may
+  bring a skin the light it was not drawn in. A palette (`kit/src/styles/palettes/`) is values alone, the same names
+  in each, heavier than a skin by one element. `look-palettes.spec.ts` finds what stays of the first colours, and
+  what cannot be read. A colour a skin sets on a row leaks into the menu that row opens: set it on the row's own words.
 - **A change of look is looked at.** `node e2e/tools/board.mjs <before> <after> <out> [group …]` draws
   both sides of every group, light and dark, desk and phone, from two builds of the site; `--theme`
   lays an app's sheet on both. Then: `look-*.spec.ts` (the measures), `public-knobs.spec.ts` (no public
