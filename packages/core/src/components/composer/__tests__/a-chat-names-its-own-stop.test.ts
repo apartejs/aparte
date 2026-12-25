@@ -14,6 +14,7 @@ import '../aparte-composer-send.js';
 import '../aparte-composer-cancel.js';
 import type { AparteComposer } from '../aparte-composer.js';
 import { applyElementProps } from '../../../interop/element-props.js';
+import { nameOf } from '../../../__tests__/role-hooks.js';
 
 async function mount(id: string): Promise<AparteComposer> {
     const chat = document.createElement('div');
@@ -32,7 +33,7 @@ const start = (targetId: string): void => {
 const named = (el: AparteComposer): string[] => [
     el.querySelector('.aparte-cs-button')!.getAttribute('aria-label')!,
     el.querySelector('.aparte-cs-button')!.getAttribute('title')!,
-    el.querySelector('.aparte-cc-button')!.getAttribute('aria-label')!,
+    nameOf(el.querySelector('aparte-composer-cancel button')!),
 ];
 
 describe("a chat's own name for its Stop", () => {

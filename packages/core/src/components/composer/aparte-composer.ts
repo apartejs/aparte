@@ -12,6 +12,8 @@ import { resolveConfig } from '../../config/config-context.js';
 import { openConversationOf } from '../../conversations/open-conversation.js';
 import { activeElementIn, eventOrigin } from '../../utils/event-target.js';
 import { presenceOn } from '../../utils/presence.js';
+import { mountActions, releaseRoles, type RoleHandle } from '../../roles/index.js';
+import { order, prune } from '../../roles/native-dom.js';
 import { deferHydrationOf } from '../../interop/defer-hydration.js';
 import { chatIdOf, dispatchChatEvent } from '../../interop/chat-events.js';
 import type { AparteChatScoped } from '../../interop/chat-events.js';
@@ -79,8 +81,6 @@ export interface AparteQueuedMessage {
 }
 
 export type AparteComposerEventType = keyof AparteComposerEventMap;
-
-let queueIds = 0;
 
 /**
  * Public snapshot of the composer's observable state. Delivered on every
@@ -337,9 +337,6 @@ export class AparteComposer extends HTMLElement {
     private _ownQueue: ChatQueue | null = null;
     private _followed: ChatQueue | null = null;
     private _unfollow: (() => void) | null = null;
-    /** Unique per composer, for the ids that name each queued message to its buttons. */
-    private readonly _queueIdBase = `aparte-queued-${++queueIds}`;
-
     // Window event bindings
     private _onMessageStart = this._handleMessageStart.bind(this);
     private _onMessageDone = this._handleMessageDone.bind(this);
@@ -366,7 +363,11 @@ export class AparteComposer extends HTMLElement {
     };
     /** True while `requireModelSelection` is on AND no model is selected — blocks send. */
     private _modelGated = false;
-    private _onConfigChange = (): void => { this._evaluateModelGate(); this._applyDirection(); };
+    private _onConfigChange = (): void => {
+        this._evaluateModelGate();
+        this._applyDirection();
+        if (this._waiting.size > 0) this._drawQueue(); // in another language
+    };
     /** Another conversation opened: the AI may answer there and not here (`setAutoReply`). */
     private _onConversationLoaded = (e: Event): void => {
         if (this._isForThisComposer(e)) this._evaluateModelGate();
@@ -452,6 +453,7 @@ export class AparteComposer extends HTMLElement {
         this._offTypeToFocus?.();
         this._offTypeToFocus = null;
         this.removeEventListener('keydown', this._onStopKey);
+        releaseRoles(this);
     }
 
     attributeChangedCallback(name: string, _old: string | null, value: string | null): void {
@@ -1018,42 +1020,56 @@ export class AparteComposer extends HTMLElement {
         const label = cfg.t('queueLabel') || 'Sent when the reply ends';
         strip.setAttribute('aria-label', label);
         strip.hidden = this._queue.items.length === 0;
-        const head = document.createElement('div');
-        head.className = 'aparte-composer-queue__label';
+        let [head, list] = strip.children as unknown as HTMLElement[];
+        if (!head || !list || this._waiting.size === 0) {
+            head = document.createElement('div');
+            head.className = 'aparte-composer-queue__label';
+            list = document.createElement('ul');
+            list.className = 'aparte-composer-queue__list';
+            strip.replaceChildren(head, list);
+        }
         head.textContent = label;
-        const list = document.createElement('ul');
-        list.className = 'aparte-composer-queue__list';
-        const base = this._queueIdBase;
-        this._queue.items.forEach((message, index) => {
-            const item = document.createElement('li');
-            item.className = 'aparte-composer-queue__item';
+        const items = this._queue.items;
+        prune(this._waiting, items.map(({ id }) => id), ({ line, actions }) => { actions.destroy(); line.remove(); });
+        for (const message of items) {
+            const said = message.content || (message.files ?? []).map((f) => f.name).join(', ');
+            const ask = {
+                label: said, onAct: (act: string) => this._onQueueAct(act, message.id),
+                items: [{ id: 'edit', label: cfg.t('queueEdit') || 'Edit', icon: 'edit' }, { id: 'trash', label: cfg.t('queueRemove') || 'Remove', icon: 'trash' }],
+            };
+            const one = this._waiting.get(message.id);
+            if (one) {
+                one.line.firstElementChild!.textContent = said;
+                one.actions.update(ask);
+                continue;
+            }
+            const line = document.createElement('li');
+            line.className = 'aparte-composer-queue__item';
             const text = document.createElement('span');
             text.className = 'aparte-composer-queue__text';
-            text.id = `${base}-${index}`;
-            text.textContent = message.content || (message.files ?? []).map((f) => f.name).join(', ');
-            item.append(text, this._queueButton('edit', cfg.t('queueEdit') || 'Edit', text.id, message.id), this._queueButton('trash', cfg.t('queueRemove') || 'Remove', text.id, message.id));
-            list.append(item);
-        });
-        strip.replaceChildren(head, list);
+            text.textContent = said;
+            const box = document.createElement('div');
+            box.className = 'aparte-composer-queue__actions';
+            line.append(text, box);
+            list.append(line); // then the ask: a kit draws where the box is
+            this._waiting.set(message.id, { line, actions: mountActions(box, ask, { owner: this }) });
+        }
+        order(list, items.map(({ id }) => this._waiting.get(id)!.line));
     }
 
-    private _queueButton(icon: 'edit' | 'trash', label: string, describedBy: string, id: string): HTMLButtonElement {
-        const button = document.createElement('button');
-        button.type = 'button';
-        const part = icon === 'trash' ? 'aparte-composer-queue__remove' : 'aparte-composer-queue__edit';
-        button.classList.add('aparte-btn', 'aparte-btn--icon', 'aparte-btn--sm', 'aparte-btn--ghost', part);
-        button.innerHTML = this._cfg.getIcon(icon);
-        button.setAttribute('aria-label', label);
-        button.setAttribute('title', label);
-        button.setAttribute('aria-describedby', describedBy);
-        button.addEventListener('click', () => {
-            const [message] = this._queue.take(id);
-            if (icon === 'edit' && message) {
-                this._backToField([message]);
-                this.focus();
-            }
-        });
-        return button;
+    /** The line of each message that waits, kept from one drawing to the next: the focus stays on it. Its message names its two buttons. */
+    private readonly _waiting = new Map<string, { line: HTMLElement; actions: RoleHandle<'actions'> }>();
+
+    private _onQueueAct(act: string, id: string): void {
+        const ids = this._queue.items.map((one) => one.id);
+        const at = ids.indexOf(id);
+        // Removed from the keyboard, one gives the focus to the next. The last one of all, to the field.
+        const next = this._waiting.get(ids[at + 1] ?? ids[at - 1] ?? '');
+        if (act === 'trash' && this._waiting.get(id)?.line.contains(activeElementIn(this))) next?.actions.focus('trash');
+        const [message] = this._queue.take(id);
+        if (act !== 'edit' || !message) return;
+        this._backToField([message]);
+        this.focus();
     }
 
     /** Cancel the current streaming response. */

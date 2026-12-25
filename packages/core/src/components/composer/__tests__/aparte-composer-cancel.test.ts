@@ -21,7 +21,10 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import '../aparte-composer.js';
 import '../aparte-composer-cancel.js';
+import '../aparte-composer-input.js';
 import type { AparteComposer } from '../aparte-composer.js';
+import { nameOf, nothingLeft, reachable } from '../../../__tests__/role-hooks.js';
+import { turn } from '../../../roles/__tests__/fake-kit.js';
 
 const startTurn = (targetId?: string): void => {
     window.dispatchEvent(new CustomEvent('aparte-message-start', {
@@ -34,34 +37,39 @@ const endTurn = (targetId?: string): void => {
     }));
 };
 
-function mount(): { composer: AparteComposer; cancel: HTMLElement; button: HTMLButtonElement } {
+/** The Stop a person can press, or `undefined` while there is none to see. */
+const stopIn = (cancel: Element): HTMLButtonElement | undefined => reachable(cancel, 'button')[0] as HTMLButtonElement | undefined;
+
+function mount(): { composer: AparteComposer; cancel: HTMLElement } {
     const composer = document.createElement('aparte-composer') as AparteComposer;
     document.body.appendChild(composer);
     const cancel = document.createElement('aparte-composer-cancel');
     composer.appendChild(cancel);
-    return { composer, cancel, button: cancel.querySelector<HTMLButtonElement>('.aparte-cc-button')! };
+    return { composer, cancel };
 }
 
 afterEach(() => { document.body.innerHTML = ''; vi.restoreAllMocks(); });
 
 describe('aparte-composer-cancel', () => {
     it('renders a labelled button that starts hidden', () => {
-        const { button } = mount();
-        expect(button).toBeTruthy();
+        const { cancel } = mount();
         // Hidden, not absent: it has to be in the DOM already so a turn starting can
         // reveal it without a re-render.
-        expect(button.hidden).toBe(true);
-        expect(button.getAttribute('aria-label')).toBeTruthy();
-        expect(button.getAttribute('title')).toBe(button.getAttribute('aria-label'));
+        const button = cancel.querySelector('button')!;
+        expect(stopIn(cancel)).toBeUndefined();
+        startTurn();
+        expect(stopIn(cancel)).toBe(button);
+        expect(nameOf(button)).toBeTruthy();
+        expect(button.getAttribute('title')).toBe(nameOf(button));
     });
 
     it('appears while streaming and hides again when the turn ends', () => {
-        const { composer, button } = mount();
+        const { composer, cancel } = mount();
         startTurn();
         expect(composer.streaming).toBe(true);
-        expect(button.hidden).toBe(false);
+        expect(stopIn(cancel)).toBeDefined();
         endTurn();
-        expect(button.hidden).toBe(true);
+        expect(stopIn(cancel)).toBeUndefined();
     });
 
     it('is already visible when it connects into an ALREADY-streaming composer', () => {
@@ -73,21 +81,25 @@ describe('aparte-composer-cancel', () => {
 
         const cancel = document.createElement('aparte-composer-cancel');
         composer.appendChild(cancel);
-        expect(cancel.querySelector<HTMLButtonElement>('.aparte-cc-button')!.hidden).toBe(false);
+        expect(stopIn(cancel)).toBeDefined();
     });
 
     it('cancels the turn on click, and does not submit the form it may sit in', () => {
-        const { composer, button } = mount();
-        const cancel = vi.spyOn(composer, 'cancel').mockImplementation(() => {});
+        const { composer, cancel } = mount();
+        const stopped = vi.spyOn(composer, 'cancel').mockImplementation(() => {});
+        // The primitive is documented as droppable into a consumer's own markup, which may
+        // well be a <form>.
+        const form = document.createElement('form');
+        const submitted = vi.fn((e: Event) => e.preventDefault());
+        form.addEventListener('submit', submitted);
+        document.body.append(form);
+        form.append(composer);
         startTurn();
 
-        const event = new MouseEvent('click', { bubbles: true, cancelable: true });
-        button.dispatchEvent(event);
+        stopIn(cancel)!.click();
 
-        expect(cancel).toHaveBeenCalledTimes(1);
-        // preventDefault matters: the primitive is documented as droppable into a
-        // consumer's own markup, which may well be a <form>.
-        expect(event.defaultPrevented).toBe(true);
+        expect(stopped).toHaveBeenCalledTimes(1);
+        expect(submitted).not.toHaveBeenCalled();
     });
 
     it('ignores a turn belonging to another chat on the page', () => {
@@ -98,9 +110,9 @@ describe('aparte-composer-cancel', () => {
         composer.appendChild(cancel);
 
         startTurn('chat-b');
-        expect(cancel.querySelector<HTMLButtonElement>('.aparte-cc-button')!.hidden).toBe(true);
+        expect(stopIn(cancel)).toBeUndefined();
         startTurn('chat-a');
-        expect(cancel.querySelector<HTMLButtonElement>('.aparte-cc-button')!.hidden).toBe(false);
+        expect(stopIn(cancel)).toBeDefined();
     });
 
     it('renders without a composer ancestor instead of throwing', () => {
@@ -108,18 +120,18 @@ describe('aparte-composer-cancel', () => {
         // someone will mount it standalone; it must degrade, not crash.
         const cancel = document.createElement('aparte-composer-cancel');
         expect(() => document.body.appendChild(cancel)).not.toThrow();
-        const button = cancel.querySelector<HTMLButtonElement>('.aparte-cc-button')!;
+        const button = cancel.querySelector('button')!;
         expect(button).toBeTruthy();
         expect(() => button.click()).not.toThrow();
     });
 
     it('stops reacting to the composer once removed', () => {
-        const { cancel, button } = mount();
+        const { cancel } = mount();
         cancel.remove();
         startTurn();
         // Still hidden: the subscription was released in disconnectedCallback, so a
         // re-parented or torn-down button cannot leak a live listener.
-        expect(button.hidden).toBe(true);
+        expect(stopIn(cancel)).toBeUndefined();
     });
 
     it('re-renders idempotently when moved between parents', () => {
@@ -129,8 +141,42 @@ describe('aparte-composer-cancel', () => {
         second.appendChild(cancel);
         // `_render()` returns early when its button already exists, so a move must
         // not stack a second one.
-        expect(cancel.querySelectorAll('.aparte-cc-button')).toHaveLength(1);
+        expect(cancel.querySelectorAll('button')).toHaveLength(1);
         startTurn();
-        expect(cancel.querySelector<HTMLButtonElement>('.aparte-cc-button')!.hidden).toBe(false);
+        expect(stopIn(cancel)).toBeDefined();
+    });
+
+    it('says what the app named from the first reply on, and not the word of the language', () => {
+        const composer = document.createElement('aparte-composer') as AparteComposer;
+        composer.setAttribute('stop-label', 'Stop the build');
+        document.body.appendChild(composer);
+        const cancel = document.createElement('aparte-composer-cancel');
+        composer.append(cancel);
+        startTurn();
+        expect(nameOf(stopIn(cancel)!)).toBe('Stop the build');
+    });
+
+    it('hands the focus to the message when the reply it stopped goes, and takes it from nobody else', () => {
+        const { composer, cancel } = mount();
+        composer.append(document.createElement('aparte-composer-input'));
+        const elsewhere = document.createElement('button');
+        document.body.append(elsewhere);
+        startTurn();
+        stopIn(cancel)!.focus();
+        endTurn();
+        expect(composer.contains(document.activeElement)).toBe(true);
+        expect(cancel.contains(document.activeElement)).toBe(false);
+
+        startTurn();
+        elsewhere.focus();
+        endTurn();
+        expect(document.activeElement).toBe(elsewhere);
+    });
+
+    it('gives its role back when it leaves the page', async () => {
+        const { cancel } = mount();
+        cancel.remove();
+        await turn();
+        nothingLeft();
     });
 });

@@ -113,9 +113,9 @@
 
 :is(.aparte-n-btn, .aparte-n-item, .aparte-n-tab, .aparte-n-input):focus-visible { outline: var(--aparte-focus-outline-width) solid var(--aparte-border-focus); outline-offset: var(--aparte-focus-outline-offset); }
 
-/* A finger: the three places 1.x widened (`responsive.css`), on the browser's button too. */
+/* A finger: the places 1.x widened (`responsive.css`), on the browser's button too. */
 @media (pointer: coarse) {
-  :is(.aparte-action-bar, .aparte-conv-item__menu, aparte-composer-send) .aparte-n-btn {
+  :is(.aparte-action-bar, .aparte-conv-item__menu, aparte-composer-send, .aparte-launcher__header) .aparte-n-btn {
     min-block-size: var(--aparte-touch-target-size);
     min-inline-size: var(--aparte-touch-target-size);
   }

@@ -27,10 +27,6 @@ const THEIR_OWN: Record<string, string> = {
 
 /** Not yet asked as a role, nor dressed by `roleClass()`: each goes with the work it names. */
 const STILL_TO_DO: Record<string, string> = {
-    'core/src/components/composer/aparte-composer-add-attachment.ts': 'the message box',
-    'core/src/components/composer/aparte-composer-cancel.ts': 'the message box',
-    'core/src/components/composer/aparte-composer-action.ts': 'the message box',
-    'core/src/components/composer/aparte-composer.ts': 'the queue',
     'core/src/components/bubble/aparte-chat-bubble.ts': 'Continue, and the versions of a message',
     'core/src/components/bubble/checkpoint-separator.ts': 'the checkpoint',
     'core/src/components/bubble/feedback-reasons.ts': 'the reasons of a feedback',

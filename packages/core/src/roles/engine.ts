@@ -81,6 +81,7 @@ function inWords(v: unknown, drawn: (name: string) => string): void {
     for (const x of Object.values(v)) if (typeof x === 'object') inWords(x, drawn);
 }
 function iconOf(config: AparteConfig, name: string): string {
+    if (name.startsWith('<')) return name; // an app's own drawing: `<aparte-composer-action icon="<svg…">`
     if (!name.startsWith('custom:')) return config.getIcon(name) ?? '';
     // An app's action: its own drawing, else a name of the icon set, else its fallback.
     const action = config.getActions('bubble').find((a) => `custom:${a.id}` === name);

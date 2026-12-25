@@ -1,6 +1,8 @@
 import { resolveConfig } from '../../config/index.js';
 import type { AparteComposer } from './aparte-composer.js';
-import { escapeAttr } from '../../utils/escape.js';
+import { buttonBox } from '../../roles/box.js';
+import { mountButton, releaseRoles, type RoleHandle } from '../../roles/index.js';
+import { escapeHtml } from '../../utils/escape.js';
 import { subscribeConfigChange } from '../../config/config-subscribe.js';
 import { deferHydrationOf } from '../../interop/defer-hydration.js';
 import { dispatchChatEvent } from '../../interop/chat-events.js';
@@ -11,9 +13,9 @@ import type { AparteChatScoped } from '../../interop/chat-events.js';
  *
  * The consumer declares it directly in markup — no global registration needed.
  *
- * It is the escape hatch for a button core has no opinion about: it renders one icon
- * button wearing `.aparte-action-button` (the shared icon-button look — colour from
- * `--aparte-neutral`, hover tint derived from `--aparte-primary`) and emits
+ * It is the escape hatch for a button core has no opinion about: it asks the chat's kit for one
+ * icon button, in a box wearing `.aparte-action-button` (with aparté's look, colour from
+ * `--aparte-neutral` and a hover tint derived from `--aparte-primary`), and emits
  * `aparte-action-click`. It carries no behaviour of its own and nothing in core listens
  * for that event, so the app is the only thing that can make it do something. Prefer the
  * dedicated element wherever one exists — `<aparte-composer-send>`,
@@ -26,7 +28,7 @@ import type { AparteChatScoped } from '../../interop/chat-events.js';
  * app tracking that. Used outside a composer it still mounts and still fires, with
  * `composer: null` in the detail.
  *
- * A child already carrying `class="aparte-cact-button"` suppresses core's own render — and
+ * A button of your own carrying `class="aparte-cact-button"` suppresses core's — and
  * core then wires nothing to it: no click listener (so no `aparte-action-click`), no
  * `label` → `aria-label`/`title` write, no `icon` write, no disabled/streaming sync. Take
  * that path only for a button your own code drives end to end. Any other child is replaced
@@ -35,8 +37,9 @@ import type { AparteChatScoped } from '../../interop/chat-events.js';
  * @element aparte-composer-action
  *
  * @attr {string} icon - Icon key for aparteGlobalConfig.getIcon(), or raw SVG/HTML starting with `<`.
- *   A key the icon set does not hold renders AS TEXT (`icon="star"` draws the word
- *   *star*), so add it with `registerIcons` or pass the SVG.
+ *   A key the icon set does not hold draws no icon: the button says its `label` in words
+ *   instead, so add it with `registerIcons` or pass the SVG. A character (`icon="★"`) is
+ *   drawn as it is.
  * @attr {string} label - Accessible label (also used as tooltip)
  * @attr {boolean} disabled - Disables the button
  * @attr {string} action-id - Identifies WHICH button fired; carried as
@@ -79,52 +82,32 @@ import type { AparteChatScoped } from '../../interop/chat-events.js';
  * </script>
  */
 export class AparteComposerAction extends HTMLElement {
-    private _button: HTMLButtonElement | null = null;
+    private _box: HTMLElement | null = null;
+    private _button: RoleHandle<'button'> | null = null;
     private _unsubscribes: (() => void)[] = [];
-
-    // Bound handler
-    private _onClick = this._handleClick.bind(this);
 
     static get observedAttributes(): string[] {
         return ['icon', 'label', 'disabled'];
     }
 
     connectedCallback(): void {
-        this._render();
-        // Bound here, never in _render — disconnect removes it and a reconnect's
-        // _render keeps the existing DOM (see aparte-composer-input for the full rule).
-        this._button = this.querySelector('.aparte-cact-button');
-        this._button?.addEventListener('click', this._onClick);
-        this._connectToRoot();
-        // Icon only, and no locale: this element's label is the consumer's `label`
-        // ATTRIBUTE, so the app owns that string and a locale change is correctly a
-        // no-op here. The write is the same one `attributeChangedCallback` does for
-        // the `icon` attribute — `_resolveIcon` already decides between a provider
-        // key and raw markup, so calling it again is idempotent.
-        this._unsubscribes.push(subscribeConfigChange(this, () => {
-            if (this._button) this._button.innerHTML = this._resolveIcon(this.getAttribute('icon') ?? '');
-        }));
+        this._sync();
+        const sync = (): void => this._sync();
+        const root = this._getRoot();
+        if (root) this._unsubscribes.push(root._on('disabled-change', sync), root._on('streaming-change', sync));
+        // For the icon set alone: the label is the app's own attribute.
+        this._unsubscribes.push(subscribeConfigChange(this, sync));
     }
 
     disconnectedCallback(): void {
-        this._button?.removeEventListener('click', this._onClick);
         this._unsubscribes.forEach(fn => fn());
         this._unsubscribes = [];
+        releaseRoles(this);
     }
 
-    attributeChangedCallback(name: string, _old: string | null, value: string | null): void {
+    attributeChangedCallback(_name: string, _old: string | null, value: string | null): void {
         if (_old === value) return; // the same string is no news: a wrapper re-applying its props writes it again
-        if (!this._button) return;
-        if (name === 'disabled') {
-            this._button.disabled = value !== null;
-        }
-        if (name === 'label') {
-            this._button.setAttribute('aria-label', value ?? '');
-            this._button.setAttribute('title', value ?? '');
-        }
-        if (name === 'icon') {
-            this._button.innerHTML = this._resolveIcon(value ?? '');
-        }
+        if (this._button) this._sync();
     }
 
     // ── Private ─────────────────────────────────────────────────────────────
@@ -133,51 +116,30 @@ export class AparteComposerAction extends HTMLElement {
         return this.closest('aparte-composer') as AparteComposer | null;
     }
 
-    private _render(): void {
-        if (this.querySelector('.aparte-cact-button')) return;
-
-        // `label` is a host-set attribute (often bound to dynamic/translated
-        // text by the consumer) — escape before it lands in a double-quoted
-        // attribute so a stray `"` can't break out and inject markup.
-        const label = escapeAttr(this.getAttribute('label') ?? '');
-        const icon = this._resolveIcon(this.getAttribute('icon') ?? '');  // safe-text: _resolveIcon returns provider SVG, or the host-set icon attribute verbatim when it starts with < — documented as trusted markup, same contract as AparteIconProvider
-        const disabled = this.hasAttribute('disabled') || this._getRoot()?.disabled || false;
-
-        this.innerHTML = `<button
-            class="aparte-btn aparte-btn--icon aparte-cact-button aparte-action-button"
-            aria-label="${label}"
-            title="${label}"
-            type="button"
-            ${disabled ? 'disabled' : ''}
-        >${icon}</button>`;
-
-    }
-
-    private _connectToRoot(): void {
+    private _sync(): void {
+        if (!this._box) {
+            if (this.querySelector('.aparte-cact-button:not([data-aparte-role])')) return; // the app's own
+            this._box = buttonBox('aparte-cact-button aparte-action-button');
+            this.replaceChildren(this._box);
+        }
         const root = this._getRoot();
-        if (!root) return;
-
-        this._unsubscribes.push(
-            root._on('disabled-change', ({ disabled }) => {
-                if (this._button) this._button.disabled = disabled || this.hasAttribute('disabled');
-            })
-        );
-        this._unsubscribes.push(
-            root._on('streaming-change', ({ streaming }) => {
-                if (this._button) this._button.disabled = streaming || root.disabled || this.hasAttribute('disabled');
-            })
-        );
+        const icon = (this.getAttribute('icon') ?? '').trim();
+        const drawn = icon.startsWith('<') || !!resolveConfig(this).getIcon(icon);
+        const ask = {
+            // An icon the set does not hold is written in words: the label, or its own name for want of one.
+            label: this.getAttribute('label') || (drawn ? '' : icon),
+            // Neither a name nor markup: a character (`icon="★"`) is drawn as it is.
+            icon: drawn || !icon || /^[\w:-]+$/.test(icon) ? icon : `<span>${escapeHtml(icon)}</span>`,
+            iconOnly: true, emphasis: 'quiet', size: 'lg',
+            disabled: this.hasAttribute('disabled') || !!root?.disabled || !!root?.streaming, onAct: this._act,
+        } as const;
+        if (this._button) this._button.update(ask);
+        else this._button = mountButton(this._box, ask, { owner: this });
     }
 
-    private _handleClick(_e: MouseEvent): void {
+    private _act = (): void => {
         dispatchChatEvent<AparteActionClickEventDetail>(this, 'aparte-action-click', { actionId: this.getAttribute('action-id') ?? '', composer: this._getRoot() });
-    }
-
-    private _resolveIcon(icon: string): string {
-        if (!icon) return '';
-        if (icon.trimStart().startsWith('<')) return icon;
-        return resolveConfig(this).getIcon(icon) ?? icon;
-    }
+    };
 }
 
 /** Define `<aparte-composer-action>`, unless another copy of core already has. */
