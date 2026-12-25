@@ -62,9 +62,11 @@ describe.each(skins)('%s', (name) => {
 
     it('has its colours by day and by night, those of code included', () => {
         if (only) {
-            // What it left out would come from the machine, in the other light.
-            expect(names(dark.body).filter((one) => !names(only.body).includes(one))).toEqual([]);
-            expect(only.body).toMatch(/color-scheme: (light|dark);/);
+            // What it left out would come from the machine, in the other light: with its colours, or worked out from them.
+            const said = all.filter((block) => block.selector.startsWith(`:where(${own}, ${own} `)).flatMap((block) => names(block.body));
+            expect(names(dark.body).filter((one) => !said.includes(one))).toEqual([]);
+            // Its light is its own, until a palette brings the other one.
+            expect(all.filter((block) => /color-scheme: (light|dark);/.test(block.body)).map((block) => /:not\(\[data-aparte-palette\], \[data-aparte-palette\] \*\)/.test(block.selector))).toEqual([true]);
             expect(names(only.body)).toEqual(expect.arrayContaining(CODE));
             return;
         }

@@ -1,9 +1,13 @@
 /* Neon: glass tubes on a night wall. A tube that is off is two thin lines, the two sides of the glass.
    A tube that is on is full of light. The wall is grey: the light alone colours it.
    Red neon burns on what is yours: the last thing you said, the button that sends. Warm white lights the place: where you are, where you type, what waits for your answer.
-   Red is the light here, never the alarm: what fails is amber. */
-:where([data-aparte-skin="neon"], [data-aparte-skin="neon"] [data-aparte-theme]):not(aparte-none) {
+   Red is the light here, never the alarm: what fails is amber.
+   The two lights are two variables: `--aparte-primary` is the red one, `--aparte-skin-accent` the white one. */
+:where([data-aparte-skin="neon"]:not([data-aparte-palette], [data-aparte-palette] *), [data-aparte-skin="neon"] [data-aparte-theme]:not([data-aparte-palette], [data-aparte-palette] *)):not(aparte-none) {
   color-scheme: dark;
+}
+
+:where([data-aparte-skin="neon"], [data-aparte-skin="neon"] [data-aparte-theme]):not(aparte-none) {
   --aparte-bg: #0e0e11;
   --aparte-surface-1: #141418;
   --aparte-surface-2: #212127;
@@ -24,11 +28,7 @@
   --aparte-error-bg: #1d1710;
   --aparte-error-border: #7a5a2b;
   --aparte-ink-l: 0.85;
-  --aparte-skin-glass: #6a6773;
-  --aparte-skin-red: #ffd8d3;
-  --aparte-skin-red-light: 0 0 4px #ff4a42, 0 0 13px rgb(255 62 54 / .85), 0 0 38px rgb(255 48 40 / .45), inset 0 0 4px #ff4a42, inset 0 0 11px rgb(255 62 54 / .4);
-  --aparte-skin-white: #fff8ea;
-  --aparte-skin-white-light: 0 0 4px #ffcf8a, 0 0 13px rgb(255 205 140 / .7), 0 0 34px rgb(255 196 120 / .3), inset 0 0 4px #ffcf8a, inset 0 0 9px rgb(255 205 140 / .28);
+  --aparte-skin-accent: #ffcf8a;
   --aparte-on-intent: #14100a;
   --aparte-message-content-bg-assistant: transparent;
   --aparte-photo-bg: #dedad5;
@@ -38,13 +38,6 @@
   --aparte-shadow-rest: none;
   --aparte-shadow-composer: none;
   --aparte-shadow-relief: none;
-  --aparte-shadow-float: 0 22px 50px -12px #000;
-  --aparte-menu-shadow: var(--aparte-shadow-float);
-  --aparte-popover-shadow: var(--aparte-shadow-float);
-  --aparte-select-shadow: var(--aparte-shadow-float);
-  --aparte-tooltip-shadow: var(--aparte-shadow-float);
-  --aparte-scroll-btn-shadow: 0 6px 18px -4px #000;
-  --aparte-composer-overlay-shadow: var(--aparte-shadow-float);
   --aparte-code-token-keyword: #ff9b95;
   --aparte-code-token-string: #ffe3bd;
   --aparte-code-token-string-expression: #ffe3bd;
@@ -53,7 +46,32 @@
   --aparte-code-token-link: #a9c9ea;
 }
 
-:where([data-aparte-skin="neon"], [data-aparte-skin="neon"] :where([data-aparte-theme], [data-aparte-host], [data-aparte-chat], aparte-chat)):not(aparte-none) {
+:where([data-aparte-skin="neon"], [data-aparte-skin="neon"] :where([data-aparte-theme], [data-aparte-palette], [data-aparte-host], [data-aparte-chat], aparte-chat)):not(aparte-none) {
+  /* 1 by night, 0 by day: a palette may light the wall. A tube by day is dark glass, full of its colour. */
+  --aparte-skin-night: clamp(0, (var(--aparte-ink-l) - .6) * 1000, 1);
+  --aparte-skin-ink: color-mix(in srgb, #fff calc(100% * var(--aparte-skin-night)), #000);
+  --aparte-skin-glass: color-mix(in srgb, var(--aparte-text-muted) calc(64.5% - 30% * var(--aparte-skin-night)), var(--aparte-border));
+  --aparte-skin-dust: color-mix(in srgb, var(--aparte-text) 30%, var(--aparte-neutral));
+  /* Each light: the tube itself, then its halo, from the glass outwards. By day the halo is the lighter of the two. */
+  --aparte-skin-lit: color-mix(in srgb, var(--aparte-primary) 30%, var(--aparte-text));
+  --aparte-skin-sign-ink: var(--aparte-skin-lit);
+  --aparte-skin-near: var(--aparte-primary);
+  --aparte-skin-mid: var(--aparte-primary);
+  --aparte-skin-far: var(--aparte-primary);
+  --aparte-skin-light: 0 0 4px var(--aparte-skin-near), 0 0 13px color-mix(in srgb, var(--aparte-skin-mid) 85%, transparent), 0 0 38px color-mix(in srgb, var(--aparte-skin-far) 45%, transparent), inset 0 0 4px var(--aparte-skin-near), inset 0 0 11px color-mix(in srgb, var(--aparte-skin-mid) 40%, transparent);
+  --aparte-skin-lit-2: color-mix(in srgb, var(--aparte-skin-accent) 20%, var(--aparte-text));
+  --aparte-skin-link: var(--aparte-skin-lit-2);
+  --aparte-skin-mid-2: var(--aparte-skin-accent);
+  --aparte-skin-far-2: var(--aparte-skin-accent);
+  --aparte-skin-wash-2: var(--aparte-skin-accent);
+  --aparte-skin-light-2: 0 0 4px var(--aparte-skin-accent), 0 0 13px color-mix(in srgb, var(--aparte-skin-mid-2) 70%, transparent), 0 0 34px color-mix(in srgb, var(--aparte-skin-far-2) 30%, transparent), inset 0 0 4px var(--aparte-skin-accent), inset 0 0 9px color-mix(in srgb, var(--aparte-skin-mid-2) 28%, transparent);
+  --aparte-shadow-float: 0 22px 50px -12px rgb(0 0 0 / calc(.35 + .65 * var(--aparte-skin-night)));
+  --aparte-menu-shadow: var(--aparte-shadow-float);
+  --aparte-popover-shadow: var(--aparte-shadow-float);
+  --aparte-select-shadow: var(--aparte-shadow-float);
+  --aparte-tooltip-shadow: var(--aparte-shadow-float);
+  --aparte-scroll-btn-shadow: 0 6px 18px -4px rgb(0 0 0 / calc(.35 + .65 * var(--aparte-skin-night)));
+  --aparte-composer-overlay-shadow: var(--aparte-shadow-float);
   --aparte-skin-tube: 4px double var(--aparte-skin-glass);
   --aparte-skin-thin: 1px solid var(--aparte-skin-glass);
   --aparte-skin-sign: 'Avenir Next', 'Century Gothic', 'URW Gothic', 'Segoe UI', Futura, system-ui, sans-serif;
@@ -61,19 +79,35 @@
   --aparte-app-header-height: 58px;
   --aparte-radius-unit: 4px;
   --aparte-radius-input: 28px;
-  --aparte-border-focus: var(--aparte-skin-white);
-  --aparte-input-focus-border: var(--aparte-skin-white);
+  --aparte-border-focus: var(--aparte-skin-lit-2);
+  --aparte-input-focus-border: var(--aparte-skin-lit-2);
   --aparte-input-border: var(--aparte-skin-glass);
   --aparte-border-control: var(--aparte-skin-glass);
-  --aparte-line: rgb(200 196 212 / .2);
-  --aparte-tint: rgb(200 196 212 / .07);
-  --aparte-tint-strong: rgb(200 196 212 / .13);
+  --aparte-line: color-mix(in srgb, var(--aparte-skin-dust) 20%, transparent);
+  --aparte-tint: color-mix(in srgb, var(--aparte-skin-dust) 7%, transparent);
+  --aparte-tint-strong: color-mix(in srgb, var(--aparte-skin-dust) 13%, transparent);
   --aparte-sidebar-bg: transparent;
   --aparte-message-content-bg-user: transparent;
   --aparte-code-bg: var(--aparte-surface-1);
   --aparte-code-header-bg: transparent;
   --aparte-conv-item-bg-active: transparent;
   --aparte-conv-item-bg-hover: transparent;
+}
+
+/* The same lights, each from its colour, for the browsers that can work one out of another. */
+@supports (color: oklch(from red l c h)) {
+  :where([data-aparte-skin="neon"], [data-aparte-skin="neon"] :where([data-aparte-theme], [data-aparte-palette], [data-aparte-host], [data-aparte-chat], aparte-chat)):not(aparte-none) {
+    --aparte-skin-lit: oklch(from var(--aparte-primary) calc(.44 + .474 * var(--aparte-skin-night)) calc(c * (1 - .718 * var(--aparte-skin-night))) calc(h + 1.8));
+    --aparte-skin-sign-ink: oklch(from var(--aparte-primary) calc(.42 + .524 * var(--aparte-skin-night)) calc(c * (1 - .821 * var(--aparte-skin-night))) calc(h + 3.7));
+    --aparte-skin-near: oklch(from var(--aparte-primary) calc((l - .073) * var(--aparte-skin-night) + .62 * (1 - var(--aparte-skin-night))) calc(c * 1.39) calc(h + 2.6));
+    --aparte-skin-mid: oklch(from var(--aparte-primary) calc((l - .084) * var(--aparte-skin-night) + .68 * (1 - var(--aparte-skin-night))) calc(c * 1.459) calc(h + 3.1));
+    --aparte-skin-far: oklch(from var(--aparte-primary) calc((l - .095) * var(--aparte-skin-night) + .72 * (1 - var(--aparte-skin-night))) calc(c * 1.526) calc(h + 3.7));
+    --aparte-skin-lit-2: oklch(from var(--aparte-skin-accent) calc(.42 + .561 * var(--aparte-skin-night)) calc(c * (1 - .805 * var(--aparte-skin-night))) calc(h + 8.7));
+    --aparte-skin-link: oklch(from var(--aparte-skin-accent) calc(.42 + .509 * var(--aparte-skin-night)) calc(c * (1 - .428 * var(--aparte-skin-night))) calc(h - .5));
+    --aparte-skin-mid-2: oklch(from var(--aparte-skin-accent) calc((l - .003) * var(--aparte-skin-night) + .74 * (1 - var(--aparte-skin-night))) calc(c * .976) calc(h - 2.6));
+    --aparte-skin-far-2: oklch(from var(--aparte-skin-accent) calc((l - .024) * var(--aparte-skin-night) + .78 * (1 - var(--aparte-skin-night))) calc(c * 1.131) calc(h - 3.6));
+    --aparte-skin-wash-2: oklch(from var(--aparte-skin-accent) calc(l + .035 * var(--aparte-skin-night)) calc(c * .695) calc(h + .6));
+  }
 }
 
 [data-aparte-skin="neon"] {
@@ -116,8 +150,8 @@
     margin-block-end: 22px;
     font-size: 1.95rem;
     font-weight: 400;
-    color: #ffe6e2;
-    text-shadow: 0 0 2px rgb(255 74 66 / .9), 0 0 14px rgb(255 62 54 / .7), 0 0 40px rgb(255 48 40 / .4);
+    color: var(--aparte-skin-sign-ink);
+    text-shadow: 0 0 2px color-mix(in srgb, var(--aparte-skin-near) 90%, transparent), 0 0 14px color-mix(in srgb, var(--aparte-skin-mid) 70%, transparent), 0 0 40px color-mix(in srgb, var(--aparte-skin-far) 40%, transparent);
   }
 
   .aparte-sidebar {
@@ -146,8 +180,8 @@
   }
 
   aparte-chat-bubble[data-role="user"]:not(:has(~ aparte-chat-bubble[data-role="user"])) .aparte-message-content {
-    border: 3px solid var(--aparte-skin-red);
-    box-shadow: var(--aparte-skin-red-light);
+    border: 3px solid var(--aparte-skin-lit);
+    box-shadow: var(--aparte-skin-light);
   }
 
   .aparte-message[data-role="user"][data-editing] .aparte-message-content {
@@ -178,8 +212,8 @@
     opacity: 1;
     border: 0;
     border-radius: 99px;
-    background: var(--aparte-skin-white);
-    box-shadow: var(--aparte-skin-white-light);
+    background: var(--aparte-skin-lit-2);
+    box-shadow: var(--aparte-skin-light-2);
   }
 
   .aparte-conv-item.aparte-conv-item--active:hover:not(:disabled):not([aria-disabled='true']) {
@@ -193,20 +227,20 @@
   }
 
   .aparte-composer-shell:focus-within {
-    border: 3px solid var(--aparte-skin-white);
-    box-shadow: var(--aparte-skin-white-light);
+    border: 3px solid var(--aparte-skin-lit-2);
+    box-shadow: var(--aparte-skin-light-2);
     padding: 1px;
   }
 
   aparte-composer[data-panel-active] .aparte-composer-shell,
   aparte-composer[data-panel-active] .aparte-composer-shell:focus-within {
-    border: 3px solid var(--aparte-skin-white);
-    box-shadow: var(--aparte-skin-white-light);
+    border: 3px solid var(--aparte-skin-lit-2);
+    box-shadow: var(--aparte-skin-light-2);
     padding: 1px;
   }
 
   aparte-composer-input .aparte-ci-editor {
-    caret-color: var(--aparte-skin-white);
+    caret-color: var(--aparte-skin-lit-2);
   }
 
   /* buttons are tubes; the main one is on */
@@ -229,9 +263,9 @@
 
   .aparte-btn--solid:not(:disabled) {
     background: none;
-    color: var(--aparte-skin-red);
-    border: 2px solid var(--aparte-skin-red);
-    box-shadow: var(--aparte-skin-red-light);
+    color: var(--aparte-skin-lit);
+    border: 2px solid var(--aparte-skin-lit);
+    box-shadow: var(--aparte-skin-light);
   }
 
   .aparte-btn--solid.aparte-btn--danger:not(:disabled) {
@@ -241,13 +275,13 @@
   }
 
   .aparte-btn--solid:hover:not(:disabled) {
-    background: rgb(255 62 54 / .18);
-    color: #fff;
+    background: color-mix(in srgb, var(--aparte-skin-mid) 18%, transparent);
+    color: var(--aparte-skin-ink);
   }
 
   .aparte-btn:is(.aparte-btn--surface, .aparte-btn--outline, .aparte-btn--soft):not(:disabled):hover {
-    border: 1px solid var(--aparte-skin-white) !important;
-    box-shadow: 0 0 0 1px var(--aparte-skin-white), 0 0 12px rgb(255 205 140 / .6);
+    border: 1px solid var(--aparte-skin-lit-2) !important;
+    box-shadow: 0 0 0 1px var(--aparte-skin-lit-2), 0 0 12px color-mix(in srgb, var(--aparte-skin-mid-2) 60%, transparent);
     background: none !important;
   }
 
@@ -283,8 +317,8 @@
 
   .aparte-btn-group > .aparte-btn.aparte-btn[aria-pressed='true'] {
     background: none;
-    color: var(--aparte-skin-white);
-    box-shadow: inset 0 0 0 2px var(--aparte-skin-white);
+    color: var(--aparte-skin-lit-2);
+    box-shadow: inset 0 0 0 2px var(--aparte-skin-lit-2);
   }
 
   .aparte-btn-group,
@@ -316,12 +350,12 @@
   :is(.aparte-approval-option, .aparte-elic-option--command) > .aparte-btn.aparte-btn--surface:hover:not(:disabled) {
     border: 1px solid transparent !important;
     box-shadow: none;
-    background: rgb(255 222 175 / .12) !important;
+    background: color-mix(in srgb, var(--aparte-skin-wash-2) 12%, transparent) !important;
   }
 
   :is(.aparte-approval-option, .aparte-elic-option--command):hover .aparte-kbd {
-    box-shadow: inset 0 0 0 2px var(--aparte-skin-white), 0 0 9px rgb(255 205 140 / .8);
-    color: var(--aparte-skin-white);
+    box-shadow: inset 0 0 0 2px var(--aparte-skin-lit-2), 0 0 9px color-mix(in srgb, var(--aparte-skin-mid-2) 80%, transparent);
+    color: var(--aparte-skin-lit-2);
   }
 
   .aparte-elic-options .aparte-field-choice:has(:checked) {
@@ -360,8 +394,8 @@
   .aparte-field:focus-visible,
   .aparte-field-group:focus-within,
   .aparte-approval-instruction > .aparte-field:focus-visible {
-    border: 3px solid var(--aparte-skin-white);
-    box-shadow: 0 0 0 1px var(--aparte-skin-white), var(--aparte-skin-white-light);
+    border: 3px solid var(--aparte-skin-lit-2);
+    box-shadow: 0 0 0 1px var(--aparte-skin-lit-2), var(--aparte-skin-light-2);
   }
 
   .aparte-field[aria-invalid='true'] {
@@ -380,19 +414,19 @@
 
   .aparte-checkbox {
     border-radius: 6px;
-    --aparte-checkbox-on-intent: var(--aparte-skin-red);
+    --aparte-checkbox-on-intent: var(--aparte-skin-lit);
   }
 
   .aparte-checkbox:checked,
   .aparte-checkbox:indeterminate,
   .aparte-radio:checked {
     background: none;
-    border-color: var(--aparte-skin-red);
-    box-shadow: 0 0 9px rgb(255 62 54 / .8);
+    border-color: var(--aparte-skin-lit);
+    box-shadow: 0 0 9px color-mix(in srgb, var(--aparte-skin-mid) 80%, transparent);
   }
 
   .aparte-radio::after {
-    background: var(--aparte-skin-red);
+    background: var(--aparte-skin-lit);
   }
 
   .aparte-switch {
@@ -408,18 +442,18 @@
   .aparte-switch:checked,
   .aparte-switch[aria-checked='true'] {
     background: none;
-    border-color: var(--aparte-skin-red);
-    box-shadow: 0 0 9px rgb(255 62 54 / .8);
+    border-color: var(--aparte-skin-lit);
+    box-shadow: 0 0 9px color-mix(in srgb, var(--aparte-skin-mid) 80%, transparent);
   }
 
   .aparte-switch:checked::after,
   .aparte-switch[aria-checked='true']::after {
-    background: var(--aparte-skin-red);
+    background: var(--aparte-skin-lit);
   }
 
   .aparte-tabs--underline .aparte-tabs__tab[aria-selected='true'] {
-    border-block-end-color: var(--aparte-skin-white);
-    color: var(--aparte-skin-white);
+    border-block-end-color: var(--aparte-skin-lit-2);
+    color: var(--aparte-skin-lit-2);
   }
 
   .aparte-tabs--segmented,
@@ -438,8 +472,8 @@
   .aparte-segmented__item:has(input:checked),
   .aparte-segmented__item[aria-pressed='true'] {
     background: none;
-    color: var(--aparte-skin-white);
-    box-shadow: inset 0 0 0 2px var(--aparte-skin-white);
+    color: var(--aparte-skin-lit-2);
+    box-shadow: inset 0 0 0 2px var(--aparte-skin-lit-2);
   }
 
   /* a tube fills */
@@ -449,8 +483,8 @@
   }
 
   .aparte-progress__bar {
-    background: var(--aparte-skin-red);
-    box-shadow: 0 0 11px rgb(255 62 54 / .9);
+    background: var(--aparte-skin-lit);
+    box-shadow: 0 0 11px color-mix(in srgb, var(--aparte-skin-mid) 90%, transparent);
     border-radius: 99px;
   }
 
@@ -511,7 +545,7 @@
   }
 
   :is(.aparte-content, .aparte-segment-content) a:where(:not(.aparte-image-held)) {
-    color: var(--aparte-secondary);
+    color: var(--aparte-skin-link);
   }
 
   :is(.aparte-content, .aparte-segment-content) table th {
@@ -532,8 +566,8 @@
   }
 
   .aparte-segment-tool-call[data-status="pending"] .aparte-tool-icon {
-    color: var(--aparte-skin-white);
-    filter: drop-shadow(0 0 5px rgb(255 205 140 / .95));
+    color: var(--aparte-skin-lit-2);
+    filter: drop-shadow(0 0 5px color-mix(in srgb, var(--aparte-skin-mid-2) 95%, transparent));
   }
 
   /* a tube warms up once, when it is switched on. Nothing flickers */
@@ -568,7 +602,7 @@
 
 @keyframes aparte-skin-strike {
   from {
-    border-color: #6a6773;
-    box-shadow: 0 0 0 rgb(255 62 54 / 0);
+    border-color: var(--aparte-skin-glass);
+    box-shadow: 0 0 0 transparent;
   }
 }

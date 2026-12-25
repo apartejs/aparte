@@ -109,7 +109,7 @@
 }
 
 /* What is worked out from those, said again wherever core works it out. */
-:where([data-aparte-skin="classic"], [data-aparte-skin="classic"] :where([data-aparte-theme], [data-aparte-host], [data-aparte-chat], aparte-chat)):not(aparte-none) {
+:where([data-aparte-skin="classic"], [data-aparte-skin="classic"] :where([data-aparte-theme], [data-aparte-palette], [data-aparte-host], [data-aparte-chat], aparte-chat)):not(aparte-none) {
   --aparte-ink-flip: 0.57;
   --aparte-ease: ease;
   --aparte-surface: var(--aparte-surface-1);
@@ -234,7 +234,7 @@
 
 /* Its lengths, unless the reader asked for less motion; and nothing came in moving. */
 @media (prefers-reduced-motion: no-preference) {
-  :where([data-aparte-skin="classic"], [data-aparte-skin="classic"] :where([data-aparte-theme], [data-aparte-host], [data-aparte-chat], aparte-chat)):not(aparte-none) {
+  :where([data-aparte-skin="classic"], [data-aparte-skin="classic"] :where([data-aparte-theme], [data-aparte-palette], [data-aparte-host], [data-aparte-chat], aparte-chat)):not(aparte-none) {
     --aparte-duration-fast: 0.12s;
     --aparte-duration-base: 0.15s;
     --aparte-duration-slow: 0.2s;

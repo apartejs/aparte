@@ -64,7 +64,7 @@
   }
 }
 
-:where([data-aparte-skin="quiet"], [data-aparte-skin="quiet"] :where([data-aparte-theme], [data-aparte-host], [data-aparte-chat], aparte-chat)):not(aparte-none) {
+:where([data-aparte-skin="quiet"], [data-aparte-skin="quiet"] :where([data-aparte-theme], [data-aparte-palette], [data-aparte-host], [data-aparte-chat], aparte-chat)):not(aparte-none) {
   --aparte-app-header-height: 48px;
   --aparte-elic-padding: 15px;
   --aparte-approval-option-radius: 6px;
