@@ -17,7 +17,7 @@
     },
     "@aparte/kit": {
         "js": 256,
-        "css": 37888
+        "css": 38400
     },
     "@aparte/locales": {
         "js": 24320,
