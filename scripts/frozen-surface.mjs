@@ -206,6 +206,7 @@ const PACKAGE_FLOOR = 18;
  */
 const NOT_FROZEN = new Map([
     ['@aparte/docs-mcp', 'a Node CLI that serves the docs to an agent, not part of the library surface'],
+    ['@aparte/react-native', 'experimental, on its own 0.x number'],
 ]);
 
 /**

@@ -1,8 +1,35 @@
 /*
  * The Support widget's look. The page behind is Kilnhouse's website, laid out here and drawn
- * with the kit's recipes; the widget floats over it, bottom and inline-end. Every colour is a
- * --aparte-* token, so both themes come from core.
+ * with the kit's recipes; the widget floats over it, bottom and inline-end.
+ *
+ * Kilnhouse's colours, by day and by night, are a skin of its own: the page and the chat both read them.
  */
+[data-aparte-skin='kilnhouse'] {
+    --aparte-bg: #faf6f3;
+    --aparte-surface-1: #ffffff;
+    --aparte-surface-2: #f0e6df;
+    --aparte-text: #2b1b14;
+    --aparte-text-muted: #6d5448;
+    --aparte-border: #e2d2c7;
+    --aparte-neutral: #6d5448;
+    --aparte-primary: #a83f22;
+    --aparte-primary-hover: #8c3019;
+    --aparte-on-primary: #ffffff;
+}
+
+[data-aparte-theme='dark'] [data-aparte-skin='kilnhouse'] {
+    --aparte-bg: #1a1310;
+    --aparte-surface-1: #241b17;
+    --aparte-surface-2: #322620;
+    --aparte-text: #f5ebe5;
+    --aparte-text-muted: #c3aa9d;
+    --aparte-border: #48372e;
+    --aparte-neutral: #c3aa9d;
+    --aparte-primary: #f0916c;
+    --aparte-primary-hover: #f7ab8c;
+    --aparte-on-primary: #2a1109;
+}
+
 .support-widget {
     --aparte-font-family: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
     position: relative;

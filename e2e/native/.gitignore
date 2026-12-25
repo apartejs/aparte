@@ -1,0 +1,7 @@
+# The example's app, copied here by run.mjs.
+App.tsx
+config.ts
+node_modules
+dist
+.expo
+expo-env.d.ts
