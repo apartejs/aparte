@@ -1493,7 +1493,8 @@ const places: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
             chat.querySelector('aparte-composer-send')!.before(document.createElement('aparte-reasoning-selector'));
         });
         const levels = page.locator('aparte-reasoning-selector [data-aparte-part="trigger"]').first();
-        await expect(levels).toHaveAccessibleName(/Reasoning/);
+        // Its name is on what a reader hears, the control: `data-aparte-part` may be on a box around it.
+        await expect(levels.locator('xpath=descendant-or-self::*[self::select or @role="combobox" or @aria-haspopup="listbox"]').first()).toHaveAccessibleName(/Reasoning/);
         if (await levels.evaluate((el) => el.tagName === 'SELECT')) await levels.selectOption({ label: 'High' });
         else {
             await levels.click();

@@ -1247,7 +1247,7 @@ export const scenarios: readonly Scenario[] = [
     },
     {
         title: 'transformed ancestor with hidden overflow',
-        async play({ page, ok, box, item, seen, rest, calls, roleMenu }) {
+        async play({ page, ok, box, item, seen, rest, calls, roleMenu, until }) {
             await page.evaluate(({ menu, ask }) => {
                 const c = window.conformance;
                 const chat = c.root.firstElementChild as HTMLElement;
@@ -1263,9 +1263,11 @@ export const scenarios: readonly Scenario[] = [
             ok(t && m && Math.abs(m.x - t.x) < 260 && m.y > t.y - 330 && m.y < t.y + 60,
                 `beside its button (${t && m && Math.round(m.x - t.x)}, ${t && m && Math.round(m.y - t.y)})`);
             if (limits().menuKeepsToTheClip) await roleMenu().evaluate((menu) => { menu.scrollTop = menu.scrollHeight; });
-            ok(await item('Delete').evaluate((e) => {
-                const r = e.getBoundingClientRect();
-                const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+            // Waited for: a menu that is still opening may take no pointer yet.
+            ok(await until(() => {
+                const e = [...document.querySelectorAll('[role^=menuitem]')].find((one) => /Delete/.test(one.textContent ?? ''));
+                if (!e) return false;
+                const r = e.getBoundingClientRect(), top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
                 return e === top || e.contains(top);
             }), 'the last entry is not cut off');
             await item('Delete').click();

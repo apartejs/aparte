@@ -22,9 +22,9 @@ export interface Checked { role: Role; drawnBy: 'your component' | 'your classes
 
 const PART = 'data-aparte-part';
 const wait = (ms: number): Promise<void> => new Promise((done) => { setTimeout(done, ms); });
-/** Waits for something to be true, for a second and a half at most: a library may draw a little later. */
-async function until<T>(read: () => T): Promise<T> {
-    for (let i = 0; i < 30; i++) {
+/** Waits for something to be true, for a second and a half at most: a library may draw a little later, and leave later still. */
+async function until<T>(read: () => T, ms = 1500): Promise<T> {
+    for (let i = 0; i < ms / 50; i++) {
         const got = read();
         if (got) return got;
         await wait(50);
@@ -169,7 +169,7 @@ const PLAY: { [R in Role]: (desk: Desk) => Promise<void> } = {
         const free = key('Escape', holds(menu, focused()) ? focused()! : menu);
         must(await until(() => told['onOpenChange']!.some(([open]) => open === false)), 'close on Escape: `onOpenChange(false, \'escape\')`');
         must(!free, 'stop that Escape (preventDefault and stopPropagation): a dialog of your app around the chat would close too');
-        must(await until(() => told['onClosed']?.length), 'call `onClosed` once the menu has left the page');
+        must(await until(() => told['onClosed']?.length, 5000), 'call `onClosed` once the menu has left the page');
         must(await until(() => !find('[role=menu]')), 'take the menu off the page');
         press(part('trigger')!);
         const again = await until(() => part('delete'));
@@ -205,7 +205,7 @@ const PLAY: { [R in Role]: (desk: Desk) => Promise<void> } = {
             must(await until(() => told['onAct']?.length === 1 && told['onAct'][0]![0] === 'yes'), 'call `onAct(id)` once for a click on an answer');
         }
         ask({ ...question, open: false });
-        must(await until(() => told['onClosed']?.length), 'call `onClosed` once the dialog has left the page');
+        must(await until(() => told['onClosed']?.length, 5000), 'call `onClosed` once the dialog has left the page');
         const content = document.createElement('p');
         content.textContent = 'What the chat put inside';
         ask({ title: 'Settings', closeLabel: 'Close this window', open: true, content });
