@@ -18,6 +18,7 @@
 
 import { aparteGlobalConfig, AparteConfig } from './aparte-config.js';
 import { APARTE_HOST_ATTR, CONFIG_SLOT, configNear } from './config-slot.js';
+import { cssEscape } from '../utils/css-escape.js';
 
 export { APARTE_HOST_ATTR };
 
@@ -79,10 +80,20 @@ function notifyConfigChanged(root: HTMLElement, next: AparteConfig, previous: Ap
  * resolve to and a registration they already made is now on the wrong object.
  */
 export function attachConfig(el: HTMLElement, config: AparteConfig): void {
-    const previous = (el as unknown as ConfigHost)[CONFIG_SLOT] ?? resolveConfig(el.parentElement);
+    bind(el, config, (el as unknown as ConfigHost)[CONFIG_SLOT] ?? resolveConfig(el.parentElement));
+}
+function bind(el: HTMLElement, config: AparteConfig, previous: AparteConfig): void {
     (el as unknown as ConfigHost)[CONFIG_SLOT] = config;
     el.setAttribute(APARTE_HOST_ATTR, '');
     notifyConfigChanged(el, config, previous);
+}
+
+/**
+ * For a chat whose elements are a 1.x's: they look for their settings on the chat, then in the page
+ * config of their own version. Ours is left on the chat, and they are told they read theirs before.
+ */
+export function lendTo(chat: HTMLElement, config: AparteConfig): void {
+    bind(chat, config, theirPageConfig() ?? config);
 }
 
 /** The config attached to `el` itself, and to nothing above it. */
@@ -133,7 +144,44 @@ export function detachConfig(el: HTMLElement): void {
  * broken.
  */
 export function resolveConfig(el: Element | null | undefined): AparteConfig {
-    return (configNear(el) as AparteConfig | undefined) ?? aparteGlobalConfig;
+    return (configNear(el) as AparteConfig | undefined) ?? pageConfigFor(el);
+}
+
+/** The page's config of a 1.x, when one is here too. */
+const theirPageConfig = (): AparteConfig | undefined => (globalThis as unknown as Record<symbol, AparteConfig | undefined>)[Symbol.for('aparte.globalConfig.1')];
+/** The clients started on the page, every version's in one list: `client/chat-parts.ts` fills it. */
+const STARTED = Symbol.for('aparte.clients');
+interface Started { config: AparteConfig; page: boolean; scope?: string; given?: true }
+
+/**
+ * The page's config, for a chat that was given none: ours, unless the client that answers it came with
+ * another version of aparté, which keeps a page config of its own. A chat is drawn with the settings of
+ * whoever drives it, or its replies lose their Markdown and nobody is shown a question.
+ */
+function pageConfigFor(el: Element | null | undefined): AparteConfig {
+    const theirs = theirPageConfig();
+    if (!theirs) return aparteGlobalConfig;
+    let driven = false;
+    for (const client of (globalThis as { [STARTED]?: Iterable<Started> })[STARTED] ?? []) {
+        // A session given to a chat says so in the same list. It asks this very function for its config.
+        if (client.given || !client.page || (client.scope !== undefined && !el?.closest(`[id="${cssEscape(client.scope)}"]`))) continue;
+        if (client.config === aparteGlobalConfig) return aparteGlobalConfig;
+        driven ||= client.config === theirs;
+    }
+    return driven ? theirs : aparteGlobalConfig;
+}
+
+/** The page config a chat was last drawn with, when it was not ours. */
+const drawnWith = new WeakMap<Element, AparteConfig>();
+
+/** The client that answers `chat` changed version since it was drawn: what is in the chat reads other settings, and is told so. */
+export function followDriver(chat: HTMLElement): void {
+    if (configNear(chat)) return;
+    const next = pageConfigFor(chat);
+    const previous = drawnWith.get(chat) ?? aparteGlobalConfig;
+    if (next === previous) return;
+    drawnWith.set(chat, next);
+    notifyConfigChanged(chat, next, previous);
 }
 
 // ─── Render context ──────────────────────────────────────────────────────────

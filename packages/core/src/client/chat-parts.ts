@@ -3,11 +3,13 @@
  * a chat is answered by one of them, and by `sessionOf`, which asks for what a chat is made of.
  */
 import { aparteGlobalConfig, type AparteConfig } from '../config/aparte-config.js';
-import { resolveConfig } from '../config/config-context.js';
+import { lendTo, resolveConfig } from '../config/config-context.js';
+import { configNear } from '../config/config-slot.js';
 import type { ChatSession } from '../session/chat-session.js';
 import type { ChatParts } from '../session/create-chat-session.js';
 import type { AparteChatSession } from '../types/session.js';
 import { chatBoundaryOf } from '../utils/chat-boundary.js';
+import { drawnByAnother } from '../utils/other-version.js';
 
 /** The public session of a chat of the page, once `sessionOf` made one. One per turn code, so one per conversation. */
 export const sessionsMade = new WeakMap<ChatSession, AparteChatSession>();
@@ -35,6 +37,8 @@ export interface StartedClient {
     readonly page: boolean;
     /** The one chat it answers, when it was given one. */
     readonly scope?: string;
+    /** Not a client: a session the app gave a chat, which answers that chat. */
+    readonly given?: true;
     /**
      * What a chat it answers is made of, for the messages it shows NOW. `null`: no store holds it, an
      * element of the app's own. Absent on a client of a 1.x: a widget brings its own copy of core.
@@ -75,6 +79,16 @@ const STARTED = Symbol.for('aparte.clients');
 export function startedClients(): Set<StartedClient> {
     const page = window as unknown as { [STARTED]?: Set<StartedClient> };
     return (page[STARTED] ??= new Set());
+}
+
+/**
+ * Elements of another version look for their settings on the chat, then in a page config that is not
+ * ours. So the client that answers a chat they draw leaves its own on the chat. Not while a client of
+ * theirs answers the page: the chat is its.
+ */
+export function lendConfig(chat: HTMLElement, config: AparteConfig): void {
+    if (!drawnByAnother() || configNear(chat) || [...startedClients()].some((c) => !c.given && c.page && c.config !== config)) return;
+    lendTo(chatBoundaryOf(chat) ?? chat, config);
 }
 
 /**

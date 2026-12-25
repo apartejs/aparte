@@ -59,6 +59,7 @@ Read the left column. If none of it is your app, there is nothing more to change
 | You write a launcher, a sidebar, a split, the list of conversations, suggestions, a context gauge or a scroll rail as a tag | [Import `@aparte/core/all`](#the-root-defines-the-chat) |
 | You use `<aparte-select>` or `<aparte-progress-spinner>` | [They are in `@aparte/kit`](#the-list-and-the-ring-are-in-apartekit) |
 | You import `@aparte/plugin-model-selector/react`, `/vue`, `/svelte` or `/angular` | [Take its description instead](#the-model-selector-has-one-entry) |
+| A widget on the page brings its own aparté 1.x, such as the n8n chat | [The two share the page](#a-widget-on-1x-in-the-same-page) |
 | You set `--aparte-*` variables, or styled our classes | [Three variables reach further, and the titles have a face of their own](#the-default-look-is-new) |
 | You styled one of our buttons, or a script presses it | [Its class names the place around it](#reach-the-other-buttons-of-a-chat-through-their-place), [in a diff, a document or a sub-agent too](#reach-inside-a-diff-a-document-or-a-sub-agent-by-its-role) |
 | You import `@aparte/svelte` | [Svelte 5.29, and one set of components](#svelte-5-and-one-set-of-components) |
@@ -161,6 +162,15 @@ gone: write the tag, with `CUSTOM_ELEMENTS_SCHEMA`.
 
 Vue and Svelte type the tag from the same description, and Angular takes `CUSTOM_ELEMENTS_SCHEMA`:
 [each framework's lines](/components/model-selector/#usage).
+
+### A widget on 1.x in the same page
+
+The two versions share the page, and there is nothing to write. The first to load defines the elements for both, and each
+chat keeps the settings of the version that answers it: its Markdown, its words, its tools and their approvals.
+
+Load yours first. A chat drawn by the elements of a 1.x works, without what 2.0 brings to its look: the console says so
+once. The stylesheets are the page's too: the last one loaded gives its colours to both chats, so load yours last, or set
+[your variables](/guides/theming/) on each chat.
 
 ### The default look is new
 

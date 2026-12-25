@@ -15,7 +15,7 @@ import { openConversationOf } from '../conversations/open-conversation.js';
 import { isHeld } from '../utils/held-chats.js';
 import { warnUndefinedElements } from '../utils/undefined-elements.js';
 import { askOnPage } from './approval-request.js';
-import { answers, givenSession, sessionsMade, startedClients, turnOver, turnsUnder, underWay, type StartedClient } from './chat-parts.js';
+import { answers, givenSession, lendConfig, sessionsMade, startedClients, turnOver, turnsUnder, underWay, type StartedClient } from './chat-parts.js';
 import { standIn } from '../session/stand-in.js';
 import { pagePorts, targetIdOf, type Seat } from './page-ports.js';
 
@@ -265,7 +265,9 @@ export class AparteClient {
         if (typeof document === 'undefined') return;
         warnUndefinedElements(document);
         for (const chat of document.querySelectorAll<HTMLElement>(CHAT_SELECTOR)) {
-            if (openConversationOf(chat) !== null && !givenSession(chat) && answers(this._started, chat, targetIdOf(chat))) void this.resumeDeferred(chat);
+            if (givenSession(chat) || !answers(this._started, chat, targetIdOf(chat))) continue;
+            lendConfig(chat, this._config);
+            if (openConversationOf(chat) !== null) void this.resumeDeferred(chat);
         }
     }
 
@@ -345,6 +347,7 @@ export class AparteClient {
         const key = storeOf(target) ?? target;
         let made = this._turns.get(key);
         if (!made) {
+            lendConfig(target, this._config);
             const seat: Seat = { at: target, away: null };
             const ports = pagePorts(seat, this._config, {
                 turnDone: () => { void this._readWindowAfterTurn(); },

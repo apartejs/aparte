@@ -64,6 +64,7 @@ export function attachSession(root: Element, session: AparteChatSession): Aparte
     const takeBack = giveSession(chat, session);
     /** Answered here, for whoever counts the clients of the page: a widget's copy of core too. */
     const claim: StartedClient = {
+        given: true,
         // Off the page, it claims nothing: another chat may go by its id since.
         get config() { return chat.isConnected ? words() : undefined as never; },
         get page() { return chat.isConnected; },
