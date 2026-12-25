@@ -8,6 +8,7 @@ import type { AparteLocale } from '../config/locale.js';
 import { mountButton } from '../roles/button.js';
 import type { Role, RoleAsk } from '../roles/contract.js';
 import type { RoleHandle, RoleOptions } from '../roles/engine.js';
+import { page } from '../roles/page.js';
 import { PART } from '../roles/web.js';
 
 export function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] {
@@ -20,14 +21,12 @@ export function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: st
 /** The model's words read in their own direction, as a message does: an English question in a right-to-left panel read "?Blue". */
 export const said = <T extends HTMLElement>(node: T): T => Object.assign(node, { dir: 'auto' });
 
+const resized = (at: HTMLElement, tell: () => void): void => { if (typeof ResizeObserver === 'function') new ResizeObserver(tell).observe(at); };
 /** A long question scrolls by itself, and takes the focus while it does: in WebKit a box that cannot is not scrolled from the keyboard. */
-export function scrollsAlone(text: HTMLElement): void {
-    if (typeof ResizeObserver !== 'function') return;
-    new ResizeObserver(() => {
-        if (text.scrollHeight > text.clientHeight + 1) text.tabIndex = 0;
-        else text.removeAttribute('tabindex');
-    }).observe(text);
-}
+export const scrollsAlone = (text: HTMLElement): void => resized(text, () => {
+    if (text.scrollHeight > text.clientHeight + 1) text.tabIndex = 0;
+    else text.removeAttribute('tabindex');
+});
 
 /**
  * Gives the focus to something in `body`, which scrolls, and brings it in sight: a role takes the
@@ -84,6 +83,12 @@ export class Making {
     private readonly again: (() => void)[] = [];
 
     constructor(readonly root: HTMLElement) {}
+
+    /**
+     * An app may build a panel ahead of showing it, or take it away and put it back. The roles of
+     * what stays out of the page are let go of: they are asked for again as the panel shows.
+     */
+    outlasts(): void { resized(this.root, () => { if (this.root.isConnected && !page.owners.has(this.root)) this.redraw(); }); }
 
     t(key: keyof AparteLocale): string { return this.cfg.t(key); }
 

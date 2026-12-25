@@ -157,6 +157,7 @@ export function buildApprovalPanel(
     }));
 
     holdPointer(root, root.children);
+    make.outlasts();
     if (ask) scrollsAlone(ask);
     return {
         el: root,

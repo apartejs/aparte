@@ -326,6 +326,7 @@ export function buildElicitationPanel(
     /** Every shape ends here. */
     const ready = (built: Omit<BuiltElicitationPanel, keyof typeof shared>): BuiltElicitationPanel => {
         holdPointer(root, root.children);
+        make.outlasts();
         if (ask) scrollsAlone(ask);
         // Built before it was in the page, it is there now: the roles find the kit of its chat.
         return { ...shared, ...built, focus: () => { make.redraw(); focusInSight(body, built.focus); } };

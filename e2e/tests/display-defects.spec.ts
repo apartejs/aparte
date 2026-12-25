@@ -120,6 +120,37 @@ test('a question longer than its panel scrolls by itself, and leaves its answers
     await expect(question, 'a short one is no stop on the way').not.toHaveAttribute('tabindex');
 });
 
+test('a panel an app presents itself is whole when it shows, built ahead of it or put back', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('aparte-composer')).toBeVisible();
+    const found = await page.evaluate(async () => {
+        const url = performance.getEntriesByType('resource').map((e) => e.name).find((name) => /\/core\/src\/index\.ts(\?|$)/.test(name))!;
+        const { buildApprovalPanel } = await import(/* @vite-ignore */ url) as typeof import('@aparte/core');
+        const answers: unknown[] = [];
+        const panel = buildApprovalPanel('Allow it?', [{ value: 'yes', label: 'Approve' }, { value: 'no', label: 'Reject' }], () => { /* read on submit */ });
+        panel.onSettle((answer) => answers.push(answer));
+        const modal = document.body.appendChild(document.createElement('section'));
+        /** Out of the page for a while: something else leaves it, and what was asked for out of the page is let go of. */
+        const away = async (): Promise<void> => {
+            const other = document.body.appendChild(document.createElement('i'));
+            await new Promise((r) => { setTimeout(r, 20); });
+            other.remove();
+            await new Promise((r) => { setTimeout(r, 300); });
+        };
+        const drawn = async (): Promise<number> => { await new Promise((r) => { setTimeout(r, 100); }); return panel.el.querySelectorAll('button, textarea').length; };
+        await away();
+        modal.append(panel.el);
+        const ahead = await drawn();
+        panel.el.remove();
+        await away();
+        modal.append(panel.el);
+        const back = await drawn();
+        panel.el.querySelector('button')?.click();
+        return { ahead, back, answers };
+    });
+    expect(found).toEqual({ ahead: 3, back: 3, answers: [{ option: 'yes' }] });
+});
+
 test('what is written instead of an approval starts on one line, and grows with it', async ({ page }) => {
     await page.goto('/');
     await page.evaluate(() => {
