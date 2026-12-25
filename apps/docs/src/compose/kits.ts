@@ -34,6 +34,10 @@ export const KITS = {
         also: { import: "import { bootstrapIcons } from './bootstrap-icons';", call: 'aparteGlobalConfig.setIconProvider(bootstrapIcons);' },
     },
     daisyui: { name: 'daisyUI', speaks: FRAMEWORKS, exports: 'daisyKit', file: 'aparte-kit.ts', copy: 'Copy aparte-kit.ts and aparte-kit.css from', from: 'kit-daisyui/src/kit', theme: 'data-theme' },
+    tailwind: {
+        name: 'Tailwind CSS', speaks: FRAMEWORKS, exports: 'tailwindKit', file: 'aparte-kit.ts', copy: 'Copy aparte-kit.ts and aparte-kit.css from', from: 'kit-tailwind/src/kit', theme: 'class',
+        note: 'Import aparte-kit.css in your main stylesheet, after Tailwind: it reads your colours and your `dark:`.',
+    },
     mui: {
         name: 'MUI', speaks: ['React'], exports: 'muiKit', file: 'aparte-kit.tsx', copy: 'Copy the three files of', from: 'kit-mui/src/kit', theme: null, needs: ['@emotion/cache', '@mui/stylis-plugin-rtl', 'stylis'],
         note: "Make your theme with `cssVariables: { colorSchemeSelector: 'class' }`: the chat reads its colours there.",

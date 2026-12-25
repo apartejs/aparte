@@ -49,7 +49,7 @@ test('leaving a dark skin gives the light back', async ({ page }) => {
 
 for (const [kit, framework, part] of [
     ['shadcn', 'React', 'aparteKit'], ['material', 'Angular', 'materialKit'], ['mui', 'React', 'muiKit'], ['vuetify', 'Vue', 'vuetifyKit'], ['antd', 'React', 'antdKit'], ['mantine', 'React', 'mantineKit'],
-    ['bootstrap', '', 'bootstrapKit'], ['daisyui', '', 'daisyKit'], // classes: any framework
+    ['bootstrap', '', 'bootstrapKit'], ['daisyui', '', 'daisyKit'], ['tailwind', '', 'tailwindKit'], // classes: any framework
 ] as const) {
     test(`${kit}: the same settings, its own components`, async ({ page }) => {
         await page.goto('/compose/?composer=stacked');

@@ -53,7 +53,8 @@
         "{workspaceRoot}/apps/examples/kit-mui/**/*",
         "{workspaceRoot}/apps/examples/kit-vuetify/**/*",
         "{workspaceRoot}/apps/examples/kit-antd/**/*",
-        "{workspaceRoot}/apps/examples/kit-mantine/**/*"
+        "{workspaceRoot}/apps/examples/kit-mantine/**/*",
+        "{workspaceRoot}/apps/examples/kit-tailwind/**/*"
       ]
     }
   }

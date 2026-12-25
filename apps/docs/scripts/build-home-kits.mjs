@@ -22,6 +22,7 @@ const KITS = {
     vuetify: vite('kit-vuetify'),
     antd: vite('kit-antd'),
     mantine: vite('kit-mantine'),
+    tailwind: vite('kit-tailwind'),
 };
 
 const asked = process.argv.slice(2);

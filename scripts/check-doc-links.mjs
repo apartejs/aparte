@@ -139,7 +139,7 @@ const REACH_EXEMPT = new Set([
     // The three chats of the home's first screen: its script opens them in a frame (src/home/page.ts).
     '/preview/home/aparte/', '/preview/home/shadcn/', '/preview/home/material/',
     // And those of `/compose/`, one a kit (src/compose/kits.ts).
-    '/preview/home/bootstrap/', '/preview/home/daisyui/', '/preview/home/mui/', '/preview/home/vuetify/', '/preview/home/antd/', '/preview/home/mantine/',
+    '/preview/home/bootstrap/', '/preview/home/daisyui/', '/preview/home/mui/', '/preview/home/vuetify/', '/preview/home/antd/', '/preview/home/mantine/', '/preview/home/tailwind/',
 ]);
 
 // Redirect pages (detected above) are exempt here too: nothing should link to them.
