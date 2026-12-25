@@ -44,9 +44,11 @@ export function nativeField(box: HTMLElement, first: RoleProps<HTMLElement>['fie
     };
     el.addEventListener('input', () => props.onValue(el.value));
     el.addEventListener('keydown', (e) => {
-        if (e.isComposing || e.keyCode === 229 || e.defaultPrevented) return;
-        if (e.key === 'Enter' && props.onEnter) { e.preventDefault(); props.onValue(el.value); props.onEnter(); }
-        else if (e.key === 'Escape' && props.onEscape) { e.preventDefault(); e.stopPropagation(); props.onEscape(); }
+        // Escape is heard from the box, for whatever draws the field (`FieldRole`).
+        if (e.key !== 'Enter' || !props.onEnter || isComposing(e) || e.defaultPrevented) return;
+        e.preventDefault();
+        props.onValue(el.value);
+        props.onEnter();
     });
     el.addEventListener('blur', () => { if (moving) return; props.onValue(el.value); props.onLeave(); });
     paint();

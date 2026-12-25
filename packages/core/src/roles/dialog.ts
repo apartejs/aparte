@@ -1,6 +1,6 @@
 import type { RoleAsk, RoleProps } from './contract.js';
 import { button } from './button.js';
-import { hide, make, newId, order, PLAIN, put, wear, type Draw, type View } from './native-dom.js';
+import { hide, make, newId, order, PLAIN, prune, put, wear, type Draw, type View } from './native-dom.js';
 import { focusIn } from './focus.js';
 import { mount, type AnyLive, type RoleHandle, type RoleKind, type RoleOptions } from './engine.js';
 import { Opening } from './opening.js';
@@ -40,8 +40,7 @@ export function nativeDialog(box: HTMLElement, first: RoleProps<HTMLElement>['di
         for (const node of [...body.children]) if (node !== text && node !== props.content) node.remove();
         if (props.content && props.content.parentNode !== body) body.append(props.content);
         hide(body, !props.content && !props.description);
-        const ids = new Set(props.actions.map((a) => a.id));
-        for (const [key, b] of actions) if (!ids.has(key)) { b.remove(); actions.delete(key); }
+        prune(actions, props.actions.map((a) => a.id), (b) => b.remove());
         for (const a of props.actions) {
             let b = actions.get(a.id);
             if (!b) { actions.set(a.id, (b = make('button'))); b.setAttribute(PART, a.id); b.addEventListener('click', () => props.onAct(a.id)); }

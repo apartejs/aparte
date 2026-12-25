@@ -72,6 +72,10 @@ export function face(el: HTMLElement, svg: string, words: readonly (string | HTM
     el.firstElementChild?.setAttribute('aria-hidden', 'true'); // the words say it, or the name does
     el.append(...words);
 }
+/** What a list has no more goes, and its element with it. */
+export function prune<T>(drawn: Map<string, T>, wanted: readonly string[], drop: (one: T) => void): void {
+    for (const [id, one] of drawn) if (!wanted.includes(id)) { drop(one); drawn.delete(id); }
+}
 /** Children in this order, moving only what is out of place. */
 export function order(parent: Element, wanted: readonly Element[]): void {
     wanted.forEach((el, i) => { if (parent.children[i] !== el) parent.insertBefore(el, parent.children[i] ?? null); });
