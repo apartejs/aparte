@@ -197,7 +197,7 @@ const KITS = {
         },
         build: (app) => run(app, 'npm', ['run', 'build']),
         async play(app) {
-            const port = 5333, page = spawn(process.execPath, [join(app, 'node_modules/next/dist/bin/next'), 'start', '-p', String(port)], { cwd: app, windowsHide: true, stdio: 'ignore' });
+            const port = 5333 + Number(process.env.E2E_PORT_SHIFT ?? 0), page = spawn(process.execPath, [join(app, 'node_modules/next/dist/bin/next'), 'start', '-p', String(port)], { cwd: app, windowsHide: true, stdio: 'ignore' });
             // It listens a little after it is started.
             for (let tries = 0; tries < 60 && !await fetch(`http://localhost:${port}`).then(() => true, () => false); tries++) await new Promise((done) => { setTimeout(done, 500); });
             try { await suite('kit-next', `http://localhost:${port}`, 'kit-installed.spec.ts'); } finally { page.kill(); }
