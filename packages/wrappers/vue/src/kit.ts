@@ -79,7 +79,13 @@ const MountedRole = defineComponent({
     },
     setup({ component, cell, slot }) {
         const failed = shallowRef(false);
-        provide(SLOT, slot);
+        // What core says again (an icon set, a reading direction) comes with the props: read with them,
+        // or a component with no prop of its own, a provider around the others, keeps the old one.
+        const again = <T>(read: () => T): T => { void cell.value; return read(); };
+        provide(SLOT, Object.create(slot, {
+            icon: { value: (name: string) => again(() => slot.icon(name)) },
+            dir: { get: () => again(() => slot.dir) },
+        }) as RoleSlot);
         provide(CELL, cell);
         onErrorCaptured((error, _from, info) => {
             // One thrown by a click is the app's, and the component is still good.

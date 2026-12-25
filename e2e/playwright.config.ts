@@ -36,6 +36,8 @@ const PORTS = {
     'kit-shadcn': 5311 + SHIFT,
     'kit-shadcn-radix': 5312 + SHIFT,
     'kit-material': 5313 + SHIFT,
+    'kit-shadcn-vue': 5320 + SHIFT,
+    'kit-shadcn-svelte': 5321 + SHIFT,
     // The kits to copy for the popular libraries — see guides/kits-to-copy.
     'kit-bootstrap': 5314 + SHIFT,
     'kit-daisyui': 5315 + SHIFT,
@@ -63,6 +65,8 @@ const APP_DIRS: Record<AppKey, string> = {
     'kit-shadcn': 'apps/examples/kit-shadcn',
     'kit-shadcn-radix': 'apps/examples/kit-shadcn-radix',
     'kit-material': 'apps/examples/kit-material',
+    'kit-shadcn-vue': 'apps/examples/kit-shadcn-vue',
+    'kit-shadcn-svelte': 'apps/examples/kit-shadcn-svelte',
     'kit-bootstrap': 'apps/examples/kit-bootstrap',
     'kit-daisyui': 'apps/examples/kit-daisyui',
     'kit-mui': 'apps/examples/kit-mui',
@@ -118,6 +122,13 @@ function viteServer(app: AppKey) {
     };
 }
 
+// SvelteKit's dev server stalls when eight pages ask it for five hundred files each: its app is built,
+// from the packages' sources as the others are (`--mode development`, see its vite.config.ts), then served.
+function svelteKitServer(app: 'kit-shadcn-svelte') {
+    const vite = 'node node_modules/vite/bin/vite.js';
+    return { ...viteServer(app), command: `${vite} build --mode development && ${vite} preview --mode development --port ${PORTS[app]} --strictPort`, timeout: 180_000 };
+}
+
 // Angular uses its own CLI dev server (no Vite command to run). Same reasoning as viteServer: the
 // CLI's own JS entry, no shim.
 function angularServer(app: 'angular' | 'angular22' | 'kit-material') {
@@ -160,6 +171,8 @@ const APPS: Record<AppKey, { server: ReturnType<typeof viteServer> }> = {
     'kit-shadcn': { server: viteServer('kit-shadcn') },
     'kit-shadcn-radix': { server: viteServer('kit-shadcn-radix') },
     'kit-material': { server: angularServer('kit-material') },
+    'kit-shadcn-vue': { server: viteServer('kit-shadcn-vue') },
+    'kit-shadcn-svelte': { server: svelteKitServer('kit-shadcn-svelte') },
     'kit-bootstrap': { server: viteServer('kit-bootstrap') },
     'kit-daisyui': { server: viteServer('kit-daisyui') },
     'kit-mui': { server: viteServer('kit-mui') },
@@ -516,14 +529,16 @@ const firefoxSuiteFor = (k: AppKey): RegExp[] =>
 const skipFirefox = !process.env.CI && process.env.E2E_NO_FIREFOX === '1';
 
 // What a UI kit must do (`e2e/kit/`), and which of the spec's titles each kit app runs: the
-// prefix is the kit. A kit of yours is `[app]`. The faults prove the suite, so one engine is
-// enough for them.
-const KIT_SUITE: RegExp[] = [/[\\/]kit-(conformance|gestures)\.spec\.ts$/];
+// prefix is the kit. A kit of yours is `[app]`. The faults prove the suite, and `[start]` is the file a
+// reader starts from (one for React, in the Base UI app): one engine is enough for them.
+const KIT_SUITE: RegExp[] = [/[\\/]kit-(conformance|gestures|look|theme|check)\.spec\.ts$/];
 const KIT_APPS: Record<KitApp, { chromium: RegExp; others: RegExp }> = {
-    'kit-vanilla': { chromium: /\[(native|aparte|vanilla|mixed|fault)\] /, others: /\[(native|aparte|vanilla|mixed)\] / },
-    'kit-shadcn': { chromium: /\[app\] /, others: /\[app\] / },
+    'kit-vanilla': { chromium: /\[(native|aparte|vanilla|mixed|fault|start)\] /, others: /\[(native|aparte|vanilla|mixed)\] / },
+    'kit-shadcn': { chromium: /\[(app|start)\] /, others: /\[app\] / },
     'kit-shadcn-radix': { chromium: /\[app\] /, others: /\[app\] / },
-    'kit-material': { chromium: /\[app\] /, others: /\[app\] / },
+    'kit-material': { chromium: /\[(app|start)\] /, others: /\[app\] / },
+    'kit-shadcn-vue': { chromium: /\[(app|start)\] /, others: /\[app\] / },
+    'kit-shadcn-svelte': { chromium: /\[(app|start)\] /, others: /\[app\] / },
     'kit-bootstrap': { chromium: /\[app\] /, others: /\[app\] / },
     'kit-daisyui': { chromium: /\[app\] /, others: /\[app\] / },
     'kit-mui': { chromium: /\[app\] /, others: /\[app\] / },

@@ -105,6 +105,26 @@ describe('the kit', () => {
         expect(asked.map((one) => one.box.textContent)).toEqual(['left Copy, day', 'right Copy, night']);
     });
 
+    it('draws again with the icons and the reading direction of the moment, also deep in the kit', async () => {
+        // It takes no prop, as a provider of a library around the button: Vue has no other reason to draw it again.
+        const Deep = defineComponent({ setup() { const slot = useRoleSlot(); return () => h('i', { 'data-dir': slot.dir, innerHTML: slot.icon('copy') }); } });
+        const Around = defineComponent({ props: { label: String }, inheritAttrs: false, setup: (props) => () => h('button', { 'data-aparte-part': 'root', 'data-kit': 'deep' }, [props.label, h(Deep)]) });
+        aparteGlobalConfig.setKit(kit('deep', Around));
+        show(() => h(AparteChat));
+        const { box, handle } = ask(chatOf());
+        await settle();
+        const deep = (): HTMLElement => box.querySelector('i')!;
+        expect(deep().dataset['dir']).toBe('ltr');
+        chatOf().style.direction = 'rtl';
+        const before = aparteGlobalConfig.getIconProvider();
+        aparteGlobalConfig.setIconProvider({ copy: () => '<b>mine</b>' });
+        handle.update({ label: 'Copied', onAct() {} });
+        await settle();
+        expect(deep().dataset['dir']).toBe('rtl');
+        expect(deep().innerHTML).toBe('<b>mine</b>');
+        aparteGlobalConfig.setIconProvider(before);
+    });
+
     it('unmounted and mounted again five times, the chat leaves nothing behind', async () => {
         const before = mountedRoles().live;
         for (let i = 0; i < 5; i++) {

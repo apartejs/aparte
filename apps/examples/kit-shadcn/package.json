@@ -35,5 +35,11 @@
         "tailwindcss": "^4",
         "typescript": "^5.4.0",
         "vite": "^6.0.0"
+    },
+    "nx": {
+        "implicitDependencies": [
+            "!@aparte-workspace/docs",
+            "@aparte/plugin-cards"
+        ]
     }
 }

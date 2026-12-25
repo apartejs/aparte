@@ -1,0 +1,213 @@
+---
+title: The chat with your shadcn/ui components
+description: One command puts aparté's chat in your shadcn/ui buttons, menus, dialogs and fields, in React, Vue or Svelte. How to install it, change it, update it, and what each flavour does its own way.
+sidebar:
+  order: 3.1
+  label: With shadcn/ui
+---
+
+import Cards from '../../../components/content/Cards.astro';
+import Further from '../../../components/content/Further.astro';
+import { Tabs, TabItem } from '../../../components/content/tabs';
+import Command from '../../../components/kits/Command.astro';
+import KitDemo from '../../../components/kits/KitDemo.astro';
+import Preview from '../../../components/kits/Preview.astro';
+import { TOGETHER } from '../../../lib/kits';
+
+Your app has shadcn/ui already: its buttons, menus, dialogs, fields and lists become the chat's, in your theme.
+Without shadcn/ui, there is nothing to install here: [aparté's own look](/guides/skins/) is one stylesheet.
+
+<KitDemo kit="shadcn" caption="aparté's chat, drawn by the components of a shadcn/ui app." />
+
+<Preview />
+
+## Install the kit
+
+<Tabs syncKey="framework">
+<TabItem label="React">
+
+<Command of="React" />
+
+The first line is said once. The kit written for Base UI or the one for Radix comes by itself, by what your
+`components.json` says.
+
+</TabItem>
+<TabItem label="Vue">
+
+<Command of="Vue" />
+
+</TabItem>
+<TabItem label="Svelte">
+
+<Command of="Svelte" />
+
+</TabItem>
+</Tabs>
+
+It copies the kit beside your components, adds the ones of shadcn it is made of that you do not have yet, and
+installs `@aparte/core` and the package of your framework. A component you have changed stays as it is: if
+the command asks to write over it, answer no.
+
+## Set it
+
+<Tabs syncKey="framework">
+<TabItem label="React">
+
+{/* doc-check: skip `@/components/aparte-kit` is the file the command wrote in the reader's app */}
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+import '@aparte/core/styles.css';
+import { aparteKit } from '@/components/aparte-kit';
+
+aparteGlobalConfig.setKit(aparteKit);
+```
+
+</TabItem>
+<TabItem label="Vue">
+
+{/* doc-check: skip `@/components/aparte-kit` is the folder the command wrote in the reader's app */}
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+import '@aparte/core/styles.css';
+import { aparteKit } from '@/components/aparte-kit';
+
+aparteGlobalConfig.setKit(aparteKit);
+```
+
+</TabItem>
+<TabItem label="Svelte">
+
+{/* doc-check: skip `#lib/components/aparte-kit` is the folder the command wrote in the reader's app */}
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+import '@aparte/core/styles.css';
+import { aparteKit } from '#lib/components/aparte-kit/index.js';
+
+aparteGlobalConfig.setKit(aparteKit);
+```
+
+With SvelteKit 2, write `$lib/components/aparte-kit`: the alias is the one your `components.json` names.
+
+</TabItem>
+</Tabs>
+
+Once, before the chat is on the page. The stylesheet is `@aparte/core/styles.css`, the chat without a look:
+`@aparte/kit/styles.css` is aparté's own buttons, which you no longer need.
+
+## What you may want to change
+
+| I want to… | Use |
+| --- | --- |
+| Change how a button, a menu or a field looks | your own file, `button.tsx` or another: the chat wears it |
+| Draw one of the eight pieces myself | [`chatRoles`](#draw-one-role-yourself) |
+| Use other icons | the table of icons, in the kit |
+| Take a new version of the kit | [`chat-kit-file`](#update-the-kit) |
+| Turn a part of the page dark | [`data-aparte-theme`](#light-and-dark) |
+| Change the bubbles or the message box | [`--aparte-*` variables](/guides/theming/) |
+
+<Further>
+
+## Draw one role yourself
+
+The kit exports its eight drawings as `chatRoles`. Keep seven in a file of yours, and the kit's own file stays as it
+came, ready for the next version:
+
+{/* doc-check: skip `@/components/aparte-kit` is the file the command wrote in the reader's app */}
+```tsx
+import { defineKit, type KitProps } from '@aparte/react/kit';
+import { aparteKit, chatRoles } from '@/components/aparte-kit';
+
+function MyButton({ label, disabled, onAct }: KitProps<'button'>) {
+  return <button className="my-button" data-aparte-part="root" disabled={disabled} onClick={() => onAct()}>{label}</button>;
+}
+
+export const myKit = defineKit({
+  contract: 1,
+  name: 'mine',
+  roles: { ...chatRoles, button: MyButton },
+  classes: aparteKit.classes,
+});
+```
+
+What a role receives, and what the chat counts on, is in
+[Draw the chat with your own components](/guides/your-own-kit/#what-each-role-promises).
+
+## Update the kit
+
+The files are yours, so nothing changes them behind your back. To take the new ones:
+
+1. Move every aparté package together: <code>{TOGETHER}</code>, and the others you have.
+2. Commit, so that the folder is clean.
+3. Take the files alone, and no component and no package with them, by the command below.
+4. Read `git diff`, and put your own lines back.
+
+<Tabs syncKey="framework">
+<TabItem label="React">
+
+<Command of="React" update />
+
+`--diff` in the place of `--overwrite` shows what would change, and writes nothing.
+
+</TabItem>
+<TabItem label="Vue">
+
+<Command of="Vue" update />
+
+</TabItem>
+<TabItem label="Svelte">
+
+<Command of="Svelte" update />
+
+</TabItem>
+</Tabs>
+
+Never write `--overwrite` on `chat-kit`: it would write over your buttons too.
+
+A kit of an older version goes on working through every 2.x: aparté may tell it more, never something else.
+The day a major changes what a piece means, the old file is set aside whole, the browser's elements are drawn,
+and the console says so.
+
+## Light and dark
+
+The chat reads the variables of your theme, `--background`, `--primary`, `--radius` and the others, on the side the
+`dark` class says, whatever the system's setting is. For success, warnings and shadows, which shadcn has no variable
+for, the kit's stylesheet has a value for each side: they are yours to change there.
+
+A part of the page that is dark alone says it twice, to shadcn and to the chat:
+
+```html
+<section class="dark" data-aparte-theme="dark">…</section>
+```
+
+## What each flavour does its own way
+
+The four pass the same suite, in Chromium, Firefox and Safari's engine. What their library decides is theirs:
+
+| | |
+| --- | --- |
+| Every flavour | the buttons keep the size of your library, under a finger too |
+| React, Base UI | in a chat that is moved by a `transform` and cuts what overflows, a menu scrolls inside it |
+| React, Radix | while a menu is open, a click on an entry is heard by the page as a click on `<html>` |
+| React Aria | no kit yet: the command answers that the item does not exist. [Make yours](/guides/your-own-kit/) |
+| Svelte | the click that chooses an entry of a menu is heard by the page as a click on `<html>` |
+
+If your app closes the chat on a click outside, look for an open `[role=menu]` before you close.
+
+## What it weighs
+
+About 8 KB, compressed: the kit itself, and the part of aparté that mounts components. The components are the ones
+your app has already.
+
+## In Next.js
+
+The kit is for the browser, and says so (`'use client'`). Set it in the file of your chat, with `'use client'` at the
+top of that one too: a page rendered by the server shows the chat, which wakes up in the browser with your buttons.
+
+</Further>
+
+<Cards
+    cards={[
+        { href: '/guides/your-own-kit/', title: 'Your own kit', line: 'Another library, or components of yours: a file to copy, and a check that says what is missing.' },
+        { href: '/compose/', title: 'Compose your chat', line: 'Set the message box, the messages and the buttons on this chat, and copy the code.' },
+    ]}
+/>

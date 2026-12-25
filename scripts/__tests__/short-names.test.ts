@@ -82,7 +82,10 @@ function readsOnOthers(file: string): Read[] {
 }
 
 /** A name read on an object of the package that reads it, not of core: `file name`. */
-const OWN = new Set(['packages/plugins/subagents/src/aparte-subagent-view.ts _draw']);
+const OWN = new Set([
+    'packages/plugins/subagents/src/aparte-subagent-view.ts _draw',
+    'packages/wrappers/kit-material/src/fields.ts _handleKeydown', // Angular Material's
+]);
 
 describe('the names core shortens', () => {
     let table: Record<string, string>;

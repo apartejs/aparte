@@ -1,5 +1,6 @@
-@import '@aparte/kit/styles.css';
-@import './kit/kit.css';
+/* The chat's own sheet: an app with a kit of its own does not load aparté's look. */
+@import '@aparte/core/styles.css';
+@import '@aparte/kit-material/styles.css';
 @import './theme';
 
 .chat-page { display: grid; grid-template-columns: 260px minmax(0, 1fr); box-sizing: border-box; }

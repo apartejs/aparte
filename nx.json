@@ -25,6 +25,7 @@
         "apps/docs/**",
         "apps/examples/**",
         "packages/wrappers/angular/**",
+        "packages/wrappers/kit-material/**",
         "e2e/**"
       ],
       "options": {

@@ -38,6 +38,7 @@ apartejs/
 ├── apps/
 │   ├── docs/                 Starlight (Astro) — EN-first, docs + live showcase
 │   └── examples/             react · vue · svelte5 · angular · angular22 · vanilla (+ vanilla-dist)
+│                             + kit-* (one app a kit: shadcn in React Base UI, Radix, Vue, Svelte; Material; a kit by hand)
 │                             + agents-sdk (an Agents SDK agent over AG-UI, the article's demo)
 ├── e2e/                      Playwright browser smoke tests — drives the examples
 ├── packages/
@@ -49,7 +50,7 @@ apartejs/
 │   ├── plugins/              @aparte/kit (our look: the sheet) + @aparte/plugin-{marked, streaming-markdown, shiki,
 │   │                         model-selector (light), ask-user, approval, compaction, a2ui}
 │   ├── tools/                @aparte/docs-mcp — the docs as an MCP server (Node, not in the lib)
-│   └── wrappers/             @aparte/{react, vue, svelte, angular}
+│   └── wrappers/             @aparte/{react, vue, svelte, angular} + kit-material (Angular Material draws the eight roles)
 └── nx.json
 ```
 
@@ -95,6 +96,13 @@ apartejs/
 - `providers/ai/*` = pluggable LLM adapters (wire-format only; consumer opts in).
 - `providers/agent/*` = runners for agents that run their OWN loop elsewhere (AG-UI);
   they plug in as `streamRunner`, one level above a provider, and aparté runs no loop.
+- A finished kit is INSTALLED. shadcn's four are files the site hands out as a registry
+  (`scripts/gen-kit-registry.mjs`, computed from `apps/examples/kit-shadcn*`, so the file of the example is the file a
+  reader gets, and its stylesheet is one file, the same in the four). Material's is `@aparte/kit-material`, on a number of
+  its own (`OWN_NUMBERS` in `scripts/publishable.mjs`): it follows Angular Material's majors, not ours. A kit of one's
+  own starts from `src/start/` of the examples and from `e2e/kit/check.ts`: the guide prints and serves those very files.
+  `node e2e/kits/install.mjs --kit <name>` installs one as a reader does, in a new app, from a registry on this machine,
+  and plays the kit suite on it.
 - `wrappers/*` = thin framework bridges (React/Vue/Svelte/Angular). Each leaves on its element, under
   `Symbol.for('aparte.<framework>')`, its place in the framework's tree; `/kit`, an entry of its own, draws a
   kit's components there, so they read the app's contexts. A tag written by hand has no place to lend. What the

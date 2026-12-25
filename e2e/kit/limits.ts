@@ -32,6 +32,11 @@ const BY_PROJECT: Record<string, Partial<Limits>> = {
      * on elements that can take the focus.
      */
     'kit-shadcn-radix': { clicksOutside: ['click on the page itself'], axeUnderneath: ['aria-hidden-focus'] },
+    /**
+     * Bits closes a menu as the button of the mouse comes up on an entry: the click that follows has
+     * nothing under it any more, and lands on `<html>`.
+     */
+    'kit-shadcn-svelte': { clicksOutside: ['click on the page itself'] },
     /** Material's tabs are 90 px wide at least, with 48 px of padding, and paged once they are wider than their row. */
     'kit-material': { tabsArePaged: true },
     'kit-bootstrap': { drawsByClass: true },

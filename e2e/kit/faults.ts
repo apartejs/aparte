@@ -19,6 +19,7 @@ export const FAULTS: Record<string, { scenario: string }> = {
     'outside-layer': { scenario: 'chat inside a modal <dialog> of the browser' },
     'keeps-removed': { scenario: 'actions: toggle, disabled, removed item' },
     'no-tab-stop': { scenario: 'actions: one tab stop, arrows, Home, End' },
+    'no-way-in': { scenario: 'actions: one tab stop, arrows, Home, End' },
     'no-rtl': { scenario: 'right to left, theme' },
     'closes-itself': { scenario: 'dialog: name, focus, Escape, close button, content kept' },
     'hardcoded-text': { scenario: 'texts: not one word of the kit' },

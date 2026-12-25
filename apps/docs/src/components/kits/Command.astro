@@ -1,0 +1,10 @@
+---
+/** The command of a kit, the one of the version this site is written for. */
+import Code from '../content/Code.astro';
+import { INSTALL, UPDATE } from '../../lib/kits';
+
+interface Props { of: keyof typeof INSTALL; update?: boolean }
+const { of, update = false } = Astro.props;
+---
+
+<Code code={update ? UPDATE[of as keyof typeof UPDATE] : INSTALL[of]} lang="bash" />

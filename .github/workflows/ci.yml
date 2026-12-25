@@ -224,13 +224,14 @@ jobs:
           # The root CHANGELOG.md is the signal: nothing writes it except
           # `scripts/gen-root-changelog.mjs`, which only `pnpm version-packages` runs.
           # If this PR touches it, the versions moved inside it and the changesets are
-          # already spent.
+          # already spent. A package with a number of its own (`OWN_NUMBERS`) released alone
+          # moves its own CHANGELOG and not the root's: the same signal, for it.
           #
           # And a PR that touches no package needs no changeset: a workflow, a script,
           # a docs page, the site.
           changed="$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")"
-          if printf '%s\n' "$changed" | grep -qx 'CHANGELOG.md'; then
-            echo "release PR (root CHANGELOG.md moved) — the changesets were consumed here"
+          if printf '%s\n' "$changed" | grep -qxE 'CHANGELOG\.md|packages/wrappers/(react-native|kit-material)/CHANGELOG\.md'; then
+            echo "release PR (its CHANGELOG.md moved) — the changesets were consumed here"
           elif ! printf '%s\n' "$changed" | grep -q '^packages/'; then
             echo "no package changed — no changeset needed"
           else
@@ -673,6 +674,9 @@ jobs:
           - { name: kits-to-copy 2-2, app: 'kit-antd,kit-mantine,kit-tailwind', projects: --project=kit-antd --project=kit-mantine --project=kit-tailwind, shard: '' }
           - { name: kits-to-copy-firefox 1-2, app: 'kit-bootstrap,kit-daisyui,kit-mui,kit-vuetify', projects: --project=kit-bootstrap-firefox --project=kit-daisyui-firefox --project=kit-mui-firefox --project=kit-vuetify-firefox, shard: '' }
           - { name: kits-to-copy-firefox 2-2, app: 'kit-antd,kit-mantine,kit-tailwind', projects: --project=kit-antd-firefox --project=kit-mantine-firefox --project=kit-tailwind-firefox, shard: '' }
+          - { name: kits-vue-svelte, app: 'kit-shadcn-vue,kit-shadcn-svelte', projects: --project=kit-shadcn-vue --project=kit-shadcn-svelte, shard: '' }
+          - { name: kits-vue-svelte-firefox, app: 'kit-shadcn-vue,kit-shadcn-svelte', projects: --project=kit-shadcn-vue-firefox --project=kit-shadcn-svelte-firefox, shard: '' }
+          - { name: kits-vue-svelte-webkit, app: 'kit-shadcn-vue,kit-shadcn-svelte', projects: --project=kit-shadcn-vue-webkit --project=kit-shadcn-svelte-webkit, shard: '' }
     # Runs INSIDE Playwright's own image: the browsers and the system libraries
     # WebKit needs are already there, so this job stops apt-getting them on every
     # run (0.9 to 20+ minutes, depending on the Ubuntu mirror).
@@ -858,20 +862,22 @@ jobs:
           BEFORE_SHA: ${{ github.event.before }}
         run: node scripts/release-pending.mjs
 
+      # `own`: a package with a number of its own (`OWN_NUMBERS` in scripts/publishable.mjs) that
+      # this push changed. It needs what a publish needs, whatever the others have left to do.
       - name: Install pnpm
-        if: steps.pending.outputs.publish == 'true'
+        if: steps.pending.outputs.publish == 'true' || steps.pending.outputs.own != ''
         uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6
 
       - name: Use Node.js
-        if: steps.pending.outputs.publish == 'true' || steps.pending.outputs.align == 'true'
+        if: steps.pending.outputs.publish == 'true' || steps.pending.outputs.align == 'true' || steps.pending.outputs.own != ''
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
         with:
           node-version: '24'
-          cache: ${{ steps.pending.outputs.publish == 'true' && 'pnpm' || '' }}
+          cache: ${{ (steps.pending.outputs.publish == 'true' || steps.pending.outputs.own != '') && 'pnpm' || '' }}
           registry-url: 'https://registry.npmjs.org'
 
       - name: Install dependencies
-        if: steps.pending.outputs.publish == 'true'
+        if: steps.pending.outputs.publish == 'true' || steps.pending.outputs.own != ''
         run: pnpm install --frozen-lockfile
 
       # Through nx, as the `ci` job builds: a package's `build` script alone skips the `gen`
@@ -880,15 +886,13 @@ jobs:
       # leaves exactly the published packages (the docs site, the examples and e2e are all
       # `@aparte-workspace/*`).
       - name: Build the packages
-        if: steps.pending.outputs.publish == 'true'
+        if: steps.pending.outputs.publish == 'true' || steps.pending.outputs.own != ''
         run: pnpm build --exclude '@aparte-workspace/*'
 
-      # changesets publishes only what npm lacks, so this finishes a partial publish too.
-      - name: Publish
-        if: steps.pending.outputs.publish == 'true'
+      - name: Check the npm token
+        if: steps.pending.outputs.publish == 'true' || steps.pending.outputs.own != ''
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NPM_CONFIG_PROVENANCE: 'true'
         run: |
           if [ -z "$NODE_AUTH_TOKEN" ]; then
             echo "::error::The NPM_TOKEN repository secret is not set: nothing was published."
@@ -900,13 +904,45 @@ jobs:
           fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          node scripts/publish.mjs
+
+      # First, on a tag nobody installs: `changeset publish` below would put it on the others'.
+      - name: Publish what has its own number
+        if: steps.pending.outputs.own != ''
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_CONFIG_PROVENANCE: 'true'
+          OWN: ${{ steps.pending.outputs.own }}
+        run: node scripts/publish.mjs --own $OWN
+
+      # changesets publishes only what npm lacks, so this finishes a partial publish too.
+      - name: Publish
+        if: steps.pending.outputs.publish == 'true'
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_CONFIG_PROVENANCE: 'true'
+        run: node scripts/publish.mjs
 
       - name: Align the dist-tags
         if: steps.pending.outputs.publish == 'true' || steps.pending.outputs.align == 'true'
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: node scripts/align-dist-tags.mjs
+
+      # Once the others are out: `latest` of a package that asks for a core npm does not have yet
+      # would break every install of it.
+      - name: Release what has its own number
+        if: steps.pending.outputs.own != ''
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          OWN: ${{ steps.pending.outputs.own }}
+        run: |
+          node scripts/align-dist-tags.mjs --own $OWN
+          gh auth setup-git
+          for name in $OWN; do
+            git push origin $(git tag --points-at HEAD | grep "^$name@" | sed 's|^|refs/tags/|')
+          done
+          node scripts/create-release.mjs --own $OWN
 
       # Every package tag first, the release tag last: it is the mark that the release is
       # whole. Tags pushed with this job's token trigger no workflow, so the Release is

@@ -1,0 +1,4 @@
+{
+  // What `ng-packagr` compiles the published package with: the same as `@aparte/angular`'s, whose file says why.
+  "extends": "../angular/tsconfig.lib.json"
+}

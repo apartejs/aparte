@@ -60,6 +60,10 @@ export const DOCS_MENU = [
             ['Laravel', '/frameworks/laravel/'],
             ['Elements, typed', '/frameworks/elements/'],
         ] },
+        { label: 'Kits', items: [
+            ['With shadcn/ui', guide('kit-shadcn')],
+            ['With Angular Material', guide('kit-material')],
+        ] },
         { label: 'The message and its box', items: [
             ['Overview', guide('customization')],
             ['Render hooks', guide('customization/render-hooks')],

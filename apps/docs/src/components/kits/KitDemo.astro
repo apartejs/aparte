@@ -1,0 +1,53 @@
+---
+/**
+ * The chat drawn by the components of a library: the app of `apps/examples/` built for this site, in a frame, live. The
+ * same frame as `/compose/`, whose messages it answers to; the light is this page's.
+ */
+import type { Moment } from '../../compose/stage';
+
+interface Props { kit: 'shadcn' | 'material'; caption: string }
+const { kit, caption } = Astro.props;
+const MOMENTS: [Moment, string][] = [['talk', 'Conversation'], ['ask', 'Question'], ['empty', 'Empty']];
+---
+
+<figure class="kit-demo not-content" data-kit-demo={kit}>
+    <div class="aparte-btn-group" role="group" aria-label="What the chat is doing">
+        {MOMENTS.map(([value, label], i) => <button class="aparte-btn aparte-btn--surface aparte-btn--neutral aparte-btn--sm" type="button" data-moment-of={value} aria-pressed={i === 0 ? 'true' : 'false'}>{label}</button>)}
+    </div>
+    <iframe title={caption} src={`/preview/home/${kit}/index.html?state=compose`} loading="lazy"></iframe>
+    <figcaption>{caption}</figcaption>
+</figure>
+
+<style>
+    .kit-demo { display: grid; justify-items: start; gap: var(--aparte-space-3); margin: 1.5rem 0; }
+
+    .kit-demo iframe { display: block; inline-size: 100%; block-size: 34rem; border: var(--aparte-border-width) solid var(--aparte-border); border-radius: var(--aparte-radius-lg); background: var(--aparte-bg); }
+
+    .kit-demo figcaption { justify-self: center; text-align: center; }
+</style>
+
+<script>
+    import { DEFAULTS } from '../../compose/settings';
+    import type { Moment, Order } from '../../compose/stage';
+
+    for (const demo of document.querySelectorAll<HTMLElement>('[data-kit-demo]')) {
+        const frame = demo.querySelector('iframe')!, buttons = [...demo.querySelectorAll<HTMLButtonElement>('[data-moment-of]')];
+        let moment: Moment = 'talk', ready = false;
+        const order = (): void => {
+            if (!ready) return;
+            const theme = document.documentElement.dataset['theme'] === 'dark' ? 'dark' : 'light';
+            frame.contentWindow?.postMessage({ aparteCompose: { moment, settings: { ...DEFAULTS, kit: demo.dataset['kitDemo'] as 'shadcn', theme, copy: true, retry: true, feedback: true, composer: 'stacked' } } satisfies Order }, location.origin);
+        };
+        for (const button of buttons) button.addEventListener('click', () => {
+            moment = button.dataset['momentOf'] as Moment;
+            for (const one of buttons) one.setAttribute('aria-pressed', String(one === button));
+            order();
+        });
+        addEventListener('message', (event) => {
+            if (event.source !== frame.contentWindow || event.origin !== location.origin || event.data?.aparteCompose !== 'ready') return;
+            ready = true;
+            order();
+        });
+        new MutationObserver(order).observe(document.documentElement, { attributeFilter: ['data-theme'] });
+    }
+</script>

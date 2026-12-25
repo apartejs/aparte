@@ -1,0 +1,125 @@
+---
+title: The chat with Angular Material
+description: aparté's chat drawn with your Angular Material components, in your theme, with one package and two stylesheets. How to install it, draw a piece yourself, follow light and dark, and what Material does its own way.
+sidebar:
+  order: 3.2
+  label: With Angular Material
+---
+
+import Cards from '../../../components/content/Cards.astro';
+import Further from '../../../components/content/Further.astro';
+import Command from '../../../components/kits/Command.astro';
+import KitDemo from '../../../components/kits/KitDemo.astro';
+import Preview from '../../../components/kits/Preview.astro';
+
+Your app has Angular Material already, 21 or 22: its buttons, menus, dialogs, fields, lists and tabs become the
+chat's, in your theme. Without Material, there is nothing to install here: [aparté's own look](/guides/skins/) is one
+stylesheet.
+
+<KitDemo kit="material" caption="aparté's chat, drawn by the components of an Angular Material app." />
+
+<Preview />
+
+## Install the kit
+
+<Command of="Angular" />
+
+Name its stylesheet and the chat's in `angular.json`, after yours, which holds Material's theme:
+
+```json
+"styles": ["src/styles.scss", "@aparte/core/styles.css", "@aparte/kit-material/styles.css"]
+```
+
+## Set it
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+import { materialKit } from '@aparte/kit-material';
+
+aparteGlobalConfig.setKit(materialKit);
+```
+
+Once, in `main.ts`. Every place that asks for a button, a menu or a question draws Material's from then on.
+
+## What you may want to change
+
+| I want to… | Use |
+| --- | --- |
+| Change the colours, the corners or the type | your Material theme: the chat reads `--mat-sys-*` |
+| Draw one of the eight pieces myself | [`materialRoles`](#draw-one-role-yourself) |
+| Follow light and dark | [`color-scheme`](#light-and-dark) |
+| Read something my app provides, in the chat's buttons | [the wrapper's components](#in-your-apps-tree) |
+| Change the bubbles or the message box | [`--aparte-*` variables](/guides/theming/) |
+
+<Further>
+
+## Draw one role yourself
+
+```ts
+import { Component, input } from '@angular/core';
+import { aparteGlobalConfig } from '@aparte/core';
+import type { RoleProps } from '@aparte/core/kit';
+import { defineKit, type RoleView } from '@aparte/angular/kit';
+import { materialProviders, materialRoles } from '@aparte/kit-material';
+
+@Component({
+  selector: 'app-chat-button',
+  template: `<button class="my-button" data-aparte-part="root" [disabled]="props().disabled" (click)="props().onAct()">{{ props().label }}</button>`,
+})
+class ChatButton implements RoleView<'button'> {
+  readonly props = input.required<RoleProps<HTMLElement>['button']>();
+}
+
+aparteGlobalConfig.setKit(defineKit({
+  contract: 1,
+  name: 'mine',
+  providers: materialProviders,
+  roles: { ...materialRoles, button: { component: ChatButton } },
+}));
+```
+
+`materialProviders` opens what floats in the chat's layer, in its reading direction. Each drawing is exported as a
+component too (`ButtonRole`, `MenuRole`…), for a template that puts something around it. What a role receives, and what
+the chat counts on, is in [Draw the chat with your own components](/guides/your-own-kit/#what-each-role-promises).
+
+## Light and dark
+
+The chat follows `color-scheme`, as Material does: a class of yours that sets it, or `color-scheme: light dark` for the
+system's. A part of the page that is dark alone says it to both:
+
+```html
+<section style="color-scheme: dark" data-aparte-theme="dark">…</section>
+```
+
+## In your app's tree
+
+A component of the kit is drawn where `<aparte-chat>` is in your app, and injects what is provided above it. Write the
+list of conversations with its directive, or with `<aparte-ui>`: a tag alone in a template has no place to lend.
+
+## What Material does its own way
+
+| | |
+| --- | --- |
+| Tabs | they are 90 px wide at least, and turned over with two arrows once they no longer fit their row |
+| The search in a list | Material's `mat-select` has none: the kit puts one in its panel, and drives it by three methods Angular does not document |
+| A menu in Safari | it opens and closes at once, without its animation: Safari does not always start the exit, and what you typed next was lost |
+| Icons | Material's own, for every name the chat asks a button for: `setIconProvider()` changes the others. For one of yours, [draw the button](#draw-one-role-yourself) |
+| Under a finger | the buttons keep the size of your density |
+
+## What it weighs
+
+About 15 KB, compressed, beside a Material you have already.
+
+## Its number
+
+`@aparte/kit-material` has a number of its own: it moves with Angular Material, whose releases are not aparté's. It asks
+for the aparté that was out with it, or a later one of the same major: take both together.
+
+</Further>
+
+<Cards
+    cards={[
+        { href: '/guides/your-own-kit/', title: 'Your own kit', line: 'Another library, or components of yours: a file to copy, and a check that says what is missing.' },
+        { href: '/frameworks/angular/', title: 'Angular', line: 'The chat component, its services, and what it does without zone.js.' },
+    ]}
+/>

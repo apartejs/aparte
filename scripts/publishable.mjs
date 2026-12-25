@@ -44,6 +44,32 @@ function parse(version) {
 export const ALLOWED_MAJOR = 1;
 
 /**
+ * The packages that carry a number of their own, and the major each may carry. They stand outside
+ * the `fixed` group of `.changeset/config.json`: a fix of one publishes neither core nor the
+ * others, and a release of core does not publish it. `@aparte/react-native` is experimental, on 0.x;
+ * `@aparte/kit-material` follows Angular Material, whose releases are not ours.
+ */
+export const OWN_NUMBERS = { '@aparte/react-native': 0, '@aparte/kit-material': 1 };
+
+/** The packages released together, on core's number: {@link publishable} without the others. */
+export const train = (root) => publishable(root).filter(({ name }) => !(name in OWN_NUMBERS));
+
+/** The ones of {@link OWN_NUMBERS} that are in the tree. */
+export const onTheirOwn = (root) => publishable(root).filter(({ name }) => name in OWN_NUMBERS);
+
+/** The packages named after `--own` on a command line, or `null` without it. A name that is not one of them stops the script. */
+export function askedByName(root, argv = process.argv) {
+    const at = argv.indexOf('--own');
+    if (at < 0) return null;
+    const known = onTheirOwn(root);
+    return argv.slice(at + 1).filter((word) => !word.startsWith('--')).map((name) => {
+        const pkg = known.find((one) => one.name === name);
+        if (!pkg) throw new Error(`${name} has no number of its own: OWN_NUMBERS in scripts/publishable.mjs`);
+        return pkg;
+    });
+}
+
+/**
  * The dist-tags a stable release from this branch moves, the one `changeset publish` is given
  * first. A maintenance branch (`1.x`, once 2.0 is out) edits this line to `['previous']`:
  * its patches must not take `latest` back.
@@ -96,16 +122,24 @@ export function tagsToAlign(root, current) {
     return tags.includes('latest') && current.next ? [...tags, 'next'] : tags;
 }
 
-/** The packages whose version is off {@link ALLOWED_MAJOR}, as `name@version`; empty when none is. */
+/** The same, for a package of {@link OWN_NUMBERS}: `beta` was the line of the others, never one of its. */
+export const ownTagsToAlign = (root, current) => tagsToAlign(root, current).filter((tag) => tag !== 'beta');
+
+/**
+ * The packages whose version is off {@link ALLOWED_MAJOR}, or off their own, as `name@version`; empty
+ * when none is. A package of {@link OWN_NUMBERS} that was never released is at 0.0.0, which is no number yet.
+ */
 export function offMajor(packages) {
-    return packages.filter((pkg) => parse(pkg.version).core[0] !== ALLOWED_MAJOR).map((pkg) => `${pkg.name}@${pkg.version}`);
+    return packages.filter((pkg) => !(pkg.name in OWN_NUMBERS && pkg.version === '0.0.0') && parse(pkg.version).core[0] !== (OWN_NUMBERS[pkg.name] ?? ALLOWED_MAJOR)).map((pkg) => `${pkg.name}@${pkg.version}`);
 }
 
 /** The refusal the three callers print, so they say the same thing. */
 export function majorRefusal(off) {
     return `${off.length} package(s) off major ${ALLOWED_MAJOR}: ${off.slice(0, 5).join(', ')}${off.length > 5 ? ', …' : ''}.\n`
         + `    A new major is never published by accident: if this IS the v${ALLOWED_MAJOR + 1} release, raise\n`
-        + '    ALLOWED_MAJOR in scripts/publishable.mjs in the same PR; otherwise look for a `major` changeset.';
+        + '    ALLOWED_MAJOR in scripts/publishable.mjs in the same PR; otherwise look for a `major` changeset.'
+        + Object.entries(OWN_NUMBERS).filter(([name]) => off.some((one) => one.startsWith(`${name}@`)))
+            .map(([name, major]) => `\n    ${name} has a number of its own, ${major}.x: OWN_NUMBERS in the same file.`).join('');
 }
 
 /** Whether version `a` is lower than `b` — `1.0.0-rc.1` < `1.0.0-rc.2` < `1.0.0`. */

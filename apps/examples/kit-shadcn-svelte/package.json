@@ -1,0 +1,43 @@
+{
+    "name": "@aparte-workspace/example-kit-shadcn-svelte",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "description": "aparté drawn with shadcn-svelte, in a SvelteKit app: a real chat, and the kit conformance page.",
+    "imports": {
+        "#lib": "./src/lib/index.js",
+        "#lib/*": "./src/lib/*"
+    },
+    "scripts": {
+        "dev": "vite",
+        "build": "vite build",
+        "preview": "vite preview",
+        "typecheck": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --threshold error"
+    },
+    "dependencies": {
+        "@aparte/core": "workspace:*",
+        "@aparte/kit": "workspace:*",
+        "@aparte/plugin-model-selector": "workspace:*",
+        "@aparte/plugin-streaming-markdown": "workspace:*",
+        "@aparte/provider-scenario": "workspace:*",
+        "@aparte/svelte": "workspace:*",
+        "@fontsource-variable/geist": "^5.3.1",
+        "@internationalized/date": "^3.12.4",
+        "@lucide/svelte": "^1.96.0",
+        "bits-ui": "^2.24.3",
+        "cn": "^0.5.2",
+        "svelte": "^5.57.3",
+        "tailwind-variants": "^4.2.0",
+        "tw-animate-css": "^1.5.0"
+    },
+    "devDependencies": {
+        "@sveltejs/adapter-static": "^4.0.0",
+        "@sveltejs/kit": "^3.2.0",
+        "@sveltejs/vite-plugin-svelte": "^7.3.1",
+        "@tailwindcss/vite": "^4.3.5",
+        "svelte-check": "^4.7.8",
+        "tailwindcss": "^4.3.5",
+        "typescript": "^6.0.3",
+        "vite": "^8.3.8"
+    }
+}

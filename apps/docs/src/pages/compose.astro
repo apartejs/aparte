@@ -10,10 +10,10 @@ import Landing from '../layouts/Landing.astro';
 import { LOOKS } from '../home/looks';
 import { retryIcon as undoIcon } from '@aparte/core/icons';
 import { FRAMEWORKS } from '../compose/code';
-import { KIT_IDS, kitOf } from '../compose/kits';
+import { KIT_ROWS, kitOf } from '../compose/kits';
 import { COLOURS } from '../compose/settings';
-import { REPO_URL } from '../components/site/sections';
-import { PREVIEW } from '../lib/facts';
+import { EXAMPLES, INSTALL, TAG } from '../lib/kits';
+import { SITE_LABEL, PREVIEW } from '../lib/facts';
 import '../styles/compose.css';
 
 interface Pick { key: string; title: string; line?: string; ours?: boolean; options: [value: string, label: string][] }
@@ -40,21 +40,25 @@ const MOMENTS = [['talk', 'Conversation'], ['empty', 'Empty'], ['ask', 'Question
     ogImageAlt="aparté: AI chat, drawn with your own components"
     bleed
 >
-    <div class="compose" data-compose data-source={`${REPO_URL}/tree/${PREVIEW ? 'next' : 'main'}`}>
+    <div class="compose" data-compose data-kits={JSON.stringify({ install: INSTALL, tag: TAG, examples: EXAMPLES })}>
         <header class="compose__head">
             <h1>Compose your chat</h1>
             <p>Every setting here is one of the library’s. Set it, see it, copy the code.</p>
+            {PREVIEW && <p class="compose__note">This is the {SITE_LABEL}: its packages are on npm once it is ready.</p>}
         </header>
 
         <form class="compose__set" aria-label="Settings" autocomplete="off">
             <fieldset>
                 <legend>Components</legend>
-                <div class="compose__picks">
-                    {KIT_IDS.map((value) => [value, kitOf(value)?.name ?? 'aparté']).map(([value, label]) => (
-                        <label class="compose__pick"><input type="radio" name="kit" value={value} /><span>{label}</span></label>
-                    ))}
-                </div>
-                <p class="compose__note">A kit is a few files to copy: <a href="/guides/kits-to-copy/">what each one needs</a>. Another library, or your own? <a href="/guides/your-own-kit/">Make a kit</a>: eight components to plug in.</p>
+                {KIT_ROWS.map(({ name, kits }) => (
+                    <div class="compose__row" role={name ? 'group' : undefined} aria-label={name || undefined}>
+                        {name && <span class="compose__group">{name}</span>}
+                        <div class="compose__picks">
+                            {kits.map((value) => <label class="compose__pick"><input type="radio" name="kit" value={value} /><span>{kitOf(value)?.name ?? 'aparté'}</span></label>)}
+                        </div>
+                    </div>
+                ))}
+                <p class="compose__note">The first row comes with one command, the others are <a href="/guides/kits-to-copy/">files to copy</a>. Another library, or your own? <a href="/guides/your-own-kit/">Make a kit</a>.</p>
             </fieldset>
 
             <fieldset data-ours>

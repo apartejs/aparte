@@ -400,6 +400,32 @@ const attacks: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
         await key('Escape');
         await expect.soft.poll(() => focusIsIn(page, '[data-aparte-part="custom:regenerate-with"]'), 'Escape gives the focus back').toBe(true);
     },
+    'a second press on the button of a menu closes it': async (page, kit) => {
+        await open(page, kit);
+        await openMenu(page, 'c1');
+        // Where the button is, whatever a library lays over the page meanwhile.
+        const at = (await rowTrigger(page, 'c1').boundingBox())!;
+        await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
+        await expect.soft(page.getByRole('menu'), 'and does not open it again').toHaveCount(0);
+        await expect.soft(rowTrigger(page, 'c1')).toHaveAttribute('aria-expanded', 'false');
+        await rowTrigger(page, 'c1').click();
+        await expect.soft(page.getByRole('menu').first(), 'a third one opens it').toBeVisible();
+    },
+    'Escape that cancels a word being composed closes nothing': async (page, kit) => {
+        await open(page, kit);
+        if (await picker(page).evaluate((e) => e.tagName === 'SELECT')) return;
+        await picker(page).click();
+        const list = page.getByRole('listbox');
+        await expect(list).toBeVisible();
+        // The two ways a browser says it: Safari sends the key once the word is gone, with 229 alone.
+        for (const said of [{ isComposing: true }, { keyCode: 229 }]) await page.evaluate((how) => {
+            document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true, composed: true, ...how }));
+        }, said);
+        await page.evaluate(() => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); }));
+        await expect.soft(picker(page)).toHaveAttribute('aria-expanded', 'true');
+        await page.keyboard.press('Escape');
+        await expect.soft(list, 'the real one closes the list').toHaveCount(0);
+    },
     'typing right after Rename loses no letter': async (page, kit) => {
         await open(page, kit);
         await openMenu(page, 'c1');
@@ -735,6 +761,8 @@ const attacks: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
         await page.keyboard.press('Escape');
         await expect(question(page)).toHaveCount(0);
         await picker(page).click();
+        // Its button names the list once the list is there: read before, it names nothing yet.
+        if (await picker(page).evaluate((e) => e.tagName !== 'SELECT')) await page.getByRole('listbox').waitFor();
         await scan('the list of models', true);
         await page.keyboard.press('Escape');
         await openMenu(page, 'c4');
