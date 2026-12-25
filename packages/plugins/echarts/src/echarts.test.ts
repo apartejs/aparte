@@ -631,7 +631,7 @@ describe('the theme', () => {
         const observe = vi.spyOn(MutationObserver.prototype, 'observe');
         renderCodeLanguages(root);
         await flush();
-        expect(observe).toHaveBeenCalledWith(shadow, expect.objectContaining({ attributeFilter: ['data-aparte-theme', 'data-aparte-skin'] }));
+        expect(observe).toHaveBeenCalledWith(shadow, expect.objectContaining({ attributeFilter: ['data-aparte-theme', 'data-aparte-skin', 'data-aparte-palette'] }));
         dispose();
         expect(media.listeners).toHaveLength(0);
     });
