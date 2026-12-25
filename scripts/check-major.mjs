@@ -7,7 +7,7 @@
  */
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ALLOWED_MAJOR, majorRefusal, offMajor, publishable } from './publishable.mjs';
+import { ALLOWED_MAJOR, OWN_NUMBERS, majorRefusal, offMajor, publishable } from './publishable.mjs';
 
 const packages = publishable(resolve(dirname(fileURLToPath(import.meta.url)), '..'));
 if (packages.length === 0) {
@@ -19,4 +19,5 @@ if (off.length) {
     console.error(`[check-major] ${majorRefusal(off)}`);
     process.exit(1);
 }
-console.log(`[check-major] ${packages.length} package(s), all on ${ALLOWED_MAJOR}.x.`);
+const own = packages.filter(({ name }) => name in OWN_NUMBERS);
+console.log(`[check-major] ${packages.length - own.length} package(s), all on ${ALLOWED_MAJOR}.x.${own.map(({ name, version }) => ` ${name} on its own number, ${version}.`).join('')}`);

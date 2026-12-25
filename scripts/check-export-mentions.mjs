@@ -58,6 +58,7 @@ const BARRELS = [
     { pkg: '@aparte/svelte/kit', types: 'packages/wrappers/svelte/dist/kit/index.d.ts', readme: 'packages/wrappers/svelte/README.md' },
     { pkg: '@aparte/angular', types: 'packages/wrappers/angular/dist/types/aparte-angular.d.ts', readme: 'packages/wrappers/angular/README.md' },
     { pkg: '@aparte/angular/kit', types: 'packages/wrappers/angular/dist/types/aparte-angular-kit.d.ts', readme: 'packages/wrappers/angular/README.md' },
+    { pkg: '@aparte/react-native', types: 'packages/wrappers/react-native/dist/index.d.ts', readme: 'packages/wrappers/react-native/README.md' },
     // The plugins, providers and locales, which were not measured at all — so
     // Tier 1's "a value export must be named somewhere" applied to core alone.
     { pkg: '@aparte/plugin-marked', types: 'packages/plugins/marked/dist/index.d.ts', readme: 'packages/plugins/marked/README.md' },
@@ -167,6 +168,7 @@ const MAX_UNMENTIONED = new Map([
     ['@aparte/vue', 2],
     ['@aparte/svelte', 3],
     ['@aparte/angular', 0],
+    ['@aparte/react-native', 0],
     ['@aparte/engine', 0],      // of 39 — credited by the generated reference; see below
     // First measurement of these nine. They are VALUE exports a consumer calls —
     // `setupShikiProvider`, `askUserTool`, `createAiSdkProvider` — so they matter
