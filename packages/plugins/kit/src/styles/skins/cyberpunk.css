@@ -225,6 +225,10 @@
     margin-block-end: 3px;
   }
 
+  .aparte-message:is([message-layout="log"] *)[data-role="user"]:not([data-editing]) .aparte-header {
+    justify-content: flex-start;
+  }
+
   .aparte-message[data-role="user"] .aparte-name {
     display: none;
   }

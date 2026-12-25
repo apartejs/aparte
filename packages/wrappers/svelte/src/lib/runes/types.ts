@@ -1,5 +1,5 @@
 import type { Snippet } from 'svelte';
-import type { AparteChatSession, AparteComposerLayout, AparteConfig, AparteTypeToFocus } from '@aparte/core';
+import type { AparteChatSession, AparteComposerLayout, AparteConfig, AparteMessageLayout, AparteTypeToFocus } from '@aparte/core';
 import type { AparteMessage } from '../types.js';
 import type { AparteChatEventCallbacks } from '../generated/chat-events.js';
 
@@ -52,11 +52,18 @@ export interface AparteChatProps extends AparteChatEventCallbacks, AparteElement
     overlayComposer?: boolean;
     /**
      * The order of the parts of the message box: `'inline'`, one line, Attach, the text, the toolbar,
-     * then Send; `'stacked'`, the text over a row that holds the rest. It can change after mount: what
-     * is typed stays. Default: `'stacked'` with a `toolbar`, `'inline'` without. No effect
+     * then Send; `'stacked'`, the text over a row that holds the rest; `'under'`, one line with the
+     * toolbar under the box; `'dock'`, stacked, from side to side with no frame. It can change after
+     * mount: what is typed stays. Default: `'stacked'` with a `toolbar`, `'inline'` without. No effect
      * with a `composer` of your own.
      */
     composerLayout?: AparteComposerLayout;
+    /**
+     * How the messages stand: `'reply'`, yours at the end of the column and the reply across it;
+     * `'bubbles'`, a bubble on each side; `'log'`, who spoke and when in a margin, the words of both in
+     * one column. The colours stay your theme's. It can change at any time. Default: `'reply'`.
+     */
+    messageLayout?: AparteMessageLayout;
     /** The file picker and the chips strip in the default composer. Off by default: your loop must read `files`. */
     attachments?: boolean;
     /** The presenter for questions to the person (approvals, `ask_user`). On by default. */

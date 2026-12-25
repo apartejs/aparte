@@ -140,6 +140,7 @@
   .aparte-message[data-role="user"] .aparte-message-content {
     font-size: 1.28em;
     font-style: italic;
+    font-weight: var(--aparte-font-weight-normal);
     line-height: 1.35;
     text-align: end;
   }
@@ -234,6 +235,10 @@
     border-block-start-color: var(--aparte-primary);
   }
 
+  aparte-composer:is([composer-layout="dock"] > *) {
+    border-block-start: 3px double var(--aparte-text);
+  }
+
   .aparte-field-group,
   .aparte-field {
     border-width: 0 0 1px;
@@ -322,6 +327,17 @@
 
   .aparte-message[data-role="user"] .aparte-message-content {
     padding-inline: 0;
+  }
+
+  /* a box on each side: a slip of paper, and its margins */
+  .aparte-message:is([message-layout="bubbles"] *)[data-role="assistant"] > .aparte-body > .aparte-message-content,
+  .aparte-message:is([message-layout="bubbles"] *)[data-role="user"]:not([data-editing]) > .aparte-body > .aparte-message-content {
+    padding: 10px 18px;
+  }
+
+  .aparte-message:is([message-layout="bubbles"] *)[data-role="user"]:not([data-editing]) > .aparte-body > .aparte-message-content {
+    background: var(--aparte-surface-2);
+    text-align: start;
   }
 
   /* what is chosen is underlined, as the open conversation is */

@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
 
-const GUARD = ':not(:where([data-aparte-skin], [data-aparte-skin] *))';
+/** A rule of the parentheses also stops at a chat laid out in bubbles, where the words have one. */
+const GUARD = /:not\(:where\(\[data-aparte-skin\], \[data-aparte-skin\] \*(?:, \[message-layout="bubbles"\] \*)?\)\)(?:::(?:before|after))?$/;
 const css = readFileSync(fileURLToPath(new URL('../styles/signature.css', import.meta.url)), 'utf8').replace(/\/\*[^]*?\*\//g, '');
 /** Every selector list of the sheet, the at-rules opened. */
 const lists = [...css.matchAll(/([^{}]+)\{[^{}]*\}/g)].map((m) => m[1]!.trim());
@@ -14,7 +15,7 @@ it('ends every rule with the guard, which weighs nothing', () => {
     const rules = lists.filter((list) => !isValues(list));
     expect(rules.length, 'the sheet is read').toBeGreaterThan(15);
     for (const list of rules) {
-        for (const one of list.split(/,\s*\n/).map((s) => s.trim())) expect(one, one).toMatch(new RegExp(`${GUARD.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(::(before|after))?$`));
+        for (const one of list.split(/,\s*\n/).map((s) => s.trim())) expect(one, one).toMatch(GUARD);
     }
 });
 

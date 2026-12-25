@@ -715,6 +715,45 @@ aparte-composer-toolbar,
   }
 }
 
+/* Under the box (`composer-layout="under"`), on its edges. */
+aparte-composer > aparte-composer-toolbar {
+  box-sizing: border-box;
+  max-inline-size: var(--aparte-message-max-width);
+  margin-inline: auto;
+  padding-block: var(--aparte-space-2) 0;
+}
+
+/* Where the box floats over the thread, what is under it has a ground: the page's, to the bottom edge. */
+[overlay-composer] > aparte-composer > aparte-composer-toolbar {
+  background: var(--aparte-bg);
+  box-shadow: 0 0 0 100vmax var(--aparte-bg);
+  clip-path: inset(0 -100vmax -100vmax);
+}
+
+/* The bottom of the chat itself (`composer-layout="dock"`): from side to side, with a line over it and
+   no frame of its own. A gap wider than the one of origin, a phone's bar for one, stays under it. */
+[composer-layout="dock"] {
+  padding-block-end: 0;
+}
+
+/* Angular's host is the chat, and its shell, inside, carries the word. */
+aparte-chat:has(> [composer-layout="dock"]) {
+  padding-block-end: 0;
+}
+
+[composer-layout="dock"] > aparte-composer {
+  padding-block-end: max(0px, var(--aparte-chat-bottom-gap) - var(--aparte-space-8));
+  background: var(--aparte-input-bg);
+  border-block-start: var(--aparte-border-width) solid var(--aparte-input-border);
+}
+
+[composer-layout="dock"] > aparte-composer > .aparte-composer-shell.aparte-composer-shell {
+  background: none;
+  border-color: transparent;
+  border-radius: 0;
+  box-shadow: none;
+}
+
 /* A row with nothing in it takes no room. The element reflects
    `data-empty` itself (see aparte-composer-toolbar.ts) because `:empty` is defeated by
    the whitespace text node an indented template leaves behind; the legacy class keeps

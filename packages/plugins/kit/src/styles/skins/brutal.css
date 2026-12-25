@@ -306,7 +306,8 @@
   }
 
   /* ── what is said ── */
-  .aparte-message[data-role="user"]:not([data-editing]) .aparte-message-content {
+  .aparte-message[data-role="user"]:not([data-editing]) .aparte-message-content,
+  .aparte-message:is([message-layout="bubbles"] *)[data-role="assistant"] > .aparte-body > .aparte-message-content {
     border: var(--aparte-skin-line);
     box-shadow: 5px 5px 0 var(--aparte-skin-cast);
   }

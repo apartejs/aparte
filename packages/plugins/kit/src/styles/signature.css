@@ -102,22 +102,23 @@ aparte-chat:not([overlay-composer], [data-empty]) > aparte-composer:not(:where([
 }
 
 /* ── The parentheses, around what the person says ────────────────────────────── */
-.aparte-message[data-role="user"] .aparte-message-content:not(:where([data-aparte-skin], [data-aparte-skin] *)) {
+.aparte-message[data-role="user"] .aparte-message-content:not(:where([data-aparte-skin], [data-aparte-skin] *, [message-layout="bubbles"] *)) {
   position: relative;
   font-family: var(--aparte-title-family) var(--aparte-message-content-bg-user);
+  font-weight: var(--aparte-title-weight) var(--aparte-message-content-bg-user);
   font-size: var(--aparte-content-font-size);
 }
 
 /* A size off the scale is a ratio of two of its steps: a small chat stays small everywhere. */
-.aparte-message[data-role="user"] .aparte-message-content :is(.aparte-content, .aparte-segments):not(:where([data-aparte-skin], [data-aparte-skin] *)) {
+.aparte-message[data-role="user"] .aparte-message-content :is(.aparte-content, .aparte-segments):not(:where([data-aparte-skin], [data-aparte-skin] *, [message-layout="bubbles"] *)) {
   margin: calc(var(--aparte-space-unit) * -3) calc(var(--aparte-space-unit) * 3) var(--aparte-message-content-bg-user);
   font-family: inherit;
   font-size: calc(var(--aparte-content-font-size) * 1.1333) var(--aparte-message-content-bg-user);
   line-height: var(--aparte-line-height-normal) var(--aparte-message-content-bg-user);
 }
 
-.aparte-message[data-role="user"] .aparte-message-content:not(:where([data-aparte-skin], [data-aparte-skin] *))::before,
-.aparte-message[data-role="user"] .aparte-message-content:not(:where([data-aparte-skin], [data-aparte-skin] *))::after {
+.aparte-message[data-role="user"] .aparte-message-content:not(:where([data-aparte-skin], [data-aparte-skin] *, [message-layout="bubbles"] *))::before,
+.aparte-message[data-role="user"] .aparte-message-content:not(:where([data-aparte-skin], [data-aparte-skin] *, [message-layout="bubbles"] *))::after {
   content: '';
   position: absolute;
   inset-block: 0;
@@ -126,14 +127,14 @@ aparte-chat:not([overlay-composer], [data-empty]) > aparte-composer:not(:where([
   pointer-events: none;
 }
 
-.aparte-message[data-role="user"] .aparte-message-content:not(:where([data-aparte-skin], [data-aparte-skin] *))::before {
+.aparte-message[data-role="user"] .aparte-message-content:not(:where([data-aparte-skin], [data-aparte-skin] *, [message-layout="bubbles"] *))::before {
   inset-inline-start: 0;
   border-inline-start: var(--aparte-paren-width) solid var(--aparte-paren, var(--aparte-primary-ink)) var(--aparte-message-content-bg-user);
   border-start-start-radius: 14px min(50%, 2.6rem);
   border-end-start-radius: 14px min(50%, 2.6rem);
 }
 
-.aparte-message[data-role="user"] .aparte-message-content:not(:where([data-aparte-skin], [data-aparte-skin] *))::after {
+.aparte-message[data-role="user"] .aparte-message-content:not(:where([data-aparte-skin], [data-aparte-skin] *, [message-layout="bubbles"] *))::after {
   inset-inline-end: 0;
   border-inline-end: var(--aparte-paren-width) solid var(--aparte-paren, var(--aparte-primary-ink)) var(--aparte-message-content-bg-user);
   border-start-end-radius: 14px min(50%, 2.6rem);
@@ -142,28 +143,35 @@ aparte-chat:not([overlay-composer], [data-empty]) > aparte-composer:not(:where([
 
 /* On a screen at 125 % or 150 %, Chromium paints a pale line down the edge a rounded box leaves without a border: it closed
    the parenthesis. Its last pixel is cut, on the open side. */
-.aparte-message[data-role="user"] .aparte-message-content:not(:where([data-aparte-skin], [data-aparte-skin] *))::before,
-.aparte-message[data-role="user"] .aparte-message-content:dir(rtl):not(:where([data-aparte-skin], [data-aparte-skin] *))::after,
+.aparte-message[data-role="user"] .aparte-message-content:not(:where([data-aparte-skin], [data-aparte-skin] *, [message-layout="bubbles"] *))::before,
+.aparte-message[data-role="user"] .aparte-message-content:dir(rtl):not(:where([data-aparte-skin], [data-aparte-skin] *, [message-layout="bubbles"] *))::after,
 .aparte-conv-item.aparte-conv-item--active:not(:where([data-aparte-skin], [data-aparte-skin] *))::before,
 .aparte-conv-item.aparte-conv-item--active:dir(rtl):not(:where([data-aparte-skin], [data-aparte-skin] *))::after {
   clip-path: inset(0 1px 0 0);
 }
 
-.aparte-message[data-role="user"] .aparte-message-content:not(:where([data-aparte-skin], [data-aparte-skin] *))::after,
-.aparte-message[data-role="user"] .aparte-message-content:dir(rtl):not(:where([data-aparte-skin], [data-aparte-skin] *))::before,
+.aparte-message[data-role="user"] .aparte-message-content:not(:where([data-aparte-skin], [data-aparte-skin] *, [message-layout="bubbles"] *))::after,
+.aparte-message[data-role="user"] .aparte-message-content:dir(rtl):not(:where([data-aparte-skin], [data-aparte-skin] *, [message-layout="bubbles"] *))::before,
 .aparte-conv-item.aparte-conv-item--active:not(:where([data-aparte-skin], [data-aparte-skin] *))::after,
 .aparte-conv-item.aparte-conv-item--active:dir(rtl):not(:where([data-aparte-skin], [data-aparte-skin] *))::before {
   clip-path: inset(0 0 0 1px);
 }
 
 /* Being corrected, it is a message box, and written in the same hand. */
-.aparte-message[data-role="user"][data-editing] .aparte-message-content:not(:where([data-aparte-skin], [data-aparte-skin] *))::before,
-.aparte-message[data-role="user"][data-editing] .aparte-message-content:not(:where([data-aparte-skin], [data-aparte-skin] *))::after {
+.aparte-message[data-role="user"][data-editing] .aparte-message-content:not(:where([data-aparte-skin], [data-aparte-skin] *, [message-layout="bubbles"] *))::before,
+.aparte-message[data-role="user"][data-editing] .aparte-message-content:not(:where([data-aparte-skin], [data-aparte-skin] *, [message-layout="bubbles"] *))::after {
   display: none;
 }
 
-.aparte-message[data-role="user"][data-editing] .aparte-ci-editor:not(:where([data-aparte-skin], [data-aparte-skin] *)) {
+.aparte-message[data-role="user"][data-editing] .aparte-ci-editor:not(:where([data-aparte-skin], [data-aparte-skin] *, [message-layout="bubbles"] *)) {
   font-size: calc(var(--aparte-content-font-size) * 1.1333) var(--aparte-message-content-bg-user);
+}
+
+/* Laid out in bubbles, what a person says stands in one: the ground core gives it, which the empty
+   setting above took away, and over it the one of the app. */
+[message-layout="bubbles"] .aparte-message[data-role="user"]:not([data-editing]) .aparte-message-content:not(:where([data-aparte-skin], [data-aparte-skin] *)) {
+  background-color: var(--aparte-surface-2);
+  background-image: linear-gradient(var(--aparte-message-content-bg-user), var(--aparte-message-content-bg-user));
 }
 
 /* An avatar stands on the axis of the parentheses. */
