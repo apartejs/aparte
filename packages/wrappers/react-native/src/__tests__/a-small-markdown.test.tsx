@@ -23,6 +23,11 @@ test('a heading, bold, italic, code', async () => {
     expect(screen.getByText(/2 \* 3 \* 4 and snake_case_name\./)).toBeOnTheScreen();
 });
 
+test("a heading has the web's size, over a text of 16", async () => {
+    await show('# One\n\n## Two\n\n### Three\n\n#### Four\n\ntext');
+    expect(['One', 'Two', 'Three', 'Four', 'text'].map((text) => styleOf(text)['fontSize'])).toEqual([26, 21, 18, 16, 16]);
+});
+
 test('a heading stuck to what surrounds it, and a line across', async () => {
     await show('Before\n# Title\nAfter\n\n---\n\nEnd');
     expect(screen.getByRole('header', { name: 'Title' })).toBeOnTheScreen();

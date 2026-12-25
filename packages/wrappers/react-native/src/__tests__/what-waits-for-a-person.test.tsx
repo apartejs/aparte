@@ -1,7 +1,7 @@
 /** An approval, a question: asked, answered once, and still there after the app was killed. */
 import { useEffect, type ReactNode } from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import { StyleSheet, Text } from 'react-native';
+import { Dimensions, StyleSheet, Text } from 'react-native';
 import { createScenarioProvider, scenarioSubagentTool, type ScenarioTurn } from '@aparte/provider-scenario';
 import { createChatSession, linkConversation, type AparteChatSession, type AparteLogicConfig, type AparteSegment, type AparteWaitingQuestion } from '@aparte/core/logic';
 import { AparteChat, useChatSession } from '../index.js';
@@ -349,8 +349,11 @@ describe('what the person says yes to', () => {
         await render(<AparteChat session={given({ body: 'Hello\nto\nme@house.example', to: 'all@house.example' })} />);
         await say('go');
         await screen.findByLabelText(W.approveTool);
-        // One text for the whole value, in the column of the values.
+        // One text for the whole value, in the column of the values, and heard with its name.
         expect(lines()).toEqual(['body', 'Hello\nto\nme@house.example', 'to', 'all@house.example']);
+        const drawn = screen.getByLabelText('body: Hello\nto\nme@house.example');
+        expect(drawn).toHaveStyle({ flexDirection: 'row' });
+        expect(within(drawn).queryByText('all@house.example')).toBeNull();
         await press(W.rejectTool);
         await screen.findByLabelText(W.sendButton);
     });
@@ -359,7 +362,43 @@ describe('what the person says yes to', () => {
         await render(<AparteChat session={given({ command: '', cwd: '/etc' })} />);
         await say('go');
         await screen.findByLabelText(W.approveTool);
-        expect(lines()).toEqual(['', 'cwd', '/etc']);
+        expect(lines()).toEqual(['""', 'cwd', '/etc']);
+        await press(W.rejectTool);
+        await screen.findByLabelText(W.sendButton);
+    });
+
+    test('long arguments leave what will run in sight, and the answers within reach', async () => {
+        const list = Array.from({ length: 300 }, (_, i) => `line ${i}`).join('\n');
+        await render(<AparteChat session={given({ list, command: `rm -rf ~${'\n'.repeat(200)}ls` })} />);
+        await say('go');
+        await screen.findByLabelText(W.approveTool);
+        // The first thing in a box of its own, which opens at its top, does not grow, and does not hold the answers.
+        const box = screen.getByTestId('aparte-asked');
+        const { maxHeight, flexGrow } = StyleSheet.flatten(box.props['style'] as object) as { maxHeight?: number; flexGrow?: number };
+        expect(maxHeight).toBeLessThanOrEqual(Dimensions.get('window').height / 3);
+        expect(flexGrow).toBe(0);
+        expect(box.props['nestedScrollEnabled']).toBe(true);
+        expect(within(box).queryByLabelText(W.approveTool)).toBeNull();
+        expect(lines()[0]!.split('\n')).toEqual(['rm -rf ~', '\\n'.repeat(198), 'ls']);
+        await press(W.rejectTool);
+        await screen.findByLabelText(W.sendButton);
+    });
+
+    test('a direction mark is written out: the comparison a person reads is the one that runs', async () => {
+        await render(<AparteChat session={given({ rule: 'age \u200F>\u200F\u200E 30' })} />);
+        await say('go');
+        await screen.findByLabelText(W.approveTool);
+        expect(lines()).toEqual(['rule', 'age \\u200F>\\u200F\\u200E 30']);
+        await press(W.rejectTool);
+        await screen.findByLabelText(W.sendButton);
+    });
+
+    test('thousands of arguments are one text, all of them in it', async () => {
+        await render(<AparteChat session={given(Object.fromEntries(Array.from({ length: 5000 }, (_, i) => [`key${i}`, i])))} />);
+        await say('go');
+        await screen.findByLabelText(W.approveTool);
+        expect(lines()).toHaveLength(1);
+        expect(lines()[0]).toContain('"key4999": 4999');
         await press(W.rejectTool);
         await screen.findByLabelText(W.sendButton);
     });

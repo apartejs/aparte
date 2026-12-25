@@ -38,11 +38,10 @@ function inline(spans: readonly Span[], t: AparteTheme): ReactNode[] {
     });
 }
 
-/** Code reads left to right in every language. `whole`: its lines wrap, and nothing of it is out of sight. */
-export function Code({ text, whole = false }: { text: string; whole?: boolean }): ReactNode {
+/** Code reads left to right in every language. */
+export function Code({ text }: { text: string }): ReactNode {
     const t = useTheme();
     const body = <Text selectable style={{ color: t.text, fontFamily: MONO, fontSize: 14, writingDirection: 'ltr' }}>{text}</Text>;
-    if (whole) return <View style={[styles.code, styles.codeText, { backgroundColor: t.code }]}>{body}</View>;
     return <ScrollView horizontal style={[styles.code, { backgroundColor: t.code }]} contentContainerStyle={styles.codeText}>{body}</ScrollView>;
 }
 

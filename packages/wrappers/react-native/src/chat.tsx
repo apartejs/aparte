@@ -1,6 +1,7 @@
 import { createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { ComponentType, ReactNode, RefObject } from 'react';
-import { AccessibilityInfo, FlatList, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View, useColorScheme } from 'react-native';
+import { AccessibilityInfo, FlatList, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View, useColorScheme, useWindowDimensions } from 'react-native';
+import type { ScrollViewInstance } from 'react-native';
 import { AparteErrorCode, describeToolInput, errorSentence, showHidden, toolInputLines } from '@aparte/core/logic';
 import type {
     AparteApprovalScope, AparteChatSession, AparteLocale, AparteMessage, AparteSegment, AparteToolCallSegment, AparteToolInputLine, AparteWaiting,
@@ -89,24 +90,42 @@ const widerYeses = (scopes: readonly AparteApprovalScope[]): { id: string; label
     } catch { return []; }
 });
 
+/** More arguments than a person reads one by one: a phone draws them as one text. */
+const MANY = 100;
+
 /**
  * Everything the tool will be given: what will run, as code, then a line for each argument. The values have
  * a column of their own: one that holds line breaks does not read as another argument.
+ *
+ * It opens on its first line and scrolls, in a quarter of the screen at most: the thread opens at its end, and
+ * long arguments would leave the tool's name and the command far above the answers, with nothing to say so.
  */
 function Given({ input }: { input: unknown }): ReactNode {
     const t = useTheme();
+    const { height } = useWindowDimensions();
+    const box = useRef<ScrollViewInstance>(null);
+    const given = toolInputLines(input);
     // Not an object: it has no names, and reads as it was sent. `''`: the tool is given nothing.
-    const lines = toolInputLines(input) ?? [describeToolInput(input)].filter(Boolean).map((value): AparteToolInputLine => ({ value, code: true }));
-    if (!lines.length) return null;
+    const all = given && given.length <= MANY ? '' : describeToolInput(input);
+    const lines: readonly AparteToolInputLine[] = all || !given ? [{ value: all, code: true }] : given;
+    if (!given && !all) return null;
     return (
-        <View testID="aparte-asked" style={styles.asked}>
-            {lines.map(({ name, value, code }, i) => (name === undefined ? <Code key={i} text={value} whole /> : (
-                <View key={i} accessible style={styles.argument}>
-                    <Text style={[styles.argumentName, { color: t.muted }]}>{name}</Text>
-                    <Text selectable style={[styles.argumentValue, { color: t.text }, code && styles.machine]}>{value}</Text>
-                </View>
-            )))}
-        </View>
+        <ScrollView
+            testID="aparte-asked" ref={box} nestedScrollEnabled persistentScrollbar onContentSizeChange={() => box.current?.flashScrollIndicators()}
+            style={[styles.asked, { maxHeight: height / 4, backgroundColor: t.code }]} contentContainerStyle={styles.askedText}
+        >
+            {lines.map(({ name, value, code }, i) => {
+                const said = <Text selectable style={[styles.value, { color: t.text }, code && styles.machine]}>{value}</Text>;
+                // Code reads left to right in every language.
+                if (name === undefined) return <View key={i} style={styles.machineBox}>{said}</View>;
+                return (
+                    <View key={i} accessible accessibilityLabel={`${name}: ${value}`} style={styles.argument}>
+                        <Text style={[styles.argumentName, { color: t.muted }]}>{name}</Text>
+                        <View style={[styles.fill, code && styles.machineBox]}>{said}</View>
+                    </View>
+                );
+            })}
+        </ScrollView>
     );
 }
 
@@ -518,11 +537,13 @@ const styles = StyleSheet.create({
     piece: { paddingBottom: 12 },
     foot: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingBottom: 12 },
     box: { borderWidth: 1, borderColor: 'transparent', borderRadius: 12, padding: 12, gap: 8 },
-    asked: { gap: 8 },
+    asked: { flexGrow: 0, borderRadius: 12 },
+    askedText: { padding: 12, gap: 8 },
     argument: { flexDirection: 'row', gap: 12 },
     argumentName: { width: '35%', fontSize: 14, lineHeight: 22 },
-    argumentValue: { flex: 1, fontSize: 16, lineHeight: 22 },
+    value: { fontSize: 16, lineHeight: 22 },
     machine: { fontFamily: MONO, fontSize: 14, writingDirection: 'ltr' },
+    machineBox: { direction: 'ltr' },
     questions: { flexGrow: 0, flexShrink: 1, maxHeight: '50%' },
     question: { marginHorizontal: 12, marginBottom: 12 },
     tint: { opacity: 0.08, borderRadius: 12 },
