@@ -1,12 +1,13 @@
 ---
 /**
- * The chat of the home page in the skin its address names (`?skin=neon`), or in the one the page around it puts on:
- * `guides/skins` shows it under its nine buttons (SkinPicker.astro).
+ * The chat of the home page in the skin and the palette its address names (`?skin=neon&palette=nord`), or in those the
+ * page around it puts on: `guides/skins` shows it under its buttons (SkinPicker.astro).
  */
 import '@fontsource-variable/geist';
 import '@fontsource-variable/geist-mono';
 import '@aparte/kit/styles.css';
 import '../../home/skins';
+import '../../home/palettes';
 import '../../home/scene.css';
 ---
 
@@ -21,6 +22,7 @@ import '../../home/scene.css';
             const asked = new URLSearchParams(location.search), root = document.documentElement;
             root.dataset.aparteTheme = asked.get('theme') === 'dark' ? 'dark' : 'light';
             if (asked.get('skin')) root.dataset.aparteSkin = asked.get('skin');
+            if (asked.get('palette')) root.dataset.apartePalette = asked.get('palette');
         </script>
     </head>
     <body>

@@ -20,7 +20,7 @@ const text = (words: string): string => words.replace(/&/g, '&amp;').replace(/</
 
 function sheets(s: Settings): string[] {
     const own = kitOf(s.kit)?.sheet;
-    return [s.kit === 'aparte' ? '@aparte/kit/styles.css' : '@aparte/core/styles.css', ...(own ? [own] : []), ...(s.kit === 'aparte' && s.skin ? [`@aparte/kit/skins/${s.skin}.css`] : []), ...(styles(s).length ? ['./chat.css'] : [])];
+    return [s.kit === 'aparte' ? '@aparte/kit/styles.css' : '@aparte/core/styles.css', ...(own ? [own] : []), ...(s.kit === 'aparte' && s.skin ? [`@aparte/kit/skins/${s.skin}.css`] : []), ...(s.kit === 'aparte' && s.palette ? [`@aparte/kit/palettes/${s.palette}.css`] : []), ...(styles(s).length ? ['./chat.css'] : [])];
 }
 
 /** What is said once to aparté, whatever the framework. */
@@ -63,16 +63,16 @@ function install(s: Settings, framework: Framework, { install: commands, tag }: 
 }
 
 /**
- * The skin and the light are said on the page, so the chat, its menus and its dialogs wear them together. A kit hears its
+ * The skin, the palette and the light are said on the page, so the chat, its menus and its dialogs wear them together. A kit hears its
  * library's own word: shadcn's class, and the `color-scheme` that Material's theme writes on the body.
  */
 function page(s: Settings): File[] {
     const own = kitOf(s.kit), by = own ? own.theme : 'data-aparte-theme';
     if (by === 'color-scheme') return [{ name: 'index.html', lang: 'html', code: `<body style="color-scheme: ${s.theme === 'system' ? 'light dark' : s.theme}">` }];
-    const skin = !own && s.skin ? ` data-aparte-skin="${s.skin}"` : '';
+    const look = own ? '' : `${s.skin ? ` data-aparte-skin="${s.skin}"` : ''}${s.palette ? ` data-aparte-palette="${s.palette}"` : ''}`;
     // An app that says dark with a class is light without it.
     const light = by === null || s.theme === 'system' || (by === 'class' && s.theme === 'light') ? '' : ` ${by}="${s.theme}"`;
-    return skin || light ? [{ name: 'index.html', lang: 'html', code: `<html${skin}${light}>` }] : [];
+    return look || light ? [{ name: 'index.html', lang: 'html', code: `<html${look}${light}>` }] : [];
 }
 function styles(s: Settings): File[] {
     const lines = Object.entries(variables(s)).map(([name, value]) => `  ${name}: ${value};`);

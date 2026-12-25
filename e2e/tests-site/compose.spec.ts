@@ -113,3 +113,21 @@ test('a palette made from the accent, a warning for a text nobody reads, and all
     await page.locator('[data-colour="raised"] input').fill('#c8e6c9');
     await expect.poll(() => chat(page).locator('aparte-chat').evaluate((el) => getComputedStyle(el).getPropertyValue('--aparte-surface-1').trim())).toBe('#c8e6c9');
 });
+
+test('a palette goes on a skin, gives it its other light, and is one word in the code', async ({ page }) => {
+    await page.goto('/compose/?skin=neon');
+    await expect(chat(page).locator('html')).toHaveAttribute('data-aparte-skin', 'neon');
+    await expect(page.locator('input[name="theme"][value="light"]')).toBeDisabled();
+    const ground = () => chat(page).locator('aparte-chat').evaluate((el) => getComputedStyle(el).getPropertyValue('--aparte-bg').trim());
+    const own = await ground();
+    await pick(page, 'palette', 'nord');
+    await expect(chat(page).locator('html')).toHaveAttribute('data-aparte-palette', 'nord');
+    await expect.poll(ground).not.toBe(own);
+    await expect(page.locator('input[name="theme"][value="light"]')).toBeEnabled();
+    await pick(page, 'theme', 'light');
+    await expect.poll(ground).toBe('#e5e9f0');
+    await page.getByRole('tab', { name: 'Code' }).click();
+    for (const line of ['@aparte/kit/skins/neon.css', '@aparte/kit/palettes/nord.css', 'data-aparte-palette="nord"']) expect(await code(page)).toContain(line);
+    await pick(page, 'palette', '');
+    await expect(chat(page).locator('html'), 'and the skin is back in its own light').toHaveAttribute('data-aparte-theme', 'dark');
+});

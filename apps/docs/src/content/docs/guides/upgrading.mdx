@@ -1,13 +1,18 @@
 ---
 title: Upgrading
-description: What to change when an app moves to a new major of aparté. To 2.0, the look in a package of its own, one set of Svelte components, one Markdown package, messages that no longer change under you, two chats that answer at the same time, a reply that goes on in another conversation, an approval that survives a reload, the import map, the copied files and the test alias; to 1.0, one version for every package, pictures that wait for a click, the names the beta deprecated and 1.0 removes, and the few behaviours that changed with them.
+description: "What an app changes to move to a new major of aparté. To 2.0: one stylesheet, a look to choose, a table that says whether the rest concerns you, and a text to give a coding assistant."
 sidebar:
   order: 3
 ---
 
+import Further from '../../../components/content/Further.astro';
+
+
 One section for each major, the newest first.
 
 ## Upgrading to 2.0
+
+Most apps change one line, look at the result, and are done. Move every `@aparte/*` package to `2` at once.
 
 ### Load the look from `@aparte/kit`
 
@@ -25,6 +30,79 @@ npm install @aparte/kit
 
 It is one stylesheet, with core's in it: load it in place of the other, not beside it. No class and no
 variable changes its name.
+
+### Choose your look
+
+2.0 looks different out of the box. Open your app and see. To have the look of 1.x back, load it and name it:
+
+```ts
+import '@aparte/kit/styles.css';
+import '@aparte/kit/skins/classic.css';
+```
+
+```html
+<html data-aparte-skin="classic">
+```
+
+[The default look is new](#the-default-look-is-new) says what else to check if you had dressed the chat yourself.
+
+### Does this concern you?
+
+Read the left column. If none of it is your app, there is nothing more to change.
+
+| In your app | What changes |
+| --- | --- |
+| You set `--aparte-*` variables, or styled our classes | [Three variables reach further, and the titles have a face of their own](#the-default-look-is-new) |
+| You import `@aparte/svelte` | [Svelte 5.29, and one set of components](#svelte-5-and-one-set-of-components) |
+| You are on Angular 19 or 20 | [Angular 21 or 22](#angular-21-or-22) |
+| Your server or your tests run on Node 18 or 20 | [Node 22](#node-22-on-a-server-and-in-tests) |
+| You keep a message you read with `getMessages()` | [Read it again to see it change](#read-a-message-again-to-see-it-change) |
+| You wrote a storage adapter | [Give it `update`](#an-approval-waits-for-the-person-and-survives-a-reload) |
+| You throw from a tool to end the reply | [Return `undefined` from `onToolError`](#a-tool-that-fails-no-longer-ends-the-reply) |
+| You replaced `viewport.appendMessage` or another method | [Listen to the turn's events](#hear-a-turn-by-its-events) |
+| You place something beside an action's button | [`onClick` gives the place](#anchor-to-the-place-an-action-gives) |
+| You read `message.interrupted` | [It says who stopped the reply](#a-reply-the-person-stopped-says-so) |
+| You list the `presets` of OpenAI-compatible services | [They come in alphabetical order](#name-the-presets-you-list-in-your-own-order) |
+| You load aparté with an import map, or copy `dist/` | [One more line](#an-import-map-gains-a-line), [the whole folder](#copy-the-whole-dist-folder) |
+| Your tests look for our buttons, menus or questions | [By their role](#find-a-menu-and-its-entries-by-their-role), [in a question too](#reach-inside-a-question-or-an-approval-by-its-role), [a copied message](#read-what-a-messages-button-says-not-data-copied) |
+| Your tests alias `@aparte/core`, or wait for a question | [Anchor the alias](#anchor-a-test-alias-on-apartecore), [name the error](#test-an-unanswered-question-by-its-name) |
+| Your visitors have browsers of 2022 | [Newer browsers](#newer-browsers) |
+
+### What behaves differently
+
+Nothing to write here. The last column is for an app that relied on the old way.
+
+| In 2.0 | As before |
+| --- | --- |
+| Two chats of a page answer at the same time | [`client.abort()` before you send](#two-chats-on-a-page-answer-at-the-same-time) |
+| A reply goes on when another conversation is opened | [`backgroundReplies: false`](#a-reply-goes-on-when-another-conversation-is-opened) |
+| An edited message keeps its first wording, as a version | [`mode: 'replace'`](#editing-a-message-keeps-the-old-one) |
+| An approval is asked again after a reload | [what a store needs](#an-approval-waits-for-the-person-and-survives-a-reload) |
+| A tool that fails is read by the model, which goes on | [`onToolError`](#a-tool-that-fails-no-longer-ends-the-reply) |
+| A reply may take 25 steps, and ends on the model's word | [`maxTurns: 10`](#a-reply-may-take-25-steps-and-ends-on-the-models-word) |
+| A tool's row no longer opens on its raw input and output | [`details: true`](#a-tools-input-and-output-stay-out-of-sight) |
+| A chat taken off the page cuts its reply, and saves it | [a session of yours](#a-chat-taken-off-the-page-cuts-its-reply) |
+| Code is coloured for a light chat too | [`theme: 'github-dark'`](#code-follows-the-chat) |
+| Deleting a conversation asks in a small window | [a test to change](#deleting-a-conversation-asks-in-a-small-window) |
+| One Markdown package does it all | [keep marked if you need it](#one-markdown-package-is-enough) |
+
+### Let a coding assistant do it
+
+Give it this, in your project:
+
+```text
+Upgrade this app from aparté 1.x to 2.0.
+
+1. Read https://apartejs.dev/guides/upgrading/index.md, the part "Upgrading to 2.0", before you touch anything.
+2. Move every @aparte/* package to version 2 together, and add @aparte/kit.
+3. Load @aparte/kit/styles.css in place of @aparte/core/styles.css.
+4. Go through the table "Does this concern you?". For each row, search the project for what it names, and make the change
+   only where you find it. Tell me which rows did not concern this app.
+5. Do not change the look: if the app had no look of its own, ask me whether to keep the one of 1.x (skin "classic").
+6. Run the type check, the tests and the build. List what you changed, file by file, and what you could not check.
+```
+
+<Further what="Every change, in detail · Upgrading to 1.0">
 
 ### The default look is new
 
@@ -606,3 +684,5 @@ These keep their names; what they do moved. Most apps meet none of them.
   person.
 
 The [changelog](/changelog/) has each of these in full, with the release it came in.
+
+</Further>
