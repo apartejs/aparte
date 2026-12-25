@@ -38,6 +38,9 @@ export type {
 } from './roles/contract.js';
 // The three a native screen asks for. On a page, core fills an ask itself: `mountButton()` and its siblings, on the root.
 export { fillActions, fillButton, fillField } from './roles/fill.js';
+// What a person reads before they say yes to a call: on a page, the approval panel writes it with these.
+export { describeToolInput } from './utils/tool-input.js';
+export { showHidden } from './utils/hidden-text.js';
 
 // ── A conversation: its messages, its parser, its storage, what the model reads of it ──
 export { AparteMessageRepository, type ExportedMessageRepository } from './runtime/message-repository.js';

@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "name": "aparté",
+    "slug": "aparte-example",
+    "version": "1.0.0",
+    "platforms": ["ios", "android"],
+    "userInterfaceStyle": "automatic",
+    "ios": { "bundleIdentifier": "dev.apartejs.example", "supportsTablet": true },
+    "android": { "package": "dev.apartejs.example" },
+    "extra": { "supportsRTL": true }
+  }
+}
