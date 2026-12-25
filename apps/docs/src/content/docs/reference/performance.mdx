@@ -1,23 +1,106 @@
 ---
 title: Performance budget
-description: What each @aparte package weighs, how soon a streamed chunk is on screen, and what a 500-message conversation costs — the ceilings every change is checked against.
+description: What a chat weighs, how to load it only when somebody asks for it, how soon a streamed chunk is on screen, and what a 500-message conversation costs — the ceilings every change is checked against.
 sidebar:
   order: 9
   label: Performance budget
 ---
 
 import sizes from '../../../data/size-budget.json';
+import scenarios from '../../../data/scenario-budget.json';
+import weight from '../../../data/chat-weight.json';
 import runtime from '../../../data/performance-budget.json';
-import weights from '../../../data/bundle-sizes.json';
 
 export const kb = (bytes) => `${(bytes / 1024).toFixed(1)} KB`;
-export const aparte = weights.libraries.find((library) => library.id === 'aparte');
+
+## What a chat weighs
+
+**{kb(weight.chat)} of JavaScript and {kb(weight.sheet)} of CSS**, gzipped: the chat and its look, Markdown while it
+streams, a client for any OpenAI-compatible API, and the agent loop with tools and approvals. It is all there at once:
+no part of it loads later.
+
+| What you import | JavaScript | May not exceed |
+| --- | --- | --- |
+| The chat's elements: `@aparte/core/headless`, and [`defineChatElements()`](/frameworks/elements/#define-one-element-and-no-other) | {kb(weight.chat)} | {kb(scenarios['chat-elements'].first)} |
+| `@aparte/core`, which defines every element | {kb(weight.root)} | {kb(scenarios.chat.first)} |
+| [`@aparte/core/logic`](/guides/chat-session/), a chat with no page | {kb(weight.session)} | {kb(scenarios.session.first)} |
+
+The CSS is `@aparte/kit/styles.css`. A chat drawn by [your own components](/guides/your-own-kit/) loads
+`@aparte/core/styles.css` instead: {kb(weight.coreSheet)}. Measured on {weight.measuredOn}, from the packages as npm packs them, bundled
+and minified by esbuild {weight.esbuild}.
+
+## Load the chat when it is needed
+
+A help button does not need a chat behind it before somebody presses it. Put the whole chat in a file of its own, and
+import that file on the click: the page loads {kb(weight.beforeTheClick)} of JavaScript, and the chat comes when it is asked for.
+
+{/* doc-check: vanilla-only the recipe is for a page with no framework, which makes the elements itself; the sentence below says what each framework does instead */}
+```ts title="chat.ts"
+import '@aparte/kit/styles.css';
+import { AparteBackendTransport, AparteClient, aparteGlobalConfig } from '@aparte/core';
+import { setupStreamingMarkdownProvider } from '@aparte/plugin-streaming-markdown';
+import { createOpenAICompatProvider, presets } from '@aparte/provider-openai-compat';
+
+setupStreamingMarkdownProvider();
+aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider(presets.OPENAI));
+aparteGlobalConfig.setModelConfig({ defaultProvider: 'openai', defaultModel: 'gpt-4.1-mini' });
+aparteGlobalConfig.setTransport(new AparteBackendTransport({ endpoint: '/api/chat' }));
+new AparteClient().start();
+
+export function openChat(): void {
+  const launcher = document.createElement('aparte-launcher');
+  launcher.setAttribute('heading', 'Help');
+  launcher.append(document.createElement('aparte-chat'));
+  document.body.append(launcher);
+  launcher.show();
+  launcher.querySelector<HTMLElement>('aparte-composer')?.focus();   // they pressed Help to write
+}
+```
+
+{/* doc-check: skip excerpt — it imports the file above */}
+```ts title="main.ts"
+const help = document.querySelector<HTMLButtonElement>('#help')!;
+
+help.onclick = async () => {
+  help.onclick = null;                // one click is enough
+  try {
+    const { openChat } = await import('./chat.js');
+    openChat();
+    help.remove();                    // the launcher has a button of its own
+  } catch {
+    help.textContent = 'Reload the page to get help';
+    help.onclick = () => location.reload();
+  }
+};
+```
+
+`/api/chat` is the route of [Keep the key on your server](/guides/backend-transport/). When the file cannot be loaded, the button
+offers to reload: a browser remembers that a module failed, and a second `import()` fails without asking the network.
+
+Nothing in `main.ts` may import from `@aparte/*`, or the chat is back in the first file.
+
+With a framework, the file is your chat component, and the framework imports it when it is shown: `React.lazy`,
+`defineAsyncComponent` in Vue, `{#await import('./Chat.svelte')}` in Svelte, `@defer` in Angular.
+
+- **Vite, webpack and Rspack** make the second file by themselves, its stylesheet with it.
+- **esbuild** makes it with `splitting`, and writes the stylesheet beside it: link that one in your page.
+- **A build that writes one file**, such as a widget made by Rollup as an `iife`, keeps everything in it: load that one
+  file on the click instead.
+
+To have it ready before the click, import it when the pointer comes near:
+
+{/* doc-check: skip excerpt — a line for the file above */}
+```ts
+help.addEventListener('pointerenter', () => { import('./chat.js').catch(() => {}); }, { once: true });
+```
+
+## The ceilings
 
 These are ceilings, not averages: a change that crosses one fails the checks that every pull
 request runs, and raising a ceiling is a decision written in the change that needs it, with the
 reason.
 
-## In the browser
+### In the browser
 
 | What | Ceiling | How it is measured |
 | --- | --- | --- |
@@ -29,13 +112,9 @@ Measured in Chromium (the heap is read through the DevTools protocol) on every p
 no other test running beside it: a time measured beside other tests measures them too. The
 numbers each run measured are in its log.
 
-## On the wire
+### On the wire
 
-What a page downloads to start a working chat — the chat with Markdown while it streams, its own
-client for any OpenAI-compatible API, and the agent loop with tools and approvals — is
-**{kb(aparte.startupGzip)}** of JavaScript and **{kb(aparte.cssGzip)}** of CSS, gzipped, measured
-with aparté {aparte.version} (the [comparison](/compare/#what-a-working-chat-weighs) shows the method and the
-other libraries).
+The [comparison](/compare/#what-a-working-chat-weighs) weighs a working chat against other libraries.
 
 What each package ships, its JavaScript files compressed together as one block (gzip, level 9) and
 its CSS the same way (source maps and type declarations do not reach a browser), may not exceed:
