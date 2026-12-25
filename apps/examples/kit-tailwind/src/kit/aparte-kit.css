@@ -1,0 +1,105 @@
+/*
+ * aparté reads your theme: every colour of the chat comes from your Tailwind variables, and its dark side is your `dark:`.
+ * Import this file in your main stylesheet, after Tailwind and after your own `@custom-variant dark` if you have one:
+ *
+ *     @import "tailwindcss";
+ *     @import "./aparte-kit.css";
+ *
+ * Your grey or your accent is another one? Replace `gray` and `indigo`, here and in aparte-kit.ts.
+ */
+:root:root,
+:root :where(aparte-chat, aparte-conversation-list, [data-aparte-chat], [data-aparte-host]) {
+  --aparte-font-family: var(--font-sans);
+  --aparte-code-font-family: var(--font-mono);
+  --aparte-font-scale: 1;
+  --aparte-radius-unit: calc(var(--radius-md) / 3);
+  --aparte-actions-height: 32px;
+
+  --aparte-bg: var(--color-white);
+  --aparte-surface-1: var(--color-white);
+  --aparte-surface-2: var(--color-gray-100);
+  --aparte-surface-3: var(--color-gray-200);
+  --aparte-text: var(--color-gray-900);
+  --aparte-text-muted: var(--color-gray-600);
+  --aparte-border: var(--color-gray-200);
+  --aparte-border-control: var(--color-gray-300);
+  --aparte-border-focus: var(--color-indigo-600);
+  --aparte-primary: var(--color-indigo-600);
+  --aparte-primary-hover: var(--color-indigo-700);
+  --aparte-on-primary: var(--color-white);
+  --aparte-on-intent: var(--color-white);
+  --aparte-secondary: var(--color-gray-600);
+  --aparte-neutral: var(--color-gray-600);
+  --aparte-info: var(--color-sky-700);
+  --aparte-success: var(--color-green-700);
+  --aparte-warning: var(--color-amber-700);
+  --aparte-error: var(--color-red-700);
+
+  /* The same colours as words. */
+  --aparte-primary-ink: var(--color-indigo-700);
+  --aparte-neutral-ink: var(--color-gray-600);
+  --aparte-info-ink: var(--color-sky-800);
+  --aparte-success-ink: var(--color-green-800);
+  --aparte-warning-ink: var(--color-amber-800);
+  --aparte-error-ink: var(--color-red-700);
+  --aparte-error-solid: var(--color-red-700);
+  --aparte-error-text: var(--color-red-800);
+  --aparte-error-bg: var(--color-red-50);
+  --aparte-error-border: var(--color-red-200);
+
+  --aparte-shadow-rest: 0 1px 2px rgb(0 0 0 / 0.06);
+  --aparte-shadow-composer: 0 1px 2px rgb(0 0 0 / 0.06);
+  --aparte-shadow-float: 0 4px 6px -4px rgb(0 0 0 / 0.1), 0 10px 15px -3px rgb(0 0 0 / 0.1);
+  --aparte-shadow-relief: none;
+  --aparte-scroll-btn-shadow: var(--aparte-shadow-float);
+  --aparte-menu-shadow: var(--aparte-shadow-float);
+  --aparte-popover-shadow: var(--aparte-shadow-float);
+  --aparte-composer-overlay-shadow: var(--aparte-shadow-float);
+  --aparte-scrim: rgb(3 7 18 / 0.5);
+  --aparte-photo-bg: var(--color-gray-100);
+  --aparte-paper: var(--color-white);
+  --aparte-raised-share: 0%;
+  --aparte-ink-l: 0.4;
+
+  @variant dark {
+    --aparte-bg: var(--color-gray-900);
+    --aparte-surface-1: var(--color-gray-900);
+    --aparte-surface-2: var(--color-gray-800);
+    --aparte-surface-3: var(--color-gray-700);
+    --aparte-text: var(--color-gray-100);
+    --aparte-text-muted: var(--color-gray-400);
+    --aparte-border: var(--color-gray-700);
+    --aparte-border-control: var(--color-gray-600);
+    --aparte-border-focus: var(--color-indigo-400);
+    --aparte-primary: var(--color-indigo-600);
+    --aparte-primary-hover: var(--color-indigo-700);
+    --aparte-secondary: var(--color-gray-400);
+    --aparte-neutral: var(--color-gray-400);
+    --aparte-info: var(--color-sky-400);
+    --aparte-success: var(--color-green-400);
+    --aparte-warning: var(--color-amber-400);
+    --aparte-error: var(--color-red-400);
+    --aparte-on-intent: var(--color-gray-950);
+    --aparte-primary-ink: var(--color-indigo-300);
+    --aparte-neutral-ink: var(--color-gray-400);
+    --aparte-info-ink: var(--color-sky-300);
+    --aparte-success-ink: var(--color-green-300);
+    --aparte-warning-ink: var(--color-amber-300);
+    --aparte-error-ink: var(--color-red-300);
+    --aparte-error-solid: var(--color-red-400);
+    --aparte-error-text: var(--color-red-200);
+    --aparte-error-bg: var(--color-red-950);
+    --aparte-error-border: var(--color-red-800);
+    --aparte-shadow-float: 0 4px 6px -4px rgb(0 0 0 / 0.4), 0 10px 15px -3px rgb(0 0 0 / 0.4);
+    --aparte-photo-bg: var(--color-gray-300);
+    --aparte-paper: var(--color-gray-300);
+    --aparte-raised-share: 18%;
+    --aparte-ink-l: 0.85;
+  }
+}
+/* Under a finger: the height of a row, for the ones that are not drawn yet. */
+@media (pointer: coarse) {
+  :root:root {
+    --aparte-actions-height: 44px;
+  }
+}
