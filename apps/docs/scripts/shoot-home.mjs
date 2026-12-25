@@ -5,15 +5,16 @@
  *   public/home/hero-<kit>-<step>-<theme>.webp    the conversation, at its four moments
  *   public/home/role-<role>-<kit>-<theme>.webp    a menu, a dialog, a picker, a form
  *   public/home/app-<template>-<theme>.webp       a template, once its first run is over
+ *   public/skins/skins.webp                       the assistant template in each skin (`sheet-skins`)
  *
  * Run it against the built site, or a docs server that serves the two example apps (`build-home-kits.mjs` first), after the look of the
  * chat or one of the kits changes, and commit the pictures:
  *
- *   node apps/docs/scripts/shoot-home.mjs [base-url] [hero|role|app …]     (default http://localhost:4321, all)
+ *   node apps/docs/scripts/shoot-home.mjs [base-url] [hero|role|app|sheet …]     (default http://localhost:4321, all)
  */
 // The functions given to `addInitScript` and `waitForFunction` run in the page.
 /* global addEventListener, document */
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
@@ -107,7 +108,36 @@ async function skins(name) {
         .composite(strips.map((input, i) => ({ input, left: i * STRIP.width, top: 0 }))).webp({ quality: 82, effort: 5 }).toFile(join(OUT, `${name}.webp`));
 }
 
-const work = [['door-skins', skins]];
+/** The page of the skins: the assistant template in each of them, a menu open, two by two. The kit has to be built. */
+const SHEET = { width: 752, height: 376, gap: 16, looks: [['quiet'], ['pebble'], ['review'], ['contrast'], ['bubbles'], ['terminal', 'dark'], ['glass'], ['brutal'], ['retro-95'], ['neon', 'dark'], ['cyberpunk', 'dark'], ['retro-95', 'dark', 'dracula']] };
+async function sheet() {
+    const kit = (file) => readFileSync(join(OUT, `../../../../packages/plugins/kit/dist/${file}.css`), 'utf8');
+    const corners = Buffer.from(`<svg width="${SHEET.width}" height="${SHEET.height}"><rect width="100%" height="100%" rx="10"/></svg>`);
+    const input = await Promise.all(SHEET.looks.map(async ([skin, theme = 'light', palette], i) => {
+        const page = await open('/templates/assistant/', theme, { width: 1090, height: 584 });
+        await page.waitForTimeout(2200);
+        await page.addStyleTag({ content: `${kit(`skins/${skin}`)}${palette ? kit(`palettes/${palette}`) : ''}` });
+        await page.evaluate(([skin, theme, palette]) => Object.assign(document.documentElement.dataset, { aparteSkin: skin, aparteTheme: theme, ...(palette ? { apartePalette: palette } : {}) }), [skin, theme, palette]);
+        // To the first question, by the wheel: the chat holds the end of the thread until a person scrolls.
+        await page.mouse.move(700, 300);
+        const thread = page.locator('aparte-chat .aparte-viewport-container');
+        for (let i = 0; i < 20 && (await thread.evaluate((el) => el.scrollTop)) > 0; i++) { await page.mouse.wheel(0, -400); await page.waitForTimeout(80); }
+        const item = page.locator('.aparte-conv-item').nth(1);
+        await item.hover();
+        await item.locator('.aparte-conv-item__more').click();
+        await page.waitForTimeout(500);
+        // Under the bar of the templates.
+        const { y } = await page.locator('.aparte-app-shell').first().boundingBox();
+        const png = await page.screenshot({ clip: { x: 0, y, width: 1090, height: 545 } });
+        await page.context().close();
+        return { input: await sharp(png).resize(SHEET.width, SHEET.height).composite([{ input: corners, blend: 'dest-in' }]).png().toBuffer(), left: (i % 2) * (SHEET.width + SHEET.gap), top: Math.floor(i / 2) * (SHEET.height + SHEET.gap) };
+    }));
+    const rows = Math.ceil(input.length / 2);
+    await sharp({ create: { width: 2 * SHEET.width + SHEET.gap, height: rows * SHEET.height + (rows - 1) * SHEET.gap, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+        .composite(input).webp({ quality: 82, effort: 5 }).toFile(join(OUT, '../skins/skins.webp'));
+}
+
+const work = [['door-skins', skins], ['sheet-skins', sheet]];
 for (const theme of THEMES) {
     for (const kit of KITS) {
         for (const step of ['empty', 'weather', 'approval', 'done']) work.push([`hero-${kit}-${step}-${theme}`, async (name) => {

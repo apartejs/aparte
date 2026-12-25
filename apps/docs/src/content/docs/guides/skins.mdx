@@ -1,6 +1,6 @@
 ---
 title: Pick a skin for the chat, or write one
-description: Ready-made themes for the chat — one stylesheet and one attribute, on the page, on one chat or on any box — how to change them live, and how to write your own.
+description: Ready-made themes for the chat, in any colours — a skin and a palette, one stylesheet and one attribute each — how to change them live, and how to write your own.
 sidebar:
   order: 1.5
   label: Skins
@@ -11,7 +11,8 @@ import Cards from '../../../components/content/Cards.astro';
 import Further from '../../../components/content/Further.astro';
 
 A **skin** is a finished look, in one stylesheet of `@aparte/kit`. Load it, name it, and the chat wears
-it: its buttons, menus, dialogs and fields, its questions, its cards and its code. Try them on:
+it: its buttons, menus, dialogs and fields, its questions, its cards and its code. A **palette** gives any
+of them other colours. Try them on:
 
 <SkinPicker />
 
@@ -27,9 +28,19 @@ import '@aparte/kit/skins/pebble.css';
 With no attribute you have Stage, the look aparté comes with: nothing to add. To set the colours, the message
 box and the buttons beside the skin, [compose your chat](/compose/) and copy its code.
 
+The same skin in other colours takes one more line, and one more attribute:
+
+```ts
+import '@aparte/kit/palettes/nord.css';
+```
+
+```html
+<html data-aparte-skin="pebble" data-aparte-palette="nord">
+```
+
 ## The skins
 
-<img src="/skins/skins.webp" width="1520" height="1560" loading="lazy" alt="The same conversation in quiet, pebble, review, contrast, retro-95, neon and cyberpunk, then in pebble by night." />
+<img src="/skins/skins.webp" width="1520" height="2336" loading="lazy" alt="The same conversation in quiet, pebble, review, contrast, bubbles, terminal, glass, brutal, retro-95, neon and cyberpunk, then in retro-95 by night, in the Dracula palette." />
 
 | Name | What it looks like | Light and dark |
 | --- | --- | --- |
@@ -37,10 +48,36 @@ box and the buttons beside the skin, [compose your chat](/compose/) and copy its
 | `pebble` | Round everywhere, no line, soft green shadows and one warm button | both |
 | `review` | A printed interview: a serif, black rules, a second ink in red | both |
 | `contrast` | High contrast: pure ink on pure ground, thick lines, larger text | both |
+| `bubbles` | A messenger: a bubble on each side, with its tail, and long answers in bursts | both |
+| `terminal` | A console, one width of letter, a prompt and a cursor; by day, the listing it prints | both |
+| `glass` | Frosted panes before a sun, or a moon by night | both |
+| `brutal` | Thick lines, flat colours, hard shadows; what you can press is round | both |
 | `retro-95` | A desktop of thirty years ago, in relief | light |
 | `neon` | Glass tubes on a night wall; what is yours is lit | dark |
 | `cyberpunk` | A machine's display in the rain: cut corners, hatching, two colours that clash | dark |
 | `classic` | The look of aparté 1.x | both |
+
+## Palettes
+
+A palette is colours alone, for the skin you picked or for Stage, by day and by night:
+
+| Name | Its colours |
+| --- | --- |
+| `catppuccin` | [Catppuccin](https://github.com/catppuccin/palette): Latte by day, Mocha by night |
+| `nord` | [Nord](https://github.com/nordtheme/nord): snow by day, polar night |
+| `dracula` | [Dracula](https://draculatheme.com/spec), and Alucard by day |
+| `solarized` | [Solarized](https://github.com/altercation/solarized), its two sides |
+| `gruvbox` | [Gruvbox](https://github.com/morhetz/gruvbox), its two sides |
+| `tokyo-night` | [Tokyo Night](https://github.com/tokyo-night/tokyo-night-vscode-theme), and its light side |
+| `rose-pine` | [Rosé Pine](https://github.com/rose-pine/palette), and Dawn by day |
+| `slate` | Cold greys, a steel blue, copper |
+| `sand` | Warm paper, terracotta, sea green |
+| `forest` | Moss and pine, amber |
+
+The first seven are their authors' own values. A colour too pale, or too dark, to be read as text keeps its
+hue and changes its lightness.
+
+A skin drawn for one light gets the other from a palette: `retro-95` by night, `neon` by day.
 
 ## What you may want to change
 
@@ -48,8 +85,10 @@ box and the buttons beside the skin, [compose your chat](/compose/) and copy its
 | --- | --- |
 | Dress one chat or one box, not the page | [`data-aparte-skin` on it](#where-it-applies) |
 | Have the skin in light or in dark | [`data-aparte-theme`](#light-and-dark) |
+| Have it in other colours, ready-made | [`data-aparte-palette`](#palettes) |
+| Have it in the colours of my brand | [your variables](#your-own-colours) |
 | Let a person switch skins | [`dataset.aparteSkin`](#change-it-while-the-page-is-open) |
-| Keep a skin, with my own colour or font | [a class on the chat](#adjust-one) |
+| Keep a skin, with another font or other corners | [a class on the chat](#adjust-one) |
 | Make a skin of my own | [`[data-aparte-skin="ocean"]`](#write-your-own) |
 
 <Further>
@@ -63,13 +102,14 @@ box and the buttons beside the skin, [compose your chat](/compose/) and copy its
 ```
 
 Outside the element that carries it, a skin draws nothing. Two boxes side by side can wear two skins.
-Do not put one skin inside another: both would apply to the inner box.
+Do not put one skin inside another: both would apply to the inner box. A palette goes in the same places,
+on the element of the skin or around it.
 
 ### Light and dark
 
 `data-aparte-theme` works as before, and a skin that has both follows it, or the system when it is
-absent. A skin of one light keeps it whatever the page says. Write that light beside it when code or
-drawings come from a tool with themes of its own, so that they follow too:
+absent. A skin of one light keeps it whatever the page says, until a palette gives it the other. Write that
+light beside it when code or drawings come from a tool with themes of its own, so that they follow too:
 
 ```html
 <html data-aparte-skin="neon" data-aparte-theme="dark">
@@ -78,16 +118,59 @@ drawings come from a tool with themes of its own, so that they follow too:
 ## Change it while the page is open
 
 ```ts
-document.documentElement.dataset.aparteSkin = 'review'; // wear another
-delete document.documentElement.dataset.aparteSkin;     // back to Stage
+document.documentElement.dataset.aparteSkin = 'review';  // wear another
+delete document.documentElement.dataset.aparteSkin;      // back to Stage
+document.documentElement.dataset.apartePalette = 'sand'; // the same, in other colours
 ```
 
-Nothing reloads. Load the stylesheet of each skin you offer: one that is not
+Nothing reloads. Load the stylesheet of each skin and each palette you offer: one that is not
 named draws nothing.
+
+## Your own colours
+
+A skin draws every colour from the public variables. Set yours, and its shadows, its relief, its halo and
+its hatching follow:
+
+```css
+.help-chat {
+  --aparte-bg: #eef4f8;
+  --aparte-surface-1: #ffffff;
+  --aparte-surface-2: #dfe9f0;
+  --aparte-text: #14222c;
+  --aparte-text-muted: #4a5d6b;
+  --aparte-border: #c6d5df;
+  --aparte-primary: #087ea4;
+  --aparte-primary-hover: #066683;
+  --aparte-on-primary: #ffffff;
+  --aparte-skin-accent: #b4490f;
+}
+```
+
+```html
+<aparte-chat class="help-chat" data-aparte-theme="light"></aparte-chat>
+```
+
+`--aparte-skin-accent` is the second colour of a skin:
+
+| Skin | What it colours |
+| --- | --- |
+| `pebble` | the Send button |
+| `bubbles` | the dots of the paper, who is typing, a quote |
+| `terminal` | the prompts and the cursor |
+| `glass` | the sun, or the moon |
+| `brutal` | what you said, and what is under the pointer |
+| `neon` | the white tubes; the red ones are `--aparte-primary` |
+| `cyberpunk` | the cyan; the magenta is `--aparte-primary` |
+| `retro-95` | the paper of the notes |
+| `contrast` | the halo of what has the focus |
+
+`quiet`, `review` and `classic` have no second colour. For dark colours, set `data-aparte-theme="dark"`
+beside them: it tells the skin that it is night. The status colours and the colours of code are on
+[the theme page](/guides/theming/).
 
 ## Adjust one
 
-Put a class of yours on the chat. What it sets wins over the skin, whichever stylesheet loads last:
+Put a class of yours on the chat. What it sets wins over the skin and the palette, whichever stylesheet loads last:
 
 ```html
 <aparte-chat class="help-chat"></aparte-chat>
@@ -95,13 +178,13 @@ Put a class of yours on the chat. What it sets wins over the skin, whichever sty
 
 ```css
 .help-chat {
-  --aparte-primary: #087ea4;
   --aparte-font-family: 'Inter', sans-serif;
+  --aparte-radius-unit: 2px;
 }
 ```
 
-A value on `:root` is not enough: the skin sets its colours and its measures on the chat itself.
-Every variable is on [the reference page](/reference/css-variables/).
+A colour can also go on `:root`, when the skin is on `<html>`. A measure or a font cannot: the skin sets
+those on the chat itself. Every variable is on [the reference page](/reference/css-variables/).
 
 ## Write your own
 
@@ -146,7 +229,9 @@ and change its name everywhere in it.
 ## Contrast of the skins
 
 The text of each one, `classic` apart, is checked at a contrast of 4.5 to 1, at rest and under the
-pointer. `contrast` is not a mode the chat turns on by itself: offer it to the people who need it.
+pointer, and so is each palette. `contrast` is not a mode the chat turns on by itself: offer it to the people
+who need it. `glass` fills its panes for a person who asked for less transparency, and in a browser that
+cannot blur; the cursor of `terminal` does not blink for one who asked for less motion.
 
 ## With your own components
 
