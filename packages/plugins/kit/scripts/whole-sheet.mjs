@@ -1,6 +1,6 @@
 /**
  * `dist/index.css`: the kit's rules, then core's, in one file. The order is the cascade, and a page
- * that loads one sheet cannot get it wrong. Then each skin, a file of its own.
+ * that loads one sheet cannot get it wrong. Then each skin and each palette, a file of its own.
  */
 import { readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -18,11 +18,13 @@ await build({
     outfile: join(here, 'dist/index.css'),
     alias: { '@aparte/core/styles.css': core },
 });
-const skins = join(here, 'src/styles/skins');
-await build({
-    ...options,
-    // A skin nests its rules under its attribute; written out, for the browsers that came before.
-    supported: { nesting: false },
-    entryPoints: readdirSync(skins).filter((file) => file.endsWith('.css')).map((file) => join(skins, file)),
-    outdir: join(here, 'dist/skins'),
-});
+for (const folder of ['skins', 'palettes']) {
+    const from = join(here, 'src/styles', folder);
+    await build({
+        ...options,
+        // A skin nests its rules under its attribute; written out, for the browsers that came before.
+        supported: { nesting: false },
+        entryPoints: readdirSync(from).filter((file) => file.endsWith('.css')).map((file) => join(from, file)),
+        outdir: join(here, 'dist', folder),
+    });
+}

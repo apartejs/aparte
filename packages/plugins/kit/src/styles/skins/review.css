@@ -61,7 +61,7 @@
   }
 }
 
-:where([data-aparte-skin="review"], [data-aparte-skin="review"] :where([data-aparte-theme], [data-aparte-host], [data-aparte-chat], aparte-chat)):not(aparte-none) {
+:where([data-aparte-skin="review"], [data-aparte-skin="review"] :where([data-aparte-theme], [data-aparte-palette], [data-aparte-host], [data-aparte-chat], aparte-chat)):not(aparte-none) {
   --aparte-font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'URW Palladio L', P052, 'Book Antiqua', Georgia, serif;
   --aparte-radius-unit: 0px;
   --aparte-radius-full: 0px;

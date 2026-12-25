@@ -535,9 +535,9 @@
    `:root:not(...)` (0,2,0): the selector the theming guide gives a host that follows
    the OS with a dark palette of its own.
 
-   A SKIN on the root, `data-aparte-skin`, takes the same values at zero weight, by the
-   second selector: every value it gives wins, and what it leaves out goes dark, the inks
-   included. One that is light alone wears `data-aparte-theme="light"` beside it.
+   A SKIN on the root, `data-aparte-skin`, or a PALETTE, `data-aparte-palette`, takes the same
+   values at zero weight, by the second selector: every value it gives wins, and what it leaves
+   out goes dark, the inks included. One that is light alone wears `data-aparte-theme="light"` beside it.
 
    A duplicate on purpose (CSS cannot share one block between a media query and an
    attribute selector): `check:derived-vars` holds the two byte-identical, so
@@ -556,8 +556,8 @@
    inside (only `:host-context()` could see it, and its support is partial).
    ========================================= */
 @media (prefers-color-scheme: dark) {
-  html:not([data-aparte-theme], [data-aparte-skin]),
-  :where(html[data-aparte-skin]:not([data-aparte-theme])),
+  html:not([data-aparte-theme], [data-aparte-skin], [data-aparte-palette]),
+  :where(html:is([data-aparte-skin], [data-aparte-palette]):not([data-aparte-theme])),
   :host(:not([data-aparte-theme])) {
     --aparte-bg: #15111c;
     --aparte-photo-bg: #dedad5;
@@ -720,7 +720,7 @@
    derived value on its light substitution.
 
    So the layer is declared again at each anchor where a palette can change:
-   the document root, a shadow host, any themed subtree, any box that wears a skin, any aparté host, the
+   the document root, a shadow host, any themed subtree, any box that wears a skin or a palette, any aparté host, the
    `aparte-chat` element itself (per-instance theming) and the `[data-aparte-chat]`
    root the React, Vue and Svelte wrappers render in its place. Substitution then
    re-runs there against that element's own masters.
@@ -739,6 +739,7 @@
 :host,
 :where([data-aparte-theme]),
 :where([data-aparte-skin]),
+:where([data-aparte-palette]),
 :where([data-aparte-host]),
 :where([data-aparte-chat]),
 :where(aparte-chat) {
@@ -1151,6 +1152,7 @@
   :host,
   :where([data-aparte-theme]),
   :where([data-aparte-skin]),
+  :where([data-aparte-palette]),
   :where([data-aparte-host]),
   :where([data-aparte-chat]),
   :where(aparte-chat) {
@@ -1167,6 +1169,7 @@
   :host,
   :where([data-aparte-theme]),
   :where([data-aparte-skin]),
+  :where([data-aparte-palette]),
   :where([data-aparte-host]),
   :where([data-aparte-chat]),
   :where(aparte-chat) {
