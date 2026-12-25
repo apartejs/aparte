@@ -56,6 +56,8 @@ function apply({ settings: s, moment }: Order): void {
     root.style.colorScheme = dark ? 'dark' : 'light';
     if (s.kit === 'aparte' && s.skin) root.dataset['aparteSkin'] = s.skin;
     else delete root.dataset['aparteSkin'];
+    if (s.kit === 'aparte' && s.palette) root.dataset['apartePalette'] = s.palette;
+    else delete root.dataset['apartePalette'];
 
     config.setBubbleActions({ copy: false, retry: false, edit: false, feedback: false, ...Object.fromEntries(actions(s).map((name) => [name, true])) });
     config.setTurnSummary(s.fold);

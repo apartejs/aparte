@@ -7,10 +7,11 @@ import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { FRAMEWORKS, SPEAKS, files, type Framework } from '../../apps/docs/src/compose/code';
 import { contrast, inkOn, matching } from '../../apps/docs/src/compose/colour';
+import { PALETTES, shades } from '../../apps/docs/src/compose/palettes';
 import { colourSheet, COLOURS, DEFAULTS, fromQuery, toQuery, variables, type Settings } from '../../apps/docs/src/compose/settings';
 
 const EVERYTHING: Settings = {
-    kit: 'aparte', skin: 'neon', theme: 'dark', light: { ground: '#fff7ed' }, dark: { accent: '#1d4ed8', raised: '#101820', question: '#22303c' }, font: 'mono', corners: 'round', spacing: 'airy', text: 'large', composer: 'stacked', attach: true,
+    kit: 'aparte', skin: 'neon', palette: 'nord', theme: 'dark', light: { ground: '#fff7ed' }, dark: { accent: '#1d4ed8', raised: '#101820', question: '#22303c' }, font: 'mono', corners: 'round', spacing: 'airy', text: 'large', composer: 'stacked', attach: true,
     placeholder: 'Say "hi" to {me} & <you>', side: 'start', name: false, avatar: true, copy: true, retry: true, edit: true, feedback: true, fold: true, centre: true, welcome: 'A "welcome" for {you} & <me>',
 };
 const CASES: Settings[] = [DEFAULTS, EVERYTHING, { ...EVERYTHING, kit: 'shadcn' }, { ...EVERYTHING, kit: 'material' }, { ...DEFAULTS, welcome: '', centre: false }];
@@ -30,7 +31,7 @@ describe('the code of a composed chat', () => {
     });
 
     it('uses names of the library alone', () => {
-        const config = readdirSync(new URL('../../packages/core/src/config/', import.meta.url)).filter((file) => file.endsWith('.ts')).map((file) => read(`packages/core/src/config/${file}`)).join('\n'), sheets = read('packages/core/src/styles/theme.css'), chat = read('packages/core/src/components/chat/aparte-chat.ts');
+        const config = readdirSync(new URL('../../packages/core/src/config/', import.meta.url)).filter((file) => file.endsWith('.ts')).map((file) => read(`packages/core/src/config/${file}`)).join('\n'), sheets = read('packages/core/src/styles/theme.css') + read('packages/plugins/kit/src/styles/skins/pebble.css'), chat = read('packages/core/src/components/chat/aparte-chat.ts');
         const text = all.flatMap(([, framework, settings]) => files(framework as Framework, settings, '')).map(({ code }) => code).join('\n');
         const methods = new Set([...text.matchAll(/aparteGlobalConfig\.(\w+)\(/g)].map((m) => m[1]!));
         expect(methods.size).toBeGreaterThan(4);
@@ -48,12 +49,22 @@ describe('the code of a composed chat', () => {
     });
 
     it('comes back from its address, and takes nothing else from one', () => {
-        expect(fromQuery(toQuery(EVERYTHING), ['neon'])).toEqual(EVERYTHING);
-        expect(fromQuery('skin=../x&light=ground-red;}.evil-112233.constructor-112233&font=comic&composer=diagonal&kit=evil&copy=yes', ['neon'])).toEqual(DEFAULTS);
+        expect(fromQuery(toQuery(EVERYTHING), ['neon'], ['nord'])).toEqual(EVERYTHING);
+        expect(fromQuery('skin=../x&palette=../y&light=ground-red;}.evil-112233.constructor-112233&font=comic&composer=diagonal&kit=evil&copy=yes', ['neon'])).toEqual(DEFAULTS);
     });
 });
 
 describe('the colours of a composed chat', () => {
+    it('every palette of the kit is offered, with four of its colours for each light', () => {
+        const files = readdirSync(new URL('../../packages/plugins/kit/src/styles/palettes/', import.meta.url)).map((file) => file.replace('.css', '')).sort();
+        expect(PALETTES.map(([id]) => id).sort()).toEqual(files);
+        for (const id of files) {
+            const { light, dark } = shades(read(`packages/plugins/kit/src/styles/palettes/${id}.css`));
+            expect([light.length, dark.length], id).toEqual([4, 4]);
+            expect(contrast(light[0]!, dark[0]!), `${id}: day and night are two`).toBeGreaterThan(4);
+        }
+    });
+
     it('are written for their own light alone', () => {
         const both = { ...DEFAULTS, light: { ground: '#fff7ed' }, dark: { ground: '#101820' } };
         const said = colourSheet({ ...both, theme: 'dark' });

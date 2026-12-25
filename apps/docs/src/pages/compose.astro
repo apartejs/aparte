@@ -10,6 +10,7 @@ import Landing from '../layouts/Landing.astro';
 import { LOOKS } from '../home/looks';
 import { retryIcon as undoIcon } from '@aparte/core/icons';
 import { FRAMEWORKS } from '../compose/code';
+import { PALETTES, shades } from '../compose/palettes';
 import { COLOURS } from '../compose/settings';
 import { REPO_URL } from '../components/site/sections';
 import { PREVIEW } from '../lib/facts';
@@ -24,6 +25,8 @@ const LOOK: Pick[] = [
     { key: 'text', title: 'Text', ours: true, options: [['small', 'Small'], ['regular', 'Regular'], ['large', 'Large']] },
 ];
 const ACCENTS = [['', 'The look’s own'], ['#1f7a4d', 'Green'], ['#1d4ed8', 'Blue'], ['#b42318', 'Red'], ['#0e7490', 'Teal'], ['#7c3aed', 'Purple']] as const;
+const SHEETS = import.meta.glob<string>('../../../../packages/plugins/kit/src/styles/palettes/*.css', { query: '?raw', import: 'default', eager: true });
+const sheetOf = (id: string): string => Object.entries(SHEETS).find(([path]) => path.endsWith(`/${id}.css`))![1];
 const GROUPS = [...new Set(Object.values(COLOURS).map(({ group }) => group))];
 const FACES = [['', 'The look’s own'], ['page', 'Your page’s'], ['serif', 'Serif'], ['rounded', 'Rounded'], ['mono', 'Code']] as const;
 const UNDER: Switch[] = [{ key: 'copy', label: 'Copy' }, { key: 'retry', label: 'Retry' }, { key: 'edit', label: 'Edit a question' }, { key: 'feedback', label: 'Thumbs up and down' }];
@@ -73,8 +76,19 @@ const MOMENTS = [['talk', 'Conversation'], ['empty', 'Empty'], ['ask', 'Question
             ))}
 
             <fieldset data-ours>
+                <legend>Palette</legend>
+                <div class="compose__palettes">
+                    <label class="compose__palette"><input type="radio" name="palette" value="" /><span><b>The look’s own</b></span></label>
+                    {PALETTES.map(([id, name]) => {
+                        const { light, dark } = shades(sheetOf(id));
+                        return <label class="compose__palette"><input type="radio" name="palette" value={id} /><span><b>{name}</b><i aria-hidden="true">{[...light, ...dark].map((colour) => <em style={`background:${colour}`}></em>)}</i></span></label>;
+                    })}
+                </div>
+            </fieldset>
+
+            <fieldset data-ours>
                 <legend>Colours</legend>
-                <p class="compose__note"><span data-light>These are the colours of the light side.</span> They go on any skin.</p>
+                <p class="compose__note"><span data-light>These are the colours of the light side.</span> They go on any skin and any palette.</p>
                 <div class="compose__picks" role="group" aria-label="Accent, in one press">
                     {ACCENTS.map(([value, label]) => <button type="button" class="compose__swatch" data-accent={value} aria-pressed={value ? 'false' : 'true'} aria-label={label} title={label}><span style={value ? `background:${value}` : undefined} class:list={[{ 'is-own': !value }]}></span></button>)}
                 </div>
