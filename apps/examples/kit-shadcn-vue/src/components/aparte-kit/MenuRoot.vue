@@ -31,11 +31,7 @@ const point = computed(() =>
 </script>
 
 <template>
-  <DropdownMenu
-    :modal="false"
-    :open="menu.open"
-    @update:open="change"
-  >
+  <DropdownMenu :modal="false" :open="menu.open" @update:open="change">
     <DropdownMenuTrigger v-if="$slots.default" as-child><slot /></DropdownMenuTrigger>
     <DropdownMenuContent
       align="start"
