@@ -1761,8 +1761,19 @@ export const scenarios: readonly Scenario[] = [
             ok(await inside(), `a click while it opens: the focus is inside (${await part()})`);
             const around = page.viewportSize()!;
             for (const [where, x, y] of [['a corner', 8, 8], ['the middle of the veil', around.width / 2, 40], ['the other end', around.width - 8, around.height - 8]] as const) {
+                // Read in the first task after the click: a key pressed right then goes where the focus is.
+                const atOnce = page.evaluate(() => new Promise<string>((done) => {
+                    addEventListener('click', () => setTimeout(() => {
+                        const at = document.activeElement;
+                        done([...document.querySelectorAll('[role=alertdialog]')].some((e) => e.contains(at)) ? 'inside' : `on ${at?.localName}`);
+                    }), { capture: true, once: true });
+                    document.documentElement.toggleAttribute('data-listens', true);
+                }));
+                await page.locator('[data-listens]').waitFor({ state: 'attached' });
                 await page.mouse.click(x, y);
-                ok(await inside(), `a click on ${where}: the focus is inside at once (${await part()})`);
+                const now = await atOnce;
+                await page.evaluate(() => document.documentElement.removeAttribute('data-listens'));
+                ok(now === 'inside', `a click on ${where}: the focus is inside at once (${now})`);
                 await page.mouse.dblclick(x, y);
                 await rest(120);
                 ok(await inside(), `a double click on ${where}: and it stays there (${await part()})`);
