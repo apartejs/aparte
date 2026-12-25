@@ -24,6 +24,7 @@ import { holdChat } from '../utils/held-chats.js';
 import { chatIdOf, dispatchChatEvent } from '../interop/chat-events.js';
 import { givenSession } from '../client/chat-parts.js';
 import { attachSession } from '../client/attach-session.js';
+import { changedInMessage } from '../conversations/content.js';
 import { savedCopy } from '../conversations/conversation-keeper.js';
 import { internalsOf } from '../session/session-internals.js';
 import type { AparteChatSession } from '../types/session.js';
@@ -179,6 +180,22 @@ const MAX_SIBLING_RETRIES = 6;
  */
 const RENDERED_FIELDS = ['content', 'segments', 'attachments', 'usage', 'finishReason', 'model', 'contextSummary', 'compaction', 'author', 'kind', 'note'] as const;
 
+/** The words of a message, those of its parts included. */
+const saidIn = (m: AparteMessage): string => [m.content ?? '', ...(m.segments ?? []).map((s) => (s as { content?: unknown }).content ?? '')].join('\u0000');
+/** Whether `list` is made of messages of `kept` alone, as they stand there or as they stood while they were written. */
+function isMadeOf(list: readonly AparteMessage[], kept: readonly AparteMessage[]): boolean {
+    if (!kept.some((m) => m.id === list[0]!.id)) return false;
+    const by = new Map(kept.map((m) => [m.id, m]));
+    return list.every((m) => { const was = by.get(m.id); return was !== undefined && saidIn(was).startsWith(saidIn(m)); });
+}
+
+const sameMessages = (a: readonly AparteMessage[], b: readonly AparteMessage[]): boolean => a.length === b.length && a.every((m, i) => m.id === b[i]!.id);
+/** Whether `list` is a copy of `told`, or of what it was while its reply was being written: nothing in it is the app's own word. */
+const isCopyOf = (list: readonly AparteMessage[], told: readonly AparteMessage[]): boolean => sameMessages(list, told) && list.every((m, i) =>
+    ((m.isStreaming ?? m.status === 'streaming') ? saidIn(told[i]!).startsWith(saidIn(m)) : changedInMessage(told[i], m).length === 0));
+/** How long a copy of what the parent was told may take to come back, in ms: a server that answers what it saved. */
+const LATE = 3000;
+
 /** The token stream each conversation has now. */
 const tokenStreams = new WeakMap<ChatStore, AbortController>();
 
@@ -232,12 +249,6 @@ export class AparteChatHost {
     private _waits = false;
     /** The store kept more than the parent's copy: it is the store that is read, until the framework has it. */
     private _refused = false;
-    /**
-     * The messages of the last conversations this chat left, by id. A list made of nothing else is a late copy of one
-     * of them. A set of its own, never read from the store: Angular asks {@link takeEcho} within the computation the
-     * store would read.
-     */
-    private _left: ReadonlySet<string>[] = [];
     /** Handle of the scheduled coalesced sync, or null when none is pending. */
     private _flushHandle: number | null = null;
 
@@ -275,8 +286,6 @@ export class AparteChatHost {
     private _showStore(store: ChatStore): void {
         // A token stream of the one before goes on where it writes, or was stopped with it.
         this._streamAbort = undefined;
-        if (this._store.conversationId !== null) this._left = [new Set(this._store.getAllMessages().map((m) => m.id)), ...this._left].slice(0, 8);
-        this._here(store.getAllMessages());
         // The one place where the field is emptied: a conversation is left for another. Not for the one this chat
         // was waiting for, which finds what was typed meanwhile.
         this._beginConversationSwap(this._owed === null);
@@ -295,12 +304,24 @@ export class AparteChatHost {
     private readonly _say: Say = (type, detail) =>
         dispatchLifecycleEvent(this.binding.host, type, detail, chatIdOf(this.binding.host) ?? this.binding.hostId);
 
+    /** Added here, and not reported yet: a list of the parent's without them was made before, and takes none of them out. */
+    private readonly _unheard = new Set<string>();
+    /** The list to read next is one the parent pushed, and not one its wrapper changed. */
+    private _parentSpoke = false;
+    /** How many messages the parent's list had, the last time it handed one. */
+    private _gave = 0;
     /** Every report goes through here, so {@link takeEcho} knows what the parent may hand back. */
     private _report(next: AparteMessage[]): void {
+        for (const { id } of next) this._unheard.delete(id);
         this._pendingEchoes.push(next);
         if (this._pendingEchoes.length > 64) this._pendingEchoes.shift();
+        const at = Date.now();
+        this._told = this._told.filter((one, i) => at - one.at < LATE && !(i === this._told.length - 1 && sameMessages(one.list, next)));
+        this._told.push({ list: next, at });
         this.binding.onMessagesChange?.(next);
     }
+    /** What the parent was told of late, since it last spoke: once for each run of messages, with the words it had last. */
+    private _told: { readonly list: AparteMessage[]; readonly at: number }[] = [];
 
     /**
      * Whether a list the parent hands back is this host's own report coming back — the echo of
@@ -320,26 +341,81 @@ export class AparteChatHost {
      */
     takeEcho(list: AparteMessage[]): boolean {
         const i = this._pendingEchoes.indexOf(list);
-        if (i < 0) {
-            if (this._followingId || this.ofOneLeft(list)) return true;
-            this._pendingEchoes.length = 0;
-            return false;
-        }
-        this._pendingEchoes.splice(0, i + 1);
-        return true;
+        if (i >= 0) this._pendingEchoes.splice(0, i + 1);
+        return this.leavesOut(list, i >= 0);
     }
 
     /**
-     * @internal Whether a list the parent hands back is of a conversation this chat has left, and not of the one it
-     * shows: a save that took its time. Only where the one shown is kept, which it would be written over: in a new
-     * chat, an app may put them back.
+     * @internal Whether a list the parent hands is not to be applied. `back`: it is a report coming back. Svelte 5 asks
+     * here: it knows a report by its values, and not by the list.
      */
-    ofOneLeft(list: readonly { readonly id: string }[]): boolean {
-        return this._store.conversationId !== null && list.length > 0 && this._left.some((ids) => list.every((m) => ids.has(m.id)));
+    leavesOut(list: readonly AparteMessage[], back = false): boolean {
+        const gave = this._gave, held = new Set(this._projected), shown = new Set(this._projected?.map((m) => m.id));
+        this._gave = list.length;
+        // A copy of what it was told a moment ago (a server that answers what it saved): it may have been told more since,
+        // or be shown another conversation. Not with a message of ours in it: an app that keeps the first ones takes the others out.
+        this._copied = !list.some((m) => held.has(m));
+        if (back) return true;
+        if (this._copied && this._told.some((one) => Date.now() - one.at < LATE && isCopyOf(list, one.list))) {
+            if (list.length !== shown.size || list.some((m) => !shown.has(m.id))) this._tellAgain();
+            return true;
+        }
+        // It comes with another conversation. Or it is empty as it was, while the store creates this one, or just after: the parent's
+        // render may have begun before it was told.
+        if (this._followingId || (list.length === 0 && gave === 0 && (this._controller?.pendingId != null || Date.now() - this._madeAt < LATE))) return true;
+        if (this._ofAnother(list)) {
+            this._tellAgain();
+            return true;
+        }
+        // The parent's word: what it was told before may be what it goes back to next.
+        this._pendingEchoes.length = 0;
+        this._told = [];
+        this._parentSpoke = true;
+        // An app that empties its list means it. And one with nothing of what is shown is another conversation, in an app that has no manager.
+        if (list.length === 0 ? gave > 0 : !list.some((m) => shown.has(m.id))) this._unheard.clear();
+        return false;
     }
-    /** These messages are shown here again. */
-    private _here(messages: readonly AparteMessage[]): void {
-        if (messages.length > 0) this._left = this._left.filter((ids) => !messages.some((m) => ids.has(m.id)));
+    /** When the store created the conversation shown, until the parent names it. */
+    private _madeAt = 0;
+    /** The parent holds another list than this one, which was not applied: its next word would bring it along. */
+    private _tellAgain(): void { queueMicrotask(() => { if (this._bound && !this._waits) this._report(this._project()); }); }
+    /** The parent's list is a copy, with no message of ours in it. */
+    private _copied = false;
+    /**
+     * `list` as the parent handed it, with what was added here since and it never heard of, each in its place: before
+     * what the parent added itself. Not a message the app wrote on its own side too, a question for one.
+     *
+     * And with the turn under way, where it is a copy made before that turn: nothing of the app's own in it, and it stops
+     * where the turn begins.
+     */
+    private _withUnheard(list: AparteMessage[]): AparteMessage[] {
+        const { busy } = this._store;
+        if (!this._parentSpoke || (this._unheard.size === 0 && !busy)) return list;
+        const path = this._store.getMessages(), here = new Set(path.map((m) => m.id));
+        const theirs = new Set(list.map((m) => m.id)), known = new Set(this._store.getAllMessages().map((m) => m.id));
+        const added = list.filter((m) => !known.has(m.id)).map((m) => `${m.role}:${saidIn(m).trim()}`);
+        const older = busy && this._copied && list.length > 0 && added.length === 0;
+        // Another version of the reply being written, or of its question: the one that was there before.
+        if (older && list.some((m) => here.has(m.id)) && list.some((m) => !here.has(m.id))) return path;
+        const before = older && list.every((m, i) => m.id === path[i]?.id);
+        const ours = path.filter((m) => !theirs.has(m.id) && (before || this._unheard.has(m.id)) && !added.includes(`${m.role}:${saidIn(m).trim()}`));
+        if (ours.length === 0) return list;
+        let at = list.length;
+        while (at > 0 && !known.has(list[at - 1]!.id)) at--;
+        return [...list.slice(0, at), ...ours, ...list.slice(at)];
+    }
+
+    /**
+     * Whether a list the parent hands back is of another conversation that is kept, and not of the one shown: a save
+     * that took its time. By its words, and not by its ids alone: an app may number its messages in each conversation,
+     * or begin them all with one greeting. Only where it would be written over something, a session of the app's
+     * included: a conversation with nothing in it is the app's to fill, and so is a new chat. Nothing here reads the
+     * framework's list: Angular asks within the computation that makes it.
+     */
+    private _ofAnother(list: readonly AparteMessage[]): boolean {
+        const here = this._store.conversationId, shown = new Set(this._projected?.map((m) => m.id));
+        if ((here === null && !givenSession(this.binding.host)) || list.length === 0 || (shown.size === 0 && !this._waits) || list.every((m) => shown.has(m.id))) return false;
+        return resolveConfig(this.binding.host).getConversationManager()?.conversations.some((c) => c.id !== here && isMadeOf(list, c.messages ?? [])) ?? false;
     }
 
     // ── lifecycle ──────────────────────────────────────────────────────────
@@ -368,6 +444,7 @@ export class AparteChatHost {
         }
 
         this._projected = null;
+        this._gave = this.binding.getMessages().length;
         this._letGo = holdChat(this.binding.host);
         this._draw(storeOf(this.binding.viewport) ?? this._store);
         this._teardown.push(() => this._leaveStore());
@@ -621,8 +698,11 @@ export class AparteChatHost {
      * own, so what was asked too early is asked again when what it waited for arrives.
      */
     private _owed: string | null = null;
-    /** Another one is asked for, "none" included: the one waited for is not to open any more. */
-    private _asked(id: string | null): void { if (id !== this._owed) this._owed = null; }
+    /** Another one is asked for, "none" included: the one waited for is not to open any more, nor is the one before a way back. */
+    private _asked(id: string | null): void {
+        if (id !== this._owed) this._owed = null;
+        if (id !== this._cameFrom) this._cameFrom = null;
+    }
     private _openOwed(): void {
         const id = this._owed, controller = this._controller;
         if (id === null || !controller || givenSession(this.binding.host)) return;
@@ -659,6 +739,7 @@ export class AparteChatHost {
             this._conversationId = id;
             return Promise.resolve();
         }
+        this._madeAt = 0;
         this._followingId = true;
         queueMicrotask(() => { this._followingId = false; });
         const { activeId, pendingId } = controller;
@@ -669,6 +750,8 @@ export class AparteChatHost {
         // way still, is not to open once another word is given, "none" included.
         if (!shown || this._owed !== null || givenSession(this.binding.host)) return this.setConversationId(id);
         this._conversationId = id;
+        // The list given in this render is not applied: a parent that keeps one per conversation hears, under this id, what is here.
+        queueMicrotask(() => { if (this._bound && this.getConversationId() === id && !this._waits) this._report(this._project()); });
         return Promise.resolve();
     }
 
@@ -698,7 +781,6 @@ export class AparteChatHost {
                 this._owed = null;
                 this._beginConversationSwap(false);
                 this._cameFrom = null;
-                this._here(msgs);
                 this._vp()?.resetSpacer?.();
                 this._loading = true;
                 try {
@@ -714,7 +796,6 @@ export class AparteChatHost {
             clearMessages: (options) => { this._beginConversationSwap(false); this._empty(options); },
             exportTree: () => this._store.exportTree(),
             importTree: (tree) => {
-                this._here(tree.messages.map((node) => node.message));
                 // Emptied first, then filled: one change for the parent, not two.
                 const waits = this._waits;
                 this._waits = true;
@@ -735,14 +816,21 @@ export class AparteChatHost {
             // and there the attribute stays the host's to write.
             setLoading: (on) => {
                 this._waits = on;
+                // Found, and being read: it is not waited for any more, whether its messages come or not.
+                if (on) this._owed = null;
                 if (this.binding.onLoadingChange) this.binding.onLoadingChange(on);
                 else this._vp()?.setLoading?.(on);
+                if (on || !this._bound) return;
+                // What the chat holds now is told, a conversation or none (New chat, one that could not be read, or was deleted).
+                const now = this.binding.getMessages();
+                if (this._pendingEchoes.at(-1) !== now) this._report(now);
             },
         };
 
         this._controller = new AparteConversationController(convBinding, {
             onConversationCreated: (id) => {
                 this._conversationId = id;
+                this._madeAt = Date.now();
                 this.options.onConversationCreated?.(id);
             },
         });
@@ -805,7 +893,9 @@ export class AparteChatHost {
         const list = this.binding.getMessages();
         if (list === this._projected) return;
         this._projected = list;
-        this._refused = this._store.adopt(list);
+        const all = this._withUnheard(list);
+        this._parentSpoke = false;
+        this._refused = this._store.adopt(all) || all !== list;
         // The framework draws what the store kept, and not the older copy. Its parent is not told of it, or it would
         // hand the copy back for ever; of a word that waits for its frame, it is, as ever.
         if (this._refused) queueMicrotask(() => {
@@ -857,6 +947,7 @@ export class AparteChatHost {
                 this._report(this._project());
                 return;
             case 'message-added':
+                this._unheard.add(change.message.id);
                 this._project();
                 this.binding.onMessageAppended?.(change.message);
                 this._announceWrite(change.message, 'append');

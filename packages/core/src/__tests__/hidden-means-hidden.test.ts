@@ -25,7 +25,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { coreRoot } from './read-stylesheet.js';
+import { coreRoot, readAparteStylesheet } from './read-stylesheet.js';
 
 const base = readFileSync(resolve(coreRoot(), 'src/styles/base.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ' ');
 
@@ -129,6 +129,24 @@ describe('hidden means hidden', () => {
         it('writes no raw line break inside a selector string, where the string would end', () => {
             for (const m of hiddenRule().prelude.matchAll(/"([^"]*)"/g)) expect(m[1]).not.toMatch(/[\n\r\f]/);
         });
+    });
+
+    it('every element of ours that a sheet gives a display to is hidden too: `<aparte-chat hidden>` stayed on the page', () => {
+        const { prelude } = hiddenRule();
+        const sheets = readAparteStylesheet().replace(/\/\*[\s\S]*?\*\//g, ' ');
+        const drawn = new Set<string>(), alone = new Set<string>();
+        for (const [, list, body] of sheets.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+            const display = /(?:^|[;\s])display\s*:\s*([^;]+)/.exec(body!)?.[1]?.trim();
+            if (!display) continue;
+            for (const selector of topLevel(list!)) {
+                if (display.startsWith('none')) { const own = /^(aparte-[a-z-]+)\[hidden\]$/.exec(selector); if (own) alone.add(own[1]!); continue; }
+                const tag = /^(aparte-[a-z-]+)(?![\w-])/.exec(selector.split(/[\s>+~]+/).at(-1)!)?.[1];
+                if (tag) drawn.add(tag);
+            }
+        }
+        expect(drawn.size, 'the sheets were read').toBeGreaterThan(20);
+        const named = new Set(prelude.match(/(?<![\w"-])aparte-[a-z-]+/g));
+        expect([...drawn].filter((tag) => !named.has(tag) && !alone.has(tag))).toEqual([]);
     });
 
     it('leaves hidden="until-found" to the browser, whose find-in-page reveals it', () => {

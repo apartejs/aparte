@@ -6,16 +6,21 @@
   let { first }: { first: Given } = $props();
   // svelte-ignore state_referenced_locally
   let given = $state.raw(first);
-  let list = $state.raw<AparteMessage[]>([]);
+  let lists = $state.raw<Record<string, AparteMessage[]>>({});
+  const key = $derived(given.lists ? given.id ?? '' : '');
+  const list = $derived(lists[key] ?? []);
   export const give = (next: Partial<Given>) => { given = { ...given, ...next }; };
   export const held = () => list;
+  export const write = (change: (list: AparteMessage[]) => AparteMessage[]) => keep(key, change(list));
+  const keep = (at: string, now: AparteMessage[]) => { lists = { ...lists, [at]: now }; };
   const back = (now: AparteMessage[]) => {
-    if (given.late === 0) { list = now; return; }
+    const at = key;
+    if (given.late === 0) { keep(at, now); return; }
     const copy = structuredClone(now);
-    setTimeout(() => { list = copy; }, given.late);
+    setTimeout(() => keep(at, copy), given.late);
   };
 </script>
 
 {#key given.at}
-  <AparteChat config={given.config} conversationId={given.id} messages={list} onmessagesChange={back} />
+  <AparteChat config={given.config} conversationId={given.id} messages={given.rows ? list.map((m) => ({ ...m })) : list} onmessagesChange={back} />
 {/key}

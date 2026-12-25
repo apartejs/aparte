@@ -447,6 +447,7 @@ export class AparteChatViewport extends HTMLElement {
         // append). See _setupFrameworkDOM().
         if (this.hasAttribute('framework-managed')) this._frameworkManagedDOM = true;
         this._store.aside(false);
+        this._hiddenHere = false;
         this._render();
         this._setupEventListeners();
         this._setupObservers();
@@ -1650,8 +1651,21 @@ export class AparteChatViewport extends HTMLElement {
         this.addEventListener('aparte-branch-navigate', this._onBranchNavigate);
     }
 
+    /** The person saw it, once: one that is never shown is driven by its app, and is nobody's to come back to. */
+    private _wasSeen = false;
+    private _hiddenHere = false;
+    /** Hidden by the page (`hidden`, a closed panel), it is put aside as behind a tab: its reply goes on, under the rule the person left it with. */
+    private _noteSight(): void {
+        const hidden = this.getClientRects().length === 0;
+        if (!hidden) this._wasSeen = true;
+        if (hidden === this._hiddenHere || !this._wasSeen) return;
+        this._hiddenHere = hidden;
+        this._store.aside(hidden);
+    }
+
     private _setupObservers(): void {
         this._resizeObserver = new ResizeObserver(() => {
+            this._noteSight();
             // First, because everything below reads the geometry it changes: in
             // overlay mode a composer that grew is THE resize being reported, and
             // re-anchoring against the stale inset would land the reader short.

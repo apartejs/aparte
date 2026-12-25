@@ -96,6 +96,22 @@ it('what waits in the open conversation is put away with it when it is archived'
     expect(p.composer().value).toBe('and this, after');
 });
 
+it.each([
+    ['archived, it keeps the address of its images: it can be opened again', (p: Page, id: string) => p.manager.archive(id), 0],
+    ['deleted, it gives it back to the browser', (p: Page, id: string) => p.manager.delete(id), 1],
+] as const)(
+    'the open conversation is %s', async (_, go, times) => {
+        const revoke = Object.assign(URL, { revokeObjectURL: vi.fn() }).revokeObjectURL;
+        const p = await page();
+        const id = await asked(p, 'zero');
+        p.viewport.appendMessage({ id: 'i', role: 'user', content: 'this one', timestamp: 9, attachments: [{ id: 'f', name: 'a.png', type: 'image/png', size: 1, url: 'blob:a' }] } as never);
+        await tick(5);
+        await go(p, id);
+        await tick(5);
+        expect(revoke).toHaveBeenCalledTimes(times);
+    },
+);
+
 it('a note written just before another conversation is opened is saved in its own', async () => {
     const p = await page();
     const other = await asked(p, 'other');

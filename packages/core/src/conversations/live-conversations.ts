@@ -168,10 +168,9 @@ export function keepLive(manager: AparteConversationManager, left: Left): Live {
  * last holder, it is gone.
  */
 export function saveLeft(manager: AparteConversationManager, id: string, store: ChatStore): void {
-    const record = manager.conversations.find((c) => c.id === id);
-    if (!record || !manager.isLoaded(id)) return;
+    if (!manager.conversations.some((c) => c.id === id) || !manager.isLoaded(id)) return;
     const keeper = new ConversationKeeper(unseen(store, manager), () => manager);
-    keeper.opened(id, record);
+    keeper.fromHere(id);
     let soon = false;
     store.subscribe(({ type }) => {
         if (soon || type === 'conversation' || type === 'step' || store.headId === null) return;

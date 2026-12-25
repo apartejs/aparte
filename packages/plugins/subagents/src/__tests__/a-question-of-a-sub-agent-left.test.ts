@@ -2,7 +2,7 @@
 /**
  * A sub-agent of the page's own loop has sent a mail, and asks for a yes to pay. The chat is left there (a reload, a route) and
  * opened again. The question was the sub-agent's: nobody is asked about the call that opened it, which had begun, and whose yes
- * would send the mail a second time. It reads as stopped.
+ * would send the mail a second time. It reads as stopped. The same when that call needed a yes too, and had it.
  */
 import { afterEach, expect, it, vi } from 'vitest';
 import { runSubAgent } from '@aparte/engine';
@@ -16,8 +16,7 @@ const undo: (() => void)[] = [];
 afterEach(() => { for (const u of undo.splice(0).reverse()) u(); document.body.replaceChildren(); vi.restoreAllMocks(); });
 const tick = (ms = 25): Promise<void> => new Promise((done) => { setTimeout(done, ms); });
 
-/** A page on the disk: a chat, its client, its conversations. */
-async function page(disk: Map<string, AparteConversation>, ran: string[]) {
+async function page(disk: Map<string, AparteConversation>, ran: string[], gated: boolean) {
     const manager = new AparteConversationManager({
         loadAll: async () => [...disk.values()].map((c) => structuredClone(c)), save: async (c) => { disk.set(c.id, structuredClone(c)); }, delete: async (id) => { disk.delete(id); },
     });
@@ -30,7 +29,7 @@ async function page(disk: Map<string, AparteConversation>, ran: string[]) {
     const schema = { type: 'object', properties: {} } as never;
     config.registerTool({ name: 'send_mail', description: 'Mail', inputSchema: schema } as AparteTool, async (call) => { ran.push('send_mail'); return { toolCallId: call.id, content: 'sent' }; });
     config.registerTool({ name: 'pay', description: 'Pay', inputSchema: schema, needsApproval: true } as AparteTool, async (call) => { ran.push('pay'); return { toolCallId: call.id, content: 'paid' }; });
-    config.registerTool({ name: 'delegate', description: 'Delegate', inputSchema: schema } as AparteTool, (async (call: { id: string }, signal: AbortSignal, context: { run?: never }) => {
+    config.registerTool({ name: 'delegate', description: 'Delegate', inputSchema: schema, ...(gated ? { needsApproval: true } : {}) } as AparteTool, (async (call: { id: string }, signal: AbortSignal, context: { run?: never }) => {
         const answer = await runSubAgent(context.run!, { name: 'Buyer', request: { modelId: 'child', messages: [{ role: 'user', content: 'mail them, then pay' }] } }, signal);
         return { toolCallId: call.id, content: answer.text };
     }) as never);
@@ -57,27 +56,32 @@ async function page(disk: Map<string, AparteConversation>, ran: string[]) {
     client.start();
     const close = (): void => { unbind(); client.stop(); chat.remove(); };
     undo.push(close);
-    return { chat, controller, close, asks: () => sessionOf(chat)!.getSnapshot().waiting.map((w) => (w as { name?: string }).name) };
+    const waiting = () => sessionOf(chat)!.getSnapshot().waiting as readonly { id: string; name?: string; mayHaveRun?: true }[];
+    return { chat, controller, close, waiting, asks: () => waiting().map((w) => `${w.name}${w.mayHaveRun ? ' (may have run)' : ''}`) };
 }
 
-it('a sub-agent asked to pay, the chat was left and opened again: nobody is asked about the call that opened it, and its mail is not sent twice', async () => {
+it.each([['nobody asked about the delegation', false], ['the delegation was allowed by the person', true]] as const)('%s, its sub-agent asked to pay, the chat was left and opened again: the mail is not sent twice', async (_what, gated) => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const disk = new Map<string, AparteConversation>(), ran: string[] = [];
-    const first = await page(disk, ran);
+    const first = await page(disk, ran, gated);
     first.chat.dispatchEvent(new CustomEvent('aparte-send', { bubbles: true, composed: true, detail: { content: 'buy it', targetId: 'a' } }));
+    if (gated) {
+        await vi.waitFor(() => expect(first.asks()).toEqual(['delegate']));
+        await sessionOf(first.chat)!.answer(first.waiting()[0]!.id, { action: 'accept' });
+    }
     await vi.waitFor(() => expect(first.asks()).toEqual(['pay']));
     await tick(40);
     expect(ran).toEqual(['send_mail']);
     const id = first.controller.activeId!;
     first.close();
     await tick(40);
-    const again = await page(disk, ran);
+    const again = await page(disk, ran, gated);
     await again.controller.setConversationId(id);
     await tick(60);
     const asked = again.asks();
     // Whatever is asked, the person says yes.
     for (let n = 0; n < 2; n++) {
-        const [one] = sessionOf(again.chat)!.getSnapshot().waiting;
+        const [one] = again.waiting();
         if (one) await sessionOf(again.chat)!.answer(one.id, { action: 'accept' });
         await tick(60);
     }
