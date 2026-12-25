@@ -54,3 +54,34 @@ test('the pictures fit a phone, and nothing goes past the side', async ({ page }
     await page.goto('/components/');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });
+
+for (const [name, path, count] of [['components', '/components/', 4], ['templates', '/templates/', 2]] as const) {
+    test(`the live tiles of ${name} load a few at a time, the ones on screen first`, async ({ page }) => {
+        await page.setViewportSize({ width: 1440, height: 1000 });
+        await page.addInitScript(() => {
+            if (top !== self) return;
+            const asked: { src: string; onScreen: boolean; atOnce: number }[] = Object.assign(window, { asked: [] }).asked, going = new Set<HTMLIFrameElement>();
+            document.addEventListener('load', (event) => going.delete(event.target as HTMLIFrameElement), true);
+            new MutationObserver((changes) => {
+                for (const { target } of changes) {
+                    const frame = target as HTMLIFrameElement, box = frame.parentElement!.getBoundingClientRect();
+                    going.add(frame);
+                    asked.push({ src: frame.src, onScreen: box.bottom > 0 && box.top < innerHeight, atOnce: going.size });
+                }
+            }).observe(document, { subtree: true, attributes: true, attributeFilter: ['src'] });
+        });
+        await page.goto(path);
+        const asked = () => page.evaluate(() => (window as unknown as { asked: { src: string; onScreen: boolean; atOnce: number }[] }).asked);
+        // Only the tiles near the screen: the list stops growing well before the end of the page.
+        await expect(page.locator('iframe[src] + .frame-skeleton')).toHaveCount(0, { timeout: 20_000 });
+        const order = (await asked()).map((one) => one.onScreen), all = await page.locator('iframe[data-src]').count();
+        expect(order.filter(Boolean).length).toBeGreaterThanOrEqual(count);
+        expect(order.indexOf(false) === -1 || order.indexOf(false) >= order.filter(Boolean).length).toBe(true);
+        expect(Math.max(...(await asked()).map((one) => one.atOnce))).toBeLessThanOrEqual(3);
+        if (name === 'components') expect(order.length).toBeLessThan(all / 2);
+        // The last one comes when it is scrolled to.
+        const last = page.locator('iframe[data-src]').last();
+        await last.locator('..').scrollIntoViewIfNeeded();
+        await expect(last).toHaveAttribute('src', /./);
+    });
+}
