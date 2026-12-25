@@ -85,11 +85,8 @@ test('every button is as large as a finger', async () => {
     for (const button of buttons) expect(button).toHaveStyle({ minHeight: 44 });
 });
 
-/*
- * Waits for core to wear its new look (Stage): until then `theme.css` still has the colours of 1.x, and
- * this is red. The two files are then one palette, and neither moves alone.
- */
-test.skip("the phone wears the web's colours", () => {
+/* `theme.css` and `theme.ts` are one palette: neither moves alone. */
+test("the phone wears the web's colours", () => {
     const { readFileSync } = jest.requireActual<{ readFileSync(file: string, encoding: 'utf8'): string }>('node:fs');
     const css = readFileSync(`${__dirname}/../../../../core/src/styles/theme.css`, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     /** The first value of a token: the light one stands before the dark one. */
