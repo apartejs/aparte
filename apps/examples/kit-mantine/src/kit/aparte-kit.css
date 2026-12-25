@@ -111,6 +111,12 @@
   flex: 1;
 }
 
+/* The words of an answer: the whole line is its label. */
+.kit-line {
+  display: block;
+  flex: 1;
+}
+
 /* Under a finger */
 @media (pointer: coarse) {
   :root:root {

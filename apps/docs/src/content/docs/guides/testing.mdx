@@ -23,6 +23,7 @@ the same way in React, Vue, Svelte, Angular and plain HTML.
 | A message, by who wrote it | `aparte-chat-bubble[data-role]`: `user` or `assistant` |
 | A reply still being written | `[aria-busy="true"]`, inside the message |
 | A turn that failed | `[data-error-code]`, in the reply |
+| Any other button, tab, choice or entry of a menu | `getByRole(role, { name })`, then `[data-aparte-part]` where the name is translated |
 | The value a select shows | `aparte-select [role="combobox"]`, whose text is the shown value and nothing else (a searchable select shows its button, `[aria-haspopup="listbox"]`) |
 
 These are a promise like the rest of [what will not change](/reference/stability/): a hook moves only
@@ -49,6 +50,19 @@ Who wrote a message is `data-role`. Whether a reply is still being written is `a
 screen reader waits on to read the reply once it is complete
 ([Accessibility](/guides/accessibility/)). Why a turn failed is `data-error-code`.
 
+## A piece, whatever draws it
+
+The chat's [kit](/guides/kits/) draws its buttons, menus, tabs and choices, so their tags and their classes are not the same
+from one app to the next. Their role and their name are. So is `data-aparte-part`, which says what a piece is to the chat:
+the id of an action or of a menu's entry (`copy`, `retry`, `rename`), the `value` of a choice, `trigger` for what opens a menu
+or a list, `close` for the button that closes a dialog. It is on the piece or on a box around it: a click reaches it either way.
+
+{/* doc-check: skip excerpt — `reply` is a Playwright locator here */}
+```ts
+await reply.getByRole('button', { name: 'Copy' }).click();  // what a reader looks for
+await reply.locator('[data-aparte-part="copy"]').click();   // the same one, in any language
+```
+
 ## The chat, whatever the framework
 
 React, Vue and Svelte render a `<div data-aparte-chat>` in place of the element. Angular's component
@@ -69,12 +83,12 @@ now matches `<aparte-chat>` as well. Write `div[data-aparte-chat]` to keep it to
 
 `aparte-composer-send` is one button with three meanings, and its `data-act` says which one it has
 now: `send` at rest, `stop` while a reply is being written, `submit` while a question in the composer
-waits for an answer that the button sends. The element has no box of its own, so press the `button`
-inside it:
+waits for an answer that the button sends. The element has no box of its own, and the button in it is
+drawn by the chat's kit, so ask for it by its role:
 
 {/* doc-check: skip excerpt — lines of e2e/tests/testing-guide.spec.ts, compiled and run there; `chat` is a Playwright locator here, not the element the checker calls `chat` */}
 ```ts
-await chat.locator('aparte-composer-send[data-act="send"] button').click();
+await chat.locator('aparte-composer-send[data-act="send"]').getByRole('button').click();
 await expect(chat.locator('aparte-composer-send[data-act="stop"]')).toBeVisible();
 ```
 

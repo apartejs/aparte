@@ -293,7 +293,7 @@ A person on a keyboard or with a screen reader counts on these, whatever library
 | `menu` | Named by `label`, also when it opens at a point. The focus is on its first entry. When `at` changes, it moves |
 | `dialog` | Named by `title`. An `alert` is an `alertdialog`: the focus is on the action marked `safe`, Escape closes it, a click beside it does not and leaves the focus inside, and it has no close button. In a `dialog`, the focus is on the first field of `content`, and an action leaves it open: whoever asked for it closes it |
 | `field` | Enter calls `onEnter`. In a field of several lines `onEnter` is always `null`, and Enter writes a line: the chat hears Ctrl or ⌘ with Enter by itself |
-| `choice` | `badge` and `keys` as for a button |
+| `choice` | `badge` and `keys` as for a button. A press anywhere on its line takes it, `description` included: the whole line is its `<label>` |
 | `select` | `quiet` has no frame, `soft` has a visible one. With a `search`, the focus is on the search. If your library cannot fold a group, call `onGroupOpen(id)` for each one on opening |
 | `tabs` | The arrows ask for the tab they reach with `onValue`, and the focus follows what `value` becomes. `tabId` is the tab's `id`, `panelId` its `aria-controls`. `doneLabel` is read with a tab that is `done` |
 

@@ -8,6 +8,7 @@ import { defineKit } from '@aparte/vue/kit';
 import { VApp } from 'vuetify/components/VApp';
 import { VCard, VCardText, VCardTitle } from 'vuetify/components/VCard';
 import { VDialog } from 'vuetify/components/VDialog';
+import { VLocaleProvider } from 'vuetify/components/VLocaleProvider';
 import { draws } from '../../../../e2e/kit/realchat';
 import Chat from './Chat.vue';
 import { chatRoles, vuetifyKit } from './kit/aparte-kit';
@@ -25,12 +26,15 @@ const Button = defineComponent({
 const kit = query.get('kit') === 'native' ? null
     : { ...vuetifyKit, roles: { ...vuetifyKit.roles, ...defineKit({ contract: 1, name: vuetifyKit.name, roles: { button: Button } }).roles } };
 
+/** Vuetify keeps its own reading direction: here it is the page's, as an app that changes its language says it. */
+const page = document.documentElement, rtl = ref(page.dir === 'rtl');
+new MutationObserver(() => { rtl.value = page.dir === 'rtl'; }).observe(page, { attributeFilter: ['dir'] });
 const open = ref(true);
 watchEffect(() => { document.documentElement.dataset['appDialog'] = query.has('dialog') ? String(open.value) : 'none'; });
 </script>
 
 <template>
-  <VApp>
+  <VLocaleProvider :rtl="rtl" style="display: contents"><VApp>
     <VDialog v-if="query.has('dialog')" v-model="open" max-width="800">
       <VCard height="620">
         <VCardTitle>The app's window</VCardTitle>
@@ -38,5 +42,5 @@ watchEffect(() => { document.documentElement.dataset['appDialog'] = query.has('d
       </VCard>
     </VDialog>
     <Chat v-else :kit="kit" height="100dvh" />
-  </VApp>
+  </VApp></VLocaleProvider>
 </template>
