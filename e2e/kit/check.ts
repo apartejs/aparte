@@ -111,7 +111,7 @@ const MOUNT = {
     button: mountButton, actions: mountActions, menu: mountMenu, dialog: mountDialog, field: mountField, choice: mountChoice, select: mountSelect, tabs: mountTabs,
 } as unknown as Record<Role, (box: HTMLElement, ask: object, options: { owner: Element }) => RoleHandle<Role> & { update(ask: object): void }>;
 const CALLS = ['onAct', 'onOpenChange', 'onClosed', 'onValue', 'onEnter', 'onEscape', 'onLeave', 'onGroupOpen'];
-const CONTROL = 'button, input, textarea, select, [role=button], [role=radio], [role=checkbox], [role=combobox], [role=tab], [role=menuitem], [role=menuitemcheckbox]';
+const CONTROL = 'button, input:not([type=hidden]), textarea, select, [role=button], [role=radio], [role=checkbox], [role=combobox], [role=tab], [role=menuitem], [role=menuitemcheckbox]';
 
 const PLAY: { [R in Role]: (desk: Desk) => Promise<void> } = {
     async button({ ask, told, part, must }) {
@@ -257,12 +257,15 @@ const PLAY: { [R in Role]: (desk: Desk) => Promise<void> } = {
         must(trigger, `put ${PART}="trigger" on what opens the list`);
         if (!trigger || trigger instanceof HTMLSelectElement) return;
         must(/Model/.test(nameOf(trigger)), 'name it by `label` (aria-label)');
-        must(/Alpha/.test(text(trigger)), 'show the option `value` says');
+        // A button says it, a field holds it, and some write it beside the field.
+        const shown = (): string => [text(trigger), (trigger as HTMLInputElement).value ?? '', text(trigger.closest(`[${PART}]`))].join(' ');
+        must(await until(() => /Alpha/.test(shown())), 'show the option `value` says');
         press(trigger);
         must(await until(() => told['onOpenChange']?.at(-1)?.[0] === true), 'say it opens: `onOpenChange(true)`');
         const list = await until(() => find('[role=listbox]'));
         must(list, 'open a list (role="listbox")');
-        const search = await until(() => find('input[placeholder="Find a model"]'));
+        // The field that shows the choice may be the one to type in.
+        const search = await until(() => find('input[placeholder="Find a model"]') ?? (trigger.matches('input[aria-autocomplete]') ? trigger : null));
         must(search, 'offer the `search`, with its `placeholder`');
         must(!search || await until(() => holds(search, focused())), 'put the focus on the search when the list opens');
         const bravo = await until(() => [...all('[role=option]')].find((el) => /Bravo/.test(text(el))) ?? null);

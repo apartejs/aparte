@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { limits } from '../kit/limits';
 import { openChat, openRowMenu } from '../kit/open';
 
 /**
@@ -82,7 +83,14 @@ for (const [mode, query] of [['light', ''], ['dark', 'dark']] as const) {
 test('[app] the app changes its theme with a menu open: the menu follows', async ({ page }) => {
     await openChat(page, '', 2);
     await openRowMenu(page, 'c1');
-    const ground = (): Promise<string> => page.getByRole('menu').first().evaluate((menu) => getComputedStyle(menu).backgroundColor);
+    // What is painted under the entries: a library may put its menu on a paper of its own.
+    const ground = (): Promise<string> => page.getByRole('menu').first().evaluate((menu) => {
+        for (let at: Element | null = menu; at; at = at.parentElement) {
+            const color = getComputedStyle(at).backgroundColor;
+            if (color !== 'rgba(0, 0, 0, 0)') return color;
+        }
+        return 'none';
+    });
     const light = await ground();
     await page.evaluate(() => document.documentElement.classList.add('dark'));
     await expect.poll(ground).not.toBe(light);
@@ -93,17 +101,19 @@ test('[app] the app changes its theme with a menu open: the menu follows', async
 });
 
 test('[app] a dark part of a light app is dark, on a light machine and on a dark one', async ({ page }) => {
+    const say = limits().darkPart;
+    test.skip(!say, 'the library is light or dark for the whole page');
     await openChat(page, 'dark', 2);
     const dark = (await variables(page))['page']!;
     for (const colorScheme of ['light', 'dark'] as const) {
         await page.emulateMedia({ colorScheme });
         await openChat(page, '', 2);
-        await page.evaluate(() => {
+        await page.evaluate(([name, value]) => {
             const part = document.body.appendChild(document.createElement('div'));
             part.id = 'part';
-            part.className = 'dark';
+            part.setAttribute(name, value);
             part.dataset['aparteTheme'] = 'dark';
-        });
+        }, say!);
         expect.soft(moved(dark, (await variables(page, ['#part']))['#part']!), `on a ${colorScheme} machine`).toEqual([]);
     }
 });

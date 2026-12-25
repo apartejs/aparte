@@ -15,9 +15,13 @@ export interface Limits {
     tabsArePaged: boolean;
     /** A kit of classes has no component of its own, so nothing in it can read what the app provides. */
     drawsByClass: boolean;
+    /** The library has no icons: the kit keeps aparté's, everywhere alike. */
+    noIcons: boolean;
+    /** What says dark on a part of a page: an attribute and its value. `null` when the library has one side for the whole page. */
+    darkPart: readonly [name: string, value: string] | null;
 }
 
-const NONE: Limits = { clicksOutside: [], axeUnderneath: [], menuKeepsToTheClip: false, tabsArePaged: false, drawsByClass: false };
+const NONE: Limits = { clicksOutside: [], axeUnderneath: [], menuKeepsToTheClip: false, tabsArePaged: false, drawsByClass: false, noIcons: false, darkPart: ['class', 'dark'] };
 
 const BY_PROJECT: Record<string, Partial<Limits>> = {
     /**
@@ -39,12 +43,13 @@ const BY_PROJECT: Record<string, Partial<Limits>> = {
     'kit-shadcn-svelte': { clicksOutside: ['click on the page itself'] },
     /** Material's tabs are 90 px wide at least, with 48 px of padding, and paged once they are wider than their row. */
     'kit-material': { tabsArePaged: true },
-    'kit-bootstrap': { drawsByClass: true },
-    'kit-daisyui': { drawsByClass: true },
-    'kit-tailwind': { drawsByClass: true },
+    'kit-bootstrap': { drawsByClass: true, darkPart: ['data-bs-theme', 'dark'] },
+    'kit-daisyui': { drawsByClass: true, noIcons: true, darkPart: ['data-theme', 'dark'] },
+    'kit-tailwind': { drawsByClass: true, noIcons: true },
+    'kit-antd': { darkPart: null },
     /** These two lay a veil on the page behind a dialog and leave it there for a reader: axe measures its words through the veil. */
-    'kit-vuetify': { axeUnderneath: ['color-contrast'] },
-    'kit-mantine': { axeUnderneath: ['color-contrast'] },
+    'kit-vuetify': { axeUnderneath: ['color-contrast'], darkPart: ['class', 'v-theme-provider v-theme--dark'] },
+    'kit-mantine': { axeUnderneath: ['color-contrast'], noIcons: true, darkPart: null },
 };
 
 /** The limits of the kit under test: a project is named `<kit>`, `<kit>-firefox` or `<kit>-webkit`. */

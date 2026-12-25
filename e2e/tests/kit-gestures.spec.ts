@@ -422,7 +422,8 @@ const attacks: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
             document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true, composed: true, ...how }));
         }, said);
         await page.evaluate(() => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); }));
-        await expect.soft(picker(page)).toHaveAttribute('aria-expanded', 'true');
+        // On the button, or on the field inside the box a library draws.
+        await expect.soft(picker(page).locator('xpath=descendant-or-self::*[@aria-expanded]').first()).toHaveAttribute('aria-expanded', 'true');
         await page.keyboard.press('Escape');
         await expect.soft(list, 'the real one closes the list').toHaveCount(0);
     },

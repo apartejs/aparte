@@ -1,7 +1,8 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { APARTE_ICON_GLYPHS } from '../../packages/core/src/icons/glyphs';
 import { gatedViolations, settleTransitions } from '../helpers/axe.js';
-import { askToDelete, openChat, openRowMenu } from '../kit/open';
+import { limits } from '../kit/limits';
+import { askToDelete, openChat, openModels, openRowMenu } from '../kit/open';
 
 /**
  * What a person sees of a chat drawn by the components of an app: it reads, it fits a phone, and
@@ -32,8 +33,6 @@ const contrast = (words: Locator): Promise<number> => words.evaluate((el) => {
     return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 });
 
-const list = (page: Page): Locator => page.getByRole('listbox').first();
-const picker = (page: Page): Locator => page.locator('aparte-model-selector [data-aparte-part="trigger"]').first();
 /** What axe holds against what is open: the page underneath, behind its veil, is another test's (`kit-gestures`). */
 const scan = async (page: Page, open: string): Promise<string[]> =>
     (await gatedViolations(page, open)).map((v) => `${v.id}: ${v.nodes.map((n) => `${n.target} ${n.summary}`).join(' | ')}`);
@@ -62,9 +61,7 @@ for (const [mode, query] of MODES) {
         expect.soft(await scan(page, '[role=alertdialog]'), 'the question').toEqual([]);
         await page.keyboard.press('Escape');
         await expect(page.getByRole('alertdialog')).toHaveCount(0);
-        await picker(page).click();
-        await list(page).waitFor();
-        expect.soft(await scan(page, '[data-aparte-layer]'), 'the list').toEqual([]);
+        if (await openModels(page)) expect.soft(await scan(page, '[data-aparte-layer]'), 'the list').toEqual([]);
     });
 }
 
@@ -84,9 +81,8 @@ for (const width of [360, 375]) {
         await whole(page.getByRole('alertdialog'), 'the question');
         await page.keyboard.press('Escape');
         await expect(page.getByRole('alertdialog')).toHaveCount(0);
-        await picker(page).click();
-        await list(page).waitFor();
-        await whole(list(page), 'the list');
+        const list = await openModels(page);
+        if (list) await whole(list, 'the list');
         expect.soft(await wide(), 'the page, a list open').toBeLessThanOrEqual(width);
     });
 }
@@ -95,7 +91,8 @@ for (const width of [360, 375]) {
 const strayText = (page: Page): Promise<string[]> => page.evaluate(() => [...document.querySelectorAll('aparte-composer, aparte-conversation-list, [data-aparte-role], [data-aparte-layer]')].flatMap((root) => {
     const found: string[] = [], place = document.createRange(), walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     for (let node = walk.nextNode(); node; node = walk.nextNode()) {
-        const text = node.textContent!.trim();
+        // A space of no width holds a line open, and nobody reads it.
+        const text = node.textContent!.replace(/\u200b/g, '').trim();
         place.selectNodeContents(node);
         // Its place on the page, and not `checkVisibility()`: a component's own tag has no box, and what it writes is there.
         if (text && !/[\p{L}\p{N}]/u.test(text) && place.getClientRects().length) found.push(text);
@@ -105,7 +102,7 @@ const strayText = (page: Page): Promise<string[]> => page.evaluate(() => [...doc
 
 test('[app] nothing is written that says nothing: in the message box, a menu, a question, a rename and the list', async ({ page }) => {
     await openChat(page, '', 2);
-    await expect(picker(page)).toBeVisible();
+    await expect(page.locator('aparte-model-selector [data-aparte-part="trigger"]').first()).toBeVisible();
     expect.soft(await strayText(page), 'in the chat').toEqual([]);
     await openRowMenu(page, 'c1');
     expect.soft(await strayText(page), 'a menu open').toEqual([]);
@@ -117,18 +114,24 @@ test('[app] nothing is written that says nothing: in the message box, a menu, a 
     expect.soft(await strayText(page), 'the question').toEqual([]);
     await page.keyboard.press('Escape');
     await expect(page.getByRole('alertdialog')).toHaveCount(0);
-    await picker(page).click();
-    await list(page).waitFor();
-    expect.soft(await strayText(page), 'the list').toEqual([]);
+    if (await openModels(page)) expect.soft(await strayText(page), 'the list').toEqual([]);
 });
 
-/** The names of core's icons drawn by core itself in what the kit drew, by the part they are in. */
-const coreIcons = (page: Page, within: string): Promise<string[]> => page.evaluate((css) => [...document.querySelectorAll(css)]
-    .filter((root) => root.checkVisibility())
-    .flatMap((root) => [...root.querySelectorAll('svg.aparte-icon')])
-    .map((svg) => svg.closest('[data-aparte-part]')?.getAttribute('data-aparte-part') ?? 'no part'), within);
+/** Core's own drawings, by what is inside their SVG: an icon the app gives aparté wears the same class. */
+const CORE_ICONS = Object.values(APARTE_ICON_GLYPHS);
+/** The parts of what the kit drew that show an icon of core's. */
+const coreIcons = (page: Page, within: string): Promise<string[]> => page.evaluate(([css, glyphs]) => {
+    const inside = (glyph: string): string => new DOMParser().parseFromString(glyph, 'text/html').querySelector('svg')!.innerHTML;
+    const core = new Set(glyphs.map(inside));
+    return [...document.querySelectorAll(css)]
+        .filter((root) => root.checkVisibility())
+        .flatMap((root) => [...root.querySelectorAll('svg')])
+        .filter((svg) => core.has(svg.innerHTML))
+        .map((svg) => svg.closest('[data-aparte-part]')?.getAttribute('data-aparte-part') ?? 'no part');
+}, [within, CORE_ICONS] as const);
 
 test('[app] the icons of a row and of a menu are all the library’s', async ({ page }) => {
+    test.skip(limits().noIcons, 'the library has no icons');
     await openChat(page);
     // An archived conversation offers the way back, with an icon of its own.
     await page.evaluate(() => {
@@ -149,11 +152,16 @@ test('[app] the icons of a row and of a menu are all the library’s', async ({ 
 });
 
 test('[app] every icon core can ask a button for is drawn by the library', async ({ page }) => {
+    test.skip(limits().noIcons, 'the library has no icons');
     page.setDefaultNavigationTimeout(30_000);
     await page.goto('/conformance/');
     await page.waitForFunction(() => document.documentElement.dataset['conformance'] === 'ready');
     const names = Object.keys(APARTE_ICON_GLYPHS);
     await page.evaluate((all) => { for (const icon of all) window.conformance.mount(icon, 'button', { label: icon, icon, iconOnly: true }); }, names);
     await expect(page.locator('#stage button svg')).toHaveCount(names.length);
-    expect(await page.evaluate((all) => all.filter((icon) => window.conformance.box(icon).querySelector('svg.aparte-icon')), names)).toEqual([]);
+    expect(await page.evaluate(([all, glyphs]) => {
+        const inside = (glyph: string): string => new DOMParser().parseFromString(glyph, 'text/html').querySelector('svg')!.innerHTML;
+        const core = new Set(glyphs.map(inside));
+        return all.filter((icon) => core.has(window.conformance.box(icon).querySelector('svg')!.innerHTML));
+    }, [names, CORE_ICONS] as const)).toEqual([]);
 });

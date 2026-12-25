@@ -1,5 +1,5 @@
 /** The real chat of a kit app (`realchat.ts`), for a spec that looks at it. */
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import type {} from './realchat';
 
 /** Opens the chat with `messages` messages. `query`: `dark` for the app's dark theme, `kit=native` to take its kit away. */
@@ -26,4 +26,14 @@ export async function askToDelete(page: Page, id: string): Promise<void> {
     await page.getByRole('menuitem', { name: /^Delete/ }).click();
     await page.getByRole('alertdialog').waitFor();
     await page.waitForFunction(() => !!document.activeElement?.closest('[role=alertdialog]'));
+}
+
+/** The list of models, open: `null` when it is the browser's own `<select>`, which opens out of the page. */
+export async function openModels(page: Page): Promise<Locator | null> {
+    const picker = page.locator('aparte-model-selector [data-aparte-part="trigger"]').first();
+    if (await picker.evaluate((el) => el.tagName === 'SELECT')) return null;
+    await picker.click();
+    const list = page.getByRole('listbox').first();
+    await list.waitFor();
+    return list;
 }

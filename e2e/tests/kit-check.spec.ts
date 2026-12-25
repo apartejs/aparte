@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { Checked } from '../kit/check';
 import type {} from '../kit/harness';
+import { limits } from '../kit/limits';
 
 /**
  * The checker a reader copies beside a kit of their own (`e2e/kit/check.ts`, on the page "Draw the chat with your own
@@ -20,7 +21,7 @@ for (const [kit, query, drawnBy] of [['app', '', 'your component'], ['vanilla', 
         const rows = await check(page, query);
         expect(missing(rows)).toEqual({});
         expect(rows.map((row) => row.role)).toEqual(['button', 'actions', 'menu', 'dialog', 'field', 'choice', 'select', 'tabs']);
-        expect([...new Set(rows.map((row) => row.drawnBy))]).toEqual([drawnBy]);
+        expect([...new Set(rows.map((row) => row.drawnBy))]).toEqual([kit === 'app' && limits().drawsByClass ? 'your classes' : drawnBy]);
         expect(await page.evaluate(() => document.querySelectorAll('[data-aparte-layer], [data-aparte-chat]:not(.stage-chat)').length), 'it takes away what it put').toBe(0);
     });
 }
