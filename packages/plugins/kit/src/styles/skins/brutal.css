@@ -103,6 +103,10 @@
   --aparte-skin-cast: color-mix(in srgb, var(--aparte-text) calc(100% - 100% * var(--aparte-skin-night)), var(--aparte-primary));
   --aparte-skin-on-accent: var(--aparte-on-intent);
   --aparte-skin-on-info: var(--aparte-on-intent);
+  --aparte-on-neutral: var(--aparte-bg);
+  --aparte-on-secondary: var(--aparte-bg);
+  /* The shadow of what has the focus is the other of the two. */
+  --aparte-skin-focus: color-mix(in srgb, var(--aparte-primary) calc(100% - 100% * var(--aparte-skin-night)), var(--aparte-text));
   --aparte-skin-heavy: 'Arial Black', 'Archivo Black', 'Helvetica Neue', 'Roboto', system-ui, sans-serif;
   --aparte-font-family: 'Helvetica Neue', Helvetica, Arial, 'Liberation Sans', system-ui, sans-serif;
   --aparte-font-scale: 1.08;
@@ -236,7 +240,7 @@
   .aparte-scroll-btn.aparte-btn {
     border: var(--aparte-skin-line);
     box-shadow: 3px 3px 0 var(--aparte-skin-cast);
-    transition: transform .09s, box-shadow .09s, background-color .09s;
+    transition: transform var(--aparte-duration-fast), box-shadow var(--aparte-duration-fast), background-color var(--aparte-duration-fast);
   }
 
   .aparte-btn:is(.aparte-btn--surface, .aparte-btn--outline):not(.aparte-btn-group > *) {
@@ -463,7 +467,7 @@
   }
 
   .aparte-composer-shell:focus-within {
-    box-shadow: 6px 6px 0 var(--aparte-primary);
+    box-shadow: 6px 6px 0 var(--aparte-skin-focus);
   }
 
   .aparte-elic-message {
@@ -494,6 +498,12 @@
     --aparte-text-muted: var(--aparte-skin-on-accent);
   }
 
+  :is(.aparte-elic-option--command > .aparte-btn:hover, .aparte-field-choice:has(:checked)) :is(.aparte-tag, .aparte-badge) {
+    border-color: currentColor;
+    background: none;
+    color: inherit;
+  }
+
   /* ── fields ── */
   .aparte-field,
   .aparte-field-group,
@@ -512,7 +522,7 @@
   .aparte-field-group:focus-within {
     outline: none;
     border-color: var(--aparte-text);
-    box-shadow: 4px 4px 0 var(--aparte-primary);
+    box-shadow: 4px 4px 0 var(--aparte-skin-focus);
   }
 
   .aparte-field-group > .aparte-field:focus-visible {
@@ -643,6 +653,14 @@
     box-shadow: 3px 3px 0 var(--aparte-skin-cast);
   }
 
+  /* The ring inside: the row cuts what passes its edge. In the ink of the words, for the chosen one is inside out. */
+  .aparte-tabs--segmented .aparte-tabs__tab,
+  .aparte-segmented__item,
+  .aparte-btn-group:has(> [aria-pressed='true']) > .aparte-btn {
+    --aparte-border-focus: currentColor;
+    --aparte-focus-outline-offset: -6px;
+  }
+
   .aparte-tabs--segmented .aparte-tabs__tab[aria-selected='true'],
   .aparte-segmented__item:has(input:checked),
   .aparte-segmented__item[aria-pressed='true'],
@@ -725,6 +743,14 @@
 
     .aparte-alert.aparte-alert {
       background: oklch(from var(--aparte-alert-intent) calc(.89 - .53 * var(--aparte-skin-night)) calc(c * .6) h);
+    }
+  }
+}
+
+@media (forced-colors: active) {
+  [data-aparte-skin="brutal"] {
+    .aparte-radio::after {
+      background: Highlight;
     }
   }
 }

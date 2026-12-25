@@ -111,11 +111,11 @@
   --aparte-message-content-padding: 11px 17px;
   --aparte-message-content-bg-user: var(--aparte-skin-pane);
   --aparte-code-bg: var(--aparte-surface-1);
+  --aparte-prose-code-bg: var(--aparte-skin-pane-2);
   --aparte-code-border: transparent;
   --aparte-input-bg: var(--aparte-skin-pane);
   --aparte-input-border: transparent;
   --aparte-input-focus-border: transparent;
-  --aparte-border: color-mix(in srgb, var(--aparte-text) 15%, transparent);
   --aparte-line: color-mix(in srgb, var(--aparte-text) 13%, transparent);
   --aparte-border-control: color-mix(in srgb, var(--aparte-text) 40%, transparent);
   --aparte-tint: color-mix(in srgb, var(--aparte-text) 6%, transparent);
@@ -184,7 +184,7 @@
   }
 
   /* the panes. The frost is a layer under what the pane holds: on the pane itself, a menu it opens would be held inside it. */
-  :is(.aparte-composer-shell, .aparte-segment-code, .aparte-card:where(:not(.aparte-weather-card, .aparte-product-card)), .aparte-product--tile, .aparte-diff-file, .aparte-alert, .aparte-thumb.aparte-thumb--file, .aparte-sidebar[data-drawer], .aparte-menu, .aparte-popover, .aparte-select-dropdown, .aparte-dialog, .aparte-scroll-btn.aparte-btn),
+  :is(.aparte-composer-shell, .aparte-segment-code, .aparte-card:where(:not(.aparte-weather-card, .aparte-product-card)), .aparte-product--tile, .aparte-diff-file, .aparte-thumb.aparte-thumb--file, .aparte-menu:not([role='listbox']), .aparte-dialog),
   .aparte-message[data-role="user"]:not([data-editing]) .aparte-message-content {
     isolation: isolate;
     border-color: transparent;
@@ -192,7 +192,7 @@
     box-shadow: var(--aparte-skin-rim), var(--aparte-shadow-composer);
   }
 
-  :is(.aparte-composer-shell, .aparte-segment-code, .aparte-card:where(:not(.aparte-weather-card, .aparte-product-card)), .aparte-product--tile, .aparte-diff-file, .aparte-alert, .aparte-thumb.aparte-thumb--file, .aparte-sidebar[data-drawer], .aparte-menu, .aparte-popover, .aparte-select-dropdown, .aparte-dialog, .aparte-scroll-btn.aparte-btn)::before,
+  :is(.aparte-composer-shell, .aparte-segment-code, .aparte-card:where(:not(.aparte-weather-card, .aparte-product-card)), .aparte-product--tile, .aparte-diff-file, .aparte-thumb.aparte-thumb--file, .aparte-menu:not([role='listbox']), .aparte-dialog)::before,
   .aparte-message[data-role="user"]:not([data-editing]) .aparte-message-content::before {
     content: '';
     position: absolute;
@@ -207,24 +207,36 @@
     pointer-events: none;
   }
 
-  :is(.aparte-composer-shell, .aparte-segment-code, .aparte-card, .aparte-product--tile, .aparte-diff-file, .aparte-alert, .aparte-message-content) {
+  :is(.aparte-composer-shell, .aparte-segment-code, .aparte-card, .aparte-product--tile, .aparte-diff-file, .aparte-message-content) {
     position: relative;
   }
 
+  /* what opens nothing, or scrolls, is frosted itself: a layer inside would scroll away with the list */
+  :is(.aparte-select-dropdown, .aparte-menu[role='listbox'], .aparte-popover, .aparte-alert, .aparte-scroll-btn.aparte-btn) {
+    border-color: transparent;
+    background: var(--aparte-skin-pane-2);
+    -webkit-backdrop-filter: var(--aparte-skin-frost);
+    backdrop-filter: var(--aparte-skin-frost);
+  }
+
   /* what floats is nearer: more frost, more shadow */
-  :is(.aparte-menu, .aparte-popover, .aparte-select-dropdown, .aparte-dialog, .aparte-sidebar[data-drawer]) {
+  :is(.aparte-menu, .aparte-popover, .aparte-select-dropdown, .aparte-dialog) {
     box-shadow: var(--aparte-skin-rim), var(--aparte-shadow-float);
   }
 
-  :is(.aparte-menu, .aparte-popover, .aparte-select-dropdown, .aparte-dialog, .aparte-sidebar[data-drawer])::before {
+  :is(.aparte-menu:not([role='listbox']), .aparte-dialog)::before {
     background: var(--aparte-skin-pane-2);
   }
 
   .aparte-message[data-role="user"]:not([data-editing]) .aparte-message-content::before {
-    background: color-mix(in srgb, var(--aparte-primary) 24%, var(--aparte-skin-pane));
+    background: color-mix(in srgb, var(--aparte-primary) 16%, var(--aparte-skin-pane));
   }
 
-  /* the list hangs in the window, a pane of its own */
+  /* the list hangs in the window, a pane of its own; over the page, as a drawer, it is full: the page behind it is dimmed */
+  .aparte-sidebar[data-drawer] {
+    background: var(--aparte-surface-1);
+  }
+
   .aparte-sidebar:not([data-drawer]) {
     position: relative;
     isolation: isolate;
@@ -370,10 +382,8 @@
 
   .aparte-alert {
     border-radius: 18px;
-  }
-
-  .aparte-alert::before {
     background: color-mix(in srgb, var(--aparte-alert-intent) 16%, var(--aparte-skin-pane-2));
+    box-shadow: var(--aparte-skin-rim), var(--aparte-shadow-composer);
   }
 
   .aparte-progress {
@@ -401,7 +411,7 @@
   }
 }
 
-/* A popover sits where it is put, and holds its frost. */
-:where([data-aparte-skin="glass"] :is(.aparte-popover, .aparte-menu, .aparte-dialog)):not(aparte-none) {
+/* A menu drawn in the page holds its frost. One the browser opens is placed already. */
+:where([data-aparte-skin="glass"] .aparte-menu:not([popover])):not(aparte-none) {
   position: relative;
 }

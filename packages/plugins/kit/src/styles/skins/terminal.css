@@ -72,7 +72,7 @@
   /* The listing: bars three lines high, and the holes the printer pulls it by. By night, nothing. */
   --aparte-skin-bar: color-mix(in srgb, var(--aparte-primary) calc(9% - 9% * var(--aparte-skin-night)), transparent);
   --aparte-skin-hole: color-mix(in srgb, var(--aparte-text) calc(14% - 14% * var(--aparte-skin-night)), transparent);
-  --aparte-skin-paper: radial-gradient(circle at 50% 50%, var(--aparte-skin-hole) 0 3.5px, transparent 4px) 0 0 / 16px 24px repeat-y local, radial-gradient(circle at 50% 50%, var(--aparte-skin-hole) 0 3.5px, transparent 4px) 100% 0 / 16px 24px repeat-y local, repeating-linear-gradient(transparent 0 72px, var(--aparte-skin-bar) 0 144px) local;
+  --aparte-skin-paper: radial-gradient(circle at 50% 50%, var(--aparte-skin-hole) 0 3.5px, transparent 4px) 0 0 / 16px 24px repeat-y local, radial-gradient(circle at 50% 50%, var(--aparte-skin-hole) 0 3.5px, transparent 4px) 100% 0 / 16px 24px repeat-y local, linear-gradient(transparent 50%, var(--aparte-skin-bar) 0) 0 0 / 100% 144px local;
   --aparte-font-family: 'Cascadia Mono', 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', monospace;
   --aparte-code-font-family: var(--aparte-font-family);
   --aparte-code-inline-font-size: 1em;
@@ -517,6 +517,12 @@
     background: none;
   }
 
+  .aparte-elic-option--command > .aparte-btn:hover :is(.aparte-tag, .aparte-badge) {
+    border-color: currentColor;
+    background: none;
+    color: inherit;
+  }
+
   .aparte-approval-args {
     border-inline-start: 1px solid var(--aparte-skin-accent);
     background: var(--aparte-tint);
@@ -658,6 +664,14 @@
     box-shadow: inset 0 0 0 1px var(--aparte-border-control);
   }
 
+  /* The ring inside: the row cuts what passes its edge. In the ink of the words, for the chosen one is inside out. */
+  .aparte-tabs--segmented .aparte-tabs__tab,
+  .aparte-segmented__item,
+  .aparte-btn-group:has(> [aria-pressed='true']) > .aparte-btn {
+    --aparte-border-focus: currentColor;
+    --aparte-focus-outline-offset: -4px;
+  }
+
   .aparte-tabs--underline .aparte-tabs__tab[aria-selected='true'],
   .aparte-tabs--segmented .aparte-tabs__tab[aria-selected='true'],
   .aparte-segmented__item:has(input:checked),
@@ -721,6 +735,20 @@
   .aparte-icon {
     stroke-linecap: square;
     stroke-linejoin: miter;
+  }
+}
+
+/* Where the system gives the colours, a chosen radio and a bar take them. */
+@media (forced-colors: active) {
+  [data-aparte-skin="terminal"] {
+    .aparte-radio:checked::after {
+      display: block;
+      background: Highlight;
+    }
+
+    .aparte-progress__bar {
+      background: Highlight;
+    }
   }
 }
 

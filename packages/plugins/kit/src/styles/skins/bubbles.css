@@ -472,6 +472,11 @@
     color: var(--aparte-on-primary);
   }
 
+  .aparte-elic-option--command > .aparte-btn:hover :is(.aparte-tag, .aparte-badge) {
+    background: color-mix(in srgb, currentColor 22%, transparent);
+    color: inherit;
+  }
+
   :is(.aparte-approval-option, .aparte-elic-option--command) .aparte-kbd {
     border: 0;
     border-radius: 50%;
@@ -577,6 +582,11 @@
       border-radius: 99px;
       background: var(--aparte-surface-1);
       box-shadow: var(--aparte-shadow-rest), 0 0 0 1px var(--aparte-border);
+    }
+
+    /* between two messages of a burst there is less room */
+    aparte-chat-bubble[data-role="user"]:has(+ aparte-chat-bubble[data-role="user"]) .aparte-message:not([data-branches], [data-editing]) .aparte-footer {
+      inset-block-end: -9px;
     }
   }
 }
