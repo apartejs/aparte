@@ -6,7 +6,7 @@
  *   public/home/role-<role>-<kit>-<theme>.webp    a menu, a dialog, a picker, a form
  *   public/home/app-<template>-<theme>.webp       a template, once its first run is over
  *
- * Run it against a docs server that serves the two example apps (`build-home-kits.mjs` first), after the look of the
+ * Run it against the built site, or a docs server that serves the two example apps (`build-home-kits.mjs` first), after the look of the
  * chat or one of the kits changes, and commit the pictures:
  *
  *   node apps/docs/scripts/shoot-home.mjs [base-url] [hero|role|app …]     (default http://localhost:4321, all)
@@ -48,6 +48,8 @@ async function open(url, theme, viewport) {
 }
 async function save(page, name, clip) {
     const png = await page.screenshot(clip ? { clip } : {});
+    // Asked after the picture: a dev server that rebuilds reloads the page, and eight pictures of its error were once kept.
+    if (!(await page.locator('.scene, aparte-chat, [data-aparte-chat]').count())) throw new Error('the page was no longer the chat');
     // A control is shown at 440 pixels at most, whatever it was drawn in.
     await sharp(png).resize(clip ? { width: 880 } : {}).webp({ quality: 82, effort: 5 }).toFile(join(OUT, `${name}.webp`));
     await page.context().close();
