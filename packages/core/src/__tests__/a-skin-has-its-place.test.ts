@@ -15,7 +15,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { styleDirs } from './read-stylesheet.js';
 
-const themes = styleDirs().map((dir) => ({ dir: dir.includes('kit') ? 'the kit' : 'core', css: readFileSync(join(dir, 'theme.css'), 'utf8').replace(/\/\*[^]*?\*\//g, '') }));
+const themes = styleDirs().map((dir) => ({ dir: dir.endsWith(join('kit', 'src', 'styles')) ? 'the kit' : 'core', css: readFileSync(join(dir, 'theme.css'), 'utf8').replace(/\/\*[^]*?\*\//g, '') }));
 
 it('both packages are read', () => { expect(themes.map((t) => t.dir).sort()).toEqual(['core', 'the kit']); });
 

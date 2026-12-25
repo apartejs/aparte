@@ -13,6 +13,9 @@
 .kv-input { font: 13px system-ui; padding: 4px; border: 1px solid #888; }
 .kv-menu small, .kv-dialog small, .kv-btn small { display: block; color: #555; }
 .kv-out { animation: kv-out .06s forwards; }
+/* One answer a line, and the whole line is its label: two on a line, and the end of one is the other's. */
+.kv-option { display: block; }
+.kv-option small { display: block; }
 @keyframes kv-in { from { opacity: 0; } }
 @keyframes kv-out { to { opacity: 0; } }
 :root { --aparte-actions-height: 28px; }

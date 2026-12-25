@@ -1,7 +1,7 @@
 /** A role that opens something: a menu, a dialog, a row whose action has a menu. */
 import type { OpenCause, Opens, Role, RoleAsk, RoleProps } from './contract.js';
 import { focused, give, usable } from './focus.js';
-import { Live, samePlace, whereIs, type Place } from './engine.js';
+import { Live, samePlace, SURFACE, whereIs, type Place } from './engine.js';
 import { page, safe, type Fn } from './page.js';
 
 /** One thing that opens: the menu, the dialog, or the menu of one action. */
@@ -24,7 +24,10 @@ export interface Surface {
     turn: number;
 }
 
+/** For a kit that never says `onClosed`: what comes next waits no longer than this. */
 const CLOSED_AT_MOST_MS = 1000;
+/** Unless it is still on the screen: a long exit, or a page that draws slowly. So many times more. */
+const STILL_THERE = 5;
 
 /** The last thing that was leaving has left. */
 function release(): void {
@@ -104,8 +107,14 @@ export class Opening<R extends Role> extends Live<R> {
             s.owed = true;
             // A click on what is leaving is no answer. Not at once: a library may say it closes just before what was chosen.
             setTimeout(() => { if (!s.open) s.picked = true; }, 0);
-            s.timer = setTimeout(() => this.closed(key, s), CLOSED_AT_MOST_MS);
+            this.wait(key, s, STILL_THERE);
         }
+    }
+    private wait(key: string, s: Surface, more: number): void {
+        s.timer = setTimeout(() => {
+            if (more && this.drawing?.layer?.querySelector(SURFACE)) this.wait(key, s, more - 1);
+            else this.closed(key, s);
+        }, CLOSED_AT_MOST_MS);
     }
     private mark(): void { this.box.toggleAttribute('data-aparte-shown', this.open); }
 

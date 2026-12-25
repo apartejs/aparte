@@ -739,6 +739,7 @@ function SelectRole(p: KitProps<'select'>): ReactNode {
       return g.label === null ? rows : [{ label: g.label, title: g.label, options: rows }]
     })
     .flat()
+  const chosen = p.groups.flatMap((g) => g.options).find((o) => o.value === p.value)
   const change = (next: boolean): void => {
     setOpen(next)
     p.onOpenChange(next)
@@ -751,9 +752,14 @@ function SelectRole(p: KitProps<'select'>): ReactNode {
           {p.label}
         </span>
       )}
+      {/* Ant Design writes the choice beside its field, which stays empty: a screen reader hears it from here. */}
+      <span hidden id={`${id}v`}>
+        {chosen?.label ?? p.placeholder}
+      </span>
       <Select
         {...part('trigger')}
         aria-label={p.label}
+        aria-describedby={`${id}v`}
         value={p.value ?? undefined}
         placeholder={open && p.search ? p.search.placeholder : p.placeholder}
         options={groups as never}
