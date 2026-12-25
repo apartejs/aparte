@@ -23,7 +23,6 @@
 aparte-chat-bubble {
   display: block;
   width: 100%;
-  overflow: hidden;
   /* Each bubble is its own layout/paint boundary, and bubbles scrolled out
      of the viewport are skipped entirely (layout + paint) via
      content-visibility. While a message streams the user is pinned to the
@@ -32,6 +31,10 @@ aparte-chat-bubble {
      contain-intrinsic-size keeps the scrollbar stable: the `auto` keyword
      reuses a bubble's real height once it has been measured; the 320px is
      only a fallback for bubbles that have never been rendered yet.
+
+     No `overflow: hidden` here: `contain: paint` clips already, and with both Firefox leaves
+     the bottom padding out of a skipped bubble. The thread then moved by one gap for each
+     message scrolled back into view.
 
      Consequence, measured rather than assumed (Chromium 149, 2026-09-05): a bubble
      is the containing block for its `position: fixed` descendants and CLIPS them at
