@@ -324,7 +324,7 @@
     color: var(--aparte-skin-cold);
   }
 
-  .aparte-scroll-btn.aparte-btn {
+  .aparte-scroll-btn > .aparte-btn {
     background: var(--aparte-surface-2);
     border-color: var(--aparte-skin-cold);
     color: var(--aparte-skin-cold);
@@ -522,7 +522,7 @@
       border-radius: 0 18px 0 18px;
     }
 
-    .aparte-btn--icon,
+    .aparte-btn--icon:where(:not(.aparte-scroll-btn *)),
     .aparte-btn--sm,
     .aparte-kbd,
     .aparte-badge:where(:not(.aparte-badge--dot)),

@@ -34,13 +34,14 @@ describe('the scroll-to-bottom button', () => {
         const btn = vp.querySelector<HTMLElement>('.aparte-scroll-btn')!;
         scrolledTo(container, 0);
         expect(btn.getAttribute('aria-hidden'), 'shown while the thread is scrolled up').toBeNull();
-        btn.focus();
-        expect(document.activeElement).toBe(btn);
+        const button = btn.querySelector('button')!;
+        button.focus();
+        expect(document.activeElement).toBe(button);
 
         // The glide reached the bottom: the button hides.
         scrolledTo(container, 1500);
         expect(btn.getAttribute('aria-hidden')).toBe('true');
-        expect(document.activeElement, 'not left on a hidden control').not.toBe(btn);
+        expect(btn.hasAttribute('inert'), 'whatever a kit drew in it is out of reach').toBe(true);
         expect(document.activeElement).toBe(container);
     });
 
