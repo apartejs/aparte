@@ -1,0 +1,730 @@
+/* Brutal: thick lines, flat colour, a hard shadow cast down and to the right. What holds something is square, what can be
+   pressed is round, and goes down into its shadow when it is. Three colours and black ink on each of them: `--aparte-primary`
+   for what acts, `--aparte-skin-accent` for what you said and what is under the hand, `--aparte-info` for the machine's work. */
+:where([data-aparte-skin="brutal"], [data-aparte-skin="brutal"] [data-aparte-theme="light"]):not(aparte-none) {
+  --aparte-bg: #ffffff;
+  --aparte-surface-1: #ffffff;
+  --aparte-surface-2: #f1efe6;
+  --aparte-text: #101010;
+  --aparte-text-muted: #4a4a46;
+  --aparte-neutral: #101010;
+  --aparte-border: #101010;
+  --aparte-primary: #ff6236;
+  --aparte-primary-hover: #ff7d57;
+  --aparte-on-primary: #101010;
+  --aparte-secondary: #4a4a46;
+  --aparte-info: #6cb2ff;
+  --aparte-success: #3ccf7d;
+  --aparte-warning: #ffb02e;
+  --aparte-error: #ff5470;
+  --aparte-ink-l: 0.4;
+  --aparte-on-intent: #101010;
+  --aparte-error-bg: #ffd9df;
+  --aparte-error-text: #8f0f28;
+  --aparte-error-solid: #ff5470;
+  --aparte-error-border: #101010;
+  --aparte-skin-accent: #ffdc2e;
+  --aparte-code-token-keyword: #b8320c;
+  --aparte-code-token-string: #0f6b3a;
+  --aparte-code-token-string-expression: #0f6b3a;
+  --aparte-code-token-constant: #8a4b00;
+  --aparte-code-token-function: #0d53a8;
+  --aparte-code-token-link: #0d53a8;
+}
+
+:where([data-aparte-skin="brutal"][data-aparte-theme="dark"], [data-aparte-skin="brutal"] [data-aparte-theme="dark"], [data-aparte-theme="dark"] [data-aparte-skin="brutal"]:not([data-aparte-theme])):not(aparte-none) {
+  --aparte-bg: #161616;
+  --aparte-surface-1: #202020;
+  --aparte-surface-2: #303030;
+  --aparte-text: #f6f4ec;
+  --aparte-text-muted: #bfbdb3;
+  --aparte-neutral: #f6f4ec;
+  --aparte-border: #f6f4ec;
+  --aparte-primary: #ff7a52;
+  --aparte-primary-hover: #ff9576;
+  --aparte-on-primary: #101010;
+  --aparte-secondary: #bfbdb3;
+  --aparte-info: #7dbcff;
+  --aparte-success: #55da90;
+  --aparte-warning: #ffbd4f;
+  --aparte-error: #ff7389;
+  --aparte-ink-l: 0.85;
+  --aparte-on-intent: #101010;
+  --aparte-error-bg: #3a1c22;
+  --aparte-error-text: #ffb3bf;
+  --aparte-error-solid: #ff7389;
+  --aparte-error-border: #f6f4ec;
+  --aparte-skin-accent: #ffe04d;
+  --aparte-code-token-keyword: #ff9576;
+  --aparte-code-token-string: #6fe3a4;
+  --aparte-code-token-string-expression: #6fe3a4;
+  --aparte-code-token-constant: #ffd06f;
+  --aparte-code-token-function: #8fc6ff;
+  --aparte-code-token-link: #8fc6ff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :where(html[data-aparte-skin="brutal"]:not([data-aparte-theme]), html:not([data-aparte-theme]) [data-aparte-skin="brutal"]:not([data-aparte-theme])):not(aparte-none) {
+    --aparte-bg: #161616;
+    --aparte-surface-1: #202020;
+    --aparte-surface-2: #303030;
+    --aparte-text: #f6f4ec;
+    --aparte-text-muted: #bfbdb3;
+    --aparte-neutral: #f6f4ec;
+    --aparte-border: #f6f4ec;
+    --aparte-primary: #ff7a52;
+    --aparte-primary-hover: #ff9576;
+    --aparte-on-primary: #101010;
+    --aparte-secondary: #bfbdb3;
+    --aparte-info: #7dbcff;
+    --aparte-success: #55da90;
+    --aparte-warning: #ffbd4f;
+    --aparte-error: #ff7389;
+    --aparte-ink-l: 0.85;
+    --aparte-on-intent: #101010;
+    --aparte-error-bg: #3a1c22;
+    --aparte-error-text: #ffb3bf;
+    --aparte-error-solid: #ff7389;
+    --aparte-error-border: #f6f4ec;
+    --aparte-skin-accent: #ffe04d;
+    --aparte-code-token-keyword: #ff9576;
+    --aparte-code-token-string: #6fe3a4;
+    --aparte-code-token-string-expression: #6fe3a4;
+    --aparte-code-token-constant: #ffd06f;
+    --aparte-code-token-function: #8fc6ff;
+    --aparte-code-token-link: #8fc6ff;
+  }
+}
+
+:where([data-aparte-skin="brutal"], [data-aparte-skin="brutal"] :where([data-aparte-theme], [data-aparte-palette], [data-aparte-host], [data-aparte-chat], aparte-chat)):not(aparte-none) {
+  --aparte-skin-line: 2.5px solid var(--aparte-text);
+  /* The shadow is a flat copy of the thing: in the ink by day, in what acts by night, where the ink is pale. */
+  --aparte-skin-night: clamp(0, (var(--aparte-ink-l) - .6) * 1000, 1);
+  --aparte-skin-cast: color-mix(in srgb, var(--aparte-text) calc(100% - 100% * var(--aparte-skin-night)), var(--aparte-primary));
+  --aparte-skin-on-accent: var(--aparte-on-intent);
+  --aparte-skin-on-info: var(--aparte-on-intent);
+  --aparte-skin-heavy: 'Arial Black', 'Archivo Black', 'Helvetica Neue', 'Roboto', system-ui, sans-serif;
+  --aparte-font-family: 'Helvetica Neue', Helvetica, Arial, 'Liberation Sans', system-ui, sans-serif;
+  --aparte-font-scale: 1.08;
+  --aparte-font-weight-medium: 700;
+  --aparte-font-weight-semibold: 800;
+  --aparte-border-width: 2.5px;
+  --aparte-focus-outline-width: 3px;
+  --aparte-focus-outline-offset: 3px;
+  --aparte-radius-unit: 0px;
+  --aparte-btn-radius: 999px;
+  --aparte-radius-select: 999px;
+  --aparte-radius-send-btn: 999px;
+  --aparte-radius-action-btn: 999px;
+  --aparte-tag-radius: 999px;
+  --aparte-conv-item-radius: 999px;
+  --aparte-tool-row-radius: 999px;
+  --aparte-elic-option-radius: 999px;
+  --aparte-approval-option-radius: 999px;
+  --aparte-border-control: var(--aparte-text);
+  --aparte-line: var(--aparte-text);
+  --aparte-surface-3: color-mix(in srgb, var(--aparte-text) 6%, var(--aparte-surface-2));
+  --aparte-message-content-bg-user: var(--aparte-skin-accent);
+  --aparte-message-content-text-user: var(--aparte-skin-on-accent);
+  --aparte-message-content-padding: 11px 17px;
+  --aparte-input-border: var(--aparte-text);
+  --aparte-input-focus-border: var(--aparte-text);
+  --aparte-code-border: var(--aparte-text);
+  --aparte-app-header-height: 60px;
+  --aparte-sidebar-bg: var(--aparte-surface-2);
+  --aparte-sidebar-inset: 14px;
+  --aparte-conv-item-bg-active: var(--aparte-surface-1);
+  --aparte-conv-item-bg-hover: var(--aparte-skin-accent);
+  --aparte-conv-item-padding: 7px 14px;
+  --aparte-conv-list-gap: 7px;
+  --aparte-btn-padding: 4px 17px;
+  --aparte-btn-padding-sm: 2px 12px;
+  --aparte-btn-size-md: 36px;
+  --aparte-btn-size-lg: 42px;
+  --aparte-field-padding: 4px 13px;
+  --aparte-elic-padding: 18px;
+  --aparte-elic-gap: 12px;
+  --aparte-checkbox-size: 21px;
+  --aparte-radio-size: 21px;
+  --aparte-icon-stroke: 2.2px;
+  --aparte-progress-height: 16px;
+  --aparte-shadow-rest: none;
+  --aparte-shadow-relief: none;
+  --aparte-shadow-composer: 6px 6px 0 var(--aparte-skin-cast);
+  --aparte-shadow-float: 6px 6px 0 var(--aparte-skin-cast);
+  --aparte-menu-shadow: var(--aparte-shadow-float);
+  --aparte-popover-shadow: var(--aparte-shadow-float);
+  --aparte-select-shadow: var(--aparte-shadow-float);
+  --aparte-tooltip-shadow: none;
+  --aparte-scroll-btn-shadow: 3px 3px 0 var(--aparte-skin-cast);
+  --aparte-composer-overlay-shadow: var(--aparte-shadow-float);
+  --aparte-switch-thumb-shadow: none;
+  --aparte-range-thumb-shadow: none;
+}
+
+/* The ink of a flat colour, light or dark as the colour asks, for the browsers that can work one out of another. */
+@supports (color: oklch(from red l c h)) {
+  :where([data-aparte-skin="brutal"], [data-aparte-skin="brutal"] :where([data-aparte-theme], [data-aparte-palette], [data-aparte-host], [data-aparte-chat], aparte-chat)):not(aparte-none) {
+    --aparte-skin-on-accent: oklch(from var(--aparte-skin-accent) clamp(.17, (var(--aparte-ink-flip) - l) * 1000, 1) 0 h);
+    --aparte-skin-on-info: oklch(from var(--aparte-info) clamp(.17, (var(--aparte-ink-flip) - l) * 1000, 1) 0 h);
+  }
+}
+
+[data-aparte-skin="brutal"] {
+  /* ── the frame of the page ── */
+  .aparte-app-header {
+    background: var(--aparte-bg);
+    border: 0;
+    border-block-end: 3px solid var(--aparte-text);
+  }
+
+  .aparte-launcher__header.aparte-app-header {
+    border: var(--aparte-skin-line);
+  }
+
+  .aparte-sidebar {
+    border: 0;
+    border-inline-end: 3px solid var(--aparte-text);
+  }
+
+  .aparte-sidebar__header {
+    min-block-size: 60px;
+    box-sizing: border-box;
+    border-block-end: 3px solid var(--aparte-text);
+    background: var(--aparte-skin-accent);
+    color: var(--aparte-skin-on-accent);
+  }
+
+  .aparte-sidebar__header > .aparte-btn {
+    color: inherit;
+  }
+
+  .aparte-sidebar__search {
+    margin-block-start: 14px;
+  }
+
+  .aparte-sidebar__footer {
+    border-block-start: 3px solid var(--aparte-text);
+    background: var(--aparte-surface-1);
+  }
+
+  .aparte-app-header__title,
+  .aparte-sidebar__brand,
+  .aparte-launcher__heading > :first-child,
+  .aparte-dialog__title,
+  .aparte-elic-message,
+  .aparte-popover__title,
+  .aparte-empty--welcome .aparte-empty__title,
+  :is(.aparte-segment-content, .aparte-content) :is(h1, h2, h3) {
+    font-family: var(--aparte-skin-heavy);
+    font-weight: 900;
+    letter-spacing: -.025em;
+    line-height: 1.2;
+  }
+
+  .aparte-app-header__title,
+  .aparte-sidebar__brand {
+    font-size: var(--aparte-font-size-lg);
+  }
+
+  .aparte-empty--welcome .aparte-empty__title {
+    font-size: 2.1rem;
+  }
+
+  /* ── what can be pressed ── */
+  .aparte-btn:is(.aparte-btn--solid, .aparte-btn--surface, .aparte-btn--outline, .aparte-btn--soft):not(.aparte-btn-group > *),
+  .aparte-scroll-btn.aparte-btn {
+    border: var(--aparte-skin-line);
+    box-shadow: 3px 3px 0 var(--aparte-skin-cast);
+    transition: transform .09s, box-shadow .09s, background-color .09s;
+  }
+
+  .aparte-btn:is(.aparte-btn--surface, .aparte-btn--outline):not(.aparte-btn-group > *) {
+    background: var(--aparte-surface-1);
+    color: var(--aparte-text);
+  }
+
+  .aparte-btn--soft {
+    background: color-mix(in srgb, var(--aparte-btn-intent) 24%, var(--aparte-surface-1));
+    color: var(--aparte-text);
+  }
+
+  .aparte-btn:is(.aparte-btn--surface, .aparte-btn--outline):hover:not(:disabled) {
+    --aparte-text-muted: var(--aparte-skin-on-accent);
+
+    background: var(--aparte-skin-accent);
+    color: var(--aparte-skin-on-accent);
+  }
+
+  .aparte-btn--ghost:hover:not(:disabled) {
+    background: var(--aparte-skin-accent);
+    color: var(--aparte-skin-on-accent);
+  }
+
+  .aparte-btn:is(.aparte-btn--solid, .aparte-btn--surface, .aparte-btn--outline, .aparte-btn--soft):active:not(:disabled) {
+    transform: translate(3px, 3px);
+    box-shadow: 0 0 0 var(--aparte-skin-cast);
+  }
+
+  .aparte-btn:is(.aparte-btn--solid, .aparte-btn--surface, .aparte-btn--outline, .aparte-btn--soft):disabled {
+    border: 2.5px dashed var(--aparte-text-muted);
+    background: var(--aparte-surface-2);
+    color: var(--aparte-text-muted);
+    box-shadow: none;
+  }
+
+  .aparte-btn--sm:is(.aparte-btn--solid, .aparte-btn--surface, .aparte-btn--outline, .aparte-btn--soft):not(:disabled, .aparte-btn-group > *) {
+    border-width: 2px;
+    box-shadow: 2px 2px 0 var(--aparte-skin-cast);
+  }
+
+  /* ── the list ── */
+  .aparte-conv-item {
+    box-sizing: border-box;
+    border: 2.5px solid transparent;
+  }
+
+  .aparte-conv-item:hover:not(.aparte-conv-item--active) :is(.aparte-conv-item__select, .aparte-conv-item__more, .aparte-conv-item__meta) {
+    color: var(--aparte-skin-on-accent);
+  }
+
+  .aparte-conv-item--active,
+  .aparte-conv-item.aparte-conv-item--active:hover:not(:disabled):not([aria-disabled='true']) {
+    border-color: var(--aparte-text);
+    background: var(--aparte-surface-1);
+    box-shadow: 3px 3px 0 var(--aparte-skin-cast);
+  }
+
+  .aparte-conv-group__label {
+    padding-inline: 4px;
+    color: var(--aparte-text);
+    font-weight: 800;
+  }
+
+  /* ── what is said ── */
+  .aparte-message[data-role="user"]:not([data-editing]) .aparte-message-content {
+    border: var(--aparte-skin-line);
+    box-shadow: 5px 5px 0 var(--aparte-skin-cast);
+  }
+
+  /* who answers: a label stuck by hand */
+  .aparte-message[data-role="assistant"] .aparte-name {
+    display: inline-block;
+    padding: 1px 9px 2px;
+    background: var(--aparte-text);
+    color: var(--aparte-bg);
+    font-weight: 800;
+    rotate: -2deg;
+  }
+
+  .aparte-segment-code,
+  .aparte-diff-file,
+  .aparte-card:where(:not(.aparte-weather-card, .aparte-product-card)),
+  .aparte-product--tile,
+  .aparte-thumb.aparte-thumb--file {
+    border: var(--aparte-skin-line);
+    box-shadow: 5px 5px 0 var(--aparte-skin-cast);
+  }
+
+  .aparte-card.aparte-weather-card[data-variant] {
+    border: var(--aparte-skin-line);
+    box-shadow: 5px 5px 0 var(--aparte-skin-cast);
+  }
+
+  .aparte-thumb.aparte-thumb--file {
+    box-shadow: 3px 3px 0 var(--aparte-skin-cast);
+  }
+
+  .aparte-thumb--file .aparte-thumbnail__label {
+    border: 0;
+    background: var(--aparte-info);
+    color: var(--aparte-skin-on-info);
+    font-weight: 800;
+  }
+
+  .aparte-code-header {
+    border-block-end: var(--aparte-skin-line);
+    background: var(--aparte-info);
+    color: var(--aparte-skin-on-info);
+    font-weight: 800;
+  }
+
+  .aparte-code-header .aparte-btn {
+    color: inherit;
+  }
+
+  .aparte-segment-code,
+  .aparte-segment-code .shiki {
+    background-color: var(--aparte-surface-1) !important;
+  }
+
+  :is(.aparte-segment-content, .aparte-content) table {
+    inline-size: fit-content;
+    border: var(--aparte-skin-line);
+  }
+
+  :is(.aparte-segment-content, .aparte-content) :is(th, td) {
+    border: 0;
+    border-block-end: 2px solid var(--aparte-text);
+    border-inline-end: 2px solid var(--aparte-text);
+    padding: 6px 13px;
+  }
+
+  :is(.aparte-segment-content, .aparte-content) :is(th, td):last-child {
+    border-inline-end: 0;
+    padding-inline-end: 13px;
+  }
+
+  :is(.aparte-segment-content, .aparte-content) tr:last-child td {
+    border-block-end: 0;
+  }
+
+  :is(.aparte-segment-content, .aparte-content) th {
+    background: var(--aparte-info);
+    color: var(--aparte-skin-on-info);
+    font-weight: 800;
+  }
+
+  :is(.aparte-segment-content, .aparte-content) blockquote {
+    border-inline-start: 10px solid var(--aparte-skin-accent);
+    color: var(--aparte-text);
+    font-weight: 700;
+  }
+
+  :is(.aparte-segment-content, .aparte-content) :not(pre) > code {
+    padding-block: 0;
+    border: 1.5px solid var(--aparte-text);
+    background: var(--aparte-surface-2);
+  }
+
+  :is(.aparte-segment-content, .aparte-content) hr {
+    border-block-start: 3px solid var(--aparte-text);
+  }
+
+  :is(.aparte-segment-content, .aparte-content) a:where(:not(.aparte-image-held)) {
+    color: inherit;
+    font-weight: 700;
+    text-decoration: underline 3px var(--aparte-primary);
+  }
+
+  .aparte-message[data-role="user"] .aparte-content a {
+    text-decoration-color: currentColor;
+  }
+
+  /* what it did: a row of studs on a thick line */
+  .aparte-segments > .aparte-segment-tool-call + .aparte-segment-tool-call::before {
+    inset-block-start: -9px;
+    inset-inline-start: 17px;
+    block-size: 9px;
+    border-inline-start: 3px solid var(--aparte-text);
+  }
+
+  .aparte-segments > .aparte-segment-tool-call + .aparte-segment-tool-call {
+    margin-block-start: 9px;
+  }
+
+  :is(.aparte-tool-summary, .aparte-tool-line) {
+    margin-inline: 0;
+    padding-inline: 12px;
+    max-inline-size: 100%;
+    border: 2px solid var(--aparte-text);
+    background: var(--aparte-surface-1);
+  }
+
+  .aparte-tool-summary:hover {
+    --aparte-text-muted: var(--aparte-skin-on-accent);
+    --aparte-text: var(--aparte-skin-on-accent);
+
+    background: var(--aparte-skin-accent);
+    color: var(--aparte-skin-on-accent);
+  }
+
+  .aparte-tool-icon {
+    color: inherit;
+  }
+
+  .aparte-tool-detail,
+  .aparte-segment-thinking > .aparte-thinking-content {
+    margin-inline-start: 16px;
+    border-inline-start: 3px solid var(--aparte-text);
+  }
+
+  .aparte-tool-part-body pre,
+  .aparte-approval-args {
+    border: 2px solid var(--aparte-text);
+    border-radius: 0;
+    background: var(--aparte-surface-2);
+  }
+
+  /* ── the box ── */
+  .aparte-composer-shell {
+    border: 3px solid var(--aparte-text);
+    margin-block-end: 6px;
+  }
+
+  .aparte-composer-shell:focus-within {
+    box-shadow: 6px 6px 0 var(--aparte-primary);
+  }
+
+  .aparte-elic-message {
+    font-size: var(--aparte-font-size-lg);
+  }
+
+  .aparte-approval-options.aparte-approval-options,
+  .aparte-elic-options {
+    gap: 9px;
+  }
+
+  :is(.aparte-approval-option, .aparte-elic-option--command) > .aparte-btn.aparte-btn--surface {
+    margin-inline: 0;
+    inline-size: calc(100% - 3px);
+  }
+
+  :is(.aparte-approval-option, .aparte-elic-option--command) .aparte-kbd {
+    border: 0;
+    border-radius: 99px;
+    background: var(--aparte-text);
+    color: var(--aparte-bg);
+    font-weight: 800;
+  }
+
+  .aparte-elic-options .aparte-field-choice:has(:checked) {
+    background: var(--aparte-skin-accent);
+    color: var(--aparte-skin-on-accent);
+    --aparte-text-muted: var(--aparte-skin-on-accent);
+  }
+
+  /* ── fields ── */
+  .aparte-field,
+  .aparte-field-group,
+  .aparte-select-trigger {
+    border: var(--aparte-skin-line);
+    background: var(--aparte-surface-1);
+  }
+
+  .aparte-field-group > .aparte-field,
+  .aparte-composer-shell .aparte-select-trigger {
+    border-color: transparent;
+    background: none;
+  }
+
+  .aparte-field:focus-visible,
+  .aparte-field-group:focus-within {
+    outline: none;
+    border-color: var(--aparte-text);
+    box-shadow: 4px 4px 0 var(--aparte-primary);
+  }
+
+  .aparte-field-group > .aparte-field:focus-visible {
+    border-color: transparent;
+    box-shadow: none;
+  }
+
+  .aparte-field[aria-invalid='true'] {
+    border-color: var(--aparte-error-ink);
+  }
+
+  .aparte-checkbox,
+  .aparte-radio {
+    border: var(--aparte-skin-line);
+  }
+
+  .aparte-checkbox:checked,
+  .aparte-checkbox:indeterminate,
+  .aparte-radio:checked {
+    border-color: var(--aparte-text);
+  }
+
+  .aparte-checkbox:checked::after {
+    border-inline-end-width: 3.5px;
+    border-block-end-width: 3.5px;
+  }
+
+  .aparte-radio::after {
+    background: var(--aparte-on-primary);
+  }
+
+  .aparte-switch {
+    border: var(--aparte-skin-line);
+    --aparte-switch-thumb-inset: 1px;
+  }
+
+  .aparte-switch::after {
+    background: var(--aparte-text);
+  }
+
+  .aparte-switch:is(:checked, [aria-checked='true'])::after {
+    background: var(--aparte-on-primary);
+  }
+
+  .aparte-field-choice--boxed {
+    border: var(--aparte-skin-line);
+  }
+
+  .aparte-field-choice--boxed:has(:checked) {
+    background: var(--aparte-skin-accent);
+    color: var(--aparte-skin-on-accent);
+    --aparte-text-muted: var(--aparte-skin-on-accent);
+    box-shadow: 4px 4px 0 var(--aparte-skin-cast);
+  }
+
+  /* ── what opens ── */
+  :is(.aparte-menu, .aparte-popover, .aparte-select-dropdown) {
+    border: var(--aparte-skin-line);
+    border-radius: 0;
+  }
+
+  .aparte-dialog {
+    border: 3px solid var(--aparte-text);
+    box-shadow: 10px 10px 0 var(--aparte-skin-cast);
+  }
+
+  .aparte-dialog__header {
+    padding: 10px 10px 10px 18px;
+    border-block-end: 3px solid var(--aparte-text);
+    background: var(--aparte-primary);
+    color: var(--aparte-on-primary);
+    --aparte-text-muted: var(--aparte-on-primary);
+  }
+
+  .aparte-menu,
+  .aparte-select-options {
+    padding: 0;
+  }
+
+  .aparte-menu__separator {
+    margin-inline: 0;
+  }
+
+  .aparte-menu__item,
+  aparte-option {
+    border-radius: 0;
+  }
+
+  .aparte-menu .aparte-menu__item:hover:not(:disabled):not([aria-disabled='true']),
+  aparte-option:hover,
+  aparte-option[data-active] {
+    --aparte-text-muted: var(--aparte-skin-on-accent);
+    --aparte-error: var(--aparte-skin-on-accent);
+    --aparte-error-ink: var(--aparte-skin-on-accent);
+
+    background: var(--aparte-skin-accent);
+    color: var(--aparte-skin-on-accent);
+    box-shadow: none;
+  }
+
+  /* ── the small parts ── */
+  .aparte-tabs--underline {
+    gap: 6px;
+    border-block-end: 3px solid var(--aparte-text);
+  }
+
+  .aparte-tabs--underline .aparte-tabs__tab {
+    margin: 0;
+    padding-inline: 14px;
+    border: 2.5px solid var(--aparte-text);
+    border-block-end: 0;
+    color: var(--aparte-text);
+  }
+
+  .aparte-tabs--underline .aparte-tabs__tab[aria-selected='true'] {
+    background: var(--aparte-skin-accent);
+    color: var(--aparte-skin-on-accent);
+  }
+
+  .aparte-tabs--segmented,
+  .aparte-segmented,
+  .aparte-btn-group:has(> [aria-pressed='true']) {
+    padding: 0;
+    overflow: hidden;
+    border: var(--aparte-skin-line);
+    border-radius: 99px;
+    background: var(--aparte-surface-1);
+    box-shadow: 3px 3px 0 var(--aparte-skin-cast);
+  }
+
+  .aparte-tabs--segmented .aparte-tabs__tab[aria-selected='true'],
+  .aparte-segmented__item:has(input:checked),
+  .aparte-segmented__item[aria-pressed='true'],
+  .aparte-btn-group > .aparte-btn.aparte-btn[aria-pressed='true'],
+  .aparte-btn-group > .aparte-btn.aparte-btn[aria-pressed='true']:hover:not(:disabled) {
+    background: var(--aparte-text);
+    color: var(--aparte-bg);
+    box-shadow: none;
+  }
+
+  .aparte-alert,
+  .aparte-segment-error.aparte-alert {
+    border: var(--aparte-skin-line);
+    background: color-mix(in srgb, var(--aparte-alert-intent) 24%, var(--aparte-surface-1));
+    box-shadow: 4px 4px 0 var(--aparte-skin-cast);
+    color: var(--aparte-text);
+  }
+
+  .aparte-alert :is(.aparte-alert__icon, .aparte-alert__message, .aparte-alert__dismiss) {
+    color: inherit;
+  }
+
+  .aparte-tag,
+  .aparte-badge:where(:not(.aparte-badge--dot)),
+  .aparte-kbd,
+  .aparte-citation.aparte-tag {
+    border: 2px solid var(--aparte-text);
+    font-weight: 800;
+  }
+
+  .aparte-citation.aparte-tag {
+    background: var(--aparte-info);
+    color: var(--aparte-skin-on-info);
+  }
+
+  .aparte-badge:where(:not(.aparte-badge--dot)) {
+    border-radius: 99px;
+    padding-inline: 8px;
+  }
+
+  .aparte-progress {
+    box-sizing: content-box;
+    border: var(--aparte-skin-line);
+    background: var(--aparte-surface-1);
+  }
+
+  .aparte-progress__bar {
+    border-radius: 0;
+    border-inline-end: 2.5px solid var(--aparte-text);
+  }
+
+  .aparte-avatar {
+    border: 2px solid var(--aparte-text);
+    background: var(--aparte-info);
+    color: var(--aparte-skin-on-info);
+    font-weight: 800;
+  }
+
+  .aparte-tooltip {
+    border-radius: 0;
+    font-weight: 700;
+  }
+
+  .aparte-spinner {
+    border-radius: 50%;
+  }
+}
+
+/* The flat tint of a message or of a second button: as pale by day, as deep by night, whatever its colour. */
+@supports (color: oklch(from red l c h)) {
+  [data-aparte-skin="brutal"] {
+    .aparte-btn--soft:not(.aparte-btn-group > *, :disabled) {
+      background: oklch(from var(--aparte-btn-intent) calc(.89 - .53 * var(--aparte-skin-night)) calc(c * .6) h);
+    }
+
+    .aparte-btn--soft:hover:not(.aparte-btn-group > *, :disabled) {
+      background: var(--aparte-skin-accent);
+      color: var(--aparte-skin-on-accent);
+    }
+
+    .aparte-alert.aparte-alert {
+      background: oklch(from var(--aparte-alert-intent) calc(.89 - .53 * var(--aparte-skin-night)) calc(c * .6) h);
+    }
+  }
+}
