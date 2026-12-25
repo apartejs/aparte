@@ -5,9 +5,9 @@
  * Runs on `vanilla-dist`, for the sheets as they are published; it draws its own pages.
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { AXE, unread } from '../helpers/unread';
 import { coreInPage, drawScene } from '../tools/scenes.mjs';
 
 const at = (path: string): string => fileURLToPath(new URL(`../../packages/plugins/kit/${path}`, import.meta.url));
@@ -15,16 +15,13 @@ const at = (path: string): string => fileURLToPath(new URL(`../../packages/plugi
 const SKINS = readdirSync(at('src/styles/skins')).map((file) => file.replace('.css', '')).filter((name) => name !== 'classic');
 /** A skin of one light says so: its values hold whatever the theme around it. */
 const lights = (skin: string): string[] => {
-    const only = /\[data-aparte-theme\]\):not\(aparte-none\) \{\s*color-scheme: (light|dark);/.exec(readFileSync(at(`src/styles/skins/${skin}.css`), 'utf8'));
+    const only = /\bcolor-scheme: (light|dark);/.exec(readFileSync(at(`src/styles/skins/${skin}.css`), 'utf8'));
     return only ? [only[1]!] : ['light', 'dark'];
 };
 /** The parts of the kit, then the chat in each state that brings a colour of its own. */
 const SCENES = ['parts', 'chat', 'branches', 'approval', 'questions', 'shell', 'row menu', 'prose', 'around', 'open list', 'beside the thread'];
 const CODE = ['keyword', 'string', 'string-expression', 'constant', 'function', 'link'].map((token) => `--aparte-code-token-${token}`);
 const MOVES = 'button, a[href], aparte-option, .aparte-menu__item, .aparte-conv-item, .aparte-elic-option, .aparte-field-choice, .aparte-tool-summary, .aparte-accordion__header, .aparte-field, .aparte-tabs__tab, .aparte-segmented__item';
-
-const from = createRequire(import.meta.url);
-const AXE = readFileSync(createRequire(from.resolve('@axe-core/playwright')).resolve('axe-core/axe.min.js'), 'utf8');
 
 let js = '';
 const sheets: Record<string, string> = {};
@@ -35,50 +32,6 @@ test.beforeAll(async () => {
 });
 // No trace: it copies the page at each of a hundred gestures, and a reading of twelve seconds took four minutes.
 test.use({ trace: 'off', viewport: { width: 1000, height: 900 }, contextOptions: { reducedMotion: 'reduce' } });
-
-/** What reads under 4.5 (3 for a large text) in `inside`. */
-const unread = (page: Page, inside = 'body'): Promise<string[]> => page.evaluate(async (where) => {
-    interface Node { html: string; target: string[]; any: { data?: { fgColor?: string; bgColor?: string; contrastRatio?: number } }[] }
-    const { axe } = window as unknown as { axe: { run(where: string, options: object): Promise<Record<'violations' | 'incomplete', { nodes: Node[] }[]>> } };
-    const { violations, incomplete } = await axe.run(where, { runOnly: ['color-contrast'], resultTypes: ['violations', 'incomplete'] });
-    const plain = violations.flatMap((one) => one.nodes).map((node) => `${node.any[0]?.data?.fgColor} on ${node.any[0]?.data?.bgColor}: ${node.any[0]?.data?.contrastRatio} in ${node.html.slice(0, 120)}`);
-    const paint = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
-    const read = (color: string, ground = '#fff'): number[] => {
-        for (const layer of [ground, color]) { paint.fillStyle = layer; paint.fillRect(0, 0, 1, 1); }
-        return [...paint.getImageData(0, 0, 1, 1).data].slice(0, 3);
-    };
-    const light = (rgb: number[]): number => {
-        const [r, g, b] = rgb.map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
-        return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
-    };
-    // What axe leaves unread, over a gradient or a mark drawn by `::before`: against the first ground under it, at its worst colour.
-    const unsure = incomplete.flatMap((one) => one.nodes).flatMap((node) => {
-        const el = document.querySelector(node.target[0]!);
-        const solid = (color: string): boolean => !/rgba|\/ /.test(color);
-        /** The first full colour behind: an element's own, or the plate a skin draws in `::before` and names. */
-        const behind = (from: Element | null): string => {
-            for (let one = from; one; one = one.parentElement) {
-                const style = getComputedStyle(one), plate = style.getPropertyValue('--aparte-skin-plate').trim();
-                if (plate) return plate;
-                if (solid(style.backgroundColor)) return style.backgroundColor;
-            }
-            return '#fff';
-        };
-        let under = el;
-        while (under && !getComputedStyle(under).backgroundImage.includes('gradient') && !solid(getComputedStyle(under).backgroundColor)) under = under.parentElement;
-        const stops = under && getComputedStyle(under).backgroundImage.match(/(?:rgba?|color|oklch|oklab)\([^)]+\)/g);
-        const ground = behind(el);
-        const grounds = stops?.length && !getComputedStyle(el!).getPropertyValue('--aparte-skin-plate') ? stops.map((stop) => `rgb(${read(stop, ground).join()})`) : [ground];
-        if (!el) return [];
-        const ink = light(read(getComputedStyle(el).color));
-        const worst = Math.min(...grounds.map((ground) => {
-            const [low, high] = [ink, light(read(ground))].sort((a, b) => a - b);
-            return (high! + 0.05) / (low! + 0.05);
-        }));
-        return worst < 4.5 ? [`${worst.toFixed(2)} on ${grounds.join(' or ')} in ${el.outerHTML.slice(0, 120)}`] : [];
-    });
-    return [...plain, ...unsure];
-}, inside);
 
 test('there is a skin to read, and each is built', () => {
     expect(SKINS.length).toBeGreaterThanOrEqual(7);
