@@ -48,7 +48,7 @@ const BOTH_REACHABLE = /1\s*\/\s*2/;
 async function pressUntilSwapped(picker: Locator, from: RegExp): Promise<void> {
     await expect(async () => {
         if (from.test((await picker.textContent()) ?? '')) {
-            await picker.locator('.aparte-branch-prev').click();
+            await picker.locator('.aparte-branch-prev button').click();
         }
         await expect(picker).not.toContainText(from, { timeout: 2_000 });
     }).toPass({ timeout: 20_000 });
@@ -180,7 +180,7 @@ async function settleAtTheBottom(page: Page): Promise<number> {
  * The loop itself is `pressUntilSwapped`'s: a press can be swallowed by the rebuild.
  */
 async function swapWithoutMovingTheView(page: Page, picker: Locator, from: RegExp): Promise<void> {
-    const arrow = picker.locator('.aparte-branch-prev');
+    const arrow = picker.locator('.aparte-branch-prev button');
     await expect(async () => {
         if (from.test((await picker.textContent()) ?? '')) {
             await expect(arrow).toBeVisible({ timeout: 2_000 });
