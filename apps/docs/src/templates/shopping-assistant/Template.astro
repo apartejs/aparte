@@ -9,6 +9,8 @@
 import { searchIcon } from '@aparte/core/icons';
 import { ASSISTANT_NAME, BAG_SVG, MARK_SVG, SHOP_NAME } from './brand';
 import { CATALOG, findItem } from './catalog';
+import '@aparte/kit/skins/pebble.css';
+import '@aparte/kit/palettes/forest.css';
 import './shopping-assistant.css';
 
 const euros = new Intl.NumberFormat('en', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
@@ -17,7 +19,7 @@ const reviews = new Intl.NumberFormat('en');
 const hero = ['ember-kettle', 'cone-dripper', 'fold-mugs'].map((id) => findItem(id)!);
 ---
 
-<div class="shopping-assistant">
+<div class="shopping-assistant" data-aparte-skin="pebble" data-aparte-palette="forest">
     <header class="sa-header">
         <a class="sa-logo" href="#sa-top">
             <span class="sa-logo__mark" set:html={MARK_SVG} />

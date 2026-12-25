@@ -1,8 +1,8 @@
 /*
  * The Shopping assistant's look. Pinecrate's header and storefront are laid out here and drawn
- * with the kit's recipes; the assistant sits in an aparte-launcher, over the shop. Every colour is a
- * --aparte-* token, so both themes come from core — except the product photos, which are
- * pictures and keep their own.
+ * with the kit's recipes; the assistant sits in an aparte-launcher, over the shop. The shop
+ * wears a skin of the kit, `pebble`, in one of its palettes, `forest`: two attributes, and no
+ * colour is written here. The product photos are pictures and keep their own.
  */
 .shopping-assistant {
     --aparte-font-family: "Geist Variable", ui-sans-serif, system-ui, sans-serif;

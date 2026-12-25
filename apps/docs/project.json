@@ -32,7 +32,7 @@
         "^gen",
         "^build",
         "gen",
-        { "projects": ["@aparte/react", "@aparte/angular"], "target": "build" }
+        { "projects": ["@aparte/react", "@aparte/angular", "@aparte/kit-material"], "target": "build" }
       ],
       "outputs": [
         "{projectRoot}/dist",

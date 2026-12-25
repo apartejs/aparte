@@ -22,6 +22,20 @@ const catalog = z
       })
       .default({ elements: [], segments: [], classes: [] }),
     demos: z.array(z.string()).default([]),
+    // Its picture on the overview, when the first demo as it stands does not make a good one.
+    tile: z.object({
+      /** Another demo. */
+      demo: z.string().optional(),
+      /** The part of it to frame, a selector. */
+      focus: z.string().optional(),
+      /** The width it is laid out at. */
+      width: z.number().int().optional(),
+      /** A message it sends itself, and a control it presses, for what opens on one. */
+      play: z.string().optional(),
+      press: z.string().optional(),
+      /** Too large for the tile: `end` keeps its end in view rather than its start, `whole` shrinks it until it is all there. */
+      show: z.enum(['start', 'end', 'whole']).optional(),
+    }).optional(),
   })
   .optional();
 

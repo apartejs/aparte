@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url';
  *
  * `pnpm --filter @aparte-workspace/e2e test:site`, after a build of the docs. `SITE_URL` points it at a server that runs.
  */
-const PORT = 5410;
+/** Two checkouts tested at once each have their ports (playwright.config.ts). */
+const PORT = 5410 + Number(process.env.E2E_PORT_SHIFT ?? 0);
 const site = process.env.SITE_URL ?? `http://localhost:${PORT}`;
 
 export default defineConfig({
