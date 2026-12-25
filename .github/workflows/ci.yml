@@ -503,6 +503,29 @@ jobs:
       - name: Check each package's size against its budget
         run: pnpm check:size-budget
 
+  # The chat on a phone, as far as a runner can see one: its suite under Jest, then the example's
+  # app installed as an app has it, exported for Android and iOS on the oldest Expo the package
+  # takes, and its chat played from each export (e2e/native/run.mjs). No phone, no Hermes.
+  native:
+    needs: [scope, packages]
+    if: needs.scope.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
+
+      - uses: ./.github/actions/setup
+        with:
+          packages: 'true'
+
+      - name: Native chat tests
+        run: pnpm test:native
+
+      - name: A whole turn in an Expo app, Android and iOS
+        if: needs.scope.outputs.source == 'true'
+        run: node e2e/native/run.mjs
+
   # The unit suite in three shards; each writes a blob report with its coverage, and
   # `coverage` merges them, so the floors are judged on the whole suite as before.
   test:
@@ -570,7 +593,7 @@ jobs:
   # over the jobs it waits for. Green when none of them failed; on a push to main whose tree
   # was already judged, they are all skipped and so is nothing it owes.
   ci:
-    needs: [scope, checks, packages, typecheck, lint, site, examples, packaging, test, coverage]
+    needs: [scope, checks, packages, typecheck, lint, site, examples, packaging, native, test, coverage]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -762,26 +785,6 @@ jobs:
           name: playwright-report-ssr
           path: e2e/playwright-report-ssr/
           retention-days: 7
-
-  # `@aparte/core/logic` in an Expo app, installed from the packed packages: bundled by Metro for
-  # iOS and Android, then a turn with a tool that waits for a yes, across an app that was killed.
-  native:
-    needs: [scope, packages]
-    if: needs.scope.outputs.skip != 'true'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
-
-      - uses: ./.github/actions/setup
-        if: needs.scope.outputs.source == 'true'
-        with:
-          packages: 'true'
-
-      - name: A turn in an Expo app, iOS and Android
-        if: needs.scope.outputs.source == 'true'
-        run: node e2e/native/run.mjs
 
   # ── The release ─────────────────────────────────────────────────────────────────────
   # A push to main, `next` or `1.x` whose every check passed publishes the version it carries,

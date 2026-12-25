@@ -51,6 +51,8 @@ const config = defineConfig({
         'packages/wrappers/**/*.svelte',
         // Material's components, drawn in a browser alone: `e2e/tests/kit-*.spec.ts`, 129 tests in three engines.
         'packages/wrappers/kit-material/src/**',
+        // Tested by Jest, the only runner React Native supports (`pnpm test:native`): Vitest runs none of it.
+        'packages/wrappers/react-native/**',
       ],
       // `json-summary` is what `check:coverage-floors` reads. Without it the per-glob
       // numbers are printed only when a threshold FAILS — which is exactly the moment

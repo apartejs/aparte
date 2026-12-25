@@ -43,9 +43,13 @@ function declaredGlobs(): string[] {
     return [...config.matchAll(/'([^']+\/\*\*)':\s*\{[^}]*\}/g)].map((m) => m[1]!);
 }
 
+/** Measured by nothing here: Vitest, whose coverage these floors grade, does not run its tests. Jest does (`pnpm test:native`). */
+const NOT_VITEST = ['packages/wrappers/react-native/src'];
+
 /** Repo-relative, forward-slashed `src` root of every publishable package. */
 const ROOTS = [...packageDirs(join(REPO, 'packages'))]
-    .map((dir) => `${dir.slice(REPO.length + 1).split(/[\\/]/).join('/')}/src`);
+    .map((dir) => `${dir.slice(REPO.length + 1).split(/[\\/]/).join('/')}/src`)
+    .filter((root) => !NOT_VITEST.includes(root));
 
 /** Left out of the measure whole, in the config's `exclude`: nothing of them draws without a browser, and the kit suite plays them there. */
 const IN_A_BROWSER = ['packages/wrappers/kit-material/src'];
