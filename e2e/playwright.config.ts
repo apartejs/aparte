@@ -18,21 +18,24 @@ import { canRunAngular22 } from './helpers/angular22';
 
 const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
+/** Two checkouts tested at once on one machine: `E2E_PORT_SHIFT=100` moves the ports of one of them. */
+const SHIFT = Number(process.env.E2E_PORT_SHIFT ?? 0);
+
 // One fixed port per app (clear of Vite's 5173-5177 defaults used by manual dev).
 const PORTS = {
-    react: 5301,
-    vue: 5302,
-    angular: 5304,
-    vanilla: 5305,
-    'vanilla-dist': 5306,
-    svelte5: 5307,
+    react: 5301 + SHIFT,
+    vue: 5302 + SHIFT,
+    angular: 5304 + SHIFT,
+    vanilla: 5305 + SHIFT,
+    'vanilla-dist': 5306 + SHIFT,
+    svelte5: 5307 + SHIFT,
     // The same app as `angular`, its very sources, on Angular 22 — see apps/examples/angular22/README.
-    angular22: 5309,
+    angular22: 5309 + SHIFT,
     // A chat that wears a UI kit, and the kit conformance page — see apps/examples/kit-vanilla.
-    'kit-vanilla': 5310,
-    'kit-shadcn': 5311,
-    'kit-shadcn-radix': 5312,
-    'kit-material': 5313,
+    'kit-vanilla': 5310 + SHIFT,
+    'kit-shadcn': 5311 + SHIFT,
+    'kit-shadcn-radix': 5312 + SHIFT,
+    'kit-material': 5313 + SHIFT,
 } as const;
 
 type AppKey = keyof typeof PORTS;
@@ -117,7 +120,7 @@ function angularServer(app: 'angular' | 'angular22' | 'kit-material') {
 // The apps under test. `E2E_ONLY=react,vanilla` narrows the boot set (and the
 // started servers) during local iteration; unset → all of them.
 /** The loop on a server, for `agent-loop.spec.ts`: `apps/examples/_shared/agent-server.mjs`. */
-const AGENT_PORT = 5399;
+const AGENT_PORT = 5399 + SHIFT;
 const AGENT_SERVER = {
     command: 'node agent-server.mjs',
     cwd: resolve(rootDir, 'apps/examples/_shared'),
@@ -160,7 +163,7 @@ const selected = (Object.keys(APPS) as AppKey[])
  * Chromium; `E2E_ONLY=agents-sdk` picks it alone. The words come 120 ms apart so Stop
  * lands mid-reply.
  */
-const AGENTS_SDK_PORT = 5308;
+const AGENTS_SDK_PORT = 5308 + SHIFT;
 const runAgentsSdk = !only || (only as string[]).includes('agents-sdk');
 const AGENTS_SDK_SERVER = {
     command: `node node_modules/vite/bin/vite.js --port ${AGENTS_SDK_PORT} --strictPort`,
