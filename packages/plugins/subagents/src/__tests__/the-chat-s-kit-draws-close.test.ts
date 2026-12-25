@@ -55,7 +55,7 @@ describe.each(Object.entries(KITS))('Close drawn by %s', (_name, kit) => {
     });
 });
 
-it('beside a chat with a config of its own, it wears the kit of that chat', () => {
+it('beside a chat with a config of its own, it wears the kit of that chat, and the page\'s once it reads no chat', async () => {
     const own = new AparteConfig();
     own.setKit(libraryKit());
     const chat = document.createElement('div');
@@ -65,5 +65,12 @@ it('beside a chat with a config of its own, it wears the kit of that chat', () =
     view.setAttribute('closable', '');
     view.setAttribute('for', 'one');
     document.body.append(chat, view);
+    expect(byName(view, 'button', 'Close').tagName).toBe('DIV');
+    view.removeAttribute('for');
+    await turn();
+    expect(byName(view, 'button', 'Close').tagName).toBe('BUTTON');
+    // What a wrapper gives: an object that reads the messages, and names its element.
+    view.chat = { getMessages: () => [], getElement: () => chat } as never;
+    await turn();
     expect(byName(view, 'button', 'Close').tagName).toBe('DIV');
 });

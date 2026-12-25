@@ -340,18 +340,21 @@ export class AparteSubagentView extends ElementBase {
         return id ? this.ownerDocument.getElementById(id) : null;
     }
 
-    private _sourceConfig(): AparteConfig {
-        const source = this._source();
-        return resolveConfig(typeof Element !== 'undefined' && source instanceof Element ? source : this);
-    }
-
-    /** Where the chat hears what the view says: its element, or the one an app's handle names (`getElement()`), else the view. */
-    private _chatTarget(): EventTarget {
+    /** The chat's element, or the one an app's handle names (`getElement()`). */
+    private _chatElement(): Element | null {
         const source = this._source();
         if (typeof Element !== 'undefined' && source instanceof Element) return source;
-        const named = (source as { getElement?: () => Element | null } | null)?.getElement?.();
-        return named ?? this;
+        return (source as { getElement?: () => Element | null } | null)?.getElement?.() ?? null;
     }
+
+    /** No chat to read: the config around the view, not the one it wore for the chat it showed before. */
+    private _sourceConfig(): AparteConfig {
+        const own = resolveConfig(this);
+        return resolveConfig(this._chatElement() ?? (own === this._worn ? this.parentElement : this));
+    }
+
+    /** Where the chat hears what the view says: its element, else the view. */
+    private _chatTarget(): EventTarget { return this._chatElement() ?? this; }
 
     /** Say on the chat that a link is about to be followed: `false` when a listener cancelled it. */
     private _announce(detail: AparteLinkClickEventDetail): boolean {
