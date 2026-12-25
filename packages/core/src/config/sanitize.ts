@@ -21,6 +21,7 @@
  * the link target (`link-target.ts`) and the image policy after whichever sanitizer is
  * set, since DOMPurify drops `target` and an external link then navigated the chat's frame.
  */
+import { ASCII_LETTER, SAFE_ATTR_NAME, attrOf, commentEnd, type TagAttrs } from './html-text.js';
 
 export type AparteSanitizer = (html: string) => string;
 
@@ -465,14 +466,9 @@ function endTag(tag: string): RegExp {
     return re;
 }
 
-/** Where a comment ends, as a browser reads it: `-->` or `--!>`. */
-const COMMENT_END = /--!?>/g;
-
-const ASCII_LETTER = /[A-Za-z]/;
 const SPACE = /\s/;
 const NAME_END = /[\s/>]/;
 const ATTR_NAME_END = /[\s/>=]/;
-const SAFE_ATTR_NAME = /^[a-z][a-z0-9_.:-]*$/;
 const NAMED_ENTITY: Record<string, string> = {
     amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", colon: ':', lpar: '(', rpar: ')', sol: '/', bsol: '\\',
     period: '.', comma: ',', semi: ';', num: '#', excl: '!', quest: '?', tab: '\t', newline: '\n',
@@ -501,15 +497,14 @@ const escapeValue = (value: string): string =>
  * one canonical form. A tag the DOM path would unwrap is dropped; a checkbox becomes a fixed
  * disabled one, any other `input` goes.
  */
-function rebuildTag(tag: string, attrs: Array<[string, string]>): string {
+function rebuildTag(tag: string, attrs: TagAttrs): string {
     if (!ALLOWED_TAGS.has(tag)) return '';
     const isInput = tag === 'input';
-    const attr = (name: string): string | undefined => attrs.find(([n]) => n === name)?.[1];
-    if (isInput && (attr('type') ?? '').trim().toLowerCase() !== 'checkbox') return '';
+    if (isInput && (attrOf(attrs, 'type') ?? '').trim().toLowerCase() !== 'checkbox') return '';
     const written: string[] = [];
     if (isInput) {
         written.push('type="checkbox"');
-        if (attr('checked') !== undefined) written.push('checked');
+        if (attrOf(attrs, 'checked') !== undefined) written.push('checked');
         written.push('disabled');
     }
     for (const [name, value] of attrs) {
@@ -518,9 +513,9 @@ function rebuildTag(tag: string, attrs: Array<[string, string]>): string {
         if (kept !== null) written.push(`${name}="${escapeValue(kept)}"`);
     }
     if (tag === 'a') {
-        const href = attrs.find(([n]) => n === 'href');
-        const kept = href ? keepAttribute('a', 'href', href[1]) : null;
-        for (const [name, value] of linkAttributes(kept ?? '', attr('target') ?? '')) written.push(`${name}="${value}"`);
+        const href = attrOf(attrs, 'href');
+        const kept = href === undefined ? null : keepAttribute('a', 'href', href);
+        for (const [name, value] of linkAttributes(kept ?? '', attrOf(attrs, 'target') ?? '')) written.push(`${name}="${value}"`);
     }
     return `<${tag}${written.length ? ' ' + written.join(' ') : ''}>`;
 }
@@ -536,12 +531,12 @@ function rebuildTag(tag: string, attrs: Array<[string, string]>): string {
  * (`link-target.ts`), which have to find the same tags in the same text this scrub wrote; not
  * from the package barrel.
  */
-export function readTag(html: string, nameAt: number): { tag: string; attrs: Array<[string, string]>; end: number } {
+export function readTag(html: string, nameAt: number): { tag: string; attrs: TagAttrs; end: number } {
     const n = html.length;
     let j = nameAt;
     while (j < n && !NAME_END.test(html[j]!)) j++;
     const tag = html.slice(nameAt, j).toLowerCase();
-    const attrs: Array<[string, string]> = [];
+    const attrs: TagAttrs = [];
     const seen = new Set<string>();
     while (j < n) {
         while (j < n && (SPACE.test(html[j]!) || html[j] === '/')) j++;
@@ -575,11 +570,27 @@ export function readTag(html: string, nameAt: number): { tag: string; attrs: Arr
 }
 
 /**
+ * Best-effort scrub for environments WITHOUT a DOM parser (SSR/Node). A regex
+ * pass cannot match a real HTML parser and has known evasions (split attributes,
+ * unclosed tags, entity tricks): it is a safety net, **not** a security boundary.
+ * For untrusted content on a non-browser runtime, register a real sanitizer
+ * (e.g. DOMPurify + jsdom) via `aparteGlobalConfig.setHtmlSanitizer`.
+ *
+ * It does apply the same attribute rule as the DOM path (`keepAttribute`), tag by tag, so
+ * the attributes core reads as commands (`data-aparte-dialog-open`, `data-segment-id`…),
+ * widget roles, `aparte-` classes, layout styles and ids are refused here too, and a
+ * task-list checkbox comes out the same. One linear pass does all of it — comments, dangerous elements, tags — and the
+ * output is only text (every `<` of the input that is not a tag comes out as `&lt;`) and tags it
+ * rebuilt itself, so no later pass has to guess what the text spells. `DANGEROUS_TAGS` is the one
+ * list the DOM path uses: an element on it goes with what it wraps, up to its end tag or, with
+ * none, the rest of the text, so an UNCLOSED `svg`, `math` or `form` is caught as well as a
+ * closed one.
+ *
  * Every tag in `html`, read with `readTag` and written again with `rebuildTag`. A tag left open
  * at the end, a bogus comment (`<!x>`, `<?x>`, `</ x>`) and a tag the DOM path would unwrap are
  * dropped; an end tag is reduced to its name.
  */
-function rewriteTags(html: string): string {
+function fallbackScrub(html: string): string {
     const n = html.length;
     let out = '';
     let i = 0;
@@ -588,16 +599,7 @@ function rewriteTags(html: string): string {
         if (lt < 0) { out += html.slice(i); break; }
         out += html.slice(i, lt);
         if (html.startsWith('<!--', lt)) {
-            // `<!-->` and `<!--->` are empty comments; an unclosed one runs to the end.
-            const at = lt + 4;
-            if (html[at] === '>') i = at + 1;
-            else if (html.startsWith('->', at)) i = at + 2;
-            else {
-                COMMENT_END.lastIndex = at;
-                const m = COMMENT_END.exec(html);
-                if (!m) break;
-                i = m.index + m[0].length;
-            }
+            i = commentEnd(html, lt + 4);
             continue;
         }
         const closing = html[lt + 1] === '/';
@@ -629,27 +631,6 @@ function rewriteTags(html: string): string {
         } else out += rebuildTag(tag, attrs);
     }
     return out;
-}
-
-/**
- * Best-effort scrub for environments WITHOUT a DOM parser (SSR/Node). A regex
- * pass cannot match a real HTML parser and has known evasions (split attributes,
- * unclosed tags, entity tricks): it is a safety net, **not** a security boundary.
- * For untrusted content on a non-browser runtime, register a real sanitizer
- * (e.g. DOMPurify + jsdom) via `aparteGlobalConfig.setHtmlSanitizer`.
- *
- * It does apply the same attribute rule as the DOM path (`keepAttribute`), tag by tag, so
- * the attributes core reads as commands (`data-aparte-dialog-open`, `data-segment-id`…),
- * widget roles, `aparte-` classes, layout styles and ids are refused here too, and a
- * task-list checkbox comes out the same. One linear pass does all of it — comments, dangerous elements, tags — and the
- * output is only text (every `<` of the input that is not a tag comes out as `&lt;`) and tags it
- * rebuilt itself, so no later pass has to guess what the text spells. `DANGEROUS_TAGS` is the one
- * list the DOM path uses: an element on it goes with what it wraps, up to its end tag or, with
- * none, the rest of the text, so an UNCLOSED `svg`, `math` or `form` is caught as well as a
- * closed one.
- */
-function fallbackScrub(html: string): string {
-    return rewriteTags(html);
 }
 
 /**
