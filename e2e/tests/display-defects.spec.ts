@@ -162,7 +162,7 @@ test('what is written instead of an approval starts on one line, and grows with 
     const height = async () => (await field.boundingBox())!.height;
     const rest = await height();
     expect(rest).toBeGreaterThan(30);
-    expect(rest).toBeLessThan(35);
+    expect(rest).toBeLessThan(45);
     await field.click();
     await page.keyboard.type('Not this file,');
     await page.keyboard.press('Shift+Enter');

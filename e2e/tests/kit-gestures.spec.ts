@@ -688,6 +688,14 @@ const attacks: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
                 }, i);
             }
             await page.evaluate(() => window.realchat.load(40));
+            // A hover scrolls what it hovers into view, on a page still starting: the rows drawn are
+            // counted from one place, the end of the thread, with nothing under the pointer.
+            await page.mouse.move(2, 2);
+            await expect.poll(() => page.evaluate(() => {
+                for (const el of document.querySelectorAll('aparte-chat-viewport, .aparte-viewport-container')) el.scrollTop = el.scrollHeight;
+                return window.realchat.bottom();
+            })).toBeLessThan(2);
+            await page.waitForTimeout(600); // what is far goes a moment later
         };
         const count = () => settled(page, () => page.evaluate(() => ({
             ...window.realchat.count(),

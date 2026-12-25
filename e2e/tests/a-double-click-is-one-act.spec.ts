@@ -124,7 +124,7 @@ test('the end of a double click on an answer does not stop the reply', async ({ 
     const stop = (await chat.sendButton.boundingBox())!;
     await ask(page, 'question');
     // The option covers the place the composer's button comes back to, as a narrow window has it.
-    await page.addStyleTag({ content: '.aparte-elic-option--command:first-of-type { position: fixed; inset: 0; z-index: 9999; }' });
+    await page.addStyleTag({ content: '.aparte-elic-option--command:first-of-type > * { position: fixed; inset: 0; z-index: 9999; }' });
     await page.locator(FIRST).first().press('Enter');
     await expect(page.locator(ASKED)).toHaveText('Wire the money?');
     await read(page);
