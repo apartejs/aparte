@@ -358,12 +358,32 @@ It shares no settings. Create an `AparteLogicConfig` and pass it along: it takes
 keys, the transport, the tools and their approvals, the system prompt and the locale, with the
 methods `aparteGlobalConfig` has for them. What draws — renderers, icons, the Markdown provider —
 is on the page's config, which extends this one. On a page, nothing changes: import from
-`@aparte/core`, which has every other name of this entry but four.
+`@aparte/core`, which has every other name of this entry but seven.
 
-Those four are for a screen you draw without the elements. `fillButton`, `fillActions` and `fillField`
+Those seven are for a screen you draw without the elements. `fillButton`, `fillActions` and `fillField`
 complete what a chat asks of a button, a message's actions and the message box, with every key
 [a kit](/guides/your-own-kit/) receives. `errorSentence(code, (key) => config.t(key))` is what a person
 reads for an error's code, or `undefined` when the error keeps its own words.
+
+Where a person approves a tool call, show all of what the tool receives, on lines that wrap:
+
+```ts
+import { describeToolInput, showHidden, toolInputLines, type AparteChatSession } from '@aparte/core/logic';
+
+const toApprove = (session: AparteChatSession) =>
+  session.getSnapshot().waiting.filter((item) => item.kind === 'approval').map((item) => ({
+    id: item.id, // for `session.answer`
+    question: `Allow ${showHidden(item.name)}?`,
+    lines: toolInputLines(item.input), // [{ name, value, code }], a `command` first; null when there is none
+    text: describeToolInput(item.input), // for that null: arguments that are not an object, or ''
+    mayHaveRun: item.mayHaveRun, // say it: the tool may have acted already
+  }));
+```
+
+Give the values a column of their own: one with line breaks in it would read as another argument.
+
+A model can write characters nobody sees, or one that turns the text around it. The three functions spell
+them out, so `invoice_\u202Efdp.exe` does not read as "invoice_exe.pdf".
 
 ## The pieces core exports for this
 

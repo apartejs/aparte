@@ -4,7 +4,8 @@
   "commit": false,
   "fixed": [
     [
-      "@aparte/*"
+      "@aparte/*",
+      "!@aparte/react-native"
     ]
   ],
   "linked": [],

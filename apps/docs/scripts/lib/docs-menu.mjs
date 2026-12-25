@@ -56,6 +56,7 @@ export const DOCS_MENU = [
             ['Vue', '/frameworks/vue/'],
             ['Svelte', '/frameworks/svelte/'],
             ['Angular', '/frameworks/angular/'],
+            ['React Native (experimental)', '/frameworks/react-native/'],
             ['Laravel', '/frameworks/laravel/'],
             ['Elements, typed', '/frameworks/elements/'],
         ] },

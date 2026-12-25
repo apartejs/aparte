@@ -172,6 +172,8 @@ for (const file of manifests) {
     const json = JSON.parse(readFileSync(file, 'utf8'));
     // A wrapper IS the authority for its own framework; comparing it to itself is circular.
     if (WRAPPERS.some((w) => json.name === `@aparte/${w}`)) continue;
+    // So is this one: its `react` is the one its React Native asks for, not the web's.
+    if (json.name === '@aparte/react-native') continue;
     for (const [dep, range] of Object.entries(json.peerDependencies ?? {})) {
         if (dep.startsWith(SCOPE)) continue;
         const ref = authority.get(dep);

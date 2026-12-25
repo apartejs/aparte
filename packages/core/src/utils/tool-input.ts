@@ -36,7 +36,7 @@ export function describeToolInput(input: unknown, format?: Formatter): string {
         try {
             const text = format(input as Record<string, unknown>);
             if (text === '' || (typeof text === 'string' && text.trim())) return showHidden(text, true);
-            const lines = linesOf(text);
+            const lines = linesOf(text, true);
             if (lines) return lines.map(({ name, value }) => (name === undefined ? value : `${name}: ${value}`)).join('\n');
         } catch { /* the JSON below */ }
     }
@@ -61,24 +61,35 @@ export function toolInputLines(input: unknown, format?: Formatter): AparteToolIn
         try {
             const read = format(input as Record<string, unknown>);
             if (read === '' || (typeof read === 'string' && read.trim())) return null;
-            const lines = linesOf(read);
+            const lines = linesOf(read, true);
             if (lines) return lines;
         } catch { /* what the model sent, below */ }
     }
     return linesOf(input);
 }
 
-/** Each key of an object as a line; `null` when it has none. */
-function linesOf(input: unknown): AparteToolInputLine[] | null {
+/** More line breaks in a row than a text or a file has. It starts on a break, so a long run of spaces is read once. */
+const HOLE = /\n(?:[^\S\n]*\n){5,}/g;
+
+/**
+ * Each key of an object as a line; `null` when it has none. `words`: the app wrote it, and not the model.
+ *
+ * What the model wrote is not laid out for it: a hole in a value, which pushes what comes before or after
+ * it out of sight, is written `\n`, and so is any line break in a name, which would read as two of them. An
+ * empty text is written `""`.
+ */
+function linesOf(input: unknown, words = false): AparteToolInputLine[] | null {
     if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
     const lines: AparteToolInputLine[] = [];
+    const nameOf = (key: string): string => (words ? showHidden(key, true) : showHidden(key).replace(/\r?\n/g, '\\n') || '""');
+    const textOf = (text: string): string => showHidden(text, words).replace(HOLE, (hole) => `\n${hole.slice(1, -1).replace(/\n/g, '\\n')}\n`) || (words ? '' : '""');
     for (const [key, value] of Object.entries(input)) {
         if (value === undefined) continue;
-        const name = showHidden(key, true);
+        const name = nameOf(key);
         // What will run reads as it is typed, and before the rest: where, how long, under what name.
-        if (key === 'command' && typeof value === 'string') lines.unshift({ value: showHidden(value, true), code: true });
+        if (key === 'command' && typeof value === 'string') lines.unshift({ value: textOf(value), code: true });
         else if (value !== null && typeof value === 'object') lines.push({ name, value: showHidden(onOneLine(value)), code: true });
-        else lines.push({ name, value: showHidden(String(value), true) });
+        else lines.push({ name, value: textOf(String(value)) });
     }
     return lines.length > 0 ? lines : null;
 }
