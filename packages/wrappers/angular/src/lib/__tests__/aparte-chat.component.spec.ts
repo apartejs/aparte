@@ -286,7 +286,9 @@ describe('AparteChatComponent (Angular Wrapper)', () => {
         const container = (fixture.nativeElement as HTMLElement).querySelector('.aparte-chat-container')!;
         const presenter = container.querySelector(':scope > aparte-elicitation');
         expect(presenter).not.toBeNull();
-        expect(presenter!.nextElementSibling!.tagName.toLowerCase()).toBe('aparte-composer');
+        // What an app puts above the message box stands between the two.
+        const composer = container.querySelector(':scope > aparte-composer')!;
+        expect(presenter!.compareDocumentPosition(composer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
     it('omits the presenter with [elicitation]="false"', async () => {

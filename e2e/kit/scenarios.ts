@@ -493,7 +493,7 @@ export const scenarios: readonly Scenario[] = [
     },
     {
         title: 'dialog: name, focus, Escape, close button, content kept',
-        async play({ page, ok, seen, gone, part, rest, calls, partIs }) {
+        async play({ page, ok, seen, gone, part, rest, until, calls, partIs }) {
             await page.evaluate((ask) => {
                 const c = window.conformance;
                 c.mount('b', 'button', { label: 'Open' });
@@ -527,6 +527,7 @@ export const scenarios: readonly Scenario[] = [
             ok((await calls('d', 'onAct'))[0]?.args[0] === 'yes', 'an action is told');
             await dialog.getByRole('button', { name: 'Close this window' }).click();
             ok(await gone(dialog), 'the close button closes');
+            ok(await until(() => document.activeElement !== document.body), 'the focus does not stay on the page');
             await rest(150);
             ok(await part() !== 'BODY', 'never on the page');
         },
