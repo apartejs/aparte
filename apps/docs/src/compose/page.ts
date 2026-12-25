@@ -17,7 +17,11 @@ const START: Settings = { ...DEFAULTS, theme: document.documentElement.dataset['
 if (!new URLSearchParams(location.search).has('theme')) settings.theme = START.theme;
 /** The one light of a skin drawn in one: a palette brings it the other. */
 const onlyLight = (s: Settings) => (s.kit === 'aparte' && !s.palette ? LOOKS.find(({ id }) => id === s.skin)?.only : undefined);
-let moment: Moment = 'talk', framework: Framework = 'Vanilla', ready = false;
+let moment: Moment = 'talk', ready = false;
+/** The address says it, or the examples of the docs do (Tabs.astro), as long as the library is made for it. */
+const KEPT = 'site-tabs:framework';
+const kept = (): string | null => { try { return localStorage.getItem(KEPT); } catch { return null; } };
+let framework: Framework = [new URLSearchParams(location.search).get('framework'), kept()].flatMap((name) => SPEAKS[settings.kit].filter((one) => one === name))[0] ?? SPEAKS[settings.kit][0]!;
 /** The light the person chose, which a skin of one light sets aside and gives back. */
 let light = settings.theme;
 
@@ -36,9 +40,11 @@ addEventListener('message', (event) => {
 
 /** The form says what the settings are. */
 function fill(): void {
+    for (const one of all('[data-in]')) one.hidden = !one.dataset['in']!.split(' ').includes(framework);
     for (const field of all<HTMLInputElement>('input[name]')) {
-        const value = settings[field.name as keyof Settings];
-        if (field.type === 'radio') field.checked = field.value === value;
+        const value = field.name === 'framework' ? framework : settings[field.name as keyof Settings];
+        // A library made for several frameworks has a name in each: the one on the screen is the one chosen.
+        if (field.type === 'radio') field.checked = field.value === value && !field.closest<HTMLElement>('[data-in]')?.hidden;
         else if (field.type === 'checkbox') field.checked = value === true;
         else field.value = String(value);
     }
@@ -49,12 +55,6 @@ function fill(): void {
     for (const one of all<HTMLInputElement>('input[name="theme"]')) one.disabled = only !== undefined && one.value !== only;
     root.querySelector<HTMLElement>('[data-reply]')!.hidden = settings.messages !== 'reply';
     for (const one of all('[data-start]')) one.setAttribute('aria-pressed', String(isOn(one.dataset['start'] as Start, settings)));
-    const speaks = SPEAKS[settings.kit];
-    if (!speaks.includes(framework)) framework = speaks[0]!;
-    for (const one of all('[data-framework]')) {
-        one.hidden = !speaks.includes(one.dataset['framework'] as Framework);
-        one.setAttribute('aria-pressed', String(one.dataset['framework'] === framework));
-    }
 }
 
 /** What the chat wears now: a colour is set for the light on the screen, and a row shows it whoever chose it. */
@@ -130,13 +130,22 @@ function update(next: Partial<Settings>): void {
     order();
     write();
     // Said in full where it is not what this page starts with: a reload brings back what was chosen.
-    const query = [toQuery(settings), settings.theme === 'light' && START.theme === 'dark' ? 'theme=light' : ''].filter(Boolean).join('&');
+    const query = [toQuery(settings), settings.theme === 'light' && START.theme === 'dark' ? 'theme=light' : '', framework === SPEAKS[settings.kit][0] ? '' : `framework=${framework}`].filter(Boolean).join('&');
     history.replaceState(null, '', query ? `?${query}` : location.pathname);
+}
+
+/** Another framework: its libraries, its code, and the examples of the docs follow. One it does not have gives aparté's own back. */
+function speak(next: Framework): void {
+    framework = next;
+    try { localStorage.setItem(KEPT, next); } catch { /* It holds for this page. */ }
+    before = new Set();
+    update(SPEAKS[settings.kit].includes(next) ? {} : { kit: 'aparte' });
 }
 
 form.addEventListener('input', (event) => {
     const field = event.target as HTMLInputElement;
     if (field.dataset['paint'] !== undefined) { setColours({ ...settings[wearing.light], [field.dataset['paint']]: field.value }); return; }
+    if (field.name === 'framework') { speak(field.value as Framework); return; }
     update({ [field.name]: field.type === 'checkbox' ? field.checked : field.value });
     if (field.name === 'welcome' || field.name === 'centre') show('empty');
 });
@@ -167,12 +176,6 @@ function show(next: Moment): void {
     order();
 }
 for (const button of all('[data-moment-of]')) button.addEventListener('click', () => show(button.dataset['momentOf'] as Moment));
-for (const button of all('[data-framework]')) button.addEventListener('click', () => {
-    framework = button.dataset['framework'] as Framework;
-    for (const one of all('[data-framework]')) one.setAttribute('aria-pressed', String(one === button));
-    before = new Set();
-    write();
-});
 
 const tabs = all('[role="tab"]');
 function view(tab: HTMLElement): void {

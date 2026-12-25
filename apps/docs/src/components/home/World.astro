@@ -1,25 +1,27 @@
 ---
 /**
- * One of the three apps of the first screen. Only one of them lives, in a frame; the two others are pictures of their own
- * apps at the same four moments, and follow it (src/home/page.ts). Pressing one makes it the one that lives.
+ * One of the apps of the first screen, three at a time. Only the one in the middle lives, in a frame; its neighbours are
+ * pictures of their own apps at the same four moments, and follow it (src/home/page.ts). Pressing one puts it in the middle.
  */
 import Picture from './Picture.astro';
 
 interface Props {
     kit: { id: string; name: string; line: string };
+    /** Where it stands when the page opens. None for one that waits for its name to be pressed. */
+    at?: 'before' | 'middle' | 'after';
 }
 
-const { kit } = Astro.props;
+const { kit, at } = Astro.props;
 const STEPS = ['empty', 'weather', 'approval', 'done'];
 ---
 
-<div class:list={['world', `world--${kit.id}`, { held: kit.id === 'aparte' }]} data-kit={kit.id}>
+<div class:list={['world', `world--${kit.id}`, { held: at === 'middle', 'is-near': at }]} data-kit={kit.id} data-at={at}>
     <p class="world__tag"><b>{kit.name}</b> <span>{kit.line}</span><button type="button" class="world__live">Try it live</button></p>
     <div class="world__window">
         <div class="world__screen">
             {STEPS.map((step) => (
                 <div class="shot" data-step={step}>
-                    <Picture name={`hero-${kit.id}-${step}`} alt={step === 'approval' ? `The chat drawn with ${kit.name}: it asks before it books a table` : ''} width={416} height={590} eager={step === 'empty'} />
+                    <Picture name={`hero-${kit.id}-${step}`} alt={step === 'approval' ? `The chat drawn with ${kit.name}: it asks before it books a table` : ''} width={416} height={590} eager={at !== undefined && step === 'empty'} />
                 </div>
             ))}
         </div>

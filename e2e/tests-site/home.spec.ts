@@ -1,10 +1,10 @@
-/** The home page: one conversation drawn by three apps, the pieces that play, the looks. */
+/** The home page: one conversation drawn by an app for each library, the pieces that play, the looks. */
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 test.beforeEach(({ page }) => page.route(/analytics\./, (route) => route.abort()));
 
-/** The moment the three apps have reached together. */
+/** The moment the apps on the screen have reached together. */
 const step = (page: Page) => page.locator('.world--shadcn .shot.is-on').getAttribute('data-step');
 const live = (page: Page) => page.frameLocator('.world__screen iframe');
 
@@ -142,10 +142,51 @@ test('the header names the version the pages are written for', async ({ page }) 
     expect(answer.ok(), href!).toBe(true);
 });
 
-test('every library that has a kit is one press away', async ({ page }) => {
+const ALL = ['Bootstrap', 'daisyUI', 'Tailwind', 'shadcn/ui', 'aparté', 'Angular Material', 'MUI', 'Ant Design', 'Mantine', 'Vuetify'];
+test('every library is on the first screen by its name, and a press puts it in the middle, alive', async ({ page }) => {
     await page.goto('/');
-    const also = page.locator('.home-also a');
-    expect(await also.allInnerTexts()).toEqual(expect.arrayContaining(['Tailwind', 'Bootstrap', 'daisyUI', 'MUI', 'Ant Design', 'Mantine', 'Vuetify']));
-    await also.filter({ hasText: 'Tailwind' }).click();
-    await expect(page.getByRole('radio', { name: 'Tailwind' })).toBeChecked();
+    const names = page.getByRole('navigation', { name: 'Drawn with' }).getByRole('button');
+    expect(await names.allInnerTexts()).toEqual(ALL);
+    const shown = async () => {
+        const boxes = await page.locator('.world:visible').evaluateAll((all) => all.map((one) => [one.getBoundingClientRect().x, one.querySelector('b')!.textContent!] as const));
+        return boxes.sort(([a], [b]) => a - b).map(([, name]) => name);
+    };
+    expect(await shown()).toEqual(['shadcn/ui', 'aparté', 'Angular Material']);
+    await expect.poll(() => step(page), { timeout: 30_000 }).toBe('approval');
+    // The ends of the row too: it goes round.
+    for (const [name, three] of [['MUI', ['Angular Material', 'MUI', 'Ant Design']], ['Vuetify', ['Mantine', 'Vuetify', 'Bootstrap']], ['Bootstrap', ['Vuetify', 'Bootstrap', 'daisyUI']]] as const) {
+        await names.filter({ hasText: name }).click();
+        await expect.poll(shown).toEqual(three);
+        await expect(page.locator('.world__screen iframe')).toHaveCount(1);
+        await expect(page.locator('.world.held b')).toHaveText(name);
+        await expect(names.filter({ hasText: name })).toHaveAttribute('aria-current', 'true');
+        await expect(live(page).getByRole('button', { name: 'Book it' })).toBeVisible({ timeout: 20_000 });
+        await expect.poll(() => page.locator('.world:visible:not(.held) .shot.is-on img:visible').evaluateAll((all) => (all as HTMLImageElement[]).map((img) => img.naturalWidth > 0))).toEqual([true, true]);
+    }
+});
+
+test('on a phone the row of names slides with the apps', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    const names = page.getByRole('navigation', { name: 'Drawn with' }).getByRole('button');
+    await names.filter({ hasText: 'Vuetify' }).click();
+    await expect(page.locator('.world--vuetify')).toBeInViewport({ ratio: 0.6 });
+    await expect(names.filter({ hasText: 'Vuetify' })).toBeInViewport({ ratio: 1 });
+    await expect(names.filter({ hasText: 'Vuetify' })).toHaveAttribute('aria-current', 'true');
+});
+
+test('the controls are those of the library chosen, and lead to it', async ({ page }) => {
+    await page.goto('/');
+    const sheet = page.locator('.sheet'), names = sheet.getByRole('button'), pictures = sheet.locator('.chip:visible img:visible');
+    expect(await names.allInnerTexts()).toEqual(ALL);
+    await sheet.scrollIntoViewIfNeeded();
+    for (const name of ALL) {
+        await names.filter({ hasText: name }).click();
+        await expect(pictures).toHaveCount(4);
+        for (const picture of await pictures.all()) await expect(picture).toHaveAttribute('alt', new RegExp(`drawn with ${name}$`));
+        await expect.poll(() => pictures.evaluateAll((all) => (all as HTMLImageElement[]).every((img) => img.naturalWidth > 0)), name).toBe(true);
+    }
+    await page.getByRole('link', { name: 'Compose a chat with Vuetify' }).click();
+    await expect(page.getByRole('radio', { name: 'Vuetify' })).toBeChecked();
+    await expect(page.getByRole('radio', { name: 'Vue', exact: true })).toBeChecked();
 });
