@@ -124,15 +124,20 @@ aparte-chat-viewport.aparte-viewport--framework::-webkit-scrollbar-thumb {
   position: absolute;
   top: var(--aparte-thumb-remove-inset);
   inset-inline-end: var(--aparte-thumb-remove-inset);
-  /* The recipe's own size, not a width beside it: its minimum height stayed, and drew an oval. */
-  --aparte-btn-size: var(--aparte-thumb-remove-size);
+  /* Its own size, whoever dresses it: a cross on a picture, not a button of a row. */
+  inline-size: var(--aparte-thumb-remove-size);
+  block-size: var(--aparte-thumb-remove-size);
+  min-inline-size: 0;
+  min-block-size: 0;
+  padding: 0;
   border: 2px solid var(--aparte-input-bg);
   border-radius: 50%;
   background: var(--aparte-thumb-remove-bg, var(--aparte-text));
   color: var(--aparte-thumb-remove-color, var(--aparte-surface-1));
 }
 
-.aparte-thumb__remove:hover {
+/* `:not(:disabled)` for its weight: a kit's own hover took the ground from under the cross. */
+.aparte-thumb__remove:hover:not(:disabled) {
   background: var(--aparte-thumb-remove-bg-hover, var(--aparte-text-muted));
   color: var(--aparte-thumb-remove-color, var(--aparte-surface-1));
 }
@@ -153,7 +158,7 @@ aparte-composer-attachments .aparte-thumb--image > img {
 
 /* A chip has room for it at its end. */
 .aparte-thumb--file > .aparte-thumb__remove {
-  --aparte-btn-size: var(--aparte-btn-size-sm);
+  --aparte-thumb-remove-size: var(--aparte-btn-size-sm);
 
   position: static;
   order: 2;
@@ -163,7 +168,7 @@ aparte-composer-attachments .aparte-thumb--image > img {
   color: var(--aparte-text-muted);
 }
 
-.aparte-thumb--file > .aparte-thumb__remove:hover {
+.aparte-thumb--file > .aparte-thumb__remove:hover:not(:disabled) {
   background: var(--aparte-tint-strong);
   color: var(--aparte-text);
 }

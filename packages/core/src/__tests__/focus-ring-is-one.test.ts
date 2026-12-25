@@ -101,6 +101,8 @@ const NO_RING_ALLOWED = new Set([
     '.aparte-field-group > .aparte-field:focus-visible',
     // Not "no indicator": the ring is drawn one level up, on the row, so it wraps the ⋯ too.
     '.aparte-conv-item__select:focus-visible',
+    // The line to tick has it, whole: the box or the round on it drew a second one inside.
+    '.aparte-elic-options .aparte-field-choice:has(:focus-visible) > :focus-visible',
     // Same move, onto the `::before` that already draws the 24×24 pressable zone.
     '.aparte-scroll-rail__tick:focus-visible',
     '.aparte-select-search',

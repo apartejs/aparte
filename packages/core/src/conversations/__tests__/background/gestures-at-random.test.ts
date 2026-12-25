@@ -10,6 +10,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { AparteConversationController, type AparteConfig } from '../../../index.js';
 import { closePages, page, tick, type Reply } from './bench.js';
+import { nameOf, reachable } from '../../../__tests__/role-hooks.js';
 
 const FROM = Number(process.env['APARTE_FROM'] ?? 1), STEPS = 10;
 /** The first five each lost something once. */
@@ -95,7 +96,7 @@ async function run(seed: number): Promise<{ trace: string[]; problems: string[] 
             await match();
         },
         approve() {
-            const b = [...chat.el.querySelectorAll('button')].find((x: any) => x.textContent!.trim() === 'Approve') as HTMLButtonElement | undefined;
+            const b = reachable(chat.el, 'button').find((x) => nameOf(x) === 'Approve');
             if (!b) return;
             const id = /(t\d+)/.exec(chat.el.querySelector('[data-aparte-panel]')?.textContent ?? '')?.[1] ?? '?';
             trace.push(`approve ${id}`);

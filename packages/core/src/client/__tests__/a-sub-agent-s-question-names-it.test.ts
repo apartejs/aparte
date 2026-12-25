@@ -18,6 +18,7 @@ import { AparteConfig } from '../../config/index.js';
 import { attachConfig } from '../../config/config-context.js';
 import type { AparteTool, AparteToolCallSegment } from '../../types/index.js';
 import type { AparteStreamRunOptions } from '../stream-adapter.js';
+import { byName } from '../../__tests__/role-hooks.js';
 
 /** One stream per model id, each answering its turns in order; past the end, `done`. */
 function transport(scripts: Record<string, unknown[][]>) {
@@ -100,13 +101,14 @@ function harness(opts: { name?: string; parentWrites?: boolean; streamRunner?: (
     return { cfg, turn, target };
 }
 
+const press = (name: string): void => byName(document.querySelector('.aparte-approval-panel')!, 'button', name).click();
 const question = (): string | undefined => document.querySelector('.aparte-elic-message')?.textContent ?? undefined;
 
 /** The panel's question, once it is up; then the call is refused so the turn ends. */
 async function asked(turn: Promise<void>): Promise<string | undefined> {
     await expect.poll(() => document.querySelector('.aparte-approval-panel')).not.toBeNull();
     const shown = question();
-    [...document.querySelectorAll<HTMLButtonElement>('.aparte-approval-option')].find((b) => b.textContent === 'Reject')!.click();
+    press('Reject');
     await turn;
     return shown;
 }
@@ -165,7 +167,7 @@ describe("a sub-agent's question names it", () => {
         cfg.setLocale({ ...cfg.getLocale(), approvalAskBy: '{agent} veut lancer {tool}', rejectTool: 'Refuser' });
         expect(question(), 'the frame follows, the names do not').toBe('Researcher veut lancer Write a.ts');
 
-        [...document.querySelectorAll<HTMLButtonElement>('.aparte-approval-option')].find((b) => b.textContent === 'Refuser')!.click();
+        press('Refuser');
         await turn;
     });
 
@@ -216,7 +218,7 @@ describe("a sub-agent's question names it", () => {
         // What the reply is written from the Approve on.
         const replyWrites: string[] = [];
         (target as unknown as { updateSegment: (id: string) => void }).updateSegment = (id) => { replyWrites.push(id); };
-        [...document.querySelectorAll<HTMLButtonElement>('.aparte-approval-option')].find((b) => b.textContent === 'Approve')!.click();
+        press('Approve');
         await turn;
 
         expect(rowEvents).toEqual([

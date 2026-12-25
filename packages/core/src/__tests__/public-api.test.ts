@@ -143,6 +143,7 @@ describe('@aparte/core public API', () => {
             "requestUserInput",
             "resolveConfig",
             "revokeAttachmentUrls",
+            "roleClass",
             "runSubAgent",
             "runWithConfig",
             "segmentDuration",

@@ -15,10 +15,12 @@
    document singleton that was never re-created if anything removed it — the exact
    latent defect `injectRendererStyles` had until this release.
    ───────────────────────────────────────────────────────────────────────────── */
+/* Three rows: the question beside its corner (hide, Skip), whatever draws the two; the steps; then
+   what scrolls. A grid, so the corner stays last in the tab order, after the answers. */
 .aparte-elic-panel {
-  display: flex;
-  flex-direction: column;
-  gap: var(--aparte-elic-gap);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto minmax(0, 1fr);
   padding: var(--aparte-elic-padding);
   width: 100%;
   box-sizing: border-box;
@@ -26,8 +28,21 @@
   /* The panel itself does not scroll: its BODY does, so the tabs stay at the top and
      the corner escape stays put instead of sliding under the fold. */
   overflow: hidden;
-  /* The dismiss corner positions against this. */
+  /* What is heard and not seen (the heading of the arguments) stays in it. */
   position: relative;
+}
+
+.aparte-elic-panel > * {
+  grid-column: 1 / -1;
+}
+
+/* The model's words read in their own direction, as `dir="auto"` has a message do: the text of a
+   role is drawn by a kit, which has no reason to know who wrote it. It stays on the panel's side,
+   beside its number or its box, and not across from it. (Chromium has the prefixed value alone.) */
+.aparte-elic-panel [data-aparte-role]:not([data-aparte-role="field"]) * {
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
 }
 
 /* The panel takes the focus itself when it interrupts someone typing, so that no option is
@@ -39,9 +54,9 @@
 }
 
 .aparte-elic-body {
-  flex: 1 1 auto;
-  /* Without this a flex child refuses to shrink below its content and the scroll
-     never engages — the classic flexbox min-height trap. */
+  grid-row: 3;
+  /* An answer is a step smaller than what is asked, in whatever a kit draws that says no size. */
+  font-size: var(--aparte-elic-option-title-size);
   min-height: 0;
   overflow-y: auto;
   /* Room for the focus ring. A scroll container clips at its padding edge, and an
@@ -53,10 +68,19 @@
   --aparte-elic-ring-room: calc(var(--aparte-focus-outline-width) + var(--aparte-focus-outline-offset));
   padding: var(--aparte-elic-ring-room);
   margin: calc(-1 * var(--aparte-elic-ring-room));
+  margin-block-start: calc(var(--aparte-elic-gap) - var(--aparte-elic-ring-room));
   scroll-padding: var(--aparte-elic-ring-room);
+  /* A line to tick reaches past the edge by its own padding, so its box stands under the question:
+     the room starts from there. Without it the ring lost its two sides, and the line its corners. */
+  --_line-reach: calc(var(--aparte-space-unit) * 4);
   /* A thin, themed scrollbar: the native one is a grey slab across a soft card. */
   scrollbar-width: thin;
   scrollbar-color: var(--aparte-border) transparent;
+}
+
+.aparte-elic-body:has([data-aparte-role='choice']) {
+  padding-inline: calc(var(--aparte-elic-ring-room) + var(--_line-reach));
+  margin-inline: calc(-1 * (var(--aparte-elic-ring-room) + var(--_line-reach)));
 }
 
 /* An approval's body keeps the panel's rhythm, and nothing in it shrinks: the BODY
@@ -72,14 +96,18 @@
   flex-shrink: 0;
 }
 
+.aparte-elic-panel > .aparte-elic-message {
+  grid-area: 1 / 1;
+}
+
 .aparte-elic-message {
-  /* The end margin is the room the corner "Skip" needs, from the same token the tab
-     rail reserves — the button is absolutely positioned, so nothing in the flow knows
-     it is there, and a long question printed its first line underneath it (#50). One
-     token, because the button holds a word and the word changes width per locale. */
-  /* Logical: the corner sits at the inline END, which is the left in a right-to-left page. */
+  /* Beside the corner, whatever its words, with a little air between the two. */
   margin-block: 0 var(--aparte-space-5);
-  margin-inline: 0 var(--aparte-elic-dismiss-room);
+  margin-inline: 0 var(--aparte-space-4);
+  /* A question written by a model may be long: it scrolls, and leaves the answers their room. */
+  max-block-size: calc(var(--aparte-elic-max-height) * 0.4);
+  overflow-y: auto;
+  overflow-wrap: anywhere;
   font-size: calc(var(--aparte-elic-message-size) * var(--aparte-title-scale, 1));
   font-weight: var(--aparte-title-weight, var(--aparte-font-weight-semibold));
   color: var(--aparte-text);
@@ -115,42 +143,27 @@
   gap: var(--aparte-space-3);
 }
 
-/* The row is `.aparte-field-choice`; the panel only tightens its padding, because a
-   question's options sit inside an already-padded panel.
+/* From here on a rule that draws names the class of OUR kit inside the box, so what another kit
+   draws there never meets it; one that places names the box.
 
-   Scoped away from `--command`, which is a BUTTON and wears the button recipe —
-   hover included. Out-specifying that recipe from here is the mistake
-   `.aparte-composer-row button` made and paid for twice; a declaration only the
-   intended reader can see needs no antidote. */
-.aparte-elic-option:not(.aparte-elic-option--command) {
+   A choice's row is `.aparte-field-choice`. A line to tick has no frame of its own: its box says
+   what it is, and the ground of the line says it can be pressed, then that it is. It reaches past
+   the edge by its own padding, so the boxes stand on the edge of the question. */
+.aparte-elic-options > .aparte-fieldset {
+  gap: var(--aparte-space-3);
+}
+
+.aparte-elic-options .aparte-field-choice {
   --aparte-field-choice-padding: var(--aparte-elic-option-padding);
   --aparte-field-choice-radius: var(--aparte-elic-option-radius);
-}
-
-/* A line to tick has no frame of its own: its box says what it is, and the ground of the line says it
-   can be pressed, then that it is. It reaches past the edge by its own padding, so the boxes stand
-   on the edge of the question. */
-.aparte-elic-option:not(.aparte-elic-option--command) {
   --aparte-field-choice-gap: var(--aparte-space-5);
 
-  display: flex;
-  align-items: flex-start;
-  gap: var(--aparte-space-5);
   box-sizing: border-box;
-  inline-size: auto;
   min-block-size: calc(var(--aparte-space-unit) * 18);
-  padding: var(--aparte-elic-option-padding);
-  margin-inline: calc(var(--aparte-space-unit) * -4);
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
+  margin-inline: calc(-1 * var(--_line-reach));
 }
 
-.aparte-elic-option:not(.aparte-elic-option--command):hover {
-  background: var(--aparte-tint);
-}
-
-.aparte-elic-option:not(.aparte-elic-option--command):has(:checked) {
+.aparte-elic-options .aparte-field-choice:is(.aparte-field-choice--selected, :has(:checked)) {
   background: var(--aparte-tint-strong);
 }
 
@@ -158,7 +171,7 @@
    type. What stays here is what belongs to a control IN THIS ROW rather than to
    controls in general: the nudge that lines it up with the first line of a label that
    may run to two, and this panel's own measure fed into whichever recipe drew it. */
-.aparte-elic-control {
+:where(.aparte-elic-options) :is(.aparte-checkbox, .aparte-radio) {
   margin: var(--aparte-space-1) 0 0;
   --aparte-checkbox-size: var(--aparte-elic-control-size);
   --aparte-radio-size: var(--aparte-elic-control-size);
@@ -167,52 +180,64 @@
   --aparte-radio-dot-size: calc(var(--aparte-elic-control-size) * 0.45);
 }
 
-.aparte-elic-option-body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--aparte-space-1);
-  flex: 1;
+/* The line has the ring: its box does not draw a second one inside it. */
+.aparte-elic-options .aparte-field-choice:has(:focus-visible) > :focus-visible {
+  outline: none;
 }
 
-.aparte-elic-option-title {
+/* An option's label over its description, on a button and beside a control alike. */
+.aparte-elic-panel :is(.aparte-field-choice__body, .aparte-menu__body) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--aparte-space-1);
   font-size: var(--aparte-elic-option-title-size);
   font-weight: var(--aparte-font-weight-medium);
-  color: var(--aparte-text);
+}
+
+.aparte-elic-panel :is(.aparte-field-hint, .aparte-menu__description) {
+  margin: 0;
+  font-size: var(--aparte-elic-option-desc-size);
+  font-weight: var(--aparte-font-weight-normal);
   line-height: var(--aparte-line-height-snug);
 }
 
-.aparte-elic-option-title:has(.aparte-tag) {
+/* What is recommended says so in a word beside its label, and has no colour of its own. */
+.aparte-elic-panel [data-aparte-role] span:has(> .aparte-tag) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--aparte-space-1) var(--aparte-space-4);
 }
 
-.aparte-elic-option-badge {
+.aparte-elic-panel [data-aparte-role] .aparte-tag {
   min-block-size: 18px;
+  margin-inline-start: var(--aparte-space-1);
   background: var(--aparte-tint-strong);
   font-weight: var(--aparte-font-weight-medium);
-}
-
-.aparte-elic-option-desc {
-  font-weight: var(--aparte-font-weight-normal);
-  font-size: var(--aparte-elic-option-desc-size);
-  color: var(--aparte-text-muted);
-  line-height: var(--aparte-line-height-snug);
 }
 
 /* The box is `.aparte-field`. What stays is what belongs to a field IN THIS PANEL rather than to
    fields in general: the gap above it, and a larger face than a filter input because this is a field
    someone composes an answer in. */
-.aparte-elic-other-input,
-.aparte-elic-text {
+:is(.aparte-elic-other-input, .aparte-elic-text) > .aparte-field {
   --aparte-field-radius: var(--aparte-elic-input-radius);
-  margin-top: var(--aparte-space-4);
   font-size: var(--aparte-elic-option-title-size);
 }
 
-textarea.aparte-elic-text {
+.aparte-elic-other-input,
+.aparte-elic-text {
+  margin-top: var(--aparte-space-4);
+}
+
+.aparte-elic-text > textarea.aparte-field {
   min-height: var(--aparte-elic-textarea-min-height);
+}
+
+/* Under the choice it belongs to, lined up with its label. */
+.aparte-elic-options + .aparte-elic-other-input {
+  margin-inline-start: calc(var(--aparte-elic-control-size) + var(--aparte-space-5));
 }
 
 /* The whole-request escape, in the corner and out of the way of anything that
@@ -220,15 +245,18 @@ textarea.aparte-elic-text {
    advances through the form, and that adjacency promised "skip this question" while
    it declines the lot. */
 .aparte-elic-dismiss {
-  position: absolute;
-  top: var(--aparte-elic-padding);
-  inset-inline-end: calc(var(--aparte-elic-padding) - var(--aparte-space-2));
-  z-index: var(--aparte-z-raised);
+  align-self: start;
   /* The hide button, then a question's Skip, on one line. */
   display: flex;
   align-items: center;
-  gap: 0;
+  /* Its marks end on the panel's edge, and it is no taller than a line of the question. */
+  margin-block-end: calc(-1 * var(--aparte-space-5));
+  margin-inline-end: calc(-1 * var(--aparte-space-2));
   color: var(--aparte-text-muted);
+}
+
+.aparte-elic-dismiss > * {
+  display: flex;
 }
 
 /* Two quiet marks in the corner: neither is an answer. */
@@ -237,9 +265,13 @@ textarea.aparte-elic-text {
   color: var(--aparte-text-muted);
 }
 
-.aparte-elic-dismiss .aparte-btn:hover {
+.aparte-elic-dismiss .aparte-btn:hover:not(:disabled) {
   background: var(--aparte-tint);
   color: var(--aparte-text);
+}
+
+.aparte-elic-panel > .aparte-elic-dismiss {
+  grid-area: 1 / 2;
 }
 
 /* ── Put aside: the panel becomes one line ────────────────────────────────────
@@ -259,9 +291,12 @@ textarea.aparte-elic-text {
 }
 
 .aparte-elic-panel[data-collapsed] > .aparte-elic-reveal {
-  display: inline-flex;
+  display: block;
+}
+
+.aparte-elic-reveal > .aparte-btn {
+  flex-direction: row-reverse;
   justify-content: space-between;
-  width: 100%;
   min-block-size: var(--aparte-btn-size-xl);
   color: var(--aparte-text-muted);
   font-weight: var(--aparte-font-weight-normal);
@@ -291,8 +326,9 @@ textarea.aparte-elic-text {
   gap: var(--aparte-approval-gap, calc(var(--aparte-focus-outline-width) + var(--aparte-focus-outline-offset) + var(--aparte-space-1)));
 }
 
-/* Two short answers stand side by side where there is room. The same drawing as three in a column. */
-.aparte-approval-options:not(:has(> :nth-child(3), .aparte-elic-option-desc)) {
+/* Two short answers stand side by side where there is room. The same drawing as three in a column.
+   One with a second line is described by it, whatever draws it. */
+.aparte-approval-options:not(:has(> :nth-child(3), [aria-describedby], [aria-description])) {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
 }
@@ -307,39 +343,38 @@ textarea.aparte-elic-text {
    What the option adds is the reading direction: left-aligned and flush, because the eye
    reads DOWN a list and a centred label in a wide target is harder to scan. The measures
    are re-expressed as the button's own tokens, so they land on the recipe rather than
-   beside it. `--surface` already carries the box and the hover.
+   beside it. The `soft` button already carries the box and the hover.
 
    ONE rule for both, because they are the same object. A single-choice QUESTION settles
    on the click for the same reason an approval does — one act, one gesture — and giving
    it a second, identical set of declarations is how the two would drift apart. The two
    names stay because the meanings differ, and a consumer restyling one should not have
    to accept the other. */
-.aparte-approval-option,
-.aparte-elic-option--command {
+/* At the weight of one class: the kit's own states (the ground of "Other…" once it is open) stay above. */
+:where(.aparte-approval-option, .aparte-elic-option--command) > .aparte-btn {
   justify-content: flex-start;
   text-align: start;
-  /* The recipe keeps a label on one line, which is right for a control in a row and
-     wrong here: an option reads "Approve, and always for this tool" inside a composer
-     narrow enough to make that two lines. */
-  white-space: normal;
+  /* An option reads "Approve, and always for this tool" inside a composer narrow enough
+     to make that two lines, and a path in it may have no space to break at. */
+  overflow-wrap: anywhere;
   min-block-size: calc(var(--aparte-space-unit) * 17);
   padding: var(--aparte-approval-option-padding, calc(var(--aparte-space-unit) * 2.5) var(--aparte-space-3));
   border-color: var(--aparte-border);
   background: transparent;
   box-shadow: none;
-  font-size: var(--aparte-approval-option-size, var(--aparte-font-size-md));
+  font-size: var(--aparte-elic-option-title-size);
   font-weight: var(--aparte-font-weight-medium);
-  line-height: var(--aparte-line-height-snug);
+  /* On the line of the number before it. */
+  line-height: 22px;
   --aparte-btn-radius: var(--aparte-approval-option-radius, var(--aparte-radius-md));
 }
 
-:is(.aparte-approval-option, .aparte-elic-option--command):hover:not(:disabled) {
-  background: var(--aparte-tint);
+:where(.aparte-approval-option) > .aparte-btn {
+  font-size: var(--aparte-approval-option-size, var(--aparte-elic-option-title-size));
 }
 
-/* On the line of the number before it. */
-:is(.aparte-approval-option, .aparte-elic-option--command) .aparte-elic-option-title {
-  line-height: 22px;
+:is(.aparte-approval-option, .aparte-elic-option--command) > .aparte-btn:hover:not(:disabled) {
+  background: var(--aparte-tint);
 }
 
 /* `.aparte-approval-option--affirm` and `--deny` deliberately have NO rule here, and no
@@ -426,65 +461,62 @@ pre.aparte-approval-args,
   border-radius: var(--aparte-radius-sm);
 }
 
-/* The number that presses an option (1-9), drawn from `data-shortcut` as generated content
-   so it is not part of the option's text or its accessible name — `aria-keyshortcuts` says
-   it to a screen reader. The chip is the library's key recipe's tokens. */
-.aparte-approval-option[data-shortcut]::before,
-.aparte-elic-option--command[data-shortcut]::before {
-  content: attr(data-shortcut);
-  content: attr(data-shortcut) / "";
+/* A key, not code (prose.css reads that left to right): its margins are on the panel's side. */
+.aparte-elic-panel .aparte-elic-body [data-aparte-role] kbd {
+  direction: inherit;
+}
+
+/* The number that presses an option (1-9), before its words: a key as tall as the line. */
+:is(.aparte-approval-option, .aparte-elic-option--command) .aparte-kbd {
+  order: -1;
   flex: none;
   align-self: flex-start;
   box-sizing: border-box;
   min-inline-size: max(22px, var(--aparte-kbd-min-width));
   block-size: 22px;
-  padding: var(--aparte-kbd-padding);
   margin-inline-end: var(--aparte-space-2);
-  text-align: center;
-  border: var(--aparte-border-width) solid var(--aparte-border);
-  border-radius: var(--aparte-kbd-radius);
+  border-width: var(--aparte-border-width);
   background: linear-gradient(var(--aparte-tint), var(--aparte-tint)), var(--aparte-kbd-bg);
-  color: var(--aparte-text-secondary);
-  font-size: var(--aparte-kbd-font-size);
-  font-weight: var(--aparte-font-weight-medium);
   line-height: calc(22px - 2 * var(--aparte-border-width));
 }
 
 /* The refusal's reason, in the user's words: a field, one line tall. It is the exception, not the
    expected act, and a box sized for a paragraph invites one. */
 .aparte-approval-instruction {
+  margin-block-start: var(--aparte-space-1);
+}
+
+.aparte-approval-instruction > .aparte-field {
+  --_one-line: calc(1lh + var(--aparte-space-unit) * 9 + 2 * var(--aparte-border-width));
+
   box-sizing: border-box;
-  min-block-size: var(--aparte-btn-size-xl);
-  margin: var(--aparte-space-1) 0 0;
+  block-size: max(var(--aparte-btn-size-xl), var(--_one-line));
+  min-block-size: 0;
   padding: calc(var(--aparte-space-unit) * 4.5) var(--aparte-space-6);
-  font: inherit;
   font-size: var(--aparte-elic-input-size, var(--aparte-font-size-md));
   line-height: var(--aparte-line-height-snug);
-  color: var(--aparte-text);
   background: transparent;
-  border: var(--aparte-border-width) solid var(--aparte-border-control);
+  border-color: var(--aparte-border-control);
   border-radius: var(--aparte-radius-md);
+  box-shadow: none;
   resize: none;
   overflow: hidden;
 }
 
-.aparte-approval-instruction:focus-visible {
-  outline: var(--aparte-focus-outline-width) solid var(--aparte-border-focus);
-  outline-offset: var(--aparte-focus-outline-offset);
+/* And it grows with what is written, where the browser can. */
+@supports (field-sizing: content) {
+  .aparte-approval-instruction > .aparte-field {
+    field-sizing: content;
+    overflow: auto;
+    block-size: auto;
+    min-block-size: max(var(--aparte-btn-size-xl), var(--_one-line));
+    max-block-size: calc(6lh + var(--aparte-space-unit) * 9);
+  }
 }
 
-.aparte-approval-instruction::placeholder {
-  color: var(--aparte-text-muted);
-}
-
-/* A ghost `.aparte-btn`; only its type size is the panel's business. */
-.aparte-elic-skip {
+/* A quiet button; only its type size is the panel's business. */
+.aparte-elic-skip > .aparte-btn {
   font-size: var(--aparte-elic-skip-size);
-}
-
-.aparte-elic-skip:hover {
-  background: var(--aparte-surface-2);
-  color: var(--aparte-text);
 }
 
 /* One question at a time: a chip per question, and the chip is also how you go
@@ -499,20 +531,38 @@ pre.aparte-approval-args,
 /* The tab rail: a hairline the tabs sit on, so the active underline reads as a tab
    rather than as a dash floating under a word. */
 /* The row and the tabs are `.aparte-tabs--underline`. What stays is what belongs to
-   a panel rather than to tabs in general: room for the corner escape, the rail the
-   underline sits on, and a step's smaller type. */
+   a panel rather than to tabs in general: where they go, the rail the underline sits on,
+   and a step's smaller type. */
 .aparte-elic-steps {
-  gap: var(--aparte-elic-step-gap);
-  margin-block: 0 var(--aparte-space-4);
-  margin-inline: 0 var(--aparte-elic-dismiss-room);
-  border-bottom: var(--aparte-border-width) solid var(--aparte-border);
-}
-/* Under a message, the corner's buttons are beside the message: the tabs take the whole row. */
-.aparte-elic-message ~ .aparte-elic-steps {
-  margin-inline-end: 0;
+  min-width: 0;
+  margin-block-end: var(--aparte-space-4);
 }
 
-.aparte-elic-step {
+/* With no message they are what the corner sits beside. */
+.aparte-elic-panel > .aparte-elic-steps {
+  grid-area: 1 / 1;
+}
+
+.aparte-elic-panel > .aparte-elic-message ~ .aparte-elic-steps {
+  grid-area: 2 / 1 / auto / -1;
+  margin-block-start: var(--aparte-elic-gap);
+}
+
+/* Too narrow for both, they go under it. The composer is the container (composer.css). */
+@container (max-width: 320px) {
+  .aparte-elic-panel > .aparte-elic-steps {
+    grid-area: 2 / 1 / auto / -1;
+    /* Under the corner alone, which gives a part of its height to the question it stands beside. */
+    margin-block-start: calc(var(--aparte-elic-gap) + var(--aparte-space-5));
+  }
+}
+
+.aparte-elic-steps > .aparte-tabs {
+  gap: var(--aparte-elic-step-gap);
+  border-bottom: var(--aparte-border-width) solid var(--aparte-border);
+}
+
+.aparte-elic-steps .aparte-tabs__tab {
   /* The tab recipe draws the indicator; this is only how thick this panel wants it. */
   border-block-end-width: var(--aparte-elic-step-underline);
   font-size: var(--aparte-elic-step-size);
@@ -523,32 +573,23 @@ pre.aparte-approval-args,
 
 /* Answered: readable, but it is not where you are — and marked, because a colour is
    what the current chip has too. The mark is the `check` glyph, sized by the chip. */
-.aparte-elic-step[data-answered] {
+.aparte-elic-steps .aparte-tabs__tab[data-answered] {
   color: var(--aparte-text);
 }
 
-.aparte-elic-step__mark {
-  display: inline-flex;
-  align-items: center;
+.aparte-elic-steps .aparte-tabs__tab > svg {
   margin-inline-end: var(--aparte-space-1);
   color: var(--aparte-success);
   --aparte-icon-size: 0.85em;
 }
 
-/* The tag beside a recommended option's label: the recipe draws it, this only keeps it
-   from stretching the title line. */
-.aparte-elic-option-badge {
-  vertical-align: middle;
-  margin-inline-start: var(--aparte-space-1);
-}
-
-.aparte-elic-step[aria-selected='true'] {
+.aparte-elic-steps .aparte-tabs__tab[aria-selected='true'] {
   color: var(--aparte-text);
   font-weight: var(--aparte-font-weight-semibold);
   border-bottom-color: var(--aparte-primary);
 }
 
-.aparte-elic-step:hover:not([aria-selected='true']) {
+.aparte-elic-steps .aparte-tabs__tab:hover:not([aria-selected='true']) {
   color: var(--aparte-text);
   border-bottom-color: var(--aparte-border);
 }

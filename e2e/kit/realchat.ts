@@ -4,7 +4,7 @@
  * `?slow` makes the replies slow.
  */
 import {
-    AparteClient, AparteConfig, AparteDirectTransport, aparteGlobalConfig, attachConfig, registerDefaultRenderers, showToast,
+    AparteClient, AparteConfig, AparteDirectTransport, aparteGlobalConfig, attachConfig, registerDefaultRenderers, requestUserInput, showToast,
     type AparteChatViewport, type AparteConversationList, type AparteMessage, type AparteMountedView,
 } from '@aparte/core';
 import { defineKit, mountedRoles, type AparteKit, type RoleSlot } from '@aparte/core/kit';
@@ -55,7 +55,7 @@ export interface Drawn {
 
 /** What the page offers to a measure or a gesture test. */
 export interface RealChat {
-    core: { AparteConfig: typeof AparteConfig; attachConfig: typeof attachConfig };
+    core: { AparteConfig: typeof AparteConfig; attachConfig: typeof attachConfig; requestUserInput: typeof requestUserInput };
     defineKit: typeof defineKit;
     /** Gives a part of the page a kit of its own. */
     own(el: HTMLElement, kit: AparteKit | null): void;
@@ -157,7 +157,7 @@ export function startRealChat(kit: AparteKit | null, { root = document.body, dra
     };
 
     const realchat: RealChat = {
-        core: { AparteConfig, attachConfig },
+        core: { AparteConfig, attachConfig, requestUserInput },
         defineKit,
         own(el, own) {
             const config = new AparteConfig();

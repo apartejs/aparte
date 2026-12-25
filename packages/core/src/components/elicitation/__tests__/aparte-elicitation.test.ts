@@ -3,6 +3,7 @@ import '../../composer/aparte-composer.js';
 import '../aparte-elicitation.js';
 import { aparteGlobalConfig, AparteConfig } from '../../../config/aparte-config';
 import { requestUserInput } from '../../../elicitation/index';
+import { byName, nameOf, reachable } from '../../../__tests__/role-hooks.js';
 
 type ComposerEl = HTMLElement & { submit(): void };
 
@@ -29,18 +30,16 @@ function mountChat(withComposer = true): { composer: ComposerEl | null } {
 const endedWithoutAnswer = (p: Promise<unknown>, reason: 'aborted' | 'no-presenter' = 'aborted') =>
     expect(p).rejects.toMatchObject({ name: 'AbortError', reason });
 
-function pick(value: string): void {
-    const input = document.querySelector<HTMLInputElement>(`.aparte-elic-panel input[value="${value}"]`)!;
+const panel = (): HTMLElement => document.querySelector<HTMLElement>('.aparte-elic-panel')!;
+
+function pick(name: string): void {
+    const input = byName<HTMLInputElement>(panel(), 'checkbox', name);
     input.checked = true;
     input.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
 /** A single question's options are command buttons: the click is the whole answer. */
-function clickOption(label: string): void {
-    Array.from(document.querySelectorAll<HTMLButtonElement>('.aparte-elic-panel .aparte-elic-option--command'))
-        .find((b) => b.querySelector('.aparte-elic-option-title')?.textContent === label)!
-        .click();
-}
+const clickOption = (label: string): void => byName(panel(), 'button', label).click();
 
 describe('<aparte-elicitation> presenter', () => {
     afterEach(() => {
@@ -98,7 +97,7 @@ describe('<aparte-elicitation> presenter', () => {
     it('resolves decline via the Skip affordance', async () => {
         mountChat();
         const p = requestUserInput({ message: '?', schema: { type: 'string' } });
-        document.querySelector<HTMLButtonElement>('.aparte-elic-skip')!.click();
+        clickOption('Skip');
         expect(await p).toEqual({ action: 'decline' });
     });
 
@@ -286,14 +285,14 @@ describe('<aparte-elicitation> presenter', () => {
             ],
         });
 
-        const labels = () => [...document.querySelectorAll('.aparte-approval-option')].map(b => b.textContent);
+        const labels = () => reachable(document.querySelector('.aparte-approval-options')!, 'button').map(nameOf);
         expect(labels()).toEqual(['Yes', 'Nope']);
 
         aparteGlobalConfig.setLocale({ ...aparteGlobalConfig.getLocale(), elicitationYes: 'Oui' });
 
         expect(labels(), 'ours follows the switch, theirs is left alone').toEqual(['Oui', 'Nope']);
 
-        document.querySelector<HTMLButtonElement>('.aparte-approval-option')!.click();
+        clickOption('Oui');
         expect(await p).toEqual({ action: 'accept', content: { option: 'allow' } });
     });
 
@@ -324,7 +323,7 @@ describe('<aparte-elicitation> presenter', () => {
         expect(shown(), 'the frame follows').toBe('Exécuter delete_file ?');
         expect(shown(), 'and the tool name never does').toContain('delete_file');
 
-        document.querySelector<HTMLButtonElement>('.aparte-approval-option')!.click();
+        clickOption('x');
         await p;
     });
 
@@ -367,12 +366,12 @@ describe('<aparte-elicitation> presenter', () => {
         expect(document.querySelectorAll('.aparte-elic-panel')).toHaveLength(1);
         expect(document.querySelector('.aparte-elic-message')?.textContent).toBe('first');
 
-        document.querySelector<HTMLButtonElement>('.aparte-elic-skip')!.click();
+        clickOption('Skip');
         expect(await first).toEqual({ action: 'decline' });
 
         await vi.waitFor(() =>
             expect(document.querySelector('.aparte-elic-message')?.textContent).toBe('second'));
-        document.querySelector<HTMLButtonElement>('.aparte-elic-skip')!.click();
+        clickOption('Skip');
         expect(await second).toEqual({ action: 'decline' });
     });
 

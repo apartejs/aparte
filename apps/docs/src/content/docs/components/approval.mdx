@@ -141,12 +141,13 @@ call `requestUserInput()` yourself, the same element goes in `preview`.
   digit typed in a sentence stays a digit. **Escape** presses the option whose `tone` is `deny`,
   when there is exactly one; with two refusals, or none, it does nothing. Both keys are on by
   default, ignore a held key, a modifier (Ctrl, Alt, Meta, Shift) and an IME composition, and
-  stay out of the instruction field. Escape is handled, so it does not also close a launcher the
+  stay out of the instruction field. **Enter** held down presses once, and does not answer the
+  question that comes next. Escape is handled, so it does not also close a launcher the
   chat sits in.
 - The instruction field is named by its placeholder ("Or tell it what to do instead…"). Enter
   sends what is written there and Shift+Enter starts a new line, as in the composer.
 - The panel takes the focus and gives it back when it closes (to the composer when there is nothing
-  to go back to). From the chat's own editor it focuses the panel itself, named by the question, so
+  to go back to, unless the answer came from a finger or a mouse: a phone would open its keyboard). From the chat's own editor it focuses the panel itself, named by the question, so
   the next key does not pick an option. A reader writing in a field elsewhere on the page, or in
   another chat, keeps the focus, and a polite status says a question waits. Taken from nowhere, it
   does not scroll the page.

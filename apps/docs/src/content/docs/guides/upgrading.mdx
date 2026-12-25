@@ -208,6 +208,25 @@ test read on them is gone, or sits elsewhere. A role and a name find them whatev
 
 [Testing your chat](/guides/testing/) lists the hooks that are a promise; they have not moved.
 
+### Reach inside a question or an approval by its role
+
+The answers of a question, the steps of a form and the fields are drawn by the kit too. The classes that
+named a button or a field name the box around it now: a script that clicks one still answers, and an app
+has nothing to change. A person has to click the button: room your stylesheet gives the box is empty. A
+stylesheet or a test that goes further needs what is inside:
+
+| In 1.x | In 2.0 |
+| --- | --- |
+| `.aparte-approval-option { border-color: … }` | `.aparte-approval-option > .aparte-btn { border-color: … }`, with aparté's look |
+| `page.locator('.aparte-approval-option').first().focus()` | `page.getByRole('button', { name: 'Approve' }).focus()` |
+| `page.locator('.aparte-approval-instruction').fill(…)`, and so for `.aparte-elic-text` and `.aparte-elic-other-input` | `page.locator('.aparte-approval-instruction').getByRole('textbox').fill(…)` |
+| `input[value="paris"]` | `page.getByRole('checkbox', { name: 'Paris' })`, or `'radio'` |
+| `.aparte-elic-option { … }` for an answer with a box or a radio | `.aparte-elic-options .aparte-field-choice { … }`, with aparté's look |
+| `.aparte-elic-option-title`, `.aparte-elic-option-desc`, `.aparte-elic-control` | the answer's name, its description, and the control itself, by their role |
+| `.aparte-elic-step` | `page.getByRole('tab', { name: 'City' })` |
+| `--aparte-elic-dismiss-room: 120px` | nothing: the question stands beside Skip, however long the word is |
+| `button.textContent === 'Approve'` | its accessible name: the number that presses it is in its text now, "Approve1" |
+
 ### Anchor to the place an action gives
 
 `onClick` of an action you registered receives a second argument. Use it to place something beside the

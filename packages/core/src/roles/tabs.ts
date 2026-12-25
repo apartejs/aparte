@@ -1,5 +1,5 @@
 import type { RoleAsk, RoleProps } from './contract.js';
-import { face, make, order, put, wear, type Draw, type View } from './native-dom.js';
+import { face, make, order, prune, put, wear, type Draw, type View } from './native-dom.js';
 import { focused } from './focus.js';
 import { Live, mount, type RoleHandle, type RoleKind, type RoleOptions } from './engine.js';
 import { fillTabs } from './fill.js';
@@ -12,8 +12,7 @@ export function nativeTabs(box: HTMLElement, first: RoleProps<HTMLElement>['tabs
     const tabs = new Map<string, HTMLButtonElement>();
     const paint = (): void => {
         put(root, { class: wear(draw, 'tabs', 'root', 'aparte-n-tabs', props, box), 'aria-label': props.label });
-        const ids = new Set(props.items.map((i) => i.id));
-        for (const [id, el] of tabs) if (!ids.has(id)) { el.remove(); tabs.delete(id); }
+        prune(tabs, props.items.map((i) => i.id), (el) => el.remove());
         for (const i of props.items) {
             let el = tabs.get(i.id);
             if (!el) { tabs.set(i.id, (el = make('button'))); el.setAttribute(PART, i.id); el.addEventListener('click', () => props.onValue(i.id)); }

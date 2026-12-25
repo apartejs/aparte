@@ -16,6 +16,7 @@
  * clips it; where the Popover API is missing it is fixed beside the transcript.
  */
 import { contextConfig } from '../config/index.js';
+import { roleClass } from '../roles/dress.js';
 import { isSafeUrl } from '../config/sanitize.js';
 import { dispatchChatEvent } from '../interop/chat-events.js';
 import type { AparteConfig } from '../config/aparte-config.js';
@@ -408,7 +409,6 @@ interface Card {
     status: HTMLElement;
     sources: AparteSource[];
     index: number;
-    config: AparteConfig;
     watch: MutationObserver | null;
 }
 let card: Card | null = null;
@@ -452,13 +452,14 @@ function openCard(chip: HTMLElement): void {
     chip.setAttribute('aria-controls', el.id);
     const watch = typeof MutationObserver === 'function' ? new MutationObserver(guardCard) : null;
     watch?.observe(chip.ownerDocument.body, { childList: true, subtree: true });
-    card = { root, chip, at, el, body, status, sources, index: 0, config, watch };
+    card = { root, chip, at, el, body, status, sources, index: 0, watch };
     drawCard();
     placeCard();
     document.addEventListener('keydown', onKey, true);
     document.addEventListener('pointerdown', onPointer, true);
     window.addEventListener('scroll', onScroll, true);
     window.addEventListener('resize', placeCard);
+    window.addEventListener('aparte-config-change', onConfigChange);
     el.addEventListener('focusout', onFocusOut);
     el.addEventListener('keydown', onCardKey);
     const escape = (): boolean => { if (card?.el !== el) return false; closeCard(true); return true; };
@@ -484,6 +485,7 @@ function closeCard(returnFocus: boolean): void {
     document.removeEventListener('pointerdown', onPointer, true);
     window.removeEventListener('scroll', onScroll, true);
     window.removeEventListener('resize', placeCard);
+    window.removeEventListener('aparte-config-change', onConfigChange);
     if (returnFocus && chip.isConnected) chip.focus();
 }
 
@@ -569,7 +571,8 @@ function placeCard(): void {
 
 function drawCard(): void {
     if (!card) return;
-    const { el, body, status, sources, index, config } = card;
+    const { chip, el, body, status, sources, index } = card;
+    const config = contextConfig(chip);
     const locale = config.getLocale();
     const source = sources[index]!;
     const focused = el.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.aparteCardPart : undefined;
@@ -578,12 +581,12 @@ function drawCard(): void {
     if (sources.length > 1) {
         const pager = document.createElement('div');
         pager.className = 'aparte-citation-card__pager';
-        const prev = pagerButton(locale.sourcePrevious ?? 'Previous source', config.getIcon('prevBranch'), 'prev', index === 0, () => turn(-1));
+        const prev = pagerButton(locale.sourcePrevious ?? 'Previous source', config, 'prevBranch', 'prev', index === 0, () => turn(-1));
         const position = document.createElement('span');
         position.className = 'aparte-citation-card__position';
         position.textContent = `${index + 1}/${sources.length}`;
         position.setAttribute('aria-hidden', 'true');
-        const next = pagerButton(locale.sourceNext ?? 'Next source', config.getIcon('nextBranch'), 'next', index === sources.length - 1, () => turn(1));
+        const next = pagerButton(locale.sourceNext ?? 'Next source', config, 'nextBranch', 'next', index === sources.length - 1, () => turn(1));
         pager.append(prev, position, next);
         body.append(pager);
     }
@@ -649,17 +652,20 @@ function announceLink(event: MouseEvent): void {
     if (!announced) event.preventDefault();
 }
 
-function pagerButton(label: string, icon: string, part: string, disabled: boolean, act: () => void): HTMLButtonElement {
+function pagerButton(label: string, config: AparteConfig, icon: 'prevBranch' | 'nextBranch', part: string, disabled: boolean, act: () => void): HTMLButtonElement {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'aparte-btn aparte-btn--icon aparte-btn--sm';
+    button.className = roleClass(config, 'button', 'root', { icon, iconOnly: true, size: 'sm' });
     button.setAttribute('aria-label', label);
     button.dataset.aparteCardPart = part;
     button.disabled = disabled;
-    button.innerHTML = icon;
+    button.innerHTML = config.getIcon(icon);  // safe-text: the icon provider's SVG — markup by contract.
     button.addEventListener('click', act);
     return button;
 }
+
+/** Another kit, or another language, while it is open. */
+const onConfigChange = (): void => turn(0);
 
 function turn(step: number): void {
     if (!card) return;

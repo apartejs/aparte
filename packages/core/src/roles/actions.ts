@@ -4,7 +4,7 @@ import { button } from './button.js';
 import { keepsOpen } from './entries.js';
 import type { menuPanel } from './menu.js';
 import { page, warnOnce } from './page.js';
-import { make, order, put, wear, type Draw, type View } from './native-dom.js';
+import { make, order, prune, put, wear, type Draw, type View } from './native-dom.js';
 import { mount, type RoleHandle, type RoleKind, type RoleOptions } from './engine.js';
 import { Opening } from './opening.js';
 import { fillActions } from './fill.js';
@@ -64,8 +64,7 @@ export function nativeActions(box: HTMLElement, first: RoleProps<HTMLElement>['a
     };
     const redraw = (): void => {
         if (ownsRole) put(box, { role: 'toolbar', ...(ownsLabel ? { 'aria-label': props.label } : {}) });
-        const ids = new Set(props.items.map((i) => i.id));
-        for (const [id, one] of drawn) if (!ids.has(id)) { one.menu?.destroy(); one.el.remove(); drawn.delete(id); }
+        prune(drawn, props.items.map((i) => i.id), (one) => { one.menu?.destroy(); one.el.remove(); });
         props.items.forEach(paint);
         order(box, props.items.map((i) => drawn.get(i.id)!.el));
         const list = free();

@@ -58,11 +58,11 @@ export const CHAT_EXEMPT = new Map([
         'a standalone `<aparte-composer-input>`\'s Enter. In a chat only the bubble\'s inline editor sends it '
         + '(an input inside the composer calls `submit()` instead), so it reaches the root only during an '
         + 'edit, which the bubble turns into `aparte-edit`, the event an app hears.'],
-    // Sent through `enhanceTabs` (`utils/tabs.ts`), a helper the panel calls, so the reading
-    // above never sees it: listed because it does reach the root, during a stepped form.
+    // Sent through `enhanceTabs` (`utils/tabs.ts`), a helper a plugin calls, so the reading
+    // above never sees it: listed because it does reach the root, from a card in a message.
     ['aparte-tab-change',
-        'the elicitation panel moving between the questions of a stepped form (its step chips, driven by '
-        + '`enhanceTabs`): the panel\'s own navigation, which it listens to itself.'],
+        'the tabs of a card in a message (an artifact\'s Preview and Code, driven by `enhanceTabs`): '
+        + 'the card\'s own navigation, which it listens to itself.'],
 ]);
 
 /** Window-level receivers: an event dispatched on one of these reaches no element listener. */

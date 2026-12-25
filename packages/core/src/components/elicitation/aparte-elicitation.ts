@@ -27,7 +27,11 @@ import type { AparteComposer, AparteComposerPanelMode } from '../composer/aparte
 import { buildElicitationPanel, type BuiltElicitationPanel } from '../../elicitation/panel.js';
 import { buildApprovalPanel } from '../../elicitation/approval-panel.js';
 import { holdPointer } from '../../elicitation/hold-pointer.js';
-import { bindOptionKeys, numberOptions } from '../../elicitation/option-keys.js';
+import { bindOptionKeys } from '../../elicitation/option-keys.js';
+import { el, Making } from '../../elicitation/pieces.js';
+import { releaseRoles } from '../../roles/engine.js';
+import { focused, outward } from '../../roles/focus.js';
+import { isComposing } from '../../utils/escape-key.js';
 import { chatIdOf } from '../../interop/chat-events.js';
 import type { AparteElicitationRequest, AparteElicitationResult, AparteElicitationPresenter } from '../../elicitation/types.js';
 import { AparteElicitationAbortError } from '../../elicitation/types.js';
@@ -42,7 +46,7 @@ import { isHeld } from '../../utils/held-chats.js';
  * `import type` is erased, so nothing here pulls the composer element into a runtime
  * import.
  */
-type ComposerEl = HTMLElement & Pick<AparteComposer, 'showPanel' | 'hidePanel' | 'setPanelSubmitEnabled'>;
+type ComposerEl = HTMLElement & Pick<AparteComposer, 'showPanel' | 'hidePanel' | 'setPanelSubmitEnabled' | 'submitOnEnter' | 'submit'>;
 
 interface Pending {
     /** End the request without an answer — see `AparteElicitationAbortError`. */
@@ -58,21 +62,8 @@ interface Pending {
     relabel(): void;
 }
 
-
-/** The element that really holds the focus: through open shadow roots, down to the field. */
-function deepActiveElement(root: Document | ShadowRoot): Element | null {
-    let active = root.activeElement;
-    while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
-    return active;
-}
-
-/** `ancestor.contains(node)`, across shadow roots: a field inside a component inside the chat is in the chat. */
-function isWithin(node: Node, ancestor: Node): boolean {
-    for (let n: Node | null = node; n; n = n.parentNode ?? (n instanceof ShadowRoot ? n.host : null)) {
-        if (n === ancestor) return true;
-    }
-    return false;
-}
+/** `ancestor.contains(el)`, across shadow roots: a field inside a component inside the chat is in the chat. */
+const isWithin = (el: Element, ancestor: Element): boolean => outward(el, (at) => ancestor.contains(at)) !== null;
 
 /**
  * A way to put an open panel aside and read the transcript behind it — the same for a
@@ -85,44 +76,26 @@ function isWithin(node: Node, ancestor: Node): boolean {
  * The hide button goes FIRST in the corner, before a question's Skip, so the two never
  * swap places between a question and an approval.
  */
-function addRetract(panelEl: HTMLElement, corner: HTMLElement, cfg: AparteConfig, reopen: () => void, onToggle: () => void): { relabel(next: AparteConfig): void } {
-    const hide = document.createElement('button');
-    hide.type = 'button';
-    hide.className = 'aparte-btn aparte-btn--icon aparte-btn--sm aparte-btn--ghost aparte-elic-hide';
-    hide.setAttribute('aria-expanded', 'true');
-    hide.innerHTML = cfg.getIcon('expand');
-
-    const reveal = document.createElement('button');
-    reveal.type = 'button';
-    reveal.className = 'aparte-btn aparte-btn--ghost aparte-elic-reveal';
-    reveal.setAttribute('aria-expanded', 'false');
-    const revealText = document.createElement('span');
-    reveal.append(revealText);
-    reveal.insertAdjacentHTML('beforeend', cfg.getIcon('collapse'));
-
-    const relabel = (next: AparteConfig): void => {
-        const label = next.t('elicitationHide');
-        hide.setAttribute('aria-label', label);
-        hide.title = label;
-        revealText.textContent = next.t('elicitationWaiting');
-    };
-    relabel(cfg);
-
-    hide.addEventListener('click', () => {
-        panelEl.setAttribute('data-collapsed', '');
-        onToggle();
-        reveal.focus();
-    });
-    reveal.addEventListener('click', () => {
-        panelEl.removeAttribute('data-collapsed');
-        // It appears again, under the pointer that asked for it.
-        holdPointer(panelEl, panelEl.children);
-        onToggle();
-        reopen();
-    });
-    corner.prepend(hide);
-    panelEl.append(reveal);
-    return { relabel };
+function addRetract(make: Making, corner: HTMLElement, reopen: () => void, onToggle: () => void): void {
+    const { root } = make;
+    make.button(corner, 'aparte-elic-hide', () => ({
+        label: make.t('elicitationHide'), icon: 'expand', iconOnly: true, size: 'sm', emphasis: 'quiet', expanded: true,
+        onAct: () => {
+            root.setAttribute('data-collapsed', '');
+            onToggle();
+            reveal.handle.focus();
+        },
+    }));
+    const reveal = make.button(root, 'aparte-elic-reveal', () => ({
+        label: make.t('elicitationWaiting'), icon: 'collapse', shape: 'block', emphasis: 'quiet', expanded: false,
+        onAct: () => {
+            root.removeAttribute('data-collapsed');
+            // It appears again, under the pointer that asked for it.
+            holdPointer(root, root.children);
+            onToggle();
+            reopen();
+        },
+    }));
 }
 
 /**
@@ -175,9 +148,8 @@ function addRetract(panelEl: HTMLElement, corner: HTMLElement, cfg: AparteConfig
  * @cssprop [--aparte-elic-step-padding=0 var(--aparte-border-width)] - Padding of a step tab.
  * @cssprop [--aparte-elic-step-gap=var(--aparte-space-8)] - Gap between step tabs.
  * @cssprop [--aparte-elic-step-underline=2px] - Thickness of the current step's underline (a tab, not a pill).
- * @cssprop [--aparte-elic-dismiss-room=6rem] - Space the tab rail and the question message keep clear for the corner: the hide button and, on a question, Skip. Widen it for a locale whose "Skip" word is wider.
  * @cssprop [--aparte-approval-gap=calc(var(--aparte-focus-outline-width) + var(--aparte-focus-outline-offset) + var(--aparte-space-1))] - Gap between the stacked options of an approval request; by default wider than the focus ring's reach.
- * @cssprop [--aparte-approval-option-size=var(--aparte-font-size-md)] - Font size of an approval option button.
+ * @cssprop [--aparte-approval-option-size=var(--aparte-elic-option-title-size)] - Font size of an approval option button.
  * @cssprop [--aparte-approval-option-padding=calc(var(--aparte-space-unit) * 2.5) var(--aparte-space-3)] - Padding of an approval option button.
  * @cssprop [--aparte-approval-option-radius=var(--aparte-radius-md)] - Corner radius of an approval option button.
  * @cssprop [--aparte-approval-args-max-height=8.5rem] - Height cap of the arguments block before it scrolls.
@@ -217,6 +189,8 @@ function addRetract(panelEl: HTMLElement, corner: HTMLElement, cfg: AparteConfig
  */
 export class AparteElicitation extends HTMLElement implements AparteConfigAware {
     private _pending: Pending | null = null;
+    /** The last answer was given by a pointer, and left the focus to nobody: see `close()`. */
+    private _byHand = false;
     /**
      * A turn ended — cancel the open question only if it was OUR turn.
      *
@@ -348,6 +322,10 @@ export class AparteElicitation extends HTMLElement implements AparteConfigAware 
              * "not handed over yet" more plainly than an unassigned binding.
              */
             const slot: { token?: symbol } = {};
+            /** The panel: in the composer empty, then filled there, so the kit of this chat draws it. */
+            const root = el('div');
+            // 1-9 on the options drawn as buttons; Escape is Skip, or the one refusal.
+            bindOptionKeys(root);
             /**
              * Who had the focus before the panel took it.
              *
@@ -361,7 +339,7 @@ export class AparteElicitation extends HTMLElement implements AparteConfigAware 
              * branches that open a panel and one `close()` that ends both; a value read
              * once, before either, cannot disagree with itself.
              */
-            const focusedBefore = deepActiveElement(document);
+            const before = focused();
             /*
              * Where the focus goes, in one rule.
              *
@@ -373,15 +351,15 @@ export class AparteElicitation extends HTMLElement implements AparteConfigAware 
              * goes to the panel itself, not to its first option: the next key the reader
              * presses must not be Enter on "Approve". From a button (this chat's or the app's
              * own beside it) or from nobody (`<body>`: a click in Safari, a screen reader's
-             * activation, a script), it goes to the first control, without the page jumping
-             * when it came from nobody.
+             * activation, a script), it goes to the first control. The page goes with it from
+             * the button of somebody, who would press unseen what the focus is on now; it does
+             * not jump when it came from nobody.
              */
             const messageText = (): string => { const m = request.message as unknown; return typeof m === 'function' ? String((m as () => unknown)()) : String(m ?? ''); };
             const CHAT = 'aparte-chat, [data-aparte-chat], [data-aparte-host]';
             const EDITABLE = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
             const chatRoot = composer.closest(CHAT) ?? composer.parentElement ?? composer;
-            const fromNobody = !(focusedBefore instanceof HTMLElement) || focusedBefore === document.body;
-            const before = fromNobody ? null : (focusedBefore as HTMLElement);
+            const fromNobody = before === null;
             const inChat = before !== null && isWithin(before, chatRoot);
             const typing = before !== null && before.matches(EDITABLE);
             const busyElsewhere = before !== null && !inChat
@@ -402,19 +380,27 @@ export class AparteElicitation extends HTMLElement implements AparteConfigAware 
             const focusPanel = (panel: { el: HTMLElement; focus(): void }, message: string): void => {
                 if (busyElsewhere) { status(message); return; }
                 const x = window.scrollX, y = window.scrollY;
-                if (typing && inChat) {
+                // So does one that comes after an answer given by a pointer: nobody is at the
+                // keyboard of this panel, and a space typed for the page would press "Approve".
+                if ((typing && inChat) || (fromNobody && this._byHand)) {
                     if (!panel.el.hasAttribute('tabindex')) panel.el.setAttribute('tabindex', '-1');
                     if (!panel.el.hasAttribute('role')) panel.el.setAttribute('role', 'group');
                     if (message && !panel.el.hasAttribute('aria-label')) panel.el.setAttribute('aria-label', message);
                     panel.el.focus();
                 } else {
                     panel.focus();
+                    if (!fromNobody) root.scrollIntoView?.({ block: 'nearest' });
                 }
                 if (fromNobody && (window.scrollX !== x || window.scrollY !== y)) window.scrollTo(x, y);
             };
-            const close = (): boolean => {
+            /** The last thing the person did here was with a mouse or a finger. */
+            let byHand = false;
+            const ended = new AbortController();
+            for (const type of ['pointerdown', 'keydown']) composer.addEventListener(type, () => { byHand = type === 'pointerdown'; }, { capture: true, signal: ended.signal });
+            const close = (answered = false): boolean => {
                 if (done) return false;
                 done = true;
+                ended.abort();
                 this._pending = null;
                 /*
                  * Read BEFORE `hidePanel`, because that removes the focused element and
@@ -426,29 +412,34 @@ export class AparteElicitation extends HTMLElement implements AparteConfigAware 
                  * and pulling the focus back from wherever they went would be the same
                  * theft in the other direction.
                  */
-                const active = deepActiveElement(document);
-                const focusWasInPanel = active instanceof Node && isWithin(active, composer);
+                const active = focused();
+                // Safari takes the focus from the page when a button is clicked: left to nobody
+                // by the click that answered, it was here.
+                const focusWasInPanel = active ? isWithin(active, composer) : answered;
+
+                /*
+                 * Back to whoever had it, when that is still a place to be: connected, not
+                 * `<body>`, not inside the composer whose panel is closing, and someone the
+                 * panel took it from. Otherwise the composer — the editor is where a reader
+                 * who just answered writes next, and `<body>` would drop a keyboard user at
+                 * the top of the page (2.4.3). But a pointer that answers moves nobody into a
+                 * text they were not writing: on a phone each answer opened the keyboard.
+                 */
+                const back = !busyElsewhere && before?.isConnected && !isWithin(before, composer) ? before : null;
+                const to = back ?? (byHand && !(typing && isWithin(before, composer)) ? null : composer);
+                this._byHand = focusWasInPanel && !to;
+                if (this._byHand) active?.blur(); // the composer takes the focus its panel leaves
 
                 // Scoped to our own panel: finishing late must not tear down the panel
                 // that replaced ours.
                 composer.hidePanel(slot.token);
+                releaseRoles(root);
                 status('');
-
-                /*
-                 * Back to whoever had it, when that is still a place to be: connected, not
-                 * `<body>`, not inside the composer whose panel just closed, and someone the
-                 * panel took it from. Otherwise the composer — the editor is where a reader
-                 * who just answered writes next, and `<body>` would drop a keyboard user at
-                 * the top of the page (2.4.3).
-                 */
-                if (focusWasInPanel) {
-                    const back = !busyElsewhere && before !== null && before.isConnected && !isWithin(before, composer) ? before : null;
-                    (back ?? composer).focus();
-                }
+                if (focusWasInPanel) to?.focus();
                 return true;
             };
             const settle = (result: AparteElicitationResult): void => {
-                if (close()) resolve(result);
+                if (close(true)) resolve(result);
             };
             /**
              * End it without an answer.
@@ -472,6 +463,10 @@ export class AparteElicitation extends HTMLElement implements AparteConfigAware 
             // ambient render config, and without this it would fall back to the
             // global one on a page where each chat has its own.
             const cfg = resolveConfig(this);
+            /** One that cannot be built leaves no empty panel behind. */
+            const filled = <T>(build: () => T): T => {
+                try { return runWithConfig(cfg, build); } catch (error) { if (close()) reject(error); throw error; }
+            };
 
             /*
              * An APPROVAL: a decision, not a value.
@@ -499,24 +494,26 @@ export class AparteElicitation extends HTMLElement implements AparteConfigAware 
                 const sendable = (): boolean => panel.isComplete() && !panel.el.hasAttribute('data-collapsed');
                 const approvalMode = (): AparteComposerPanelMode => (sendable() ? 'submit' : 'none');
                 const syncSubmit = (): void => composer.setPanelSubmitEnabled(sendable(), approvalMode());
-                const panel = runWithConfig(cfg, () =>
-                    buildApprovalPanel(request.message, request.options ?? [], syncSubmit, request.details, request.allowOther ?? true, request.preview, request.detailLines));
-                // 1-9 and Escape, on the options drawn as buttons.
-                numberOptions(panel.el);
-                bindOptionKeys(panel.el);
-                panel.onSettle((answer) => settle({ action: 'accept', content: answer }));
-                const retract = addRetract(panel.el, panel.dismiss, cfg, () => panel.focus(), syncSubmit);
-                this._pending = {
-                    abort: () => fail(),
-                    composer,
-                    relabel: () => { panel.relabel(); retract.relabel(resolveConfig(this)); },
-                };
-                slot.token = composer.showPanel(panel.el, {
-                    submitEnabled: panel.isComplete(),
-                    mode: approvalMode(),
+                slot.token = composer.showPanel(root, {
+                    mode: 'none',
                     onSubmit: () => { if (panel.isComplete()) settle({ action: 'accept', content: panel.getContent() }); },
                     onEvict: () => fail(),
                 });
+                const [panel, corner] = filled(() => {
+                    const built = buildApprovalPanel(request.message, request.options ?? [], syncSubmit, request.details, request.allowOther ?? true, request.preview, request.detailLines, root);
+                    const make = new Making(root);
+                    addRetract(make, built.dismiss, () => built.focus(), syncSubmit);
+                    return [built, make] as const;
+                });
+                // The instruction holds several lines, and reads as one: Enter follows the editor's own
+                // rule. Heard on its box, since in a field of several lines a kit leaves Enter to the text.
+                root.querySelector<HTMLElement>('.aparte-approval-instruction')?.addEventListener('keydown', (e) => {
+                    if (e.key !== 'Enter' || e.defaultPrevented || isComposing(e) || e.shiftKey === composer.submitOnEnter) return;
+                    e.preventDefault();
+                    composer.submit();
+                });
+                panel.onSettle((answer) => settle({ action: 'accept', content: answer }));
+                this._pending = { abort: () => fail(), composer, relabel: () => { panel.relabel(); corner.relabel(); } };
                 focusPanel(panel, messageText());
                 return;
             }
@@ -528,45 +525,8 @@ export class AparteElicitation extends HTMLElement implements AparteConfigAware 
                 const aside = panel.el.hasAttribute('data-collapsed');
                 composer.setPanelSubmitEnabled(!aside && panel.canProceed(), aside ? 'none' : panel.mode());
             };
-            const panel: BuiltElicitationPanel = runWithConfig(cfg, () =>
-                buildElicitationPanel(request.message, schema, syncSubmit));
-
-            // "Skip" → decline (MCP's decline: the user chose not to answer), in the
-            // panel's CORNER. It sat beside the button that advances through the form,
-            // and that adjacency read as "skip this question" while it declines the
-            // whole request — see `dismiss` on BuiltElicitationPanel.
-            const skip = document.createElement('button');
-            skip.type = 'button';
-            skip.className = 'aparte-btn aparte-elic-skip';
-            skip.textContent = cfg.t('elicitationSkip');
-            skip.addEventListener('click', () => settle({ action: 'decline' }));
-            panel.dismiss.appendChild(skip);
-            // 1-9 and Escape (Skip), on a single question whose options are buttons.
-            numberOptions(panel.el);
-            bindOptionKeys(panel.el);
-            const retract = addRetract(panel.el, panel.dismiss, cfg, () => panel.focus(), syncSubmit);
-
-            /*
-             * The click that IS the answer — a single question whose options are
-             * buttons. Same wiring as the approval panel's, because it is the same
-             * act; the panel decides which of its shapes has it, and reports through
-             * `mode()` that the composer's button has nothing to do.
-             */
-            panel.onSettle((content) => settle({ action: 'accept', content }));
-
-            this._pending = {
-                abort: () => fail(),
-                composer,
-                relabel: () => {
-                    panel.relabel();
-                    const now = resolveConfig(this);
-                    skip.textContent = now.t('elicitationSkip');
-                    retract.relabel(now);
-                },
-            };
-            slot.token = composer.showPanel(panel.el, {
-                submitEnabled: panel.canProceed(),
-                mode: panel.mode(),
+            slot.token = composer.showPanel(root, {
+                mode: 'none',
                 /*
                  * Something else took the slot — another request, a conversation switch,
                  * or a turn ending. The composer tears the panel down either way; only
@@ -581,6 +541,26 @@ export class AparteElicitation extends HTMLElement implements AparteConfigAware 
                     if (panel.isComplete()) settle({ action: 'accept', content: panel.getContent() });
                 },
             });
+            const [panel, corner] = filled((): [BuiltElicitationPanel, Making] => {
+                const built = buildElicitationPanel(request.message, schema, syncSubmit, root);
+                const make = new Making(root);
+                addRetract(make, built.dismiss, () => built.focus(), syncSubmit);
+                // "Skip" → decline (MCP's decline: the user chose not to answer), in the
+                // panel's CORNER. It sat beside the button that advances through the form,
+                // and that adjacency read as "skip this question" while it declines the
+                // whole request — see `dismiss` on BuiltElicitationPanel.
+                make.button(built.dismiss, 'aparte-elic-skip', () => ({ label: make.t('elicitationSkip'), emphasis: 'quiet', onAct: () => settle({ action: 'decline' }) }));
+                return [built, make];
+            });
+            /*
+             * The click that IS the answer — a single question whose options are
+             * buttons. Same wiring as the approval panel's, because it is the same
+             * act; the panel decides which of its shapes has it, and reports through
+             * `mode()` that the composer's button has nothing to do.
+             */
+            panel.onSettle((content) => settle({ action: 'accept', content }));
+            this._pending = { abort: () => fail(), composer, relabel: () => { panel.relabel(); corner.relabel(); } };
+            syncSubmit();
             focusPanel(panel, messageText());
         });
     };

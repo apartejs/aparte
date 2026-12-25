@@ -12,7 +12,7 @@ import { Surface } from './menu';
   template: `@let p = props();@if (p.iconOnly && p.icon) {<button matIconButton type="button" data-aparte-part="root" [class]="look()" [matTooltip]="p.label" [attr.aria-label]="p.label" [attr.aria-pressed]="p.pressed"
       [attr.aria-expanded]="p.expanded" [attr.aria-keyshortcuts]="p.keys" [disabled]="p.disabled" (click)="p.onAct()"><aparte-mat-icon [name]="p.icon" /></button>}
     @else {<button [matButton]="kind()" type="button" data-aparte-part="root" [class]="look()" [attr.aria-label]="p.description ? p.label + (p.badge ? ' ' + p.badge : '') : null" [attr.aria-describedby]="p.description ? id : null" [attr.aria-pressed]="p.pressed" [attr.aria-expanded]="p.expanded" [attr.aria-keyshortcuts]="p.keys" [disabled]="p.disabled" (click)="p.onAct()">
-      @if (p.icon) {<aparte-mat-icon matButtonIcon [name]="p.icon" />}{{ p.label }}@if (p.badge) {&ngsp;<small class="aparte-mat-badge">{{ p.badge }}</small>}@if (p.description) {<small [id]="id">{{ p.description }}</small>}@if (p.keys) {<kbd aria-hidden="true">{{ p.keys }}</kbd>}</button>}`,
+      @if (p.icon) {<aparte-mat-icon matButtonIcon [name]="p.icon" />}{{ p.label }}@if (p.badge) {&ngsp;<small class="aparte-mat-badge">{{ p.badge }}</small>}@if (p.keys) {<kbd aria-hidden="true">{{ p.keys }}</kbd>}@if (p.description) {<small [id]="id">{{ p.description }}</small>}</button>}`,
 })
 export class Button implements RoleView<'button'> {
   readonly props = input.required<RoleProps<HTMLElement>['button']>(); protected readonly id = inject(_IdGenerator).getId('aparte-mat-button-');

@@ -6,8 +6,9 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { buildApprovalPanel } from '../approval-panel.js';
 import { buildElicitationPanel } from '../panel.js';
-import { bindOptionKeys, numberOptions } from '../option-keys.js';
+import { bindOptionKeys } from '../option-keys.js';
 import { aparteGlobalConfig } from '../../config/aparte-config.js';
+import { byName, lines, reachable } from '../../__tests__/role-hooks.js';
 
 afterEach(() => { aparteGlobalConfig.reset(); document.body.innerHTML = ''; });
 
@@ -23,22 +24,29 @@ function approval(options = [
     { value: 'allow-always', label: 'Always' },
     { value: 'deny', label: 'Reject', tone: 'deny' as const },
 ]) {
-    const panel = buildApprovalPanel('Run it?', options, NOOP);
+    const root = document.createElement('div');
+    bindOptionKeys(root); // first, as the presenter does: the options wear the numbers that are heard
+    const panel = buildApprovalPanel('Run it?', options, NOOP, undefined, true, undefined, undefined, root);
     const settled = vi.fn();
     panel.onSettle(settled);
     document.body.appendChild(panel.el);
-    numberOptions(panel.el);
-    bindOptionKeys(panel.el);
-    return { panel, settled, buttons: [...panel.el.querySelectorAll<HTMLButtonElement>('.aparte-approval-option')] };
+    return { panel, settled, buttons: reachable(panel.el, 'button') };
 }
 
 describe('options of an approval', () => {
     it('are numbered, visibly and for assistive technology', () => {
         const { buttons } = approval();
-        expect(buttons.map((b) => b.dataset.shortcut)).toEqual(['1', '2', '3']);
+        expect(buttons.map((b) => b.querySelector('kbd')!.textContent)).toEqual(['1', '2', '3']);
         expect(buttons.map((b) => b.getAttribute('aria-keyshortcuts'))).toEqual(['1', '2', '3']);
-        // The number is drawn by CSS, so the option's text stays its label.
-        expect(buttons[0]!.textContent).toBe('Approve');
+        // The number is no part of what the option says.
+        expect(lines(buttons[0]!)).toEqual(['Approve']);
+    });
+
+    it('wear no number in a panel an app presents itself, where nothing hears it', () => {
+        for (const { el } of [buildApprovalPanel('Run it?', [{ value: 'allow', label: 'Approve' }], NOOP), buildElicitationPanel('Which?', { type: 'enum', options: [{ value: 'a' }] }, NOOP)]) {
+            expect(reachable(el, 'button').length).toBeGreaterThan(0);
+            expect(el.querySelectorAll('kbd, [aria-keyshortcuts]')).toHaveLength(0);
+        }
     });
 
     it('a digit pressed on an option chooses the n-th one', () => {
@@ -56,7 +64,7 @@ describe('options of an approval', () => {
 
     it('a digit in the instruction field stays text', () => {
         const { panel, settled } = approval();
-        const e = key(panel.el.querySelector('textarea')!, { key: '2' });
+        const e = key(reachable(panel.el, 'textbox')[0]!, { key: '2' });
         expect(settled).not.toHaveBeenCalled();
         expect(e.defaultPrevented).toBe(false);
     });
@@ -99,9 +107,21 @@ describe('options of an approval', () => {
         expect(none.settled).not.toHaveBeenCalled();
     });
 
+    it('Enter still held from what was there before presses nothing, whatever draws the option', () => {
+        const { panel, settled, buttons } = approval();
+        // A library's button may act on the key itself, before the panel hears of it.
+        buttons[0]!.addEventListener('keydown', () => buttons[0]!.click());
+        const held = key(buttons[0]!, { key: 'Enter', repeat: true });
+        expect(held.defaultPrevented, 'on a button, each repeat of the key is a click').toBe(true);
+        expect(settled).not.toHaveBeenCalled();
+        expect(key(reachable(panel.el, 'textbox')[0]!, { key: 'Enter', repeat: true }).defaultPrevented, 'in a field it writes lines').toBe(false);
+        expect(key(buttons[0]!, { key: 'Enter' }).defaultPrevented).toBe(false);
+        expect(settled).toHaveBeenCalledWith({ option: 'allow' });
+    });
+
     it('Escape in the instruction field is left to the field', () => {
         const { panel, settled } = approval();
-        key(panel.el.querySelector('textarea')!, { key: 'Escape' });
+        key(reachable(panel.el, 'textbox')[0]!, { key: 'Escape' });
         expect(settled).not.toHaveBeenCalled();
     });
 });
@@ -109,9 +129,11 @@ describe('options of an approval', () => {
 describe('options of a single-choice question', () => {
     function question() {
         const settled = vi.fn();
+        const root = document.createElement('div');
+        bindOptionKeys(root);
         const panel = buildElicitationPanel('Which?', {
             type: 'enum', options: [{ value: 'red' }, { value: 'green' }], allowOther: true,
-        } as never, NOOP);
+        } as never, NOOP, root);
         panel.onSettle(settled);
         const skip = document.createElement('button');
         skip.className = 'aparte-btn aparte-elic-skip';
@@ -119,15 +141,13 @@ describe('options of a single-choice question', () => {
         skip.addEventListener('click', declined);
         panel.dismiss.appendChild(skip);
         document.body.appendChild(panel.el);
-        numberOptions(panel.el);
-        bindOptionKeys(panel.el);
-        return { panel, settled, declined, buttons: [...panel.el.querySelectorAll<HTMLButtonElement>('.aparte-elic-option--command')] };
+        return { panel, settled, declined, buttons: reachable(panel.el.querySelector('.aparte-elic-options')!, 'button') };
     }
 
     it('digits choose, Escape skips', () => {
         const { buttons, settled, declined } = question();
         expect(buttons.length).toBeGreaterThanOrEqual(2);
-        expect(buttons[1]!.dataset.shortcut).toBe('2');
+        expect(buttons[1]!.getAttribute('aria-keyshortcuts')).toBe('2');
         key(buttons[0]!, { key: '2' });
         expect(settled).toHaveBeenCalledWith('green');
         const e = key(buttons[0]!, { key: 'Escape' });
@@ -137,8 +157,9 @@ describe('options of a single-choice question', () => {
 
     it('stay out of the Other field', () => {
         const { panel, settled, declined } = question();
-        const other = panel.el.querySelector<HTMLInputElement>('.aparte-elic-other-input');
-        expect(other).not.toBeNull();
+        byName(panel.el, 'button', 'Other…').click();
+        const [other] = reachable(panel.el, 'textbox');
+        expect(other).toBeDefined();
         key(other!, { key: '1' });
         key(other!, { key: 'Escape' });
         expect(settled).not.toHaveBeenCalled();

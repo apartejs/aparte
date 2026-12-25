@@ -28,9 +28,10 @@ export function holdPointer(box: HTMLElement, parts: Iterable<Element> = [box]):
     // A system can be set to a slower double click, for a slower hand. `detail` counts the clicks of
     // a series: the first one that lands here, when it is not the first of its own, began elsewhere.
     const onClick = (e: MouseEvent): void => {
-        if (early) return;
-        box.removeEventListener('click', onClick, true);
-        if (e.detail < 2) return;
+        if (!early) box.removeEventListener('click', onClick, true);
+        // Early, a pointer still reaches what a kit gives a `pointer-events` of its own, as Material
+        // does its tabs. A script's click passes: a unit test makes it, and no hand slipped.
+        if (early ? !e.isTrusted || !e.detail : e.detail < 2) return;
         e.preventDefault();
         e.stopPropagation();
     };

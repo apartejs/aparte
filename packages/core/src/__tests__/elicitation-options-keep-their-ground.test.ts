@@ -34,7 +34,7 @@ describe('the elicitation options', () => {
     });
 
     it('the recommended one says so in words, and has no ground or edge of its own', () => {
-        expect(css).toMatch(/\.aparte-elic-option-badge\s*\{/);
+        expect(css).toMatch(/\.aparte-elic-panel \[data-aparte-role\] \.aparte-tag\s*\{/);
         expect(css).not.toMatch(/\.aparte-elic-option--recommended/);
     });
 });

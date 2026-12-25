@@ -100,6 +100,81 @@ test('a question that takes the focus from the composer draws no black frame aro
     await expect(panel).toHaveCSS('outline-style', 'solid');
 });
 
+test('a question longer than its panel scrolls by itself, and leaves its answers in sight', async ({ page }) => {
+    await page.goto('/');
+    const ask = (message: string) => page.evaluate((said) => {
+        type Config = { requestUserInput(request: unknown): Promise<unknown> };
+        const config = (window as unknown as Record<symbol, Config>)[Symbol.for('aparte.globalConfig.2')]!;
+        void config.requestUserInput({ message: said, schema: { type: 'boolean' }, target: document.querySelector('aparte-chat') });
+    }, message);
+    const question = page.locator('.aparte-elic-message'), answers = page.locator('.aparte-elic-option--command');
+    await ask('Read this first. '.repeat(200));
+    await expect(answers).toHaveCount(2);
+    for (const answer of await answers.all()) await expect(answer).toBeInViewport({ ratio: 1 });
+    expect(await question.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+    // WebKit scrolls from the keyboard only what can take the focus.
+    await expect(question).toHaveAttribute('tabindex', '0');
+    await answers.first().click();
+    await ask('Go on?');
+    await expect(question).toHaveText('Go on?');
+    await expect(question, 'a short one is no stop on the way').not.toHaveAttribute('tabindex');
+});
+
+test('a panel an app presents itself is whole when it shows, built ahead of it or put back', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('aparte-composer')).toBeVisible();
+    const found = await page.evaluate(async () => {
+        const url = performance.getEntriesByType('resource').map((e) => e.name).find((name) => /\/core\/src\/index\.ts(\?|$)/.test(name))!;
+        const { buildApprovalPanel } = await import(/* @vite-ignore */ url) as typeof import('@aparte/core');
+        const answers: unknown[] = [];
+        const panel = buildApprovalPanel('Allow it?', [{ value: 'yes', label: 'Approve' }, { value: 'no', label: 'Reject' }], () => { /* read on submit */ });
+        panel.onSettle((answer) => answers.push(answer));
+        const modal = document.body.appendChild(document.createElement('section'));
+        /** Out of the page for a while: something else leaves it, and what was asked for out of the page is let go of. */
+        const away = async (): Promise<void> => {
+            const other = document.body.appendChild(document.createElement('i'));
+            await new Promise((r) => { setTimeout(r, 20); });
+            other.remove();
+            await new Promise((r) => { setTimeout(r, 300); });
+        };
+        /** Drawn with the browser's next frame, which a busy WebKit gives late. */
+        const drawn = async (): Promise<number> => {
+            const count = (): number => panel.el.querySelectorAll('button, textarea').length;
+            for (let i = 0; i < 50 && count() < 3; i++) await new Promise((r) => { setTimeout(r, 100); });
+            return count();
+        };
+        await away();
+        modal.append(panel.el);
+        const ahead = await drawn();
+        panel.el.remove();
+        await away();
+        modal.append(panel.el);
+        const back = await drawn();
+        panel.el.querySelector('button')?.click();
+        return { ahead, back, answers };
+    });
+    expect(found).toEqual({ ahead: 3, back: 3, answers: [{ option: 'yes' }] });
+});
+
+test('what is written instead of an approval starts on one line, and grows with it', async ({ page }) => {
+    await page.goto('/');
+    await page.evaluate(() => {
+        type Config = { requestUserInput(request: unknown): Promise<unknown> };
+        const config = (window as unknown as Record<symbol, Config>)[Symbol.for('aparte.globalConfig.2')]!;
+        void config.requestUserInput({ kind: 'approval', message: 'Allow it?', options: [{ value: 'yes', label: 'Approve' }], target: document.querySelector('aparte-chat') });
+    });
+    const field = page.locator('.aparte-approval-instruction').getByRole('textbox');
+    const height = async () => (await field.boundingBox())!.height;
+    const rest = await height();
+    expect(rest).toBeGreaterThan(30);
+    expect(rest).toBeLessThan(45);
+    await field.click();
+    await page.keyboard.type('Not this file,');
+    await page.keyboard.press('Shift+Enter');
+    await page.keyboard.type('the one beside it');
+    expect(await height()).toBeGreaterThan(rest + 8);
+});
+
 test('a native popover wearing the popover recipe stays shut until it is opened', async ({ page }) => {
     await page.goto('/');
     await page.evaluate(() => {
@@ -147,9 +222,9 @@ test.describe('on a phone', () => {
         await expect(rail).toBeVisible();
         const cut = await rail.evaluate((el) => {
             const end = el.getBoundingClientRect().right;
-            return Array.from(el.children).filter((tab) => tab.getBoundingClientRect().right > end + 1).map((tab) => tab.textContent);
+            return Array.from(el.querySelectorAll('[role=tab]'), (tab) => tab.getBoundingClientRect().right > end + 1);
         });
-        expect(cut).toEqual([]);
+        expect(cut).toEqual([false, false]);
         // And the row gives them the room the buttons above it do not take.
         const [railBox, panelBox] = [await rail.boundingBox(), await page.locator('.aparte-elic-panel').boundingBox()];
         expect(panelBox!.x + panelBox!.width - (railBox!.x + railBox!.width)).toBeLessThan(40);

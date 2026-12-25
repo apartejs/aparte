@@ -27,6 +27,7 @@ export const ptBR: AparteLocale = {
     elicitationWaiting: "Aguardando sua resposta",
     elicitationYes: "Sim",
     elicitationNo: "Não",
+    elicitationAnswered: "Respondida",
     elicitationAnswerLabel: "Sua resposta",
     approvalInstructionPlaceholder: "Ou diga o que fazer em vez disso…",
     approvalOptionsLabel: "Sua decisão",

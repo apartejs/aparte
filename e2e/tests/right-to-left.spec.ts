@@ -164,6 +164,35 @@ test('the approval panel shows its arguments left to right, and the question in 
     await expect(panel.locator('.aparte-elic-message')).toHaveAttribute('dir', 'auto');
 });
 
+test('an answer written in English keeps its question mark at its end, and stays beside its number', async ({ page }) => {
+    await rightToLeft(page);
+    await page.goto('/');
+    await page.evaluate(() => {
+        type Config = { requestUserInput(request: unknown): Promise<unknown> };
+        const config = (window as unknown as Record<symbol, Config>)[Symbol.for('aparte.globalConfig.2')]!;
+        void config.requestUserInput({
+            message: 'Which one?',
+            schema: { type: 'enum', allowOther: false, options: [{ value: 'a', label: 'Blue?' }, { value: 'b', label: 'Green?', description: 'Or not?' }] },
+            target: document.querySelector('aparte-chat'),
+        });
+    });
+    const answers = page.locator('.aparte-elic-option--command');
+    await expect(answers).toHaveCount(2);
+    const lines = await answers.evaluateAll((boxes) => boxes.flatMap((box) => {
+        const number = box.querySelector('kbd')!.getBoundingClientRect();
+        const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement!.closest('kbd') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+        const out: { text: string; endsOnTheRight: boolean; besideItsNumber: boolean }[] = [];
+        for (let n = walker.nextNode() as Text | null; n; n = walker.nextNode() as Text | null) {
+            const text = n;
+            const letter = (i: number): DOMRect => { const range = document.createRange(); range.setStart(text, i); range.setEnd(text, i + 1); return range.getBoundingClientRect(); };
+            const [first, last] = [letter(0), letter(text.data.length - 1)];
+            out.push({ text: text.data, endsOnTheRight: last.left > first.left, besideItsNumber: number.left - last.right > 0 && number.left - last.right < 24 });
+        }
+        return out;
+    }));
+    expect(lines).toEqual(['Blue?', 'Green?', 'Or not?'].map((text) => ({ text, endsOnTheRight: true, besideItsNumber: true })));
+});
+
 test('the citation card reads in its chip\'s direction, its arrows pointing out', async ({ page }) => {
     await rightToLeft(page);
     await installLlmMock(page, { scenario: 'citations', pace: 40 });

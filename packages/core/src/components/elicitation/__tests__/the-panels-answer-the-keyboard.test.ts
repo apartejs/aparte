@@ -7,6 +7,7 @@ import '../../composer/aparte-composer.js';
 import '../aparte-elicitation.js';
 import { aparteGlobalConfig } from '../../../config/aparte-config';
 import { requestUserInput } from '../../../elicitation/index';
+import { byName, reachable } from '../../../__tests__/role-hooks.js';
 
 function mountChat(): void {
     const host = document.createElement('div');
@@ -37,7 +38,7 @@ describe('the panels and the keyboard', () => {
                 { value: 'deny', label: 'Refuse', tone: 'deny' },
             ],
         });
-        const options = [...document.querySelectorAll<HTMLButtonElement>('.aparte-approval-option')];
+        const options = reachable(document.querySelector('.aparte-approval-options')!, 'button');
         expect(options.map((o) => o.getAttribute('aria-keyshortcuts'))).toEqual(['1', '2']);
         const e = press(options[0]!, { key: 'Escape' });
         expect(e.defaultPrevented).toBe(true);
@@ -50,8 +51,7 @@ describe('the panels and the keyboard', () => {
             message: 'Framework?',
             schema: { type: 'enum', options: [{ value: 'react' }, { value: 'vue' }], allowOther: false },
         });
-        const options = document.querySelectorAll<HTMLButtonElement>('.aparte-elic-option--command');
-        press(options[0]!, { key: '2' });
+        press(byName(document, 'button', 'react'), { key: '2' });
         expect(await p).toEqual({ action: 'accept', content: 'vue' });
 
         const q = requestUserInput({
@@ -59,7 +59,7 @@ describe('the panels and the keyboard', () => {
             schema: { type: 'enum', options: [{ value: 'a' }], allowOther: false },
         });
         await new Promise((r) => setTimeout(r, 0));
-        press(document.querySelector('.aparte-elic-option--command')!, { key: 'Escape' });
+        press(byName(document, 'button', 'a'), { key: 'Escape' });
         expect(await q).toEqual({ action: 'decline' });
     });
 
