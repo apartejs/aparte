@@ -220,8 +220,9 @@ options.
 The panel comes from `<aparte-elicitation>`, which `<aparte-chat>` and the framework components
 already hold. A chat you compose in plain HTML writes it inside `<aparte-chat>`, beside the message
 list and the `<aparte-composer>` where the panel opens, as
-[the composer toolbar](/guides/customization/composer-toolbar/) shows. Most of the time a different
-look is one field:
+[the composer toolbar](/guides/customization/composer-toolbar/) shows. Its choices, fields, tabs and buttons are drawn by the
+chat's [kit](/guides/kits/), so your components are there already. What a kit does not know is a field of your own, and that
+one is yours to draw:
 
 ```ts
 import { aparteGlobalConfig } from '@aparte/core';

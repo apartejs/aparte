@@ -12,6 +12,9 @@ const kits = JSON.parse(root.dataset['kits']!) as Kits;
 const all = <E extends HTMLElement = HTMLElement>(css: string): E[] => [...root.querySelectorAll<E>(css)];
 
 let settings: Settings = fromQuery(location.search, LOOKS.map(({ id }) => id), PALETTES.map(({ id }) => id));
+/** Until somebody chooses a light, the chat has the page's: a white one does not open in a dark room. */
+const START: Settings = { ...DEFAULTS, theme: document.documentElement.dataset['theme'] === 'dark' ? 'dark' : 'light' };
+if (!new URLSearchParams(location.search).has('theme')) settings.theme = START.theme;
 /** The one light of a skin drawn in one: a palette brings it the other. */
 const onlyLight = (s: Settings) => (s.kit === 'aparte' && !s.palette ? LOOKS.find(({ id }) => id === s.skin)?.only : undefined);
 let moment: Moment = 'talk', framework: Framework = 'Vanilla', ready = false;
@@ -126,7 +129,8 @@ function update(next: Partial<Settings>): void {
     load();
     order();
     write();
-    const query = toQuery(settings);
+    // Said in full where it is not what this page starts with: a reload brings back what was chosen.
+    const query = [toQuery(settings), settings.theme === 'light' && START.theme === 'dark' ? 'theme=light' : ''].filter(Boolean).join('&');
     history.replaceState(null, '', query ? `?${query}` : location.pathname);
 }
 
@@ -154,7 +158,7 @@ root.querySelector('[data-unpaint]')!.addEventListener('click', () => update({ l
 
 for (const button of all('[data-start]')) button.addEventListener('click', () => { update({ ...STARTS[button.dataset['start'] as Start].sets }); show('talk'); });
 
-form.addEventListener('reset', (event) => { event.preventDefault(); before = new Set(); update({ ...DEFAULTS }); });
+form.addEventListener('reset', (event) => { event.preventDefault(); before = new Set(); update({ ...START }); });
 form.addEventListener('submit', (event) => event.preventDefault());
 
 function show(next: Moment): void {

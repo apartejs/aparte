@@ -624,13 +624,19 @@ function ChoiceRole(p: P['choice']) {
           <RadioGroupItem {...same} value={o.value} />
         )}
         <FieldContent>
-          <FieldLabel htmlFor={same.id}>
+          {/* The label is the whole line, from the control to the end: a press on any of it answers. */}
+          <FieldLabel htmlFor={same.id} className="-ms-2 w-auto flex-col items-start gap-0.5 ps-2">
             <span>
               {o.label}
               <Badge text={o.badge} />
             </span>
+            {/* It describes the control, and is not in its name. */}
+            {o.description && (
+              <FieldDescription id={`${id}${n}d`} aria-hidden>
+                {o.description}
+              </FieldDescription>
+            )}
           </FieldLabel>
-          {o.description && <FieldDescription id={`${id}${n}d`}>{o.description}</FieldDescription>}
         </FieldContent>
         {o.keys && (
           <kbd aria-hidden className="text-xs text-muted-foreground">

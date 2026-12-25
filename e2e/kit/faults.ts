@@ -22,6 +22,7 @@ export const FAULTS: Record<string, { scenario: string }> = {
     'no-way-in': { scenario: 'actions: one tab stop, arrows, Home, End' },
     'no-rtl': { scenario: 'right to left, theme' },
     'veil-takes-focus': { scenario: 'question: a press on what is around it leaves the focus inside, and Escape still answers' },
+    'half-a-line': { scenario: 'choice: the whole line of an answer takes it, once' },
     'closes-itself': { scenario: 'dialog: name, focus, Escape, close button, content kept' },
     'hardcoded-text': { scenario: 'texts: not one word of the kit' },
     'duplicate-ids': { scenario: 'two chats: each its own' },

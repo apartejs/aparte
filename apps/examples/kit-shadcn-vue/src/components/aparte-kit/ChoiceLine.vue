@@ -20,7 +20,8 @@ const same = computed(() => ({
   <Field orientation="horizontal" :data-disabled="off || undefined">
     <slot v-bind="same" />
     <FieldContent>
-      <FieldLabel :for="id"
+      <!-- The label is the whole line, from the control to the end: a press on any of it answers. -->
+      <FieldLabel :for="id" class="-ms-2 w-auto flex-col items-start gap-0.5 ps-2"
         ><span
           >{{ option.label
           }}<template v-if="option.badge"
@@ -29,11 +30,13 @@ const same = computed(() => ({
               option.badge
             }}</span></template
           ></span
+        ><!-- It describes the control, and is not in its name. --><FieldDescription
+          v-if="option.description"
+          :id="`${id}d`"
+          aria-hidden="true"
+          >{{ option.description }}</FieldDescription
         ></FieldLabel
       >
-      <FieldDescription v-if="option.description" :id="`${id}d`">{{
-        option.description
-      }}</FieldDescription>
     </FieldContent>
     <kbd v-if="option.keys" aria-hidden="true" class="text-xs text-muted-foreground">{{
       option.keys

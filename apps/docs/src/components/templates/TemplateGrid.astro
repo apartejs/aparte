@@ -2,7 +2,7 @@
 /**
  * The /templates/ grid: each template running in a frame, scaled down, frozen (`?thumb`, see
  * src/templates/runtime.ts), with its name, its line and its code. The frames load as they near the
- * screen and take no input — the tile is a link to the template's own page, where it is an app.
+ * screen, a few at a time (frame-queue.ts), and take no input — the tile is a link to the template's own page, where it is an app.
  */
 import { REPO_URL } from '../site/sections';
 import { TEMPLATES } from '../../templates/registry';
@@ -13,7 +13,7 @@ import { TEMPLATES } from '../../templates/registry';
         TEMPLATES.map((t) => (
             <li class="template-tile aparte-card">
                 <div class="template-tile__frame">
-                    <iframe src={`/templates/${t.slug}/?thumb`} title={`${t.title}, live`} loading="lazy" tabindex="-1" aria-hidden="true" inert />
+                    <iframe data-src={`/templates/${t.slug}/?thumb`} title={`${t.title}, live`} tabindex="-1" aria-hidden="true" inert />
                     <span class="aparte-skeleton frame-skeleton" aria-hidden="true" />
                 </div>
                 <div class="template-tile__text">
@@ -32,6 +32,7 @@ import { TEMPLATES } from '../../templates/registry';
 
 <script>
     import '../frame-skeleton';
+    import '../frame-queue';
 
     // The tiles follow the page's theme toggle: the frames read the stored choice at load, and the
     // page tells them when it changes.

@@ -20,7 +20,7 @@ defineProps<KitProps['choice']>();
     :hide-details="!error"
     :disabled="disabled"
   >
-    <div>
+    <div class="flex-grow-1">
       <VLabel v-if="!hideLabel" aria-hidden="true">{{ label }}</VLabel>
       <VCheckbox
         v-for="option in options"

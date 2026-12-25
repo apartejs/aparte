@@ -11,7 +11,7 @@ export const FAULT_NAMES = [
     'no-ready', 'no-part', 'deaf', 'leaves-everything', 'no-name', 'acts-twice', 'no-onclosed', 'loses-focus',
     'escape-leaks', 'outside-layer', 'keeps-removed', 'no-tab-stop', 'no-way-in', 'no-rtl', 'drops-focus', 'closes-itself',
     'hardcoded-text', 'duplicate-ids', 'ignores-ime', 'no-invalid', 'forces-value', 'no-filter', 'silent-groups',
-    'clock-exit', 'falls', 'nameless-at-a-point', 'swallows-enter', 'searches-the-choice', 'silent-done', 'veil-takes-focus',
+    'clock-exit', 'falls', 'nameless-at-a-point', 'swallows-enter', 'searches-the-choice', 'silent-done', 'veil-takes-focus', 'half-a-line',
 ] as const;
 export type Fault = (typeof FAULT_NAMES)[number];
 
@@ -456,9 +456,9 @@ export function vanillaKit(fault: Fault | null = null): AparteKit {
                         const value = get().value;
                         get().onValue(!p.multiple ? [o.value] : input.checked ? [...value, o.value] : value.filter((x) => x !== o.value));
                     });
-                    return h('label', {}, input, o.label,
-                        o.badge ? h('em', {}, ` ${o.badge}`) : null,
-                        o.description ? h('small', {}, o.description) : null);
+                    const second = o.description ? h('small', {}, o.description) : null;
+                    const label = h('label', {}, input, o.label, o.badge ? h('em', {}, ` ${o.badge}`) : null, is('half-a-line') ? null : second);
+                    return is('half-a-line') ? h('div', {}, label, second) : label;
                 });
                 box.replaceChildren(h('div', {
                     role: p.multiple ? 'group' : 'radiogroup', 'aria-label': p.label, 'aria-invalid': p.error ? 'true' : null,

@@ -16,6 +16,9 @@ export default defineConfig(({ mode }) => ({
             adapter: adapter({ pages: 'dist', assets: 'dist', fallback: 'index.html' }),
         }),
     ],
+    // Browsers that know `:dir()`: for older ones Vite writes it as a list of languages, and a chat turned by its `dir` alone keeps
+    // its arrows as they were.
+    build: { cssTarget: ['chrome120', 'edge120', 'firefox125', 'safari17'] },
     // The pages import the harness and the real chat from `e2e/kit/`, and the packages from source.
     server: { fs: { allow: [page('../../..')] } },
     resolve: {

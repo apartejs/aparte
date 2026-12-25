@@ -30,13 +30,17 @@
 				/>
 			{:else}<Radio.Item {...same(o, n)} value={o.value} />{/if}
 			<Field.Content>
-				<Field.Label for="{id}{n}">
+				<!-- The label is the whole line, from the control to the end: a press on any of it answers. -->
+				<Field.Label for="{id}{n}" class="-ms-2 w-auto flex-col items-start gap-0.5 ps-2">
 					<span>
 						{o.label}{#if o.badge}{' '}
 							<span class="rounded-full border px-1.5 text-xs font-normal">{o.badge}</span>{/if}
 					</span>
+					<!-- It describes the control, and is not in its name. -->
+					{#if o.description}<Field.Description id="{id}{n}d" aria-hidden="true"
+							>{o.description}</Field.Description
+						>{/if}
 				</Field.Label>
-				{#if o.description}<Field.Description id="{id}{n}d">{o.description}</Field.Description>{/if}
 			</Field.Content>
 			{#if o.keys}<kbd aria-hidden="true" class="text-xs text-muted-foreground">{o.keys}</kbd>{/if}
 		</Field.Field>
