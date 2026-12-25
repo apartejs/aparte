@@ -229,8 +229,8 @@ async function leave(file) {
     await question('call-waits', 'delete_file');
     await controller.setConversationId(null);
     await question('call-allowed', 'read_file');
-    const yes = [...el.querySelectorAll('button')].find((button) => button.textContent.trim() === 'Approve');
-    if (!yes) throw new Error('no Approve button on the page');
+    const yes = [...el.querySelectorAll('button')].find((button) => ['Allow', 'Approve'].includes(button.textContent.trim()));
+    if (!yes) throw new Error('no Allow button on the page');
     yes.click();
     await until('the yes, on the disk', () => callOf('call-allowed')?.approved);
     await controller.setConversationId(null);

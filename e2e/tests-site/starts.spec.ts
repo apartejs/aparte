@@ -26,7 +26,7 @@ test('the Agent finishes its work through a failure, a server that lets go, and 
 
     // The edit is asked about with the change it would make.
     await expect(question(page).locator('aparte-diff')).toContainText('Number(amount)');
-    await question(page).getByRole('button', { name: /^(Approve|Allow)\b/ }).first().click();
+    await question(page).getByRole('button', { name: 'Allow', exact: true }).click();
 
     // The server lets go here, and the work goes on. The same command is not asked about again.
     await expect(page.locator('aparte-chat-bubble').last()).toContainText('Closes #42', { timeout: 30_000 });
@@ -44,7 +44,7 @@ test('on a phone the Agent keeps its commands under their lines, and its workspa
     await page.setViewportSize({ width: 375, height: 740 });
     await page.goto('/templates/agent-workshop/');
     await page.getByRole('button', { name: 'Run the tests' }).click();
-    await question(page).getByRole('button', { name: /^(Approve|Allow)\b/ }).first().click();
+    await question(page).getByRole('button', { name: 'Allow', exact: true }).click();
     const last = page.locator('aparte-chat-bubble').last();
     await expect(last).toContainText('One test of 11 fails');
     await expect(last.locator('.aparte-terminal-run')).toContainText('1 failed');

@@ -2,7 +2,7 @@
 /**
  * The tool row's waiting state is a glyph AND a word, like its siblings (UI audit — TA-3).
  *
- * The badge is one vocabulary: Done wears a check, Rejected and Failed a cross, Stopped
+ * The badge is one vocabulary: Done wears a check, Denied and Failed a cross, Stopped
  * a square — a glyph and a capitalised word. The state a person is asked to decide on
  * was the odd one out: a lower-case phrase ("waiting for you") and no glyph. The word
  * is now "Waiting"; this holds the glyph — a pause, because that is what the turn is

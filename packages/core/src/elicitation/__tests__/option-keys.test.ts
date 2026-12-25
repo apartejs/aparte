@@ -20,9 +20,9 @@ const key = (target: Element, init: KeyboardEventInit): KeyboardEvent => {
 };
 
 function approval(options = [
-    { value: 'allow', label: 'Approve' },
+    { value: 'allow', label: 'Allow' },
     { value: 'allow-always', label: 'Always' },
-    { value: 'deny', label: 'Reject', tone: 'deny' as const },
+    { value: 'deny', label: 'Deny', tone: 'deny' as const },
 ]) {
     const root = document.createElement('div');
     bindOptionKeys(root); // first, as the presenter does: the options wear the numbers that are heard
@@ -39,11 +39,11 @@ describe('options of an approval', () => {
         expect(buttons.map((b) => b.querySelector('kbd')!.textContent)).toEqual(['1', '2', '3']);
         expect(buttons.map((b) => b.getAttribute('aria-keyshortcuts'))).toEqual(['1', '2', '3']);
         // The number is no part of what the option says.
-        expect(lines(buttons[0]!)).toEqual(['Approve']);
+        expect(lines(buttons[0]!)).toEqual(['Allow']);
     });
 
     it('wear no number in a panel an app presents itself, where nothing hears it', () => {
-        for (const { el } of [buildApprovalPanel('Run it?', [{ value: 'allow', label: 'Approve' }], NOOP), buildElicitationPanel('Which?', { type: 'enum', options: [{ value: 'a' }] }, NOOP)]) {
+        for (const { el } of [buildApprovalPanel('Run it?', [{ value: 'allow', label: 'Allow' }], NOOP), buildElicitationPanel('Which?', { type: 'enum', options: [{ value: 'a' }] }, NOOP)]) {
             expect(reachable(el, 'button').length).toBeGreaterThan(0);
             expect(el.querySelectorAll('kbd, [aria-keyshortcuts]')).toHaveLength(0);
         }

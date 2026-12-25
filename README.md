@@ -48,7 +48,7 @@ support widget, a research assistant, a shopping assistant, a travel concierge â
 - **Agents, not only models.** Put the chat on an AG-UI agent (Agno, LangGraph, Mastra, CrewAI,
   or a TanStack AI route), on an n8n chat workflow, or on a
   [server-side loop](https://apartejs.dev/guides/server-loop/) behind your own `/api/chat`.
-- **A human in the loop.** Mark a tool `needsApproval` and the user approves or rejects the
+- **A human in the loop.** Mark a tool `needsApproval` and the user allows or denies the
   call; the agent can ask typed questions; and with the
   [server loop](https://apartejs.dev/guides/server-loop/) an approval survives a reload.
 - **Safe with what a model writes.** Replies go through a built-in sanitizer, and a picture a

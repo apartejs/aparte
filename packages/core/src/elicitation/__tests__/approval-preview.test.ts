@@ -8,8 +8,8 @@ import { buildApprovalPanel } from '../approval-panel.js';
 import { aparteGlobalConfig } from '../../config/aparte-config.js';
 
 const OPTIONS = [
-    { value: 'allow', label: 'Approve', tone: 'affirm' as const },
-    { value: 'deny', label: 'Reject', tone: 'deny' as const },
+    { value: 'allow', label: 'Allow', tone: 'affirm' as const },
+    { value: 'deny', label: 'Deny', tone: 'deny' as const },
 ];
 const NOOP = (): void => { /* onChange */ };
 

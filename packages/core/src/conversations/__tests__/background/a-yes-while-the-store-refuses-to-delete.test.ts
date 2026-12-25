@@ -19,7 +19,7 @@ it('the yes runs the tool, once', async () => {
     void reply.end();
     await until(() => expect(p.panel()).toContain('pay'));
     await tick(10);
-    p.press('Approve');
+    p.press('Allow');
     await tick(10);
     refuse();
     await deleting;

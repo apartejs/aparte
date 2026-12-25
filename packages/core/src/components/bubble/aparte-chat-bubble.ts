@@ -784,7 +784,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
    * Not `_renderSegments()`, which wipes the container and rebuilds: that destroys a
    * mounted artifact preview, reverts a reasoning block the reader expanded by
    * clicking `<summary>` (the DOM's real state is never written back to `collapsed`),
-   * resets scroll inside long terminal panes, drops focus from an Approve/Reject
+   * resets scroll inside long terminal panes, drops focus from an Allow/Deny
    * gate, and throws away the incremental Markdown parser's buffered lookahead
    * mid-stream — for a change that added no content. It also fires container-wide
    * childList mutations, which is what the viewport's observer reads as "scroll to

@@ -86,12 +86,12 @@ function approvalRequest(item: AparteWaitingApproval, words: AparteConfig, chat:
         // Functions, not strings, same as the question: these follow a language
         // switch while the request is open, which a resolved string cannot.
         options: [
-            { value: 'allow', label: () => words.getLocale().approveTool ?? 'Approve', tone: 'affirm' },
+            { value: 'allow', label: () => words.getLocale().approveTool ?? 'Allow', tone: 'affirm' },
             ...(item.scopes ?? []).map((scope) => ({
                 value: scopeOption(scope), label: scope.label, tone: 'affirm' as const,
                 ...(scope.description ? { description: scope.description } : {}),
             })),
-            { value: 'deny', label: () => words.getLocale().rejectTool ?? 'Reject', tone: 'deny' },
+            { value: 'deny', label: () => words.getLocale().rejectTool ?? 'Deny', tone: 'deny' },
         ],
         ...(preview !== undefined ? { preview } : {}),
     };

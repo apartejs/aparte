@@ -169,8 +169,8 @@ export const CHAT_AGENT_DEMOS: DemoEntry[] = [
     message: 'Allow delete_file?',
     detailLines: [{ name: 'path', value: 'src/legacy/old-client.ts' }],
     options: [
-      { value: 'approve', label: 'Approve' },
-      { value: 'reject', label: 'Reject', tone: 'deny' },
+      { value: 'approve', label: 'Allow' },
+      { value: 'reject', label: 'Deny', tone: 'deny' },
     ],
   }).then((answer) => {
     const typed = answer.action === 'accept' ? (answer.content.instruction || '').trim() : '';
@@ -203,12 +203,12 @@ export const CHAT_AGENT_DEMOS: DemoEntry[] = [
   // Offer "always" only when your app has somewhere to remember it, and say what it reaches.
   requestUserInput({
     kind: 'approval',
-    message: 'Run run_command?',
+    message: 'Allow this command?',
     details: 'git status',
     options: [
       { value: 'approve', label: 'Allow once' },
       { value: 'approve-always', label: 'Always allow', description: 'git status, in this workspace' },
-      { value: 'reject', label: 'Reject', tone: 'deny' },
+      { value: 'reject', label: 'Deny', tone: 'deny' },
     ],
   }).catch(() => {});
 </script>`,

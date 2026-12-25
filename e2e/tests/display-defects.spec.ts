@@ -127,7 +127,7 @@ test('a panel an app presents itself is whole when it shows, built ahead of it o
         const url = performance.getEntriesByType('resource').map((e) => e.name).find((name) => /\/core\/src\/index\.ts(\?|$)/.test(name))!;
         const { buildApprovalPanel } = await import(/* @vite-ignore */ url) as typeof import('@aparte/core');
         const answers: unknown[] = [];
-        const panel = buildApprovalPanel('Allow it?', [{ value: 'yes', label: 'Approve' }, { value: 'no', label: 'Reject' }], () => { /* read on submit */ });
+        const panel = buildApprovalPanel('Allow it?', [{ value: 'yes', label: 'Allow' }, { value: 'no', label: 'Deny' }], () => { /* read on submit */ });
         panel.onSettle((answer) => answers.push(answer));
         const modal = document.body.appendChild(document.createElement('section'));
         /** Out of the page for a while: something else leaves it, and what was asked for out of the page is let go of. */
@@ -161,7 +161,7 @@ test('what is written instead of an approval starts on one line, and grows with 
     await page.evaluate(() => {
         type Config = { requestUserInput(request: unknown): Promise<unknown> };
         const config = (window as unknown as Record<symbol, Config>)[Symbol.for('aparte.globalConfig.2')]!;
-        void config.requestUserInput({ kind: 'approval', message: 'Allow it?', options: [{ value: 'yes', label: 'Approve' }], target: document.querySelector('aparte-chat') });
+        void config.requestUserInput({ kind: 'approval', message: 'Allow it?', options: [{ value: 'yes', label: 'Allow' }], target: document.querySelector('aparte-chat') });
     });
     const field = page.locator('.aparte-approval-instruction').getByRole('textbox');
     const height = async () => (await field.boundingBox())!.height;

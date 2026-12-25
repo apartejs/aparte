@@ -100,9 +100,9 @@ below shows how to refuse a call the route never made.
 
 - **`needsApproval: true`** on a server tool pauses the run. The page asks with its
   [approval panel](/guides/tools/#require-approval-human-in-the-loop), and its
-  [approval policy](/components/approval-mode/) can answer first. Approve runs the tool on your
-  server; Reject sends `{ approved: false }`, without the words the person wrote, and the row stays
-  refused; it still says who refused (`You said: “…”` for a person's words, `Refused by policy` for
+  [approval policy](/components/approval-mode/) can answer first. Allow runs the tool on your
+  server; Deny sends `{ approved: false }`, without the words the person wrote, and the row stays
+  refused; it still says who refused (`You said: “…”` for a person's words, `Denied by policy` for
   your approval policy).
 - **A tool that needs the page** — `ask_user` through `setupAskUser()`, your own through
   `registerTool` — reaches your route as a declared tool, which `mergeAgentTools` adds. TanStack

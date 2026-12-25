@@ -22,7 +22,7 @@ it('an approval: moved six times, it is asked once and answered', async () => {
     for (const at of [full, bubble, full, bubble, full, bubble]) { at.append(page.chat); await settle(5); }
     expect(document.querySelectorAll('[data-aparte-panel]')).toHaveLength(1);
     expect(page.ran).toEqual([]);
-    press('Approve');
+    press('Allow');
     await vi.waitFor(() => expect(page.replies).toHaveLength(2));
     expect(page.ran).toEqual(['c1']);
     page.replies[1]!.say('Paid.');

@@ -100,9 +100,9 @@ export type AparteLocale = {
     feedbackNegative: string;
     previousResponse: string;
     nextResponse: string;
-    /** Approve button on a tool awaiting human approval (default: "Approve") */
+    /** The yes of an approval: the verb its question asks with (default: "Allow") */
     approveTool?: string;
-    /** Reject button on a tool awaiting human approval (default: "Reject") */
+    /** The no of an approval (default: "Deny") */
     rejectTool?: string;
     /** Aria-label / tooltip for the message info ("i") action button (default: "Details") */
     messageInfo?: string;
@@ -402,9 +402,9 @@ export type AparteLocale = {
      * the person's words given back to them.
      */
     toolRejectedSaid?: string;
-    /** The note on a call an approval policy refused, not a person (default: "Refused by policy"). */
+    /** The note on a call an approval policy refused, not a person (default: "Denied by policy"). */
     toolRefusedByPolicy?: string;
-    /** The note on a call not run because an earlier call of the same step was refused (default: "Not run: an earlier call was refused"). */
+    /** The note on a call not run because an earlier call of the same step was refused (default: "Not run: an earlier call was denied"). */
     toolNotRunAfterRefusal?: string;
     /** The note of a call skipped because one before it in the same step failed (default: "Not run: an earlier call failed") */
     toolNotRunAfterFailure?: string;
@@ -412,7 +412,7 @@ export type AparteLocale = {
     toolTimedOut?: string;
     /** The note on a call nothing on this page can run — no handler for it (default: "Not available here"). */
     toolUnavailable?: string;
-    /** The note on a call that needed an approval nobody could give — no approval channel (default: "No one could approve it"). */
+    /** The note on a call that needed an approval nobody could give — no approval channel (default: "No one could allow it"). */
     toolNoApprover?: string;
     /** The note on a call stopped by its tool's own turn limit (default: "Turn limit reached"). */
     toolTurnLimit?: string;
@@ -737,18 +737,18 @@ export const APARTE_DEFAULT_LOCALE: AparteLocale = {
     toolRunning: "Running",
     toolQueued: "Queued",
     toolCompleted: "Done",
-    toolRejected: "Rejected",
+    toolRejected: "Denied",
     toolStopped: "Stopped",
     toolFailed: "Failed",
     toolInput: "Input",
     toolOutput: "Output",
     toolRejectedSaid: "You said: “{instruction}”",
-    toolRefusedByPolicy: "Refused by policy",
-    toolNotRunAfterRefusal: "Not run: an earlier call was refused",
+    toolRefusedByPolicy: "Denied by policy",
+    toolNotRunAfterRefusal: "Not run: an earlier call was denied",
     toolNotRunAfterFailure: "Not run: an earlier call failed",
     toolTimedOut: "Timed out",
     toolUnavailable: "Not available here",
-    toolNoApprover: "No one could approve it",
+    toolNoApprover: "No one could allow it",
     toolTurnLimit: "Turn limit reached",
     toolPageClosed: "Page closed mid-run; it may have finished",
     maxTurnsReached: "Paused after {n} steps. Write to go on.",
@@ -842,8 +842,8 @@ export const APARTE_DEFAULT_LOCALE: AparteLocale = {
     feedbackNegative: "Bad response",
     previousResponse: "Previous response",
     nextResponse: "Next response",
-    approveTool: "Approve",
-    rejectTool: "Reject",
+    approveTool: "Allow",
+    rejectTool: "Deny",
     messageInfo: "Details",
     newChat: "New Chat",
     loadingConversations: "Loading conversations",

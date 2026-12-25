@@ -85,7 +85,7 @@ window.texts = (id) => bubbles(id).map((_, i) => text(id, i));
 window.versions = () => bubbles().map((b, i) => (text(undefined, i) + ' ' + (b.querySelector('.aparte-branch-picker')?.textContent.match(/\\d+\\s*\\/\\s*\\d+/)?.[0].replace(/\\s/g, '') ?? '')).trim());
 window.lastId = () => bubbles().at(-1).getAttribute('message-id');
 window.streaming = (id) => root(id).querySelector('aparte-composer').streaming;
-window.approve = (id) => [...root(id).querySelectorAll('button')].filter((b) => b.textContent.trim() === 'Approve' && b.offsetParent);
+window.approve = (id) => [...root(id).querySelectorAll('button')].filter((b) => b.textContent.trim() === 'Allow' && b.offsetParent);
 window.rows = () => [...document.querySelectorAll('.aparte-segment-tool-call')].map((el) => el.dataset.status);
 window.events = () => said.map(([name]) => name);
 window.disk = () => read().map((c) => c.messages.map((m) => m.role[0] + ':' + ((m.segments ?? []).map((s) => (s.type === 'tool_call' ? '<' + s.status + '>' : s.content ?? '')).join('|') || m.content || '')));

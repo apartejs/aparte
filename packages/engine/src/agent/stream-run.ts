@@ -1223,7 +1223,7 @@ async function processCall(call: StreamToolCall, ctx: CallContext): Promise<Call
         /*
          * A stop is not a refusal either. Core's built-in channel resolves
          * `{ approved: false }` on abort, indistinguishable by value from an
-         * explicit Reject — so the signal is what tells them apart. No
+         * explicit Deny — so the signal is what tells them apart. No
          * `tool` message: an aborted call has nothing true to tell the model.
          *
          * Checked on three sides of the wait, because the stop can land on

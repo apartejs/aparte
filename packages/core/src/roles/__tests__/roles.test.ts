@@ -460,7 +460,7 @@ describe('the focus', () => {
         const asleep = other.appendChild(document.createElement('div'));
         asleep.setAttribute('inert', '');
         asleep.append(chat);
-        mountButton(box(), { label: 'Approve', onAct() {} }, { owner: chat }).focus();
+        mountButton(box(), { label: 'Allow', onAct() {} }, { owner: chat }).focus();
         vi.advanceTimersByTime(2000);
         expect(document.activeElement).not.toBe(outside);
         expect(document.activeElement).toBe(document.body);

@@ -815,7 +815,7 @@ export const toolCallRenderer: AparteSegmentRenderer<AparteToolCallSegment> = {
         /*
          * A tool waiting for a person is a STATE of the pill now, not a control.
          *
-         * The Approve / Reject buttons were here, and they were the only decision
+         * The Allow / Deny buttons were here, and they were the only decision
          * surface in the whole library that lived in the transcript. They are at the
          * composer now, which is where every other request for the user already went —
          * so this is the ANCHOR: the thing you scroll to, and the thing the panel is

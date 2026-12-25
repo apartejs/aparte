@@ -25,7 +25,7 @@ it.each([['with its question open', false], ['right after a yes', true]] as cons
     void reply.end();
     await until(() => expect(p.panel()).toContain('pay'));
     const id = p.controller.pendingId!;
-    if (yes) p.press('Approve');
+    if (yes) p.press('Allow');
     await tick(5);
     void p.open(other);
     await tick(20);

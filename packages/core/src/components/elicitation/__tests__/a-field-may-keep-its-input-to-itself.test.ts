@@ -58,7 +58,7 @@ function asked(request: Partial<AparteElicitationRequest>, prepare?: (panel: HTM
         return answer;
     };
 }
-const APPROVAL = { kind: 'approval' as const, options: [{ value: 'yes', label: 'Approve' }, { value: 'no', label: 'Reject', tone: 'deny' as const }] };
+const APPROVAL = { kind: 'approval' as const, options: [{ value: 'yes', label: 'Allow' }, { value: 'no', label: 'Deny', tone: 'deny' as const }] };
 const CHOICE = { schema: { type: 'enum' as const, options: [{ value: 'a' }, { value: 'b' }] } };
 const other = (panel: HTMLElement): void => byName(panel, 'button', 'Other…').click();
 

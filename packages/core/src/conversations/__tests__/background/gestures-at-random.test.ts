@@ -96,7 +96,7 @@ async function run(seed: number): Promise<{ trace: string[]; problems: string[] 
             await match();
         },
         approve() {
-            const b = reachable(chat.el, 'button').find((x) => nameOf(x) === 'Approve');
+            const b = reachable(chat.el, 'button').find((x) => nameOf(x) === 'Allow');
             if (!b) return;
             const id = /(t\d+)/.exec(chat.el.querySelector('[data-aparte-panel]')?.textContent ?? '')?.[1] ?? '?';
             trace.push(`approve ${id}`);

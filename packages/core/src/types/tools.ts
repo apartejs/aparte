@@ -79,7 +79,7 @@ export interface AparteTool {
  *
  * Listen for it to present the decision yourself. Core's own gate asks at the COMPOSER
  * (`<aparte-elicitation>` renders the panel there), and the transcript row shows only a
- * state — there is no Approve/Reject control in a bubble.
+ * state — there is no Allow/Deny control in a bubble.
  *
  * With no presenter and no `approvalResolver`, every `needsApproval` call aborts with
  * nothing clickable on screen.

@@ -216,14 +216,39 @@ stylesheet or a test that goes further needs what is inside:
 | In 1.x | In 2.0 |
 | --- | --- |
 | `.aparte-approval-option { border-color: … }` | `.aparte-approval-option > .aparte-btn { border-color: … }`, with aparté's look |
-| `page.locator('.aparte-approval-option').first().focus()` | `page.getByRole('button', { name: 'Approve' }).focus()` |
+| `page.locator('.aparte-approval-option').first().focus()` | `page.getByRole('button', { name: 'Allow', exact: true }).focus()` |
 | `page.locator('.aparte-approval-instruction').fill(…)`, and so for `.aparte-elic-text` and `.aparte-elic-other-input` | `page.locator('.aparte-approval-instruction').getByRole('textbox').fill(…)` |
 | `input[value="paris"]` | `page.getByRole('checkbox', { name: 'Paris' })`, or `'radio'` |
 | `.aparte-elic-option { … }` for an answer with a box or a radio | `.aparte-elic-options .aparte-field-choice { … }`, with aparté's look |
 | `.aparte-elic-option-title`, `.aparte-elic-option-desc`, `.aparte-elic-control` | the answer's name, its description, and the control itself, by their role |
 | `.aparte-elic-step` | `page.getByRole('tab', { name: 'City' })` |
 | `--aparte-elic-dismiss-room: 120px` | nothing: the question stands beside Skip, however long the word is |
-| `button.textContent === 'Approve'` | its accessible name: the number that presses it is in its text now, "Approve1" |
+| `button.textContent === 'Approve'` | its accessible name, ["Allow"](#an-approval-says-allow-and-deny) now: the number that presses it is in its text, "Allow1" |
+
+### An approval says Allow and Deny
+
+The question asked "Allow run_command?", and its buttons said Approve and Reject. They say the question's
+word now, in the ten languages of `@aparte/locales`; in French, Autoriser and Refuser. An app that wrote its
+own words with `extendLocale` or `setLocale` keeps them, and no key changes its name.
+
+Change a test that looks for the old ones, and ask for the exact name: "Allow in this conversation" is a
+button too.
+
+```diff lang="ts"
+- await page.getByRole('button', { name: 'Approve' }).click();
++ await page.getByRole('button', { name: 'Allow', exact: true }).click();
+```
+
+| Key | In 1.x | In 2.0 |
+| --- | --- | --- |
+| `approveTool` | Approve | Allow |
+| `rejectTool` | Reject | Deny |
+| `toolRejected` | Rejected | Denied |
+| `toolRefusedByPolicy` | Refused by policy | Denied by policy |
+| `toolNotRunAfterRefusal` | Not run: an earlier call was refused | Not run: an earlier call was denied |
+| `toolNoApprover` | No one could approve it | No one could allow it |
+
+A row still has the status `rejected`, and the model still reads the same words.
 
 ### Anchor to the place an action gives
 

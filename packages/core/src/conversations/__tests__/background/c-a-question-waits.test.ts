@@ -22,7 +22,7 @@ describe('C. a question in the background waits for the person', () => {
         await p.open(id);
         await until(() => expect(p.panel()).toContain('pay'));
         expect(p.status(id)).toBe('waiting');
-        p.press('Approve');
+        p.press('Allow');
         await until(() => expect(p.replies).toHaveLength(2)); expect(ran).toEqual(['c1']);
         expect(p.status(id)).toBe('running');
         await p.replies[1]!.text('Paid.'); await p.replies[1]!.end();
@@ -41,11 +41,11 @@ describe('C. a question in the background waits for the person', () => {
         // The chat on screen asks its own meanwhile, and its answer is its own.
         p.send('other'); await until(() => expect(p.replies).toHaveLength(2)); await tick(); const other = p.controller.activeId!;
         await p.replies[1]!.call('d1', 'pay'); void p.replies[1]!.end();
-        await until(() => expect(p.panel()).toContain('pay')); p.press('Approve');
+        await until(() => expect(p.panel()).toContain('pay')); p.press('Allow');
         await until(() => expect(ran).toEqual(['d1']));
         await until(() => expect(p.replies).toHaveLength(3)); await p.replies[2]!.text('ok'); await p.replies[2]!.end();
         await p.open(id); await until(() => expect(p.panel()).toContain('pay'));
-        p.press('Reject'); await until(() => expect(p.replies).toHaveLength(4));
+        p.press('Deny'); await until(() => expect(p.replies).toHaveLength(4));
         expect(ran).toEqual(['d1']);
         await p.replies[3]!.text('No.'); await p.replies[3]!.end();
         await until(() => expect(p.saved(id)).toEqual(['u:buy', 'a:<pay:rejected>|No.']));
@@ -89,7 +89,7 @@ describe('C. a question in the background waits for the person', () => {
         await until(() => expect(p.status(id)).toBe('waiting')); await tick(30);
         await until(() => expect(p.disk.get(id).messages.at(-1).segments[0]).toMatchObject({ status: 'awaiting-approval', deferred: { ticket: 'T' } }));
         await p.open(id); await until(() => expect(p.panel()).toContain('del')); expect(p.el.querySelectorAll('[data-aparte-panel]')).toHaveLength(1);
-        expect(runs).toHaveLength(1); p.press('Approve');
+        expect(runs).toHaveLength(1); p.press('Allow');
         await until(() => expect(p.saved(id)).toEqual(['u:del', 'a:<del:resolved>|Done.'])); expect(runs[1]).toMatchObject({ conversationId: id, deferral: { token: 'T' } }); expect(runs).toHaveLength(2);
     });
 

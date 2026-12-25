@@ -349,7 +349,7 @@ export class AparteElicitation extends HTMLElement implements AparteConfigAware 
              *
              * From a field of THIS chat (typing the next message while a reply streams), it
              * goes to the panel itself, not to its first option: the next key the reader
-             * presses must not be Enter on "Approve". From a button (this chat's or the app's
+             * presses must not be Enter on "Allow". From a button (this chat's or the app's
              * own beside it) or from nobody (`<body>`: a click in Safari, a screen reader's
              * activation, a script), it goes to the first control. The page goes with it from
              * the button of somebody, who would press unseen what the focus is on now; it does
@@ -381,7 +381,7 @@ export class AparteElicitation extends HTMLElement implements AparteConfigAware 
                 if (busyElsewhere) { status(message); return; }
                 const x = window.scrollX, y = window.scrollY;
                 // So does one that comes after an answer given by a pointer: nobody is at the
-                // keyboard of this panel, and a space typed for the page would press "Approve".
+                // keyboard of this panel, and a space typed for the page would press "Allow".
                 if ((typing && inChat) || (fromNobody && this._byHand)) {
                     if (!panel.el.hasAttribute('tabindex')) panel.el.setAttribute('tabindex', '-1');
                     if (!panel.el.hasAttribute('role')) panel.el.setAttribute('role', 'group');

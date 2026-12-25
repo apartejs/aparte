@@ -139,7 +139,7 @@ export const SAMPLE_CONVERSATIONS: SampleConversation[] = [
     },
     {
         id: 'c-tools',
-        title: 'Approve a tool call',
+        title: 'Allow a tool call',
         updatedAt: at(19 * DAY),
         messages: [
             user('What happens when the model wants to run a tool?', 19 * DAY + 30e3),
