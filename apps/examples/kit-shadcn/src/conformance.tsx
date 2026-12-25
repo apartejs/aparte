@@ -6,11 +6,12 @@ import { StrictMode, useRef, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { flushSync } from 'react-dom'
 import '@aparte/core'
-import '@aparte/kit/styles.css'
+import '@aparte/core/styles.css'
 import { defineKit, type KitProps } from '@aparte/react/kit'
 import { aparteKit, chatRoles } from '@/components/aparte-kit'
 import { startConformance } from '../../../../e2e/kit/harness'
 import { useOutlet } from '../../../../packages/wrappers/react/src/internal/outlet'
+import { myKit } from './start/my-kit'
 import './index.css'
 import './app.css'
 
@@ -25,4 +26,5 @@ const faulty = (when: 'mount' | 'update' | 'click') => defineKit({
 
 function Lend(): ReactNode { return useOutlet(useRef<HTMLElement>(document.body)) }
 flushSync(() => createRoot(document.body.appendChild(document.createElement('div'))).render(<StrictMode><Lend /></StrictMode>))
-startConformance(aparteKit, { faulty })
+// `?start`: the kit a reader starts theirs from, instead of this app's.
+startConformance(location.search.includes('start') ? myKit : aparteKit, { faulty })
