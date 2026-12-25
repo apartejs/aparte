@@ -120,8 +120,8 @@ import '@aparte/kit/skins/classic.css';
 ```
 
 It gives back the colours, the sizes, the corners, the shadows and the side a message stands on. What is
-not a value stays new: the drawing of our icons, the order of the message box (`composerLayout="inline"`
-puts a toolbar back on the text's line), and the colours of code, which are a choice of the Shiki plugin
+not a value stays new: the drawing of our icons, the order of the message box (`composerLayout="under"`
+puts a toolbar back under it), and the colours of code, which are a choice of the Shiki plugin
 ([Code follows the chat](#code-follows-the-chat)).
 
 **If you dressed your chat with our variables**, your values still win, wherever you put them. (Two are
@@ -162,9 +162,9 @@ aparte-chat {
 
 If you had moved it to the right yourself, with a `margin-inline-start: auto` of your own, remove that rule.
 
-**The message box comes in two layouts.** With a `toolbar`, the text now stands over a row that holds
+**The message box has another layout.** With a `toolbar`, the text now stands over a row that holds
 Attach, your toolbar and Send, where the toolbar was a second row under both. `composerLayout="inline"`
-puts it on the text's line. In Angular, write `composerLayout="stacked"` to have the text over the row. A
+puts it on the text's line, and `composerLayout="under"` puts it back under the box. In Angular, write `composerLayout="stacked"` to have the text over the row. A
 composer you wrote yourself keeps its order: to move the text over its row, put `<aparte-composer-input>`
 before `.aparte-composer-row`, and the toolbar inside it.
 

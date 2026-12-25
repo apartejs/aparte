@@ -32,7 +32,8 @@ import './agent-workshop.css';
     </header>
     <div class="aparte-app-shell__main">
         <aparte-split position="44" class="agent-workshop__split" label="Resize the chat and the workspace">
-            <aparte-chat center-empty>
+            <!-- A log: who and when, then the words, all on one edge. An agent's reply is mostly steps. -->
+            <aparte-chat center-empty message-layout="log">
                 <aparte-chat-viewport></aparte-chat-viewport>
                 <aparte-scroll-rail></aparte-scroll-rail>
                 <!-- What the agent is doing while a tool runs; tools are wired to it in app.ts. -->
