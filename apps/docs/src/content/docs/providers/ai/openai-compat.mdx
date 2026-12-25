@@ -9,12 +9,60 @@ sidebar:
 import Since from '../../../../components/Since.astro';
 import Cards from '../../../../components/content/Cards.astro';
 import { OPENAI_PRESETS } from '../../../../data/openai-presets';
+import Further from '../../../../components/content/Further.astro';
 
 ## Register a preset, or any endpoint
 
 ```bash
 npm install @aparte/core @aparte/provider-openai-compat
 ```
+
+```ts
+import { aparteGlobalConfig, AparteClient, AparteDirectTransport } from '@aparte/core';
+import { createOpenAICompatProvider } from '@aparte/provider-openai-compat';
+import { MISTRAL } from '@aparte/provider-openai-compat/presets';
+
+aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider(MISTRAL));
+aparteGlobalConfig.setKeyProvider(() => localStorage.getItem('mistral-key'));
+aparteGlobalConfig.setTransport(new AparteDirectTransport({ byok: true }));
+aparteGlobalConfig.setModelConfig({ defaultProvider: 'mistral', defaultModel: 'mistral-small-latest' });
+new AparteClient().start();
+```
+
+A preset is a service already filled in: change `MISTRAL` for another one below. Here the key is in the
+page, so it is the person's own; to use yours, [keep it on your server](/guides/backend-transport/).
+
+<table>
+  <thead>
+    <tr><th>Preset</th><th>Base URL</th><th>Key</th></tr>
+  </thead>
+  <tbody>
+    {OPENAI_PRESETS.map((p) => (
+      <tr>
+        <td><code>{p.key}</code> — {p.name}</td>
+        <td><code>{p.baseURL}</code></td>
+        <td>{p.local ? 'none, a server on your machine' : 'yours'}</td>
+      </tr>
+    ))}
+  </tbody>
+</table>
+
+## What you may want to change
+
+| I want to… | Use |
+| --- | --- |
+| Use a service that has no preset | [`id` and `baseURL`](#an-endpoint-with-no-preset) |
+| Run a model on my machine | [Ollama, LM Studio](#a-model-on-your-machine) |
+| See which models are listed, and their window | [`GET /models`](#the-list-of-models) |
+| Send a field only my service has | [`extraBody`](#fields-the-openai-format-does-not-have) |
+| Let the person pick how long it thinks | [`reasoning`](#reasoning-levels) |
+| Show the sources of a search model | [Citations](#sources-and-citations) |
+| Tell the model who wrote each message | [`sendNames`](#who-wrote-a-message) |
+| Call the model without aparté's chat | [`buildRequest`, `parseStream`](#without-apartés-client) |
+
+<Further>
+
+## An endpoint with no preset
 
 ```ts
 import { aparteGlobalConfig } from '@aparte/core';
@@ -37,21 +85,6 @@ The key goes through the [key resolver](/providers/#the-key). Nothing is selecte
 a model — `aparteGlobalConfig.setModelConfig({ defaultProvider: 'mistral', defaultModel:
 'mistral-small-latest' })` — or the person picks one in the
 [model selector](/components/model-selector/).
-
-<table>
-  <thead>
-    <tr><th>Preset</th><th>Base URL</th><th>Key</th></tr>
-  </thead>
-  <tbody>
-    {OPENAI_PRESETS.map((p) => (
-      <tr>
-        <td><code>{p.key}</code> — {p.name}</td>
-        <td><code>{p.baseURL}</code></td>
-        <td>{p.local ? 'none, a server on your machine' : 'yours'}</td>
-      </tr>
-    ))}
-  </tbody>
-</table>
 
 Each preset is an export of `@aparte/provider-openai-compat/presets`, so the one you import is the
 only one your visitors download. The package itself also exports them together, as `presets`:
@@ -93,13 +126,11 @@ const transport = new AparteDirectTransport({ byok: true, fetch: logged });     
 `fetch` replaces the function that asks for the list and for a local server's window: through a
 proxy, or one that logs. The chat requests are the transport's, which has the same option.
 
-## Sources and citations
+## A model on your machine
 
-A search model's sources reach the reply on their own: the `url_citation` annotations of OpenAI's
-search models and of OpenRouter's web search (an `:online` model, or `plugins: [{ id: 'web' }]` in
-`extraBody`), and Perplexity's `search_results` with the `[1]` markers in its text, streamed or not.
-Each becomes a chip at the end of the passage it backs and a line in the list under the reply — see
-[Sources and citations](/guides/citations/).
+Ollama and LM Studio speak this format at their `/v1` endpoint — for Ollama, rather than its own
+`/api/chat`. [Local models](/guides/local-models/)
+covers the browser's permission, llama.cpp, and picking a model.
 
 ## Fields the OpenAI format does not have
 
@@ -170,6 +201,14 @@ preset's way, and a level it returns `undefined` for goes the default way: a wor
 `'on'` and `'off'` has to write the budgets too. What it returns wins
 over `extraBody`, key by key at the top of the body, and cannot replace a field the adapter writes.
 
+## Sources and citations
+
+A search model's sources reach the reply on their own: the `url_citation` annotations of OpenAI's
+search models and of OpenRouter's web search (an `:online` model, or `plugins: [{ id: 'web' }]` in
+`extraBody`), and Perplexity's `search_results` with the `[1]` markers in its text, streamed or not.
+Each becomes a chip at the end of the passage it backs and a line in the list under the reply — see
+[Sources and citations](/guides/citations/).
+
 ## Who wrote a message
 
 <Since v="1.13" />
@@ -233,11 +272,7 @@ events — in a server route, a worker, another process. It is an `OpenAICompatP
 the same stream reader on its own. `readableToAsyncIterable` makes the stream something
 `for await` reads in every browser.
 
-## A model on your machine
-
-Ollama and LM Studio speak this format at their `/v1` endpoint — for Ollama, rather than its own
-`/api/chat`. [Local models](/guides/local-models/)
-covers the browser's permission, llama.cpp, and picking a model.
+</Further>
 
 ## Next
 

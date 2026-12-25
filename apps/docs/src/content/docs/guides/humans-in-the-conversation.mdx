@@ -5,11 +5,10 @@ since: "1.13"
 sidebar:
   order: 8
   label: Humans in the conversation
-guide:
-  group: conversations
 ---
 
 import { Tabs, TabItem } from '../../../components/content/tabs';
+import Further from '../../../components/content/Further.astro';
 
 A conversation is not always one person and a model. An advisor can take it over from the AI, a
 colleague can answer a question the AI could not, a moderator can step in. The chat draws each of
@@ -23,6 +22,40 @@ your backend. The chat gives you four pieces to show what they do:
 - **A note** under a message: "Read by Marie".
 - **`setAutoReply(false)`**: the AI stays quiet in a conversation, and the person's messages are
   still shown, announced and saved.
+
+## Take a conversation over
+
+Turn the AI off for that conversation, say who joined, and add the person's message under their name.
+The person writing sees it in the same chat.
+
+```ts
+import { aparteGlobalConfig, uuid } from '@aparte/core';
+import type { AparteChatImperativeApi } from '@aparte/core';
+
+export function marieTakesOver(chat: AparteChatImperativeApi, conversationId: string) {
+  aparteGlobalConfig.setAutoReply(false, conversationId);
+  chat.appendMessage({ id: uuid(), role: 'assistant', kind: 'notice', content: 'Marie joined the conversation', timestamp: Date.now() });
+  chat.appendMessage({ id: uuid(), role: 'assistant', author: { name: 'Marie', type: 'human' }, content: 'Hello, I am looking at your order.', timestamp: Date.now() });
+}
+```
+
+`chat` is the chat component's ref in a framework, and `chat.viewport` in plain HTML.
+`setAutoReply(true, conversationId)` gives the conversation back to the AI.
+
+## What you may want to change
+
+| I want to… | Use |
+| --- | --- |
+| Show the advisor's name and picture | [`author`](#the-author) |
+| Stop the AI while a person answers | [`setAutoReply(false)`](#turn-the-ai-off) |
+| Say that somebody joined or left | [`kind: 'notice'`](#a-notice) |
+| Show "Read by Marie" under a message | [`note`](#a-note) |
+| Send what the person writes to my desk | [`aparte-send`](#an-advisor-takes-over) |
+| Cut a reply the AI is already writing | [`aparte-abort`](#turn-the-ai-off) |
+| Tell the AI who said what | [`sendNames`, `requestInterceptor`](#what-the-model-reads) |
+| Offer an "Ask a person" button | [`registerAction`](#the-author) |
+
+<Further>
 
 ## An advisor takes over
 
@@ -248,76 +281,13 @@ Under a framework with `messages` bound, add a message that comes from elsewhere
 as above, and not by rebuilding the list from what `onMessagesChange` last reported: the person's
 own message is on screen before it is reported, and a list rebuilt in between would drop it.
 
-## The author
-
-`author` says who wrote a message. `role` still says which side it is on: `assistant` is the
-service's side (the AI's, and an advisor's), `user` is the person's.
-
-```ts
-import type { AparteAuthor } from '@aparte/core';
-
-const marie: AparteAuthor = {
-  name: 'Marie',              // the name over the message, and in what a screen reader announces
-  type: 'human',              // 'ai' or 'human'; without it, a user message is a person's and an assistant one a model's
-  avatar: '/avatars/marie.png', // drawn in the avatar slot
-  id: 'agent-12',             // yours, for your own lookups
-};
-```
-
-The bubble carries `data-author-type` and `data-author-name`, for your styles. A person's message
-offers no regenerate, no rating and no model details; copy stays. A message a person's message
-or a notice follows offers no regenerate and no edit either: either would drop what the person
-wrote. An action of your own can say whose messages it is for:
-
-```ts
-import { aparteGlobalConfig } from '@aparte/core';
-
-aparteGlobalConfig.registerAction({
-  id: 'escalate',
-  label: 'Ask a person',
-  zones: ['bubble'],
-  bubble: { roles: ['assistant'], authorTypes: ['ai'] },
-});
-```
-
-An author without `avatar` goes to your [avatar provider](/components/avatar/), which is told who
-wrote the message:
-
-```ts
-import { aparteGlobalConfig } from '@aparte/core';
-
-aparteGlobalConfig.setAvatarProvider({
-  render(role, host, context) {
-    if (role === 'user') return;
-    const face = document.createElement('span');
-    face.textContent = context?.author?.type === 'human' ? context.author.name.slice(0, 1) : 'AI';
-    host.append(face);
-  },
-});
-```
-
-## A notice
-
-A message with `kind: 'notice'` is a line across the transcript, not a message: no name, no
-actions, `role="note"` for a screen reader. The model never reads it, and nothing answers it.
-Use it for what happened in the conversation: someone joined, a ticket was opened, the
-conversation was handed back.
-
-## A note
-
-`note` is a short line under a message, below its actions: "Read by Marie", "Sent by email",
-"Edited". Set it with `updateMessage(messageId, { note })` and clear it with
-`{ note: undefined }`. The id of the message the person just sent is on the send itself,
-`detail.messageId` of `aparte-send` (`onMessageSent` in React), written by whoever shows the
-message: read it once the send has been handled, as the example does.
-
 ## Turn the AI off
 
 `setAutoReply(false, conversationId)` keeps the AI quiet in one conversation. The person's
 message is still shown, announced with its id and saved, and no turn starts, whatever would have
 started one: a send, a message waiting in the queue, a regenerate, an edit, or a reply paused on a
-question. Regenerate and edit are disabled meanwhile, and a composer waiting for a model to be
-chosen no longer does. `setAutoReply(true, conversationId)` gives the conversation back: the next
+question. Regenerate and edit are disabled meanwhile, and the composer sends without waiting for a
+model to be chosen. `setAutoReply(true, conversationId)` gives the conversation back: the next
 message is answered, and the model reads what was written meanwhile.
 
 Without an id, the setting is the chat's, and a conversation's own setting wins over it. It
@@ -457,6 +427,69 @@ window.dispatchEvent(new CustomEvent('aparte-abort', { detail: { targetId: 'supp
 
 Do the same for a reply waiting on an approval: answering the approval would let it go on.
 
+## The author
+
+`author` says who wrote a message. `role` still says which side it is on: `assistant` is the
+service's side (the AI's, and an advisor's), `user` is the person's.
+
+```ts
+import type { AparteAuthor } from '@aparte/core';
+
+const marie: AparteAuthor = {
+  name: 'Marie',              // the name over the message, and in what a screen reader announces
+  type: 'human',              // 'ai' or 'human'; without it, a user message is a person's and an assistant one a model's
+  avatar: '/avatars/marie.png', // drawn in the avatar slot
+  id: 'agent-12',             // yours, for your own lookups
+};
+```
+
+The bubble carries `data-author-type` and `data-author-name`, for your styles. A person's message
+offers no regenerate, no rating and no model details; copy stays. A message a person's message
+or a notice follows offers no regenerate and no edit either: either would drop what the person
+wrote. An action of your own can say whose messages it is for:
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+
+aparteGlobalConfig.registerAction({
+  id: 'escalate',
+  label: 'Ask a person',
+  zones: ['bubble'],
+  bubble: { roles: ['assistant'], authorTypes: ['ai'] },
+});
+```
+
+An author without `avatar` goes to your [avatar provider](/components/avatar/), which is told who
+wrote the message:
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+
+aparteGlobalConfig.setAvatarProvider({
+  render(role, host, context) {
+    if (role === 'user') return;
+    const face = document.createElement('span');
+    face.textContent = context?.author?.type === 'human' ? context.author.name.slice(0, 1) : 'AI';
+    host.append(face);
+  },
+});
+```
+
+## A notice
+
+A message with `kind: 'notice'` is a line across the transcript, not a message: no name, no
+actions, `role="note"` for a screen reader. The model never reads it, and nothing answers it.
+Use it for what happened in the conversation: someone joined, a ticket was opened, the
+conversation was handed back.
+
+## A note
+
+`note` is a short line under a message, below its actions: "Read by Marie", "Sent by email",
+"Edited". Set it with `updateMessage(messageId, { note })` and clear it with
+`{ note: undefined }`. The id of the message the person just sent is on the send itself,
+`detail.messageId` of `aparte-send` (`onMessageSent` in React), written by whoever shows the
+message: read it once the send has been handled, as the example does.
+
 ## What the model reads
 
 When the AI answers again, it reads the whole conversation, the people's messages included:
@@ -501,6 +534,8 @@ new AparteClient({
 An [n8n workflow](/providers/agent/n8n/) keeps its own memory and is sent only the message of the
 turn: what a person wrote while the AI was off reaches it only if your server passes it on. An
 AG-UI agent is sent the whole conversation on every run.
+
+</Further>
 
 ## Next
 

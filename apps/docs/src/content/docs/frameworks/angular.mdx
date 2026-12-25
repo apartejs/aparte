@@ -12,22 +12,24 @@ sidebar:
 import Cards from '../../../components/content/Cards.astro';
 import { WRAPPER_PEERS } from '../../../data/wrapper-peers';
 import { TESTED_FRAMEWORKS as T } from '../../../data/tested-frameworks';
+import Further from '../../../components/content/Further.astro';
+import Variant from '../../../components/catalog/Variant.astro';
 
-Tested in CI with Angular {T.angular[0]} and {T.angular[1]}, zoneless: in the unit suite and the examples a browser drives, and in Angular {T.angularSsr[0]} and {T.angularSsr[1]} SSR apps rendered on the server and hydrated.
+<Variant id="chat" />
 
 ## Install
 
 ```bash
-npm install @aparte/angular @aparte/core
+npm install @aparte/angular @aparte/core @aparte/kit
 npm install @aparte/provider-scenario   # a scripted model, to stream with no key
 ```
 
 ```css
 /* src/styles.css — the global stylesheet angular.json lists under "styles" */
-@import '@aparte/core/styles.css';
+@import '@aparte/kit/styles.css';
 ```
 
-`@aparte/core`, `@angular/core`, `@angular/common` and `rxjs` are peer dependencies: Angular
+`@aparte/core`, `@angular/core`, `@angular/common`, `@angular/platform-browser` and `rxjs` are peer dependencies: Angular
 <code>{WRAPPER_PEERS.angular}</code> and RxJS <code>{WRAPPER_PEERS.rxjs}</code>.
 
 ## Render the chat
@@ -69,9 +71,23 @@ export class ChatComponent {}
 
 That is a whole chat: `<aparte-chat>` keeps its own thread, and `provideAparte` registers the
 scripted model and starts the client at bootstrap, which streams each reply into it — no state of
-yours, no key. `AparteChatComponent` is standalone: import it where you use it, with no NgModule.
-Its inputs are signals and it needs no zone.js: it runs the same zoneless, the default since Angular 21,
-and with zone.js.
+yours, no key.
+
+## What you may want to change
+
+| I want to… | Use |
+| --- | --- |
+| Hold the messages myself | [`[(messages)]`](#hold-the-messages-yourself) |
+| Connect a real model | [`provideAparte`](#configure-it-at-bootstrap) |
+| React when a message is sent | [`(messageSent)`](#inputs-and-outputs) |
+| Put my own content in the chat | [`slot="…"`, `[bubbleTemplate]`](#put-your-own-ui-in-it) |
+| Draw a tool call with my component | [`aparteToolUI`](#your-components-in-tool-calls) |
+| Save the conversations | [`ConversationManagerService`](#control-it-from-code) |
+| Send, stop or answer from my own code | [`injectChatSession`](#give-it-a-session) |
+| Put two chats on a page | [`id` and `scopeToTargetId`](#inputs-and-outputs) |
+| Render it on a server | [`@angular/ssr`](#server-rendering-and-tests) |
+
+<Further>
 
 ## Hold the messages yourself
 
@@ -98,12 +114,6 @@ which fires after, for a side effect.
 
 What you take out of the list is taken out of the conversation, and is not sent to the model again.
 To hide a message, hide it when you draw it.
-
-## Give it a session
-
-To send, stop or answer from your own code, or to let a reply go on while no component shows it, give the
-chat a session. `injectChatSession` makes one that lives as long as the component, and
-[A chat as an object](/guides/chat-session/#in-a-framework) shows it with a conversation that is saved.
 
 ## Stream a model
 
@@ -144,7 +154,7 @@ export const aparte = provideAparte({
     actions: [async () => { await import('@aparte/plugin-model-selector'); }],
     markdown: () => import('@aparte/plugin-streaming-markdown').then((m) => m.setupStreamingMarkdownProvider()),
   },
-  modelConfig: { defaultProvider: 'openrouter', defaultModel: 'openai/gpt-4o-mini' },
+  modelConfig: { defaultProvider: 'openrouter', defaultModel: 'openai/gpt-6-luna' },
   locale: fr,
   themeMode: 'auto',
   clientOptions: { keyResolver: () => localStorage.getItem('openrouter.key') ?? undefined },
@@ -168,8 +178,7 @@ Pass `aparte` to `bootstrapApplication(App, { providers: [aparte] })`.
 
 A loader that fails is reported in the console and skipped. A loader defines its plugin's element,
 and you place it: `<aparte-model-selector slot="toolbar" persist></aparte-model-selector>`, with
-`AparteModelSelectorDirective` from `@aparte/plugin-model-selector/angular` in the component's
-`imports`. The options are typed as `ProvideAparteOptions` and `ApartePluginLoader`, and injectable
+`CUSTOM_ELEMENTS_SCHEMA` in the component's `schemas`. The options are typed as `ProvideAparteOptions` and `ApartePluginLoader`, and injectable
 as `APARTE_CONFIG_TOKEN`, the client's own as `APARTE_CLIENT_OPTIONS`. `provideAparte` is optional:
 the same calls on `aparteGlobalConfig` configure the same things, and `AparteAiService.connect()`
 then starts the client.
@@ -206,6 +215,9 @@ component's `imports`; `[bubbleTemplate]` wins when both are given:
   </ng-template>
 </aparte-chat>
 ```
+
+To draw the chat's buttons, menus, fields and dialogs with the components of your design system, give it
+[a kit](/guides/your-own-kit/#use-the-components-of-your-app).
 
 ## Your components in tool calls
 
@@ -244,6 +256,10 @@ a segment type ([Your components in tool calls](/guides/tool-ui/)).
 
 ## Inputs and outputs
 
+`AparteChatComponent` is standalone: import it where you use it, with no NgModule.
+Its inputs are signals and it needs no zone.js: it runs the same zoneless, the default since Angular 21,
+and with zone.js.
+
 ```html
 <aparte-chat
   id="support"
@@ -262,8 +278,9 @@ reply (`"Escape"`); `editLastKey`, `"off"` so <kbd>↑</kbd> does not [edit your
 ([The composer toolbar](/guides/customization/composer-toolbar/)); `attachments`, off by default ([Attachments](/guides/attachments/));
 `[elicitation]="false"` when you draw the questions yourself; `conversationId`, `config` and
 `layoutTransitionMs`, how long the list holds its layout after a conversation swap. An `id` on the
-tag is the chat's id, which every event carries: for two chats on one page, each answered by its
-own client, give each an `id` and its client `clientOptions.scopeToTargetId`. `class` and `style`
+tag is the chat's id, which every event carries. One client answers every chat of the page; to answer
+one with options of its own, give it an `id` and a second `AparteClient` with `scopeToTargetId` set to
+it. `class` and `style`
 on the tag reach the component's host, the sized box (`display: block; height: 100%`);
 `[containerClass]` and `[containerStyle]`, a string or a map, reach the chat's container inside
 it. The outputs are `messageSent`, `messagesChange`, `messageAppended`, `action`, `typingChange`
@@ -297,6 +314,33 @@ chat switches between them through `[conversationId]`
 `getElement()` returns the host `<aparte-chat>` and `getComposer()` its `<aparte-composer>`. An event
 the chat has no output for — a plugin's, such as `aparte-subagent-open` — is a native
 `(aparte-subagent-open)="onOpen($event)"` on the tag.
+
+## Give it a session
+
+To send, stop or answer from your own code, give the chat a session. `injectChatSession` makes one that lives
+as long as the component, and [A chat as an object](/guides/chat-session/#in-a-framework) shows it with a
+conversation that is saved. One you make yourself with `createChatSession` goes on when no component shows
+it.
+
+## Server rendering and tests
+
+Tested in CI with Angular {T.angular[0]} and {T.angular[1]}, zoneless: in the unit suite and the examples a browser drives, and in Angular {T.angularSsr[0]} and {T.angularSsr[1]} SSR apps rendered on the server and hydrated.
+
+With `@angular/ssr` and `provideClientHydration()`, render `<aparte-chat>` as it is — no `@defer`:
+the server sends its HTML, and the browser hydrates it with no mismatch, zoneless included — the
+elements wait until Angular has the page ([Hydration](/frameworks/elements/#hydration)).
+`provideAparte` starts the client only in a browser. This is tested in CI, on Angular
+{T.angularSsr[0]} and {T.angularSsr[1]}: an SSR app built with optimisation off — so Angular checks every node it
+hydrates and throws on a mismatch, which a production build skips — served by its Express server,
+and checked in a browser. Since 21, Angular renders only for the hosts it is told about — `new AngularNodeAppEngine({
+allowedHosts: […] })` — and falls back to a client render for any other. `@aparte/core` imports on
+a server through its entry without elements ([On the server](/frameworks/elements/#on-the-server)). A test runner that runs on Node — Vitest,
+Jest — takes that entry too, so alias `@aparte/core` to `@aparte/core/browser` for the elements to
+upgrade ([Testing your components](/frameworks/elements/#testing-your-components)); Karma runs in
+a browser and needs nothing.
+
+A whole chat site in Angular — the conversation sidebar, the header, settings, tools and the
+scripted model — is [the Angular example](https://github.com/apartejs/aparte/tree/main/apps/examples/angular).
 
 ## Any element, typed
 
@@ -337,23 +381,7 @@ forwards core's events, so name your element's own in `[events]`:
 <aparte-ui name="my-token-counter" [props]="{ 'data-budget': '8000' }" [events]="['token-count']" (elementEvent)="onCount($event)" />
 ```
 
-## Server rendering and tests
-
-With `@angular/ssr` and `provideClientHydration()`, render `<aparte-chat>` as it is — no `@defer`:
-the server sends its HTML, and the browser hydrates it with no mismatch, zoneless included — the
-elements wait until Angular has the page ([Hydration](/frameworks/elements/#hydration)).
-`provideAparte` starts the client only in a browser. This is tested in CI, on Angular
-{T.angularSsr[0]} and {T.angularSsr[1]}: an SSR app built with optimisation off — so Angular checks every node it
-hydrates and throws on a mismatch, which a production build skips — served by its Express server,
-and checked in a browser. Since 21, Angular renders only for the hosts it is told about — `new AngularNodeAppEngine({
-allowedHosts: […] })` — and falls back to a client render for any other. `@aparte/core` imports on
-a server through its entry without elements ([On the server](/frameworks/elements/#on-the-server)). A test runner that runs on Node — Vitest,
-Jest — takes that entry too, so alias `@aparte/core` to `@aparte/core/browser` for the elements to
-upgrade ([Testing your components](/frameworks/elements/#testing-your-components)); Karma runs in
-a browser and needs nothing.
-
-A whole chat site in Angular — the conversation sidebar, the header, settings, tools and the
-scripted model — is [the Angular example](https://github.com/apartejs/aparte/tree/main/apps/examples/angular).
+</Further>
 
 ## Next
 

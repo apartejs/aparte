@@ -9,7 +9,7 @@ import starlightLlmsTxt from 'starlight-llms-txt';
 import starlightLinksValidator from 'starlight-links-validator';
 import { REDIRECTS } from './scripts/lib/redirects.mjs';
 import { catalogueSidebar } from './scripts/lib/catalogue.mjs';
-import { guideGroups } from './scripts/lib/guides.mjs';
+import { docsSidebar } from './scripts/lib/docs-menu.mjs';
 import { CHANGELOG_COMPARE } from './src/lib/changelog-compare.mjs';
 import { aparteCodeBlock, rehypeAparteAsides } from './src/lib/markdown.mjs';
 import { LLMS_SETS } from './src/data/llms-sets.mjs';
@@ -22,8 +22,6 @@ const LASTMOD = JSON.parse(readFileSync(new URL('./src/data/lastmod.json', impor
 // builds keep consuming the published `dist`, so deploys are unchanged.
 const isDev = process.env.npm_lifecycle_event === 'dev';
 
-// The Docs sidebar's groups, from each guide's own `guide.group` (scripts/lib/guides.mjs).
-const guides = guideGroups();
 
 /**
  * External links leave the site, so they open in their own tab.
@@ -129,8 +127,9 @@ export default defineConfig({
       // search shown "aparté weather card" found other sites' widgets, none of ours.
       serialize: (item) => {
         const path = new URL(item.url).pathname;
-        // The landing's reply (`poster="reply"`): a card, a formula and a chart.
-        const card = path === '/' ? 'reply' : /^\/components\/([\w-]+)-card\/$/.exec(path)?.[1];
+        const card = /^\/components\/([\w-]+)-card\/$/.exec(path)?.[1];
+        // The home's: the chat it opens on, asking before it books a table (scripts/shoot-home.mjs).
+        if (path === '/') item.img = ['aparte', 'shadcn', 'material'].map((kit) => ({ url: `https://apartejs.dev/home/hero-${kit}-approval-light.webp` }));
         if (card && existsSync(`public/cards/${card}.png`)) item.img = [{ url: `https://apartejs.dev/cards/${card}.png` }];
         // When the page's source last changed (scripts/gen-lastmod.mjs says why it is a file).
         if (LASTMOD[path]) item.lastmod = LASTMOD[path];
@@ -160,28 +159,8 @@ export default defineConfig({
       // first visit does not need open start collapsed; Starlight opens whichever holds the
       // current page.
       sidebar: [
-        // The Docs section, by what a reader came to do. Each guide names its own group
-        // (scripts/lib/guides.mjs); the framework and provider pages are listed by folder.
-        // The look comes right after the start, and the models last but for help.
-        { label: 'Start here', items: guides.start },
-        { label: 'Look and content', items: guides.look },
-        { label: 'Frameworks', collapsed: true, items: [{ autogenerate: { directory: 'frameworks' } }] },
-        { label: 'Conversations', items: guides.conversations },
-        { label: 'Agents and tools', items: guides.agents },
-        {
-          label: 'Models and agents',
-          collapsed: true,
-          items: [
-            { label: 'Overview', link: '/providers/' },
-            { label: 'Models', items: [{ autogenerate: { directory: 'providers/ai' } }] },
-            { label: 'Agent frameworks', items: [{ autogenerate: { directory: 'providers/agent' } }] },
-            ...guides.models,
-          ],
-        },
-        // Packages built on aparté that live in their own repositories, on their own versions,
-        // pinned to exact aparté versions — the library's own consumers, listed for their users.
-        { label: 'Other plugins', collapsed: true, items: [{ autogenerate: { directory: 'other-plugins' } }] },
-        { label: 'Help', items: guides.help },
+        // The Docs section, by what a reader came to do: a short list, and the rest folded under it.
+        ...docsSidebar(),
         // The catalogue, by what a reader sees: Chat, Cards, Layout, Kit, one page per thing, read
         // from each page's own `catalog` block (scripts/lib/catalogue.mjs). Every element,
         // segment type and kit family now has its page there.
@@ -252,7 +231,7 @@ export default defineConfig({
           // outside Starlight's collection, and the plugin reports a link to one as
           // "invalid link to custom page" although the route is built. `check:doc-links`
           // walks the BUILT pages, so a link into /models/ is still verified, by that guard.
-          exclude: ['/changelog/**', '/models/**', '/roadmap/', '/templates/', '/templates/**'],
+          exclude: ['/changelog/**', '/models/**', '/roadmap/', '/compose/', '/templates/', '/templates/**'],
         }),
         // Replaces apps/docs/scripts/gen-llms-txt.mjs. llmstxt.org is an external spec
         // that will keep moving, and tracking a spec is the thing to delegate rather
@@ -387,6 +366,7 @@ export default defineConfig({
         PageFrame: './src/components/overrides/PageFrame.astro',
         TwoColumnContent: './src/components/overrides/TwoColumnContent.astro',
         PageSidebar: './src/components/overrides/PageSidebar.astro',
+        ThemeProvider: './src/components/site/ThemeBoot.astro',
         PageTitle: './src/components/PageTitle.astro',
         Footer: './src/components/overrides/Footer.astro',
       },
@@ -405,6 +385,13 @@ export default defineConfig({
     }),
   ],
   vite: {
+    // Core's source imports its sheets, for its own build to gather; the package it publishes does not. Read from source,
+    // the page got them a second time, outside the layer the site keeps the library in (styles/library.css), and they won.
+    plugins: isDev ? [{
+      name: 'core-without-its-sheets',
+      enforce: 'pre',
+      transform: (code, id) => (/[\\/]packages[\\/]core[\\/]src[\\/]index\.ts$/.test(id.split('?')[0]) ? { code: code.replace(/^import '\.\/styles\/[^']+';$/gm, ''), map: null } : null),
+    }] : [],
     resolve: {
       // starlight-llms-txt's page converter, which the package does not export, for the
       // markdown twin of each page (src/pages/[...slug]/index.md.ts): the twins say exactly

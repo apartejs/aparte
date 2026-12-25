@@ -1,0 +1,5 @@
+{
+  // The site's home page scene: `src/home.ts` and the site's own script.
+  "extends": "./tsconfig.app.json",
+  "files": ["src/home.ts"]
+}

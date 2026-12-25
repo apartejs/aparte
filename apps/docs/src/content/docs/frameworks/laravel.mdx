@@ -9,6 +9,8 @@ sidebar:
   label: Laravel
 ---
 
+import Further from '../../../components/content/Further.astro';
+
 [`apartejs/laravel`](https://github.com/apartejs/laravel) is a Composer package that ships the chat
 already built and connects it to the [Laravel AI SDK](https://laravel.com/docs/ai-sdk). Your app needs
 no React and no front-end build, and the model runs on your server, so API keys stay in `.env`. Replies
@@ -70,6 +72,22 @@ The route spends your model budget and runs your tools, so give it the middlewar
 ```php
 Route::aparte('/chat', App\Ai\Agents\Assistant::class)->middleware(['auth', 'throttle:20,1']);
 ```
+
+## What you may want to change
+
+| I want to… | Use |
+| --- | --- |
+| Put a help button in a corner of the page | [`<x-aparte::launcher>`](#a-button-in-the-corner-of-the-page) |
+| Add it to a Filament panel | [`ApartePlugin`](#filament) |
+| Save the conversations | [`Route::aparteConversations`](#keep-conversations) |
+| Show the list of conversations in my own layout | [`<aparte-conversation-list>`](#a-list-in-your-own-layout) |
+| Ask a person before a tool runs | [`requireApproval`](#approve-tool-calls) |
+| Put my own content in the chat | [`<x-slot:…>`](#slots) |
+| Add maths, diagrams or charts | [`APARTE_ASSETS=vite`](#add-plugins) |
+| Change the colours | [CSS variables](/guides/theming/) |
+| Know what is stored, and run it in production | [Good to know](#good-to-know) |
+
+<Further>
 
 ## A button in the corner of the page
 
@@ -316,3 +334,5 @@ This needs `apartejs/laravel` 0.2 or later.
   `pm.max_children`.
 - **The SDK's AG-UI stream,** which this package reads, is not in its documentation yet, so a new
   `laravel/ai` version could change it.
+
+</Further>

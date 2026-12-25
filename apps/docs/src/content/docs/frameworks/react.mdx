@@ -12,13 +12,15 @@ sidebar:
 import Cards from '../../../components/content/Cards.astro';
 import { WRAPPER_PEERS } from '../../../data/wrapper-peers';
 import { TESTED_FRAMEWORKS as T } from '../../../data/tested-frameworks';
+import Further from '../../../components/content/Further.astro';
+import Variant from '../../../components/catalog/Variant.astro';
 
-Tested in CI with React {T.react}: in the example a browser drives, and in a Next {T.next} App Router page rendered on the server and hydrated.
+<Variant id="chat" />
 
 ## Install
 
 ```bash
-npm install @aparte/react @aparte/core
+npm install @aparte/react @aparte/core @aparte/kit
 npm install @aparte/provider-scenario   # a scripted model, to stream with no key
 ```
 
@@ -31,7 +33,7 @@ import { aparteGlobalConfig } from '@aparte/core';
 import { createScenarioProvider } from '@aparte/provider-scenario';
 import { showcase } from '@aparte/provider-scenario/showcase';
 import { AparteChat, useAparteClient } from '@aparte/react';
-import '@aparte/core/styles.css';
+import '@aparte/kit/styles.css';
 
 aparteGlobalConfig.registerAIProvider(createScenarioProvider({ scenarios: showcase }));
 
@@ -43,11 +45,23 @@ export function Chat() {
 
 That is a whole chat: `<AparteChat>` keeps its own thread, and the client `useAparteClient` starts
 streams each reply into it from the scripted model — no state of yours, no key. In the Next App
-Router, put `'use client'` at the top of this file: hooks run in a client component — a server
-component can render `<AparteChat>` itself, the package is a client boundary. Next renders it to
-HTML on the server, and the browser hydrates it with no mismatch: the elements wait until React has
-the page ([Hydration](/frameworks/elements/#hydration)). This is tested in CI: a Next {T.next} App
-Router page built for production, served, and checked in a browser.
+Router, put `'use client'` at the top of this file.
+
+## What you may want to change
+
+| I want to… | Use |
+| --- | --- |
+| Hold the messages myself | [`useAparteChat`](#hold-the-messages-yourself) |
+| Connect a real model | [`useAparteClient`](#stream-a-model) |
+| React when a message is sent | [`onMessageSent`](#props-and-callbacks) |
+| Put my own content in the chat | [`emptyState`, `toolbar`, `renderBubble`](#put-your-own-ui-in-it) |
+| Draw a tool call with my component | [`<AparteToolUI>`](#your-components-in-tool-calls) |
+| Save the conversations | [`useConversationManager()`](#control-it-from-code) |
+| Send, stop or answer from my own code | [`useChatSession`](#give-it-a-session) |
+| Put two chats on a page | [`id` and `scopeToTargetId`](#props-and-callbacks) |
+| Render it on a server | [`'use client'`](#server-rendering) |
+
+<Further>
 
 ## Hold the messages yourself
 
@@ -68,12 +82,6 @@ yourself; `onMessageSent` fires after, for a side effect.
 What you take out of the list is taken out of the conversation, and is not sent to the model again.
 To hide a message, hide it when you draw it.
 
-## Give it a session
-
-To send, stop or answer from your own code, or to let a reply go on while no component shows it, give the
-chat a session. `useChatSession` makes one that lives as long as the component, and
-[A chat as an object](/guides/chat-session/#in-a-framework) shows it with a conversation that is saved.
-
 ## Stream a model
 
 `useAparteClient` starts a client when the component mounts, stops it when it unmounts, and returns
@@ -85,7 +93,7 @@ is (the client recognises the engine's own loop by identity), so a runner that r
 it through a ref; the other options are read once too, so remount the component with a new `key`
 to change them. For a real model, register its
 provider, name the model and give the key — `aparteGlobalConfig.setModelConfig({ defaultProvider:
-'openrouter', defaultModel: 'openai/gpt-4o-mini' })` and `useAparteClient({ keyResolver })`
+'openrouter', defaultModel: 'openai/gpt-6-luna' })` and `useAparteClient({ keyResolver })`
 ([Connect a model](/providers/)). A `config` prop gives one `<AparteChat>` providers and a
 transport of its own; give its client the same one, `useAparteClient({ config })`. With the client
 running, turn on retry and edit with `aparteGlobalConfig.setBubbleActions({ retry: true, edit: true })`
@@ -111,7 +119,8 @@ running, turn on retry and edit with `aparteGlobalConfig.setBubbleActions({ retr
 | `composer` | the composer, replaced by yours |
 | `renderBubble(message)` | each message, drawn by you ([Bubble](/guides/customization/bubble/#your-own-element-in-a-framework)) |
 
-The component takes these and no children.
+The component takes these and no children. To draw the chat's buttons, menus, fields and dialogs with the
+components of your design system, give it [a kit](/guides/your-own-kit/#use-the-components-of-your-app).
 
 ## Your components in tool calls
 
@@ -146,9 +155,9 @@ reply (`"Escape"`); `editLastKey`, `"off"` so <kbd>↑</kbd> does not [edit your
 ([The composer toolbar](/guides/customization/composer-toolbar/)); `attachments`, off by default ([Attachments](/guides/attachments/));
 `elicitation={false}` when you draw the questions yourself; `conversationId`, `config` and
 `layoutTransitionMs`, how long the list holds its layout after a conversation swap. The root takes
-`className` and `style`. `id` is the chat's id, which every event carries: for two chats on one page,
-each answered by its own client, give each an `id` and its client `scopeToTargetId` with it. The
-callbacks — `onMessageSent`, `onAction`, `onMessagesChange`, `onMessageAppended`, `onTypingChange`
+`className` and `style`. `id` is the chat's id, which every event carries. One client answers every chat
+of the page; to answer one with options of its own, give it an `id` and a second client with
+`scopeToTargetId` set to it. The callbacks — `onMessageSent`, `onAction`, `onMessagesChange`, `onMessageAppended`, `onTypingChange`
 and `onConversationCreated` — are beside the other frameworks' in
 [Wrapper surface](/reference/wrappers/#callbacks).
 
@@ -181,6 +190,24 @@ function Chat() {
 }
 ```
 
+## Give it a session
+
+To send, stop or answer from your own code, give the chat a session. `useChatSession` makes one that lives
+as long as the component, and [A chat as an object](/guides/chat-session/#in-a-framework) shows it with a
+conversation that is saved. One you make yourself with `createChatSession` goes on when no component shows
+it.
+
+## Server rendering
+
+Tested in CI with React {T.react}: in the example a browser drives, and in a Next {T.next} App Router page rendered on the server and hydrated.
+
+In the Next App
+Router, put `'use client'` at the top of the chat's file: hooks run in a client component — a server
+component can render `<AparteChat>` itself, the package is a client boundary. Next renders it to
+HTML on the server, and the browser hydrates it with no mismatch: the elements wait until React has
+the page ([Hydration](/frameworks/elements/#hydration)). This is tested in CI: a Next {T.next} App
+Router page built for production, served, and checked in a browser.
+
 ## Any element, typed
 
 Every element of core is a component: `<AparteConversationList>`, `<AparteSelect>`, `<AparteSplit>`,
@@ -193,11 +220,11 @@ import { useState } from 'react';
 import { AparteOption, AparteSelect } from '@aparte/react';
 
 export function ModelPicker() {
-  const [model, setModel] = useState('gpt-4o-mini');
+  const [model, setModel] = useState('gpt-6-luna');
   return (
     <AparteSelect value={model} searchable placeholder="Pick a model" onSelectChange={(detail) => setModel(detail.value)}>
-      <AparteOption value="gpt-4o-mini">GPT-4o mini</AparteOption>
-      <AparteOption value="gpt-4o">GPT-4o</AparteOption>
+      <AparteOption value="gpt-6-luna">GPT-6 Luna</AparteOption>
+      <AparteOption value="gpt-6.2-sol">GPT-6.2 Sol</AparteOption>
     </AparteSelect>
   );
 }
@@ -241,6 +268,8 @@ upgrades under jsdom: alias it to `@aparte/core/browser`
 
 A whole chat site in React — the conversation sidebar, the header, settings, tools and the
 scripted model — is [the React example](https://github.com/apartejs/aparte/tree/main/apps/examples/react).
+
+</Further>
 
 ## Next
 

@@ -63,8 +63,8 @@ export interface AparteSelectChangeDetail {
  * @cssprop [--aparte-select-z=var(--aparte-z-dropdown)] - `z-index` of the dropdown. It is `position: fixed`, so this is the one knob that decides whether it lands above the rest of your page.
  *
  * @example
- * <aparte-select placeholder="Pick a model" searchable value="gpt-4o-mini">
- *   <aparte-option value="gpt-4o-mini">GPT-4o mini</aparte-option>
+ * <aparte-select placeholder="Pick a model" searchable value="gpt-6-luna">
+ *   <aparte-option value="gpt-6-luna">GPT-6 Luna</aparte-option>
  *   <aparte-option value="llama-3.1-8b">Llama 3.1 8B</aparte-option>
  * </aparte-select>
  *

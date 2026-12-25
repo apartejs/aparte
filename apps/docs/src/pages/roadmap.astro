@@ -6,6 +6,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { coreStylesheets } from '../../../../scripts/core-stylesheets.mjs';
 import Landing from '../layouts/Landing.astro';
+import { PREVIEW, SITE_VERSION } from '../lib/facts';
 
 /*
  * The roadmap.
@@ -47,6 +48,9 @@ const at = (p: string) => new URL(p, REPO);
 
 /** The shipped version — the one npm serves. */
 const CORE_VERSION: string = JSON.parse(readFileSync(at('packages/core/package.json'), 'utf8')).version;
+
+/** The major these pages are written for: `2.0`. */
+const LINE = SITE_VERSION.split('.').slice(0, 2).join('.');
 
 /**
  * The surface figures are counted the same way: the manifest for the elements, the
@@ -170,8 +174,9 @@ const ROADMAP_IMAGE_ALT =
             <p class="state is-done">Shipped</p>
             <h2 class="serif">On <span class="paren">(</span>npm<span class="paren">)</span></h2>
             <p class="st-lede">
-              <b>{CORE_VERSION}</b> is the line this site was built from: {PACKAGES} packages on a single version,
-              MIT. The docs site deploys from <code>main</code>.
+              {PREVIEW
+                ? <Fragment><b>{CORE_VERSION}</b> is what npm serves, every package on one version, MIT. These pages are written for {LINE}, which is not out yet.</Fragment>
+                : <Fragment><b>{CORE_VERSION}</b> is the line this site was built from: {PACKAGES} packages on a single version, MIT. The docs site deploys from <code>main</code>.</Fragment>}
             </p>
             <p class="st-links">
               <a href="/changelog/">Every release, in full &#8594;</a>
@@ -186,6 +191,15 @@ const ROADMAP_IMAGE_ALT =
             <p class="state is-now">In progress</p>
             <h2 class="serif">Where we <span class="paren">(</span>are<span class="paren">)</span></h2>
             <div class="now-card">
+              {PREVIEW && (
+                <p class="st-lede">
+                  <b>{LINE}</b> is being written on the <code>next</code> branch. A chat is drawn with your own components now:
+                  shadcn/ui, Angular Material, or a <a href="/guides/your-own-kit/">kit you write</a>. Without one it has a new look,
+                  and <a href="/guides/skins/">seven skins</a> beside it. The <a href="/guides/chat-session/">logic of a chat</a> runs
+                  without a page, on a server or in a test, and a React Native chat is built on it: that one is being tried on
+                  phones. <a href="/guides/upgrading/">Upgrading</a> says what changes for an app on 1.x.
+                </p>
+              )}
               <p class="st-lede">
                 <b>1.0</b> is out: the surface the beta froze keeps its names, and what its
                 documentation says they do, until 2.0 (the <a href="/reference/stability/">stability
@@ -224,7 +238,7 @@ const ROADMAP_IMAGE_ALT =
                 loop, in the page or on the server, or from a backend in any language.
               </p>
               <p class="st-lede">
-                Next: a chat that wears your design system, and the parts a full assistant still needs, a canvas among them.
+                Next: the parts a full assistant still needs, a canvas among them.
               </p>
 
 
@@ -538,15 +552,15 @@ const ROADMAP_IMAGE_ALT =
       }
       .st-now .mark { font-size: 19px; }
 
-      .state { margin: 0 0 6px; font-family: var(--brand-font-mono); font-size: 10.5px; letter-spacing: .2em; text-transform: uppercase; color: var(--dim); }
+      .state { margin: 0 0 6px; font-size: 14px; color: var(--dim); }
       .state.is-now { color: var(--accent-text); }
       .state.is-done { color: color-mix(in oklab, var(--dim) 80%, var(--text)); }
 
-      .station h2 { font-size: clamp(26px, 3.2vw, 36px); font-weight: 400; letter-spacing: -.02em; margin: 0 0 14px; }
+      .station h2 { font: 500 clamp(28px, 3.2vw, 38px)/1.08 var(--brand-font-title); letter-spacing: -.024em; margin: 0 0 14px; }
       .station h2 .paren { color: var(--accent); }
       .st-lede { margin: 0 0 18px; color: var(--dim); font-size: 16.5px; line-height: 1.62; }
       .st-lede b { color: var(--text); font-weight: 600; }
-      .st-sub { margin: 22px 0 12px; color: var(--dim); font-size: 13px; letter-spacing: .06em; text-transform: uppercase; }
+      .st-sub { margin: 22px 0 12px; color: var(--dim); font-size: 14px; }
       .st-note { margin: 20px 0 0; color: var(--dim); font-size: 14.5px; line-height: 1.55; }
       .st-note b { color: var(--text); font-weight: 600; }
       .st-note em { color: var(--accent-text); font-style: italic; font-family: Georgia, serif; }
@@ -571,7 +585,7 @@ const ROADMAP_IMAGE_ALT =
       .now-card::before { content: ""; position: absolute; inset-inline: 0; top: 0; block-size: 2px; background: linear-gradient(to right, var(--accent), transparent 78%); }
 
       .cluster { margin-top: 22px; }
-      .cluster h3 { margin: 0 0 8px; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-text); font-weight: 600; }
+      .cluster h3 { margin: 0 0 8px; font-size: 14px; color: var(--accent-text); font-weight: 600; }
       .cluster ul { margin: 0; padding: 0; list-style: none; }
       .cluster li { position: relative; padding: 6px 0 6px 18px; border-top: 1px solid var(--line); color: var(--dim); font-size: 14.5px; line-height: 1.5; }
       .cluster li:first-child { border-top: none; }
@@ -582,7 +596,7 @@ const ROADMAP_IMAGE_ALT =
       .cluster a { color: var(--accent-text); text-decoration: none; }
       .cluster a:hover { text-decoration: underline; }
 
-      .fig-head { margin: 26px 0 12px; font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--dim); }
+      .fig-head { margin: 26px 0 12px; font-size: 14px; color: var(--dim); }
       /* A grid, not the landing's flex-wrap recipe. That recipe was borrowed from
          .proof, which holds exactly four cards and therefore cannot show the artifact:
          ten figures in a wrapping flex row leave a REMAINDER, and flex-grow stretches
@@ -611,7 +625,7 @@ const ROADMAP_IMAGE_ALT =
       .barrier > li { counter-increment: barrier; }
       .barrier > li .b-text::before { content: counter(barrier) ". "; font-family: Georgia, serif; font-style: italic; color: var(--accent-text); margin-right: 3px; }
       .b-text { color: var(--text); }
-      .b-state { grid-column: 2; font-style: normal; font-size: 11.5px; letter-spacing: .13em; text-transform: uppercase; color: var(--dim); }
+      .b-state { grid-column: 2; font-style: normal; font-size: 14px; color: var(--dim); }
       .barrier > li:has(.g-now) .b-state { color: var(--accent-text); }
       .checks { margin: 0; padding: 0; list-style: none; }
 

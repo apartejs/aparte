@@ -4,43 +4,104 @@ description: Register a tool the model can call, show each call as it runs, say 
 sidebar:
   order: 1
   label: Tools and approval
-guide:
-  group: agents
 ---
 
 import Since from '../../../components/Since.astro';
 import Cards from '../../../components/content/Cards.astro';
+import Further from '../../../components/content/Further.astro';
 import Variant from '../../../components/catalog/Variant.astro';
+
+<Variant id="approval" caption="The model wants to act. The person reads what it will do, and answers." />
 
 ## Register a tool
 
+A tool is a name, a sentence that tells the model what it is for, and a function of yours, its handler.
+
 ```ts
 import { aparteGlobalConfig, AparteClient } from '@aparte/core';
-import type { AparteTool, AparteToolHandler } from '@aparte/core';
 
-const getTime: AparteTool = {
-  name: 'get_time',
-  description: 'Return the current time in a given IANA timezone.',
-  inputSchema: {
-    type: 'object',
-    properties: { timezone: { type: 'string' } },
-    required: ['timezone'],
+aparteGlobalConfig.registerTool(
+  {
+    name: 'get_time',
+    description: 'Return the current time in a given IANA timezone.',
+    inputSchema: {
+      type: 'object',
+      properties: { timezone: { type: 'string' } },
+      required: ['timezone'],
+    },
   },
-};
+  async (call) => ({
+    toolCallId: call.id,
+    content: new Date().toLocaleString('en-US', { timeZone: String(call.input['timezone']) }),
+  }),
+);
 
-const handleGetTime: AparteToolHandler = async (call) => ({
-  toolCallId: call.id,
-  content: new Date().toLocaleString('en-US', { timeZone: String(call.input['timezone']) }),
-});
-
-aparteGlobalConfig.registerTool(getTime, handleGetTime);
 new AparteClient().start();
 ```
 
 `AparteClient` offers every registered tool to the model, runs your handler when the model calls
 it, gives the result back, and lets the model go on. `inputSchema` is a JSON Schema, sent as it is.
+
+## Require approval (human-in-the-loop)
+
+Add `needsApproval: true`, and nothing runs before a person has said yes:
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+
+aparteGlobalConfig.registerTool(
+  {
+    name: 'delete_file',
+    description: 'Delete a file from the workspace.',
+    inputSchema: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] },
+    needsApproval: true,
+  },
+  async (call) => ({ toolCallId: call.id, content: `Deleted ${String(call.input['path'])}` }),
+);
+```
+
+The question is asked above the message box, with the arguments the model chose. There is nothing to
+place: `<aparte-chat>` and the framework wrappers already hold it.
+
+- **Approve** runs the handler. A yes for [the whole conversation](/components/approval-mode/#a-yes-for-the-whole-conversation)
+  is one option of the approval plugin.
+- **Reject** never runs it: the model reads the refusal, the other calls of that turn are skipped,
+  and the model gets a turn to answer it.
+- **Writing instead of choosing** is a refusal that carries your words, which the model reads and
+  the row quotes back to the person (`You said: “…”`) —
+  except when an [AG-UI agent](/providers/agent/ag-ui/) paused on its own tool (an interrupt),
+  which gets only `{ approved: false }`.
+- **Stop** ends the reply, and the call shows Stopped; the model is told nothing.
+
+:::caution[Approval is not authorization]
+The approval runs in the browser: it spares the person a surprise, it does not protect your
+system. A tool that acts on your backend is checked there, in the endpoint it calls, every time:
+who is calling, and whether they may. When the loop runs on your server, the handler reads the
+caller from `context.request` ([server loop](/guides/server-loop/)).
+:::
+
+## What you may want to change
+
+| I want to… | Use |
+| --- | --- |
+| Show "Reading the file" and not `read_file` | [`registerToolDisplay`](/guides/tool-display/) |
+| Show which file, which order, which city | [`registerToolSummary`](#show-what-a-call-targets) |
+| Say the arguments in plain words before a yes | [`registerToolInputFormatter`](#show-the-arguments-as-a-person-reads-them) |
+| Ask for some calls and not for others | [`setApprovalPolicy`](#decide-in-code) |
+| Let the person choose how much is asked | [the approval modes](/components/approval-mode/) |
+| Draw the call myself | [`registerToolRenderer`](#custom-tool-renderer) |
+| Watch a long command as it runs | [`context.run.output`](#show-what-a-tool-writes-while-it-runs) |
+| Run several reads at once | [`parallel: true`](#several-calls-in-one-reply) |
+| Change the words | [`extendLocale`](#change-the-words) |
+
+<Further>
+
+## What the handler receives
+
 The handler gets the call — `{ id, name, input }` — an `AbortSignal` that fires when the turn is
-stopped or the tool runs too long, and a context whose `target` is the chat the turn belongs to.
+stopped or the tool runs too long, and a context whose `target` is the chat the turn belongs to. Read
+`context.target` when you use it, not before: the person may have opened
+[another conversation](/guides/conversation-persistence/#a-reply-goes-on-in-another-conversation) by then.
 It answers `{ toolCallId, content }`: `content` is what the model reads, and an optional
 `structuredContent` reaches a [renderer of yours](#custom-tool-renderer) as
 `segment.structuredResult`, never the model.
@@ -63,307 +124,11 @@ the model asks until some work ends (`job_status`) says so with a `maxTurns` of 
 asked up to that turn. The person writes to go on, and the model has everything it did. A model whose declared `capabilities` leave out
 `function_calling` gets no tools; a model that declares nothing gets them.
 
-## Several calls in one reply
+## What the approval asks
 
-<Since v="1.8" />
-
-When the model calls several tools in one reply, each call keeps its place: it starts once the
-calls the model made before it have finished, and the calls made after it wait for it. A coding
-agent's `edit_file` then `run_command` runs the command on the edited file, and two edits of one
-file land in the order the model wrote them.
-
-A tool whose result does not depend on that order says `parallel: true`, and its calls run
-together with the calls around them that say the same. Read-only tools together, writes and
-commands one at a time: the rule coding agents follow.
-
-```ts
-import { aparteGlobalConfig, AparteClient } from '@aparte/core';
-import type { AparteTool, AparteToolHandler } from '@aparte/core';
-
-declare const readFile: AparteToolHandler, editFile: AparteToolHandler, runCommand: AparteToolHandler; // yours
-
-const onePath = { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] };
-
-const tools: Array<[AparteTool, AparteToolHandler]> = [
-  // Reads run together: three files read at once take the time of the slowest.
-  [{ name: 'read_file', description: 'Read a file.', inputSchema: onePath, parallel: true }, readFile],
-  // Writes and commands keep their place, and wait for the calls made before them.
-  [{ name: 'edit_file', description: 'Edit a file.', inputSchema: onePath, needsApproval: true }, editFile],
-  [{
-    name: 'run_command',
-    description: 'Run a shell command.',
-    inputSchema: { type: 'object', properties: { cmd: { type: 'string' } }, required: ['cmd'] },
-  }, runCommand],
-];
-for (const [tool, handler] of tools) aparteGlobalConfig.registerTool(tool, handler);
-new AparteClient().start();
-```
-
-A reply that calls `read_file` twice, then `edit_file`, then `run_command` reads both files at
-once, then edits, then runs the command. Every row is there as soon as the model makes the call,
-in the order it wrote them: a call waiting its turn reads **Queued** (`toolQueued` in the locale)
-until it runs. A call that waits for an [approval](#require-approval-human-in-the-loop)
-holds the calls made after it, those of `parallel` tools included, until the person has answered:
-the command does not run while the edit waits, and if the edit is refused the command is not run
-at all (`Not run: an earlier call was refused`). [Several calls in one
-reply](/guides/engine/#several-calls-in-one-reply) has every rule.
-
-A tool from an MCP server says whether it only reads with its `readOnlyHint` annotation, and that
-maps directly:
-
-```ts
-import type { AparteTool } from '@aparte/core';
-
-// A tool as an MCP server's `tools/list` describes it.
-interface McpTool {
-  name: string;
-  description?: string;
-  inputSchema: Record<string, unknown>;
-  annotations?: { readOnlyHint?: boolean };
-}
-
-const fromMcp = (tool: McpTool): AparteTool => ({
-  name: tool.name,
-  description: tool.description ?? '',
-  inputSchema: tool.inputSchema,
-  parallel: tool.annotations?.readOnlyHint === true,
-});
-```
-
-And its result says whether it failed: hand `isError` on, and the model reads the server's words as a
-[failure](#when-a-tool-fails), where the row says Failed.
-
-```ts
-import type { AparteToolHandler } from '@aparte/core';
-
-// The client of your MCP library.
-declare const mcp: {
-  callTool(call: { name: string; arguments: Record<string, unknown> }): Promise<{ content: { type: string; text?: string }[]; isError?: boolean }>;
-};
-
-const runMcp: AparteToolHandler = async (call) => {
-  const result = await mcp.callTool({ name: call.name, arguments: call.input });
-  return {
-    toolCallId: call.id,
-    content: result.content.map((part) => part.text ?? '').join('\n'),
-    isError: result.isError === true,
-  };
-};
-```
-
-To run every call one after another, those of `parallel` tools too, pass `parallelTools: false`:
-
-```ts
-import { AparteClient } from '@aparte/core';
-
-new AparteClient({ parallelTools: false }).start();
-```
-
-## What the row shows
-
-<Variant id="tool-statuses" caption="A tool call in each of its states, on an agent's row (quiet: false)." />
-
-Each call is one line in the reply, in the order it happened: the tool's name and its state. The
-row is quiet by default: while the call runs its name [shimmers](/components/shimmer/) instead of a
-spinner, and "Running" and "Done" are read by a screen reader but not shown — under reduced motion
-and in forced colours, where the shimmer cannot say it, "Running" is shown. A wait, a refusal, a
-stop and a failure show their word on every row. The table is an agent's row
-(`registerToolDisplay('*', { quiet: false })`), which shows them all.
-Opened, it shows the arguments the model chose under **Input** and the result under **Output**.
-A part that is JSON is pretty-printed, and coloured when a [highlighter](/guides/markdown/) is
-registered; any other text stays as it is. Each part has a copy button, and a long one scrolls
-inside a box capped by `--aparte-tool-part-max-height` (300px), a focusable region a keyboard can
-scroll. What a tool is called, and whether its row is drawn at all, is yours to say:
-[Showing tool calls to a person, or to a developer](/guides/tool-display/).
-
-| State | Word | Note after the word | When |
-| --- | --- | --- | --- |
-| `awaiting-approval` | Waiting | | a person has not decided yet |
-| `pending`, with `queued` | Queued | | the call waits its turn behind another call of the same reply: no spinner, no shimmer, the word shown on every row |
-| `pending` | Running | | the handler runs, with a spinner on an agent's row and a shimmer on a quiet one |
-| `resolved` | Done | | the handler answered |
-| `rejected` | Rejected | `You said: “…”`, when the person wrote something instead of choosing | a person refused it |
-| `rejected` | Rejected | `Refused by policy` | a [policy](#decide-in-code) refused it |
-| `rejected` | Rejected | `Not run: an earlier call was refused` | a call the model made earlier in the same reply was refused, here or when a paused [server](/guides/server-loop/) or agent run asked about several calls |
-| `rejected` | Rejected | `Not run: an earlier call failed` | a call the model made before this one, in the same step, failed |
-| `aborted` | Stopped | none | the reply was stopped (Stop) |
-| `aborted` | Stopped | `Timed out` | the handler outlived `toolTimeoutMs` |
-| `aborted` | Stopped | `Not available here` | no handler is registered for the tool; the model reads that there is none, and goes on |
-| `aborted` | Stopped | `No one could approve it` | the call needs approval and nothing can ask |
-| `aborted` | Stopped | `Turn limit reached` | the tool's own `maxTurns` ran out |
-| `failed` | Failed | | the handler threw, or returned `isError: true` |
-
-The note tells the person who refused a call, or why it did not run, in their language. It is
-not the sentence the model reads: a refused row shows the note and **no Output at all**, because
-its result is the sentence written for the model, a policy's reason included (a conversation
-saved by an earlier version keeps its Output). On the segment, `refusal` holds `{ by, instruction? }` (`by` is
-`'person'`, `'policy'`, `'earlier-refusal'` or `'earlier-failure'`) and `abortCause` holds `'stopped'`, `'timeout'`,
-`'no-handler'`, `'no-resolver'`, `'turn-limit'`, or `'page'` for a call that was running when the
-page closed and that a saved conversation brings back; `result` stays the model's sentence.
-
-## When a tool fails
-
-A handler that throws marks its call failed, the model reads `The tool failed:` and the error's
-message, and the reply goes on: the model tries another way, or says what it could not do. To choose
-what it reads, return it, with `isError: true`:
-
-```ts
-import { aparteGlobalConfig } from '@aparte/core';
-
-aparteGlobalConfig.registerTool(
-  { name: 'read_file', description: 'Read a file', inputSchema: { type: 'object', properties: { path: { type: 'string' } } } },
-  async (call) => {
-    const response = await fetch(`/api/files?path=${encodeURIComponent(String(call.input['path']))}`);
-    if (!response.ok) {
-      return { toolCallId: call.id, isError: true, content: 'No such file. List the folder first.' };
-    }
-    return { toolCallId: call.id, content: await response.text() };
-  },
-);
-```
-
-- **The calls after it, in the same step, do not run.** The model wrote them together, counting on
-  the first: a backup that fails must not be followed by the deletion it was made for. It reads that
-  they did not run, and calls them again if it still wants them. Tools marked `parallel: true` do not
-  wait for each other, so one that fails stops none of them.
-- **`onToolError(error, call)`**, an option of `AparteClient` and of a session, writes the sentence
-  for a handler that throws, for an app whose errors hold what a model must not read. Return
-  `undefined` and the reply ends on the error.
-- **A model call that fails** is another matter: before its first word, for a reason that passes (a
-  429, a 5xx, the network), it is made again after 1 second, then 4. `maxRetries` says how many
-  times, 2 by default; `0` ends the reply at the first. A reply that fails all the same keeps what
-  its tools did: the model reads it at the next message, and **Continue** under the reply goes on
-  from there.
-
-## Show what a tool writes while it runs
-
-<Since v="2.0" />
-
-A command that takes a minute can be watched. `context.run.output(text)` adds to what the call has
-written, as it writes it:
-
-```ts
-import { aparteGlobalConfig } from '@aparte/core';
-
-declare function build(options: { signal: AbortSignal; onLine(line: string): void }): Promise<{ exitCode: number; end: string }>;
-
-aparteGlobalConfig.registerTool(
-  { name: 'run_build', description: 'Build the project', inputSchema: { type: 'object', properties: {} } },
-  async (call, signal, context) => {
-    const { exitCode, end } = await build({ signal, onLine: (line) => context?.run?.output(`${line}\n`) });
-    return { toolCallId: call.id, content: `exit ${exitCode}\n${end}`, isError: exitCode !== 0 };
-  },
-);
-
-// Behind the row's line, the output as it comes, then the result in its place.
-aparteGlobalConfig.registerToolDisplay('run_build', { label: 'Build', details: true });
-```
-
-- **It is for the person.** The model reads what you return, never this, so return what it needs: the
-  end of the output, the exit code. When a call is cut while it runs, the model reads the last 2,000
-  characters of what it had written, with the sentence that says it may have acted.
-- **Write at any pace.** It goes out every 50 ms at most, the last of it before the call's end, and a
-  row holds the last 100,000 characters: `segment.result` while the call runs, for a display's
-  `details` or a renderer of yours. Give that renderer an `update`: without one it is drawn again each time.
-- **On [a server](/guides/server-loop/)** the page shows it as you write it: keep out of it what the page
-  must not read. A tool of the page that a server asks for has no `run`, so it shows nothing.
-
-## Change the words
-
-The words are locale keys, and `extendLocale` changes them:
-
-```ts
-import { aparteGlobalConfig } from '@aparte/core';
-
-aparteGlobalConfig.extendLocale({
-  toolRunning: 'Working…', toolQueued: 'Next', toolCompleted: 'Done', toolRejected: 'Refused',
-  toolStopped: 'Stopped', toolFailed: 'Failed', approvalWaiting: 'Waiting',
-  toolInput: 'Arguments', toolOutput: 'Result',
-  // the notes after the word
-  toolRejectedSaid: 'You answered: “{instruction}”', toolRefusedByPolicy: 'Blocked by a rule',
-  toolNotRunAfterRefusal: 'Skipped', toolNotRunAfterFailure: 'Skipped', toolTimedOut: 'Took too long',
-  toolUnavailable: 'Not available', toolNoApprover: 'Nobody to ask', toolTurnLimit: 'Too many steps',
-});
-```
-
-The row is `.aparte-segment-tool-call`: its line `.aparte-tool-summary`, rounded by
-`--aparte-tool-row-radius`, the word `.aparte-tool-state`, the note `.aparte-tool-note`, and the
-opened part `.aparte-tool-detail`. The [class reference](/reference/classes/) lists them all.
-
-## Show what a call targets
-
-```ts
-import { aparteGlobalConfig } from '@aparte/core';
-
-aparteGlobalConfig.registerToolSummary('read_file', (segment) =>
-  String(segment.toolCall.input['path'] ?? ''));
-```
-
-<Variant id="tool-summary" caption="read_file with the file it read, without opening the row." />
-
-A summary is the line the row writes after the tool's name: `read_file skills.json` rather than
-`read_file` alone. It is read again each time the call changes and when the language switches,
-and written as text; an empty string, or a summary that throws, shows nothing. A tool drawn by a
-[renderer of its own](#custom-tool-renderer) shows no summary.
-
-`registerToolSummary` writes the `summary` field of the tool's display, on its own. Its first
-argument is a tool name, a `RegExp` tested against it, or `'*'` for every tool nothing more
-specific describes, so `registerToolSummary(/^mcp__/, …)` covers every tool an MCP server
-brings. `registerToolDisplay` sets a summary beside a label, an icon and the rest, and
-`unregisterToolSummary` drops only the summary. See
-[how a display is matched](/guides/tool-display/#how-a-display-is-matched).
-
-## Show the arguments as a person reads them
-
-```ts
-import { aparteGlobalConfig } from '@aparte/core';
-
-aparteGlobalConfig.registerToolInputFormatter('write_file', (input) =>
-  `${String(input['path'] ?? '')}, ${String(input['content'] ?? '').length} characters`);
-```
-
-The approval panel shows a call's arguments under its question, and the row behind its
-disclosure: a line for each in the panel, the JSON the model sent in the row. With a formatter, both show
-its text, so a person approves the call the row describes. It is written as text; an empty string
-shows no arguments, and a formatter that throws is passed over. The panel reads the
-client's configuration and the row the chat's, so register it on the one the chat uses.
-
-Return an object instead, and the approval writes one line for each key, in your words:
-
-```ts
-aparteGlobalConfig.registerToolInputFormatter('book_trip', ({ from, to }) => ({ From: from, To: to }));
-```
-
-With no formatter the approval does the same with the arguments' own names. An argument named `command` is
-written first, as code.
-
-Like the summary, it is a field of the tool's display (`formatInput`), takes a name, a `RegExp`
-or `'*'`, and `unregisterToolInputFormatter` drops only that field.
-
-## Require approval (human-in-the-loop)
-
-```ts
-import { aparteGlobalConfig } from '@aparte/core';
-
-aparteGlobalConfig.registerTool(
-  {
-    name: 'delete_file',
-    description: 'Delete a file from the workspace.',
-    inputSchema: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] },
-    needsApproval: true,
-  },
-  async (call) => ({ toolCallId: call.id, content: `Deleted ${String(call.input['path'])}` }),
-);
-```
-
-<Variant id="approval" caption="The decision, asked at the composer: the question, the arguments, the choices." />
-
-With `needsApproval`, the call waits before its handler runs. The row says which tool waits, and
-the decision is asked at the composer: the question, the arguments the model chose, the choices,
-and a field to write something else. The panel is `<aparte-elicitation>`, which `<aparte-chat>`
-and the framework wrappers already hold; a layout you compose yourself has to include it, or, with
-no one to ask, the call is stopped. Its words are the locale keys `approvalAsk` (`Allow {tool}?`),
-`approveTool`, `rejectTool` and `approvalInstructionPlaceholder`.
+The panel is `<aparte-elicitation>`; a layout you compose yourself has to include it, or, with no one
+to ask, the call is stopped. While it waits, the row says which tool waits. Its words are the locale keys
+`approvalAsk` (`Allow {tool}?`), `approveTool`, `rejectTool` and `approvalInstructionPlaceholder`.
 
 The question names the call the way its row does: `{tool}` is the row's label (else the tool's
 identifier), then what the summary says it targets. With a label and a summary it can read "Allow
@@ -377,28 +142,12 @@ When the call belongs to a sub-agent that was given a name, the question says wh
 (`Allow {tool} for {agent}?`). A sub-agent with no name gets the `approvalAsk` question
 ([Sub-agents](/guides/sub-agents/#approvals)).
 
-- **Approve** runs the handler.
-- **Reject** never runs it: the model reads the refusal, the other calls of that turn are skipped,
-  and the model gets a turn to answer it.
-- **Writing instead of choosing** is a refusal that carries your words, which the model reads and
-  the row quotes back to the person (`You said: “…”`) —
-  except when an [AG-UI agent](/providers/agent/ag-ui/) paused on its own tool (an interrupt),
-  which gets only `{ approved: false }`.
-- **Stop** ends the reply, and the call shows Stopped; the model is told nothing.
-
 Each time a call starts to wait, the chat sends `aparte-tool-approval-request` with
 `{ toolCallId, toolName, input, messageId, conversationId }`, for a notification of yours:
 `messageId` is the reply the call belongs to, `conversationId` the conversation open when the
 person sent the message, absent when the chat has none. When the loop runs on your server,
 the same panel answers its tools, even after a reload:
 [approvals across the network](/guides/server-loop/#approvals-across-the-network).
-
-:::caution[Approval is not authorization]
-The approval runs in the browser: it spares the person a surprise, it does not protect your
-system. A tool that acts on your backend is checked there, in the endpoint it calls, every time:
-who is calling, and whether they may. When the loop runs on your server, the handler reads the
-caller from `context.request` ([server loop](/guides/server-loop/)).
-:::
 
 ## Decide in code
 
@@ -520,6 +269,262 @@ may answer `by: 'policy'` when a rule refused the call and not a person, so the 
 `instruction` as the person's. So an answer that carries a `reason` of its own and no `by` shows
 `Refused by policy`: say `by: 'person'` when a person gave it.
 
+## When a tool fails
+
+A handler that throws marks its call failed, the model reads `The tool failed:` and the error's
+message, and the reply goes on: the model tries another way, or says what it could not do. To choose
+what it reads, return it, with `isError: true`:
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+
+aparteGlobalConfig.registerTool(
+  { name: 'read_file', description: 'Read a file', inputSchema: { type: 'object', properties: { path: { type: 'string' } } } },
+  async (call) => {
+    const response = await fetch(`/api/files?path=${encodeURIComponent(String(call.input['path']))}`);
+    if (!response.ok) {
+      return { toolCallId: call.id, isError: true, content: 'No such file. List the folder first.' };
+    }
+    return { toolCallId: call.id, content: await response.text() };
+  },
+);
+```
+
+- **The calls after it, in the same step, do not run.** The model wrote them together, counting on
+  the first: a backup that fails must not be followed by the deletion it was made for. It reads that
+  they did not run, and calls them again if it still wants them. Tools marked `parallel: true` do not
+  wait for each other, so one that fails stops none of them.
+- **`onToolError(error, call)`**, an option of `AparteClient` and of a session, writes the sentence
+  for a handler that throws, for an app whose errors hold what a model must not read. Return
+  `undefined` and the reply ends on the error.
+- **A model call that fails** is another matter: before its first word, for a reason that passes (a
+  429, a 5xx, the network), it is made again after 1 second, then 4. `maxRetries` says how many
+  times, 2 by default; `0` ends the reply at the first. A reply that fails all the same keeps what
+  its tools did: the model reads it at the next message, and **Continue** under the reply goes on
+  from there.
+
+## Several calls in one reply
+
+<Since v="1.8" />
+
+When the model calls several tools in one reply, each call keeps its place: it starts once the
+calls the model made before it have finished, and the calls made after it wait for it. A coding
+agent's `edit_file` then `run_command` runs the command on the edited file, and two edits of one
+file land in the order the model wrote them.
+
+A tool whose result does not depend on that order says `parallel: true`, and its calls run
+together with the calls around them that say the same. Read-only tools together, writes and
+commands one at a time: the rule coding agents follow.
+
+```ts
+import { aparteGlobalConfig, AparteClient } from '@aparte/core';
+import type { AparteTool, AparteToolHandler } from '@aparte/core';
+
+declare const readFile: AparteToolHandler, editFile: AparteToolHandler, runCommand: AparteToolHandler; // yours
+
+const onePath = { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] };
+
+const tools: Array<[AparteTool, AparteToolHandler]> = [
+  // Reads run together: three files read at once take the time of the slowest.
+  [{ name: 'read_file', description: 'Read a file.', inputSchema: onePath, parallel: true }, readFile],
+  // Writes and commands keep their place, and wait for the calls made before them.
+  [{ name: 'edit_file', description: 'Edit a file.', inputSchema: onePath, needsApproval: true }, editFile],
+  [{
+    name: 'run_command',
+    description: 'Run a shell command.',
+    inputSchema: { type: 'object', properties: { cmd: { type: 'string' } }, required: ['cmd'] },
+  }, runCommand],
+];
+for (const [tool, handler] of tools) aparteGlobalConfig.registerTool(tool, handler);
+new AparteClient().start();
+```
+
+A reply that calls `read_file` twice, then `edit_file`, then `run_command` reads both files at
+once, then edits, then runs the command. Every row is there as soon as the model makes the call,
+in the order it wrote them: a call waiting its turn reads **Queued** (`toolQueued` in the locale)
+until it runs. A call that waits for an [approval](#require-approval-human-in-the-loop)
+holds the calls made after it, those of `parallel` tools included, until the person has answered:
+the command does not run while the edit waits, and if the edit is refused the command is not run
+at all (`Not run: an earlier call was refused`). [Several calls in one
+reply](/guides/engine/#several-calls-in-one-reply) has every rule.
+
+A tool from an MCP server says whether it only reads with its `readOnlyHint` annotation, and that
+maps directly:
+
+```ts
+import type { AparteTool } from '@aparte/core';
+
+// A tool as an MCP server's `tools/list` describes it.
+interface McpTool {
+  name: string;
+  description?: string;
+  inputSchema: Record<string, unknown>;
+  annotations?: { readOnlyHint?: boolean };
+}
+
+const fromMcp = (tool: McpTool): AparteTool => ({
+  name: tool.name,
+  description: tool.description ?? '',
+  inputSchema: tool.inputSchema,
+  parallel: tool.annotations?.readOnlyHint === true,
+});
+```
+
+And its result says whether it failed: hand `isError` on, and the model reads the server's words as a
+[failure](#when-a-tool-fails), where the row says Failed.
+
+```ts
+import type { AparteToolHandler } from '@aparte/core';
+
+// The client of your MCP library.
+declare const mcp: {
+  callTool(call: { name: string; arguments: Record<string, unknown> }): Promise<{ content: { type: string; text?: string }[]; isError?: boolean }>;
+};
+
+const runMcp: AparteToolHandler = async (call) => {
+  const result = await mcp.callTool({ name: call.name, arguments: call.input });
+  return {
+    toolCallId: call.id,
+    content: result.content.map((part) => part.text ?? '').join('\n'),
+    isError: result.isError === true,
+  };
+};
+```
+
+To run every call one after another, those of `parallel` tools too, pass `parallelTools: false`:
+
+```ts
+import { AparteClient } from '@aparte/core';
+
+new AparteClient({ parallelTools: false }).start();
+```
+
+## What the row shows
+
+<Variant id="tool-statuses" caption="A tool call in each of its states, on an agent's row (quiet: false)." />
+
+Each call is one line in the reply, in the order it happened: the tool's name and its state. The
+row is quiet by default: while the call runs its name [shimmers](/components/shimmer/) instead of a
+spinner, and "Running" and "Done" are read by a screen reader but not shown — under reduced motion
+and in forced colours, where the shimmer cannot say it, "Running" is shown. A wait, a refusal, a
+stop and a failure show their word on every row. An agent's row
+(`registerToolDisplay('*', { quiet: false })`) shows "Running" with a spinner, and a mark for "Done".
+
+The arguments and the result stay out of sight, and the line has nothing to open. For a developer,
+`registerToolDisplay('*', { details: true })` puts them behind it: the arguments the model chose
+under **Input** and the result under **Output**. A part that is JSON is pretty-printed, and coloured when a [highlighter](/guides/markdown/) is
+registered; any other text stays as it is. Each part has a copy button, and a long one scrolls
+inside a box capped by `--aparte-tool-part-max-height` (300px), a focusable region a keyboard can
+scroll. What a tool is called, and whether its row is drawn at all, is yours to say:
+[Showing tool calls to a person, or to a developer](/guides/tool-display/).
+
+| State | Word | Note after the word | When |
+| --- | --- | --- | --- |
+| `awaiting-approval` | Waiting | | a person has not decided yet |
+| `pending`, with `queued` | Queued | | the call waits its turn behind another call of the same reply: no spinner, no shimmer, the word shown on every row |
+| `pending` | Running | | the handler runs, with a spinner on an agent's row and a shimmer on a quiet one |
+| `resolved` | Done | | the handler answered |
+| `rejected` | Rejected | `You said: “…”`, when the person wrote something instead of choosing | a person refused it |
+| `rejected` | Rejected | `Refused by policy` | a [policy](#decide-in-code) refused it |
+| `rejected` | Rejected | `Not run: an earlier call was refused` | a call the model made earlier in the same reply was refused, here or when a paused [server](/guides/server-loop/) or agent run asked about several calls |
+| `rejected` | Rejected | `Not run: an earlier call failed` | a call the model made before this one, in the same step, failed |
+| `aborted` | Stopped | none | the reply was stopped (Stop) |
+| `aborted` | Stopped | `Timed out` | the handler outlived `toolTimeoutMs` |
+| `aborted` | Stopped | `Not available here` | no handler is registered for the tool; the model reads that there is none, and goes on |
+| `aborted` | Stopped | `No one could approve it` | the call needs approval and nothing can ask |
+| `aborted` | Stopped | `Turn limit reached` | the tool's own `maxTurns` ran out |
+| `failed` | Failed | | the handler threw, or returned `isError: true` |
+
+The note tells the person who refused a call, or why it did not run, in their language. It is
+not the sentence the model reads: a refused row shows the note and **no Output at all**, because
+its result is the sentence written for the model, a policy's reason included. On the segment, `refusal` holds `{ by, instruction? }` (`by` is
+`'person'`, `'policy'`, `'earlier-refusal'` or `'earlier-failure'`) and `abortCause` holds `'stopped'`, `'timeout'`,
+`'no-handler'`, `'no-resolver'`, `'turn-limit'`, or `'page'` for a call that was running when the
+page closed and that a saved conversation brings back; `result` stays the model's sentence.
+
+## Show what a call targets
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+
+aparteGlobalConfig.registerToolSummary('read_file', (segment) =>
+  String(segment.toolCall.input['path'] ?? ''));
+```
+
+<Variant id="tool-summary" caption="read_file with the file it read, without opening the row." />
+
+A summary is the line the row writes after the tool's name: `read_file skills.json` rather than
+`read_file` alone. It is read again each time the call changes and when the language switches,
+and written as text; an empty string, or a summary that throws, shows nothing. A tool drawn by a
+[renderer of its own](#custom-tool-renderer) shows no summary.
+
+`registerToolSummary` writes the `summary` field of the tool's display, on its own. Its first
+argument is a tool name, a `RegExp` tested against it, or `'*'` for every tool nothing more
+specific describes, so `registerToolSummary(/^mcp__/, …)` covers every tool an MCP server
+brings. `registerToolDisplay` sets a summary beside a label, an icon and the rest, and
+`unregisterToolSummary` drops only the summary. See
+[how a display is matched](/guides/tool-display/#how-a-display-is-matched).
+
+## Show the arguments as a person reads them
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+
+aparteGlobalConfig.registerToolInputFormatter('write_file', (input) =>
+  `${String(input['path'] ?? '')}, ${String(input['content'] ?? '').length} characters`);
+```
+
+The approval panel shows a call's arguments under its question, a line for each. So does the row, as the
+JSON the model sent, when its display says `details: true`. With a formatter, both show
+its text, so a person approves the call the row describes. It is written as text; an empty string
+shows no arguments, and a formatter that throws is passed over. The panel reads the
+client's configuration and the row the chat's, so register it on the one the chat uses.
+
+Return an object instead, and the approval writes one line for each key, in your words:
+
+```ts
+aparteGlobalConfig.registerToolInputFormatter('book_trip', ({ from, to }) => ({ From: from, To: to }));
+```
+
+With no formatter the approval does the same with the arguments' own names. An argument named `command` is
+written first, as code.
+
+Like the summary, it is a field of the tool's display (`formatInput`), takes a name, a `RegExp`
+or `'*'`, and `unregisterToolInputFormatter` drops only that field.
+
+## Show what a tool writes while it runs
+
+<Since v="2.0" />
+
+A command that takes a minute can be watched. `context.run.output(text)` adds to what the call has
+written, as it writes it:
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+
+declare function build(options: { signal: AbortSignal; onLine(line: string): void }): Promise<{ exitCode: number; end: string }>;
+
+aparteGlobalConfig.registerTool(
+  { name: 'run_build', description: 'Build the project', inputSchema: { type: 'object', properties: {} } },
+  async (call, signal, context) => {
+    const { exitCode, end } = await build({ signal, onLine: (line) => context?.run?.output(`${line}\n`) });
+    return { toolCallId: call.id, content: `exit ${exitCode}\n${end}`, isError: exitCode !== 0 };
+  },
+);
+
+// Behind the row's line, the output as it comes, then the result in its place.
+aparteGlobalConfig.registerToolDisplay('run_build', { label: 'Build', details: true });
+```
+
+- **It is for the person.** The model reads what you return, never this, so return what it needs: the
+  end of the output, the exit code. When a call is cut while it runs, the model reads the last 2,000
+  characters of what it had written, with the sentence that says it may have acted.
+- **Write at any pace.** It goes out every 50 ms at most, the last of it before the call's end, and a
+  row holds the last 100,000 characters: `segment.result` while the call runs, for a display's
+  `details` or a renderer of yours. Give that renderer an `update`: without one it is drawn again each time.
+- **On [a server](/guides/server-loop/)** the page shows it as you write it: keep out of it what the page
+  must not read. A tool of the page that a server asks for has no `run`, so it shows nothing.
+
 ## Custom tool renderer
 
 ```ts
@@ -603,6 +608,30 @@ function openMenu(trigger: HTMLElement): HTMLElement {
   return menu;
 }
 ```
+
+## Change the words
+
+The words are locale keys, and `extendLocale` changes them:
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+
+aparteGlobalConfig.extendLocale({
+  toolRunning: 'Working…', toolQueued: 'Next', toolCompleted: 'Done', toolRejected: 'Refused',
+  toolStopped: 'Stopped', toolFailed: 'Failed', approvalWaiting: 'Waiting',
+  toolInput: 'Arguments', toolOutput: 'Result',
+  // the notes after the word
+  toolRejectedSaid: 'You answered: “{instruction}”', toolRefusedByPolicy: 'Blocked by a rule',
+  toolNotRunAfterRefusal: 'Skipped', toolNotRunAfterFailure: 'Skipped', toolTimedOut: 'Took too long',
+  toolUnavailable: 'Not available', toolNoApprover: 'Nobody to ask', toolTurnLimit: 'Too many steps',
+});
+```
+
+The row is `.aparte-segment-tool-call`: its line `.aparte-tool-summary`, rounded by
+`--aparte-tool-row-radius`, the word `.aparte-tool-state`, the note `.aparte-tool-note`, and the
+opened part `.aparte-tool-detail`. The [class reference](/reference/classes/) lists them all.
+
+</Further>
 
 ## Next
 

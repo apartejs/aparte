@@ -284,6 +284,7 @@ const recounting = new Set<Element>();
  *
  * @cssprop [--aparte-message-user-align=flex-end] - The side of the column a person's message is on, with its files and its actions; `flex-start` puts it at the start.
  * @cssprop [--aparte-message-user-header=none] - The row of the name and the hour above a person's message, while they have no name; `flex` shows it.
+ * @cssprop [--aparte-message-assistant-header=flex] - The row of the name and the hour above a reply, while the assistant has no name; `none` takes "Assistant" away.
  * @cssprop [--aparte-message-user-max-width=85%] - How wide a person's message gets before its words wrap.
  * @cssprop [--aparte-message-content-radius=var(--aparte-radius-bubble)] - Radius of the painted content box.
  * @cssprop [--aparte-message-content-padding=var(--aparte-space-5) var(--aparte-space-8)] - Padding of the user's box.

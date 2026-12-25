@@ -62,6 +62,13 @@ describe('useAparteClient', () => {
         expect(ran).toEqual(['second render']);
     });
 
+    it('asks the latest render what a failed tool says', () => {
+        const { result, rerender } = renderHook(({ said }) => useAparteClient({ autoRegister: false, onToolError: () => said }), { initialProps: { said: 'first render' } });
+        rerender({ said: 'second render' });
+        const options = (result.current.client as unknown as { options: { onToolError: (error: unknown, call: unknown) => string } }).options;
+        expect(options.onToolError(new Error('no'), {})).toBe('second render');
+    });
+
     it('hands the client the streamRunner it was given, itself', () => {
         // The client tells the engine's own loop (`streamRunner: runStreamAgent`) from a runner
         // that calls the model elsewhere by identity; a forwarder in its place lost that.

@@ -1,143 +1,55 @@
 ---
 /**
- * The home page: what aparté is in one screen, the product running under it, then one section
- * per thing a visitor weighs — the pieces of a chat, the human in the loop, how it fits between
- * a framework and a model, the look, whole apps, and what is checked.
+ * The home page: the same chat three times, drawn by three component libraries, then where aparté sits, the whole code
+ * beside the chat it makes, the pieces one by one, the controls a kit redraws, the looks for whoever has no kit, and the
+ * apps to start from.
  *
- * Every number comes from src/lib/facts.ts or is counted at build time (the kit's families, from the
- * generated reference); every demo is the library itself, running in a frame. The only pictures are
- * the posters a frame shows until it loads.
+ * Everything that moves is the library itself, running. The only pictures are of the two other libraries' own apps
+ * (scripts/shoot-home.mjs) and of the templates; every number comes from src/lib/facts.ts.
  */
-import { arrowRightIcon, checkIcon, copyIcon } from '@aparte/core/icons';
-import Variant from '../components/catalog/Variant.astro';
 import Code from '../components/content/Code.astro';
 import { TabItem, Tabs } from '../components/content/tabs';
-import ComponentCarousel from '../components/home/ComponentCarousel.astro';
+import Bit from '../components/home/Bit.astro';
 import HowItFits from '../components/home/HowItFits.astro';
-import ProductFrame from '../components/home/ProductFrame.astro';
-import WeightChart from '../components/home/WeightChart.astro';
+import Picture from '../components/home/Picture.astro';
+import World from '../components/home/World.astro';
 import { REPO_URL } from '../components/site/sections';
-import TemplateGrid from '../components/templates/TemplateGrid.astro';
 import { LANDING_DESCRIPTION, LANDING_IMAGE_ALT, LANDING_TITLE } from '../data/landing-meta';
+import { FIRST_CHAT, INSTALL, SERVER } from '../home/code';
+import { LOOKS } from '../home/looks';
 import Landing from '../layouts/Landing.astro';
-import { BROWSER_ENGINES, COMPONENTS, CORE_THIRD_PARTY_DEPS, CORE_VERSION, TESTS } from '../lib/facts';
+import { BROWSER_ENGINES, CORE_VERSION, TESTS } from '../lib/facts';
 import { findTemplate } from '../templates/registry';
-import kit from '../generated/api/kit.json';
+import '../styles/home.css';
 
-/**
- * The kit's family count, from the generator's data: the same file /kit/ takes its "N families" from
- * and the roadmap counts. COMPONENTS.kit counts catalogue PAGES, and a page can claim several families.
- */
-const KIT_FAMILIES = kit.length;
-
-const assistant = findTemplate('assistant');
-if (!assistant) throw new Error('The home shows the Assistant template, and the registry has none.');
-
-/** The chat pages the carousel shows: one per kind of thing a turn holds, the composer last. */
-const MOSAIC = ['message', 'reasoning', 'tool', 'code-block', 'artifact', 'approval', 'question', 'composer'];
-
-/** The same chat in each framework: the first snippet of each framework page, cut to its core. */
-const MOUNT = [
-    {
-        label: 'Vanilla',
-        blocks: [
-            { lang: 'ts', code: `import '@aparte/core';\nimport '@aparte/kit/styles.css';` },
-            { lang: 'html', code: `<aparte-chat></aparte-chat>` },
-        ],
-    },
-    {
-        label: 'React',
-        blocks: [
-            {
-                lang: 'tsx',
-                code: `import { AparteChat, useAparteChat } from '@aparte/react';
-import '@aparte/kit/styles.css';
-
-export function Chat() {
-  const chat = useAparteChat();
-  return <AparteChat ref={chat.ref} messages={chat.messages} onMessagesChange={chat.setMessages} />;
-}`,
-            },
-        ],
-    },
-    {
-        label: 'Vue',
-        blocks: [
-            {
-                lang: 'vue',
-                code: `<script setup lang="ts">
-import { AparteChat, useAparteChat } from '@aparte/vue';
-import '@aparte/kit/styles.css';
-
-const chat = useAparteChat();
-</script>
-
-<template>
-  <AparteChat :ref="chat.chatRef" :messages="chat.messages.value" @messages-change="chat.onMessagesChange" />
-</template>`,
-            },
-        ],
-    },
-    {
-        label: 'Svelte',
-        blocks: [
-            {
-                lang: 'svelte',
-                code: `<script lang="ts">
-  import { AparteChat, type AparteMessage } from '@aparte/svelte';
-  import '@aparte/kit/styles.css';
-
-  let messages = $state<AparteMessage[]>([]);
-</script>
-
-<AparteChat bind:messages />`,
-            },
-        ],
-    },
-    {
-        label: 'Angular',
-        blocks: [
-            {
-                lang: 'ts',
-                code: `import { Component } from '@angular/core';
-import { AparteChatComponent, type AparteMessage } from '@aparte/angular';
-import '@aparte/kit/styles.css';
-
-@Component({
-  standalone: true,
-  imports: [AparteChatComponent],
-  template: \`<aparte-chat (messagesChange)="messages = $event"></aparte-chat>\`,
-})
-export class Chat {
-  messages: AparteMessage[] = [];
-}`,
-            },
-        ],
-    },
+/** What a kit redraws, one line per control; the pictures are `role-<id>-<kit>`. */
+const ROLES = [
+    { id: 'menu', title: 'The menus', line: 'Rename, pin or delete a conversation.' },
+    { id: 'dialog', title: 'The dialogs', line: 'Anything that asks “are you sure?”.' },
+    { id: 'select', title: 'The pickers', line: 'The model, the level of effort, the mode.' },
+    { id: 'ask', title: 'The forms', line: 'Questions the model asks, with choices, tabs and fields.' },
 ];
+const KITS = [
+    { id: 'shadcn', name: 'shadcn/ui', line: 'React' },
+    { id: 'aparte', name: 'aparté', line: 'its own look' },
+    { id: 'material', name: 'Angular Material', line: 'Angular' },
+] as const;
 
-const LOOP = [
-    { title: 'Approve each tool call', line: 'The call waits, its arguments on screen, until someone allows or rejects it.', href: '/components/approval/' },
-    { title: 'Ask the person a question', line: 'The model asks with choices or a short form; the answer stays in the transcript.', href: '/components/question/' },
-    { title: 'Decide how much it does alone', line: 'Plan, ask before every change, or act: one switch in the composer.', href: '/components/approval-mode/' },
-    { title: 'Keep the loop on your server', line: 'A turn that waits for a person survives a reload and picks up where it stopped.', href: '/guides/server-loop/' },
-];
+const templates = ['travel-concierge', 'shopping-assistant', 'agent-workshop', 'assistant'].map((slug) => {
+    const template = findTemplate(slug);
+    if (!template) throw new Error(`The home shows the ${slug} template, and the registry has none.`);
+    return template;
+});
 
-const RICH = [
-    { title: 'Cards for your tools', line: 'Weather, products, places, orders, quotes, plans, scores: eleven cards drawn from your tool’s own fields.', href: '/components/#cards' },
-    { title: 'Cards that answer back', line: 'A range button, a switch, a slider: your app answers, and the card is redrawn in place.', href: '/guides/cards/#cards-that-change-in-place' },
-    { title: 'Formulas', line: 'LaTeX drawn by KaTeX as it streams; a price stays a price.', href: '/guides/math/' },
-    { title: 'Diagrams', line: 'Mermaid flowcharts and sequences, redrawn as their source arrives.', href: '/guides/diagrams/' },
-    { title: 'Charts', line: 'An ECharts or Chart.js config, from a fence or a tool, in the chat’s colours.', href: '/guides/charts/' },
-];
+/** A number of a sentence, in letters. */
+const COUNT: Record<number, string> = { 6: 'Six', 7: 'Seven', 8: 'Eight', 9: 'Nine', 10: 'Ten' };
 
-const PROOF = [
-    { figure: String(CORE_THIRD_PARTY_DEPS), label: 'third-party dependencies', line: 'in @aparte/core. Markdown, highlighting and the rest are plugins you add.' },
-    TESTS
-        ? { figure: TESTS.tests.toLocaleString('en-US'), label: 'tests', line: `in ${TESTS.files} files, green on the last run.` }
-        : { figure: '1,000+', label: 'tests', line: 'across every package.' },
-    { figure: String(BROWSER_ENGINES.length), label: 'browser engines', line: `drive the examples end to end: ${BROWSER_ENGINES.join(', ')}.` },
-    { figure: 'axe', label: 'on every example', line: 'an accessibility scan in the end-to-end suite, idle and mid-turn.' },
+const engines = new Intl.ListFormat('en', { type: 'conjunction' }).format(BROWSER_ENGINES);
+const FACTS = [
+    ...(TESTS ? [{ what: `${TESTS.tests.toLocaleString('en-US')} tests`, line: 'run before a change is accepted.' }] : []),
+    { what: engines, line: 'play the examples from end to end.' },
+    { what: 'An accessibility scan', line: 'reads every example, at rest and while a reply streams.' },
+    { what: 'No third-party package', line: 'comes with @aparte/core. Markdown and code colours are plugins you add.' },
 ];
 ---
 
@@ -147,6 +59,7 @@ const PROOF = [
     canonical="https://apartejs.dev/"
     ogImage="https://apartejs.dev/og/index.png"
     ogImageAlt={LANDING_IMAGE_ALT}
+    bleed
 >
     <Fragment slot="head">
         {/* What the software IS, for a machine: the library (SoftwareSourceCode, with the product
@@ -194,523 +107,155 @@ const PROOF = [
     </Fragment>
 
     <div class="home">
-        <section class="home-hero">
-            <h1 class="home-hero__title">AI chat Web Components that talk to your backend and draw interactive cards</h1>
-            <p class="home-hero__lede">
-                {COMPONENTS.total} components for the transcript, the tools, the approvals and the composer of an AI app,
-                streaming any model or agent — in React, Vue, Svelte, Angular or vanilla JS, with zero third-party
-                dependencies.
-            </p>
-            <p class="home-hero__lede home-hero__lede--detail">
-                Point it at your own endpoint — any OpenAI-compatible API, an AG-UI agent or your <code>/api/chat</code> — let
-                the model call your tools with a person’s approval, and draw what they return as interactive cards (generative UI): weather,
-                products, places, orders.
-            </p>
-            <div class="home-hero__actions">
-                <a class="aparte-btn aparte-btn--solid aparte-btn--primary aparte-btn--lg" href="/guides/getting-started/">
-                    Get started <span class="home-icon" set:html={arrowRightIcon} />
-                </a>
-                <a class="aparte-btn aparte-btn--outline aparte-btn--lg" href="/components/">Browse the components</a>
-                <div class="home-install">
-                <code class="home-install__line"><span class="home-install__prompt" aria-hidden="true">$</span> npm i @aparte/core</code>
-                <button class="aparte-btn aparte-btn--ghost aparte-btn--icon aparte-btn--sm home-install__copy" type="button" aria-label="Copy the install command" data-copy="npm i @aparte/core">
-                    <span class="home-icon home-install__idle" set:html={copyIcon} />
-                    <span class="home-icon home-install__done" set:html={checkIcon} />
-                </button>
+        <section class="hero">
+            <div class="home-wrap hero__say">
+                <h1>AI chat, drawn with your own components</h1>
+                <p class="home-lede">Keep your buttons, menus and dialogs. aparté streams replies, asks before running a tool, shows results as cards. React, Vue, Svelte, Angular or plain HTML.</p>
+                <div class="home-acts">
+                    <a class="home-btn" href="#code">See the code</a>
+                    <a class="home-btn home-btn--line" href="/compose/">Compose yours</a>
+                    <span class="home-free">Open-source library, MIT</span>
                 </div>
+            </div>
+            <nav class="picks" aria-label="Drawn with">
+                {KITS.map((kit) => <button type="button" data-pick={kit.id}>{kit.name}</button>)}
+            </nav>
+            <div class="trio" tabindex="0" role="group" aria-label="The same conversation in three apps">
+                {KITS.map((kit) => <World kit={kit} />)}
             </div>
         </section>
 
-        <section class="home-fits" aria-labelledby="fits">
-            <h2 id="fits" class="home-fits__title">Between your framework and your model</h2>
-            <p class="home-fits__line">
-                The chat is the front end only: the model and the tools run behind it, on your backend, an AG-UI agent
-                or an n8n workflow.
-            </p>
+        <section class="home-wrap home-band" aria-labelledby="fits">
+            <header class="home-say">
+                <h2 id="fits">Between your framework and your model</h2>
+                <p class="home-lede">aparté is the chat your users see. Your app stays your app, and the model runs wherever you already run it.</p>
+            </header>
             <HowItFits />
         </section>
 
-        <section class="home-product" aria-label="The Assistant template, live">
-            <ProductFrame meta={assistant} />
+        <section class="home-wrap home-band" id="code" aria-labelledby="code-title">
+            <header class="home-say">
+                <h2 id="code-title">This is all the code</h2>
+                <p class="home-lede">No key and no server: it answers from a script. The chat beside it is that code, running. Write to it.</p>
+            </header>
+            <div class="run">
+                <div class="run__code">
+                    <Tabs syncKey="framework">
+                        {FIRST_CHAT.map((one) => (
+                            <TabItem label={one.framework}>
+                                <Code code={INSTALL(one.packages)} lang="bash" />
+                                <Code code={one.code} lang={one.lang} />
+                            </TabItem>
+                        ))}
+                    </Tabs>
+                    <details class="run__next">
+                        <summary>Then your own model, with the key on your server</summary>
+                        <Code code={SERVER} lang="ts" />
+                        <p>The page keeps one line of it: <code>new AparteBackendTransport(&#123; endpoint: '/api/chat' &#125;)</code>. The route can call any OpenAI-compatible API or the Vercel AI SDK. <a href="/guides/backend-transport/">Your own backend</a> · <a href="/providers/">Every model and agent</a></p>
+                    </details>
+                </div>
+                <div class="run__chat" data-live="whole"></div>
+            </div>
         </section>
 
         <section class="home-band" aria-labelledby="pieces">
-            <header class="home-band__head">
-                <h2 id="pieces">Every piece of an AI chat</h2>
-                <p>
-                    {COMPONENTS.chat} chat components, each on its own page with live variants: the transcript, everything a
-                    turn can hold, the person in the loop and the composer.
-                </p>
+            <header class="home-wrap home-say">
+                <h2 id="pieces">Piece by piece</h2>
+                <p class="home-lede">Take the whole chat, or only a part. The line that acts lights up.</p>
             </header>
-            <ComponentCarousel only={MOSAIC} label="Chat components" />
-            <a class="home-more" href="/components/">All {COMPONENTS.total} components <span class="home-icon" set:html={arrowRightIcon} /></a>
+            <div class="bits">
+                <Bit moment="composer" field="gold" wide title="People write" line="Files, pictures, a draft that survives a reload." link={{ label: 'Composer', href: '/components/composer/' }} code={[
+                    ['<AparteComposer placeholder="Ask anything">'],
+                    ['  <AparteComposerAttachments />', 'aparte-composer-attachments'],
+                    ['  <AparteComposerInput />', 'aparte-composer-input'],
+                    ['  <AparteComposerAddAttachment />', 'aparte-composer-add-attachment'],
+                    ['  <AparteComposerSend />', 'aparte-composer-send'],
+                    ['</AparteComposer>'],
+                ]} />
+                <Bit moment="approval" field="violet" title="It asks before it acts" line="Nothing runs until someone says yes." link={{ label: 'Approval', href: '/components/approval/' }} code={[
+                    ["name: 'book_table',"],
+                    ['needsApproval: true,', '.aparte-elic-panel'],
+                    ['run: bookTable,', '.moment__after'],
+                ]} />
+                <Bit moment="card" field="zinc" title="It answers with cards" line="Eleven kinds. They change in place." link={{ label: 'Cards', href: '/guides/cards/' }} code={[
+                    ["setupWeatherCard({ tool: 'get_weather' });", '[data-one]'],
+                    ["setupScoreCard({ tool: 'get_match' });", '[data-two]'],
+                ]} />
+                <Bit moment="sources" field="gold" wide title="Every fact keeps its source" line="A chip where the fact is. One press shows the page behind it." link={{ label: 'Citations', href: '/guides/citations/' }} code={[
+                    ['// the chips come with the sources'],
+                ]} />
+                <Bit moment="diff" field="violet" wide title="You comment, the agent reads" line="Press a line, leave a note on the very line it is about." link={{ label: 'Diff', href: '/components/diff/' }} code={[
+                    ['<aparte-diff commentable></aparte-diff>', 'aparte-diff'],
+                ]} />
+                <Bit moment="agents" field="zinc" title="It works in a team" line="One line for each sub-agent, all at once." link={{ label: 'Sub-agents', href: '/guides/sub-agents/' }} code={[
+                    ['setupSubagents();', '.moment__box'],
+                ]} />
+            </div>
         </section>
 
-        <section class="home-band" aria-labelledby="rich">
-            <header class="home-band__head">
-                <h2 id="rich">More than text in a reply</h2>
-                <p>A tool's result as a card, a formula, a diagram, a chart: each drawn while the reply streams, each a plugin you add.</p>
+        <section class="home-wrap home-band" aria-labelledby="kits">
+            <header class="home-say">
+                <h2 id="kits">Your buttons, menus and dialogs</h2>
+                <p class="home-lede">With a kit, aparté draws eight controls with your own components. Your focus rings and your radius come with them.</p>
             </header>
-            <div class="home-split">
-                <ul class="home-points">
-                    {
-                        RICH.map((point) => (
-                            <li>
-                                <a href={point.href}>{point.title}</a>
-                                <p>{point.line}</p>
-                            </li>
-                        ))
-                    }
-                </ul>
-                <div class="home-split__demo">
-                    <Variant id="home-rich" widths={false} poster="reply" />
+            <div class="sheet" data-on="shadcn">
+                <div class="sheet__pick" role="group" aria-label="Drawn with">
+                    {KITS.map((kit, i) => <button type="button" data-sheet={kit.id} aria-pressed={i === 0 ? 'true' : 'false'}>{kit.name}</button>)}
                 </div>
+                <div class="sheet__top" aria-hidden="true"><span></span>{KITS.map((kit) => <b>{kit.name}</b>)}</div>
+                {ROLES.map((role) => (
+                    <div class="sheet__row">
+                        <div><h3>{role.title}</h3><p>{role.line}</p></div>
+                        {KITS.map((kit) => <figure class="chip" data-kit={kit.id}><Picture name={`role-${role.id}-${kit.id}`} alt={`${role.title} drawn with ${kit.name}`} width={440} height={320} /></figure>)}
+                    </div>
+                ))}
             </div>
         </section>
 
-        <section class="home-band" aria-labelledby="loop">
-            <header class="home-band__head">
-                <h2 id="loop">A person stays in the loop</h2>
-                <p>An agent that acts asks first. The chat draws every step of that conversation, and the loop keeps it.</p>
-            </header>
-            <div class="home-split">
-                <ul class="home-points">
-                    {
-                        LOOP.map((point) => (
-                            <li>
-                                <a href={point.href}>{point.title}</a>
-                                <p>{point.line}</p>
-                            </li>
-                        ))
-                    }
-                </ul>
-                <div class="home-split__demo">
-                    <Variant id="approval" />
+        <section class="wear" data-wear aria-labelledby="looks">
+            <div class="home-wrap wear__in">
+                <div>
+                    <h2 id="looks">No kit? Pick a look</h2>
+                    <p class="home-lede">{COUNT[LOOKS.length] ?? LOOKS.length} of them, ready to use. One attribute changes the whole chat, and this one is real: write to it.</p>
+                    <ul>
+                        {LOOKS.map((look, i) => <li><button type="button" data-look={look.id} aria-pressed={i === 0 ? 'true' : 'false'}>{look.name}</button></li>)}
+                    </ul>
+                    <code class="wear__code">&lt;html<span data-wear-code></span>&gt;</code>
                 </div>
+                <div class="wear__chat" data-live="skins"></div>
             </div>
         </section>
 
-        <section class="home-band" aria-labelledby="mount">
-            <header class="home-band__head">
-                <h2 id="mount">Two lines in your framework</h2>
-                <p>The same elements in React, Vue, Svelte, Angular or vanilla JS: install the core and place the chat.</p>
-            </header>
-            <div class="home-mount">
-                <Tabs syncKey="framework">
-                    {
-                        MOUNT.map((framework) => (
-                            <TabItem label={framework.label}>
-                                {framework.blocks.map((block) => (
-                                    <Code code={block.code} lang={block.lang} />
-                                ))}
-                            </TabItem>
-                        ))
-                    }
-                </Tabs>
-                <p class="home-note">
-                    The four wrappers are published, typed, and driven in a browser by the same suite as the plain build.
-                    <a href="/frameworks/">The framework guides</a> · <a href="/providers/">Models and agents</a>
-                </p>
+        <section class="home-wrap home-band" aria-labelledby="apps">
+            <header class="home-say home-say--row"><h2 id="apps">Whole apps to start from</h2><a class="home-go" href="/templates/">All the templates</a></header>
+            <div class="apps">
+                {templates.map((template) => (
+                    <a class="app" href={`/templates/${template.slug}/`}>
+                        <div class="app__picture"><Picture name={`app-${template.slug}`} alt={`The ${template.title} template`} width={1280} height={800} /></div>
+                        <h3>{template.title}</h3>
+                        <p>{template.description}</p>
+                    </a>
+                ))}
             </div>
         </section>
 
-        <section class="home-band" aria-labelledby="yours">
-            <header class="home-band__head">
-                <h2 id="yours">Make it yours</h2>
-                <p>
-                    The same chat three times. Tokens set the palette and the shapes, an icon set and an avatar provider change
-                    the glyphs, and since nothing hides in a shadow root, a plain selector reaches the rest.
-                </p>
-            </header>
-            <div class="home-skins">
-                <Variant id="home-skin-default" widths={false} />
-                <Variant id="home-skin-messenger" widths={false} />
-                <Variant id="home-skin-terminal" widths={false} />
-            </div>
-            <p class="home-note">
-                The rest of your app wears the same tokens: a kit of {KIT_FAMILIES} families — buttons, fields, menus, dialogs,
-                tabs. <a href="/guides/theming/">Theme it</a> · <a href="/components/button/">The kit</a>
-            </p>
+        <section class="home-wrap home-band facts" aria-labelledby="checked">
+            <h2 id="checked">Checked on every change</h2>
+            <ul>{FACTS.map((fact) => <li><b>{fact.what}</b> {fact.line}</li>)}</ul>
         </section>
 
-        <section class="home-band" aria-labelledby="templates">
-            <header class="home-band__head">
-                <h2 id="templates">Start from a template</h2>
-                <p>Whole apps built only from aparté, running. Open one, then take its code.</p>
-            </header>
-            <TemplateGrid />
-        </section>
-
-        <section class="home-band" aria-labelledby="checked">
-            <header class="home-band__head">
-                <h2 id="checked">Checked, not claimed</h2>
-                <p>1.x follows semver: a frozen name keeps its name, and what it does, until 2.0. Every figure here is read from the repository when the site builds.</p>
-            </header>
-            <div class="home-weight">
-                <h3 class="home-weight__title">What a working chat weighs</h3>
-                <WeightChart compact />
-            </div>
-            <dl class="home-proof">
-                {
-                    PROOF.map((fact) => (
-                        <div class="home-proof__fact">
-                            <dt>
-                                <span class="home-proof__figure">{fact.figure}</span> {fact.label}
-                            </dt>
-                            <dd>{fact.line}</dd>
-                        </div>
-                    ))
-                }
-            </dl>
-        </section>
-
-        <section class="home-end" aria-labelledby="start">
-            <h2 id="start">Start with one element</h2>
-            <p>Install the core, drop a chat in a page, point it at a model.</p>
-            <div class="home-hero__actions">
-                <a class="aparte-btn aparte-btn--solid aparte-btn--primary aparte-btn--lg" href="/guides/getting-started/">
-                    Get started <span class="home-icon" set:html={arrowRightIcon} />
-                </a>
-                <a class="aparte-btn aparte-btn--outline aparte-btn--lg" href={REPO_URL} target="_blank" rel="noopener">GitHub</a>
+        <section class="shut" aria-labelledby="start">
+            <div class="shut__in held">
+                <h2 id="start">Put a chat in your app this afternoon</h2>
+                <div class="home-acts">
+                    <a class="home-btn" href="/guides/getting-started/">Get started</a>
+                    <a class="home-btn home-btn--line" href={REPO_URL} target="_blank" rel="noopener">GitHub</a>
+                </div>
             </div>
         </section>
     </div>
 </Landing>
 
 <script>
-    // The install line's copy button: the command to the clipboard, a check for a moment.
-    for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
-        button.addEventListener('click', async () => {
-            try {
-                await navigator.clipboard.writeText(button.dataset.copy ?? '');
-            } catch {
-                return;
-            }
-            button.dataset.copied = '';
-            setTimeout(() => delete button.dataset.copied, 1600);
-        });
-    }
+    import '../home/page';
 </script>
-
-<style>
-    .home {
-        --home-gap: clamp(4rem, 9vw, 7.5rem);
-        display: grid;
-        gap: var(--home-gap);
-        padding-block: clamp(2rem, 4.5vw, 3.25rem) var(--home-gap);
-        font-family: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
-    }
-    .home a {
-        text-underline-offset: 3px;
-    }
-    .home-icon {
-        display: inline-flex;
-        --aparte-icon-size: 1.1em;
-    }
-
-    /* ── Hero ─────────────────────────────────────────────────────────── */
-    .home-hero {
-        display: grid;
-        justify-items: center;
-        gap: 1.25rem;
-        max-width: 58rem;
-        margin-inline: auto;
-        text-align: center;
-    }
-    .home-hero__version {
-        text-decoration: none;
-    }
-    .home-hero__title {
-        margin: 0;
-        color: var(--aparte-text);
-        font-size: clamp(2.125rem, 4.6vw, 3.375rem);
-        font-weight: 650;
-        letter-spacing: -0.03em;
-        line-height: 1.05;
-        text-wrap: balance;
-    }
-    .home-hero__lede {
-        max-width: 50rem;
-        margin: 0;
-        color: var(--aparte-text-muted);
-        font-size: clamp(1.0625rem, 1.6vw, 1.25rem);
-        line-height: 1.55;
-        text-wrap: pretty;
-    }
-    .home-hero__lede--detail {
-        font-size: clamp(0.9375rem, 1.3vw, 1.0625rem);
-    }
-    .home-hero__lede code {
-        font-size: 0.9em;
-    }
-    .home-hero__actions {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 0.75rem;
-    }
-    .home-install {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.5rem;
-        padding: 0.375rem 0.375rem 0.375rem 1rem;
-        border: var(--aparte-border-width, 1px) solid var(--aparte-border);
-        border-radius: var(--aparte-radius-full);
-        background: var(--aparte-surface-1);
-    }
-    .home-install__line {
-        color: var(--aparte-text);
-        font-family: 'Geist Mono Variable', ui-monospace, monospace;
-        font-size: 0.9375rem;
-    }
-    .home-install__prompt {
-        color: var(--aparte-primary);
-    }
-    .home-install__done,
-    .home-install__copy[data-copied] .home-install__idle {
-        display: none;
-    }
-    .home-install__copy[data-copied] .home-install__done {
-        display: inline-flex;
-    }
-
-    /* ── The architecture, then the product, both close under the hero ── */
-    .home-fits {
-        display: grid;
-        gap: 0.75rem;
-        width: 100%;
-        max-width: 62rem;
-        margin: calc(var(--home-gap) * -0.62) auto 0;
-        min-width: 0;
-    }
-    .home-fits__title {
-        margin: 0;
-        color: var(--aparte-text-muted);
-        font-size: 0.8125rem;
-        font-weight: 600;
-        letter-spacing: 0.12em;
-        text-align: center;
-        text-transform: uppercase;
-    }
-    .home-fits__line {
-        max-width: 44rem;
-        margin: 0 auto;
-        color: var(--aparte-text-muted);
-        font-size: 1.0625rem;
-        line-height: 1.6;
-        text-align: center;
-        text-wrap: pretty;
-    }
-    /* The weights, in the proof section. */
-    .home-weight {
-        display: grid;
-        gap: 0.5rem;
-        width: 100%;
-        max-width: 46rem;
-        margin-inline: auto;
-        min-width: 0;
-    }
-    .home-weight__title {
-        margin: 0;
-        color: var(--aparte-text);
-        font-size: 1.125rem;
-        font-weight: 650;
-        text-align: center;
-    }
-    .home-product {
-        margin-block-start: calc(var(--home-gap) * -0.45);
-    }
-
-    /* ── Bands ────────────────────────────────────────────────────────── */
-    .home-band {
-        display: grid;
-        gap: 2rem;
-        min-width: 0;
-    }
-    .home-band__head {
-        display: grid;
-        justify-items: center;
-        gap: 0.75rem;
-        max-width: 44rem;
-        margin-inline: auto;
-        text-align: center;
-    }
-    .home-band__head h2 {
-        margin: 0;
-        color: var(--aparte-text);
-        font-size: clamp(1.75rem, 3.4vw, 2.5rem);
-        font-weight: 650;
-        letter-spacing: -0.025em;
-        line-height: 1.1;
-        text-wrap: balance;
-    }
-    .home-band__head p {
-        margin: 0;
-        color: var(--aparte-text-muted);
-        font-size: 1.0625rem;
-        line-height: 1.6;
-        text-wrap: pretty;
-    }
-    /* The templates two by two, large enough to read. */
-    @media (min-width: 64rem) {
-        .home-band :global(.template-grid) {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            margin: 0;
-        }
-    }
-    .home-more {
-        justify-self: center;
-        display: inline-flex;
-        align-items: center;
-        gap: 0.375rem;
-        color: var(--aparte-text);
-        font-weight: 550;
-        text-decoration-color: var(--aparte-primary);
-    }
-    .home-note {
-        margin: 0;
-        color: var(--aparte-text-muted);
-        font-size: 0.9375rem;
-        text-align: center;
-    }
-    .home-note a {
-        color: var(--aparte-text);
-        text-decoration-color: var(--aparte-primary);
-    }
-
-    /* ── The loop ─────────────────────────────────────────────────────── */
-    .home-split {
-        display: grid;
-        grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-        gap: clamp(1.5rem, 4vw, 3.5rem);
-        align-items: center;
-    }
-    .home-points {
-        display: grid;
-        gap: 1.5rem;
-        margin: 0;
-        padding: 0;
-        list-style: none;
-    }
-    .home-points li {
-        display: grid;
-        gap: 0.25rem;
-        padding-inline-start: 1rem;
-        border-inline-start: 2px solid var(--aparte-border);
-    }
-    .home-points a {
-        color: var(--aparte-text);
-        font-size: 1.0625rem;
-        font-weight: 600;
-        text-decoration-color: var(--aparte-primary);
-    }
-    .home-points p {
-        margin: 0;
-        color: var(--aparte-text-muted);
-        line-height: 1.55;
-    }
-    .home-split__demo {
-        min-width: 0;
-    }
-
-    /* ── How it fits ──────────────────────────────────────────────────── */
-    .home-mount {
-        display: grid;
-        gap: 1rem;
-        width: 100%;
-        max-width: 50rem;
-        min-width: 0;
-        margin-inline: auto;
-    }
-    /* A grid item is as wide as its longest line unless told otherwise: without this, the
-       framework tabs widened with whichever code they showed. */
-    .home-mount > :global(*) {
-        min-width: 0;
-    }
-
-    /* ── Skins ────────────────────────────────────────────────────────── */
-    .home-skins {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 1rem;
-    }
-
-    /* ── Proof ────────────────────────────────────────────────────────── */
-    .home-proof {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 1rem;
-        margin: 0;
-    }
-    .home-proof__fact {
-        display: grid;
-        align-content: start;
-        gap: 0.5rem;
-        padding: 1.25rem;
-        border: var(--aparte-border-width, 1px) solid var(--aparte-border);
-        border-radius: var(--aparte-radius-lg);
-        background: var(--aparte-surface-1);
-    }
-    .home-proof dt {
-        color: var(--aparte-text-muted);
-    }
-    .home-proof__figure {
-        display: block;
-        color: var(--aparte-text);
-        font-size: 2rem;
-        font-variant-numeric: tabular-nums;
-        font-weight: 650;
-        letter-spacing: -0.02em;
-        line-height: 1.1;
-    }
-    .home-proof dd {
-        margin: 0;
-        color: var(--aparte-text-muted);
-        font-size: 0.9375rem;
-        line-height: 1.5;
-    }
-
-    /* ── The end ──────────────────────────────────────────────────────── */
-    .home-end {
-        display: grid;
-        justify-items: center;
-        gap: 1rem;
-        padding: clamp(2.5rem, 6vw, 4rem) 1.5rem;
-        border: var(--aparte-border-width, 1px) solid var(--aparte-border);
-        border-radius: var(--aparte-radius-xl);
-        background: var(--aparte-surface-1);
-        text-align: center;
-    }
-    .home-end h2 {
-        margin: 0;
-        color: var(--aparte-text);
-        font-size: clamp(1.75rem, 3.4vw, 2.5rem);
-        font-weight: 650;
-        letter-spacing: -0.025em;
-    }
-    .home-end p {
-        margin: 0 0 0.5rem;
-        color: var(--aparte-text-muted);
-        font-size: 1.0625rem;
-    }
-
-    @media (max-width: 64rem) {
-        .home-skins {
-            grid-template-columns: minmax(0, 1fr);
-            max-width: 32rem;
-            margin-inline: auto;
-            width: 100%;
-        }
-        .home-proof {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-    }
-    @media (max-width: 48rem) {
-        .home-split {
-            grid-template-columns: minmax(0, 1fr);
-        }
-        .home-proof {
-            grid-template-columns: minmax(0, 1fr);
-        }
-    }
-</style>

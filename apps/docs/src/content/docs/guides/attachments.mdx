@@ -4,11 +4,10 @@ description: Show the paperclip, read the files when the message is sent, choose
 sidebar:
   order: 3
   label: Attachments
-guide:
-  group: conversations
 ---
 
 import Since from '../../../components/Since.astro';
+import Further from '../../../components/content/Further.astro';
 import Cards from '../../../components/content/Cards.astro';
 import Variant from '../../../components/catalog/Variant.astro';
 import { Tabs, TabItem } from '../../../components/content/tabs';
@@ -57,23 +56,7 @@ import { Tabs, TabItem } from '../../../components/content/tabs';
 
 The chat has no paperclip until you set `attachments`: set it when something reads the files —
 `AparteClient` does, and so does a loop of yours that reads them on send. It adds the button and
-the row of files waiting to go. In a composer you write yourself, place the two elements where
-you want them, and choose what the file dialog offers:
-
-```html
-<aparte-composer>
-  <aparte-composer-attachments></aparte-composer-attachments>
-  <div class="aparte-composer-row">
-    <aparte-composer-add-attachment accept="image/*,.pdf"></aparte-composer-add-attachment>
-    <aparte-composer-input></aparte-composer-input>
-    <aparte-composer-send></aparte-composer-send>
-  </div>
-</aparte-composer>
-```
-
-`accept` and `multiple="false"` shape the file dialog only: a drop or a paste can still add other
-types and more files, and each pick adds to the files already waiting. To hold a limit, watch
-`aparte-composer-change` and call `removeAttachment`, below.
+the row of files waiting to go.
 
 ## Read the files on send
 
@@ -125,6 +108,26 @@ read them.
 
 ## What the model receives
 
+With `AparteClient` running, an image goes as an image part and a text file goes in full. Anything
+else, a PDF or a spreadsheet, does not go: the file stays on screen and on the send event, for an
+upload of yours.
+
+## What you may want to change
+
+| I want to… | Use |
+| --- | --- |
+| Choose what the file dialog offers | [`accept`](#in-a-composer-of-your-own) |
+| Keep some files away from the model | [`fileInjectFilter`](#choose-what-reaches-the-model) |
+| Show a sent image full size | [`attachmentPreview`](#open-an-image-full-size) |
+| Open a sent PDF | [`filePreview`](#open-a-file) |
+| Show how far an upload has got | [`setAttachmentState`](#show-an-upload-in-progress) |
+| Send files with my own loop | [`filesToAttachments`](#with-your-own-loop) |
+| Keep the files after a reload | [`AparteAttachmentRow`](#release-memory-and-save-the-files) |
+
+<Further>
+
+## Choose what reaches the model
+
 ```ts
 import { AparteClient } from '@aparte/core';
 
@@ -153,27 +156,25 @@ the message's text, not its files, and a message with no text stands as the name
 so keep what the model needs in your app — an upload, a retrieval step. Whether the model reads
 an image depends on the [provider](/providers/) and the model.
 
-## With your own loop
+## In a composer of your own
 
-{/* doc-check: vanilla-only the framework packages add the person's message with its files themselves, so a loop of your own has no message to append there */}
-```ts
-import { filesToAttachments } from '@aparte/core';
+In a composer you write yourself, place the two elements where
+you want them, and choose what the file dialog offers:
 
-const chat = document.querySelector('aparte-chat');
-
-chat?.addEventListener('aparte-send', (event) => {
-  const { content, files } = event.detail;
-  chat.viewport?.appendMessage({
-    id: crypto.randomUUID(), role: 'user', content, timestamp: Date.now(),
-    ...(files?.length ? { attachments: filesToAttachments(files) } : {}),
-  });
-});
+```html
+<aparte-composer>
+  <aparte-composer-attachments></aparte-composer-attachments>
+  <div class="aparte-composer-row">
+    <aparte-composer-add-attachment accept="image/*,.pdf"></aparte-composer-add-attachment>
+    <aparte-composer-input></aparte-composer-input>
+    <aparte-composer-send></aparte-composer-send>
+  </div>
+</aparte-composer>
 ```
 
-This is for plain HTML without `AparteClient`: the client and the framework packages already add
-the person's message with its files, so do not append it again there. `filesToAttachments` turns
-the sent files into the `attachments` a message shows. Call `appendMessage` on the message list,
-`chat.viewport`, not on the chat itself.
+`accept` and `multiple="false"` shape the file dialog only: a drop or a paste can still add other
+types and more files, and each pick adds to the files already waiting. To hold a limit, watch
+`aparte-composer-change` and call `removeAttachment` ([Read the files on send](#read-the-files-on-send)).
 
 ## Open an image full size
 
@@ -238,6 +239,28 @@ Without `progress`, the bar moves without saying how far. `{ status: 'error' }` 
 the person can remove it. While a file is on its way the composer wears `data-uploading`, for your
 own styles.
 
+## With your own loop
+
+{/* doc-check: vanilla-only the framework packages add the person's message with its files themselves, so a loop of your own has no message to append there */}
+```ts
+import { filesToAttachments } from '@aparte/core';
+
+const chat = document.querySelector('aparte-chat');
+
+chat?.addEventListener('aparte-send', (event) => {
+  const { content, files } = event.detail;
+  chat.viewport?.appendMessage({
+    id: crypto.randomUUID(), role: 'user', content, timestamp: Date.now(),
+    ...(files?.length ? { attachments: filesToAttachments(files) } : {}),
+  });
+});
+```
+
+This is for plain HTML without `AparteClient`: the client and the framework packages already add
+the person's message with its files, so do not append it again there. `filesToAttachments` turns
+the sent files into the `attachments` a message shows. Call `appendMessage` on the message list,
+`chat.viewport`, not on the chat itself.
+
 ## Drag, drop and paste
 
 A file dropped anywhere on the composer attaches. While a file is dragged over it, the composer
@@ -263,6 +286,8 @@ and the message list's `clearAll()` does it for the messages it drops. The file 
 attachment as `blob`: your storage adapter saves it as an `AparteAttachmentRow`, with its
 conversation and message ids, and builds a new `url` when it loads the message
 ([Save conversations](/guides/conversation-persistence/#what-comes-back-after-a-reload)).
+
+</Further>
 
 ## Next
 

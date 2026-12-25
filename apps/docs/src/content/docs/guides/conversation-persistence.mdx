@@ -4,11 +4,10 @@ description: Keep conversations across reloads in any store — localStorage, In
 sidebar:
   order: 2
   label: Save conversations
-guide:
-  group: conversations
 ---
 
 import Since from '../../../components/Since.astro';
+import Further from '../../../components/content/Further.astro';
 import Cards from '../../../components/content/Cards.astro';
 import Variant from '../../../components/catalog/Variant.astro';
 import { Tabs, TabItem } from '../../../components/content/tabs';
@@ -22,11 +21,12 @@ npm install @aparte/plugin-storage-idb
 ```
 
 ```ts
-import { AparteConversationManager } from '@aparte/core';
+import { aparteGlobalConfig, AparteConversationManager } from '@aparte/core';
 import { createIdbStorage } from '@aparte/plugin-storage-idb';
 
 const manager = new AparteConversationManager(createIdbStorage());
 await manager.init();
+aparteGlobalConfig.setConversationManager(manager);
 ```
 
 `createIdbStorage()` keeps the conversations in the page's IndexedDB, with nothing to run on a
@@ -34,13 +34,128 @@ server. The list is read without a single message, a conversation's messages whe
 file a person attached is kept as a file: it is still there after a reload. Pins, archives and a
 title typed in are kept too.
 
+In React, Vue, Svelte or Angular, the framework package's helper builds and registers the manager:
+call its `init(adapter)` once ([Register a manager](#register-a-manager)).
+
+## Open a conversation
+
+<Tabs syncKey="framework">
+<TabItem label="Vanilla">
+
+```ts
+import { AparteConversationController } from '@aparte/core';
+
+const chat = document.querySelector('aparte-chat');
+const viewport = chat?.viewport;
+
+if (chat && viewport) {
+  chat.id ||= 'main-chat';   // the id the chat's events carry as targetId
+  const controller = new AparteConversationController({
+    hostId: chat.id,
+    host: chat,
+    getMessages: () => viewport.getMessages(),
+    setMessages: (messages) => viewport.setMessages(messages),
+    appendMessage: (message) => viewport.appendMessage(message),
+    clearMessages: (options) => viewport.clearAll(options),
+    setLoading: (loading) => viewport.setLoading(loading),
+    exportTree: () => viewport.exportTree(),
+    importTree: (tree) => viewport.importTree(tree),
+  }, { onConversationCreated: (id) => history.replaceState(null, '', `#${id}`) });
+
+  controller.bind();
+  void controller.setConversationId(location.hash.slice(1) || null);
+}
+```
+
+</TabItem>
+<TabItem label="React">
+
+```tsx
+const [conversationId, setConversationId] = useState<string | null>(null);
+
+<AparteChat conversationId={conversationId} onConversationCreated={setConversationId} />
+```
+
+</TabItem>
+<TabItem label="Vue">
+
+```vue
+<AparteChat :conversation-id="conversationId" @conversation-created="conversationId = $event" />
+```
+
+</TabItem>
+<TabItem label="Svelte">
+
+```svelte
+<AparteChat {conversationId} onconversationCreated={(id) => (conversationId = id)} />
+```
+
+</TabItem>
+<TabItem label="Angular">
+
+```html
+<aparte-chat
+  [conversationId]="conversationId"
+  (conversationCreated)="conversationId = $event"
+></aparte-chat>
+```
+
+</TabItem>
+</Tabs>
+
+A conversation id opens that conversation in the chat, and `null` closes it. The first message
+sent with none open creates one and hands you its id. From then on, the person's messages are saved
+as they are sent, and a reply when it ends.
+
+## Show the list
+
+Put an `<aparte-conversation-list>` on your page, and give it the manager's list:
+
+```ts
+const list = document.querySelector('aparte-conversation-list');
+
+function render(): void {
+  if (!list) return;
+  list.conversations = manager.activeConversations;
+  list.setAttribute('active-id', manager.activeId ?? '');
+}
+manager.subscribe(render);
+render();
+list?.setAttribute('manage', '');
+```
+
+It draws the rows, grouped by date, each with a menu to rename, pin, archive or delete it. A click on
+a row opens that conversation in the chat.
+
+## Keep them on a server
+
+A storage adapter is an object of your own that reads, saves and deletes conversations. Write one to
+keep them anywhere else — your API, SQLite, `localStorage` — and give it to the manager in place of
+`createIdbStorage()`. Three methods are required: `loadAll`, `save` and `delete`.
+
+## What you may want to change
+
+| I want to… | Use |
+| --- | --- |
+| Keep them on my server | [`AparteStorageAdapter`](#write-a-storage-adapter) |
+| Keep only the last messages, or order the list my way | [`retention`, `orderBy`](#register-a-manager) |
+| Give back what was half typed | [`keepDrafts`](#keep-what-was-being-typed) |
+| Keep every version of a retried answer | [`exportTree`, `importTree`](#save-the-branches-and-the-title) |
+| Let the person download a conversation | [`getMessages()`](#export-a-conversation-as-markdown) |
+| Stop a reply when the person leaves it | [`backgroundReplies: false`](#a-reply-goes-on-in-another-conversation) |
+| List a long history without loading it all | [`loadMeta`, `loadFull`](#large-histories) |
+| Keep what two tabs write | [`update`](#two-tabs-on-one-conversation) |
+| Give each conversation a short title | [Conversation titles](/guides/titles/) |
+
+<Further>
+
+## Options of the browser store
+
 Its options: `name`, the database name (`'aparte'`; two chats on one origin that must not share
 their conversations take two), `indexedDB` (a test passes `fake-indexeddb`'s) and `objectUrl`, which
 turns a stored file back into a URL (`URL.createObjectURL`). `close()` lets go of the database; the
 next call opens it again. The adapter returned, `IdbStorage`, has every method below; the options
 are `IdbStorageOptions`.
-
-To keep them anywhere else — your API, SQLite, `localStorage` — write the adapter yourself.
 
 ## Write a storage adapter
 
@@ -143,71 +258,7 @@ the lists too: keep the helper whole, `const cm = createConversations()`, and re
 | Svelte | `createConversations()` from `@aparte/svelte`, reactive state |
 | Angular | `ConversationManagerService`, provided in root |
 
-## Open a conversation
-
-<Tabs syncKey="framework">
-<TabItem label="Vanilla">
-
-```ts
-import { AparteConversationController } from '@aparte/core';
-
-const chat = document.querySelector('aparte-chat');
-const viewport = chat?.viewport;
-
-if (chat && viewport) {
-  chat.id ||= 'main-chat';   // the id the chat's events carry as targetId
-  const controller = new AparteConversationController({
-    hostId: chat.id,
-    host: chat,
-    getMessages: () => viewport.getMessages(),
-    setMessages: (messages) => viewport.setMessages(messages),
-    appendMessage: (message) => viewport.appendMessage(message),
-    clearMessages: (options) => viewport.clearAll(options),
-    setLoading: (loading) => viewport.setLoading(loading),
-    exportTree: () => viewport.exportTree(),
-    importTree: (tree) => viewport.importTree(tree),
-  }, { onConversationCreated: (id) => history.replaceState(null, '', `#${id}`) });
-
-  controller.bind();
-  void controller.setConversationId(location.hash.slice(1) || null);
-}
-```
-
-</TabItem>
-<TabItem label="React">
-
-```tsx
-const [conversationId, setConversationId] = useState<string | null>(null);
-
-<AparteChat conversationId={conversationId} onConversationCreated={setConversationId} />
-```
-
-</TabItem>
-<TabItem label="Vue">
-
-```vue
-<AparteChat :conversation-id="conversationId" @conversation-created="conversationId = $event" />
-```
-
-</TabItem>
-<TabItem label="Svelte">
-
-```svelte
-<AparteChat {conversationId} onconversationCreated={(id) => (conversationId = id)} />
-```
-
-</TabItem>
-<TabItem label="Angular">
-
-```html
-<aparte-chat
-  [conversationId]="conversationId"
-  (conversationCreated)="conversationId = $event"
-></aparte-chat>
-```
-
-</TabItem>
-</Tabs>
+## Which conversation is open
 
 A conversation id opens that conversation in the chat, and `null` closes it. The first message
 sent with none open creates one and hands you its id, so a URL or a router can follow; given back
@@ -237,34 +288,7 @@ mirrored into a variable for it. [Run the agent loop on your
 server](/guides/server-loop/#one-route-and-one-journal-per-conversation) routes by it, and an
 [AG-UI agent's](/providers/agent/ag-ui/#options) thread is it.
 
-## Keep what was being typed
-
-<Since v="1.1" />
-
-With `keepDrafts`, leaving a conversation and coming back gives back what was in the composer:
-
-```ts
-const controller = new AparteConversationController(binding, { keepDrafts: true });
-```
-
-It is kept in memory. To keep it across a reload, give your storage adapter `loadDraft(id)` and
-`saveDraft(id, text)`, which are optional and must not touch the conversation's `updatedAt`, or the
-list would move every time somebody types. A pill comes back as its text.
-
-## Show the list
-
-```ts
-const list = document.querySelector('aparte-conversation-list');
-
-function render(): void {
-  if (!list) return;
-  list.conversations = manager.activeConversations;
-  list.setAttribute('active-id', manager.activeId ?? '');
-}
-manager.subscribe(render);
-render();
-list?.setAttribute('manage', '');
-```
+## The list and its menu
 
 [`<aparte-conversation-list>`](/components/conversation-list/) draws the rows, grouped by date —
 `flat` lists them without the groups — each with a menu to rename, pin, archive or delete it.
@@ -364,24 +388,6 @@ export class ConversationsComponent {
 The others are `-pin`, `-unpin`, `-archive` and `-unarchive`, each with `{ id }`. Under `manage`
 they still come first and can be cancelled, which takes back that one gesture.
 
-## Large histories
-
-<Variant id="conversation-list-loading" caption="The list while the store answers." />
-
-```ts
-import type { AparteConversation, AparteConversationMeta } from '@aparte/core';
-
-interface SplitLoading {
-  loadMeta(): Promise<AparteConversationMeta[]>;              // the rows, without their messages
-  loadFull(id: string): Promise<AparteConversation | null>;   // one conversation, or null if unknown
-}
-```
-
-Give the adapter these two methods, and the manager lists the conversations through the first and
-fetches a conversation's messages through the second the first time it opens. Meanwhile the chat draws two placeholder turns, tells a screen reader it is loading,
-and disables the composer until the messages arrive. Set `loading` on the list while `init()`
-runs, and clear it when you set `conversations`.
-
 ## Save the branches and the title
 
 The versions of every answer are saved with the conversation, as its `tree`, when the binding has
@@ -399,44 +405,86 @@ localStorage.setItem('chat', JSON.stringify(viewport.exportTree()));   // every 
 and later `viewport.importTree(JSON.parse(localStorage.getItem('chat') ?? 'null'))`, once you have
 checked there is something to restore.
 
-## Export a conversation as Markdown
+## Keep what was being typed
 
-There is no export button, because what a file should hold is your call: the text alone, the tool
-calls, every version of a retried answer. The messages are plain data, so a file is twenty lines.
-This one keeps what was said, the text and the code, in the order it was written:
+<Since v="1.1" />
+
+With `keepDrafts`, leaving a conversation and coming back gives back what was in the composer:
 
 ```ts
-import type { AparteChatViewport, AparteMessage } from '@aparte/core';
-
-declare const viewport: AparteChatViewport;
-
-/** A message as Markdown: its text and its code blocks; tool calls and thinking are left out. */
-function toMarkdown(message: AparteMessage): string {
-  const parts = (message.segments ?? []).flatMap((s) =>
-    s.type === 'text' ? [s.content]
-      : s.type === 'code' ? ['```' + (s.language ?? '') + '\n' + s.content + '\n```']
-        : []);
-  return parts.length > 0 ? parts.join('\n\n') : message.content ?? '';
-}
-
-const markdown = viewport.getMessages()
-  .filter((m) => m.role === 'user' || m.role === 'assistant')
-  .map((m) => `## ${m.author?.name ?? (m.role === 'user' ? 'You' : 'Assistant')}\n\n${toMarkdown(m)}`)
-  .join('\n\n');
-
-const link = document.createElement('a');
-link.href = URL.createObjectURL(new Blob([markdown], { type: 'text/markdown' }));
-link.download = 'conversation.md';
-link.click();
-setTimeout(() => URL.revokeObjectURL(link.href));
+const controller = new AparteConversationController(binding, { keepDrafts: true });
 ```
 
-`getMessages()` is the path on screen: a retried answer gives the version that is showing.
-`exportTree()` holds every version, if the file should too.
+It is kept in memory. To keep it across a reload, give your storage adapter `loadDraft(id)` and
+`saveDraft(id, text)`, which are optional and must not touch the conversation's `updatedAt`, or the
+list would move every time somebody types. A pill comes back as its text.
 
-A conversation's title comes from its first message, and `autoTitle` says the manager chose it:
-editing that message then gives it a new one, while a title typed in later — `updateTitle` — is
-never replaced. [Conversation titles](/guides/titles/) makes them short and meaningful.
+## What comes back after a reload
+
+| On a saved message | After a reload |
+| --- | --- |
+| your fields: `id`, `content`, `segments` and their `meta` | as you saved them |
+| `messageId` and `index` on a segment | worked out again from the list |
+| timings | as saved, and never invented when absent |
+| a reply that was streaming | finished, `isStreaming: false` |
+| a reply the page closed on | as it stood, with `interrupted: 'page'` and [its note](#when-a-reply-is-cut-off) |
+| a reply the person stopped | as it stood, with `interrupted: 'user'` |
+| a tool call that waited for an approval | [asked again](#an-approval-survives-a-reload), where somebody can answer; `aborted` otherwise |
+| a tool call allowed, whose end nobody saw | asked again, and the question says it may have run |
+| any other call left `pending` | `aborted`, unless it carries a [server loop](/guides/server-loop/)'s `deferred.ticket` |
+| the parts core read from a Markdown reply | not saved: read again from its `content` |
+
+Attachments do not survive the adapter above: `JSON.stringify` drops each attachment's `blob`, and
+its `url` dies with the page. The same goes for anything that serialises the conversation on its way
+to your store, such as a message to another process: read each `blob` in `save`, before it crosses.
+Save each `blob` where binary data fits, such as IndexedDB, as an `AparteAttachmentRow` with its
+conversation and message ids, and when you load a conversation give each attachment its `blob` back
+and a new `URL.createObjectURL(row.blob)`
+([Attachments](/guides/attachments/#release-memory-and-save-the-files)).
+[`@aparte/plugin-storage-idb`](#keep-them-in-the-browser) does exactly that.
+
+## When a reply is cut off
+
+<Since v="1.18" />
+
+A reload, a closed tab, or a phone that drops the page halfway through a reply would keep the
+person's message and lose the reply. With a manager registered, the controller saves the reply
+while it is being written, every 5 seconds, and again when the page is hidden or closes. A reload
+brings it back as it stood, finished, under a quiet note: *This reply was interrupted.* Where its
+provider can carry it on, the note offers
+[Continue](/guides/conversations-branching/#continue-a-reply-that-was-cut-off).
+
+```ts
+import { AparteConversationManager, type AparteStorageAdapter } from '@aparte/core';
+
+declare const adapter: AparteStorageAdapter;
+
+// Every 10 seconds instead of 5; `false` saves only when the reply ends.
+const manager = new AparteConversationManager(adapter, { saveWhileStreaming: 10_000 });
+```
+
+- **Only a change is written.** A save that finds the reply as it was last saved writes nothing,
+  so a reply waiting on a slow model costs no writes. A remote adapter still pays for one write
+  every 5 seconds while text arrives: raise the interval, or turn it off, if your store bills by
+  the write.
+- **The save as the page closes is a best effort.** It starts on `pagehide`, and a browser does
+  not wait for a page that is going away: an adapter that writes synchronously (`localStorage`,
+  `sessionStorage`) keeps it, an asynchronous one (IndexedDB, a `fetch`) may not finish it. The
+  save every 5 seconds is the one an asynchronous adapter can count on.
+- **A tool still running** is saved as stopped, with `abortCause: 'page'`: its row says the page
+  closed while it ran (`toolPageClosed`), and the next turn tells the model it may have run, so it
+  does not take it for one that never did. A call still waiting for an approval did not run, and
+  [is asked again](#an-approval-survives-a-reload). A reply paused on an approval by your server is
+  saved with its pause and resumes as before.
+- **One write at a time.** The manager hands your adapter a conversation's writes one after the
+  other, so a store that answers out of order, such as a server behind `fetch`, still keeps the
+  latest, and a deletion is not undone by a save still on its way.
+- **Two chats on one conversation, on the same page**, both keep what they wrote: a save writes
+  what its own chat changed, on the conversation as it stands. For two tabs, see
+  [below](#two-tabs-on-one-conversation).
+
+The mark is `interrupted: 'page'` on the saved message, and the end of the turn clears it. Its
+words are the locale's `responseInterrupted`.
 
 ## A reply goes on in another conversation
 
@@ -485,48 +533,50 @@ To stop a reply from code, name its conversation:
 window.dispatchEvent(new CustomEvent('aparte-abort', { detail: { conversationId: 'c-42' } }));
 ```
 
-## When a reply is cut off
+## An approval survives a reload
 
-<Since v="1.18" />
+<Since v="2.0" />
 
-A reload, a closed tab, or a phone that drops the page halfway through a reply would keep the
-person's message and lose the reply. With a manager registered, the controller saves the reply
-while it is being written, every 5 seconds, and again when the page is hidden or closes. A reload
-brings it back as it stood, finished, under a quiet note: *This reply was interrupted.* Where its
-provider can carry it on, the note offers
-[Continue](/guides/conversations-branching/#continue-a-reply-that-was-cut-off).
+A person who closes the page on *Allow pay_invoice?* finds the question again when they come back. The
+model is not asked anything meanwhile. A yes runs the tool and the same reply goes on; a no reaches the
+model with the words typed; a Stop ends the question for good, unless another tab answered it first.
+
+- **A yes runs the tool once.** It is written before the tool starts, and one tab at a time may act on a
+  call. Two tabs that both say yes run it once.
+- **A page closed while the tool ran asks again**, and says that it may have run already. aparté cannot know
+  how far it went.
+- **A rule that allows everything today does not answer for the person.** A question they were asked is
+  theirs: opening a conversation, however old, runs nothing. They are asked in the panel, or by a session
+  that reads its list, even where an `approvalResolver` of yours decides; with nobody to ask, the call stays
+  as the page left it. A rule that now refuses the call comes first. Under a [loop on a
+  server](/guides/server-loop/) your resolver still answers, as it did: the server's ticket runs out.
+
+Four things do not come back: a question from [`ask_user`](/guides/elicitation/), an approval of a
+[sub-agent](/guides/sub-agents/), a call of a loop you wrapped yourself
+(`streamRunner: (o) => runStreamAgent(o)`), and a call whose tool is no longer registered.
+
+**On a store of yours without [`update`](#two-tabs-on-one-conversation), the tool may run twice.** Each tab writes
+the whole conversation: one that still shows the question, and saves anything, puts it back over the answer
+another gave. Two devices that say yes at the same instant run it twice too. Add `update`, or make the tool
+safe to run again.
+
+## Large histories
+
+<Variant id="conversation-list-loading" caption="The list while the store answers." />
 
 ```ts
-import { AparteConversationManager, type AparteStorageAdapter } from '@aparte/core';
+import type { AparteConversation, AparteConversationMeta } from '@aparte/core';
 
-declare const adapter: AparteStorageAdapter;
-
-// Every 10 seconds instead of 5; `false` saves only when the reply ends.
-const manager = new AparteConversationManager(adapter, { saveWhileStreaming: 10_000 });
+interface SplitLoading {
+  loadMeta(): Promise<AparteConversationMeta[]>;              // the rows, without their messages
+  loadFull(id: string): Promise<AparteConversation | null>;   // one conversation, or null if unknown
+}
 ```
 
-- **Only a change is written.** A save that finds the reply as it was last saved writes nothing,
-  so a reply waiting on a slow model costs no writes. A remote adapter still pays for one write
-  every 5 seconds while text arrives: raise the interval, or turn it off, if your store bills by
-  the write.
-- **The save as the page closes is a best effort.** It starts on `pagehide`, and a browser does
-  not wait for a page that is going away: an adapter that writes synchronously (`localStorage`,
-  `sessionStorage`) keeps it, an asynchronous one (IndexedDB, a `fetch`) may not finish it. The
-  save every 5 seconds is the one an asynchronous adapter can count on.
-- **A tool still running** is saved as stopped, with `abortCause: 'page'`: its row says the page
-  closed while it ran (`toolPageClosed`), and the next turn tells the model it may have run, so it
-  does not take it for one that never did. A call still waiting for an approval did not run, and
-  [is asked again](#an-approval-survives-a-reload). A reply paused on an approval by your server is
-  saved with its pause and resumes as before.
-- **One write at a time.** The manager hands your adapter a conversation's writes one after the
-  other, so a store that answers out of order, such as a server behind `fetch`, still keeps the
-  latest, and a deletion is not undone by a save still on its way.
-- **Two chats on one conversation, on the same page**, both keep what they wrote: a save writes
-  what its own chat changed, on the conversation as it stands. For two tabs, see
-  [below](#two-tabs-on-one-conversation).
-
-The mark is `interrupted: 'page'` on the saved message, and the end of the turn clears it. Its
-words are the locale's `responseInterrupted`.
+Give the adapter these two methods, and the manager lists the conversations through the first and
+fetches a conversation's messages through the second the first time it opens. Meanwhile the chat draws two placeholder turns, tells a screen reader it is loading,
+and disables the composer until the messages arrive. Set `loading` on the list while `init()`
+runs, and clear it when you set `conversations`.
 
 ## Two tabs on one conversation
 
@@ -568,62 +618,53 @@ store, and answers `null` when there is nothing to write. Without `update`, core
 the whole conversation and never reads first: the last tab to save wins. A tab does not show what
 the other one wrote until it opens the conversation again.
 
-## What comes back after a reload
+## Export a conversation as Markdown
 
-| On a saved message | After a reload |
-| --- | --- |
-| your fields: `id`, `content`, `segments` and their `meta` | as you saved them |
-| `messageId` and `index` on a segment | worked out again from the list |
-| timings | as saved, and never invented when absent |
-| a reply that was streaming | finished, `isStreaming: false` |
-| a reply the page closed on | as it stood, with `interrupted: 'page'` and [its note](#when-a-reply-is-cut-off) |
-| a tool call that waited for an approval | [asked again](#an-approval-survives-a-reload), where somebody can answer; `aborted` otherwise |
-| a tool call allowed, whose end nobody saw | asked again, and the question says it may have run |
-| any other call left `pending` | `aborted`, unless it carries a [server loop](/guides/server-loop/)'s `deferred.ticket` |
-| the parts core read from a Markdown reply | not saved: read again from its `content` |
+There is no export button, because what a file should hold is your call: the text alone, the tool
+calls, every version of a retried answer. The messages are plain data, so a file is twenty lines.
+This one keeps what was said, the text and the code, in the order it was written:
 
-Attachments do not survive the adapter above: `JSON.stringify` drops each attachment's `blob`, and
-its `url` dies with the page. The same goes for anything that serialises the conversation on its way
-to your store, such as a message to another process: read each `blob` in `save`, before it crosses.
-Save each `blob` where binary data fits, such as IndexedDB, as an `AparteAttachmentRow` with its
-conversation and message ids, and when you load a conversation give each attachment its `blob` back
-and a new `URL.createObjectURL(row.blob)`
-([Attachments](/guides/attachments/#release-memory-and-save-the-files)).
-[`@aparte/plugin-storage-idb`](#keep-them-in-the-browser) does exactly that.
+```ts
+import type { AparteChatViewport, AparteMessage } from '@aparte/core';
 
-## An approval survives a reload
+declare const viewport: AparteChatViewport;
 
-<Since v="2.0" />
+/** A message as Markdown: its text and its code blocks; tool calls and thinking are left out. */
+function toMarkdown(message: AparteMessage): string {
+  const parts = (message.segments ?? []).flatMap((s) =>
+    s.type === 'text' ? [s.content]
+      : s.type === 'code' ? ['```' + (s.language ?? '') + '\n' + s.content + '\n```']
+        : []);
+  return parts.length > 0 ? parts.join('\n\n') : message.content ?? '';
+}
 
-A person who closes the page on *Allow pay_invoice?* finds the question again when they come back. The
-model is not asked anything meanwhile. A yes runs the tool and the same reply goes on; a no reaches the
-model with the words typed; a Stop ends the question for good, unless another tab answered it first.
+const markdown = viewport.getMessages()
+  .filter((m) => m.role === 'user' || m.role === 'assistant')
+  .map((m) => `## ${m.author?.name ?? (m.role === 'user' ? 'You' : 'Assistant')}\n\n${toMarkdown(m)}`)
+  .join('\n\n');
 
-- **A yes runs the tool once.** It is written before the tool starts, and one tab at a time may act on a
-  call. Two tabs that both say yes run it once.
-- **A page closed while the tool ran asks again**, and says that it may have run already. aparté cannot know
-  how far it went.
-- **A rule that allows everything today does not answer for the person.** A question they were asked is
-  theirs: opening a conversation, however old, runs nothing. They are asked in the panel, or by a session
-  that reads its list, even where an `approvalResolver` of yours decides; with nobody to ask, the call stays
-  as the page left it. A rule that now refuses the call comes first. Under a [loop on a
-  server](/guides/server-loop/) your resolver still answers, as it did: the server's ticket runs out.
+const link = document.createElement('a');
+link.href = URL.createObjectURL(new Blob([markdown], { type: 'text/markdown' }));
+link.download = 'conversation.md';
+link.click();
+setTimeout(() => URL.revokeObjectURL(link.href));
+```
 
-Four things do not come back: a question from [`ask_user`](/guides/elicitation/), an approval of a
-[sub-agent](/guides/sub-agents/), a call of a loop you wrapped yourself
-(`streamRunner: (o) => runStreamAgent(o)`), and a call whose tool is no longer registered.
+`getMessages()` is the path on screen: a retried answer gives the version that is showing.
+`exportTree()` holds every version, if the file should too.
 
-**On a store of yours without [`update`](#two-tabs-on-one-conversation), the tool may run twice.** Each tab writes
-the whole conversation: one that still shows the question, and saves anything, puts it back over the answer
-another gave. Two devices that say yes at the same instant run it twice too. Add `update`, or make the tool
-safe to run again.
+A conversation's title comes from its first message, and `autoTitle` says the manager chose it:
+editing that message then gives it a new one, while a title typed in later — `updateTitle` — is
+never replaced. [Conversation titles](/guides/titles/) makes them short and meaningful.
+
+</Further>
 
 ## Next
 
 <Cards
     cards={[
         { href: '/guides/titles/', title: 'Conversation titles', line: 'A short title for each conversation, in the browser or from your model.' },
-        { href: '/guides/several-live-chats/', title: 'Several live chats', line: 'A reply that goes on streaming in one conversation while the person is in another.' },
+        { href: '/guides/several-live-chats/', title: 'Several live chats', line: 'Two conversations side by side, or each one kept as it was left.' },
         { href: '/components/conversation-list/', title: 'Conversation list', line: 'The list, its menu, its states and its options.' },
         { href: '/components/sidebar/', title: 'Sidebar', line: 'The column the list goes in, and its drawer on a phone.' },
     ]}

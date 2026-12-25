@@ -71,11 +71,18 @@ const gzip = (contents) => gzipSync(contents, { level: 9 }).length;
 /** The files as one block, the way a bundler hands them on; nothing at all weighs nothing. */
 const together = (contents) => (contents.length ? gzip(Buffer.concat(contents)) : 0);
 
-/** The gzip size of the JavaScript and the CSS under `dist`, each compressed as one block, in bytes. */
+/**
+ * The gzip size of the JavaScript and the CSS under `dist`, each compressed as one block, in bytes.
+ * Of the sheets in `dist/skins`, the heaviest alone counts: a page wears one.
+ */
 export function packageWeight(dist) {
     const all = files(dist).sort();
-    const weigh = (kind) => together(all.filter((file) => kind.test(file)).map((file) => readFileSync(file)));
-    return { js: weigh(/\.m?js$/), css: weigh(/\.css$/) };
+    const contents = (list) => list.map((file) => readFileSync(file));
+    const css = all.filter((file) => /\.css$/.test(file));
+    const isSkin = (file) => dirname(file) === join(dist, 'skins');
+    const sheet = contents(css.filter((file) => !isSkin(file)));
+    const worn = contents(css.filter(isSkin)).map((skin) => together([...sheet, skin]));
+    return { js: together(contents(all.filter((file) => /\.m?js$/.test(file)))), css: Math.max(together(sheet), ...worn) };
 }
 
 /** An app that draws a model's reply as Markdown with the one package the guide installs. */

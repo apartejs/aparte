@@ -16,9 +16,9 @@ A message can carry files. An image shows its picture; any other file shows a ti
 and its type. They are the same tiles before sending, in the composer, and after, in the
 message.
 
-Attachments are opt-in, because the library only collects the files: reading them, uploading
-them or sending them to a model is your app's job. Until your app takes that job, the chat shows
-no attach button.
+Attachments are opt-in: the chat shows no attach button until something reads the files.
+`AparteClient` does, and [sends the images and the text files to the model](/guides/attachments/#what-the-model-receives);
+uploading them, or reading a PDF, is your app's job.
 
 ## Variants
 

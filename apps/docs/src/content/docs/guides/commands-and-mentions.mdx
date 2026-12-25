@@ -5,8 +5,6 @@ since: "1.1"
 sidebar:
   order: 6
   label: Commands and mentions
-guide:
-  group: conversations
 ---
 
 Typing `/` opens a list of things the chat can do. Typing `@` finds a person or a file and leaves a
@@ -29,7 +27,8 @@ The element draws nothing until a trigger fires. Write it inside `aparte-compose
 </aparte-composer>
 ```
 
-With a chat that draws its own composer, put it in the toolbar: it takes no room there.
+With a chat that draws its own composer, put it in the toolbar: it takes no room there. In React, Vue and
+Svelte a `toolbar` also puts the text over the row of buttons; `composerLayout="inline"` keeps one line.
 
 Then give it its triggers, by property. In a framework, the same property through the element:
 

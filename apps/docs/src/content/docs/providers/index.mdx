@@ -10,43 +10,43 @@ sidebar:
 ---
 
 import Cards from '../../../components/content/Cards.astro';
+import Further from '../../../components/content/Further.astro';
 
 ## Pick a package
 
-| You want to reach | Package |
+| My case | Go to |
 | --- | --- |
 | OpenAI, Mistral, OpenRouter, Z.ai, LM Studio, Ollama — or any other OpenAI-compatible endpoint | [`@aparte/provider-openai-compat`](/providers/ai/openai-compat/) |
+| A model on my machine, from Ollama, LM Studio or llama.cpp | [Local models](/guides/local-models/) |
+| My key has to stay on my server | [Keep the key on your server](/guides/backend-transport/) |
 | Anthropic, Google, Amazon Bedrock, or another `@ai-sdk/*` vendor | [`@aparte/provider-ai-sdk`](/providers/ai/ai-sdk/) |
 | A model running in the browser, with no server and no key | [`@aparte/provider-transformers`](/providers/ai/transformers/) |
-| Scripted replies, for a demo or a test | [`@aparte/provider-scenario`](/providers/ai/scenario/) |
 | An agent on its own server, over AG-UI — Agno, LangGraph, Mastra, CrewAI, Pydantic AI | [`@aparte/runner-ag-ui`](/providers/agent/ag-ui/) |
-| A TanStack AI chat route | [`@aparte/runner-ag-ui`](/providers/agent/tanstack-ai/) |
 | An n8n chat workflow — a Chat Trigger and its AI Agent | [`@aparte/runner-n8n`](/providers/agent/n8n/) |
-
-A provider is the wire format of a family of models: how a request is shaped and how its answer
-is read. The transport is where the request goes — from the browser to the model, or to
-[your server](/guides/backend-transport/), which keeps the key.
+| A TanStack AI chat route | [`@aparte/runner-ag-ui`](/providers/agent/tanstack-ai/) |
+| No model yet: scripted replies, for a demo or a test | [`@aparte/provider-scenario`](/providers/ai/scenario/) |
 
 ## Wire it
+
+This connects the `<aparte-chat>` on your page to a real model, here through OpenRouter.
 
 ```ts
 import { aparteGlobalConfig, AparteClient, AparteDirectTransport } from '@aparte/core';
 import { createOpenAICompatProvider, presets } from '@aparte/provider-openai-compat';
 
 aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider(presets.OPENROUTER));
-aparteGlobalConfig.setModelConfig({ defaultProvider: 'openrouter', defaultModel: 'openai/gpt-4o-mini' });
+aparteGlobalConfig.setModelConfig({ defaultProvider: 'openrouter', defaultModel: 'openai/gpt-6-luna' });
 aparteGlobalConfig.setTransport(new AparteDirectTransport({ byok: true }));
 new AparteClient({
   keyResolver: (providerId) => localStorage.getItem(`${providerId}.key`) ?? undefined,
 }).start();
 ```
 
-Register a provider, name the model — or let the person pick it in the
-[model selector](/components/model-selector/) — and start a client: the `<aparte-chat>` on the page
-streams from there ([Installation and first chat](/guides/getting-started/)). A provider that lists
-its models over the network selects none by itself. The browser transport is the default, so
-`setTransport` only says `byok: true` — the key is the person's own — which keeps the console from
-warning, once, that a key went out from the page.
+The key is the person's own: save it first, for example from a field of yours, with
+`localStorage.setItem('openrouter.key', key)`. `byok: true` says the browser sends it on purpose.
+For another service, change the preset and the model name ([OpenAI-compatible](/providers/ai/openai-compat/)).
+
+<Further>
 
 ## The key
 
@@ -65,6 +65,19 @@ host of yours. `aparteGlobalConfig.setKeyProvider(fn)` does the same for every c
 resolver is asked first. A local server — the Ollama and LM Studio presets — needs no key. A cloud
 provider without one lists no models, and the vendor refuses its requests. To keep the key off the
 browser altogether, send the requests through [your server](/guides/backend-transport/).
+
+## What each line does
+
+A provider is the wire format of a family of models: how a request is shaped and how its answer
+is read. The transport is where the request goes — from the browser to the model, or to
+[your server](/guides/backend-transport/), which keeps the key.
+
+Register a provider, name the model — or let the person pick it in the
+[model selector](/components/model-selector/) — and start a client: the `<aparte-chat>` on the page
+streams from there ([Installation and first chat](/guides/getting-started/)). A provider that lists
+its models over the network selects none by itself. The browser transport is the default, so
+`setTransport` only says `byok: true` — the key is the person's own — which keeps the console from
+warning, once, that a key went out from the page.
 
 ## Agents are not providers
 
@@ -107,6 +120,8 @@ const history: AparteChatMessage[] = [
   { role: 'tool', content: '3 results', toolCallId: 'call_1', toolName: 'search' },
 ];
 ```
+
+</Further>
 
 ## Next
 

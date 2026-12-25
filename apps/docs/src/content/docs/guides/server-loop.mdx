@@ -4,11 +4,10 @@ description: Run the agent loop next to your tools — a handler on your server,
 sidebar:
   order: 5
   label: Server-side loop
-guide:
-  group: agents
 ---
 
 import Since from '../../../components/Since.astro';
+import Further from '../../../components/content/Further.astro';
 
 Your tools live on your server — files, a database, secrets — and the model has to call them.
 With the loop on the server, next to them, there is nothing to expose, and the page keeps its tool
@@ -18,11 +17,13 @@ own, see [Your own loop](/guides/bring-your-own-loop/).
 
 ## The server
 
-{/* doc-check: skip excerpt — `isSignedIn` and `readFileHandler` are your own */}
 ```ts
 // app/api/agent/route.ts (Next.js)
-import { createAparteAgentHandler } from '@aparte/core';
+import { createAparteAgentHandler, type AparteAgentTool } from '@aparte/core';
 import { createOpenAICompatProvider, presets } from '@aparte/provider-openai-compat';
+
+declare function isSignedIn(req: Request): boolean;          // yours
+declare const readFileHandler: AparteAgentTool['handler'];   // yours
 
 export const POST = createAparteAgentHandler({
   providers: { openai: createOpenAICompatProvider(presets.OPENAI) },
@@ -40,6 +41,85 @@ export const POST = createAparteAgentHandler({
   }],
 });
 ```
+
+The route calls the model with your key and runs your tools. `isSignedIn` and `readFileHandler` are
+yours. Before you ship, read [what the ticket protects, and what it does not](#what-the-ticket-protects-and-what-it-does-not).
+
+## The browser
+
+```ts
+import { AparteClient, createAgentStreamRunner } from '@aparte/core';
+
+new AparteClient({ streamRunner: createAgentStreamRunner({ endpoint: '/api/agent' }) }).start();
+```
+
+The page registers no provider and holds no key. It draws what the server sends: the text and a row
+for each tool call.
+
+To have a person say yes first, add `needsApproval: true` to a tool: the run pauses, the page asks,
+and the answer resumes it on the server ([approvals](#approvals-across-the-network)).
+
+## What you may want to change
+
+| I want to… | Use |
+| --- | --- |
+| Check who may call, set limits, rewrite the request | [the route's options](#route-options-and-runtimes) |
+| Run it on Node's own `http` server | [a `Request` and a `Response`](#route-options-and-runtimes) |
+| Send a token or cookies | [`headers` and `credentials`](#headers-cookies-and-models) |
+| Let the person choose the model | [`createModelCatalogue`](#headers-cookies-and-models) |
+| Run a tool in the page | [`registerTool`](#browser-tools) |
+| Keep one journal per conversation | [`conversationId`](#one-route-and-one-journal-per-conversation) |
+| Hand part of the work to sub-agents | [`runSubAgent`](#sub-agents) |
+| Write the server in another language | [The wire](#the-wire) |
+
+<Further>
+
+## What the ticket protects, and what it does not
+
+The ticket is a signature over the pending calls: a resume runs only calls this server emitted,
+for the reply it paused. Three things it does not do:
+
+- **It does not make a tool's input safe.** The model chose the arguments; a tool checks the
+  caller's rights itself. Its handler gets the request being served as `context.request` — for a
+  call answered after a pause, the request that resumed the run — and the conversation the page
+  says the turn is in as `context.conversationId`, which is the page's word and no proof.
+- **It does not prove a person approved.** The browser sends the decision, so a caller holding the
+  ticket can approve any call it names: `needsApproval` asks a person, and the handler still checks
+  the caller's rights.
+- **It is not single-use.** A server that stores nothing cannot tell a replay from a first use;
+  if yours can, `onTicket` refuses a ticket it has seen.
+
+{/* doc-check: skip excerpt — `seen`, `userOf` and `removeFile` are your own */}
+```ts
+createAparteAgentHandler({
+  // …
+  onTicket: async (id) => {
+    if (await seen.has(id)) return false;   // replayed: refused with a 409
+    await seen.add(id);
+    return true;
+  },
+  tools: [{
+    tool: {
+      name: 'delete_file',
+      description: 'Delete a file.',
+      inputSchema: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] },
+      needsApproval: true,
+    },
+    handler: async (call, signal, context) => {
+      const user = await userOf(context?.request);
+      const path = String(call.input.path);
+      if (!user?.canWrite(path)) return { toolCallId: call.id, content: 'You cannot delete this file.' };
+      await removeFile(path, { signal });
+      return { toolCallId: call.id, content: `Deleted ${path}.` };
+    },
+  }],
+});
+```
+
+An approval's `payload` — data an approval surface merges into the arguments — is dropped unless
+the tool opts in with `acceptsApprovalPayload: true`.
+
+## Route options and runtimes
 
 `createAparteAgentHandler` returns a Fetch handler, `Request` to `Response`, for a Next.js route in
 the Node runtime, Deno, Bun, a Cloudflare Worker, a Vercel edge route, or Node behind a small
@@ -125,7 +205,7 @@ createServer(async (req, res) => {
 }).listen(3000);
 ```
 
-## The browser
+## Headers, cookies and models
 
 ```ts
 import { AparteClient, createAgentStreamRunner } from '@aparte/core';
@@ -159,6 +239,63 @@ A model the page selects with `setModelConfig` wins over `defaultModel`; `prepar
 after it. To let the person choose among the server's models, register them with
 [`createModelCatalogue`](/components/model-selector/#models-a-server-runs), its `id` the provider's
 key in `providers`, and place an `<aparte-model-selector>`: the page lists them and runs none.
+
+## Approvals across the network
+
+A server tool with `needsApproval: true`, or a call the server's `approvalPolicy` answers `ask`,
+suspends the run: the stream ends with the pending call and a signed ticket, the page asks with
+the [approval panel](/guides/tools/#require-approval-human-in-the-loop), and the answer resumes the
+run on the server, in the same reply. The server decides which calls need a person; the page
+answers, through the person or through its own approval policy, such as
+[`@aparte/plugin-approval`](/components/approval-mode/)'s modes. The server can also refuse
+outright, with no one asked:
+
+{/* doc-check: skip excerpt — the rest of the options are the ones above */}
+```ts
+createAparteAgentHandler({
+  // …
+  approvalPolicy: (call) => (call.name === 'delete_file' ? { verdict: 'deny', reason: 'Not from the website.' } : undefined),
+});
+```
+
+The person can leave and come back: nothing is stored on the server, the paused call lives in the
+conversation you already save. A [conversation manager](/guides/conversation-persistence/) saves
+the reply when the run pauses — the chat sends `aparte-message-paused` — and when it opens a
+conversation whose last reply is paused, the panel comes back. Saving another way, listen for
+`aparte-message-paused` on the chat — it bubbles — and save the message as it is, its segments
+included, since the paused call and its ticket are in them; after `setMessages`, call
+`await client.resumeDeferred()`. A new message sent instead of an answer closes the paused call.
+
+## Browser tools
+
+A tool that needs the page stays registered in the page: `setupAskUser()` registers
+[`ask_user`](/components/question/), and `registerTool` your own. The runner sends its definition
+along; the server lets the model call it, pauses on it, and the page runs its handler and sends
+the result back. Before it runs, the page gates it exactly as its own loop would: a
+`needsApproval` tool puts the approval panel up, the approval policy can allow or refuse it, and a
+refusal goes back to the server as the call's answer, which the model reads; the row says who
+refused it (`You said: “…”`, `Refused by policy`) in the person's language. To refuse browser
+tools, or accept a list of them:
+
+{/* doc-check: skip excerpt — the rest of the options are the ones above */}
+```ts
+createAparteAgentHandler({
+  // …
+  clientTools: ['ask_user'],   // or false
+});
+```
+
+A browser tool may not share a server tool's name: the request is refused.
+
+**It runs once.** While the other calls of the pause wait for a person, what it gave stays on its call
+(`deferred.outcome`), saved with the conversation: a page closed on the question and opened again asks only
+what is still to answer, and hands the server the rest. A page closed while the tool was at work does not
+run it again: the model reads that it may have run. A tool that was asking the person something through
+[`requestUserInput`](/guides/elicitation/) asks it again, so let it ask before it acts. One that waits on a
+card of its own is taken for a tool at work.
+
+Saving without a conversation manager, save the reply each time it changes while it is paused, and not only
+on `aparte-message-paused`: `sessionOf(chat)?.subscribeMessage(messageId, save)`.
 
 ## One route and one journal per conversation
 
@@ -239,7 +376,7 @@ What it changes depends on the code of the turn's error, the one the reply's err
 - **The same request would fail again** — `USAGE_CONTEXT_EXCEEDED`, `PROVIDER_POLICY`,
   `USAGE_BAD_REQUEST`, `USAGE_TOO_LARGE` (a 413): the message is left out of every later request, with every message that went
   out with it, or the conversation could not go on.
-- **The reply had called tools**, whatever the code (since 2.0): it is sent as any reply is, its calls and
+- **The reply had called tools**, whatever the code: it is sent as any reply is, its calls and
   their results, with the message it answers, or the model would start the work again. When the same
   request would fail again, one sentence stands in for its long results; refused once more, its calls
   are only named; a third time, the turn is left out. The same goes for a reply cut right after its
@@ -268,63 +405,6 @@ import { withoutAbandonedTurns, type AparteMessage } from '@aparte/core';
 declare const transcript: AparteMessage[];
 const stillSent = withoutAbandonedTurns(transcript); // the messages a later request still sends
 ```
-
-## Approvals across the network
-
-A server tool with `needsApproval: true`, or a call the server's `approvalPolicy` answers `ask`,
-suspends the run: the stream ends with the pending call and a signed ticket, the page asks with
-the [approval panel](/guides/tools/#require-approval-human-in-the-loop), and the answer resumes the
-run on the server, in the same reply. The server decides which calls need a person; the page
-answers, through the person or through its own approval policy, such as
-[`@aparte/plugin-approval`](/components/approval-mode/)'s modes. The server can also refuse
-outright, with no one asked:
-
-{/* doc-check: skip excerpt — the rest of the options are the ones above */}
-```ts
-createAparteAgentHandler({
-  // …
-  approvalPolicy: (call) => (call.name === 'delete_file' ? { verdict: 'deny', reason: 'Not from the website.' } : undefined),
-});
-```
-
-The person can leave and come back: nothing is stored on the server, the paused call lives in the
-conversation you already save. A [conversation manager](/guides/conversation-persistence/) saves
-the reply when the run pauses — the chat sends `aparte-message-paused` — and when it opens a
-conversation whose last reply is paused, the panel comes back. Saving another way, listen for
-`aparte-message-paused` on the chat — it bubbles — and save the message as it is, its segments
-included, since the paused call and its ticket are in them; after `setMessages`, call
-`await client.resumeDeferred()`. A new message sent instead of an answer closes the paused call.
-
-## Browser tools
-
-A tool that needs the page stays registered in the page: `setupAskUser()` registers
-[`ask_user`](/components/question/), and `registerTool` your own. The runner sends its definition
-along; the server lets the model call it, pauses on it, and the page runs its handler and sends
-the result back. Before it runs, the page gates it exactly as its own loop would: a
-`needsApproval` tool puts the approval panel up, the approval policy can allow or refuse it, and a
-refusal goes back to the server as the call's answer, which the model reads; the row says who
-refused it (`You said: “…”`, `Refused by policy`) in the person's language. To refuse browser
-tools, or accept a list of them:
-
-{/* doc-check: skip excerpt — the rest of the options are the ones above */}
-```ts
-createAparteAgentHandler({
-  // …
-  clientTools: ['ask_user'],   // or false
-});
-```
-
-A browser tool may not share a server tool's name: the request is refused.
-
-**It runs once.** While the other calls of the pause wait for a person, what it gave stays on its call
-(`deferred.outcome`), saved with the conversation: a page closed on the question and opened again asks only
-what is still to answer, and hands the server the rest. A page closed while the tool was at work does not
-run it again: the model reads that it may have run. A tool that was asking the person something through
-[`requestUserInput`](/guides/elicitation/) asks it again, so let it ask before it acts. One that waits on a
-card of its own is taken for a tool at work.
-
-Saving without a conversation manager, save the reply each time it changes while it is paused, and not only
-on `aparte-message-paused`: `sessionOf(chat)?.subscribeMessage(messageId, save)`.
 
 ## Sub-agents
 
@@ -395,51 +475,6 @@ so a failed call opens nothing. A conversation opened later draws its finished c
 history and runs none of them, so the file is not opened again. The same wrapping works on any
 runner.
 
-## What the ticket protects, and what it does not
-
-The ticket is a signature over the pending calls: a resume runs only calls this server emitted,
-for the reply it paused. Three things it does not do:
-
-- **It does not make a tool's input safe.** The model chose the arguments; a tool checks the
-  caller's rights itself. Its handler gets the request being served as `context.request` — for a
-  call answered after a pause, the request that resumed the run — and the conversation the page
-  says the turn is in as `context.conversationId`, which is the page's word and no proof.
-- **It does not prove a person approved.** The browser sends the decision, so a caller holding the
-  ticket can approve any call it names: `needsApproval` asks a person, and the handler still checks
-  the caller's rights.
-- **It is not single-use.** A server that stores nothing cannot tell a replay from a first use;
-  if yours can, `onTicket` refuses a ticket it has seen.
-
-{/* doc-check: skip excerpt — `seen`, `userOf` and `removeFile` are your own */}
-```ts
-createAparteAgentHandler({
-  // …
-  onTicket: async (id) => {
-    if (await seen.has(id)) return false;   // replayed: refused with a 409
-    await seen.add(id);
-    return true;
-  },
-  tools: [{
-    tool: {
-      name: 'delete_file',
-      description: 'Delete a file.',
-      inputSchema: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] },
-      needsApproval: true,
-    },
-    handler: async (call, signal, context) => {
-      const user = await userOf(context?.request);
-      const path = String(call.input.path);
-      if (!user?.canWrite(path)) return { toolCallId: call.id, content: 'You cannot delete this file.' };
-      await removeFile(path, { signal });
-      return { toolCallId: call.id, content: `Deleted ${path}.` };
-    },
-  }],
-});
-```
-
-An approval's `payload` — data an approval surface merges into the arguments — is dropped unless
-the tool opts in with `acceptsApprovalPayload: true`.
-
 ## The wire
 
 NDJSON, one event per line: the [engine's run events](/guides/engine/) as they are, a
@@ -460,7 +495,7 @@ reply of the model between two `turn-start` lines: without the second one, the t
 round continues the previous call's, and its sources are numbered with that call's, so an `s1`
 can point at the first call's first source. Close each call's text with a `text-flush`, as
 aparté's own runner does: it hands over what the page still holds, a reply ending on inline code
-for one. Since 1.16 the page also does it itself at the next `turn-start` and at the run's end,
+for one. The page also does it itself at the next `turn-start` and at the run's end,
 so a server that leaves it out loses nothing there.
 
 ```json
@@ -486,3 +521,5 @@ round.
 {"type":"tool-failed","toolCallId":"call_4","error":"Path outside the project: ../..","structuredResult":{"why":"outside-project"}}
 {"type":"turn-start"}
 ```
+
+</Further>

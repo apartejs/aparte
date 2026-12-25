@@ -1,13 +1,9 @@
 ---
 /**
- * The footer every page ends on, the docs and the rest alike. The version is read from
- * core's package.json at build time and links to that release's notes, so it cannot show
- * one version and point at another.
+ * The footer every page ends on, the docs and the rest alike. Its version is the header's (lib/facts.ts).
  */
-import { CORE_VERSION } from '../../data/core-version';
+import { SITE_LABEL, SITE_NOTES } from '../../lib/facts';
 import { REPO_URL } from './sections';
-
-const releaseNotes = `/changelog/version/${CORE_VERSION.replaceAll('.', '-')}/`;
 
 const COLUMNS = [
     {
@@ -46,7 +42,7 @@ const COLUMNS = [
             <a class="site-brand" href="/" aria-label="aparté, home"><span class="site-brand__paren">(</span>aparté<span class="site-brand__paren">)</span></a>
             <p class="site-footer__line">A private word, in any framework.</p>
             <p class="site-footer__meta">
-                <a href={releaseNotes}>v{CORE_VERSION}</a> · MIT
+                <a href={SITE_NOTES}>{SITE_LABEL}</a> · MIT
             </p>
         </div>
         {

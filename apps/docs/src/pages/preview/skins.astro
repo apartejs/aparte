@@ -1,0 +1,33 @@
+---
+/**
+ * The chat of the home page in the skin its address names (`?skin=neon`), or in the one the page around it puts on:
+ * `guides/skins` shows it under its nine buttons (SkinPicker.astro).
+ */
+import '@fontsource-variable/geist';
+import '@fontsource-variable/geist-mono';
+import '@aparte/kit/styles.css';
+import '../../home/skins';
+import '../../home/scene.css';
+---
+
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="robots" content="noindex, nofollow" />
+        <title>The same chat, in another skin</title>
+        <script is:inline>
+            const asked = new URLSearchParams(location.search), root = document.documentElement;
+            root.dataset.aparteTheme = asked.get('theme') === 'dark' ? 'dark' : 'light';
+            if (asked.get('skin')) root.dataset.aparteSkin = asked.get('skin');
+        </script>
+    </head>
+    <body>
+        <main id="app"></main>
+        <script>
+            import { begin } from '../../home/scene';
+            void begin();
+        </script>
+    </body>
+</html>

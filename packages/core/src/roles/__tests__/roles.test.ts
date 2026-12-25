@@ -453,6 +453,19 @@ describe('a choice acts at once, and what core opens or focuses next waits', () 
 });
 
 describe('the focus', () => {
+    it('asked for in a part of the page put to sleep, it goes to nobody: not to the first button beside', () => {
+        vi.useFakeTimers();
+        const other = document.body.insertBefore(document.createElement('main'), chat);
+        const outside = other.appendChild(document.createElement('button'));
+        const asleep = other.appendChild(document.createElement('div'));
+        asleep.setAttribute('inert', '');
+        asleep.append(chat);
+        mountButton(box(), { label: 'Approve', onAct() {} }, { owner: chat }).focus();
+        vi.advanceTimersByTime(2000);
+        expect(document.activeElement).not.toBe(outside);
+        expect(document.activeElement).toBe(document.body);
+        vi.useRealTimers();
+    });
     it('goes to the part asked for once the component says it is ready', () => {
         aparteGlobalConfig.setKit(kit({ roles: { button: component('button', false) as never } }));
         const h = mountButton(box(), { label: 'A', onAct() {} }, { owner: chat });

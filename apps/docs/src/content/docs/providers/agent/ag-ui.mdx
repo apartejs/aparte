@@ -8,6 +8,7 @@ sidebar:
 
 import Since from '../../../../components/Since.astro';
 import Cards from '../../../../components/content/Cards.astro';
+import Further from '../../../../components/content/Further.astro';
 
 ## Connect the agent
 
@@ -30,6 +31,25 @@ The agent runs its loop and its tools on its server, so the page registers no pr
 no model. The runner is the client's `streamRunner`: the chat, Stop, the conversation manager and
 the approval panel work as they do with aparté's own loop.
 
+On the other side you need the agent's AG-UI URL; on another origin than the page, the agent has to allow
+it. A token or a cookie goes with [`headers` or `credentials`](#options).
+
+## What you may want to change
+
+| I want to… | Use |
+| --- | --- |
+| Send a token or a cookie | [`headers`, `credentials`](#options) |
+| See what the agent's events become | [The table](#what-the-agents-stream-becomes) |
+| Name the agent's thread myself | [`threadId`](#options) |
+| Let a tool run in the page | [`registerTool`](#tools-the-page-runs) |
+| Ask a person before a call | [The approval panel](#approvals) |
+| Show sub-agents at work | [`@aparte/plugin-subagents`](#sub-agents) |
+| Say why a run failed | [`RUN_ERROR` `code`](#saying-why-a-run-failed) |
+| Start from Agno, LangGraph, Pydantic AI or ADK | [Agno](#agno), [the others](#langgraph-pydantic-ai-and-google-adk) |
+| Know what is left out | [What is not supported](#what-is-not-supported) |
+
+<Further>
+
 ## What the agent's stream becomes
 
 | The agent sends | The chat shows |
@@ -41,6 +61,8 @@ the approval panel work as they do with aparté's own loop.
 | `SUBAGENT_STARTED`, `SUBAGENT_FINISHED`, `SUBAGENT_ERROR`, and the `subagentRunId` on a sub-agent's events | nothing in the reply: a [sub-agent's](/guides/sub-agents/) work, handed to the page as its own, drawn as one line per sub-agent by `@aparte/plugin-subagents` |
 | `RUN_FINISHED` | the end of the reply, with its usage — or, with an interrupt, a decision to make or a tool the page runs |
 | `RUN_ERROR` | the [error card's](/components/error/#what-the-card-says) sentence, below what the stream drew, chosen by the event's `code` when it is one of aparté's ([below](#saying-why-a-run-failed)); the agent's message goes to the console and stays on the segment |
+| `STEP_STARTED`, `STEP_FINISHED` | the [step](/guides/sub-agents/#steps) the agent is in, beside the waiting dots or on a sub-agent's line |
+| `ACTIVITY_SNAPSHOT`, `ACTIVITY_DELTA` | an [activity](/guides/activity/), drawn by the renderer you register for its type |
 | `STATE_SNAPSHOT`, `STATE_DELTA` | nothing drawn: the agent's state, kept for the thread and sent back as the next run's `state` |
 | an HTTP error | the error card's sentence; the start of the response body goes to the console and stays on the segment, stored with the conversation — keep secrets out of it |
 
@@ -49,8 +71,8 @@ its last step, as a run in the page does: the size of what the model last saw, w
 context gauge reads. A `RUN_ERROR` does not cut the stream: the runner reads it to the end, as the
 protocol asks, and the error lands below what was drawn — unless the agent runs again in the same
 stream, in which case the new run decides how the reply ends and the failure goes to `onWarning`. A stream that ends without
-`RUN_FINISHED` ends the reply with an error. `STEP_*`, `MESSAGES_SNAPSHOT`, `ACTIVITY_*`, `RAW` and
-`CUSTOM` are checked, not drawn. The runner reads the answer as server-sent
+`RUN_FINISHED` ends the reply with an error. `MESSAGES_SNAPSHOT`, `RAW` and `CUSTOM` are checked, not
+drawn. The runner reads the answer as server-sent
 events, or as NDJSON when its content type says so.
 
 ### Saying why a run failed
@@ -72,74 +94,6 @@ sentence), and the message goes to the console. Any other code, or none, reads a
 error, the agent's own value kept in the error's `data` and on the card as
 [`appCode`](/components/error/#customize), for an error renderer to branch on. aparté's own
 [agent wire](/guides/server-loop/#the-wire) reads a `run-error` line's code the same way.
-
-## Sub-agents
-
-<Since v="1.6" />
-
-An agent that hands work to sub-agents announces each one with `SUBAGENT_STARTED`, and tags what
-it streams with its `subagentRunId`. The runner keeps that work out of the reply — a sub-agent's
-text is not the answer, and the model never reads it back — and hands it to the page as the
-sub-agent's, several at once if they interleave. Add `@aparte/plugin-subagents` and each sub-agent is
-one line in the reply, on the row of the call that opened it; without it, the call shows as an
-ordinary tool row. A sub-agent's interrupt is asked about like the agent's own, and the question
-names the sub-agent. To TanStack AI, which continues a paused sub-agent only from its own messages,
-the resume sends them after the history, each tagged with its `subagentRunId`; any other agent keeps
-its sub-agents' work itself and gets the history and the answers alone. A TanStack AI router's plan
-reaches the page as a `plan` activity ([TanStack AI](/providers/agent/tanstack-ai/#sub-agents-and-the-routers-plan)).
-Most integrations announce sub-agents only when told to:
-[Sub-agents](/guides/sub-agents/#an-ag-ui-agent) lists the option each one documents.
-
-## The protocol's own rules
-
-The runner speaks AG-UI 1.0: it declares `protocolVersion: "1.0"` on every request, and holds the
-agent's stream to the rules 1.0 sets a client. A run opens with `RUN_STARTED` and ends with
-`RUN_FINISHED` or `RUN_ERROR`; a message, a tool call, a step or a sub-agent is opened before it
-continues and closed before the run finishes, each owner — the agent, or each sub-agent — keeping
-its own; a known field has its type. A stream that breaks one ends the reply with an error that
-names the rule; what was drawn before it stays. What the agent sends that 1.0 does not describe —
-an event type, a property, an outcome — is dropped, and the runner tells `onWarning` what and
-where, `console.warn` by default.
-
-It is held to that by the protocol's own conformance corpus: the 68 streams of AG-UI's
-`spec/1.0/conformance`, replayed through the runner on every build, each with what the
-specification requires of a client. They were written for clients that keep the run's messages
-and state themselves, so the runner's suite says, stream by stream, what it reads through and
-what aparté does not draw yet: activities, a messages snapshot rewriting what was drawn, and
-message metadata.
-
-## Who wrote a message
-
-<Since v="1.13" />
-
-A message with an author — an advisor who took the conversation over, another participant
-([Humans in the conversation](/guides/humans-in-the-conversation/)) — goes in the run's
-`messages` with the author's name as the message's `name`, the protocol's own field, on a user
-message and an assistant one alike. A notice is not sent. An agent that keeps its own thread
-reads the messages the run carries: what a person wrote while the AI was off is in them.
-
-## Tools the page runs
-
-A tool registered in the page — `ask_user` through `setupAskUser()`, your own through
-`registerTool` — is sent to the agent as an AG-UI frontend tool. When the agent calls it, the run
-pauses with the call open; the page runs the tool, shows its result in the row, and calls the agent
-again with it. For an agent server, the pause is an interrupt whose reason contains
-`client_tool`, or a call the agent leaves without a result. Before it runs, the page gates it as
-its own loop would: a `needsApproval` tool asks through the approval panel (its row says it is
-waiting), your approval policy can allow or refuse it, and a refusal goes back to the agent with
-its reason — as the tool's result, or as its error when the agent paused on the call. A call the
-person approved once in the turn is not asked about again when the agent pauses to run it.
-
-## Approvals
-
-When the agent pauses on a call that needs a person — an interrupt whose reason is `tool_call`,
-`confirmation` or `approval_required` — the page asks with the same
-[approval panel](/guides/tools/#require-approval-human-in-the-loop) as for its own tools, and your
-[approval policy](/components/approval-mode/) can answer first. A refusal goes back as `{ approved: false }`,
-with `instruction` when the person wrote what to do instead. Every answer goes back to the
-agent in one `resume`, and the run goes on on the agent's server, in the same reply. The pause is
-part of the conversation, so a [saved conversation](/guides/conversation-persistence/) brings the
-question back after a reload.
 
 ## Options
 
@@ -194,6 +148,29 @@ An agent on another origin than the page has to allow it: answer the preflight (
 plus the headers you send, and with `Access-Control-Allow-Credentials: true` when `credentials` is
 `'include'`.
 
+## Tools the page runs
+
+A tool registered in the page — `ask_user` through `setupAskUser()`, your own through
+`registerTool` — is sent to the agent as an AG-UI frontend tool. When the agent calls it, the run
+pauses with the call open; the page runs the tool, shows its result in the row, and calls the agent
+again with it. For an agent server, the pause is an interrupt whose reason contains
+`client_tool`, or a call the agent leaves without a result. Before it runs, the page gates it as
+its own loop would: a `needsApproval` tool asks through the approval panel (its row says it is
+waiting), your approval policy can allow or refuse it, and a refusal goes back to the agent with
+its reason — as the tool's result, or as its error when the agent paused on the call. A call the
+person approved once in the turn is not asked about again when the agent pauses to run it.
+
+## Approvals
+
+When the agent pauses on a call that needs a person — an interrupt whose reason is `tool_call`,
+`confirmation` or `approval_required` — the page asks with the same
+[approval panel](/guides/tools/#require-approval-human-in-the-loop) as for its own tools, and your
+[approval policy](/components/approval-mode/) can answer first. A refusal goes back as `{ approved: false }`,
+with `instruction` when the person wrote what to do instead. Every answer goes back to the
+agent in one `resume`, and the run goes on on the agent's server, in the same reply. The pause is
+part of the conversation, so a [saved conversation](/guides/conversation-persistence/) brings the
+question back after a reload.
+
 ## Agno
 
 {/* doc-check: skip excerpt — Python, from Agno's AG-UI example */}
@@ -226,12 +203,58 @@ so it runs without a key:
 ADK asks through a tool of its own, `adk_request_confirmation`. Its example hides that row with
 [`registerToolDisplay`](/guides/tool-display/) and has the question name the real tool.
 
+## Sub-agents
+
+<Since v="1.6" />
+
+An agent that hands work to sub-agents announces each one with `SUBAGENT_STARTED`, and tags what
+it streams with its `subagentRunId`. The runner keeps that work out of the reply — a sub-agent's
+text is not the answer, and the model never reads it back — and hands it to the page as the
+sub-agent's, several at once if they interleave. Add `@aparte/plugin-subagents` and each sub-agent is
+one line in the reply, on the row of the call that opened it; without it, the call shows as an
+ordinary tool row. A sub-agent's interrupt is asked about like the agent's own, and the question
+names the sub-agent. To TanStack AI, which continues a paused sub-agent only from its own messages,
+the resume sends them after the history, each tagged with its `subagentRunId`; any other agent keeps
+its sub-agents' work itself and gets the history and the answers alone. A TanStack AI router's plan
+reaches the page as a `plan` activity ([TanStack AI](/providers/agent/tanstack-ai/#sub-agents-and-the-routers-plan)).
+Most integrations announce sub-agents only when told to:
+[Sub-agents](/guides/sub-agents/#an-ag-ui-agent) lists the option each one documents.
+
+## Who wrote a message
+
+<Since v="1.13" />
+
+A message with an author — an advisor who took the conversation over, another participant
+([Humans in the conversation](/guides/humans-in-the-conversation/)) — goes in the run's
+`messages` with the author's name as the message's `name`, the protocol's own field, on a user
+message and an assistant one alike. A notice is not sent. An agent that keeps its own thread
+reads the messages the run carries: what a person wrote while the AI was off is in them.
+
+## The protocol's own rules
+
+The runner speaks AG-UI 1.0: it declares `protocolVersion: "1.0"` on every request, and holds the
+agent's stream to the rules 1.0 sets a client. A run opens with `RUN_STARTED` and ends with
+`RUN_FINISHED` or `RUN_ERROR`; a message, a tool call, a step or a sub-agent is opened before it
+continues and closed before the run finishes, each owner — the agent, or each sub-agent — keeping
+its own; a known field has its type. A stream that breaks one ends the reply with an error that
+names the rule; what was drawn before it stays. What the agent sends that 1.0 does not describe —
+an event type, a property, an outcome — is dropped, and the runner tells `onWarning` what and
+where, `console.warn` by default.
+
+It is held to that by the protocol's own conformance corpus: the 68 streams of AG-UI's
+`spec/1.0/conformance`, replayed through the runner on every build, each with what the
+specification requires of a client. They were written for clients that keep the run's messages
+and state themselves, so the runner's suite says, stream by stream, what it reads through and
+what aparté does not draw: a messages snapshot that rewrites what was drawn.
+
 ## What is not supported
 
 - A person's message goes as text and images, as AG-UI 1.0 content; other files are left out.
 - An interrupt the page cannot answer — one such as `input_required`, or one that names no
   `toolCallId` — ends the reply without an error, and is answered `cancelled` when the thread
   resumes or runs again.
+
+</Further>
 
 ## Next
 

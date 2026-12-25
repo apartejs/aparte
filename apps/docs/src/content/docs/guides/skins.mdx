@@ -1,0 +1,164 @@
+---
+title: Pick a skin for the chat, or write one
+description: Ready-made themes for the chat — one stylesheet and one attribute, on the page, on one chat or on any box — how to change them live, and how to write your own.
+sidebar:
+  order: 1.5
+  label: Skins
+---
+
+import SkinPicker from '../../../components/catalog/SkinPicker.astro';
+import Cards from '../../../components/content/Cards.astro';
+import Further from '../../../components/content/Further.astro';
+
+A **skin** is a finished look, in one stylesheet of `@aparte/kit`. Load it, name it, and the chat wears
+it: its buttons, menus, dialogs and fields, its questions, its cards and its code. Try them on:
+
+<SkinPicker />
+
+```ts
+import '@aparte/kit/styles.css';
+import '@aparte/kit/skins/pebble.css';
+```
+
+```html
+<html data-aparte-skin="pebble">
+```
+
+With no attribute you have Stage, the look aparté comes with: nothing to add. To set the colours, the message
+box and the buttons beside the skin, [compose your chat](/compose/) and copy its code.
+
+## The skins
+
+<img src="/skins/skins.webp" width="1520" height="1560" loading="lazy" alt="The same conversation in quiet, pebble, review, contrast, retro-95, neon and cyberpunk, then in pebble by night." />
+
+| Name | What it looks like | Light and dark |
+| --- | --- | --- |
+| `quiet` | No frame and no tint, one ink: it steps back behind your page | both |
+| `pebble` | Round everywhere, no line, soft green shadows and one warm button | both |
+| `review` | A printed interview: a serif, black rules, a second ink in red | both |
+| `contrast` | High contrast: pure ink on pure ground, thick lines, larger text | both |
+| `retro-95` | A desktop of thirty years ago, in relief | light |
+| `neon` | Glass tubes on a night wall; what is yours is lit | dark |
+| `cyberpunk` | A machine's display in the rain: cut corners, hatching, two colours that clash | dark |
+| `classic` | The look of aparté 1.x | both |
+
+## What you may want to change
+
+| I want to… | Use |
+| --- | --- |
+| Dress one chat or one box, not the page | [`data-aparte-skin` on it](#where-it-applies) |
+| Have the skin in light or in dark | [`data-aparte-theme`](#light-and-dark) |
+| Let a person switch skins | [`dataset.aparteSkin`](#change-it-while-the-page-is-open) |
+| Keep a skin, with my own colour or font | [a class on the chat](#adjust-one) |
+| Make a skin of my own | [`[data-aparte-skin="ocean"]`](#write-your-own) |
+
+<Further>
+
+## Where it applies
+
+```html
+<html data-aparte-skin="quiet">              <!-- the whole page -->
+<aparte-chat data-aparte-skin="quiet">       <!-- one chat -->
+<section data-aparte-skin="quiet">…</section> <!-- everything in a box -->
+```
+
+Outside the element that carries it, a skin draws nothing. Two boxes side by side can wear two skins.
+Do not put one skin inside another: both would apply to the inner box.
+
+### Light and dark
+
+`data-aparte-theme` works as before, and a skin that has both follows it, or the system when it is
+absent. A skin of one light keeps it whatever the page says. Write that light beside it when code or
+drawings come from a tool with themes of its own, so that they follow too:
+
+```html
+<html data-aparte-skin="neon" data-aparte-theme="dark">
+```
+
+## Change it while the page is open
+
+```ts
+document.documentElement.dataset.aparteSkin = 'review'; // wear another
+delete document.documentElement.dataset.aparteSkin;     // back to Stage
+```
+
+Nothing reloads. Load the stylesheet of each skin you offer: one that is not
+named draws nothing.
+
+## Adjust one
+
+Put a class of yours on the chat. What it sets wins over the skin, whichever stylesheet loads last:
+
+```html
+<aparte-chat class="help-chat"></aparte-chat>
+```
+
+```css
+.help-chat {
+  --aparte-primary: #087ea4;
+  --aparte-font-family: 'Inter', sans-serif;
+}
+```
+
+A value on `:root` is not enough: the skin sets its colours and its measures on the chat itself.
+Every variable is on [the reference page](/reference/css-variables/).
+
+## Write your own
+
+A skin is CSS under an attribute you choose. This one is whole:
+
+```css
+[data-aparte-skin="ocean"] {
+  --aparte-primary: #087ea4;
+  --aparte-bg: #f4fafc;
+  --aparte-surface-1: #ffffff;
+  --aparte-surface-2: #e3eff4;
+  --aparte-text: #0f2a35;
+  --aparte-text-muted: #4b6672;
+  --aparte-border: #cfe0e7;
+}
+```
+
+```html
+<html data-aparte-skin="ocean" data-aparte-theme="light">
+```
+
+What it leaves out follows the machine's light or dark, so a skin with light colours alone says so with
+`data-aparte-theme="light"`. For both, write a second block:
+
+```css
+[data-aparte-skin="ocean"][data-aparte-theme="dark"] {
+  --aparte-bg: #0c1a20;
+  /* … */
+}
+```
+
+Set rules too when values are not enough, each one under the attribute:
+
+```css
+[data-aparte-skin="ocean"] .aparte-composer-shell { border-width: 2px; }
+```
+
+To start from one of ours, copy its file from
+[the kit's `skins` folder](https://github.com/apartejs/aparte/tree/main/packages/plugins/kit/src/styles/skins)
+and change its name everywhere in it.
+
+## Contrast of the skins
+
+The text of each one, `classic` apart, is checked at a contrast of 4.5 to 1, at rest and under the
+pointer. `contrast` is not a mode the chat turns on by itself: offer it to the people who need it.
+
+## With your own components
+
+A skin dresses the parts of `@aparte/kit`. An app with [a kit of its own](/guides/your-own-kit/) has its
+own look already: set your colours with [variables](/guides/theming/) instead.
+
+</Further>
+
+<Cards
+    cards={[
+        { href: '/guides/theming/', title: 'Theme', line: 'Your brand colours, density and shape, with CSS variables.' },
+        { href: '/guides/your-own-kit/', title: 'Your own kit', line: 'Draw the buttons, menus and dialogs with your components.' },
+        { href: '/guides/accessibility/', title: 'Accessibility', line: 'What the chat does for keyboards, screen readers and contrast.' },
+    ]}
+/>

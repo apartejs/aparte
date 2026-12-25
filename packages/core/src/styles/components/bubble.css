@@ -211,6 +211,11 @@ aparte-chat-bubble:not([name]) .aparte-message[data-role="user"] .aparte-header 
   display: var(--aparte-message-user-header);
 }
 
+/* "Assistant" and its hour, which an app that has one assistant may leave out. */
+aparte-chat-bubble:not([name]) .aparte-message[data-role="assistant"] .aparte-header {
+  display: var(--aparte-message-assistant-header);
+}
+
 .aparte-message[data-role="user"] .aparte-message-content {
   width: fit-content;
   max-width: var(--aparte-message-user-max-width);

@@ -9,7 +9,7 @@
  * not from `import.meta.url`: Astro prerenders from bundled chunks, where that URL points inside
  * `dist/`.
  */
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readCatalogue } from '../../scripts/lib/catalogue.mjs';
 
@@ -20,8 +20,19 @@ const json = <T>(path: string): T => JSON.parse(read(path)) as T;
 
 const corePackage = json<{ version: string; dependencies?: Record<string, string> }>('packages/core/package.json');
 
-/** The published version of @aparte/core. */
+/** The version in core's package.json: on a release branch, the last one published. */
 export const CORE_VERSION = corePackage.version;
+
+/**
+ * The version these pages are written for. `next` holds a major that is not out: changesets are in pre mode there
+ * (`.changeset/pre.json`), and core's package keeps the number of the last release until the first preview. Without
+ * this the site of 2.0 said 1.21.
+ */
+export const PREVIEW = existsSync(at('.changeset/pre.json'));
+export const SITE_VERSION = PREVIEW && !CORE_VERSION.includes('-') ? `${Number(CORE_VERSION.split('.')[0]) + 1}.0.0` : CORE_VERSION.split('-')[0]!;
+/** What the header and the footer say of it, and the page it opens: its notes, or how to move to it. */
+export const SITE_LABEL = PREVIEW ? `v${SITE_VERSION.split('.').slice(0, 2).join('.')} preview` : `v${CORE_VERSION}`;
+export const SITE_NOTES = PREVIEW ? `/guides/upgrading/#upgrading-to-${SITE_VERSION.split('.').slice(0, 2).join('')}` : `/changelog/version/${CORE_VERSION.replaceAll('.', '-')}/`;
 
 /** Runtime dependencies of @aparte/core that are not first-party (@aparte/engine is). */
 export const CORE_THIRD_PARTY_DEPS = Object.keys(corePackage.dependencies ?? {}).filter((name) => !name.startsWith('@aparte/')).length;

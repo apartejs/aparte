@@ -342,7 +342,8 @@ for (const e of entries) {
 
 function* walk(dir) {
   for (const name of readdirSync(dir)) {
-    if (name === 'node_modules' || name === 'dist' || name === '__tests__') continue;
+    // A skin sets the names below; what it reads of its own (`--aparte-skin-…`) is not one of them.
+    if (name === 'node_modules' || name === 'dist' || name === '__tests__' || name === 'skins') continue;
     const p = join(dir, name);
     if (statSync(p).isDirectory()) yield* walk(p);
     else if (/\.(css|ts)$/.test(p)) yield p;

@@ -14,13 +14,13 @@ them — how a Svelte component library is meant to be published. `@aparte/svelt
 this entry in 1.x, still works. On Svelte 4, keep every `@aparte/*` package at 1.x.
 
 ```bash
-npm install @aparte/svelte @aparte/core svelte
+npm install @aparte/svelte @aparte/core @aparte/kit svelte
 ```
 
 ```svelte
 <script lang="ts">
   import { AparteChat, createAparteClient, type AparteMessage } from '@aparte/svelte';
-  import '@aparte/core/styles.css';
+  import '@aparte/kit/styles.css';
 
   let messages = $state<AparteMessage[]>([]);
   createAparteClient();

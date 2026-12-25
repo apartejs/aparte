@@ -30,8 +30,8 @@ export function CustomComposerChat() {
                     <aparte-composer-input placeholder="Ask anything…" max-height={320} />
                     <div className="aparte-composer-row">
                         <aparte-composer-toolbar>
-                            <aparte-select placeholder="Pick a model" searchable="" value="gpt-4o-mini">
-                                <aparte-option value="gpt-4o-mini">GPT-4o mini</aparte-option>
+                            <aparte-select placeholder="Pick a model" searchable="" value="gpt-6-luna">
+                                <aparte-option value="gpt-6-luna">GPT-6 Luna</aparte-option>
                                 <aparte-option value="llama-3.1-8b" disabled="">Llama 3.1 8B</aparte-option>
                             </aparte-select>
                         </aparte-composer-toolbar>

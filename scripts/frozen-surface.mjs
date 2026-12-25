@@ -365,7 +365,8 @@ function readsIn(text) {
 
 function* walkFiles(dir) {
     for (const name of readdirSync(dir, { withFileTypes: true })) {
-        if (name.name === 'node_modules' || name.name === 'dist' || name.name === '__tests__') continue;
+        // A skin sets public names; the ones it reads of its own (`--aparte-skin-…`) are nobody else's.
+        if (name.name === 'node_modules' || name.name === 'dist' || name.name === '__tests__' || name.name === 'skins') continue;
         const p = join(dir, name.name);
         if (name.isDirectory()) yield* walkFiles(p);
         else if (/\.(css|ts)$/.test(p)) yield p;

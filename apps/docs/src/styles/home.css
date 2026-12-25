@@ -1,0 +1,274 @@
+/*
+ * The home page (src/pages/index.astro). Its colours are the site's (palette.css); what it adds is its three panels, one
+ * per kit of the first screen, which come back under the pieces and at the end.
+ */
+:root {
+  --home-gold: #ecc684;
+  --home-gold-ink: #33220a;
+  --home-violet: #cbbbf2;
+  --home-violet-ink: #24153f;
+  --home-zinc: #dfe1e6;
+  --home-zinc-ink: #18181b;
+  --home-gutter: max(20px, 5vw);
+  --home-wide: 1240px;
+  --home-ease: cubic-bezier(.2, .9, .25, 1);
+}
+:root[data-theme="dark"] {
+  --home-gold: color-mix(in srgb, #e4b160 26%, var(--brand-ground));
+  --home-violet: color-mix(in srgb, #8f74d6 26%, var(--brand-ground));
+  --home-zinc: color-mix(in srgb, #8d90a0 26%, var(--brand-ground));
+  --home-gold-ink: var(--brand-text);
+  --home-violet-ink: var(--brand-text);
+  --home-zinc-ink: var(--brand-text);
+}
+:root[data-theme="dark"] .only-light,
+:root:not([data-theme="dark"]) .only-dark { display: none; }
+
+.home { font-family: var(--brand-font-sans); }
+/* The page's own text, and nothing inside a piece: the library's sheet is in a layer, so any rule here would beat it.
+   Without weight, so every rule below says more. */
+:where(.home :is(h1, h2, h3, p, ul, figure, pre, div, section, article, a):not(.moment *)) { min-width: 0; }
+:where(.home :is(h1, h2, h3, p, ul, figure, pre):not(.moment *, .aparte-doc-code *)) { margin: 0; padding: 0; }
+:where(.home ul:not(.moment *)) { list-style: none; }
+:where(.home img:not(.moment *)) { display: block; max-width: 100%; height: auto; }
+.home :is(.only-light, .only-dark) { max-width: none; }
+:root[data-theme="dark"] .home img.only-light, :root:not([data-theme="dark"]) .home img.only-dark { display: none; }
+:where(.home :is(h1, h2):not(.moment *)) {
+  font-family: var(--brand-font-title);
+  font-weight: 500;
+  line-height: 1.04;
+  letter-spacing: -.02em;
+  text-wrap: balance;
+}
+:where(.home h1:not(.moment *)) { font-size: clamp(40px, 4.75vw, 72px); letter-spacing: -.035em; }
+:where(.home h2:not(.moment *)) { font-size: clamp(36px, 4.4vw, 60px); }
+:where(.home h3:not(.moment *)) { font-size: 21.6px; font-weight: 550; line-height: 1.2; letter-spacing: -.02em; }
+:where(.home p:not(.moment *)) { text-wrap: pretty; }
+@media (min-width: 1000px) { .hero h1 { white-space: nowrap; } }
+
+.home-wrap { width: min(var(--home-wide), 100% - 2 * var(--home-gutter)); margin-inline: auto; }
+.home-band { padding-block-start: clamp(68px, 7.6vw, 112px); }
+.home-say { display: grid; gap: 18px; margin-block-end: clamp(32px, 4vw, 56px); }
+.home-say--row { grid-template-columns: 1fr auto; align-items: end; }
+.home-lede { max-width: 40em; color: var(--brand-dim); font-size: 17px; line-height: 1.55; }
+.home-go { color: var(--brand-brass-text); font-weight: 550; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+
+.home-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.home-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 46px; padding: 0 20px;
+  border: 1px solid var(--brand-text); border-radius: 12px;
+  background: var(--brand-text); color: var(--brand-surface);
+  font: 550 16px/1 var(--brand-font-sans); text-decoration: none;
+  transition: transform 160ms var(--home-ease), background-color 160ms;
+}
+.home .home-btn { color: var(--brand-surface); }
+.home-btn:hover { transform: translateY(-1px); }
+.home .home-btn--line { border-color: color-mix(in srgb, currentColor 30%, transparent); background: transparent; color: var(--brand-text); }
+.home-btn--line:hover { background: color-mix(in srgb, var(--brand-text) 6%, transparent); }
+.home-free { margin-inline-start: 10px; color: var(--brand-dim); font-size: 15px; }
+
+/* The two parentheses of the wordmark, large: thick in the middle, thin at the ends. One pair on a screen at most. */
+.held { position: relative; }
+.held::before, .held::after { content: ''; position: absolute; z-index: 3; inset-block: 22px; width: 46px; border: solid var(--brand-brass-deco); border-width: 0; pointer-events: none; }
+.held::before { left: -14px; clip-path: inset(0 1px 0 0); border-left-width: 9px; border-radius: 46px 0 0 46px / 50% 0 0 50%; }
+.held::after { right: -14px; clip-path: inset(0 0 0 1px); border-right-width: 9px; border-radius: 0 46px 46px 0 / 0 50% 50% 0; }
+
+/* ── The first screen: one chat, three apps ─────────────────────────────────── */
+.hero { padding-block-start: clamp(28px, 4vh, 44px); }
+.hero__say { display: grid; justify-items: center; text-align: center; }
+.hero .home-lede { max-width: 44em; margin: 16px 0 20px; font-size: clamp(16px, 1.32vw, 18.4px); }
+.hero .home-acts { justify-content: center; }
+.picks { display: none; }
+.trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-block-start: clamp(24px, 3.4vh, 34px); background: linear-gradient(90deg, var(--home-zinc) 50%, var(--home-violet) 50%); outline-offset: -4px; }
+.world { position: relative; display: grid; justify-items: center; padding: 14px clamp(14px, 2.2vw, 32px) clamp(24px, 3vw, 40px); }
+.world--shadcn { background: var(--home-zinc); color: var(--home-zinc-ink); }
+.world--material { background: var(--home-violet); color: var(--home-violet-ink); }
+.world--aparte { z-index: 2; background: var(--home-gold); color: var(--home-gold-ink); }
+.home .world__tag { display: flex; align-items: center; width: 100%; max-width: 416px; min-height: 32px; margin-block-end: 10px; font-size: 15px; }
+.world__tag b { font-weight: 600; }
+.world__tag span { margin-inline-start: 6px; }
+.world__live { margin-inline-start: auto; padding: 8px 12px; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: 9px; background: none; color: inherit; font: 550 14px/1 var(--brand-font-sans); white-space: nowrap; cursor: pointer; }
+.world__live:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+.is-live .world__live { border-color: transparent; background: none; cursor: default; }
+.is-live .world__live::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-inline-end: 7px; border-radius: 50%; background: currentColor; }
+.world__window { width: 100%; max-width: 416px; overflow: hidden; border-radius: 18px; background: var(--brand-surface); box-shadow: 0 30px 60px -30px color-mix(in srgb, #1f1a2b 45%, transparent); }
+.world__screen { position: relative; aspect-ratio: 416 / 590; }
+.shot { position: absolute; inset: 0; opacity: 0; transition: opacity 280ms; }
+.shot.is-on { opacity: 1; }
+.home .shot img { width: 100%; height: 100%; }
+.world__screen iframe { position: absolute; left: 0; top: 0; width: 416px; height: 590px; border: 0; transform-origin: 0 0; background: transparent; }
+
+/* ── The code, and the chat it makes ────────────────────────────────────────── */
+.run { display: grid; grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr); gap: clamp(22px, 2.6vw, 38px); align-items: start; }
+.run .aparte-doc-code { margin-block: 12px 0; }
+.run .aparte-doc-code pre { font-size: 14px; line-height: 1.6; }
+.run .aparte-doc-code[data-language="bash"] :is(pre, code) { white-space: pre-wrap; }
+.run__chat { --moment-height: 600px; position: sticky; top: 84px; }
+.run__next { margin-block-start: 18px; border-block-start: 1px solid var(--brand-hairline); padding-block-start: 14px; }
+.run__next summary { width: fit-content; font-weight: 550; cursor: pointer; }
+.home .run__next p { margin-block-start: 14px; color: var(--brand-dim); font-size: 15px; }
+.run__next p code { font-family: var(--brand-font-mono); font-size: .92em; color: var(--brand-text); }
+
+/* ── The pieces: flat fields that reach the edges, the component first, its code under it ──
+   A tile answers for its own width, not the window's: the same rule holds in one column, in two halves, and in the
+   uneven pairs of a large screen. */
+.bits { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); }
+.bit { container: bit / inline-size; grid-column: span 4; display: grid; grid-template-rows: 1fr auto; overflow: hidden; background: var(--field); color: var(--on); }
+.bit--wide { grid-column: span 6; }
+.bit--gold { --field: var(--home-gold); --on: var(--home-gold-ink); }
+.bit--violet { --field: var(--home-violet); --on: var(--home-violet-ink); }
+.bit--zinc { --field: var(--home-zinc); --on: var(--home-zinc-ink); }
+.bit__set { display: grid; place-items: center; padding: 56px 28px 40px; }
+/* The piece and its twin in one cell (`tallest`, src/home/moments.ts): the twin is not seen, and keeps the room of the tallest moment. */
+.bit__piece { display: grid; width: min(560px, 100%); transform: translate(var(--lean-x, 0), var(--lean-y, 0)); transition: transform 280ms var(--home-ease); }
+.bit__piece > * { grid-area: 1 / 1; min-width: 0; align-self: center; }
+.bit__piece[data-moment="composer"] > * { align-self: end; }
+.bit__piece[data-moment="diff"] > * { align-self: start; }
+.bit__piece[data-moment="diff"] { width: min(660px, 100%); }
+.bit__piece > .moment__room { visibility: hidden; }
+.bit__piece:is([data-moment="sources"], [data-moment="agents"]) .moment__box { align-self: stretch; padding: 24px 28px; border-radius: 18px; background: var(--aparte-surface-1); box-shadow: 0 24px 50px -28px color-mix(in srgb, #1f1a2b 45%, transparent); }
+.bit__say { display: grid; align-content: start; gap: 18px; padding: 0 28px 40px; }
+.home .bit .bit__say h3 { font: 500 clamp(27px, 2.6vw, 36px)/1.05 var(--brand-font-title); letter-spacing: -.02em; }
+.home .bit__say p { max-width: 27em; margin-block-start: 8px; font-size: 17px; line-height: 1.45; }
+.bit__say a { margin-inline-start: 4px; font-weight: 550; text-underline-offset: 3px; }
+.home .bit__code { font: 450 14px/1.75 var(--brand-font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.bit__code code { display: grid; font: inherit; }
+.bit__line { width: fit-content; margin-inline-start: -9px; padding-inline: 9px; border-radius: 6px; transition: background-color 280ms; }
+.bit__line.is-on { background: color-mix(in srgb, var(--on) 15%, transparent); font-weight: 600; }
+@container bit (max-width: 420px) {
+  .bit__set { padding: 36px 16px 26px; }
+  .bit__say { padding: 0 20px 34px; }
+  .home .bit__code { font-size: 13px; }
+  .bit__piece[data-moment="card"] { zoom: .84; }
+  .bit__piece[data-moment="diff"] { zoom: .84; }
+}
+@container bit (min-width: 640px) {
+  .bit__set { padding-inline: 44px; }
+  .bit__say { padding-inline: 44px; }
+  .bit__piece { zoom: 1.12; }
+  .bit__piece[data-moment="diff"] { zoom: 1; }
+}
+/* Side by side once a line of code leaves the text the width of a sentence. */
+@container bit (min-width: 800px) {
+  .bit__say { grid-template-columns: minmax(300px, 1fr) auto; align-items: end; gap: 28px; }
+  .bit__piece { zoom: 1.24; }
+  .bit__piece[data-moment="diff"] { zoom: 1.1; }
+}
+
+/* ── What a kit redraws ─────────────────────────────────────────────────────── */
+.sheet { border-block-start: 1px solid var(--brand-hairline); }
+.sheet__pick { display: none; }
+.sheet__top, .sheet__row { display: grid; grid-template-columns: 1.05fr repeat(3, 1.4fr); gap: 16px; }
+.sheet__top { padding-block-start: 14px; font-size: 15px; }
+.sheet__top b { font-weight: 550; }
+.sheet__row { align-items: center; padding-block: 16px; border-block-end: 1px solid var(--brand-hairline); }
+.home .sheet__row p { max-width: 17em; margin-block-start: 6px; color: var(--brand-dim); font-size: 15px; line-height: 1.45; }
+.chip { overflow: hidden; border: 1px solid var(--brand-hairline); border-radius: 12px; background: var(--brand-surface); }
+.home .chip img { width: 100%; aspect-ratio: 11 / 8; object-fit: cover; }
+
+/* ── A look, for whoever has no kit: the whole band takes its colour ────────── */
+.wear { --wear: #5b4b8a; --wear-ink: #f6f0ff; margin-block-start: clamp(76px, 8.4vw, 124px); padding-block: clamp(48px, 5.6vw, 84px); background: var(--wear); color: var(--wear-ink); transition: background-color 480ms, color 480ms; }
+.wear__in { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 90px); align-items: center; }
+.wear .home-lede { max-width: 27em; margin-block-start: 16px; color: inherit; }
+.home .wear ul { display: grid; grid-template-columns: repeat(2, max-content); gap: 2px 44px; margin-block: 34px 30px; }
+.wear li button { padding: 4px 0; border: 0; background: none; color: inherit; font: 500 clamp(25px, 2.7vw, 40px)/1.12 var(--brand-font-title); letter-spacing: -.02em; cursor: pointer; opacity: .74; transition: opacity 280ms; }
+.wear li button:is(:hover, [aria-pressed="true"]) { opacity: 1; }
+.wear li button[aria-pressed="true"] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 7px; }
+.wear :focus-visible { outline-color: currentColor; }
+.wear__code { font: 500 15px/1.5 var(--brand-font-mono); }
+.wear__chat { --moment-height: 600px; }
+
+/* ── Whole apps, what is checked, and the end ───────────────────────────────── */
+.apps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 24px; }
+.app { display: block; text-decoration: none; }
+.app__picture { overflow: hidden; aspect-ratio: 16 / 10; border: 1px solid var(--brand-hairline); border-radius: 12px; background: var(--brand-surface); }
+.home .app__picture img { width: 100%; height: 100%; object-fit: cover; object-position: top; transition: transform 480ms var(--home-ease); }
+.app:hover .app__picture img { transform: scale(1.025); }
+.home a.app h3 { margin-block: 14px 4px; }
+.app p { color: var(--brand-dim); font-size: 15px; line-height: 1.5; }
+.facts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: clamp(24px, 5vw, 80px); align-items: start; }
+.facts ul { border-block-start: 1px solid var(--brand-hairline); }
+.facts li { padding-block: 17px; border-block-end: 1px solid var(--brand-hairline); color: var(--brand-dim); font-size: 18.4px; line-height: 1.45; }
+.facts b { color: var(--brand-text); font-weight: 550; }
+.shut { display: grid; justify-items: center; margin-block-start: clamp(68px, 7.6vw, 112px); background: linear-gradient(90deg, var(--home-zinc) 50%, var(--home-violet) 50%); }
+.shut__in { display: grid; justify-items: center; gap: 26px; width: min(900px, 86%); padding: clamp(44px, 5vw, 72px) clamp(32px, 6vw, 90px); background: var(--home-gold); color: var(--home-gold-ink); text-align: center; }
+.home .shut .home-btn--line { color: var(--home-gold-ink); }
+
+/* ── What a piece needs around the library's own sheet (src/home/moments.ts) ── */
+.moment { color: var(--aparte-text); }
+.moment__box { position: relative; }
+.moment aparte-chat-bubble { content-visibility: visible; }
+.bit .moment aparte-chat-bubble { display: block; }
+.bit .aparte-message { padding: 0; }
+.bit :is(.aparte-header, .aparte-footer) { display: none; }
+.bit .aparte-elic-dismiss { visibility: hidden; }
+.bit [class*="aparte-card"], .bit .aparte-rich-card { max-width: none; margin-inline: auto; }
+.bit [data-moment="approval"] aparte-chat { display: block; height: auto; background: none; }
+.bit [data-moment="approval"] aparte-chat-viewport { display: none; }
+.bit [data-moment="approval"] aparte-composer { position: static; padding: 0; background: none; }
+.bit .aparte-composer-shell { max-width: none; margin: 0; }
+.bit__piece:is([data-moment="approval"], [data-moment="card"]) .moment__box { display: grid; justify-items: center; }
+.bit__piece:is([data-moment="approval"], [data-moment="card"]) .moment__box > * { grid-area: 1 / 1; align-self: center; width: 100%; opacity: 0; transform: scale(.97); transition: opacity 280ms, transform 480ms var(--home-ease); }
+.moment__box[data-step="ask"] > aparte-chat, .moment__box[data-step="done"] > .moment__after,
+.moment__box[data-step="one"] > [data-one], .moment__box[data-step="two"] > [data-two] { opacity: 1 !important; transform: none !important; }
+.bit__piece[data-moment="card"] .moment__box > * { width: min(460px, 100%); }
+.moment .aparte-approval-option[data-pressed] { background: var(--aparte-primary); color: var(--aparte-on-primary); }
+.moment__app { display: grid; grid-template-rows: auto minmax(0, 1fr); width: 100%; height: var(--moment-height, 560px); overflow: hidden; border: 1px solid color-mix(in srgb, currentColor 14%, transparent); border-radius: 18px; background: var(--aparte-bg); color: var(--aparte-text); font-family: var(--aparte-font-family); box-shadow: 0 30px 60px -36px color-mix(in srgb, #1f1a2b 55%, transparent); }
+.moment__app > aparte-chat { height: 100%; min-height: 0; }
+.moment__app .aparte-app-header { min-height: 46px; }
+.wear .moment, .wear .moment * { transition: none; }
+
+/* A small computer: pairs of equal halves, and less height for what stands alone on a line. */
+@media (max-width: 1279px) {
+  .bit, .bit--wide { grid-column: span 5; }
+  .run { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+  .run .aparte-doc-code pre { font-size: 13px; }
+}
+@media (max-width: 1000px) {
+  .home .world__tag span { display: none; }
+  .run__chat, .wear__chat { --moment-height: 540px; }
+  .sheet__top, .sheet__row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sheet__top > :first-child:not(b) { display: none; }
+  .sheet__row > :first-child { grid-column: 1 / -1; }
+  .home .sheet__row p { max-width: none; }
+}
+@media (max-width: 960px) {
+  .run { grid-template-columns: minmax(0, 1fr); }
+  .run__chat { --moment-height: 460px; position: static; }
+}
+@media (max-width: 760px) {
+  .home-say--row { grid-template-columns: minmax(0, 1fr); }
+  .picks { display: flex; justify-content: center; gap: 6px; margin-block-start: 22px; }
+  .picks button { padding: 9px 13px; border: 0; border-radius: 9px; background: none; color: var(--brand-dim); font: 500 15px/1.4 var(--brand-font-sans); white-space: nowrap; transition: background-color 280ms, color 280ms; }
+  .picks button.is-on { background: var(--brand-text); color: var(--brand-surface); }
+  .trio { grid-template-columns: repeat(3, min(88vw, 460px)); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin-block-start: 14px; }
+  .trio::-webkit-scrollbar { display: none; }
+  .world { scroll-snap-align: center; padding-block-start: 22px; }
+  .home .world__tag { display: none; }
+  .world.held::before, .world.held::after { width: 20px; }
+  .world.held::before { left: -7px; border-left-width: 6px; }
+  .world.held::after { right: -7px; border-right-width: 6px; }
+  .wear__in, .facts { grid-template-columns: minmax(0, 1fr); }
+  .wear__chat { --moment-height: 560px; }
+  .bit, .bit--wide { grid-column: 1 / -1; }
+  .home .wear ul { grid-template-columns: repeat(2, minmax(0, max-content)); gap: 0 22px; }
+  .wear li button { font-size: clamp(21px, 6.9vw, 27px); }
+  .sheet__top { display: none; }
+  .sheet__pick { display: flex; gap: 4px; padding-block: 14px; }
+  .sheet__pick button { padding: 11px 13px; border: 0; border-radius: 9px; background: none; color: var(--brand-dim); font: 500 15px/1.2 var(--brand-font-sans); }
+  .sheet__pick button[aria-pressed="true"] { background: var(--brand-text); color: var(--brand-surface); }
+  .sheet__row { grid-template-columns: minmax(0, 1fr); }
+  .chip { max-width: 520px; }
+  .sheet[data-on="shadcn"] .chip:not([data-kit="shadcn"]), .sheet[data-on="aparte"] .chip:not([data-kit="aparte"]), .sheet[data-on="material"] .chip:not([data-kit="material"]) { display: none; }
+}
+@media (max-width: 560px) {
+  .apps { grid-template-columns: minmax(0, 1fr); }
+  .hero__say { justify-items: start; text-align: start; }
+  .hero .home-acts { justify-content: start; }
+  .home-free { flex-basis: 100%; margin-inline-start: 2px; }
+  .picks button { padding-inline: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home *, .home *::before, .home *::after { transition: none !important; }
+}

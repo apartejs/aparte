@@ -3,8 +3,6 @@ title: Troubleshooting
 description: The failures people meet first — a bare import the browser cannot resolve, a local model the browser refuses, no provider, the key warning, missing buttons — and what an error or a stack trace tells you.
 sidebar:
   order: 2
-guide:
-  group: help
 ---
 
 import Cards from '../../../components/content/Cards.astro';
@@ -120,7 +118,7 @@ the control never arrived — a mistyped slot name, a framework that rendered no
 itself: a child with `hidden` or `data-empty` does not count, and `<aparte-context>` stays
 `data-empty` until the first reply reports its usage. A toolbar
 that shows but is unstyled, with your control at the start instead of the end, means the
-stylesheet did not load: import `@aparte/core/styles.css`
+stylesheet did not load: import `@aparte/kit/styles.css`
 ([The composer toolbar](/guides/customization/composer-toolbar/)).
 
 ## What an error tells you
@@ -185,7 +183,9 @@ A failure that reaches the chat — a refused key, a rate limit, a dropped conne
 `data` and the `originalError`. The message shows it as an [error](/components/error/), and the
 chat sends `aparte-message-error` with `{ messageId, error }`. A missing or unregistered provider
 is the exception: the send is refused before a reply exists, so nothing appears in the chat and
-only the event reports it. A vendor's HTTP status sets the code:
+only the event reports it. A call that fails before its first word, for a reason that passes (a rate limit,
+a 5xx, the network), is made again twice before any of this
+([`maxRetries`](/guides/tools/#when-a-tool-fails)). A vendor's HTTP status sets the code:
 
 | Status | `code` |
 | --- | --- |

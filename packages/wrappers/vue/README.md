@@ -11,13 +11,13 @@ mismatch. `<AparteToolUI name="…" v-slot="{ tool }">` draws a tool call with y
 with what your app provides.
 
 ```bash
-npm install @aparte/vue @aparte/core vue
+npm install @aparte/vue @aparte/core @aparte/kit vue
 ```
 
 ```vue
 <script setup lang="ts">
 import { AparteChat, useAparteChat } from '@aparte/vue';
-import '@aparte/core/styles.css';
+import '@aparte/kit/styles.css';
 
 const chat = useAparteChat();
 </script>

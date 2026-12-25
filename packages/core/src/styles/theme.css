@@ -202,6 +202,8 @@
   --aparte-message-user-direction: row-reverse;
   --aparte-message-user-header: none;
   --aparte-message-user-max-width: 85%;
+  /* The same row above a reply, while the assistant has no name of its own. `none`: no "Assistant". */
+  --aparte-message-assistant-header: flex;
 
   /* Bubbles. The user's bubble tint is DERIVED from the accent in the anchored layer
      below (it was a frozen plum hex that outlived every rebrand); the assistant is

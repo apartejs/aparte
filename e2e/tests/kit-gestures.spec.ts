@@ -708,7 +708,8 @@ const attacks: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
         const after = await count();
         expect.soft(after.live, 'as many roles').toBe(before.live);
         expect.soft(after.stray, 'none astray').toBe(0);
-        expect.soft(Math.abs(after.all - before.all), `as many nodes (${before.all} then ${after.all})`).toBeLessThan(30);
+        // Fewer is no leak: the first count may still hold what the kit had not taken away.
+        expect.soft(after.all - before.all, `no node left behind (${before.all} then ${after.all})`).toBeLessThan(30);
         await expectUsable(page);
         await expect.soft(page.getByRole('menu'), 'no menu left').toHaveCount(0);
     },

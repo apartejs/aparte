@@ -246,6 +246,11 @@
   animation: none;
 }
 
+/* The track under a row of choices, as light as it was: on a darker one, a choice not taken fades (4.2 to 1). */
+[data-aparte-skin="classic"] :is(.aparte-segmented, .aparte-tabs--segmented, .aparte-btn-group) {
+  --aparte-tint-strong: var(--aparte-surface-2);
+}
+
 /* A glyph as its markup draws it, thinner the smaller it is. */
 [data-aparte-skin="classic"] svg.aparte-icon {
   stroke-width: 2;

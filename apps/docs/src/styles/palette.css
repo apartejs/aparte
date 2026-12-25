@@ -1,3 +1,19 @@
+/* One weight, and its optical sizes: the smaller the title, the sturdier the letter. */
+@font-face {
+  font-family: "Newsreader";
+  src: url("../fonts/newsreader-500.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+/* What a reader has meanwhile, set to the same width and height, so nothing moves when the face arrives. */
+@font-face {
+  font-family: "Newsreader Fallback";
+  src: local("Georgia");
+  size-adjust: 93.6%;
+  ascent-override: 78.5%;
+  descent-override: 28.3%;
+  line-gap-override: 0%;
+}
 /*
  * aparté brand palette, for the landing (src/styles/landing.css, through its
  * --ground/--accent/… aliases) and the Starlight docs (src/styles/aparte-theme.css,
@@ -29,6 +45,7 @@
   --brand-surface: var(--aparte-surface-1);
   --brand-surface-2: var(--aparte-surface-2);
   --brand-line: var(--aparte-border);
+  --brand-hairline: color-mix(in srgb, var(--aparte-text) 11%, transparent); /* between two rows, under a header */
   --brand-text: var(--aparte-text);          /* brightest text */
   --brand-dim: var(--aparte-text-muted);     /* muted text */
   --brand-focus: var(--aparte-neutral);      /* never the brand: the ring core draws */
@@ -44,6 +61,8 @@
      (fontsource), so no third-party request and no CSP change. */
   --brand-font-sans: "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --brand-font-mono: "Geist Mono Variable", ui-monospace, "Cascadia Code", Menlo, monospace;
+  /* The titles of a page and of its sections: Newsreader, cut to one weight and the letters the site writes (src/fonts/). */
+  --brand-font-title: "Newsreader", "Newsreader Fallback", Georgia, serif;
   --brand-font-serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
 
   /* The parts of the library shown in a page of the site speak in its type, as in any app that has

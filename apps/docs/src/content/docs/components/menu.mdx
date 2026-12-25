@@ -310,8 +310,7 @@ menu.addEventListener('aparte-menu-select', (event) => {
 ```
 
 Inside, it answers the keys above, and Escape puts the focus back on the element that had it. Its
-options are typed `AparteContextMenuOptions`, and the event's detail `AparteMenuSelectDetail`. The
-[conversation list](/components/conversation-list/) opens its row menu this way.
+options are typed `AparteContextMenuOptions`, and the event's detail `AparteMenuSelectDetail`.
 
 ## Customize
 
@@ -335,7 +334,8 @@ options are typed `AparteContextMenuOptions`, and the event's detail `AparteMenu
 
 A row that opens a submenu wears `.aparte-menu__chevron` at its far edge, which points the way the
 writing runs, and `aria-expanded="true"` while the submenu is open. `enhanceMenu()` drives one level:
-opening a submenu is yours.
+opening a submenu is yours. `mountMenu()`, which the chat's own menus use, draws a menu and its submenus from a
+list of entries ([Ask for a role yourself](/guides/your-own-kit/#ask-for-a-role-yourself)).
 
 ```html
 <button class="aparte-menu__item" role="menuitem" aria-haspopup="menu" aria-expanded="false">

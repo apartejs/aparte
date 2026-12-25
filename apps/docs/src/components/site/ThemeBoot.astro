@@ -1,0 +1,19 @@
+---
+/**
+ * The theme of a page, set before it paints: the reader's choice, and light for whoever has made none. "System" is a choice
+ * too, kept as an empty string, the way Starlight keeps it; nothing kept is not the same thing.
+ *
+ * Every page of the site has it: the docs in place of Starlight's own provider (astro.config.mjs), the others through their
+ * layout. The menu that changes it is SiteTheme.astro.
+ */
+---
+
+<script is:inline>
+    (() => {
+        let kept = null;
+        try { kept = localStorage.getItem('starlight-theme'); } catch {}
+        const dark = kept === 'dark' || (kept === '' && matchMedia('(prefers-color-scheme: dark)').matches);
+        const root = document.documentElement;
+        root.dataset.theme = root.dataset.aparteTheme = dark ? 'dark' : 'light';
+    })();
+</script>

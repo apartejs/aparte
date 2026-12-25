@@ -4,16 +4,19 @@ description: Show how much of the context window a conversation uses, and summar
 sidebar:
   order: 4
   label: Long conversations
-guide:
-  group: conversations
 ---
 
 import Cards from '../../../components/content/Cards.astro';
 import Variant from '../../../components/catalog/Variant.astro';
+import Further from '../../../components/content/Further.astro';
 
 <Variant id="context-levels" caption="The context gauge past its two thresholds: warn, then danger." />
 
 ## Install and set up
+
+A message far from the screen is not drawn by the browser: there is nothing to write for that. By
+default the model is sent the whole conversation. When that no longer fits its window, the plugin below
+sends it a summary of the older turns.
 
 ```bash
 npm install @aparte/plugin-compaction
@@ -24,6 +27,41 @@ import { setupCompaction } from '@aparte/plugin-compaction';
 
 const compaction = setupCompaction();
 ```
+
+That is the whole wiring. Once set up, the plugin decides on its own: when a turn ends with the
+conversation past 80 % of the model's window, or when the next request would not fit, it asks the
+model for a summary of the older turns and the model reads that summary in their place. **Nothing is
+deleted**: every message stays on screen and in storage, and a separator marks where the model's
+view now starts.
+
+## What you may want to change
+
+| I want to… | Use |
+| --- | --- |
+| Show how full the window is | [`<aparte-context>`](#show-the-gauge) |
+| Say how big my model's window is | [`contextWindow`](#the-models-window) |
+| Summarise earlier or later | [`threshold`](#when-it-compacts-and-how-to-change-it) |
+| Add a "Compact now" button | [`compaction.compact()`](#compact-from-a-button) |
+| Keep the last exchanges word for word | [`minKeep`](#choose-what-stays) |
+| Write the summary my way | [`prompt`, `summarize`](#the-summary) |
+| Show a spinner, or cancel | [`aparte-compact-start`, `abort()`](#show-progress-and-cancel) |
+| Know what my server receives | [`_meta.historySummary`](#what-the-model-reads) |
+| Keep the transcript in my own store | [`resolveTarget`](#several-chats-or-a-transcript-in-a-store) |
+
+<Further>
+
+## What the person sees
+
+<Variant id="compaction-notice" caption="The separator above the turns the model still reads word for word." />
+
+While the summary is written, a line above the first turn that stays reads "Summarising the
+context…". Once it is done, that line is a separator — "12 messages summarised for the model" — with
+**Show summary**, which unfolds what the model now reads in place of the older turns, and **Restore**,
+which asks for a confirmation and then sends the original messages to the model again. If the summary
+fails, the separator says so and offers **Retry**; nothing is lost, since nothing was removed. The
+[compaction separator](/components/compaction-notice/) page shows each state.
+
+## Show the gauge
 
 ```html
 <aparte-chat id="main-chat">
@@ -41,12 +79,6 @@ const compaction = setupCompaction();
   </aparte-composer>
 </aparte-chat>
 ```
-
-That is the whole wiring. Once set up, the plugin decides on its own: when a turn ends with the
-conversation past 80 % of the model's window, or when the next request would not fit, it asks the
-model for a summary of the older turns and the model reads that summary in their place. **Nothing is
-deleted**: every message stays on screen and in storage, and a separator marks where the model's
-view now starts.
 
 [`<aparte-context>`](/components/context-gauge/) shows how much of the window the conversation uses
 and, when you open it, what fills it. The gauge goes in the composer's toolbar, which
@@ -69,17 +101,6 @@ setupCompaction({ contextWindow: 8192 });
 With no window anywhere, the plugin does not compact on its own (`compact()` reports
 `{ skipped: true, reason: 'no-window' }`): it cannot know when the conversation is too long, nor
 whether the summary request itself would fit.
-
-## What the person sees
-
-<Variant id="compaction-notice" caption="The separator above the turns the model still reads word for word." />
-
-While the summary is written, a line above the first turn that stays reads "Summarising the
-context…". Once it is done, that line is a separator — "12 messages summarised for the model" — with
-**Show summary**, which unfolds what the model now reads in place of the older turns, and **Restore**,
-which asks for a confirmation and then sends the original messages to the model again. If the summary
-fails, the separator says so and offers **Retry**; nothing is lost, since nothing was removed. The
-[compaction separator](/components/compaction-notice/) page shows each state.
 
 ## When it compacts, and how to change it
 
@@ -125,24 +146,6 @@ happened: `{ ok: true, skipped: false, summary, kept, dropped, messageId, count 
 whenever the plugin is set up and there is something to summarise. A button can also send the event:
 `window.dispatchEvent(new CustomEvent('aparte-compact', { detail: { targetId: 'main-chat' } }))`.
 
-## Show progress, and cancel
-
-```ts
-declare const spinner: { show(): void; hide(): void; fail(error: unknown): void };   // yours
-
-window.addEventListener('aparte-compact-start', () => spinner.show());
-window.addEventListener('aparte-compact-done', () => spinner.hide());
-window.addEventListener('aparte-compact-error', (event) => spinner.fail(event.detail.error));
-```
-
-The events go out on `window`, each with the chat's `targetId` and the `messageId` of the message the
-checkpoint sits on; `aparte-compact-done` carries `{ summary, kept, dropped, count }`, `{ skipped:
-true, reason }`, or `{ restored: true }` after a Restore. `compaction.running` is `true` meanwhile, and
-`compaction.abort()`, or an `aparte-abort` sent for the chat, cancels it and leaves the conversation as
-it was. A summary still being written when the person opens another conversation goes on the one it was asked for,
-and is saved there.
-`compaction.dispose()` removes the setup.
-
 ## Choose what stays
 
 ```ts
@@ -187,13 +190,31 @@ refused, and the conversation stays as it was. `prompt` replaces the instruction
 sentence); `summarize: (request, signal) => Promise<string>` replaces the call altogether and needs no
 provider.
 
+## Show progress, and cancel
+
+```ts
+declare const spinner: { show(): void; hide(): void; fail(error: unknown): void };   // yours
+
+window.addEventListener('aparte-compact-start', () => spinner.show());
+window.addEventListener('aparte-compact-done', () => spinner.hide());
+window.addEventListener('aparte-compact-error', (event) => spinner.fail(event.detail.error));
+```
+
+The events go out on `window`, each with the chat's `targetId` and the `messageId` of the message the
+checkpoint sits on; `aparte-compact-done` carries `{ summary, kept, dropped, count }`, `{ skipped:
+true, reason }`, or `{ restored: true }` after a Restore. `compaction.running` is `true` meanwhile, and
+`compaction.abort()`, or an `aparte-abort` sent for the chat, cancels it and leaves the conversation as
+it was. A summary still being written when the person opens another conversation goes on the one it was asked for,
+and is saved there.
+`compaction.dispose()` removes the setup.
+
 ## What the model reads
 
 The history the model receives starts at the latest checkpoint: the summary first, introduced as a
 summary of what came before, then the turns from the checkpoint on. The checkpoint is a field on the
 message where that history resumes, `contextSummary: { summary, count, createdAt }`, saved with the
-conversation like the rest of the message. Edit a message above it and the conversation is cut there,
-checkpoint included, so the model reads everything again until the next compaction; edit the
+conversation like the rest of the message. Edit a message above it and the new version goes on without
+the checkpoint, so the model reads everything again until the next compaction; edit the
 checkpoint's own message and the summary still stands for what came before it.
 
 The summary goes as a `user` message, under a sentence that tells the model it is a summary, and it
@@ -240,7 +261,7 @@ A `history` function of your own (an `AparteClient` option) receives every messa
 client makes. A bubble you draw yourself (`renderBubble` in React, the `bubble` slot in Vue and Svelte,
 `bubbleTemplate` in Angular) draws the separator from the message's `contextSummary` too.
 
-Conversations compacted before this version hold a summary message with `compaction: true` instead:
+Conversations compacted by a release older than 0.26 hold a summary message with `compaction: true` instead:
 they are still read and sent the same way, and drawn as a separator without Restore, since their
 original messages are gone.
 
@@ -275,6 +296,8 @@ From `@aparte/core`: `historyFromCheckpoint` and `AparteContextSummary` (the che
 gauge and the plugin share); `AparteCompactor` and its request and outcome types, registered with
 `config.setCompactor()` (the seam the plugin fills). The events are typed in core's event map and
 listed in the [events reference](/reference/events/).
+
+</Further>
 
 ## Next
 

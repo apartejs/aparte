@@ -167,7 +167,7 @@ export const CHAT_AGENT_DEMOS: DemoEntry[] = [
   requestUserInput({
     kind: 'approval',
     message: 'Allow delete_file?',
-    details: JSON.stringify({ path: 'src/legacy/old-client.ts' }, null, 2),
+    detailLines: [{ name: 'path', value: 'src/legacy/old-client.ts' }],
     options: [
       { value: 'approve', label: 'Approve' },
       { value: 'reject', label: 'Reject', tone: 'deny' },

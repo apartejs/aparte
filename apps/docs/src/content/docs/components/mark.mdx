@@ -1,6 +1,6 @@
 ---
 title: Mark
-description: The tint a settled choice carries — a chosen option, the conversation you are in, an approved call — as one class on your own elements.
+description: The tint a settled choice carries — a chosen plan, an accepted answer, a declined request — as one class on your own elements.
 catalog:
   group: kit
   order: 16
@@ -15,11 +15,10 @@ import Vars from '../../../generated/api/kit/mark.vars.mdx';
 
 <Variant id="kit-mark" />
 
-Among items of the same kind, one is the one a decision landed on: the option picked in a
-[select](/components/select/), the conversation open in the
-[list](/components/conversation-list/), a question answered in the transcript. The library marks
-it the same way everywhere, with a tint of its intent, and `.aparte-mark` puts that tint on an
-element of yours.
+Among items of the same kind, one is the one a decision landed on. `.aparte-mark` puts a tint on that
+element of yours. The chat's own lists say it more quietly: a check beside the option picked in a
+[select](/components/select/) or a [menu](/components/menu/), a wash of the text's colour on the
+conversation open in the [list](/components/conversation-list/).
 
 The intent says what the choice was: primary by default, `--success` for something given or
 approved, `--danger` for a destructive outcome, `--neutral` for where you merely are. `--quiet`
@@ -29,7 +28,7 @@ is the outcome that did not happen, a declined request: no tint, the muted voice
 
 <Vars />
 
-A bar along the start edge is off by default; `--aparte-mark-bar: 3px` in a theme puts it back,
+A bar along the start edge is off by default; `--aparte-mark-bar: 3px` in a theme draws it,
 on every mark at once. A [menu](/components/menu/) row takes the mark like any element; in a menu
 whose rows can be checked, the check is the start-edge signal, so a marked row there shows its
 tint and its check, without the bar.
@@ -45,5 +44,5 @@ tint and its check, without the bar.
 
 ## Related
 
-- [Select](/components/select/) — its chosen option.
-- [Question](/components/question/) — the receipt, a tag with a mark.
+- [Select](/components/select/) — a list whose chosen option wears a check.
+- [Question](/components/question/) — the receipt, which carries the mark's classes for a stylesheet of yours.

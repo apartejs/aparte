@@ -11,7 +11,7 @@ server and hydrated with no mismatch — no `@defer` needed. `<ng-template apart
 draws a tool call with your own components, injected from where you declare it.
 
 ```bash
-npm install @aparte/angular @aparte/core @angular/core @angular/common rxjs
+npm install @aparte/angular @aparte/core @aparte/kit @angular/core @angular/common rxjs
 ```
 
 <!-- doc-check: skip excerpt — `App` is the reader's root component, and @angular/platform-browser is theirs to install -->
@@ -29,7 +29,7 @@ bootstrapApplication(App, {
 // chat.component.ts
 import { Component } from '@angular/core';
 import { AparteChatComponent, type AparteMessage } from '@aparte/angular';
-import '@aparte/core/styles.css';
+import '@aparte/kit/styles.css';
 
 @Component({
   standalone: true,

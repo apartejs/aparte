@@ -1421,6 +1421,7 @@
     "--aparte-menu-max-width",
     "--aparte-menu-min-width",
     "--aparte-menu-shadow",
+    "--aparte-message-assistant-header",
     "--aparte-message-content-bg-assistant",
     "--aparte-message-content-bg-user",
     "--aparte-message-content-padding",

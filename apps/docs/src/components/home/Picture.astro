@@ -1,0 +1,15 @@
+---
+/** A picture of a real app, light and dark (scripts/shoot-home.mjs). Only the one on the screen is fetched: the other is `display: none`, and lazy. */
+interface Props {
+    name: string;
+    alt: string;
+    width: number;
+    height: number;
+    /** On the first screen: fetched at once. */
+    eager?: boolean;
+}
+
+const { name, alt, width, height, eager = false } = Astro.props;
+---
+
+{(['light', 'dark'] as const).map((theme) => <img class={`only-${theme}`} src={`/home/${name}-${theme}.webp`} width={width} height={height} alt={alt} loading={eager && theme === 'light' ? 'eager' : 'lazy'} decoding="async" />)}

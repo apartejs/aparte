@@ -168,7 +168,7 @@ function applyThemeMode(mode: 'light' | 'dark' | 'auto', doc: Document, destroyR
  *
  * ```ts
  * aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider(presets.OPENROUTER));
- * aparteGlobalConfig.setModelConfig({ defaultModel: 'openai/gpt-4o-mini' });
+ * aparteGlobalConfig.setModelConfig({ defaultModel: 'openai/gpt-6-luna' });
  * aparteGlobalConfig.setLocale(fr);
  * document.documentElement.setAttribute('data-aparte-theme', 'dark');
  * // 'auto' is the one option with no one-liner: match prefers-color-scheme, rewrite the

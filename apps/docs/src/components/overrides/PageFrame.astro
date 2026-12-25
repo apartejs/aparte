@@ -9,6 +9,7 @@
  * narrowed to the groups whose pages belong to the current section.
  */
 import type { StarlightRouteData } from '@astrojs/starlight/route-data';
+import DocsFramework from '../site/DocsFramework.astro';
 import SiteFooter from '../site/SiteFooter.astro';
 import SiteNav from '../site/SiteNav.astro';
 import SiteTree from '../site/SiteTree.astro';
@@ -26,6 +27,7 @@ const groups = section ? sidebar.filter((e) => hrefs(e).some((href) => sectionOf
     <header class="site-frame__header" aria-label="Site"><slot name="header" /></header>
     <div class="site-frame__body" data-has-tree={groups.length ? '' : undefined}>
         <SiteNav section={section?.id} label={section?.label} hasTree={groups.length > 0}>
+            {section?.id === 'docs' && <DocsFramework />}
             <SiteTree entries={groups} />
         </SiteNav>
         <div class="site-frame__main"><slot /></div>

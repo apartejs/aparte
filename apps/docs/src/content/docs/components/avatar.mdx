@@ -17,8 +17,9 @@ import Vars from '../../../generated/api/kit/avatar.vars.mdx';
 
 `.aparte-avatar` stands for a person: their picture (`.aparte-avatar__image`), or their
 initials when there is none. It is the same object as a message's avatar, so a size set here
-resizes the chat's avatars too. `--xs` to `--xl` size it, `--circle` and `--square` shape it, and
-`.aparte-avatar-group` overlaps several, with a `+3` for the rest.
+resizes the chat's avatars too. It is round; `--xs` to `--xl` size it, `--square` gives it corners, `data-tone`
+(`primary`, `info`, `success`, `danger`) tints it for a team, a bot or a state, and `.aparte-avatar-group` overlaps
+several, with a `+3` for the rest.
 
 The corner, the initials and the overlap are fractions of the size, so they stay in proportion
 whatever size you pick.
@@ -43,4 +44,4 @@ To put avatars on the chat's messages, see `setAvatarProvider()` on the
 ## Related
 
 - [Message](/components/message/) — avatars beside the conversation.
-- [Thumbnail](/components/thumbnail/) — the same tile for a file instead of a person.
+- [Thumbnail](/components/thumbnail/) — a tile for a file instead of a person.

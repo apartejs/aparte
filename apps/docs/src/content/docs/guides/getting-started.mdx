@@ -7,26 +7,284 @@ head:
 sidebar:
   order: 2
   label: Getting started
-guide:
-  group: start
 ---
 
 import Cards from '../../../components/content/Cards.astro';
 import Code from '../../../components/content/Code.astro';
+import Further from '../../../components/content/Further.astro';
 import Variant from '../../../components/catalog/Variant.astro';
 import { Tabs, TabItem } from '../../../components/content/tabs';
 import { CORE_VERSION } from '../../../data/core-version';
 
-:::tip[On React, Vue, Svelte or Angular?]
-Your framework's page has the same steps in its own syntax: [React](/frameworks/react/),
-[Vue](/frameworks/vue/), [Svelte](/frameworks/svelte/), [Angular](/frameworks/angular/).
-:::
+<Variant
+    id="getting-started-scripted"
+    caption="The chat these steps build, with Shiki colouring its code. Ask it for a haiku, a table or some code."
+/>
 
 ## Install
 
+<Tabs syncKey="framework">
+<TabItem label="Vanilla">
+
 ```bash
-npm install @aparte/core @aparte/provider-scenario
+npm install @aparte/core @aparte/kit @aparte/provider-scenario
 ```
+
+</TabItem>
+<TabItem label="React">
+
+```bash
+npm install @aparte/react @aparte/core @aparte/kit @aparte/provider-scenario
+```
+
+</TabItem>
+<TabItem label="Vue">
+
+```bash
+npm install @aparte/vue @aparte/core @aparte/kit @aparte/provider-scenario
+```
+
+</TabItem>
+<TabItem label="Svelte">
+
+```bash
+npm install @aparte/svelte @aparte/core @aparte/kit @aparte/provider-scenario
+```
+
+</TabItem>
+<TabItem label="Angular">
+
+```bash
+npm install @aparte/angular @aparte/core @aparte/kit @aparte/provider-scenario
+```
+
+</TabItem>
+</Tabs>
+
+## Put it on the page
+
+<Tabs syncKey="framework">
+<TabItem label="Vanilla">
+
+```html
+<aparte-chat placeholder="Ask anything" style="height: 32rem"></aparte-chat>
+```
+
+```ts
+import '@aparte/kit/styles.css';
+import { aparteGlobalConfig, AparteClient } from '@aparte/core';
+import { createScenarioProvider } from '@aparte/provider-scenario';
+import { showcase } from '@aparte/provider-scenario/showcase';
+
+aparteGlobalConfig.registerAIProvider(createScenarioProvider({ scenarios: showcase }));
+new AparteClient().start();
+```
+
+</TabItem>
+<TabItem label="React">
+
+```tsx
+import { aparteGlobalConfig } from '@aparte/core';
+import { createScenarioProvider } from '@aparte/provider-scenario';
+import { showcase } from '@aparte/provider-scenario/showcase';
+import { AparteChat, useAparteClient } from '@aparte/react';
+import '@aparte/kit/styles.css';
+
+aparteGlobalConfig.registerAIProvider(createScenarioProvider({ scenarios: showcase }));
+
+export function Chat() {
+  useAparteClient();
+  return <AparteChat centerWhenEmpty emptyState={<p>Ask me anything…</p>} />;
+}
+```
+
+</TabItem>
+<TabItem label="Vue">
+
+{/* doc-check: skip excerpt — your main.ts, which imports your App.vue */}
+```ts
+// main.ts — registered once, before the app mounts
+import { createApp } from 'vue';
+import { aparteGlobalConfig } from '@aparte/core';
+import { createScenarioProvider } from '@aparte/provider-scenario';
+import { showcase } from '@aparte/provider-scenario/showcase';
+import '@aparte/kit/styles.css';
+import App from './App.vue';
+
+aparteGlobalConfig.registerAIProvider(createScenarioProvider({ scenarios: showcase }));
+createApp(App).mount('#app');
+```
+
+```vue
+<!-- App.vue -->
+<script setup lang="ts">
+import { AparteChat, useAparteClient } from '@aparte/vue';
+
+useAparteClient();
+</script>
+
+<template>
+  <AparteChat center-when-empty>
+    <template #empty-state><p>Ask me anything…</p></template>
+  </AparteChat>
+</template>
+```
+
+Vue also needs [one line in its Vite config](/frameworks/vue/#install).
+
+</TabItem>
+<TabItem label="Svelte">
+
+```svelte
+<script lang="ts" module>
+  import { aparteGlobalConfig } from '@aparte/core';
+  import { createScenarioProvider } from '@aparte/provider-scenario';
+  import { showcase } from '@aparte/provider-scenario/showcase';
+
+  aparteGlobalConfig.registerAIProvider(createScenarioProvider({ scenarios: showcase }));
+</script>
+
+<script lang="ts">
+  import { AparteChat, createAparteClient } from '@aparte/svelte';
+  import '@aparte/kit/styles.css';
+
+  createAparteClient();
+</script>
+
+<AparteChat centerWhenEmpty>
+  {#snippet emptyState()}<p>Ask me anything…</p>{/snippet}
+</AparteChat>
+```
+
+</TabItem>
+<TabItem label="Angular">
+
+{/* doc-check: skip excerpt — `App` is your root component */}
+```ts
+// main.ts
+import { bootstrapApplication } from '@angular/platform-browser';
+import { provideZonelessChangeDetection } from '@angular/core';
+import { provideAparte } from '@aparte/angular';
+import { createScenarioProvider } from '@aparte/provider-scenario';
+import { showcase } from '@aparte/provider-scenario/showcase';
+import { App } from './app';
+
+bootstrapApplication(App, {
+  providers: [
+    provideZonelessChangeDetection(),
+    provideAparte({ providers: [createScenarioProvider({ scenarios: showcase })] }),
+  ],
+});
+```
+
+```ts
+import { Component } from '@angular/core';
+import { AparteChatComponent } from '@aparte/angular';
+
+@Component({
+  selector: 'app-chat',
+  standalone: true,
+  imports: [AparteChatComponent],
+  template: `
+    <aparte-chat centerWhenEmpty>
+      <p slot="empty-state">Ask me anything…</p>
+    </aparte-chat>
+  `,
+})
+export class ChatComponent {}
+```
+
+The look goes in your global stylesheet: `@import '@aparte/kit/styles.css';`.
+
+</TabItem>
+</Tabs>
+
+That is a whole chat. It answers from a script, with no key and no network, so you can see it work
+before you choose a model.
+
+## Wire a real model
+
+Replace the scripted lines with these:
+
+```ts
+import { aparteGlobalConfig, AparteClient, AparteDirectTransport } from '@aparte/core';
+import { createOpenAICompatProvider } from '@aparte/provider-openai-compat';
+import { OPENROUTER } from '@aparte/provider-openai-compat/presets';
+
+aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider(OPENROUTER));
+aparteGlobalConfig.setModelConfig({ defaultProvider: 'openrouter', defaultModel: 'openai/gpt-6-luna' });
+aparteGlobalConfig.setTransport(new AparteDirectTransport({ byok: true }));
+
+new AparteClient({ keyResolver: () => localStorage.getItem('openrouter-key') }).start();
+```
+
+Your key can stay on your server instead: [Key on your server](/guides/backend-transport/). For a
+model on your own machine, see [Local models](/guides/local-models/).
+
+## What you may want to change
+
+| I want to… | Go to |
+| --- | --- |
+| Show bold, lists and tables | [Render Markdown](#render-markdown) |
+| Add copy, retry and edit buttons | [`setBubbleActions`](#turn-on-copy-retry-and-edit) |
+| Change the colours, or take a ready look | [Compose your chat](/compose/) |
+| Use the buttons and menus of my app | [Your components](/guides/your-own-kit/) |
+| Keep the conversations | [Save them](/guides/conversation-persistence/) |
+| Send the message to my own code | [Stream from your own code](#stream-from-your-own-code) |
+| Use it with no npm and no build | [From a CDN](#from-a-cdn) |
+| Props, events and server rendering | [React](/frameworks/react/), [Vue](/frameworks/vue/), [Svelte](/frameworks/svelte/), [Angular](/frameworks/angular/) |
+
+<Further>
+
+## Render Markdown
+
+```bash
+npm install @aparte/plugin-streaming-markdown
+```
+
+```ts
+import { setupStreamingMarkdownProvider } from '@aparte/plugin-streaming-markdown';
+
+setupStreamingMarkdownProvider();
+```
+
+Models answer in Markdown, and core shows it as plain text until a renderer is set. This one
+formats a reply while it streams and once it is done. Set it before the chat renders.
+[Shiki](/guides/markdown/) colours the code blocks.
+
+## Turn on copy, retry and edit
+
+```ts
+aparteGlobalConfig.setBubbleActions({ copy: true, retry: true, edit: true });
+```
+
+A message shows no button by default. Copy the chat does alone; retry and edit need a client to
+send the conversation again. All three are yours to turn on; [Conversations and branches](/guides/conversations-branching/)
+shows the versions of a reply that retry keeps.
+
+## What a real model needs
+
+Three things change from the scripted chat:
+
+- **The provider.** [`@aparte/provider-openai-compat`](/providers/ai/openai-compat/) talks to any
+  OpenAI-compatible API, with presets for OpenAI, Mistral, OpenRouter, Z.ai, Perplexity, LM Studio,
+  Ollama, llama.cpp and vLLM. [Models and agents](/providers/) has the others: the Vercel AI SDK, a
+  model running in the browser, an agent over AG-UI, an n8n workflow or a TanStack AI route.
+- **The model.** A provider that lists its models over the network selects none, and a message
+  sent with no model selected goes nowhere: name one with `setModelConfig`, or let the person
+  pick with the [model selector](/components/model-selector/).
+- **The key.** `keyResolver` says where the key comes from — here, one the person saved from a
+  field of yours, with `localStorage.setItem('openrouter-key', key)`. `byok: true` says the
+  browser sends it on purpose: the person's own key, or none for a local model. To keep a key
+  on your server, use [`AparteBackendTransport`](/guides/backend-transport/).
+
+For a model on your own machine — Ollama, LM Studio, llama.cpp — see
+[Local models](/guides/local-models/).
+
+## What each package does
+
+`@aparte/kit` is aparté's look: its colours, its buttons, its menus and its dialogs. An app that has components of
+its own can give them to the chat instead, and leave the kit out: [Your own kit](/guides/your-own-kit/).
 
 `@aparte/provider-scenario` is a scripted model for the first reply; drop it once a real model
 answers. In TypeScript, set `moduleResolution` to `bundler`, `node16` or `nodenext`: those read
@@ -36,12 +294,12 @@ the package's `exports` map. No build step at all? See [From a CDN](#from-a-cdn)
 
 ```ts
 import '@aparte/core';
-import '@aparte/core/styles.css';
+import '@aparte/kit/styles.css';
 ```
 
-The first import defines the `<aparte-*>` elements, the second brings their styles. When your
+The first import defines the `<aparte-*>` elements, the second brings the look. When your
 page's markup is static HTML, import the styles from a stylesheet the `<head>` links instead —
-`@import '@aparte/core/styles.css';` — so the page never paints without them.
+`@import '@aparte/kit/styles.css';` — so the page never paints without them.
 
 ## Add the markup
 
@@ -89,89 +347,6 @@ A **provider** talks to a model. This one replays turns written in advance, with
 network, and since it offers one model, that model is selected. The **client** answers the
 composer: it sends the conversation to the model and streams the reply into the chat. Nothing
 streams until `start()` is called.
-
-## Render Markdown
-
-```bash
-npm install @aparte/plugin-streaming-markdown
-```
-
-```ts
-import { setupStreamingMarkdownProvider } from '@aparte/plugin-streaming-markdown';
-
-setupStreamingMarkdownProvider();
-```
-
-<Variant
-    id="getting-started-scripted"
-    caption="The chat these steps build, with Shiki colouring its code. Ask it for a haiku, a table or some code."
-/>
-
-Models answer in Markdown, and core shows it as plain text until a renderer is set. This one
-formats a reply while it streams and once it is done. Set it before the chat renders.
-[Shiki](/guides/markdown/) colours the code blocks.
-
-## Wire a real model
-
-Replace the scripted lines with these:
-
-```ts
-import { aparteGlobalConfig, AparteClient, AparteDirectTransport } from '@aparte/core';
-import { createOpenAICompatProvider } from '@aparte/provider-openai-compat';
-import { OPENROUTER } from '@aparte/provider-openai-compat/presets';
-
-aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider(OPENROUTER));
-aparteGlobalConfig.setModelConfig({ defaultProvider: 'openrouter', defaultModel: 'openai/gpt-4o-mini' });
-aparteGlobalConfig.setTransport(new AparteDirectTransport({ byok: true }));
-
-new AparteClient({ keyResolver: () => localStorage.getItem('openrouter-key') }).start();
-```
-
-Three things change from the scripted chat:
-
-- **The provider.** [`@aparte/provider-openai-compat`](/providers/ai/openai-compat/) talks to any
-  OpenAI-compatible API, with presets for OpenAI, Mistral, OpenRouter, Z.ai, Perplexity, LM Studio,
-  Ollama, llama.cpp and vLLM. [Models and agents](/providers/) has the others: the Vercel AI SDK, a
-  model running in the browser, an agent over AG-UI, an n8n workflow or a TanStack AI route.
-- **The model.** A provider that lists its models over the network selects none, and a message
-  sent with no model selected goes nowhere: name one with `setModelConfig`, or let the person
-  pick with the [model selector](/components/model-selector/).
-- **The key.** `keyResolver` says where the key comes from — here, one the person saved from a
-  field of yours, with `localStorage.setItem('openrouter-key', key)`. `byok: true` says the
-  browser sends it on purpose: the person's own key, or none for a local model. To keep a key
-  on your server, use [`AparteBackendTransport`](/guides/backend-transport/).
-
-For a model on your own machine — Ollama, LM Studio, llama.cpp — see
-[Local models](/guides/local-models/).
-
-## Turn on copy, retry and edit
-
-```ts
-aparteGlobalConfig.setBubbleActions({ copy: true, retry: true, edit: true });
-```
-
-A message shows no button by default. Copy the chat does alone; retry and edit need a client to
-send the conversation again. All three are yours to turn on; [Conversations and branches](/guides/conversations-branching/)
-shows the versions of a reply that retry keeps.
-
-## From a CDN
-
-<Code lang="html" code={`<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@aparte/core@${CORE_VERSION}/dist/index.css">
-<aparte-chat style="height: 32rem"></aparte-chat>
-<script type="module">
-  import { aparteGlobalConfig, AparteClient }
-    from 'https://cdn.jsdelivr.net/npm/@aparte/core@${CORE_VERSION}/+esm';
-  import { createScenarioProvider }
-    from 'https://cdn.jsdelivr.net/npm/@aparte/provider-scenario@${CORE_VERSION}/+esm';
-
-  aparteGlobalConfig.registerAIProvider(createScenarioProvider({ turns: ['Hello from a page with no build step.'] }));
-  new AparteClient().start();
-</script>`} />
-
-One HTML file, no npm: jsDelivr serves each package as one module, and the chat answers with
-nothing else installed. A real provider and the Markdown plugins load the same way, from their
-own URLs. Give every `@aparte/*` URL the same version, so they all read the page's one copy of core.
-A provider also loads core's logic, which the CDN serves as a file of its own.
 
 ## Stream from your own code
 
@@ -304,6 +479,27 @@ websocket — leave the client out and drive the chat yourself: `aparte-send` fi
 sends, you add their message, and the viewport takes the reply token by token. The framework
 packages add the person's message for you, so their handler starts the reply and streams into it.
 [Use your own loop](/guides/bring-your-own-loop/) goes further: reasoning, tool calls, stopping.
+
+## From a CDN
+
+<Code lang="html" code={`<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@aparte/kit@${CORE_VERSION}/dist/index.css">
+<aparte-chat style="height: 32rem"></aparte-chat>
+<script type="module">
+  import { aparteGlobalConfig, AparteClient }
+    from 'https://cdn.jsdelivr.net/npm/@aparte/core@${CORE_VERSION}/+esm';
+  import { createScenarioProvider }
+    from 'https://cdn.jsdelivr.net/npm/@aparte/provider-scenario@${CORE_VERSION}/+esm';
+
+  aparteGlobalConfig.registerAIProvider(createScenarioProvider({ turns: ['Hello from a page with no build step.'] }));
+  new AparteClient().start();
+</script>`} />
+
+One HTML file, no npm: jsDelivr serves each package as one module, and the chat answers with
+nothing else installed. A real provider and the Markdown plugins load the same way, from their
+own URLs. Give every `@aparte/*` URL the same version, so they all read the page's one copy of core.
+A provider also loads core's logic, which the CDN serves as a file of its own.
+
+</Further>
 
 ## Next
 

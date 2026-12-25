@@ -4,8 +4,6 @@ description: Change more than colours and sizes — which part of the chat each 
 sidebar:
   order: 2
   label: Customization
-guide:
-  group: look
 ---
 
 import Cards from '../../../../components/content/Cards.astro';
@@ -18,7 +16,8 @@ import Variant from '../../../../components/catalog/Variant.astro';
 | You want to | Use | Page |
 | --- | --- | --- |
 | change colours, sizes and shapes | CSS variables | [Theme](/guides/theming/) |
-| draw its buttons, menus and dialogs with your own classes | a kit | [Your own kit](/guides/your-own-kit/) |
+| wear a ready-made look | a skin | [Skins](/guides/skins/) |
+| draw its buttons, menus and dialogs with your own classes or components | a kit | [Your own kit](/guides/your-own-kit/) |
 | replace the error card, an attachment chip, the status line | a render hook | [Render hooks](/guides/customization/render-hooks/) |
 | redraw the whole message | a frame of your own, or an element of your own | [The message](/guides/customization/bubble/) |
 | turn on retry and edit, add a button to a message or to the composer | the actions | [Buttons](/guides/customization/actions/) |
@@ -47,8 +46,8 @@ The render hooks, the providers and the button settings are methods on `aparteGl
 configuration every chat on the page reads; a render hook or the avatar provider takes `null` to
 put the built-in back. A change to the buttons, the icons, the avatars or the language reaches the
 messages already on screen, and a new status-line renderer reaches the line already shown. So do
-the Markdown and highlight providers: a message drawn before them is drawn again with them. The
-message frame, the error card, the attachment chips and a segment renderer apply to what is
+the Markdown and highlight providers, and a segment or tool renderer: what was drawn before them is drawn
+again with them. The message frame, the error card and the attachment chips apply to what is
 drawn after them, so set those before the chat renders.
 
 ## Custom segment types

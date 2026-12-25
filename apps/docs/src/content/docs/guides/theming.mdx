@@ -4,16 +4,17 @@ description: Restyle the whole chat with CSS variables — your brand colours, l
 sidebar:
   order: 1
   label: Theme
-guide:
-  group: look
 ---
 
 import Cards from '../../../components/content/Cards.astro';
+import Further from '../../../components/content/Further.astro';
 import Variant from '../../../components/catalog/Variant.astro';
 
 <Variant id="theme-brand" caption="Eight variables on a wrapper, and every part of the chat follows them." />
 
 ## Set your brand colours
+
+Put this in a stylesheet of yours and change the eight values.
 
 ```css
 :root,
@@ -28,6 +29,76 @@ import Variant from '../../../components/catalog/Variant.astro';
   --aparte-border: #cbded3;
 }
 ```
+
+The send button, the links, the backgrounds, the borders and the text of the chat follow them, so there is
+nothing to set part by part. The block wins whichever stylesheet loads first. A site that is light only also puts
+`data-aparte-theme="light"` on `<html>`: without it, a visitor whose system is dark gets the dark palette.
+
+## Light and dark
+
+```html
+<!-- follows the system: nothing to write -->
+<aparte-chat></aparte-chat>
+
+<!-- always dark -->
+<aparte-chat data-aparte-theme="dark"></aparte-chat>
+
+<!-- always light, even on a dark system: on the chat or on any ancestor -->
+<body data-aparte-theme="light">…</body>
+```
+
+With no attribute, the system's `prefers-color-scheme` decides. `data-aparte-theme` forces either way,
+on the chat or on any ancestor. A dark system does not use your light colours: it shows core's dark
+palette, until you [give dark its own colours](#give-dark-its-own-colours).
+
+## What you may want to change
+
+| I want to… | Use |
+| --- | --- |
+| Put my colours in dark too | [`[data-aparte-theme="dark"]`](#give-dark-its-own-colours) |
+| Choose the text colour on my buttons | [`--aparte-on-primary`](#the-text-on-a-fill) |
+| Colour one chat differently from another | [a class on the chat](#theme-one-chat-or-part-of-the-page) |
+| Make it tighter, squarer or larger | [`--aparte-space-unit`, `--aparte-radius-unit`, `--aparte-font-scale`](#make-it-denser-squarer-or-larger) |
+| Give the reply a bubble, resize the message box, change the code font | [Small recipes](#small-recipes) |
+| Name a set of colours and switch to it | [`data-aparte-skin`](#give-a-look-a-name) |
+| Take a ready-made look | [Skins](/guides/skins/) |
+| Theme a chat inside a shadow root | [`@aparte/kit/styles.css`](#inside-a-shadow-root-of-your-own) |
+
+<Further>
+
+## Give dark its own colours
+
+```css
+/* light */
+:root,
+[data-aparte-theme="light"] {
+  --aparte-primary: #087ea4;
+  /* …the rest of your light palette */
+}
+
+/* dark, when your toggle sets the attribute */
+[data-aparte-theme="dark"] {
+  --aparte-primary: #58c4dc;
+  /* …the same tokens, in dark */
+}
+
+/* dark, when the system decides */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-aparte-theme="light"]) {
+    --aparte-primary: #58c4dc;
+    /* …the same tokens, in dark */
+  }
+}
+```
+
+Without a dark block, a dark system shows core's dark palette rather than your light colours.
+Give each dark block every token your light block sets. Core's dark palette has a value for the
+eight, `--aparte-neutral`, the shadows, the scrim behind dialogs and the error colours
+(`--aparte-error-bg`, `--aparte-error-text`, `--aparte-error-border`, `--aparte-error-solid`), and
+any of those you leave out takes core's dark value rather than yours. Keep the selector of the
+third block as it is: a bare `:root` inside the media query loses to core's dark palette.
+
+## More about your colours
 
 The chat's colours follow these eight: 242 of core's variables read another one, such as
 `--aparte-input-bg`, which is `var(--aparte-surface-1)`, or `--aparte-avatar-bg-user`, which is
@@ -62,128 +133,15 @@ stays readable whatever colour you choose. Set its pair to choose it yourself:
 worked-out ink: `--aparte-ink-flip`, the fill lightness where it turns from light to dark, and
 `--aparte-ink-dark`, how dark it gets.
 
-## Light and dark
+## How light and dark apply
 
-```html
-<!-- follows the system: nothing to write -->
-<aparte-chat></aparte-chat>
-
-<!-- always dark -->
-<aparte-chat data-aparte-theme="dark"></aparte-chat>
-
-<!-- always light, even on a dark system: on the chat or on any ancestor -->
-<body data-aparte-theme="light">…</body>
-```
-
-With no attribute, the system's `prefers-color-scheme` decides. `data-aparte-theme` forces
-either way, on the chat or on any ancestor, so a light panel inside a dark page stays light. The
-attribute puts core's palette on the element that carries it, which is why your light block names
+A light panel inside a dark page stays light. The
+`data-aparte-theme` attribute puts core's palette on the element that carries it, which is why your light block names
 `[data-aparte-theme="light"]` beside `:root`.
 
 Whichever palette applies, the chat paints its own ground with it: a dark chat on a white page is a
 dark panel, never light text on white. A site that is light only puts `data-aparte-theme="light"`
 on `<html>` — with no attribute, a visitor whose system is dark gets the dark palette.
-
-## Give dark its own colours
-
-```css
-/* light */
-:root,
-[data-aparte-theme="light"] {
-  --aparte-primary: #087ea4;
-  /* …the rest of your light palette */
-}
-
-/* dark, when your toggle sets the attribute */
-[data-aparte-theme="dark"] {
-  --aparte-primary: #58c4dc;
-  /* …the same tokens, in dark */
-}
-
-/* dark, when the system decides */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-aparte-theme="light"]) {
-    --aparte-primary: #58c4dc;
-    /* …the same tokens, in dark */
-  }
-}
-```
-
-Without a dark block, a dark system shows core's dark palette rather than your light colours.
-Give each dark block every token your light block sets. Core's dark palette has a value for the
-eight, `--aparte-neutral`, the shadows, the scrim behind dialogs and the error colours
-(`--aparte-error-bg`, `--aparte-error-text`, `--aparte-error-border`, `--aparte-error-solid`), and
-any of those you leave out takes core's dark value rather than yours. Keep the selector of the
-third block as it is: a bare `:root` inside the media query loses to core's dark palette.
-
-## Give a look a name
-
-A skin is a set of values under a name. Put `data-aparte-skin` on `<html>`, on a chat, or on a box
-around one, and change the name to change the look:
-
-```css
-[data-aparte-skin="ocean"] {
-  --aparte-primary: #087ea4;
-  --aparte-bg: #f4fafc;
-  --aparte-surface-1: #ffffff;
-  --aparte-surface-2: #e3f1f6;
-  --aparte-text: #10242c;
-  --aparte-border: #c9dfe7;
-}
-```
-
-```html
-<html data-aparte-skin="ocean" data-aparte-theme="light">
-```
-
-Every value core works out from yours follows, inside that element alone. A skin that is light alone,
-like this one, says so with `data-aparte-theme="light"` beside it. What a skin leaves out follows the
-theme or the machine, the colour of links and of coloured text first: without the attribute, a dark
-machine writes them pale on your light ground. A skin with a dark side gives it as
-[the section above](#give-dark-its-own-colours) does. A rule of yours on the chat itself wins over the
-skin.
-
-A value core works out, `--aparte-btn-radius` or `--aparte-surface-3`, is worked out again on each chat:
-to set one of those by name, put the skin on the chat, or write
-`[data-aparte-skin="ocean"] aparte-chat { … }`.
-
-A drawing with colours of its own has to be told. Ours are, charts and diagrams both; a renderer you
-write asks for it:
-
-```ts
-import { watchTheme } from '@aparte/core/drawing';
-
-const redraw = () => { /* read the colours again, and draw */ };
-// Called when the theme, the skin or the machine's colour scheme changes.
-const watch = watchTheme(redraw);
-// Once nothing is left to draw:
-watch.stop();
-```
-
-A chart inside a shadow root is out of the page's sight: hand that root over with `watch.add(root)`.
-
-The same entry has the colours our charts and diagrams draw their series in, so yours can match:
-
-```ts
-import { flat, seriesPalette } from '@aparte/core/drawing';
-
-const chat = document.querySelector<HTMLElement>('[data-aparte-chat]')!;
-const token = (name: string) => {
-  const probe = chat.appendChild(document.createElement('span'));
-  probe.style.color = `var(${name})`;
-  const color = getComputedStyle(probe).color;
-  probe.remove();
-  return color;
-};
-const page = flat(token('--aparte-bg'), '#ffffff');
-// The chat's own colour first, then up to seven that stand apart from it and from each other.
-const colors = seriesPalette(flat(token('--aparte-primary'), page), false); // true for a dark page
-// A see-through line, as the plain hex a canvas reads.
-const line = flat(token('--aparte-border'), page);
-```
-
-`SERIES_HUES` and `SERIES_HUES_DARK` are the eight hues it picks from, for a light page and for a
-dark one.
 
 ## Theme one chat, or part of the page
 
@@ -285,8 +243,8 @@ The input's height and every button in the composer follow it. On a touch screen
 <li class="aparte-mark aparte-mark--quiet">Declined</li>
 ```
 
-The [mark](/components/mark/) is how the chat shows what was chosen: a select's option, a
-checked choice in a question, the answer a question kept. The same class marks a row of yours.
+The [mark](/components/mark/) is the class for the row of yours that was chosen. The bar also shows on the
+chat's own lists, whose chosen option otherwise wears a check.
 `--success`, `--danger` and `--neutral` change the intent; `--quiet` is the one that did not
 happen, with no tint and muted text.
 
@@ -321,7 +279,7 @@ against it:
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
-const sheet = readFileSync(createRequire(import.meta.url).resolve('@aparte/core/styles.css'), 'utf8');
+const sheet = readFileSync(createRequire(import.meta.url).resolve('@aparte/kit/styles.css'), 'utf8');
 const known = new Set(sheet.match(/--aparte-[\w-]+/g));
 let bad = 0;
 for (const file of process.argv.slice(2)) {
@@ -335,9 +293,78 @@ process.exit(bad ? 1 : 0);
 Run it with your tests. A name it reports that you declared yourself is fine, though a token of
 your own reads better under a prefix of your own.
 
+## Give a look a name
+
+A skin is a set of values under a name. Put `data-aparte-skin` on `<html>`, on a chat, or on a box
+around one, and change the name to change the look:
+
+```css
+[data-aparte-skin="ocean"] {
+  --aparte-primary: #087ea4;
+  --aparte-bg: #f4fafc;
+  --aparte-surface-1: #ffffff;
+  --aparte-surface-2: #e3f1f6;
+  --aparte-text: #10242c;
+  --aparte-border: #c9dfe7;
+}
+```
+
+```html
+<html data-aparte-skin="ocean" data-aparte-theme="light">
+```
+
+Every value core works out from yours follows, inside that element alone. A skin that is light alone,
+like this one, says so with `data-aparte-theme="light"` beside it. What a skin leaves out follows the
+theme or the machine, the colour of links and of coloured text first: without the attribute, a dark
+machine writes them pale on your light ground. A skin with a dark side gives it as
+[the section above](#give-dark-its-own-colours) does. A rule of yours on the chat itself wins over the
+skin.
+
+A value core works out, `--aparte-btn-radius` or `--aparte-surface-3`, is worked out again on each chat:
+to set one of those by name, put the skin on the chat, or write
+`[data-aparte-skin="ocean"] aparte-chat { … }`.
+
+A drawing with colours of its own has to be told. Ours are, charts and diagrams both; a renderer you
+write asks for it:
+
+```ts
+import { watchTheme } from '@aparte/core/drawing';
+
+const redraw = () => { /* read the colours again, and draw */ };
+// Called when the theme, the skin or the machine's colour scheme changes.
+const watch = watchTheme(redraw);
+// Once nothing is left to draw:
+watch.stop();
+```
+
+A chart inside a shadow root is out of the page's sight: hand that root over with `watch.add(root)`.
+
+The same entry has the colours our charts and diagrams draw their series in, so yours can match:
+
+```ts
+import { flat, seriesPalette } from '@aparte/core/drawing';
+
+const chat = document.querySelector<HTMLElement>('[data-aparte-chat]')!;
+const token = (name: string) => {
+  const probe = chat.appendChild(document.createElement('span'));
+  probe.style.color = `var(${name})`;
+  const color = getComputedStyle(probe).color;
+  probe.remove();
+  return color;
+};
+const page = flat(token('--aparte-bg'), '#ffffff');
+// The chat's own colour first, then up to seven that stand apart from it and from each other.
+const colors = seriesPalette(flat(token('--aparte-primary'), page), false); // true for a dark page
+// A see-through line, as the plain hex a canvas reads.
+const line = flat(token('--aparte-border'), page);
+```
+
+`SERIES_HUES` and `SERIES_HUES_DARK` are the eight hues it picks from, for a light page and for a
+dark one.
+
 ## Inside a shadow root of your own
 
-Load `@aparte/core/styles.css` inside the shadow root — a `<link>` in it, or
+Load `@aparte/kit/styles.css` inside the shadow root — a `<link>` in it, or
 `adoptedStyleSheets` — since a document's stylesheet does not cross into it. The stylesheet
 declares its tokens on `:host` as well as `:root`, so the chat themes the same way: set the
 variables on the host or on any element inside, and put `data-aparte-theme` on the host itself,
@@ -353,7 +380,7 @@ the code itself, a light and dark pair reads them from its sheet.
 
 A sandboxed `<iframe>` does not see the page's stylesheets, so it needs the sheet as text or as a
 URL. The sheet is one file, with no `@import` and no `url()` to follow. In a bundled page,
-import it with your bundler's query: `import css from '@aparte/core/styles.css?inline'` in Vite,
+import it with your bundler's query: `import css from '@aparte/kit/styles.css?inline'` in Vite,
 or `?url` for a URL to put in the frame's `<link>`. In Node (a server, or an Electron main process,
 whose build keeps packages external, so a `?raw` import stays an import and fails), resolve the
 package's own export:
@@ -362,11 +389,13 @@ package's own export:
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
-const css = readFileSync(createRequire(import.meta.url).resolve('@aparte/core/styles.css'), 'utf8');
+const css = readFileSync(createRequire(import.meta.url).resolve('@aparte/kit/styles.css'), 'utf8');
 ```
 
 The frame follows a theme the same way a page does: `data-aparte-theme` on its root, set when your
 app tells it, and your token overrides in a stylesheet served beside this one.
+
+</Further>
 
 ## Next
 

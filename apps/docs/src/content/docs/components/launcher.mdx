@@ -340,12 +340,11 @@ Inside a message's content both attributes are ignored.
   .help-card { display: flex; flex-direction: column }
   .help-card header { display: flex; align-items: center; gap: 0.25rem; padding: 0.5rem 0.5rem 0.5rem 1rem }
   .help-card strong { flex: 1 }
-  .help-card aparte-chat { flex: 1; min-height: 0 }
 </style>
 ```
 
 The launcher sizes its child; a card that stacks a header over the chat lays itself out as a
-column and lets the chat take the rest, which is what the last rule does. Your button keeps the
+column, and the chat takes the rest. Your button keeps the
 name you gave it, so give it one that holds in both states, and let its `aria-pressed` say which:
 `aparte-launcher[maximized]` is there for a glyph that changes with it.
 
@@ -402,17 +401,20 @@ which holding the launcher avoids.
 | `--aparte-launcher-width` | The open card's width (23.75rem), never wider than the window. |
 | `--aparte-launcher-height` | The open card's height, header included (37.5rem), shortened to fit a short window. |
 | `--aparte-launcher-panel-width` | The maximized chat's width with `maximizable="panel"` (36rem), never wider than the window. |
-| `--aparte-launcher-header-height` | The header's least height (3.5rem), enough for a title and the line under it. It grows with what it holds, and the card under it gives up that room. |
+| `--aparte-launcher-header-height` | The header's least height (3.75rem), enough for a title and the line under it. It grows with what it holds, and the card under it gives up that room. |
 | `--aparte-launcher-offset` | How far the button and the card sit from the window's edges (1.25rem). |
 | `--aparte-launcher-gap` | The space between the open card and the button. |
 | `--aparte-launcher-radius` | The open card's corners. |
+
+The chat inside is a small one: its text is 14px, with less room around it. To write at the size of a full
+page, set `--aparte-content-font-size: var(--aparte-font-size-base)` on the chat.
 
 The button wears the [button recipe](/components/button/) — solid, primary, large — and the
 launcher sits at `--aparte-z-dropdown`, above the page and below what you raise over it.
 
 Its two icons have names of their own, so you can redraw the button without redrawing every
 close button in the chat: `launcherOpen` (the bubble) and `launcherClose`. Without them it draws
-`messageSquare` and `close`. The header's buttons draw `maximize`, `minimize` and `close`.
+`messageSquare` and `expand`, a chevron. The header's buttons draw `maximize`, `minimize` and `close`.
 
 ```ts
 import { aparteGlobalConfig } from '@aparte/core';
@@ -430,7 +432,7 @@ aparteGlobalConfig.registerIcons({
 ## Accessibility
 
 - The button's `aria-expanded` follows the state; it is named by its label, or by the locale when
-  it shows only the bubble or the ✕.
+  it shows only its icon.
 - The header is a `div`, not a `<header>`: outside a section, a `<header>` is the page's banner
   landmark, and a widget in a corner is not the page's banner. Its buttons are named by the locale,
   and show that name on hover.

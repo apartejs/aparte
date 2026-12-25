@@ -17,9 +17,9 @@
   color: var(--shiki-dark);
 }
 .aparte-doc-code {
-  margin-block: 1.25rem;
-  border: 1px solid var(--sl-color-gray-5, var(--aparte-border));
-  border-radius: 0.6rem;
+  margin-block: 1.35rem;
+  border: 1px solid var(--brand-hairline);
+  border-radius: 12px;
   overflow: hidden;
   /* On the paper of the palette: a comment reads at 4.8 to 1 there, at 4.49 on the page. */
   background: var(--aparte-surface-1);

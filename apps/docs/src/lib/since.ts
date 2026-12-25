@@ -2,10 +2,10 @@
 import type { CollectionEntry } from 'astro:content';
 import dates from '../data/since.json';
 import { sinceLabel } from '../data/since-label.mjs';
-import { CORE_VERSION } from './facts';
+import { SITE_VERSION } from './facts';
 
 /** `1.20+`, or null when the version is no news to a reader of this major. */
-export const labelOf = (since: string | undefined): string | null => sinceLabel(since, CORE_VERSION);
+export const labelOf = (since: string | undefined): string | null => sinceLabel(since, SITE_VERSION);
 
 const releaseOf = (key: string): string | undefined =>
     Object.entries(dates.names).find(([, keys]) => (keys as string[]).includes(key))?.[0];

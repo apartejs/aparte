@@ -5,12 +5,11 @@ since: "2.0"
 sidebar:
   order: 5
   label: A chat as an object
-guide:
-  group: agents
 ---
 
 import { Tabs, TabItem } from '../../../components/content/tabs';
 import Cards from '../../../components/content/Cards.astro';
+import Further from '../../../components/content/Further.astro';
 
 A **session** is one chat: its messages and their versions, the reply being written, what waits for a
 person and what waits its turn. It needs no element and no DOM, so a script, a worker or a server
@@ -34,6 +33,22 @@ await session.send('Say hello in three languages.');
 `createChatSession` opens nothing: no request leaves before a `send`. A session takes the options of
 [`AparteClient`](/guides/how-it-fits/) that need no page — `keyResolver`, `approvalResolver`,
 `requestInterceptor`, `history`, `maxTurns` and the rest.
+
+## What you may want to change
+
+| I want to… | Use |
+| --- | --- |
+| Stop, retry or edit from my code | [`stop()`, `retry()`, `edit()`](#act) |
+| Follow the reply as it changes | [`subscribe`, `getSnapshot`](#read) |
+| Say yes or no to a tool call | [`session.answer`](#answer-what-waits) |
+| Keep the conversation | [`linkConversation`](#keep-it) |
+| Drive the chat already on my page | [`sessionOf`](#the-session-of-a-chat-on-the-page) |
+| Use it in React, Vue, Svelte or Angular | [`useChatSession`](#in-a-framework) |
+| Send a photo or a file | [`ports.readFile`](#files) |
+| Ask a question without adding it to the conversation | [A second session](#ask-something-on-the-side) |
+| End a session I made | [`dispose()`](#close-it) |
+
+<Further>
 
 ## Act
 
@@ -349,6 +364,8 @@ the session closes once the last one has let go.
 | `AparteWaitingAnswer` | what `answer()` takes |
 | `AparteConversationLinkOptions`, `AparteConversationLink` | what `linkConversation` takes, and what it returns |
 | `AparteUnsubscribe` | what `subscribe`, `on` and `activate` return |
+
+</Further>
 
 ## Next
 

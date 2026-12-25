@@ -4,17 +4,19 @@ description: Turn the Markdown a model writes into formatted text and coloured c
 sidebar:
   order: 3
   label: Markdown and code
-guide:
-  group: look
 ---
 
 import Cards from '../../../components/content/Cards.astro';
 import Variant from '../../../components/catalog/Variant.astro';
 import { Tabs, TabItem } from '../../../components/content/tabs';
+import Further from '../../../components/content/Further.astro';
 
 <Variant id="response-streaming" caption="Markdown formatted as it streams: the list grows item by item." />
 
 ## Install and register
+
+A reply shows its Markdown as written until a renderer is set. These lines format every reply,
+while it streams and once it is done.
 
 ```bash
 npm install @aparte/plugin-streaming-markdown @aparte/plugin-shiki shiki
@@ -27,6 +29,32 @@ import { setupShikiProvider } from '@aparte/plugin-shiki';
 setupStreamingMarkdownProvider();
 setupShikiProvider();
 ```
+
+`setupStreamingMarkdownProvider()` turns the marks into headings, lists, tables, links and code
+blocks, without moving the text when the reply finishes. `setupShikiProvider()` colours the code
+blocks; install `shiki` beside it.
+
+Call both before the chat renders. A message drawn earlier shows plain text until they arrive, then
+is drawn again. The built-in sanitizer keeps the Markdown a model writes from running script.
+
+Use the same two calls under every framework: they set up the page, not a component.
+
+## What you may want to change
+
+| I want to… | Use |
+| --- | --- |
+| Draw HTML a reply holds, or use marked and its options | [`setupMarkedStreamingProvider`](#use-marked-instead) |
+| Change the colours of code | [`--aparte-code-token-*`](#light-and-dark-code) |
+| Make my build smaller | [`@aparte/plugin-shiki/core`](#ship-only-the-grammars-you-need) |
+| Draw maths and diagrams | [`registerCodeLanguageRenderer`](#maths-and-diagrams) |
+| Open links with my own router | [`aparte-link-click`](#route-the-links-a-model-writes) |
+| Let pictures from my site load | [`setImagePolicy`](#pictures-a-reply-can-load) |
+| Add DOMPurify | [`setHtmlSanitizer`](#keep-it-safe) |
+| Format two chats differently | [`attachConfig`](#two-chats-two-setups) |
+
+<Further>
+
+## What each plugin does
 
 Core has no Markdown of its own: with no renderer set, a reply shows its text as written, escaped.
 Register the plugins before the chat renders: a message drawn earlier shows its plain text until
@@ -220,7 +248,7 @@ import { aparteGlobalConfig } from '@aparte/core';
 // Your own site and one CDN load; everything else waits for a click.
 aparteGlobalConfig.setImagePolicy(['self', 'https://cdn.example.com']);
 
-// Every picture loads, as before 1.0.
+// Every picture loads.
 aparteGlobalConfig.setImagePolicy(['*']);
 
 // Anything else: 'load' it, 'hold' it behind a click, or 'drop' it with no trace.
@@ -234,7 +262,7 @@ Which one to choose:
   List hosts that serve only your own files: one where anyone can upload, or that redirects
   anywhere, gives the hole back.
 - **Every picture should load** — an internal tool whose model never reads content you do not
-  control: `['*']`, as 0.x did.
+  control: `['*']`.
 - **No picture should load by itself** — keep the default. `setImagePolicy([])` says so, and
   silences the note below.
 
@@ -485,6 +513,8 @@ Every setup takes a configuration as its last argument, the page-wide one by def
 configuration of your own starts from the built-in defaults and reads nothing the page-wide one
 registered, so set up on it every formatter that chat uses; attached to a chat, it formats that chat
 alone. The framework packages take it as their `config` prop.
+
+</Further>
 
 ## Next
 

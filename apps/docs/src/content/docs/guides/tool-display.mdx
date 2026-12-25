@@ -4,38 +4,47 @@ description: Name your tools in words, give them icons, keep the raw JSON from a
 sidebar:
   order: 2
   label: Showing tool calls
-guide:
-  group: agents
 ---
 
 import Since from '../../../components/Since.astro';
 import Cards from '../../../components/content/Cards.astro';
 import Variant from '../../../components/catalog/Variant.astro';
+import Further from '../../../components/content/Further.astro';
 
-A tool call is drawn as a row that names the tool by its identifier, `web_search` or
-`delete_file`, because that is all core knows: the identifier is your wire format, and core never
-turns it into words. Who reads the row decides what it should say. A person asking a question wants
-"Searching the web"; a developer watching an agent wants the raw input and output, open. Both are
-one call, `registerToolDisplay(match, display)`.
+<Variant id="tool-display" caption="Labels, icons and summaries on three tools." />
+
+## Name a tool in words
+
+A row names a tool by its identifier, such as `read_file`. A person reads it better as words.
 
 ```ts
 import { aparteGlobalConfig } from '@aparte/core';
-import type { AparteToolDisplay } from '@aparte/core';
 
-const display: AparteToolDisplay = {
-  label: 'Web search',   // in place of web_search
-  icon: 'search',        // an icon-provider key
-  summary: (segment) => String(segment.toolCall.input['query'] ?? ''),
-  formatInput: (input) => String(input['query'] ?? ''),
-  hidden: false,         // true draws nothing
-  open: false,           // true opens the row
-  // details: true       // the raw input and output behind the line; or a function that draws what is there
-};
-
-aparteGlobalConfig.registerToolDisplay('web_search', display);
+aparteGlobalConfig.registerToolDisplay('read_file', {
+  label: 'Reading the file',
+  summary: (segment) => String(segment.toolCall.input['path'] ?? ''),
+});
 ```
 
-Every field is optional, and what you leave out keeps core's row.
+The row now says "Reading the file" and not `read_file`, then the path the model asked for. Who
+reads the row decides what it says: a person asking a question, or a developer who wants the raw
+input and output. Every field is optional, and what you leave out keeps the row as it was. Register it on the page
+once, and it works the same under every framework.
+
+## What you may want to change
+
+| I want to… | Use |
+| --- | --- |
+| Say "Searching…" then "Searched" | [`label` as a function](#a-consumer-chat) |
+| Hide the calls a person does not need | [`hidden: true`](#a-consumer-chat) |
+| Show the raw input and output | [`details: true`](#a-developers-view) |
+| Put my own content behind the line | [`details` as a function](#whats-behind-the-line) |
+| Fold many calls into one line | [`setTurnSummary`](#fold-a-turn-behind-one-line) |
+| Name every MCP tool at once | [a `RegExp` or `'*'`](#how-a-display-is-matched) |
+| Say why a call failed | [`note`](#say-why-a-call-failed) |
+| Add a button that opens the file | [`setToolLineProvider`](#open-what-a-call-names) |
+
+<Further>
 
 ## A consumer chat
 
@@ -72,8 +81,6 @@ aparteGlobalConfig.registerToolDisplay('fetch_page', {
 });
 ```
 
-<Variant id="tool-display" caption="Labels, icons and summaries on three tools." />
-
 What the person sees:
 
 - **A label** in the chat's own font, in place of the identifier: "Searching the web…" while it
@@ -83,11 +90,11 @@ What the person sees:
   and nothing marks success once it is done. A wait for approval, a refusal, a failure and a stop
   still show their word and their note. The target is set in the chat's font and the chevron sits
   at the end of the line. `quiet: false` gives an agent's row instead, with a spinner and
-  "Running", then "Done".
+  "Running", then a mark once it worked.
 - **An icon** from the icon provider. `file`, `edit` and `terminal` are core's; `search` and
   `globe` are in `@aparte/core/icons`, and are drawn once you register them as above. A key
   nobody registered falls back to `tool`.
-- **A summary**, the line after the label, as before.
+- **A summary**, the words after the label.
 - **No raw JSON** behind the two lines: a line stands alone, with nothing to open, unless you say
   what is behind it. A list of sources or any other detail of your own is in
   [what's behind the line](#whats-behind-the-line).
@@ -119,6 +126,33 @@ aparteGlobalConfig.registerToolDisplay('delete_file', {
 ```
 
 A label that throws, or is empty, falls back to the identifier.
+
+## Every field of a display
+
+A tool call is drawn as a row that names the tool by its identifier, `web_search` or
+`delete_file`, because that is all core knows: the identifier is your wire format, and core never
+turns it into words. Who reads the row decides what it should say. A person asking a question wants
+"Searching the web"; a developer watching an agent wants the raw input and output, open. Both are
+one call, `registerToolDisplay(match, display)`.
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+import type { AparteToolDisplay } from '@aparte/core';
+
+const display: AparteToolDisplay = {
+  label: 'Web search',   // in place of web_search
+  icon: 'search',        // an icon-provider key
+  summary: (segment) => String(segment.toolCall.input['query'] ?? ''),
+  formatInput: (input) => String(input['query'] ?? ''),
+  hidden: false,         // true draws nothing
+  open: false,           // true opens the row
+  // details: true       // the raw input and output behind the line; or a function that draws what is there
+};
+
+aparteGlobalConfig.registerToolDisplay('web_search', display);
+```
+
+Every field is optional, and what you leave out keeps core's row.
 
 ## Fold a turn behind one line
 
@@ -165,7 +199,8 @@ core's line. [Sub-agents](/guides/sub-agents/#where-the-sub-agents-stand) ship o
 
 - left out, or `false`, nothing: the line alone, with no disclosure, so `open` and a segment's
   `collapsed` have nothing to open;
-- `true`, **Input** and **Output**: the arguments and the result, raw. That is right for a developer
+- `true`, **Input** and **Output**: the arguments and the result, raw, and
+  [what the tool writes](/guides/tools/#show-what-a-tool-writes-while-it-runs) while it runs. That is right for a developer
   and wrong for a person, as in [a developer's view](#a-developers-view). A plugin that has something of
   its own to show there, a sub-agent's conversation for one, keeps its place;
 - a function, what it returns, under the same line.
@@ -285,7 +320,7 @@ import type { AparteToolSummary } from '@aparte/core';
 aparteGlobalConfig.setSegmentDefaults('tool_call', { collapsed: false });
 
 // How long each call took, on the row's line; and an agent's row (`quiet: false`): a spinner and
-// "Running", then "Done", where the default, quiet line says neither.
+// "Running", then a mark, where the default, quiet line has neither.
 const took: AparteToolSummary = (segment) => {
   const ms = segmentDuration(segment);
   return isSegmentSettled(segment) && ms !== undefined ? `${(ms / 1000).toFixed(1)}s` : '';
@@ -463,7 +498,7 @@ option is needed.
 A read or an edit names a file, and a reader may want to see it, in a pane beside the chat for
 one. Give the line an `open`: core draws an Open button at the end of it, named by `label` for a
 screen reader and as its tooltip, reached by Tab and pressed with Enter or Space, and calls
-`onOpen` when it is pressed. On a row with nothing behind its line (`details: false`), a click
+`onOpen` when it is pressed. On a row with nothing behind its line, as by default, a click
 anywhere on the line opens too.
 
 ```ts
@@ -489,7 +524,7 @@ and a button inside it would make one click mean two things; the Open button sta
 <Since v="1.6" />
 
 A plugin that knows more about a call than its name, such as the sub-agent a `delegate` call
-started, fills the same row with `registerToolLineProvider` since 1.10 (or the app does, with `setToolLineProvider`): that is how
+started, fills the same row with `registerToolLineProvider` (or the app does, with `setToolLineProvider`): that is how
 [`@aparte/plugin-subagents`](/guides/sub-agents/) draws a sub-agent's line. It returns an `AparteToolLine`, all plain
 text:
 
@@ -545,6 +580,8 @@ The row keeps its state word whatever the width (a quiet row shows it only when 
 wrong or waits for approval, and then keeps it too). The note, the target and the activity give
 way first, cut with an ellipsis, and the note carries its full text as a `title`, so a hover still
 reads it.
+
+</Further>
 
 ## Next
 

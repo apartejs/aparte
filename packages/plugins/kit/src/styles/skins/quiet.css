@@ -1,0 +1,96 @@
+/* Quiet: no frame, no tint, one ink. It borrows the page's look rather than bringing one. Values only. */
+:where([data-aparte-skin="quiet"], [data-aparte-skin="quiet"] [data-aparte-theme="light"]):not(aparte-none) {
+  --aparte-bg: #ffffff;
+  --aparte-surface-1: #ffffff;
+  --aparte-surface-2: #f3f3f1;
+  --aparte-text: #1b1b19;
+  --aparte-text-muted: #656560;
+  --aparte-neutral: #656560;
+  --aparte-border: #e6e6e2;
+  --aparte-primary: #1b1b19;
+  --aparte-primary-hover: #3a3a36;
+  --aparte-on-primary: #ffffff;
+  --aparte-secondary: #85857e;
+  --aparte-shadow-float: 0 1px 2px #0000000f, 0 12px 32px -8px #0000002e;
+  --aparte-code-token-keyword: #6b4a5e;
+  --aparte-code-token-string: #4a6350;
+  --aparte-code-token-string-expression: #4a6350;
+  --aparte-code-token-constant: #7a5a32;
+  --aparte-code-token-function: #3f5a78;
+  --aparte-code-token-link: #3f5a78;
+}
+
+:where([data-aparte-skin="quiet"][data-aparte-theme="dark"], [data-aparte-skin="quiet"] [data-aparte-theme="dark"], [data-aparte-theme="dark"] [data-aparte-skin="quiet"]:not([data-aparte-theme])):not(aparte-none) {
+  --aparte-bg: #171716;
+  --aparte-surface-1: #1f1f1e;
+  --aparte-surface-2: #2a2a28;
+  --aparte-text: #ecece8;
+  --aparte-text-muted: #a5a59e;
+  --aparte-neutral: #a5a59e;
+  --aparte-border: #343431;
+  --aparte-primary: #ecece8;
+  --aparte-primary-hover: #ffffff;
+  --aparte-on-primary: #171716;
+  --aparte-secondary: #a5a59e;
+  --aparte-shadow-float: 0 1px 2px #00000040, 0 14px 36px -8px #000000a6;
+  --aparte-code-token-keyword: #d3b3c6;
+  --aparte-code-token-string: #b2cbb6;
+  --aparte-code-token-string-expression: #b2cbb6;
+  --aparte-code-token-constant: #d9bf98;
+  --aparte-code-token-function: #abc4de;
+  --aparte-code-token-link: #abc4de;
+}
+
+@media (prefers-color-scheme: dark) {
+  :where(html[data-aparte-skin="quiet"]:not([data-aparte-theme]), html:not([data-aparte-theme]) [data-aparte-skin="quiet"]:not([data-aparte-theme])):not(aparte-none) {
+    --aparte-bg: #171716;
+    --aparte-surface-1: #1f1f1e;
+    --aparte-surface-2: #2a2a28;
+    --aparte-text: #ecece8;
+    --aparte-text-muted: #a5a59e;
+    --aparte-neutral: #a5a59e;
+    --aparte-border: #343431;
+    --aparte-primary: #ecece8;
+    --aparte-primary-hover: #ffffff;
+    --aparte-on-primary: #171716;
+    --aparte-secondary: #a5a59e;
+    --aparte-shadow-float: 0 1px 2px #00000040, 0 14px 36px -8px #000000a6;
+    --aparte-code-token-keyword: #d3b3c6;
+    --aparte-code-token-string: #b2cbb6;
+    --aparte-code-token-string-expression: #b2cbb6;
+    --aparte-code-token-constant: #d9bf98;
+    --aparte-code-token-function: #abc4de;
+    --aparte-code-token-link: #abc4de;
+  }
+}
+
+:where([data-aparte-skin="quiet"], [data-aparte-skin="quiet"] :where([data-aparte-theme], [data-aparte-host], [data-aparte-chat], aparte-chat)):not(aparte-none) {
+  --aparte-app-header-height: 48px;
+  --aparte-elic-padding: 15px;
+  --aparte-approval-option-radius: 6px;
+  --aparte-radius-unit: 2px;
+  --aparte-font-scale: 1.06;
+  --aparte-message-content-bg-user: var(--aparte-surface-2);
+  --aparte-message-content-radius: 6px;
+  --aparte-radius-input: 9px;
+  --aparte-radius-send-btn: 5px;
+  --aparte-radius-full: 6px;
+  --aparte-sidebar-inset: 10px;
+  --aparte-elic-option-radius: 6px;
+  --aparte-input-border: color-mix(in srgb, var(--aparte-text) 20%, var(--aparte-bg));
+  --aparte-sidebar-bg: var(--aparte-bg);
+  --aparte-code-bg: var(--aparte-surface-2);
+  --aparte-code-border: transparent;
+  --aparte-code-header-bg: var(--aparte-surface-2);
+  --aparte-conv-item-bg-active: var(--aparte-surface-2);
+  --aparte-conv-item-bg-hover: var(--aparte-surface-2);
+  --aparte-input-focus-border: color-mix(in srgb, var(--aparte-text) 45%, var(--aparte-bg));
+  --aparte-btn-padding: 4px 12px;
+  --aparte-btn-padding-sm: 2px 10px;
+  --aparte-menu-shadow: var(--aparte-shadow-float);
+  --aparte-popover-shadow: var(--aparte-shadow-float);
+  --aparte-select-shadow: var(--aparte-shadow-float);
+  --aparte-tooltip-shadow: var(--aparte-shadow-float);
+  --aparte-scroll-btn-shadow: var(--aparte-shadow-float);
+  --aparte-composer-overlay-shadow: var(--aparte-shadow-float);
+}

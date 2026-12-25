@@ -15,7 +15,7 @@ export default tseslint.config(
     // Playwright's output. A trace recorded under CI=1 ships the trace viewer's own
     // bundles into playwright-report/trace/assets, and one local e2e run then failed
     // every pre-commit on files nobody wrote. The flat config does not read .gitignore.
-    '**/playwright-report/**', '**/playwright-report-ssr/**', '**/test-results/**', '**/blob-report/**'] },
+    '**/playwright-report/**', '**/playwright-report-ssr/**', '**/playwright-report-site/**', '**/test-results/**', '**/blob-report/**'] },
 
   // A stale `eslint-disable` is silent debt: it hides a rule that would now
   // pass, or masks one that started firing elsewhere on the line. Report them

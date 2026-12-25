@@ -11,12 +11,12 @@ with no mismatch. `<AparteToolUI name="…">` draws a tool call with your own co
 app's context.
 
 ```bash
-npm install @aparte/react @aparte/core react react-dom
+npm install @aparte/react @aparte/core @aparte/kit react react-dom
 ```
 
 ```tsx
 import { AparteChat, useAparteChat } from '@aparte/react';
-import '@aparte/core/styles.css';
+import '@aparte/kit/styles.css';
 
 function Chat() {
   const chat = useAparteChat();

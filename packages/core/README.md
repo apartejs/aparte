@@ -24,14 +24,14 @@ and assembled into [templates](https://apartejs.dev/templates/) you can copy.
 ## Install
 
 ```bash
-npm install @aparte/core
+npm install @aparte/core @aparte/kit
 ```
 
 ## Quick start
 
 ```ts
 import '@aparte/core';               // registers the <aparte-*> custom elements
-import '@aparte/core/styles.css';    // theme variables + component styles
+import '@aparte/kit/styles.css';     // aparté's look; or give the chat your own components
 import { aparteGlobalConfig, AparteClient } from '@aparte/core';
 
 // Drop the shell in your HTML:  <aparte-chat placeholder="Ask anything…"></aparte-chat>

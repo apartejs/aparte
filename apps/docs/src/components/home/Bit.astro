@@ -1,0 +1,27 @@
+---
+/** One piece of a chat, playing, with the code that makes it. A line says which part of the piece it stands for, and lights up when that part acts. */
+interface Props {
+    /** Which piece plays (src/home/moments.ts). */
+    moment: string;
+    field: 'gold' | 'violet' | 'zinc';
+    wide?: boolean;
+    title: string;
+    line: string;
+    link: { label: string; href: string };
+    /** Its code, a line at a time: the text, and the selector of what it draws. */
+    code: [text: string, part?: string][];
+}
+
+const { moment, field, wide = false, title, line, link, code } = Astro.props;
+---
+
+<article class:list={['bit', `bit--${field}`, { 'bit--wide': wide }]}>
+    <div class="bit__set"><div class="bit__piece" data-moment={moment}></div></div>
+    <div class="bit__say">
+        <div>
+            <h3>{title}</h3>
+            <p>{line} <a href={link.href}>{link.label}</a></p>
+        </div>
+        <pre class="bit__code"><code>{code.map(([text, part]) => <span class="bit__line" data-part={part}>{text}</span>)}</code></pre>
+    </div>
+</article>

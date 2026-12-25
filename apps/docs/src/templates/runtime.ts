@@ -41,7 +41,8 @@ function applyTheme(choice: string | null): void {
 
 function storedTheme(): string | null {
     try {
-        return localStorage.getItem('starlight-theme');
+        // Nothing kept is light, as on every page of the site (ThemeBoot.astro); an empty string is "System".
+        return localStorage.getItem('starlight-theme') ?? 'light';
     } catch {
         return null;
     }
