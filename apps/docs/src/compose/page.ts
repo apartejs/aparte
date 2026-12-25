@@ -1,8 +1,7 @@
 /** `/compose/`: the form, the frame it dresses, and the code it writes. */
-import { LOOKS } from '../home/looks';
+import { LOOKS, PALETTES } from '../home/looks';
 import { files, SPEAKS, type Framework } from './code';
 import { contrast, inkOn, matching } from './colour';
-import { PALETTES } from './palettes';
 import { DEFAULTS, fromQuery, toQuery, type Colour, type Colours, type Settings } from './settings';
 import type { Moment, Order, Worn } from './stage';
 
@@ -11,7 +10,7 @@ const form = root.querySelector<HTMLFormElement>('form')!, frame = root.querySel
 const code = root.querySelector<HTMLElement>('.compose__code')!, said = root.querySelector<HTMLElement>('[data-said]')!;
 const all = <E extends HTMLElement = HTMLElement>(css: string): E[] => [...root.querySelectorAll<E>(css)];
 
-let settings: Settings = fromQuery(location.search, LOOKS.map(({ id }) => id), PALETTES.map(([id]) => id));
+let settings: Settings = fromQuery(location.search, LOOKS.map(({ id }) => id), PALETTES.map(({ id }) => id));
 /** The one light of a skin drawn in one: a palette brings it the other. */
 const onlyLight = (s: Settings) => (s.kit === 'aparte' && !s.palette ? LOOKS.find(({ id }) => id === s.skin)?.only : undefined);
 let moment: Moment = 'talk', framework: Framework = 'Vanilla', ready = false;

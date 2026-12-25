@@ -10,7 +10,7 @@
   --aparte-surface-2: #c4c4c4;
   --aparte-text: #000000;
   --aparte-text-muted: #3c3c3c;
-  --aparte-neutral: #000000;
+  --aparte-neutral: var(--aparte-text);
   --aparte-border: #808080;
   --aparte-primary: #0a1f7a;
   --aparte-primary-hover: #0a1f7a;
@@ -54,15 +54,16 @@
   --aparte-skin-edge: color-mix(in srgb, #000 95%, var(--aparte-skin-face));
   --aparte-skin-bar-end: var(--aparte-primary);
   --aparte-skin-note: color-mix(in srgb, var(--aparte-skin-accent) 14%, var(--aparte-bg));
-  /* The muted ink again, for a button on a bar: the bar's own words take the bar's ink. */
+  /* The muted ink again, for a button on a bar and a menu a blue row opens: the bar's own words take the bar's ink. */
   --aparte-skin-muted: var(--aparte-text-muted);
   --aparte-skin-out: inset -1px -1px var(--aparte-skin-edge), inset 1px 1px var(--aparte-skin-gleam), inset -2px -2px var(--aparte-skin-shade), inset 2px 2px var(--aparte-skin-light);
   --aparte-skin-in: inset -1px -1px var(--aparte-skin-gleam), inset 1px 1px var(--aparte-skin-shade), inset -2px -2px var(--aparte-skin-light), inset 2px 2px var(--aparte-skin-edge);
   --aparte-skin-down: inset -1px -1px var(--aparte-skin-gleam), inset 1px 1px var(--aparte-skin-edge), inset -2px -2px var(--aparte-skin-light), inset 2px 2px var(--aparte-skin-shade);
   --aparte-skin-window: inset -1px -1px var(--aparte-skin-edge), inset 1px 1px var(--aparte-skin-light), inset -2px -2px var(--aparte-skin-shade), inset 2px 2px var(--aparte-skin-gleam);
   --aparte-skin-bar: linear-gradient(90deg, var(--aparte-primary), var(--aparte-skin-bar-end));
-  /* What is held down: one point in two of light. */
-  --aparte-skin-weave: conic-gradient(var(--aparte-skin-gleam) 25%, var(--aparte-skin-face) 0 50%, var(--aparte-skin-gleam) 0 75%, var(--aparte-skin-face) 0) 0 0 / 2px 2px;
+  /* What is held down: one point in two of light, a fainter one by night, where a palette may take it. */
+  --aparte-skin-point: color-mix(in srgb, var(--aparte-skin-gleam) calc(100% - 65% * clamp(0, (var(--aparte-ink-l) - .6) * 1000, 1)), var(--aparte-skin-face));
+  --aparte-skin-weave: conic-gradient(var(--aparte-skin-point) 25%, var(--aparte-skin-face) 0 50%, var(--aparte-skin-point) 0 75%, var(--aparte-skin-face) 0) 0 0 / 2px 2px;
   --aparte-menu-shadow: var(--aparte-skin-window), var(--aparte-shadow-float);
   --aparte-popover-shadow: var(--aparte-skin-window), var(--aparte-shadow-float);
   --aparte-select-shadow: var(--aparte-shadow-float);
@@ -382,7 +383,6 @@
   }
 
   .aparte-composer-shell {
-    background: var(--aparte-skin-face);
     border: 0;
     box-shadow: var(--aparte-skin-window);
     padding: 6px 8px 0;
@@ -426,6 +426,13 @@
     background: var(--aparte-bg);
     border: 0;
     box-shadow: var(--aparte-skin-in);
+  }
+
+  /* The button's ring falls inside it: here it would be on the tick. */
+  .aparte-checkbox:focus-visible,
+  .aparte-radio:focus-visible {
+    outline: 1px dotted var(--aparte-text);
+    outline-offset: 2px;
   }
 
   .aparte-radio {
@@ -474,6 +481,10 @@
   .aparte-conv-item--active:hover:not(:disabled):not([aria-disabled='true']) {
     background: var(--aparte-primary);
     --aparte-text-muted: var(--aparte-on-primary);
+  }
+
+  .aparte-conv-item .aparte-menu {
+    --aparte-text-muted: var(--aparte-skin-muted);
   }
 
   .aparte-conv-item:has(.aparte-conv-item__select:focus-visible) {
@@ -543,7 +554,7 @@
 
   .aparte-code-content-wrapper {
     box-shadow: var(--aparte-skin-in);
-    background: var(--aparte-bg);
+    background: var(--aparte-code-bg);
     margin-block-start: 3px;
     padding: 2px;
   }
@@ -830,7 +841,7 @@
   [composer-layout="under"] .aparte-composer-shell,
   &[composer-layout="under"] .aparte-composer-shell {
     box-shadow: var(--aparte-skin-window);
-    background: var(--aparte-skin-face);
+    background: var(--aparte-input-bg);
   }
 
   [composer-layout="under"] .aparte-composer-row,
@@ -852,7 +863,7 @@
 
   .aparte-segment-code.aparte-segment-code,
   .aparte-segment-code.aparte-segment-code .shiki {
-    background-color: var(--aparte-bg) !important;
+    background-color: var(--aparte-code-bg) !important;
   }
 
   .aparte-approval-options.aparte-approval-options {
@@ -904,5 +915,13 @@
   .aparte-tabs--segmented .aparte-tabs__tab[aria-selected='true'] {
     background: var(--aparte-skin-weave);
     box-shadow: var(--aparte-skin-down);
+  }
+}
+
+@media (forced-colors: active) {
+  [data-aparte-skin="retro-95"] {
+    .aparte-progress__bar {
+      background: Highlight;
+    }
   }
 }

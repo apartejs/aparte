@@ -7,10 +7,10 @@
  * src/compose/stage.ts, drawn by the kit that is picked.
  */
 import Landing from '../layouts/Landing.astro';
-import { LOOKS } from '../home/looks';
+import { LOOKS, PALETTES } from '../home/looks';
 import { retryIcon as undoIcon } from '@aparte/core/icons';
 import { FRAMEWORKS } from '../compose/code';
-import { PALETTES, shades } from '../compose/palettes';
+import { shades } from '../compose/palettes';
 import { COLOURS } from '../compose/settings';
 import { REPO_URL } from '../components/site/sections';
 import { PREVIEW } from '../lib/facts';
@@ -79,7 +79,7 @@ const MOMENTS = [['talk', 'Conversation'], ['empty', 'Empty'], ['ask', 'Question
                 <legend>Palette</legend>
                 <div class="compose__palettes">
                     <label class="compose__palette"><input type="radio" name="palette" value="" /><span><b>The look’s own</b></span></label>
-                    {PALETTES.map(([id, name]) => {
+                    {PALETTES.map(({ id, name }) => {
                         const { light, dark } = shades(sheetOf(id));
                         return <label class="compose__palette"><input type="radio" name="palette" value={id} /><span><b>{name}</b><i aria-hidden="true">{[...light, ...dark].map((colour) => <em style={`background:${colour}`}></em>)}</i></span></label>;
                     })}

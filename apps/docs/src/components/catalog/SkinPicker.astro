@@ -1,60 +1,88 @@
 ---
 /**
- * One chat and the skins it can wear: a button puts one on, by the attribute the page is about. The chat is a document
- * of its own (`/preview/skins/`), so the site's styles stay out of it and nothing reloads when it changes.
+ * One chat, the skins it can wear and the palettes it can wear them in: a button puts one on, by the attribute the page is
+ * about. The chat is a document of its own (`/preview/skins/`), so the site's styles stay out of it and nothing reloads when
+ * it changes.
  */
 import { externalLinkIcon } from '@aparte/core/icons';
-import { LOOKS } from '../../home/looks';
+import { LOOKS, PALETTES } from '../../home/looks';
+import '../../home/palettes';
 
 const SRC = '/preview/skins/?state=approval';
+const BUTTON = 'aparte-btn aparte-btn--surface aparte-btn--neutral aparte-btn--sm';
 ---
 
 <figure class="skin-picker not-content" data-skin-picker>
     <div class="skin-picker__bar">
-        <div class="skin-picker__skins" role="group" aria-label="Skin">
-            {LOOKS.map(({ id, name, only }, i) => <button class="aparte-btn aparte-btn--surface aparte-btn--neutral aparte-btn--sm" type="button" data-skin={id} data-only={only} aria-pressed={i === 0 ? 'true' : 'false'}>{name}</button>)}
+        <span class="skin-picker__label" id="skin-picker-skin">Skin</span>
+        <div class="skin-picker__choices" role="group" aria-labelledby="skin-picker-skin">
+            {LOOKS.map(({ id, name, only }, i) => <button class={BUTTON} type="button" data-skin={id} data-only={only} aria-pressed={i === 0 ? 'true' : 'false'}>{name}</button>)}
         </div>
         <a class="aparte-btn aparte-btn--ghost aparte-btn--sm skin-picker__open" href={SRC} target="_blank" rel="noopener">Open<span class="skin-picker__glyph" set:html={externalLinkIcon} /></a>
+        <span class="skin-picker__label" id="skin-picker-palette">Palette</span>
+        <div class="skin-picker__choices" role="group" aria-labelledby="skin-picker-palette">
+            <button class={BUTTON} type="button" data-palette="" aria-pressed="true">Its own</button>
+            {PALETTES.map(({ id, name }) => <button class={BUTTON} type="button" data-palette={id} aria-pressed="false"><span class="skin-picker__swatch" data-aparte-palette={id} aria-hidden="true"></span>{name}</button>)}
+        </div>
     </div>
-    <iframe title="The same chat, in the skin you pick" src={SRC} loading="lazy"></iframe>
+    <iframe title="The same chat, in the skin and the palette you pick" src={SRC} loading="lazy"></iframe>
     <figcaption><code data-skin-code>{'<html>'}</code></figcaption>
 </figure>
 
 <style>
     .skin-picker { margin: 1.5rem 0; }
 
-    .skin-picker__bar { display: flex; align-items: flex-start; gap: var(--aparte-space-2); margin-block-end: var(--aparte-space-3); }
+    .skin-picker__bar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: var(--aparte-space-4) var(--aparte-space-4); margin-block-end: var(--aparte-space-4); }
 
-    .skin-picker__skins { display: flex; flex-wrap: wrap; gap: var(--aparte-space-2); }
+    .skin-picker__label { line-height: var(--aparte-btn-size-sm); font-size: var(--aparte-font-size-sm); color: var(--aparte-text-muted); }
 
-    .skin-picker__open { margin-inline-start: auto; gap: var(--aparte-space-1); }
+    .skin-picker__choices { display: flex; flex-wrap: wrap; gap: var(--aparte-space-2); }
+
+    .skin-picker__open { gap: var(--aparte-space-1); }
 
     .skin-picker__glyph { display: inline-flex; --aparte-icon-size: 0.85rem; }
+
+    /* The page's ground, and the two colours of the palette on it. */
+    .skin-picker__swatch { inline-size: 14px; block-size: 14px; border: 1px solid var(--aparte-border); border-radius: 50%; background: conic-gradient(var(--aparte-bg) 50%, var(--aparte-primary) 0 75%, var(--aparte-skin-accent) 0); }
 
     .skin-picker iframe { display: block; inline-size: 100%; block-size: 41rem; border: var(--aparte-border-width) solid var(--aparte-border); border-radius: var(--aparte-radius-lg); background: var(--aparte-bg); }
 
     .skin-picker figcaption { margin-block-start: var(--aparte-space-3); text-align: center; }
+
+    @media (max-width: 40rem) {
+        .skin-picker__bar { grid-template-columns: minmax(0, 1fr) auto; }
+
+        .skin-picker__choices { grid-column: 1 / -1; order: 1; }
+
+        .skin-picker__label:nth-of-type(n + 2) { order: 2; }
+
+        .skin-picker__label:nth-of-type(n + 2) + .skin-picker__choices { order: 3; }
+    }
 </style>
 
 <script>
     for (const picker of document.querySelectorAll<HTMLElement>('[data-skin-picker]')) {
         const frame = picker.querySelector('iframe')!, open = picker.querySelector('a')!, says = picker.querySelector('[data-skin-code]')!;
-        const buttons = [...picker.querySelectorAll<HTMLButtonElement>('[data-skin]')];
-        let worn = buttons[0]!;
+        const [skins, palettes] = ['skin', 'palette'].map((kind) => [...picker.querySelectorAll<HTMLButtonElement>(`button[data-${kind}]`)]) as [HTMLButtonElement[], HTMLButtonElement[]];
+        let skin = skins[0]!, palette = palettes[0]!;
         const wear = (): void => {
-            const skin = worn.dataset['skin'] ?? '', theme = worn.dataset['only'] ?? document.documentElement.dataset['theme'] ?? 'light';
+            const worn = { skin: skin.dataset['skin'] ?? '', palette: palette.dataset['palette'] ?? '' };
+            // A skin of one light keeps it, until a palette gives it the other.
+            const theme = (worn.palette ? undefined : skin.dataset['only']) ?? document.documentElement.dataset['theme'] ?? 'light';
             const root = frame.contentDocument?.documentElement;
             if (root) {
                 root.dataset['aparteTheme'] = theme;
-                if (skin) root.dataset['aparteSkin'] = skin; else delete root.dataset['aparteSkin'];
+                if (worn.skin) root.dataset['aparteSkin'] = worn.skin; else delete root.dataset['aparteSkin'];
+                if (worn.palette) root.dataset['apartePalette'] = worn.palette; else delete root.dataset['apartePalette'];
             }
-            open.href = `/preview/skins/?state=approval&theme=${theme}${skin ? `&skin=${skin}` : ''}`;
-            says.textContent = skin ? `<html data-aparte-skin="${skin}">` : '<html>';
-            for (const button of buttons) button.setAttribute('aria-pressed', String(button === worn));
+            open.href = `/preview/skins/?state=approval&theme=${theme}${worn.skin && `&skin=${worn.skin}`}${worn.palette && `&palette=${worn.palette}`}`;
+            says.textContent = `<html${worn.skin && ` data-aparte-skin="${worn.skin}"`}${worn.palette && ` data-aparte-palette="${worn.palette}"`}>`;
+            for (const button of [...skins, ...palettes]) button.setAttribute('aria-pressed', String(button === skin || button === palette));
         };
-        for (const button of buttons) button.addEventListener('click', () => { worn = button; wear(); });
+        for (const button of skins) button.addEventListener('click', () => { skin = button; wear(); });
+        for (const button of palettes) button.addEventListener('click', () => { palette = button; wear(); });
         frame.addEventListener('load', wear);
-        // The page goes light or dark: the skins that have both follow it.
+        // The page goes light or dark: the skins that have both follow it, and every palette does.
         new MutationObserver(wear).observe(document.documentElement, { attributeFilter: ['data-theme'] });
         wear();
     }

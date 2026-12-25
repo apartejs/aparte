@@ -13,7 +13,7 @@
   --aparte-surface-2: #212127;
   --aparte-text: #efedf0;
   --aparte-text-muted: #a8a5ae;
-  --aparte-neutral: #bcb9c2;
+  --aparte-neutral: color-mix(in srgb, var(--aparte-text) 28.5%, var(--aparte-text-muted));
   --aparte-border: #4a4852;
   --aparte-primary: #ff7f78;
   --aparte-primary-hover: #ffa19b;
@@ -222,7 +222,6 @@
 
   /* where you type; and, when something waits for your answer, the whole box is a lit window */
   .aparte-composer-shell {
-    background: var(--aparte-surface-1);
     border: var(--aparte-skin-tube);
   }
 
@@ -516,7 +515,7 @@
 
   .aparte-segment-code,
   .aparte-segment-code .shiki {
-    background-color: var(--aparte-surface-1) !important;
+    background-color: var(--aparte-code-bg) !important;
   }
 
   .aparte-alert,

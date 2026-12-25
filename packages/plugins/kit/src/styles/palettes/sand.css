@@ -38,7 +38,7 @@
 }
 
 /* By night: the attribute on it, in it or around it; then the machine's, where no attribute decides. */
-:where([data-aparte-palette="sand"][data-aparte-theme="dark"], [data-aparte-palette="sand"] [data-aparte-theme="dark"], [data-aparte-theme="dark"] :is([data-aparte-palette="sand"], [data-aparte-palette="sand"] [data-aparte-skin]):not([data-aparte-theme])):not(aparte-none aparte-none) {
+:where([data-aparte-palette="sand"][data-aparte-theme="dark"], [data-aparte-palette="sand"] [data-aparte-theme="dark"], [data-aparte-theme="dark"] :is([data-aparte-palette="sand"], [data-aparte-palette="sand"] [data-aparte-skin]):not([data-aparte-theme], [data-aparte-theme="dark"] [data-aparte-theme="light"] *)):not(aparte-none aparte-none) {
   --aparte-bg: #1a1612;
   --aparte-surface-1: #241f19;
   --aparte-surface-2: #332b22;

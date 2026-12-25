@@ -5,7 +5,7 @@
   --aparte-surface-2: #f3f3f1;
   --aparte-text: #1b1b19;
   --aparte-text-muted: #656560;
-  --aparte-neutral: #656560;
+  --aparte-neutral: var(--aparte-text-muted);
   --aparte-border: #e6e6e2;
   --aparte-primary: #1b1b19;
   --aparte-primary-hover: #3a3a36;
@@ -20,18 +20,18 @@
   --aparte-code-token-link: #3f5a78;
 }
 
-:where([data-aparte-skin="quiet"][data-aparte-theme="dark"], [data-aparte-skin="quiet"] [data-aparte-theme="dark"], [data-aparte-theme="dark"] [data-aparte-skin="quiet"]:not([data-aparte-theme])):not(aparte-none) {
+:where([data-aparte-skin="quiet"][data-aparte-theme="dark"], [data-aparte-skin="quiet"] [data-aparte-theme="dark"], [data-aparte-theme="dark"] [data-aparte-skin="quiet"]:not([data-aparte-theme], [data-aparte-theme="dark"] [data-aparte-theme="light"] *)):not(aparte-none) {
   --aparte-bg: #171716;
   --aparte-surface-1: #1f1f1e;
   --aparte-surface-2: #2a2a28;
   --aparte-text: #ecece8;
   --aparte-text-muted: #a5a59e;
-  --aparte-neutral: #a5a59e;
+  --aparte-neutral: var(--aparte-text-muted);
   --aparte-border: #343431;
   --aparte-primary: #ecece8;
   --aparte-primary-hover: #ffffff;
   --aparte-on-primary: #171716;
-  --aparte-secondary: #a5a59e;
+  --aparte-secondary: var(--aparte-text-muted);
   --aparte-shadow-float: 0 1px 2px #00000040, 0 14px 36px -8px #000000a6;
   --aparte-code-token-keyword: #d3b3c6;
   --aparte-code-token-string: #b2cbb6;
@@ -42,18 +42,18 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :where(html[data-aparte-skin="quiet"]:not([data-aparte-theme]), html:not([data-aparte-theme]) [data-aparte-skin="quiet"]:not([data-aparte-theme])):not(aparte-none) {
+  :where(html[data-aparte-skin="quiet"]:not([data-aparte-theme]), [data-aparte-skin="quiet"]:not(html, [data-aparte-theme], [data-aparte-theme] *)):not(aparte-none) {
     --aparte-bg: #171716;
     --aparte-surface-1: #1f1f1e;
     --aparte-surface-2: #2a2a28;
     --aparte-text: #ecece8;
     --aparte-text-muted: #a5a59e;
-    --aparte-neutral: #a5a59e;
+    --aparte-neutral: var(--aparte-text-muted);
     --aparte-border: #343431;
     --aparte-primary: #ecece8;
     --aparte-primary-hover: #ffffff;
     --aparte-on-primary: #171716;
-    --aparte-secondary: #a5a59e;
+    --aparte-secondary: var(--aparte-text-muted);
     --aparte-shadow-float: 0 1px 2px #00000040, 0 14px 36px -8px #000000a6;
     --aparte-code-token-keyword: #d3b3c6;
     --aparte-code-token-string: #b2cbb6;

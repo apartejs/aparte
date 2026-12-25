@@ -6,12 +6,12 @@
   --aparte-surface-2: #ffffff;
   --aparte-text: #000000;
   --aparte-text-muted: #2e2e2e;
-  --aparte-neutral: #000000;
+  --aparte-neutral: var(--aparte-text);
   --aparte-border: #000000;
   --aparte-primary: #0018a8;
   --aparte-primary-hover: #000000;
   --aparte-on-primary: #ffffff;
-  --aparte-secondary: #2e2e2e;
+  --aparte-secondary: var(--aparte-text-muted);
   --aparte-success: #005c23;
   --aparte-warning: #7a3d00;
   --aparte-error: #a30000;
@@ -30,18 +30,18 @@
   --aparte-code-token-link: #6a0a78;
 }
 
-:where([data-aparte-skin="contrast"][data-aparte-theme="dark"], [data-aparte-skin="contrast"] [data-aparte-theme="dark"], [data-aparte-theme="dark"] [data-aparte-skin="contrast"]:not([data-aparte-theme])):not(aparte-none) {
+:where([data-aparte-skin="contrast"][data-aparte-theme="dark"], [data-aparte-skin="contrast"] [data-aparte-theme="dark"], [data-aparte-theme="dark"] [data-aparte-skin="contrast"]:not([data-aparte-theme], [data-aparte-theme="dark"] [data-aparte-theme="light"] *)):not(aparte-none) {
   --aparte-bg: #000000;
   --aparte-surface-1: #000000;
   --aparte-surface-2: #000000;
   --aparte-text: #ffffff;
   --aparte-text-muted: #dcdcdc;
-  --aparte-neutral: #ffffff;
+  --aparte-neutral: var(--aparte-text);
   --aparte-border: #ffffff;
   --aparte-primary: #ffd400;
   --aparte-primary-hover: #ffffff;
   --aparte-on-primary: #000000;
-  --aparte-secondary: #dcdcdc;
+  --aparte-secondary: var(--aparte-text-muted);
   --aparte-success: #6dff9c;
   --aparte-warning: #ffb84d;
   --aparte-error: #ff9a9a;
@@ -61,18 +61,18 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :where(html[data-aparte-skin="contrast"]:not([data-aparte-theme]), html:not([data-aparte-theme]) [data-aparte-skin="contrast"]:not([data-aparte-theme])):not(aparte-none) {
+  :where(html[data-aparte-skin="contrast"]:not([data-aparte-theme]), [data-aparte-skin="contrast"]:not(html, [data-aparte-theme], [data-aparte-theme] *)):not(aparte-none) {
     --aparte-bg: #000000;
     --aparte-surface-1: #000000;
     --aparte-surface-2: #000000;
     --aparte-text: #ffffff;
     --aparte-text-muted: #dcdcdc;
-    --aparte-neutral: #ffffff;
+    --aparte-neutral: var(--aparte-text);
     --aparte-border: #ffffff;
     --aparte-primary: #ffd400;
     --aparte-primary-hover: #ffffff;
     --aparte-on-primary: #000000;
-    --aparte-secondary: #dcdcdc;
+    --aparte-secondary: var(--aparte-text-muted);
     --aparte-success: #6dff9c;
     --aparte-warning: #ffb84d;
     --aparte-error: #ff9a9a;
@@ -93,6 +93,8 @@
 }
 
 :where([data-aparte-skin="contrast"], [data-aparte-skin="contrast"] :where([data-aparte-theme], [data-aparte-palette], [data-aparte-host], [data-aparte-chat], aparte-chat)):not(aparte-none) {
+  /* The muted ink again, for the menu a black row opens. */
+  --aparte-skin-muted: var(--aparte-text-muted);
   --aparte-font-family: 'Atkinson Hyperlegible', Verdana, 'DejaVu Sans', system-ui, sans-serif;
   --aparte-font-scale: 1.16;
   --aparte-border-width: 1px;
@@ -194,6 +196,10 @@
   .aparte-conv-item--active {
     --aparte-text-muted: var(--aparte-bg);
     --aparte-btn-intent-ink: var(--aparte-bg);
+  }
+
+  .aparte-conv-item .aparte-menu {
+    --aparte-text-muted: var(--aparte-skin-muted);
   }
 
   :is(.aparte-conv-item--active, .aparte-conv-item:hover) .aparte-btn {

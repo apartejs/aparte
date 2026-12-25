@@ -6,7 +6,7 @@
   --aparte-surface-2: #e9f2ef;
   --aparte-text: #14312b;
   --aparte-text-muted: #4a645d;
-  --aparte-neutral: #256456;
+  --aparte-neutral: color-mix(in srgb, var(--aparte-primary) 90%, #5b2517);
   --aparte-border: #cfe0da;
   --aparte-primary: #1f6b5d;
   --aparte-primary-hover: #17564a;
@@ -21,18 +21,18 @@
   --aparte-code-token-link: #2a5f8a;
 }
 
-:where([data-aparte-skin="pebble"][data-aparte-theme="dark"], [data-aparte-skin="pebble"] [data-aparte-theme="dark"], [data-aparte-theme="dark"] [data-aparte-skin="pebble"]:not([data-aparte-theme])):not(aparte-none) {
+:where([data-aparte-skin="pebble"][data-aparte-theme="dark"], [data-aparte-skin="pebble"] [data-aparte-theme="dark"], [data-aparte-theme="dark"] [data-aparte-skin="pebble"]:not([data-aparte-theme], [data-aparte-theme="dark"] [data-aparte-theme="light"] *)):not(aparte-none) {
   --aparte-bg: #0f1f1b;
   --aparte-surface-1: #1a302a;
   --aparte-surface-2: #234038;
   --aparte-text: #e6f3ee;
   --aparte-text-muted: #a4c0b7;
-  --aparte-neutral: #7cc4b1;
+  --aparte-neutral: var(--aparte-primary);
   --aparte-border: #2b4a41;
   --aparte-primary: #7cc4b1;
   --aparte-primary-hover: #9bd6c6;
   --aparte-on-primary: #0c1f1a;
-  --aparte-secondary: #a4c0b7;
+  --aparte-secondary: var(--aparte-text-muted);
   --aparte-skin-accent: #f49c7f;
   --aparte-code-token-keyword: #7cc4b1;
   --aparte-code-token-string: #f6b09a;
@@ -43,18 +43,18 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :where(html[data-aparte-skin="pebble"]:not([data-aparte-theme]), html:not([data-aparte-theme]) [data-aparte-skin="pebble"]:not([data-aparte-theme])):not(aparte-none) {
+  :where(html[data-aparte-skin="pebble"]:not([data-aparte-theme]), [data-aparte-skin="pebble"]:not(html, [data-aparte-theme], [data-aparte-theme] *)):not(aparte-none) {
     --aparte-bg: #0f1f1b;
     --aparte-surface-1: #1a302a;
     --aparte-surface-2: #234038;
     --aparte-text: #e6f3ee;
     --aparte-text-muted: #a4c0b7;
-    --aparte-neutral: #7cc4b1;
+    --aparte-neutral: var(--aparte-primary);
     --aparte-border: #2b4a41;
     --aparte-primary: #7cc4b1;
     --aparte-primary-hover: #9bd6c6;
     --aparte-on-primary: #0c1f1a;
-    --aparte-secondary: #a4c0b7;
+    --aparte-secondary: var(--aparte-text-muted);
     --aparte-skin-accent: #f49c7f;
     --aparte-code-token-keyword: #7cc4b1;
     --aparte-code-token-string: #f6b09a;
@@ -146,6 +146,10 @@
 
   :is(.aparte-sidebar, .aparte-sidebar__footer) {
     border: 0;
+  }
+
+  .aparte-sidebar[data-drawer] {
+    background: var(--aparte-bg);
   }
 
   .aparte-app-header {

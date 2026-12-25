@@ -13,7 +13,7 @@
   --aparte-primary: #802ee5;
   --aparte-primary-hover: #6e19ca;
   --aparte-on-primary: #ffffff;
-  --aparte-skin-accent: #b43500;
+  --aparte-skin-accent: #b03300;
   --aparte-secondary: #006d74;
   --aparte-info: #0b55e3;
   --aparte-success: #1a7100;
@@ -39,7 +39,7 @@
 }
 
 /* By night: the attribute on it, in it or around it; then the machine's, where no attribute decides. */
-:where([data-aparte-palette="catppuccin"][data-aparte-theme="dark"], [data-aparte-palette="catppuccin"] [data-aparte-theme="dark"], [data-aparte-theme="dark"] :is([data-aparte-palette="catppuccin"], [data-aparte-palette="catppuccin"] [data-aparte-skin]):not([data-aparte-theme])):not(aparte-none aparte-none) {
+:where([data-aparte-palette="catppuccin"][data-aparte-theme="dark"], [data-aparte-palette="catppuccin"] [data-aparte-theme="dark"], [data-aparte-theme="dark"] :is([data-aparte-palette="catppuccin"], [data-aparte-palette="catppuccin"] [data-aparte-skin]):not([data-aparte-theme], [data-aparte-theme="dark"] [data-aparte-theme="light"] *)):not(aparte-none aparte-none) {
   --aparte-bg: #181825;
   --aparte-surface-1: #1e1e2e;
   --aparte-surface-2: #313244;

@@ -11,7 +11,7 @@
   --aparte-surface-2: #13213a;
   --aparte-text: #d8e8f8;
   --aparte-text-muted: #8da7c6;
-  --aparte-neutral: #a6bdd8;
+  --aparte-neutral: color-mix(in srgb, var(--aparte-text) 34%, var(--aparte-text-muted));
   --aparte-border: #24395a;
   --aparte-primary: #ff4a9e;
   --aparte-primary-hover: #ff78b7;
@@ -83,7 +83,7 @@
   --aparte-tint: color-mix(in srgb, var(--aparte-skin-wash) 8%, transparent);
   --aparte-tint-strong: color-mix(in srgb, var(--aparte-skin-wash) 16%, transparent);
   --aparte-sidebar-bg: transparent;
-  --aparte-message-content-bg-user: transparent;
+  --aparte-message-content-bg-user: var(--aparte-skin-slab);
   --aparte-code-bg: var(--aparte-surface-1);
   --aparte-code-header-bg: transparent;
   --aparte-conv-item-bg-active: color-mix(in srgb, var(--aparte-skin-cold) 13%, transparent);
@@ -190,11 +190,11 @@
   /* what the person says: a hot plate, cut twice, hatched on its edge, with its hour above */
   .aparte-message[data-role="user"] .aparte-message-content {
     --aparte-skin-cut: 13px;
-    --aparte-skin-plate: var(--aparte-skin-slab);
+    --aparte-skin-plate: var(--aparte-message-content-bg-user);
     position: relative;
     isolation: isolate;
     padding: 9px 20px 10px 26px;
-    color: color-mix(in srgb, var(--aparte-skin-hot) 11.5%, var(--aparte-skin-ink));
+    color: var(--aparte-message-content-text-user, color-mix(in srgb, var(--aparte-skin-hot) 11.5%, var(--aparte-skin-ink)));
     background: var(--aparte-skin-hot);
     clip-path: polygon(0 0, calc(100% - var(--aparte-skin-cut)) 0, 100% var(--aparte-skin-cut), 100% 100%, var(--aparte-skin-cut) 100%, 0 calc(100% - var(--aparte-skin-cut)));
   }
@@ -255,7 +255,6 @@
   /* the box you type in */
   /* one colour on the four sides: Chrome draws a cut corner wrong when they differ. The cold line is a shadow */
   .aparte-composer-shell {
-    background: var(--aparte-surface-1);
     border-color: var(--aparte-skin-edge);
     box-shadow: inset 0 2px 0 var(--aparte-skin-cold);
   }
@@ -415,7 +414,7 @@
 
   .aparte-segment-code,
   .aparte-segment-code .shiki {
-    background-color: var(--aparte-surface-1) !important;
+    background-color: var(--aparte-code-bg) !important;
   }
 
   .aparte-code-header {
@@ -582,5 +581,13 @@
   45% {
     translate: -4px 0;
     text-shadow: 3px 0 var(--aparte-skin-cold), -3px 0 var(--aparte-skin-hot);
+  }
+}
+
+@media (forced-colors: active) {
+  [data-aparte-skin="cyberpunk"] {
+    .aparte-progress__bar {
+      background: Highlight;
+    }
   }
 }

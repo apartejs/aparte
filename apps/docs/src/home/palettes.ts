@@ -1,4 +1,4 @@
-/** The sheets of the palettes, for the chat of `/compose/` that tries them on. */
+/** The sheets of the palettes (looks.ts): colours alone, for the page that shows them and for the chat that wears them. */
 import '@aparte/kit/palettes/catppuccin.css';
 import '@aparte/kit/palettes/dracula.css';
 import '@aparte/kit/palettes/forest.css';
