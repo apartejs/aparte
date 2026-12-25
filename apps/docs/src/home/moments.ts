@@ -392,7 +392,8 @@ function skins(host: HTMLElement): Piece {
             view.appendMessage({ id: `a${++count}`, role: 'assistant', timestamp: Date.now(), content: no ? 'Fine, nothing is booked. Write to me when you know.' : 'Booked: tomorrow at 13:00, by the window. Now pick another look, or write to me.' });
         }).catch(() => undefined);
         await until(() => chat.querySelector('.aparte-approval-option'));
-        await new Promise((done) => { setTimeout(done, 200); });
+        // Longer than a button waits for the focus it was promised.
+        await new Promise((done) => { setTimeout(done, 700); });
         host.inert = false;
     };
     const wear = (skin: Skin): void => {
