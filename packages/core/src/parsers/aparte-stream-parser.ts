@@ -15,7 +15,6 @@ import type {
     AparteSegment,
     AparteTextSegment,
     AparteCodeSegment,
-    AparteThinkingSegment,
 } from '../types/segments.js';
 import { uuid } from '../utils/uuid.js';
 import {
@@ -210,15 +209,9 @@ export class AparteStreamParser {
         // `createStreamAdapter` builds a fresh parser on every `turn-start`. A
         // consumer keeping one across replies is.) Unconditional: the `.trim()`
         // branch above can leave whitespace in the buffer.
-        this._state.mode = 'text';
-        this._state.buffer = '';
-        this._state.codeLanguage = undefined;
-        this._state.thinkingEnd = undefined;
-        this._state.blockEnd = undefined;
-        this._fence = null;
-        this._line = '';
-        this._indent = 0;
-        this._unpaired = false;
+        const { segmentCounter } = this._state;
+        this.reset();
+        this._state.segmentCounter = segmentCounter;
 
         return finalSegments;
     }
@@ -283,9 +276,9 @@ export class AparteStreamParser {
             case 'code':
                 return this._parseCodeMode(buffer);
             case 'thinking':
-                return this._parseThinkingMode(buffer);
+                return this._parseUntil(buffer, this._state.thinkingEnd!);
             case 'block':
-                return this._parseBlockMode(buffer);
+                return this._parseUntil(buffer, this._state.blockEnd!);
             default:
                 return null;
         }
@@ -314,22 +307,21 @@ export class AparteStreamParser {
         }
 
         // Determine which pattern comes first
-        const patterns: { type: 'code' | 'thinking' | 'block'; index: number }[] = [];
-        if (codeBlockStart !== -1) patterns.push({ type: 'code', index: codeBlockStart });
-        if (thinkingStart !== -1) patterns.push({ type: 'thinking', index: thinkingStart });
-        if (blockStart !== -1) patterns.push({ type: 'block', index: blockStart });
+        const first = [
+            { type: 'code', index: codeBlockStart },
+            { type: 'thinking', index: thinkingStart },
+            { type: 'block', index: blockStart },
+        ].filter(({ index }) => index !== -1).sort((a, b) => a.index - b.index)[0];
 
-        patterns.sort((a, b) => a.index - b.index);
-
-        if (patterns.length === 0) {
+        if (!first) {
             // No special patterns found
             const newline = buffer.lastIndexOf('\n');
             const line = newline === -1 ? this._line + buffer : buffer.slice(newline + 1);
             // Check if buffer might be start of a pattern (keep it for next chunk)
-            if (buffer.endsWith('`') || buffer.endsWith('``') || isFenceComing(line) ||
-                this._thinkingDelimiters.some(p => this._isPartialMatch(buffer, p.start)) ||
+            if (buffer.endsWith('`') || isFenceComing(line) ||
+                this._thinkingDelimiters.some(p => this._partialEnd(buffer, p.start)) ||
                 // `<ta`, and also the whole `<tag` with nothing after it yet.
-                this._blocks.some(b => this._isPartialMatch(buffer, '<' + b.tag) || buffer.endsWith('<' + b.tag))) {
+                this._blocks.some(b => this._partialEnd(buffer, '<' + b.tag) || buffer.endsWith('<' + b.tag))) {
                 return null; // Keep buffer, wait for more data
             }
 
@@ -345,17 +337,15 @@ export class AparteStreamParser {
             return { segment: null, remaining: buffer.slice(buffer.length - held) };
         }
 
-        const firstPattern = patterns[0]!;
-
         // If pattern is NOT at index 0, accumulate the text before it
-        if (firstPattern.index > 0) {
-            this._addText(buffer.slice(0, firstPattern.index));
+        if (first.index > 0) {
+            this._addText(buffer.slice(0, first.index));
             // Return nothing yet, let the next loop handle the pattern at index 0
-            return { segment: null, remaining: buffer.slice(firstPattern.index) };
+            return { segment: null, remaining: buffer.slice(first.index) };
         }
 
-        const opening = firstPattern.type === 'code' ? readOpening(buffer, this._line) : null;
-        if (firstPattern.type === 'code') {
+        const opening = first.type === 'code' ? readOpening(buffer, this._line) : null;
+        if (first.type === 'code') {
             // Its line is not complete yet (a tokenizer routinely splits ``` from its language
             // tag): the text before it stays the active segment until it is.
             if (!opening) return null;
@@ -383,13 +373,14 @@ export class AparteStreamParser {
         if (opening) {
             this._startCodeBlock(opening);
             return { segment: segmentToEmit, remaining: buffer.slice(opening.length) };
-        } else if (firstPattern.type === 'thinking') {
-            const res = this._startThinkingBlock(buffer);
-            if (!res) {
-                if (segmentToEmit) this._state.activeSegment = segmentToEmit;
-                return null;
-            }
-            return { segment: segmentToEmit, remaining: res.remaining };
+        } else if (first.type === 'thinking') {
+            const pair = this._thinkingDelimiters.find(p => buffer.startsWith(p.start))!;
+            this._state.mode = 'thinking';
+            this._line = '';
+            // Remember which pair opened so the matching close delimiter is used.
+            this._state.thinkingEnd = pair.end;
+            this._state.activeSegment = { id: this._id(), type: 'thinking', content: '' };
+            return { segment: segmentToEmit, remaining: buffer.slice(pair.start.length) };
         } else {
             const res = this._startBlock(buffer, blockHit!);
             if (!res) {
@@ -436,11 +427,10 @@ export class AparteStreamParser {
         this._state.codeLanguage = info;
         this._fence = fence;
         this._firstLine = true;
-        this._state.activeSegment = this._createCodeSegment(info, '');
-        // Open until `_closed` says otherwise, as a registered block is (`_startBlock`).
+                // Open until `_closed` says otherwise, as a registered block is (`_startBlock`).
         // Without it the code renderer read `undefined` as finished and re-ran the full
         // highlight on every token, so its streaming path never ran.
-        (this._state.activeSegment as AparteSegment).isStreaming = true;
+        this._state.activeSegment = { id: this._id(), type: 'code', language: info, content: '', isStreaming: true };
     }
 
     /**
@@ -515,7 +505,7 @@ export class AparteStreamParser {
         const newline = raw.lastIndexOf('\n');
         this._line = lineSoFar(newline === -1 ? this._line + raw : raw.slice(newline + 1));
         if (active?.type === 'text') (active as AparteTextSegment).content += text;
-        else this._state.activeSegment = this._createTextSegment(text);
+        else this._state.activeSegment = { id: this._id(), type: 'text', content: text };
     }
 
     /**
@@ -542,65 +532,29 @@ export class AparteStreamParser {
         return text;
     }
 
-    private _startThinkingBlock(buffer: string): { segment: AparteSegment | null; remaining: string } | null {
-        const pair = this._thinkingDelimiters.find(p => buffer.startsWith(p.start));
-        if (!pair) {
-            return null;
-        }
-
-        this._state.mode = 'thinking';
-        this._line = '';
-        // Remember which pair opened so the matching close delimiter is used.
-        this._state.thinkingEnd = pair.end;
-        this._state.activeSegment = this._createThinkingSegment('');
-
-        return { segment: null, remaining: buffer.slice(pair.start.length) };
-    }
-
-    private _parseThinkingMode(buffer: string): { segment: AparteSegment | null; remaining: string } | null {
-        const endDelim = this._state.thinkingEnd ?? this._thinkingDelimiters[0]!.end;
-        const closeIndex = buffer.indexOf(endDelim);
+    /**
+     * Stream what a delimiter opened — the reasoning, or a registered block — until `end`, the one that
+     * closes it. An `end` split across two chunks is never emitted as content: what may be its start is
+     * held back, and as much as it is long when nothing says so.
+     */
+    private _parseUntil(buffer: string, end: string): { segment: AparteSegment | null; remaining: string } | null {
+        const active = this._state.activeSegment as AparteSegment & { content: string };
+        const closeIndex = buffer.indexOf(end);
 
         if (closeIndex === -1) {
-            // Check for partial match at end
-            if (this._isPartialMatch(buffer, endDelim)) {
-                // Keep potential match in buffer
-                const partialLength = this._getPartialMatchLength(buffer, endDelim);
-                const safeContent = buffer.slice(0, buffer.length - partialLength);
-                if (safeContent && this._state.activeSegment && 'content' in this._state.activeSegment) {
-                    (this._state.activeSegment as { content: string }).content += safeContent;
-                }
-                // Whole buffer is a partial delimiter (nothing safe to emit yet):
-                // return null so parse() keeps the buffer for the next chunk —
-                // otherwise remaining === buffer spins parse()'s while-loop forever.
-                return safeContent
-                    ? { segment: null, remaining: buffer.slice(-partialLength) }
-                    : null;
-            }
-
-            // No close, accumulate
-            if (buffer.length > endDelim.length) {
-                const safeContent = buffer.slice(0, -endDelim.length);
-                if (this._state.activeSegment && 'content' in this._state.activeSegment) {
-                    (this._state.activeSegment as { content: string }).content += safeContent;
-                }
-                return { segment: null, remaining: buffer.slice(-endDelim.length) };
-            }
-            return null;
+            const held = this._partialEnd(buffer, end) || end.length;
+            // Nothing safe to emit yet: `null` keeps the buffer for the next chunk. Handed back
+            // whole, it would spin the loop of `parse()` forever.
+            if (buffer.length <= held) return null;
+            active.content += buffer.slice(0, -held);
+            return { segment: null, remaining: buffer.slice(-held) };
         }
 
-        // Found closing
-        const thinkingContent = buffer.slice(0, closeIndex);
-        if (this._state.activeSegment && 'content' in this._state.activeSegment) {
-            (this._state.activeSegment as { content: string }).content += thinkingContent;
-        }
-
-        const segment = this._closed(this._state.activeSegment);
+        active.content += buffer.slice(0, closeIndex);
         this._state.mode = 'text';
         this._state.activeSegment = null;
-        this._state.thinkingEnd = undefined;
-
-        return { segment, remaining: buffer.slice(closeIndex + endDelim.length) };
+        this._state.thinkingEnd = this._state.blockEnd = undefined;
+        return { segment: this._closed(active), remaining: buffer.slice(closeIndex + end.length) };
     }
 
     // ─── registered blocks ──────────────────────────────────────────────────
@@ -680,7 +634,7 @@ export class AparteStreamParser {
 
         // A grammar may build a type of its own — the union is closed, the registry is
         // not, which is the documented `registerSegmentRenderer({ type: 'chart' })` case.
-        const segment = block.toSegment({ attrs, id: this._options.autoGenerateIds ? this._generateId() : '' }) as unknown as AparteSegment & { content: string };
+        const segment = block.toSegment({ attrs, id: this._id() }) as unknown as AparteSegment & { content: string };
         segment.content = '';
         this._line = '';
         const remaining = buffer.slice(tagEnd + 1);
@@ -693,41 +647,6 @@ export class AparteStreamParser {
         return { segment: null, remaining };
     }
 
-    /**
-     * Stream the body of the open block until its closing tag — the same
-     * partial-delimiter handling the thinking mode uses, so a closing
-     * tag split across two chunks is never emitted as content.
-     */
-    private _parseBlockMode(buffer: string): { segment: AparteSegment | null; remaining: string } | null {
-        const endDelim = this._state.blockEnd!;
-        const closeIndex = buffer.indexOf(endDelim);
-        const active = this._state.activeSegment as (AparteSegment & { content: string }) | null;
-
-        if (closeIndex === -1) {
-            if (this._isPartialMatch(buffer, endDelim)) {
-                const partialLength = this._getPartialMatchLength(buffer, endDelim);
-                const safeContent = buffer.slice(0, buffer.length - partialLength);
-                if (safeContent && active) active.content += safeContent;
-                return safeContent
-                    ? { segment: null, remaining: buffer.slice(-partialLength) }
-                    : null;
-            }
-            if (buffer.length > endDelim.length) {
-                const safeContent = buffer.slice(0, -endDelim.length);
-                if (active) active.content += safeContent;
-                return { segment: null, remaining: buffer.slice(-endDelim.length) };
-            }
-            return null;
-        }
-
-        if (active) active.content += buffer.slice(0, closeIndex);
-        const segment = this._closed(this._state.activeSegment);
-        this._state.mode = 'text';
-        this._state.activeSegment = null;
-        this._state.blockEnd = undefined;
-        return { segment, remaining: buffer.slice(closeIndex + endDelim.length) };
-    }
-
     private _createInitialState(): AparteParserState {
         return {
             mode: 'text',
@@ -738,7 +657,9 @@ export class AparteStreamParser {
         };
     }
 
-    private _generateId(): string {
+    /** An id for a segment, `''` when the caller makes its own. */
+    private _id(): string {
+        if (!this._options.autoGenerateIds) return '';
         ++this._state.segmentCounter;
         return `${this._options.idPrefix}-${uuid()}`;
     }
@@ -772,41 +693,8 @@ export class AparteStreamParser {
         return segment;
     }
 
-    private _createTextSegment(content: string): AparteTextSegment {
-        return {
-            id: this._options.autoGenerateIds ? this._generateId() : '',
-            type: 'text',
-            content: content
-        };
-    }
-
-    private _createCodeSegment(language: string, content: string): AparteCodeSegment {
-        return {
-            id: this._options.autoGenerateIds ? this._generateId() : '',
-            type: 'code',
-            language,
-            content
-        };
-    }
-
-    private _createThinkingSegment(content: string): AparteThinkingSegment {
-        return {
-            id: this._options.autoGenerateIds ? this._generateId() : '',
-            type: 'thinking',
-            content
-        };
-    }
-
-    private _isPartialMatch(buffer: string, pattern: string): boolean {
-        for (let i = 1; i < pattern.length; i++) {
-            if (buffer.endsWith(pattern.slice(0, i))) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private _getPartialMatchLength(buffer: string, pattern: string): number {
+    /** How much of `pattern` the buffer ends on, short of all of it. */
+    private _partialEnd(buffer: string, pattern: string): number {
         for (let i = pattern.length - 1; i >= 1; i--) {
             if (buffer.endsWith(pattern.slice(0, i))) {
                 return i;

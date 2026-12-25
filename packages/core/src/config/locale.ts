@@ -884,3 +884,11 @@ export const APARTE_DEFAULT_LOCALE: AparteLocale = {
     launcherRestore: "Shrink the chat",
     transcript: "Transcript"
 };
+
+/**
+ * What the chat says for `key`: the locale's word, an empty one included, or English where it has none. For who draws
+ * from a locale; `config.t(key)` takes an empty word for a missing one.
+ */
+export function wordOf(locale: Partial<AparteLocale>, key: keyof AparteLocale): string {
+    return locale[key] ?? APARTE_DEFAULT_LOCALE[key]!;
+}

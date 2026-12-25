@@ -4,6 +4,7 @@ import { presenceOn } from '../../utils/presence.js';
 import { inRenderedContent } from '../../utils/rendered-content.js';
 import { eventOrigin, rootOf } from '../../utils/event-target.js';
 import { deferHydrationOf } from '../../interop/defer-hydration.js';
+import { wordOf } from '../../config/locale.js';
 
 /** Detail of `aparte-split-resize`: the position that settled, and what settled it. */
 export interface AparteSplitResizeDetail {
@@ -1109,7 +1110,7 @@ export class AparteSplit extends HTMLElement {
         if (handle.hasAttribute('aria-labelledby')) return;
         if (handle.hasAttribute('aria-label') && handle.dataset['ownLabel'] !== 'locale') return;
         const locale = resolveConfig(this).getLocale();
-        handle.setAttribute('aria-label', this.getAttribute('label') ?? locale.splitHandleLabel ?? 'Resize the panes');
+        handle.setAttribute('aria-label', this.getAttribute('label') ?? wordOf(locale, 'splitHandleLabel'));
         handle.dataset['ownLabel'] = 'locale';
     }
 }

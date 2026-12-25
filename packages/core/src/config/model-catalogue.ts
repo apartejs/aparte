@@ -41,7 +41,7 @@ export function createModelCatalogue(options: AparteModelCatalogueOptions): Apar
         getMetadata: () => ({ ...metadata }),
         getModels: () => [...models],
         chat: () => Promise.reject(new AparteError(
-            `"${metadata.id}" is a model catalogue: it lists models and runs none. The turns of this chat have to run elsewhere, through a stream runner (createAgentStreamRunner for a server loop).`,
+            `"${metadata.id}" is a model catalogue: it lists models and runs none. Run the turns elsewhere, with a stream runner (createAgentStreamRunner for a server loop).`,
             AparteErrorCode.PROVIDER_MISCONFIGURED,
             { providerId: metadata.id },
         )),

@@ -96,6 +96,16 @@ describe('details: false — the line alone', () => {
         expect([...el.querySelectorAll('.aparte-tool-part')].map((p) => p.getAttribute('data-part'))).toEqual(['input', 'output']);
     });
 
+    it('a result that arrives while the row is there keeps each character it came with', () => {
+        // A progress bar writes `\r`: read as markup, each one becomes a line of its own.
+        const wrote = 'fetch 10%\rfetch 100%\r\nadded 3\r\n';
+        aparteGlobalConfig.registerToolDisplay('web_search', { details: true });
+        const el = draw(call({ status: 'pending', result: undefined }));
+        expect(el.querySelector('[data-part="output"]')).toBeNull();
+        const row = updated(el, call({ result: wrote }));
+        expect(row.querySelector('[data-part="output"] code')!.textContent).toBe(wrote);
+    });
+
     it('`true` leaves its place to what a plugin puts behind the line, and `false` does not', () => {
         aparteGlobalConfig.setToolLineProvider((s) => (s.id === 's1' ? { details: () => 'its conversation' } : undefined));
         aparteGlobalConfig.registerToolDisplay('*', { details: true });

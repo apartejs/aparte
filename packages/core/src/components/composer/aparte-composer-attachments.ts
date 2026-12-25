@@ -1,4 +1,3 @@
-import type { AparteComposer } from './aparte-composer.js';
 import type { AparteAttachmentState } from '../../types/index.js';
 import { resolveConfig } from '../../config/config-context.js';
 import { roleClass } from '../../roles/dress.js';
@@ -7,6 +6,7 @@ import { escapeAttr, escapeHtml } from '../../utils/escape.js';
 import { deferHydrationOf } from '../../interop/defer-hydration.js';
 import { dispatchChatEvent } from '../../interop/chat-events.js';
 import { activeElementIn } from '../../utils/event-target.js';
+import { composerOf } from './composer-of.js';
 
 
 /**
@@ -96,12 +96,8 @@ export class AparteComposerAttachments extends HTMLElement {
 
     // ── Private ─────────────────────────────────────────────────────────────
 
-    private _getRoot(): AparteComposer | null {
-        return this.closest('aparte-composer') as AparteComposer | null;
-    }
-
     private _connectToRoot(): void {
-        const root = this._getRoot();
+        const root = composerOf(this);
         if (!root) return;
 
         this._unsubscribes.push(
@@ -114,7 +110,7 @@ export class AparteComposerAttachments extends HTMLElement {
 
     /** Draw how a file's upload is going on its tile. */
     showState(file: File, state: AparteAttachmentState | null): void {
-        const index = this._getRoot()?.attachments.indexOf(file) ?? -1;
+        const index = composerOf(this)?.attachments.indexOf(file) ?? -1;
         const tile = this.querySelectorAll<HTMLElement>('.aparte-thumb')[index];
         if (!tile) return;
         tile.toggleAttribute('data-failed', state?.status === 'error');
@@ -163,7 +159,7 @@ export class AparteComposerAttachments extends HTMLElement {
             button.className = `${dress} aparte-thumb__remove`;
             // "Remove {name}", from the locale: an icon-only button, so this string is the whole
             // of what a screen-reader user hears.
-            button.setAttribute('aria-label', (cfg.t('removeAttachment') || 'Remove {name}').replace('{name}', () => this._drawn[i]!.name));
+            button.setAttribute('aria-label', cfg.t('removeAttachment').replace('{name}', () => this._drawn[i]!.name));
             face(button, cfg.getIcon('close') ?? '');
         });
     };
@@ -196,7 +192,7 @@ export class AparteComposerAttachments extends HTMLElement {
         }).join('');
         this._dressRemovers();
 
-        const composer = this._getRoot();
+        const composer = composerOf(this);
         if (composer) for (const file of files) {
             const state = composer.getAttachmentState(file);
             if (state) this.showState(file, state);
@@ -207,7 +203,7 @@ export class AparteComposerAttachments extends HTMLElement {
         this.querySelectorAll('.aparte-thumb__remove').forEach((btn, i) => {
             btn.addEventListener('click', (e) => {
                 e.stopPropagation();
-                const root = this._getRoot();
+                const root = composerOf(this);
                 if (root) root.removeAttachment(root.attachments[i]!);
             });
         });
@@ -219,7 +215,7 @@ export class AparteComposerAttachments extends HTMLElement {
             const still = focusedFile ? files.indexOf(focusedFile) : -1;
             const next = still >= 0 ? buttons[still] : buttons[Math.min(at, buttons.length - 1)];
             if (next) next.focus();
-            else this._getRoot()?.focus();
+            else composerOf(this)?.focus();
         }
 
         // Image tiles ask for the full-size preview — only when the app declared it

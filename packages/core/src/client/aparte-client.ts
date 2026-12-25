@@ -96,15 +96,24 @@ const CHAT_SELECTOR = 'aparte-chat, aparte-chat-viewport, [data-aparte-chat]';
  * ```
  */
 export class AparteClient {
-    private _boundHandler: ((e: Event) => void) | null = null;
-    /** Between `start()` and `stop()`: the listeners are on `window`. The send handler alone is
-     *  not the sign — the constructor prepares it without listening. */
+    /** Between `start()` and `stop()`: the listeners are on `window`. */
     private _listening = false;
-    private _boundAbortHandler: (() => void) | null = null;
-    private _boundLoadedHandler: ((e: Event) => void) | null = null;
-    private _boundRetryHandler: ((e: Event) => void) | null = null;
-    private _boundContinueHandler: ((e: Event) => void) | null = null;
-    private _boundEditHandler: ((e: Event) => void) | null = null;
+    /** What the page says, and what this client does of it. */
+    private readonly _heard = Object.entries<(e: Event) => void>({
+        'aparte-send': this._ours((e) => this._handleSend(e)),
+        'aparte-abort': (e) => {
+            const { targetId, conversationId } = (e as CustomEvent<AparteAbortEventDetail | null>).detail ?? {};
+            if (conversationId !== undefined) {
+                // A conversation has one name on the page, whichever client answers in it.
+                for (const [session, { ports }] of [...this._busy]) if (ports.conversationId() === conversationId) session.stop();
+            } else if (this._isForThisInstance(e)) this._stopNamed(targetId, e);
+        },
+        'aparte-retry': this._ours((e) => this._handleRetry(e)),
+        'aparte-continue': this._ours((e) => this._handleContinue(e)),
+        'aparte-edit': this._ours((e) => this._handleEdit(e)),
+        // A conversation came back with a turn a server loop paused: answer it now.
+        'aparte-conversation-loaded': this._ours((e) => this.resumeDeferred(e.target instanceof HTMLElement ? e.target : e.detail?.targetId)),
+    });
     private _releaseKeyResolver: (() => void) | null = null;
     /** Provider and model pairs whose window was already read again after a turn (see `_readWindowAfterTurn`). */
     private readonly _windowReadFor = new Set<string>();
@@ -142,10 +151,7 @@ export class AparteClient {
      * not let through to every scoped client, or one broadcast would act on every chat
      * on the page.
      */
-    private _isForThisInstance(e?: Event): boolean {
-        // No event at all means a direct, programmatic call — not a broadcast, so
-        // no addressing rule applies to it.
-        if (!e) return true;
+    private _isForThisInstance(e: Event): boolean {
         const detail = (e as CustomEvent).detail as { targetId?: string } | undefined;
 
         const me = { config: this._config, page: this._config === aparteGlobalConfig, ...(this.options.scopeToTargetId ? { scope: this.options.scopeToTargetId } : {}) };
@@ -206,8 +212,6 @@ export class AparteClient {
             // bubble would otherwise do on first render.
             declineDefaultRenderers(this._config);
         }
-
-        this._setupListeners();
     }
 
     /**
@@ -224,20 +228,9 @@ export class AparteClient {
         this._releaseKeyResolver = this._config.registerKeyProvider(this.options.keyResolver);
     }
 
-    /**
-     * Sets up the event listeners.
-     * This is called once in the constructor.
-     */
-    private _setupListeners(): void {
-        if (this._boundHandler) return; // Already set up
-
-        this._boundHandler = (e: Event) => {
-            const event = e as CustomEvent;
-            if (event.type !== 'aparte-send') return;
-            // Scope guard: ignore events not for this instance
-            if (!this._isForThisInstance(event)) return;
-            void this._handleSend(event);
-        };
+    /** A listener that leaves alone what is meant for another client. */
+    private _ours(answer: (e: CustomEvent) => unknown): (e: Event) => void {
+        return (e) => { if (this._isForThisInstance(e)) void answer(e as CustomEvent); };
     }
 
     /**
@@ -248,8 +241,7 @@ export class AparteClient {
      */
     start(): void {
         if (!hasPageEvents()) {
-            console.warn('[aparte] AparteClient.start() did nothing: there is no page here to listen to (no window events). '
-                + 'It answers the chats of a page; in a server render it is started in the browser only.');
+            console.warn('[aparte] AparteClient.start() did nothing: there is no page here. In a server render, start it in the browser only.');
             return;
         }
         // A client that was stopped and started again signs requests with its own
@@ -265,61 +257,7 @@ export class AparteClient {
             },
         };
         startedClients().add(this._started);
-        if (!this._boundHandler) {
-            this._setupListeners();
-        }
-        if (this._boundHandler) {
-            window.addEventListener('aparte-send', this._boundHandler);
-        }
-        if (!this._boundAbortHandler) {
-            this._boundAbortHandler = (e?: Event) => {
-                const { targetId, conversationId } = (e as CustomEvent<AparteAbortEventDetail | null> | undefined)?.detail ?? {};
-                if (conversationId !== undefined) {
-                    // A conversation has one name on the page, whichever client answers in it.
-                    for (const [session, { ports }] of [...this._busy]) if (ports.conversationId() === conversationId) session.stop();
-                    return;
-                }
-                // Scope guard
-                if (!this._isForThisInstance(e)) return;
-                this._stopNamed(targetId, e);
-            };
-        }
-        window.addEventListener('aparte-abort', this._boundAbortHandler);
-        if (!this._boundRetryHandler) {
-            this._boundRetryHandler = (e: Event) => {
-                const evt = e as CustomEvent;
-                if (!this._isForThisInstance(evt)) return;
-                void this._handleRetry(evt);
-            };
-        }
-        window.addEventListener('aparte-retry', this._boundRetryHandler);
-        if (!this._boundContinueHandler) {
-            this._boundContinueHandler = (e: Event) => {
-                const evt = e as CustomEvent;
-                if (!this._isForThisInstance(evt)) return;
-                void this._handleContinue(evt);
-            };
-        }
-        window.addEventListener('aparte-continue', this._boundContinueHandler);
-
-        if (!this._boundEditHandler) {
-            this._boundEditHandler = (e: Event) => {
-                const evt = e as CustomEvent;
-                if (!this._isForThisInstance(evt)) return;
-                void this._handleEdit(evt);
-            };
-        }
-        window.addEventListener('aparte-edit', this._boundEditHandler);
-
-        // A conversation came back with a turn a server loop paused: answer it now.
-        if (!this._boundLoadedHandler) {
-            this._boundLoadedHandler = (e: Event) => {
-                if (!this._isForThisInstance(e)) return;
-                const host = e.target instanceof HTMLElement ? e.target : undefined;
-                void this.resumeDeferred(host ?? (e as CustomEvent<{ targetId?: string }>).detail?.targetId);
-            };
-        }
-        window.addEventListener('aparte-conversation-loaded', this._boundLoadedHandler);
+        for (const [type, answer] of this._heard) window.addEventListener(type, answer);
         this._listening = true;
         // A conversation opened before this client listened (a framework runs a child's effects before its parent's,
         // and one the manager holds in memory opens at once): what it waits for is asked now. React Native has no page.
@@ -358,30 +296,9 @@ export class AparteClient {
         this._releaseKeyResolver = null;
         // A client that never started has nothing on `window` to remove — and on a server there
         // is no `window`: Svelte stops it from onDestroy, which runs at the end of a server render.
-        if (!this._listening || !this._boundHandler) return;
+        if (!this._listening) return;
         this._listening = false;
-        window.removeEventListener('aparte-send', this._boundHandler);
-        this._boundHandler = null;
-        if (this._boundAbortHandler) {
-            window.removeEventListener('aparte-abort', this._boundAbortHandler);
-            this._boundAbortHandler = null;
-        }
-        if (this._boundLoadedHandler) {
-            window.removeEventListener('aparte-conversation-loaded', this._boundLoadedHandler);
-            this._boundLoadedHandler = null;
-        }
-        if (this._boundRetryHandler) {
-            window.removeEventListener('aparte-retry', this._boundRetryHandler);
-            this._boundRetryHandler = null;
-        }
-        if (this._boundContinueHandler) {
-            window.removeEventListener('aparte-continue', this._boundContinueHandler);
-            this._boundContinueHandler = null;
-        }
-        if (this._boundEditHandler) {
-            window.removeEventListener('aparte-edit', this._boundEditHandler);
-            this._boundEditHandler = null;
-        }
+        for (const [type, answer] of this._heard) window.removeEventListener(type, answer);
     }
 
     /**
@@ -518,7 +435,7 @@ export class AparteClient {
         }
 
         if (!targetElement) {
-            console.warn('[AparteClient] ⚠️ No target element found with appendMessage support. Provide a targetResolver in AparteClientOptions or ensure the composer has a `target` attribute.');
+            console.warn('[AparteClient] No target element found for this send. Give the composer a `target`, or the client a `targetResolver`.');
             return;
         }
 

@@ -6,7 +6,7 @@
  * (`AparteChatHost.bind()` runs post-mount). The frame was drawn once, at connect, so those
  * messages kept the global frame while every later one wore the chat's.
  */
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import '../aparte-chat-bubble.js';
 import { aparteGlobalConfig, AparteConfig } from '../../../config/index.js';
 import { attachConfig } from '../../../config/config-context.js';
@@ -16,6 +16,19 @@ interface BubbleEl extends HTMLElement { setContent(content: string): void }
 const SHELL = `<div class="aparte-message my-frame"><div class="aparte-message-content"><div class="aparte-segments"></div><div class="aparte-content"></div></div><div class="aparte-action-bar"></div></div>`;
 
 afterEach(() => { document.body.innerHTML = ''; aparteGlobalConfig.reset(); });
+
+describe('a bubble frame with no place for the reply', () => {
+    it('says which part is missing, since the reply is not on the page', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        aparteGlobalConfig.setBubbleShellRenderer(() => '<div class="aparte-message"><div class="aparte-content"></div></div>');
+        const bubble = document.createElement('aparte-chat-bubble') as BubbleEl & { addSegment(segment: unknown): void };
+        bubble.setAttribute('data-role', 'assistant');
+        document.body.appendChild(bubble);
+        bubble.addSegment({ id: 's1', type: 'text', messageId: 'm1', index: 0, content: 'Hello' });
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('.aparte-segments'));
+        warn.mockRestore();
+    });
+});
 
 describe('a per-chat bubble frame', () => {
     it('is applied to a bubble drawn before the chat config was attached, content kept', async () => {

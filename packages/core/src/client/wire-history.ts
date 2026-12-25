@@ -169,7 +169,7 @@ export const isOpenDeferred = (segment: AparteSegment): segment is AparteToolCal
  * never pauses on an unfinished call without its ticket (each call has settled or carries
  * one by then), so its resume is unchanged.
  */
-const isLeftOpen = (segment: AparteSegment): segment is AparteToolCallSegment =>
+export const isLeftOpen = (segment: AparteSegment): segment is AparteToolCallSegment =>
     segment.type === 'tool_call'
     && ((segment as AparteToolCallSegment).status === 'pending' || (segment as AparteToolCallSegment).status === 'awaiting-approval');
 

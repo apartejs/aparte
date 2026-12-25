@@ -4,6 +4,8 @@ import { isTerminalStatus } from '../../utils/segments.js';
 import type { ChatStore } from '../../session/chat-store.js';
 import type { AparteComposerInput } from './aparte-composer-input.js';
 import { installTypeToFocus } from './type-to-focus.js';
+import { subscribeConfigChange } from '../../config/config-subscribe.js';
+import { isComposing } from '../../utils/escape-key.js';
 import type { AparteComposerAttachments } from './aparte-composer-attachments.js';
 import type { AparteAttachmentState } from '../../types/index.js';
 import type { AparteSendEventDetail, AparteMessageToken } from '../../types/index.js';
@@ -355,12 +357,6 @@ export class AparteComposer extends HTMLElement {
     private get _cfg(): AparteConfig {
         return resolveConfig(this);
     }
-    /** Only OUR config: a change on another chat's instance must not touch us. */
-    private _onConfigChangeEvent = (e: Event): void => {
-        const detail = (e as CustomEvent).detail as { config?: unknown } | undefined;
-        if (detail?.config && detail.config !== this._cfg) return;
-        this._onConfigChange();
-    };
     /** True while `requireModelSelection` is on AND no model is selected — blocks send. */
     private _modelGated = false;
     private _onConfigChange = (): void => {
@@ -386,7 +382,7 @@ export class AparteComposer extends HTMLElement {
      * mechanism, so nothing needs to know about the consumer's markup.
      */
     private _applyDirection(): void {
-        const direction = (this._cfg ?? resolveConfig(this)).getLocale().direction;
+        const direction = this._cfg.getLocale().direction;
         if (direction) this.setAttribute('dir', direction);
         else this.removeAttribute('dir');
     }
@@ -395,22 +391,19 @@ export class AparteComposer extends HTMLElement {
         return ['placeholder', 'disabled', 'target', 'stop-label'];
     }
 
-    /** Stops the document listeners of `type-to-focus`; null while disconnected. */
-    private _offTypeToFocus: (() => void) | null = null;
+    /** What a composer on the page listens to: all of it stops when it leaves. */
+    private _wired: AbortController | null = null;
 
     connectedCallback(): void {
-        window.addEventListener('aparte-message-start', this._onMessageStart);
-        window.addEventListener('aparte-message-done', this._onMessageDone);
-        window.addEventListener('aparte-message-error', this._onMessageDone);
-        window.addEventListener('aparte-message-aborted', this._onMessageDone);
+        this._wired?.abort();
+        const { signal } = this._wired = new AbortController();
+        window.addEventListener('aparte-message-start', this._onMessageStart, { signal });
+        for (const over of ['done', 'error', 'aborted']) window.addEventListener(`aparte-message-${over}`, this._onMessageDone, { signal });
         // Model-selection gate (opt-in via aparteGlobalConfig.setRequireModelSelection).
-        // A window listener rather than `_cfg.subscribe(...)`: subscribing binds to
-        // whichever config was resolvable AT CONNECT, which is the bug above wearing
-        // a different hat. `_notify()` dispatches `aparte-config-change` with
-        // `detail.config`, so the same information arrives without the early binding
-        // — and the filter below compares against the LIVE config.
-        window.addEventListener('aparte-config-change', this._onConfigChangeEvent);
-        window.addEventListener('aparte-conversation-loaded', this._onConversationLoaded);
+        // Filtered on the config that governs this composer when the event comes, never
+        // on the one resolvable AT CONNECT, which is the bug above wearing a different hat.
+        signal.addEventListener('abort', subscribeConfigChange(this, this._onConfigChange));
+        window.addEventListener('aparte-conversation-loaded', this._onConversationLoaded, { signal });
         // After the current parse: the other chats of the page may be mounted later in
         // the same document, and the question is only worth asking once they are.
         queueMicrotask(() => {
@@ -419,9 +412,8 @@ export class AparteComposer extends HTMLElement {
         });
         this._evaluateModelGate();
         this._applyDirection();
-        this._offTypeToFocus?.();
-        this._offTypeToFocus = installTypeToFocus(this);
-        this.addEventListener('keydown', this._onStopKey);
+        installTypeToFocus(this, signal);
+        this.addEventListener('keydown', this._onStopKey, { signal });
     }
 
     /**
@@ -433,26 +425,19 @@ export class AparteComposer extends HTMLElement {
     private readonly _onStopKey = (event: KeyboardEvent): void => {
         const key = this.getAttribute('stop-key');
         if (!key || event.key !== key || !this._streaming || this._panelActive) return;
-        if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
+        if (event.defaultPrevented || isComposing(event)) return;
         if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
         event.preventDefault();
         this.cancel();
     };
 
     disconnectedCallback(): void {
-        window.removeEventListener('aparte-message-start', this._onMessageStart);
-        window.removeEventListener('aparte-message-done', this._onMessageDone);
-        window.removeEventListener('aparte-message-error', this._onMessageDone);
-        window.removeEventListener('aparte-message-aborted', this._onMessageDone);
-        window.removeEventListener('aparte-config-change', this._onConfigChangeEvent);
-        window.removeEventListener('aparte-conversation-loaded', this._onConversationLoaded);
+        this._wired?.abort();
+        this._wired = null;
         this._listeners.clear();
         this._unfollow?.();
         this._unfollow = null;
         this._followed = null;
-        this._offTypeToFocus?.();
-        this._offTypeToFocus = null;
-        this.removeEventListener('keydown', this._onStopKey);
         releaseRoles(this);
     }
 
@@ -577,12 +562,7 @@ export class AparteComposer extends HTMLElement {
         const content = this._value.trim();
         if (!content && this._attachments.length === 0) return;
         if (this.disabled) return;
-        const tokens = this.querySelector<AparteComposerInput>('aparte-composer-input')?.getTokens?.();
-        this._queue.push({
-            content,
-            ...(this._attachments.length > 0 ? { files: [...this._attachments] } : {}),
-            ...(tokens?.length ? { tokens } : {}),
-        });
+        this._queue.push(this._draft(content));
         this.setValue('');
         this.clearAttachments();
     }
@@ -766,7 +746,7 @@ export class AparteComposer extends HTMLElement {
      * leaves the key to a field that used it, a combobox picking its highlighted row.
      */
     private _onPanelKeydown = (e: KeyboardEvent): void => {
-        if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229 || e.defaultPrevented) return;
+        if (e.key !== 'Enter' || isComposing(e) || e.defaultPrevented) return;
         if (!isOneLineField(e)) return;
         const submits = this.submitOnEnter ? !e.shiftKey : e.shiftKey;
         if (!submits) return;
@@ -879,17 +859,21 @@ export class AparteComposer extends HTMLElement {
         if (this._modelGated) return; // no model selected yet (require-model gate)
         if (this._uploading) return; // a file is still on its way
 
-        const tokens = this.querySelector<AparteComposerInput>('aparte-composer-input')?.getTokens?.();
-        const sent = this._send({
-            content: value,
-            ...(this._attachments.length > 0 ? { files: [...this._attachments] } : {}),
-            ...(tokens?.length ? { tokens } : {}),
-        });
-        if (!sent) return;
+        if (!this._send(this._draft(value))) return;
 
         // Clear after send
         this.setValue('');
         this.clearAttachments();
+    }
+
+    /** What is typed, as a message: its text, the files picked for it, and what its pills stand for. */
+    private _draft(content: string): AparteQueuedMessage {
+        const tokens = this.querySelector<AparteComposerInput>('aparte-composer-input')?.getTokens?.();
+        return {
+            content,
+            ...(this._attachments.length > 0 ? { files: [...this._attachments] } : {}),
+            ...(tokens?.length ? { tokens } : {}),
+        };
     }
 
     /**
@@ -1017,7 +1001,7 @@ export class AparteComposer extends HTMLElement {
             else this.prepend(strip);
         }
         const cfg = this._cfg;
-        const label = cfg.t('queueLabel') || 'Sent when the reply ends';
+        const label = cfg.t('queueLabel');
         strip.setAttribute('aria-label', label);
         strip.hidden = this._queue.items.length === 0;
         let [head, list] = strip.children as unknown as HTMLElement[];
@@ -1035,7 +1019,7 @@ export class AparteComposer extends HTMLElement {
             const said = message.content || (message.files ?? []).map((f) => f.name).join(', ');
             const ask = {
                 label: said, onAct: (act: string) => this._onQueueAct(act, message.id),
-                items: [{ id: 'edit', label: cfg.t('queueEdit') || 'Edit', icon: 'edit' }, { id: 'trash', label: cfg.t('queueRemove') || 'Remove', icon: 'trash' }],
+                items: [{ id: 'edit', label: cfg.t('queueEdit'), icon: 'edit' }, { id: 'trash', label: cfg.t('queueRemove'), icon: 'trash' }],
             };
             const one = this._waiting.get(message.id);
             if (one) {
@@ -1169,7 +1153,7 @@ export class AparteComposer extends HTMLElement {
     private _warnIfUnattached(): void {
         if (!this.isConnected || this._ownTargetId()) return;
         if (document.querySelectorAll('aparte-chat, [data-aparte-chat]').length < 2) return;
-        console.warn('[aparte-composer] this composer belongs to no chat while the page has several: give it target="<chat id>" or place it under a chat host with an id, or it will answer to every chat\'s events.');
+        console.warn('[aparte-composer] This composer belongs to no chat, and answers to every chat of the page: give it target="<chat id>", or put it under a chat host with an id.');
     }
 
     private _ownTargetId(): string | undefined {

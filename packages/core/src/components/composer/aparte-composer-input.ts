@@ -2,10 +2,12 @@ import { resolveConfig } from '../../config/index.js';
 import type { AparteComposer } from './aparte-composer.js';
 import { escapeAttr, escapeHtml } from '../../utils/escape.js';
 import { subscribeConfigChange } from '../../config/config-subscribe.js';
+import { isComposing } from '../../utils/escape-key.js';
 import { deferHydrationOf } from '../../interop/defer-hydration.js';
 import { acceptsFile } from './accepts-file.js';
 import { flatOffset, flatRange, flatText, serializeDraft, tokenElement } from './composer-tokens.js';
 import type { AparteComposerCaret, AparteComposerToken, AparteMessageToken } from '../../types/index.js';
+import { composerOf } from './composer-of.js';
 
 /**
  * Contenteditable text input primitive.
@@ -97,12 +99,8 @@ export class AparteComposerInput extends HTMLElement {
     private _held = false;
     private _letGo = false;
 
-    // Bound handlers
-    private _onInput = this._handleInput.bind(this);
-    private _onKeydown = this._handleKeydown.bind(this);
-    private _onFocus = this._handleFocus.bind(this);
-    private _onBlur = this._handleBlur.bind(this);
-    private _onPaste = this._handlePaste.bind(this);
+    /** What a connected editor listens to: all of it stops when it leaves the page. */
+    private _wired: AbortController | null = null;
 
     static get observedAttributes(): string[] {
         return ['placeholder', 'max-height', 'min-height', 'disabled'];
@@ -110,20 +108,22 @@ export class AparteComposerInput extends HTMLElement {
 
     connectedCallback(): void {
         this._render();
-        // Bound HERE, never in _render: disconnectedCallback removes these, and on a
+        // Bound HERE, never in _render: disconnectedCallback stops these, and on a
         // RECONNECT (a chat moved into a split, a shell, any reparenting) _render
         // finds its DOM already there and returns before the old binding block —
         // which left the editor deaf: the draft landed in the DOM and `root.value`
         // never heard of it, so the send button stayed disabled with text visibly
         // in the box. Wiring is the connect's job; _render only builds.
         this._editor = this.querySelector('.aparte-ci-editor');
-        this._editor?.addEventListener('input', this._onInput);
-        this._editor?.addEventListener('keydown', this._onKeydown);
-        this._editor?.addEventListener('focus', this._onFocus);
-        this._editor?.addEventListener('blur', this._onBlur);
-        this._editor?.addEventListener('paste', this._onPaste);
+        this._wired?.abort();
+        const { signal } = this._wired = new AbortController();
+        this._editor?.addEventListener('input', () => this._handleInput(), { signal });
+        this._editor?.addEventListener('keydown', (e) => this._handleKeydown(e), { signal });
+        this._editor?.addEventListener('focus', () => this._handleFocus(), { signal });
+        this._editor?.addEventListener('blur', () => this._handleBlur(), { signal });
+        this._editor?.addEventListener('paste', (e) => this._handlePaste(e), { signal });
         this._connectToRoot();
-        this._home = this._getRoot();
+        this._home = composerOf(this);
         const before = this._home?._fieldBefore();
         if (before) this._takeOver(before);
         this._scheduleInitialReflow();
@@ -157,11 +157,8 @@ export class AparteComposerInput extends HTMLElement {
 
     disconnectedCallback(): void {
         this._leave();
-        this._editor?.removeEventListener('input', this._onInput);
-        this._editor?.removeEventListener('keydown', this._onKeydown);
-        this._editor?.removeEventListener('focus', this._onFocus);
-        this._editor?.removeEventListener('blur', this._onBlur);
-        this._editor?.removeEventListener('paste', this._onPaste);
+        this._wired?.abort();
+        this._wired = null;
         this._resizeObserver?.disconnect();
         this._resizeObserver = null;
         this._unsubscribes.forEach(fn => fn());
@@ -238,9 +235,8 @@ export class AparteComposerInput extends HTMLElement {
         if (!this._editor) return;
         this._editor.textContent = value;
         this._tokens.clear();
-        this._updatePlaceholderVisibility();
         this._adjustHeight();
-        this._getRoot()?.setValue(value);
+        composerOf(this)?.setValue(value);
     }
 
     /** Empty the editor and mirror the empty value onto the parent composer. */
@@ -248,9 +244,8 @@ export class AparteComposerInput extends HTMLElement {
         if (!this._editor) return;
         this._editor.innerHTML = '';
         this._tokens.clear();
-        this._updatePlaceholderVisibility();
         this._adjustHeight();
-        this._getRoot()?.setValue('');
+        composerOf(this)?.setValue('');
     }
 
     /**
@@ -313,10 +308,6 @@ export class AparteComposerInput extends HTMLElement {
         else root._fieldLeft(this);
     }
 
-    private _getRoot(): AparteComposer | null {
-        return this.closest('aparte-composer') as AparteComposer | null;
-    }
-
     /** What each pill in the editor stands for; a pill brought back by Undo finds its data here. */
     private readonly _tokens = new Map<string, AparteComposerToken>();
     private _lastTokenId = 0;
@@ -365,15 +356,14 @@ export class AparteComposerInput extends HTMLElement {
 
     private _getPlaceholder(): string {
         return this.getAttribute('placeholder')
-            || this._getRoot()?.placeholder
-            || resolveConfig(this).t('inputPlaceholder')
-            || 'Type a message…';
+            || composerOf(this)?.placeholder
+            || resolveConfig(this).t('inputPlaceholder');
     }
 
     private _render(): void {
         if (this.querySelector('.aparte-ci-editor')) return;
 
-        const disabled = this.hasAttribute('disabled') || this._getRoot()?.disabled || false;
+        const disabled = this.hasAttribute('disabled') || composerOf(this)?.disabled || false;
         // `placeholder` may come straight from a host attribute (often bound to
         // dynamic/translated text) — escape before it lands in a double-quoted
         // attribute so a stray `"` can't break out and inject markup.
@@ -396,7 +386,7 @@ export class AparteComposerInput extends HTMLElement {
     }
 
     private _connectToRoot(): void {
-        const root = this._getRoot();
+        const root = composerOf(this);
         if (!root) return;
 
         // Sync disabled state from root
@@ -441,16 +431,15 @@ export class AparteComposerInput extends HTMLElement {
         if (this._editor && !this._editor.textContent?.trim() && this._editor.innerHTML !== '') {
             this._editor.innerHTML = '';
         }
-        this._updatePlaceholderVisibility();
         const value = this.getValue();
-        this._getRoot()?.setValue(value);
+        composerOf(this)?.setValue(value);
     }
 
     private _handleKeydown(e: KeyboardEvent): void {
         // During IME composition (CJK/Japanese/Korean), Enter confirms the
         // candidate — it must never submit. `keyCode === 229` is the legacy
         // signal for engines that don't set `isComposing`.
-        if (e.isComposing || e.keyCode === 229) return;
+        if (isComposing(e)) return;
         // Taken by something over the field, an open menu that chose a row with this Enter.
         if (e.defaultPrevented) return;
         if (e.key === 'ArrowUp') {
@@ -461,11 +450,11 @@ export class AparteComposerInput extends HTMLElement {
         // `submit-on-enter` (default true): Enter submits, Shift+Enter inserts
         // a newline. When false the mapping inverts — Shift+Enter submits and
         // a bare Enter inserts a newline (lets the user author multi-line).
-        const submitOnEnter = this._getRoot()?.submitOnEnter ?? true;
+        const submitOnEnter = composerOf(this)?.submitOnEnter ?? true;
         const submits = submitOnEnter ? !e.shiftKey : e.shiftKey;
         if (submits) {
             e.preventDefault();
-            const root = this._getRoot();
+            const root = composerOf(this);
             if (root) {
                 // While a reply streams, Enter neither sends nor stops: `submit()` is
                 // Stop during a turn, and a person finishing the NEXT message with Enter
@@ -506,7 +495,7 @@ export class AparteComposerInput extends HTMLElement {
      * decides whether editing is on, as its own edit button does.
      */
     private _editLastMessage(): boolean {
-        const root = this._getRoot();
+        const root = composerOf(this);
         if (!root || root.streaming || root.getAttribute('edit-last-key') === 'off') return false;
         if (this.getValue().trim() !== '' || this.getTokens().length > 0) return false;
         const chat = this.closest('[data-aparte-chat]');
@@ -538,7 +527,7 @@ export class AparteComposerInput extends HTMLElement {
         // drag and drop answers to, an `<aparte-composer-add-attachment>` in the composer.
         // Without it a pasted screenshot became an attachment on a chat that offered none —
         // one the app had not said it could send. Its `accept` list holds here too.
-        const root = this._getRoot();
+        const root = composerOf(this);
         const picker = root?.querySelector('aparte-composer-add-attachment');
         const imageFile = picker
             ? Array.from(cd.items).find(i => i.type.startsWith('image/'))?.getAsFile()
@@ -594,10 +583,6 @@ export class AparteComposerInput extends HTMLElement {
             this._editor.setAttribute('data-placeholder', p);
             this._editor.setAttribute('aria-label', p);
         }
-    }
-
-    private _updatePlaceholderVisibility(): void {
-        // Handled by CSS :empty — nothing to do
     }
 
     private _updateDisabled(disabled: boolean): void {

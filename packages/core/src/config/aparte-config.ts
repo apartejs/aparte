@@ -701,9 +701,8 @@ export class AparteConfig extends AparteLogicConfig {
             // line in the console, once, so the decision is visible where it takes
             // effect rather than only where it was written.
             console.warn(
-                '[aparte] HTML sanitization is now DISABLED (setHtmlSanitizer(null)). '
-                + 'Model-authored HTML will be inserted verbatim. Pass a sanitizer '
-                + '(defaultSanitizer, or DOMPurify chained before it) unless you sanitize upstream yourself.',
+                '[aparte] HTML sanitization is DISABLED (setHtmlSanitizer(null)): what a model writes is inserted as it is. Pass a sanitizer '
+                + '(defaultSanitizer, or DOMPurify before it) unless you clean it upstream.',
             );
         }
         this._sanitizer = sanitizer;
@@ -786,10 +785,9 @@ export class AparteConfig extends AparteLogicConfig {
         if (this._imagePolicyNamed || heldImageNoted) return;
         heldImageNoted = true;
         console.warn(
-            `[aparte] A picture from ${imageHost(url)} waits for the reader's click: pictures a model or a tool chose `
-            + 'load only from the sources the app allows. To load yours, call '
-            + "aparteGlobalConfig.setImagePolicy(['https://cdn.example.com']); to keep holding them without this note, "
-            + 'setImagePolicy([]). Why: https://apartejs.dev/guides/markdown/#pictures-a-reply-can-load',
+            `[aparte] A picture from ${imageHost(url)} waits for the reader's click: a reply loads pictures from the sources you allow. `
+            + "Allow yours: aparteGlobalConfig.setImagePolicy(['https://cdn.example.com']), or "
+            + 'setImagePolicy([]) to hold them all without this note. https://apartejs.dev/guides/markdown/#pictures-a-reply-can-load',
         );
     }
 
@@ -1814,15 +1812,9 @@ export class AparteConfig extends AparteLogicConfig {
             if (!this._warnedNoPresenter) {
                 this._warnedNoPresenter = true;
                 console.warn(
-                    '[aparte] requestUserInput() was called with no elicitation presenter, '
-                    + 'so it rejected with an AbortError — nothing was ever shown to anybody. '
-                    + 'Add <aparte-elicitation></aparte-elicitation> '
-                    + 'inside your <aparte-chat> (the Angular wrapper\'s tag too) — or, under the '
-                    + 'React/Vue/Svelte wrappers, inside their [data-aparte-chat] host (every wrapper '
-                    + 'renders it by default, unless you passed `elicitation={false}`) — or register '
-                    + 'your own by calling '
-                    + 'setElicitationPresenter() on the config this chat resolves — '
-                    + 'the scoped one if you passed a `config`, aparteGlobalConfig otherwise.',
+                    '[aparte] requestUserInput() found nobody to ask, so it rejected. Put <aparte-elicitation> inside the '
+                    + '<aparte-chat>; a React, Vue, Svelte or Angular chat draws its own, unless `elicitation` is false. Or give '
+                    + 'yours to setElicitationPresenter(), on the config of the chat.',
                 );
             }
             return Promise.reject(new AparteElicitationAbortError('no-presenter'));

@@ -22,6 +22,7 @@ import { dispatchChatEvent } from '../interop/chat-events.js';
 import type { AparteConfig } from '../config/aparte-config.js';
 import type { AparteCitation, AparteLinkClickEventDetail, AparteSource, AparteTextSegment } from '../types/index.js';
 import { answersEscape } from '../utils/escape-key.js';
+import { wordOf } from '../config/locale.js';
 
 const CHIP_CLASS = 'aparte-citation';
 const MARKER_CLASS = 'aparte-citation-marker';
@@ -92,7 +93,7 @@ function chipLabel(sources: AparteSource[]): string {
 /** "3 sources", "1 source", in the chat's language. */
 export function sourcesCount(config: AparteConfig, n: number): string {
     const locale = config.getLocale();
-    return n === 1 ? locale.sourcesOne ?? '1 source' : (locale.sourcesCount ?? '{n} sources').replace('{n}', () => String(n));
+    return wordOf(locale, n === 1 ? 'sourcesOne' : 'sourcesCount').replace('{n}', () => String(n));
 }
 
 /** `&eacute;` → `é`; with no DOM to decode it, nothing. */
@@ -435,7 +436,7 @@ function openCard(chip: HTMLElement): void {
     const transcript = chip.closest('.aparte-viewport-container, aparte-chat-viewport') ?? chip.ownerDocument.documentElement;
     el.dir = getComputedStyle(transcript).direction === 'rtl' ? 'rtl' : 'ltr';
     el.setAttribute('role', 'dialog');
-    el.setAttribute('aria-label', config.getLocale().sourcesCard ?? 'Sources');
+    el.setAttribute('aria-label', wordOf(config.getLocale(), 'sourcesCard'));
     const body = document.createElement('div');
     body.className = 'aparte-citation-card__body';
     // One live region for the card's life: one created with its text is not reliably read out.
@@ -581,12 +582,12 @@ function drawCard(): void {
     if (sources.length > 1) {
         const pager = document.createElement('div');
         pager.className = 'aparte-citation-card__pager';
-        const prev = pagerButton(locale.sourcePrevious ?? 'Previous source', config, 'prevBranch', 'prev', index === 0, () => turn(-1));
+        const prev = pagerButton(wordOf(locale, 'sourcePrevious'), config, 'prevBranch', 'prev', index === 0, () => turn(-1));
         const position = document.createElement('span');
         position.className = 'aparte-citation-card__position';
         position.textContent = `${index + 1}/${sources.length}`;
         position.setAttribute('aria-hidden', 'true');
-        const next = pagerButton(locale.sourceNext ?? 'Next source', config, 'nextBranch', 'next', index === sources.length - 1, () => turn(1));
+        const next = pagerButton(wordOf(locale, 'sourceNext'), config, 'nextBranch', 'next', index === sources.length - 1, () => turn(1));
         pager.append(prev, position, next);
         body.append(pager);
     }
@@ -594,7 +595,7 @@ function drawCard(): void {
     const url = webUrl(source);
     const title = source.title || sourceDomain(source) || source.url || '';
     if (url) {
-        const link = sourceLink(url, title, config, locale.opensInNewTab ?? '(opens in a new tab)');
+        const link = sourceLink(url, title, config, wordOf(locale, 'opensInNewTab'));
         link.className = 'aparte-citation-card__title';
         link.dataset.aparteCardPart = 'link';
         link.addEventListener('click', announceLink);
@@ -622,7 +623,7 @@ function drawCard(): void {
         body.append(p);
     }
     if (sources.length > 1) {
-        status.textContent = (locale.sourcePosition ?? 'Source {i} of {n}').replace('{i}', () => String(index + 1)).replace('{n}', () => String(sources.length));
+        status.textContent = wordOf(locale, 'sourcePosition').replace('{i}', () => String(index + 1)).replace('{n}', () => String(sources.length));
     }
     if (focused) {
         // The control the reader was on, unless the page it turned to disabled it (the last
@@ -692,7 +693,7 @@ export function renderSourceList(container: HTMLElement, after: Element, sources
         unique.push(s);
     }
     if (unique.length === 0) { list?.remove(); return; }
-    const hintText = config.getLocale().opensInNewTab ?? '(opens in a new tab)';
+    const hintText = wordOf(config.getLocale(), 'opensInNewTab');
     const key = [hintText, ...unique.map((s) => `${s.url ?? s.id}\u0001${s.title ?? ''}`)].join('\u0002');
     if (!list) {
         list = document.createElement('details');

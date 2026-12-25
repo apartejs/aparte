@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
+import { smallSheets } from '../../../scripts/small-sheets.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -8,7 +9,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 // writer only — same as the sibling plugins, for the same reason (two declaration
 // writers raced on `dist`).
 export default defineConfig({
-    plugins: [],
+    plugins: [smallSheets()],
     build: {
         emptyOutDir: true,
         outDir: resolve(__dirname, 'dist'),

@@ -1,10 +1,10 @@
 import { resolveConfig } from '../../config/index.js';
-import type { AparteComposer } from './aparte-composer.js';
 import { releaseRoles } from '../../roles/index.js';
 import { ButtonPlace } from './button-place.js';
 import { subscribeConfigChange } from '../../config/config-subscribe.js';
 import { deferHydrationOf } from '../../interop/defer-hydration.js';
 import { acceptsFile } from './accepts-file.js';
+import { composerOf } from './composer-of.js';
 
 /**
  * File picker button for `<aparte-composer>`.
@@ -68,7 +68,8 @@ import { acceptsFile } from './accepts-file.js';
  */
 export class AparteComposerAddAttachment extends HTMLElement {
     private readonly _place = new ButtonPlace(this, 'aparte-caa-button aparte-action-button', 'aparte-caa-button');
-    private _dragCleanup: (() => void) | null = null;
+    /** What is dropped on the composer comes here, until this button leaves. */
+    private _dropZone: AbortController | null = null;
     private _unsubscribes: (() => void)[] = [];
 
     static get observedAttributes(): string[] {
@@ -79,7 +80,7 @@ export class AparteComposerAddAttachment extends HTMLElement {
         this._sync();
         this._setupDragDrop();
         const sync = (): void => this._sync();
-        const root = this._getRoot();
+        const root = composerOf(this);
         // Not `streaming`: a file for the next message is picked while a reply streams.
         if (root) this._unsubscribes.push(root._on('disabled-change', sync));
         // A new icon set, another language.
@@ -87,7 +88,7 @@ export class AparteComposerAddAttachment extends HTMLElement {
     }
 
     disconnectedCallback(): void {
-        this._dragCleanup?.();
+        this._dropZone?.abort();
         this._unsubscribes.forEach(fn => fn());
         this._unsubscribes = [];
         releaseRoles(this);
@@ -100,14 +101,10 @@ export class AparteComposerAddAttachment extends HTMLElement {
 
     // ── Private ─────────────────────────────────────────────────────────────
 
-    private _getRoot(): AparteComposer | null {
-        return this.closest('aparte-composer') as AparteComposer | null;
-    }
-
     private _sync(): void {
         this._place.ask({
-            label: resolveConfig(this).t('actionUpload') || 'Attach file', icon: 'paperclip', iconOnly: true, emphasis: 'quiet', size: 'lg',
-            disabled: this.hasAttribute('disabled') || !!this._getRoot()?.disabled, onAct: this._pick,
+            label: resolveConfig(this).t('actionUpload'), icon: 'paperclip', iconOnly: true, emphasis: 'quiet', size: 'lg',
+            disabled: this.hasAttribute('disabled') || !!composerOf(this)?.disabled, onAct: this._pick,
         });
     }
 
@@ -130,11 +127,11 @@ export class AparteComposerAddAttachment extends HTMLElement {
     /** Attach the files `accept` admits: the dialog's "All files" and a drop both bypass the browser's filter. */
     private _admit(files: FileList | File[]): void {
         const admitted = Array.from(files).filter((file) => acceptsFile(this.getAttribute('accept'), file));
-        if (admitted.length) this._getRoot()?.addAttachments(admitted);
+        if (admitted.length) composerOf(this)?.addAttachments(admitted);
     }
 
     private _setupDragDrop(): void {
-        const root = this._getRoot();
+        const root = composerOf(this);
         if (!root) return;
 
         const prevent = (e: Event) => { e.preventDefault(); e.stopPropagation(); };
@@ -152,15 +149,11 @@ export class AparteComposerAddAttachment extends HTMLElement {
             if (files?.length) this._admit(files);
         };
 
-        root.addEventListener('dragover', onDragOver);
-        root.addEventListener('dragleave', onDragLeave);
-        root.addEventListener('drop', onDrop);
-
-        this._dragCleanup = () => {
-            root.removeEventListener('dragover', onDragOver);
-            root.removeEventListener('dragleave', onDragLeave);
-            root.removeEventListener('drop', onDrop);
-        };
+        this._dropZone = new AbortController();
+        const { signal } = this._dropZone;
+        root.addEventListener('dragover', onDragOver, { signal });
+        root.addEventListener('dragleave', onDragLeave, { signal });
+        root.addEventListener('drop', onDrop, { signal });
     }
 
 }

@@ -420,6 +420,10 @@ describe('with no DOM, the pass gives what a browser pass gives', () => {
         `<img data-aparte-image="${ATTACKER}">`,
         '<p>no picture <b>at all</b></p>',
         `<!-- <img src="${ATTACKER}"> --><p>text</p>`,
+        // Where a browser ends a comment, and `-->` alone does not say.
+        `<!--><img src="${ATTACKER}">`,
+        `<!---><img src="${ATTACKER}"> -->`,
+        `<!-- x --!><img src="${ATTACKER}">`,
         '<p><a href="https://ci.example/build"><img src="https://img.shields.io/badge.svg" alt="build"></a> passing</p>',
         '<picture><source srcset="https://cdn.example.com/a.png"><img alt="x"></picture>',
         '<img src="https://cdn.example.com/a.png" srcset="  https://cdn.example.com/a.png   1x ,https://cdn.example.com/b.png 2x,, ">',

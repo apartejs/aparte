@@ -681,9 +681,8 @@ export class AparteLogicConfig {
             // Contract violation kept survivable for plain-JS consumers: the
             // type is sync-only, async lists belong in fetchModels().
             console.warn(
-                `[AparteConfig] Provider "${providerId}".getModels() returned a Promise — it is ignored here, ` +
-                'so this model resolves to undefined and nothing can read its capabilities. ' +
-                'getModels() must return the list synchronously; implement fetchModels() for async fetching.'
+                `[AparteConfig] Provider "${providerId}".getModels() returned a Promise, so its models are unknown here. `
+                + 'Return the list at once, and fetch it in fetchModels().'
             );
             return undefined;
         }

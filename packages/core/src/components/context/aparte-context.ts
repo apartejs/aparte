@@ -566,7 +566,7 @@ export class AparteContext extends HTMLElement {
         const approx = measure.estimated ? '~' : '';
         const reading = `${approx}${format.format(used)} / ${format.format(capacity)}`;
         const percent = Math.round(ratio * 100);
-        const label = cfg.t('contextLabel') || 'Context window';
+        const label = cfg.t('contextLabel');
         if (ring) {
             const value = meter.querySelector<SVGElement>('.aparte-context__value');
             value?.style.setProperty('--aparte-context-ratio', String(percent));
@@ -631,16 +631,16 @@ export class AparteContext extends HTMLElement {
         const approxOf = measure.estimated ? '~' : '';
         // The parts and `other` are estimates whatever `used` is; what is free follows `used`.
         const rows: Array<{ key: string; label: string; tokens: number; approx: string }> = [
-            { key: 'system', label: cfg.t('contextSystem') || 'System prompt', tokens: parts.system * scale, approx: '~' },
-            { key: 'tools', label: cfg.t('contextTools') || 'Tools', tokens: parts.tools * scale, approx: '~' },
-            { key: 'summary', label: cfg.t('contextSummary') || 'Summary', tokens: parts.summary * scale, approx: '~' },
-            { key: 'messages', label: cfg.t('contextMessages') || 'Messages', tokens: parts.messages * scale, approx: '~' },
-            { key: 'other', label: cfg.t('contextOther') || 'Other', tokens: scale < 1 ? 0 : measure.other, approx: '~' },
-            { key: 'free', label: cfg.t('contextFree') || 'Free', tokens: Math.max(0, capacity - used), approx: approxOf },
+            { key: 'system', label: cfg.t('contextSystem'), tokens: parts.system * scale, approx: '~' },
+            { key: 'tools', label: cfg.t('contextTools'), tokens: parts.tools * scale, approx: '~' },
+            { key: 'summary', label: cfg.t('contextSummary'), tokens: parts.summary * scale, approx: '~' },
+            { key: 'messages', label: cfg.t('contextMessages'), tokens: parts.messages * scale, approx: '~' },
+            { key: 'other', label: cfg.t('contextOther'), tokens: scale < 1 ? 0 : measure.other, approx: '~' },
+            { key: 'free', label: cfg.t('contextFree'), tokens: Math.max(0, capacity - used), approx: approxOf },
         ];
         const total = `${approxOf}${format.format(used)} / ${format.format(capacity)}`;
         const reclaim = preview && preview.tokens > 0
-            ? (cfg.t('contextReclaim') || 'Compacting now would free ~{n} tokens').replace('{n}', () => format.format(Math.round(preview!.tokens)))
+            ? cfg.t('contextReclaim').replace('{n}', () => format.format(Math.round(preview!.tokens)))
             : '';
         const canCompact = !!compactor && !!preview && this._compact === null;
 
@@ -659,25 +659,25 @@ export class AparteContext extends HTMLElement {
         }
         const totalRow = el('li', 'aparte-context__row aparte-context__row--total');
         totalRow.setAttribute('data-part', 'total');
-        totalRow.append(el('span', 'aparte-context__row-label', cfg.t('contextTotal') || 'Total'), el('span', 'aparte-context__row-value', total));
+        totalRow.append(el('span', 'aparte-context__row-label', cfg.t('contextTotal')), el('span', 'aparte-context__row-value', total));
         list.append(totalRow);
 
         const nodes: HTMLElement[] = [list];
         if (this._compact === 'running') {
-            const status = el('p', 'aparte-context__status aparte-shimmer', cfg.t('checkpointPending') || 'Summarising the context…');
+            const status = el('p', 'aparte-context__status aparte-shimmer', cfg.t('checkpointPending'));
             status.setAttribute('role', 'status');
             nodes.push(status);
         } else if (this._compact === 'failed') {
-            const status = el('p', 'aparte-context__status aparte-context__status--failed', cfg.t('checkpointFailed') || "Couldn’t summarise the context");
+            const status = el('p', 'aparte-context__status aparte-context__status--failed', cfg.t('checkpointFailed'));
             status.setAttribute('role', 'status');
             if (this._failure) {
                 status.title = this._failure;
                 status.appendChild(el('span', 'aparte-sr-only', `: ${this._failure}`));
             }
-            nodes.push(status, this._action('retry', cfg.t('retry') || 'Retry'));
+            nodes.push(status, this._action('retry', cfg.t('retry')));
         }
         if (reclaim) nodes.push(el('p', 'aparte-context__reclaim', reclaim));
-        if (canCompact) nodes.push(this._action('compact', cfg.t('contextCompactNow') || 'Compact now'));
+        if (canCompact) nodes.push(this._action('compact', cfg.t('contextCompactNow')));
 
         // Built off to the side and compared: a render that changes nothing (a config change
         // elsewhere on the page) must not replace the button the keyboard is on.
