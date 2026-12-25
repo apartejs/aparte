@@ -10,8 +10,9 @@ import { expect, test, type Page } from '@playwright/test';
 import { coreInPage, drawScene, SCENES } from '../tools/scenes.mjs';
 
 const built = (path: string): string => readFileSync(fileURLToPath(new URL(`../../packages/${path}`, import.meta.url)), 'utf8');
-const whole = built('plugins/kit/dist/index.css');
-const core = built('core/dist/index.css');
+// Read when a test runs: the list of the tests is asked for where nothing is built.
+let whole = '', core = '';
+test.beforeAll(() => { whole = built('plugins/kit/dist/index.css'); core = built('core/dist/index.css'); });
 
 let js = '';
 test.beforeAll(async () => { js = await coreInPage(); });
@@ -32,14 +33,14 @@ test('a label keeps 12px on each side of a button, 8px in a small one', async ({
     expect(await drawn(page, '<input class="aparte-field">', 'padding-left')).toEqual(['12px']);
 });
 
-for (const [name, sheet, kit] of [['with our kit', whole, true], ['without a kit', core, false]] as const) {
+for (const [name, sheet, kit] of [['with our kit', () => whole, true], ['without a kit', () => core, false]] as const) {
     test(`every glyph is drawn with the same stroke, in three sizes, ${name}`, async ({ page }) => {
         const sizes = new Set<string>();
         const read = () => page.evaluate(() => [...document.querySelectorAll('svg.aparte-icon')].filter((svg) => svg.getBoundingClientRect().width > 0).map((svg) => ({
             size: `${svg.getBoundingClientRect().width}`, stroke: getComputedStyle(svg).strokeWidth, still: [...svg.children].every((part) => getComputedStyle(part).vectorEffect === 'non-scaling-stroke'), send: !!svg.closest('aparte-composer-send'),
         })));
         for (const scene of ['chat', 'branches', 'row menu', 'launcher', 'approval', 'around'] satisfies (keyof typeof SCENES)[]) {
-            await drawScene(page, js, sheet, scene, { kit });
+            await drawScene(page, js, sheet(), scene, { kit });
             const glyphs = await read();
             for (const glyph of glyphs) {
                 expect(glyph, scene).toMatchObject({ stroke: '1.5px', still: true });

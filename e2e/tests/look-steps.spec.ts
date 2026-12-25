@@ -9,7 +9,9 @@ import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 import { coreInPage, drawScene } from '../tools/scenes.mjs';
 
-const whole = readFileSync(fileURLToPath(new URL('../../packages/plugins/kit/dist/index.css', import.meta.url)), 'utf8');
+// Read when a test runs: the list of the tests is asked for where nothing is built.
+let whole = '';
+test.beforeAll(() => { whole = readFileSync(fileURLToPath(new URL('../../packages/plugins/kit/dist/index.css', import.meta.url)), 'utf8'); });
 let js = '';
 test.beforeAll(async () => { js = await coreInPage(); });
 test.use({ viewport: { width: 1000, height: 900 }, contextOptions: { reducedMotion: 'reduce' } });
