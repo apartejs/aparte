@@ -53,7 +53,7 @@ test.describe('its place', () => {
                 [[PALETTE, '', ''], machine], [['', PALETTE, ''], machine], [['', '', PALETTE], machine],
                 [[`${SKIN} ${PALETTE}`, '', ''], machine], [[SKIN, PALETTE, ''], machine], [[PALETTE, SKIN, ''], machine], [[PALETTE, '', SKIN], machine], [['', '', `${SKIN} ${PALETTE}`], machine],
                 [[`${SKIN} ${PALETTE} ${DARK}`, '', ''], 'dark'], [[`${PALETTE} ${LIGHT}`, '', SKIN], 'light'], [[`${PALETTE} ${DARK}`, '', SKIN], 'dark'],
-                [[DARK, PALETTE, SKIN], 'dark'], [[LIGHT, `${SKIN} ${PALETTE}`, ''], 'light'], [[PALETTE, DARK, ''], 'dark'], [[`${PALETTE} ${DARK}`, SKIN, LIGHT], 'light'],
+                [[DARK, PALETTE, SKIN], 'dark'], [[DARK, LIGHT, PALETTE], 'light'], [[LIGHT, DARK, `${SKIN} ${PALETTE}`], 'dark'], [[LIGHT, `${SKIN} ${PALETTE}`, ''], 'light'], [[PALETTE, DARK, ''], 'dark'], [[`${PALETTE} ${DARK}`, SKIN, LIGHT], 'light'],
             ];
             for (const [where, light] of places) {
                 for (const order of ['after', 'before'] as const) {

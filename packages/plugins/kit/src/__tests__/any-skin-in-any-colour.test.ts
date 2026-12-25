@@ -48,6 +48,10 @@ describe.each(skins)('%s', (name) => {
         expect(colours.length).toBeGreaterThan(0);
         expect(written(colours.map((block) => block.body).join('\n')).length, 'the colours are found where they are').toBeGreaterThan(8);
         expect(shape.flatMap((block) => written(block.body).map((colour) => `${colour} in ${block.selector.slice(0, 60)}`))).toEqual([]);
+        // Nor sets again, on the chat itself, one of the colours a palette or an app gives: theirs would not arrive.
+        const theirs = [...values(blocks(read(`../styles/palettes/${palettes[0]}.css`))[0]!.body).keys()];
+        const anchored = shape.filter((block) => block.selector.startsWith(':where('));
+        expect(anchored.flatMap((block) => [...values(block.body).keys()]).filter((variable) => theirs.includes(variable))).toEqual([]);
     });
 
     it('sets no colour a palette leaves as it was', () => {
