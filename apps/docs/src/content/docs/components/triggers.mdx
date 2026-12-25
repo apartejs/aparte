@@ -7,9 +7,13 @@ catalog:
   claims:
     elements: [aparte-triggers]
     plugin: '@aparte/plugin-triggers'
+  demos: [triggers]
 ---
 
+import Variant from '../../../components/catalog/Variant.astro';
 import TriggersApi from '../../../generated/api/elements/aparte-triggers.api.mdx';
+
+<Variant id="triggers" />
 
 `aparte-triggers` opens a menu when a trigger character is typed in the composer: `/` for commands,
 `@` for mentions, any other you declare. It draws nothing until one fires, and the focus stays in

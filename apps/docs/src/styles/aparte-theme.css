@@ -93,6 +93,10 @@ main h1 {
 .sl-markdown-content > :is(p, ul, ol) {
   max-width: 44rem;
 }
+/* A wall of pictures takes the page. */
+.sl-markdown-content > .catalogue-grid {
+  max-width: none;
+}
 .sl-markdown-content a {
   text-underline-offset: 0.2em;
   text-decoration-thickness: 1px;

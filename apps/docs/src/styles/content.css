@@ -31,3 +31,8 @@ starlight-tabs.site-tabs {
   inset: 0;
   z-index: 1;
 }
+
+/* The catalogue is a wall of pictures, not a column of words: it takes the width of the window. */
+:root:has(.catalogue-grid) {
+    --sl-content-width: 66rem;
+}
