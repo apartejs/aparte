@@ -1,11 +1,11 @@
 {
     "@aparte/angular": {
-        "js": 44288,
+        "js": 46080,
         "css": 0
     },
     "@aparte/core": {
-        "js": 416256,
-        "css": 22016
+        "js": 416512,
+        "css": 27136
     },
     "@aparte/docs-mcp": {
         "js": 4096,
@@ -17,7 +17,7 @@
     },
     "@aparte/kit": {
         "js": 256,
-        "css": 28672
+        "css": 37632
     },
     "@aparte/locales": {
         "js": 24320,
@@ -28,11 +28,11 @@
         "css": 0
     },
     "@aparte/plugin-approval": {
-        "js": 5120,
+        "js": 5376,
         "css": 0
     },
     "@aparte/plugin-artifacts": {
-        "js": 26112,
+        "js": 26368,
         "css": 0
     },
     "@aparte/plugin-ask-user": {
@@ -40,23 +40,23 @@
         "css": 0
     },
     "@aparte/plugin-cards": {
-        "js": 186624,
+        "js": 191744,
         "css": 0
     },
     "@aparte/plugin-chartjs": {
-        "js": 12032,
+        "js": 12544,
         "css": 0
     },
     "@aparte/plugin-compaction": {
-        "js": 11008,
+        "js": 11264,
         "css": 0
     },
     "@aparte/plugin-diff": {
-        "js": 23296,
+        "js": 24064,
         "css": 0
     },
     "@aparte/plugin-echarts": {
-        "js": 13056,
+        "js": 13568,
         "css": 0
     },
     "@aparte/plugin-katex": {
@@ -68,7 +68,7 @@
         "css": 0
     },
     "@aparte/plugin-mermaid": {
-        "js": 7424,
+        "js": 7936,
         "css": 0
     },
     "@aparte/plugin-model-selector": {
@@ -76,7 +76,7 @@
         "css": 0
     },
     "@aparte/plugin-shiki": {
-        "js": 1792,
+        "js": 2304,
         "css": 0
     },
     "@aparte/plugin-storage-idb": {
@@ -116,7 +116,7 @@
         "css": 0
     },
     "@aparte/react": {
-        "js": 11520,
+        "js": 12032,
         "css": 0
     },
     "@aparte/runner-ag-ui": {
@@ -128,11 +128,11 @@
         "css": 0
     },
     "@aparte/svelte": {
-        "js": 6656,
+        "js": 5120,
         "css": 0
     },
     "@aparte/vue": {
-        "js": 8448,
+        "js": 8704,
         "css": 0
     }
 }

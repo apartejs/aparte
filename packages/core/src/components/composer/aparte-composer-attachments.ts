@@ -41,8 +41,8 @@ import { activeElementIn } from '../../utils/event-target.js';
  *   the always-shown name; the `:root` default is 72px, and the sent-message strip re-sets
  *   40px on itself), so a theme-level value reaches neither strip — target
  *   `aparte-composer-attachments` to resize these tiles.
- * @cssprop [--aparte-thumb-radius=var(--aparte-radius-lg)] - Tile corner radius.
- * @cssprop [--aparte-attachment-chip-bg=var(--aparte-surface-2)] - Tile background, seen
+ * @cssprop [--aparte-thumb-radius=var(--aparte-radius-md)] - Tile corner radius.
+ * @cssprop [--aparte-attachment-chip-bg=var(--aparte-surface-1)] - Tile background, seen
  *   behind a non-image file.
  * @cssprop [--aparte-attachment-chip-border=var(--aparte-border)] - Tile border colour.
  * @cssprop [--aparte-thumb-name-color=#ffffff] - Filename colour on the hover overlay.
@@ -52,12 +52,12 @@ import { activeElementIn } from '../../utils/event-target.js';
  *   pointer, where the name is always shown, the stylesheet re-sets it to `6px 4px 3px` on
  *   `.aparte-thumb` itself, which wins over a value inherited from your theme: target
  *   `.aparte-thumb` to change it there.
- * @cssprop [--aparte-thumb-remove-size=18px] - Diameter of the ✗ button.
- * @cssprop [--aparte-thumb-remove-inset=3px] - Its inset from the tile's top and right
+ * @cssprop [--aparte-thumb-remove-size=22px] - Diameter of the ✗ button.
+ * @cssprop [--aparte-thumb-remove-inset=-8px] - Its inset from the tile's top and right
  *   edges (physical `right`, so it does not flip in a right-to-left locale).
- * @cssprop [--aparte-thumb-remove-bg=rgba(0, 0, 0, 0.6)] - Its background.
- * @cssprop [--aparte-thumb-remove-bg-hover=rgba(0, 0, 0, 0.85)] - Its hover background.
- * @cssprop [--aparte-thumb-remove-color=#ffffff] - Its glyph colour.
+ * @cssprop [--aparte-thumb-remove-bg=var(--aparte-text)] - Its background.
+ * @cssprop [--aparte-thumb-remove-bg-hover=var(--aparte-text-muted)] - Its hover background.
+ * @cssprop [--aparte-thumb-remove-color=var(--aparte-surface-1)] - Its glyph colour.
  *
  * @example
  * <!-- The strip hides itself while nothing is attached. Pair it with the picker, and

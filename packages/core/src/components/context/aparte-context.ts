@@ -154,7 +154,7 @@ const NO_PARTS = { system: 0, tools: 0, summary: 0, messages: 0 } as const;
  * @fires {CustomEvent<AparteContextThresholdEventDetail>} aparte-context-threshold - The level changed. Bubbles.
  * @fires {CustomEvent<AparteCompactEventDetail>} aparte-compact - Dispatched on `window` by Retry in the panel when no compactor is registered. `@aparte/plugin-compaction` answers it; with no listener nothing happens.
  *
- * @cssprop [--aparte-context-ring-size=22px] - Diameter of the ring variant.
+ * @cssprop [--aparte-context-ring-size=18px] - Diameter of the ring variant.
  *
  * @example
  * <!-- The same gauge twice: the bar takes the room it is given, the ring takes none. -->

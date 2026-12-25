@@ -307,23 +307,13 @@ template does this with its report.
 ## Centre the welcome state
 
 ```html
-<aparte-chat center-empty style="height: 100dvh">
-  <aparte-chat-viewport></aparte-chat-viewport>
-  <aparte-composer>
-    <p class="welcome">What can I help with?</p>
-    <div class="aparte-composer-shell">
-      <div class="aparte-composer-row">
-        <aparte-composer-input></aparte-composer-input>
-        <aparte-composer-send></aparte-composer-send>
-      </div>
-    </div>
-  </aparte-composer>
+<aparte-chat id="help" center-empty style="height: 100dvh">
+  <div slot="empty-state" class="aparte-empty aparte-empty--welcome">
+    <h2 class="aparte-empty__title">What can I help with?</h2>
+    <p class="aparte-empty__text">Ask about an order, a return or a repair.</p>
+    <aparte-suggestions suggestions='["Track my order", "Start a return"]'></aparte-suggestions>
+  </div>
 </aparte-chat>
-```
-
-```css
-.welcome { display: none; text-align: center; }
-aparte-chat[data-empty] .welcome { display: block; }
 ```
 
 <Variant id="layout-empty-state" caption="Send one message: the composer slides from the middle to the bottom." />
@@ -331,14 +321,33 @@ aparte-chat[data-empty] .welcome { display: block; }
 `center-empty` holds the composer in the middle of an empty chat and slides it down with the first
 message. The slide waits for a person: a conversation a script restores before the first key,
 pointer or send lands at once, without moving the page under someone who did nothing; the chat
-says it is past that point with `data-glide`. While the chat is empty it carries `data-empty`, the hook for the greeting, which goes
-away as that message lands;
+says it is past that point with `data-glide`.
+
+What carries `slot="empty-state"` is the welcome. It goes with the first message, is back when the
+conversation is cleared, and never shows over a conversation being loaded. In a chat you composed by hand,
+put it anywhere inside, over the composer for one. `aparte-empty` draws it: a title, a sentence, what can
+be done. While the chat is empty it carries `data-empty`, the hook for anything else of yours;
 [`<aparte-suggestions empty-only>`](/components/suggestions/) shows its starters on the same
-condition. In the framework packages the switch is `centerWhenEmpty`, the greeting goes in
-`emptyState` (React) or the `empty-state` slot (Vue, Svelte, Angular), shown only while the chat is
-empty, and the hook for anything else is `data-aparte-empty`. There the greeting and the composer
+condition. In the framework packages the switch is `centerWhenEmpty`, the welcome goes in
+`emptyState` (React and Svelte) or the `empty-state` slot (Vue and Angular), and the hook is
+`data-aparte-empty`. There the greeting and the composer
 are centred as one block, whatever the greeting's height: it scrolls only when the block does not
 fit the chat.
+
+### A list, a pane or a search with nothing in it
+
+```html
+<div class="aparte-empty">
+  <aparte-icon name="file"></aparte-icon>
+  <p class="aparte-empty__title">No documents yet</p>
+  <p class="aparte-empty__text">What the assistant writes for you opens here.</p>
+  <div class="aparte-empty__actions">
+    <button class="aparte-btn aparte-btn--surface" type="button">Write one</button>
+  </div>
+</div>
+```
+
+The same class without `--welcome`: an icon, a sentence, one action.
 
 ## Jump back in a long thread
 

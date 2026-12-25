@@ -120,7 +120,7 @@ function resolveOverlayComposer(): boolean {
                 @if (frameworkCard) { <app-framework-weather-card /> }
                 <!-- (aparte-link-click): the DOM event itself, on the chat's host, because the
                      handler cancels it; the (linkClick) output hands the detail alone. -->
-                <aparte-chat centerWhenEmpty attachments placeholder="Ask ChatClone" [overlayComposer]="overlay"
+                <aparte-chat centerWhenEmpty attachments placeholder="Ask ChatClone" [overlayComposer]="overlay" composerLayout="stacked"
                              [conversationId]="controlled ? conversationId() : null"
                              (conversationCreated)="onConversationCreated($event)"
                              (aparte-link-click)="onLinkClick($event)">

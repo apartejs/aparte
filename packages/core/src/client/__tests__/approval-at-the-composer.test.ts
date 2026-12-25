@@ -108,7 +108,7 @@ describe('the built-in gate asks at the composer', () => {
 
         await vi.waitFor(() => expect(document.querySelector('.aparte-approval-panel')).not.toBeNull());
         expect(document.querySelector('.aparte-elic-message')?.textContent).toBe('Allow Open\\u200B invoice_\\u202Efdp.exe?');
-        expect(document.querySelector('.aparte-approval-args')?.textContent).toContain('"invoice_\\u202Efdp.exe"');
+        expect(document.querySelector('.aparte-approval-args')?.textContent).toContain('invoice_\\u202Efdp.exe');
 
         optionLabelled('Reject').click();
         await turn;
@@ -125,7 +125,7 @@ describe('the built-in gate asks at the composer', () => {
         const turn = run(cfg, target);
 
         await vi.waitFor(() => expect(document.querySelector('.aparte-approval-panel')).not.toBeNull());
-        expect(document.querySelector('.aparte-approval-args')?.textContent).toContain('"a.ts"');
+        expect(document.querySelector('.aparte-approval-args')?.textContent).toContain('a.ts');
 
         optionLabelled('Approve').click();
         await turn;

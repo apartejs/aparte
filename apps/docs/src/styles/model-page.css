@@ -20,14 +20,14 @@
   padding: 24px 26px 26px; position: relative; overflow: hidden; box-shadow: var(--shadow);
 }
 /* The same brass hairline the landing's proof cards and the roadmap's present station wear. */
-.mp .demo-card::before { content: ""; position: absolute; inset-inline: 0; top: 0; block-size: 2px; background: linear-gradient(to right, var(--accent), transparent 78%); }
+.mp .demo-card::before { content: ""; position: absolute; inset-inline: 0; top: 0; block-size: 2px; background: linear-gradient(to right, var(--accent-deco), transparent 78%); }
 .mp .lab { margin: 0 0 10px; font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--dim); }
 .mp .demo-in textarea {
   display: block; width: 100%; box-sizing: border-box; resize: vertical; min-height: 7.5em;
   padding: 14px 16px; border-radius: 11px; border: 1px solid var(--line);
   background: var(--ground); color: var(--text); font: inherit; font-size: 16.5px; line-height: 1.55;
 }
-.mp .demo-in textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.mp .demo-in textarea:focus-visible { outline: 2px solid var(--brand-focus); outline-offset: 1px; }
 .mp .examples { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 /* `min-width: 0` on both: a flex item's minimum is its min-content, and a
    nowrap sentence's min-content is the whole sentence — on a 390px screen the
@@ -39,7 +39,7 @@
   transition: border-color .2s, color .2s;
 }
 .mp .ex:hover { border-color: var(--accent); color: var(--text); }
-.mp .ex:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mp .ex:focus-visible { outline: 2px solid var(--brand-focus); outline-offset: 2px; }
 .mp .ex-lang { font-family: var(--brand-font-mono); font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent-text); }
 .mp .ex-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mp .meter { margin: 12px 0 0; font-family: var(--brand-font-mono); font-variant-numeric: tabular-nums; font-size: 12.5px; color: var(--dim); min-height: 1.4em; }
@@ -77,7 +77,7 @@
 }
 .mp .rd-lang input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
 .mp .rd-lang label:hover, .mp .rd-lang label:has(input:checked) { border-color: var(--accent); color: var(--text); }
-.mp .rd-lang label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mp .rd-lang label:has(input:focus-visible) { outline: 2px solid var(--brand-focus); outline-offset: 2px; }
 .mp .demo-in textarea.rd-page { font-size: 15px; line-height: 1.55; min-height: 12em; }
 .mp .rd-ask { margin-top: 20px; }
 .mp .rd-ask-row { display: flex; gap: 8px; }
@@ -85,8 +85,8 @@
   flex: 1 1 auto; min-width: 0; box-sizing: border-box; padding: 11px 14px; border-radius: 10px; border: 1px solid var(--line);
   background: var(--ground); color: var(--text); font: inherit; font-size: 16px;
 }
-.mp .rd-ask input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.mp .rd-ask .btn { flex: none; }
+.mp .rd-ask input:focus-visible { outline: 2px solid var(--brand-focus); outline-offset: 1px; }
+.mp .rd-ask .aparte-btn { flex: none; }
 .mp .rd-answer {
   margin: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 11px; background: var(--ground);
   color: var(--text); font-size: 16px; line-height: 1.6; overflow-wrap: anywhere; min-height: 3.2em;
@@ -100,7 +100,7 @@
    every one of them — the page as published is landing.css's, so that is what is kept. */
 .mp .band { max-width: 78ch; }
 .mp .band h2 { font-size: clamp(26px, 3.2vw, 36px); font-weight: 400; letter-spacing: -.02em; margin: 0 0 14px; }
-.mp .band h2 .paren { color: var(--accent); }
+.mp .band h2 .paren { color: var(--accent-deco); }
 .mp .sec-sub { font-size: 16px; line-height: 1.62; }
 /* `.mp .band` outweighs the landing's `a:not(.aparte-btn) { color: inherit }`. The underline
    is what tells a link inside a sentence apart: its colour against the text around it is 1.02:1. */

@@ -7,7 +7,9 @@ export const STATES: Record<string, (page: Page) => Promise<void>>;
 /** One element of the page: its name with its classes, and its computed styles, by pseudo-element. */
 export interface ReadElement { name: string; styles: Record<'' | '::before' | '::after', Record<string, string> | null> }
 export function coreInPage(core?: string, engine?: string): Promise<string>;
-export function drawScene(page: Page, js: string, css: string, scene: string): Promise<void>;
+export function drawScene(page: Page, js: string, css: string, scene: string, options?: { kit?: boolean }): Promise<void>;
 export function setSheet(page: Page, css: string): Promise<void>;
 export function readStyles(page: Page): Promise<ReadElement[]>;
 export function styleChanges(before: ReadElement[], after: ReadElement[]): string[];
+/** The same page, with cards of `@aparte/plugin-cards` as `window.cards`, by name. */
+export function cardsInPage(names: string[]): Promise<string>;

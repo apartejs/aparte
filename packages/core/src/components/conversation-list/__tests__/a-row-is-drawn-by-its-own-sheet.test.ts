@@ -28,7 +28,7 @@ describe('a conversation row', () => {
     it('is laid out by its own sheet', () => {
         expect(rule('.aparte-conv-item')).toMatch(/display:\s*flex/);
         expect(rule('.aparte-conv-item')).toMatch(/align-items:\s*center/);
-        expect(rule('.aparte-conv-group__label')).toMatch(/text-transform:\s*uppercase/);
+        expect(rule('.aparte-conv-group__label')).toMatch(/font-weight:/);
     });
 
     it('is lifted under the pointer, and while it is pressed', () => {

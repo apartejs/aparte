@@ -16,7 +16,7 @@ import type { AparteWaitingAnswer, AparteWaitingApproval, ChatWaits } from '../s
 import type { AparteToolCallSegment } from '../types/segments.js';
 import type { AparteApprovalScope, AparteTurnContext } from '../types/tools.js';
 import { showHidden } from '../utils/hidden-text.js';
-import { describeToolInput } from '../utils/tool-input.js';
+import { describeToolInput, toolInputLines } from '../utils/tool-input.js';
 import { toolNameOf, toolTargetOf } from '../utils/tool-line.js';
 
 /**
@@ -51,6 +51,7 @@ function approvalRequest(item: AparteWaitingApproval, words: AparteConfig, chat:
     const agentName = showHidden(item.agent?.name?.trim() ?? '');
     const input = item.input as Record<string, unknown>;
     const preview = previewOf(item, chat);
+    const lines = toolInputLines(input, chat.getToolInputFormatter(item.name));
     return {
         kind: 'approval',
         /*
@@ -81,6 +82,7 @@ function approvalRequest(item: AparteWaitingApproval, words: AparteConfig, chat:
         // language. Same text the transcript row shows, from the same function and the
         // same config, so the two surfaces cannot disagree about what is being run.
         details: describeToolInput(input, chat.getToolInputFormatter(item.name)),
+        ...(lines ? { detailLines: lines } : {}),
         // Functions, not strings, same as the question: these follow a language
         // switch while the request is open, which a resolved string cannot.
         options: [

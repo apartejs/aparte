@@ -43,7 +43,7 @@ describe('the convenience entry', () => {
         const highlight = await provider();
         const html = await highlight('const x = 1;', 'typescript');
         expect(html).toContain('<span');
-        expect(html).toContain('--shiki-light:');
+        expect(html).toContain('--aparte-code-token-');
     });
 
     it('says once that a grammar it knows would not load, and renders it as plain text', async () => {

@@ -220,7 +220,7 @@ export const CHAT_AGENT_DEMOS: DemoEntry[] = [
         title: 'A question with choices, asked at the composer',
         html: `<!-- import { requestUserInput } from '@aparte/core' in your app; with
      @aparte/plugin-ask-user the MODEL asks it through its ask_user tool. -->
-<aparte-chat style="height: 24rem; --aparte-elic-max-height: 20rem"></aparte-chat>
+<aparte-chat style="height: 27rem; --aparte-elic-max-height: 23rem"></aparte-chat>
 
 <script>
   const { requestUserInput } = window.aparte;
@@ -342,13 +342,13 @@ export const CHAT_AGENT_DEMOS: DemoEntry[] = [
      your config knows, one group per provider. -->
 <aparte-composer placeholder="Ask anything">
   <div class="aparte-composer-shell">
+    <aparte-composer-input></aparte-composer-input>
     <div class="aparte-composer-row">
-      <aparte-composer-input></aparte-composer-input>
+      <aparte-composer-toolbar>
+        <aparte-model-selector persist searchable></aparte-model-selector>
+      </aparte-composer-toolbar>
       <aparte-composer-send></aparte-composer-send>
     </div>
-    <aparte-composer-toolbar>
-      <aparte-model-selector persist searchable></aparte-model-selector>
-    </aparte-composer-toolbar>
   </div>
 </aparte-composer>
 
@@ -372,13 +372,13 @@ export const CHAT_AGENT_DEMOS: DemoEntry[] = [
         html: `<!-- In your app: import { setupApproval } from '@aparte/plugin-approval'. -->
 <aparte-composer placeholder="Ask the agent">
   <div class="aparte-composer-shell">
+    <aparte-composer-input></aparte-composer-input>
     <div class="aparte-composer-row">
-      <aparte-composer-input></aparte-composer-input>
+      <aparte-composer-toolbar>
+        <aparte-approval-mode></aparte-approval-mode>
+      </aparte-composer-toolbar>
       <aparte-composer-send></aparte-composer-send>
     </div>
-    <aparte-composer-toolbar>
-      <aparte-approval-mode></aparte-approval-mode>
-    </aparte-composer-toolbar>
   </div>
 </aparte-composer>
 

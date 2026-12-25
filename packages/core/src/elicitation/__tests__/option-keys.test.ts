@@ -26,7 +26,7 @@ function approval(options = [
 ]) {
     const root = document.createElement('div');
     bindOptionKeys(root); // first, as the presenter does: the options wear the numbers that are heard
-    const panel = buildApprovalPanel('Run it?', options, NOOP, undefined, true, undefined, root);
+    const panel = buildApprovalPanel('Run it?', options, NOOP, undefined, true, undefined, undefined, root);
     const settled = vi.fn();
     panel.onSettle(settled);
     document.body.appendChild(panel.el);

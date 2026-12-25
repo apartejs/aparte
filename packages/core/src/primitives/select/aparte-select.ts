@@ -56,10 +56,10 @@ export interface AparteSelectChangeDetail {
  * @cssprop [--aparte-select-border=var(--aparte-border-control)] - Border of the trigger and of the dropdown.
  * @cssprop [--aparte-select-border-hover=var(--aparte-border-control)] - Trigger border on hover.
  * @cssprop [--aparte-radius-select=var(--aparte-radius-md)] - Corner radius of the trigger and the dropdown — the theme's knob, beside `--aparte-radius-input` and the others.
- * @cssprop [--aparte-select-text=var(--aparte-text)] - Colour of the trigger label (and of the options).
+ * @cssprop [--aparte-select-text=currentColor] - Colour of the trigger label (and of the options).
  * @cssprop [--aparte-select-chevron=var(--aparte-text-muted)] - Colour of the chevron, which rotates 180° while open.
  * @cssprop [--aparte-select-dropdown-bg=var(--aparte-surface-1)] - Dropdown panel background, in both themes (`--aparte-surface-1` is dark-aware), so a transparent trigger does not make the panel see-through.
- * @cssprop [--aparte-select-shadow=0 1px 3px rgba(0, 0, 0, 0.08), 0 10px 28px rgba(0, 0, 0, 0.16)] - Dropdown panel shadow.
+ * @cssprop [--aparte-select-shadow=var(--aparte-shadow-float)] - Dropdown panel shadow.
  * @cssprop [--aparte-select-z=var(--aparte-z-dropdown)] - `z-index` of the dropdown. It is `position: fixed`, so this is the one knob that decides whether it lands above the rest of your page.
  *
  * @example

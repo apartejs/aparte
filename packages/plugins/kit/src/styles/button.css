@@ -29,7 +29,7 @@
  * the wrapper `role="group"` and a name — visually one control, it should read as
  * one too. A SEGMENTED control is the same group with one segment selected: mark it
  * `aria-pressed="true"` (or `aria-selected="true"` under `role="tablist"`) and it is
- * painted solid in the group's intent, at rest — not only under the pointer.
+ * raised out of the group, at rest — not only under the pointer.
  *
  * This layer is NEUTRAL: it is what a UI library offers, not a summary of what this
  * repo happens to use. A variant nothing wears still ships, because the plugin that
@@ -87,12 +87,14 @@
   border-radius: var(--aparte-btn-radius);
   font: inherit;
   font-size: var(--aparte-btn-font-size);
+  font-weight: var(--aparte-font-weight-medium);
   line-height: var(--aparte-line-height-none);
   /* The native reset. Without `appearance` Safari and iOS paint their own chrome over
      this one; without `touch-action` a tap costs 300ms; without `user-select` a double
      click selects the label instead of firing twice. */
   appearance: none;
   -webkit-appearance: none;
+  -webkit-user-select: none;
   user-select: none;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
@@ -101,7 +103,9 @@
     background var(--aparte-duration-fast) var(--aparte-ease),
     border-color var(--aparte-duration-fast) var(--aparte-ease),
     color var(--aparte-duration-fast) var(--aparte-ease),
-    opacity var(--aparte-duration-fast) var(--aparte-ease);
+    box-shadow var(--aparte-duration-fast) var(--aparte-ease),
+    opacity var(--aparte-duration-fast) var(--aparte-ease),
+    transform var(--aparte-duration-fast) var(--aparte-ease);
 
   /* Default fill: ghost. */
   background: transparent;
@@ -194,11 +198,12 @@
   color: var(--aparte-btn-intent-ink);
 }
 
-/* Solid — the action of its row. */
+/* Solid — the action of its row. Lit from above, like everything that is laid on the page. */
 .aparte-btn--solid {
   background: var(--aparte-btn-intent);
-  border-color: var(--aparte-btn-intent);
+  border-color: transparent;
   color: var(--aparte-btn-on-intent);
+  box-shadow: var(--aparte-shadow-relief);
 }
 
 /* Outline — the weight of solid, half the ink. */
@@ -224,6 +229,8 @@
   background: var(--aparte-surface-1);
   border-color: var(--aparte-border);
   color: var(--aparte-text);
+  box-shadow: var(--aparte-shadow-rest);
+  background-clip: padding-box;
 }
 
 /* ── States ──────────────────────────────────────────────────────────────────── */
@@ -236,7 +243,7 @@
 
 /* Pressed. There was no `:active` anywhere in this library, which is what makes a
    button feel broken: it takes the click and never acknowledges it. */
-.aparte-btn:active:not(:disabled) { background: var(--aparte-btn-bg-active); }
+.aparte-btn:active:not(:disabled) { background: var(--aparte-btn-bg-active); transform: scale(0.98); }
 .aparte-btn--outline:active:not(:disabled),
 .aparte-btn--soft:active:not(:disabled) { background: color-mix(in srgb, var(--aparte-btn-intent) 30%, transparent); }
 .aparte-btn--solid:active:not(:disabled) { background: var(--aparte-btn-intent); filter: brightness(0.93); }
@@ -251,6 +258,13 @@
   color: var(--aparte-text-muted);
   border-color: transparent;
   filter: none;
+  box-shadow: none;
+}
+/* One that had no ground does not gain one by going dead: a flat grey square weighed more than
+   the live button beside it. */
+.aparte-btn:is(:disabled, [aria-disabled='true']):not(.aparte-btn--solid, .aparte-btn--soft, .aparte-btn--surface, .aparte-btn--outline) {
+  background: transparent;
+  color: color-mix(in srgb, var(--aparte-text-muted) 50%, transparent);
 }
 
 .aparte-btn:focus-visible {
@@ -258,10 +272,12 @@
   outline-offset: var(--aparte-focus-outline-offset);
 }
 
-/* Toggled — a disclosure that is open, a toggle that is on, a tab that is current. */
+/* Toggled — a disclosure that is open, a toggle that is on, a tab that is current, the link of
+   the page being read. */
 .aparte-btn[aria-expanded='true'],
 .aparte-btn[aria-pressed='true'],
-.aparte-btn[aria-selected='true'] {
+.aparte-btn[aria-selected='true'],
+.aparte-btn[aria-current]:not([aria-current='false']) {
   background: var(--aparte-btn-bg-toggled);
   color: var(--aparte-btn-color-toggled);
 }
@@ -272,7 +288,8 @@
 .aparte-btn--outline[aria-pressed='true'],
 .aparte-btn--soft[aria-pressed='true'],
 .aparte-btn--outline[aria-selected='true'],
-.aparte-btn--soft[aria-selected='true'] {
+.aparte-btn--soft[aria-selected='true'],
+.aparte-btn:is(.aparte-btn--outline, .aparte-btn--soft)[aria-current]:not([aria-current='false']) {
   background: color-mix(in srgb, var(--aparte-btn-intent) 30%, transparent);
 }
 
@@ -306,9 +323,9 @@
 .aparte-btn--circle { padding: 0; width: var(--aparte-btn-size); height: var(--aparte-btn-size); border-radius: var(--aparte-radius-full); }
 .aparte-btn--block { white-space: normal; display: flex; width: 100%; }
 
-.aparte-btn--sm { --aparte-btn-size: var(--aparte-btn-size-sm); --aparte-btn-icon-size: var(--aparte-icon-size-sm); font-size: var(--aparte-font-size-sm); padding: var(--aparte-btn-padding-sm); }
-.aparte-btn--lg { --aparte-btn-size: var(--aparte-btn-size-lg); --aparte-btn-icon-size: var(--aparte-icon-size-xl); font-size: var(--aparte-font-size-base); padding: var(--aparte-btn-padding-lg); }
-.aparte-btn--xl { --aparte-btn-size: var(--aparte-btn-size-xl); --aparte-btn-icon-size: var(--aparte-icon-size-xl); font-size: var(--aparte-font-size-base); padding: var(--aparte-btn-padding-lg); }
+.aparte-btn--sm { --aparte-btn-size: var(--aparte-btn-size-sm); --aparte-btn-icon-size: var(--aparte-icon-size-sm); --aparte-btn-radius: var(--aparte-radius-sm); font-size: var(--aparte-font-size-sm); padding: var(--aparte-btn-padding-sm); }
+.aparte-btn--lg { --aparte-btn-size: var(--aparte-btn-size-lg); font-size: var(--aparte-font-size-base); padding: var(--aparte-btn-padding-lg); }
+.aparte-btn--xl { --aparte-btn-size: var(--aparte-btn-size-xl); font-size: var(--aparte-font-size-base); padding: var(--aparte-btn-padding-lg); }
 .aparte-btn--sm.aparte-btn--icon,
 .aparte-btn--sm.aparte-btn--circle,
 .aparte-btn--lg.aparte-btn--icon,
@@ -338,9 +355,14 @@
 }
 
 /* ── Group — buttons that read as one control. ───────────────────────────────── */
-.aparte-btn-group { display: inline-flex;
- vertical-align: middle; }
-.aparte-btn-group > .aparte-btn { border-radius: 0; }
+.aparte-btn-group {
+  display: inline-flex;
+  vertical-align: middle;
+  border-radius: var(--aparte-btn-radius);
+  box-shadow: var(--aparte-shadow-rest);
+}
+.aparte-btn-group > .aparte-btn { border-radius: 0; box-shadow: none; }
+.aparte-btn-group > .aparte-btn--outline { border-color: var(--aparte-border-control); }
 /* Logical properties, so the joined edge follows the writing direction instead of
    assuming left-to-right. */
 .aparte-btn-group > .aparte-btn:first-child {
@@ -354,22 +376,37 @@
 .aparte-btn-group > .aparte-btn:not(:first-child) { margin-inline-start: calc(var(--aparte-border-width) * -1); }
 .aparte-btn-group > .aparte-btn:hover,
 .aparte-btn-group > .aparte-btn:focus-visible { z-index: var(--aparte-z-raised); }
-/* The selected segment. Solid in the group's intent, whatever fill the segments wear:
-   a segmented control has exactly one thing to say at rest, and a wash could not say
-   it on dark (#53). `--surface` ignores the intent, so its groups select in neutral.
-   Hover leaves it alone — the pointer must never be what makes selection legible. */
-.aparte-btn-group > .aparte-btn[aria-pressed='true'],
-.aparte-btn-group > .aparte-btn[aria-selected='true'],
-.aparte-btn-group > .aparte-btn[aria-current] {
-  background: var(--aparte-btn-intent);
-  border-color: var(--aparte-btn-intent);
-  color: var(--aparte-btn-on-intent);
+
+/* A group that holds a choice is drawn as `aparte-segmented` is, since it says the same thing:
+   a hollow track, and the chosen segment raised out of it, whatever fill the segments wear.
+   Never painted in the intent: a chosen view is not the action of the page. Hover leaves it
+   alone — the pointer must never be what makes a selection legible. */
+.aparte-btn-group:has(> :is([aria-pressed='true'], [aria-selected='true'], [aria-current]:not([aria-current='false']))) {
+  --aparte-btn-radius: var(--aparte-radius-sm);
+  /* What keeps the two corners parallel. */
+  padding: calc(var(--aparte-radius-md) - var(--aparte-radius-sm));
+  background: var(--aparte-tint-strong);
+  border-radius: var(--aparte-radius-md);
+  box-shadow: none;
+}
+.aparte-btn-group:where(:has(> :is([aria-pressed='true'], [aria-selected='true'], [aria-current]:not([aria-current='false'])))) > .aparte-btn {
+  block-size: auto;
+  min-block-size: 26px;
+  padding-block: 0;
+  background: transparent;
+  border-color: transparent;
+  border-radius: var(--aparte-btn-radius);
+  color: var(--aparte-text-muted);
+}
+.aparte-btn-group > .aparte-btn:is([aria-pressed='true'], [aria-selected='true'], [aria-current]:not([aria-current='false'])) {
+  background: var(--aparte-raised);
+  border-color: transparent;
+  color: var(--aparte-text);
+  box-shadow: var(--aparte-shadow-rest);
   z-index: var(--aparte-z-raised);
 }
-.aparte-btn-group > .aparte-btn[aria-pressed='true']:hover:not(:disabled),
-.aparte-btn-group > .aparte-btn[aria-selected='true']:hover:not(:disabled),
-.aparte-btn-group > .aparte-btn[aria-current]:hover:not(:disabled) {
-  background: var(--aparte-btn-intent);
+.aparte-btn-group > .aparte-btn:is([aria-pressed='true'], [aria-selected='true'], [aria-current]:not([aria-current='false'])):hover:not(:disabled) {
+  background: var(--aparte-raised);
   filter: none;
 }
 
@@ -378,4 +415,5 @@
 @media (forced-colors: active) {
   .aparte-btn { border-color: currentColor; }
   .aparte-btn:focus-visible { outline-color: Highlight; }
+  .aparte-btn-group > .aparte-btn:is([aria-pressed='true'], [aria-selected='true'], [aria-current]:not([aria-current='false'])) { border-color: Highlight; }
 }

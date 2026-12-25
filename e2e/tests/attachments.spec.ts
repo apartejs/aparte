@@ -62,10 +62,11 @@ test('a picked file shows as a chip and can be removed before sending', async ({
     await expect(chat.composerAttachments).toHaveCount(1);
     await expect(chat.composerAttachments.first()).toContainText('notes.md');
 
-    // Under the pointer the cross keeps a ground of its own: on the kit's, white on near-white, it vanished.
+    // Under the pointer the cross takes the ink of the text: in white on the kit's near-white ground, it vanished.
     const remove = chat.composerAttachments.first().locator('.aparte-thumb__remove');
     await remove.hover();
-    await expect(remove).toHaveCSS('background-color', 'rgba(0, 0, 0, 0.85)');
+    await expect(remove).toHaveCSS('color', await chat.editor.evaluate((el) => getComputedStyle(el).color));
+    await expect(remove).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
 
     // Removing it leaves nothing pending — the strip must not keep a ghost tile.
     await remove.click();

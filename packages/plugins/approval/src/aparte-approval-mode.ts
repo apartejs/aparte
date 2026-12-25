@@ -117,12 +117,14 @@ export class AparteApprovalMode extends HTMLElement implements AparteConfigAware
         const options = APPROVAL_MODES.map((m) =>
             `<aparte-option value="${escapeAttr(m)}">${escapeHtml(this._labels[m] ?? DEFAULT_LABELS[m])}</aparte-option>`).join('');
         this.querySelector('aparte-select')?.removeEventListener('aparte-select-change', this._onChange);
-        // The select carries no class of ours: `aparte-approval-mode aparte-select` is
-        // already the address a consumer restyling it writes.
+        // The select carries no name of ours: `aparte-approval-mode aparte-select` is already
+        // the address a consumer restyling it writes. In the message box it has no frame, since
+        // the box has one.
+        const quiet = this.closest('aparte-composer') ? ' class="aparte-select--quiet"' : '';
         // The accessible name follows the locale like the option labels do — a
         // literal here was the one string a localised host could not translate.
         const aria = String(this._cfg?.getLocale()['approvalModeLabel'] || 'Approval mode');
-        this.innerHTML = `<aparte-select${current ? ` value="${escapeAttr(current)}"` : ''}${controller ? '' : ' disabled'} aria-label="${escapeAttr(aria)}">${options}</aparte-select>`;
+        this.innerHTML = `<aparte-select${quiet}${current ? ` value="${escapeAttr(current)}"` : ''}${controller ? '' : ' disabled'} aria-label="${escapeAttr(aria)}">${options}</aparte-select>`;
         this.querySelector('aparte-select')?.addEventListener('aparte-select-change', this._onChange);
     }
 

@@ -23,7 +23,10 @@ export function placeFloating(
     options: AparteFloatingOptions = {},
 ): void {
     const { gap = 4, margin = 8, side = 'below', align = 'start', rtl = false } = options;
-    const box = floating.getBoundingClientRect();
+    // The size it will have, not the one it is drawn at: a menu that grows as it opens is a few pixels
+    // narrower on its first frame, and one that opens to the left stood that much over its parent.
+    const drawn = floating.getBoundingClientRect();
+    const box = { width: floating.offsetWidth || drawn.width, height: floating.offsetHeight || drawn.height };
     const clamp = (value: number, room: number, size: number): number => Math.max(margin, Math.min(value, room - size - margin));
     let top: number;
     let left: number;

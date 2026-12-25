@@ -61,7 +61,8 @@ const fallback = new Map<string, string>();
 /** The sheet of each knob's first scoped declaration, and of its first fallback. */
 const scopedIn = new Map<string, string>();
 const fallbackIn = new Map<string, string>();
-for (const file of styleDirs().flatMap((dir) => walk(dir, '.css'))) {
+// The kit's signature is a look laid over these values, not where a setting has its default.
+for (const file of styleDirs().flatMap((dir) => walk(dir, '.css')).filter((path) => !path.endsWith('signature.css'))) {
     const css = strip(readFileSync(file, 'utf8'));
     for (const block of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
         const selector = norm(block[1]!);
@@ -88,7 +89,9 @@ for (const file of walk(SRC, '.ts')) {
 const truthOf = (name: string) => {
     // A scoped declaration counts unless a fallback in another sheet reads the knob.
     const scoped = !fallback.has(name) || scopedIn.get(name) === fallbackIn.get(name) ? scopedDecl.get(name) : undefined;
-    return rootDecl.get(name) ?? scoped ?? fallback.get(name);
+    // A private name inside (`var(--_side, …)`) is not for a page: the default is what is behind it.
+    const read = fallback.get(name);
+    return rootDecl.get(name) ?? scoped ?? /^var\(--_[\w-]+, (.+)\)$/.exec(read ?? '')?.[1] ?? read;
 };
 
 describe('@cssprop defaults match the stylesheets', () => {

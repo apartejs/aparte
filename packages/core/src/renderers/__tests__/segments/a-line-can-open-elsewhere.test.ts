@@ -122,7 +122,7 @@ describe('a line that opens elsewhere', () => {
         // The rules that paint the tint, read from the stylesheet as the browser would match them.
         const css = readAparteStylesheet().replace(/\/\*[\s\S]*?\*\//g, '');
         const tints = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
-            .filter(([, selector, body]) => selector!.includes('[data-current]') && /background:\s*var\(--aparte-surface-2\)/.test(body!))
+            .filter(([, selector, body]) => selector!.includes('[data-current]') && /background:\s*var\(--aparte-tint\)/.test(body!))
             .map(([, selector]) => selector!.trim());
         expect(tints.length).toBeGreaterThan(0);
         const tinted = (el: Element): boolean => tints.some((selector) => el.matches(selector));

@@ -57,25 +57,15 @@ afterEach(() => {
 describe('the pending attachment ✕ — the sheet', () => {
     const sheet = readAparteStylesheet();
 
-    it('reveals it on focus as well as on hover', () => {
-        // Both selectors in one rule, the pair `bubble.css` and `conversation.css`
-        // already use. The hover half alone is what shipped.
-        const rule = sheet.match(
-            /\.aparte-thumb:hover \.aparte-thumb__remove,\s*\n\s*\.aparte-thumb:focus-within \.aparte-thumb__remove\s*\{([^}]*)\}/,
-        )?.[1];
-        expect(rule, 'no combined hover/focus-within rule for .aparte-thumb__remove').toBeTruthy();
-        expect(rule).toMatch(/opacity:\s*1/);
+    it('is there without a pointer to look for it: nothing hides it', () => {
+        const rules = [...sheet.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1]!.includes('.aparte-thumb__remove'));
+        expect(rules.length).toBeGreaterThan(2);
+        for (const [, selector, body] of rules) expect(body, selector).not.toMatch(/opacity:\s*0/);
     });
 
     it('keeps a ground of its own under the pointer, whatever the kit hovers with', () => {
-        // The recipe's hover weighs three classes: at two, the white cross stood on its near-white ground.
-        expect(sheet).toMatch(/\.aparte-thumb__remove:hover:not\(:disabled\)\s*\{[^}]*var\(--aparte-thumb-remove-bg-hover\)/);
-    });
-
-    it('shows it outright where there is no hover to give', () => {
-        const coarse = sheet.slice(sheet.lastIndexOf('@media (pointer: coarse)'));
-        const rule = coarse.match(/\.aparte-thumb__remove\s*\{([^}]*)\}/)?.[1] ?? '';
-        expect(rule, 'the ✕ is not revealed in the coarse-pointer block').toMatch(/opacity:\s*1/);
+        // The recipe's hover weighs three classes: at two, the cross stood on its ground.
+        expect(sheet).toMatch(/\.aparte-thumb__remove:hover:not\(:disabled\)\s*\{[^}]*var\(--aparte-thumb-remove-bg-hover/);
     });
 
     it("shows the file's name on focus as on hover, from the display recipe the bubble shares", () => {
@@ -92,25 +82,25 @@ describe('the pending attachment ✕ — the sheet', () => {
         expect(rule, 'the name is not revealed in the coarse-pointer block').toMatch(/opacity:\s*1/);
     });
 
-    it('keeps the name from burying a small tile there: bigger sent tiles, a tighter band', () => {
+    it('keeps the name from burying a small picture there: bigger tiles, a tighter band', () => {
         const coarse = sheet.slice(sheet.lastIndexOf('@media (pointer: coarse)'));
-        expect(coarse.match(/\.aparte-attachments\s*\{([^}]*)\}/)?.[1] ?? '').toMatch(/--aparte-attachment-image-size:\s*56px/);
+        expect(coarse.match(/\.aparte-attachments,\s*aparte-composer-attachments\s*\{([^}]*)\}/)?.[1] ?? '').toMatch(/--aparte-attachment-image-size:\s*56px/);
         expect(coarse.match(/\.aparte-thumb\s*\{([^}]*)\}/)?.[1] ?? '').toMatch(/--aparte-thumb-name-padding:\s*6px 4px 3px/);
-        // A sent file's extension sits above the band; only the sent strip's, since a pending
-        // tile's top corner is its ✕.
-        expect(coarse.match(/\.aparte-attachments \.aparte-thumb--file\s*\{([^}]*)\}/)?.[1] ?? '').toMatch(/align-items:\s*flex-start/);
-        expect(coarse).not.toMatch(/\n\s*\.aparte-thumb--file\s*\{/);
-        // A pending tile grows enough for its extension to clear both the ✕ and the band.
-        expect(coarse.match(/\n\s*aparte-composer-attachments\s*\{([^}]*)\}/)?.[1] ?? '').toMatch(/--aparte-attachment-image-size:\s*72px/);
+    });
+
+    it('a file says its name beside its type, with no pointer on it', () => {
+        const rule = sheet.match(/\.aparte-thumb--file \.aparte-thumb__name\s*\{([^}]*)\}/)?.[1] ?? '';
+        expect(rule).toMatch(/position:\s*static/);
+        expect(rule).toMatch(/opacity:\s*1/);
     });
 
     it('and gives it a finger-sized box there', () => {
-        // 18px is under the WCAG 2.2 SC 2.5.8 floor of 24, and this is the only way to
+        // 22px is under the WCAG 2.2 SC 2.5.8 floor of 24, and this is the only way to
         // drop a file. 24 is not a new number: it is the box `aparte-btn--sm` already
         // draws, so the fix is to stop out-specifying the recipe on touch.
         const coarse = sheet.slice(sheet.lastIndexOf('@media (pointer: coarse)'));
         const rule = coarse.match(/\.aparte-thumb__remove\s*\{([^}]*)\}/)?.[1] ?? '';
-        expect(rule, 'the ✕ keeps its 18px box on a coarse pointer')
+        expect(rule, 'the ✕ keeps its 22px box on a coarse pointer')
             .toMatch(/--aparte-thumb-remove-size:\s*var\(--aparte-btn-size-sm\)/);
     });
 });

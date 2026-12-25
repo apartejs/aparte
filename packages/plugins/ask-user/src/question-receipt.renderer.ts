@@ -24,8 +24,7 @@ export const questionReceiptRenderer: AparteSegmentRenderer<QuestionReceiptSegme
     type: 'question-receipt',
 
     render(seg) {
-        // The card wears core's mark (display/mark.css) — see `buildReceipt`, the DOM
-        // path, for why an answer is success and a decline is quiet.
+        // A line of the transcript, in the quiet ink: a fact, not a verdict. See `buildReceipt`, the DOM path.
         if (seg.declined) {
             return `<div class="aparte-segment aparte-tag aparte-question-receipt aparte-mark aparte-mark--quiet aparte-question-receipt--declined" data-segment-id="${esc(seg.id)}">
   <span class="aparte-tag__label aparte-question-receipt__answer--declined">${esc(seg.answer)}</span>
@@ -67,7 +66,6 @@ export const questionReceiptRenderer: AparteSegmentRenderer<QuestionReceiptSegme
    happen — not the green of an answer given. */
 .aparte-question-receipt__answer--declined {
     color: var(--aparte-text-muted);
-    font-style: italic;
 }
 .aparte-question-receipt__group {
     display: flex;
@@ -77,17 +75,29 @@ export const questionReceiptRenderer: AparteSegmentRenderer<QuestionReceiptSegme
 }
 .aparte-question-receipt {
     --aparte-tag-gap: var(--aparte-space-4);
-    --aparte-tag-padding: var(--aparte-space-3) var(--aparte-space-6);
-    --aparte-tag-radius: var(--aparte-radius-full);
+    --aparte-tag-padding: 0;
     --aparte-tag-font-size: var(--aparte-font-size-md);
+    margin-block-end: var(--aparte-space-4);
+    border: 0;
+    background: none;
     overflow: hidden;
-    animation: aparte-question-receipt-appear var(--aparte-duration-slow) ease-out both;
+}
+/* The mark's classes say what the answer was, for a sheet of yours to select on; the line itself
+   has neither a tint nor a bar. */
+.aparte-question-receipt::before {
+    display: none;
+}
+/* It comes in once, as the answer is given: one from an earlier turn stays still when the
+   conversation is opened again. */
+@media (prefers-reduced-motion: no-preference) {
+    aparte-chat-bubble:last-of-type .aparte-question-receipt {
+        animation: aparte-rise var(--aparte-duration-slow) var(--aparte-ease) both;
+    }
 }
 /* The question yields the room, the answer keeps it: an answer cut in half is a
    receipt that records nothing, and the question is usually the re-readable half. */
-/* The neutral as text, not the muted token: muted on the success mark is 4.29:1. */
 .aparte-question-receipt__question {
-    color: var(--aparte-neutral-ink, var(--aparte-text-muted));
+    color: var(--aparte-text-muted);
     flex-shrink: 1;
     min-width: 0;
 }
@@ -101,13 +111,9 @@ export const questionReceiptRenderer: AparteSegmentRenderer<QuestionReceiptSegme
        transcript, not a verdict, and green was the one hue outside the palette on the
        whole page (UI audit 2026-08-28, §8.3 #4). The weight does the emphasis. */
     color: var(--aparte-text);
-    font-weight: var(--aparte-font-weight-semibold);
+    font-weight: var(--aparte-font-weight-medium);
     flex-shrink: 0;
     max-width: 55%;
-}
-@keyframes aparte-question-receipt-appear {
-    from { opacity: 0; transform: translateY(var(--aparte-space-2)); }
-    to   { opacity: 1; transform: translateY(0); }
 }
 `;
     },

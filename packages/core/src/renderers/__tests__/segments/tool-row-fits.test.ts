@@ -71,10 +71,9 @@ describe('what the call is doing now', () => {
     });
 
     it('starts where the name starts, from the line\'s logical start', () => {
-        expect(rule('.aparte-tool-activity')).toMatch(/padding-inline-start:\s*calc\(var\(--aparte-font-size-md\) \+ var\(--aparte-space-3\)\)/);
-        // An agent's row leads with its chevron: the indent counts it and its gap too.
-        expect(rule('.aparte-segment-tool-call:not([data-quiet]) > .aparte-tool-summary > .aparte-tool-activity'))
-            .toMatch(/padding-inline-start:\s*calc\(var\(--aparte-space-8\) \+ var\(--aparte-space-4\) \+ var\(--aparte-font-size-md\) \+ var\(--aparte-space-3\)\)/);
+        expect(rule('.aparte-tool-activity')).toMatch(/padding-inline-start:\s*calc\(var\(--aparte-icon-size\) \+ var\(--aparte-space-3\)\)/);
+        // Every row starts with its icon, an agent's too: one indent for all.
+        expect(css.match(/[^{}]*\.aparte-tool-activity[^{}]*\{[^}]*padding-inline-start/g)).toHaveLength(1);
     });
 });
 
@@ -91,8 +90,9 @@ describe('a row with nothing behind its line', () => {
     it('is laid out as the summary line is: a flex row with its gap, padding and column margin', () => {
         const line = block();
         expect(line).toMatch(/display:\s*flex/);
-        expect(line).toMatch(/gap:\s*var\(--aparte-space-4\)/);
-        expect(line).toMatch(/padding:\s*var\(--aparte-space-2\) var\(--aparte-space-3\)/);
+        expect(line).toMatch(/gap:\s*var\(--aparte-space-3\)/);
+        expect(line).toMatch(/padding:\s*0 var\(--aparte-space-4\)/);
+        expect(line, 'as high as the lines beside it').toMatch(/min-block-size:\s*var\(--aparte-btn-size-md\)/);
         expect(line).toMatch(/margin-inline:/);
     });
 

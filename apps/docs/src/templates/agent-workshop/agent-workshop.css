@@ -9,8 +9,6 @@
     --aparte-message-max-width: 42rem;
     /* The approval panel shows the arguments it asks about in full, not folded. */
     --aparte-elic-max-height: 70vh;
-    /* The mode switch's longest label is "Auto-edit": it needs less than a select's 200px. */
-    --aparte-select-min-width: 8.5rem;
     /* The chat keeps room to read; the workspace takes what is left. */
     --aparte-split-min: 22rem;
     --aparte-split-max: 62%;
@@ -33,17 +31,6 @@
     font-family: var(--aparte-code-font-family);
 }
 
-/* Above the split's breakpoint both panes show, so a switch between them would switch nothing. */
-.agent-workshop__panes {
-    display: none;
-}
-
-@media (max-width: 48rem) {
-    .agent-workshop__panes {
-        display: flex;
-    }
-}
-
 @media (max-width: 30rem) {
     .agent-workshop__owner {
         display: none;
@@ -54,42 +41,6 @@
 
 .agent-workshop__gauge {
     margin-inline-start: auto;
-}
-
-/* The welcome above the starters, gone with the first message (the chat reflects data-empty).
-   Shown before the chat is defined too: the markup is the empty state, and hiding it until the
-   script runs made it the page's last paint (LCP 4.5 s on a throttled phone). */
-.agent-workshop__welcome {
-    max-width: var(--aparte-message-max-width);
-    margin: 0 auto var(--aparte-space-4);
-    padding-inline: var(--aparte-space-6);
-    text-align: center;
-}
-
-aparte-chat:defined:not([data-empty]) .agent-workshop__welcome {
-    display: none;
-}
-
-/* Once the conversation has started, the status line keeps its place: it fades in at each of the
-   agent's calls and out after it, and its height stays. Taken from the transcript and given back
-   at every call, it moved the reply by that much each time. Not before the first message, where
-   it would stand under the welcome. */
-.agent-workshop aparte-chat:defined:not([data-empty]) > aparte-chat-status:not([visible]) {
-    display: block;
-}
-
-.agent-workshop__welcome-title {
-    margin: 0 0 var(--aparte-space-2);
-    font-size: var(--aparte-font-size-2xl);
-    font-weight: var(--aparte-font-weight-semibold);
-    line-height: var(--aparte-line-height-tight);
-}
-
-.agent-workshop__welcome-text {
-    margin: 0;
-    color: var(--aparte-text-muted);
-    font-size: var(--aparte-font-size-md);
-    line-height: var(--aparte-line-height-normal);
 }
 
 /* ── Workspace ───────────────────────────────────────────────────────────── */
@@ -105,8 +56,7 @@ aparte-chat:defined:not([data-empty]) .agent-workshop__welcome {
 
 .agent-workshop__tabs {
     flex: none;
-    padding-inline: var(--aparte-space-3);
-    border-block-end: var(--aparte-border-width) solid var(--aparte-border);
+    padding-inline: var(--aparte-space-8);
 }
 
 .agent-workshop__panel {
@@ -122,11 +72,6 @@ aparte-chat:defined:not([data-empty]) .agent-workshop__welcome {
 
 .agent-workshop__empty {
     margin: auto;
-    max-width: 22rem;
-    padding: var(--aparte-space-6);
-    color: var(--aparte-text-muted);
-    font-size: var(--aparte-font-size-sm);
-    text-align: center;
 }
 
 /* Files: the tree beside the code, or above it in a narrow pane. */
@@ -162,11 +107,6 @@ aparte-chat:defined:not([data-empty]) .agent-workshop__welcome {
     justify-content: flex-start;
     font-family: var(--aparte-code-font-family);
     font-size: var(--aparte-font-size-sm);
-}
-
-.agent-workshop__file[aria-current='true'] {
-    background: var(--aparte-surface-2);
-    color: var(--aparte-text);
 }
 
 .agent-workshop__file-name {
@@ -211,11 +151,6 @@ aparte-chat:defined:not([data-empty]) .agent-workshop__welcome {
     font-family: var(--aparte-code-font-family);
     font-size: var(--aparte-code-block-font-size);
     line-height: var(--aparte-code-block-line-height);
-}
-
-.agent-workshop__code:focus-visible {
-    outline: var(--aparte-focus-outline-width) solid var(--aparte-border-focus);
-    outline-offset: calc(-1 * var(--aparte-focus-outline-width));
 }
 
 .agent-workshop__code pre {
@@ -290,11 +225,6 @@ aparte-chat:defined:not([data-empty]) .agent-workshop__welcome {
     font-family: var(--aparte-code-font-family);
     font-size: var(--aparte-font-size-sm);
     line-height: var(--aparte-code-block-line-height);
-}
-
-.agent-workshop__terminal:focus-visible {
-    outline: var(--aparte-focus-outline-width) solid var(--aparte-border-focus);
-    outline-offset: calc(-1 * var(--aparte-focus-outline-width));
 }
 
 .agent-workshop__run + .agent-workshop__run {

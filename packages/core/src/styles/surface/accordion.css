@@ -118,9 +118,8 @@
   flex-shrink: 0;
   /* Fed to the glyph through its own knob, not drawn as a width/height: the icon
      recipe reads `--aparte-icon-size`, and a box declared here around it would leave
-     the glyph at its loose default. The step is the one the button recipe uses for an
-     icon glyph, so a disclosure chevron reads as the same weight of icon everywhere. */
-  --aparte-icon-size: var(--aparte-space-8);
+     the glyph at its loose default. */
+  --aparte-icon-size: var(--aparte-icon-size-sm);
   color: var(--aparte-text-muted);
   transition: transform var(--aparte-duration-slow) var(--aparte-ease);
 }
@@ -143,4 +142,32 @@ details[open] > .aparte-accordion__header > .aparte-icon {
   color: var(--aparte-text-secondary);
   font-size: var(--aparte-font-size-md);
   line-height: var(--aparte-line-height-relaxed);
+}
+
+/* A folded block opens in height, on the longest of the three lengths, where the browser can: a
+   reply, a step and a list of sources as well as an accordion. Elsewhere, and for a reader who
+   asked for less motion, it opens at once. A text that grows inside an open one is not animated:
+   its height stays `auto`. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports selector(::details-content) {
+    details:is(.aparte-accordion__item, .aparte-tool-disclosure, .aparte-turn, .aparte-sources) {
+      interpolate-size: allow-keywords;
+    }
+
+    details:is(.aparte-accordion__item, .aparte-tool-disclosure, .aparte-turn, .aparte-sources)::details-content {
+      block-size: 0;
+      overflow: clip;
+      /* The focus ring of what is inside keeps its place. */
+      overflow-clip-margin: 6px;
+      transition:
+        block-size var(--aparte-duration-slower) var(--aparte-ease),
+        content-visibility var(--aparte-duration-slower) allow-discrete;
+    }
+
+    details:is(.aparte-accordion__item, .aparte-tool-disclosure, .aparte-turn, .aparte-sources)[open]::details-content {
+      block-size: auto;
+      /* What is inside is there from the first instant: a focus given as it opens must land. */
+      transition-property: block-size;
+    }
+  }
 }

@@ -50,12 +50,12 @@ import type { AparteComposerCaret, AparteComposerToken, AparteMessageToken } fro
  *                      resize the editor in pure CSS without being fought by
  *                      an inline height.
  *
- * @cssprop [--aparte-composer-control-size=var(--aparte-btn-size-lg)] - Single-line min-height of the editor.
+ * @cssprop [--aparte-composer-control-size=var(--aparte-btn-size-md)] - Single-line min-height of the editor.
  *          Inside the `.aparte-composer-row` layout helper the composer's buttons read
  *          the same token, so one value resizes that whole control set and the row stays
  *          aligned.
  * @cssprop [--aparte-input-padding-y=calc((var(--aparte-composer-control-size) - var(--aparte-input-line-height) * 1em) / 2)] - Vertical padding inside the editor: half of what the control size leaves once one line is taken out (`1lh` where the browser has it).
- * @cssprop [--aparte-input-padding-x=var(--aparte-space-6)] - Horizontal padding inside the editor.
+ * @cssprop [--aparte-input-padding-x=calc(var(--aparte-space-8) - var(--aparte-border-width))] - Horizontal padding inside the editor.
  * @cssprop [--aparte-input-font-size=var(--aparte-font-size-base)] - Editor font size.
  * @cssprop [--aparte-input-line-height=var(--aparte-line-height-normal)] - Editor line height — also what the
  *          auto-expand measures, so changing it changes the height the editor settles at
@@ -68,7 +68,7 @@ import type { AparteComposerCaret, AparteComposerToken, AparteMessageToken } fro
  *          bubble's inline editor (`.aparte-message[data-editing]`) — inside a composer
  *          the shell paints the surface instead.
  * @cssprop --aparte-input-border - Border colour of that same edit-mode box.
- * @cssprop [--aparte-radius-input=var(--aparte-radius-lg)] - Corner radius of the edit-mode box.
+ * @cssprop [--aparte-radius-input=var(--aparte-radius-xl)] - Corner radius of the edit-mode box.
  * @cssprop --aparte-input-focus-border - Border colour of the edit-mode box while it
  *          holds focus (`:focus-within`).
   *
@@ -91,6 +91,11 @@ export class AparteComposerInput extends HTMLElement {
      */
     private _resizeObserver: ResizeObserver | null = null;
     private _unsubscribes: (() => void)[] = [];
+    /** The composer it was put in: out of the page, `closest()` no longer finds it. */
+    private _home: AparteComposer | null = null;
+    /** The caret is here, or was a moment ago: a browser that takes the focus off a field it removes says so first. */
+    private _held = false;
+    private _letGo = false;
 
     // Bound handlers
     private _onInput = this._handleInput.bind(this);
@@ -118,6 +123,9 @@ export class AparteComposerInput extends HTMLElement {
         this._editor?.addEventListener('blur', this._onBlur);
         this._editor?.addEventListener('paste', this._onPaste);
         this._connectToRoot();
+        this._home = this._getRoot();
+        const before = this._home?._fieldBefore();
+        if (before) this._takeOver(before);
         this._scheduleInitialReflow();
         // Width is watched because the fixed instants (connect, next frame, fonts.ready)
         // miss a box not yet laid out: the placeholder wraps in a 0 px column and
@@ -148,6 +156,7 @@ export class AparteComposerInput extends HTMLElement {
     }
 
     disconnectedCallback(): void {
+        this._leave();
         this._editor?.removeEventListener('input', this._onInput);
         this._editor?.removeEventListener('keydown', this._onKeydown);
         this._editor?.removeEventListener('focus', this._onFocus);
@@ -271,7 +280,38 @@ export class AparteComposerInput extends HTMLElement {
         sel.addRange(range);
     }
 
+    /**
+     * @internal What is written here, handed to the field that takes its place: a framework that
+     * changes the layout of the message box draws the field anew, in another parent, and a person
+     * may be in the middle of a sentence.
+     */
+    _handOver(): { draft: Node[]; tokens: Map<string, AparteComposerToken>; held: boolean } {
+        return { draft: [...(this._editor?.childNodes ?? [])], tokens: new Map(this._tokens), held: this._held };
+    }
+
+    /** @internal Go on where that field stopped; itself, when it was only moved. */
+    _takeOver(field: AparteComposerInput): void {
+        const { draft, tokens, held } = field._handOver();
+        if (field !== this && this._editor && !this._editor.textContent && draft.length > 0) {
+            this._editor.replaceChildren(...draft);
+            for (const [id, token] of tokens) this._tokens.set(id, token);
+            this._lastTokenId = Math.max(this._lastTokenId, ...[...tokens.keys()].map(Number));
+            this._handleInput();
+        }
+        if (held) this.focusEnd();
+    }
+
     // ── Private ─────────────────────────────────────────────────────────────
+
+    /** Out of the page. Its composer stays: another field is there, or comes in the same step. */
+    private _leave(): void {
+        const root = this._home;
+        this._home = null;
+        if (!root?.isConnected) return;
+        const next = [...root.querySelectorAll<AparteComposerInput>('aparte-composer-input')].find((field) => field !== this);
+        if (next) next._takeOver(this);
+        else root._fieldLeft(this);
+    }
 
     private _getRoot(): AparteComposer | null {
         return this.closest('aparte-composer') as AparteComposer | null;
@@ -478,10 +518,14 @@ export class AparteComposerInput extends HTMLElement {
     }
 
     private _handleFocus(): void {
+        this._held = true;
+        this._letGo = false;
         this.classList.add('aparte-is-focused');
     }
 
     private _handleBlur(): void {
+        this._letGo = true;
+        queueMicrotask(() => { if (this._letGo) this._held = false; });
         this.classList.remove('aparte-is-focused');
     }
 

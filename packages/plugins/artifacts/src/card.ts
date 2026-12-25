@@ -129,7 +129,8 @@ const card = {
         const cfg = contextConfig();
         const downloadLabel = cfg.t('download');
         const openLabel = cfg.t('openArtifact');
-        const openable = renderOptions(cfg).open === true && options.surface !== 'panel';
+        const openable = !!renderOptions(cfg).open && options.surface !== 'panel';
+        const oneLine = openable && renderOptions(cfg).open === 'line';
         // Prose opens on its rendering and can be read while it is written; everything
         // else opens on Code, and its preview waits for a press (see below).
         const firstTab = prose ? 'preview' : 'code';
@@ -182,7 +183,7 @@ const card = {
                  data-streaming="${isStreaming ? 'true' : 'false'}"
                  data-tab="${firstTab}"
                  data-previewable="${previewable ? 'true' : 'false'}"
-                 data-binary="${isBinary ? 'true' : 'false'}">
+                 data-binary="${isBinary ? 'true' : 'false'}"${oneLine ? ' data-line' : ''}>
                 <header class="aparte-art-card__header">
                     <div class="aparte-art-card__title-block">
                         <span class="aparte-badge aparte-badge--outline aparte-art-card__kind" data-kind="${escapeHtml(kind)}">${escapeHtml(displayLang)}</span>
@@ -196,7 +197,8 @@ const card = {
                         <button type="button" class="aparte-btn aparte-btn--icon aparte-art-card__btn" data-action="download" title="${escapeAttr(downloadLabel)}" aria-label="${escapeAttr(downloadLabel)}" ${isStreaming ? 'disabled' : ''}>
                             ${contextConfig().getIcon('download')}
                         </button>
-                        ${openable ? `<button type="button" class="aparte-btn aparte-btn--icon aparte-art-card__btn" data-action="open" title="${escapeAttr(openLabel)}" aria-label="${escapeAttr(openLabel)}" ${isStreaming ? 'disabled' : ''}>${contextConfig().getIcon('expand')}</button>` : ''}
+                        ${openable && !oneLine ? `<button type="button" class="aparte-btn aparte-btn--icon aparte-art-card__btn" data-action="open" title="${escapeAttr(openLabel)}" aria-label="${escapeAttr(openLabel)}" ${isStreaming ? 'disabled' : ''}>${contextConfig().getIcon('expand')}</button>` : ''}
+                        ${oneLine ? `<button type="button" class="aparte-btn aparte-btn--surface aparte-btn--sm" data-action="open" aria-label="${escapeAttr(`${openLabel}: ${title}`)}" ${isStreaming ? 'disabled' : ''}>${escapeHtml(openLabel)}</button>` : ''}
                     </div>
                 </header>
                 <nav class="aparte-tabs aparte-tabs--underline aparte-art-card__tabs" role="tablist">
@@ -244,11 +246,17 @@ const card = {
             dl.setAttribute('title', label);
             dl.setAttribute('aria-label', label);
         }
-        const open = element.querySelector('.aparte-art-card__btn[data-action="open"]');
+        const open = element.querySelector('[data-action="open"]');
         if (open) {
             const label = cfg.t('openArtifact');
-            open.setAttribute('title', label);
-            open.setAttribute('aria-label', label);
+            // One line: the word is the button's own, and its name says which document.
+            if (element.hasAttribute('data-line')) {
+                open.textContent = label;
+                open.setAttribute('aria-label', `${label}: ${element.querySelector('.aparte-art-card__title')?.textContent ?? ''}`);
+            } else {
+                open.setAttribute('title', label);
+                open.setAttribute('aria-label', label);
+            }
         }
         // Text only, and never `aria-selected` or `data-tab`: which pane is open is
         // the reader's state, not the locale's. A relabel that touched it would close

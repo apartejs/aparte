@@ -8,10 +8,12 @@
 
 /* Thinking */
 .aparte-segment-code {
-  margin: var(--aparte-space-6) 0;
+  margin: var(--aparte-space-7) 0;
   border-radius: var(--aparte-radius-code);
   overflow: hidden;
   border: var(--aparte-border-width) solid var(--aparte-code-border);
+  /* The header has no ground of its own: a block an app keeps dark is dark to its header. */
+  background: var(--aparte-code-bg);
 }
 
 /* A language a renderer draws (a chart, a diagram, a card), once it IS drawn: no card around
@@ -21,8 +23,10 @@
    is code to the reader, and keeps its card and its copy button. Separate rules, never in a
    list: an engine without `:has()` drops the rule and keeps the card. */
 .aparte-segment-code[data-aparte-bare]:has(> .aparte-code-content-wrapper > pre[data-aparte-drawn]):not(:has(.aparte-code-error)) {
+  margin: var(--aparte-space-8) 0;
   border: 0;
   border-radius: 0;
+  background: none;
   overflow: visible;
 }
 
@@ -34,8 +38,16 @@
    TRANSCRIPT needs: the rhythm between messages, and a wider rail than a standalone
    alert because a failed turn should be findable when you scroll past it. */
 .aparte-segment-error {
+  inline-size: fit-content;
+  min-inline-size: min(100%, 22rem);
+  max-inline-size: 100%;
   margin: var(--aparte-space-6) 0;
+  --aparte-alert-radius: var(--aparte-radius-error);
   --aparte-alert-rail-width: var(--aparte-error-rail-width);
+}
+
+.aparte-segment-error:first-child {
+  margin-block-start: var(--aparte-space-3);
 }
 
 .aparte-segment-text img {
@@ -50,3 +62,11 @@
   border-collapse: collapse;
 }
 
+/* A card keeps the room of a line above and below it, and none at the two ends of a reply. */
+.aparte-segments > :where(.aparte-card, .aparte-segment:has(> .aparte-card)):not(:first-child) {
+  margin-block-start: var(--aparte-space-8);
+}
+
+.aparte-segments > :where(.aparte-card, .aparte-segment:has(> .aparte-card)):not(:last-child) {
+  margin-block-end: var(--aparte-space-8);
+}

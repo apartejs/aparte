@@ -41,8 +41,8 @@ describe('the readers of the old lg landed on the step they meant', () => {
     it('what a person types is the body size', () => {
         expect(theme).toMatch(/--aparte-input-font-size:\s*var\(--aparte-font-size-base\)/);
     });
-    it('a sender name sits one step under the prose', () => {
-        expect(theme).toMatch(/--aparte-name-font-size:\s*var\(--aparte-font-size-md\)/);
+    it('a sender name sits under the prose: it says who, and the words are what is read', () => {
+        expect(theme).toMatch(/--aparte-name-font-size:\s*var\(--aparte-font-size-sm\)/);
     });
     it('a card title is above its body', () => {
         expect(theme).toMatch(/--aparte-card-header-font-size:\s*var\(--aparte-font-size-base\)/);
@@ -51,8 +51,8 @@ describe('the readers of the old lg landed on the step they meant', () => {
         expect(theme).toMatch(/--aparte-elic-message-size:\s*var\(--aparte-font-size-base\)/);
         expect(theme).toMatch(/--aparte-elic-option-title-size:\s*var\(--aparte-font-size-md\)/);
     });
-    it('a dialog title takes the new lg', () => {
-        expect(read('surface/dialog.css')).toMatch(/\.aparte-dialog__title\s*\{[^}]*font-size:\s*var\(--aparte-font-size-lg\)/);
+    it('a dialog title is the size of the body, in the display face', () => {
+        expect(read('surface/dialog.css')).toMatch(/\.aparte-dialog__title\s*\{[^}]*font-size:\s*var\(--aparte-font-size-base\)/);
     });
     it('the large field and the large buttons speak at the body size', () => {
         expect(read('field.css')).toMatch(/\.aparte-field--lg\s*\{[^}]*font-size:\s*var\(--aparte-font-size-base\)/);

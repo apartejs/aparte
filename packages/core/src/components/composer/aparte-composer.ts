@@ -16,6 +16,9 @@ import { deferHydrationOf } from '../../interop/defer-hydration.js';
 import { chatIdOf, dispatchChatEvent } from '../../interop/chat-events.js';
 import type { AparteChatScoped } from '../../interop/chat-events.js';
 
+/** The order of the parts of the message box: one line, or the text over a row. See `composer-layout` on `<aparte-chat>`. */
+export type AparteComposerLayout = 'inline' | 'stacked';
+
 /**
  * What the composer's one button means while a panel is up — and whether it is
  * there at all.
@@ -211,7 +214,7 @@ export interface AparteComposerChangeEventDetail extends AparteChatScoped {
  * @fires {CustomEvent<AparteMessageAbortedEventDetail>} aparte-message-aborted - The run for this target ended early — the user pressed Stop, or `abort()` was called. This element dispatches it on `window`; `AparteClient` also dispatches it on the chat host, so it is listenable on either.
  * @fires {CustomEvent<AparteComposerChangeEventDetail>} aparte-composer-change - Any of value / streaming / disabled / attachments / panel changed, folded into one event.
  *
- * @cssprop [--aparte-composer-control-size=var(--aparte-btn-size-lg)] - Width and height of the composer's
+ * @cssprop [--aparte-composer-control-size=var(--aparte-btn-size-md)] - Width and height of the composer's
  *   own control buttons (each is an `.aparte-btn--icon`, so it needs the opt-in
  *   `.aparte-composer-row` wrapper, which is what carries the size down) and the
  *   minimum height of the input's editor, which needs no wrapper. One knob for the
@@ -223,7 +226,7 @@ export interface AparteComposerChangeEventDetail extends AparteChatScoped {
  * @cssprop [--aparte-input-border=var(--aparte-border)] - Border colour of that shell.
  *   Its `:focus-within` colour is `--aparte-primary`, a global token rather than a
  *   composer one.
- * @cssprop [--aparte-radius-input=var(--aparte-radius-lg)] - Corner radius of the shell,
+ * @cssprop [--aparte-radius-input=var(--aparte-radius-xl)] - Corner radius of the shell,
  *   and of the dashed outline drawn while files are dragged over the composer.
  * @cssprop [--aparte-message-max-width=800px] - Max width of the shell, which is
  *   `margin: 0 auto` at this width — the same width `.aparte-message` uses, so the
@@ -951,6 +954,22 @@ export class AparteComposer extends HTMLElement {
         return this._cfg.getAutoReply(openConversationOf(this) ?? undefined);
     }
 
+    /** The field that went a moment ago, for the one drawn in its place. */
+    private _lastField: AparteComposerInput | null = null;
+
+    /** @internal A field went, and no other is here yet: kept for the length of this step. */
+    _fieldLeft(field: AparteComposerInput): void {
+        this._lastField = field;
+        queueMicrotask(() => { this._lastField = null; });
+    }
+
+    /** @internal The field that went in this same step, once. */
+    _fieldBefore(): AparteComposerInput | null {
+        const field = this._lastField;
+        this._lastField = null;
+        return field;
+    }
+
     /** @internal Empty the queue and hand over what waited in it: its reply was cut, or its conversation is left. */
     _takeQueue(): AparteQueuedMessage[] {
         return this._queue.take();
@@ -988,8 +1007,11 @@ export class AparteComposer extends HTMLElement {
             strip = document.createElement('div');
             strip.className = 'aparte-composer-queue';
             strip.setAttribute('role', 'group');
+            // Over the text: the field itself when it stands over its row, else the row it is in.
             const row = this.querySelector('.aparte-composer-row');
-            if (row?.parentElement) row.parentElement.insertBefore(strip, row);
+            const field = this.querySelector('aparte-composer-input');
+            const top = field && row && field.parentElement === row.parentElement ? field : row;
+            if (top?.parentElement) top.parentElement.insertBefore(strip, top);
             else this.prepend(strip);
         }
         const cfg = this._cfg;

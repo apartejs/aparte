@@ -49,7 +49,7 @@ test("with core's sheet alone, as an app with a kit of its own loads it, a conve
         return { besideTheTitle: Math.abs(middle(title) - middle(more)) < 2 && more.left >= title.right - 1, within: more.right <= all.right + 0.5, width: all.width - box(row.parentElement).width };
     }));
     expect(rows).toEqual([1, 2].map(() => ({ besideTheTitle: true, within: true, width: 0 })));
-    await expect(page.locator('.aparte-conv-group__label').first()).toHaveCSS('text-transform', 'uppercase');
+    await expect(page.locator('.aparte-conv-group__label').first()).toHaveCSS('font-weight', '500');
 });
 
 test("the kit's rules alone, after core's, are another cascade: this comparison sees it", async ({ page }) => {

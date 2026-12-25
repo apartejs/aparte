@@ -107,7 +107,7 @@ running, turn on retry and edit with `aparteGlobalConfig.setBubbleActions({ retr
 | --- | --- |
 | `emptyState` | the chat before the first message |
 | `aboveComposer` | the space above the composer |
-| `toolbar` | the composer's bottom row, not drawn when you pass `composer` ([The composer toolbar](/guides/customization/composer-toolbar/)) |
+| `toolbar` | what sits beside Send, under the text or on its line, not drawn when you pass `composer` ([The composer toolbar](/guides/customization/composer-toolbar/)) |
 | `composer` | the composer, replaced by yours |
 | `renderBubble(message)` | each message, drawn by you ([Bubble](/guides/customization/bubble/#your-own-element-in-a-framework)) |
 
@@ -142,7 +142,8 @@ The ones you reach for: `placeholder`, `disabled` and `submitOnEnter`; `typeToFo
 ([where a typed key goes](/components/composer/#customize)); `stopKey`, a key that stops the
 reply (`"Escape"`); `editLastKey`, `"off"` so <kbd>↑</kbd> does not [edit your last message](/components/composer/#customize); `centerWhenEmpty`;
 `loading`, for a wait of your own; `isTyping` and `typingText`, a waiting line you drive yourself;
-`overlayComposer`; `attachments`, off by default ([Attachments](/guides/attachments/));
+`overlayComposer`; `composerLayout`, one line or the text over its row
+([The composer toolbar](/guides/customization/composer-toolbar/)); `attachments`, off by default ([Attachments](/guides/attachments/));
 `elicitation={false}` when you draw the questions yourself; `conversationId`, `config` and
 `layoutTransitionMs`, how long the list holds its layout after a conversation swap. The root takes
 `className` and `style`. `id` is the chat's id, which every event carries: for two chats on one page,

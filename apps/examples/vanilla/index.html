@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-aparte-skin="chatgpt">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -103,28 +103,28 @@
 
             <div class="aparte-composer-shell">
               <aparte-composer-attachments></aparte-composer-attachments>
+              <aparte-composer-input placeholder="Ask ChatClone"></aparte-composer-input>
               <div class="aparte-composer-row">
                 <aparte-composer-add-attachment></aparte-composer-add-attachment>
-                <aparte-composer-input placeholder="Ask ChatClone"></aparte-composer-input>
+                <!-- The toolbar row: the approval switch, and nothing else (the model
+                     selector sits in the header, as the product's does — under
+                     ?selector=toolbar it lands here too, at the end of the row). A context
+                     gauge is a code assistant's thing, not a chat's — <aparte-context>
+                     goes here when you want one, and @aparte/plugin-compaction does
+                     the compacting.
+
+                     The row is EMPTY in the static shell and main() fills it: the
+                     approval switch is the one control here whose setup is async.
+                     @aparte/plugin-approval defines <aparte-approval-mode> as its module
+                     body runs, so a tag written here upgrades during the module graph —
+                     strictly before main() can call setupApproval() — and connects with
+                     no controller to bind to: it warns that the setup is missing and
+                     paints itself disabled until the setup lands. Every other element on
+                     this page is core's and needs nothing but its own definition, which
+                     is why only this one moved to JS. -->
+                <aparte-composer-toolbar></aparte-composer-toolbar>
                 <aparte-composer-send></aparte-composer-send>
               </div>
-              <!-- The toolbar row: the approval switch, and nothing else (the model
-                   selector sits in the header, as the product's does — under
-                   ?selector=toolbar it lands here too, at the end of the row). A context
-                   gauge is a code assistant's thing, not a chat's — <aparte-context>
-                   goes here when you want one, and @aparte/plugin-compaction does
-                   the compacting.
-
-                   The row is EMPTY in the static shell and main() fills it: the
-                   approval switch is the one control here whose setup is async.
-                   @aparte/plugin-approval defines <aparte-approval-mode> as its module
-                   body runs, so a tag written here upgrades during the module graph —
-                   strictly before main() can call setupApproval() — and connects with
-                   no controller to bind to: it warns that the setup is missing and
-                   paints itself disabled until the setup lands. Every other element on
-                   this page is core's and needs nothing but its own definition, which
-                   is why only this one moved to JS. -->
-              <aparte-composer-toolbar></aparte-composer-toolbar>
             </div>
           </aparte-composer>
         </aparte-chat>

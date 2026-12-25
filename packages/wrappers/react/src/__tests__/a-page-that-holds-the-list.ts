@@ -10,7 +10,9 @@ import { composerOf } from './what-a-person-does';
 export type Bench = ReturnType<typeof slowBench>;
 /** Call it in `beforeAll`. */
 export const noAct = (): void => { (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = false; };
-export const wait = (ms = 40): Promise<void> => new Promise((r) => { setTimeout(r, ms); });
+/** On CI everything these tests time takes three times as long, the store as well as the page: a render there can take 20 ms. */
+const SLOW = process.env['CI'] ? 3 : 1;
+export const wait = (ms = 40): Promise<void> => new Promise((r) => { setTimeout(r, ms * SLOW); });
 /** A click in the list of conversations; `null`: New chat. */
 export const pick = async (id: string | null): Promise<void> => { window.dispatchEvent(new CustomEvent('aparte-conversation-select', { detail: { id } })); await wait(); };
 /** Type, press Enter, and wait for the model to be asked. */

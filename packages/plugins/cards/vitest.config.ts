@@ -15,6 +15,7 @@ export default defineConfig({
             '@aparte/core/elements': resolve(__dirname, '../../core/src/elements.ts'),
             '@aparte/core/kit': resolve(__dirname, '../../core/src/kit.ts'),
             '@aparte/core/logic': resolve(__dirname, '../../core/src/logic.ts'),
+            '@aparte/core/icons': resolve(__dirname, '../../core/src/icons.ts'),
             '@aparte/core': resolve(__dirname, '../../core/src/index.ts'),
         },
     },

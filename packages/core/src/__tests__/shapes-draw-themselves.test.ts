@@ -45,8 +45,8 @@ describe('the skeleton', () => {
 });
 
 describe('the user bubble', () => {
-    it('is tinted like every other mark', () => {
-        expect(theme).toMatch(/--aparte-message-content-bg-user:\s*color-mix\(in srgb,\s*var\(--aparte-primary\)\s*var\(--aparte-mark-tint\)/);
+    it('is neutral: the hollow of the palette, never a wash of the brand', () => {
+        expect(sheet('components/bubble.css')).toMatch(/background: var\(--aparte-message-content-bg-user, var\(--aparte-surface-2\)\);/);
     });
 });
 
@@ -78,8 +78,8 @@ describe('the scroll rail', () => {
             /--aparte-scroll-rail-width:\s*max\(var\(--aparte-scroll-rail-hit-size\),\s*calc\(var\(--aparte-scroll-rail-tick-size\)\s*\*\s*1\.6\)\)/,
         );
     });
-    it('rests its ticks in the control-edge colour', () => {
-        expect(rule(read('components/scroll-rail.css'), '.aparte-scroll-rail__tick')).toMatch(/background:\s*var\(--aparte-border-control\)/);
+    it('rests its ticks where they are seen, and lights the current one', () => {
+        expect(rule(read('components/scroll-rail.css'), '.aparte-scroll-rail__tick')).toMatch(/background:\s*color-mix\(in srgb, var\(--aparte-text\) 34%, var\(--aparte-bg\)\)/);
     });
 
     /*

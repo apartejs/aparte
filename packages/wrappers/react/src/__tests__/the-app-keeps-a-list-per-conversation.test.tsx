@@ -60,9 +60,10 @@ describe('another conversation is clicked, and a letter is typed', () => {
     });
 });
 
-describe('the first question of a page, on a store that writes in 40 ms', () => {
+// In 5 ms the store has answered before the page's own render: the empty list of that render is from before the app knew.
+describe.each([5, 40])('the first question of a page, on a store that writes in %i ms', (writes) => {
     it.each(['the app', 'the chat'] as const)('it stays, and so does its reply (the lists are named by %s)', async (by) => {
-        const p = await page(by, null, 40);
+        const p = await page(by, null, writes);
         const reply = await send(p, p.container, 'q1');
         await wait(20);
         const asked = read(p.container)[0];

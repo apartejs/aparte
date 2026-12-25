@@ -1,8 +1,12 @@
 import { aparteGlobalConfig , type AparteConfig} from '@aparte/core';
+import { APARTE_THEME, ensureCodeThemeStyles } from './theme.js';
+
+export { APARTE_THEME, aparteCodeTheme } from './theme.js';
+
 /**
  * The slice of a shiki highlighter this plugin actually uses — declared here rather
- * than borrowed from `HighlighterCore`, so this module needs no import from shiki at
- * all, not even a type. A real `HighlighterCore` satisfies it (asserted at compile
+ * than borrowed from `HighlighterCore`, so registering a highlighter needs no import from
+ * shiki, not even a type. A real `HighlighterCore` satisfies it (asserted at compile
  * time in the tests), and so does a wrapper of your own.
  */
 export interface ShikiHighlighterLike {
@@ -30,7 +34,7 @@ export interface ShikiCoreProviderOptions {
     /**
      * Theme to render with — the name of a theme your highlighter was built with — or a
      * `{ light, dark }` pair of them, which follows core's `[data-aparte-theme="dark"]`
-     * switch. Default `'github-dark'`.
+     * switch. `'aparte'` when it was built with `aparteCodeTheme`. Default `'github-dark'`.
      */
     theme?: string | ShikiThemePair;
 }
@@ -41,6 +45,12 @@ export const PLAINTEXT = new Set(['text', 'plaintext', 'txt', 'ansi', '']);
 /** One theme renders with `theme`; a pair renders both colours per token and no default. */
 export function renderOptions(theme: string | ShikiThemePair, lang: string): ShikiRenderOptions {
     return typeof theme === 'string' ? { lang, theme } : { lang, themes: theme, defaultColor: false };
+}
+
+/** The stylesheet a theme needs in the page: a pair's switch, or the values of `aparteCodeTheme`. */
+export function ensureThemeStyles(theme: string | ShikiThemePair): void {
+    if (typeof theme !== 'string') ensureThemePairStyles();
+    else if (theme === APARTE_THEME) ensureCodeThemeStyles();
 }
 
 const PAIR_STYLE_ID = 'aparte-shiki-theme-pair';
@@ -123,15 +133,15 @@ export function shareCodeBackground(highlighter: ShikiHighlighterLike, theme: st
  * import { createHighlighterCore } from 'shiki/core';
  * import { createJavaScriptRegexEngine } from 'shiki/engine/javascript';
  * import ts from '@shikijs/langs/typescript';
- * import githubDark from '@shikijs/themes/github-dark';
- * import { setupShikiProviderFromHighlighter } from '@aparte/plugin-shiki/core';
+ * import { aparteCodeTheme, setupShikiProviderFromHighlighter } from '@aparte/plugin-shiki/core';
  *
  * setupShikiProviderFromHighlighter(
  *   await createHighlighterCore({
- *     themes: [githubDark],
+ *     themes: [aparteCodeTheme],
  *     langs: [ts],
  *     engine: createJavaScriptRegexEngine(),
  *   }),
+ *   { theme: 'aparte' },
  * );
  * ```
  *
@@ -147,7 +157,7 @@ export function setupShikiProviderFromHighlighter(
     config: AparteConfig = aparteGlobalConfig,
 ): void {
     const theme = options.theme ?? 'github-dark';
-    if (typeof theme !== 'string') ensureThemePairStyles();
+    ensureThemeStyles(theme);
     shareCodeBackground(highlighter, theme);
     let loaded: Set<string> | null = null;
 

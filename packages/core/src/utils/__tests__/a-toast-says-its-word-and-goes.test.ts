@@ -161,4 +161,13 @@ describe('a toast for an element', () => {
         vi.advanceTimersByTime(50);
         expect(toasts()[0]!.getAttribute('data-aparte-theme')).toBe('dark');
     });
+
+    it('goes in a corner of its own at the top of what it is about', () => {
+        document.body.innerHTML = '<div class="chat"></div>';
+        showToast('Kept.');
+        showToast('Saved.', { target: document.querySelector('.chat')!, corner: 'top' });
+        vi.advanceTimersByTime(50);
+        const corners = [...document.querySelectorAll('.aparte-toasts')].map((el) => [el.className, el.textContent!.trim().slice(0, 5)]);
+        expect(corners).toEqual([['aparte-toasts', 'Kept.'], ['aparte-toasts aparte-toasts--top', 'Saved']]);
+    });
 });

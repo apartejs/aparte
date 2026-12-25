@@ -40,12 +40,12 @@ describe('the sidebar inset', () => {
         const search = rule(sidebar, '.aparte-sidebar__search');
         const body = rule(sidebar, '.aparte-sidebar__body');
         const footer = rule(sidebar, '.aparte-sidebar__footer');
-        // Three-value padding: block-start, inline, block-end.
-        expect(header).toMatch(new RegExp(`padding:\\s*var\\(--aparte-space-\\d\\)\\s+${inset.replace(/[()]/g, '\\$&')}\\s+var\\(--aparte-space-\\d\\)`));
+        // The mark and the foot add the padding a row has, so their words stand on the rows' (`look-sidebar.spec.ts`).
+        expect(header).toContain(`padding-inline: calc(${inset} + var(--aparte-space-4))`);
         expect(search).toMatch(new RegExp(`margin:\\s*var\\(--aparte-space-\\d\\)\\s+${inset.replace(/[()]/g, '\\$&')}`));
         expect(search, 'the search keeps the column’s width minus its own margins').toMatch(/min-width:\s*calc\(var\(--aparte-sidebar-width\)\s*-\s*2\s*\*\s*var\(--aparte-sidebar-inset\)\)/);
         expect(body).toMatch(new RegExp(`padding:\\s*var\\(--aparte-space-\\d\\)\\s+${inset.replace(/[()]/g, '\\$&')}`));
-        expect(footer).toMatch(new RegExp(`padding:\\s*var\\(--aparte-space-\\d\\)\\s+${inset.replace(/[()]/g, '\\$&')}`));
+        expect(footer).toContain(`padding-inline: calc(${inset} + var(--aparte-space-4)) ${inset}`);
     });
 });
 

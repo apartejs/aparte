@@ -134,7 +134,7 @@ aparte-scroll-rail[data-empty] {
   border-radius: var(--aparte-radius-full);
   /* A tick is a thing you can press; at rest in the region colour it sat at 1.15:1, a
      14×2px dash under the perception threshold. */
-  background: var(--aparte-border-control);
+  background: color-mix(in srgb, var(--aparte-text) 34%, var(--aparte-bg));
   cursor: pointer;
   transition:
     width var(--aparte-duration-fast) var(--aparte-ease),
@@ -161,7 +161,8 @@ aparte-scroll-rail[data-empty] {
 }
 
 .aparte-scroll-rail__tick:hover {
-  background: var(--aparte-text-muted);
+  width: calc(var(--aparte-scroll-rail-tick-size) * 1.4);
+  background: var(--aparte-text);
 }
 
 .aparte-scroll-rail__tick[aria-current="true"] {

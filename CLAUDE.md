@@ -413,6 +413,17 @@ pnpm run docs                # apps/docs (Starlight dev) — `run` required: bar
   `apps/docs/.gitignore` untracks, so it could not have shown anything. It did change:
   the "Read by" column moves. The claim it supports stands on the generator's own walk
   of `CORE_SRC`, not on that diff.)
+- **The default look, and what is only its own.** A value everyone reads is in `theme.css`. What makes
+  the default look itself (the parentheses, the serif of the titles) is `signature.css` in the kit, and
+  every rule of it stops at a skin (`the-signature-stops-at-a-skin.test.ts`). `skins/classic.css` is the
+  1.x by its values: a default that moves is given back there, in the same commit. `:root` reaches a
+  chat for a literal, not for a value core works out (the anchored block of `theme.css`).
+- **A change of look is looked at.** `node e2e/tools/board.mjs <before> <after> <out> [group …]` draws
+  both sides of every group, light and dark, desk and phone, from two builds of the site; `--theme`
+  lays an app's sheet on both. Then: `look-*.spec.ts` (the measures), `public-knobs.spec.ts` (no public
+  variable gone silent), and the kit's sheet before or after core's, which must draw the same.
+- **The colours of series are one list**, `@aparte/core/drawing`: Chart.js, ECharts, Mermaid and the
+  cards take theirs there. The code's are `aparteCodeTheme`, in `@aparte/plugin-shiki`.
 - **Every class core emits is prefixed `aparte-`.** There was no written policy, which is
   exactly how it drifted: 146 prefixed component classes against 42 bare renderer ones.
   Core is light DOM on purpose, so the bleed goes both ways, and the outward one is the

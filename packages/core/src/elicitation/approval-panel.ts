@@ -20,6 +20,7 @@
  */
 
 import type { AparteApprovalOption, AparteApprovalAnswer } from './types.js';
+import type { AparteToolInputLine } from '../types/tools.js';
 import { contextConfig } from '../config/config-context.js';
 import { mountField } from '../roles/field.js';
 import { showHidden } from '../utils/hidden-text.js';
@@ -46,6 +47,24 @@ let ids = 0;
 /** What the app wrote, or says now. A person decides on it: what draws nothing, or turns the text around, is written out. */
 const shown = (text: string | (() => string) | undefined): string => showHidden(typeof text === 'function' ? text() : text ?? '', true);
 
+/** A command as code, then the rest as a name and its value: what will run, then what it is given. */
+function argumentLines(lines: readonly AparteToolInputLine[]): HTMLElement {
+    const box = el('div', 'aparte-approval-args');
+    const value = (line: AparteToolInputLine): Node => (line.code ? el('code', undefined, shown(line.value)) : document.createTextNode(shown(line.value)));
+    box.append(...lines.filter((line) => line.name === undefined).map(value));
+    const named = lines.filter((line) => line.name !== undefined);
+    if (named.length > 0) {
+        const list = el('dl', 'aparte-approval-fields');
+        for (const line of named) {
+            const given = said(el('dd'));
+            given.append(value(line));
+            list.append(said(el('dt', undefined, shown(line.name))), given);
+        }
+        box.append(list);
+    }
+    return box;
+}
+
 /**
  * Builds the panel of a decision.
  *
@@ -59,6 +78,7 @@ export function buildApprovalPanel(
     details?: string,
     allowOther = true,
     preview?: HTMLElement | string,
+    lines?: readonly AparteToolInputLine[],
     root: HTMLElement = el('div'),
 ): BuiltApprovalPanel {
     const make = new Making(root);
@@ -85,15 +105,17 @@ export function buildApprovalPanel(
      * something. A heading, because an unlabelled block of JSON under a question reads as part of
      * the question, and `aria-labelledby` says the same word to a screen reader.
      *
+     * One line for each argument when the request has them (`detailLines`).
+     *
      * It takes the focus: in WebKit a scrollable box that cannot is not scrolled from the
      * keyboard. It sits BEFORE the options, and `focus()` lands on the first option, so approving
      * stays one gesture and reading the call is Shift+Tab.
      */
-    if (details) {
+    if (details || lines?.length) {
         const label = el('div', 'aparte-approval-args-label');
         label.id = `aparte-approval-args-${++ids}`;
         make.words(() => { label.textContent = make.t('approvalArgsLabel'); });
-        const pre = el('pre', 'aparte-approval-args', shown(details));
+        const pre = lines?.length ? argumentLines(lines) : el('pre', 'aparte-approval-args', shown(details));
         pre.setAttribute('role', 'group');
         pre.setAttribute('aria-labelledby', label.id);
         pre.tabIndex = 0;

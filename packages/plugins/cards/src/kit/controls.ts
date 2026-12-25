@@ -58,19 +58,12 @@ export interface ToggleOptions {
 /** A switch (`role="switch"`). `null` when nothing would answer it. */
 export function toggle(ctx: CardContext, { name, checked, label }: ToggleOptions): HTMLElement | null {
     if (!ctx.live) return null;
-    const button = el('button', {
-        class: 'aparte-rich-card__toggle',
-        attrs: { type: 'button', role: 'switch', 'aria-checked': checked ? 'true' : 'false', 'data-card-key': name },
-    }, el('span', { class: 'aparte-rich-card__toggle-thumb', attrs: { 'aria-hidden': 'true' } }));
-    ctx.bind(button, label, 'aria-label');
-    button.addEventListener('click', () => {
-        // Flipped at once, before the app answers: a second click before the answer flips it
-        // back, rather than sending the same state twice.
-        const next = button.getAttribute('aria-checked') !== 'true';
-        button.setAttribute('aria-checked', next ? 'true' : 'false');
-        ctx.change(name, next);
-    });
-    return button;
+    // The kit's own switch; on a page with no kit, the browser's checkbox. It flips at once, before
+    // the app answers: a second press before the answer flips it back.
+    const input = el('input', { class: 'aparte-switch aparte-rich-card__toggle', attrs: { type: 'checkbox', role: 'switch', checked, 'data-card-key': name } });
+    ctx.bind(input, label, 'aria-label');
+    input.addEventListener('change', () => ctx.change(name, input.checked));
+    return input;
 }
 
 export interface SliderOptions {

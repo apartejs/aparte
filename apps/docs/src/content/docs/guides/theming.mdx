@@ -18,18 +18,18 @@ import Variant from '../../../components/catalog/Variant.astro';
 ```css
 :root,
 [data-aparte-theme="light"] {
-  --aparte-primary: #b45309;        /* the accent: send button, links, the user's bubble */
-  --aparte-primary-hover: #92400e;
-  --aparte-bg: #fbf7f0;             /* your page's background */
+  --aparte-primary: #1f7a4d;        /* the accent: send button, links, the parentheses */
+  --aparte-primary-hover: #17603c;
+  --aparte-bg: #f2f8f4;             /* your page's background */
   --aparte-surface-1: #ffffff;      /* cards, code blocks, the composer */
-  --aparte-surface-2: #f4ece0;      /* headers, inline code */
-  --aparte-text: #241a12;
-  --aparte-text-muted: #7c6f60;
-  --aparte-border: #e7dccb;
+  --aparte-surface-2: #e2eee7;      /* headers, the person's bubble without our kit */
+  --aparte-text: #14241b;
+  --aparte-text-muted: #52645a;
+  --aparte-border: #cbded3;
 }
 ```
 
-The chat's colours follow these eight: 246 of core's variables read another one, such as
+The chat's colours follow these eight: 242 of core's variables read another one, such as
 `--aparte-input-bg`, which is `var(--aparte-surface-1)`, or `--aparte-avatar-bg-user`, which is
 `var(--aparte-primary)`. Set the bases, not each value they feed. The block wins whichever
 stylesheet loads first, and its second selector keeps it on an element
@@ -41,8 +41,9 @@ if your brand has an opinion, and so is `--aparte-neutral`, which draws the focu
 scrollbar and the neutral buttons. The chat paints `--aparte-bg` behind itself and writes in
 `--aparte-text`, so its text always sits on the ground it was chosen for. Set `--aparte-bg` to your
 page's colour and the chat blends into the page; to let the page show through instead, write
-`aparte-chat, [data-aparte-chat] { background: none; }`, and your page then has to follow the
-chat's theme.
+`aparte-chat, [data-aparte-chat] { background: none; --aparte-composer-fade: transparent; }`, and
+your page then has to follow the chat's theme. (The second takes away the fade over the message box,
+which is drawn in the chat's ground.)
 
 ### The text on a fill
 
@@ -161,6 +162,29 @@ watch.stop();
 
 A chart inside a shadow root is out of the page's sight: hand that root over with `watch.add(root)`.
 
+The same entry has the colours our charts and diagrams draw their series in, so yours can match:
+
+```ts
+import { flat, seriesPalette } from '@aparte/core/drawing';
+
+const chat = document.querySelector('aparte-chat')!;
+const token = (name: string) => {
+  const probe = chat.appendChild(document.createElement('span'));
+  probe.style.color = `var(${name})`;
+  const color = getComputedStyle(probe).color;
+  probe.remove();
+  return color;
+};
+const page = flat(token('--aparte-bg'), '#ffffff');
+// The chat's own colour first, then up to seven that stand apart from it and from each other.
+const colors = seriesPalette(flat(token('--aparte-primary'), page), false); // true for a dark page
+// A see-through line, as the plain hex a canvas reads.
+const line = flat(token('--aparte-border'), page);
+```
+
+`SERIES_HUES` and `SERIES_HUES_DARK` are the eight hues it picks from, for a light page and for a
+dark one.
+
 ## Theme one chat, or part of the page
 
 ```html
@@ -176,7 +200,7 @@ A chart inside a shadow root is out of the page's sight: hand that root over wit
 A variable set on an element reaches everything inside it: one [chat](/components/chat/), a
 sidebar, a section of the page. A token that reads another one, such as `--aparte-avatar-bg-user`
 or `--aparte-radius-bubble`, is worked out again on every `aparte-chat`, every `[data-aparte-chat]` root the React, Vue and
-Svelte components render, and every `[data-aparte-theme]` element, so a chat given its own `--aparte-primary` gets its own user bubble
+Svelte components render, and every `[data-aparte-theme]` element, so a chat given its own `--aparte-primary` gets its own links
 and avatar too. The same rule stops a value you give such a token on `:root` at the chat: set it on
 the chat, in a rule with a class as above, which outweighs core's own declaration there whatever
 order the stylesheets load in. The [CSS variables](/reference/css-variables/) reference marks
@@ -219,15 +243,16 @@ class with `className` and write `[data-aparte-chat].chat`.
 
 ```css
 aparte-chat.chat {
-  --aparte-message-content-bg-assistant: var(--aparte-surface-2);
+  --aparte-message-content-bg-user: var(--aparte-surface-2);
+  --aparte-message-content-bg-assistant: var(--aparte-surface-1);
   --aparte-message-content-padding-assistant: var(--aparte-message-content-padding);
 }
 .aparte-message[data-role="assistant"] .aparte-message-content { width: fit-content; }
 ```
 
-The assistant's reply is plain text across the column by default, and only the person's words
-sit in a bubble. The two tokens give the reply a ground and the user bubble's padding; the rule
-makes it hug its text. `--aparte-message-content-text-user` and `-assistant` colour each side's
+The assistant's reply is plain text across the column by default, and what the person says stands
+between two parentheses. The first token gives the person a bubble, and the parentheses leave. The
+two others give the reply a ground and the same padding; the rule makes it hug its text. `--aparte-message-content-text-user` and `-assistant` colour each side's
 words, and fall back to `--aparte-content-color`.
 
 ### Resize the composer
@@ -249,7 +274,7 @@ The input's height and every button in the composer follow it. On a touch screen
 
 ```css
 :root {
-  --aparte-mark-tint: 12%;   /* a quieter ground, for marked rows and the user's bubble */
+  --aparte-mark-tint: 12%;   /* a quieter ground, for marked rows */
   --aparte-mark-bar: 3px;    /* a bar on the start edge, which has none by default */
 }
 ```
@@ -271,7 +296,7 @@ happen, with no tint and muted text.
 import type { AparteThemeVariables } from '@aparte/core';
 
 export const brand: AparteThemeVariables = {
-  '--aparte-primary': '#b45309',
+  '--aparte-primary': '#1f7a4d',
   '--aparte-surface-1': '#ffffff',
 };
 

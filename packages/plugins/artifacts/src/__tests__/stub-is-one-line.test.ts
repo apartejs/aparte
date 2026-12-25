@@ -22,6 +22,8 @@ describe('the artifact stub', () => {
     });
 
     it('takes a card\'s vertical rhythm', () => {
-        expect(sheet).toMatch(/\.aparte-art-stub\s*\{[^}]*margin:\s*var\(--aparte-space-4\)\s+0/);
+        const rhythm = /\.aparte-segment-artifact-file\s*\{[^}]*margin:\s*(var\(--aparte-space-\d\)\s+0)/.exec(sheet)?.[1];
+        expect(rhythm).toBeTruthy();
+        expect(ruleFor('.aparte-art-stub')).toContain(`margin: ${rhythm}`);
     });
 });

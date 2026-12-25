@@ -193,7 +193,62 @@ function finalOption(option: EChartsOption, width = 0): EChartsOption {
     const out: EChartsOption = { ...option, aria: { enabled: true, label: { enabled: true }, ...decal } };
     const title = fittedTitles(option, width);
     if (title !== undefined) out['title'] = title;
+    layOut(out);
     return prefersReducedMotion() ? motionless(out) : out;
+}
+
+/** The height a title takes, then a legend, each with the air beside it. */
+const TITLE_ROOM = 38, LEGEND_ROOM = 30;
+type Side = 'top' | 'bottom';
+
+/**
+ * The title, the legend and the chart one under the other, from edge to edge. ECharts puts each at
+ * a place of its own whatever the others do, and keeps an eighth of the width empty on both sides.
+ *
+ * Only what the option leaves out is set. A title or a legend it places at a distance in pixels has
+ * its room kept; where something else may stand (a place in per cent, several titles, a zoom slider, a
+ * toolbox), that side keeps the room ECharts gives it.
+ */
+function layOut(option: EChartsOption): void {
+    const { title, legend, grid, series } = option;
+    const placed = (o: Record<string, unknown>, ...sides: string[]): boolean => sides.some((side) => o[side] !== undefined);
+    const room: Partial<Record<Side, number>> = { top: 0, bottom: 0 };
+    const keep = (side: Side, more: number): void => { if (room[side] !== undefined) room[side] = Math.max(room[side], more); };
+    /** The room of a part the option places itself. */
+    const around = (part: Record<string, unknown>, size: number): void => {
+        const [side, at] = part['bottom'] !== undefined ? ['bottom', part['bottom']] as const : ['top', part['top'] ?? part['y']] as const;
+        if (typeof at === 'number') keep(side, at + size);
+        else if (at === 'top' || at === 'bottom') keep(at, size);
+        else { delete room.top; delete room.bottom; }
+    };
+    if (Array.isArray(title) || Array.isArray(legend)) { delete room.top; delete room.bottom; }
+    if (option['toolbox'] !== undefined) delete room.top;
+    if (option['dataZoom'] !== undefined || option['visualMap'] !== undefined || option['timeline'] !== undefined) delete room.bottom;
+
+    if (isObject(title) && title['text'] && title['show'] !== false) {
+        const size = TITLE_ROOM + (title['subtext'] ? 20 : 0);
+        if (placed(title, 'top', 'bottom', 'y')) around(title, size);
+        else {
+            option['title'] = { ...title, top: 0 };
+            keep('top', size);
+        }
+    }
+    if (isObject(legend) && legend['show'] !== false && legend['orient'] !== 'vertical') {
+        if (placed(legend, 'top', 'bottom', 'y')) around(legend, LEGEND_ROOM);
+        else if (room.top !== undefined) {
+            option['legend'] = { ...legend, top: room.top };
+            room.top += LEGEND_ROOM;
+        }
+    }
+    if (option['xAxis'] !== undefined || option['yAxis'] !== undefined) {
+        if (Array.isArray(grid) || (isObject(grid) && placed(grid, 'top', 'bottom', 'left', 'right', 'width', 'height'))) return;
+        // Air for half a figure over the last line, and half a word after the last column. `outerBoundsMode`
+        // keeps the words of an axis inside that room, off a legend at the foot.
+        option['grid'] = { outerBoundsMode: 'same', left: 0, right: 12, ...room, ...(room.top !== undefined ? { top: room.top + 8 } : {}), ...(isObject(grid) ? grid : {}) };
+        return;
+    }
+    const pie = (one: unknown): unknown => (isObject(one) && one['type'] === 'pie' && !placed(one, 'top', 'bottom', 'center', 'height') ? { ...one, ...room } : one);
+    if (series !== undefined) option['series'] = Array.isArray(series) ? series.map(pie) : pie(series);
 }
 
 /**

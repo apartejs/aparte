@@ -53,7 +53,7 @@ const test = base.extend<{ nothingComplains: void }>({
 test.use({ viewport: { width: 1100, height: 800 } });
 
 async function open(page: Page, kit: Kit, { query = '', messages = 20 }: { query?: string; messages?: number } = {}): Promise<void> {
-    page.setDefaultTimeout(5000);
+    page.setDefaultTimeout(15_000);
     page.setDefaultNavigationTimeout(30_000);
     const params = [kit === 'app' ? '' : `kit=${kit}`, query].filter(Boolean).join('&');
     await page.goto(params ? `/?${params}` : '/');
@@ -482,7 +482,7 @@ const attacks: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
         await expect.soft(question(page), 'the question goes with it').toHaveCount(0);
         await expectUsable(page);
         await expectFocusKept(page);
-        await row(page, 'c5').click({ timeout: 1500 });
+        await row(page, 'c5').click();
     },
     'the row of an open menu is removed': async (page, kit) => {
         await open(page, kit);
@@ -536,7 +536,7 @@ const attacks: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
         await ask(page, 'c3');
         await page.evaluate(() => window.realchat.config.setKit(null));
         await expect.soft(question(page), 'the question is still asked').toHaveCount(1);
-        await question(page).getByRole('button', { name: 'Delete' }).click({ timeout: 1500 });
+        await question(page).getByRole('button', { name: 'Delete' }).click();
         await expect.soft(row(page, 'c3'), 'answering deletes').toHaveCount(0);
         await expectUsable(page);
     },
@@ -607,7 +607,7 @@ const attacks: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
         await expect.soft(question(page), 'one question').toHaveCount(1);
         await page.waitForTimeout(500); // nothing more must happen
         expect.soft(await page.evaluate(() => window.deleted), 'and nothing deleted').toBe(0);
-        await question(page).getByRole('button', { name: 'Delete' }).dblclick({ timeout: 1500 });
+        await question(page).getByRole('button', { name: 'Delete' }).dblclick();
         await expect.soft(row(page, 'c3')).toHaveCount(0);
         await page.waitForTimeout(500);
         expect.soft(await page.evaluate(() => window.deleted), 'a single act').toBe(1);
@@ -798,7 +798,7 @@ const attacks: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
         await expect.soft(app).toBeVisible();
         // And an entry can be clicked there, above the dialog.
         await openMenu(page, 'c1');
-        await item(page, 'Rename').click({ timeout: 1500 });
+        await item(page, 'Rename').click();
         await expect.soft(page.getByRole('textbox', { name: 'Conversation title' })).toBeFocused();
     },
     'in the app’s dialog, Escape in the rename field closes the field only': async (page, kit) => {

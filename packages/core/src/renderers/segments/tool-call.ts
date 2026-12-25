@@ -453,11 +453,11 @@ function nameOf(segment: AparteToolCallSegment, line: AparteToolLine | undefined
     return toolNameOf(segment, contextConfig(), line);
 }
 
-/** The row's glyph: the display's icon key when the provider knows it, else `tool`. */
+/** The row's glyph: the display's icon key when the provider knows it, else `subagent` or `tool`. */
 function iconOf(segment: AparteToolCallSegment): string {
     const cfg = contextConfig();
     const key = cfg.getToolDisplay(segment.toolCall?.name ?? '')?.icon;
-    return (key ? cfg.getIcon(key) : undefined) || cfg.getIcon('tool');
+    return (key ? cfg.getIcon(key) : undefined) || cfg.getIcon('subagent' in segment && segment.subagent ? 'subagent' : 'tool');
 }
 
 /**

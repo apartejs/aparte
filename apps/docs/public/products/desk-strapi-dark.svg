@@ -7,7 +7,6 @@
       <rect x="90" y="0" width="38" height="128"/>
     </clipPath>
   </defs>
-  <rect width="128" height="128" rx="28" fill="#17141c"/>
   <path d="M26 63 A38 38 0 0 1 102 63" fill="none" stroke="#7B79FF" stroke-width="8" clip-path="url(#band-sides-strapi-dark)"/>
   <rect x="18" y="53" width="14" height="26" rx="6" fill="#7B79FF"/>
   <rect x="96" y="53" width="14" height="26" rx="6" fill="#7B79FF"/>

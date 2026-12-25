@@ -12,7 +12,7 @@
 
 <script>
     import { setupStreamingMarkdownProvider } from '@aparte/plugin-streaming-markdown';
-    import { setupShikiProviderFromHighlighter } from '@aparte/plugin-shiki/core';
+    import { aparteCodeTheme, setupShikiProviderFromHighlighter } from '@aparte/plugin-shiki/core';
     import { createHighlighterCore } from 'shiki/core';
     import { createJavaScriptRegexEngine } from 'shiki/engine/javascript';
     import bash from '@shikijs/langs/bash';
@@ -22,15 +22,13 @@
     import json from '@shikijs/langs/json';
     import ts from '@shikijs/langs/typescript';
     import tsx from '@shikijs/langs/tsx';
-    import githubDark from '@shikijs/themes/github-dark-default';
-    import githubLight from '@shikijs/themes/github-light-high-contrast';
 
     setupStreamingMarkdownProvider();
     const ready = createHighlighterCore({
-        themes: [githubLight, githubDark],
+        themes: [aparteCodeTheme],
         langs: [bash, css, html, js, json, ts, tsx],
         engine: createJavaScriptRegexEngine(),
-    }).then((highlighter) => setupShikiProviderFromHighlighter(highlighter, { theme: { light: 'github-light-high-contrast', dark: 'github-dark-default' } }));
+    }).then((highlighter) => setupShikiProviderFromHighlighter(highlighter, { theme: 'aparte' }));
 
     const host = window as unknown as { __aparteDemoReady?: Promise<unknown>[] };
     (host.__aparteDemoReady ??= []).push(ready);

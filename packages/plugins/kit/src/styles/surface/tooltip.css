@@ -185,6 +185,11 @@
     border: var(--aparte-border-width) solid currentColor;
   }
 
+  /* A border drawn transparent is painted here: every tab would read as the open one. */
+  .aparte-tabs__tab:not([aria-selected='true']) {
+    border-color: Canvas;
+  }
+
   .aparte-tooltip {
     border: var(--aparte-border-width) solid currentColor;
   }

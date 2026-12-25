@@ -1,39 +1,36 @@
 .aparte-code-header {
   display: flex;
   align-items: center;
-  padding: var(--aparte-space-4) var(--aparte-space-6);
   background: var(--aparte-code-header-bg);
-  border-bottom: var(--aparte-border-width) solid var(--aparte-code-border);
   font-size: var(--aparte-font-size-sm);
   color: var(--aparte-code-header-text);
+  min-block-size: var(--aparte-btn-size-lg);
+  padding-inline: var(--aparte-space-7) var(--aparte-space-3);
 }
 
 .aparte-code-filename {
   font-weight: var(--aparte-font-weight-semibold);
   margin-inline-end: auto;
-  /* Logical property: pushes language + copy to the right when filename is present */
 }
 
+/* No name to say: the language starts the line, with the code under it, and Copy ends it. */
 .aparte-code-header-filler {
-  flex: 1;
-  /* No-filename placeholder — keeps language + copy right-aligned */
+  display: none;
+}
+
+.aparte-code-header-filler + .aparte-code-language {
+  margin-inline-end: auto;
 }
 
 .aparte-code-language {
   margin-inline-end: var(--aparte-space-4);
-  /* Logical property */
-  text-transform: uppercase;
-  /* The header's ink is already the muted one; an `opacity: .7` on top muted it twice. */
 }
 
-
-.aparte-code-copy:hover {
-  background: var(--aparte-code-copy-hover-bg);
+.aparte-code-copy {
+  --aparte-btn-bg-hover: var(--aparte-code-copy-hover-bg, var(--aparte-tint-strong));
 }
 
 .aparte-code-copy svg {
   width: var(--aparte-code-copy-icon-size);
   height: var(--aparte-code-copy-icon-size);
 }
-
-/* Error */

@@ -50,9 +50,17 @@ aparte-chat,
    what a consumer renders inside (a tool card, a slot) inherits the palette's ink rather
    than the page's. At zero weight: `aparte-chat { background: none }` lets a page show
    through again, whichever sheet loads last. */
+/* Under a bar of the app's, in a column, the chat takes what is left: it gives way, and the bar does not. */
+:where(aparte-chat, [data-aparte-chat], .aparte-chat-container) {
+  flex-shrink: 9999;
+  min-block-size: 0;
+}
+
 :where(aparte-chat, [data-aparte-chat]) {
-  background: var(--aparte-bg);
+  background: var(--_ground, var(--aparte-bg));
   color: var(--aparte-text);
+  /* And its typeface: the messages had it, the box and the questions wrote in the page's. */
+  font-family: var(--aparte-font-family);
 }
 
 /* The viewport takes the space left by the composer; the standalone height:100%
@@ -179,6 +187,29 @@ aparte-chat[center-empty][data-empty]::after {
    paint; a markup that ships bubbles keeps the bottom layout it will get. */
 aparte-chat[center-empty]:not(:defined):not(:has(aparte-chat-bubble))::after {
   flex-grow: 1;
+}
+
+/* The welcome an app gives a chat (`slot="empty-state"`): there while the conversation is empty, and at
+   no other moment. A framework's chat takes it out of the page itself, and a slot of that name in a
+   reply is another component's. */
+aparte-chat:defined:not([data-empty], [framework-managed]) [slot="empty-state"]:not(aparte-chat-bubble *) {
+  display: none;
+}
+
+/* In the chat we composed it stands over the message box. Where the box stays at the bottom, it has the
+   thread's room to itself, and is in the middle of it. */
+aparte-chat[data-empty]:not([center-empty], [overlay-composer]) > aparte-chat-viewport:has(+ [slot="empty-state"]) {
+  flex: 0 1 0%;
+  height: auto;
+}
+
+aparte-chat[data-empty]:not([center-empty]) > [slot="empty-state"] {
+  margin-block: auto;
+}
+
+/* Nothing to scroll back to in a chat with nothing in it. */
+aparte-chat[data-empty] .aparte-scroll-btn {
+  display: none;
 }
 
 /* =========================================
@@ -437,6 +468,12 @@ aparte-chat-status:not([visible]) {
   display: none;
 }
 
+/* Put under the thread by an app, it keeps its place once the conversation has started: it comes and
+   goes with each call, and the reply moved by its height each time. */
+aparte-chat:not([data-empty]) > aparte-chat-status:not([visible]) {
+  display: block;
+}
+
 .aparte-status-container {
   display: flex;
   align-items: center;
@@ -462,7 +499,6 @@ aparte-chat-status:not([visible]) {
   font-size: var(--aparte-status-font-size);
   font-family: var(--aparte-font-family);
   color: var(--aparte-status-color);
-  font-style: italic;
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────

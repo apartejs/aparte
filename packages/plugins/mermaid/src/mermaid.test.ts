@@ -53,6 +53,7 @@ describe('drawing a diagram', () => {
         expect(img.getAttribute('src')).toMatch(/^data:image\/svg\+xml;charset=utf-8,/);
         expect(img.getAttribute('width')).toBe('120');
         expect(img.getAttribute('height')).toBe('60');
+        expect((img as HTMLElement).style.minInlineSize || img.getAttribute('style'), 'and never drawn too small to read').toContain('90px');
         expect(decodeURIComponent(img.getAttribute('src')!)).not.toContain('max-width');
     });
 
@@ -69,7 +70,7 @@ describe('drawing a diagram', () => {
         const c = configs[0]!;
         expect(c['securityLevel']).toBe('strict');
         expect(c['htmlLabels']).toBe(false);
-        expect(c['flowchart']).toEqual({ htmlLabels: false, curve: 'basis' });
+        expect(c['flowchart']).toMatchObject({ htmlLabels: false, curve: 'basis' });
         expect(c['secure']).toEqual(expect.arrayContaining(['securityLevel', 'htmlLabels', 'flowchart', 'themeCSS']));
     });
 

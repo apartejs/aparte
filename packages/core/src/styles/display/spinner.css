@@ -22,7 +22,8 @@
      here — the animation is symmetric, so nothing about it needs to differ
      between LTR and RTL; it is a logical property purely to stay off left/right. */
   border-inline-end-color: transparent;
-  border-radius: var(--aparte-radius-full);
+  /* Not the pill's radius: a wheel stays round in a theme with square corners. */
+  border-radius: 50%;
   color: var(--aparte-text-muted);
   animation: aparte-spin var(--aparte-duration-spin) linear infinite;
 }

@@ -9,7 +9,7 @@
 .aparte-rich-card {
   --aparte-rich-card-max-inline-size: 26rem;
   --aparte-rich-card-gap: var(--aparte-space-4);
-  --aparte-rich-card-padding: var(--aparte-space-6);
+  --aparte-rich-card-padding: var(--aparte-space-8);
 
   position: relative;
   /* A definite width: a bubble shrinks to its content, so a percentage would resolve to
@@ -19,11 +19,15 @@
   /* Its border inside that 100%: counted outside, the card ran 2px past a narrow column and
      whatever clipped the column cut its right edge. */
   box-sizing: border-box;
-  margin-block: var(--aparte-space-3);
+  margin-block: var(--aparte-space-4);
   font-family: var(--aparte-font-family);
   font-variant-numeric: tabular-nums;
-  line-height: 1.35;
+  line-height: var(--aparte-line-height-snug);
   isolation: isolate;
+  --_towards-end: to right;
+  --aparte-font-size-xs: var(--aparte-font-size-sm);
+  --aparte-font-size-2xs: var(--aparte-font-size-sm);
+  border-color: var(--aparte-border);
 }
 
 .aparte-rich-card__glyph {
@@ -177,15 +181,19 @@
   block-size: 100%;
 }
 
-.aparte-rich-card__rating-value { font-weight: var(--aparte-font-weight-semibold); }
+.aparte-rich-card__rating-value { font-weight: var(--aparte-font-weight-medium); }
 .aparte-rich-card__rating-count { color: var(--aparte-text-muted); }
 
 /* ── Carousel: native scrolling, snap points, two buttons ───────────────── */
 
 .aparte-rich-card__carousel {
-  --aparte-rich-card-slide-size: 13.5rem;
-  --aparte-rich-card-slide-gap: var(--aparte-space-4);
+  --aparte-rich-card-slide-size: max(var(--_least), (100cqi - 2 * var(--_gap)) / 3);
+  --aparte-rich-card-slide-gap: var(--_gap);
   position: relative;
+  --_gap: var(--aparte-space-6);
+  --_least: 11.75rem;
+  --_ratio: 1;
+  container-type: inline-size;
 }
 
 .aparte-rich-card__track {
@@ -229,13 +237,13 @@
   z-index: 1;
   translate: 0 -50%;
   border-radius: var(--aparte-radius-full);
-  box-shadow: 0 2px 10px -2px rgb(0 0 0 / 0.25);
+  box-shadow: var(--aparte-shadow-float);
   opacity: 0;
-  transition: opacity var(--aparte-duration-fast, 120ms) ease;
+  transition: opacity var(--aparte-duration-fast) var(--aparte-ease);
 }
 
-.aparte-rich-card__nav--prev { inset-inline-start: calc(var(--aparte-space-3) * -1); }
-.aparte-rich-card__nav--next { inset-inline-end: calc(var(--aparte-space-3) * -1); }
+.aparte-rich-card__nav--prev { inset-inline-start: var(--aparte-space-4); }
+.aparte-rich-card__nav--next { inset-inline-end: var(--aparte-space-4); }
 .aparte-rich-card__nav--prev:dir(rtl), .aparte-rich-card__nav--next:dir(rtl) { transform: scaleX(-1); }
 
 .aparte-rich-card__carousel[data-overflow] .aparte-rich-card__nav:not(:disabled) { opacity: 1; }
@@ -258,7 +266,7 @@
   background: linear-gradient(90deg, transparent, var(--aparte-primary), transparent);
   background-size: 50% 100%;
   background-repeat: no-repeat;
-  animation: aparte-rich-card-busy 1s linear infinite;
+  animation: aparte-rich-card-busy var(--aparte-duration-spin) linear infinite;
 }
 
 @keyframes aparte-rich-card-busy {
@@ -276,36 +284,7 @@
   outline-offset: var(--aparte-focus-outline-offset);
 }
 
-.aparte-rich-card__toggle {
-  position: relative;
-  flex: none;
-  inline-size: 2.5rem;
-  block-size: 1.5rem;
-  padding: 0;
-  border: 0;
-  border-radius: var(--aparte-radius-full);
-  background: color-mix(in oklab, var(--aparte-text) 22%, transparent);
-  cursor: pointer;
-  transition: background-color 0.15s ease;
-}
-
-.aparte-rich-card__toggle[aria-checked="true"] { background: var(--aparte-primary); }
-
-.aparte-rich-card__toggle-thumb {
-  position: absolute;
-  inset-block-start: 3px;
-  inset-inline-start: 3px;
-  inline-size: calc(1.5rem - 6px);
-  block-size: calc(1.5rem - 6px);
-  border-radius: var(--aparte-radius-full);
-  background: #fff;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
-  transition: inset-inline-start 0.15s ease;
-}
-
-.aparte-rich-card__toggle[aria-checked="true"] .aparte-rich-card__toggle-thumb {
-  inset-inline-start: calc(100% - 1.5rem + 3px);
-}
+.aparte-rich-card__toggle { flex: none; accent-color: var(--aparte-primary); }
 
 .aparte-rich-card__slider {
   display: grid;
@@ -341,4 +320,144 @@
     animation: none !important;
     transition: none !important;
   }
+}
+
+.aparte-rich-card:dir(rtl) {
+    --_towards-end: to left;
+}
+
+.aparte-rich-card > .aparte-rich-card__actions {
+    gap: var(--aparte-space-4);
+    padding: 0 var(--aparte-space-8) var(--aparte-space-8);
+    background: none;
+}
+
+.aparte-rich-card > .aparte-rich-card__actions > .aparte-btn {
+    flex: 1 1 6.5rem;
+    min-block-size: var(--aparte-btn-size-lg);
+    font-size: var(--aparte-font-size-md);
+}
+
+.aparte-rich-card > .aparte-rich-card__images {
+    padding: var(--aparte-space-4) var(--aparte-space-8) var(--aparte-space-6);
+    border-block-start-color: var(--aparte-border);
+}
+
+.aparte-rich-card > .aparte-rich-card__strip {
+    padding: var(--aparte-space-5) var(--aparte-space-8);
+}
+
+.aparte-rich-card .aparte-badge--sm {
+    min-block-size: 22px;
+    padding-inline: var(--aparte-space-4);
+    gap: calc(var(--aparte-space-unit) * 2.5);
+    font-weight: var(--aparte-font-weight-medium);
+}
+
+.aparte-rich-card > .aparte-rich-card__images > .aparte-rich-card__images-show {
+    margin-inline-start: calc(-1 * (var(--aparte-space-4) + 1px));
+}
+
+.aparte-rich-card__rating:has(> .aparte-rich-card__rating-value) .aparte-rich-card__stars {
+    inline-size: 1.05em;
+    overflow: hidden;
+}
+
+.aparte-rich-card__rating:has(> .aparte-rich-card__rating-value) :is(.aparte-rich-card__stars-base, .aparte-rich-card__stars-fill) {
+    inline-size: 5.25em;
+}
+
+:is(.aparte-items__media > .aparte-items__badge, .aparte-place__badge) {
+    inset-block-start: var(--aparte-space-5);
+    inset-inline-start: var(--aparte-space-5);
+    min-block-size: 22px;
+    box-sizing: border-box;
+    padding: 0 var(--aparte-space-4);
+    border: 0;
+    border-radius: var(--aparte-radius-sm);
+    background: var(--aparte-surface-1);
+    color: var(--aparte-text);
+    box-shadow: none;
+    backdrop-filter: none;
+    font-size: var(--aparte-font-size-sm);
+}
+
+/* Several tiles: each has its frame, so the card has none, and what is under them starts on their edge. */
+.aparte-rich-card:is(:has(> .aparte-product__collection), :has(> .aparte-place__collection), .aparte-items-card:not([data-variant="list"]):is([data-state="ready"], [data-state="loading"]), .aparte-link-card[data-variant="quote"]:is([data-state="ready"], [data-state="loading"])) {
+    border: 0;
+    box-shadow: none;
+}
+
+.aparte-rich-card:is(:has(> .aparte-product__collection), :has(> .aparte-place__collection), .aparte-items-card:not([data-variant="list"]):is([data-state="ready"], [data-state="loading"]), .aparte-link-card[data-variant="quote"]:is([data-state="ready"], [data-state="loading"])) > .aparte-rich-card__actions {
+    padding: var(--aparte-space-4) 0 0;
+}
+
+@property --_fade-start {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+}
+
+@property --_fade-end {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+}
+
+@keyframes aparte-card-edges {
+    0% {
+        --_fade-start: 0px;
+        --_fade-end: 40px;
+    }
+    8%, 92% {
+        --_fade-start: 40px;
+        --_fade-end: 40px;
+    }
+    100% {
+        --_fade-start: 40px;
+        --_fade-end: 0px;
+    }
+}
+
+.aparte-rich-card__carousel:has(.aparte-rich-card__slide:nth-child(4)) {
+    --aparte-rich-card-slide-size: max(var(--_least), (100cqi - 2 * var(--_gap)) / 2.75);
+}
+
+@media (max-width: 480px) {
+    .aparte-rich-card__carousel {
+        --_least: 12.5rem;
+    }
+}
+
+.aparte-rich-card__carousel[data-overflow] > .aparte-rich-card__track {
+    --_end: 0px;
+    --_start: 0px;
+    -webkit-mask-image: linear-gradient(var(--_towards-end), transparent, #000 var(--_start), #000 calc(100% - var(--_end)), transparent);
+    mask-image: linear-gradient(var(--_towards-end), transparent, #000 var(--_start), #000 calc(100% - var(--_end)), transparent);
+}
+
+.aparte-rich-card__carousel[data-overflow]:has(> .aparte-rich-card__nav--next:not(:disabled)) > .aparte-rich-card__track {
+    --_end: 56px;
+}
+
+.aparte-rich-card__carousel[data-overflow]:has(> .aparte-rich-card__nav--prev:not(:disabled)) > .aparte-rich-card__track {
+    --_start: var(--aparte-space-3);
+}
+
+.aparte-rich-card__carousel[data-overflow]:has(> .aparte-rich-card__nav--next:disabled) > .aparte-rich-card__track {
+    --_start: 56px;
+}
+
+.aparte-rich-card__nav.aparte-btn {
+    --aparte-btn-size: 32px;
+    --aparte-btn-icon-size: 16px;
+    inset-block-start: calc(var(--aparte-space-3) + var(--aparte-rich-card-slide-size) / var(--_ratio) / 2);
+    border-color: var(--aparte-border);
+    box-shadow: var(--aparte-shadow-float);
+}
+
+/* What a card plays as it arrives, a seal that sets or a line that draws itself, is played in the
+   last message: scrolled back to, or drawn again with its conversation, an earlier one is still. */
+aparte-chat-bubble:not(:last-of-type) .aparte-rich-card :is(.aparte-order__seal-halo, .aparte-order__seal-disc, .aparte-order__seal-mark, .aparte-stats__sparkline) {
+  animation: none;
 }

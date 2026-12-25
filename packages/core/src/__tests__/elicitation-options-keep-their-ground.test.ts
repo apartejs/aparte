@@ -33,10 +33,8 @@ describe('the elicitation options', () => {
         expect(rule('.aparte-elic-options')).toMatch(/gap:\s*var\(--aparte-space-3\)/);
     });
 
-    it('the recommended one keeps its ground while it holds the focus', () => {
-        const focused = rule('.aparte-elic-option--recommended:focus-within > .aparte-btn');
-        expect(focused, 'the focus-within rule must exist: it is what steps the tinted border aside').not.toBe('');
-        expect(focused).not.toMatch(/background\s*:\s*transparent/);
-        expect(focused).toMatch(/border-color\s*:/);
+    it('the recommended one says so in words, and has no ground or edge of its own', () => {
+        expect(css).toMatch(/\.aparte-elic-panel \[data-aparte-role\] \.aparte-tag\s*\{/);
+        expect(css).not.toMatch(/\.aparte-elic-option--recommended/);
     });
 });

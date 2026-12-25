@@ -66,7 +66,7 @@ const hero = ['ember-kettle', 'cone-dripper', 'fold-mugs'].map((id) => findItem(
                             <li class="aparte-card sa-tile">
                                 <div class="sa-tile__media">
                                     <img src={item.photo} alt="" loading="lazy" />
-                                    {item.label && <span class="aparte-badge aparte-badge--sm sa-tile__label">{item.label}</span>}
+                                    {item.label && <span class="aparte-on-photo aparte-on-photo--tag">{item.label}</span>}
                                 </div>
                                 <div class="aparte-card__body sa-tile__body">
                                     <h3 class="sa-tile__name">
@@ -118,7 +118,7 @@ const hero = ['ember-kettle', 'cone-dripper', 'fold-mugs'].map((id) => findItem(
                         <aparte-icon name="close"></aparte-icon>
                     </button>
                 </header>
-                <aparte-chat class="sa-chat">
+                <aparte-chat>
                     <aparte-chat-viewport></aparte-chat-viewport>
                     <aparte-elicitation></aparte-elicitation>
                     <aparte-composer placeholder={`Ask ${ASSISTANT_NAME} about a product or an order`}>
@@ -137,7 +137,7 @@ const hero = ['ember-kettle', 'cone-dripper', 'fold-mugs'].map((id) => findItem(
     <div class="aparte-popover sa-cart" id="sa-cart" popover aria-label="Your cart">
         <p class="sa-cart__title">Your cart</p>
         <ul class="sa-cart__lines" data-sa-cart-lines></ul>
-        <p class="sa-cart__empty" data-sa-cart-empty hidden>Your cart is empty.</p>
+        <p class="aparte-empty" data-sa-cart-empty hidden>Your cart is empty.</p>
         <div class="sa-cart__total">
             <span>Subtotal</span>
             <span data-sa-cart-total></span>

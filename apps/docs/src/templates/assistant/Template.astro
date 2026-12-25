@@ -26,7 +26,7 @@ const suggestions = JSON.stringify([
                 Assistant
             </span>
             <button class="aparte-btn aparte-btn--icon aparte-btn--sm" type="button" aria-label="New chat" data-assistant-new>
-                <aparte-icon name="edit"></aparte-icon>
+                <aparte-icon name="newChat"></aparte-icon>
             </button>
         </div>
         <div class="aparte-sidebar__search aparte-field-group">
@@ -57,21 +57,21 @@ const suggestions = JSON.stringify([
         <aparte-chat id="assistant-chat">
             <aparte-chat-viewport></aparte-chat-viewport>
             <aparte-composer placeholder="Ask anything">
-                <div class="assistant-welcome">
-                    <h2 class="assistant-welcome__title">What can I help with, Maya?</h2>
+                <div slot="empty-state" class="aparte-empty aparte-empty--welcome">
+                    <h2 class="aparte-empty__title">What can I help with, Maya?</h2>
                     <aparte-suggestions empty-only suggestions={suggestions}></aparte-suggestions>
                 </div>
                 <div class="aparte-composer-shell">
                     <!-- Files are opt-in: these two elements are the declaration. -->
                     <aparte-composer-attachments></aparte-composer-attachments>
+                    <aparte-composer-input></aparte-composer-input>
                     <div class="aparte-composer-row">
                         <aparte-composer-add-attachment accept=".csv,.pdf,.txt,.md"></aparte-composer-add-attachment>
-                        <aparte-composer-input></aparte-composer-input>
+                        <aparte-composer-toolbar>
+                            <aparte-model-selector persist placeholder="Model"></aparte-model-selector>
+                        </aparte-composer-toolbar>
                         <aparte-composer-send></aparte-composer-send>
                     </div>
-                    <aparte-composer-toolbar>
-                        <aparte-model-selector persist placeholder="Model"></aparte-model-selector>
-                    </aparte-composer-toolbar>
                 </div>
             </aparte-composer>
         </aparte-chat>

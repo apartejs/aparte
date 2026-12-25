@@ -332,7 +332,7 @@ for (const order of ['host after core', 'host before core (Vite dev)'] as const)
 
     for (const [os, attribute, primary, surface] of [
         ['light', null, HOST_LIGHT, 'rgb(255, 255, 255)'],
-        ['dark', null, '#d9a24b', '#211b28'],
+        ['dark', null, '#e4b160', '#201a2a'],
         ['dark', 'light', HOST_LIGHT, 'rgb(255, 255, 255)'],
     ] as const) {
         test(`a light-only rebrand stays light-only: ${order}, OS ${os}, attribute ${attribute ?? 'none'}`, async ({ page }) => {

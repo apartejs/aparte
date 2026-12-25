@@ -13,7 +13,7 @@ import { defineContext } from '../../context/aparte-context.js';
 import type { AparteLauncher, AparteLauncherToggleDetail } from '../aparte-launcher.js';
 import { aparteGlobalConfig, AparteConfig, APARTE_DEFAULT_LOCALE, attachConfig, detachConfig } from '../../../config/index.js';
 import { releaseDeferredHydration } from '../../../interop/defer-hydration.js';
-import { messageSquareIcon, closeIcon, maximizeIcon, minimizeIcon } from '../../../icons/glyphs.js';
+import { messageSquareIcon, closeIcon, expandIcon, maximizeIcon, minimizeIcon } from '../../../icons/glyphs.js';
 import { readAparteStylesheet } from '../../../__tests__/read-stylesheet.js';
 
 defineLauncher();
@@ -243,7 +243,7 @@ describe('<aparte-launcher>: opening and closing', () => {
         expect(button.className).toContain('aparte-btn--circle');
         expect(button.querySelector('.aparte-launcher__label')).toBeNull();
         // A close control while open, as a launcher is everywhere, header or not.
-        expect(button.querySelector('.aparte-launcher__icon')?.innerHTML).toBe(asParsed(closeIcon));
+        expect(button.querySelector('.aparte-launcher__icon')?.innerHTML).toBe(asParsed(expandIcon));
         button.click();
         expect(el.open).toBe(false);
         expect(buttonOf(el).querySelector('.aparte-launcher__label')?.textContent).toBe('Help');
@@ -1027,7 +1027,7 @@ describe('launcher.css', () => {
     });
 
     it("holds the window's height on the launcher under its header, so a taller header shortens the card", () => {
-        expect(css).toMatch(/aparte-launcher\[open\]:not\(\[data-sheet\], \[maximized\]\):has\(> \.aparte-launcher__header\) \{\s*block-size: min\(\s*calc\(var\(--aparte-launcher-height\) \+ var\(--aparte-launcher-gap\) \+ var\(--aparte-btn-size-lg\)\)/);
+        expect(css).toMatch(/aparte-launcher\[open\]:not\(\[data-sheet\], \[maximized\]\):has\(> \.aparte-launcher__header\) \{\s*block-size: min\(\s*calc\(var\(--aparte-launcher-height\) \+ var\(--aparte-launcher-gap\) \+ var\(--aparte-space-unit\) \* 24\)/);
         expect(css).toMatch(/aparte-launcher:where\(:has\(> \.aparte-launcher__header\)\) > :where\(:not\(\.aparte-launcher__button, \.aparte-launcher__header\)\) \{\s*flex: 1 1 0;\s*block-size: auto;/);
     });
 

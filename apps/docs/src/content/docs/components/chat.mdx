@@ -9,7 +9,7 @@ catalog:
   order: 1
   claims:
     elements: [aparte-chat]
-  demos: [chat, chat-conversation, chat-overlay, chat-composed]
+  demos: [chat, chat-conversation, chat-overlay, chat-stacked, chat-composed]
 ---
 
 import Variant from '../../../components/catalog/Variant.astro';
@@ -41,6 +41,15 @@ client does the same during a turn.
 
 `overlay-composer` lets the transcript scroll under the composer, which floats at the bottom:
 the layout of ChatGPT, where the scrollbar runs the whole height of the column.
+
+### The text over its row
+
+<Variant id="chat-stacked" />
+
+`composer-layout="stacked"` puts the text over a row that starts with Attach and ends with Send. The
+default, `inline`, keeps the box on one line. It can change after the chat mounts: what is typed, the
+files and the focus stay. In the framework packages it is `composerLayout`, and a chat with a `toolbar`
+is stacked unless you say otherwise.
 
 ### Composed by hand
 

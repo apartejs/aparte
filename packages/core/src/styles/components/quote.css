@@ -21,8 +21,7 @@
 .aparte-quote-btn.aparte-n-btn { background: var(--aparte-surface-1); }
 .aparte-quote-btn.aparte-n-btn:hover { background: var(--aparte-surface-2); }
 
-/* A passage, not a name: set apart from a mention by its slant, and kept to a line. */
+/* A passage, not a name: kept to a line. */
 .aparte-inline-token[data-kind="quote"] .aparte-tag__label {
   max-width: 16em;
-  font-style: italic;
 }

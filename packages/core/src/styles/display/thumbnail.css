@@ -80,8 +80,7 @@
   justify-content: flex-start;
   gap: var(--aparte-space-3);
   margin-bottom: var(--aparte-space-4);
-  /* Really small tiles inside the conversation. */
-  --aparte-attachment-image-size: 40px;
+  --aparte-attachment-image-size: 44px;
   /* Many attachments → cap the height and scroll instead of growing forever. */
   max-height: var(--aparte-attachments-max-height);
   overflow-y: auto;
@@ -96,7 +95,7 @@
 /* ── Attachment thumbnail tile ──────────────────────────────────────────────
    Shared by the composer attachment preview and the sent-message attachment
    strip. A square that shows the image itself (or a file glyph); the filename
-   and — in the composer — a remove button surface on hover and focus, outright on touch. */
+   surfaces on hover and focus, outright on touch. A file says its name beside its type. */
 /* The tile is `.aparte-thumbnail`; the composer only sets its own measurements and
    the quieter ground an attachment strip uses. */
 .aparte-thumb {
@@ -135,10 +134,33 @@
   outline-offset: calc(-1 * var(--aparte-focus-outline-width));
 }
 
+/* A file is a chip: its type in a square, then its name, whoever sent it and before it is sent. */
 .aparte-thumb--file {
-  display: flex;
+  display: grid;
+  grid-template: 100% / 32px minmax(0, 1fr);
   align-items: center;
-  justify-content: center;
+  gap: var(--aparte-space-4);
+  inline-size: auto;
+  block-size: 44px;
+  max-inline-size: 15rem;
+  padding: calc(var(--aparte-space-unit) * 2.5);
+  padding-inline-end: var(--aparte-space-6);
+  border-radius: var(--aparte-attachment-chip-radius);
+}
+
+aparte-composer-attachments .aparte-thumb--file {
+  grid-template-columns: 32px minmax(0, 1fr) var(--aparte-btn-size-sm);
+  padding-inline-end: var(--aparte-space-3);
+}
+
+.aparte-thumb--file .aparte-thumbnail__label {
+  display: grid;
+  place-items: center;
+  block-size: 100%;
+  border-radius: var(--aparte-radius-sm);
+  background: var(--aparte-tint-strong);
+  color: var(--aparte-text);
+  letter-spacing: 0;
 }
 
 .aparte-thumb__name {
@@ -165,10 +187,61 @@
 .aparte-thumb:focus-within .aparte-thumb__name {
   opacity: 1;
 }
+.aparte-thumb--file .aparte-thumb__name {
+  position: static;
+  order: 1;
+  padding: 0;
+  background: none;
+  color: var(--aparte-attachment-chip-color);
+  font-size: var(--aparte-font-size-sm);
+  font-weight: var(--aparte-font-weight-medium);
+  opacity: 1;
+}
+
 /* The band is positioned, so it paints over the picture's inset ring: while the picture has
    keyboard focus, it is pulled in by the ring's width and the ring stays whole. */
 .aparte-thumbnail__image[role='button']:focus-visible ~ .aparte-thumb__name {
   left: var(--aparte-focus-outline-width);
   right: var(--aparte-focus-outline-width);
   bottom: var(--aparte-focus-outline-width);
+}
+
+/* =========================================
+   aparte-on-photo — words on a picture
+   =========================================
+   A line at the foot of a picture, over a veil that is dark by the time the words start,
+   whatever the picture has there. `--tag` is a label in its corner, on a ground of its own.
+   What holds the picture is `position: relative` and clips.
+
+       <figure class="aparte-card" style="position: relative; block-size: 12rem; margin: 0; background: var(--aparte-photo-bg)">
+         <span class="aparte-on-photo aparte-on-photo--tag">New</span>
+         <figcaption class="aparte-on-photo">Lisbon, three days</figcaption>
+       </figure>
+   ========================================= */
+
+.aparte-on-photo {
+  position: absolute;
+  inset: auto 0 0;
+  padding: calc(var(--aparte-space-unit) * 36) var(--aparte-space-8) var(--aparte-space-7);
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.62) 55%, rgb(0 0 0 / 0.78));
+  color: #fff;
+  font-size: var(--aparte-font-size-md);
+  line-height: var(--aparte-line-height-snug);
+}
+
+.aparte-on-photo--tag {
+  inset: var(--aparte-space-4) auto auto var(--aparte-space-4);
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--aparte-btn-size-sm);
+  padding: 0 var(--aparte-space-4);
+  border-radius: var(--aparte-radius-sm);
+  background: var(--aparte-surface-1);
+  color: var(--aparte-text);
+  font-size: var(--aparte-font-size-sm);
+  font-weight: var(--aparte-font-weight-medium);
+}
+
+.aparte-on-photo--tag:dir(rtl) {
+  inset: var(--aparte-space-4) var(--aparte-space-4) auto auto;
 }

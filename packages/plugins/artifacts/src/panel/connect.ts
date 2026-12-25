@@ -56,7 +56,7 @@ export function connectArtifactPanel(options: ConnectArtifactPanelOptions): () =
     // The Open button, for the config this chat resolves.
     const config = resolveConfig(chat);
     const before = renderOptions(config);
-    setRenderOptions(config, { ...before, open: true });
+    setRenderOptions(config, { ...before, open: before.open || true });
 
     if (!panel.chat && !panel.getAttribute('for')) panel.chat = chat;
 

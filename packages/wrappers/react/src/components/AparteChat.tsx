@@ -12,7 +12,7 @@ import React, {
 } from 'react';
 import { afterReactRender } from '../internal/after-render.js';
 import { useOutlet } from '../internal/outlet.js';
-import { AparteChatHost, aparteGlobalConfig, authorTypeOf, isAwaitingReply, releaseDeferredHydration, type AparteChatHostBinding, type AparteConfig, type AparteChatSession, type AparteChatImperativeApi, type AparteComposer, type AparteTypeToFocus } from '@aparte/core';
+import { AparteChatHost, aparteGlobalConfig, authorTypeOf, isAwaitingReply, releaseDeferredHydration, type AparteChatHostBinding, type AparteConfig, type AparteChatSession, type AparteChatImperativeApi, type AparteComposer, type AparteComposerLayout, type AparteTypeToFocus } from '@aparte/core';
 import type { AparteMessage } from '../types.js';
 import { APARTE_CHAT_EVENT_BINDINGS, type AparteChatEventProps } from '../generated/chat-events.js';
 
@@ -81,6 +81,13 @@ export interface AparteChatProps extends AparteChatEventProps {
      */
     overlayComposer?: boolean;
     /**
+     * The order of the parts of the message box: `'inline'`, one line, Attach, the text, the toolbar,
+     * then Send; `'stacked'`, the text over a row that holds the rest. It can change after mount: what
+     * is typed stays. Default: `'stacked'` with a `toolbar`, `'inline'` without. No effect
+     * with a `composer` of your own.
+     */
+    composerLayout?: AparteComposerLayout;
+    /**
      * Add the file picker + chips strip to the default composer shell. **Off by
      * default**, because the capability needs a host that consumes the files: an
      * `AparteClient` inlines them per its `rawFileInject` option, but if you drive
@@ -142,9 +149,9 @@ export interface AparteChatProps extends AparteChatEventProps {
      */
     aboveComposer?: React.ReactNode;
     /**
-     * The composer's bottom row — a mode picker, a model selector, a token counter.
-     * Rendered inside core's `<aparte-composer-toolbar>`; nothing is rendered at all
-     * when you pass nothing, so an unused row never draws its separator.
+     * What sits beside Send — a mode picker, a model selector, a token counter: under the
+     * text, or on its line with `composerLayout="inline"`. Rendered inside core's
+     * `<aparte-composer-toolbar>`; nothing is rendered at all when you pass nothing.
      *
      * **Placement is the DOM order.** There is no left/center/right slot: put things in
      * the order you want them, and push a control (with everything after it) to the end
@@ -226,6 +233,7 @@ export const AparteChat = /* @__PURE__ */ Object.assign(/* @__PURE__ */ forwardR
         centerWhenEmpty = false,
         loading = false,
         overlayComposer = false,
+        composerLayout,
         attachments = false,
         elicitation = true,
         className,
@@ -475,6 +483,10 @@ export const AparteChat = /* @__PURE__ */ Object.assign(/* @__PURE__ */ forwardR
         getComposer: () => composerRef.current as AparteComposer | null,
     }), []);
 
+    // `false` is what `condition && <Row />` gives, and draws nothing.
+    const bar = toolbar != null && toolbar !== false && <aparte-composer-toolbar>{toolbar}</aparte-composer-toolbar>;
+    const layout = composerLayout ?? (bar ? 'stacked' : 'inline');
+
     return (
         <div
             className={`aparte-chat-container${centerWhenEmpty ? ' aparte-chat-container--auto-center' : ''}${className ? ` ${className}` : ''}`}
@@ -482,6 +494,7 @@ export const AparteChat = /* @__PURE__ */ Object.assign(/* @__PURE__ */ forwardR
             data-aparte-chat=""
             {...(hydrating ? { 'defer-hydration': '' } : {})}
             {...(overlayComposer ? { 'overlay-composer': '' } : {})}
+            composer-layout={layout}
             data-aparte-empty={centerWhenEmpty && renderMessages.length === 0 && !waiting ? '' : undefined}
             id={hostId}
             ref={hostElRef}
@@ -521,7 +534,7 @@ export const AparteChat = /* @__PURE__ */ Object.assign(/* @__PURE__ */ forwardR
 
             {elicitation && <aparte-elicitation />}
 
-            {aboveComposer}
+            {aboveComposer != null && aboveComposer !== false && <div className="aparte-above-composer">{aboveComposer}</div>}
 
             <aparte-composer
                 ref={composerRef as React.Ref<HTMLElement>}
@@ -534,14 +547,13 @@ export const AparteChat = /* @__PURE__ */ Object.assign(/* @__PURE__ */ forwardR
                 {composer ?? (
                     <div className="aparte-composer-shell">
                         {attachments && <aparte-composer-attachments />}
+                        {layout === 'stacked' && <aparte-composer-input />}
                         <div className="aparte-composer-row">
                             {attachments && <aparte-composer-add-attachment />}
-                            <aparte-composer-input />
+                            {layout !== 'stacked' && <aparte-composer-input />}
+                            {bar}
                             <aparte-composer-send />
                         </div>
-                        {toolbar != null && (
-                            <aparte-composer-toolbar>{toolbar}</aparte-composer-toolbar>
-                        )}
                     </div>
                 )}
             </aparte-composer>

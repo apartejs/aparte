@@ -423,6 +423,8 @@ export class AparteModelSelector extends HTMLElement implements AparteConfigAwar
             value: this._currentModelId ? `${this._currentProviderId}::${this._currentModelId}` : null,
             disabled: this._isDisabled(),
             size: 'sm',
+            // In the message box, whose own frame is around it.
+            emphasis: this._composer ? 'quiet' : 'soft',
             search: this.hasAttribute('searchable') ? { placeholder: word(this._cfg, 'searchModels'), empty: word(this._cfg, 'noModelFound') } : null,
             groups: this._providerModels.map(({ provider, models }) => ({
                 id: provider.id,
