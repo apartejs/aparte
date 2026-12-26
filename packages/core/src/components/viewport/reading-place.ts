@@ -74,6 +74,8 @@ export class ReadingPlace {
 
     /** The thread scrolled. A scroll event comes as a frame begins, before the page is laid out. */
     scrolled(following: boolean): void {
+        // The scroll we made ourselves: what is read is where it was, and is held still.
+        if (this._held && this._ports.surface()?.scrollTop === this._held.scrollTop) return;
         this._restSoon();
         this._held = null;
         if (following || !this._byHand || this._ports.busy()) return;
@@ -135,7 +137,10 @@ export class ReadingPlace {
         // One that just came in is not drawn yet, so nobody was reading it.
         while (row && !isDrawn(row)) row = this._row(row.nextElementSibling, 'nextElementSibling');
         if (!row || row.getBoundingClientRect().top >= view.bottom) return;
-        const el = firstIn(row, view.top);
+        let el = firstIn(row, view.top);
+        // Nothing begins in it any more, and it may show by a hair: what is read is the next message, if one begins on the screen.
+        const next = el.getBoundingClientRect().top < view.top ? this._row(row.nextElementSibling, 'nextElementSibling') : null;
+        if (next && isDrawn(next) && next.getBoundingClientRect().top < view.bottom) el = next;
         this._held = { el, top: el.getBoundingClientRect().top, scrollTop: surface.scrollTop };
     }
 
@@ -203,8 +208,8 @@ export class ReadingPlace {
         const by = held.el.getBoundingClientRect().top - held.top;
         // By so much, never to a place: Firefox drops the notch of the wheel it has not told the page yet.
         if (Math.abs(by) >= 1) surface.scrollBy({ top: by, behavior: 'instant' });
-        held.scrollTop = surface.scrollTop;
         this._ports.moved();
+        held.scrollTop = surface.scrollTop;
     }
 }
 

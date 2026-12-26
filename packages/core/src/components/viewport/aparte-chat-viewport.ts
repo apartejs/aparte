@@ -1645,6 +1645,8 @@ export class AparteChatViewport extends HTMLElement {
             busy: () => this._gliding(),
             moved: () => {
                 if (!this._container) return;
+                // Followed, it is at its end and not beside it: WebKit rounds each scroll, and a long thread takes many.
+                if (this._isAutoScrollEnabled) this._container.scrollTop = this._container.scrollHeight;
                 this._lastScrollTop = this._container.scrollTop;
                 this._lastScrollHeight = this._container.scrollHeight;
                 this._lastClientHeight = this._container.clientHeight;

@@ -74,6 +74,15 @@ describe('a message above that changes height', () => {
         expect(moved).toHaveBeenCalled();
     });
 
+    it('is taken too when it still shows by a hair: what is read is what begins under it', () => {
+        surface.scrollTop = 2599.5;
+        go(-100);
+        const read = rows()[25]!.getBoundingClientRect().top;
+        expect(read, 'half a pixel of the one above').toBe(0.5);
+        grow(24, 340);
+        expect(rows()[25]!.getBoundingClientRect().top).toBe(read);
+    });
+
     it('is nothing to the scroll when it is under what is read', () => {
         go(-100);
         grow(30, 340);
@@ -128,6 +137,21 @@ describe('the messages above', () => {
         expect(drawn().length).toBeGreaterThan(0);
         // No ResizeObserver has run yet. A thread that seemed to be at its end hid the button that goes there, with the focus on it.
         expect(total() - VIEW - surface.scrollTop, 'what is left under the view').toBe(left);
+    });
+
+    it('go on holding what is read when the browser says the scroll they made: a picture that arrives then moves nothing', () => {
+        surface.scrollTop = 3400;
+        real = 20;
+        place.changed();
+        vi.advanceTimersByTime(170);
+        const at = surface.scrollTop;
+        expect(at, 'the scroll took what they moved').toBeLessThan(3400);
+        const read = rows()[34]!.getBoundingClientRect().top;
+        place.scrolled(false); // our own, a frame later
+        real = null;
+        grow(33, 340);
+        expect(rows()[34]!.getBoundingClientRect().top).toBe(read);
+        expect(surface.scrollTop).toBe(at + 240);
     });
 
     it('nearest the view are kept drawn while a hand moves the thread, and let go at rest', () => {

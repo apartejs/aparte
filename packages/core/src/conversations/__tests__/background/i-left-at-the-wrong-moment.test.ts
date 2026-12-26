@@ -131,7 +131,7 @@ describe('a chat unmounted, or a conversation archived, with something open out 
         await until(() => expect(p.panel()).toContain('pay'));
         const id = p.controller.activeId!;
         p.press('Allow');
-        await tick(30);
+        await until(() => expect(free, 'the tool has begun').toBeTypeOf('function'));
         await p.open(null);
         p.unbind();
         await tick(50);

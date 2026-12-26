@@ -57,6 +57,7 @@ for (const { name, notch, every } of [
     { name: 'as fast as the wheel turns', notch: 240, every: 16 },
 ]) {
     test(`going back up, what is read follows the hand: ${name}`, async ({ page }) => {
+        test.slow(); // a frame of a long thread takes a busy machine a tenth of a second, and there are hundreds
         const errors = collectPageErrors(page);
         await openLongThread(page);
         const { top, max } = await waitForStill(page, { frames: 10 });
@@ -80,6 +81,7 @@ for (const { name, notch, every } of [
 // A picture an app lets load, a diagram drawn in the end: it takes its room when the thread is at rest and somebody reads.
 for (const { name, inside } of [{ name: 'a message higher up', inside: false }, { name: 'the message one reads, higher up in it', inside: true }]) {
     test(`what grows late leaves what is read where it is: ${name}`, async ({ page }) => {
+        test.slow();
         await openLongThread(page);
         await waitForStill(page, { frames: 10 });
         // Up to the long reply: well into it, or where it begins.
