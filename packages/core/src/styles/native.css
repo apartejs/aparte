@@ -68,7 +68,7 @@
 .aparte-n-badge { padding: 0 var(--aparte-space-3); font-size: var(--aparte-font-size-xs); border-radius: var(--aparte-radius-sm); background: var(--aparte-tint-strong); }
 .aparte-n-keys { font: inherit; font-size: var(--aparte-font-size-sm); color: var(--aparte-text-muted); margin-inline-start: auto; }
 
-.aparte-n-dialog { inline-size: min(28rem, calc(100vw - 32px)); max-block-size: calc(100dvh - 32px); overflow: auto; padding: var(--aparte-space-10); }
+.aparte-n-dialog { margin: auto; inline-size: min(28rem, calc(100vw - 32px)); max-block-size: calc(100dvh - 32px); overflow: auto; padding: var(--aparte-space-10); }
 .aparte-n-dialog--sm { inline-size: min(22rem, calc(100vw - 32px)); }
 .aparte-n-dialog--lg { inline-size: min(44rem, calc(100vw - 32px)); }
 .aparte-n-head { display: flex; align-items: center; justify-content: space-between; gap: var(--aparte-space-4); }
