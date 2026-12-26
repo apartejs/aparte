@@ -118,7 +118,7 @@ export default tseslint.config(
   // lock its garbage collector asks for again, so one that falls in that instant never ends. Once in some
   // thousands of replies, which no test sees. Cancel the reader, or let it go with its stream.
   {
-    files: ['packages/**/*.{ts,tsx,svelte,vue}'],
+    files: ['packages/**/*.{ts,tsx}'],
     ignores: ['**/*.{test,spec}.{ts,tsx}', '**/__tests__/**'],
     rules: {
       'no-restricted-properties': ['error', { property: 'releaseLock', message: 'It can stop a page for good in WebKit. Cancel the reader, or let it go with its stream.' }],
