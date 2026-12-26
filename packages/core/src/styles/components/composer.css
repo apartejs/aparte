@@ -125,7 +125,8 @@ aparte-chat-viewport.aparte-viewport--framework::-webkit-scrollbar-thumb {
   outline: var(--aparte-focus-outline-width) solid var(--aparte-border-focus);
   outline-offset: calc(-1 * var(--aparte-focus-outline-width));
 }
-.aparte-thumb__remove:hover {
+/* `:not(:disabled)` for its weight: the button recipe's own hover took the ground from under a white cross. */
+.aparte-thumb__remove:hover:not(:disabled) {
   background: var(--aparte-thumb-remove-bg-hover);
 }
 
