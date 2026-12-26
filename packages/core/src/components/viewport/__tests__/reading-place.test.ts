@@ -83,6 +83,28 @@ describe('a message above that changes height', () => {
         expect(rows()[25]!.getBoundingClientRect().top).toBe(read);
     });
 
+    it('is left where it is when it is itself cut by the edge, and what opens in it is under that', () => {
+        // The line that opens is all that shows of its message, cut by the edge: opened, it stays under the pointer.
+        const line = document.createElement('summary');
+        const message = document.createElement('div');
+        rows()[24]!.append(message);
+        message.append(line);
+        message.getBoundingClientRect = () => rows()[24]!.getBoundingClientRect();
+        line.getBoundingClientRect = () => box(rows()[24]!.getBoundingClientRect().top + 60, 32);
+        surface.scrollTop = 2570;
+        go(-100);
+        expect(line.getBoundingClientRect().top, 'cut by the edge').toBe(-10);
+        grow(24, 340);
+        expect(line.getBoundingClientRect().top).toBe(-10);
+    });
+
+    it('is nothing to the scroll when it is the first that begins on the screen: what opens in it goes down', () => {
+        go(-100);
+        expect(rows()[24]!.getBoundingClientRect().top).toBe(0);
+        grow(24, 340);
+        expect(surface.scrollTop).toBe(2400);
+    });
+
     it('is nothing to the scroll when it is under what is read', () => {
         go(-100);
         grow(30, 340);

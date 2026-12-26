@@ -138,8 +138,11 @@ export class ReadingPlace {
         while (row && !isDrawn(row)) row = this._row(row.nextElementSibling, 'nextElementSibling');
         if (!row || row.getBoundingClientRect().top >= view.bottom) return;
         let el = firstIn(row, view.top);
-        // Nothing begins in it any more, and it may show by a hair: what is read is the next message, if one begins on the screen.
-        const next = el.getBoundingClientRect().top < view.top ? this._row(row.nextElementSibling, 'nextElementSibling') : null;
+        // All it shows may be its padding, or a hair: what is read is the next message, if one begins on the screen. A line cut
+        // by the edge is still read, and may open under the pointer.
+        const { top, bottom } = el.getBoundingClientRect();
+        const shows = top >= view.top || (el !== row && el !== row.firstElementChild && bottom - view.top >= 2);
+        const next = shows ? null : this._row(row.nextElementSibling, 'nextElementSibling');
         if (next && isDrawn(next) && next.getBoundingClientRect().top < view.bottom) el = next;
         this._held = { el, top: el.getBoundingClientRect().top, scrollTop: surface.scrollTop };
     }
