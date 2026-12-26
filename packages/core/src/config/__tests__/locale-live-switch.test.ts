@@ -190,11 +190,11 @@ describe('a live locale switch reaches a mounted conversation list', () => {
     it('re-labels its rows', () => {
         const list = mount<HTMLElement & { conversations: unknown[] }>('aparte-conversation-list');
         list.conversations = [{ id: 'c1', title: 'Une conversation', updatedAt: 1 }];
-        expect(actionsLabelOf(list)).toBe(APARTE_DEFAULT_LOCALE.conversationActions);
+        expect(actionsLabelOf(list)).toBe(`${APARTE_DEFAULT_LOCALE.conversationActions}: Une conversation`);
 
         aparteGlobalConfig.setLocale({ ...FR, conversationActions: 'Actions de la conversation' });
 
-        expect(actionsLabelOf(list)).toBe('Actions de la conversation');
+        expect(actionsLabelOf(list)).toBe('Actions de la conversation: Une conversation');
     });
 
     it('re-labels an untitled row, whose title IS a locale string', () => {
