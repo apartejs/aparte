@@ -364,6 +364,13 @@ export class ConversationKeeper implements ChatKeeper {
         free();
         return null;
     }
+    async freed(messageId: string, { toolCallId, agentId }: PausedCall): Promise<boolean> {
+        const id = this._id;
+        if (id === null) return false;
+        const release = await (this._options.lock ?? takeLock)(callLock(id, messageId, toolCallId, agentId), true);
+        await release?.();
+        return release !== null && this._id === id;
+    }
     /** A message as the store is known to have it. */
     private _storedMessage(messageId: string): AparteMessage | undefined { return treeOf(this._stored).messages.find((n) => n.message.id === messageId)?.message; }
     async reserve(messageId: string, { toolCallId, agentId }: PausedCall, begun = false): Promise<(() => void) | null> {

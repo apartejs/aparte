@@ -174,6 +174,8 @@ export interface ChatKeeper {
      * or ended it. What it returns gives it back. `begun`: this one was, and only whoever is at work on it counts.
      */
     reserve(messageId: string, call: PausedCall, begun?: boolean): Promise<(() => void) | null>;
+    /** Settles once the page that has a call lets go of it, finished or closed. `false`: this chat keeps something else by then, or nobody can tell. */
+    freed?(messageId: string, call: PausedCall): Promise<boolean>;
     /** The yes that {@link claim} wrote is taken back: the reply was stopped before the tool ran. `asks`: by the page, and the question stands. */
     takeBack(messageId: string, toolCallId: string, asks?: boolean): Promise<void>;
     /**
