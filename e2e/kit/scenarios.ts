@@ -1224,7 +1224,7 @@ export const scenarios: readonly Scenario[] = [
     },
     {
         title: '1,000 rows near the screen: mount, scroll, come back',
-        async play({ page, ok, has, until, rest }) {
+        async play({ page, engine, ok, has, until, rest }) {
             await page.evaluate((items) => {
                 const c = window.conformance;
                 const scroller = c.root.firstElementChild as HTMLElement;
@@ -1255,7 +1255,8 @@ export const scenarios: readonly Scenario[] = [
             }
             ok(await until(() => window.conformance.box('r998').querySelector('[data-aparte-part="copy"]'), undefined, 4000), 'at the bottom, they mount');
             await page.evaluate(() => { window.conformance.root.firstElementChild!.scrollTop = 0; });
-            ok(await until((max: number) => window.conformance.root.querySelectorAll('[data-aparte-part="copy"]').length <= max, first.rows + 4, 4000), 'far away, they are taken down');
+            // A hundred components leave: WebKit took 4.2 s for it on a CI machine where one question to the page took 0.4.
+            ok(await until((max: number) => window.conformance.root.querySelectorAll('[data-aparte-part="copy"]').length <= max, first.rows + 4, engine === 'webkit' ? 15_000 : 4000), 'far away, they are taken down');
             await rest(500);
             const back = await count();
             ok(Math.abs(back.nodes - first.nodes) < 0.02 * first.nodes + 40, `as many nodes as at the start (${first.nodes} then ${back.nodes})`);
