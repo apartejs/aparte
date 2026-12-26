@@ -108,7 +108,7 @@ async function tour(page: Page, read: (when: string) => Promise<void>): Promise<
         await read('the list of models');
         await escape(page.getByRole('listbox'));
         // A library gives the focus back a moment after its list has gone: taken from a card just opened, it closes it.
-        await expect(models).toBeFocused();
+        await expect.poll(() => holdsTheFocus(models)).toBe(true);
     }
 
     await reply.locator('.aparte-citation').first().click();

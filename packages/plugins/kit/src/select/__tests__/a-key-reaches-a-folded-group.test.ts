@@ -38,6 +38,16 @@ describe('a list whose groups are folded', () => {
         expect([list.seen(), list.active(), list.opened, list.folded()]).toEqual([['luna', 'sol'], 'luna', ['OpenRouter'], [true, false]]);
     });
 
+    it('is placed at the height it has once that group is open', () => {
+        const list = show('luna');
+        const dropdown = list.el.querySelector<HTMLElement>('.aparte-select-dropdown')!;
+        Object.defineProperty(dropdown, 'offsetHeight', { get: () => 40 + 80 * list.seen().length });
+        const at = window.innerHeight - 100; // room for the two headings below, and for nothing more
+        list.el.querySelector<HTMLElement>('.aparte-select-trigger')!.getBoundingClientRect = () => new DOMRect(0, at - 20, 200, 20);
+        list.open();
+        expect([list.el.getAttribute('position'), dropdown.style.top]).toEqual(['top', '']);
+    });
+
     it('opens the others when an arrow has nowhere left to go, and goes on from where it was', () => {
         const list = show('luna');
         list.open();

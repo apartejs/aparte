@@ -714,13 +714,12 @@ export class AparteSelect extends HTMLElement {
         this._isOpen = true;
         this._setExpanded(true);
         this.setAttribute('open', '');
+        // The option in use is on show, whatever group it is folded in: before the list is measured.
+        this._unfold(group => Array.from(group.querySelectorAll('aparte-option')).some(o => o.getAttribute('value') === this._value));
         this._showDropdown();
 
         // Focus search if available
         this._searchInput?.focus();
-
-        // The option in use is on show, whatever group it is folded in.
-        this._unfold(group => Array.from(group.querySelectorAll('aparte-option')).some(o => o.getAttribute('value') === this._value));
 
         // Seed the keyboard highlight on the current selection (or the first
         // option) so ArrowUp/Down have an anchor and screen readers announce it.
