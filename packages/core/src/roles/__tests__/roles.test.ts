@@ -597,7 +597,7 @@ describe('the focus', () => {
         expect(document.querySelector('[role="menu"]')).toBeNull();
         expect((document.activeElement as HTMLElement).textContent).toBe('Before');
     });
-    it('comes back to the opener of a question whose role leaves the moment it has closed', async () => {
+    it.each([['the moment it has closed', true], ['off the screen, before it says that it has closed', false]])('comes back to the opener of a question whose role leaves %s', async (_when, said) => {
         aparteGlobalConfig.setKit(kit());
         mountButton(box(), { label: 'The row', onAct() {} }, { owner: chat }).focus('root');
         const handle = mountDialog(box(), { kind: 'alert', title: 'Sure?', closeLabel: 'No', actions: [{ id: 'yes', label: 'Yes' }], onAct() {} }, { owner: chat });
@@ -605,7 +605,7 @@ describe('the focus', () => {
         const { props } = seen['dialog']!;
         (props['onAct'] as (id: string) => void)('yes');
         (document.activeElement as HTMLElement).blur(); // its button has left the page
-        (seen['dialog']!.props['onClosed'] as () => void)();
+        if (said) (seen['dialog']!.props['onClosed'] as () => void)();
         handle.destroy(); // whoever asked saw it go, as a list does after "Delete"
         await turn(30);
         expect(part()).toBe('root');
