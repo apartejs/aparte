@@ -1,10 +1,10 @@
 {
     "@aparte/angular": {
-        "js": 38656,
+        "js": 40960,
         "css": 0
     },
     "@aparte/core": {
-        "js": 324352,
+        "js": 342016,
         "css": 26624
     },
     "@aparte/docs-mcp": {
@@ -76,7 +76,7 @@
         "css": 0
     },
     "@aparte/plugin-storage-idb": {
-        "js": 3328,
+        "js": 3840,
         "css": 0
     },
     "@aparte/plugin-streaming-markdown": {
@@ -124,7 +124,7 @@
         "css": 0
     },
     "@aparte/svelte": {
-        "js": 6400,
+        "js": 6912,
         "css": 0
     },
     "@aparte/vue": {

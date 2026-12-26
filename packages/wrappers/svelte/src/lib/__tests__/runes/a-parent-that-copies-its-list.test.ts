@@ -1,5 +1,5 @@
 /** A parent that makes its list again at each render says nothing new of what the chat is doing. The same rule as core's host. */
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, render } from '@testing-library/svelte';
 import { flushSync, tick } from 'svelte';
 import { registerAllComponents, type AparteChatImperativeApi } from '@aparte/core';
@@ -26,7 +26,8 @@ it('the question just sent stays, and the reply loses no word', async () => {
     chat.appendToSegment('s', 'two');
     await again();
     await again();
-    expect(chat.getMessages().map((m) => (m.segments ?? []).map((s) => (s as { content?: string }).content).join('') || m.content)).toEqual(['q', 'one two']);
+    // The list hears of a chunk at the next frame.
+    await vi.waitFor(() => expect(chat.getMessages().map((m) => (m.segments ?? []).map((s) => (s as { content?: string }).content).join('') || m.content)).toEqual(['q', 'one two']));
 });
 
 it.each([['a clear', 0], ['an undo', 2]])('a parent that takes its list back during a reply is obeyed: %s', async (_what, keeps) => {

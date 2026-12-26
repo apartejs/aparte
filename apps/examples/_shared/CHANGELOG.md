@@ -1,5 +1,48 @@
 # @aparte-workspace/example-shared
 
+## 0.0.69
+
+### Patch Changes
+
+- Updated dependencies [794bf62]
+- Updated dependencies [b5e5663]
+- Updated dependencies [8712e16]
+- Updated dependencies [fefb225]
+- Updated dependencies [b5e5663]
+- Updated dependencies [794bf62]
+- Updated dependencies [3eccc9d]
+- Updated dependencies [3eccc9d]
+- Updated dependencies [794bf62]
+- Updated dependencies [3eccc9d]
+- Updated dependencies [794bf62]
+- Updated dependencies [b5e5663]
+- Updated dependencies [fefb225]
+- Updated dependencies [8712e16]
+- Updated dependencies [fd38e8e]
+- Updated dependencies [fefb225]
+- Updated dependencies [fefb225]
+  - @aparte/core@1.21.1
+  - @aparte/plugin-artifacts@1.21.1
+  - @aparte/plugin-subagents@1.21.1
+  - @aparte/plugin-compaction@1.21.1
+  - @aparte/provider-openai-compat@1.21.1
+  - @aparte/runner-ag-ui@1.21.1
+  - @aparte/runner-n8n@1.21.1
+  - @aparte/plugin-a2ui@1.21.1
+  - @aparte/plugin-approval@1.21.1
+  - @aparte/plugin-ask-user@1.21.1
+  - @aparte/plugin-cards@1.21.1
+  - @aparte/plugin-diff@1.21.1
+  - @aparte/plugin-katex@1.21.1
+  - @aparte/plugin-marked@1.21.1
+  - @aparte/plugin-mermaid@1.21.1
+  - @aparte/plugin-model-selector@1.21.1
+  - @aparte/plugin-shiki@1.21.1
+  - @aparte/plugin-streaming-markdown@1.21.1
+  - @aparte/plugin-triggers@1.21.1
+  - @aparte/provider-scenario@1.21.1
+  - @aparte/engine@1.21.1
+
 ## 0.0.68
 
 ### Patch Changes

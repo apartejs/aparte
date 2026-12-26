@@ -245,7 +245,7 @@ const config = defineConfig({
         // plugin-triggers (2026-11-09): the menu's placement needs a real layout, proved in e2e.
         'packages/plugins/triggers/src/**': { lines: 96, statements: 96, functions: 94, branches: 90 },
         // Measured 2026-11-01 when the package landed: 100 lines, 92.2 branches, 94.1 functions.
-        'packages/plugins/storage-idb/src/**': { lines: 99, statements: 99, functions: 92, branches: 91 },
+        'packages/plugins/storage-idb/src/**': { lines: 99, statements: 99, functions: 92, branches: 94 },
         // runner-ag-ui (2026-10-11): measured 98.79 / 100 / 85.71 with the review's tests and the wire's.
         'packages/providers/agent/ag-ui/src/**': { lines: 97, statements: 97, functions: 99, branches: 90 },
         // runner-n8n (2026-10-25): measured 100 / 98.93 / 100 against answers recorded from n8n 2.35.7.
