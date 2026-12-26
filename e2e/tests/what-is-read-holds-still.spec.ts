@@ -34,8 +34,7 @@ function longThread(messages: number): { id: string; role: string; content: stri
 }
 
 /** A long conversation, opened from the list. */
-async function openLongThread(page: Page): Promise<ChatPage> {
-    const messages = longThread(80);
+async function openLongThread(page: Page, messages = longThread(80)): Promise<ChatPage> {
     await page.addInitScript((thread) => {
         sessionStorage.setItem('aparte-examples:conversations', JSON.stringify([['long', { id: 'long', title: 'A long one', createdAt: 1, updatedAt: 1, messages: thread }]]));
     }, messages);
@@ -115,6 +114,16 @@ for (const { name, inside } of [{ name: 'a message higher up', inside: false }, 
         expect(travelled(frames), `it moved with the hand, ${hand} px, and no further`).toBeLessThan(hand + 3);
     });
 }
+
+test('a thread left a little short of its end stays there', async ({ page }) => {
+    await openLongThread(page);
+    await waitForStill(page, { frames: 10 });
+    await page.mouse.wheel(0, -600);
+    const { top, max } = await waitForStill(page, { frames: 30 });
+    // Near enough for the next reply to be followed. Nothing comes: it is no reason to go there.
+    await page.mouse.wheel(0, max - top - 30);
+    await expect.poll(async () => { const now = await waitForStill(page, { frames: 30 }); return Math.abs(now.max - now.top - 30); }, 'it is where the hand left it').toBeLessThanOrEqual(2);
+});
 
 test('Home goes to the first message, through all those never drawn', async ({ page, browserName }) => {
     test.skip(browserName === 'webkit', 'no key scrolls a page here in this engine (transcript-keyboard.spec.ts)');

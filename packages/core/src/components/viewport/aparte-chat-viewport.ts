@@ -1644,12 +1644,15 @@ export class AparteChatViewport extends HTMLElement {
             isRow: (child) => child !== this._scrollBtn && child !== this._bottomSpacer,
             busy: () => this._gliding(),
             moved: () => {
-                if (!this._container) return;
-                // Followed, it is at its end and not beside it: WebKit rounds each scroll, and a long thread takes many.
-                if (this._isAutoScrollEnabled) this._container.scrollTop = this._container.scrollHeight;
-                this._lastScrollTop = this._container.scrollTop;
-                this._lastScrollHeight = this._container.scrollHeight;
-                this._lastClientHeight = this._container.clientHeight;
+                const box = this._container;
+                if (!box) return;
+                const end = box.scrollHeight - box.clientHeight;
+                // Followed, it is at its end and not beside it: WebKit rounds each scroll, and a long thread takes many. By more
+                // than a rounding, somebody left it there: it is followed from fifty pixels away, and brought to its end by a reply.
+                if (this._isAutoScrollEnabled && end - box.scrollTop <= 2) box.scrollTop = box.scrollHeight;
+                this._lastScrollTop = box.scrollTop;
+                this._lastScrollHeight = box.scrollHeight;
+                this._lastClientHeight = box.clientHeight;
             },
         });
         this._resizeObserver = new ResizeObserver(() => {
