@@ -33,9 +33,9 @@ a word only for `awaiting-approval`, `rejected`, `aborted` and `failed`, and lea
 "Queued", with no spinner and no shimmer. It is `awaiting-approval` when the tool is marked
 `needsApproval` and a person has to decide (see [Tools and approval](/guides/tools/)), then
 `resolved`, `rejected`, `aborted` or `failed`. Only the first two are still open. A refused or stopped call also says why, in a note after
-the state word: `You said: “…”` when the person wrote something instead of choosing, `Refused by
+the state word: `You said: “…”` when the person wrote something instead of choosing, `Denied by
 policy`, `Not run: an earlier call was denied`, `Not run: an earlier call failed`, `Timed out`, `Not available here`, `No one could
-approve it` or `Turn limit reached`. A plain Stop has no note. The segment keeps `refusal`
+allow it` or `Turn limit reached`. A plain Stop has no note. The segment keeps `refusal`
 (`{ by, instruction? }`) and `abortCause`, and its `result` stays the sentence the model read;
 the full table is in [Tools and approval](/guides/tools/#what-the-row-shows).
 

@@ -28,7 +28,7 @@ Claude Desktop / Cursor / any client with a JSON config:
 | `list_sets` | The topics the docs are split into, one sentence each — start here. |
 | `search_docs` | Pages ranked for plain words (`"approve a tool call"`, `"systemPrompt false"`, `"finish a turn in display-only"`), with a snippet. |
 | `get_page` | One page's markdown, by title. |
-| `get_set` | A whole topic at once (25–250 KB): tools & approval, bring your own loop, theming & the UI kit, providers, reference. |
+| `get_set` | A whole topic at once, from 30 KB for the server loop to 2 MB for the reference: tools & approval, bring your own loop, theming & the UI kit, providers, reference. |
 
 ## Why it reads the site rather than bundling it
 

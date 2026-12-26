@@ -72,6 +72,7 @@ Read the left column. If none of it is your app, there is nothing more to change
 | You place something beside an action's button | [`onClick` gives the place](#anchor-to-the-place-an-action-gives) |
 | You read `message.interrupted` | [It says who stopped the reply](#a-reply-the-person-stopped-says-so) |
 | You list the `presets` of OpenAI-compatible services | [They come in alphabetical order](#name-the-presets-you-list-in-your-own-order) |
+| You send messages of the role `tool_call` or `tool_result` | [Write them with the role `tool`](#write-a-tool-turn-with-the-role-tool) |
 | You load aparté with an import map, or copy `dist/` | [A few more lines](#an-import-map-gains-a-few-lines), [the whole folder](#copy-the-whole-dist-folder) |
 | Your tests look for our buttons, menus or questions | [By their role](#find-a-menu-and-its-entries-by-their-role), [in a question too](#reach-inside-a-question-or-an-approval-by-its-role), [a copied message](#read-what-a-messages-button-says-not-data-copied) |
 | Your tests alias `@aparte/core`, or wait for a question | [Anchor the alias](#anchor-a-test-alias-on-apartecore), [name the error](#test-an-unanswered-question-by-its-name) |
@@ -465,8 +466,10 @@ button: when a kit draws the chat, the click may not come from a button of the b
 
 ```diff lang="ts"
 - onClick: (event) => openPanel((event.currentTarget as HTMLElement).getBoundingClientRect()),
-+ onClick: (_event, context) => openPanel(context.rect()),
++ onClick: (_event, context) => { const at = context.rect(); if (at) openPanel(at); },
 ```
+
+`rect()` is `null` once the button has left the page.
 
 ### Two chats on a page answer at the same time
 
@@ -664,6 +667,21 @@ One that names a single preset can import it alone and leave the others out of i
 
 - aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider(presets.OPENAI));
 + aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider(OPENAI));
+```
+
+### Write a tool turn with the role `tool`
+
+`@aparte/provider-openai-compat` used to skip a message whose role was `tool_call` or `tool_result`, with a
+warning. It sends one now, and the server refuses the request. Write the assistant's message with its calls, then
+one message for each result:
+
+```ts
+import type { AparteChatMessage } from '@aparte/core';
+
+const turn: AparteChatMessage[] = [
+  { role: 'assistant', content: '', toolCalls: [{ id: 'c1', name: 'read_file', input: { path: 'a.ts' } }] },
+  { role: 'tool', content: 'export {};', toolCallId: 'c1', toolName: 'read_file' },
+];
 ```
 
 ### Test an unanswered question by its name

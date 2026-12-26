@@ -15,6 +15,10 @@ import Further from '../../../components/content/Further.astro';
 import Variant from '../../../components/catalog/Variant.astro';
 import { Tabs, TabItem } from '../../../components/content/tabs';
 import { CORE_VERSION } from '../../../data/core-version';
+import { PREVIEW } from '../../../lib/facts';
+
+{/* A preview is on npm under its tag alone. */}
+export const VERSION = PREVIEW ? 'next' : CORE_VERSION;
 
 <Variant
     id="getting-started-scripted"
@@ -446,11 +450,13 @@ async function onMessageSent({ content }: { content: string }) {
 <TabItem label="Svelte">
 
 ```svelte
+<script lang="ts" module>
+  declare function yourStream(prompt: string): AsyncIterable<string>;   // your endpoint, worker or websocket
+</script>
+
 <script lang="ts">
   import { AparteChat, type AparteChatImperativeApi } from '@aparte/svelte';
   import { uuid } from '@aparte/core';
-
-  declare function yourStream(prompt: string): AsyncIterable<string>;   // your endpoint, worker or websocket
 
   let chat = $state<AparteChatImperativeApi>();
 
@@ -504,15 +510,15 @@ packages add the person's message for you, so their handler starts the reply and
 
 ## From a CDN
 
-<Code lang="html" code={`<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@aparte/kit@${CORE_VERSION}/dist/index.css">
+<Code lang="html" code={`<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@aparte/kit@${VERSION}/dist/index.css">
 <aparte-chat style="height: 32rem"></aparte-chat>
 <script type="module">
   import { aparteGlobalConfig, AparteClient }
-    from 'https://cdn.jsdelivr.net/npm/@aparte/core@${CORE_VERSION}/+esm';
+    from 'https://cdn.jsdelivr.net/npm/@aparte/core@${VERSION}/+esm';
   import { setupAparteKit }
-    from 'https://cdn.jsdelivr.net/npm/@aparte/kit@${CORE_VERSION}/+esm';
+    from 'https://cdn.jsdelivr.net/npm/@aparte/kit@${VERSION}/+esm';
   import { createScenarioProvider }
-    from 'https://cdn.jsdelivr.net/npm/@aparte/provider-scenario@${CORE_VERSION}/+esm';
+    from 'https://cdn.jsdelivr.net/npm/@aparte/provider-scenario@${VERSION}/+esm';
 
   setupAparteKit();
   aparteGlobalConfig.registerAIProvider(createScenarioProvider({ turns: ['Hello from a page with no build step.'] }));
@@ -523,7 +529,7 @@ One HTML file, no npm: jsDelivr serves each package as one module, and the chat 
 nothing else installed. A real provider and the Markdown plugins load the same way, from their
 own URLs. Give every `@aparte/*` URL the same version, so they all read the page's one set of settings.
 The CDN makes one file of each address: the look and a provider bring the parts of core they use in files of their own,
-some 180 KB more than a bundler would send. For a page many people open, build it.
+so the page downloads two to three times what a bundler would send. For a page many people open, build it.
 
 </Further>
 

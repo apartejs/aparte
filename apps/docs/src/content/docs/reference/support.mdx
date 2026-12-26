@@ -79,9 +79,8 @@ on Node takes the same entry, so under jsdom no element upgrades: alias it to `@
 
 Each wrapper also takes `@aparte/core` <code>{WRAPPER_PEERS.core}</code> as a peer: install the two
 from the same release. Each wrapper's example runs in the browser suite — one for Angular {T.angular[0]} and one for Angular {T.angular[1]} — and the React wrapper is typechecked
-against React 18 as well.
-[`@aparte/plugin-model-selector`](/components/model-selector/) takes the four frameworks as
-optional peers.
+against React 18 as well. A plugin takes `@aparte/core` alone, and the library it draws with when it has one
+(`echarts`, `mermaid`): never a framework.
 
 [`@aparte/react-native`](/frameworks/react-native/), experimental, takes Expo
 <code>{WRAPPER_PEERS.expo}</code>, with the React Native and the React that version brings. CI runs its
@@ -94,8 +93,8 @@ The packages are ES modules only, with no CommonJS build: a `require()` of one w
 Node loads ES modules synchronously, from 22.12. Each ships an
 `exports` map, which Vite, webpack 5, Rollup and esbuild follow, and Parcel 2 with
 `packageExports` on. Core's `sideEffects` names its CSS and its element entry, so a bundler keeps
-those and drops what you do not import; most other packages declare none, and the approval,
-ask-user and model-selector plugins are kept whole. In TypeScript, use `moduleResolution`
+those and drops what you do not import. A plugin that brings an element is kept once you import it, and the
+others declare no side effect. In TypeScript, use `moduleResolution`
 `bundler`, `node16` or `nodenext`, not `node`. The declarations are emitted with TypeScript
 <code>{TYPESCRIPT}</code>, and <code>{TYPESCRIPT_ANGULAR}</code> for `@aparte/angular`. Without a bundler, the packages load from a CDN
 ([From a CDN](/guides/getting-started/#from-a-cdn)).

@@ -6,14 +6,9 @@
  * that same order, the way a browser does.
  *
  * WHAT IT IS. A chosen option, an accepted answer, the conversation you are in: the
- * one item among its peers that a decision landed on. Before this sheet the select
- * drew it one way (an accent tint plus an inset bar on the start edge), the field
- * choice another (a primary border), the conversation list a third (its own
- * background and weight), and the ask-user receipt none at all — four vocabularies
- * for one meaning, measured in the UI audit of 2026-08-28. The market agrees on two
- * signals: a tint on the ground (Radix, shadcn, Material's state layer) and a bar on
- * the row's start edge (GitHub Primer's ActionList). This recipe is both, on one
- * intent axis, and every row that means "this one" wears it.
+ * one item among its peers that a decision landed on. Two signals say it: a tint on the
+ * ground, and a bar on the row's start edge, which `--aparte-mark-bar` draws and which has
+ * no width by default. Every row that means "this one" wears them, on one intent axis.
  *
  * THE AXIS. `--aparte-mark-intent` is the fill, primary by default: chosen. The
  * modifiers set it to the theme's other masters — success for an answer that was
