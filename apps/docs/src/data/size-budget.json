@@ -1,6 +1,6 @@
 {
     "@aparte/angular": {
-        "js": 38656,
+        "js": 40704,
         "css": 0
     },
     "@aparte/core": {
@@ -128,7 +128,7 @@
         "css": 0
     },
     "@aparte/svelte": {
-        "js": 6400,
+        "js": 6912,
         "css": 0
     },
     "@aparte/vue": {

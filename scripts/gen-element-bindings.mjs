@@ -114,6 +114,9 @@ const camel = (attr) => attr.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
  */
 const summary = (text) => (text ?? '').split(/\n\s*\n/)[0].split('\n').map((l) => l.trim()).join(' ').trim();
 
+/** The end of a comment on a name that leaves in the next major: what an editor strikes it through with. */
+const leaving = (notice) => (notice ? `\n\n@deprecated ${notice}` : '');
+
 /** One `/** … *\/` block, indented, from a description that may be absent or multi-line. */
 function doc(text, indent = '    ') {
     const body = (text ?? '').trim();
@@ -463,7 +466,7 @@ abstract class AparteElementBase {
         const events = (el.events ?? []).filter((e) => !outputOmit.has(e.name));
 
         out += '\n';
-        out += doc(`\`<${el.tagName}>\`${el.description ? ` — ${summary(el.description)}` : ''}`, '');
+        out += doc(`\`<${el.tagName}>\`${el.description ? ` — ${summary(el.description)}` : ''}${leaving(config.leaves?.[el.tagName]?.angular)}`, '');
         if (!attrs.length && !props.length && !events.length) {
             out += `/**\n * No member at all: this element observes nothing and dispatches nothing, so the\n`
                 + ` * directive exists only to CLAIM THE TAG — which is what spares a consuming component\n`
@@ -1044,6 +1047,7 @@ export function reactElementBindings(elements, config, {
             props,
             element: exported.has(el.name) ? el.name : null,
             description: summary(el.description),
+            leaves: config.leaves?.[tag]?.react,
             attributes,
             initial,
             properties,
@@ -1123,7 +1127,7 @@ import { createAparteElement, type AparteElementProps } from '${helper}';
         }
 
         out += '\n';
-        out += doc(`\`<${c.tag}>\`${c.description ? ` — ${c.description}` : ''}`, '');
+        out += doc(`\`<${c.tag}>\`${c.description ? ` — ${c.description}` : ''}${leaving(c.leaves)}`, '');
         out += `export const ${c.component} = /* @__PURE__ */ createAparteElement<${c.element ? `${c.component}Element` : 'HTMLElement'}, ${c.props}>(\n`;
         out += `    '${c.tag}',\n    '${c.component}',\n`;
         if (!c.attributes.length && !c.properties.length && !c.events.length && !c.initial.length) {

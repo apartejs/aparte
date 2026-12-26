@@ -269,7 +269,8 @@ function valueExports(file) {
     const src = readFileSync(file, 'utf8');
     const names = new Set();
     for (const m of src.matchAll(/export\s*\{([^}]*)\}/g)) {
-        for (const part of m[1].split(',')) {
+        // A name that leaves carries its notice inside the braces.
+        for (const part of m[1].replace(/\/\*[\s\S]*?\*\//g, '').split(',')) {
             const name = part.trim().split(/\s+as\s+/).pop()?.trim();
             if (name && /^[A-Za-z_$][\w$]*$/.test(name)) names.add(name);
         }

@@ -167,9 +167,13 @@ export type {
     AparteComposerSendAttributes,
     AparteComposerToolbarAttributes,
     AparteConversationListAttributes,
+    /** @deprecated Leaves in 2.0: import it from `@aparte/kit`, which has it already. */
     AparteSelectAttributes,
+    /** @deprecated Leaves in 2.0: import it from `@aparte/kit`, which has it already. */
     AparteOptionAttributes,
+    /** @deprecated Leaves in 2.0: import it from `@aparte/kit`, which has it already. */
     AparteOptgroupAttributes,
+    /** @deprecated Leaves in 2.0: import it from `@aparte/kit`, which has it already. */
     AparteProgressSpinnerAttributes,
     AparteContextAttributes,
     AparteIconAttributes,
@@ -199,8 +203,21 @@ export type { AparteScrollRailJumpDetail, AparteScrollRailEvery, AparteSidebarTo
 export type { AparteSplitResizeDetail } from './components/index.js';
 export type { AparteLauncherToggleDetail } from './components/index.js';
 export type { AparteElicitation } from './components/elicitation/aparte-elicitation.js';
-export type { AparteSelect, AparteOption, AparteOptgroup, AparteIcon, AparteProgressSpinner } from './primitives/index.js';
-export type { AparteSelectChangeDetail, AparteOptgroupToggleEventDetail } from './primitives/index.js';
+export type { AparteIcon } from './primitives/index.js';
+export type {
+    /** @deprecated Leaves in 2.0: import it from `@aparte/kit`, which has it already. */
+    AparteSelect,
+    /** @deprecated Leaves in 2.0: import it from `@aparte/kit`, which has it already. */
+    AparteOption,
+    /** @deprecated Leaves in 2.0: import it from `@aparte/kit`, which has it already. */
+    AparteOptgroup,
+    /** @deprecated Leaves in 2.0: import it from `@aparte/kit`, which has it already. */
+    AparteProgressSpinner,
+    /** @deprecated Leaves in 2.0: import it from `@aparte/kit`, which has it already. */
+    AparteSelectChangeDetail,
+    /** @deprecated Leaves in 2.0: import it from `@aparte/kit`, which has it already. */
+    AparteOptgroupToggleEventDetail,
+} from './primitives/index.js';
 export type { SyncableBubble, AparteComposerEventMap, AparteComposerEventType, AparteComposerState, AparteComposerChangeEventDetail, AparteComposerPanelMode, AparteQueuedMessage, AparteTypeToFocus, AparteActionClickEventDetail } from './components/index.js';
 export type { AparteConversationListItem, AparteConversationMetaRenderer, AparteConversationSelectDetail, AparteConversationDeleteDetail, AparteConversationArchiveDetail, AparteConversationPinDetail, AparteConversationRenameDetail, AparteConversationStatus, AparteConversationStatusDetail, AparteConversationGroup, AparteConversationMoveDetail } from './components/index.js';
 // The drag type of a conversation row: a constant, DOM-free, for a server-rendered drop target too.

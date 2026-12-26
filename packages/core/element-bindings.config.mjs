@@ -139,6 +139,19 @@ export default {
     reactSkip: ['aparte-chat'],
 
     /**
+     * Tags whose React component and Angular directive leave in 2.0, and what to write instead: the notice
+     * an editor strikes the name through with. Not on the class, which `@aparte/kit` exports under the same
+     * name, and which stays.
+     */
+    leaves: Object.fromEntries(['select', 'option', 'optgroup', 'progress-spinner'].map((name) => {
+        const spec = `${name.replace(/-(.)/g, (_, letter) => letter.toUpperCase())}Element`;
+        return [`aparte-${name}`, {
+            react: `Leaves in 2.0: write \`createAparteElement(${spec})\`, with \`${spec}\` from \`@aparte/kit\`.`,
+            angular: `Leaves in 2.0: write \`<aparte-${name}>\`, with \`CUSTOM_ELEMENTS_SCHEMA\`.`,
+        }];
+    })),
+
+    /**
      * Attributes an element reads ONCE, when it connects, so they must be in its first markup.
      *
      * The generated React components apply an attribute after the element is in the document

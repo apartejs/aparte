@@ -75,7 +75,22 @@ import './types/event-map.js';
 import './types/element-map.js';
 
 // Export primitives
-export { AparteSelect, AparteOption, AparteOptgroup, type AparteSelectChangeDetail, type AparteOptgroupToggleEventDetail, AparteProgressSpinner, AparteIcon } from './primitives/index.js';
+export { AparteIcon } from './primitives/index.js';
+// The notice is on the name exported here, not on the class: `@aparte/kit` gives the same class under the same name.
+export {
+    /** @deprecated Leaves in 2.0: import it from `@aparte/kit`, which has it already. */
+    AparteSelect,
+    /** @deprecated Leaves in 2.0: import it from `@aparte/kit`, which has it already. */
+    AparteOption,
+    /** @deprecated Leaves in 2.0: import it from `@aparte/kit`, which has it already. */
+    AparteOptgroup,
+    /** @deprecated Leaves in 2.0: import it from `@aparte/kit`, which has it already. */
+    AparteProgressSpinner,
+    /** @deprecated Leaves in 2.0: import it from `@aparte/kit`, which has it already. */
+    type AparteSelectChangeDetail,
+    /** @deprecated Leaves in 2.0: import it from `@aparte/kit`, which has it already. */
+    type AparteOptgroupToggleEventDetail,
+} from './primitives/index.js';
 
 // Export types
 export type {
@@ -233,9 +248,13 @@ export type {
     AparteComposerSendAttributes,
     AparteComposerToolbarAttributes,
     AparteConversationListAttributes,
+    /** @deprecated Leaves in 2.0: import it from `@aparte/kit`, which has it already. */
     AparteSelectAttributes,
+    /** @deprecated Leaves in 2.0: import it from `@aparte/kit`, which has it already. */
     AparteOptionAttributes,
+    /** @deprecated Leaves in 2.0: import it from `@aparte/kit`, which has it already. */
     AparteOptgroupAttributes,
+    /** @deprecated Leaves in 2.0: import it from `@aparte/kit`, which has it already. */
     AparteProgressSpinnerAttributes,
     AparteContextAttributes,
     AparteIconAttributes,

@@ -103,7 +103,8 @@ function exportsOf(specifier) {
         if (!existsSync(file)) continue;
         for (const m of readFileSync(file, 'utf8').matchAll(EXPORTED)) {
             if (m[1]) {
-                for (const part of m[1].split(',')) {
+                // A name that leaves carries its notice inside the braces.
+                for (const part of m[1].replace(/\/\*[\s\S]*?\*\//g, '').split(',')) {
                     const n = part.trim();
                     if (n) names.add(n.split(' as ').pop().trim());
                 }
