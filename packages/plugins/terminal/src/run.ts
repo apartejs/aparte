@@ -33,12 +33,26 @@ function commandOf(input: Record<string, unknown>): string | undefined {
     return new Set(said.map(({ line }) => line)).size > 1 ? said.map(({ name, line }) => `${name}: ${line}`).join('\n') : said[0]?.line ?? '';
 }
 
-/** A result that is JSON of a command's, and not a command that printed JSON: it says how it ended, or names its two outputs. */
+/** What the JSON of a command's result is made of. */
+const FACTS = new Map([['output', 'string'], ['stdout', 'string'], ['stderr', 'string'], ['exitCode', 'number'], ['exit_code', 'number']]);
+/** The texts of a JSON, each with the colon that makes it a name. */
+const TEXTS = /"[^"\\]*(?:\\.[^"\\]*)*"(\s*:)?/g;
+
+/**
+ * A result that is JSON of a command's, and not a command that printed JSON: it says how it ended, or names its two
+ * outputs. The model reads the whole of it, so one that holds anything we would not draw is no such JSON, and is shown
+ * as it is: another field, a field of another kind, a name written twice (a parser keeps the last), an output said two ways.
+ */
 function written(result: string | undefined): Record<string, unknown> | undefined {
     if (!result?.trimStart().startsWith('{')) return undefined;
     try {
         const value: unknown = JSON.parse(result);
-        return isRecord(value) && (typeof (value['exitCode'] ?? value['exit_code']) === 'number' || text(value['stdout']) !== undefined) ? value : undefined;
+        if (!isRecord(value)) return undefined;
+        const names = Object.keys(value), { output, stdout, stderr, exitCode, exit_code: exit } = value;
+        if (typeof (exitCode ?? exit) !== 'number' && text(stdout) === undefined) return undefined;
+        const known = names.every((name) => value[name] === null || typeof value[name] === FACTS.get(name));
+        const twice = [...result.matchAll(TEXTS)].filter(([, colon]) => colon).length !== names.length;
+        return known && !twice && !(output && (stdout || stderr)) && (exitCode ?? exit) === (exit ?? exitCode) ? value : undefined;
     } catch {
         return undefined;
     }
@@ -46,7 +60,7 @@ function written(result: string | undefined): Record<string, unknown> | undefine
 
 /**
  * Without a `map`: `command` or `cmd` in the input (both, if they differ), a text or a list of words, with `cwd`; `output`, or `stdout`
- * then `stderr`, and `exitCode` in the structured result, or in a result that is their JSON. Else the result, as it is.
+ * then `stderr`, and `exitCode` in the structured result, or in a result that is their JSON and nothing more. Else the result, as it is.
  */
 export const readRun: CommandMap = (segment) => {
     const input = segment.toolCall?.input ?? {};
