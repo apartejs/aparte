@@ -26,7 +26,7 @@
     "test": "jest"
   },
   "peerDependencies": {
-    "@aparte/core": ">=1.21.0 <2.0.0",
+    "@aparte/core": ">=1.21.1 <2.0.0",
     "expo": ">=58.1.0",
     "react": "^19.3.0",
     "react-native": ">=0.88.0 <1.0.0"

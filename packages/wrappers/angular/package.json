@@ -1,6 +1,6 @@
 {
   "name": "@aparte/angular",
-  "version": "1.21.0",
+  "version": "1.21.1",
   "homepage": "https://apartejs.dev/frameworks/angular/",
   "description": "Angular AI chat component built on Web Components: connect your backend, approve tool calls, draw results as cards. Angular 21 and 22, zone or zoneless.",
   "type": "module",
@@ -46,7 +46,7 @@
     "@angular/common": "^21.0.0 || ^22.0.0",
     "@angular/core": "^21.0.0 || ^22.0.0",
     "@angular/platform-browser": "^21.0.0 || ^22.0.0",
-    "@aparte/core": ">=1.21.0 <2.0.0",
+    "@aparte/core": ">=1.21.1 <2.0.0",
     "rxjs": "^7.8.0"
   },
   "devDependencies": {

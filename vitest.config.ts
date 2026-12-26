@@ -228,7 +228,7 @@ const config = defineConfig({
         'packages/engine/src/**': { lines: 99, statements: 99, functions: 99, branches: 95 },
         'packages/locales/all/src/**': { lines: 99, statements: 99, functions: 99, branches: 99 },
         'packages/plugins/approval/src/**': { lines: 97, statements: 97, functions: 99, branches: 97 },
-        'packages/plugins/artifacts/src/**': { lines: 93, statements: 93, functions: 96, branches: 84 },
+        'packages/plugins/artifacts/src/**': { lines: 95, statements: 95, functions: 96, branches: 86 },
         'packages/plugins/ask-user/src/**': { lines: 96, statements: 96, functions: 94, branches: 89 },
         // plugin-cards (2026-10-31): measured 99.07 / 94.87 / 98.84 over the kit and eleven cards.
         'packages/plugins/cards/src/**': { lines: 98, statements: 98, functions: 98, branches: 94 },
@@ -244,24 +244,24 @@ const config = defineConfig({
         // plugin-katex (2026-10-27): measured 100 / 91.48 / 100 on the real KaTeX.
         // 99 when it was a stylesheet and one module. The select, its groups and the ring came from core on 2026-12-25 with
         // the tests they had (94.8 / 89.65 / 93.24 there), and those of a row, a group and the server's file were added.
-        'packages/plugins/kit/src/**': { lines: 97, statements: 97, functions: 99, branches: 90 },
+        'packages/plugins/kit/src/**': { lines: 97, statements: 97, functions: 99, branches: 92 },
         'packages/plugins/katex/src/**': { lines: 99, statements: 99, functions: 99, branches: 92 },
         'packages/plugins/marked/src/**': { lines: 99, statements: 99, functions: 99, branches: 99 },
         // plugin-mermaid (2026-10-27): measured 97.42 / 76.92 / 91.66 on a stand-in Mermaid (jsdom lays nothing out).
-        'packages/plugins/mermaid/src/**': { lines: 99, statements: 99, functions: 94, branches: 85 },
-        'packages/plugins/model-selector/src/**': { lines: 95, statements: 95, functions: 92, branches: 95 },
+        'packages/plugins/mermaid/src/**': { lines: 99, statements: 99, functions: 99, branches: 85 },
+        'packages/plugins/model-selector/src/**': { lines: 97, statements: 97, functions: 95, branches: 95 },
         'packages/plugins/shiki/src/**': { lines: 99, statements: 99, functions: 99, branches: 96 },
         'packages/plugins/streaming-markdown/src/**': { lines: 99, statements: 99, functions: 99, branches: 99 },
         // plugin-subagents (2026-11-12): measured 100 / 92.99 / 98.48 when the package landed;
         // 99.9 / 92.98 / 99.08 with the transcript and the standalone view.
         'packages/plugins/subagents/src/**': { lines: 99, statements: 99, functions: 98, branches: 91 },
         // plugin-terminal (2026-12-25): measured 99.68 / 95.44 / 95.65 when the package landed.
-        'packages/plugins/terminal/src/**': { lines: 98, statements: 98, functions: 94, branches: 94 },
+        'packages/plugins/terminal/src/**': { lines: 98, statements: 98, functions: 96, branches: 94 },
         'packages/plugins/titler/src/**': { lines: 99, statements: 99, functions: 99, branches: 99 },
         // plugin-triggers (2026-11-09): the menu's placement needs a real layout, proved in e2e.
         'packages/plugins/triggers/src/**': { lines: 96, statements: 96, functions: 94, branches: 90 },
         // Measured 2026-11-01 when the package landed: 100 lines, 92.2 branches, 94.1 functions.
-        'packages/plugins/storage-idb/src/**': { lines: 99, statements: 99, functions: 92, branches: 91 },
+        'packages/plugins/storage-idb/src/**': { lines: 99, statements: 99, functions: 92, branches: 94 },
         // runner-ag-ui (2026-10-11): measured 98.79 / 100 / 85.71 with the review's tests and the wire's.
         'packages/providers/agent/ag-ui/src/**': { lines: 97, statements: 97, functions: 99, branches: 90 },
         // runner-n8n (2026-10-25): measured 100 / 98.93 / 100 against answers recorded from n8n 2.35.7.
@@ -277,7 +277,7 @@ const config = defineConfig({
         'packages/wrappers/angular/src/**': { lines: 93, statements: 93, functions: 80, branches: 89 },
         // React functions 53 -> 57 (2026-10-11): the controlled-mode echo tests (#97's
         // sequence) reach the host binding's emit path; measured 58.90%, and the ratchet asked.
-        'packages/wrappers/react/src/**': { lines: 98, statements: 98, functions: 87, branches: 96 },
+        'packages/wrappers/react/src/**': { lines: 98, statements: 98, functions: 89, branches: 96 },
         // Svelte functions 67 -> 90 (2026-12-24): the component in Svelte 4 syntax left, and with it the
         // closures its compiler wrote and nothing called; measured 91.11%.
         'packages/wrappers/svelte/src/**': { lines: 97, statements: 97, functions: 90, branches: 92 },
