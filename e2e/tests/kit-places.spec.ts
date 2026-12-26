@@ -627,6 +627,31 @@ test('[app] in the app’s own dialog, Escape closes the list of "/", a picture 
     await closesOnly(page.locator('.aparte-quote-btn'));
 });
 
+for (const kit of ['native', 'aparte'] as const) {
+    test(`[${kit}] in forced colours, the tab on show, a gauge near its end, the marks of the rail and a picture with the focus are seen`, async ({ page, browserName }) => {
+        test.skip(browserName !== 'chromium', 'forced colours are emulated in Chromium only');
+        await page.emulateMedia({ forcedColors: 'active' });
+        await open(page, kit);
+        await put(page, 'everything');
+        // A ground of nothing shows the page's, which is the colour it is given with no strength.
+        const ground = (at: Locator): Promise<string> => at.first().evaluate((el) => getComputedStyle(el).backgroundColor.replace(/^rgba\((.*), 0\)$/, 'rgb($1)'));
+        const sheet = await ground(page.locator('body'));
+        const tab = (name: string): Promise<string> => page.locator('aparte-artifact-panel').getByRole('tab', { name }).evaluate((el) => {
+            const { backgroundColor, textDecorationLine } = getComputedStyle(el);
+            // A veil of 8 % is not seen either.
+            return `${/, 0(\.0\d*)?\)$/.test(backgroundColor) ? 'no ground' : backgroundColor}, ${textDecorationLine}`;
+        });
+        expect.soft(await tab('Code'), 'the tab on show').not.toBe(await tab('Preview'));
+        expect.soft(await ground(page.locator('aparte-context .aparte-progress__bar')), 'what is used').not.toBe(await ground(page.locator('aparte-context .aparte-progress')));
+        expect.soft(await ground(page.locator('.aparte-scroll-rail__tick')), 'a mark of the rail').not.toBe(sheet);
+        const tile = page.locator('.aparte-media__tile').first();
+        await tile.focus();
+        await page.keyboard.press('Tab');
+        await page.keyboard.press('Shift+Tab');
+        expect.soft(await tile.evaluate((el) => { const css = getComputedStyle(el); return css.outlineStyle !== 'none' && !/, 0\)$/.test(css.outlineColor); }), 'the ring of a picture').toBe(true);
+    });
+}
+
 // ─── The proof that all this can fail ────────────────────────────────────────
 
 /** Draws every button of the page with a mistake. The kit is one of components (`?kit=vanilla`), so what it is told can be bent. */
