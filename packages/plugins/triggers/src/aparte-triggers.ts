@@ -61,6 +61,8 @@ export class AparteTriggers extends HTMLElement {
     private _levels: Level[] = [];
     private _dismissed: { start: number; char: string } | null = null;
     private _commands: readonly AparteTriggerItem[] = [];
+    /** Whether a reply was being written when they were collected: `/stop` is there then, `/retry` when it is not. */
+    private _whileStreaming = false;
     private _debounce: ReturnType<typeof setTimeout> | undefined;
     /** A source handed anew for the same search, asked once the declarations settle. */
     private _reask: ReturnType<typeof setTimeout> | undefined;
@@ -225,8 +227,33 @@ export class AparteTriggers extends HTMLElement {
     };
     /** A question or an approval took the composer's place: there is no field left to complete. */
     private readonly _onComposerChange = (): void => {
-        if (this.isOpen && this._composer?.hasAttribute('data-panel-active')) this.close();
+        if (this._composer?.hasAttribute('data-panel-active')) {
+            if (this.isOpen) this.close();
+        } else if (this._hit && this._composer?.streaming !== this._whileStreaming) this._replyTurned();
     };
+
+    /** A reply started or ended under an open list: its commands are read again. */
+    private _replyTurned(): void {
+        const hit = this._hit!;
+        const { _commands: before, _whileStreaming: was } = this;
+        this._collectCommands(hit);
+        const now = new Set(this._commands.map((item) => item.id));
+        if (now.size === before.length && before.every((item) => now.has(item.id))) return;
+        // Never another command under the key or the pointer: on `/stop`, the list stays as it is until one types (`_refresh`).
+        const level = this._levels[0], on = level?.rows[level.active]?.item.id;
+        if (before.some((item) => item.id === on) && !now.has(on!)) {
+            this._commands = before;
+            this._whileStreaming = was;
+            return;
+        }
+        if (this._rootAsking && typeof hit.trigger.items === 'function') {
+            this._reaskDue = true;
+            return;
+        }
+        this._keepActive = on ?? null;
+        this._keepChildren = true;
+        this._loadRoot(hit);
+    }
 
     /** Read the caret again: every keystroke, and every move of the caret. */
     private readonly _refresh = (): void => {
@@ -247,6 +274,7 @@ export class AparteTriggers extends HTMLElement {
         }
         this._hit = hit;
         if (!same) this._open();
+        else if (this._composer!.streaming !== this._whileStreaming) this._collectCommands(hit);
         this._truncate(1);
         this._loadRoot(hit);
     };
@@ -262,6 +290,7 @@ export class AparteTriggers extends HTMLElement {
     /** The commands plugins add, for a trigger that lists them. */
     private _collectCommands(hit: TriggerHit): void {
         const { commands } = hit.trigger;
+        this._whileStreaming = this._composer!.streaming;
         if (commands) {
             const scope = this._scope();
             this._commands = commandItems(collectCommands(this, scope), hit.trigger.char, scope, commands === true ? {} : commands);
@@ -392,6 +421,8 @@ export class AparteTriggers extends HTMLElement {
             this._levels.push(...keep);
             this._truncate(index + 1);
         }
+        // Drawn again, a long list is back at its top.
+        if (kept >= 0) this._drawnRow(level, kept)?.scrollIntoView?.({ block: 'nearest' });
         this._place();
         this._syncEditor();
     }

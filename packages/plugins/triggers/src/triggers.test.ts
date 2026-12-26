@@ -1111,6 +1111,90 @@ describe('<aparte-triggers>', () => {
             expect(cancel).toHaveBeenCalledOnce();
         });
 
+        describe('a reply that starts or ends while the list is open', () => {
+            const starts = () => window.dispatchEvent(new CustomEvent('aparte-message-start', { detail: {} }));
+            const ends = () => window.dispatchEvent(new CustomEvent('aparte-message-done', { detail: {} }));
+            const on = (element: HTMLElement) => element.querySelector('[aria-selected="true"] .aparte-menu__body')?.firstChild?.textContent;
+
+            it('ends: /retry takes the place of /stop, and one stays on the row one was on', () => {
+                const { element, type, key } = chat([answer]);
+                starts();
+                type('/');
+                expect(row(element)).toEqual(['/new', '/stop', '/copy']);
+                key('ArrowUp');
+                expect(on(element)).toBe('/copy');
+                ends();
+                expect(row(element)).toEqual(['/new', '/retry', '/copy']);
+                expect(on(element)).toBe('/copy');
+            });
+
+            it('starts: /stop takes the place of /retry', () => {
+                const { element, type } = chat([answer]);
+                type('/');
+                starts();
+                expect(row(element)).toEqual(['/new', '/stop', '/copy']);
+            });
+
+            it('ends while one is on /stop: Enter is still /stop, never the row that took its place', async () => {
+                const { composer, element, type, key, host } = chat([answer]);
+                const cancel = vi.spyOn(composer, 'cancel').mockImplementation(() => {});
+                const retried = vi.fn();
+                window.addEventListener('aparte-retry', retried, { once: true });
+                starts();
+                type('/');
+                key('ArrowDown');
+                ends();
+                expect(on(element)).toBe('/stop');
+                key('Enter');
+                await flush();
+                expect(cancel).toHaveBeenCalledOnce();
+                expect(retried).not.toHaveBeenCalled();
+                expect(host.clearAll).not.toHaveBeenCalled();
+                window.removeEventListener('aparte-retry', retried);
+            });
+
+            it('ends while one is on /stop: the next key reads the commands again', () => {
+                const { element, type, key } = chat([answer]);
+                starts();
+                type('/');
+                key('ArrowDown');
+                ends();
+                type('/ret');
+                expect(row(element)).toEqual(['/retry']);
+                type('/');
+                expect(row(element)).toEqual(['/new', '/retry', '/copy']);
+            });
+
+            it('ends under a question that took the place of the field: no list opens over it', () => {
+                const { composer, element, type } = chat([answer]);
+                starts();
+                type('/ret');
+                composer.setAttribute('data-panel-active', '');
+                ends();
+                expect(element.isOpen).toBe(false);
+            });
+
+            it('ends once /retry is typed: it is there', () => {
+                const { element, type } = chat([answer]);
+                starts();
+                type('/ret');
+                expect(element.isOpen).toBe(false);
+                ends();
+                expect(row(element)).toEqual(['/retry']);
+            });
+
+            it('asks a list of the app\'s nothing more', () => {
+                const { composer, element, type } = mount([{ ...SLASH, items: vi.fn(() => [{ id: 'mine', label: 'Mine' }]) }]);
+                type('/');
+                const items = (element as unknown as AparteTriggers).triggers[0]!.items;
+                expect(items).toHaveBeenCalledOnce();
+                starts();
+                ends();
+                expect(composer.streaming).toBe(false);
+                expect(items).toHaveBeenCalledOnce();
+            });
+        });
+
         it('leaves out what it was told to', () => {
             const { element, type } = chat([answer], { exclude: ['retry', 'copy'] });
             type('/');
