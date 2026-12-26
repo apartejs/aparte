@@ -280,7 +280,8 @@ const CONTRACTS = [
     },
     {
         file: 'packages/plugins/cards/dist/media.js',
-        allowed: ['@aparte/core', '@aparte/core/icons'],
+        // The last: Escape closes the pictures in full, and not an app's dialog around the chat (`answersEscape`).
+        allowed: ['@aparte/core', '@aparte/core/icons', '@aparte/core/kit'],
         bareOnly: true,
         isolated: true,
         why: 'one card, its kit chunks and core: no card pulls another card or a third party',

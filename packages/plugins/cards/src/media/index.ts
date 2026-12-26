@@ -21,6 +21,7 @@
  * player script, so it is a poster that links out, like a YouTube page.
  */
 import { roleClass, type AparteConfig } from '@aparte/core';
+import { answersEscape } from '@aparte/core/kit';
 import { carousel } from '../kit/carousel.js';
 import { defineCard, dress, redress, type CardContext, type CardSetupHandle, type CardSetupOptions } from '../kit/define.js';
 import { el, glyph, num, safeUrl, str, webUrl, type Loose } from '../kit/dom.js';
@@ -639,13 +640,6 @@ function lightbox(ctx: CardContext, items: Medium[], host: () => HTMLElement): (
         if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') to = index + (event.key === 'ArrowRight' ? 1 : -1) * (rtl ? -1 : 1);
         else if (event.key === 'Home') to = 0;
         else if (event.key === 'End') to = items.length - 1;
-        else if (event.key === 'Escape' && typeof dialog!.showModal !== 'function') {
-            // A browser without a modal dialog has no Escape of its own.
-            event.preventDefault();
-            event.stopPropagation();
-            shut();
-            return;
-        }
         if (to === undefined) return;
         event.preventDefault();
         go(to);
@@ -680,6 +674,8 @@ function lightbox(ctx: CardContext, items: Medium[], host: () => HTMLElement): (
         const node = el('dialog', { class: 'aparte-dialog aparte-media__lightbox', attrs: { 'aria-labelledby': id } }, head, body, caption);
         dress(node, (at) => roleClass(at, 'dialog', 'root', { size: 'lg' }));
         node.addEventListener('keydown', onKey);
+        // Not the browser's own: an app's dialog around the chat hears the key too, and closed with it.
+        answersEscape(node, () => { shut(); return true; });
         node.addEventListener('close', () => {
             // A video left playing behind a closed dialog would go on talking.
             for (const media of stage.querySelectorAll<HTMLMediaElement>('video, audio')) if (!media.paused) media.pause();

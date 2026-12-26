@@ -33,11 +33,11 @@ const test = base.extend<{ nothingComplains: void }>({
 test.use({ viewport: { width: 1500, height: 900 } });
 
 let script: Promise<string> | null = null;
-async function open(page: Page, kit: Kit): Promise<void> {
+async function open(page: Page, kit: Kit, query = ''): Promise<void> {
     page.setDefaultTimeout(15_000);
     page.setDefaultNavigationTimeout(30_000);
     await page.route('https://pictures.example/**', (route) => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><rect width="400" height="400" fill="#777"/></svg>' }));
-    await page.goto(kit === 'app' ? '/?slow' : `/?kit=${kit}&slow`);
+    await page.goto(`${kit === 'app' ? '/?slow' : `/?kit=${kit}&slow`}${query}`);
     await page.waitForFunction(() => document.documentElement.dataset['realchat'] === 'ready');
     await page.addScriptTag({ content: await (script ??= placesInPage()) });
 }
@@ -596,6 +596,36 @@ for (const kit of KITS) {
         });
     }
 }
+
+// Some libraries hear Escape before anything inside their dialog does. What a kit draws is played there by `kit-gestures`.
+test('[app] in the app’s own dialog, Escape closes the list of "/", a picture in full or Quote, and nothing else', async ({ page }) => {
+    await open(page, 'app', '&dialog');
+    const app = (): Promise<string | undefined> => page.evaluate(() => document.documentElement.dataset['appDialog']);
+    const closesOnly = async (what: Locator): Promise<void> => {
+        await expect(what).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect.soft(what).toBeHidden();
+        await page.waitForTimeout(350); // the app's dialog must not follow
+        expect.soft(await app(), 'the dialog is still there').toBe('true');
+    };
+    expect(await app()).toBe('true');
+    await put(page, 'slash');
+    await composer(page).click();
+    await page.keyboard.type('A draft /');
+    await closesOnly(page.locator('aparte-triggers [role="listbox"]'));
+    await expect.soft(composer(page), 'and the draft').toHaveText('A draft /');
+
+    await put(page, 'pictures');
+    const tile = page.getByRole('button', { name: /Picture 1/ }).first();
+    await tile.focus();
+    await page.keyboard.press('Enter');
+    await closesOnly(page.getByRole('dialog', { name: /Picture 1/ }));
+    await expect.soft(tile).toBeFocused();
+
+    await page.evaluate(() => { window.realchat.core.setupQuoteSelection(); });
+    await page.getByText('The sky is blue.').dblclick({ position: { x: 12, y: 10 } });
+    await closesOnly(page.locator('.aparte-quote-btn'));
+});
 
 // ─── The proof that all this can fail ────────────────────────────────────────
 
