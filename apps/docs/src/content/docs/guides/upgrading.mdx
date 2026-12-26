@@ -17,11 +17,14 @@ Most apps change two lines, look at the result, and are done. Move every `@apart
 ### Load the look from `@aparte/kit`
 
 aparté's buttons, fields, menus, dialogs, tabs, tooltips and searchable select are a package of their own,
-so an app that draws them with another UI kit no longer downloads ours. To keep the look you have:
+so an app that draws them with another UI kit no longer downloads ours. Install it in the same command as the packages
+you move, each one your `package.json` lists: npm refuses a 2.0 beside a 1.x.
 
 ```bash
-npm install @aparte/kit
+npm install @aparte/kit@2 @aparte/core@2 @aparte/react@2 @aparte/provider-openai-compat@2
 ```
+
+`@aparte/n8n-chat`, `@aparte/titler` and the other models have numbers of their own: leave them. Then, to keep the look you have:
 
 ```diff lang="ts"
 - import '@aparte/core/styles.css';
