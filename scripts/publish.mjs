@@ -38,6 +38,21 @@ async function versionsOf(name) {
     return res.ok ? Object.keys((await res.json()).versions ?? {}) : [];
 }
 
+const tagged = (tag) => execFileSync('git', ['tag', '--list', tag], { cwd: root, encoding: 'utf8', windowsHide: true }).trim() === tag;
+
+/**
+ * Whether npm serves a version. npm keeps this answer in a cache for up to five minutes, so a version
+ * `--own` has just sent, which its git tag says, is read again until that time is over. It only reads.
+ */
+async function served({ name, version }) {
+    for (const seconds of [15, 60, 240, 0]) {
+        if ((await versionsOf(name)).includes(version)) return true;
+        if (!seconds || !tagged(`${name}@${version}`)) return false;
+        console.log(`[publish] ${name}@${version} was sent and npm does not show it yet: reading again in ${seconds} s.`);
+        await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+    }
+}
+
 const pre = inPreMode(root);
 const out = new Map();
 if (pre || own) {
@@ -58,16 +73,14 @@ if (own) {
         // A run that stopped after npm took it finishes the rest.
         if (!out.get(name).includes(version)) run(`pnpm publish --filter ${name} --access public --no-git-checks --tag staged`);
         const tag = `${name}@${version}`;
-        if (execFileSync('git', ['tag', '--list', tag], { cwd: root, encoding: 'utf8', windowsHide: true }).trim() !== tag) {
-            execFileSync('git', ['tag', '-a', tag, '-m', tag], { cwd: root, stdio: 'inherit', windowsHide: true });
-        }
+        if (!tagged(tag)) execFileSync('git', ['tag', '-a', tag, '-m', tag], { cwd: root, stdio: 'inherit', windowsHide: true });
     }
     process.exit(0);
 }
 // `changeset publish` takes every version npm does not have: one of these would go out with the
 // others, on their tag.
-for (const { name, version } of onTheirOwn(root)) {
-    if (!(await versionsOf(name)).includes(version)) fail(`${name}@${version} is not on npm, and it goes first, by its own command: node scripts/publish.mjs --own ${name}`);
+for (const pkg of onTheirOwn(root)) {
+    if (!await served(pkg)) fail(`${pkg.name}@${pkg.version} is not on npm, and it goes first, by its own command: node scripts/publish.mjs --own ${pkg.name}`);
 }
 
 // Pre mode refuses `--tag`: it takes its tag from .changeset/pre.json.

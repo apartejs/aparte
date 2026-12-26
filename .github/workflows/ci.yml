@@ -482,8 +482,8 @@ jobs:
         run: pnpm exec nx run-many -t build --projects='@aparte-workspace/example-*'
 
   # Publish-safety: publint over every publishable package + are-the-types-wrong
-  # over all but angular/svelte/vue, which carry an inherent attw node16 limitation
-  # for their .svelte/.vue/APF type entrypoints — publint still covers them.
+  # over all but angular/svelte, which carry an inherent attw node16 limitation
+  # for their .svelte/APF type entrypoints — publint still covers them.
   packaging:
     needs: [scope, packages]
     if: needs.scope.outputs.skip != 'true'

@@ -168,7 +168,10 @@ describe('move-latest.mjs', () => {
 
     it('says what it would move with --dry, and moves nothing', () => {
         const t = tree(bad, null, back);
-        expect(t.run('move-latest.mjs', ['--to', stable, '--dry']).out).toContain(`latest: ${bad} -> ${stable}  @aparte/core`);
+        const { out } = t.run('move-latest.mjs', ['--to', stable, '--dry']);
+        // Minutes go by before the first line about a tag: it says what it is doing.
+        expect(out).toMatch(/^\[move-latest\] reading 2 packages on npm/);
+        expect(out).toContain(`latest: ${bad} -> ${stable}  @aparte/core`);
         expect(t.calls()).toEqual([]);
     });
 
