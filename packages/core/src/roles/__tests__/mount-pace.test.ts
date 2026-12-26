@@ -103,6 +103,29 @@ it('nothing while the thread still moves: it would be painted out of place', () 
     expect(mountedRoles().mounted).toBe(1);
 });
 
+it('a message more, or a conversation more, asks for no style more', () => {
+    // Each read makes the browser work out every style again, since a row was put just before it: with a kit of
+    // components, a thousand messages took four seconds.
+    const list = document.body.firstElementChild!.appendChild(document.createElement('div'));
+    const inMessage = (): HTMLElement => thread.appendChild(document.createElement('aparte-chat-bubble')).appendChild(document.createElement('div'));
+    const inRow = (): HTMLElement => {
+        const row = list.appendChild(document.createElement('div'));
+        row.className = 'aparte-conv-item';
+        return row.appendChild(document.createElement('span'));
+    };
+    const reads = (place: () => HTMLElement, rows: number): number => {
+        const asked = vi.spyOn(globalThis, 'getComputedStyle');
+        for (let i = 0; i < rows; i++) mountActions(place(), { label: 'R', items: [{ id: 'a', label: 'A' }], onAct() {} }, { owner: thread });
+        const { length } = asked.mock.calls;
+        asked.mockRestore();
+        return length;
+    };
+    for (const [what, place] of [['messages', inMessage], ['conversations', inRow]] as const) {
+        expect(reads(place, 1), `${what}: the first looks for what scrolls`).toBeGreaterThan(0);
+        expect(reads(place, 50), `${what}: the others know`).toBe(0);
+    }
+});
+
 it('a box the layout does not see waits on what is around it: by itself it is never near the screen', () => {
     // As the browser: what has no box of its own is never said to be near.
     const seenBy = vi.fn();

@@ -90,8 +90,9 @@ const levels = new Map<Element, Level>();
 // ─── Near the screen ─────────────────────────────────────────────────────────
 
 const scrollers = new WeakMap<Element, Element | null>();
+/** What scrolls around it. Looked for once a thread and once a list: a menu's own row is not what scrolls it. */
 function scrollerOf(el: Element): Element | null {
-    const parent = el.parentElement;
+    const parent = (el.closest('.aparte-conv-item') ?? el).parentElement;
     if (!parent) return null;
     let found = scrollers.get(parent);
     if (found === undefined) {
@@ -212,8 +213,10 @@ class Mounted implements Drawing {
         const waits = typeof IntersectionObserver !== 'undefined' && box.closest('aparte-chat-viewport, .aparte-viewport-container, .aparte-conv-item');
         // The message, not the box: the browser skips the inside of a message far away.
         let el: HTMLElement | null = waits ? box.closest<HTMLElement>('aparte-chat-bubble') ?? box : null;
-        // A place the layout does not see is never near: what is around it is.
-        while (el?.parentElement && getComputedStyle(el).display === 'contents') el = el.parentElement;
+        // A place the layout does not see is never near: what is around it is. It sees a message, and a row of the list: a style
+        // read after each one that is put makes the browser work them all out again, a thousand times for a thousand.
+        const laidOut = el?.closest('aparte-chat-bubble, .aparte-conv-item');
+        while (!laidOut && el?.parentElement && getComputedStyle(el).display === 'contents') el = el.parentElement;
         this.watched = el;
         if (!el || busy) this.now(); else box.classList.add(WAITS);
         if (!el || this.over) return; // or it failed, and the browser's element is there

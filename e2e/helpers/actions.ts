@@ -22,3 +22,16 @@ export function collectPageErrors(page: Page): string[] {
     });
     return errors;
 }
+
+/**
+ * Presses a key that moves the focus, and comes back once it has moved. A library may move it a moment after the key: Radix
+ * waits for a timer. Looked at before that, the focus is still where it was, one more press goes out, and a loop that
+ * looks after each press goes past what it wanted, always one behind. A key that moves nothing is given a second.
+ */
+export async function pressToMove(page: Page, key: string): Promise<void> {
+    // Some lists keep the focus on their box and name the entry it is on.
+    const from = await page.evaluateHandle(() => ({ el: document.activeElement, on: document.activeElement?.getAttribute('aria-activedescendant') }));
+    await page.keyboard.press(key);
+    await page.waitForFunction(({ el, on }) => document.activeElement !== el || el?.getAttribute('aria-activedescendant') !== on, from, { timeout: 1000 }).catch(() => {});
+    await from.dispose();
+}
