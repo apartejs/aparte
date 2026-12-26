@@ -232,11 +232,15 @@ export class DocsSource {
         // Against the ORIGIN, not against `base`: a path the index gives is a path from
         // the docs root, so a `baseUrl` that carries a prefix (`https://host/docs`) must
         // prepend it once, not resolve under it and then prepend it again.
-        const parsed = new URL(url, `${new URL(this.base).origin}/`);
+        const base = new URL(this.base);
+        const parsed = new URL(url, `${base.origin}/`);
         if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
             throw new Error(`Refusing to fetch "${url}": ${parsed.protocol} is not a documentation URL`);
         }
-        return `${this.base}${parsed.pathname}${parsed.search}`;
+        // A site built to be served under a folder (`/v1/`) prints it in its own addresses: taken off before it is added.
+        const folder = base.pathname.replace(/\/$/, '');
+        const path = parsed.pathname.startsWith(`${folder}/`) ? parsed.pathname.slice(folder.length) : parsed.pathname;
+        return `${this.base}${path}${parsed.search}`;
     }
 
     /** The pages of one set, fetched once per set — from `baseUrl`, whatever host the index named. */

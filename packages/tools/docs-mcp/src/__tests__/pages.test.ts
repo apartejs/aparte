@@ -179,6 +179,27 @@ describe('DocsSource', () => {
         ]);
     });
 
+    it('a site served under a folder prints it in its index: it is there once all the same', async () => {
+        const index = `## Documentation Sets
+
+- [Tools](https://apartejs.dev/v1/_llms-txt/tools.txt): absolute
+- [Theming](/v1/_llms-txt/theming.txt): from the root
+- [Versions](https://apartejs.dev/v10/_llms-txt/versions.txt): a folder that only begins the same
+`;
+        const seen: string[] = [];
+        const source = new DocsSource({
+            baseUrl: 'https://apartejs.dev/v1/',
+            fetchText: async (url) => { seen.push(url); return url.endsWith('/llms.txt') ? index : TOOLS_SET; },
+        });
+        for (const set of await source.sets()) await source.pagesOf(set);
+        expect(seen).toEqual([
+            'https://apartejs.dev/v1/llms.txt',
+            'https://apartejs.dev/v1/_llms-txt/tools.txt',
+            'https://apartejs.dev/v1/_llms-txt/theming.txt',
+            'https://apartejs.dev/v1/v10/_llms-txt/versions.txt',
+        ]);
+    });
+
     it('refuses a set URL that is not http(s)', async () => {
         const bad = `## Documentation Sets
 
