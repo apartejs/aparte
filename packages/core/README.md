@@ -36,7 +36,7 @@ import { setupAparteKit } from '@aparte/kit';
 
 setupAparteKit();                    // aparté's look; or give the chat your own components
 
-// Drop the shell in your HTML:  <aparte-chat placeholder="Ask anything…"></aparte-chat>
+// Drop the shell in your HTML:  <aparte-chat placeholder="Ask anything…" style="height: 32rem"></aparte-chat>
 
 // Give it a provider + transport (see the docs), then construct the client and call
 // .start() — it echoes your user message, streams the reply into the conversation,

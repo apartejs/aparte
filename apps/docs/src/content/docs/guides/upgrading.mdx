@@ -17,11 +17,14 @@ Most apps change two lines, look at the result, and are done. Move every `@apart
 ### Load the look from `@aparte/kit`
 
 aparté's buttons, fields, menus, dialogs, tabs, tooltips and searchable select are a package of their own,
-so an app that draws them with another UI kit no longer downloads ours. To keep the look you have:
+so an app that draws them with another UI kit no longer downloads ours. Install it in the same command as the packages
+you move, each one your `package.json` lists: npm refuses a 2.0 beside a 1.x.
 
 ```bash
-npm install @aparte/kit
+npm install @aparte/kit@2 @aparte/core@2 @aparte/react@2 @aparte/provider-openai-compat@2
 ```
+
+`@aparte/n8n-chat`, `@aparte/titler` and the other models have numbers of their own: leave them. Then, to keep the look you have:
 
 ```diff lang="ts"
 - import '@aparte/core/styles.css';
@@ -75,6 +78,7 @@ Read the left column. If none of it is your app, there is nothing more to change
 | You place something beside an action's button | [`onClick` gives the place](#anchor-to-the-place-an-action-gives) |
 | You read `message.interrupted` | [It says who stopped the reply](#a-reply-the-person-stopped-says-so) |
 | You list the `presets` of OpenAI-compatible services | [They come in alphabetical order](#name-the-presets-you-list-in-your-own-order) |
+| You send messages of the role `tool_call` or `tool_result` | [Write them with the role `tool`](#write-a-tool-turn-with-the-role-tool) |
 | You load aparté with an import map, or copy `dist/` | [A few more lines](#an-import-map-gains-a-few-lines), [the whole folder](#copy-the-whole-dist-folder) |
 | Your tests look for our buttons, menus or questions | [By their role](#find-a-menu-and-its-entries-by-their-role), [in a question too](#reach-inside-a-question-or-an-approval-by-its-role), [a copied message](#read-what-a-messages-button-says-not-data-copied) |
 | Your tests alias `@aparte/core`, or wait for a question | [Anchor the alias](#anchor-a-test-alias-on-apartecore), [name the error](#test-an-unanswered-question-by-its-name) |
@@ -484,8 +488,10 @@ button: when a kit draws the chat, the click may not come from a button of the b
 
 ```diff lang="ts"
 - onClick: (event) => openPanel((event.currentTarget as HTMLElement).getBoundingClientRect()),
-+ onClick: (_event, context) => openPanel(context.rect()),
++ onClick: (_event, context) => { const at = context.rect(); if (at) openPanel(at); },
 ```
+
+`rect()` is `null` once the button has left the page.
 
 ### Two chats on a page answer at the same time
 
@@ -657,7 +663,10 @@ An element of yours, with its own `appendMessage`, is written through its method
       "@aparte/engine": "/vendor/aparte-engine/dist/index.js",
       "@aparte/core": "/vendor/aparte-core/dist/index.js",
       "@aparte/core/all": "/vendor/aparte-core/dist/all.js",
+      "@aparte/core/drawing": "/vendor/aparte-core/dist/drawing.js",
+      "@aparte/core/elements": "/vendor/aparte-core/dist/elements.js",
       "@aparte/core/headless": "/vendor/aparte-core/dist/index.node.js",
+      "@aparte/core/icons": "/vendor/aparte-core/dist/icons.js",
       "@aparte/core/kit": "/vendor/aparte-core/dist/kit.js",
       "@aparte/core/logic": "/vendor/aparte-core/dist/logic.js",
       "@aparte/kit": "/vendor/aparte-kit/dist/index.js"
@@ -666,10 +675,10 @@ An element of yours, with its own `appendMessage`, is written through its method
 </script>
 ```
 
-The providers and the runners take what they need from `@aparte/core/logic`, core's logic without
-the elements, and aparté's look from `@aparte/core/headless` and `@aparte/core/kit`. A bundler, Node and a CDN's `/+esm`
-find them by themselves; a page that names its modules in an import map adds the lines. The charts and the diagrams (`@aparte/plugin-chartjs`,
-`-echarts`, `-mermaid`) need one more, `"@aparte/core/drawing"`, to `dist/drawing.js`.
+The packages take from core only the part they use: the providers and the runners its logic, the cards its icons, the
+charts and the diagrams its colours, aparté's look what a kit is made of. A bundler, Node and a CDN's `/+esm`
+find these parts by themselves; a page that names its modules in an import map lists them all, and the browser fetches only
+those it needs. A line that is missing stops the whole script of the page.
 
 ### Copy the whole `dist/` folder
 
@@ -699,6 +708,21 @@ One that names a single preset can import it alone and leave the others out of i
 
 - aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider(presets.OPENAI));
 + aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider(OPENAI));
+```
+
+### Write a tool turn with the role `tool`
+
+`@aparte/provider-openai-compat` used to skip a message whose role was `tool_call` or `tool_result`, with a
+warning. It sends one now, and the server refuses the request. Write the assistant's message with its calls, then
+one message for each result:
+
+```ts
+import type { AparteChatMessage } from '@aparte/core';
+
+const turn: AparteChatMessage[] = [
+  { role: 'assistant', content: '', toolCalls: [{ id: 'c1', name: 'read_file', input: { path: 'a.ts' } }] },
+  { role: 'tool', content: 'export {};', toolCallId: 'c1', toolName: 'read_file' },
+];
 ```
 
 ### Test an unanswered question by its name

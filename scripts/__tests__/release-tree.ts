@@ -93,6 +93,9 @@ export function tree(version: string | Versions, pre: { mode: string; tag: strin
     writeFileSync(join(base, 'fetch.cjs'), `
         const npm = JSON.parse(require('node:fs').readFileSync(${JSON.stringify(join(base, 'registry.json'))}, 'utf8'));
         const answer = (body) => ({ ok: body !== null, status: body === null ? 404 : 200, json: async () => body });
+        // STALE_READS: how many times npm's page of a package comes without its last version, as from a cache.
+        let stale = Number(process.env.STALE_READS ?? 0);
+        if (stale) globalThis.setTimeout = (then) => setImmediate(then);
         globalThis.fetch = async (input) => {
             const url = decodeURIComponent(String(input));
             if (url.startsWith('https://api.github.com/')) return answer(process.env.HAS_RELEASE ? {} : null);
@@ -101,7 +104,8 @@ export function tree(version: string | Versions, pre: { mode: string; tag: strin
             const [, name, version] = /registry\\.npmjs\\.org\\/(@[^/]+\\/[^/]+)(?:\\/(.+))?$/.exec(url);
             if (!npm[name]) return answer(null);
             if (version) return answer(npm[name].versions.includes(version) ? {} : null);
-            return answer({ versions: Object.fromEntries(npm[name].versions.map((v) => [v, {}])) });
+            const versions = stale-- > 0 ? npm[name].versions.slice(0, -1) : npm[name].versions;
+            return answer({ versions: Object.fromEntries(versions.map((v) => [v, {}])) });
         };
     `);
 

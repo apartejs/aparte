@@ -98,7 +98,8 @@ function apply({ settings: s, moment }: Order): void {
             title.className = 'aparte-empty__title';
             title.textContent = s.welcome;
             words.append(title);
-            chat.append(words);
+            // The chat has its parts by now: the welcome goes where it puts one it finds on arriving, over the message box.
+            chat.querySelector('aparte-chat-viewport')!.after(words);
         }
         if (moment !== 'empty') chat.querySelector<AparteChatViewport>('aparte-chat-viewport')?.setMessages(s.terminal ? WORK : TALK);
         if (moment === 'ask') {

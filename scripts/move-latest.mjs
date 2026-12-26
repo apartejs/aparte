@@ -38,6 +38,7 @@ const npm = (args) => execSync(`npm ${args.join(' ')}`, { encoding: 'utf8', stdi
 const packages = train(root);
 if (!packages.length) stop('found no publishable package');
 
+console.log(`[move-latest] reading ${packages.length} packages on npm, a few seconds each. Nothing moves before every one has answered.`);
 const moves = [];
 const left = [];
 const silent = [];

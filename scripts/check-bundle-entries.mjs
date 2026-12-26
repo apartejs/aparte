@@ -549,6 +549,31 @@ for (const pkg of publishable(ROOT)) {
 if (mapped < COPY_FLOOR) problems.push(`only ${mapped} package(s) read for a copy of core, expected at least ${COPY_FLOOR}.`);
 
 /**
+ * The import map of the upgrade guide names every part of aparté that a published file asks for.
+ *
+ * A bundler finds `@aparte/core/icons` by itself. A page with an import map does not, and a line that
+ * is missing stops its whole script: a page with one card had no chat at all.
+ */
+const GUIDE = 'apps/docs/src/content/docs/guides/upgrading.mdx';
+const map = /<script type="importmap">\s*([\s\S]*?)<\/script>/.exec(readFileSync(GUIDE, 'utf8'))?.[1];
+const mappedNames = map ? JSON.parse(map).imports : {};
+const asked = new Map();
+for (const { name, dir } of publishable(ROOT)) {
+    if (name === '@aparte/react-native') continue; // no page, so no map
+    for (const file of modulesIn(join(ROOT, dir, 'dist'))) {
+        for (const spec of specifiers(file)) if (/^@aparte\/(core|engine|kit)(\/|$)/.test(spec)) asked.set(spec, name);
+    }
+}
+for (const [spec, name] of asked) {
+    if (!mappedNames[spec]) problems.push(`${name} imports \`${spec}\`, which the import map of ${GUIDE} does not name.\n    why    : a page that copies the map stops on the first name it cannot resolve.`);
+}
+for (const [spec, path] of Object.entries(mappedNames)) {
+    const file = path.replace('/vendor/aparte-kit/', 'packages/plugins/kit/').replace(/^\/vendor\/aparte-/, 'packages/');
+    if (!existsSync(join(ROOT, file))) problems.push(`the import map of ${GUIDE} sends \`${spec}\` to ${path}, and ${file} does not exist.`);
+}
+if (asked.size < 5) problems.push(`only ${asked.size} name(s) of aparté's read in what the packages ship, expected at least 5.`);
+
+/**
  * A plain chat carries no session object.
  *
  * The public session (`createChatSession`) is made on demand: `client/session-of.ts` is the only file of

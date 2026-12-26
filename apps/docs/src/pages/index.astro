@@ -165,7 +165,7 @@ const FACTS = [
                 <p class="home-lede">Take the whole chat, or only a part. The line that acts lights up.</p>
             </header>
             <div class="bits">
-                <Bit moment="composer" field="gold" wide title="People write" line="Files, pictures, a draft that survives a reload." link={{ label: 'Composer', href: '/components/composer/' }} code={[
+                <Bit moment="composer" field="gold" wide title="People write" line="Files dropped in, pictures pasted in." link={{ label: 'Composer', href: '/components/composer/' }} code={[
                     ['<AparteComposer placeholder="Ask anything">'],
                     ['  <AparteComposerAttachments />', 'aparte-composer-attachments'],
                     ['  <AparteComposerInput />', 'aparte-composer-input'],
@@ -174,9 +174,11 @@ const FACTS = [
                     ['</AparteComposer>'],
                 ]} />
                 <Bit moment="approval" field="violet" title="It asks before it acts" line="Nothing runs until someone says yes." link={{ label: 'Approval', href: '/components/approval/' }} code={[
-                    ["name: 'book_table',"],
-                    ['needsApproval: true,', '.aparte-elic-panel'],
-                    ['run: bookTable,', '.moment__after'],
+                    ['aparteGlobalConfig.registerTool({'],
+                    ["  name: 'book_table',"],
+                    ['  description, inputSchema,'],
+                    ['  needsApproval: true,', '.aparte-elic-panel'],
+                    ['}, bookTable);', '.moment__after'],
                 ]} />
                 <Bit moment="card" field="zinc" title="It answers with cards" line="Eleven kinds. They change in place." link={{ label: 'Cards', href: '/guides/cards/' }} code={[
                     ["setupWeatherCard({ tool: 'get_weather' });", '[data-one]'],

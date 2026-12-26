@@ -178,7 +178,7 @@ states, variants, language switch, buttons):
 - Writing: `formatNumber`, `formatPercent`, `formatPrice`, `formatUnit`, `formatDay`, `formatHour`,
   `formatWhen`; `word`, `languageOf`, `intlTag`, with `CardWord` and `CardLanguage`.
 
-A card's words come in the ten languages of `@aparte/locales`, picked by the locale's `tag`; a key
+A card's words come in English and in the nine languages of `@aparte/locales`, picked by the locale's `tag`; a key
 of your locale wins (`aparteGlobalConfig.extendLocale({ cardsWeatherWind: 'Gusts' })`).
 
 > ESM-only. Part of the aparté monorepo. MIT.

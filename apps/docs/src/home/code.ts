@@ -26,7 +26,7 @@ ${REGISTER}
 
 export function Chat() {
   useAparteClient();
-  return <AparteChat centerWhenEmpty emptyState={
+  return <AparteChat style={{ height: '32rem' }} centerWhenEmpty emptyState={
     <div className="aparte-empty aparte-empty--welcome">
       <h2 className="aparte-empty__title">Ask me anything</h2>
     </div>
@@ -51,7 +51,7 @@ useAparteClient();
 </script>
 
 <template>
-  <AparteChat center-when-empty>
+  <AparteChat style="height: 32rem" center-when-empty>
     <template #empty-state>
       <div class="aparte-empty aparte-empty--welcome">
         <h2 class="aparte-empty__title">Ask me anything</h2>
@@ -77,7 +77,7 @@ ${REGISTER}`)}
   createAparteClient();
 </script>
 
-<AparteChat centerWhenEmpty>
+<AparteChat style="height: 32rem" centerWhenEmpty>
   {#snippet emptyState()}
     <div class="aparte-empty aparte-empty--welcome">
       <h2 class="aparte-empty__title">Ask me anything</h2>
@@ -101,7 +101,7 @@ import { showcase } from '@aparte/provider-scenario/showcase';
   selector: 'app-root',
   imports: [AparteChatComponent],
   template: \`
-    <aparte-chat centerWhenEmpty>
+    <aparte-chat style="height: 32rem" centerWhenEmpty>
       <div slot="empty-state" class="aparte-empty aparte-empty--welcome">
         <h2 class="aparte-empty__title">Ask me anything</h2>
       </div>

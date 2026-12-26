@@ -53,8 +53,8 @@ written over, and nothing it would hide from them. Give that to the model.
 
 - `tool`: the tool that runs a command: a name, a pattern, or a list;
 - `map`: reads the command from the call (`CommandMap`), and returns an `AparteCommandRun`: `{ command, output, cwd?, exitCode? }`,
-  or `null` for a call that ran none. Left out: `command` or `cmd` in the input, with `cwd`; `output`, or `stdout` and
-  `stderr`, and `exitCode` in the structured result, else the result as text;
+  or `null` for a call that ran none. Left out: `command` or `cmd` in the input (both, if they differ), with `cwd`; `output`, or `stdout` and
+  `stderr`, and `exitCode` in the structured result, or in a result that is their JSON and nothing more; else the result as text;
 - `open`: `true` opens every command, `false` none.
 
 The config comes second, the page's by default. The call returns the function that takes it off. What you say of the
@@ -88,7 +88,7 @@ Every colour becomes the nearest of eight, taken from your theme, so it reads on
 variables change them: `--aparte-terminal-bg`, `--aparte-terminal-ink`, and `--aparte-terminal-black`, `-red`, `-green`,
 `-yellow`, `-blue`, `-magenta`, `-cyan` and `-white`. The last 5,000 lines are kept on screen, with how many came before.
 
-Its words are in the ten languages `@aparte/locales` ships, in the chat's language; change one with
+Its words are in English and in the nine languages of `@aparte/locales`, and follow the chat's; change one with
 `extendLocale({ terminalNoOutput: 'Nothing to show' })`.
 
 Documentation: [apartejs.dev/components/terminal](https://apartejs.dev/components/terminal/).

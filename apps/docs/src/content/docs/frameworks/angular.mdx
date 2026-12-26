@@ -32,6 +32,15 @@ npm install @aparte/provider-scenario   # a scripted model, to stream with no ke
 `@aparte/core`, `@angular/core`, `@angular/common`, `@angular/platform-browser` and `rxjs` are peer dependencies: Angular
 <code>{WRAPPER_PEERS.angular}</code> and RxJS <code>{WRAPPER_PEERS.rxjs}</code>.
 
+`ng build` stops at 1 MB before compression, and a small app with a chat is about that size. Raise the first
+of the `budgets` in `angular.json`:
+
+```json
+{ "type": "initial", "maximumWarning": "1.5MB", "maximumError": "2MB" }
+```
+
+Or keep the chat out of the first load, with [`@defer`](/reference/performance/#load-the-chat-when-it-is-needed).
+
 ## Render the chat
 
 {/* doc-check: skip excerpt — `App` is your root component */}
@@ -63,7 +72,7 @@ import { AparteChatComponent } from '@aparte/angular';
   standalone: true,
   imports: [AparteChatComponent],
   template: `
-    <aparte-chat centerWhenEmpty>
+    <aparte-chat style="height: 32rem" centerWhenEmpty>
       <p slot="empty-state">Ask me anything…</p>
     </aparte-chat>
   `,
@@ -73,7 +82,9 @@ export class ChatComponent {}
 
 That is a whole chat: `<aparte-chat>` keeps its own thread, and `provideAparte` registers the
 scripted model and starts the client at bootstrap, which streams each reply into it — no state of
-yours, no key.
+yours, no key. The messages scroll
+inside the chat, so it needs a height: write `100dvh` for the whole window
+([Give the chat a height](/guides/layout/#give-the-chat-a-height)).
 
 ## What you may want to change
 

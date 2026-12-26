@@ -88,7 +88,8 @@ const pageFiles: SessionFiles = {
      * retry makes no request the send did not make.
      */
     async reopen({ blob, name, type, url }) {
-        if (blob) return blob instanceof File ? blob : new File([blob], name, { type: type || blob.type });
+        // A file a store turned into JSON is an empty object.
+        if (typeof blob?.size === 'number') return blob instanceof File ? blob : new File([blob], name, { type: type || blob.type });
         // The bytes, not the Blob `fetch` resolves: a File built from a Blob of another
         // realm (a test's, a frame's) holds its "[object Blob]" text instead.
         const bytes = /^(blob|data):/i.test(url ?? '')

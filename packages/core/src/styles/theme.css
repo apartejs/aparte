@@ -242,8 +242,7 @@
      and how wide the bar on its start edge is. One pair for the select's chosen option,
      the checked field choice, the active conversation and an answered question. */
   --aparte-mark-tint: 18%;
-  /* No bar since 2026-09-05: the start-edge bar read as a dated motif on the chat-site
-     review; the tint and the text weight carry the mark. A theme can put it back. */
+  /* No bar by default: the tint and the text weight carry the mark. A theme can draw one. */
   --aparte-mark-bar: 0px;
 
   /* Branch Picker */

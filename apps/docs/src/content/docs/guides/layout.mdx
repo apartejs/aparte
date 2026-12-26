@@ -28,12 +28,14 @@ import Further from '../../../components/content/Further.astro';
 ```css
 /* the whole window */
 html, body { height: 100%; margin: 0; }
-aparte-chat { height: 100dvh; }
+aparte-chat, [data-aparte-chat] { height: 100dvh; }
 ```
 
 The message list is what scrolls, not the page, so the chat needs a height to scroll inside:
 `<aparte-chat>` fills its parent, and a chat with nothing sized above it grows with its messages
-and never scrolls. `100dvh` follows a phone's browser bar as it hides and shows. Keep the message list as the scroller: the
+and never scrolls. A height in the tag's own `style` wins over a stylesheet: take it off to use
+one of these rules. In React, Vue and Svelte the chat is a `<div data-aparte-chat>`, which is why the last one has two names.
+`100dvh` follows a phone's browser bar as it hides and shows. Keep the message list as the scroller: the
 chat follows a streaming reply, offers the jump back to the bottom and stops following when the
 person scrolls up, all from that list.
 
@@ -136,8 +138,8 @@ while the reading column stays centred.
 | Shape | Like | How |
 | --- | --- | --- |
 | Reading column | ChatGPT, Claude, Gemini | the default, unboxed: the section above |
-| Full-width feed | Slack, Discord | `aparte-chat { --aparte-message-max-width: none; }` |
-| Side panel | an editor's or a browser's chat strip | a panel with a height, and `.panel aparte-chat { --aparte-message-max-width: none; }` |
+| Full-width feed | Slack, Discord | `aparte-chat, [data-aparte-chat] { --aparte-message-max-width: none; }` |
+| Side panel | an editor's or a browser's chat strip | a panel with a height, and `.panel :is(aparte-chat, [data-aparte-chat]) { --aparte-message-max-width: none; }` |
 | A chat beside a preview | Canvas, Artifacts, v0 | `<aparte-split>`, below |
 | A floating widget | a support chat on a product's site | [`<aparte-launcher>`](/components/launcher/) holds the chat; the [Support widget](/templates/support-widget/) template builds a page around one |
 
@@ -444,7 +446,8 @@ pointer or send lands at once, without moving the page under someone who did not
 says it is past that point with `data-glide`.
 
 What carries `slot="empty-state"` is the welcome. It goes with the first message, is back when the
-conversation is cleared, and never shows over a conversation being loaded. In a chat you composed by hand,
+conversation is cleared, and never shows over a conversation being loaded. The suggestions in it are a tag of
+`@aparte/core/all`: import that entry in place of `@aparte/core`, or they stay empty. In a chat you composed by hand,
 put it anywhere inside, over the composer for one. `aparte-empty` draws it: a title, a sentence, what can
 be done. While the chat is empty it carries `data-empty`, the hook for anything else of yours;
 [`<aparte-suggestions empty-only>`](/components/suggestions/) shows its starters on the same
@@ -486,7 +489,7 @@ The same class without `--welcome`: an icon, a sentence, one action.
 </aparte-chat>
 ```
 
-[`<aparte-scroll-rail>`](/components/scroll-rail/) draws one tick per question along the message
+[`<aparte-scroll-rail>`](/components/scroll-rail/), which `import '@aparte/core/all'` defines, draws one tick per question along the message
 list, marks the one being read, and jumps to any of them on a click; `every="message"` ticks every
 message. It shows from the second tick on, and stays hidden on a touch screen, where its ticks are
 too thin to press. A click fires `aparte-scroll-rail-jump` (`detail.messageId`) first: cancel it to load

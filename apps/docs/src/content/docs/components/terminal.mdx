@@ -109,9 +109,10 @@ nothing is lost: each command is still under its line.
 ## Read your tool's own fields
 
 Without a `map`, the command is `command` or `cmd` in the input (a text, or a list of words), with
-`cwd` before it when there is one. What it wrote is `output`, or `stdout` then `stderr`, and its
+`cwd` before it when there is one. When a call has both and they are not the same, both are shown, by
+their names. What it wrote is `output`, or `stdout` then `stderr`, and its
 `exitCode`, in the result's `structuredContent`, or in a result that is the JSON of those. Else it is
-the result's text. A tool of another shape says so (`CommandMap`):
+the result's text: a JSON that holds anything more is shown whole, because the model reads all of it. A tool of another shape says so (`CommandMap`):
 
 ```ts
 import { setupTerminal } from '@aparte/plugin-terminal';
@@ -290,8 +291,8 @@ chat's, so a [skin](/guides/skins/) or your own theme moves them:
 A block under a line grows to `--aparte-tool-part-max-height`, then scrolls. In the pane, the pane
 scrolls: give it a height, as a split does.
 
-Its words are in the ten languages the [locales](/guides/localization/) ship, in the chat's
-language. Change one with `extendLocale`, under its key: `terminalNoOutput`, `terminalLinesAbove`,
+Its words are in English and in the nine languages of the [locales](/guides/localization/), and follow
+the chat's. Change one with `extendLocale`, under its key: `terminalNoOutput`, `terminalLinesAbove`,
 `terminalExit`, `terminalThisCommand`, `terminalCommands`, `terminalEmpty`.
 
 ## Accessibility

@@ -15,6 +15,10 @@ import Further from '../../../components/content/Further.astro';
 import Variant from '../../../components/catalog/Variant.astro';
 import { Tabs, TabItem } from '../../../components/content/tabs';
 import { CORE_VERSION } from '../../../data/core-version';
+import { PREVIEW } from '../../../lib/facts';
+
+{/* A preview is on npm under its tag alone. */}
+export const VERSION = PREVIEW ? 'next' : CORE_VERSION;
 
 <Variant
     id="getting-started-scripted"
@@ -98,7 +102,7 @@ aparteGlobalConfig.registerAIProvider(createScenarioProvider({ scenarios: showca
 
 export function Chat() {
   useAparteClient();
-  return <AparteChat centerWhenEmpty emptyState={<p>Ask me anything…</p>} />;
+  return <AparteChat style={{ height: '32rem' }} centerWhenEmpty emptyState={<p>Ask me anything…</p>} />;
 }
 ```
 
@@ -130,7 +134,7 @@ useAparteClient();
 </script>
 
 <template>
-  <AparteChat center-when-empty>
+  <AparteChat style="height: 32rem" center-when-empty>
     <template #empty-state><p>Ask me anything…</p></template>
   </AparteChat>
 </template>
@@ -159,7 +163,7 @@ Vue also needs [one line in its Vite config](/frameworks/vue/#install).
   createAparteClient();
 </script>
 
-<AparteChat centerWhenEmpty>
+<AparteChat style="height: 32rem" centerWhenEmpty>
   {#snippet emptyState()}<p>Ask me anything…</p>{/snippet}
 </AparteChat>
 ```
@@ -196,7 +200,7 @@ import { AparteChatComponent } from '@aparte/angular';
   standalone: true,
   imports: [AparteChatComponent],
   template: `
-    <aparte-chat centerWhenEmpty>
+    <aparte-chat style="height: 32rem" centerWhenEmpty>
       <p slot="empty-state">Ask me anything…</p>
     </aparte-chat>
   `,
@@ -211,6 +215,9 @@ The look goes in your global stylesheet: `@import '@aparte/kit/styles.css';`.
 
 That is a whole chat. It answers from a script, with no key and no network, so you can see it work
 before you choose a model.
+
+The messages scroll inside the chat, so it needs a height. `32rem` is a box to start with: write `100dvh` for the
+whole window ([Give the chat a height](/guides/layout/#give-the-chat-a-height)).
 
 ## Wire a real model
 
@@ -401,6 +408,7 @@ export function Chat() {
 
   return (
     <AparteChat
+      style={{ height: '32rem' }}
       ref={chat.ref}
       messages={chat.messages}
       onMessagesChange={chat.setMessages}
@@ -434,7 +442,7 @@ async function onMessageSent({ content }: { content: string }) {
 </script>
 
 <template>
-  <AparteChat :ref="chat.chatRef" :messages="chat.messages.value" @messages-change="chat.onMessagesChange" @message-sent="onMessageSent" />
+  <AparteChat style="height: 32rem" :ref="chat.chatRef" :messages="chat.messages.value" @messages-change="chat.onMessagesChange" @message-sent="onMessageSent" />
 </template>
 ```
 
@@ -442,11 +450,13 @@ async function onMessageSent({ content }: { content: string }) {
 <TabItem label="Svelte">
 
 ```svelte
+<script lang="ts" module>
+  declare function yourStream(prompt: string): AsyncIterable<string>;   // your endpoint, worker or websocket
+</script>
+
 <script lang="ts">
   import { AparteChat, type AparteChatImperativeApi } from '@aparte/svelte';
   import { uuid } from '@aparte/core';
-
-  declare function yourStream(prompt: string): AsyncIterable<string>;   // your endpoint, worker or websocket
 
   let chat = $state<AparteChatImperativeApi>();
 
@@ -458,7 +468,7 @@ async function onMessageSent({ content }: { content: string }) {
   }
 </script>
 
-<AparteChat bind:this={chat} onmessageSent={onMessageSent} />
+<AparteChat style="height: 32rem" bind:this={chat} onmessageSent={onMessageSent} />
 ```
 
 </TabItem>
@@ -476,7 +486,7 @@ declare function yourStream(prompt: string): AsyncIterable<string>;   // your en
   selector: 'app-chat',
   standalone: true,
   imports: [AparteChatComponent],
-  template: `<aparte-chat (messageSent)="onMessageSent($event)"></aparte-chat>`,
+  template: `<aparte-chat style="height: 32rem" (messageSent)="onMessageSent($event)"></aparte-chat>`,
 })
 export class ChatComponent {
   readonly chat = viewChild.required(AparteChatComponent);
@@ -500,15 +510,15 @@ packages add the person's message for you, so their handler starts the reply and
 
 ## From a CDN
 
-<Code lang="html" code={`<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@aparte/kit@${CORE_VERSION}/dist/index.css">
+<Code lang="html" code={`<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@aparte/kit@${VERSION}/dist/index.css">
 <aparte-chat style="height: 32rem"></aparte-chat>
 <script type="module">
   import { aparteGlobalConfig, AparteClient }
-    from 'https://cdn.jsdelivr.net/npm/@aparte/core@${CORE_VERSION}/+esm';
+    from 'https://cdn.jsdelivr.net/npm/@aparte/core@${VERSION}/+esm';
   import { setupAparteKit }
-    from 'https://cdn.jsdelivr.net/npm/@aparte/kit@${CORE_VERSION}/+esm';
+    from 'https://cdn.jsdelivr.net/npm/@aparte/kit@${VERSION}/+esm';
   import { createScenarioProvider }
-    from 'https://cdn.jsdelivr.net/npm/@aparte/provider-scenario@${CORE_VERSION}/+esm';
+    from 'https://cdn.jsdelivr.net/npm/@aparte/provider-scenario@${VERSION}/+esm';
 
   setupAparteKit();
   aparteGlobalConfig.registerAIProvider(createScenarioProvider({ turns: ['Hello from a page with no build step.'] }));
@@ -519,7 +529,7 @@ One HTML file, no npm: jsDelivr serves each package as one module, and the chat 
 nothing else installed. A real provider and the Markdown plugins load the same way, from their
 own URLs. Give every `@aparte/*` URL the same version, so they all read the page's one set of settings.
 The CDN makes one file of each address: the look and a provider bring the parts of core they use in files of their own,
-some 180 KB more than a bundler would send. For a page many people open, build it.
+so the page downloads two to three times what a bundler would send. For a page many people open, build it.
 
 </Further>
 

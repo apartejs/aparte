@@ -404,9 +404,9 @@ reads them there:
 - **Never run `changeset publish` by hand, on any branch.** Without `--tag` it passes
   `--tag latest` itself, so a patch of an old major takes `latest` back and npm says nothing.
   `scripts/publish.mjs` picks the tag and refuses a version that does not belong on it.
-- **A new package needs a regular version on npm before its first pre-release.** npm gives
-  `latest` to the first version it sees, whatever the tag. Publish an empty `0.0.0` once;
-  `publish.mjs` refuses otherwise.
+- **A new package needs a regular version on npm before its first pre-release**, and one with a number of
+  its own (below) before its first release of any kind. npm gives `latest` to the first version it
+  sees, whatever the tag. Publish an empty `0.0.0` once; `publish.mjs` refuses otherwise.
 - **A release that breaks people is not unpublished.** `node scripts/move-latest.mjs --to <version> --dry`
   says which tags would go back to the last version that works; without `--dry` it moves them. Then
   fix, and release again.
@@ -416,6 +416,16 @@ reads them there:
   generated files, stops on a real conflict, and leaves a branch to open a pull request from.
   That pull request is merged with a **merge commit**: a squash or a rebase loses what the two
   branches share, and every conflict comes back at the next release.
+
+**Two packages have a number of their own**, listed in `OWN_NUMBERS` (`scripts/publishable.mjs`) and left out
+of `fixed`: `@aparte/kit-material`, which follows Angular Material, and `@aparte/react-native`, experimental,
+on 0.x. A fix of one releases it alone, and a release of core does not republish them.
+
+- Write their changesets as for any package: `pnpm version-packages` numbers them with the rest. On 0.x what
+  breaks is a minor, a new major of core included (`scripts/settle-own-numbers.mjs`). A new major of the
+  other is raised in `OWN_NUMBERS`, on purpose.
+- The release job sends them first, on the tag `staged`, which nobody installs, then the others, then gives
+  them `latest`: it never points at a version that asks for a core npm does not have.
 
 ## Styling
 

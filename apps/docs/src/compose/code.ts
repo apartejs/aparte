@@ -36,6 +36,13 @@ function configure(s: Settings): string {
     ].filter(Boolean).join('\n');
 }
 
+const VITE = `import vue from '@vitejs/plugin-vue';
+import { defineConfig } from 'vite';
+import { isAparteElement } from '@aparte/vue';
+
+export default defineConfig({
+  plugins: [vue({ template: { compilerOptions: { isCustomElement: isAparteElement } } })],
+});`;
 const MODEL = "createScenarioProvider({ scenarios: showcase })";
 /** Where the app takes its kit from: the place its command wrote it to, or the file that was copied beside. */
 function kitImports(s: Settings, framework: Framework): string[] {
@@ -85,8 +92,10 @@ function styles(s: Settings): File[] {
     return code ? [{ name: 'chat.css', lang: 'css', code }] : [];
 }
 
-/** The attributes of the chat; `write` spells one in the framework. */
-function attributes(s: Settings, write: { flag(name: string): string; value(name: string, words: string): string }, names: { layout: string; messages: string; centre: string }): string {
+/** How a framework spells an attribute. `size` is a box to start with: what is sized by nothing grows with its messages. */
+interface Write { flag(name: string): string; value(name: string, words: string): string; size: string }
+/** The attributes of the chat. The box is the split's when its commands stand beside it. */
+function attributes(s: Settings, write: Write, names: { layout: string; messages: string; centre: string }): string {
     return [
         s.terminal ? write.value('id', 'chat') : '',
         s.messages === 'reply' ? '' : write.value(names.messages, s.messages),
@@ -94,12 +103,13 @@ function attributes(s: Settings, write: { flag(name: string): string; value(name
         s.centre ? write.flag(names.centre) : '',
         s.attach ? write.flag('attachments') : '',
         s.placeholder ? write.value('placeholder', s.placeholder) : '',
+        s.terminal ? '' : write.size,
     ].filter(Boolean).map((one) => ` ${one}`).join('');
 }
 const welcome = (s: Settings, className = 'class', slot = ''): string => `<div${slot} ${className}="aparte-empty aparte-empty--welcome">\n  <h2 ${className}="aparte-empty__title">${text(s.welcome)}</h2>\n</div>`;
 
 /** The chat, and its commands in the other pane when they are asked for. `split` and `terminal` are the tags of the framework. */
-const beside = (s: Settings, chat: string, split = 'aparte-split', terminal = '<aparte-terminal for="chat"></aparte-terminal>'): string => (s.terminal ? `<${split}>\n${indent(chat)}\n  ${terminal}\n</${split}>` : chat);
+const beside = (s: Settings, chat: string, { size }: Write, split = 'aparte-split', terminal = '<aparte-terminal for="chat"></aparte-terminal>'): string => (s.terminal ? `<${split} ${size}>\n${indent(chat)}\n  ${terminal}\n</${split}>` : chat);
 
 /** The file of a kit that is copied: where it is, and what it needs besides. */
 function kit(s: Settings, { examples }: Kits): File[] {
@@ -108,33 +118,36 @@ function kit(s: Settings, { examples }: Kits): File[] {
 }
 
 export function files(framework: Framework, s: Settings, kits: Kits): File[] {
-    const plain = { flag: (name: string) => name, value: (name: string, words: string) => `${name}="${text(words)}"` };
+    const plain: Write = { flag: (name) => name, value: (name, words) => `${name}="${text(words)}"`, size: 'style="height: 32rem"' };
+    const jsx: Write = { ...plain, size: "style={{ height: '32rem' }}" };
     const camel = { layout: 'composerLayout', messages: 'messageLayout', centre: 'centerWhenEmpty' }, kebab = { layout: 'composer-layout', messages: 'message-layout', centre: 'center-when-empty' };
     const says = s.welcome.trim() !== '';
     if (framework === 'React') return [
         install(s, framework, kits),
         { name: 'Chat.tsx', lang: 'tsx', code: `import { AparteChat, ${s.terminal ? 'AparteSplit, createAparteElement, ' : ''}useAparteClient } from '@aparte/react';\n${setup(s, framework)}\n\nexport function Chat() {\n  useAparteClient();\n  return ${says || s.terminal
-            ? `(\n${indent(beside(s, says ? `<AparteChat${attributes(s, plain, camel)} emptyState={\n${indent(welcome(s, 'className'))}\n} />` : `<AparteChat${attributes(s, plain, camel)} />`, 'AparteSplit', '<Terminal for="chat" />'), 4)}\n  )`
-            : `<AparteChat${attributes(s, plain, camel)} />`};\n}` },
+            ? `(\n${indent(beside(s, says ? `<AparteChat${attributes(s, jsx, camel)} emptyState={\n${indent(welcome(s, 'className'))}\n} />` : `<AparteChat${attributes(s, jsx, camel)} />`, jsx, 'AparteSplit', '<Terminal for="chat" />'), 4)}\n  )`
+            : `<AparteChat${attributes(s, jsx, camel)} />`};\n}` },
         ...kit(s, kits), ...styles(s), ...page(s),
     ];
     if (framework === 'Vue') return [
         install(s, framework, kits),
         { name: 'Chat.vue', lang: 'vue', code: `<script lang="ts">\n${setup(s, framework)}\n</script>\n\n<script setup lang="ts">\nimport { AparteChat, useAparteClient } from '@aparte/vue';\n\nuseAparteClient();\n</script>\n\n<template>\n${indent(beside(s, says
             ? `<AparteChat${attributes(s, plain, kebab)}>\n  <template #empty-state>\n${indent(welcome(s), 4)}\n  </template>\n</AparteChat>`
-            : `<AparteChat${attributes(s, plain, kebab)} />`))}\n</template>` },
+            : `<AparteChat${attributes(s, plain, kebab)} />`, plain))}\n</template>` },
+        // Vue is told which tags are elements when one is written by hand, as the split and the terminal are.
+        ...(s.terminal ? [{ name: 'vite.config.ts', lang: 'ts', code: VITE }] : []),
         ...kit(s, kits), ...styles(s), ...page(s),
     ];
     if (framework === 'Svelte') return [
         install(s, framework, kits),
         { name: 'Chat.svelte', lang: 'svelte', code: `<script lang="ts" module>\n${indent(setup(s, framework))}\n</script>\n\n<script lang="ts">\n  import { AparteChat, createAparteClient } from '@aparte/svelte';\n\n  createAparteClient();\n</script>\n\n${beside(s, says
             ? `<AparteChat${attributes(s, plain, camel)}>\n  {#snippet emptyState()}\n${indent(welcome(s), 4)}\n  {/snippet}\n</AparteChat>`
-            : `<AparteChat${attributes(s, plain, camel)} />`)}` },
+            : `<AparteChat${attributes(s, plain, camel)} />`, plain)}` },
         ...kit(s, kits), ...styles(s), ...page(s),
     ];
     if (framework === 'Angular') {
         const once = configure(s);
-        const template = beside(s, `<aparte-chat${attributes(s, plain, camel)}>${says ? `\n${indent(welcome(s, 'class', ' slot="empty-state"'))}\n` : ''}</aparte-chat>`);
+        const template = beside(s, `<aparte-chat${attributes(s, plain, camel)}>${says ? `\n${indent(welcome(s, 'class', ' slot="empty-state"'))}\n` : ''}</aparte-chat>`, plain);
         return [
             install(s, framework, kits),
             { name: 'main.ts', lang: 'ts', code: `import { bootstrapApplication } from '@angular/platform-browser';\nimport { Component${s.terminal ? ', CUSTOM_ELEMENTS_SCHEMA' : ''} } from '@angular/core';\nimport { AparteChatComponent, ${s.terminal ? 'AparteSplitDirective, ' : ''}provideAparte } from '@aparte/angular';\n${once.includes('aparteGlobalConfig') ? "import { aparteGlobalConfig } from '@aparte/core';\n" : ''}import { createScenarioProvider } from '@aparte/provider-scenario';\nimport { showcase } from '@aparte/provider-scenario/showcase';\n${[...terminalImports(s), ...kitImports(s, framework)].map((line) => `${line}\n`).join('')}${once ? `\n${once}\n` : ''}\n@Component({\n  selector: 'app-root',\n  imports: [AparteChatComponent${s.terminal ? ', AparteSplitDirective' : ''}],\n${s.terminal ? '  schemas: [CUSTOM_ELEMENTS_SCHEMA],\n' : ''}  template: \`\n${indent(template, 4)}\n  \`,\n})\nclass App {}\n\nbootstrapApplication(App, {\n  providers: [\n    provideAparte({ providers: [${MODEL}] }),\n  ],\n});` },
@@ -145,7 +158,7 @@ export function files(framework: Framework, s: Settings, kits: Kits): File[] {
     return [
         install(s, framework, kits),
         { name: 'chat.js', lang: 'js', code: `${setup(s, framework, { client: true })}\n\nnew AparteClient().start();` },
-        { name: 'index.html', lang: 'html', code: `${page(s)[0]?.code ?? '<html>'}\n…\n${beside(s, `<aparte-chat${attributes(s, plain, { layout: 'composer-layout', messages: 'message-layout', centre: 'center-empty' })} style="height: 32rem">${says ? `\n${indent(welcome(s, 'class', ' slot="empty-state"'))}\n` : ''}</aparte-chat>`)}\n<script type="module" src="/chat.js"></script>` },
+        { name: 'index.html', lang: 'html', code: `${page(s)[0]?.code ?? '<html>'}\n…\n${beside(s, `<aparte-chat${attributes(s, plain, { layout: 'composer-layout', messages: 'message-layout', centre: 'center-empty' })}>${says ? `\n${indent(welcome(s, 'class', ' slot="empty-state"'))}\n` : ''}</aparte-chat>`, plain)}\n<script type="module" src="/chat.js"></script>` },
         ...kit(s, kits), ...styles(s),
     ];
 }

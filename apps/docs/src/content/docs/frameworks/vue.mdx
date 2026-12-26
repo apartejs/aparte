@@ -69,14 +69,16 @@ useAparteClient();
 </script>
 
 <template>
-  <AparteChat center-when-empty>
+  <AparteChat style="height: 32rem" center-when-empty>
     <template #empty-state><p>Ask me anything…</p></template>
   </AparteChat>
 </template>
 ```
 
 That is a whole chat: `<AparteChat>` keeps its own thread, and the client `useAparteClient` starts
-streams each reply into it from the scripted model — no state of yours, no key.
+streams each reply into it from the scripted model — no state of yours, no key. The messages scroll
+inside the chat, so it needs a height: write `100dvh` for the whole window
+([Give the chat a height](/guides/layout/#give-the-chat-a-height)).
 
 ## What you may want to change
 

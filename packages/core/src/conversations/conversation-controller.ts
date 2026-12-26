@@ -104,8 +104,8 @@ export interface AparteConversationControllerOptions {
     onConversationCreated?: (id: string) => void;
 }
 
-/** What a chat puts away, by conversation: the messages that waited for a reply it left, and the drafts. */
-interface PutAway { readonly queues: Map<string, AparteQueuedMessage[]>; readonly drafts: Map<string, string> }
+/** What a chat puts away, by conversation: the messages that waited for a reply it left, and the drafts, their files beside. */
+interface PutAway { readonly queues: Map<string, AparteQueuedMessage[]>; readonly drafts: Map<string, string>; readonly files: Map<string, File[]> }
 /** By chat, which has another controller once it is taken back, and by manager: another account has its own. */
 const putAway = new WeakMap<Element, WeakMap<object, PutAway>>();
 const NO_MANAGER = {};
@@ -113,7 +113,7 @@ const NO_MANAGER = {};
 const putAwayOf = (chat: Element, manager: object | null | undefined): PutAway => {
     const all = putAway.get(chat) ?? new WeakMap<object, PutAway>(), whose = manager ?? NO_MANAGER;
     putAway.set(chat, all);
-    const kept = all.get(whose) ?? { queues: new Map(), drafts: new Map() };
+    const kept = all.get(whose) ?? { queues: new Map(), drafts: new Map(), files: new Map() };
     all.set(whose, kept);
     return kept;
 };
@@ -207,6 +207,7 @@ export class AparteConversationController {
             this._leaveQueue();
             if (this._options.keepDrafts) {
                 this._stashOpenDraft();
+                this._leaveFiles();
                 this._composer?.setValue('');
                 this._draftKept = '';
             }
@@ -771,8 +772,9 @@ export class AparteConversationController {
         // closing (a reload): the reply being written is saved as it stands.
         this._stopHearingThePage = onPageLeaves(() => {
             this._keeper.writeNow();
-            // What the store refused, and nobody has asked it again since.
+            // What the store refused, here or in a conversation that was left, and nobody has asked it again since.
             if (this._keeper.owed) this._persistActive();
+            this._manager()?.writeOwed();
             this._stashOpenDraft();
         });
 
@@ -996,11 +998,15 @@ export class AparteConversationController {
         // typed there since is that conversation's.
         const shown = this._composer?.value ?? '';
         this._stashOpenDraft();
+        this._leaveFiles();
         this._draftAway = shown;
         try {
             await this._openConversation(id);
             // Its draft may come later than its messages: until then the field shows the other one's.
-            if (call === this._draftCalls) await this._restoreDraft(call);
+            if (call === this._draftCalls) {
+                this._giveFilesBack();
+                await this._restoreDraft(call);
+            }
         } finally {
             if (call === this._draftCalls) this._draftAway = null;
         }
@@ -1030,6 +1036,21 @@ export class AparteConversationController {
         if (!waiting || !composer) return;
         this._queues.delete(id ?? '');
         composer._backToField(waiting);
+    }
+
+    /** The files of the draft go with it, off the field: left there, they would be sent with another conversation's question. In memory, as the page holds them. */
+    private _leaveFiles(): void {
+        const composer = this._composer, files = [...composer?.attachments ?? []];
+        if (files.length === 0) return;
+        putAwayOf(this._binding.host, this._manager()).files.set(this._openId() ?? '', files);
+        composer!.clearAttachments();
+    }
+    private _giveFilesBack(): void {
+        const { files } = putAwayOf(this._binding.host, this._manager()), key = this._openId() ?? '';
+        const waiting = files.get(key), composer = this._composer;
+        if (!waiting || !composer) return;
+        files.delete(key);
+        composer.addAttachments(waiting);
     }
 
     /** Drafts by conversation; the empty key is a chat that has no conversation yet. */
