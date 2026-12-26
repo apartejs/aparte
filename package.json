@@ -46,7 +46,7 @@
     "check-packaging": "pnpm -r --filter \"./packages/**\" exec publint && pnpm -r --filter \"./packages/**\" --filter \"!@aparte/angular\" --filter \"!@aparte/kit-material\" --filter \"!@aparte/svelte\" --filter \"!@aparte/vue\" exec attw --pack --profile esm-only",
     "lint": "eslint . --max-warnings 0",
     "changeset": "changeset",
-    "version-packages": "changeset version && node scripts/sync-peer-ranges.mjs && node scripts/gen-root-changelog.mjs && node scripts/check-major.mjs && node scripts/since.mjs --stamp",
+    "version-packages": "changeset version && node scripts/settle-own-numbers.mjs && node scripts/sync-peer-ranges.mjs && node scripts/gen-root-changelog.mjs && node scripts/check-major.mjs && node scripts/since.mjs --stamp",
     "release": "pnpm prerelease-checks && pnpm build --exclude @aparte-workspace/* && node scripts/publish.mjs && node scripts/align-dist-tags.mjs && node scripts/tag-release.mjs",
     "seo:indexnow": "node scripts/ping-indexnow.mjs",
     "prerelease-checks": "node scripts/prerelease-checks.mjs",
