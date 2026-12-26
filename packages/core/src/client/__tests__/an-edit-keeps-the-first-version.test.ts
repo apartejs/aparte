@@ -67,6 +67,24 @@ describe('an edit', () => {
         expect(said(session.exportTree().messages.map((n) => n.message)).sort()).toEqual(['answer one', 'answer three', 'one', 'three']);
     });
 
+    it('made in the chat replaces the message and keeps its id, for an app that says so on the way (Upgrading)', async () => {
+        const { viewport, replies, shown } = await edited({ kept: false });
+        const question = viewport.getMessages()[0]!.id;
+        window.addEventListener('aparte-edit', (event) => {
+            event.stopPropagation();
+            const { messageId, content } = event.detail;
+            void sessionOf(event.target as HTMLElement)?.edit(messageId, content, { mode: 'replace' });
+        }, { capture: true, once: true });
+        viewport.dispatchEvent(new CustomEvent('aparte-edit', { bubbles: true, composed: true, detail: { messageId: question, content: 'three', targetId: 'a' } }));
+        await vi.waitFor(() => expect(replies).toHaveLength(3));
+        replies[2]!.say('answer three');
+        replies[2]!.end();
+        await settle(20);
+        expect(replies).toHaveLength(3);
+        expect(shown()).toEqual(['three', 'answer three']);
+        expect(viewport.getMessages()[0]!.id).toBe(question);
+    });
+
     it('is refused once an advisor wrote after the question, as before', async () => {
         const { viewport, chat, replies } = await edited({ kept: false });
         viewport.appendMessage({ id: 'marie', role: 'assistant', content: 'I take over.', timestamp: 9, author: { name: 'Marie', type: 'human' } } as never);
