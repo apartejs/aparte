@@ -191,6 +191,21 @@ function withoutFiles<T>(value: T): T {
     return copy as T;
 }
 
+/** `value` without what IndexedDB refuses: a function, an element of the page, an object of the app's own class it cannot copy. */
+function withoutRefused(value: Json): Json {
+    if (Array.isArray(value)) return value.map(withoutRefused);
+    if (isRecord(value)) {
+        return Object.fromEntries(Object.entries(value).map(([key, item]): [string, Json] => [key, withoutRefused(item)]).filter(([, item]) => item !== undefined));
+    }
+    try {
+        return structuredClone(value);
+    } catch {
+        return undefined;
+    }
+}
+
+const isNamed = (error: unknown, name: string): boolean => (error as { name?: unknown } | null)?.name === name;
+
 /**
  * Create an IndexedDB storage adapter for `AparteConversationManager`. The database opens on
  * the first call, not here, so creating the adapter during a server render is harmless.
@@ -293,17 +308,42 @@ export function createIdbStorage(options: IdbStorageOptions = {}): IdbStorage {
         return rehydrate(conv, rows.map(rowOf));
     };
 
+    /** What was left out of a write is said once: every save of its conversation would say it again. */
+    const said = new Set<string>();
+    const leftOut = (key: string, message: string, error: unknown): void => {
+        if (said.has(key)) return;
+        said.add(key);
+        console.warn(`[aparte] storage-idb: ${message}`, error);
+    };
+    /** Write a row, without the values IndexedDB refuses: one of them would refuse the words around it, and every save after. */
+    const put = <Row extends { id: string }>(store: IDBObjectStore, row: Row): void => {
+        try {
+            store.put(row);
+        } catch (error) {
+            if (!isNamed(error, 'DataCloneError')) throw error;
+            store.put(withoutRefused(row));
+            leftOut(`value:${row.id}`, 'the conversation holds a value IndexedDB cannot keep (a function, for one). It is saved without it.', error);
+        }
+    };
+
     /**
      * Read a conversation, change it, write it: one transaction, which another tab waits for. All or
-     * nothing, its files included.
+     * nothing, but for a file that cannot be read any more, or that there is no room for: the words are
+     * kept without it, and the next write tries it again.
      */
     const update = async (id: string, change: (stored: AparteConversation | null) => AparteConversation | null): Promise<void> => {
         const database = await db();
-        const bytes = new Map<string, ArrayBuffer>();
+        /** By attachment. `null`: it is left out of this write. */
+        const bytes = new Map<string, ArrayBuffer | null>();
+        const names = new Map<string, string>();
+        const leave = (fileId: string, why: string, error: unknown): void => {
+            bytes.set(fileId, null);
+            leftOut(`file:${fileId}`, `${names.get(fileId)} is not kept: ${why}. Its message is saved without it.`, error);
+        };
         for (;;) {
             const unread: [string, Blob][] = [];
             const tx = database.transaction([CONVERSATIONS, PAYLOADS, ATTACHMENTS], 'readwrite');
-            await atomically(tx, async () => {
+            const written = atomically(tx, async () => {
                 const attachments = tx.objectStore(ATTACHMENTS);
                 const [meta, payload, keys] = await Promise.all([
                     done(tx.objectStore(CONVERSATIONS).get(id) as IDBRequest<AparteConversationMeta | undefined>),
@@ -321,11 +361,12 @@ export function createIdbStorage(options: IdbStorageOptions = {}): IdbStorage {
                 const stored = new Set(keys.map((key) => String((key as [string, string])[1])));
                 // A file already stored is not written again; one held without its blob (saved
                 // before, loaded back without it) keeps its row.
-                const files = [...found].filter(([fileId, { attachment }]) => attachment.blob instanceof Blob && !(stored.has(fileId) && known(attachment.blob, id)));
+                const files = [...found].filter(([fileId, { attachment }]) => attachment.blob instanceof Blob && bytes.get(fileId) !== null && !(stored.has(fileId) && known(attachment.blob, id)));
                 unread.push(...files.flatMap(([fileId, { attachment }]): [string, Blob][] => (bytes.has(fileId) ? [] : [[fileId, attachment.blob as Blob]])));
+                for (const [fileId, { attachment }] of files) names.set(fileId, String(attachment.name));
                 if (unread.length > 0) return;
-                tx.objectStore(CONVERSATIONS).put(metaOf(conv));
-                tx.objectStore(PAYLOADS).put({ id, messages: withoutFiles(conv.messages), ...(conv.tree ? { tree: withoutFiles(conv.tree) } : {}) } satisfies PayloadRow);
+                put(tx.objectStore(CONVERSATIONS), metaOf(conv));
+                put(tx.objectStore(PAYLOADS), { id, messages: withoutFiles(conv.messages), ...(conv.tree ? { tree: withoutFiles(conv.tree) } : {}) } satisfies PayloadRow);
                 for (const [fileId, { attachment, msgId }] of files) {
                     const blob = attachment.blob as Blob;
                     const row: FileRow = {
@@ -345,10 +386,24 @@ export function createIdbStorage(options: IdbStorageOptions = {}): IdbStorage {
                 // Counted as stored once the transaction commits, not before.
                 void committed(tx).then(() => { for (const [, { attachment }] of files) remember(attachment.blob as Blob, id); }, () => {});
             });
+            try {
+                await written;
+            } catch (error) {
+                const [heaviest] = [...bytes].filter(([, read]) => read).sort(([, a], [, b]) => b!.byteLength - a!.byteLength);
+                if (!heaviest || !isNamed(error, 'QuotaExceededError')) throw error;
+                leave(heaviest[0], 'there is no room left for it', error);
+                continue;
+            }
             if (unread.length === 0) return;
             // The bytes of a file cannot be read inside a transaction (awaiting anything but one of
             // its requests lets it commit): nothing was written, they are read, and it starts over.
-            await Promise.all(unread.map(async ([fileId, blob]) => { bytes.set(fileId, await blob.arrayBuffer()); }));
+            await Promise.all(unread.map(async ([fileId, blob]) => {
+                try {
+                    bytes.set(fileId, await blob.arrayBuffer());
+                } catch (error) {
+                    leave(fileId, 'it cannot be read any more (it was moved, deleted or changed since it was attached)', error);
+                }
+            }));
         }
     };
 

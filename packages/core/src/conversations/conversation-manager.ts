@@ -592,7 +592,19 @@ export class AparteConversationManager {
                 this._owed.set(id, from);
                 throw err;
             }
+            this.writeOwed();
         });
+    }
+
+    /**
+     * @internal What the store refused, whichever conversation it is of, tried once more: a write has just
+     * landed, or the page goes. Nobody may come back to that conversation to save it again.
+     */
+    writeOwed(): void {
+        for (const [id, base] of [...this._owed]) {
+            const row = this._find(id);
+            if (row && !this._writing.has(id)) this._write(row, base).catch(() => { /* still owed: with the next one */ });
+        }
     }
 
     private async _writeAmongTabs(next: AparteConversation, base: AparteConversation): Promise<void> {
