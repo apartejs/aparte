@@ -15,3 +15,5 @@ export function styleChanges(before: ReadElement[], after: ReadElement[]): strin
 export function cardsInPage(names: string[]): Promise<string>;
 /** The same page, with the plugins that draw buttons of their own as `window.artifacts`, `window.diff`…, and `window.kits.defineKit`. */
 export function pluginsInPage(): Promise<string>;
+/** `e2e/kit/places.ts` with its plugins, for a page of `e2e/kit/realchat.ts`: it leaves `window.places`. */
+export function placesInPage(): Promise<string>;

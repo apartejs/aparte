@@ -9,6 +9,8 @@ export interface Limits {
     clicksOutside: readonly string[];
     /** The axe rules the library breaks by itself on the page underneath what it opens. */
     axeUnderneath: readonly string[];
+    /** Buttons whose colours are the library's, under what axe asks of words: white on its blue, its blue on white. */
+    ownColours: RegExp | null;
     /** A menu may scroll inside the chat's own clip instead of leaving it. */
     menuKeepsToTheClip: boolean;
     /** Tabs that do not all fit are turned over with two arrows, so one of them may be cut. */
@@ -23,7 +25,7 @@ export interface Limits {
     noise: RegExp | null;
 }
 
-const NONE: Limits = { clicksOutside: [], axeUnderneath: [], menuKeepsToTheClip: false, tabsArePaged: false, drawsByClass: false, noIcons: false, darkPart: ['class', 'dark'], noise: null };
+const NONE: Limits = { clicksOutside: [], axeUnderneath: [], ownColours: null, menuKeepsToTheClip: false, tabsArePaged: false, drawsByClass: false, noIcons: false, darkPart: ['class', 'dark'], noise: null };
 
 const BY_PROJECT: Record<string, Partial<Limits>> = {
     /**
@@ -53,10 +55,10 @@ const BY_PROJECT: Record<string, Partial<Limits>> = {
      * the same drawing is out of the page by then: the hint goes ten milliseconds later, before it was seen
      * ("a hint on its way when its reply leaves…"). This page has no shadow root: the words mean nothing else.
      */
-    'kit-antd': { darkPart: null, noise: /trigger element and popup element should in same shadow root/ },
+    'kit-antd': { darkPart: null, ownColours: /ant-btn-color-primary/, noise: /trigger element and popup element should in same shadow root/ },
     /** These two lay a veil on the page behind a dialog and leave it there for a reader: axe measures its words through the veil. */
     'kit-vuetify': { axeUnderneath: ['color-contrast'], darkPart: ['class', 'v-theme-provider v-theme--dark'] },
-    'kit-mantine': { axeUnderneath: ['color-contrast'], noIcons: true, darkPart: null },
+    'kit-mantine': { axeUnderneath: ['color-contrast'], ownColours: /mantine-Button-root\[data-variant="filled"\]/, noIcons: true, darkPart: null },
 };
 
 /** The limits of the kit under test: a project is named `<kit>`, `<kit>-firefox` or `<kit>-webkit`. */
