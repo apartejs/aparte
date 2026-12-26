@@ -1199,7 +1199,10 @@ export class ChatSession {
                     const call = segment as AparteToolCallSegment;
                     if (segment.type !== 'tool_call' || !again.has(call.toolCall?.id)) return segment;
                     const { abortCause: _closed, ...row } = call;
-                    return { ...row, status: 'pending' as const, ...(this._reopened.has(row.toolCall.id) ? {} : { queued: true as const }) };
+                    // A question nobody answered stays one, on the disk too, while the call before it is asked about.
+                    const state = this._reopened.get(row.toolCall.id)?.state;
+                    if (state === 'waiting') return { ...row, status: 'awaiting-approval' as const };
+                    return { ...row, status: 'pending' as const, ...(state ? {} : { queued: true as const }) };
                 }),
             });
         }
