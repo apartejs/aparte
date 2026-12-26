@@ -69,3 +69,12 @@ it('a chat put aside is asked its own questions, and not the page’s', async ()
     letGo();
     expect(await own).toBe('aborted');
 });
+
+it('a presenter of the app’s own, which belongs to no chat, is asked for one that left', async () => {
+    const [own, asked] = [new AparteConfig(), vi.fn(async () => ({ action: 'accept' as const, content: 'Lille' }))];
+    const gone = chat('gone', own);
+    own.setElicitationPresenter(asked as never);
+    gone.remove();
+    expect(await own.requestUserInput({ message: 'Which town?', schema: { type: 'string' }, target: gone } as never)).toMatchObject({ content: 'Lille' });
+    expect(asked).toHaveBeenCalledTimes(1);
+});

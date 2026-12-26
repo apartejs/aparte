@@ -287,8 +287,8 @@ export class AparteChatHost {
         // A token stream of the one before goes on where it writes, or was stopped with it.
         this._streamAbort = undefined;
         // The one place where the field is emptied: a conversation is left for another. Not for the one this chat
-        // was waiting for, which finds what was typed meanwhile.
-        this._beginConversationSwap(this._owed === null);
+        // was waiting for, which finds what was typed meanwhile, unless they went on with another one here.
+        this._beginConversationSwap(this._owed === null || this._owed === this._wentOn);
         giveStore(this.binding.viewport, store);
         this._projected = this.binding.getMessages();
         this._draw(store);
@@ -686,6 +686,7 @@ export class AparteChatHost {
         const controller = this._controller;
         if (!controller) return Promise.resolve();
         this._asked(id);
+        this._wentOn = null;
         if (this._nextConfig && id !== controller.activeId && !givenSession(this.binding.host)) {
             // A config waits for the end of a reply this chat now leaves: the conversation is left with the one
             // it had, and what opens is the new one's.
@@ -703,6 +704,8 @@ export class AparteChatHost {
      * own, so what was asked too early is asked again when what it waited for arrives.
      */
     private _owed: string | null = null;
+    /** The one that was waited for when a message was sent here: what is typed after it is for this conversation, not for that one. */
+    private _wentOn: string | null = null;
     /** Another one is asked for, "none" included: the one waited for is not to open any more, nor is the one before a way back. */
     private _asked(id: string | null): void {
         if (id !== this._owed) this._owed = null;
@@ -796,7 +799,10 @@ export class AparteChatHost {
                 }
                 this._project();
             },
-            appendMessage: (msg) => this.appendMessage(msg),
+            appendMessage: (msg) => {
+                this._wentOn = this._owed;
+                this.appendMessage(msg);
+            },
             getMessages: () => this.getMessages(),
             clearMessages: (options) => { this._beginConversationSwap(false); this._empty(options); },
             exportTree: () => this._store.exportTree(),

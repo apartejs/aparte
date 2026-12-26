@@ -4,6 +4,121 @@ Every `@aparte/*` package is released together at one version. Per-package detai
 lives in each package's own `CHANGELOG.md`; this file is the aggregate, generated
 by `scripts/gen-root-changelog.mjs` (run as part of `pnpm version-packages`).
 
+## 1.21.1
+
+Every `@aparte/*` package ships at this version (they are released in lockstep).
+
+### Patch Changes
+
+- [794bf62](https://github.com/apartejs/aparte/commit/794bf62): A chat that leaves the page, or comes back to it, no longer blocks its composer or another chat. Nothing to change in your code.
+
+  - **Behind Vue's `<KeepAlive>`**, a reply that ended out of sight left the button on Stop, and Enter sent nothing. The composer reads what its chat is doing as it comes back, and sends the message that was waiting.
+  - **A chat with its own `config` that was removed** kept its place for questions: the next one was asked nowhere, and never answered.
+  - **A question from a chat that has left the page** is no longer asked in another chat, where a yes would run its tool.
+  <sub>`@aparte/core`</sub>
+
+- [b5e5663](https://github.com/apartejs/aparte/commit/b5e5663): A double click on Stop keeps the draft in the field, and one on Send no longer cuts the reply. Nothing to change in your code.
+
+  The button turns from Send to Stop and back under the pointer, so the second click did the opposite of the first. All the clicks of one series now mean what the first one did.
+  <sub>`@aparte/core`</sub>
+
+- [8712e16](https://github.com/apartejs/aparte/commit/8712e16): A conversation is saved without the file the browser cannot read any more. Nothing to change in your code.
+
+  A person attached a file, then moved, deleted or saved it again before sending. `@aparte/plugin-storage-idb` refused the whole save, then every save after it: a reload lost all that was said since.
+
+  - The message is kept with the file's name, the console names the file, and the next save tries it again.
+  - The same when the browser has no room left for a new file, and for a value IndexedDB refuses in a message (a function in its `metadata`, for one).
+  - With a store that turns conversations into JSON, a retry no longer sends `[object Object]` to the model in place of a file.
+  <sub>`@aparte/core`, `@aparte/plugin-storage-idb`</sub>
+
+- [b5e5663](https://github.com/apartejs/aparte/commit/b5e5663): A message that cannot be drawn no longer takes the page, or the messages after it, with it. Nothing to change in your code.
+
+  - **In React, a file or a tool result your renderer no longer reads removed the whole app from the page.** The part that fails is now shown as text (its words, the tool's name or the file's name), the rest is drawn, and the console says which one failed.
+  - **A conversation opened only as far as such a message**, and the next message sent saved it without the ones after it. They stay, on screen and in the store.
+  - **In Angular, a card that throws on an old result** stayed half drawn in the page, and its error came back at every refresh. Its view is destroyed, and the tool's name stands in its place.
+  - A message handed back with a plain text in place of its parts, or without its files, is drawn that way. A `content` of `null` no longer writes "null".
+  - A conversation opened while the chat is out of the page (Vue's `<KeepAlive>`) has its replies when the chat comes back. They were blank.
+  <sub>`@aparte/core`, `@aparte/angular`</sub>
+
+- [794bf62](https://github.com/apartejs/aparte/commit/794bf62): With the loop on your server, a tool of the page that has run does not run again when the conversation is opened again. Nothing to change in your code.
+
+  - While another call of the same step waited for the person, what the tool gave was kept nowhere: each opening ran it once more, so an e-mail could leave twice. It is now saved with the conversation as soon as the tool ends.
+  - After a Stop, or a new message in place of the answer, the model reads what the tool gave. It read "stopped before it ran", and could run it again.
+  - **Stop frees the chat at once**, even when the tool ignores its signal. The model then reads that it may have run.
+  <sub>`@aparte/core`</sub>
+
+- [3eccc9d](https://github.com/apartejs/aparte/commit/3eccc9d): An approval is answered by a person who could read it: a double click, a key held down or a space pressed to scroll no longer says yes to a tool. Nothing to change in your code.
+
+  - **A double click on Approve answers one question.** The next one opened under the pointer, and the second click answered it too. A question now takes no pointer for half a second from the moment it is drawn, and never the end of a double click begun before it. The same goes for Skip, for the composer's button when it is the answer, and for a question brought back after "hide".
+  - **Enter held down answers one question**, not the ones that follow.
+  - **An approval that opens while nobody has the focus** takes it on the panel instead of its first option, so that the space bar goes on scrolling. The options are one Tab away, and Escape still refuses.
+  - The keyboard, a screen reader and a script answer at once. In a browser test, Playwright's `click()` waits for the option by itself.
+  <sub>`@aparte/core`</sub>
+
+- [3eccc9d](https://github.com/apartejs/aparte/commit/3eccc9d): An approval always shows what the tool will receive, invisible characters included. Nothing to change in your code.
+
+  - Arguments that are a text, a number or a list, or that are nested very deep, left the question with no arguments under it. They are written out. Only a call with no arguments shows none.
+  - A character that draws nothing, or that turns the text around it, is written as its code (`\u202E`) in the question, its target, the arguments and the tool's row. Emoji, and the marks other scripts are written with, stay as they are.
+  <sub>`@aparte/core`</sub>
+
+- [794bf62](https://github.com/apartejs/aparte/commit/794bf62): Security: rendered on a server, the image policy reads HTML comments as browsers do. Nothing to change in your code.
+
+  It concerns replies rendered to HTML with no DOM, with a sanitizer of your own or none. An image could get past the policy (`setImagePolicy`) and load for the reader. With the built-in sanitizer, and in a browser, it was already held.
+  <sub>`@aparte/core`</sub>
+
+- [3eccc9d](https://github.com/apartejs/aparte/commit/3eccc9d): In a dialog of your app, Escape closes what is open in the chat, not the dialog around it. Nothing to change in your code.
+
+  Radix, shadcn, Skeleton and Mantine dialogs hear the key before anything inside them. A menu, a list, a rename, a message being edited, a question, a source card or the launcher now answers first, and the next Escape is the dialog's. Outside a dialog nothing changes.
+  <sub>`@aparte/core`</sub>
+
+- [794bf62](https://github.com/apartejs/aparte/commit/794bf62): In Firefox, a long conversation no longer jumps as you scroll up. Nothing to change in your code.
+
+  A message out of view lost the space under it, so the thread moved by one gap for each message that came back into view.
+  <sub>`@aparte/core`</sub>
+
+- [b5e5663](https://github.com/apartejs/aparte/commit/b5e5663): `hidden` hides our elements: `<aparte-chat hidden>` stayed on the page. Nothing to change in your code.
+
+  If you had set `hidden` on one of our elements and saw it all the same, it now disappears.
+  <sub>`@aparte/core`, `@aparte/plugin-artifacts`, `@aparte/plugin-subagents`</sub>
+
+- [fefb225](https://github.com/apartejs/aparte/commit/fefb225): An ordinary gesture around a reply no longer loses a question or a reply. Nothing to change in your code.
+
+  - **The open conversation, clicked again in the list during its reply**, stays as it is. The reply was erased, on screen and in the store.
+  - **Another conversation, or "New chat", asked for before the store had created the first one**: its question and its reply are kept in the list. They were deleted, and "New chat" did nothing.
+  - **A message sent while the list of conversations is still loading** stays on screen and is saved. A link to a conversation no longer opens over it, and `init(adapter)` gives the chat its manager before the list is read.
+  - **A conversation still being read when its chat goes away** no longer lands in the one opened next, nor over it in the store. A message your code sends meanwhile is answered once the conversation is there.
+  - **A conversation archived during its reply** keeps what was written until then.
+  - **With `keepDrafts`**, coming back too fast no longer gives a conversation the draft of another.
+  <sub>`@aparte/core`, `@aparte/angular`, `@aparte/react`, `@aparte/svelte`, `@aparte/vue`</sub>
+
+- [8712e16](https://github.com/apartejs/aparte/commit/8712e16): In Safari, the page no longer freezes for good as a reply ends. Nothing to change in your code.
+
+  It happened once in some thousands of replies. Safari runs script inside `reader.releaseLock()` while it holds a lock that its garbage collector asks for: a collection that fell in that instant never ended. None of these packages calls it any more. If your own code reads streams in Safari, leave that call out too: a reader goes with its stream.
+  <sub>`@aparte/core`, `@aparte/runner-ag-ui`, `@aparte/runner-n8n`, `@aparte/provider-openai-compat`, `@aparte/plugin-compaction`</sub>
+
+- [fd38e8e](https://github.com/apartejs/aparte/commit/fd38e8e): The cross that removes a file can be read under the pointer. Nothing to change in your code.
+
+  It was white on a near-white ground while hovered, and `--aparte-thumb-remove-bg-hover` did nothing.
+  <sub>`@aparte/core`</sub>
+
+- [fefb225](https://github.com/apartejs/aparte/commit/fefb225): What is typed in the composer stays while the person stays on the conversation. Nothing to change in your code.
+
+  - Clicking the open conversation again emptied the field, and so did the conversation of the page's address when it arrived late.
+  - A conversation asked for before its manager was registered opens once it is. The chat stayed empty.
+  - `conversationId` set to `null` while the first conversation is being created starts a new chat.
+  <sub>`@aparte/core`, `@aparte/angular`, `@aparte/svelte`</sub>
+
+- [fefb225](https://github.com/apartejs/aparte/commit/fefb225): Five cases where a conversation was not saved, or not entirely, are fixed. Nothing to change in your code.
+
+  - **Past some 4,800 messages**, no reply was saved any more.
+  - **In Firefox, a reply being written could be lost on a reload.**
+  - **The first question is saved before its title is made.** A page closed while a title provider was working lost it. A name the person gives meanwhile is kept.
+  - **`manager.init()` called again** to refresh the list no longer drops a reply that ends in the meantime.
+  - **A deletion your store refuses**: the conversation is back in the list, and what is written in it next is saved. `delete()` still rejects.
+  <sub>`@aparte/core`</sub>
+
+<sub>Version-only bumps (no changes of their own): `@aparte/engine`, `@aparte/provider-ai-sdk`, `@aparte/provider-scenario`, `@aparte/provider-transformers`, `@aparte/plugin-a2ui`, `@aparte/plugin-approval`, `@aparte/plugin-ask-user`, `@aparte/plugin-cards`, `@aparte/plugin-chartjs`, `@aparte/plugin-diff`, `@aparte/plugin-echarts`, `@aparte/plugin-katex`, `@aparte/plugin-marked`, `@aparte/plugin-mermaid`, `@aparte/plugin-model-selector`, `@aparte/plugin-shiki`, `@aparte/plugin-streaming-markdown`, `@aparte/plugin-titler`, `@aparte/plugin-triggers`, `@aparte/locales`, `@aparte/docs-mcp`.</sub>
+
 ## 1.21.0
 
 Every `@aparte/*` package ships at this version (they are released in lockstep).

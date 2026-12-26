@@ -1,5 +1,40 @@
 # @aparte-workspace/playground-vanilla
 
+## 0.0.96
+
+### Patch Changes
+
+- Updated dependencies [794bf62]
+- Updated dependencies [b5e5663]
+- Updated dependencies [8712e16]
+- Updated dependencies [fefb225]
+- Updated dependencies [b5e5663]
+- Updated dependencies [794bf62]
+- Updated dependencies [3eccc9d]
+- Updated dependencies [3eccc9d]
+- Updated dependencies [794bf62]
+- Updated dependencies [3eccc9d]
+- Updated dependencies [794bf62]
+- Updated dependencies [b5e5663]
+- Updated dependencies [fefb225]
+- Updated dependencies [8712e16]
+- Updated dependencies [fd38e8e]
+- Updated dependencies [fefb225]
+- Updated dependencies [fefb225]
+  - @aparte/core@1.21.1
+  - @aparte/plugin-storage-idb@1.21.1
+  - @aparte/plugin-artifacts@1.21.1
+  - @aparte/plugin-subagents@1.21.1
+  - @aparte/plugin-compaction@1.21.1
+  - @aparte/provider-openai-compat@1.21.1
+  - @aparte/plugin-approval@1.21.1
+  - @aparte/plugin-ask-user@1.21.1
+  - @aparte/plugin-marked@1.21.1
+  - @aparte/plugin-model-selector@1.21.1
+  - @aparte/plugin-shiki@1.21.1
+  - @aparte/provider-scenario@1.21.1
+  - @aparte/engine@1.21.1
+
 ## 0.0.95
 
 ### Patch Changes

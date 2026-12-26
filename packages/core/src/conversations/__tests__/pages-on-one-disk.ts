@@ -85,6 +85,8 @@ export interface PageOptions {
     hooks?: boolean;
     adapter?: AparteStorageAdapter;
     manager?: ConversationManagerOptions;
+    /** A manager of the test's own, whose list it reads itself. */
+    using?: AparteConversationManager;
     client?: Omit<AparteClientOptions, 'config'>;
     keepDrafts?: boolean;
     configure?: (config: AparteConfig) => void;
@@ -95,11 +97,11 @@ let pages = 0;
 export async function openPage(disk: Disk, options: PageOptions = {}) {
     const tab = ++pages;
     let alive = true;
-    const manager = new AparteConversationManager(
+    const manager = options.using ?? new AparteConversationManager(
         options.adapter ?? disk.adapter({ update: options.update ?? true, hooks: options.hooks ?? false, alive: () => alive }),
         { saveWhileStreaming: false, ...options.manager },
     );
-    await manager.init();
+    if (!options.using) await manager.init();
     const chats: Record<string, Awaited<ReturnType<typeof openChat>>> = {};
     const undo: (() => void)[] = [];
 

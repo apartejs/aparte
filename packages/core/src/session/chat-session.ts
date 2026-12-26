@@ -2020,6 +2020,13 @@ export class ChatSession {
         const { messageId } = turn;
         let theirs = opened && !this._options.approvalResolver;
         const resolver = this._approvalResolverFor(turn, true, undefined, () => theirs);
+        // A tool of the page that ran already, here or in a page that closed since: the server is handed what
+        // it gave, or that nobody saw it end. Never a second run nobody asked for, nor "not run".
+        const ranBefore = (p: StreamDeferredCall): Extract<StreamDeferredOutcome, { kind: 'result' }> | undefined => {
+            const stood = p.reason === 'external' ? this._standing(messageId, p) : undefined;
+            if (stood?.outcome) return { kind: 'result', ...stood.outcome };
+            return stood?.begun ? { kind: 'result', content: INTERRUPTED_TOOL_TEXT, isError: true } : undefined;
+        };
         // A refusal ends the pause's later calls, as it ends the turn's in the page's own
         // loop: nobody is asked about them and none of them runs — but each is ANSWERED, as
         // not run. Left without an answer, a server pauses on it again and an AG-UI agent
@@ -2028,7 +2035,7 @@ export class ChatSession {
         const endTheRest = (after: number, by: 'earlier-refusal' | 'earlier-failure'): void => {
             for (const rest of pending.slice(after + 1)) {
                 if (by === 'earlier-failure' && rest.agentId !== pending[after]!.agentId) continue;
-                outcomes[rest.toolCallId] = { kind: 'decision', approved: false, reason: toolRefusal({ by }).reason, by };
+                outcomes[rest.toolCallId] = ranBefore(rest) ?? { kind: 'decision', approved: false, reason: toolRefusal({ by }).reason, by };
             }
         };
         for (const [index, p] of pending.entries()) {
@@ -2053,13 +2060,10 @@ export class ChatSession {
                 else { endTheRest(index, 'earlier-refusal'); break; }
             } else if (p.reason === 'external') {
                 const tool = this._config.getTools().find((t) => t.name === p.name);
-                // Run already, here or in a page that closed since: the server is handed what it gave, or
-                // that nobody saw it end. Never a second run nobody asked for.
-                const stood = this._standing(messageId, p);
-                if (stood?.outcome || stood?.begun) {
-                    const outcome = stood.outcome ?? { content: INTERRUPTED_TOOL_TEXT, isError: true as const };
-                    outcomes[p.toolCallId] = { kind: 'result', ...outcome };
-                    if (outcome.isError && !tool?.parallel) endTheRest(index, 'earlier-failure');
+                const already = ranBefore(p);
+                if (already) {
+                    outcomes[p.toolCallId] = already;
+                    if (already.isError && !tool?.parallel) endTheRest(index, 'earlier-failure');
                     continue;
                 }
                 // The page's gate first, the one its own loop applies: a browser tool asked

@@ -1,5 +1,30 @@
 # @aparte-workspace/ssr-nuxt
 
+## 0.0.55
+
+### Patch Changes
+
+- Updated dependencies [794bf62]
+- Updated dependencies [b5e5663]
+- Updated dependencies [8712e16]
+- Updated dependencies [fefb225]
+- Updated dependencies [b5e5663]
+- Updated dependencies [794bf62]
+- Updated dependencies [3eccc9d]
+- Updated dependencies [3eccc9d]
+- Updated dependencies [794bf62]
+- Updated dependencies [3eccc9d]
+- Updated dependencies [794bf62]
+- Updated dependencies [b5e5663]
+- Updated dependencies [fefb225]
+- Updated dependencies [8712e16]
+- Updated dependencies [fd38e8e]
+- Updated dependencies [fefb225]
+- Updated dependencies [fefb225]
+  - @aparte/core@1.21.1
+  - @aparte/vue@1.21.1
+  - @aparte/provider-scenario@1.21.1
+
 ## 0.0.54
 
 ### Patch Changes

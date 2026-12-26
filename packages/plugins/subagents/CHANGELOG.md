@@ -1,5 +1,13 @@
 # @aparte/plugin-subagents
 
+## 1.21.1
+
+### Patch Changes
+
+- b5e5663: `hidden` hides our elements: `<aparte-chat hidden>` stayed on the page. Nothing to change in your code.
+
+  If you had set `hidden` on one of our elements and saw it all the same, it now disappears.
+
 ## 1.21.0
 
 ### Patch Changes

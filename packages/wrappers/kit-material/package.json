@@ -47,8 +47,8 @@
     "@angular/cdk": "^21.0.0 || ^22.0.0",
     "@angular/core": "^21.0.0 || ^22.0.0",
     "@angular/material": "^21.0.0 || ^22.0.0",
-    "@aparte/angular": ">=1.21.0 <2.0.0",
-    "@aparte/core": ">=1.21.0 <2.0.0"
+    "@aparte/angular": ">=1.21.1 <2.0.0",
+    "@aparte/core": ">=1.21.1 <2.0.0"
   },
   "devDependencies": {
     "@angular/cdk": "^21.2.14",
