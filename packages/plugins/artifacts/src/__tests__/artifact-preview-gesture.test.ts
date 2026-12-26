@@ -40,6 +40,11 @@ function mount(segment: unknown = ARTIFACT) {
     return { host, card };
 }
 
+/** The document of a preview: a frame inside the card's own, which holds it in place. */
+const frameIn = (card: Element): HTMLIFrameElement =>
+    new DOMParser().parseFromString(card.querySelector('iframe')!.getAttribute('srcdoc') ?? '', 'text/html').querySelector('iframe')!;
+const documentIn = (card: Element): string => frameIn(card).getAttribute('srcdoc') ?? '';
+
 describe('artifact preview — requires a user gesture', () => {
     afterEach(() => { aparteGlobalConfig.reset(); document.body.innerHTML = ''; });
 
@@ -89,7 +94,7 @@ describe('artifact preview — the containment is declared twice', () => {
         const { card } = mount();
         byName(card, 'tab', 'Preview').click();
 
-        const srcdoc = card.querySelector('iframe')!.getAttribute('srcdoc') ?? '';
+        const srcdoc = documentIn(card);
         expect(srcdoc).toContain('http-equiv="Content-Security-Policy"');
         expect(srcdoc).toContain("default-src &#039;none&#039;");
     });
@@ -104,6 +109,30 @@ describe('artifact preview — the containment is declared twice', () => {
         const frame = card.querySelector('iframe')!;
         expect(frame.getAttribute('sandbox')).toBe('allow-scripts');
         expect(frame.getAttribute('csp')).toBeTruthy();
+    });
+});
+
+/**
+ * A document cannot be stopped from navigating itself by a policy of its own: the one around it can. The address
+ * it goes to says what the model chose to put there, the conversation for one. What a browser makes of it is
+ * played in `e2e/tests/artifacts.spec.ts`.
+ */
+describe('artifact preview — the document is held in place', () => {
+    afterEach(() => { aparteGlobalConfig.reset(); document.body.innerHTML = ''; });
+
+    it('is a sandboxed, named frame inside one that lets no frame go anywhere, whoever built it', () => {
+        for (const preview of [true, (_kind: string, body: string) => `<!doctype html><p>mine</p>${body}`] as const) {
+            aparteGlobalConfig.reset();
+            setupArtifacts({ preview });
+            const { card } = mount();
+            byName(card, 'tab', 'Preview').click();
+            const outer = new DOMParser().parseFromString(card.querySelector('iframe')!.getAttribute('srcdoc')!, 'text/html');
+            expect(outer.querySelector('meta[http-equiv="Content-Security-Policy"]')!.getAttribute('content')).toBe("frame-src 'none'");
+            expect(outer.querySelectorAll('iframe, script')).toHaveLength(1);
+            expect(frameIn(card).getAttribute('sandbox')).toBe('allow-scripts');
+            expect(frameIn(card).getAttribute('title')).toBe(card.querySelector('iframe')!.getAttribute('title'));
+            document.body.innerHTML = '';
+        }
     });
 });
 
@@ -134,7 +163,7 @@ describe('artifact preview — the gesture mounts the LATEST content', () => {
 
         const frame = card.querySelector('iframe');
         expect(frame, 'the gesture should have mounted an iframe').toBeTruthy();
-        const srcdoc = frame!.getAttribute('srcdoc') ?? '';
+        const srcdoc = documentIn(card);
         expect(srcdoc).toContain('FINAL');
         expect(srcdoc).not.toContain('PARTIAL');
     });
@@ -156,7 +185,7 @@ describe('artifact preview — the portable CSP reaches every document shape', (
         } as never;
         const { card } = mount(segment);
         byName(card, 'tab', 'Preview').click();
-        return card.querySelector('iframe')!.getAttribute('srcdoc') ?? '';
+        return documentIn(card);
     };
 
     it('a full document with no <head> of its own still gets the policy', () => {

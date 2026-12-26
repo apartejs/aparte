@@ -34,22 +34,18 @@ import { escapeHtml, escapeAttr } from '@aparte/core';
  * origin, so the policy does real work — measured blocked in Chromium, Firefox and
  * WebKit.
  *
- * WHAT IT DOES NOT STOP, stated because the sentence here used to claim otherwise:
- * the frame NAVIGATING ITSELF. Assigning `location.href` is a navigation, not a
- * fetch, and no directive in this policy governs it — CSP's `navigate-to` was
- * removed from the spec and never shipped, and the parent page's `frame-src` does
- * not apply to a navigation the frame initiates. Reproduced in all three engines;
- * in Firefox and WebKit the frame then RENDERS the attacker's page inside the card,
- * which is a phishing surface as well as an exfiltration channel.
+ * WHAT IT DOES NOT STOP: the frame NAVIGATING ITSELF. Assigning `location.href` is a
+ * navigation, not a fetch, and no directive a document sets on itself governs it (CSP's
+ * `navigate-to` never shipped). The address it goes to can carry the conversation, and the
+ * frame then shows the attacker's page inside the card. What governs it is the policy of the
+ * document AROUND the frame: see {@link heldInPlace}, which the card mounts every preview in.
  *
- * What still holds, and is why this is serious rather than fatal: the sandbox has
- * no `allow-same-origin`, so the frame's origin is opaque — it cannot read the host
- * page, its storage, or the API key — and no `allow-forms` or
- * `allow-top-navigation`, so it can neither POST nor move the tab.
+ * The sandbox has no `allow-same-origin`, so the frame's origin is opaque — it cannot read the
+ * host page, its storage, or the API key — and no `allow-forms` or `allow-top-navigation`, so it
+ * can neither POST nor move the tab.
  *
- * The honest summary for a consumer: a previewed artifact cannot reach your page or
- * your data, and can phone home once. Previewing model-authored HTML is running
- * untrusted content in a box, not running nothing.
+ * What is left: `RTCPeerConnection`. It sends packets to a server the document names, and no policy covers it
+ * in the browsers of today (Chromium does not know the `webrtc` directive). The page of the component says so.
  */
 export const PREVIEW_CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:";
 
@@ -99,6 +95,19 @@ function withMetaCsp(doc: string): string {  // safe-text: doc is the model-auth
     const doctype = doc.match(/^\s*<!doctype[^>]*>/i);
     const at = doctype ? doctype[0].length : 0;
     return `${doc.slice(0, at)}<head>${meta}</head>${doc.slice(at)}`;
+}
+
+/**
+ * `doc` in a frame of its own, inside a document that allows no frame to go anywhere: the outer one says
+ * `frame-src 'none'`, which a browser checks at every navigation of the inner one, whoever starts it
+ * (a script, a `<meta http-equiv="refresh">`, a link), and never on the `srcdoc` it begins with. The page's own
+ * policy could say as much, but it is the app's. Said by itself, so a document an app builds keeps the
+ * policy it chose for what it loads.
+ */
+export function heldInPlace(doc: string, title: string): string {
+    return `<!doctype html><html><head><meta charset="utf-8"/><meta http-equiv="Content-Security-Policy" content="frame-src 'none'"/>`
+        + `<title>${escapeHtml(title)}</title><style>html,body{margin:0;height:100%}iframe{display:block;width:100%;height:100%;border:0}</style></head>`
+        + `<body><iframe sandbox="allow-scripts" referrerpolicy="no-referrer" title="${escapeAttr(title)}" srcdoc="${escapeAttr(doc)}"></iframe></body></html>`;
 }
 
 export function buildSafePreviewDocument(kind: string, body: string, title: string): string {
