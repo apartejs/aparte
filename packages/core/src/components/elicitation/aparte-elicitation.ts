@@ -271,7 +271,8 @@ export class AparteElicitation extends HTMLElement implements AparteConfigAware 
         // registry, so moving one chat's registration took every other mounted chat's
         // presenter down with it.
         previous.removeElicitationPresenter(this._present);
-        next.setElicitationPresenter(this._present, this);
+        // Out of the page, nobody would see the question: `connectedCallback` registers it if it comes back.
+        if (this.isConnected) next.setElicitationPresenter(this._present, this);
     }
 
     disconnectedCallback(): void {

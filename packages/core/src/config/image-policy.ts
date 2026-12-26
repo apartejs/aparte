@@ -28,6 +28,7 @@
  * live node; and a plugin that draws pictures itself, through `AparteConfig.decideImage`.
  */
 import { escapeAttr, escapeHtml } from '../utils/escape.js';
+import { commentEnd } from './link-target.js';
 import { readTag } from './sanitize.js';
 
 /** What a picture a model or a tool chose does: load now, wait for a click, or go. */
@@ -463,8 +464,7 @@ export function applyImagePolicyWithoutDom(html: string, decide: (address: strin
         if (lt < 0) { out += html.slice(i); break; }
         out += html.slice(i, lt);
         if (html.startsWith('<!--', lt)) {
-            const close = html.indexOf('-->', lt + 4);
-            const stop = close < 0 ? n : close + 3;
+            const stop = commentEnd(html, lt + 4);
             out += html.slice(lt, stop);
             i = stop;
             continue;

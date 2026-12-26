@@ -1,7 +1,7 @@
 import type { AparteComposerInput } from './aparte-composer-input.js';
 import { installTypeToFocus } from './type-to-focus.js';
 import type { AparteComposerAttachments } from './aparte-composer-attachments.js';
-import type { AparteAttachmentState } from '../../types/index.js';
+import type { AparteAttachmentState, AparteMessage } from '../../types/index.js';
 import type { AparteSendEventDetail, AparteMessageToken } from '../../types/index.js';
 import { type AparteConfig } from '../../config/aparte-config.js';
 import { resolveConfig } from '../../config/config-context.js';
@@ -359,6 +359,30 @@ export class AparteComposer extends HTMLElement {
         this._offTypeToFocus?.();
         this._offTypeToFocus = installTypeToFocus(this);
         this.addEventListener('keydown', this._onStopKey);
+        this._catchUp();
+    }
+
+    /** The transcript of this chat, when it says whether a reply is being written in it. */
+    private _transcript(): (HTMLElement & { getMessage?(id: string): AparteMessage | undefined }) | null {
+        return this.closest('aparte-chat, [data-aparte-chat], [data-aparte-host]')?.querySelector<HTMLElement>('aparte-chat-viewport') ?? null;
+    }
+
+    /** As it left the page, a reply was being written in the transcript, and not by a loop of the app's own. */
+    private _leftDuringAReply = false;
+
+    /**
+     * Out of the page (a tab behind Vue's `<KeepAlive>`, a view put aside), a composer does not hear the end
+     * of its reply: back in it, the button stayed on Stop and Enter sent nothing. The transcript says both.
+     */
+    private _catchUp(): void {
+        const left = this._leftDuringAReply;
+        this._leftDuringAReply = false;
+        if (!left || !this._streaming) return;
+        const transcript = this._transcript();
+        if (!transcript || transcript.hasAttribute('data-busy')) return;
+        const reply = this._streamingMessageId === null ? undefined : transcript.getMessage?.(this._streamingMessageId);
+        // After the children are back: they hear what the button now does.
+        queueMicrotask(() => { if (this.isConnected && this._streaming) this._endTurn(reply?.status === 'completed' && !reply.interrupted); });
     }
 
     /**
@@ -387,6 +411,7 @@ export class AparteComposer extends HTMLElement {
         this._offTypeToFocus?.();
         this._offTypeToFocus = null;
         this.removeEventListener('keydown', this._onStopKey);
+        this._leftDuringAReply = this._streaming && Boolean(this._transcript()?.hasAttribute('data-busy'));
     }
 
     attributeChangedCallback(name: string, _old: string | null, value: string | null): void {
@@ -1108,13 +1133,18 @@ export class AparteComposer extends HTMLElement {
 
     private _handleMessageDone(e: Event): void {
         if (!this._isForThisComposer(e) || !this._isForThisTurn(e)) return;
+        this._endTurn(e.type === 'aparte-message-done');
+    }
+
+    /** `well`: the reply is whole, and what waited for it is sent. */
+    private _endTurn(well: boolean): void {
         this._streamingMessageId = null;
         this._streaming = false;
         this._emit('streaming-change', { streaming: false });
         // Always hide any active panel when a message lifecycle ends
         if (this._panelActive) this._evictPanel();
         if (this._queue.length === 0) return;
-        if (e.type === 'aparte-message-done') {
+        if (well) {
             setTimeout(() => this._sendNextQueued(), 0);
         } else {
             // Stopped, or failed: what waited comes back into the field, unsent.

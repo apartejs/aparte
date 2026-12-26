@@ -128,8 +128,8 @@ const SAFE_NAME = /^[a-z][a-z0-9_.:-]*$/;
 /** Where a comment ends, as a browser reads it: `-->` or `--!>`. */
 const COMMENT_END = /--!?>/g;
 
-/** Past the end of the comment whose `<!--` ends at `at`; an unclosed one runs to the end. */
-function commentEnd(html: string, at: number): number {
+/** Past the end of the comment whose `<!--` ends at `at`, as a browser reads it; an unclosed one runs to the end. */
+export function commentEnd(html: string, at: number): number {
     if (html[at] === '>') return at + 1;
     if (html.startsWith('->', at)) return at + 2;
     COMMENT_END.lastIndex = at;

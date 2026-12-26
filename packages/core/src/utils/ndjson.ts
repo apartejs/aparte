@@ -11,6 +11,7 @@ export async function* readNdjson<T extends { type: string }>(
     stream: ReadableStream<Uint8Array>,
     signal?: AbortSignal,
 ): AsyncGenerator<T> {
+    // Never released: `releaseLock()` can stop a page for good in WebKit.
     const reader = stream.getReader();
     const decoder = new TextDecoder();
     let buffer = '';
@@ -24,23 +25,19 @@ export async function* readNdjson<T extends { type: string }>(
             return undefined;
         }
     };
-    try {
-        while (!signal?.aborted) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            buffer += decoder.decode(value, { stream: true });
-            const lines = buffer.split('\n');
-            buffer = lines.pop() ?? '';
-            for (const line of lines) {
-                if (signal?.aborted) return;
-                const event = parse(line);
-                if (event) yield event;
-            }
+    while (!signal?.aborted) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop() ?? '';
+        for (const line of lines) {
+            if (signal?.aborted) return;
+            const event = parse(line);
+            if (event) yield event;
         }
-        if (signal?.aborted) return;
-        const last = parse(buffer + decoder.decode());
-        if (last) yield last;
-    } finally {
-        reader.releaseLock();
     }
+    if (signal?.aborted) return;
+    const last = parse(buffer + decoder.decode());
+    if (last) yield last;
 }

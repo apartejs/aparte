@@ -606,7 +606,7 @@ export class AparteConversationController {
         this._manager();
         // So the client, which sits beside the chat and not in it, can say which
         // conversation a turn belongs to (`StreamRunOptions.conversationId`).
-        this._withdrawOpenConversation = offerOpenConversation(host, () => this._openId());
+        this._withdrawOpenConversation = offerOpenConversation(host, () => this._openId(), () => this._persistActive());
 
         const unread = this._unread;
         if (unread) void this.setConversationId(unread);

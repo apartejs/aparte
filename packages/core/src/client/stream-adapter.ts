@@ -805,14 +805,18 @@ export function readableToAsyncIterable(
                 },
                 async return(): Promise<IteratorResult<AparteStreamEvent>> {
                     signal.removeEventListener('abort', onAbort);
-                    // CANCEL, then release. Releasing a reader does not stop the
+                    // Never `reader.releaseLock()`, here or anywhere in these packages: in WebKit it runs
+                    // script under a lock that its garbage collector asks for again. A collection that falls
+                    // in that instant stops the page for good, once in some thousands of replies. Nobody
+                    // else reads this stream, and the reader goes with it.
+                    //
+                    // CANCEL. Letting go of a reader does not stop the
                     // source: the provider's `start()` keeps draining the vendor
                     // body, so the model kept generating (and billing) whenever the
                     // runner walked away from a turn — a rejected tool, a turn
                     // limit, a missing handler. The inline loop got this fix; this
                     // path, which the docs recommend, did not.
                     try { await reader.cancel(); } catch { /* best effort */ }
-                    try { reader.releaseLock(); } catch { /* best effort */ }
                     return { done: true, value: undefined };
                 },
             };

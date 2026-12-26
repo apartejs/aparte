@@ -2520,6 +2520,9 @@ export class AparteConfig {
                     if (entry.owner && chatBoundaryOf(entry.owner) === wanted) return entry.fn;
                 }
             }
+            // A chat that has left the page asks nothing in another one: the person there would answer for
+            // a tool of a conversation they do not see. A presenter that belongs to no chat still can.
+            if (!target.isConnected) return [...stack].reverse().find((entry) => !entry.owner)?.fn;
         }
         return stack[stack.length - 1]?.fn;
     }
