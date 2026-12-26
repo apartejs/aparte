@@ -5,7 +5,7 @@ Svelte, Angular or plain HTML: replies that stream with Markdown and code, a con
 tools a person approves, answers drawn as [cards](https://apartejs.dev/guides/cards/). Your own
 backend or an AG-UI agent behind it, your styles on it, zero dependencies at the core.
 
-<a href="https://apartejs.dev/templates/assistant/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://apartejs.dev/shots/chat-dark.png"><img src="https://apartejs.dev/shots/chat.png" alt="An aparté chat: the conversation list, a question, and the assistant's reply — its reasoning, a weather card and the answer — above the composer"></picture></a>
+<a href="https://apartejs.dev/templates/assistant/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://apartejs.dev/shots/2/chat-dark.png"><img src="https://apartejs.dev/shots/2/chat.png" alt="An aparté chat: the conversation list, a question, and the assistant's reply — its reasoning, a weather card and the answer — above the composer"></picture></a>
 
 Everything an AI chat shows, each piece [on its own page with live variants](https://apartejs.dev/components/):
 the conversation, messages with Markdown and code, reasoning, tool calls a human approves,
@@ -33,6 +33,13 @@ support widget, a research assistant, a shopping assistant, a travel concierge �
 
 ## Why aparté
 
+<a href="https://apartejs.dev/guides/kits/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://apartejs.dev/shots/2/kits-dark.png"><img src="https://apartejs.dev/shots/2/kits.png" alt="The same aparté chat three times, asking before it books a table: drawn with shadcn/ui, in aparté's own look, and with Angular Material"></picture></a>
+
+- **Drawn with your own components.** The chat's buttons, menus, dialogs, fields and lists can be
+  the ones your app already has: shadcn/ui, Angular Material, MUI, Ant Design, Mantine, Vuetify,
+  Tailwind, Bootstrap or daisyUI. Each has [a kit](https://apartejs.dev/guides/kits/) to start from,
+  and writing your own is [a guide](https://apartejs.dev/guides/your-own-kit/). No library of yours?
+  `@aparte/kit` is ours.
 - **The whole chat, as components.** Conversation, message actions and branches,
   attachments, reasoning, code blocks, tool calls, artifacts, errors, approvals, questions,
   suggestions, a model picker, a context gauge — and the shell around them. Each one is

@@ -4,7 +4,7 @@ The **Angular AI chat component** of [aparté](https://github.com/apartejs/apart
 `<aparte-chat>` standalone component (Angular 21 and 22, zone or zoneless) plus services (`AparteAiService`, `ConversationManagerService`) over the
 framework-agnostic web components in `@aparte/core`.
 
-<a href="https://apartejs.dev/templates/assistant/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://apartejs.dev/shots/chat-dark.png"><img src="https://apartejs.dev/shots/chat.png" alt="An aparté chat: the conversation list, a question, and the assistant's reply — its reasoning, a weather card and the answer — above the composer"></picture></a>
+<a href="https://apartejs.dev/templates/assistant/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://apartejs.dev/shots/2/chat-dark.png"><img src="https://apartejs.dev/shots/2/chat.png" alt="An aparté chat: the conversation list, a question, and the assistant's reply — its reasoning, a weather card and the answer — above the composer"></picture></a>
 
 Tested in CI with Angular 21 and 22, zoneless, and in Angular 21 and 22 SSR apps rendered on the
 server and hydrated with no mismatch — no `@defer` needed. `<ng-template aparteToolUI="…" let-tool>`

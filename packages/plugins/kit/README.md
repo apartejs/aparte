@@ -3,6 +3,8 @@
 The look of [aparté](https://github.com/apartejs/aparte): its buttons, fields, menus, dialogs, tabs, tooltips
 and searchable list, given to the chat by one call, and drawn by one stylesheet.
 
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://apartejs.dev/shots/2/kit-dark.png"><img src="https://apartejs.dev/shots/2/kit.png" alt="An aparté chat in its own look, asking before it books a table" width="320"></picture>
+
 ```bash
 npm install @aparte/kit @aparte/core
 ```
