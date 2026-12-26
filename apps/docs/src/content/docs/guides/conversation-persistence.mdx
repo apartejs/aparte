@@ -483,6 +483,8 @@ const manager = new AparteConversationManager(adapter, { saveWhileStreaming: 10_
 - **One write at a time.** The manager hands your adapter a conversation's writes one after the
   other, so a store that answers out of order, such as a server behind `fetch`, still keeps the
   latest, and a deletion is not undone by a save still on its way.
+- **A save your store refuses is tried again**: with the next write that lands, whichever conversation that one
+  is of, and when the page is hidden or closes.
 - **Two chats on one conversation, on the same page**, both keep what they wrote: a save writes
   what its own chat changed, on the conversation as it stands. For two tabs, see
   [below](#two-tabs-on-one-conversation).

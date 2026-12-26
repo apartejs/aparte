@@ -771,8 +771,9 @@ export class AparteConversationController {
         // closing (a reload): the reply being written is saved as it stands.
         this._stopHearingThePage = onPageLeaves(() => {
             this._keeper.writeNow();
-            // What the store refused, and nobody has asked it again since.
+            // What the store refused, here or in a conversation that was left, and nobody has asked it again since.
             if (this._keeper.owed) this._persistActive();
+            this._manager()?.writeOwed();
             this._stashOpenDraft();
         });
 
