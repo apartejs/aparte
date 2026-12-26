@@ -45,8 +45,23 @@ import '@aparte/kit/skins/classic.css';
 <html data-aparte-skin="classic">
 ```
 
+One thing it does not keep. 2.0 writes the list of conversations, the header and the message box in
+`--aparte-font-family`, as the messages are, where they take the font of your page today. To have yours there, set that
+variable on `:root`. Your messages take it at once.
+
+**Your tests.** If they alias `@aparte/core`, the two new addresses need theirs:
+
+```diff lang="ts"
+- alias: [{ find: /^@aparte\/core$/, replacement: '@aparte/core/browser' }],
++ alias: [
++   { find: /^@aparte\/core(\/all)?$/, replacement: '@aparte/core/browser' },
++   { find: /^@aparte\/kit$/, replacement: '@aparte/kit/browser' },
++ ],
+```
+
+**What 2.0 asks for.** Node 22 on a server and in tests, Angular 21 or 22, Svelte 5.29. An app below that stays on 1.x.
+
 Your editor strikes through the names that leave: [each one, with its replacement](/reference/stability/#what-leaves-in-20).
-If your tests alias `@aparte/core` to `@aparte/core/browser`, alias `@aparte/kit` to `@aparte/kit/browser` beside it.
 
 ## From 0.x to 1.0
 

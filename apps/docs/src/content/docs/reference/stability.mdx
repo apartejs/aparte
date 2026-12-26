@@ -106,8 +106,9 @@ deprecated, and what replaces each one is there in 1.x already.
 | Leaves in 2.0 | Write instead |
 | --- | --- |
 | `AparteSelect`, `AparteOption`, `AparteOptgroup`, `AparteProgressSpinner` and their types, from `@aparte/core` | the same names, from `@aparte/kit` |
-| the components of the same names, from `@aparte/react` | `createAparteElement(selectElement)`, with `selectElement`, `optionElement`, `optgroupElement` or `progressSpinnerElement` from `@aparte/kit` |
-| `AparteSelectDirective`, `AparteOptionDirective`, `AparteOptgroupDirective`, `AparteProgressSpinnerDirective`, from `@aparte/angular` | the tag, with `CUSTOM_ELEMENTS_SCHEMA`, and its events as the DOM names them: `(aparte-select-change)="pick($event.detail.value)"` |
+| the components of the same names and their props, from `@aparte/react` | `createAparteElement(selectElement)`, with `selectElement`, `optionElement`, `optgroupElement` or `progressSpinnerElement` from `@aparte/kit` |
+| `AparteSelectDirective`, `AparteOptionDirective`, `AparteOptgroupDirective`, `AparteProgressSpinnerDirective`, from `@aparte/angular` | the tag, with `CUSTOM_ELEMENTS_SCHEMA`, and its events as the DOM names them: `(aparte-select-change)="pick($event.detail.value)"`. `APARTE_ELEMENT_DIRECTIVES` no longer holds them |
+| the types of `<aparte-select>`, `<aparte-option>`, `<aparte-optgroup>` and `<aparte-progress-spinner>` as raw tags, in JSX, Vue and Svelte | a declaration of yours, from the same descriptions: [your own element, or a plugin's](/frameworks/elements/#your-own-element-or-a-plugins) |
 | `createAparteChat`, `createConversationManager` and the components in Svelte 4's syntax, from `@aparte/svelte` | the components and `createConversations` of `@aparte/svelte/runes`, in Svelte 5 |
 | `@aparte/plugin-model-selector/react`, `/vue`, `/svelte` and `/angular`, deprecated since 1.10 | `modelSelectorElement`, from `@aparte/plugin-model-selector` |
 | the roles `tool_call` and `tool_result` in a request to `@aparte/provider-openai-compat`, skipped with a warning | `{ role: 'assistant', content, toolCalls }`, then a `{ role: 'tool', … }` for each call |

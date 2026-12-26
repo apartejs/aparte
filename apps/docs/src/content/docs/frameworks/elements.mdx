@@ -475,7 +475,10 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     environment: 'jsdom',
-    alias: [{ find: /^@aparte\/core$/, replacement: '@aparte/core/browser' }],
+    alias: [
+      { find: /^@aparte\/core(\/all)?$/, replacement: '@aparte/core/browser' },
+      { find: /^@aparte\/kit$/, replacement: '@aparte/kit/browser' },
+    ],
   },
 });
 ```
@@ -483,7 +486,8 @@ export default defineConfig({
 A test runner on Node takes the `node` condition, so no element upgrades: under jsdom,
 `document.createElement('aparte-chat')` is a plain `HTMLElement`. `@aparte/core/browser` is the
 entry with the elements in it. Alias the bare specifier to it with a regular expression, as above,
-so `@aparte/core/icons` and `@aparte/core/styles.css` keep their own paths. Call
+so `@aparte/core/icons` and `@aparte/core/styles.css` keep their own paths. The second line is for an app that
+uses [`@aparte/kit`](/guides/upgrading/#get-ready-for-20). Call
 `registerAllComponents()` in your setup file to be told when the alias is missing: it warns.
 
 ## Next
