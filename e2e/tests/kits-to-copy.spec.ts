@@ -83,8 +83,8 @@ test.describe('under a finger', () => {
         await row.click();
         await page.getByRole('menuitem', { name: /^Delete/ }).click();
         await expect(page.getByRole('alertdialog')).toBeVisible();
-        await settleTransitions(page);
-        expect.soft(await small(), 'in the question').toEqual([]);
+        // Once it is there: Ant Design puts its question on the page a few frames before it grows from a fifth of its size.
+        await expect.soft.poll(small, 'in the question').toEqual([]);
     });
 });
 
