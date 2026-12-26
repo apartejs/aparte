@@ -312,16 +312,12 @@ export class AparteChatComponent extends AparteChatEvents implements AfterViewIn
      * A list that comes with another [conversationId] is not applied: the conversation says what
      * it holds (`syncConversationId`).
      */
-    private _computedFrom: AparteMessage[] | null = null;
     readonly messages = linkedSignal<{ list: AparteMessage[]; id: string | null }, AparteMessage[]>({
         source: () => ({ list: this.messagesInput(), id: this.conversationIdInput() ?? null }),
         computation: (next, previous) => {
             if (!previous) return next.list;
             if (next.list === previous.source.list) return previous.value;
-            // The host reads the list on screen, which is the one being computed: this one, meanwhile.
-            this._computedFrom = previous.value;
             const echo = this._host?.takeEcho(next.list) ?? false;
-            this._computedFrom = null;
             return echo || (this._host && next.id !== previous.source.id) ? previous.value : next.list;
         },
     });
@@ -528,7 +524,7 @@ export class AparteChatComponent extends AparteChatEvents implements AfterViewIn
             hostId: host.id,
             host,
             viewport: this.viewportRef?.nativeElement ?? null,
-            getMessages: () => this._computedFrom ?? this.messages(),
+            getMessages: () => this.messages(),
             setMessages: (msgs) => this.messages.set(msgs as AparteMessage[]),
             onMessagesChange: (msgs) => {
                 this._emitted.add(msgs as AparteMessage[]);

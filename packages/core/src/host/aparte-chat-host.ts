@@ -272,8 +272,6 @@ export class AparteChatHost {
     /** Every report goes through here, so {@link takeEcho} knows what the parent may hand back. */
     private _report(next: AparteMessage[]): void {
         this._pendingEchoes.push(next);
-        this._askedAt = null;
-        this._known = next.map((m) => m.id);
         if (this._pendingEchoes.length > 64) this._pendingEchoes.shift();
         this.binding.onMessagesChange?.(next);
     }
@@ -296,63 +294,13 @@ export class AparteChatHost {
      */
     takeEcho(list: AparteMessage[]): boolean {
         const i = this._pendingEchoes.indexOf(list);
-        if (i >= 0) {
-            this._pendingEchoes.splice(0, i + 1);
-            return true;
+        if (i < 0) {
+            if (this._followingId) return true;
+            this._pendingEchoes.length = 0;
+            return false;
         }
-        if (this._followingId) return true;
-        const known = this._known;
-        this._known = list.map((m) => m?.id);
-        if (this._withWhatCameSince(list, known)) {
-            // Taken, with what it does not know of. Not here: a wrapper may ask while it computes its list.
-            queueMicrotask(() => {
-                if (!this._bound) return;
-                const next = this._withWhatCameSince(list, known) ?? list;
-                if (next !== this.binding.getMessages()) this.binding.setMessages(next);
-            });
-            return true;
-        }
-        this._pendingEchoes.length = 0;
-        return false;
-    }
-
-    /** The ids of the list the parent knows: the one it gave, or was told of, last. */
-    private _known: (string | undefined)[] = [];
-    /** When the person's question was put on screen; `null` once a list that holds it was reported. */
-    private _askedAt: number | null = null;
-    /** The message this host wrote into last, by a turn or by the app's own stream through the chat. */
-    private _wroteInto: string | null = null;
-
-    /**
-     * `list`, which is not one of this host's reports, with what the chat did since the parent made it;
-     * `null` when there is nothing to add, and the list is the parent's word as it stands.
-     *
-     * A parent that makes its list again at each render (`rows.map(…)`), or keeps copies (a store, a
-     * server), never hands a report back as the same object. Taken as its word, such a list took the
-     * question just sent off the screen, and gave the reply being written back as it was a moment ago.
-     * What it edits and what it takes out is still its own; two things are not:
-     * - the reply being written here, or ended here since;
-     * - the question just sent, which it was not told of yet, when it holds the very messages it knew
-     *   before. Only until the first report, and a second when no reply starts: past that, the same
-     *   list given again is a clear, or an undo.
-     */
-    private _withWhatCameSince(list: AparteMessage[], known: readonly (string | undefined)[]): AparteMessage[] | null {
-        const mine = this.binding.getMessages();
-        const ids = list.map((m) => m?.id);
-        const own = new Map(mine.map((m) => [m.id, m]));
-        let next = list;
-        const asked = this._askedAt !== null && (this._streamingId !== null || Date.now() - this._askedAt < 1000);
-        if (asked && mine.length > ids.length && ids.length === known.length && ids.every((id, i) => id === known[i] && id === mine[i]!.id)) {
-            next = [...list, ...mine.slice(ids.length)];
-        }
-        const kept = next.map((m) => {
-            const here = own.get(m?.id);
-            if (!here || here === m) return m;
-            const over = isTerminalStatus(here.status);
-            const writing = here.id === this._streamingId || (here.id === this._wroteInto && !over && here.status !== undefined);
-            return writing || (over && (m.status === 'streaming' || m.status === 'pending')) ? here : m;
-        });
-        return next !== list || kept.some((m, i) => m !== next[i]) ? kept : null;
+        this._pendingEchoes.splice(0, i + 1);
+        return true;
     }
 
     // ── lifecycle ──────────────────────────────────────────────────────────
@@ -601,8 +549,8 @@ export class AparteChatHost {
                 this._vp()?.setMessages?.(adopted);
             },
             appendMessage: (msg) => {
+                this._typedFor = null; // the person went on here: what they type next is for this conversation
                 this.appendMessage(msg);
-                this._askedAt = Date.now();
             },
             getMessages: () => this.binding.getMessages(),
             clearMessages: (options) => {
@@ -635,6 +583,7 @@ export class AparteChatHost {
 
         this._controller = new AparteConversationController(convBinding, {
             onConversationCreated: (id) => {
+                this._drawn = id; // on screen already: clicked in the list, it is read again, not opened
                 this._conversationId = id;
                 this.options.onConversationCreated?.(id);
             },
@@ -1270,7 +1219,6 @@ export class AparteChatHost {
             return index === -1 ? null : { message: msgs[index]!, index };
         }
         const index = msgs.length - 1;
-        this._wroteInto = msgs[index]?.id ?? null;
         return index === -1 ? null : { message: msgs[index]!, index };
     }
 

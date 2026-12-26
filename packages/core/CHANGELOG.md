@@ -22,10 +22,6 @@
   - The same when the browser has no room left for a new file, and for a value IndexedDB refuses in a message (a function in its `metadata`, for one).
   - With a store that turns conversations into JSON, a retry no longer sends `[object Object]` to the model in place of a file.
 
-- fefb225: An app that makes its `messages` again at each render (`rows.map(…)`, a store that copies) no longer loses the question just sent, or words of the reply. Nothing to change in your code.
-
-  Such a list says nothing of what came since it was made. The reply being written stays as it is, and so does the question just sent. What your app edits, clears or takes back is still its word.
-
 - b5e5663: A message that cannot be drawn no longer takes the page, or the messages after it, with it. Nothing to change in your code.
 
   - **In React, a file or a tool result your renderer no longer reads removed the whole app from the page.** The part that fails is now shown as text (its words, the tool's name or the file's name), the rest is drawn, and the console says which one failed.

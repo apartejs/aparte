@@ -31,11 +31,6 @@ Every `@aparte/*` package ships at this version (they are released in lockstep).
   - With a store that turns conversations into JSON, a retry no longer sends `[object Object]` to the model in place of a file.
   <sub>`@aparte/core`, `@aparte/plugin-storage-idb`</sub>
 
-- [fefb225](https://github.com/apartejs/aparte/commit/fefb225): An app that makes its `messages` again at each render (`rows.map(…)`, a store that copies) no longer loses the question just sent, or words of the reply. Nothing to change in your code.
-
-  Such a list says nothing of what came since it was made. The reply being written stays as it is, and so does the question just sent. What your app edits, clears or takes back is still its word.
-  <sub>`@aparte/core`, `@aparte/angular`, `@aparte/svelte`</sub>
-
 - [b5e5663](https://github.com/apartejs/aparte/commit/b5e5663): A message that cannot be drawn no longer takes the page, or the messages after it, with it. Nothing to change in your code.
 
   - **In React, a file or a tool result your renderer no longer reads removed the whole app from the page.** The part that fails is now shown as text (its words, the tool's name or the file's name), the rest is drawn, and the console says which one failed.

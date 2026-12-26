@@ -993,7 +993,8 @@ export class AparteConversationController {
 
         this._activeId = id;
         // Asked for again while it is read: what was sent to it meanwhile waits on.
-        const waiting = this._reading?.id === id ? this._reading.waiting : [];
+        // Moved, not shared: whichever of the two readings ends last, each message goes once.
+        const waiting = this._reading?.id === id ? this._reading.waiting.splice(0) : [];
         this._reading = null;
         // The controller is the sole writer of `manager._activeId`. Other
         // components must dispatch `aparte-conversation-select` rather than
@@ -1028,7 +1029,6 @@ export class AparteConversationController {
             // binding now, loading flag included. Nothing of this reply may land. Nor once the
             // controller was let go of: the element may show another conversation by then.
             if (this._reading !== reading) {
-                if (this._reading?.waiting === waiting) return;
                 for (const { detail } of reading.waiting) void manager.addMessage(id, this._messageOf(detail)).catch(() => { /* best effort */ });
                 return;
             }

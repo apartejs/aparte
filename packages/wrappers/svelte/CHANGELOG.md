@@ -4,10 +4,6 @@
 
 ### Patch Changes
 
-- fefb225: An app that makes its `messages` again at each render (`rows.map(…)`, a store that copies) no longer loses the question just sent, or words of the reply. Nothing to change in your code.
-
-  Such a list says nothing of what came since it was made. The reply being written stays as it is, and so does the question just sent. What your app edits, clears or takes back is still its word.
-
 - fefb225: An ordinary gesture around a reply no longer loses a question or a reply. Nothing to change in your code.
 
   - **The open conversation, clicked again in the list during its reply**, stays as it is. The reply was erased, on screen and in the store.

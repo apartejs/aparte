@@ -1,6 +1,5 @@
 /**
- * What the parent does with its own list is obeyed: a clear, an undo, a conversation it keeps itself and brings back. Beside
- * `a-parent-that-copies-its-list`, whose rule must not reach these.
+ * What the parent does with its own list is obeyed: a clear, an undo, a conversation it keeps itself and brings back.
  */
 import { createRef, useState } from 'react';
 import { afterEach, expect, it } from 'vitest';
@@ -79,4 +78,12 @@ it.each([['a parent that follows the chat', true], ['one that does not', false]]
     expect(read(p.container)).toEqual(['q1', 'hello']);
     await p.give([]);
     expect(read(p.container)).toEqual([]);
+});
+
+it('a reply that was finished, taken up again by the app in its own list: its words come', async () => {
+    const reply = (content: string, status: 'completed' | 'streaming'): AparteMessage => ({ id: 'r', role: 'assistant', content, timestamp: 2, status });
+    const p = parent(slowBench(), [said('q'), reply('one', 'completed')], false);
+    await wait();
+    await p.give([said('q'), reply('one and more', 'streaming')]);
+    expect(read(p.container)).toEqual(['q', 'one and more']);
 });

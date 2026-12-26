@@ -177,6 +177,24 @@ describe('a conversation on its way from the store', () => {
         expect(p.chat.shown().filter((w) => w === 'from a button')).toHaveLength(1);
     });
 
+    it.each([['another conversation', 'b'], ['a new chat', null]])('asked for twice, a message sent in between, then left for %s: the message is kept there, once', async (_what, to) => {
+        const disk = new Disk(conversation('a', asked('qa')), conversation('b', asked('qb')));
+        const p = await open(disk);
+        await p.manager.ensureFull('b');
+        const come = await late(p, 'loadFull');
+        void p.chat.open('a');
+        await settle(1);
+        p.chat.fire('aparte-send', { content: 'from a button' });
+        void p.chat.open('a');
+        await settle(1);
+        await p.chat.open(to);
+        come();
+        await until(() => expect(disk.kept('a')).toContain('from a button'));
+        await settle(10);
+        expect(disk.kept('a')).toEqual(['qa', 'from a button']);
+        expect(p.chat.shown()).toEqual(to ? ['qb'] : []);
+    });
+
     it('a message sent by the app while it is read is answered there, after what it holds', async () => {
         const disk = new Disk(conversation('a', asked('qa'), answered('ra')));
         const p = await open(disk);
