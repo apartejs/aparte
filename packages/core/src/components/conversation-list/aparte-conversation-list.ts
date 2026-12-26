@@ -1,3 +1,4 @@
+import { answersEscape } from '../../utils/escape-key.js';
 import { resolveConfig } from '../../config/index.js';
 import { APARTE_DEFAULT_LOCALE } from '../../config/locale.js';
 import type { AparteConversationManager } from '../../conversations/conversation-manager.js';
@@ -323,6 +324,12 @@ export class AparteConversationList extends HTMLElement {
     // ─── Lifecycle ────────────────────────────────────────────────────────
 
     connectedCallback(): void {
+        answersEscape(this, (e) => {
+            const at = e.composedPath()[0];
+            if (!(at instanceof Element) || !at.matches('[data-rename-id]')) return false;
+            this._finishRename(false, true);
+            return true;
+        });
         if (!this.classList.contains('aparte-conv-list')) {
             this.classList.add('aparte-conv-list');
         }

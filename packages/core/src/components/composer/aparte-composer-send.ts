@@ -2,6 +2,7 @@ import { resolveConfig } from '../../config/index.js';
 import type { AparteComposer, AparteComposerPanelMode } from './aparte-composer.js';
 import { escapeAttr } from '../../utils/escape.js';
 import { subscribeConfigChange } from '../../config/config-subscribe.js';
+import { holdPointer } from '../../elicitation/hold-pointer.js';
 import { deferHydrationOf } from '../../interop/defer-hydration.js';
 
 /**
@@ -93,8 +94,15 @@ export class AparteComposerSend extends HTMLElement {
      * produced (`detail` 1 or more): a press that never became a click (the pointer slid off, a
      * touch turned into a scroll) left its record behind, and the keyboard's next activation was
      * read as that press. A click from the keyboard or a script does what the button shows.
+     *
+     * The clicks of one series, a double click and more, all mean what the first one did: the
+     * button turns from Send to Stop and back under them, and the second half of a pair sent the
+     * draft, or cut the reply it had just asked for. A series begun elsewhere, on an answer that left
+     * this button in its place, means nothing here.
      */
     private _pressedAct: string | null = null;
+    private _meant: string | null = null;
+    private _clickedAt = 0;
     private _onPress = (): void => { this._pressedAct = this._button?.getAttribute('data-act') ?? null; };
 
     connectedCallback(): void {
@@ -162,6 +170,9 @@ export class AparteComposerSend extends HTMLElement {
         );
         this._unsubscribes.push(
             root._on('panel-change', (payload) => {
+                // A question has just opened, and this button is its answer: held as the panel is,
+                // under a pointer that was on Stop, or on Submit for the question before.
+                if (payload.active && !this._panel?.active) holdPointer(this);
                 this._panel = payload;
                 this._refreshChrome();
             })
@@ -225,11 +236,14 @@ export class AparteComposerSend extends HTMLElement {
 
     private _handleClick(e: MouseEvent): void {
         e.preventDefault();
-        const pressed = e.detail > 0 ? this._pressedAct : null;
-        this._pressedAct = null;
-        // Pressed as Stop, released once the reply had ended: there is nothing left to stop, and
-        // the person did not ask to send.
-        if (pressed === 'stop' && this._button?.getAttribute('data-act') !== 'stop') return;
+        if (e.detail < 2) { this._meant = this._pressedAct; this._pressedAct = null; }
+        // No system waits a second for the next click of a series: this one did not begin here.
+        else if (e.timeStamp - this._clickedAt > 1000) this._meant = '';
+        this._clickedAt = e.timeStamp;
+        const act = this.getAttribute('data-act');
+        // Not what the person pressed: a reply ended under the press, or this is the rest of a
+        // double click. A third press on what is now Stop is somebody who wants it to stop.
+        if (e.detail > 0 && this._meant !== null && this._meant !== act && !(act === 'stop' && e.detail > 2)) return;
         this._getRoot()?.submit();
     }
 

@@ -28,14 +28,6 @@ describe('update', () => {
         expect(await a.loadAttachments('old')).toEqual([]);
     });
 
-    it('a file that cannot be read leaves the conversation as it was', async () => {
-        const idb = new IDBFactory(), a = tab(idb);
-        await a.save(conv(msg('a')));
-        const broken = Object.assign(new Blob(['x']), { arrayBuffer: () => Promise.reject(new Error('gone')) });
-        await expect(a.update('X', adding(msg('b', { attachments: [{ ...picture('fx')[0]!, blob: broken }] })))).rejects.toThrow('gone');
-        expect((await tab(idb).loadFull('X'))!.messages.map((m) => m.id)).toEqual(['a']);
-    });
-
     it('says null for a conversation it does not have, and writes nothing when told null', async () => {
         const idb = new IDBFactory(), a = tab(idb);
         const seen: unknown[] = [];

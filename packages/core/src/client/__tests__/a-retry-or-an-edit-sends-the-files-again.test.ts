@@ -191,6 +191,20 @@ describe('a retry or an edit sends the files again', () => {
         expect(retried.files?.map((f) => [f.name, f.type])).toEqual([['cat.png', 'image/png']]);
     });
 
+    it('a file a store turned into JSON is an empty object: the message stands as the name of its file', async () => {
+        const { seen, run } = openChat({ seed: JSON.parse(JSON.stringify([
+            { id: 'u1', role: 'user', content: '', timestamp: 1, attachments: [{ id: 'a1', name: 'notes.txt', type: 'text/plain', url: 'blob:gone', blob: new File(['words'], 'notes.txt') }] },
+            { id: 'a1', role: 'assistant', content: 'ok', timestamp: 2, status: 'completed' },
+        ])) as AparteMessage[] });
+        vi.stubGlobal('fetch', async () => { throw new TypeError('Failed to fetch'); });
+        const again = await run('aparte-retry', { messageId: 'a1' });
+        expect(seen).toHaveLength(1);
+        expect(JSON.stringify(lastUser(again))).not.toContain('[object Object]');
+        expect(lastUser(again)).toContain('notes.txt');
+        expect(again.files ?? []).toEqual([]);
+        expect(vi.mocked(console.warn).mock.calls.some(([text]) => String(text).includes('notes.txt is not sent again'))).toBe(true);
+    });
+
     it('an attachment only on the web is not fetched: the message stands as the name of its file', async () => {
         const fetch = vi.fn(() => Promise.reject(new Error('no network in a retry')));
         vi.stubGlobal('fetch', fetch);

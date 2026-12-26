@@ -1,3 +1,4 @@
+import { answersEscape } from '../../utils/escape-key.js';
 import { resolveConfig } from '../../config/index.js';
 import { presenceOn } from '../../utils/presence.js';
 import { activeElementIn, eventOrigin, rootOf } from '../../utils/event-target.js';
@@ -192,6 +193,11 @@ export class AparteSidebar extends HTMLElement {
     }
 
     connectedCallback(): void {
+        answersEscape(this, (e) => {
+            if (!this.drawer || this.collapsed || this._inModalDialog(e)) return false;
+            this.close();
+            return true;
+        }, { holds: true });
         if (!this.classList.contains('aparte-sidebar')) this.classList.add('aparte-sidebar');
         if (!this.getAttribute('role')) this.setAttribute('role', 'complementary');
         this._relabel();

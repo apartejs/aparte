@@ -127,6 +127,16 @@ export function populateBubbleFromMessage(
     message: AparteMessage,
     siblingInfo?: AparteSiblingInfo,
 ): void {
+    try {
+        populate(bubble, message, siblingInfo);
+    } catch (error) {
+        // One message that cannot be drawn costs that message alone, whoever owns the bubbles: thrown from a
+        // framework's effect, it took the whole app off the page.
+        console.error('[aparte] A message could not be drawn:', message.id, error);
+    }
+}
+
+function populate(bubble: SyncableBubble, message: AparteMessage, siblingInfo: AparteSiblingInfo | undefined): void {
     // Before the content: a rewritten message is drawn with the tokens it now has.
     bubble.setTokens?.(message.tokens);
     // Also with none: a branch switch reuses the bubble, and the next message may have no author.
@@ -177,12 +187,14 @@ export function populateBubbleFromMessage(
             remember(bubble, message.segments);
         }
     } else if (message.content !== undefined) {
-        bubble.setContent?.(message.content);
+        // A finished message its owner rewrote as a plain text no longer has its parts. Not one being written:
+        // a list handed back late may not hold them yet.
+        if (message.content && message.status !== 'streaming' && !(bubble as Partial<Element>).hasAttribute?.('streaming') && bubble.getSegments?.().length) bubble.setSegments?.([]);
+        // A store may give an empty text back as `null`.
+        bubble.setContent?.(message.content ?? '');
     }
 
-    if (message.attachments && message.attachments.length > 0) {
-        bubble.setAttachments?.(message.attachments);
-    }
+    bubble.setAttachments?.(message.attachments ?? []);
 
     if (siblingInfo && siblingInfo.count > 1) {
         bubble.setSiblings?.(siblingInfo.count, siblingInfo.index);

@@ -12,8 +12,10 @@ import {
     AparteConversationController,
     type AparteChatBinding,
 } from '../conversations/conversation-controller.js';
+import type { AparteConversationManager } from '../conversations/conversation-manager.js';
 import type { AparteConfig } from '../config/aparte-config.js';
 import { resolveConfig, attachConfig, detachConfig } from '../config/config-context.js';
+import { subscribeConfigChange } from '../config/config-subscribe.js';
 import { cssEscape } from '../utils/css-escape.js';
 import { KeptBubble } from '../utils/kept-bubble.js';
 import { isAwaitingReply } from '../utils/is-awaiting-reply.js';
@@ -429,6 +431,8 @@ export class AparteChatHost {
      */
     setConversationId(id: string | null): Promise<void> {
         this._conversationId = id;
+        if (id !== this._typedFor) this._typedFor = null;
+        this._expect(id);
         return this._controller?.setConversationId(id) ?? Promise.resolve();
     }
 
@@ -458,8 +462,46 @@ export class AparteChatHost {
         }
         this._followingId = true;
         queueMicrotask(() => { this._followingId = false; });
-        if (id === controller.activeId || (id !== null && id === controller.pendingId)) return Promise.resolve();
+        // "None" is what it shows only when nothing is open, nor being created.
+        if (id === null) this._expected = null;
+        if (id === this.getConversationId()) return Promise.resolve();
         return this.setConversationId(id);
+    }
+
+    /**
+     * The conversation asked for while nothing was on screen, until it is; and the manager it was asked
+     * of, since one may be registered later.
+     */
+    private _expected: string | null = null;
+    private _askedOf: AparteConversationManager | undefined;
+    /** The conversation whose messages are on screen, as the controller gave them. */
+    private _drawn: string | null = null;
+    /** The conversation the page opened on, until another is asked for: what is typed while it comes is for it. */
+    private _typedFor: string | null = null;
+
+    private _expect(id: string | null): void {
+        this._expected = id !== null && this.getConversationId() === null && this.binding.getMessages().length === 0 ? id : null;
+        this._askedOf = resolveConfig(this.binding.host).getConversationManager();
+    }
+
+    /** A manager registered after the conversation was asked for: asked again, unless something is on screen by now. */
+    private _openExpected(): void {
+        const id = this._expected;
+        if (!this._controller || id === null || this.getConversationId() !== null || this.binding.getMessages().length > 0) return;
+        const manager = resolveConfig(this.binding.host).getConversationManager();
+        if (!manager || manager === this._askedOf) return;
+        this._askedOf = manager;
+        void this._controller.setConversationId(id);
+    }
+
+    /**
+     * Whether what is typed in the composer stays: the conversation coming on screen is the one that is
+     * there already, read again, or the one the person was waiting for. It goes with a conversation
+     * that is left for another.
+     */
+    private _fieldStays(): boolean {
+        const id = this._controller?.activeId ?? null;
+        return id === null ? this._typedFor !== null && this._drawn === null : id === this._drawn || id === this._typedFor;
     }
 
     /** Within the render that changed the conversation. */
@@ -489,7 +531,10 @@ export class AparteChatHost {
             // framework's own reactive setter — so in every wrapper it never met the
             // stamping seam at all, tree or no tree.
             setMessages: (msgs) => {
-                this._beginConversationSwap();
+                const stays = this._fieldStays();
+                this._drawn = this._controller?.activeId ?? null;
+                this._expected = null;
+                this._beginConversationSwap(stays);
                 this._vp()?.resetSpacer?.();
                 const adopted = msgs.map(adoptMessageSegments);
                 this.binding.setMessages(adopted);
@@ -503,10 +548,15 @@ export class AparteChatHost {
                 // one now.
                 this._vp()?.setMessages?.(adopted);
             },
-            appendMessage: (msg) => this.appendMessage(msg),
+            appendMessage: (msg) => {
+                this._typedFor = null; // the person went on here: what they type next is for this conversation
+                this.appendMessage(msg);
+            },
             getMessages: () => this.binding.getMessages(),
             clearMessages: (options) => {
-                this._beginConversationSwap();
+                const stays = this._fieldStays();
+                if (!stays) this._drawn = null;
+                this._beginConversationSwap(stays);
                 this.binding.setMessages([]);
                 this._vp()?.clearAll?.(options);
             },
@@ -533,16 +583,29 @@ export class AparteChatHost {
 
         this._controller = new AparteConversationController(convBinding, {
             onConversationCreated: (id) => {
+                this._drawn = id; // on screen already: clicked in the list, it is read again, not opened
                 this._conversationId = id;
                 this.options.onConversationCreated?.(id);
             },
         });
         this._unbindController = this._controller.bind();
+        this._teardown.push(subscribeConfigChange(host, () => this._openExpected()));
+        // "New chat", or another conversation, picked in a list: the one asked for before is not waited for.
+        const onSelect = (e: Event): void => {
+            const target = (e as CustomEvent<{ targetId?: string } | undefined>).detail?.targetId;
+            if (target && target !== this.binding.hostId) return;
+            this._expected = null;
+            if ((e as CustomEvent<{ id?: string | null } | undefined>).detail?.id !== this._typedFor) this._typedFor = null;
+        };
+        window.addEventListener('aparte-conversation-select', onSelect);
+        this._teardown.push(() => window.removeEventListener('aparte-conversation-select', onSelect));
+        this._typedFor = this._conversationId;
+        this._expect(this._conversationId);
         void this._controller.setConversationId(this._conversationId);
     }
 
     /** Drop transient streaming state so a new conversation starts clean. */
-    private _beginConversationSwap(): void {
+    private _beginConversationSwap(fieldStays = false): void {
         // Drop pending stream chunks: they belong to the conversation being left,
         // and its bubbles already show them.
         this._segmentBuffer.clear();
@@ -554,7 +617,7 @@ export class AparteChatHost {
         this._renderedIds.clear();
         // The message a summary was being written onto belongs to the chat being left.
         this._checkpointState.clear();
-        this.binding.resetComposer?.();
+        if (!fieldStays) this.binding.resetComposer?.();
     }
 
     // ── host method surface (also installed on the host element) ───────────

@@ -22,11 +22,12 @@ import { AparteError, AparteErrorCode } from '../types/errors.js';
 import { filesToAttachments } from '../utils/files-to-attachments.js';
 import { uuid } from '../utils/uuid.js';
 import { eventOrigin, rootOf } from '../utils/event-target.js';
+import { showHidden } from '../utils/hidden-text.js';
 import { describeToolInput } from '../utils/tool-input.js';
 import { toolNameOf, toolTargetOf } from '../utils/tool-line.js';
 import { requestUserInput } from '../elicitation/index.js';
 import { errorSentence } from '../utils/error-sentence.js';
-import { openConversationOf } from '../conversations/open-conversation.js';
+import { openConversationOf, saveOpenConversationOf } from '../conversations/open-conversation.js';
 
 /**
  * The imperative surface AparteClient drives on a chat target element
@@ -106,24 +107,43 @@ const DEFAULT_TOOL_TIMEOUT_MS = 5 * 60 * 1000;
 /**
  * A browser tool run for a paused server run, bounded as the page's own loop bounds one call: by
  * the tool's `timeoutMs`, else the client's `toolTimeoutMs`. `'timeout'` once its time is up, its
- * signal aborted (a handler that ignores it is left behind, as in the loop). No bound, or one past
- * a timer's range: the turn's signal alone.
+ * signal aborted; `'stopped'` once the turn is. A handler that ignores its signal is left behind
+ * either way, as in the loop: a Stop that waited for it held the chat until it ended. No bound, or one
+ * past a timer's range: the turn alone.
  */
-async function withinToolBound<T>(run: (signal: AbortSignal) => Promise<T>, turn: AbortSignal, ms: number | undefined): Promise<{ value: T } | 'timeout'> {
-    if (ms === undefined || !(ms > 0) || ms > MAX_TIMER_MS) return { value: await run(turn) };
+async function withinToolBound<T>(run: (signal: AbortSignal) => Promise<T>, turn: AbortSignal, ms: number | undefined): Promise<{ value: T } | 'timeout' | 'stopped'> {
     const call = new AbortController();
-    const onTurn = (): void => call.abort();
-    turn.addEventListener('abort', onTurn, { once: true });
+    let onTurn!: () => void;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const expired = new Promise<'timeout'>((resolve) => {
-        timer = setTimeout(() => { call.abort(); resolve('timeout'); }, ms);
+    const cut = new Promise<'timeout' | 'stopped'>((resolve) => {
+        onTurn = () => { call.abort(); resolve('stopped'); };
+        turn.addEventListener('abort', onTurn, { once: true });
+        if (ms !== undefined && ms > 0 && ms <= MAX_TIMER_MS) timer = setTimeout(() => { call.abort(); resolve('timeout'); }, ms);
     });
     try {
-        return await Promise.race([run(call.signal).then((value) => ({ value })), expired]);
+        return await Promise.race([run(call.signal).then((value) => ({ value })), cut]);
     } finally {
         clearTimeout(timer);
         turn.removeEventListener('abort', onTurn);
     }
+}
+
+/**
+ * What core keeps on a row beside what it shows, and that no app has to write: what a tool of the page
+ * gave while the server's pause goes on (`deferred.outcome`), and that a call cut while it ran may have
+ * done what it does (`mayHaveRun`, read by `wire-history.ts`).
+ */
+type KeptCall = AparteToolCallSegment & { deferred?: AparteToolCallSegment['deferred'] & { outcome?: StreamDeferredOutcome }; mayHaveRun?: true };
+
+/** A paused or running call that nothing will answer any more: with what it gave, when it ran; else stopped. */
+function closedCall(segment: AparteToolCallSegment): AparteToolCallSegment {
+    const { deferred, ...rest } = segment as KeptCall;
+    const given = deferred?.outcome;
+    if (given?.kind === 'result') {
+        return { ...rest, status: 'resolved', result: given.content, ...(given.structuredContent !== undefined ? { structuredResult: given.structuredContent } : {}) } as AparteToolCallSegment;
+    }
+    if (given?.kind === 'failed') return { ...rest, status: 'failed', result: given.error };
+    return { ...rest, status: 'aborted' };
 }
 
 /**
@@ -805,7 +825,7 @@ export class AparteClient {
         turn: AparteTurnContext,
     ): Promise<{ approved: boolean; payload?: unknown; instruction?: string; by?: StreamRefusalOrigin }> {
         // Who asks, when it is a sub-agent with a name: an id is not a word for a person.
-        const agentName = event.agent?.name?.trim();
+        const agentName = showHidden(event.agent?.name?.trim() ?? '');
         const preview = this._approvalPreviewOf(event, target);
         const answer = await requestUserInput({
             kind: 'approval',
@@ -1834,7 +1854,8 @@ export class AparteClient {
     private async _filesOf(message: AparteMessage | undefined): Promise<File[]> {
         const read = async (attachment: AparteAttachment): Promise<File | undefined> => {
             const { blob, name, type, url } = attachment;
-            if (blob) return blob instanceof File ? blob : new File([blob], name, { type: type || blob.type });
+            // A file a store turned into JSON is an empty object.
+            if (typeof blob?.size === 'number') return blob instanceof File ? blob : new File([blob], name, { type: type || blob.type });
             // The bytes, not the Blob `fetch` resolves: a File built from a Blob of another
             // realm (a test's, a frame's) holds its "[object Blob]" text instead.
             const bytes = /^(blob|data):/i.test(url ?? '')
@@ -2535,11 +2556,19 @@ export class AparteClient {
         // hands its model a call nothing answers, which providers reject.
         const refuseTheRest = (after: number): void => {
             for (const rest of pending.slice(after + 1)) {
-                outcomes[rest.toolCallId] = { kind: 'decision', approved: false, reason: NOT_RUN_AFTER_A_REFUSAL, by: 'earlier-refusal' };
+                // One that ran before the conversation was opened again is answered with what it gave.
+                outcomes[rest.toolCallId] = (rest as StreamDeferredCall & { outcome?: StreamDeferredOutcome }).outcome
+                    ?? { kind: 'decision', approved: false, reason: NOT_RUN_AFTER_A_REFUSAL, by: 'earlier-refusal' };
             }
         };
         for (const [index, p] of pending.entries()) {
             if (signal.aborted) break;
+            // It ran before the conversation was opened again.
+            const given = (p as StreamDeferredCall & { outcome?: StreamDeferredOutcome }).outcome;
+            if (given) {
+                outcomes[p.toolCallId] = given;
+                continue;
+            }
             const call = { id: p.toolCallId, name: p.name, input: (p.input ?? {}) as Record<string, unknown> };
             // A sub-agent's call is asked about as its: by name, when its `agent-start` gave one.
             const agentName = p.agentId === undefined ? undefined : this._agentNames.get(messageId)?.get(p.agentId);
@@ -2599,7 +2628,10 @@ export class AparteClient {
                         config: this._config,
                         ...(turn.conversationId ? { conversationId: turn.conversationId } : {}),
                     }), signal, bound);
-                    if (ranWithin === 'timeout') return undefined;
+                    if (ranWithin === 'timeout' || ranWithin === 'stopped') {
+                        if (p.agentId === undefined) targetElement.updateSegment?.(`tool-${p.toolCallId}`, { mayHaveRun: true } as Partial<AparteSegment>);
+                        return undefined;
+                    }
                     const result = ranWithin.value;
                     outcomes[p.toolCallId] = {
                         kind: 'result',
@@ -2610,6 +2642,9 @@ export class AparteClient {
                     if (signal.aborted) break;
                     outcomes[p.toolCallId] = { kind: 'failed', error: error instanceof Error ? error.message : String(error) };
                 }
+                // On its row, and in the store, before anything else is asked: the person may leave the
+                // next question open and come back tomorrow, and the tool must not run a second time.
+                if (p.agentId === undefined) this._keepOutcome(targetElement, messageId, p.toolCallId, outcomes[p.toolCallId]!);
             }
         }
         return signal.aborted ? undefined : outcomes;
@@ -2658,6 +2693,13 @@ export class AparteClient {
             else targetElement.updateSegment?.(`tool-${call.id}`, { status: 'pending' } as Partial<AparteSegment>);
         }
         return decision;
+    }
+
+    private _keepOutcome(targetElement: AparteChatTargetElement, messageId: string, toolCallId: string, outcome: StreamDeferredOutcome): void {
+        const row = this._messageOf(targetElement, messageId)?.segments?.find((s) => s.id === `tool-${toolCallId}`) as KeptCall | undefined;
+        if (!row?.deferred) return;
+        targetElement.updateSegment?.(row.id, { deferred: { ...row.deferred, outcome } } as Partial<AparteSegment>);
+        saveOpenConversationOf(targetElement);
     }
 
     /**
@@ -2734,9 +2776,7 @@ export class AparteClient {
         targetElement.updateMessage?.(messageId, {
             ...(rows ? {
                 segments: segments!.map((segment) => {
-                    if (!unfinished(segment)) return segment;
-                    const { deferred: _spent, ...rest } = segment;
-                    return { ...rest, status: 'aborted' as const };
+                    return unfinished(segment) ? closedCall(segment) : segment;
                 }),
             } : {}),
             // A sub-agent's paused calls end with the rows: nothing will answer them now.
@@ -2789,9 +2829,7 @@ export class AparteClient {
         targetElement.updateMessage?.(last.id, {
             ...(rows ? {
                 segments: last.segments!.map((segment) => {
-                    if (!isOpenDeferred(segment)) return segment;
-                    const { deferred: _closed, ...rest } = segment;
-                    return { ...rest, status: 'aborted' as const };
+                    return isOpenDeferred(segment) ? closedCall(segment) : segment;
                 }),
             } : {}),
             // A sub-agent's wait is closed with them: no row answers it on the wire.
@@ -2850,6 +2888,7 @@ export class AparteClient {
             const pending: StreamDeferredCall[] = [
                 ...open.map((s) => ({
                     toolCallId: s.toolCall.id, name: s.toolCall.name, input: s.toolCall.input, reason: s.deferred!.reason,
+                    ...((s as KeptCall).deferred!.outcome ? { outcome: (s as KeptCall).deferred!.outcome } : {}),
                 })),
                 // Asked under their sub-agent, by the name it was announced with.
                 ...kept.map((c) => ({

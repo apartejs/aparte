@@ -1,3 +1,4 @@
+import { answersEscape } from '../../utils/escape-key.js';
 import { resolveConfig, type AparteConfig } from '../../config/index.js';
 import type { AparteMessage } from '../../types/models.js';
 import type { AparteUsage } from '../../types/chat.js';
@@ -356,6 +357,11 @@ export class AparteContext extends HTMLElement {
     }
 
     connectedCallback(): void {
+        answersEscape(this, () => {
+            if (!this._open) return false;
+            this._setOpen(false, true);
+            return true;
+        });
         window.addEventListener('aparte-message-done', this._onDone);
         window.addEventListener('aparte-message-error', this._onMessageError);
         window.addEventListener('aparte-compact-start', this._onCompactStart);

@@ -1,5 +1,32 @@
 # @aparte/angular
 
+## 1.21.1
+
+### Patch Changes
+
+- b5e5663: A message that cannot be drawn no longer takes the page, or the messages after it, with it. Nothing to change in your code.
+
+  - **In React, a file or a tool result your renderer no longer reads removed the whole app from the page.** The part that fails is now shown as text (its words, the tool's name or the file's name), the rest is drawn, and the console says which one failed.
+  - **A conversation opened only as far as such a message**, and the next message sent saved it without the ones after it. They stay, on screen and in the store.
+  - **In Angular, a card that throws on an old result** stayed half drawn in the page, and its error came back at every refresh. Its view is destroyed, and the tool's name stands in its place.
+  - A message handed back with a plain text in place of its parts, or without its files, is drawn that way. A `content` of `null` no longer writes "null".
+  - A conversation opened while the chat is out of the page (Vue's `<KeepAlive>`) has its replies when the chat comes back. They were blank.
+
+- fefb225: An ordinary gesture around a reply no longer loses a question or a reply. Nothing to change in your code.
+
+  - **The open conversation, clicked again in the list during its reply**, stays as it is. The reply was erased, on screen and in the store.
+  - **Another conversation, or "New chat", asked for before the store had created the first one**: its question and its reply are kept in the list. They were deleted, and "New chat" did nothing.
+  - **A message sent while the list of conversations is still loading** stays on screen and is saved. A link to a conversation no longer opens over it, and `init(adapter)` gives the chat its manager before the list is read.
+  - **A conversation still being read when its chat goes away** no longer lands in the one opened next, nor over it in the store. A message your code sends meanwhile is answered once the conversation is there.
+  - **A conversation archived during its reply** keeps what was written until then.
+  - **With `keepDrafts`**, coming back too fast no longer gives a conversation the draft of another.
+
+- fefb225: What is typed in the composer stays while the person stays on the conversation. Nothing to change in your code.
+
+  - Clicking the open conversation again emptied the field, and so did the conversation of the page's address when it arrived late.
+  - A conversation asked for before its manager was registered opens once it is. The chat stayed empty.
+  - `conversationId` set to `null` while the first conversation is being created starts a new chat.
+
 ## 1.21.0
 
 ### Minor Changes

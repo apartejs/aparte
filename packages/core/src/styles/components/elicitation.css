@@ -231,6 +231,13 @@ textarea.aparte-elic-text {
   color: var(--aparte-text-muted);
 }
 
+/* What has just appeared under the pointer takes no pointer for half a second (`hold-pointer.ts`):
+   the end of a double click is not an answer to a question nobody has read. */
+.aparte-elic-panel[data-arriving] > *,
+aparte-composer-send[data-arriving] > * {
+  pointer-events: none;
+}
+
 /* ── An approval: a decision, not a value ───────────────────────────────────
    The options are buttons, not radios, because a decision has two primary actions
    of opposite polarity and the composer's one button cannot carry both. So they

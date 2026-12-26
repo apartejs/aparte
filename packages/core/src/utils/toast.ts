@@ -10,6 +10,7 @@
  *
  * Not for what a person must act on: a dialog asks, a toast tells.
  */
+import { answersEscape } from './escape-key.js';
 import { resolveConfig } from '../config/config-context.js';
 import { activeElementIn } from './event-target.js';
 
@@ -243,6 +244,7 @@ export function showToast(text: string, options: AparteToastOptions = {}): Apart
         e.stopPropagation();
         close();
     });
+    answersEscape(toast, () => { close(); return true; }, { anywhere: true });
     dismiss.addEventListener('click', close);
 
     // Its place is found when it is shown, not when it was asked for: a toast waits for its

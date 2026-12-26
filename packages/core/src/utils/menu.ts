@@ -1,3 +1,4 @@
+import { answersEscape } from './escape-key.js';
 import { placeFloating, type AparteFloatingOptions } from './place-floating.js';
 import { activeElementIn, eventOrigin } from './event-target.js';
 
@@ -202,7 +203,7 @@ function menuSession(
         const target = e.target as HTMLElement;
         if (e.key === 'Escape') {
             // Spent here, and it goes no further: a dialog or a drawer of ours reads `defaultPrevented`,
-            // but the dialogs of several UI kits listen on the document and do not.
+            // but the dialogs of several UI kits do not.
             e.preventDefault();
             e.stopPropagation();
             session.close(true);
@@ -271,6 +272,11 @@ function menuSession(
     const onContextMenu = (e: Event): void => { if (open) e.preventDefault(); };
 
     menu.addEventListener('keydown', onKeydown);
+    answersEscape(menu, () => {
+        if (!open) return false;
+        session.close(true);
+        return true;
+    }, { holds: true });
     menu.addEventListener('click', onClick);
     menu.addEventListener('focusout', onFocusOut);
     menu.addEventListener('contextmenu', onContextMenu);

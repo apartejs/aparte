@@ -78,3 +78,25 @@ describe('createConversationManager() with orderBy', () => {
         expect(get(cm.activeConversations).map((c) => c.id)).toEqual(['b', 'a']);
     });
 });
+
+describe('createConversationManager().init, while the list is read', () => {
+    // The list may take a while: a first message sent meanwhile was in no conversation, and kept nowhere.
+    it('gives the chat its manager before the list is there, and leaves one that has read its own until then', async () => {
+        let cm!: ReturnType<typeof createConversationManager>;
+        render(ConversationHost, { props: { onReady: (api: typeof cm) => { cm = api; } } });
+        const config = new AparteConfig();
+        const slow = slowAdapter();
+        const reading = cm.init(slow.adapter, config);
+        const first = cm.manager;
+        expect(config.getConversationManager()).toBe(first);
+        slow.release();
+        await reading;
+        const other = slowAdapter();
+        const second = cm.init(other.adapter, config);
+        expect(config.getConversationManager()).toBe(first);
+        other.release();
+        await second;
+        expect(config.getConversationManager()).toBe(cm.manager);
+        expect(cm.manager).not.toBe(first);
+    });
+});

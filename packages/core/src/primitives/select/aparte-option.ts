@@ -43,8 +43,8 @@ import { deferHydrationOf } from '../../interop/defer-hydration.js';
  * @cssprop [--aparte-select-option-selected-text=var(--aparte-select-text, var(--aparte-text))] - Text colour of the selected row. Set both this and the background to go back to a solid fill.
  *
  * @example
- * <aparte-select placeholder="Pick a model" value="gpt-4o-mini">
- *   <aparte-option value="gpt-4o-mini">GPT-4o mini</aparte-option>
+ * <aparte-select placeholder="Pick a model" value="gpt-6-luna">
+ *   <aparte-option value="gpt-6-luna">GPT-6 Luna</aparte-option>
  *   <aparte-option value="o3" disabled>o3 (no access)</aparte-option>
  * </aparte-select>
  */

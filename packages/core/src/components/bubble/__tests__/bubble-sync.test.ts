@@ -130,16 +130,10 @@ describe('populateBubbleFromMessage', () => {
             expect(bubble.setAttachments).toHaveBeenCalledWith(attachments);
         });
 
-        it('skips setAttachments when array is empty', () => {
+        it.each([['an empty list', []], ['none', undefined]] as const)('pushes setAttachments with %s: a file taken away leaves the screen', (_what, attachments) => {
             const bubble = makeBubble();
-            populateBubbleFromMessage(bubble, makeMsg({ attachments: [] }));
-            expect(bubble.setAttachments).not.toHaveBeenCalled();
-        });
-
-        it('skips setAttachments when undefined', () => {
-            const bubble = makeBubble();
-            populateBubbleFromMessage(bubble, makeMsg({ attachments: undefined }));
-            expect(bubble.setAttachments).not.toHaveBeenCalled();
+            populateBubbleFromMessage(bubble, makeMsg({ attachments: attachments as never }));
+            expect(bubble.setAttachments).toHaveBeenCalledWith([]);
         });
     });
 
