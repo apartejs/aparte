@@ -253,6 +253,7 @@ export const scenarios: readonly Scenario[] = [
             await page.evaluate(() => window.conformance.update<'actions'>('r', (a) => ({ items: a.items.map((i) => (i.id === 'copy' ? { ...i, disabled: true } : i)) })));
             await rest(120);
             ok(await part() !== 'BODY', `disabled under the focus: it goes elsewhere (${await part()})`);
+            await expect.soft(box('r').getByRole('button', { name: 'Copy' }), 'off, it says so').toBeDisabled();
         },
     },
     {

@@ -137,6 +137,7 @@ import type {
   Size,
   Tone,
 } from '@aparte/core/kit'
+import { cn } from '@/lib/utils'
 import { defineKit, useRoleSlot, useText } from '@aparte/react/kit'
 import './aparte-kit.css'
 
@@ -321,8 +322,14 @@ function ActionsRole(p: P['actions']) {
   return (
     <Toolbar.Root aria-label={p.label} className="flex items-center gap-0.5" onKeyDown={homeEnd}>
       {p.items.map((i) => {
+        // The trigger keeps `disabled` for its hint: the button is told apart that it is off.
         const hint = (
-          <TooltipPrimitive.Trigger handle={tip} payload={named(i)} disabled={!named(i)} />
+          <TooltipPrimitive.Trigger
+            handle={tip}
+            payload={named(i)}
+            disabled={!named(i)}
+            render={<button type="button" disabled={i.disabled} />}
+          />
         )
         const button = (render: typeof hint) => (
           <Toolbar.Button
@@ -737,10 +744,12 @@ function SelectRole(p: P['select']) {
         >
           <ComboboxTrigger
             {...part}
-            className={buttonVariants({
-              variant: p.emphasis === 'quiet' ? 'ghost' : 'outline',
-              size: sized(p.size, false),
-            })}
+            className={cn(
+              buttonVariants({
+                variant: p.emphasis === 'quiet' ? 'ghost' : 'outline',
+                size: sized(p.size, false),
+              }),
+            )}
           >
             <ComboboxValue placeholder={p.placeholder} />
           </ComboboxTrigger>
@@ -836,11 +845,14 @@ export const aparteKit = defineKit({
   // The few buttons the chat keeps drawing itself, the copy button of a code block among them.
   classes: {
     button: {
+      // `cn`, as shadcn's own Button: of two classes for one thing, a border's colour, the last wins.
       root: (p) =>
-        buttonVariants({
-          variant: look(p.tone, p.emphasis),
-          size: sized(p.size, p.iconOnly && !!p.icon),
-        }),
+        cn(
+          buttonVariants({
+            variant: look(p.tone, p.emphasis),
+            size: sized(p.size, p.iconOnly && !!p.icon),
+          }),
+        ),
     },
   },
 })
