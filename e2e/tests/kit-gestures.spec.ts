@@ -35,6 +35,7 @@ declare global {
         asked?: { stop: AbortController; state: 'open' | 'ended'; answer?: unknown };
         home?: HTMLElement;
         hints?: { met: number; shown: string[] };
+        menuOpened?: boolean;
     }
 }
 
@@ -765,23 +766,28 @@ const attacks: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
         await expect.soft(page.getByRole('menu'), 'no menu left').toHaveCount(0);
     },
     'a menu that opens as its reply leaves is gone with it': async (page, kit) => {
-        await open(page, kit);
+        // One exchange, all of it on the screen: in a longer thread, the messages above take their height as the last
+        // one is scrolled to, and it moves away from under the pointer.
+        await open(page, kit, { messages: 2 });
         // The thread is emptied so many frames after the menu says it is open: a library may still be about to draw its entrance.
         for (const frames of [0, 1, 2, 3]) {
             await lastReply(page).hover();
             await lastReply(page).evaluate((reply, wait) => {
+                window.menuOpened = false;
                 const leave = (left: number): void => { if (left) requestAnimationFrame(() => leave(left - 1)); else void window.realchat.load(0); };
                 new MutationObserver((_, me) => {
                     if (!reply.querySelector('[aria-expanded="true"]')) return;
+                    window.menuOpened = true;
                     me.disconnect();
                     leave(wait);
                 }).observe(reply, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-expanded'] });
             }, frames);
             await regenerate(page).click();
+            await expect.poll(() => page.evaluate(() => window.menuOpened), `${frames} frames: the menu opened`).toBe(true);
             await expect(lastReply(page), `${frames} frames: the reply left`).toHaveCount(0);
             await expect(page.getByRole('menu'), 'its menu too').toHaveCount(0);
             await expectUsable(page);
-            await page.evaluate(() => window.realchat.load(20));
+            await page.evaluate(() => window.realchat.load(2));
         }
         expect(await page.evaluate(() => window.realchat.mountedRoles().stray.length)).toBe(0);
     },
