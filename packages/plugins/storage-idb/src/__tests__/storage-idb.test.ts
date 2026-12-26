@@ -79,11 +79,16 @@ describe('createIdbStorage', () => {
         expect(await storage.loadAttachments('m2')).toHaveLength(0);
     });
 
-    it('writes all of a save or nothing: a message structured clone refuses leaves the stored conversation as it was', async () => {
+    it('writes all of a save or nothing: a write that fails halfway leaves the stored conversation as it was', async () => {
         const storage = createIdbStorage({ indexedDB: fresh() });
         await storage.save({ ...conv('c', 1, [msg('m', 'old')]), title: 'OLD' });
-        const bad = msg('m', 'new', { metadata: { notData: () => 1 } } as Partial<AparteMessage>);
-        await expect(storage.save({ ...conv('c', 99, [bad]), title: 'NEW' })).rejects.toBeTruthy();
+        const real = IDBObjectStore.prototype.put;
+        const put = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (this: IDBObjectStore, ...args) {
+            if (this.name === 'payloads') throw new Error('the disk broke');
+            return real.apply(this, args);
+        });
+        await expect(storage.save({ ...conv('c', 99, [msg('m', 'new')]), title: 'NEW' })).rejects.toThrow('the disk broke');
+        put.mockRestore();
         const after = (await storage.loadFull('c'))!;
         expect(after.title).toBe('OLD');
         expect(after.updatedAt).toBe(1);

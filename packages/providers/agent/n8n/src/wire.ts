@@ -168,6 +168,7 @@ function wholePart(raw: string, json: boolean): N8nReplyPart | undefined {
 
 /** Yields what n8n's answer carries, frame by frame as it streams, or once for a whole answer. */
 export async function* readN8nReply(body: ReadableStream<Uint8Array>, contentType = ''): AsyncGenerator<N8nReplyPart> {
+    // Never released: `releaseLock()` can stop a page for good in WebKit.
     const reader = body.getReader();
     const decoder = new TextDecoder();
     // Widened on purpose: `lines` below decides it, a closure TypeScript's narrowing does not follow.
@@ -199,22 +200,18 @@ export async function* readN8nReply(body: ReadableStream<Uint8Array>, contentTyp
         }
     }
 
-    try {
-        for (;;) {
-            const { done, value } = await reader.read();
-            const chunk = done ? decoder.decode() : decoder.decode(value, { stream: true });
-            raw += chunk;
-            if (mode !== 'whole') {
-                pending += chunk;
-                const cut = done ? pending.length : pending.lastIndexOf('\n') + 1;
-                const complete = pending.slice(0, cut);
-                pending = pending.slice(cut);
-                yield* lines(complete, done);
-            }
-            if (done) break;
+    for (;;) {
+        const { done, value } = await reader.read();
+        const chunk = done ? decoder.decode() : decoder.decode(value, { stream: true });
+        raw += chunk;
+        if (mode !== 'whole') {
+            pending += chunk;
+            const cut = done ? pending.length : pending.lastIndexOf('\n') + 1;
+            const complete = pending.slice(0, cut);
+            pending = pending.slice(cut);
+            yield* lines(complete, done);
         }
-    } finally {
-        reader.releaseLock();
+        if (done) break;
     }
     if (mode !== 'frames') {
         const part = wholePart(raw, /^\s*application\/(?:[\w.+-]+\+)?json\b/i.test(contentType));

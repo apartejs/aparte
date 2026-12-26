@@ -558,8 +558,6 @@ async function summarizeThroughTransport(
         // Stop the producer: nobody reads the rest of a refused answer.
         void reader.cancel().catch(() => undefined);
         throw err;
-    } finally {
-        reader.releaseLock();
     }
     return chunks.join('');
 }

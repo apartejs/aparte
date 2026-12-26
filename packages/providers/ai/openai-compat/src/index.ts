@@ -1001,7 +1001,7 @@ export function parseOpenAICompatStream(
                     controller.enqueue({ type: 'error', message: (err as Error | undefined)?.message ?? 'Stream error', code: AparteErrorCode.NET_ERROR });
                 }
             } finally {
-                reader?.releaseLock();
+                // Let go of, never released: `releaseLock()` can stop a page for good in WebKit.
                 reader = null;
                 controller.close();
             }
