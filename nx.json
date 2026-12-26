@@ -16,7 +16,11 @@
       "{workspaceRoot}/tsconfig.base.json",
       "{workspaceRoot}/pnpm-lock.yaml",
       "{workspaceRoot}/nx.json",
-      "{workspaceRoot}/scripts/small-sheets.mjs"
+      "{workspaceRoot}/scripts/small-sheets.mjs",
+      "{workspaceRoot}/scripts/gen-element-bindings.mjs",
+      "{workspaceRoot}/scripts/chat-surface.mjs",
+      "{workspaceRoot}/scripts/dispatch-sites.mjs",
+      "{workspaceRoot}/scripts/wrapper-surface.mjs"
     ]
   },
   "plugins": [
@@ -84,7 +88,7 @@
       ]
     },
     "gen": {
-      "//": "The generator and the readers it imports are inputs: they live outside every project, so without them a change to the generator alone hit the cache and restored the old output.",
+      "//": "The generator and the readers it imports are in `sharedGlobals`: they live outside every project, and what they write is gitignored, so nx sees neither. Counted for `gen` alone, a change to the generator still gave back the old build of a wrapper, and passed its typecheck.",
       "dependsOn": [
         "^gen",
         "^build"
@@ -92,11 +96,7 @@
       "cache": true,
       "inputs": [
         "default",
-        "^default",
-        "{workspaceRoot}/scripts/gen-element-bindings.mjs",
-        "{workspaceRoot}/scripts/chat-surface.mjs",
-        "{workspaceRoot}/scripts/dispatch-sites.mjs",
-        "{workspaceRoot}/scripts/wrapper-surface.mjs"
+        "^default"
       ],
       "outputs": [
         "{projectRoot}/src/generated"
