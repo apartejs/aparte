@@ -19,18 +19,33 @@ export type CommandMap = (segment: AparteToolCallSegment) => AparteCommandRun | 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const text = (value: unknown): string | undefined => (typeof value === 'string' ? value : undefined);
 
+/** The names tools give a whole command line, a text or a list of words. */
+const LINES = ['command', 'cmd', 'command_line', 'argv'];
+/** What else a tool may run, said by its name: but `args`, a list of words after a `command` or a `cmd`. */
+const PARTS = ['args', 'arguments', 'script', 'commands', 'stdin'];
+/** A word that does not read as one: empty, or holding a space, a quote or a sign of the shell. */
+const ODD = /^$|[\s"'`;|&<>()$]/;
+
+const quoted = (word: unknown): string => (typeof word === 'string' && !/["\p{Cc}]/u.test(word) ? `"${word}"` : JSON.stringify(word));
+/** A list of words on one line, each one seen whole. */
+const wordsOf = (words: readonly unknown[]): string => words.map((word) => (typeof word === 'string' && !ODD.test(word) ? word : typeof word === 'number' ? String(word) : quoted(word))).join(' ');
 /** A command line, as a text or a list of words; `undefined` for anything else. */
-const lineOf = (value: unknown): string | undefined => (Array.isArray(value) ? value.map(String).join(' ') : text(value));
+const lineOf = (value: unknown): string | undefined => (Array.isArray(value) ? wordsOf(value) : text(value));
 
 /**
- * What the call runs, from `command` or `cmd`. Which one the tool reads, only the app knows: when they are not the
- * same, both are said, by their names. `undefined` when neither is there, or one of them is no command.
+ * What the call runs, on one line when there is no doubt: a command, and the words of `args` after it. Which field
+ * the tool reads, only the app knows: with two that differ, or one we cannot place, each is said by its name, as the
+ * question before it runs says them. `undefined` with no command line, or one that is none.
  */
 function commandOf(input: Record<string, unknown>): string | undefined {
-    const given = ['command', 'cmd'].filter((name) => input[name] != null).map((name) => ({ name, line: lineOf(input[name]) }));
-    if (given.length === 0 || given.some(({ line }) => line === undefined)) return undefined;
-    const said = given.filter(({ line }) => line !== '');
-    return new Set(said.map(({ line }) => line)).size > 1 ? said.map(({ name, line }) => `${name}: ${line}`).join('\n') : said[0]?.line ?? '';
+    const given = LINES.filter((name) => input[name] != null);
+    if (given.length === 0 || given.some((name) => lineOf(input[name]) === undefined)) return undefined;
+    const says = (name: string): boolean => input[name] != null && input[name] !== '' && !(Array.isArray(input[name]) && input[name].length === 0);
+    const named = given.filter(says), lines = new Set(named.map((name) => lineOf(input[name])!));
+    const words = Array.isArray(input['args']) && lines.size === 1 && named.every((name) => name === 'command' || name === 'cmd') ? input['args'] : [];
+    const parts = PARTS.filter((name) => says(name) && input[name] !== words);
+    if (lines.size > 1 || parts.length > 0) return [...named, ...PARTS.filter(says)].map((name) => `${name}: ${text(input[name]) ?? JSON.stringify(input[name])}`).join('\n');
+    return [...lines, ...(words.length > 0 ? [wordsOf(words)] : [])].join(' ');
 }
 
 /** What the JSON of a command's result is made of. */
@@ -59,7 +74,7 @@ function written(result: string | undefined): Record<string, unknown> | undefine
 }
 
 /**
- * Without a `map`: `command` or `cmd` in the input (both, if they differ), a text or a list of words, with `cwd`; `output`, or `stdout`
+ * Without a `map`: `command` or `cmd` in the input, a text or a list of words, then `args`, with `cwd` ({@link commandOf}); `output`, or `stdout`
  * then `stderr`, and `exitCode` in the structured result, or in a result that is their JSON and nothing more. Else the result, as it is.
  */
 export const readRun: CommandMap = (segment) => {

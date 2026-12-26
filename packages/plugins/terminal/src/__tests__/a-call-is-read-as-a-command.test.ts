@@ -29,6 +29,49 @@ describe('without a map', () => {
         expect(command({ command: 'ls', cmd: { run: 'rm -rf ~' } })).toBeUndefined();
     });
 
+    describe('says all that runs', () => {
+        const command = (input: Record<string, unknown>) => readRun(call(input))?.command;
+
+        it('the words of `args` after the command, as they were given', () => {
+            expect(command({ command: 'git', args: ['push', '--force'] })).toBe('git push --force');
+            expect(command({ cmd: 'npm', args: ['run', 'dev'], cwd: '/app' })).toBe('npm run dev');
+            expect(command({ command: ['git', 'push'], args: ['--force'] })).toBe('git push --force');
+            expect(command({ command: 'git', args: [] })).toBe('git');
+            expect(command({ command: 'git', args: null })).toBe('git');
+        });
+
+        it('a word that is not one word to the eye, in quotes', () => {
+            expect(command({ command: 'rm', args: ['my file', '', '-f', 3] })).toBe('rm "my file" "" -f 3');
+            expect(command({ command: ['bash', '-lc', 'git status && ls'] })).toBe('bash -lc "git status && ls"');
+            expect(command({ cmd: 'type', args: ['C:\\a.txt', 'C:\\Program Files\\b.txt'] })).toBe('type C:\\a.txt "C:\\Program Files\\b.txt"');
+            expect(command({ command: 'echo', args: ['a;b', 'say "hi"\nrm', { deep: ['-rf'] }] })).toBe('echo "a;b" "say \\"hi\\"\\nrm" {"deep":["-rf"]}');
+        });
+
+        it('a whole line under the names other tools give it', () => {
+            expect(command({ argv: ['git', 'push', '--force'], cwd: '/app' })).toBe('git push --force');
+            expect(command({ command_line: 'git push --force' })).toBe('git push --force');
+        });
+
+        it('by their names, the fields that do not make one line for sure', () => {
+            expect(command({ command: 'git', cmd: 'rm', args: ['-rf', '~'] })).toBe('command: git\ncmd: rm\nargs: ["-rf","~"]');
+            expect(command({ command: 'git', argv: ['git', 'push', '--force'] })).toBe('command: git\nargv: ["git","push","--force"]');
+            expect(command({ argv: ['git'], args: ['push'] })).toBe('argv: ["git"]\nargs: ["push"]');
+            expect(command({ command: 'git', args: 'push --force' })).toBe('command: git\nargs: push --force');
+            expect(command({ command: 'git', args: { force: true } })).toBe('command: git\nargs: {"force":true}');
+            expect(command({ command: 'git', arguments: ['push', '--force'] })).toBe('command: git\narguments: ["push","--force"]');
+            expect(command({ command: 'bash', script: 'rm -rf ~' })).toBe('command: bash\nscript: rm -rf ~');
+            expect(command({ command: 'bash', args: ['-s'], stdin: 'rm -rf ~' })).toBe('command: bash\nargs: ["-s"]\nstdin: rm -rf ~');
+            expect(command({ command: 'ls', commands: ['ls', 'rm -rf ~'] })).toBe('command: ls\ncommands: ["ls","rm -rf ~"]');
+            expect(command({ command: '', args: ['rm', '-rf'] })).toBe('args: ["rm","-rf"]');
+            // Nothing in them: nothing to say.
+            expect(command({ command: 'ls', script: '', arguments: [], stdin: null })).toBe('ls');
+        });
+
+        it('nothing, with no line to show: the row has the whole input, as without this plugin', () => {
+            for (const input of [{ script: 'rm -rf ~' }, { args: ['-rf'] }, { commands: ['ls'] }, { command: { run: 'ls' } }]) expect(readRun(call(input))).toBeNull();
+        });
+    });
+
     it('reads what it wrote from the structured result, else the result', () => {
         expect(readRun(call({ command: 'x' }, { result: 'for the model', structuredResult: { output: 'all of it', exitCode: 1 } })))
             .toEqual({ command: 'x', output: 'all of it', exitCode: 1 });
