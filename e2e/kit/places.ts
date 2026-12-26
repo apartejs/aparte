@@ -76,6 +76,8 @@ function count(): Count {
     const seen = new Set([...document.querySelectorAll('[data-aparte-role]')].map((box) => box.getAttribute('data-aparte-role')!));
     for (const el of document.querySelectorAll(CONTROLS)) {
         if (el.closest('[data-app]')) continue;
+        // A library measures a field that grows with a copy of its own, outside the chat and out of everybody's reach.
+        if (el.matches('body > textarea[aria-hidden="true"]')) continue;
         const line = Object.keys(OURS).find((selector) => el.matches(selector));
         if (line) seen.add(line);
         else if (!el.closest('[data-aparte-role], [data-aparte-layer]')) strangers.push(said(el));
