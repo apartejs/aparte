@@ -89,7 +89,7 @@ export const tailwindKit: AparteKit = {
             panel: 'flex max-h-[calc(100dvh-1rem)] w-max max-w-80 min-w-44 flex-col overflow-auto rounded-lg border border-gray-200 bg-white p-1 text-sm text-gray-900 shadow-lg dark:border-white/15 dark:bg-gray-800 dark:text-gray-100',
             item: (e) =>
                 join(
-                    'flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-start [--aparte-icon-size:1rem] hover:bg-gray-100 focus:bg-gray-100 focus:outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-indigo-600 disabled:cursor-default disabled:opacity-50 aria-checked:after:ms-auto aria-checked:after:content-["✓"] pointer-coarse:min-h-11 dark:hover:bg-white/10 dark:focus:bg-white/10 dark:focus-visible:outline-indigo-400',
+                    'flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-start [--aparte-icon-size:1rem] hover:bg-gray-100 focus:bg-gray-100 focus:outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-indigo-600 disabled:cursor-default disabled:opacity-50 aria-checked:after:ms-auto aria-checked:after:content-["✓"] aria-selected:bg-gray-100 pointer-coarse:min-h-11 dark:hover:bg-white/10 dark:focus:bg-white/10 dark:aria-selected:bg-white/10 dark:focus-visible:outline-indigo-400',
                     e.kind === 'item' && WORDS[e.tone],
                 ),
             body: LINES,

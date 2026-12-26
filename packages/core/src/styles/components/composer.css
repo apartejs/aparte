@@ -476,7 +476,7 @@ aparte-composer-attachments[hidden] {
 .aparte-composer-queue__label {
   padding-block: calc(var(--aparte-space-unit) * 1.5) var(--aparte-space-1);
   font-size: var(--aparte-font-size-sm);
-  color: var(--aparte-text-muted);
+  color: var(--aparte-tint-ink);
 }
 
 .aparte-composer-queue__list {

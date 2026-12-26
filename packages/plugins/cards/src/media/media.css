@@ -631,6 +631,9 @@
 /* Two classes: it must win over the recipe's `--lg` whatever order the sheets land in. */
 .aparte-dialog.aparte-media__lightbox { --aparte-dialog-width: 56rem; }
 
+/* Closed, it is out of the page, whatever the kit's class for a dialog says of `display`. */
+dialog.aparte-media__lightbox.aparte-media__lightbox:not([open]) { display: none; }
+
 /* What our kit gives a dialog and the plain drawing does not: the picture runs to the edges, the
    head keeps its own room, and what is behind steps back. */
 .aparte-n-dialog.aparte-media__lightbox {
@@ -641,8 +644,6 @@
 .aparte-n-dialog.aparte-media__lightbox::backdrop { background: var(--aparte-scrim); }
 
 .aparte-n-head.aparte-media__lb-head { padding: var(--aparte-space-8) var(--aparte-space-8) 0; }
-
-.aparte-media__lb-nav.aparte-n-btn { background: var(--aparte-surface-1); }
 
 .aparte-media__lb-head.aparte-media__lb-head { padding-block-end: var(--aparte-space-4); }
 

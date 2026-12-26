@@ -747,6 +747,27 @@ const attacks: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
         await expectUsable(page);
         await expect.soft(page.getByRole('menu'), 'no menu left').toHaveCount(0);
     },
+    'a menu that opens as its reply leaves is gone with it': async (page, kit) => {
+        await open(page, kit);
+        // The thread is emptied so many frames after the menu says it is open: a library may still be about to draw its entrance.
+        for (const frames of [0, 1, 2, 3]) {
+            await lastReply(page).hover();
+            await lastReply(page).evaluate((reply, wait) => {
+                const leave = (left: number): void => { if (left) requestAnimationFrame(() => leave(left - 1)); else void window.realchat.load(0); };
+                new MutationObserver((_, me) => {
+                    if (!reply.querySelector('[aria-expanded="true"]')) return;
+                    me.disconnect();
+                    leave(wait);
+                }).observe(reply, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-expanded'] });
+            }, frames);
+            await regenerate(page).click();
+            await expect(lastReply(page), `${frames} frames: the reply left`).toHaveCount(0);
+            await expect(page.getByRole('menu'), 'its menu too').toHaveCount(0);
+            await expectUsable(page);
+            await page.evaluate(() => window.realchat.load(20));
+        }
+        expect(await page.evaluate(() => window.realchat.mountedRoles().stray.length)).toBe(0);
+    },
     'a hint on its way when its reply leaves is never seen, and leaves nothing': async (page, kit) => {
         await open(page, kit);
         await lastReply(page).hover();

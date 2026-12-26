@@ -119,8 +119,10 @@ export class AparteComposerAddAttachment extends HTMLElement {
         document.body.appendChild(input);
         input.addEventListener('change', () => {
             if (input.files?.length) this._admit(input.files);
-            document.body.removeChild(input);
+            input.remove();
         }, { once: true });
+        // Closed with no file chosen: nothing changed, and the field stayed on the page.
+        input.addEventListener('cancel', () => input.remove(), { once: true });
         input.click();
     };
 

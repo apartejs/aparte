@@ -131,6 +131,7 @@ import type {
   Size,
   Tone,
 } from '@aparte/core/kit'
+import { cn } from '@/lib/utils'
 import { defineKit, useRoleSlot, useText } from '@aparte/react/kit'
 import './aparte-kit.css'
 
@@ -789,10 +790,12 @@ function SelectRole(p: P['select']) {
             role="combobox"
             aria-expanded={open}
             disabled={p.disabled}
-            className={buttonVariants({
-              variant: p.emphasis === 'quiet' ? 'ghost' : 'outline',
-              size: sized(p.size, false),
-            })}
+            className={cn(
+              buttonVariants({
+                variant: p.emphasis === 'quiet' ? 'ghost' : 'outline',
+                size: sized(p.size, false),
+              }),
+            )}
           >
             {now?.label ?? p.placeholder}
             <ChevronDownIcon aria-hidden className="text-muted-foreground" />
@@ -890,11 +893,14 @@ export const aparteKit = defineKit({
   // The few buttons the chat keeps drawing itself, the copy button of a code block among them.
   classes: {
     button: {
+      // `cn`, as shadcn's own Button: of two classes for one thing, a border's colour, the last wins.
       root: (p) =>
-        buttonVariants({
-          variant: look(p.tone, p.emphasis),
-          size: sized(p.size, p.iconOnly && !!p.icon),
-        }),
+        cn(
+          buttonVariants({
+            variant: look(p.tone, p.emphasis),
+            size: sized(p.size, p.iconOnly && !!p.icon),
+          }),
+        ),
     },
   },
 })
