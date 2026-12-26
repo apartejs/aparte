@@ -344,11 +344,14 @@ export default defineConfig({
           // The element pages too: twelve generated attribute/event/CSS tables, all in
           // the "Reference" set and in the full file. Measured: the small file went from
           // 700 KB to 582 KB without them, and the guides are what a small window needs.
-          exclude: ['reference/css-variables', 'reference/classes', 'reference/events', 'reference/icons', 'components/**', 'changelog/**'],
+          exclude: ['reference/core/**', 'reference/css-variables', 'reference/classes', 'reference/events', 'reference/icons', 'components/**', 'changelog/**'],
           // What a model reading the text gains nothing from: the copy button and language
           // label of a code block (the language is on the fence), and the width bar of a live
           // preview ("Width 375 768 Full" was printed 85 times in llms-full.txt).
           customSelectors: { all: ['.aparte-code-header', '.aparte-preview-bar'] },
+          // A guide folds what few readers need in a <details> (Further.astro). The topic files and the small one drop
+          // those by default, and an agent read a tenth of each guide. `scripts/check-doc-links.mjs` holds it.
+          minify: { details: false },
           optionalLinks: [
             { label: 'Source and issues', url: 'https://github.com/apartejs/aparte', description: 'The monorepo — open an issue here.' },
             { label: 'npm', url: 'https://www.npmjs.com/package/@aparte/core', description: 'Every @aparte/* package ships at one version.' },
