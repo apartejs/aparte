@@ -16,6 +16,9 @@
     font-family: var(--aparte-font-family);
 }
 
+/* One face for the shop and for the chat in it: a skin brings its own to the chat. */
+.shopping-assistant :is(aparte-chat, aparte-composer) { --aparte-font-family: inherit; }
+
 /* ── The header ──────────────────────────────────────────────────────────────────────────── */
 .sa-header {
     display: flex;

@@ -3,12 +3,19 @@ title: Why aparté
 description: What aparté sets out to be, the choices it is built on, and when another library fits better.
 ---
 
+import Variant from '../../components/catalog/Variant.astro';
+
 aparté is a chat runtime that stays a library. The chat, its streaming, its tools and its loop
 come as web components you place in any page, with no framework, no backend and no vendor
 imposed — and you take as much of it as you need.
 
+<Variant id="chat-conversation" />
+
 ## The choices it is built on
 
+- **Drawn with your components, or with ours.** The chat asks for a button, a menu, a dialog or a field, and
+  your app's library answers: [shadcn/ui, Material, MUI and six more](/guides/kits/), or
+  [your own](/guides/your-own-kit/). With no library, [aparté's look](/guides/skins/) is a package you add.
 - **Web components, with one dependency of its own.** `@aparte/core` is plain custom elements,
   and its only dependency is `@aparte/engine`, the agent loop, released with it. Nothing from
   outside has to match your stack's versions, and the
