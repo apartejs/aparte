@@ -12,7 +12,7 @@
  * library and each transport fans out to what it reaches; down for a phone, where each route
  * keeps its own group. A flow runs along every line, and stops under reduced motion.
  */
-import { COMPONENTS } from '../../lib/facts';
+import { COMPONENTS, INSTALL } from '../../lib/facts';
 
 const FRAMEWORKS = [
     { label: 'React', href: '/frameworks/react/' },
@@ -114,7 +114,7 @@ const tallHeight = TALL_GROUP_Y + Math.max(tallGroupHeight(0), tallGroupHeight(1
             </text>
             <text class="fits__label" x="460" y={CORE.y + 98}>{COMPONENTS.total} components</text>
             <text class="fits__line-text" x="460" y={CORE.y + 124}>and the agent loop</text>
-            <text class="fits__code" x="460" y={CORE.y + 156}>npm i @aparte/core</text>
+            <text class="fits__code" x="460" y={CORE.y + 156}>{INSTALL}</text>
         </a>
 
         {

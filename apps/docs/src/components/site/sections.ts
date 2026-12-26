@@ -7,6 +7,8 @@
  * the roadmap). A section is listed here once its pages exist, so
  * the header never offers a link to a section that is not there yet.
  */
+import { withoutBase } from '../../lib/base';
+
 export interface Section {
     id: string;
     label: string;
@@ -52,7 +54,8 @@ const FOLDER_LABELS: Record<string, string> = { core: 'Core API' };
 export const groupLabel = (label: string): string => FOLDER_LABELS[label] ?? label;
 
 export function sectionOf(path: string): Section | undefined {
-    return SECTIONS.find((s) => s.prefixes.some((prefix) => path.startsWith(prefix)));
+    const here = withoutBase(path);
+    return SECTIONS.find((s) => s.prefixes.some((prefix) => here.startsWith(prefix)));
 }
 
 /** The repository, linked from the header and the footer. */

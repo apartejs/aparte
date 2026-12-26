@@ -11,12 +11,29 @@ import { REDIRECTS } from './scripts/lib/redirects.mjs';
 import { catalogueSidebar } from './scripts/lib/catalogue.mjs';
 import { guideGroups } from './scripts/lib/guides.mjs';
 import { CHANGELOG_COMPARE } from './src/lib/changelog-compare.mjs';
+import { HOME, moveRoutes, withoutBase } from './src/lib/addresses.mjs';
+import { installPlugins } from './src/lib/installs.mjs';
 import { aparteCodeBlock, rehypeAparteAsides } from './src/lib/markdown.mjs';
+import { THIS_BUILD } from './src/lib/site.mjs';
 import { LLMS_SETS } from './src/data/llms-sets.mjs';
 import { llmsPageIndex } from './scripts/lib/llms-pages.mjs';
 
 /** Page path → the day its source last changed, kept by scripts/gen-lastmod.mjs and the pre-commit hook. */
 const LASTMOD = JSON.parse(readFileSync(new URL('./src/data/lastmod.json', import.meta.url), 'utf8'));
+
+// What this build is: the stable site at the root of apartejs.dev unless the environment says otherwise.
+const { site: SITE, base: BASE, channel: CHANNEL } = THIS_BUILD;
+const STABLE = CHANNEL === 'stable';
+const AT_HOME = SITE === HOME && BASE === '/' && STABLE;
+
+/** Installed only for a build that is not the site itself: see src/lib/folder-middleware.mjs. */
+const servedElsewhere = {
+    name: 'aparte-served-elsewhere',
+    hooks: {
+        'astro:config:setup': ({ addMiddleware }) =>
+            addMiddleware({ order: 'pre', entrypoint: new URL('./src/lib/folder-middleware.mjs', import.meta.url) }),
+    },
+};
 
 // Dev only: read @aparte/core from source (see the `vite` block below). Production
 // builds keep consuming the published `dist`, so deploys are unchanged.
@@ -41,7 +58,7 @@ const guides = guideGroups();
  * the security concern, while the Referer header is how GitHub and npm attribute
  * their traffic back to this site.
  */
-const SITE_HOST = 'apartejs.dev';
+const SITE_HOST = new URL(HOME).host;
 function rehypeExternalLinksInOwnTab() {
     return (tree) => {
         const walk = (node) => {
@@ -89,7 +106,7 @@ export default defineConfig({
   // favour of naming the processor: the pipeline is now an object you build, not a set of
   // loose keys Astro assembles. Warned only at build time, not by `astro check`.
   markdown: {
-    processor: unified({ rehypePlugins: [rehypeExternalLinksInOwnTab, rehypeAparteAsides] }),
+    processor: unified({ rehypePlugins: [rehypeExternalLinksInOwnTab, rehypeAparteAsides, ...installPlugins] }),
     // Code blocks come out as the code segment's own markup (src/lib/markdown.mjs), coloured at
     // build time for both themes: `defaultColor: false` writes `--shiki-light`/`--shiki-dark`
     // on every token and the site's CSS picks one per theme.
@@ -102,12 +119,16 @@ export default defineConfig({
     },
   },
   // The canonical site URL — enables the sitemap + correct canonical/OG links.
-  // Change this one string if the docs move to another domain.
-  site: 'https://apartejs.dev',
+  // `HOME` (src/lib/addresses.mjs) is the string to change if the docs move to another domain.
+  site: SITE,
+  base: BASE,
+  // The content a build has rendered is kept between builds: not the same one for each address, nor for the archive.
+  ...(AT_HOME ? {} : { cacheDir: `./node_modules/.astro/${CHANNEL}/${new URL(SITE).host}${BASE}` }),
   // Moved pages are NOT Astro `redirects`: those emit a meta refresh to a fixed URL and drop
   // the `#anchor` published links carry. Each old address gets its own page instead —
   // src/data/redirects.mjs (the map) and src/pages/[...moved].astro (the page).
   integrations: [
+    ...(AT_HOME ? [] : [servedElsewhere]),
     /*
      * Ours rather than Starlight's: Starlight adds `@astrojs/sitemap` itself unless
      * the integration is already in this array, and its copy takes no filter.
@@ -119,19 +140,22 @@ export default defineConfig({
      * far less. A moved page is `noindex` too. Listing a noindex URL in a sitemap is a
      * contradiction a crawler reports back: 227 URLs were submitted, 59 of them asking
      * not to be indexed.
+     *
+     * A site that is not the stable one is `noindex` whole: no list at all, and the empty
+     * integration is what keeps Starlight from adding its own.
      */
-    sitemap({
+    !STABLE ? { name: '@astrojs/sitemap', hooks: {} } : sitemap({
       filter: (page) => {
-        const path = new URL(page).pathname;
+        const path = withoutBase(new URL(page).pathname, BASE);
         return !PREVIEW_FRAME.test(path) && !CHANGELOG_COMPARE.test(path) && !(path in REDIRECTS);
       },
       // A card's page carries its picture (`<Variant poster>`), and says so here: an image
       // search shown "aparté weather card" found other sites' widgets, none of ours.
       serialize: (item) => {
-        const path = new URL(item.url).pathname;
+        const path = withoutBase(new URL(item.url).pathname, BASE);
         // The landing's reply (`poster="reply"`): a card, a formula and a chart.
         const card = path === '/' ? 'reply' : /^\/components\/([\w-]+)-card\/$/.exec(path)?.[1];
-        if (card && existsSync(`public/cards/${card}.png`)) item.img = [{ url: `https://apartejs.dev/cards/${card}.png` }];
+        if (card && existsSync(`public/cards/${card}.png`)) item.img = [{ url: `${SITE}${BASE}cards/${card}.png` }];
         // When the page's source last changed (scripts/gen-lastmod.mjs says why it is a file).
         if (LASTMOD[path]) item.lastmod = LASTMOD[path];
         return item;
@@ -241,7 +265,9 @@ export default defineConfig({
         // finding — a capability that ships documented and unreachable — and the pass
         // needs the same crawl the link check already does, so it is not separable into
         // something smaller. The overlap on link resolution is the price.
-        starlightLinksValidator({
+        // Under a folder it reads every link as broken, since they are written for the root: there,
+        // `check:doc-links --base` walks the built pages instead.
+        ...(BASE === '/' ? [starlightLinksValidator({
           // The changelog's routes are built by `starlight-changelogs`, which this plugin
           // knows nothing about — so every one of them reads as a broken link and NO page
           // could link to the changelog at all. That is not a hypothetical: the first page
@@ -253,7 +279,7 @@ export default defineConfig({
           // "invalid link to custom page" although the route is built. `check:doc-links`
           // walks the BUILT pages, so a link into /models/ is still verified, by that guard.
           exclude: ['/changelog/**', '/models/**', '/roadmap/', '/templates/', '/templates/**'],
-        }),
+        })] : []),
         // Replaces apps/docs/scripts/gen-llms-txt.mjs. llmstxt.org is an external spec
         // that will keep moving, and tracking a spec is the thing to delegate rather
         // than reimplement. It also emits an llms-small.txt we never had.
@@ -281,8 +307,8 @@ export default defineConfig({
             + 'tools with a person\'s approval, and draws tool results as interactive cards '
             + '(generative UI: weather, products, places, orders) with @aparte/plugin-cards. '
             + 'Providers and plugins are opt-in packages. How it compares to '
-            + 'assistant-ui, AI Elements, deep-chat and Loquix: /compare/.',
-          details: [
+            + `assistant-ui, AI Elements, deep-chat and Loquix: ${moveRoutes('/compare/.', BASE)}`,
+          details: moveRoutes([
             'Three families, three places. **Components** are custom elements (`<aparte-chat>`, '
             + '`<aparte-composer>`, `<aparte-select>`…) under /components/. **Segments** are the '
             + 'data a message bubble renders (text, thinking, code, tool_call, error, '
@@ -351,8 +377,8 @@ export default defineConfig({
             + '`segments` are mutually exclusive on a message.',
             // Then every docs page, one line each, linking to its markdown twin
             // (`<page>/index.md`): what an agent follows from here (scripts/lib/llms-pages.mjs).
-            llmsPageIndex('https://apartejs.dev'),
-          ].join('\n\n'),
+            llmsPageIndex(SITE + BASE.slice(0, -1)),
+          ].join('\n\n'), BASE),
           customSets: LLMS_SETS,
           // The generated references are exhaustive by construction (471 variables, every
           // class, every event) and the changelog is history: neither belongs in the file a

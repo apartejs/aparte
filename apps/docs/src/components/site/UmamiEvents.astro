@@ -30,6 +30,8 @@
  * Used by the two heads that carry the tracker (src/components/Head.astro and
  * src/layouts/Landing.astro), right after its tag; built sites only, like the tracker itself.
  */
+import { COUNTED } from '../../data/analytics';
+
 interface Props {
   /** This page is the 404 page. */
   notFound?: boolean;
@@ -38,7 +40,7 @@ const { notFound = false } = Astro.props;
 ---
 
 {
-  import.meta.env.PROD && (
+  COUNTED && (
     <script is:inline define:vars={{ notFound }}>
       const track = (name, data) => window.umami?.track(name, { page: location.pathname, ...data });
 

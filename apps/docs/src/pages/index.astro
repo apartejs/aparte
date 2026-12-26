@@ -20,7 +20,7 @@ import { REPO_URL } from '../components/site/sections';
 import TemplateGrid from '../components/templates/TemplateGrid.astro';
 import { LANDING_DESCRIPTION, LANDING_IMAGE_ALT, LANDING_TITLE } from '../data/landing-meta';
 import Landing from '../layouts/Landing.astro';
-import { BROWSER_ENGINES, COMPONENTS, CORE_THIRD_PARTY_DEPS, CORE_VERSION, TESTS } from '../lib/facts';
+import { BROWSER_ENGINES, COMPONENTS, CORE_THIRD_PARTY_DEPS, CORE_VERSION, INSTALL, TESTS } from '../lib/facts';
 import { findTemplate } from '../templates/registry';
 import kit from '../generated/api/kit.json';
 
@@ -215,8 +215,8 @@ const PROOF = [
                 </a>
                 <a class="aparte-btn aparte-btn--outline aparte-btn--lg" href="/components/">Browse the components</a>
                 <div class="home-install">
-                <code class="home-install__line"><span class="home-install__prompt" aria-hidden="true">$</span> npm i @aparte/core</code>
-                <button class="aparte-btn aparte-btn--ghost aparte-btn--icon aparte-btn--sm home-install__copy" type="button" aria-label="Copy the install command" data-copy="npm i @aparte/core">
+                <code class="home-install__line"><span class="home-install__prompt" aria-hidden="true">$</span> {INSTALL}</code>
+                <button class="aparte-btn aparte-btn--ghost aparte-btn--icon aparte-btn--sm home-install__copy" type="button" aria-label="Copy the install command" data-copy={INSTALL}>
                     <span class="home-icon home-install__idle" set:html={copyIcon} />
                     <span class="home-icon home-install__done" set:html={checkIcon} />
                 </button>

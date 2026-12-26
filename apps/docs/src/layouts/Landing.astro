@@ -1,5 +1,5 @@
 ---
-import { UMAMI_DOMAINS, UMAMI_SRC, UMAMI_WEBSITE_ID } from '../data/analytics';
+import { COUNTED, UMAMI_DOMAINS, UMAMI_SRC, UMAMI_WEBSITE_ID } from '../data/analytics';
 import UmamiEvents from '../components/site/UmamiEvents.astro';
 import SiteFooter from '../components/site/SiteFooter.astro';
 import SiteHeader from '../components/site/SiteHeader.astro';
@@ -119,7 +119,7 @@ const { title, description, canonical, ogImage, ogImageAlt } = Astro.props;
          is in src/components/Head.astro because THESE pages carry their own head and
          inherit nothing from Starlight; src/data/analytics.ts holds the two values
          once, and names the CSP that has to allow the host. -->
-    {import.meta.env.PROD && (
+    {COUNTED && (
       <script is:inline defer src={UMAMI_SRC} data-website-id={UMAMI_WEBSITE_ID} data-domains={UMAMI_DOMAINS}></script>
     )}
     <UmamiEvents />

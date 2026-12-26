@@ -39,7 +39,10 @@
         "^production",
         "{workspaceRoot}/scripts/*.mjs",
         "{workspaceRoot}/package.json",
-        "{workspaceRoot}/CHANGELOG.md"
+        "{workspaceRoot}/CHANGELOG.md",
+        { "env": "DOCS_BASE" },
+        { "env": "DOCS_SITE" },
+        { "env": "DOCS_CHANNEL" }
       ]
     }
   }

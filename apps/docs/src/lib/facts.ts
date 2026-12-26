@@ -12,6 +12,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readCatalogue } from '../../scripts/lib/catalogue.mjs';
+import { installs } from './installs.mjs';
 
 const REPO = new URL('../../', pathToFileURL(`${process.cwd()}/`).href);
 const at = (path: string): URL => new URL(path, REPO);
@@ -22,6 +23,12 @@ const corePackage = json<{ version: string; dependencies?: Record<string, string
 
 /** The published version of @aparte/core. */
 export const CORE_VERSION = corePackage.version;
+
+/** The command that installs the library, where a page writes it outside a code block. */
+export const INSTALL = installs('npm i @aparte/core');
+
+/** The versions of these docs the domain serves, as this build knows them: `public/versions.json`. */
+export const DOC_VERSIONS = json<{ label: string; base: string }[]>('apps/docs/public/versions.json');
 
 /** Runtime dependencies of @aparte/core that are not first-party (@aparte/engine is). */
 export const CORE_THIRD_PARTY_DEPS = Object.keys(corePackage.dependencies ?? {}).filter((name) => !name.startsWith('@aparte/')).length;

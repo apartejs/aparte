@@ -279,6 +279,8 @@ nx affected:test             # when touching shared packages (the e2e is `pnpm e
 nx affected:build
 
 pnpm run docs                # apps/docs (Starlight dev) — `run` required: bare `pnpm docs` hits npm's builtin `docs` command (opens the browser), which shadows the script
+DOCS_BASE=/next/ DOCS_CHANNEL=next pnpm --filter @aparte-workspace/docs build   # the site for a folder of the domain (apps/docs/src/lib/site.mjs); pages keep writing /guides/…
+node scripts/check-doc-links.mjs --base /next/ --channel next                    # and the check of that build
 ```
 
 ---

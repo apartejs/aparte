@@ -9,10 +9,12 @@
  * page carries; the sections; then search, theme and the repository in `__actions`.
  */
 import { menuIcon } from '@aparte/core/icons';
-import { CORE_VERSION } from '../../lib/facts';
+import { CORE_VERSION, DOC_VERSIONS } from '../../lib/facts';
+import { THIS_BUILD } from '../../lib/site.mjs';
 import { GITHUB_PATH, REPO_URL, SECTIONS, splitWordmark } from './sections';
 import SiteSearch from './SiteSearch.astro';
 import SiteTheme from './SiteTheme.astro';
+import VersionMenu from './VersionMenu.astro';
 
 interface Props {
     /** The section the page belongs to, if any. */
@@ -22,6 +24,9 @@ interface Props {
 const { section } = Astro.props;
 // The chip says a version, so it opens that version's release notes (starlight-changelogs slugs a
 // version by turning its dots into dashes).
+// It becomes a menu once there is another version to go to: the site at the root knows, and any other
+// site asks the root each time, since versions come out after it was built.
+const others = DOC_VERSIONS.length > 1 || THIS_BUILD.channel !== 'stable';
 const versionHref = `/changelog/version/${CORE_VERSION.replaceAll('.', '-')}/`;
 ---
 
@@ -56,7 +61,7 @@ const versionHref = `/changelog/version/${CORE_VERSION.replaceAll('.', '-')}/`;
             }
         </nav>
         <div class="aparte-app-header__actions">
-            <a class="aparte-badge aparte-badge--soft site-version" href={versionHref} title={`What changed in ${CORE_VERSION}`}>v{CORE_VERSION}</a>
+            <a class="aparte-badge aparte-badge--soft site-version" href={versionHref} title={`What changed in ${CORE_VERSION}`}>v{CORE_VERSION}</a>{others && <VersionMenu />}
             <SiteSearch />
             <SiteTheme />
             <a class="aparte-btn aparte-btn--icon aparte-btn--ghost site-header__repo" href={REPO_URL} rel="me" aria-label="GitHub">

@@ -15,6 +15,7 @@
  * Both run at build time in Node, so the icons come from `@aparte/core/icons`, the DOM-free
  * entry, as SVG strings converted to HAST here.
  */
+import { installs } from './installs.mjs';
 import { alertTriangleIcon, copyIcon, errorIcon, infoIcon } from '@aparte/core/icons';
 
 /** A glyph is a handful of simple tags; this turns one into HAST without a parser dependency. */
@@ -87,6 +88,10 @@ export function rehypeAparteAsides() {
 export function aparteCodeBlock() {
     return {
         name: 'aparte-code-block',
+        // Before the block is coloured, so what a reader sees and what the button copies agree.
+        preprocess(code) {
+            return installs(code);
+        },
         // `language-*` on the <code> is what Markdown converters read for a fence's language
         // (llms.txt is one); it stays unprefixed, as it is the name highlighters look for.
         code(node) {

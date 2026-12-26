@@ -1,0 +1,62 @@
+---
+/**
+ * The script that turns the header's version chip into a menu of the versions this domain serves
+ * (src/lib/version-menu.ts, tested in scripts/__tests__). In the page only where there may be a second version
+ * to name: the header decides.
+ *
+ * Inline, script and style both: until then no page and no sheet of the site carries any of it.
+ */
+import { versionMenu } from '../../lib/version-menu';
+
+const run = `(${versionMenu.toString()})(document.currentScript.previousElementSibling, ${JSON.stringify(import.meta.env.BASE_URL)});`;
+---
+
+<script is:inline set:html={run}></script>
+<style is:inline>
+    .site-versions {
+        position: relative;
+        margin-inline-end: var(--aparte-space-3);
+    }
+    .site-versions summary {
+        /* On a phone too, where the chip alone is hidden: there it only says a version, here it is the way to the others. */
+        display: inline-flex;
+        align-items: center;
+        margin: 0;
+        cursor: pointer;
+        list-style: none;
+    }
+    .site-versions summary::-webkit-details-marker {
+        display: none;
+    }
+    .site-versions summary::after {
+        content: '';
+        inline-size: 0.35em;
+        block-size: 0.35em;
+        margin-block-end: 0.15em;
+        border-inline-end: 1.5px solid;
+        border-block-end: 1.5px solid;
+        rotate: 45deg;
+    }
+    .site-versions__list {
+        position: absolute;
+        inset-block-start: calc(100% + var(--aparte-space-2));
+        inset-inline-end: 0;
+        --aparte-menu-min-width: 10rem;
+    }
+    .site-versions__list a {
+        color: inherit;
+        text-decoration: none;
+    }
+    .site-versions__list [aria-current] {
+        font-weight: var(--aparte-font-weight-semibold);
+    }
+    /* Where the row is short of room for the chip, the search field gives it its own, as an icon. */
+    @media (min-width: 48.01rem) and (max-width: 60rem) {
+        .site-header:has(.site-versions) .site-search__open {
+            display: none;
+        }
+        .site-header:has(.site-versions) .site-search__open-icon {
+            display: inline-flex;
+        }
+    }
+</style>
