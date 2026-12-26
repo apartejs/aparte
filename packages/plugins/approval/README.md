@@ -4,7 +4,7 @@ Approval **modes** for [aparté](https://github.com/apartejs/aparte) tool calls 
 `auto` — from a classification of your own tool names, with a `<aparte-approval-mode>` switch for the
 composer's toolbar. It decides; it never executes anything and writes nothing down.
 
-<img src="https://apartejs.dev/shots/approval.png" alt="The approval mode switch open in the composer: Plan, Ask, Auto-edit, Auto, in an aparté chat" width="420">
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://apartejs.dev/shots/2/approval-dark.png"><img src="https://apartejs.dev/shots/2/approval.png" alt="The approval mode switch open in the composer: Plan, Ask, Auto-edit, Auto, in an aparté chat" width="420"></picture>
 
 ```bash
 npm install @aparte/plugin-approval @aparte/core

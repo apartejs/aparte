@@ -5,7 +5,7 @@ Markdown rendering for [aparté](https://github.com/apartejs/aparte) via
 this plugin for HTML in a reply, marked's extensions, reference links, or HTML made on a server.
 [The guide](https://apartejs.dev/guides/markdown/#use-marked-instead) lists what the two read differently.
 
-<img src="https://apartejs.dev/shots/marked.png" alt="A reply written in Markdown, drawn in an aparté chat: a heading, a table, a numbered list and a quote" width="420">
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://apartejs.dev/shots/2/marked-dark.png"><img src="https://apartejs.dev/shots/2/marked.png" alt="A reply written in Markdown, drawn in an aparté chat: a heading, a table, a numbered list and a quote" width="420"></picture>
 
 ```bash
 npm install @aparte/plugin-marked @aparte/core marked

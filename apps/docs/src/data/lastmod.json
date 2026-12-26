@@ -1,10 +1,11 @@
 {
-  "/": "2026-12-25",
+  "/": "2026-12-26",
+  "/404/": "2026-12-26",
   "/articles/": "2026-12-25",
   "/articles/agent-builder-shutdown/": "2026-10-26",
   "/articles/aparte-1-0/": "2026-11-08",
   "/articles/n8n-chat-widget/": "2026-11-02",
-  "/compare/": "2026-12-25",
+  "/compare/": "2026-12-26",
   "/components/": "2026-12-25",
   "/components/accordion/": "2026-10-16",
   "/components/alert/": "2026-12-24",
@@ -174,5 +175,5 @@
   "/templates/shopping-assistant/": "2026-10-31",
   "/templates/support-widget/": "2026-10-16",
   "/templates/travel-concierge/": "2026-10-31",
-  "/why/": "2026-12-25"
+  "/why/": "2026-12-26"
 }

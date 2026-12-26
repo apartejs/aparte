@@ -19,21 +19,22 @@ import { ogSlug } from '../lib/og-slug';
 import { CHANGELOG_COMPARE } from '../lib/changelog-compare.mjs';
 import { UMAMI_DOMAINS, UMAMI_SRC, UMAMI_WEBSITE_ID } from '../data/analytics';
 import FontPreload from './site/FontPreload.astro';
+import { CARDS } from './catalog/card-picture';
 import UmamiEvents from './site/UmamiEvents.astro';
 
 const { entry } = Astro.locals.starlightRoute as StarlightRouteData;
 
-// A card's page shows the card itself (public/cards/, scripts/shoot-cards.mjs): its title on a
+// A card's page shows the card itself (public/cards/2/, scripts/shoot-cards.mjs): its title on a
 // card says less than the picture, and an image search looking for "aparté weather card" found
 // other sites' widgets instead. Every other page: the same rule the generating route uses — see
 // src/lib/og-slug.ts for why it is shared.
 // Keyed on the picture existing rather than on the id alone: a `*-card` page with no shot keeps its title card.
 const named = /^components\/([\w-]+)-card$/.exec(entry.id)?.[1];
-const card = named && existsSync(resolve('public/cards', `${named}-og.png`)) ? named : undefined;
+const card = named && existsSync(resolve(`public${CARDS}`, `${named}-og.png`)) ? named : undefined;
 // The changelog's pages are not in the docs collection, so the route has no card for them: they
 // pointed at a 404. They share the landing's.
 const changelog = entry.id === 'changelog' || entry.id.startsWith('changelog/');
-const image = new URL(card ? `/cards/${card}-og.png` : `/og/${changelog ? 'index' : ogSlug(entry.id)}.png`, Astro.site).href;
+const image = new URL(card ? `${CARDS}/${card}-og.png` : `/og/${changelog ? 'index' : ogSlug(entry.id)}.png`, Astro.site).href;
 
 // The card is generated FROM this page's title and description, so describing it is
 // not a second piece of copy to maintain — it is the same sentence, said to a screen

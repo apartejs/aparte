@@ -3,7 +3,7 @@
 The **Svelte AI chat component** of [aparté](https://github.com/apartejs/aparte) — an ergonomic
 `<AparteChat>` for Svelte 5, in runes, over the framework-agnostic web components in `@aparte/core`.
 
-<a href="https://apartejs.dev/templates/assistant/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://apartejs.dev/shots/chat-dark.png"><img src="https://apartejs.dev/shots/chat.png" alt="An aparté chat: the conversation list, a question, and the assistant's reply — its reasoning, a weather card and the answer — above the composer"></picture></a>
+<a href="https://apartejs.dev/templates/assistant/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://apartejs.dev/shots/2/chat-dark.png"><img src="https://apartejs.dev/shots/2/chat.png" alt="An aparté chat: the conversation list, a question, and the assistant's reply — its reasoning, a weather card and the answer — above the composer"></picture></a>
 
 Snippets, `bind:messages`, callback props, and `<AparteToolUI>` to draw a tool call with your own
 component. Tested in CI with Svelte 5, and in a SvelteKit 2 page rendered on the server and hydrated

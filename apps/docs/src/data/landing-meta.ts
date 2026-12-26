@@ -25,33 +25,18 @@ export const LANDING_DESCRIPTION =
     + 'your OpenAI-compatible backend, tool calls, results drawn as interactive cards.';
 
 /**
- * What the social card's 1200x630 image actually shows, for `og:image:alt`.
- *
- * Written from the card as it renders (see LANDING_CARD_TITLE below and the layout
- * in src/pages/og/[...slug].ts): a brass rule down the leading edge, the aparté
- * mascot, then the claim in large type over the supporting line. It described the
- * PREVIOUS card for one build — an alt that lies is worse than no alt, so it lives
- * beside the strings it describes.
+ * What the home's 1200x630 picture shows, for `og:image:alt`: written from the picture as
+ * scripts/shoot-share.mjs draws it. An alt that describes the card before it is worse than none.
  */
 export const LANDING_IMAGE_ALT =
-    'A dark card with a brass edge and the aparté mascot, headed “AI chat Web '
-    + 'Components”, over the line “Your OpenAI-compatible backend or AG-UI agent, tool '
-    + 'calls with a person\'s approval, results drawn as interactive cards. React, Vue, '
-    + 'Svelte, Angular or HTML.”';
+    '“AI chat, drawn with your own components”, over three chats asking the same question, '
+    + 'whether to book a table: in shadcn/ui, in aparté’s own look between two brass parentheses, and in Angular Material.';
 
 /*
- * The social card is not the same shape as a meta tag: astro-og-canvas renders its
- * title at 62px and its description at 30px, over a 72px logo that already carries
- * the wordmark. So the card said "aparté" in 62px type — the one thing the logo
- * beside it was already saying — and spent its large slot on nothing.
- *
- * These are the SAME sentence as LANDING_DESCRIPTION, cut where the type sizes cut
- * it: the claim big, the evidence small. Kept next to it so the three can be read
- * together and cannot drift apart in separate files, which is exactly what happened
- * before this module existed.
+ * The card of a page that has no title of its own to show (the changelog, /compose/): the claim big,
+ * who it is for small. The home's picture says the same claim, so the two are one string.
  */
-export const LANDING_CARD_TITLE = 'AI chat Web Components';
+export const LANDING_CARD_TITLE = 'AI chat, drawn with your own components';
 
 export const LANDING_CARD_BODY =
-    'Your OpenAI-compatible backend or AG-UI agent, tool calls with a person\'s '
-    + 'approval, results drawn as interactive cards. React, Vue, Svelte, Angular or HTML.';
+    'Streaming replies, tools a person approves, results as cards. React, Vue, Svelte, Angular or plain HTML.';

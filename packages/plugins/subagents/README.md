@@ -4,6 +4,8 @@ Sub-agents for [aparté](https://github.com/apartejs/aparte): one line per sub-a
 and under them what it is doing now, then what it did ("3 tools · 12 s") — with its conversation kept out of
 the reply and out of what the model reads.
 
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://apartejs.dev/shots/2/subagents-dark.png"><img src="https://apartejs.dev/shots/2/subagents.png" alt="Three sub-agents and what each did, one line each, in an aparté chat" width="520"></picture>
+
 ```bash
 npm install @aparte/plugin-subagents @aparte/core
 ```

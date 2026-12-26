@@ -8,8 +8,8 @@
  * typed and sent, the scripted reply settled (its reasoning, the weather card, the answer). It
  * writes
  *
- *   public/shots/chat.png        light
- *   public/shots/chat-dark.png   dark
+ *   public/shots/2/chat.png        light
+ *   public/shots/2/chat-dark.png   dark
  *
  * at twice the pixels and at the fixed clock the other pictures use (`lib/shoot.mjs`). Run it
  * against a docs server (`pnpm run docs`) after the template's look changes, and commit the
@@ -21,13 +21,13 @@
  */
 // The function passed to `page.evaluate` runs in the page.
 /* global document */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium, newShotPage, settle } from './lib/shoot.mjs';
+import { EDITION, chromium, inScheme, newShotPage, savePicture, settle } from './lib/shoot.mjs';
 
 const DOCS = join(dirname(fileURLToPath(import.meta.url)), '..');
-const OUT = join(DOCS, 'public/shots');
+const OUT = join(DOCS, 'public/shots', EDITION);
 const BASE = (process.argv[2] ?? 'http://localhost:4321').replace(/\/$/, '');
 
 /** The question the template's scripted model answers with the weather card. */
@@ -37,7 +37,7 @@ const QUESTION = 'Is it good walking weather in Brennick today? I’d like to do
 const VIEWPORT = { width: 1280, height: 1000 };
 
 async function shoot(page, scheme) {
-    await page.emulateMedia({ colorScheme: scheme });
+    await inScheme(page, scheme);
     await page.goto(`${BASE}/templates/assistant/`, { waitUntil: 'networkidle' });
     // A conversation of its own, so the title and the sidebar name what the picture shows.
     await page.getByRole('button', { name: 'New chat' }).first().click();
@@ -59,7 +59,7 @@ const browser = await chromium.launch();
 try {
     for (const scheme of ['light', 'dark']) {
         const page = await newShotPage(browser, VIEWPORT);
-        writeFileSync(join(OUT, scheme === 'light' ? 'chat.png' : 'chat-dark.png'), await shoot(page, scheme));
+        await savePicture(join(OUT, scheme === 'light' ? 'chat.png' : 'chat-dark.png'), await shoot(page, scheme));
         await page.close();
         console.log(`[shoot-readme] chat, ${scheme}`);
     }

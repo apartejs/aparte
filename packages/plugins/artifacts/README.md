@@ -7,7 +7,7 @@ nature, so the whole convention lives here: the `create_artifact` **tool** the m
 **card** that renders its result, and the `<artifact>` **tag grammar** for a model that writes one
 in its prose.
 
-<img src="https://apartejs.dev/shots/artifacts.png" alt="An artifact card with Code and Preview tabs, in an aparté chat" width="420">
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://apartejs.dev/shots/2/artifacts-dark.png"><img src="https://apartejs.dev/shots/2/artifacts.png" alt="An artifact card with Code and Preview tabs, in an aparté chat" width="420"></picture>
 
 ```bash
 npm install @aparte/plugin-artifacts @aparte/core

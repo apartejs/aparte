@@ -130,7 +130,7 @@ export default defineConfig({
         const card = /^\/components\/([\w-]+)-card\/$/.exec(path)?.[1];
         // The home's: the chat it opens on, asking before it books a table (scripts/shoot-home.mjs).
         if (path === '/') item.img = ['aparte', 'shadcn', 'material'].map((kit) => ({ url: `https://apartejs.dev/home/hero-${kit}-approval-light.webp` }));
-        if (card && existsSync(`public/cards/${card}.png`)) item.img = [{ url: `https://apartejs.dev/cards/${card}.png` }];
+        if (card && existsSync(`public/cards/2/${card}.png`)) item.img = [{ url: `https://apartejs.dev/cards/2/${card}.png` }];
         // When the page's source last changed (scripts/gen-lastmod.mjs says why it is a file).
         if (LASTMOD[path]) item.lastmod = LASTMOD[path];
         return item;

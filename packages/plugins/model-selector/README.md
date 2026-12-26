@@ -5,7 +5,7 @@ for each registered AI provider (a single provider gives a flat list), for the B
 chat's kit draws it: a searchable list in aparté's look (`setupAparteKit()`, of `@aparte/kit`), your own component, or
 the browser's.
 
-<img src="https://apartejs.dev/shots/model-selector.png" alt="The model selector open in the composer, one group per provider, in an aparté chat" width="420">
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://apartejs.dev/shots/2/model-selector-dark.png"><img src="https://apartejs.dev/shots/2/model-selector.png" alt="The model selector open in the composer, one group per provider, in an aparté chat" width="420"></picture>
 
 ```bash
 npm install @aparte/plugin-model-selector @aparte/core
