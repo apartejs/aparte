@@ -98,7 +98,7 @@ aparteGlobalConfig.registerAIProvider(createScenarioProvider({ scenarios: showca
 
 export function Chat() {
   useAparteClient();
-  return <AparteChat centerWhenEmpty emptyState={<p>Ask me anything…</p>} />;
+  return <AparteChat style={{ height: '32rem' }} centerWhenEmpty emptyState={<p>Ask me anything…</p>} />;
 }
 ```
 
@@ -130,7 +130,7 @@ useAparteClient();
 </script>
 
 <template>
-  <AparteChat center-when-empty>
+  <AparteChat style="height: 32rem" center-when-empty>
     <template #empty-state><p>Ask me anything…</p></template>
   </AparteChat>
 </template>
@@ -159,7 +159,7 @@ Vue also needs [one line in its Vite config](/frameworks/vue/#install).
   createAparteClient();
 </script>
 
-<AparteChat centerWhenEmpty>
+<AparteChat style="height: 32rem" centerWhenEmpty>
   {#snippet emptyState()}<p>Ask me anything…</p>{/snippet}
 </AparteChat>
 ```
@@ -196,7 +196,7 @@ import { AparteChatComponent } from '@aparte/angular';
   standalone: true,
   imports: [AparteChatComponent],
   template: `
-    <aparte-chat centerWhenEmpty>
+    <aparte-chat style="height: 32rem" centerWhenEmpty>
       <p slot="empty-state">Ask me anything…</p>
     </aparte-chat>
   `,
@@ -211,6 +211,9 @@ The look goes in your global stylesheet: `@import '@aparte/kit/styles.css';`.
 
 That is a whole chat. It answers from a script, with no key and no network, so you can see it work
 before you choose a model.
+
+The messages scroll inside the chat, so it needs a height. `32rem` is a box to start with: write `100dvh` for the
+whole window ([Give the chat a height](/guides/layout/#give-the-chat-a-height)).
 
 ## Wire a real model
 
@@ -401,6 +404,7 @@ export function Chat() {
 
   return (
     <AparteChat
+      style={{ height: '32rem' }}
       ref={chat.ref}
       messages={chat.messages}
       onMessagesChange={chat.setMessages}
@@ -434,7 +438,7 @@ async function onMessageSent({ content }: { content: string }) {
 </script>
 
 <template>
-  <AparteChat :ref="chat.chatRef" :messages="chat.messages.value" @messages-change="chat.onMessagesChange" @message-sent="onMessageSent" />
+  <AparteChat style="height: 32rem" :ref="chat.chatRef" :messages="chat.messages.value" @messages-change="chat.onMessagesChange" @message-sent="onMessageSent" />
 </template>
 ```
 
@@ -458,7 +462,7 @@ async function onMessageSent({ content }: { content: string }) {
   }
 </script>
 
-<AparteChat bind:this={chat} onmessageSent={onMessageSent} />
+<AparteChat style="height: 32rem" bind:this={chat} onmessageSent={onMessageSent} />
 ```
 
 </TabItem>
@@ -476,7 +480,7 @@ declare function yourStream(prompt: string): AsyncIterable<string>;   // your en
   selector: 'app-chat',
   standalone: true,
   imports: [AparteChatComponent],
-  template: `<aparte-chat (messageSent)="onMessageSent($event)"></aparte-chat>`,
+  template: `<aparte-chat style="height: 32rem" (messageSent)="onMessageSent($event)"></aparte-chat>`,
 })
 export class ChatComponent {
   readonly chat = viewChild.required(AparteChatComponent);

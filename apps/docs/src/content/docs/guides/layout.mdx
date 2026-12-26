@@ -28,12 +28,14 @@ import Further from '../../../components/content/Further.astro';
 ```css
 /* the whole window */
 html, body { height: 100%; margin: 0; }
-aparte-chat { height: 100dvh; }
+aparte-chat, [data-aparte-chat] { height: 100dvh; }
 ```
 
 The message list is what scrolls, not the page, so the chat needs a height to scroll inside:
 `<aparte-chat>` fills its parent, and a chat with nothing sized above it grows with its messages
-and never scrolls. `100dvh` follows a phone's browser bar as it hides and shows. Keep the message list as the scroller: the
+and never scrolls. A height in the tag's own `style` wins over a stylesheet: take it off to use
+one of these rules. In React, Vue and Svelte the chat is a `<div data-aparte-chat>`, which is why the last one has two names.
+`100dvh` follows a phone's browser bar as it hides and shows. Keep the message list as the scroller: the
 chat follows a streaming reply, offers the jump back to the bottom and stops following when the
 person scrolls up, all from that list.
 
@@ -136,8 +138,8 @@ while the reading column stays centred.
 | Shape | Like | How |
 | --- | --- | --- |
 | Reading column | ChatGPT, Claude, Gemini | the default, unboxed: the section above |
-| Full-width feed | Slack, Discord | `aparte-chat { --aparte-message-max-width: none; }` |
-| Side panel | an editor's or a browser's chat strip | a panel with a height, and `.panel aparte-chat { --aparte-message-max-width: none; }` |
+| Full-width feed | Slack, Discord | `aparte-chat, [data-aparte-chat] { --aparte-message-max-width: none; }` |
+| Side panel | an editor's or a browser's chat strip | a panel with a height, and `.panel :is(aparte-chat, [data-aparte-chat]) { --aparte-message-max-width: none; }` |
 | A chat beside a preview | Canvas, Artifacts, v0 | `<aparte-split>`, below |
 | A floating widget | a support chat on a product's site | [`<aparte-launcher>`](/components/launcher/) holds the chat; the [Support widget](/templates/support-widget/) template builds a page around one |
 

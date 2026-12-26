@@ -72,6 +72,23 @@ for (const start of ['', '?composer=stacked&terminal=true&messages=log', '?kit=b
     });
 }
 
+test('the code gives the chat a height in every framework, or its split when it has one', async ({ page }) => {
+    await page.goto('/compose/');
+    await page.getByRole('tab', { name: 'Code' }).click();
+    for (const [framework, chatTag, splitTag, height] of [
+        ['Vanilla', '<aparte-chat', '<aparte-split', 'style="height: 32rem"'], ['React', '<AparteChat', '<AparteSplit', "style={{ height: '32rem' }}"],
+        ['Vue', '<AparteChat', '<aparte-split', 'style="height: 32rem"'], ['Svelte', '<AparteChat', '<aparte-split', 'style="height: 32rem"'], ['Angular', '<aparte-chat', '<aparte-split', 'style="height: 32rem"'],
+    ] as const) {
+        await pick(page, 'framework', framework);
+        await page.getByRole('switch', { name: 'The commands an agent runs' }).uncheck();
+        const line = async (tag: string) => (await code(page)).split('\n').find((one) => one.trim().startsWith(tag) || one.includes(`return ${tag}`));
+        expect(await line(chatTag), framework).toContain(height);
+        await page.getByRole('switch', { name: 'The commands an agent runs' }).check();
+        expect(await line(splitTag), framework).toContain(height);
+        expect(await line(chatTag), `${framework}: the chat fills its pane`).not.toContain(height);
+    }
+});
+
 test('in a dark page the chat starts dark, and an address that says light is light', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('starlight-theme', 'dark'));
     await page.goto('/compose/');
