@@ -190,6 +190,8 @@ aparte-option {
     cursor: pointer;
     transition: background-color var(--aparte-duration-fast) var(--aparte-ease);
     color: var(--aparte-select-text, currentColor);
+    /* A name with nothing to break at, a model's for one, breaks anywhere rather than run under the check. */
+    overflow-wrap: anywhere;
 }
 
 /* A second line under the label — a description, a model's context window; the trigger shows the

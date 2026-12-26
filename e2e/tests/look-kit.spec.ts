@@ -102,10 +102,11 @@ test('a long name in a list leaves its check a place beside it, with a second li
     await draw(page, '<div id="host" style="padding:20px"></div>');
     const over = await page.evaluate(async () => {
         const read: Record<string, number> = {};
-        for (const [name, meta] of [['alone', ''], ['two lines', '<span class="aparte-option__meta">3 MB, 2.1 GB of video memory</span>']] as const) {
+        const line = '<span class="aparte-option__meta">3 MB, 2.1 GB of video memory</span>', dashes = 'gemma-4-26B-A4B-it-Q4_K_M', none = 'Qwen3_30B_A3B_Instruct_2507_Q4';
+        for (const [name, text, meta] of [['alone', dashes, ''], ['two lines', dashes, line], ['nothing to break at, alone', none, ''], ['nothing to break at, two lines', none, line]] as const) {
             const option = document.createElement('aparte-option');
             option.setAttribute('value', 'x');
-            option.innerHTML = `gemma-4-26B-A4B-it-Q4_K_M${meta}`;
+            option.innerHTML = text + meta;
             document.querySelector('#host')!.replaceChildren(option);
             option.setAttribute('selected', '');
             Object.assign(option.style, { boxSizing: 'border-box', inlineSize: 'max-content' });
@@ -120,7 +121,7 @@ test('a long name in a list leaves its check a place beside it, with a second li
         }
         return read;
     });
-    expect(over).toEqual({ alone: 0, 'two lines': 0 });
+    expect(over).toEqual({ alone: 0, 'two lines': 0, 'nothing to break at, alone': 0, 'nothing to break at, two lines': 0 });
 });
 
 test('a toast can go at the top of a chat, and on a page with no message box stays in its corner', async ({ page }) => {
