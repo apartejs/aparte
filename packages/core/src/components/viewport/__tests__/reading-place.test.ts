@@ -10,13 +10,17 @@ import { ReadingPlace } from '../reading-place.js';
 const VIEW = 500;
 let laidOut: () => void;
 let heights: number[];
+/** The height a message takes the first time it is drawn, when it is not the one it was counted for. */
+let real: number | null;
 let surface: HTMLElement;
 let place: ReadingPlace;
 let busy: boolean;
 const moved = vi.fn();
 
 const rows = (): HTMLElement[] => [...surface.children] as HTMLElement[];
-const total = (): number => heights.reduce((sum, h) => sum + h, 0);
+/** Drawn, a message takes its height as soon as anybody reads the page, and keeps it. Those on the screen have theirs. */
+const layOut = (): void => { if (real !== null) rows().slice(0, 33).forEach((row, i) => { if (row.style.contentVisibility === 'visible') heights[i] = real!; }); };
+const total = (): number => { layOut(); return heights.reduce((sum, h) => sum + h, 0); };
 const box = (top: number, height: number): DOMRect => ({ top, bottom: top + height, height }) as DOMRect;
 
 /** The hand on the thread, then the scroll it made. */
@@ -35,6 +39,7 @@ beforeEach(() => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame'] });
     vi.stubGlobal('ResizeObserver', class { constructor(cb: () => void) { laidOut = cb; } observe(): void {} unobserve(): void {} disconnect(): void { laidOut = () => {}; } });
     heights = Array.from({ length: 40 }, () => 100);
+    real = null;
     busy = false;
     moved.mockReset();
     surface = document.createElement('div');
@@ -42,13 +47,14 @@ beforeEach(() => {
     let scrollTop = 0;
     Object.defineProperties(surface, {
         clientHeight: { get: () => VIEW }, clientWidth: { get: () => 800 }, scrollHeight: { get: total },
-        scrollTop: { get: () => scrollTop, set: (y: number) => { scrollTop = Math.max(0, Math.min(y, total() - VIEW)); } },
+        // A thread that got shorter leaves it at its end.
+        scrollTop: { get: () => (scrollTop = Math.min(scrollTop, total() - VIEW)), set: (y: number) => { scrollTop = Math.max(0, Math.min(y, total() - VIEW)); } },
     });
     surface.getBoundingClientRect = () => box(0, VIEW);
     surface.scrollBy = ((to: ScrollToOptions) => { surface.scrollTop += to.top!; }) as typeof surface.scrollBy;
     heights.forEach((_, i) => {
         const row = document.createElement('div');
-        row.getBoundingClientRect = () => box(heights.slice(0, i).reduce((sum, h) => sum + h, 0) - scrollTop, heights[i]!);
+        row.getBoundingClientRect = () => layOut() ?? box(heights.slice(0, i).reduce((sum, h) => sum + h, 0) - scrollTop, heights[i]!);
         surface.append(row);
     });
     place = new ReadingPlace({ surface: () => surface, list: () => surface, isRow: () => true, busy: () => busy, moved });
@@ -85,6 +91,7 @@ describe('a message above that changes height', () => {
         ['it was released', () => { go(-100); place.release(); }],
     ])('is left alone when %s', (_, before) => {
         before();
+        moved.mockClear();
         const at = surface.scrollTop;
         grow(5, 340);
         expect(surface.scrollTop).toBe(at);
@@ -109,6 +116,18 @@ describe('the messages above', () => {
         }
         expect(seen.size, 'every one above, in a thread shorter than ten views').toBe(26);
         expect(rows().filter((row) => row.hasAttribute('style'))).toEqual([]);
+    });
+
+    it.each([
+        ['under a hand', 200, () => go(-100)],
+        ['at rest', 100, () => { place.changed(); vi.advanceTimersByTime(170); }],
+    ])('take their height and the scroll with it at once, %s: whoever reads the page next sees the thread where it was', (_, left, draw) => {
+        surface.scrollTop = 3400;
+        real = 20; // counted for 100: shorter by more than what is left under the view
+        draw();
+        expect(drawn().length).toBeGreaterThan(0);
+        // No ResizeObserver has run yet. A thread that seemed to be at its end hid the button that goes there, with the focus on it.
+        expect(total() - VIEW - surface.scrollTop, 'what is left under the view').toBe(left);
     });
 
     it('nearest the view are kept drawn while a hand moves the thread, and let go at rest', () => {

@@ -172,6 +172,9 @@ export class ReadingPlace {
             this._sizes.observe(row, { box: 'border-box' });
             this._watched.add(row);
         }
+        // Now, for what was just drawn: whoever read the page before the observer runs saw a thread shorter by all of it, that
+        // the browser had left at its end.
+        this._keep();
     }
 
     /** Draw a message wherever it is, or let it be skipped again out of view, at the height it was just given. */
