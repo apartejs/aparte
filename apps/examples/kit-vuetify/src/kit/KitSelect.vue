@@ -89,7 +89,7 @@ const List = VSelect as Component; // its type is too deep for `vue-tsc`
         variant="outlined"
         density="compact"
         hide-details
-        :prepend-inner-icon="mdiMagnify"
+        :prepend-inner-icon="`svg:${mdiMagnify}`"
         :placeholder="search.placeholder"
         :aria-label="search.placeholder"
         @keydown.enter="first"
