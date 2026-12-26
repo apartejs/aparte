@@ -94,6 +94,7 @@ Nothing to write here. The last column is for an app that relied on the old way.
 | Code is coloured for a light chat too | [`theme: 'github-dark'`](#code-follows-the-chat) |
 | Deleting a conversation asks in a small window | [a test to change](#deleting-a-conversation-asks-in-a-small-window) |
 | One Markdown package does it all | [keep marked if you need it](#one-markdown-package-is-enough) |
+| A reply keeps the classes Markdown writes, and no other | [`setReplyMarkup`](#a-reply-keeps-the-classes-markdown-writes) |
 
 ### Let a coding assistant do it
 
@@ -304,6 +305,17 @@ Nothing breaks if you keep it: a finished reply is still marked's. Keep it when 
 drawn as elements, a marked extension, reference links, or HTML made on a server.
 [The Markdown guide](/guides/markdown/#use-marked-instead) lists what the two read differently; the one
 you will notice is a single newline, which is a line break now and was a space with marked's defaults.
+
+### A reply keeps the classes Markdown writes
+
+With marked, or a Markdown function of yours, a reply may hold HTML. It kept every class and every `data-*` attribute;
+it keeps those of Markdown and of highlighters now. A renderer of yours that writes `<table class="table">` names it:
+
+```ts
+aparteGlobalConfig.setReplyMarkup({ classes: ['table', 'table-*'] });   // ['*'] keeps them all, as 1.x did
+```
+
+[Why, and the whole list](/guides/markdown/#what-a-reply-may-wear).
 
 ### Read a message again to see it change
 

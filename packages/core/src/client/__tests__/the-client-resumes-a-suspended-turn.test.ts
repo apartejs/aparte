@@ -681,6 +681,74 @@ describe('the client resumes a paused server run', () => {
     });
 });
 
+/**
+ * A question a person was asked is theirs, under a server's loop as in the page's: opening an old conversation
+ * runs nothing, whatever the rule says today. After a first yes here, the rule answers again.
+ */
+describe('a conversation opened on a paused server run', () => {
+    const left = (name: string, reason: string, ...more: string[]): AparteMessage[] => [
+        { id: 'u1', role: 'user', content: 'go', timestamp: 1 },
+        { id: 'a1', role: 'assistant', content: '', timestamp: 2, status: 'completed', segments: [name, ...more].map((n, i) => (
+            { id: `tool-x${i + 1}`, type: 'tool_call', status: reason === 'approval' ? 'awaiting-approval' : 'pending', toolCall: { id: `x${i + 1}`, name: n, input: { path: `x${i + 1}` } }, deferred: { ticket: 'T', reason } } as AparteSegment)) },
+    ];
+    function opened(transcript: AparteMessage[], extra: Record<string, unknown> = {}) {
+        const ran: string[] = [], asked: string[] = [];
+        const { el, messages } = chat(transcript);
+        const r = runner(finish);
+        const { c, cfg } = client(el, r.run, extra);
+        for (const [name, needsApproval] of [['free', false], ['gated', true]] as const) {
+            cfg.registerTool({ name, description: name, inputSchema: { type: 'object', properties: {} }, needsApproval }, async (call) => { ran.push(call.id); return { toolCallId: call.id, content: 'done' }; });
+        }
+        cfg.setApprovalPolicy(() => ({ verdict: 'allow' }));
+        return { el, messages, c, cfg, r, ran, asked };
+    }
+
+    it.each([
+        ['a tool of the page', 'free', 'external'], ['a gated tool of the page', 'gated', 'external'], ['a call the server gated', 'there', 'approval'],
+    ])('asks about %s, under a rule that allows everything', async (_what, name, reason) => {
+        const p = opened(left(name, reason));
+        attachConfig(p.el, p.cfg);
+        p.cfg.setElicitationPresenter(async () => { expect(p.ran, 'nothing ran before the yes').toEqual([]); p.asked.push('x1'); return { action: 'accept', content: { option: 'allow' } }; });
+        expect(await p.c.resumeDeferred(p.el)).toBe(true);
+        expect(p.asked).toEqual(['x1']);
+        expect(p.ran).toEqual(reason === 'external' ? ['x1'] : []);
+        expect(p.r.calls).toHaveLength(1);
+    });
+
+    it('asks once: after a yes, the rule answers for the calls behind it', async () => {
+        const p = opened(left('free', 'external', 'gated', 'free'));
+        answersThePanel(p.el, p.cfg, p.asked);
+        expect(await p.c.resumeDeferred(p.el)).toBe(true);
+        expect(p.asked).toEqual(['x1']);
+        expect(p.ran).toEqual(['x1', 'x2', 'x3']);
+    });
+
+    it('with nobody to ask, leaves it as the page left it, and asks once somebody can be', async () => {
+        const p = opened(left('gated', 'external'));
+        const before = structuredClone(p.messages);
+        expect(await p.c.resumeDeferred(p.el)).toBe(false);
+        expect(p.messages).toEqual(before);
+        expect(p.ran).toEqual([]);
+        answersThePanel(p.el, p.cfg, p.asked);
+        expect(await p.c.resumeDeferred(p.el)).toBe(true);
+        expect(p.ran).toEqual(['x1']);
+    });
+
+    it('a tool nothing gates, under no rule, goes on by itself, with somebody to ask or not', async () => {
+        const p = opened(left('free', 'external'));
+        p.cfg.setApprovalPolicy(null);
+        expect(await p.c.resumeDeferred(p.el)).toBe(true);
+        expect(p.ran).toEqual(['x1']);
+    });
+
+    it('an `approvalResolver` of the app still answers: a server\'s ticket runs out', async () => {
+        const p = opened(left('gated', 'external'), { approvalResolver: async (call: { id: string }) => { p.asked.push(call.id); return { approved: true }; } });
+        expect(await p.c.resumeDeferred(p.el)).toBe(true);
+        expect(p.asked).toEqual(['x1']);
+        expect(p.ran).toEqual(['x1']);
+    });
+});
+
 describe('a paused turn stops, fails and ends like any other', () => {
     it('lets Stop reach a panel waiting in a RESTORED conversation', async () => {
         // The turn's controller was registered by its first run, and a restored turn has

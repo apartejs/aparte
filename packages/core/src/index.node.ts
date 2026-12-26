@@ -325,6 +325,7 @@ export type {
     AparteImagePolicy,
     AparteLinkDecision,
     AparteLinkTarget,
+    AparteReplyMarkup,
 } from './config/index.js';
 export { APARTE_DEFAULT_ICON_FALLBACKS, APARTE_DEFAULT_LOCALE, defaultSanitizer, isSafeUrl } from './config/index.js';
 

@@ -42,7 +42,7 @@ function installIncrementalProvider(render: (buffer: string) => string = mini): 
 
 /** A `marked`-shaped one-shot provider, marked so its output is recognisable. */
 function installOneShotProvider(): void {
-    aparteGlobalConfig.setMarkdownProvider((raw: string) => `<p class="one-shot">${mini(raw)}</p>`);
+    aparteGlobalConfig.setMarkdownProvider((raw: string) => `<p title="one-shot">${mini(raw)}</p>`);
 }
 
 const SRC = 'Hello **world**\n\n```js\nconst a = 1;\n```\n';
@@ -90,7 +90,7 @@ describe('the settling update', () => {
         installOneShotProvider();
         const contentEl = streamThenSettle(SRC);
 
-        expect(contentEl.querySelector('.one-shot')).not.toBeNull();
+        expect(contentEl.querySelector('[title="one-shot"]')).not.toBeNull();
         expect(contentEl.querySelector('strong')?.textContent).toBe('world');
     });
 
@@ -169,7 +169,7 @@ describe('the settling update', () => {
         installOneShotProvider();
         writeStreamedMarkdown(host, contentEl, SRC, false);
 
-        expect(contentEl.querySelector('.one-shot')).not.toBeNull();
+        expect(contentEl.querySelector('[title="one-shot"]')).not.toBeNull();
     });
 
     it('leaves a settled one-shot render in place when the same content is settled again', () => {
@@ -202,10 +202,10 @@ describe('the settling update', () => {
         installOneShotProvider();
         const contentEl = streamThenSettle(SRC);
 
-        aparteGlobalConfig.setHtmlSanitizer((html) => html.replace(/<strong>/g, '<strong class="swept">'));
+        aparteGlobalConfig.setHtmlSanitizer((html) => html.replace(/<strong>/g, '<strong title="swept">'));
         writeStreamedMarkdown(contentEl.parentElement as AparteMarkdownStreamHost, contentEl, SRC, false);
 
-        expect(contentEl.querySelector('strong.swept')).not.toBeNull();
+        expect(contentEl.querySelector('strong[title="swept"]')).not.toBeNull();
     });
 
     it('escapes the raw Markdown when neither provider is registered', () => {

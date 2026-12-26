@@ -68,12 +68,12 @@ describe('a re-synced settled reply', () => {
     it('draws again under another config, even at the same rendering count', () => {
         const a = new AparteConfig();
         const b = new AparteConfig();
-        a.setMarkdownProvider((raw) => `<p class="a">${raw}</p>`);
-        b.setMarkdownProvider((raw) => `<p class="b">${raw}</p>`);
+        a.setMarkdownProvider((raw) => `<p title="a">${raw}</p>`);
+        b.setMarkdownProvider((raw) => `<p title="b">${raw}</p>`);
         const { host, contentEl } = mount();
         runWithConfig(a, () => writeStreamedMarkdown(host, contentEl, 'hi', false));
         runWithConfig(b, () => writeStreamedMarkdown(host, contentEl, 'hi', false));
-        expect(contentEl.querySelector('p.b')).not.toBeNull();
+        expect(contentEl.querySelector('p[title="b"]')).not.toBeNull();
     });
 });
 

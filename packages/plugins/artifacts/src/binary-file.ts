@@ -218,7 +218,7 @@ function kind(element: HTMLElement): string {
  */
 function previewMarkup(bin: ArtifactBinary, kind: string, cfg: AparteConfig): string {
     return bin.previewHtml
-        ? cfg.sanitizeHtml(bin.previewHtml)
+        ? cfg.sanitizeHtml(bin.previewHtml, { from: 'app' })
         : `<div class="aparte-art-file__preview-empty">${escapeHtml(cfg.t('previewPending'))} ${escapeHtml(kind)}</div>`;
 }
 

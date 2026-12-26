@@ -95,8 +95,8 @@ describe('by default, every link a reply holds opens in a new tab', () => {
     });
 
     it('keeps the attributes the link had, in their order', () => {
-        expect(new AparteConfig().sanitizeHtml('<a href="docs/setup.md" title="Setup" class="file">the setup</a>'))
-            .toBe(`<a href="docs/setup.md" title="Setup" class="file" ${NEW_TAB}>the setup</a>`);
+        expect(new AparteConfig().sanitizeHtml('<a href="docs/setup.md" title="Setup" class="footnote-ref">the setup</a>'))
+            .toBe(`<a href="docs/setup.md" title="Setup" class="footnote-ref" ${NEW_TAB}>the setup</a>`);
     });
 
     it('still drops an unsafe address, and gives what is left no target of its own', () => {

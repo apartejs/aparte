@@ -209,7 +209,7 @@ export class ChatSession {
         _store.onSeat?.((chat) => seen(chat !== null));
         // Behind a tab, its reply goes on as one of a conversation that was left.
         _store.onAside?.((away) => seen(!away));
-        this.waits.onAsker = () => { if (_store.leftOpen?.size) void Promise.resolve().then(() => this.resume()); };
+        this.waits.onAsker = () => { void Promise.resolve().then(() => this.resume()); };
     }
 
     /** Out of sight: the approval rule the person left this conversation under, which no switch made elsewhere changes. */
@@ -824,7 +824,16 @@ export class ChatSession {
         // second load of the conversation (a click on the one already open) would otherwise
         // start the same reply again and put the same question twice.
         if (!last || open.length + kept.length === 0 || !ticket || this.runsInto(last.id) || this._ports.runsElsewhere(last.id)) return null;
+        // As in {@link _leftOpen}: the first of them is a person's to answer. An app that decides itself is asked
+        // here, because the server's ticket runs out.
+        if (!this._options.approvalResolver && !this._ports.canAsk() && !this.waits.watched
+            && (open.some((s) => this._mayBeAsked(s.toolCall.name, s.deferred!.reason)) || kept.some((c) => this._mayBeAsked(c.name, c.reason)))) return null;
         return { messages, last, open, kept, ticket };
+    }
+
+    /** Whether somebody or some rule decides on this call: of the page's tools, one with no gate at all, under no rule, does not wait for anybody. */
+    private _mayBeAsked(name: string, reason: StreamDeferredCall['reason']): boolean {
+        return reason !== 'external' || this._policy !== null || Boolean(this._config.getTools().find((t) => t.name === name)?.needsApproval);
     }
 
     private async _resume({ messages, last, open, kept, ticket }: NonNullable<ReturnType<ChatSession['_paused']>>, own: AbortController): Promise<ActEnd> {
@@ -1300,7 +1309,7 @@ export class ChatSession {
                 const approvedNow = new Set<string>();
                 const outcomes = stopped
                     ? undefined
-                    : await this._answerDeferred(turn, result.suspended.pending, own.signal, rowEvents, approvedAtLastPause, approvedNow);
+                    : await this._answerDeferred(turn, result.suspended.pending, own.signal, rowEvents, approvedAtLastPause, approvedNow, opts?.resume !== undefined && resumes === 1);
                 approvedAtLastPause = approvedNow;
                 if (!outcomes) {
                     // Nobody will answer them — a Stop, or a channel that gave up: the calls
@@ -1738,11 +1747,14 @@ export class ChatSession {
      * refuses), but with none the person is asked. `ruleOnToolCall`'s own fallback —
      * the tool's `needsApproval` — reads a tool the page does not have, and said
      * "allow": the page approved, silently, what the server wanted a person to decide.
+     *
+     * `theirs`: while it says so, a rule that allows does not answer for the person.
      */
     private _approvalResolverFor(
         turn: AparteTurnContext,
         gatedElsewhere = false,
         ruled?: Map<string, { input: unknown; ruling: AparteApprovalRuling | Promise<AparteApprovalRuling>; yeses?: number }>,
+        theirs?: () => boolean,
     ): StreamApprovalResolver {
         // The host's own resolver is told the turn; the loop that calls it knows none.
         const host = this._options.approvalResolver;
@@ -1763,7 +1775,7 @@ export class ChatSession {
                 const ruling: AparteApprovalRuling = gatedElsewhere
                     ? ((await ruledUntil(Promise.resolve(this._policy?.(call, this._config.getTools().find((t) => t.name === call.name), turn)).catch(() => undefined), sig)) ?? { verdict: 'ask' })
                     : await ruledUntil(gateRuled ? known.ruling : this._config.ruleOnToolCallNow(call, turn, this._policy), sig);
-                if (ruling.verdict === 'allow') return { approved: true };
+                if (ruling.verdict === 'allow') return theirs?.() ? this._ask(call, sig, turn) : { approved: true };
                 if (ruling.verdict === 'deny') {
                     // Truthiness, not `??`: an empty reason would otherwise be the whole
                     // `tool` message, or fall through to "the user rejected this" downstream.
@@ -1974,6 +1986,10 @@ export class ChatSession {
      * A `queued` call needs nothing — the server runs it on resume. `undefined` when
      * nobody answered — the turn was stopped, or the channel gave up — and there is no
      * resume. A channel that CRASHES fails the turn, as it does for a run in the page.
+     *
+     * `opened`: these calls were read from the disk. Opening a conversation, however old, runs nothing:
+     * the person is asked first, even where the rule of today allows. After one yes here the rules answer
+     * again. An app's own resolver decides as it does in a live run, and a tool nothing gates goes on.
      */
     private async _answerDeferred(
         turn: AparteTurnContext,
@@ -1982,10 +1998,12 @@ export class ChatSession {
         rowEvents?: AparteStreamRunEmitter,
         approvedBefore: ReadonlySet<string> = new Set(),
         approvedNow: Set<string> = new Set(),
+        opened = false,
     ): Promise<Record<string, StreamDeferredOutcome> | undefined> {
         const outcomes: Record<string, StreamDeferredOutcome> = {};
         const { messageId } = turn;
-        const resolver = this._approvalResolverFor(turn, true);
+        let theirs = opened && !this._options.approvalResolver;
+        const resolver = this._approvalResolverFor(turn, true, undefined, () => theirs);
         // A refusal ends the pause's later calls, as it ends the turn's in the page's own
         // loop: nobody is asked about them and none of them runs — but each is ANSWERED, as
         // not run. Left without an answer, a server pauses on it again and an AG-UI agent
@@ -2015,7 +2033,7 @@ export class ChatSession {
                 }
                 if (!decision || signal.aborted) return undefined;
                 outcomes[p.toolCallId] = { kind: 'decision', ...decision };
-                if (decision.approved) approvedNow.add(approvalKey(call, p.agentId));
+                if (decision.approved) { theirs = false; approvedNow.add(approvalKey(call, p.agentId)); }
                 else { endTheRest(index, 'earlier-refusal'); break; }
             } else if (p.reason === 'external') {
                 const tool = this._config.getTools().find((t) => t.name === p.name);
@@ -2035,7 +2053,8 @@ export class ChatSession {
                 const key = approvalKey(call, p.agentId);
                 if (!approvedBefore.has(key) && !approvedNow.has(key)) {
                     try {
-                        gate = await this._gateBrowserTool(asked, signal, turn, rowEvents);
+                        gate = await this._gateBrowserTool(asked, signal, turn, rowEvents, theirs && this._mayBeAsked(p.name, p.reason));
+                        if (gate?.approved) theirs = false;
                     } catch (error: unknown) {
                         if (!signal.aborted && (error as { name?: string } | undefined)?.name !== 'AbortError') throw error;
                         gate = undefined;
@@ -2194,16 +2213,19 @@ export class ChatSession {
      * decides it. With a host `approvalResolver`, the tool's own `needsApproval` says whether
      * to ask and the resolver answers; without one, the approval policy and `needsApproval`
      * rule (`ruleOnToolCall`) and the default channel asks. `null` when nothing gates the
-     * call, the decision when something did, `undefined` when nobody answered.
+     * call, the decision when something did, `undefined` when nobody answered. `theirs`: asked
+     * even where the rule allows.
      */
     private async _gateBrowserTool(
         call: AparteToolCall & Pick<Parameters<StreamApprovalResolver>[0], 'agent'>,
         signal: AbortSignal,
         turn: AparteTurnContext,
         rowEvents?: AparteStreamRunEmitter,
+        theirs = false,
     ): Promise<Awaited<ReturnType<StreamApprovalResolver>> | null | undefined> {
         // Ruled once: the channel below answers with this ruling, never a second lookup.
-        const ruled = this._options.approvalResolver ? undefined : await ruledUntil(this._config.ruleOnToolCallNow(call, turn, this._policy), signal);
+        const today = this._options.approvalResolver ? undefined : await ruledUntil(this._config.ruleOnToolCallNow(call, turn, this._policy), signal);
+        const ruled = theirs && today?.verdict === 'allow' ? { verdict: 'ask' as const } : today;
         const ruling = ruled
             ? ruled.verdict
             : (this._config.getTools().find((t) => t.name === call.name)?.needsApproval ? 'ask' : 'allow');

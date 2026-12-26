@@ -89,8 +89,8 @@ describe('multi-instance config isolation', () => {
         const hostB = host();
         const cfgA = new AparteConfig();
         const cfgB = new AparteConfig();
-        cfgA.setMarkdownProvider((raw) => `<p data-md="a">${raw}</p>`);
-        cfgB.setMarkdownProvider((raw) => `<p data-md="b">${raw}</p>`);
+        cfgA.setMarkdownProvider((raw) => `<p title="a">${raw}</p>`);
+        cfgB.setMarkdownProvider((raw) => `<p title="b">${raw}</p>`);
         attachConfig(hostA, cfgA);
         attachConfig(hostB, cfgB);
 
@@ -99,9 +99,9 @@ describe('multi-instance config isolation', () => {
         a.setContent('hello');
         b.setContent('hello');
 
-        expect(a.querySelector('[data-md="a"]')).not.toBeNull();
-        expect(a.querySelector('[data-md="b"]')).toBeNull();
-        expect(b.querySelector('[data-md="b"]')).not.toBeNull();
+        expect(a.querySelector('[title="a"]')).not.toBeNull();
+        expect(a.querySelector('[title="b"]')).toBeNull();
+        expect(b.querySelector('[title="b"]')).not.toBeNull();
     });
 
     it('a boundary attached AFTER the bubble mounts still wins (live resolution)', () => {

@@ -82,7 +82,7 @@ export async function differs(v: AparteChatViewport, config: AparteConfig, ignor
         if (!other) continue;
         const message = store.getMessage(one['id']!);
         // A provider set while a reply is written is read at its end: known, and meant.
-        if (message?.isStreaming) for (const x of [one, other]) for (const key of ['segments', 'content']) x[key] = x[key]!.replace(/<p data-md="\d+">|<\/p>/g, '').replace(/\s+(<|$)/g, '$1');
+        if (message?.isStreaming) for (const x of [one, other]) for (const key of ['segments', 'content']) x[key] = x[key]!.replace(/<p title="\d+">|<\/p>/g, '').replace(/\s+(<|$)/g, '$1');
         // A message with both: the segments are what shows, and what is asked of the content differs (known, old).
         if (message?.content && message.segments?.length) continue;
         for (const key of Object.keys(one)) {
