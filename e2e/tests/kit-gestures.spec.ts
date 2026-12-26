@@ -274,6 +274,22 @@ const gestures: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
         await expect(row(page, 'c3')).toHaveCount(0);
         await expect.poll(() => focusIsIn(page, '[data-conv-id="c4"]')).toBe(true);
     },
+    'deleted from the keyboard, the list handed a turn later as a framework does: the focus is on the row that took its place': async (page, kit) => {
+        await open(page, kit);
+        await page.evaluate(() => {
+            const { list } = window.realchat;
+            list.parentElement!.addEventListener('aparte-conversation-delete', (e) => {
+                e.stopImmediatePropagation();
+                const { id } = (e as CustomEvent<{ id: string }>).detail;
+                setTimeout(() => { list.conversations = list.conversations.filter((c) => c.id !== id); }, 0);
+            }, true);
+        });
+        await ask(page, 'c3');
+        await question(page).getByRole('button', { name: 'Delete' }).focus();
+        await page.keyboard.press('Enter');
+        await expect(row(page, 'c3')).toHaveCount(0);
+        await expect.poll(() => focusIsIn(page, '[data-conv-id="c4"]')).toBe(true);
+    },
     'a question cancelled gives the focus back to its row, the list handed again meanwhile': async (page, kit) => {
         await open(page, kit);
         await ask(page, 'c3');

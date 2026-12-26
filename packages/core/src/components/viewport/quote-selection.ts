@@ -14,6 +14,7 @@
 import { aparteGlobalConfig, contextConfig, type AparteConfig } from '../../config/index.js';
 import { roleClass } from '../../roles/dress.js';
 import { quoteIcon } from '../../icons/glyphs.js';
+import { answersEscape } from '../../utils/escape-key.js';
 import { placeFloating } from '../../utils/place-floating.js';
 import type { AparteComposerToken } from '../../types/index.js';
 import { wordOf } from '../../config/locale.js';
@@ -217,6 +218,12 @@ export function setupQuoteSelection(options: { format?: (text: string) => string
         button?.remove();
     };
 
+    const escape = (): boolean => {
+        if (!button?.isConnected) return false;
+        hide();
+        return true;
+    };
+
     const place = (): void => {
         if (!button || !current) return;
         const rect = typeof current.range.getBoundingClientRect === 'function'
@@ -262,8 +269,11 @@ export function setupQuoteSelection(options: { format?: (text: string) => string
         if (!button.isConnected) {
             const top = typeof button.showPopover === 'function';
             if (top) button.popover = 'manual';
-            (found.bubble.closest('aparte-chat-viewport')?.parentElement ?? doc.body).append(button);
+            const thread = found.bubble.closest('aparte-chat-viewport');
+            (thread?.parentElement ?? doc.body).append(button);
             if (top) button.showPopover();
+            // Before an app's dialog around the chat, which may hear the key ahead of the listener below.
+            if (thread) answersEscape(thread, escape);
         }
         place();
     };
@@ -296,10 +306,8 @@ export function setupQuoteSelection(options: { format?: (text: string) => string
         if (button?.contains(target) || target?.closest?.(`[data-action="custom:${ACTION_ID}"]`)) event.preventDefault(); // safe-attr: a selector holding a module constant
     };
     const onKeyDown = (event: KeyboardEvent): void => {
-        if (event.key !== 'Escape' || !button?.isConnected) return;
         // Taken, so a launcher around the chat does not close on the same key.
-        event.preventDefault();
-        hide();
+        if (event.key === 'Escape' && escape()) event.preventDefault();
     };
     const onMove = (): void => place();
     // Another kit, or another language, while it floats.

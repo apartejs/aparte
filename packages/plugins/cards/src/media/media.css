@@ -460,7 +460,11 @@
   pointer-events: none;
 }
 
-.aparte-media__tile:focus-visible { outline: none; }
+/* The ring is the shadow below; forced colours drop a shadow, and draw an outline that is transparent. */
+.aparte-media__tile:focus-visible {
+  outline: var(--aparte-focus-outline-width) solid transparent;
+  outline-offset: calc(-1 * var(--aparte-focus-outline-width));
+}
 
 .aparte-media__tile:focus-visible::after {
   box-shadow:

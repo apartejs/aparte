@@ -36,10 +36,10 @@ export interface AparteSelectChangeDetail {
  * `aria-activedescendant`, and the trigger is a `role="button"` — one combobox either
  * way, and always the focused one.
  *
- * The dropdown is `position: fixed` and placed from script so it escapes an
- * `overflow: hidden` ancestor — which is why its stacking order is a variable
- * (`--aparte-select-z`) rather than a fixed rule, and why an `open` dropdown does not
- * scroll with the trigger.
+ * The dropdown is at least as wide as its trigger, whole in the window, and in the browser's
+ * top layer (`popover`): neither a card that moves (`transform`) nor an `overflow: hidden`
+ * around the select displaces or cuts it. It is placed from script as it opens, so an `open`
+ * dropdown does not scroll with the trigger.
  *
  * @element aparte-select
  * @attr {string} value - The selected option's value.
@@ -60,7 +60,7 @@ export interface AparteSelectChangeDetail {
  * @cssprop [--aparte-select-chevron=var(--aparte-text-muted)] - Colour of the chevron, which rotates 180° while open.
  * @cssprop [--aparte-select-dropdown-bg=var(--aparte-surface-1)] - Dropdown panel background, in both themes (`--aparte-surface-1` is dark-aware), so a transparent trigger does not make the panel see-through.
  * @cssprop [--aparte-select-shadow=var(--aparte-shadow-float)] - Dropdown panel shadow.
- * @cssprop [--aparte-select-z=var(--aparte-z-dropdown)] - `z-index` of the dropdown. It is `position: fixed`, so this is the one knob that decides whether it lands above the rest of your page.
+ * @cssprop [--aparte-select-z=var(--aparte-z-dropdown)] - `z-index` of the dropdown, for a browser without `popover`: elsewhere it is above the page whatever this says.
  *
  * @example
  * <aparte-select placeholder="Pick a model" searchable value="gpt-6-luna">
@@ -176,6 +176,8 @@ export class AparteSelect extends HTMLElement {
         this._setupEventListeners();
         this._setupMutationObserver();
         if (wantsOpen) this._openDropdown();
+        // Moved while open: leaving the page took the list out of the top layer.
+        else if (this._isOpen) this._showDropdown();
     }
 
     disconnectedCallback(): void {
@@ -363,6 +365,7 @@ export class AparteSelect extends HTMLElement {
         // critical). The listbox lives on the options container below.
         const dropdown = document.createElement('div');
         dropdown.className = 'aparte-select-dropdown';
+        dropdown.setAttribute('popover', 'manual');
         dropdown.hidden = !this._isOpen;
 
         const searchInput = searchable ? this._buildSearchInput(cfg) : null;
@@ -582,11 +585,11 @@ export class AparteSelect extends HTMLElement {
                 break;
             case 'ArrowDown':
                 e.preventDefault();
-                this._moveActive(1);
+                this._setActive(this._activeIndex + 1);
                 break;
             case 'ArrowUp':
                 e.preventDefault();
-                this._moveActive(-1);
+                this._setActive(this._activeIndex - 1);
                 break;
             case 'Home':
                 if (inSearch) break;
@@ -614,14 +617,6 @@ export class AparteSelect extends HTMLElement {
         return Array.from(this.querySelectorAll<HTMLElement>('aparte-option')).filter(
             opt => !opt.hasAttribute('disabled') && opt.style.display !== 'none',
         );
-    }
-
-    /** Move the active (keyboard-highlighted) option by `delta`, clamped. */
-    private _moveActive(delta: number): void {
-        const opts = this._visibleOptions();
-        if (opts.length === 0) return;
-        const base = this._activeIndex < 0 ? (delta > 0 ? -1 : 0) : this._activeIndex;
-        this._setActive(base + delta);
     }
 
     /**
@@ -693,39 +688,30 @@ export class AparteSelect extends HTMLElement {
         if (this.hasAttribute('disabled')) return;
 
         this._isOpen = true;
-        this._dropdown?.removeAttribute('hidden');
         this._setExpanded(true);
         this.setAttribute('open', '');
-
-        // Smart Positioning
-        this._updatePosition();
+        this._showDropdown();
 
         // Focus search if available
         this._searchInput?.focus();
 
         // Seed the keyboard highlight on the current selection (or the first
         // option) so ArrowUp/Down have an anchor and screen readers announce it.
-        const opts = this._visibleOptions();
-        const selectedIdx = opts.findIndex(o => o.getAttribute('value') === this._value);
-        this._setActive(selectedIdx >= 0 ? selectedIdx : 0);
+        this._setActive(this._visibleOptions().findIndex(o => o.getAttribute('value') === this._value));
 
         this.dispatchEvent(new CustomEvent('aparte-select-open', { bubbles: true }));
     }
 
     private _closeDropdown(): void {
+        const wasOpen = this._isOpen; // a click anywhere on the page comes here too
         this._isOpen = false;
         this._clearActive();
-        this._dropdown?.setAttribute('hidden', '');
         this._setExpanded(false);
         this.removeAttribute('open');
         this.removeAttribute('position'); // Reset position attribute
-
-        // Clear position styles set by _updatePosition
         if (this._dropdown) {
-            this._dropdown.style.top = '';
-            this._dropdown.style.bottom = '';
-            this._dropdown.style.left = '';
-            this._dropdown.style.width = '';
+            this._dropdown.hidden = true;
+            if (wasOpen) this._dropdown.hidePopover?.();
         }
 
         // Clear search
@@ -737,31 +723,28 @@ export class AparteSelect extends HTMLElement {
         this.dispatchEvent(new CustomEvent('aparte-select-close', { bubbles: true }));
     }
 
-    private _updatePosition(): void {
-        if (!this._dropdown || !this._trigger) return;
+    /** On the screen, then in its place: its size is known once it is drawn. */
+    private _showDropdown(): void {
+        const { _dropdown: list, _trigger: trigger } = this;
+        if (!list || !trigger) return;
+        list.hidden = false;
+        if (this.isConnected) list.showPopover?.();
 
-        const rect = this._trigger.getBoundingClientRect();
-        const dropdownHeight = this._dropdown.offsetHeight || 300;
-        const viewportHeight = window.innerHeight;
-        const spaceBelow = viewportHeight - rect.bottom;
-        const GAP = 4; // px gap between trigger and dropdown
+        const GAP = 4; // between the trigger and its list
+        const EDGE = 8; // kept free at the sides of the window
+        const rect = trigger.getBoundingClientRect();
+        // The trigger's width, or the least the sheet asks for: a short name leaves no room to read the others.
+        list.style.width = `${rect.width}px`;
+        const { offsetWidth: width, offsetHeight: height } = list;
+        const start = getComputedStyle(this).direction === 'rtl' ? rect.right - width : rect.left;
+        list.style.left = `${Math.max(EDGE, Math.min(start, window.innerWidth - width - EDGE))}px`;
 
-        // Always size to trigger width
-        this._dropdown.style.left = `${rect.left}px`;
-        this._dropdown.style.width = `${rect.width}px`;
-
-        // Decide whether to open upward or downward
-        if (spaceBelow < dropdownHeight && rect.top > dropdownHeight) {
-            // Open upward
-            this._dropdown.style.top = '';
-            this._dropdown.style.bottom = `${viewportHeight - rect.top + GAP}px`;
-            this.setAttribute('position', 'top');
-        } else {
-            // Open downward
-            this._dropdown.style.top = `${rect.bottom + GAP}px`;
-            this._dropdown.style.bottom = '';
-            this.removeAttribute('position');
-        }
+        // Above the trigger when there is no room below. Held by its foot there: a filter that
+        // shortens the list leaves it against the trigger.
+        const above = window.innerHeight - rect.bottom < height && rect.top > height;
+        list.style.top = above ? '' : `${rect.bottom + GAP}px`;
+        list.style.bottom = above ? `${window.innerHeight - rect.top + GAP}px` : '';
+        if (above) this.setAttribute('position', 'top'); else this.removeAttribute('position');
     }
 
     private _selectOption(option: HTMLElement): void {

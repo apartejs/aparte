@@ -43,11 +43,13 @@ aparte-context[data-empty] {
   font-variant-numeric: tabular-nums;
 }
 
-aparte-context[data-level="warn"] .aparte-progress__bar {
-  background: var(--aparte-warning);
+/* The recipe's own token, for the bar and the ring: a `background` here beat the one the recipe
+   keeps in forced colours, and a gauge near its end was drawn empty. */
+aparte-context[data-level="warn"] {
+  --aparte-progress-fill: var(--aparte-warning);
 }
-aparte-context[data-level="danger"] .aparte-progress__bar {
-  background: var(--aparte-error);
+aparte-context[data-level="danger"] {
+  --aparte-progress-fill: var(--aparte-error);
 }
 
 /* The ring variant: a track and a value circle on a 36-unit box, sized by the two tokens.
@@ -89,13 +91,6 @@ aparte-context[data-level="danger"] .aparte-progress__bar {
 
 .aparte-context__value--empty {
   visibility: hidden;
-}
-
-aparte-context[data-level="warn"] .aparte-context__value {
-  stroke: var(--aparte-warning);
-}
-aparte-context[data-level="danger"] .aparte-context__value {
-  stroke: var(--aparte-error);
 }
 
 /* The reading as a control: the muted ink the line had as plain text, until the pointer or

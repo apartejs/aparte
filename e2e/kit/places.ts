@@ -212,6 +212,7 @@ const PLACES: Record<string, () => void | Promise<void>> = {
     diff: () => beside(diff()),
     launcher: () => beside(launcher()),
     modes: () => inComposer('aparte-approval-mode'),
+    pictures: () => window.realchat.show([user(), reply({ type: 'card', card: 'media', data: { variant: 'strip', title: 'Trip', items: [0, 1, 2].map((i) => ({ src: picture(i), title: `Picture ${i}` })) } }, { type: 'text', content: CITED })]),
     slash,
     /** Everything at once, for the count. */
     everything: async () => {

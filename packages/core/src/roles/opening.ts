@@ -200,9 +200,10 @@ export class Opening<R extends Role> extends Live<R> {
     }
     protected override lost(): Place | null | undefined {
         const all = [...this.surfaces.values()];
-        // Or it has just closed, and what opened it has not had the focus back yet.
+        // Or it is closing, and what opened it has not had the focus back yet: a library may take what
+        // it drew off the page a moment before it says so.
         const s = all.find((o) => o.shown) ?? all.find((o) => o.owed);
-        const inside = super.lost() !== undefined || (!!s && (!!this.drawing?.layer?.contains(focused()) || (!s.shown && !focused())));
+        const inside = super.lost() !== undefined || (!!s && (!!this.drawing?.layer?.contains(focused()) || (!s.open && !focused())));
         return inside ? (s?.opener && s.opener.live !== this ? s.opener : null) : undefined;
     }
     /**

@@ -323,10 +323,12 @@ describe('aparte-conversation-list — the row menu', () => {
         });
     });
 
-    it('the ⋯ button is named by the locale and its glyph comes from the icon provider', () => {
+    it('the ⋯ button is named by the locale and its conversation, and its glyph comes from the icon provider', () => {
         const el = mount([{ id: 'c1', title: 'One' }]);
         const more = moreOf(el, 'c1');
-        expect(more.getAttribute('aria-label')).toBe('Conversation actions');
+        expect(more.getAttribute('aria-label')).toBe('Conversation actions: One');
+        el.conversations = [{ id: 'c1', title: 'Two' }];
+        expect(moreOf(el, 'c1').getAttribute('aria-label')).toBe('Conversation actions: Two');
         expect(more.querySelector('svg')).not.toBeNull();
     });
 

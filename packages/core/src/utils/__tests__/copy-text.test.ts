@@ -60,6 +60,23 @@ describe('copyText() — no secure context required', () => {
         expect(document.activeElement).toBe(button);
     });
 
+    it('copies from a dialog that holds the focus, without the Clipboard API', async () => {
+        withoutClipboard();
+        document.body.innerHTML = '<div role="dialog"><button>Copy</button></div>';
+        const dialog = document.querySelector('[role="dialog"]')!, button = document.querySelector('button')!;
+        button.focus();
+        // What Radix, MUI and Ant Design do: whatever takes the focus outside loses it at once.
+        const trap = (e: Event): void => { if (!dialog.contains(e.target as Node)) button.focus(); };
+        document.addEventListener('focusin', trap);
+        let copied = '';
+        doc.execCommand = () => { copied = (document.activeElement as HTMLTextAreaElement).value; return true; };
+        await copyText('hello');
+        document.removeEventListener('focusin', trap);
+        expect(copied).toBe('hello');
+        expect(dialog.children).toHaveLength(1);
+        expect(document.activeElement).toBe(button);
+    });
+
     it('rejects when neither path exists, so a "copied" confirmation is not shown for nothing', async () => {
         withoutClipboard();
         doc.execCommand = undefined;

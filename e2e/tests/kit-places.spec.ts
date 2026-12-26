@@ -33,11 +33,11 @@ const test = base.extend<{ nothingComplains: void }>({
 test.use({ viewport: { width: 1500, height: 900 } });
 
 let script: Promise<string> | null = null;
-async function open(page: Page, kit: Kit): Promise<void> {
+async function open(page: Page, kit: Kit, query = ''): Promise<void> {
     page.setDefaultTimeout(15_000);
     page.setDefaultNavigationTimeout(30_000);
     await page.route('https://pictures.example/**', (route) => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><rect width="400" height="400" fill="#777"/></svg>' }));
-    await page.goto(kit === 'app' ? '/?slow' : `/?kit=${kit}&slow`);
+    await page.goto(`${kit === 'app' ? '/?slow' : `/?kit=${kit}&slow`}${query}`);
     await page.waitForFunction(() => document.documentElement.dataset['realchat'] === 'ready');
     await page.addScriptTag({ content: await (script ??= placesInPage()) });
 }
@@ -596,6 +596,78 @@ for (const kit of KITS) {
         });
     }
 }
+
+// Some libraries hear Escape before anything inside their dialog does. What a kit draws is played there by `kit-gestures`.
+test('[app] in the app’s own dialog, Escape closes the list of "/", a picture in full or Quote, and nothing else', async ({ page }) => {
+    await open(page, 'app', '&dialog');
+    const app = (): Promise<string | undefined> => page.evaluate(() => document.documentElement.dataset['appDialog']);
+    const closesOnly = async (what: Locator): Promise<void> => {
+        await expect(what).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect.soft(what).toBeHidden();
+        await page.waitForTimeout(350); // the app's dialog must not follow
+        expect.soft(await app(), 'the dialog is still there').toBe('true');
+    };
+    expect(await app()).toBe('true');
+    await put(page, 'slash');
+    await composer(page).click();
+    await page.keyboard.type('A draft /');
+    await closesOnly(page.locator('aparte-triggers [role="listbox"]'));
+    await expect.soft(composer(page), 'and the draft').toHaveText('A draft /');
+
+    await put(page, 'pictures');
+    const tile = page.getByRole('button', { name: /Picture 1/ }).first();
+    await tile.focus();
+    await page.keyboard.press('Enter');
+    await closesOnly(page.getByRole('dialog', { name: /Picture 1/ }));
+    await expect.soft(tile).toBeFocused();
+
+    await page.evaluate(() => { window.realchat.core.setupQuoteSelection(); });
+    await page.getByText('The sky is blue.').dblclick({ position: { x: 12, y: 10 } });
+    await closesOnly(page.locator('.aparte-quote-btn'));
+});
+
+for (const kit of ['native', 'aparte'] as const) {
+    test(`[${kit}] in forced colours, the tab on show, a gauge near its end, the marks of the rail and a picture with the focus are seen`, async ({ page, browserName }) => {
+        test.skip(browserName !== 'chromium', 'forced colours are emulated in Chromium only');
+        await page.emulateMedia({ forcedColors: 'active' });
+        await open(page, kit);
+        await put(page, 'everything');
+        // A ground of nothing shows the page's, which is the colour it is given with no strength.
+        const ground = (at: Locator): Promise<string> => at.first().evaluate((el) => getComputedStyle(el).backgroundColor.replace(/^rgba\((.*), 0\)$/, 'rgb($1)'));
+        const sheet = await ground(page.locator('body'));
+        const tab = (name: string): Promise<string> => page.locator('aparte-artifact-panel').getByRole('tab', { name }).evaluate((el) => {
+            const { backgroundColor, textDecorationLine } = getComputedStyle(el);
+            // A veil of 8 % is not seen either.
+            return `${/, 0(\.0\d*)?\)$/.test(backgroundColor) ? 'no ground' : backgroundColor}, ${textDecorationLine}`;
+        });
+        expect.soft(await tab('Code'), 'the tab on show').not.toBe(await tab('Preview'));
+        expect.soft(await ground(page.locator('aparte-context .aparte-progress__bar')), 'what is used').not.toBe(await ground(page.locator('aparte-context .aparte-progress')));
+        expect.soft(await ground(page.locator('.aparte-scroll-rail__tick')), 'a mark of the rail').not.toBe(sheet);
+        const tile = page.locator('.aparte-media__tile').first();
+        await tile.focus();
+        await page.keyboard.press('Tab');
+        await page.keyboard.press('Shift+Tab');
+        expect.soft(await tile.evaluate((el) => { const css = getComputedStyle(el); return css.outlineStyle !== 'none' && !/, 0\)$/.test(css.outlineColor); }), 'the ring of a picture').toBe(true);
+    });
+}
+
+test('[aparte] on a phone, the mode is read whole, and what "/" opens keeps its margins', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 700 });
+    await open(page, 'aparte');
+    await page.evaluate(() => { const { column } = window.realchat; column.parentElement!.style.gridTemplateColumns = '1fr'; column.style.display = 'none'; });
+    await put(page, 'modes');
+    await put(page, 'slash');
+    const word = page.locator('aparte-approval-mode .aparte-select-label-text');
+    await expect(word).toHaveText('Ask');
+    expect.soft(await word.evaluate((el) => el.scrollWidth - el.clientWidth), 'the mode is not cut').toBeLessThanOrEqual(0);
+    expect.soft(await page.evaluate(() => document.documentElement.scrollWidth), 'nothing sticks out').toBeLessThanOrEqual(360);
+    await composer(page).click();
+    await page.keyboard.type('/');
+    const box = (await page.locator('aparte-triggers [role="listbox"]').boundingBox())!;
+    expect.soft(box.x, 'its start').toBeGreaterThanOrEqual(8);
+    expect.soft(box.x + box.width, 'its end').toBeLessThanOrEqual(352);
+});
 
 // ─── The proof that all this can fail ────────────────────────────────────────
 
