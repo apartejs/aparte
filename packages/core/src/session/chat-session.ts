@@ -6,7 +6,7 @@
  * One action, one `AbortController`: a Stop reaches every action of this chat, one still reading a
  * key or a file included, and no other chat's. In a chat, a turn that starts cuts the one before.
  */
-import { runStreamAgent, toolRefusal } from '@aparte/engine';
+import { runStreamAgent, toolRefusal, unansweredTail } from '@aparte/engine';
 import type { StreamApprovalResolver, StreamDeferral, StreamDeferredCall, StreamDeferredOutcome } from '@aparte/engine';
 import { tryAgain } from '../client/try-again.js';
 import { readableToAsyncIterable } from '../client/readable.js';
@@ -1581,6 +1581,13 @@ export class ChatSession {
                 ? response
                 : readableToAsyncIterable(response as ReadableStream<AparteStreamEvent>, stop);
         }, stop, this._options.maxRetries);
+        // A server's pause goes on here, with a loop of the page's: what the page's tools gave in `_answerDeferred`,
+        // by call. The loop reads a result only for a tool that runs elsewhere, and a server's must not read more
+        // (a page could answer for a tool of the server). So the call is handed what it gave, once, and runs nothing.
+        const given = new Map(unansweredTail(baseRequest.messages).flatMap(({ id }) => {
+            const outcome = deferral?.outcomes?.[id];
+            return outcome?.kind === 'result' ? [[id, { ...outcome, toolCallId: id }] as const] : [];
+        }));
         // Wrapped, so the INJECTED runner hands a handler the same context core's
         // inline loop did. Without this, `streamRunner: runStreamAgent` would be the
         // one configuration where `ask_user` still silently cancelled — a new
@@ -1597,6 +1604,11 @@ export class ChatSession {
             // The engine's third argument, the run, becomes `context.run`: what a handler
             // opens a sub-agent from.
             return (call: AparteToolCall, sig: AbortSignal, run?: AparteToolRun) => {
+                const gave = given.get(call.id);
+                if (gave) {
+                    given.delete(call.id);
+                    return Promise.resolve(gave);
+                }
                 asksThrough(sig, this.waits);
                 return handler(call, sig, this._held({ ...context, ...(run ? { run } : {}) }));
             };
@@ -1639,10 +1651,11 @@ export class ChatSession {
                         return ruling instanceof Promise ? ruling.then(gate) : gate(ruling);
                     },
             };
-            if (!this._store.keeper) return config;
-            // One that waited its turn says on the disk that it leaves, before the loop counts its time.
             const { needsApproval } = config;
-            const rule = (call: AparteToolCall) => (typeof needsApproval === 'function' ? needsApproval(call) : needsApproval ?? false);
+            // One that ran already was gated before it did.
+            const rule = (call: AparteToolCall) => (given.has(call.id) ? false : typeof needsApproval === 'function' ? needsApproval(call) : needsApproval ?? false);
+            if (!this._store.keeper) return given.size > 0 ? { ...config, needsApproval: rule } : config;
+            // One that waited its turn says on the disk that it leaves, before the loop counts its time.
             return {
                 ...config,
                 needsApproval: (call: AparteToolCall) => {
