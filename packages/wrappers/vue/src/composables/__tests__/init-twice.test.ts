@@ -5,7 +5,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { mount } from '@vue/test-utils';
-import { defineComponent } from 'vue';
+import { defineComponent, ref, watchEffect } from 'vue';
 import { AparteConfig, type AparteConversation, type AparteConversationManager, type AparteStorageAdapter } from '@aparte/core';
 import { useConversationManager } from '../useConversationManager.js';
 
@@ -66,6 +66,57 @@ describe('useConversationManager().init, overtaken by a newer one', () => {
         expect(cm.manager).toBe(newer);
         expect(cm.activeId.value).not.toBeNull();
         expect(cm.activeId.value).toBe(newer!.activeId);
+        wrapper.unmount();
+    });
+
+    // The list may take a while: a first message sent meanwhile was in no conversation, and kept nowhere.
+    it('gives the chat its manager before the list is read', async () => {
+        const Probe = defineComponent({ setup(_, { expose }) { const cm = useConversationManager(); expose({ cm }); return () => null; } });
+        const wrapper = mount(Probe);
+        const cm = (wrapper.vm as unknown as { cm: ReturnType<typeof useConversationManager> }).cm;
+        const config = new AparteConfig();
+        const slow = slowAdapter();
+        const reading = cm.init(slow.adapter, config);
+        expect(cm.manager).not.toBeNull();
+        await Promise.resolve();
+        expect(config.getConversationManager()).toBe(cm.manager);
+        slow.release();
+        await reading;
+        wrapper.unmount();
+    });
+
+    // The one on the config still has the conversations on screen: they are opened, and saved, until the next list is there.
+    it('leaves the chat the manager it has while another list is read, and for good if it is refused', async () => {
+        const Probe = defineComponent({ setup(_, { expose }) { const cm = useConversationManager(); expose({ cm }); return () => null; } });
+        const wrapper = mount(Probe);
+        const cm = (wrapper.vm as unknown as { cm: ReturnType<typeof useConversationManager> }).cm;
+        const config = new AparteConfig();
+        await cm.init(memoryAdapter(), config);
+        const before = config.getConversationManager();
+        const slow = slowAdapter();
+        const reading = cm.init(slow.adapter, config);
+        await Promise.resolve();
+        expect(config.getConversationManager()).toBe(before);
+        slow.release();
+        await reading;
+        const second = cm.manager;
+        expect(config.getConversationManager()).toBe(second);
+        await expect(cm.init({ ...slow.adapter, loadAll: async () => { throw new Error('refused'); } }, config)).rejects.toThrow('refused');
+        expect(config.getConversationManager()).toBe(second);
+        wrapper.unmount();
+    });
+
+    it('called in a watchEffect, runs once: what hears the config, the chat for one, is no dependency of it', async () => {
+        const config = new AparteConfig();
+        const tick = ref(0);
+        const stop = config.subscribe(() => { tick.value++; });
+        let ran = 0;
+        const wrapper = mount(defineComponent({ setup() { const cm = useConversationManager(); watchEffect(() => { ran++; void cm.init(memoryAdapter(), config); }); return () => null; } }));
+        await new Promise((r) => setTimeout(r, 20));
+        config.setRequireModelSelection(true);
+        await new Promise((r) => setTimeout(r, 20));
+        expect(ran).toBe(1);
+        stop();
         wrapper.unmount();
     });
 });

@@ -97,6 +97,33 @@ for (const [width, height] of [[375, 700], [1440, 800]] as const) {
     });
 }
 
+// With a second line under it, an option wrapped its parts: the check went under a name as wide as the list, on its letters.
+test('a long name in a list leaves its check a place beside it, with a second line or none', async ({ page }) => {
+    await draw(page, '<div id="host" style="padding:20px"></div>');
+    const over = await page.evaluate(async () => {
+        const read: Record<string, number> = {};
+        const line = '<span class="aparte-option__meta">3 MB, 2.1 GB of video memory</span>', dashes = 'gemma-4-26B-A4B-it-Q4_K_M', none = 'Qwen3_30B_A3B_Instruct_2507_Q4';
+        for (const [name, text, meta] of [['alone', dashes, ''], ['two lines', dashes, line], ['nothing to break at, alone', none, ''], ['nothing to break at, two lines', none, line]] as const) {
+            const option = document.createElement('aparte-option');
+            option.setAttribute('value', 'x');
+            option.innerHTML = text + meta;
+            document.querySelector('#host')!.replaceChildren(option);
+            option.setAttribute('selected', '');
+            Object.assign(option.style, { boxSizing: 'border-box', inlineSize: 'max-content' });
+            await new Promise((done) => requestAnimationFrame(done));
+            const words = document.createRange();
+            words.selectNode([...option.childNodes].find((node) => node.nodeType === 3)!);
+            const css = getComputedStyle(option), mark = getComputedStyle(option, '::after');
+            option.style.inlineSize = `${words.getBoundingClientRect().width + parseFloat(css.paddingLeft) + parseFloat(css.paddingRight) + 4}px`;
+            await new Promise((done) => requestAnimationFrame(done));
+            const free = option.getBoundingClientRect().right - parseFloat(css.paddingRight) - parseFloat(mark.width) - parseFloat(mark.marginRight);
+            read[name] = Math.max(0, words.getBoundingClientRect().right - free);
+        }
+        return read;
+    });
+    expect(over).toEqual({ alone: 0, 'two lines': 0, 'nothing to break at, alone': 0, 'nothing to break at, two lines': 0 });
+});
+
 test('a toast can go at the top of a chat, and on a page with no message box stays in its corner', async ({ page }) => {
     await draw(page, '<div style="display:grid;grid-template-rows:60px 1fr;height:100vh"><header>A bar</header><div id="chat" style="margin-inline-end:300px">a chat</div></div>');
     const read = await page.evaluate(async () => {

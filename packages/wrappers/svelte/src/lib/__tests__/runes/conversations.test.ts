@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render } from '@testing-library/svelte';
 import ConversationsHost from './ConversationsHost.svelte';
+import ConversationsInEffectHost from './ConversationsInEffectHost.svelte';
 import { flushSync } from 'svelte';
 import { AparteConfig, type AparteConversation, type AparteStorageAdapter } from '@aparte/core';
 import { AparteConversations } from '../../runes/conversations.svelte.js';
@@ -72,6 +73,47 @@ describe('AparteConversations.init, overtaken by a newer one', () => {
         expect(conversations.manager).toBe(newer);
         expect(conversations.activeId).not.toBeNull();
         expect(conversations.activeId).toBe(newer!.activeId);
+    });
+
+    // The list may take a while: a first message sent meanwhile was in no conversation, and kept nowhere.
+    it('gives the chat its manager before the list is read', async () => {
+        const conversations = new AparteConversations();
+        const config = new AparteConfig();
+        const slow = slowAdapter();
+        const reading = conversations.init(slow.adapter, config);
+        expect(conversations.manager).not.toBeNull();
+        expect(config.getConversationManager()).toBe(conversations.manager);
+        slow.release();
+        await reading;
+        conversations.dispose();
+    });
+
+    // The one on the config still has the conversations on screen: they are opened, and saved, until the next list is there.
+    it('leaves the chat the manager it has while another list is read, and for good if it is refused', async () => {
+        const conversations = new AparteConversations();
+        const config = new AparteConfig();
+        await conversations.init(memoryAdapter(), config);
+        const before = config.getConversationManager();
+        const slow = slowAdapter();
+        const reading = conversations.init(slow.adapter, config);
+        expect(config.getConversationManager()).toBe(before);
+        slow.release();
+        await reading;
+        const second = conversations.manager;
+        expect(config.getConversationManager()).toBe(second);
+        await expect(conversations.init({ ...slow.adapter, loadAll: async () => { throw new Error('refused'); } }, config)).rejects.toThrow('refused');
+        expect(config.getConversationManager()).toBe(second);
+        conversations.dispose();
+    });
+
+    it('called in an effect, runs once: what hears the config is no dependency of it', async () => {
+        const ran: number[] = [];
+        const { unmount } = render(ConversationsInEffectHost, { props: { config: new AparteConfig(), adapter: memoryAdapter(), ran } });
+        flushSync();
+        await new Promise((r) => setTimeout(r, 20));
+        flushSync();
+        expect(ran).toHaveLength(1);
+        unmount();
     });
 });
 

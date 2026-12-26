@@ -74,12 +74,15 @@ export function useConversationManager(): UseConversationManager {
             setConversations([...convs]);
             setActiveId(m.activeId);
         });
+        // Before its list is read, which may take a while: a message sent meanwhile has its conversation.
+        // Not in place of a manager that has read its own: what the chat shows is still there.
+        const first = !config.getConversationManager()?.initialized;
+        if (first) config.setConversationManager(m);
         await m.init();
-        // Overtaken by a newer init while its store loaded: that one is the manager now, and this
-        // one registered last on the config, so the chat persisted into the store just left.
+        // Overtaken by a newer init while its store loaded: that one is the manager now.
         if (managerRef.current !== m) return;
         setActiveId(m.activeId);
-        config.setConversationManager(m);
+        if (!first) config.setConversationManager(m);
     }, []);
 
     const assert = (): AparteConversationManager => {
