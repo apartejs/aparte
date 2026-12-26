@@ -415,6 +415,8 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
   private _confirmingRestore = false;
   /** What the separator was last drawn from, so a re-sync that changes nothing leaves it (and a focused button) alone. */
   private _checkpointDrawn = '';
+  /** The summary shown while the separator is open, and what it was drawn from. */
+  private _checkpointSummary = { text: '', html: '' };
   /** Names the separator's panel for `aria-controls`, unique on the page without needing a message id. */
   private readonly _checkpointId = `aparte-checkpoint-${++checkpointIds}`;
   /** Cleanup returned by the avatar provider — called on disconnect/re-render. */
@@ -500,9 +502,8 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     this._updateWaiting();
     this._updateFinishNote();
     this._drawReasons?.();
-    // The separator's words are locale and its summary is Markdown: drawn again, not patched.
-    this._checkpointDrawn = '';
-    this._updateCheckpoint();
+    // The separator's words are locale and its summary is Markdown: drawn again if either changed.
+    this._updateCheckpoint(undefined, true);
     // An avatar provider is config too, and it was the one provider a live change
     // never reached: swap the set and every bubble already on screen kept the old
     // one. `_renderAvatar` tears down the previous mount before re-mounting, so
@@ -1608,7 +1609,7 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
    * A message an older compaction wrote is marked `data-superseded` on its own row: it
    * stays in the DOM and does not paint (bubble.css), the separator speaking for it.
    */
-  private _updateCheckpoint(focus?: string): void {
+  private _updateCheckpoint(focus?: string, configChanged = false): void {
     const frame = this.querySelector<HTMLElement>('.aparte-message');
     if (!frame) return;   // not drawn yet: `_render` calls this when it is
     const kind = this._checkpointKind();
@@ -1632,12 +1633,18 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     }
 
     const reason = this.getAttribute('data-checkpoint-reason') ?? '';
-    const summary = this._checkpointSummaryText();
+    const locale = this._cfg.getLocale();
+    // The configured renderer, as the bubble draws its own content; with none, core's
+    // default, which escapes — text. Once as it opens, not each time the message is told again.
+    const text = this._checkpointOpen && (kind === 'done' || kind === 'legacy') ? this._checkpointSummaryText() : '';
+    if (configChanged || text !== this._checkpointSummary.text) this._checkpointSummary = { text, html: text && this._cfg.renderMarkdown(text) };
+    const summary = this._checkpointSummary.html;
     // Under the message when the summary stands for it too: the history resumes after it.
     const below = kind === 'done' && this._contextSummary?.includesSelf === true;
     const signature = JSON.stringify([
       kind, this._contextSummary?.count, this._contextSummary?.createdAt, reason,
-      this._checkpointOpen, this._confirmingRestore, this._checkpointOpen ? summary : '', below,
+      this._checkpointOpen, this._confirmingRestore, summary, below,
+      Object.entries(locale).filter(([word]) => /^(checkpoint|retry$|cancel$)/.test(word)),
     ]);
     if (current && !focus && signature === this._checkpointDrawn) return;
 
@@ -1653,14 +1660,9 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
       open: this._checkpointOpen,
       confirming: this._confirmingRestore,
       summaryId: this._checkpointId,
-      locale: this._cfg.getLocale(),
+      locale,
     });
-    if (this._checkpointOpen && (kind === 'done' || kind === 'legacy')) {
-      const panel = next.querySelector<HTMLElement>('.aparte-checkpoint__summary');
-      // The configured renderer, as the bubble draws its own content; with none, core's
-      // default, which escapes — text.
-      if (panel) panel.innerHTML = this._cfg.renderMarkdown(summary);
-    }
+    if (summary) next.querySelector('.aparte-checkpoint__summary')!.innerHTML = summary;  // safe-text: through the config's Markdown renderer and its sanitizer
     if (current && current.hasAttribute('data-below') === below) current.replaceWith(next);
     else {
       current?.remove();
