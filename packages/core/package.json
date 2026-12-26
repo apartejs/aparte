@@ -7,7 +7,11 @@
     "//sideEffects": "The BROWSER entry defines the custom elements and imports CSS at module scope, so it must never be tree-shaken; the Node entry (`index.node`) and every other module are pure. Listing them explicitly is what lets a bundler drop the rest — the whole package was implicitly side-effectful before, the only one of the 14 without this field.",
     "sideEffects": [
         "./dist/index.js",
+        "./dist/all.js",
+        "./dist/elements.js",
         "./src/index.ts",
+        "./src/all.ts",
+        "./src/elements.ts",
         "**/*.css"
     ],
     "main": "./dist/index.js",
@@ -45,6 +49,66 @@
             "types": "./dist/index.d.ts",
             "import": "./dist/index.js",
             "default": "./dist/index.js"
+        },
+        "./all": {
+            "@aparte-workspace/source": "./src/all.ts",
+            "node": {
+                "types": "./dist/index.node.d.ts",
+                "default": "./dist/index.node.js"
+            },
+            "worker": {
+                "types": "./dist/index.node.d.ts",
+                "default": "./dist/index.node.js"
+            },
+            "workerd": {
+                "types": "./dist/index.node.d.ts",
+                "default": "./dist/index.node.js"
+            },
+            "edge-light": {
+                "types": "./dist/index.node.d.ts",
+                "default": "./dist/index.node.js"
+            },
+            "deno": {
+                "types": "./dist/index.node.d.ts",
+                "default": "./dist/index.node.js"
+            },
+            "bun": {
+                "types": "./dist/index.node.d.ts",
+                "default": "./dist/index.node.js"
+            },
+            "types": "./dist/all.d.ts",
+            "import": "./dist/all.js",
+            "default": "./dist/all.js"
+        },
+        "./elements": {
+            "@aparte-workspace/source": "./src/elements.ts",
+            "node": {
+                "types": "./dist/elements.node.d.ts",
+                "default": "./dist/elements.node.js"
+            },
+            "worker": {
+                "types": "./dist/elements.node.d.ts",
+                "default": "./dist/elements.node.js"
+            },
+            "workerd": {
+                "types": "./dist/elements.node.d.ts",
+                "default": "./dist/elements.node.js"
+            },
+            "edge-light": {
+                "types": "./dist/elements.node.d.ts",
+                "default": "./dist/elements.node.js"
+            },
+            "deno": {
+                "types": "./dist/elements.node.d.ts",
+                "default": "./dist/elements.node.js"
+            },
+            "bun": {
+                "types": "./dist/elements.node.d.ts",
+                "default": "./dist/elements.node.js"
+            },
+            "types": "./dist/elements.d.ts",
+            "import": "./dist/elements.js",
+            "default": "./dist/elements.js"
         },
         "./browser": {
             "@aparte-workspace/source": "./src/index.ts",

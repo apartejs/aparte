@@ -1,0 +1,104 @@
+{
+  "name": "@aparte/kit",
+  "version": "1.21.0",
+  "homepage": "https://apartejs.dev/guides/upgrading/#get-ready-for-20",
+  "publishConfig": {
+    "access": "public"
+  },
+  "description": "The look of aparté, at the address it has in 2.0 — its stylesheet, the line that asks for it, and the searchable list; in 1.x it changes nothing on your page.",
+  "type": "module",
+  "//sideEffects": "In 1.x importing this brings @aparte/core, which defines the elements that setupAparteKit() defines in 2.0. Unsaid, a bundler drops a call that does nothing, and core with it.",
+  "sideEffects": [
+    "./dist/index.js",
+    "./src/index.ts",
+    "**/*.css"
+  ],
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "@aparte-workspace/source": "./src/index.ts",
+      "node": {
+        "types": "./dist/index.node.d.ts",
+        "default": "./dist/index.node.js"
+      },
+      "worker": {
+        "types": "./dist/index.node.d.ts",
+        "default": "./dist/index.node.js"
+      },
+      "workerd": {
+        "types": "./dist/index.node.d.ts",
+        "default": "./dist/index.node.js"
+      },
+      "edge-light": {
+        "types": "./dist/index.node.d.ts",
+        "default": "./dist/index.node.js"
+      },
+      "deno": {
+        "types": "./dist/index.node.d.ts",
+        "default": "./dist/index.node.js"
+      },
+      "bun": {
+        "types": "./dist/index.node.d.ts",
+        "default": "./dist/index.node.js"
+      },
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./browser": {
+      "@aparte-workspace/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./styles.css": {
+      "@aparte-workspace/source": "./src/styles/bundle.css",
+      "default": "./dist/index.css"
+    },
+    "./skins/classic.css": {
+      "@aparte-workspace/source": "./src/styles/skins/classic.css",
+      "default": "./dist/skins/classic.css"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "vite build && tsc -b --emitDeclarationOnly --force && node scripts/sheets.mjs && node ../../../scripts/stamp-dist.mjs",
+    "test": "vitest",
+    "test:run": "vitest run",
+    "test:coverage": "vitest run --coverage"
+  },
+  "peerDependencies": {
+    "@aparte/core": ">=1.21.0 <2.0.0"
+  },
+  "devDependencies": {
+    "@aparte/core": "workspace:*",
+    "typescript": "~5.7.0",
+    "vite": "^6.0.0"
+  },
+  "keywords": [
+    "aparte",
+    "ui-kit",
+    "css",
+    "chat",
+    "web-components"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/apartejs/aparte.git",
+    "directory": "packages/plugins/kit"
+  },
+  "bugs": {
+    "url": "https://github.com/apartejs/aparte/issues"
+  }
+}

@@ -1,0 +1,2 @@
+/* In 1.x the kit's sheet is core's, whole. For this repository's own dev servers; `dist/index.css` is a copy. */
+@import '@aparte/core/styles.css';

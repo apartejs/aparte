@@ -539,6 +539,17 @@
       "toolRefusal",
       "unansweredTail"
     ],
+    "@aparte/kit": [
+      "AparteOptgroup",
+      "AparteOption",
+      "AparteProgressSpinner",
+      "AparteSelect",
+      "optgroupElement",
+      "optionElement",
+      "progressSpinnerElement",
+      "selectElement",
+      "setupAparteKit"
+    ],
     "@aparte/locales": [
       "de",
       "es",

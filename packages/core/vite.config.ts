@@ -26,6 +26,11 @@ export default defineConfig({
             entry: {
                 index: resolve(__dirname, 'src/index.ts'),
                 'index.node': resolve(__dirname, 'src/index.node.ts'),
+                // The two addresses of 2.0, open already: the root under another name, and the
+                // functions that define one element, which have nothing left to do here.
+                all: resolve(__dirname, 'src/all.ts'),
+                elements: resolve(__dirname, 'src/elements.ts'),
+                'elements.node': resolve(__dirname, 'src/elements.node.ts'),
                 // The icon set, on its own so a consumer who never imports it pays nothing.
                 icons: resolve(__dirname, 'src/icons.ts'),
             },

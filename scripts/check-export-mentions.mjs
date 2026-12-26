@@ -91,6 +91,7 @@ const BARRELS = [
     { pkg: '@aparte/plugin-triggers/commands', types: 'packages/plugins/triggers/dist/commands.d.ts', readme: 'packages/plugins/triggers/README.md' },
     { pkg: '@aparte/plugin-titler', types: 'packages/plugins/titler/dist/index.d.ts', readme: 'packages/plugins/titler/README.md' },
     { pkg: '@aparte/plugin-storage-idb', types: 'packages/plugins/storage-idb/dist/index.d.ts', readme: 'packages/plugins/storage-idb/README.md' },
+    { pkg: '@aparte/kit', types: 'packages/plugins/kit/dist/index.d.ts', readme: 'packages/plugins/kit/README.md' },
     { pkg: '@aparte/plugin-subagents', types: 'packages/plugins/subagents/dist/index.d.ts', readme: 'packages/plugins/subagents/README.md' },
     { pkg: '@aparte/plugin-diff', types: 'packages/plugins/diff/dist/index.d.ts', readme: 'packages/plugins/diff/README.md' },
     { pkg: '@aparte/plugin-a2ui', types: 'packages/plugins/a2ui/dist/index.d.ts', readme: 'packages/plugins/a2ui/README.md' },
@@ -201,6 +202,7 @@ const MAX_UNMENTIONED = new Map([
     ['@aparte/plugin-compaction', 0],
     // plugin-storage-idb: the factory and its two types, on the persistence guide.
     ['@aparte/plugin-storage-idb', 0],
+    ['@aparte/kit', 0],
     // plugin-subagents: every export is on its guide (/guides/sub-agents/) or its component page.
     ['@aparte/plugin-subagents', 0],
     // plugin-diff: every export is in its README and on its component page (/components/diff/).
@@ -276,7 +278,8 @@ function exportedNames(file, seen = new Set()) {
         for (const n of exportedNames(target, seen)) names.add(n);
     }
     for (const m of src.matchAll(/export\s+(?:type\s+)?\{([^}]*)\}/g)) {
-        for (const part of m[1].split(',')) {
+        // A name that leaves carries its notice inside the braces.
+        for (const part of m[1].replace(/\/\*[\s\S]*?\*\//g, '').split(',')) {
             const name = part.trim().replace(/^type\s+/, '').split(/\s+as\s+/).pop()?.trim();
             if (name) names.add(name);
         }

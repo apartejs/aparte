@@ -232,6 +232,8 @@ const config = defineConfig({
         'packages/plugins/echarts/src/**': { lines: 99, statements: 99, functions: 97, branches: 94 },
         // plugin-katex (2026-10-27): measured 100 / 91.48 / 100 on the real KaTeX.
         'packages/plugins/katex/src/**': { lines: 99, statements: 99, functions: 99, branches: 92 },
+        // kit (2026-12-26): measured 100 / 100 / 100. The lines of 2.0, which do nothing in 1.x.
+        'packages/plugins/kit/src/**': { lines: 99, statements: 99, functions: 99, branches: 99 },
         'packages/plugins/marked/src/**': { lines: 99, statements: 99, functions: 99, branches: 99 },
         // plugin-mermaid (2026-10-27): measured 97.42 / 76.92 / 91.66 on a stand-in Mermaid (jsdom lays nothing out).
         'packages/plugins/mermaid/src/**': { lines: 99, statements: 99, functions: 92, branches: 85 },

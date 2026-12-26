@@ -172,6 +172,7 @@ Runnable examples for every framework (plus vanilla) live in
 | `@aparte/plugin-diff` | A file change as hunks with line numbers, in the reply or beside it, with comments on a line for a review |
 | `@aparte/plugin-storage-idb` | Keep conversations in the browser: an IndexedDB storage adapter, attachments kept as files, no server |
 | `@aparte/plugin-titler` | A title for every conversation, from a small model that runs in the browser |
+| `@aparte/kit` | aparté's look at the address it has in 2.0, with the line that asks for it: nothing changes in 1.x ([Get ready for 2.0](https://apartejs.dev/guides/upgrading/#get-ready-for-20)) |
 | `@aparte/locales` | The UI strings in nine languages — French, Spanish, Portuguese (Brazil), German, Italian, Russian, Japanese, Korean, Chinese (Simplified); English is core's built-in default |
 
 ## Documentation

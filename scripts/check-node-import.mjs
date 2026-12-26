@@ -284,6 +284,7 @@ const SATELLITES = [
     ['@aparte/plugin-triggers', 'packages/plugins/triggers'],
     ['@aparte/plugin-triggers/commands', 'packages/plugins/triggers'],
     ['@aparte/plugin-storage-idb', 'packages/plugins/storage-idb'],
+    ['@aparte/kit', 'packages/plugins/kit'],
     ['@aparte/plugin-artifacts', 'packages/plugins/artifacts'],
     ['@aparte/plugin-artifacts/panel', 'packages/plugins/artifacts'],
     ['@aparte/plugin-model-selector', 'packages/plugins/model-selector'],

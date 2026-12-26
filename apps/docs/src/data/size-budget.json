@@ -15,6 +15,10 @@
         "js": 9216,
         "css": 0
     },
+    "@aparte/kit": {
+        "js": 1024,
+        "css": 27136
+    },
     "@aparte/locales": {
         "js": 30464,
         "css": 0
