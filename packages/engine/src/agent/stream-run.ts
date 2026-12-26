@@ -828,8 +828,7 @@ export async function runStreamAgent(opts: StreamRunOptions): Promise<StreamUsag
             emitter({ type: 'text-flush' });
             throw error;
         } finally {
-            // Mirror `reader.releaseLock()` in the finally: settle the iterator,
-            // however it fails on the way out (see `bailOnAbort`). Not awaited while a read
+            // Settle the iterator, however it fails on the way out (see `bailOnAbort`). Not awaited while a read
             // is still waiting on the provider: an async generator queues `return` behind it.
             try {
                 const closing = iterator.return?.(undefined);
