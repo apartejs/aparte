@@ -260,13 +260,15 @@ class Mounted implements Drawing {
         const mine = (): boolean => this.slot === slot;
         const here = (): Level => (mine() ? this.here : level);
         const acting = (): boolean => this.acting;
+        // A framework asks a turn later: a message may be gone by then, and nothing is around it any more.
+        const around = outletOf(box, kit);
         const slot: RoleSlot = (this.slot = {
             role: host.kind.role,
             // One that was taken down and draws once more has nowhere to float.
             get layer() { return mine() ? here().layer : box.ownerDocument.createElement('div'); },
             get dir() { return here().dir; },
             get parent() { return parentOf(box); },
-            get outlet() { return outletOf(box, kit); },
+            get outlet() { return outletOf(box, kit) ?? around; },
             get picked() { return acting(); },
             icon: (name) => host.icon(name),
             ready: () => { if (!mine()) return; this.ready = true; this.cut(); if (host.open) wake(); host.flush(); },
