@@ -53,7 +53,7 @@ written over, and nothing it would hide from them. Give that to the model.
 
 - `tool`: the tool that runs a command: a name, a pattern, or a list;
 - `map`: reads the command from the call (`CommandMap`), and returns an `AparteCommandRun`: `{ command, output, cwd?, exitCode? }`,
-  or `null` for a call that ran none. Left out: `command` or `cmd` in the input, with `cwd`; `output`, or `stdout` and
+  or `null` for a call that ran none. Left out: `command` or `cmd` in the input (both, if they differ), with `cwd`; `output`, or `stdout` and
   `stderr`, and `exitCode` in the structured result, else the result as text;
 - `open`: `true` opens every command, `false` none.
 
