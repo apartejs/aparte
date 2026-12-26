@@ -21,6 +21,7 @@ import { KeptBubble } from '../../utils/kept-bubble.js';
 import { activeElementIn } from '../../utils/event-target.js';
 import { buttonBox } from '../../roles/box.js';
 import { mountButton, releaseRoles, type RoleHandle } from '../../roles/index.js';
+import { ReadingPlace } from './reading-place.js';
 import { focusStays, type FocusStays } from './focus-stays.js';
 import { isAwaitingReply } from '../../utils/is-awaiting-reply.js';
 import { presenceOn } from '../../utils/presence.js';
@@ -303,6 +304,8 @@ export class AparteChatViewport extends HTMLElement {
     private _lastScrollTop = 0;
     /** The scroll height at the last scroll event: how much it moved since bounds what churn can do. */
     private _lastScrollHeight = 0;
+    /** The height of the window on it then: what there is to scroll is the difference. */
+    private _lastClientHeight = 0;
     /** When the transcript last mutated under our observer — an engine's settle adjustment follows one. */
     private _lastMutationAt = Number.NEGATIVE_INFINITY;
     /** How long after a mutation an engine's settle adjustment can arrive, and how far it moves. */
@@ -1565,6 +1568,7 @@ export class AparteChatViewport extends HTMLElement {
             if (!inGutter) return;
         }
         this._readerInputAt = performance.now();
+        this._place?.hand(e);
         // The reader's hand ends a glide. A physical wheel cancels a programmatic smooth
         // scroll on its own; a synthetic one (CI's `page.mouse.wheel`, some assistive
         // input) does not, and the animation ran on to the bottom over the gesture —
@@ -1630,7 +1634,22 @@ export class AparteChatViewport extends HTMLElement {
         this._store.aside(hidden);
     }
 
+    /** What is read holds its place while the messages above it take their height. */
+    private _place: ReadingPlace | null = null;
+
     private _setupObservers(): void {
+        this._place = new ReadingPlace({
+            surface: () => this._container,
+            list: () => (this._frameworkManagedDOM ? this : this.querySelector<HTMLElement>('.aparte-messages-wrapper')),
+            isRow: (child) => child !== this._scrollBtn && child !== this._bottomSpacer,
+            busy: () => this._gliding(),
+            moved: () => {
+                if (!this._container) return;
+                this._lastScrollTop = this._container.scrollTop;
+                this._lastScrollHeight = this._container.scrollHeight;
+                this._lastClientHeight = this._container.clientHeight;
+            },
+        });
         this._resizeObserver = new ResizeObserver(() => {
             this._noteSight();
             // First, because everything below reads the geometry it changes: in
@@ -1638,6 +1657,7 @@ export class AparteChatViewport extends HTMLElement {
             // re-anchoring against the stale inset would land the reader short.
             this._updateOverlayInset();
             this._updateTranscriptInset();
+            this._place?.changed();
             if (this._isAutoScrollEnabled) {
                 this._scrollToBottom();
             }
@@ -1766,6 +1786,7 @@ export class AparteChatViewport extends HTMLElement {
                 n instanceof Element && (n.tagName === 'APARTE-CHAT-BUBBLE' || n.querySelector('aparte-chat-bubble') !== null));
             if (mutations.some((m) => movesBubbles(m.addedNodes) || movesBubbles(m.removedNodes))) {
                 this._observeTail();
+                this._place?.changed();
                 // Emptied: what the last turn took in the layout goes now, before the browser lays
                 // the page out, not on the next frame. Under a wrapper's `centerWhenEmpty` an empty
                 // viewport takes its content's height, and the room under the reply, an overlaid
@@ -2005,7 +2026,11 @@ export class AparteChatViewport extends HTMLElement {
         // dipped (1201 -> 1068 at the event) and WebKit clamped 666 -> 419; the event came
         // 104 ms after the last mutation seen, past the 100 ms shadow, and the view stopped
         // 409px short for good.
-        const shrank = height < this._lastScrollHeight - 1;
+        //
+        // Shorter is what is left to SCROLL, not the content alone: the composer giving its room
+        // back makes the window on the thread taller, and the maximum smaller all the same.
+        const client = this._container.clientHeight;
+        const shrank = height - client < this._lastScrollHeight - this._lastClientHeight - 1;
         const afterMutation = now - this._lastMutationAt < this._settleShadowMs && drop <= this._settleBoundPx;
         const settlingOurs = now - this._ownScrollAt < this._ownScrollWindowMs
             && now - this._readerInputAt >= this._ownScrollWindowMs
@@ -2018,6 +2043,7 @@ export class AparteChatViewport extends HTMLElement {
         const readerHandOnIt = drop > 1 && now - this._readerInputAt < this._ownScrollWindowMs;
         this._lastScrollTop = top;
         this._lastScrollHeight = height;
+        this._lastClientHeight = client;
 
         if (this._isAtBottom() && !readerHandOnIt) {
             // `_isAtBottom()` stays deliberately generous (`_scrollThreshold`, 50px): a
@@ -2061,6 +2087,7 @@ export class AparteChatViewport extends HTMLElement {
             this._settleAtBottom();
         }
         this._updateScrollButton();
+        this._place?.scrolled(this._isAutoScrollEnabled);
     }
 
     private _scrollToBottom(): void {
@@ -2471,6 +2498,8 @@ export class AparteChatViewport extends HTMLElement {
         this._tailObserver?.disconnect();
         this._tailObserver = null;
         this._tail = [];
+        this._place?.release();
+        this._place = null;
         this.removeEventListener('toggle', this._onDisclosureToggle, true);
         this._overlayObserver?.disconnect();
         this._overlayObserver = null;

@@ -104,3 +104,55 @@ export function reversals(frames: Frame[]): string[] {
     }
     return out;
 }
+
+/** One frame of a thread somebody reads. */
+export interface ReadFrame {
+    /** How far the message that was at the top moved since the frame before: down is more than 0. */
+    moved: number;
+    /** That message. */
+    id: string;
+    /** How far the thread is scrolled. */
+    scrollTop: number;
+}
+
+/**
+ * Follow what is read, frame by frame, as a person sees it: the first message that begins on the screen, or the one that
+ * fills it (`of`: or the first paragraph), and how far it moved since the frame before. Read once the frame is laid out,
+ * never from inside it.
+ */
+export async function watchReading(page: Page, of = 'aparte-chat-bubble'): Promise<void> {
+    await page.evaluate((selector) => {
+        const w = window as unknown as { __read: unknown[]; __reading: boolean };
+        w.__read = [];
+        w.__reading = true;
+        const host = document.querySelector('aparte-chat-viewport') as HTMLElement;
+        const surface = host.querySelector<HTMLElement>('.aparte-viewport-container') ?? host;
+        const atTop = (): { bubble: Element; top: number } | undefined => {
+            const view = surface.getBoundingClientRect();
+            let through: { bubble: Element; top: number } | undefined;
+            for (const bubble of host.querySelectorAll(selector)) {
+                const { top, bottom } = bubble.getBoundingClientRect();
+                if (top >= view.top) return top < view.bottom ? { bubble, top } : through;
+                if (bottom > view.top) through = { bubble, top };
+            }
+            return through;
+        };
+        let was = atTop();
+        const tick = (): void => {
+            if (!w.__reading) return;
+            requestAnimationFrame(() => setTimeout(tick, 0));
+            if (was?.bubble.isConnected) w.__read.push({ moved: was.bubble.getBoundingClientRect().top - was.top, id: was.bubble.closest('[message-id]')?.getAttribute('message-id'), scrollTop: surface.scrollTop });
+            was = atTop();
+        };
+        requestAnimationFrame(() => setTimeout(tick, 0));
+    }, of);
+}
+
+/** Stop following, and return every frame. */
+export async function readingOf(page: Page): Promise<ReadFrame[]> {
+    return page.evaluate(() => {
+        const w = window as unknown as { __read: ReadFrame[]; __reading: boolean };
+        w.__reading = false;
+        return w.__read;
+    });
+}

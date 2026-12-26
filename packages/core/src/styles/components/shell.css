@@ -239,8 +239,8 @@ aparte-chat-viewport {
      as the reader walking away. The browser's scroll anchoring writes exactly such
      decreases when a settling reply swaps its streamed DOM for the rendered one —
      measured on WebKit: scrollHeight +30, scrollTop -82, follow disarmed, transcript
-     82px short for good. A chat appends BELOW the reader, so the browser's anchor
-     protects nothing here and only fights the one that does. */
+     82px short for good. What is read while one goes back up is held by the viewport too
+     (components/viewport/reading-place.ts), the same in every engine. */
   overflow-anchor: none;
   /* Core ships no global border-box reset, so this box says it itself: the overlay
      clearance below is padding, and without this the padding was ADDED to the 100%
@@ -351,8 +351,8 @@ aparte-chat-viewport[framework-managed] {
      as the reader walking away. The browser's scroll anchoring writes exactly such
      decreases when a settling reply swaps its streamed DOM for the rendered one —
      measured on WebKit: scrollHeight +30, scrollTop -82, follow disarmed, transcript
-     82px short for good. A chat appends BELOW the reader, so the browser's anchor
-     protects nothing here and only fights the one that does. */
+     82px short for good. What is read while one goes back up is held by the viewport too
+     (components/viewport/reading-place.ts), the same in every engine. */
   overflow-anchor: none;
   /* The base rule gives this element `width: 100%`, and core ships no global
      border-box reset — every `box-sizing` in these sheets is per-element, on purpose.
