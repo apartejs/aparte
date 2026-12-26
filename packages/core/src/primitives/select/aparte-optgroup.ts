@@ -45,7 +45,7 @@ import { deferHydrationOf } from '../../interop/defer-hydration.js';
  *     <aparte-option value="ollama::llama3">Llama 3</aparte-option>
  *   </aparte-optgroup>
  *   <aparte-optgroup label="OpenRouter" collapsible>
- *     <aparte-option value="openrouter::gpt-4o-mini">GPT-4o mini</aparte-option>
+ *     <aparte-option value="openrouter::gpt-6-luna">GPT-6 Luna</aparte-option>
  *   </aparte-optgroup>
  * </aparte-select>
  */
