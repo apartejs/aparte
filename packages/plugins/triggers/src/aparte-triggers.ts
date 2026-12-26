@@ -386,9 +386,7 @@ export class AparteTriggers extends HTMLElement {
         if (reopen >= 0) level.active = reopen;
         this._paint(level, index);
         if (reopen >= 0) {
-            const el = this._drawnRow(level, reopen)!;
-            el.setAttribute('aria-expanded', 'true');
-            keep[0]!.owner = el;
+            keep[0]!.owner = this._drawnRow(level, reopen)!;
             this._levels.push(...keep);
         } else {
             this._levels.push(...keep);
@@ -480,10 +478,8 @@ export class AparteTriggers extends HTMLElement {
         el.setAttribute('role', 'option');
         el.setAttribute('aria-selected', String(rowIndex === level.active));
         if (item.disabled) el.setAttribute('aria-disabled', 'true');
-        if (item.children) {
-            el.setAttribute('aria-haspopup', 'listbox');
-            el.setAttribute('aria-expanded', 'false');
-        }
+        // Open or not is not for an option to say (no `aria-expanded` there): the field names the list it is in.
+        if (item.children) el.setAttribute('aria-haspopup', 'listbox');
         const custom = item.render?.(item);
         if (custom instanceof HTMLElement) el.appendChild(custom);
         else if (typeof custom === 'string') el.innerHTML = custom; // safe-text: the consumer's own render hook, documented as HTML
@@ -617,7 +613,6 @@ export class AparteTriggers extends HTMLElement {
     private _truncate(keep: number): void {
         for (const level of this._levels.splice(keep)) {
             level.abort?.abort();
-            level.owner?.setAttribute('aria-expanded', 'false');
             level.panel.remove();
         }
     }
@@ -626,7 +621,6 @@ export class AparteTriggers extends HTMLElement {
         this._truncate(levelIndex + 1);
         const { children } = row.item;
         if (!children) return;
-        el.setAttribute('aria-expanded', 'true');
         const level = this._newLevel(el);
         this._levels.push(level);
         const index = this._levels.length - 1;
@@ -739,6 +733,8 @@ export class AparteTriggers extends HTMLElement {
         }
         if (item.children) {
             const el = this._drawnRow(level, rowIndex);
+            // A finger comes with no move of a pointer before it: the row is not the chosen one yet.
+            this._setActive(levelIndex, rowIndex, false);
             if (el) this._openChild(levelIndex, row, el);
             return;
         }
