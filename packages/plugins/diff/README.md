@@ -153,7 +153,7 @@ An `AparteDiffFile` is `{ path, oldPath?, status?, added, removed, hunks, binary
 
 ## Words and theme
 
-Its words are in the ten languages `@aparte/locales` ships, in the chat's language; change one with
+Its words are in English and in the nine languages of `@aparte/locales`, and follow the chat's; change one with
 `extendLocale({ diffCommentSubmit: 'Send' })`. The tints are tokens that fall back to core's:
 `--aparte-diff-added-bg` (`--aparte-success-surface`), `--aparte-diff-removed-bg` (`--aparte-error-surface`),
 `--aparte-diff-added-ink`, `--aparte-diff-removed-ink` and `--aparte-diff-selected-bg`.

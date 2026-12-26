@@ -41,13 +41,17 @@ aparteGlobalConfig.registerAIProvider(createScenarioProvider({ scenarios: showca
 
 export function Chat() {
   useAparteClient();
-  return <AparteChat centerWhenEmpty emptyState={<p>Ask me anything…</p>} />;
+  return <AparteChat style={{ height: '32rem' }} centerWhenEmpty emptyState={<p>Ask me anything…</p>} />;
 }
 ```
 
 That is a whole chat: `<AparteChat>` keeps its own thread, and the client `useAparteClient` starts
 streams each reply into it from the scripted model — no state of yours, no key. In the Next App
 Router, put `'use client'` at the top of this file.
+
+The messages scroll
+inside the chat, so it needs a height: write `100dvh` for the whole window
+([Give the chat a height](/guides/layout/#give-the-chat-a-height)).
 
 ## What you may want to change
 

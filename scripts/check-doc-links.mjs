@@ -211,6 +211,25 @@ if (missingCited.length || emptyPrefixes.length || movedCited.length) {
     process.exit(1);
 }
 
+/*
+ * ── What a guide folds is in the files an agent reads ─────────────────────────
+ *
+ * A guide keeps what few readers need under "Go further", in a <details>, and the plugin that writes the topic files
+ * drops those unless it is told not to: an agent, or `@aparte/docs-mcp`, then read the top of each guide and nothing
+ * said so. One guide has a topic file to itself: every heading it folds has to be in that file.
+ */
+const FOLDED = { page: 'guides/server-loop', set: 'run-the-agent-loop-on-your-server' };
+const folded = readFileSync(join(DIST, FOLDED.page, 'index.html'), 'utf8').split('data-further>')[1] ?? '';
+const headings = [...folded.matchAll(/<h2 id="[^"]+">([^<]+)</g)].map(([, text]) => text.trim());
+const topic = readFileSync(join(DIST, '_llms-txt', `${FOLDED.set}.txt`), 'utf8');
+const unread = headings.filter((text) => !topic.includes(`## ${text}`));
+if (headings.length < 3 || unread.length) {
+    console.error(headings.length < 3
+        ? `\n[doc-links] FAIL: /${FOLDED.page}/ folds ${headings.length} heading(s) — the fold changed shape; point this check at it again.\n`
+        : `\n[doc-links] ${unread.length} of the ${headings.length} headings /${FOLDED.page}/ folds are missing from its topic file:\n${unread.map((text) => `  ${text}`).join('\n')}\n\nThe topic files drop <details>: see \`minify\` in apps/docs/astro.config.mjs.\n`);
+    process.exit(1);
+}
+
 /**
  * A floor on what was actually inspected.
  *

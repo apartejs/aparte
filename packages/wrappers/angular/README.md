@@ -30,7 +30,6 @@ bootstrapApplication(App, {
 import { Component } from '@angular/core';
 import { AparteChatComponent, type AparteMessage } from '@aparte/angular';
 import { setupAparteKit } from '@aparte/kit';
-import '@aparte/kit/styles.css';
 
 setupAparteKit();
 
@@ -38,7 +37,7 @@ setupAparteKit();
   standalone: true,
   imports: [AparteChatComponent],
   template: `
-    <aparte-chat (messagesChange)="messages = $event">
+    <aparte-chat style="height: 32rem" (messagesChange)="messages = $event">
       <p slot="empty-state">Ask me anything…</p>
     </aparte-chat>
   `,
@@ -48,6 +47,11 @@ export class Chat {
   // appended for you on send — don't push it back through [messages].
   messages: AparteMessage[] = [];
 }
+```
+
+```css
+/* src/styles.css: a stylesheet imported in a component is built, and never linked in the page */
+@import '@aparte/kit/styles.css';
 ```
 
 `@aparte/core`, `@angular/core`, `@angular/common` and `rxjs` are **peer dependencies**.

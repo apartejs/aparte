@@ -63,7 +63,7 @@ import { AparteChatComponent } from '@aparte/angular';
   standalone: true,
   imports: [AparteChatComponent],
   template: `
-    <aparte-chat centerWhenEmpty>
+    <aparte-chat style="height: 32rem" centerWhenEmpty>
       <p slot="empty-state">Ask me anything…</p>
     </aparte-chat>
   `,
@@ -73,7 +73,9 @@ export class ChatComponent {}
 
 That is a whole chat: `<aparte-chat>` keeps its own thread, and `provideAparte` registers the
 scripted model and starts the client at bootstrap, which streams each reply into it — no state of
-yours, no key.
+yours, no key. The messages scroll
+inside the chat, so it needs a height: write `100dvh` for the whole window
+([Give the chat a height](/guides/layout/#give-the-chat-a-height)).
 
 ## What you may want to change
 

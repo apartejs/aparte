@@ -109,7 +109,14 @@ as they are sent, and a reply when it ends.
 
 ## Show the list
 
-Put an `<aparte-conversation-list>` on your page, and give it the manager's list:
+Put an `<aparte-conversation-list>` on your page. It is a tag that `@aparte/core/all` defines, and not
+`@aparte/core` alone:
+
+```ts
+import '@aparte/core/all';
+```
+
+Then give it the manager's list:
 
 ```ts
 const list = document.querySelector('aparte-conversation-list');

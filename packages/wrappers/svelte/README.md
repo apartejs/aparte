@@ -28,7 +28,7 @@ npm install @aparte/svelte @aparte/core @aparte/kit svelte
   createAparteClient();
 </script>
 
-<AparteChat bind:messages />
+<AparteChat style="height: 32rem" bind:messages />
 ```
 
 The user's message is appended automatically on send — don't add it yourself. `onmessageSent` is

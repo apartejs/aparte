@@ -25,6 +25,7 @@ function Chat() {
   const chat = useAparteChat();
   return (
     <AparteChat
+      style={{ height: '32rem' }}
       ref={chat.ref}
       messages={chat.messages}
       onMessagesChange={chat.setMessages}

@@ -26,6 +26,7 @@ const chat = useAparteChat();
 
 <template>
   <AparteChat
+    style="height: 32rem"
     :ref="chat.chatRef"
     :messages="chat.messages.value"
     @messages-change="chat.onMessagesChange"
