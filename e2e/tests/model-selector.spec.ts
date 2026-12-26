@@ -54,16 +54,22 @@ test('a collapsed provider group hides its models until expanded', async ({ page
     test.skip((await chat.modelGroups.count()) === 0, 'single provider: the list is flat here');
 
     // Groups are listed, their models are not — that is the whole point of the
-    // grouped mode with several providers registered.
-    await expect(chat.modelGroups.first()).toBeVisible();
-    await expect(chat.modelOptions.first()).toBeHidden();
+    // grouped mode with several providers registered. The group of the model in use is
+    // the exception: what is chosen is on show.
+    const groups = await chat.modelGroups.all();
+    const used = (await chat.modelSelector.locator('aparte-option[selected]').first().getAttribute('value'))!.split('::')[0]!;
+    const folded = (await Promise.all(groups.map(async (group) => ({ group, mine: await group.locator(`aparte-option[value^="${used}::"]`).count() })))).filter(({ mine }) => !mine);
+    await expect(chat.modelOptions.locator('visible=true').and(page.locator('[selected]'))).toHaveCount(1);
+    const { group } = folded[0]!;
+    await expect(group).toBeVisible();
+    await expect(group.locator('aparte-option').first()).toBeHidden();
 
-    await chat.modelGroups.first().locator('.aparte-optgroup-header').click();
-    await expect(chat.modelOptions.first()).toBeVisible();
+    await group.locator('.aparte-optgroup-header').click();
+    await expect(group.locator('aparte-option').first()).toBeVisible();
 
     // Collapsing again hides them.
-    await chat.modelGroups.first().locator('.aparte-optgroup-header').click();
-    await expect(chat.modelOptions.first()).toBeHidden();
+    await group.locator('.aparte-optgroup-header').click();
+    await expect(group.locator('aparte-option').first()).toBeHidden();
 });
 
 test('arrow keys move the active option and Enter selects it', async ({ page }) => {
@@ -121,6 +127,35 @@ test('arrow keys move the active option and Enter selects it', async ({ page }) 
 
     await page.keyboard.press('Enter');
     await expect(chat.modelDropdown).toBeHidden();
+});
+
+test('a model of another provider is picked without a mouse', async ({ page }) => {
+    await installLlmMock(page, { models: MANY_MODELS });
+    const chat = new ChatPage(page);
+    await page.goto('/');
+    await chat.waitUngated();
+    test.skip((await chat.modelGroups.count()) < 2, 'single provider: the list is flat here');
+
+    // Nothing is clicked first, on purpose: a click anywhere used to show the folded models.
+    await chat.modelTrigger.focus();
+    await page.keyboard.press('Enter');
+    await expect(chat.modelDropdown).toBeVisible();
+    // The group of the model in use is open; the arrows open the others as they come to them.
+    const lit = chat.modelSelector.locator('aparte-option[data-active]');
+    await expect(lit).toBeVisible();
+    await expect(chat.modelSelector.locator('aparte-optgroup[loading]')).toHaveCount(0);
+    const providerOf = async () => (await lit.getAttribute('value', { timeout: 1_000 }).catch(() => null))?.split('::')[0] ?? null;
+    const first = await providerOf();
+    await expect.poll(async () => {
+        await page.keyboard.press('ArrowDown');
+        const now = await providerOf();
+        return now !== null && now !== first;
+    }, { message: 'the arrows go on into the next provider' }).toBe(true);
+    await expect(chat.modelSelector.locator('aparte-optgroup[loading]')).toHaveCount(0);
+    const wanted = await lit.getAttribute('value');
+    await page.keyboard.press('Enter');
+    await expect(chat.modelDropdown).toBeHidden();
+    await expect(chat.modelSelector.locator('aparte-select')).toHaveAttribute('value', wanted!);
 });
 
 test('the search field filters the list', async ({ page }) => {

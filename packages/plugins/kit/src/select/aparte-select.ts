@@ -36,6 +36,9 @@ export interface AparteSelectChangeDetail {
  * `aria-activedescendant`, and the trigger is a `role="button"` — one combobox either
  * way, and always the focused one.
  *
+ * Folded `<aparte-optgroup>`s are never out of a key's reach: opening the list opens the group of
+ * the selected option, and an arrow with nowhere left to go opens the others.
+ *
  * The dropdown is at least as wide as its trigger, whole in the window, and in the browser's
  * top layer (`popover`): neither a card that moves (`transform`) nor an `overflow: hidden`
  * around the select displaces or cuts it. It is placed from script as it opens, so an `open`
@@ -81,7 +84,8 @@ export class AparteSelect extends HTMLElement {
 
     private _value = '';
     private _isOpen = false;
-    private _activeIndex = -1;
+    /** The value of the option the keys are on: its element goes when the list is written anew. */
+    private _activeValue: string | null = null;
     private _trigger: HTMLElement | null = null;
     private _dropdown: HTMLElement | null = null;
     private _searchInput: HTMLInputElement | null = null;
@@ -444,16 +448,15 @@ export class AparteSelect extends HTMLElement {
     /**
      * Put the roving highlight back after the options changed underneath it.
      *
-     * `data-active` lives on an option ELEMENT, so replacing the list throws it
-     * away while `_activeIndex` still claims a position: without this the highlight
-     * disappears, `aria-activedescendant` points at an id no longer in the document, and
-     * the next ArrowDown moves from the stale index — skipping an option. Only when
-     * open and only when a position was held, so a refresh never invents one.
+     * `data-active` lives on an option ELEMENT, so replacing the list throws it away: without
+     * this the highlight disappears and `aria-activedescendant` points at an id no longer in the
+     * document. Found again by its value, as models that arrive in a group above move it down.
+     * Only when open and only when a position was held, so a refresh never invents one.
      */
     private _restoreActive(): void {
-        if (!this._isOpen || this._activeIndex < 0) return;
+        if (!this._isOpen || this._activeValue === null) return;
         if (this.querySelector('aparte-option[data-active]')) return;
-        this._setActive(this._activeIndex);
+        this._setActive(this._visibleOptions().findIndex(o => o.getAttribute('value') === this._activeValue));
     }
 
     private _updateDropdownContent(): void {
@@ -545,7 +548,7 @@ export class AparteSelect extends HTMLElement {
         // consumer's shadow root saw the shadow HOST as the target — never itself — and
         // shut its own dropdown on the very click that opened it.
         const origin = eventOrigin(e) as Node | null;
-        if (!origin || !this.contains(origin)) {
+        if (this._isOpen && (!origin || !this.contains(origin))) {
             this._closeDropdown();
         }
     }
@@ -585,11 +588,11 @@ export class AparteSelect extends HTMLElement {
                 break;
             case 'ArrowDown':
                 e.preventDefault();
-                this._setActive(this._activeIndex + 1);
+                this._move(1);
                 break;
             case 'ArrowUp':
                 e.preventDefault();
-                this._setActive(this._activeIndex - 1);
+                this._move(-1);
                 break;
             case 'Home':
                 if (inSearch) break;
@@ -602,7 +605,7 @@ export class AparteSelect extends HTMLElement {
                 this._setActive(this._visibleOptions().length - 1);
                 break;
             case 'Enter': {
-                const active = this._visibleOptions()[this._activeIndex];
+                const active = this._visibleOptions()[this._activeAt()];
                 if (active) {
                     e.preventDefault();
                     this._selectOption(active);
@@ -635,6 +638,27 @@ export class AparteSelect extends HTMLElement {
         this._searchInput?.setAttribute('aria-expanded', flag);
     }
 
+    /** Where the highlight is among the options on show, -1 when there is none. */
+    private _activeAt(): number {
+        return this._visibleOptions().findIndex(o => o.hasAttribute('data-active'));
+    }
+
+    /**
+     * To the option `step` away. With nowhere left to go, the groups still folded open: a key
+     * reaches every option a press does. Not under a search, which already shows all it found.
+     */
+    private _move(step: 1 | -1): void {
+        if (!this._visibleOptions()[this._activeAt() + step] && !this._searchInput?.value) this._unfold(() => true);
+        this._setActive(this._activeAt() + step);
+    }
+
+    /** Open the folded groups that `which` keeps, by a press of their heading: whoever fetches what is in them is told. */
+    private _unfold(which: (group: Element) => boolean): void {
+        for (const group of this.querySelectorAll('aparte-optgroup[collapsed]')) {
+            if (which(group)) group.querySelector<HTMLElement>('.aparte-optgroup-header')?.click();
+        }
+    }
+
     /** Highlight the option at `index` (clamped) and point aria-activedescendant at it. */
     private _setActive(index: number): void {
         const all = this.querySelectorAll<HTMLElement>('aparte-option');
@@ -642,14 +666,14 @@ export class AparteSelect extends HTMLElement {
 
         const opts = this._visibleOptions();
         if (opts.length === 0) {
-            this._activeIndex = -1;
+            this._activeValue = null;
             this._activeHost()?.removeAttribute('aria-activedescendant');
             return;
         }
         const clamped = Math.max(0, Math.min(index, opts.length - 1));
-        this._activeIndex = clamped;
 
         const active = opts[clamped]!;
+        this._activeValue = active.getAttribute('value');
         if (!active.id) active.id = `aparte-option-${++AparteSelect._optIdSeq}`;
         active.setAttribute('data-active', '');
         this._activeHost()?.setAttribute('aria-activedescendant', active.id);
@@ -658,7 +682,7 @@ export class AparteSelect extends HTMLElement {
 
     /** Clear the keyboard highlight (on close). */
     private _clearActive(): void {
-        this._activeIndex = -1;
+        this._activeValue = null;
         this._activeHost()?.removeAttribute('aria-activedescendant');
         this.querySelectorAll('aparte-option').forEach(o => o.removeAttribute('data-active'));
     }
@@ -694,6 +718,9 @@ export class AparteSelect extends HTMLElement {
 
         // Focus search if available
         this._searchInput?.focus();
+
+        // The option in use is on show, whatever group it is folded in.
+        this._unfold(group => Array.from(group.querySelectorAll('aparte-option')).some(o => o.getAttribute('value') === this._value));
 
         // Seed the keyboard highlight on the current selection (or the first
         // option) so ArrowUp/Down have an anchor and screen readers announce it.
@@ -860,8 +887,9 @@ export class AparteSelect extends HTMLElement {
         const options = this.querySelectorAll('aparte-option');
         options.forEach(opt => {
             const label = opt.textContent?.toLowerCase() || '';
-            const matches = label.includes(query);
-            (opt as HTMLElement).style.display = matches ? '' : 'none';
+            // A search looks in the folded groups too; without one they are as they were left.
+            const shown = query ? label.includes(query) : !opt.closest('aparte-optgroup[collapsed]');
+            (opt as HTMLElement).style.display = shown ? '' : 'none';
         });
         // Re-anchor the keyboard highlight on the first still-visible option.
         if (this._isOpen) this._setActive(0);

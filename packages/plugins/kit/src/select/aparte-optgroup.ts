@@ -16,7 +16,7 @@ import { deferHydrationOf } from '@aparte/core/headless';
  *
  * Two consequences of that worth knowing before you reach for it. The select's search
  * writes that same `display` property on every option in the select, so filtering can
- * reveal matches inside a collapsed group. And the header is built once, on the first
+ * reveal matches inside a collapsed group, until the search is cleared. And the header is built once, on the first
  * render that finds a `label`: changing `label` afterwards does not rewrite it — set the
  * label before inserting the group, or replace the group.
  *
