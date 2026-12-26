@@ -105,6 +105,7 @@ setupStreamingMarkdownProvider();      // Markdown, as it streams — core alone
 // A local model (LM Studio / Ollama) needs no key — just enable CORS in the app.
 // Swap in presets.OPENAI / .MISTRAL / .OPENROUTER (+ a keyResolver) for a cloud vendor.
 aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider(presets.LMSTUDIO));
+aparteGlobalConfig.setModelConfig({ defaultProvider: 'lmstudio', defaultModel: 'qwen2.5-7b-instruct' });   // the id LM Studio shows
 aparteGlobalConfig.setTransport(new AparteDirectTransport({ byok: true }));
 new AparteClient().start();            // listens for sends, shows the user's message, streams the reply
 
@@ -136,11 +137,13 @@ import '@aparte/kit/styles.css';
 setupAparteKit();
 setupStreamingMarkdownProvider();
 aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider(presets.OPENROUTER));
+aparteGlobalConfig.setModelConfig({ defaultProvider: 'openrouter', defaultModel: 'openai/gpt-6-luna' });
 aparteGlobalConfig.setTransport(new AparteDirectTransport({ byok: true }));
 
 export function Chat() {
-  useAparteClient();                   // bridges composer sends to the model
-  return <AparteChat centerWhenEmpty />;
+  // Answers what the person sends, with their own key: one you saved from a field of yours.
+  useAparteClient({ keyResolver: () => localStorage.getItem('openrouter-key') });
+  return <AparteChat style={{ height: '32rem' }} centerWhenEmpty />;
 }
 ```
 
