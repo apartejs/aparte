@@ -446,7 +446,8 @@ pointer or send lands at once, without moving the page under someone who did not
 says it is past that point with `data-glide`.
 
 What carries `slot="empty-state"` is the welcome. It goes with the first message, is back when the
-conversation is cleared, and never shows over a conversation being loaded. In a chat you composed by hand,
+conversation is cleared, and never shows over a conversation being loaded. The suggestions in it are a tag of
+`@aparte/core/all`: import that entry in place of `@aparte/core`, or they stay empty. In a chat you composed by hand,
 put it anywhere inside, over the composer for one. `aparte-empty` draws it: a title, a sentence, what can
 be done. While the chat is empty it carries `data-empty`, the hook for anything else of yours;
 [`<aparte-suggestions empty-only>`](/components/suggestions/) shows its starters on the same
@@ -488,7 +489,7 @@ The same class without `--welcome`: an icon, a sentence, one action.
 </aparte-chat>
 ```
 
-[`<aparte-scroll-rail>`](/components/scroll-rail/) draws one tick per question along the message
+[`<aparte-scroll-rail>`](/components/scroll-rail/), which `import '@aparte/core/all'` defines, draws one tick per question along the message
 list, marks the one being read, and jumps to any of them on a click; `every="message"` ticks every
 message. It shows from the second tick on, and stays hidden on a touch screen, where its ticks are
 too thin to press. A click fires `aparte-scroll-rail-jump` (`detail.messageId`) first: cancel it to load
