@@ -443,7 +443,9 @@ Save each `blob` where binary data fits, such as IndexedDB, as an `AparteAttachm
 conversation and message ids, and when you load a conversation give each attachment its `blob` back
 and a new `URL.createObjectURL(row.blob)`
 ([Attachments](/guides/attachments/#release-memory-and-save-the-files)).
-[`@aparte/plugin-storage-idb`](#keep-them-in-the-browser) does exactly that.
+[`@aparte/plugin-storage-idb`](#keep-them-in-the-browser) does exactly that. A file that was moved or
+changed since the person picked it, or that the browser has no room for, is not kept: its message comes back
+with the file's name, and the console says so.
 
 ## When a reply is cut off
 
