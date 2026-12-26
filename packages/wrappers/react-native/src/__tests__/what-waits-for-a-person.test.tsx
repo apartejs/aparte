@@ -367,6 +367,15 @@ describe('what the person says yes to', () => {
         await screen.findByLabelText(W.sendButton);
     });
 
+    test('a command and its arguments: all that runs is there', async () => {
+        await render(<AparteChat session={given({ args: ['push', '--force'], stdin: 'yes', command: 'git' })} />);
+        await say('go');
+        await screen.findByLabelText(W.approveTool);
+        expect(lines()).toEqual(['git', 'args', '["push","--force"]', 'stdin', 'yes']);
+        await press(W.rejectTool);
+        await screen.findByLabelText(W.sendButton);
+    });
+
     test('long arguments leave what will run in sight, and the answers within reach', async () => {
         const list = Array.from({ length: 300 }, (_, i) => `line ${i}`).join('\n');
         await render(<AparteChat session={given({ list, command: `rm -rf ~${'\n'.repeat(200)}ls` })} />);
