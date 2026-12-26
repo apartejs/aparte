@@ -1,5 +1,6 @@
 import { expect, test as base, type Locator, type Page } from '@playwright/test';
 import type { AparteConversationListItem, AparteElicitationRequest } from '@aparte/core';
+import { pressToMove } from '../helpers/actions.js';
 import { gatedViolations } from '../helpers/axe.js';
 import { limits } from '../kit/limits';
 import type {} from '../kit/realchat';
@@ -396,7 +397,7 @@ const attacks: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
         expect.soft(await reach('aparte-chat-bubble [data-aparte-part]', 'Shift+Tab', 40), 'Shift+Tab reaches the last message’s actions').toBe(true);
         // From its start: a row need not go round at its end.
         await key('Home');
-        for (let i = 0; i < 8 && !(await focusIsIn(page, '[data-aparte-part="custom:regenerate-with"]')); i++) await key('ArrowRight');
+        for (let i = 0; i < 8 && !(await focusIsIn(page, '[data-aparte-part="custom:regenerate-with"]')); i++) await pressToMove(page, 'ArrowRight');
         await key('Enter');
         await expect.soft.poll(() => focusIsIn(page, '[role=menu]'), '"Retry with" opens').toBe(true);
         await key('Escape');
