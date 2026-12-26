@@ -16,6 +16,7 @@ export const exportCount = exportRows.reduce((n, [, names]) => n + names.length,
 export const eventCount = frozen.events.typed.length + frozen.events.names.length;
 export const wrapperMethods = frozen.wrappers.imperativeApi;
 export const wrapperNames = { react: 'React', vue: 'Vue', svelteRunes: 'Svelte', angular: 'Angular' };
+export const keyed = (record) => Object.entries(record).map(([name, keys]) => ({ name, keys }));
 export const codeList = (names) => names.map((name, i) => (<span key={name}>{i > 0 ? ', ' : ''}<code>{name}</code></span>));
 export const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -27,11 +28,13 @@ and what its documentation says it does, until the next major version.
 | Frozen | Not frozen |
 | --- | --- |
 | element tags and the attributes they document | the methods of an element or of an exported class |
-| event names | the fields of an interface, an event's `detail` included |
-| the functions, classes and constants a package's main entry exports, and each card's entry of `@aparte/plugin-cards` (`/weather`, `/stock`…), which is that package's API | type names, and what any other subpath entry exports (`/icons`, `/core`, `/react`…) |
+| event names | the fields of an interface, an event's `detail` included, but for the two rows on a session and a kit |
+| the functions, classes and constants a package's main entry exports, and those of the entries that are an API of their own: `/all`, `/elements`, `/logic` and `/kit` of `@aparte/core`, `/kit` of the four wrappers, each card of `@aparte/plugin-cards` (`/weather`, `/stock`…) | type names, and what any other subpath entry exports (`/icons`, `/core`, `/react`…) |
+| what you call and read on a [chat session](/guides/chat-session/), and the names of its events | how often a subscriber is called, and in what order; what a session can wait for: a minor may add a kind, so a `switch` on it keeps a default case |
+| what a [kit of components](/guides/your-own-kit/) is written against: the eight roles, what each is given and lists, the parts that take a class, and what a kit itself writes. **A kit written for `contract: 1` draws every 2.x** | what a kit draws inside; one more key given to a role, which a kit written before can ignore without hiding or losing anything |
 | what the chat component of each framework gives you: its slots, its props, its callbacks, the events it passes on, and the methods of its ref or instance; the inputs and outputs of Angular's element directives | what a wrapper does behind those names, and the types of what it hands you |
 | the keys of `AparteLocale` | the keys a plugin adds to the locale |
-| `data-aparte-skin`, `data-aparte-palette`, the names they take and their files in `@aparte/kit`, and `--aparte-skin-accent` | how a skin looks, a palette's values, and any other `--aparte-skin-*` name |
+| `data-aparte-skin`, `data-aparte-palette`, `composer-layout`, `message-layout`, the names they take, the skins' files in `@aparte/kit`, and `--aparte-skin-accent` | how a skin looks, a palette's values, and any other `--aparte-skin-*` name |
 | `--aparte-*` token names | a token's default value; class names, the kit's included; default colours, spacing and English labels; the docs, the example apps, `@aparte/docs-mcp` |
 
 A name added in a minor is frozen from that release, which the reference shows as a badge
@@ -141,6 +144,33 @@ and {frozen.events.names.length} that carry no `detail` — {codeList(frozen.eve
     <p>{codeList(names)}</p>
   </details>
 ))}
+
+## A chat session
+
+What [`createChatSession()`](/guides/chat-session/) gives: **{frozen.session.members.length}** names, and
+{frozen.session.events.length} events.
+
+<p>{codeList(frozen.session.members)}</p>
+
+<p>Its events: {codeList(frozen.session.events)}</p>
+
+## What a kit is written against
+
+**{Object.keys(frozen.kit.roles).length}** roles, each with what a component is given. A kit writes {codeList(frozen.kit.writes)}
+([make one](/guides/your-own-kit/)).
+
+{keyed(frozen.kit.roles).map(({ name, keys }) => (
+  <p key={name}>
+    <strong><code>{name}</code></strong> — {codeList(keys)}. Parts that take a class: {codeList(frozen.kit.parts[name])}
+  </p>
+))}
+
+<details>
+  <summary>What a role lists: the entries of a menu, the options of a choice…</summary>
+  {keyed(frozen.kit.items).map(({ name, keys }) => (
+    <p key={name}><code>{name}</code> — {codeList(keys)}</p>
+  ))}
+</details>
 
 ## The wrappers
 

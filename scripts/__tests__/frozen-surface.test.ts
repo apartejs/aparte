@@ -46,6 +46,8 @@ type Snapshot = {
     elements: Record<string, { package: string; attributes: string[] }>;
     events: { typed: string[]; names: string[] };
     exports: Record<string, string[]>;
+    kit: Record<'roles' | 'items' | 'parts', Record<string, string[]>> & { contract: string[]; writes: string[] };
+    session: { members: string[]; events: string[] };
     locale: string[];
     tokens: string[];
     wrappers: {
@@ -228,5 +230,40 @@ describe('frozen-surface — the wrappers', () => {
         expect(r.out).toContain('missing from the snapshot');
         expect(r.out).toContain(dropped);
         expect(r.out).not.toContain('removed without notice');
+    });
+});
+
+/**
+ * What an app builds on in 2.0 beyond names to import: a session it calls, and a kit it wrote once.
+ * Both are interfaces, which nothing froze before.
+ */
+describe('frozen-surface — a session, and what a kit is written against', () => {
+    const real = JSON.parse(readFileSync(REAL, 'utf8')) as Snapshot;
+
+    it('holds the doors of core that are the only one for somebody, and leaves out what is ours', () => {
+        for (const entry of ['all', 'elements', 'logic', 'kit']) expect(real.exports[`@aparte/core/${entry}`], entry).toBeDefined();
+        expect(real.exports['@aparte/core/icons'], 'another door to the same glyphs').toBeUndefined();
+        expect(real.exports['@aparte/core/kit']).toContain('defineKit');
+        expect(real.exports['@aparte/core/kit']).not.toContain('mountedRoles');
+        expect(real.kit.parts['select']).not.toContain('draw');
+        expect(real.kit.writes).toEqual(['classes', 'contract', 'name', 'roles']);
+        expect(real.kit.contract, 'a kit written for 1 draws every 2.x').toEqual(['1']);
+    });
+
+    const ROWS: Array<[string, string, (s: Snapshot) => void]> = [
+        ['a method of a session', 'probeAct', (s) => s.session.members.push('probeAct')],
+        ['an event of a session', 'probe-done', (s) => s.session.events.push('probe-done')],
+        ['what a dialog says of an action', 'probeSafe', (s) => s.kit.items['DialogAction']!.push('probeSafe')],
+        ['what a menu is given', 'probeAt', (s) => s.kit.roles['menu']!.push('probeAt')],
+        ['a part of a menu that takes a class', 'probeItem', (s) => s.kit.parts['menu']!.push('probeItem')],
+        ['a whole role', 'probeRole', (s) => { s.kit.roles['probeRole'] = ['label']; }],
+        ['what a kit writes', 'probeKey', (s) => s.kit.writes.push('probeKey')],
+        ['a name of /logic', 'probeLogic', (s) => s.exports['@aparte/core/logic']!.push('probeLogic')],
+    ];
+    it('fails on each that is gone, by its name', () => {
+        // One run for all of them: each is a line of its own.
+        const r = run(['--snapshot', doctored('contract.json', (s) => { for (const [, , edit] of ROWS) edit(s); })]);
+        expect(r.code).toBe(1);
+        for (const [what, name] of ROWS) expect(r.out, what).toMatch(new RegExp(`removed without notice: .*\`${name}\``));
     });
 });
