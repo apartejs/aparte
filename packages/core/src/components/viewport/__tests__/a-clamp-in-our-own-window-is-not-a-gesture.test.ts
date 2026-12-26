@@ -83,6 +83,18 @@ describe('a clamp in our own window', () => {
         expect(vp._isAutoScrollEnabled, 'a clamp on a shorter transcript read as the reader going up').toBe(true);
     });
 
+    it('is not a gesture when the WINDOW on it got taller, and the content did not change', () => {
+        // Measured on vanilla-firefox, a conversation opened from the list, a picture near its end: the
+        // composer gave 55px back to the thread while the picture took its room, 240px gone and come back
+        // between two events. The height is the same at both, and there is less to scroll. The follow was
+        // disarmed, and the conversation opened 240px short of its end, 3 times in 5.
+        geometry(26224, 26711, 487);
+        vp._ownScrollAt = performance.now() - 7;
+        vp._lastMutationAt = performance.now() - 15;
+        geometry(25929, 26711, 542);
+        expect(vp._isAutoScrollEnabled, 'a clamp under a taller window read as the reader going up').toBe(true);
+    });
+
     it('still reads a jump as the reader when the content did not get shorter', () => {
         geometry(665, 1199, 534);
         vp._ownScrollAt = performance.now();

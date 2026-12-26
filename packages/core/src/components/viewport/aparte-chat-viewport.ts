@@ -303,6 +303,8 @@ export class AparteChatViewport extends HTMLElement {
     private _lastScrollTop = 0;
     /** The scroll height at the last scroll event: how much it moved since bounds what churn can do. */
     private _lastScrollHeight = 0;
+    /** The height of the window on it then: what there is to scroll is the difference. */
+    private _lastClientHeight = 0;
     /** When the transcript last mutated under our observer — an engine's settle adjustment follows one. */
     private _lastMutationAt = Number.NEGATIVE_INFINITY;
     /** How long after a mutation an engine's settle adjustment can arrive, and how far it moves. */
@@ -2005,7 +2007,11 @@ export class AparteChatViewport extends HTMLElement {
         // dipped (1201 -> 1068 at the event) and WebKit clamped 666 -> 419; the event came
         // 104 ms after the last mutation seen, past the 100 ms shadow, and the view stopped
         // 409px short for good.
-        const shrank = height < this._lastScrollHeight - 1;
+        //
+        // Shorter is what is left to SCROLL, not the content alone: the composer giving its room
+        // back makes the window on the thread taller, and the maximum smaller all the same.
+        const client = this._container.clientHeight;
+        const shrank = height - client < this._lastScrollHeight - this._lastClientHeight - 1;
         const afterMutation = now - this._lastMutationAt < this._settleShadowMs && drop <= this._settleBoundPx;
         const settlingOurs = now - this._ownScrollAt < this._ownScrollWindowMs
             && now - this._readerInputAt >= this._ownScrollWindowMs
@@ -2018,6 +2024,7 @@ export class AparteChatViewport extends HTMLElement {
         const readerHandOnIt = drop > 1 && now - this._readerInputAt < this._ownScrollWindowMs;
         this._lastScrollTop = top;
         this._lastScrollHeight = height;
+        this._lastClientHeight = client;
 
         if (this._isAtBottom() && !readerHandOnIt) {
             // `_isAtBottom()` stays deliberately generous (`_scrollThreshold`, 50px): a
