@@ -622,8 +622,10 @@ async function update(id: string, change: Change): Promise<void> {
 
 `change` may be called again, as here. It gets `null` when the conversation is no longer in the
 store, and answers `null` when there is nothing to write. Without `update`, core calls `save` with
-the whole conversation and never reads first: the last tab to save wins. A tab does not show what
-the other one wrote until it opens the conversation again.
+the whole conversation and never reads first: the last tab to save wins.
+
+A tab reads what the other one wrote when it writes in that conversation itself; opened again, the
+conversation then shows both. A tab that only looks keeps the copy it read first, until the page is reloaded.
 
 ## Export a conversation as Markdown
 
