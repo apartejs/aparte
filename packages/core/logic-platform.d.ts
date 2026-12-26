@@ -21,7 +21,6 @@ declare class AbortController {
 interface ReadableStreamDefaultReader<T> {
     read(): Promise<{ done: true; value?: T } | { done: false; value: T }>;
     cancel(reason?: unknown): Promise<void>;
-    releaseLock(): void;
 }
 interface ReadableStreamDefaultController<T> {
     enqueue(chunk: T): void;

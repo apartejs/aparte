@@ -35,13 +35,13 @@ let streamWrites = 0;
 let ended: string[] = [];
 
 function install(): void {
-    aparteGlobalConfig.setMarkdownProvider((md) => `<p class="one-shot">${bold(md)}</p>`);
+    aparteGlobalConfig.setMarkdownProvider((md) => `<p title="one-shot">${bold(md)}</p>`);
     aparteGlobalConfig.setStreamingMarkdownProvider((target: HTMLElement) => {
         let buffer = '';
-        const paint = (): void => { target.innerHTML = `<p class="streamed">${bold(heal(buffer))}</p>`; };
+        const paint = (): void => { target.innerHTML = `<p title="streamed">${bold(heal(buffer))}</p>`; };
         return {
             write: (chunk: string): void => { streamWrites++; buffer += chunk; paint(); },
-            end: (): void => { ended.push(buffer); target.innerHTML = `<p class="streamed">${bold(buffer)}</p>`; },
+            end: (): void => { ended.push(buffer); target.innerHTML = `<p title="streamed">${bold(buffer)}</p>`; },
         };
     });
 }
@@ -98,7 +98,7 @@ describe('the first chunk of a streaming segment', () => {
 
             expect(textOf(el, 's1').querySelector('strong')?.textContent).toBe('Book');
             // Only the last segment is arriving: the one before it is finished, and one-shot.
-            expect(textOf(el, 's0').querySelector('.one-shot strong')?.textContent).toBe('that');
+            expect(textOf(el, 's0').querySelector('[title="one-shot"] strong')?.textContent).toBe('that');
 
             // The host's next sync carries the next chunk, then the end of the message.
             populateBubbleFromMessage(el, { ...message, segments: [message.segments![0]!, { id: 's1', type: 'text', content: 'Done: **Book the dentist**.' }] } as AparteMessage);
@@ -113,7 +113,7 @@ describe('the first chunk of a streaming segment', () => {
             const el = mount();
             el.setSegments([{ id: 's1', type: 'text', content: 'Set at **once**.' }]);
 
-            expect(textOf(el, 's1').querySelector('.one-shot strong')?.textContent).toBe('once');
+            expect(textOf(el, 's1').querySelector('[title="one-shot"] strong')?.textContent).toBe('once');
             expect(streamWrites).toBe(0);
         });
 
@@ -144,7 +144,7 @@ describe('the first chunk of a streaming segment', () => {
         document.body.appendChild(el);
         el.setSegments([{ id: 's1', type: 'text', content: 'Done: **Book the dentist**' }]);
 
-        expect(textOf(el, 's1').querySelector('.one-shot strong')?.textContent).toBe('Book the dentist');
+        expect(textOf(el, 's1').querySelector('[title="one-shot"] strong')?.textContent).toBe('Book the dentist');
         expect(streamWrites).toBe(0);
     });
 
@@ -184,15 +184,15 @@ describe('the first chunk of a streaming segment', () => {
         const el = mount();
         el.addSegment({ id: 's1', type: 'text', content: 'Done: **Book the dentist**', isStreaming: false });
 
-        expect(el.querySelector('[data-segment-id="s1"] .one-shot strong')?.textContent).toBe('Book the dentist');
+        expect(el.querySelector('[data-segment-id="s1"] [title="one-shot"] strong')?.textContent).toBe('Book the dentist');
         expect(streamWrites).toBe(0);
     });
 
     it('is drawn by the one-shot provider when no streaming one is set', () => {
-        aparteGlobalConfig.setMarkdownProvider((md) => `<p class="one-shot">${bold(md)}</p>`);
+        aparteGlobalConfig.setMarkdownProvider((md) => `<p title="one-shot">${bold(md)}</p>`);
         const el = mount();
         el.addSegment({ id: 's1', type: 'text', content: 'Done: **Book the dentist** is', isStreaming: true });
 
-        expect(el.querySelector('[data-segment-id="s1"] .one-shot strong')?.textContent).toBe('Book the dentist');
+        expect(el.querySelector('[data-segment-id="s1"] [title="one-shot"] strong')?.textContent).toBe('Book the dentist');
     });
 });

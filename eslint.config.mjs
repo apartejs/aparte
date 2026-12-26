@@ -114,6 +114,17 @@ export default tseslint.config(
     },
   },
 
+  // `reader.releaseLock()` looks like good manners, and stops a page for good in WebKit: it runs script under a
+  // lock its garbage collector asks for again, so one that falls in that instant never ends. Once in some
+  // thousands of replies, which no test sees. Cancel the reader, or let it go with its stream.
+  {
+    files: ['packages/**/*.{ts,tsx}'],
+    ignores: ['**/*.{test,spec}.{ts,tsx}', '**/__tests__/**'],
+    rules: {
+      'no-restricted-properties': ['error', { property: 'releaseLock', message: 'It can stop a page for good in WebKit. Cancel the reader, or let it go with its stream.' }],
+    },
+  },
+
   // Tests legitimately reach into private internals (white-box) via `as any`.
   {
     files: ['**/*.{test,spec}.{ts,tsx}', '**/__tests__/**', '**/vitest.setup.ts'],

@@ -17,8 +17,8 @@
  * chat's own frame); an incremental Markdown provider, as it sets an `href` on a live node; and a
  * plugin that draws links itself. The last two ask `AparteConfig.decideLink`.
  */
-import { ASCII_LETTER, RAW_TEXT, attrOf, commentEnd, startTag, type TagAttrs } from './html-text.js';
-import { CONTROL_WS, linkAttributes, readTag } from './sanitize.js';
+import { attrOf, startTag, type TagAttrs } from './html-text.js';
+import { CONTROL_WS, linkAttributes, rewriteTags } from './sanitize.js';
 
 /** Where the links a reply holds open: every one in a new tab, or only the ones to another site. */
 export type AparteLinkTarget = 'new-tab' | 'external-only';
@@ -142,36 +142,5 @@ function linkTag(written: string, attrs: TagAttrs, mode: AparteLinkTarget): stri
  */
 export function applyLinkTargetWithoutDom(html: string, mode: AparteLinkTarget): string {
     if (!html || !MAY_LINK.test(html)) return html;
-    const lower = html.toLowerCase();
-    const n = html.length;
-    let out = '';
-    let i = 0;
-    while (i < n) {
-        const lt = html.indexOf('<', i);
-        if (lt < 0) { out += html.slice(i); break; }
-        out += html.slice(i, lt);
-        if (html.startsWith('<!--', lt)) {
-            const stop = commentEnd(html, lt + 4);
-            out += html.slice(lt, stop);
-            i = stop;
-            continue;
-        }
-        const closing = html[lt + 1] === '/';
-        const nameAt = lt + (closing ? 2 : 1);
-        if (!ASCII_LETTER.test(html[nameAt] ?? '')) { out += '<'; i = lt + 1; continue; }
-        const { tag, attrs, end } = readTag(html, nameAt);
-        if (end < 0) { out += html.slice(lt); break; }
-        i = end;
-        const written = html.slice(lt, end);
-        if (closing) { out += written; continue; }
-        if (RAW_TEXT.has(tag)) {
-            const close = lower.indexOf(`</${tag}`, end);
-            const stop = close < 0 ? n : close;
-            out += written + html.slice(end, stop);
-            i = stop;
-            continue;
-        }
-        out += tag === 'a' ? linkTag(written, attrs, mode) : written;
-    }
-    return out;
+    return rewriteTags(html, (tag, attrs, written) => (tag === 'a' ? linkTag(written, attrs, mode) : written));
 }

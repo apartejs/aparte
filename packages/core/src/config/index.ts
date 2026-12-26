@@ -12,6 +12,7 @@ export type { AparteConfigChangeEventDetail, AparteMarkdownProvider, AparteStrea
 export type { AparteSanitizer } from './sanitize.js';
 export type { AparteImageDecision, AparteImagePolicy } from './image-policy.js';
 export type { AparteLinkDecision, AparteLinkTarget } from './link-target.js';
+export type { AparteReplyMarkup } from './reply-markup.js';
 export { defaultSanitizer, isSafeUrl } from './sanitize.js';
 export type { AparteIconProvider, AparteIconName, AparteCoreIconName } from './icon-provider.js';
 export { APARTE_DEFAULT_ICON_FALLBACKS } from './icon-provider.js';

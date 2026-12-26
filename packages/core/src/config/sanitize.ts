@@ -21,7 +21,7 @@
  * the link target (`link-target.ts`) and the image policy after whichever sanitizer is
  * set, since DOMPurify drops `target` and an external link then navigated the chat's frame.
  */
-import { ASCII_LETTER, SAFE_ATTR_NAME, attrOf, commentEnd, type TagAttrs } from './html-text.js';
+import { ASCII_LETTER, RAW_TEXT, SAFE_ATTR_NAME, attrOf, commentEnd, type TagAttrs } from './html-text.js';
 
 export type AparteSanitizer = (html: string) => string;
 
@@ -567,6 +567,43 @@ export function readTag(html: string, nameAt: number): { tag: string; attrs: Tag
         if (!seen.has(name)) { seen.add(name); attrs.push([name, decodeEntities(value)]); }
     }
     return { tag, attrs, end: -1 };
+}
+
+/**
+ * `html` with each start tag as `rewrite` gives it back, for the passes that run after the sanitizer where
+ * there is no DOM. Comments, end tags and the text of raw-text elements go through as they are. Not from the
+ * package barrel.
+ */
+export function rewriteTags(html: string, rewrite: (tag: string, attrs: TagAttrs, written: string) => string): string {
+    const lower = html.toLowerCase();
+    const n = html.length;
+    let out = '';
+    let i = 0;
+    while (i < n) {
+        const lt = html.indexOf('<', i);
+        if (lt < 0) { out += html.slice(i); break; }
+        out += html.slice(i, lt);
+        if (html.startsWith('<!--', lt)) {
+            const stop = commentEnd(html, lt + 4);
+            out += html.slice(lt, stop);
+            i = stop;
+            continue;
+        }
+        const closing = html[lt + 1] === '/';
+        const nameAt = lt + (closing ? 2 : 1);
+        if (!ASCII_LETTER.test(html[nameAt] ?? '')) { out += '<'; i = lt + 1; continue; }
+        const { tag, attrs, end } = readTag(html, nameAt);
+        if (end < 0) { out += html.slice(lt); break; }
+        i = end;
+        const written = html.slice(lt, end);
+        out += closing ? written : rewrite(tag, attrs, written);
+        if (!closing && RAW_TEXT.has(tag)) {
+            const close = lower.indexOf(`</${tag}`, end);
+            i = close < 0 ? n : close;
+            out += html.slice(end, i);
+        }
+    }
+    return out;
 }
 
 /**

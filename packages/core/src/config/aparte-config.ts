@@ -29,6 +29,7 @@ import type { AparteActivityRenderer, AparteToolCallSegment } from '../types/seg
 import type { AparteBubbleActionsConfig, AparteBubbleActionName, AparteHostHandlersConfig } from '../types/models.js';
 import type { AparteTurnSummaryOptions } from '../types/turn-summary.js';
 import { defaultSanitizer, type AparteSanitizer } from './sanitize.js';
+import { applyReplyMarkup, replyMarkupTest, type AparteReplyMarkup } from './reply-markup.js';
 import {
     applyImagePolicy, compileImagePolicy, decideImageAddress, forgetShownImages, imageHost, rememberShownImage, sameImagePolicy, shownImagesOf,
     type AparteImageDecision, type AparteImagePolicy, type HeldImageWords, type ImageDecider,
@@ -353,6 +354,7 @@ export class AparteConfig extends AparteLogicConfig {
     private _imagePolicyNamed = false;
     // Where the links a reply holds open (`link-target.ts`): by default every one in a new tab.
     private _linkTarget: AparteLinkTarget = 'new-tab';
+    private _replyMarkup = replyMarkupTest();
     private _statusRenderer?: AparteStatusRenderer;
     private _errorRenderer?: AparteErrorRenderer;
     private _attachmentRenderer?: AparteAttachmentRenderer;
@@ -679,7 +681,7 @@ export class AparteConfig extends AparteLogicConfig {
      * The function you pass REPLACES the built-in one, chat rules included: no
      * `aparte-` classes, no layout styles, no form controls. DOMPurify's defaults hold
      * none of the three, so chain it in front of `defaultSanitizer` rather than in its
-     * place (the example below). Where a link opens ({@link AparteConfig.setLinkTarget | setLinkTarget})
+     * place (the example below). What a reply may wear ({@link AparteConfig.setReplyMarkup | setReplyMarkup}), where a link opens ({@link AparteConfig.setLinkTarget | setLinkTarget})
      * and which pictures load ({@link AparteConfig.setImagePolicy | setImagePolicy}) are
      * applied after it, whichever it is.
      *
@@ -712,7 +714,8 @@ export class AparteConfig extends AparteLogicConfig {
     }
 
     /**
-     * Run the active sanitizer over provider-produced HTML, then the link target
+     * Run the active sanitizer over provider-produced HTML, then take off the classes and the `data-*`
+     * attributes a reply may not carry ({@link AparteConfig.setReplyMarkup | setReplyMarkup}), then the link target
      * ({@link AparteConfig.setLinkTarget | setLinkTarget}): every link gets the `target` and
      * `rel` it opens with; then the image policy ({@link AparteConfig.setImagePolicy | setImagePolicy}):
      * a picture the policy does not let load comes back as a link that loads it on a click.
@@ -720,9 +723,13 @@ export class AparteConfig extends AparteLogicConfig {
      * `renderMarkdown`) can apply the same rules. Both run whichever sanitizer is set, none
      * included, so replacing it does not send a reply's links back into the chat's own frame,
      * nor turn its pictures back into requests the reader never made.
+     *
+     * @param options.from `'app'` for markup your own code wrote around what the model gave, as a tool's
+     *   `details` does: it keeps its classes and its `data-*` attributes. `'model'`, the default, is a reply.
      */
-    sanitizeHtml(html: string): string {
-        const clean = this._sanitizer ? this._sanitizer(html) : html;
+    sanitizeHtml(html: string, { from = 'model' }: { from?: 'model' | 'app' } = {}): string {
+        const safe = this._sanitizer ? this._sanitizer(html) : html;
+        const clean = this._sanitizer && from === 'model' ? applyReplyMarkup(safe, this._replyMarkup) : safe;
         // Links before pictures: the link a held picture becomes is core's, not the model's.
         const linked = applyLinkTarget(clean, this._linkTarget);
         return applyImagePolicy(linked, (url) => this.decideImage(url), () => this._heldImageWords());
@@ -808,6 +815,24 @@ export class AparteConfig extends AparteLogicConfig {
             named: (host, alt) => this.t('imageLoadNamed').replace('{host}', () => host).replace('{alt}', () => alt),
             icon: this.getIcon('image'),
         };
+    }
+
+    /**
+     * What a reply's HTML may carry besides the classes and the `data-*` attributes that Markdown and
+     * highlighters write (`language-*`, `hljs-*`, a task list, a footnote…). Any other goes: with a kit of
+     * components, a reply that wore your library's classes could draw a button nobody can tell from yours, and
+     * a `data-*` attribute can be a command to a library's script or to your framework.
+     *
+     * Name what an extension of your Markdown writes, a name or the start of one. Core's own names
+     * (`aparte-`) are refused whatever is said here. Said again, it replaces what was said before. What is on
+     * screen is drawn again.
+     *
+     * @example aparteGlobalConfig.setReplyMarkup({ classes: ['callout', 'callout-*'], data: ['data-mention'] });
+     */
+    setReplyMarkup(markup: AparteReplyMarkup): void {
+        this._replyMarkup = replyMarkupTest(markup);
+        bumpRenderingVersion(this);
+        this._notify();
     }
 
     /**
@@ -1176,8 +1201,8 @@ export class AparteConfig extends AparteLogicConfig {
             try {
                 const result = this._highlightProvider(code, lang);
                 const html = result instanceof Promise ? await result : result;
-                // Highlighter output is derived from LLM code blocks → sanitize before innerHTML.
-                return this.sanitizeHtml(html);
+                // Highlighter output is derived from LLM code blocks → sanitize before innerHTML. Its classes are the highlighter's.
+                return this.sanitizeHtml(html, { from: 'app' });
             } catch (error) {
                 this._reportProviderFailure('Highlight provider', error);
                 if (options.fallback === false) throw error;
@@ -1961,6 +1986,7 @@ export class AparteConfig extends AparteLogicConfig {
         this._imagePolicyNamed = false;
         forgetShownImages(this);
         this._linkTarget = 'new-tab';
+        this._replyMarkup = replyMarkupTest();
         // Registries — the leak the audit flagged.
         this._toolRenderers.clear();
         this._toolRendererOverrides.clear();

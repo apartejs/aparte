@@ -23,7 +23,7 @@ import { ARTIFACT_SEGMENT_TYPE, type ArtifactSegment } from './segment.js';
 import { deriveArtifactKind } from './kinds.js';
 import { stripCodeFences, labelForKind } from './shared.js';
 import { streamHighlight } from './highlight.js';
-import { PREVIEW_CSP, buildSafePreviewDocument } from './preview-document.js';
+import { PREVIEW_CSP, buildSafePreviewDocument, heldInPlace } from './preview-document.js';
 import { renderOptions, type ArtifactOpenEventDetail } from './options.js';
 import {
     cleanupBinaryFileArtifact,
@@ -576,7 +576,7 @@ function mountPreviewFrame(element: HTMLElement, fallback: AparteArtifactSegment
     // else the built-in document with its CSP.
     const option = renderOptions(contextConfig(element)).preview;
     const build = typeof option === 'function' ? option : buildSafePreviewDocument;
-    const srcdoc = build(kind, documentOf(segment), title);
+    const srcdoc = heldInPlace(build(kind, documentOf(segment), title), title);
 
     /*
      * `sandbox="allow-scripts"` and nothing else: no `allow-same-origin` (opaque
@@ -584,9 +584,8 @@ function mountPreviewFrame(element: HTMLElement, fallback: AparteArtifactSegment
      * `allow-forms` (it cannot POST out), no `allow-top-navigation` (it cannot move
      * the tab), no `allow-popups`.
      *
-     * It CAN navigate itself, which no sandbox token and no CSP directive prevents —
-     * see the note on PREVIEW_CSP. `referrerpolicy="no-referrer"` at least keeps the
-     * host URL out of that request.
+     * No sandbox token stops a frame from navigating itself, to an address that says what
+     * it was given: the document is a frame inside this one, which `heldInPlace` holds there.
      */
     pane.innerHTML = `<iframe class="aparte-art-card__frame"`
         + ` sandbox="allow-scripts"`

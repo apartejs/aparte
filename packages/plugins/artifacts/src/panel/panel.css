@@ -198,6 +198,9 @@ aparte-artifact-panel > [slot='actions'] {
     block-size: 100%;
     padding: var(--aparte-space-8) var(--aparte-space-8) var(--aparte-space-10, var(--aparte-space-8));
     overflow: auto;
+    /* The model wrote it, and a class of the app's library may be on it: as in a message, nothing in it
+       lies over the page. */
+    contain: layout paint;
 }
 
 .aparte-art-card__prose > .aparte-segment-content {

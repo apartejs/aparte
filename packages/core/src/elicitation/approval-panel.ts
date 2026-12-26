@@ -47,6 +47,16 @@ let ids = 0;
 /** What the app wrote, or says now. A person decides on it: what draws nothing, or turns the text around, is written out. */
 const shown = (text: string | (() => string) | undefined): string => showHidden(typeof text === 'function' ? text() : text ?? '', true);
 
+/**
+ * Says on a box that scrolls that it holds more below (`data-more`), so its last lines are seen to be missing:
+ * cut on an empty line, a command looked whole, and the line under it ran.
+ */
+function tellsOfMore(box: HTMLElement): void {
+    const look = (): void => { box.toggleAttribute('data-more', box.scrollHeight - box.scrollTop - box.clientHeight > 1); };
+    box.addEventListener('scroll', look, { passive: true });
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(look).observe(box);
+}
+
 /** A command as code, then the rest as a name and its value: what will run, then what it is given. */
 function argumentLines(lines: readonly AparteToolInputLine[]): HTMLElement {
     const box = el('div', 'aparte-approval-args');
@@ -119,6 +129,7 @@ export function buildApprovalPanel(
         pre.setAttribute('role', 'group');
         pre.setAttribute('aria-labelledby', label.id);
         pre.tabIndex = 0;
+        tellsOfMore(pre);
         body.append(label, pre);
     }
 
@@ -131,8 +142,9 @@ export function buildApprovalPanel(
      */
     if (preview !== undefined && preview !== '') {
         const slot = el('div', 'aparte-approval-preview');
-        if (typeof preview === 'string') slot.innerHTML = contextConfig().sanitizeHtml(preview);  // safe-text: the app's preview markup, through the config's sanitizer
+        if (typeof preview === 'string') slot.innerHTML = contextConfig().sanitizeHtml(preview, { from: 'app' });  // safe-text: the app's preview markup, through the config's sanitizer
         else slot.append(preview);
+        tellsOfMore(slot);
         body.append(slot);
     }
 

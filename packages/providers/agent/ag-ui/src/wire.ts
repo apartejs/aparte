@@ -103,6 +103,7 @@ export async function* readAgUiEvents(
     signal?: AbortSignal,
 ): AsyncGenerator<{ type: string } & Record<string, unknown>> {
     const ndjson = Boolean(contentType && /ndjson|jsonl/i.test(contentType));
+    // Never released: `releaseLock()` can stop a page for good in WebKit.
     const reader = body.getReader();
     const decoder = new TextDecoder();
     let buffer = '';
@@ -132,28 +133,24 @@ export async function* readAgUiEvents(
         // `event:`, `id:`, `retry:` and `:` comments: AG-UI carries the type in the JSON.
         return undefined;
     };
-    try {
-        for (;;) {
-            const { done, value } = await reader.read().catch((error: unknown) => { throw AparteError.fromFetch(error, signal); });
-            if (done) break;
-            buffer += decoder.decode(value, { stream: true });
-            let newline: number;
-            while ((newline = buffer.indexOf('\n')) !== -1) {
-                const event = line(buffer.slice(0, newline));
-                buffer = buffer.slice(newline + 1);
-                if (event) yield event;
-            }
-        }
-        buffer += decoder.decode();
-        if (buffer) {
-            const event = line(buffer);
+    for (;;) {
+        const { done, value } = await reader.read().catch((error: unknown) => { throw AparteError.fromFetch(error, signal); });
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        let newline: number;
+        while ((newline = buffer.indexOf('\n')) !== -1) {
+            const event = line(buffer.slice(0, newline));
+            buffer = buffer.slice(newline + 1);
             if (event) yield event;
         }
-        if (!ndjson) {
-            const event = takeBlock();
-            if (event) yield event;
-        }
-    } finally {
-        reader.releaseLock();
+    }
+    buffer += decoder.decode();
+    if (buffer) {
+        const event = line(buffer);
+        if (event) yield event;
+    }
+    if (!ndjson) {
+        const event = takeBlock();
+        if (event) yield event;
     }
 }

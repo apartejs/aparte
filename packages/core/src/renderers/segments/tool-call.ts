@@ -138,7 +138,7 @@ function behindOf(segment: AparteToolCallSegment, line: AparteToolLine | undefin
         // A string goes through the HTML sanitizer, as Markdown does: this is the simple API,
         // and what it shows comes straight from a tool's result — a page title, a snippet —
         // that an app may interpolate unescaped. An element is the app's own, as built.
-        return { kind: 'body', body: typeof out === 'string' ? contextConfig().sanitizeHtml(out) : out };
+        return { kind: 'body', body: typeof out === 'string' ? contextConfig().sanitizeHtml(out, { from: 'app' }) : out };
     } catch {
         return { kind: 'none' };
     }

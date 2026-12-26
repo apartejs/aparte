@@ -7,7 +7,13 @@
  * follow it wrap each line in `<span class="line">`. A highlighter that does not, or a
  * language it cannot read, leaves the lines as plain text.
  */
-import type { AparteConfig } from '@aparte/core';
+import { showHidden, type AparteConfig } from '@aparte/core';
+
+/**
+ * A line, or a path, as a person has to read it before they say yes: a character that turns the text around
+ * it, or draws nothing, is written out (`\u202E`). Not the `\r` a line of a Windows file ends with.
+ */
+export const legible = (text: string): string => showHidden(text.replace(/\r$/, ''));
 
 /** Extensions whose language goes by another name in a highlighter. */
 const BY_EXTENSION: Record<string, string> = {
@@ -57,7 +63,7 @@ export interface HighlightedLines {
 }
 
 /**
- * `lines` coloured as one text, cut back into one HTML string per line; `null` when there is
+ * `lines`, as a person reads them ({@link legible}), coloured as one text, cut back into one HTML string per line; `null` when there is
  * no highlighter, or what it returned cannot be cut line for line. The HTML went through the
  * config's sanitizer (`highlightCode` runs it).
  */
@@ -65,7 +71,7 @@ export async function highlightLines(config: AparteConfig, lines: readonly strin
     if (!lines.length || !config.hasHighlightProvider() || typeof document === 'undefined') return null;
     let html: string;
     try {
-        html = await config.highlightCode(lines.join('\n'), language || 'text', { fallback: false });
+        html = await config.highlightCode(lines.map(legible).join('\n'), language || 'text', { fallback: false });
     } catch {
         return null;
     }

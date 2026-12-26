@@ -44,8 +44,8 @@ describe('renderMarkdown with only an incremental provider', () => {
 
     it('leaves a registered one-shot provider in charge', () => {
         installIncrementalProvider();
-        aparteGlobalConfig.setMarkdownProvider((raw) => `<p class="one-shot">${raw}</p>`);
-        expect(aparteGlobalConfig.renderMarkdown('x')).toBe('<p class="one-shot">x</p>');
+        aparteGlobalConfig.setMarkdownProvider((raw) => `<p title="one-shot">${raw}</p>`);
+        expect(aparteGlobalConfig.renderMarkdown('x')).toBe('<p title="one-shot">x</p>');
     });
 
     it('falls back to the escaping default when the incremental provider throws', () => {

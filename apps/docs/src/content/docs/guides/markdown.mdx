@@ -221,6 +221,25 @@ like an approval), form controls, `id`s, `role`s that make text a control, and t
 attributes core reads as commands (a reply can open a dialog). Where a link opens and which pictures
 load are applied after whichever sanitizer is set.
 
+### What a reply may wear
+
+A reply may hold HTML when marked draws it. Whichever sanitizer is set, it keeps the classes and the `data-*`
+attributes that Markdown and highlighters write (`language-*`, `hljs-*`, a task list, a footnote, an alert) and no
+other. With a [kit](/guides/kits/), the chat wears your library's classes: a reply that wrote them could draw a button
+nobody can tell from yours. A `data-*` attribute can be a command to a library's script, or to your framework.
+
+If an extension of your Markdown writes classes of its own, name them:
+
+```ts
+import { aparteGlobalConfig, type AparteReplyMarkup } from '@aparte/core';
+
+const mine: AparteReplyMarkup = { classes: ['callout', 'callout-*', 'table'], data: ['data-mention'] };
+aparteGlobalConfig.setReplyMarkup(mine);
+```
+
+A name that ends with `*` keeps all those that start with it. What your own code writes is not concerned: a
+[highlighter](#use-another-highlighter) and a [tool's `details`](/guides/tool-display/) keep their classes.
+
 ## Pictures a reply can load
 
 Pictures a model or a tool chose do not load by themselves. A `data:` or `blob:` picture does;

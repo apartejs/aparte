@@ -124,7 +124,7 @@ async function play(c: Chat, seed: number, steps: number, log: string[], reads: 
             ['move', () => wrap('move the chat', () => { const h = c.host; document.body.append(document.createElement('i')); document.body.append(h); })],
             ['locale', () => { const tag = pick(['fr', 'en']); wrap(`locale ${tag}`, () => c.config.setLocale({ tag, copy: `copy-${tag}`, turnUsed: `used {tools} ${tag}` } as never)); }],
             ['registry', () => { const on = rnd() < 0.5; wrap(`renderer of pay ${on}`, () => { if (on) c.config.registerToolRenderer('pay', { render: (x) => `<div class="pay">${x.status}</div>` }); else c.config.registerToolRenderer('pay', { render: () => '' }); }); }],
-            ['markdown', () => { const m = ++n; wrap(`markdown provider ${m}`, () => c.config.setMarkdownProvider((raw) => `<p data-md="${m}">${raw}</p>`)); }],
+            ['markdown', () => { const m = ++n; wrap(`markdown provider ${m}`, () => c.config.setMarkdownProvider((raw) => `<p title="${m}">${raw}</p>`)); }],
             ['aside', () => { wrap('put aside and back', () => { const h = c.host; h.remove(); }); }],
         );
         if (reads) {

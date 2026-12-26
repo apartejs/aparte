@@ -461,6 +461,16 @@ pre.aparte-approval-args,
   border-radius: var(--aparte-radius-sm);
 }
 
+/* There is more under it: the box itself fades, whatever its ground, so an empty last line does not
+   pass for the end. The ring comes inside, where the mask leaves it. */
+:is(.aparte-approval-args, .aparte-approval-preview)[data-more] {
+  mask-image: linear-gradient(#000 calc(100% - 3rem), transparent);
+}
+
+.aparte-approval-args[data-more]:focus-visible {
+  outline-offset: calc(var(--aparte-focus-outline-width) * -1);
+}
+
 /* A key, not code (prose.css reads that left to right): its margins are on the panel's side. */
 .aparte-elic-panel .aparte-elic-body [data-aparte-role] kbd {
   direction: inherit;
