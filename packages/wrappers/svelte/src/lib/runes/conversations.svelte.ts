@@ -1,4 +1,4 @@
-import { onDestroy } from 'svelte';
+import { onDestroy, untrack } from 'svelte';
 import {
     aparteGlobalConfig,
     type AparteConfig,
@@ -51,11 +51,16 @@ export class AparteConversations {
             this.conversations = [...all];
             this.activeId = manager.activeId;
         });
-        // Before the list is read, which may take a while: a message sent meanwhile has its conversation.
-        config.setConversationManager(manager);
+        // Before its list is read, which may take a while: a message sent meanwhile has its conversation.
+        // Not in place of a manager that has read its own: what the chat shows is still there.
+        const first = !config.getConversationManager()?.initialized;
+        // Untracked: an effect that calls this would follow all that the chat reads when it hears of it, and run for ever.
+        if (first) untrack(() => config.setConversationManager(manager));
         await manager.init();
         // Overtaken by a newer init while its store loaded: that one is the manager now.
-        if (this.#manager === manager) this.activeId = manager.activeId;
+        if (this.#manager !== manager) return;
+        this.activeId = manager.activeId;
+        if (!first) config.setConversationManager(manager);
     };
 
     /** Stop following the manager. */

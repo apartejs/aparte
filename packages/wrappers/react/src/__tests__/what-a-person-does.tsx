@@ -10,7 +10,11 @@ export const composerOf = (chat: ParentNode): Composer => chat.querySelector<Com
 export const read = (chat: ParentNode): string[] => [...chat.querySelectorAll('aparte-chat-bubble')]
     .map((b) => [...b.querySelectorAll('.aparte-segments, .aparte-content')].map((e) => e.textContent?.trim()).join(''));
 /** A click in the list of conversations; `null`: New chat. */
-export const pick = (id: string | null): Promise<void> => act(async () => { window.dispatchEvent(new CustomEvent('aparte-conversation-select', { detail: { id } })); }).then(() => wait());
+export const pick = async (id: string | null): Promise<void> => {
+    // Awaited, each in turn: what `act` gives back is no promise, and its `then` gives nothing to wait for.
+    await act(async () => { window.dispatchEvent(new CustomEvent('aparte-conversation-select', { detail: { id } })); });
+    await wait();
+};
 /** Type, press Enter, and wait for the model to be asked. */
 export const send = async (w: Pick<ReturnType<typeof slowBench>, 'replies'>, chat: ParentNode, text: string): Promise<Reply> => {
     const n = w.replies.length;

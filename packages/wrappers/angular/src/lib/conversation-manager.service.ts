@@ -1,4 +1,4 @@
-import { Injectable, OnDestroy, computed, signal } from '@angular/core';
+import { Injectable, OnDestroy, computed, signal, untracked } from '@angular/core';
 import { aparteGlobalConfig, AparteConversationManager, type AparteConfig, type AparteConversation, type AparteStorageAdapter, type ConversationManagerOptions } from '@aparte/core';
 import type { AparteMessage } from '@aparte/core';
 
@@ -79,11 +79,16 @@ export class ConversationManagerService implements OnDestroy {
         // chat with its own — persistence silently does nothing while the
         // optimistic UI keeps working.
         //
-        // Before the list is read, which may take a while: a message sent meanwhile has its conversation.
-        config.setConversationManager(manager);
+        // Before its list is read, which may take a while: a message sent meanwhile has its conversation.
+        // Not in place of a manager that has read its own: what the chat shows is still there.
+        const first = !config.getConversationManager()?.initialized;
+        // Untracked: an effect that calls this would follow all that the chat reads when it hears of it.
+        if (first) untracked(() => config.setConversationManager(manager));
         await manager.init();
         // Overtaken by a newer init while its store loaded: that one is the manager now.
-        if (this._manager === manager) this.activeId.set(manager.activeId);
+        if (this._manager !== manager) return;
+        this.activeId.set(manager.activeId);
+        if (!first) config.setConversationManager(manager);
     }
 
     ngOnDestroy(): void {

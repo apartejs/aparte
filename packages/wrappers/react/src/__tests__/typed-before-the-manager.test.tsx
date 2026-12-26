@@ -79,6 +79,35 @@ describe('the manager is registered once the store has answered', () => {
         expect(p.kept(made)).toEqual(['q0', 'r0']);
     });
 
+    it('another list asked for: the conversations on screen open and are kept until it is there', async () => {
+        const w = slowBench();
+        w.put('c1', 'one', 'ONE');
+        w.put('c2', 'two', 'TWO');
+        w.client.start();
+        undo.push(() => w.client.stop());
+        let history!: ReturnType<typeof useConversationManager>;
+        const App = () => {
+            history = useConversationManager();
+            useEffect(() => { void history.init(w.manager.adapter, w.config); }, []);
+            return <AparteChat config={w.config} conversationId="c1" />;
+        };
+        const { container } = render(<App />);
+        await wait(80);
+        let refuse!: (why: Error) => void;
+        const refused = { ...w.manager.adapter, loadAll: () => new Promise<never>((_, no) => { refuse = no; }) };
+        let asked!: Promise<unknown>;
+        act(() => { asked = history.init(refused, w.config).catch((why: Error) => why.message); });
+        await pick('c2');
+        expect(read(container)).toEqual(['two', 'TWO']);
+        const reply = await send(w, container, 'q1');
+        reply.say('r1');
+        reply.end();
+        await wait();
+        refuse(new Error('refused'));
+        expect(await asked).toBe('refused');
+        expect(w.kept('c2')).toEqual(['two', 'TWO', 'q1', 'r1']);
+    });
+
     it('"New chat" clicked before it comes: a new chat it is, the conversation of the address does not open over it', async () => {
         const p = await opened('c1');
         await pick(null);

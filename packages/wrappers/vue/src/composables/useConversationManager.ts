@@ -60,11 +60,18 @@ export function useConversationManager() {
             conversations.value = [...convs];
             activeId.value = m.activeId;
         });
-        // Before the list is read, which may take a while: a message sent meanwhile has its conversation.
-        config.setConversationManager(m);
-        await m.init();
+        // Before its list is read, which may take a while: a message sent meanwhile has its conversation.
+        // Not in place of a manager that has read its own: what the chat shows is still there.
+        const first = !config.getConversationManager()?.initialized;
+        const reading = m.init();
+        // A step later, for a `watchEffect` that calls this: it would follow all that the chat reads when it hears of it.
+        await Promise.resolve();
+        if (first && manager === m) config.setConversationManager(m);
+        await reading;
         // Overtaken by a newer init while its store loaded: that one is the manager now.
-        if (manager === m) activeId.value = m.activeId;
+        if (manager !== m) return;
+        activeId.value = m.activeId;
+        if (!first) config.setConversationManager(m);
     };
 
     return {
