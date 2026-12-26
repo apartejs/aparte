@@ -652,6 +652,23 @@ for (const kit of ['native', 'aparte'] as const) {
     });
 }
 
+test('[aparte] on a phone, the mode is read whole, and what "/" opens keeps its margins', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 700 });
+    await open(page, 'aparte');
+    await page.evaluate(() => { const { column } = window.realchat; column.parentElement!.style.gridTemplateColumns = '1fr'; column.style.display = 'none'; });
+    await put(page, 'modes');
+    await put(page, 'slash');
+    const word = page.locator('aparte-approval-mode .aparte-select-label-text');
+    await expect(word).toHaveText('Ask');
+    expect.soft(await word.evaluate((el) => el.scrollWidth - el.clientWidth), 'the mode is not cut').toBeLessThanOrEqual(0);
+    expect.soft(await page.evaluate(() => document.documentElement.scrollWidth), 'nothing sticks out').toBeLessThanOrEqual(360);
+    await composer(page).click();
+    await page.keyboard.type('/');
+    const box = (await page.locator('aparte-triggers [role="listbox"]').boundingBox())!;
+    expect.soft(box.x, 'its start').toBeGreaterThanOrEqual(8);
+    expect.soft(box.x + box.width, 'its end').toBeLessThanOrEqual(352);
+});
+
 // ─── The proof that all this can fail ────────────────────────────────────────
 
 /** Draws every button of the page with a mistake. The kit is one of components (`?kit=vanilla`), so what it is told can be bent. */

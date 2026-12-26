@@ -575,7 +575,7 @@ export class AparteTriggers extends HTMLElement {
             panel.hidden = compact && index < this._levels.length - 1;
             if (compact) {
                 panel.style.width = `${box.width}px`;
-                panel.style.maxWidth = 'none';
+                panel.style.maxWidth = 'calc(100vw - 16px)'; // the margins `placeFloating` keeps
                 placeFloating(box, panel, { side: 'above', gap: 8, rtl });
             } else if (index === 0) {
                 // Over the message box, which it leaves whole, and along it at the letter that was typed.
