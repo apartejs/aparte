@@ -1107,7 +1107,7 @@ import { createAparteElement, type AparteElementProps } from '${helper}';
         out += '\n';
         out += doc(
             `The props of {@link ${c.component}}: the attributes of \`<${c.tag}>\` by their HTML names`
-            + `${c.properties.length ? ', its properties' : ''}${c.events.length ? ', and a callback for each of its events' : ''}.`,
+            + `${c.properties.length ? ', its properties' : ''}${c.events.length ? ', and a callback for each of its events' : ''}.${leaving(c.leaves)}`,
             '',
         );
         if (c.properties.length || c.events.length) {

@@ -12,4 +12,4 @@ const Select = createAparteElement(selectElement);
 const Option = createAparteElement(optionElement);
 ```
 
-The props, the callbacks and the ref are the same. The two others are `optgroupElement` and `progressSpinnerElement`.
+The props and the callbacks are the same. The ref is typed `HTMLElement`: write `useRef<AparteSelect>(null)`, with the type from `@aparte/kit`, to read `value` on it. The two others are `optgroupElement` and `progressSpinnerElement`, and the types `AparteSelectProps`, `AparteOptionProps`, `AparteOptgroupProps` and `AparteProgressSpinnerProps` leave with their components.

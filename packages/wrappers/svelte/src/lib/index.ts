@@ -17,7 +17,10 @@ export {
     /** @deprecated Leaves in 2.0: hold the messages in `$state`, with `<AparteChat bind:messages />` from `@aparte/svelte/runes`. */
     createAparteChat,
 } from './stores/aparteChat.js';
-export type { AparteChatStore } from './stores/aparteChat.js';
+export type {
+    /** @deprecated Leaves in 2.0 with `createAparteChat`: hold the messages in `$state`, with `<AparteChat bind:messages />` from `@aparte/svelte/runes`. */
+    AparteChatStore,
+} from './stores/aparteChat.js';
 // The imperative surface `<AparteChat>` exposes (its `export function`s),
 // re-exported straight from `@aparte/core` — the single source of truth. It used
 // to be aliased here as `AparteChatInstance` and as `AparteChatHandle` in React:

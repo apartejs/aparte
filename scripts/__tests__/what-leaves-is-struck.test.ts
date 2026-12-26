@@ -49,9 +49,9 @@ const typed = (names: string[]) => names.map((name) => `type ${name}`);
 describe('what leaves in 2.0', () => {
     for (const [dir, from, leaves, stays, instead] of [
         ['packages/core', '@aparte/core', [...FOUR, ...typed(TYPES)], ['AparteChat', 'AparteIcon', 'type AparteIconAttributes'], '@aparte/kit'],
-        ['packages/wrappers/react', '@aparte/react', FOUR, ['AparteChat', 'AparteConversationList', 'createAparteElement'], 'createAparteElement('],
+        ['packages/wrappers/react', '@aparte/react', [...FOUR, ...typed(FOUR.map((name) => `${name}Props`))], ['type AparteConversationListProps', 'AparteChat', 'AparteConversationList', 'createAparteElement'], 'createAparteElement('],
         ['packages/wrappers/angular', '@aparte/angular', FOUR.map((name) => `${name}Directive`), ['AparteChatComponent', 'AparteSuggestionsDirective'], 'CUSTOM_ELEMENTS_SCHEMA'],
-        ['packages/wrappers/svelte', '@aparte/svelte', ['AparteChat', 'AparteUi', 'createAparteChat', 'createConversationManager'], ['createAparteClient'], '@aparte/svelte/runes'],
+        ['packages/wrappers/svelte', '@aparte/svelte', ['AparteChat', 'AparteUi', 'createAparteChat', 'createConversationManager', 'type AparteChatStore'], ['createAparteClient'], '@aparte/svelte/runes'],
     ] as const) {
         it(`${from}: ${leaves.map((name) => name.replace(/^type /, '')).join(', ')}`, () => {
             const said = struck(dir, from, [...leaves, ...stays]);
