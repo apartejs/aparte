@@ -1579,12 +1579,33 @@ importers:
       '@aparte/n8n-chat':
         specifier: 1.1.17
         version: 1.1.17
+      '@aparte/plugin-approval':
+        specifier: workspace:*
+        version: link:../packages/plugins/approval
+      '@aparte/plugin-artifacts':
+        specifier: workspace:*
+        version: link:../packages/plugins/artifacts
+      '@aparte/plugin-cards':
+        specifier: workspace:*
+        version: link:../packages/plugins/cards
+      '@aparte/plugin-diff':
+        specifier: workspace:*
+        version: link:../packages/plugins/diff
       '@aparte/plugin-model-selector':
         specifier: workspace:*
         version: link:../packages/plugins/model-selector
       '@aparte/plugin-streaming-markdown':
         specifier: workspace:*
         version: link:../packages/plugins/streaming-markdown
+      '@aparte/plugin-subagents':
+        specifier: workspace:*
+        version: link:../packages/plugins/subagents
+      '@aparte/plugin-terminal':
+        specifier: workspace:*
+        version: link:../packages/plugins/terminal
+      '@aparte/plugin-triggers':
+        specifier: workspace:*
+        version: link:../packages/plugins/triggers
       '@aparte/provider-scenario':
         specifier: workspace:*
         version: link:../packages/providers/ai/scenario

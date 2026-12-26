@@ -131,6 +131,15 @@ describe('`slot.outlet`: the way back to the wrapper', () => {
         aparteGlobalConfig.setKit(kit());
         expect(seen['button']!.slot.outlet).toBeNull();
     });
+    it('is the one it was mounted at, for a box that leaves before the kit draws: it asks a turn later', () => {
+        const outlet = Symbol('framework');
+        (chat as never as Record<symbol, unknown>)[outlet] = 'the app';
+        aparteGlobalConfig.setKit(kit({ outlet }));
+        const b = box();
+        mountButton(b, { label: 'A', onAct() {} }, { owner: b });
+        b.remove();
+        expect(seen['button']!.slot.outlet, 'a component would throw without the contexts of the app').toBe('the app');
+    });
     it('and through a shadow root, from the list or the chat it hosts', () => {
         const outlet = Symbol('framework');
         const host = document.body.appendChild(document.createElement('div'));

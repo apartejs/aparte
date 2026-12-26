@@ -1,6 +1,7 @@
 // aparté's chat, drawn with this app's own shadcn-vue components. The folder is yours to edit.
 import { defineKit } from '@aparte/vue/kit'
 import { buttonVariants } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import ActionsRole from './ActionsRole.vue'
 import ButtonRole from './ButtonRole.vue'
 import ChoiceRole from './ChoiceRole.vue'
@@ -31,11 +32,14 @@ export const aparteKit = defineKit({
   // The few buttons the chat keeps drawing itself, the copy button of a code block among them.
   classes: {
     button: {
+      // `cn`, as shadcn's own Button: of two classes for one thing, a border's colour, the last wins.
       root: (p) =>
-        buttonVariants({
-          variant: look(p.tone, p.emphasis),
-          size: sized(p.size, p.iconOnly && !!p.icon),
-        }),
+        cn(
+          buttonVariants({
+            variant: look(p.tone, p.emphasis),
+            size: sized(p.size, p.iconOnly && !!p.icon),
+          }),
+        ),
     },
   },
 })

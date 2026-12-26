@@ -247,7 +247,7 @@ button.aparte-diff-line__gutter:focus-visible {
     padding: 0;
     padding-inline-start: var(--aparte-space-4);
     background: var(--aparte-tint);
-    color: var(--aparte-text-muted);
+    color: var(--aparte-tint-ink, var(--aparte-text-muted));
     font-family: var(--aparte-font-family);
     font-size: var(--aparte-font-size-sm);
 }
@@ -272,7 +272,7 @@ button.aparte-diff-line__gutter:focus-visible {
     padding: 0;
     padding-inline-start: var(--aparte-space-4);
     background: var(--aparte-tint);
-    color: var(--aparte-text-muted);
+    color: var(--aparte-tint-ink, var(--aparte-text-muted));
     font-family: var(--aparte-font-family);
     font-size: var(--aparte-font-size-sm);
 }

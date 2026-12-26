@@ -49,6 +49,17 @@ describe('aparte-composer-add-attachment — its button', () => {
         expect((opened.mock.contexts[0] as HTMLInputElement).type).toBe('file');
     });
 
+    it('leaves nothing on the page once the picker is closed, a file chosen or not', () => {
+        const { composer, add } = mount();
+        vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {});
+        for (const closed of ['cancel', 'change']) {
+            button(composer).click();
+            document.querySelector('input[type="file"]')!.dispatchEvent(new Event(closed));
+            expect(document.querySelector('input[type="file"]'), closed).toBeNull();
+        }
+        expect(add).not.toHaveBeenCalled();
+    });
+
     it('is off while the composer is, or while it is itself, and stays on during a reply', () => {
         const { composer } = mount(true);
         const picker = composer.querySelector('aparte-composer-add-attachment')!;

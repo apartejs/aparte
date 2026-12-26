@@ -365,7 +365,7 @@ describe('<aparte-triggers>', () => {
             expect(panels()).toHaveLength(2);
             expect(panels()[1]).toBe(child);
             expect(active(child)).toBe('Child B');
-            expect(options(panels()[0]!)[0]!.getAttribute('aria-expanded')).toBe('true');
+            expect(active(panels()[0]!), 'the row it opened from').toBe('Parent');
 
             element.triggers = [{ ...AT, items: tree() }];
             expect(panels()).toHaveLength(2);
@@ -865,15 +865,27 @@ describe('<aparte-triggers>', () => {
             const { element, type, key } = mount([{ ...AT, items: tree }]);
             type('@');
             expect(options(element)[0]!.getAttribute('aria-haspopup')).toBe('listbox');
-            expect(options(element)[0]!.getAttribute('aria-expanded')).toBe('false');
             expect(element.querySelector('.aparte-menu__chevron')).not.toBeNull();
             key('ArrowRight');
             expect(panels(element)).toBe(2);
-            expect(options(element)[0]!.getAttribute('aria-expanded')).toBe('true');
+            // An option has no `aria-expanded`: the field says which list it is in now.
+            expect(element.querySelectorAll('[role="option"][aria-expanded]')).toHaveLength(0);
             key('ArrowLeft');
             expect(panels(element)).toBe(1);
             key('Enter');
             expect(panels(element)).toBe(2);
+        });
+
+        it('opens under a finger too, which no pointer came before: the row tapped is the chosen one, and the way back leads to it', () => {
+            const { element, type, key } = mount([{ ...AT, items: [...tree].reverse() }]);
+            type('@');
+            (options(element)[1] as HTMLElement).click();
+            const panels = [...element.querySelectorAll<HTMLElement>('[role="listbox"]')];
+            expect(panels).toHaveLength(2);
+            expect(active(panels[0]!)).toBe('Parent');
+            key('ArrowLeft');
+            key('ArrowRight');
+            expect(element.querySelectorAll('[role="listbox"]')).toHaveLength(2);
         });
 
         it('chooses in the submenu', () => {

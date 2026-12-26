@@ -462,9 +462,13 @@
     border-color: var(--aparte-border);
 }
 
-/* It lies over the slides: with no kit it needs a ground of its own. */
-.aparte-rich-card__nav.aparte-n-btn {
+/* An arrow lies over a picture. Ours has a ground of its own; the soft button of another kit may have none. */
+:is(.aparte-rich-card__nav, .aparte-media__lb-nav):not(.aparte-btn) {
     background: var(--aparte-surface-1);
+    color: var(--aparte-text);
+}
+:is(.aparte-rich-card__nav, .aparte-media__lb-nav):not(.aparte-btn):hover {
+    background: linear-gradient(var(--aparte-tint) 0 0) var(--aparte-surface-1);
 }
 
 /* What a card plays as it arrives, a seal that sets or a line that draws itself, is played in the

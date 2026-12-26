@@ -21,10 +21,11 @@ support widget, a research assistant, a shopping assistant, a travel concierge �
 [![npm](https://img.shields.io/npm/v/@aparte/core?label=npm&color=d9a24b)](https://www.npmjs.com/package/@aparte/core)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
-> 🚀 **1.0 on npm.** Every `@aparte/*` package ships **together at one version** —
+> 🚀 **2.0.** Every `@aparte/*` package ships **together at one version** —
 > `npm i @aparte/core` (the badge above is the live number). The declared surface
 > follows semver: a [frozen](https://apartejs.dev/reference/stability/) name keeps its
-> name, and what its documentation says it does, until 2.0; what changed when is at
+> name, and what its documentation says it does, until 3.0. Coming from 1.x?
+> [Two lines to write](https://apartejs.dev/guides/upgrading/). What changed when is at
 > **[apartejs.dev/changelog](https://apartejs.dev/changelog/)** (or
 > [CHANGELOG.md](./CHANGELOG.md) here), and the docs live at
 > **[apartejs.dev](https://apartejs.dev/)**.
@@ -205,11 +206,11 @@ site in [`apps/docs`](./apps/docs) (run `pnpm run docs` locally):
 
 ## Status
 
-1.0, built in the open. The core, engine, four wrappers, providers and plugins are
+2.0, built in the open. The core, engine, four wrappers, providers and plugins are
 **on npm**, and the runnable examples in [`apps/examples`](./apps/examples) — vanilla,
 React, Vue, Svelte, Angular — drive a browser E2E suite (Chromium, WebKit and
 Firefox, accessibility gated with axe-core) on top of the unit suite. The
-declared surface is frozen until 2.0; what comes next is on the
+declared surface is frozen until 3.0; what comes next is on the
 [roadmap](https://apartejs.dev/roadmap/).
 
 Every `@aparte/*` package is released **together, at one version** — install any of

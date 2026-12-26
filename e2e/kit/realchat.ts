@@ -3,8 +3,9 @@
  * scripted model. `window.realchat` is for measures and gestures. `?n=1000` loads a long thread,
  * `?slow` makes the replies slow.
  */
+import * as core from '@aparte/core/all';
 import {
-    AparteClient, AparteConfig, AparteDirectTransport, aparteGlobalConfig, attachConfig, registerDefaultRenderers, requestUserInput, showToast,
+    AparteClient, AparteConfig, AparteDirectTransport, aparteGlobalConfig, attachConfig, registerDefaultRenderers, showToast,
     type AparteChatViewport, type AparteConversationList, type AparteMessage, type AparteMountedView,
 } from '@aparte/core/all';
 import { defineKit, mountedRoles, type AparteKit, type RoleSlot } from '@aparte/core/kit';
@@ -56,7 +57,8 @@ export interface Drawn {
 
 /** What the page offers to a measure or a gesture test. */
 export interface RealChat {
-    core: { AparteConfig: typeof AparteConfig; attachConfig: typeof attachConfig; requestUserInput: typeof requestUserInput };
+    /** The page's own core, which `places.ts` draws the plugins with. */
+    core: typeof core;
     defineKit: typeof defineKit;
     /** Gives a part of the page a kit of its own. */
     own(el: HTMLElement, kit: AparteKit | null): void;
@@ -70,6 +72,8 @@ export interface RealChat {
     mountedRoles: typeof mountedRoles;
     showToast: typeof showToast;
     frame(): Promise<void>;
+    /** Puts these messages in the thread, whoever draws it. */
+    show(messages: AparteMessage[]): void;
     /** Loads `n` messages; times in ms: the script, then the visible rows ready, then the picture. */
     load(n: number): Promise<{ js: number; ready: number; image: number }>;
     count(): { nodes: number; rows: number; live: number; mounted: number };
@@ -160,7 +164,7 @@ export function startRealChat(kit: AparteKit | null, { root = document.body, dra
     };
 
     const realchat: RealChat = {
-        core: { AparteConfig, attachConfig, requestUserInput },
+        core,
         defineKit,
         own(el, own) {
             const config = new AparteConfig();
@@ -174,9 +178,10 @@ export function startRealChat(kit: AparteKit | null, { root = document.body, dra
             return at;
         },
         errors, config: aparteGlobalConfig, mountedRoles, frame, showToast,
+        show(messages) { if (drawn) drawn.setMessages(messages); else viewport.setMessages(messages); },
         async load(n) {
             const start = performance.now();
-            if (drawn) drawn.setMessages(thread(n)); else viewport.setMessages(thread(n));
+            realchat.show(thread(n));
             while (n && viewport.querySelectorAll('aparte-chat-bubble').length < n) await new Promise((r) => { setTimeout(r, 0); });
             const js = performance.now() - start;
             while (!visibleReady() && performance.now() - start < 30000) await new Promise((r) => { setTimeout(r, 0); });

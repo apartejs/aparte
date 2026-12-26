@@ -53,7 +53,7 @@ export function tree(version: string | Versions, pre: { mode: string; tag: strin
     const bin = join(base, 'bin');
     mkdirSync(join(root, 'scripts'), { recursive: true });
     mkdirSync(bin);
-    for (const file of ['publishable.mjs', 'publish.mjs', 'align-dist-tags.mjs', 'release-pending.mjs']) {
+    for (const file of ['publishable.mjs', 'publish.mjs', 'align-dist-tags.mjs', 'release-pending.mjs', 'move-latest.mjs']) {
         if (existsSync(join(SCRIPTS, file))) cpSync(join(SCRIPTS, file), join(root, 'scripts', file));
     }
     setVersions(root, before);
@@ -79,6 +79,9 @@ export function tree(version: string | Versions, pre: { mode: string; tag: strin
         if (args[0] === 'dist-tag' && args[1] === 'ls') {
             if (!npm[args[2]]) process.exit(1);
             console.log(Object.entries(npm[args[2]].tags).map(([t, v]) => t + ': ' + v).join('\\n'));
+        } else if (args[0] === 'view') {
+            const [, pkg, version] = /^(.+)@(.+)$/.exec(args[1]);
+            if (npm[pkg]?.versions.includes(version)) console.log(version);
         } else fs.appendFileSync(${JSON.stringify(log)}, [name, ...args].join(' ') + '\\n');
     `);
     for (const name of ['npm', 'pnpm']) {

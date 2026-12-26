@@ -2180,6 +2180,7 @@
     "--aparte-timestamp-color",
     "--aparte-timestamp-font-size",
     "--aparte-tint",
+    "--aparte-tint-ink",
     "--aparte-tint-strong",
     "--aparte-title-family",
     "--aparte-title-scale",

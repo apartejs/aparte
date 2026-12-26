@@ -115,6 +115,7 @@
   --aparte-surface: var(--aparte-surface-1);
   --aparte-tint: var(--aparte-surface-2);
   --aparte-tint-strong: var(--aparte-surface-3);
+  --aparte-tint-ink: var(--aparte-text-muted);
   --aparte-message-content-bg-user: color-mix(in srgb, var(--aparte-primary) var(--aparte-mark-tint), var(--aparte-surface-1));
   --aparte-conv-item-bg-hover: var(--aparte-surface-3);
   --aparte-conv-item-bg-active: var(--aparte-surface-3);

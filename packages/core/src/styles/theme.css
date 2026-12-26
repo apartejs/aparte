@@ -761,6 +761,9 @@
      seen whatever the colour of the app. */
   --aparte-tint: color-mix(in srgb, var(--aparte-text) 4.5%, transparent);
   --aparte-tint-strong: color-mix(in srgb, var(--aparte-text) 8%, transparent);
+  /* Quiet words on the first: an app chooses its quiet ink for its own ground, and often it just
+     reads there. shadcn's fell to 4.31:1 on ours, for the 4.5 a reader needs. */
+  --aparte-tint-ink: color-mix(in srgb, var(--aparte-text-muted) 85%, var(--aparte-text));
   --aparte-line: var(--aparte-border);
   /* The chosen one of a few, on its track: a segment, a tab, a view. */
   --aparte-raised: color-mix(in srgb, var(--aparte-text) var(--aparte-raised-share), var(--aparte-surface-1));

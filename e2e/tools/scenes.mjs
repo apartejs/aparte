@@ -227,6 +227,28 @@ export async function pluginsInPage() {
 }
 
 /**
+ * `e2e/kit/places.ts` and the plugins it draws, as a script for a page of `e2e/kit/realchat.ts`: from
+ * their sources, on the core that page already runs, so no kit app has to know them.
+ */
+export async function placesInPage() {
+    const made = await esbuild.build({
+        entryPoints: [path.join(root, 'e2e/kit/places.ts')], bundle: true, format: 'iife', write: false, target: 'es2022', logLevel: 'error',
+        conditions: ['@aparte-workspace/source'],
+        plugins: [{
+            name: 'the-core-of-the-page',
+            setup(build) {
+                build.onResolve({ filter: /^@aparte\/core(\/logic)?$/ }, () => ({ path: 'core', namespace: 'page' }));
+                build.onLoad({ filter: /.*/, namespace: 'page' }, () => ({ contents: 'module.exports = window.realchat.core;' }));
+                // Vite's way to read a sheet as text, which is how a plugin carries its own.
+                build.onResolve({ filter: /\.css\?raw$/ }, (at) => ({ path: path.join(at.resolveDir, at.path.slice(0, -4)), namespace: 'sheet' }));
+                build.onLoad({ filter: /.*/, namespace: 'sheet' }, (at) => ({ contents: readFileSync(at.path, 'utf8'), loader: 'text' }));
+            },
+        }],
+    });
+    return made.outputFiles[0].text;
+}
+
+/**
  * Nothing that moves, and every bubble drawn: one off the screen keeps the size it had when it was
  * last drawn, or 320px when it never was, so its height would say when it was read and not under
  * which sheet. Whether a sheet hides it (`content-visibility`) is therefore not compared.

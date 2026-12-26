@@ -9,11 +9,12 @@
  * (so a frame redraw cannot wipe it), and that a message an older compaction wrote is
  * replaced by it.
  */
-import { describe, it, expect, afterEach, vi } from 'vitest';
+import { describe, it, expect, afterEach, onTestFinished, vi } from 'vitest';
 import '../aparte-chat-bubble.js';
 import { populateBubbleFromMessage, type SyncableBubble } from '../bubble-sync.js';
 import { aparteGlobalConfig, AparteConfig } from '../../../config/index.js';
 import { attachConfig } from '../../../config/config-context.js';
+import { kit, part, turn } from '../../../roles/__tests__/fake-kit.js';
 import type { AparteContextSummary, AparteMessage } from '../../../types/index.js';
 
 type Bubble = HTMLElement & SyncableBubble & {
@@ -54,6 +55,27 @@ describe('the separator above a checkpoint', () => {
         expect(bubble.querySelector('.aparte-message')!.hasAttribute('data-superseded'), 'the message itself is still drawn').toBe(false);
         expect(action(bubble, 'toggle')!.textContent).toBe('Show summary');
         expect(action(bubble, 'restore')!.textContent).toBe('Restore');
+    });
+
+    it('stays as it is through a setting that says nothing of it, so another kit keeps the focus', async () => {
+        const bubble = mount();
+        bubble.setContextSummary(summary);
+        const drawn = separator(bubble);
+        action(bubble, 'toggle')!.focus();
+
+        aparteGlobalConfig.setBubbleActions({ copy: true });
+        expect(separator(bubble), 'an action bar of its own').toBe(drawn);
+        // Its components are drawn a turn later: nothing has the focus when the bubble hears of the kit.
+        const ours = aparteGlobalConfig.getKit() ?? null;
+        onTestFinished(() => aparteGlobalConfig.setKit(ours));
+        aparteGlobalConfig.setKit(kit());
+        await turn(60);
+        expect(separator(bubble), 'another kit').toBe(drawn);
+        expect(drawn!.querySelector('[data-checkpoint-action="toggle"]')!.contains(document.activeElement)).toBe(true);
+        expect(part()).toBe('root');
+
+        aparteGlobalConfig.extendLocale({ checkpointGroup: 'Résumé' });
+        expect(separator(bubble)!.getAttribute('aria-label'), 'another language').toBe('Résumé');
     });
 
     it('says "1 message" for one, and draws nothing without a checkpoint', () => {
