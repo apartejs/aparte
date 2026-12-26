@@ -175,6 +175,23 @@ test('on a phone the row of names slides with the apps', async ({ page }) => {
     await expect(names.filter({ hasText: 'Vuetify' })).toHaveAttribute('aria-current', 'true');
 });
 
+for (const [what, viewport] of [['a screen', { width: 1440, height: 900 }], ['a phone', { width: 390, height: 844 }]] as const) {
+    test(`the page keeps its height while its pieces are drawn, on ${what}`, async ({ page }) => {
+        // They come when the reader is near. The page grew by a thousand pixels then, and a press on a library fell on a look.
+        await page.setViewportSize(viewport);
+        await page.route(/moments\.[^/]*\.js$/, async (route) => { await new Promise((r) => { setTimeout(r, 700); }); await route.continue(); });
+        await page.goto('/');
+        const height = () => page.locator('.home').evaluate((home) => home.getBoundingClientRect().height);
+        await page.locator('.sheet').scrollIntoViewIfNeeded();
+        await expect(page.locator('.moment'), 'none is drawn yet').toHaveCount(0);
+        const before = await height();
+        await expect(page.locator('.moment')).toHaveCount(await page.locator('[data-moment], [data-live]').count(), { timeout: 20_000 });
+        await expect(page.locator('.wear .aparte-elicitation, .wear aparte-elicitation').first()).toBeAttached();
+        await page.waitForTimeout(300);
+        expect(Math.abs(await height() - before)).toBeLessThan(140);
+    });
+}
+
 test('the controls are those of the library chosen, and lead to it', async ({ page }) => {
     await page.goto('/');
     const sheet = page.locator('.sheet'), names = sheet.getByRole('button'), pictures = sheet.locator('.chip:visible img:visible');

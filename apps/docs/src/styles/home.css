@@ -204,6 +204,21 @@
 .home .shut .home-btn--line { color: var(--home-gold-ink); }
 
 /* ── What a piece needs around the library's own sheet (src/home/moments.ts) ── */
+/* The room each one takes once it is drawn, kept from the start: they come when the reader is near, and the page
+   grew by a thousand pixels under the pointer. Measured, `e2e/tests-site/home.spec.ts` holds it. */
+[data-live] { min-height: var(--moment-height, 560px); }
+[data-moment="composer"] { min-height: 172px; }
+[data-moment="approval"] { min-height: 306px; }
+[data-moment="card"] { min-height: 353px; }
+[data-moment="sources"] { min-height: 221px; }
+[data-moment="diff"] { min-height: 365px; }
+[data-moment="agents"] { min-height: 270px; }
+@media (max-width: 430px) {
+  [data-moment="composer"] { min-height: 229px; }
+  [data-moment="card"] { min-height: 297px; }
+  [data-moment="sources"] { min-height: 248px; }
+  [data-moment="agents"] { min-height: 297px; }
+}
 .moment { color: var(--aparte-text); }
 .moment__box { position: relative; }
 .moment aparte-chat-bubble { content-visibility: visible; }
