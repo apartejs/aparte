@@ -1241,14 +1241,15 @@ const questions: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
     },
     'what takes the focus is in sight: Enter presses nothing that cannot be seen': async (page, kit) => {
         await open(page, kit);
-        const seen = async (what: Locator, why: string): Promise<void> => { await expect.soft(what, why).toBeInViewport({ ratio: 0.99 }); };
+        const seen = async (what: Locator, why: string, ratio = 0.99): Promise<void> => { await expect.soft(what, why).toBeInViewport({ ratio }); };
         // A call and what it would do, longer than the panel.
         const line = (what: string, n: number): string => Array.from({ length: n }, (_, i) => `${what} ${i + 1}`).join('\n');
         await put(page, { ...REQUESTS.approval, details: line('argument', 30), preview: `<pre>${line('+ line', 30)}</pre>` });
         await expect(panel(page)).toBeFocused();
         await seen(panel(page).getByText('Allow delete_file?'), 'its question');
         await toTheAnswers(page);
-        await seen(option(page, /^Go on$/), 'the answer Enter would give');
+        // Reached with Tab, the browser is the one that scrolls: Firefox leaves a button that shows but for three pixels.
+        await seen(option(page, /^Go on$/), 'the answer Enter would give', 0.9);
         await seen(panel(page).getByText('Allow delete_file?'), 'and its question');
         await page.keyboard.press('Escape');
         await expectAnswer(page, accepted({ option: 'no' }));
