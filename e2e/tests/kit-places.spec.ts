@@ -1,5 +1,6 @@
 import { expect, test as base, type Locator, type Page } from '@playwright/test';
 import type { AparteElicitationRequest } from '@aparte/core';
+import { pressToMove } from '../helpers/actions.js';
 import { gatedViolations, type GatedViolation } from '../helpers/axe.js';
 import { placesInPage } from '../tools/scenes.mjs';
 import { limits } from '../kit/limits';
@@ -286,8 +287,8 @@ async function reach(page: Page, at: Locator, name: string | RegExp): Promise<vo
     if (await page.locator('[data-app="before"]').count()) await page.locator('[data-app="before"]').focus(); else await thread(page).focus();
     const along = (): Promise<boolean> => at.evaluate((el) => !!document.activeElement?.closest('[role="toolbar"], [role="tablist"]')?.contains(el));
     for (let i = 0; i < 25 && !(await holdsTheFocus(at)); i++) {
-        await page.keyboard.press('Tab');
-        for (let j = 0; j < 4 && !(await holdsTheFocus(at)) && await along(); j++) await page.keyboard.press('ArrowRight');
+        await pressToMove(page, 'Tab');
+        for (let j = 0; j < 4 && !(await holdsTheFocus(at)) && await along(); j++) await pressToMove(page, 'ArrowRight');
     }
     expect(await holdsTheFocus(at), `the keyboard reaches ${String(name)}`).toBe(true);
 }
