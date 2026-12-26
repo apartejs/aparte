@@ -394,7 +394,7 @@ stylesheet or a test that goes further needs what is inside:
 ### An approval says Allow and Deny
 
 The question asked "Allow run_command?", and its buttons said Approve and Reject. They say the question's
-word now, in the ten languages of `@aparte/locales`; in French, Autoriser and Refuser. An app that wrote its
+word now, in English and in the nine languages of `@aparte/locales`; in French, Autoriser and Refuser. An app that wrote its
 own words with `extendLocale` or `setLocale` keeps them, and no key changes its name.
 
 Change a test that looks for the old ones, and ask for the exact name: "Allow in this conversation" is a
@@ -563,11 +563,12 @@ made in the chat replace the message, and keep its id, in any framework:
 ```ts
 import { sessionOf } from '@aparte/core';
 
-window.addEventListener('aparte-edit', (event) => {
-  event.stopPropagation();   // taken here, before the client of the page answers it
-  const { messageId, content } = event.detail;
-  void sessionOf(event.target as HTMLElement)?.edit(messageId, content, { mode: 'replace' });
-}, { capture: true });
+document.addEventListener('aparte-edit', (event) => {
+  const session = sessionOf(event.target as HTMLElement);
+  if (!session) return;
+  event.stopPropagation();   // the client of the page hears it on the window: it is answered here
+  void session.edit(event.detail.messageId, event.detail.content, { mode: 'replace' });
+});
 ```
 
 ### An approval waits for the person, and survives a reload
@@ -662,7 +663,8 @@ find them by themselves; a page that names its modules in an import map adds the
 
 `@aparte/core` publishes one file per module, so that a bundler keeps only what an app uses.
 `dist/index.js` imports the others by relative paths: a page that copies files out of the package
-copies all of `dist/`, not the four files 1.x had. `dist/index.css` has not moved.
+copies all of `dist/`, not the four files 1.x had. The stylesheet to copy is `@aparte/kit`'s `dist/index.css`: core's is
+still there, without the look of the buttons and of the menus.
 
 ### Your build does not change
 
