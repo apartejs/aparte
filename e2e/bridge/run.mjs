@@ -6,12 +6,16 @@
  *     node e2e/bridge/run.mjs [--one <where>] [--two <where>] [--shots <folder>]
  *
  * <where> is `here` (this checkout, built and packed: the default for --one), a folder that holds the
- * packages' `.tgz` files, or a version or a tag of npm (the default for --two is `next`).
- * By hand, and before each pre-release. No window opens.
+ * packages' `.tgz` files, or a version or a tag of npm (the default for --two is `next`, once a
+ * pre-release of 2.0 is there). By hand, and before each pre-release. No window opens.
+ *
+ * What it does not see: Vue, Svelte and Angular, a server, and bundlers other than esbuild
+ * (`scripts/__tests__/a-line-of-2-0-alone.test.ts` has Vite). A part is compared by its own box and its own
+ * style: look at the pictures of `--shots` for the rest.
  */
 /* global document, window, getComputedStyle */
 import { execSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -22,6 +26,7 @@ import { chromium } from '@playwright/test';
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
 const esbuild = createRequire(join(root, 'packages/core/package.json'))('esbuild');
+const ts = createRequire(join(root, 'package.json'))('typescript');
 const { values: options } = parseArgs({ options: { one: { type: 'string', default: 'here' }, two: { type: 'string', default: 'next' }, shots: { type: 'string' } } });
 
 const PACKAGES = { core: 'packages/core', engine: 'packages/engine', kit: 'packages/plugins/kit', react: 'packages/wrappers/react' };
@@ -29,6 +34,8 @@ const PAGES = ['app.js', 'app-react.js', 'app-root.js'];
 
 /** What a page is read by: a name, where it is, and what is compared there. */
 const INK = ['color', 'background-color'], EDGE = ['border-top-width', 'border-top-color', 'border-top-left-radius'], WORDS = ['font-size', 'font-weight', 'font-family'], ROOM = ['padding-left', 'padding-top'], SIZE = ['height'];
+/** Where it stands and how wide it is, to the pixel: read from its box. */
+const PLACE = ['x', 'width'];
 const PARTS = {
     'the ground of the chat': ['.aparte-app-shell aparte-chat', INK],
     'a button of the app, solid': ['#mine .aparte-btn--solid', [...INK, ...EDGE, ...WORDS, ...ROOM, ...SIZE]],
@@ -40,16 +47,23 @@ const PARTS = {
     'a list': ['#mine .aparte-select-trigger', [...INK, ...EDGE, ...WORDS, ...SIZE]],
     'a spinner': ['#mine aparte-progress-spinner', ['color', 'width', 'height']],
     'an icon': ['#mine aparte-icon', ['width', 'height']],
-    'the sidebar': ['aparte-sidebar', INK],
+    'the sidebar': ['aparte-sidebar', [...INK, ...PLACE]],
     'a conversation': ['.aparte-conv-item:not(.aparte-conv-item--active)', [...WORDS, 'color']],
     'the open conversation': ['.aparte-conv-item--active', [...INK, ...WORDS]],
     'the title of the header': ['.aparte-app-header__title', [...WORDS, 'color']],
-    'the bubble of the person': ['.aparte-message[data-role="user"] .aparte-message-content', [...INK, ...EDGE]],
+    'the bubble of the person': ['.aparte-message[data-role="user"] .aparte-message-content', [...INK, ...EDGE, ...PLACE]],
     'what the person said': ['.aparte-message[data-role="user"] .aparte-message-content :is(.aparte-content, .aparte-segments)', ['color', ...WORDS]],
-    'the reply': ['.aparte-message[data-role="assistant"] .aparte-message-content :is(.aparte-content, .aparte-segments)', ['color', ...WORDS]],
-    'the message box': ['.aparte-app-shell .aparte-composer-shell', [...INK, ...EDGE]],
+    'the reply': ['.aparte-message[data-role="assistant"] .aparte-message-content :is(.aparte-content, .aparte-segments)', ['color', ...WORDS, 'x']],
+    'the message box': ['.aparte-app-shell .aparte-composer-shell', [...INK, ...EDGE, ...PLACE]],
     'the field': ['.aparte-app-shell aparte-composer-input [contenteditable]', ['color', ...WORDS]],
 };
+/** As the page prints it. */
+const TESTS_CONFIG = `import { defineConfig } from 'vitest/config';
+export default defineConfig({ test: { environment: 'jsdom', alias: [
+    { find: /^@aparte\\/core(\\/all)?$/, replacement: '@aparte/core/browser' },
+    { find: /^@aparte\\/kit$/, replacement: '@aparte/kit/browser' },
+] } });
+`;
 const FONT = 'the list, the header and the field are written in --aparte-font-family, as the messages were: the font of the page no longer reaches them';
 /** What 2.0 draws otherwise even under `classic`: a part, its properties, and why. Nothing else may differ, and what no longer does leaves the list. */
 const ALLOWED = {
@@ -87,7 +101,7 @@ function install(name, where) {
         });
     } else wanted = Object.keys(PACKAGES).map((pkg) => `@aparte/${pkg}@${where}`);
     writeFileSync(join(to, 'package.json'), JSON.stringify({ private: true, type: 'module' }));
-    run(to, 'npm', ['install', '--no-audit', '--no-fund', '--prefer-offline', ...wanted, 'react@19', 'react-dom@19']);
+    run(to, 'npm', ['install', '--no-audit', '--no-fund', '--prefer-offline', ...wanted, 'react@19', 'react-dom@19', '@types/react@19', 'vitest@2', 'jsdom@25']);
     return { name: `${name} (${JSON.parse(readFileSync(join(to, 'node_modules/@aparte/core/package.json'), 'utf8')).version})`, to };
 }
 
@@ -120,8 +134,8 @@ async function open(built, dark, shot) {
         bridge: window.bridge,
         undefined: [...new Set([...document.querySelectorAll(':not(:defined)')].map((el) => el.localName))],
         parts: Object.fromEntries(Object.entries(parts).map(([name, [selector, properties]]) => {
-            const el = document.querySelector(selector), css = el && getComputedStyle(el);
-            return [name, css && Object.fromEntries(properties.map((property) => [property, css.getPropertyValue(property)]))];
+            const el = document.querySelector(selector), css = el && getComputedStyle(el), box = el?.getBoundingClientRect();
+            return [name, css && Object.fromEntries(properties.map((property) => [property, property === 'x' || property === 'width' ? `${Math.round(box[property])}px` : css.getPropertyValue(property)]))];
         })),
     }), PARTS);
     return { page, said, ...read };
@@ -159,6 +173,16 @@ try {
             }
             await seen.page.close();
         }
+    }
+    for (const side of sides) {
+        for (const file of ['app.test.js', 'app-types.tsx']) copyFileSync(join(here, file), join(side.to, file));
+        writeFileSync(join(side.to, 'vitest.config.js'), TESTS_CONFIG);
+        let said = '';
+        try { run(side.to, 'npx', ['vitest', 'run', '--pool=threads', '--poolOptions.threads.singleThread']); } catch (error) { said = `${error.stdout}${error.stderr}`.slice(-600); }
+        check(said === '', `${side.name}: the tests of an app, with the aliases of the page`, said);
+        const program = ts.createProgram([join(side.to, 'app-types.tsx')], { strict: true, noEmit: true, skipLibCheck: true, jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler, target: ts.ScriptTarget.ES2022, types: [] });
+        const wrong = ts.getPreEmitDiagnostics(program).map((one) => ts.flattenDiagnosticMessageText(one.messageText, ' ').slice(0, 200));
+        check(wrong.length === 0, `${side.name}: the types of the lines, in React`, wrong.join(' | '));
     }
     for (const dark of [false, true]) for (const name of Object.keys(PARTS)) {
         const [one, two] = [drawn[`one${dark}`][name], drawn[`two${dark}`][name]], where = `${name}, ${dark ? 'dark' : 'light'}`;

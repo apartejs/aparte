@@ -1,7 +1,7 @@
 # @aparte/kit
 
-The look of [aparté](https://github.com/apartejs/aparte), as a package of its own. It is the 2.0's address for it,
-open in the last 1.x so that an app can write the lines today.
+The look of [aparté](https://github.com/apartejs/aparte), at the address 2.0 gives it. It is open in 1.x already,
+so that an app can write the lines today.
 
 ```bash
 npm install @aparte/kit @aparte/core

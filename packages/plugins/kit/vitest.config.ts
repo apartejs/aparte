@@ -10,6 +10,6 @@ export default defineConfig({
         environment: 'jsdom',
         setupFiles: [resolve(__dirname, '../../core/vitest.setup.ts')],
         include: ['src/**/*.test.ts'],
-        alias: { '@aparte/core': resolve(__dirname, '../../core/src/index.ts') },
+        alias: [{ find: /^@aparte\/core(\/browser)?$/, replacement: resolve(__dirname, '../../core/src/index.ts') }],
     },
 });

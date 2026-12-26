@@ -10,7 +10,9 @@
   "//sideEffects": "In 1.x importing this brings @aparte/core, which defines the elements that setupAparteKit() defines in 2.0. Unsaid, a bundler drops a call that does nothing, and core with it.",
   "sideEffects": [
     "./dist/index.js",
+    "./dist/browser.js",
     "./src/index.ts",
+    "./src/browser.ts",
     "**/*.css"
   ],
   "main": "./dist/index.js",
@@ -48,10 +50,10 @@
       "default": "./dist/index.js"
     },
     "./browser": {
-      "@aparte-workspace/source": "./src/index.ts",
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "default": "./dist/index.js"
+      "@aparte-workspace/source": "./src/browser.ts",
+      "types": "./dist/browser.d.ts",
+      "import": "./dist/browser.js",
+      "default": "./dist/browser.js"
     },
     "./styles.css": {
       "@aparte-workspace/source": "./src/styles/bundle.css",

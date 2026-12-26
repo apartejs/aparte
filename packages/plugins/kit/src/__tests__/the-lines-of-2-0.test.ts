@@ -7,13 +7,17 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import * as core from '@aparte/core';
 import * as kit from '../index.js';
+import * as inTests from '../browser.js';
 import * as onAServer from '../index.node.js';
 
 const file = (path: string): string => readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8');
 
 describe('@aparte/kit in 1.x', () => {
     it('hands out core\'s own classes: a list made by one is an instance of the other', () => {
-        for (const name of ['AparteSelect', 'AparteOption', 'AparteOptgroup', 'AparteProgressSpinner'] as const) expect(kit[name], name).toBe(core[name]);
+        for (const name of ['AparteSelect', 'AparteOption', 'AparteOptgroup', 'AparteProgressSpinner'] as const) {
+            expect(kit[name], name).toBe(core[name]);
+            expect(inTests[name], name).toBe(core[name]);
+        }
         const list: kit.AparteSelect = document.createElement('aparte-select');
         expect(list).toBeInstanceOf(kit.AparteSelect);
     });

@@ -12,6 +12,7 @@ export default defineConfig({
         lib: {
             entry: {
                 index: resolve(__dirname, 'src/index.ts'),
+                browser: resolve(__dirname, 'src/browser.ts'),
                 // Where there is no page: the `node` condition points at it.
                 'index.node': resolve(__dirname, 'src/index.node.ts'),
             },
@@ -22,6 +23,6 @@ export default defineConfig({
         minify: false,
         sourcemap: true,
         reportCompressedSize: false,
-        rollupOptions: { external: ['@aparte/core'] },
+        rollupOptions: { external: ['@aparte/core', '@aparte/core/browser'] },
     },
 });
