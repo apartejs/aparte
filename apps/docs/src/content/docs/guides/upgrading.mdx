@@ -1,11 +1,54 @@
 ---
-title: Upgrading to 1.0
-description: What to change when an app moves from aparté 0.x to 1.0 — one version for every package, pictures that wait for a click, the names the beta deprecated and 1.0 removes, and the few behaviours that changed with them.
+title: Upgrading
+description: The lines of aparté 2.0 to write today, which change nothing in 1.x, and what to change from 0.x to 1.0 — one version for every package, pictures that wait for a click, the names the beta deprecated and 1.0 removes, and the few behaviours that changed with them.
 sidebar:
   order: 3
 guide:
   group: help
 ---
+
+## Get ready for 2.0
+
+2.0 is not out. Its lines can be written today: in 1.x they change nothing on your page, and the day you move
+they are already there.
+
+**The look has a package of its own.** Load its stylesheet in place of core's, and call it once, where you set the
+chat up:
+
+```bash
+npm install @aparte/kit
+```
+
+```diff lang="ts"
+- import '@aparte/core/styles.css';
++ import '@aparte/kit/styles.css';
++ import { setupAparteKit } from '@aparte/kit';
+
++ setupAparteKit();
+```
+
+**What goes around a chat has its address.** If you write a launcher, a sidebar, a split, a list of conversations,
+suggestions, a context gauge or a scroll rail as a tag, or with `document.createElement`:
+
+```diff lang="ts"
+- import { AparteClient } from '@aparte/core';
++ import { AparteClient } from '@aparte/core/all';
+```
+
+**2.0 looks different.** To keep the look you have, name it:
+
+```ts
+import '@aparte/kit/skins/classic.css';
+```
+
+```html
+<html data-aparte-skin="classic">
+```
+
+Your editor strikes through the names that leave: [each one, with its replacement](/reference/stability/#what-leaves-in-20).
+If your tests alias `@aparte/core` to `@aparte/core/browser`, alias `@aparte/kit` to `@aparte/kit/browser` beside it.
+
+## From 0.x to 1.0
 
 1.0.0 is the first release under the [stability promise](/reference/stability/): from here on, a
 name on the declared surface keeps its name, and what it does, until 2.0. Getting there takes a few

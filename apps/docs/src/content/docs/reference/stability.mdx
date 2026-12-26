@@ -98,6 +98,25 @@ name with its replacement.
 | 1.18.0 | `@aparte/provider-openai-compat` reports a stream that closes with neither `[DONE]` nor a `finish_reason` as a network error; it ended the reply there. | Nothing: such a close is a dropped connection, and the text that arrived stays on screen. |
 | 1.19.0 | Where Edit is on, <kbd>↑</kbd> in an empty composer opens your last message for editing; the key did nothing there. | `edit-last-key="off"` on `<aparte-chat>` or `<aparte-composer>` (`editLastKey="off"` on the framework components) ([the key](/components/composer/#customize)). |
 
+## What leaves in 2.0
+
+A major version is being prepared. These names work until then: the changelog and your editor mark them
+deprecated, and what replaces each one is there in 1.x already.
+
+| Leaves in 2.0 | Write instead |
+| --- | --- |
+| `AparteSelect`, `AparteOption`, `AparteOptgroup`, `AparteProgressSpinner` and their types, from `@aparte/core` | the same names, from `@aparte/kit` |
+| the components of the same names, from `@aparte/react` | `createAparteElement(selectElement)`, with `selectElement`, `optionElement`, `optgroupElement` or `progressSpinnerElement` from `@aparte/kit` |
+| `AparteSelectDirective`, `AparteOptionDirective`, `AparteOptgroupDirective`, `AparteProgressSpinnerDirective`, from `@aparte/angular` | the tag, with `CUSTOM_ELEMENTS_SCHEMA`, and its events as the DOM names them: `(aparte-select-change)="pick($event.detail.value)"` |
+| `createAparteChat`, `createConversationManager` and the components in Svelte 4's syntax, from `@aparte/svelte` | the components and `createConversations` of `@aparte/svelte/runes`, in Svelte 5 |
+| `@aparte/plugin-model-selector/react`, `/vue`, `/svelte` and `/angular`, deprecated since 1.10 | `modelSelectorElement`, from `@aparte/plugin-model-selector` |
+| the roles `tool_call` and `tool_result` in a request to `@aparte/provider-openai-compat`, skipped with a warning | `{ role: 'assistant', content, toolCalls }`, then a `{ role: 'tool', … }` for each call |
+
+Two things keep their names and change their address. aparté's look is `@aparte/kit`'s: its stylesheet, and
+`setupAparteKit()`. And `@aparte/core` defines the chat alone: what goes around it (the launcher, the sidebar, the
+split, the list of conversations, the suggestions, the context gauge and the scroll rail) is defined by
+`@aparte/core/all`. Both addresses are open: [Get ready for 2.0](/guides/upgrading/#get-ready-for-20).
+
 ## The elements
 
 **{elements.length}** elements across {elementPackages.length} packages, with **{attributeCount}**

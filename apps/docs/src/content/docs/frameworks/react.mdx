@@ -193,6 +193,10 @@ export function ModelPicker() {
 }
 ```
 
+`AparteSelect`, `AparteOption`, `AparteOptgroup` and `AparteProgressSpinner` leave this package in 2.0. The same component,
+made from the description `@aparte/kit` gives, works today: `const Select = createAparteElement(selectElement)`
+([what leaves in 2.0](/reference/stability/#what-leaves-in-20)).
+
 A presence attribute (`searchable`) is `true` or `''` to set it and `false`, `null` or `undefined` to
 remove it; every other attribute takes `null` too, so `active-id={history.activeId}` is a
 `string | null` as it stands. `className`, `style`, `children`, `id`, `aria-*` and `data-*` go on the
