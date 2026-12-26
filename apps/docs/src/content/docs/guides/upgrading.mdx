@@ -645,7 +645,10 @@ An element of yours, with its own `appendMessage`, is written through its method
       "@aparte/engine": "/vendor/aparte-engine/dist/index.js",
       "@aparte/core": "/vendor/aparte-core/dist/index.js",
       "@aparte/core/all": "/vendor/aparte-core/dist/all.js",
+      "@aparte/core/drawing": "/vendor/aparte-core/dist/drawing.js",
+      "@aparte/core/elements": "/vendor/aparte-core/dist/elements.js",
       "@aparte/core/headless": "/vendor/aparte-core/dist/index.node.js",
+      "@aparte/core/icons": "/vendor/aparte-core/dist/icons.js",
       "@aparte/core/kit": "/vendor/aparte-core/dist/kit.js",
       "@aparte/core/logic": "/vendor/aparte-core/dist/logic.js",
       "@aparte/kit": "/vendor/aparte-kit/dist/index.js"
@@ -654,10 +657,10 @@ An element of yours, with its own `appendMessage`, is written through its method
 </script>
 ```
 
-The providers and the runners take what they need from `@aparte/core/logic`, core's logic without
-the elements, and aparté's look from `@aparte/core/headless` and `@aparte/core/kit`. A bundler, Node and a CDN's `/+esm`
-find them by themselves; a page that names its modules in an import map adds the lines. The charts and the diagrams (`@aparte/plugin-chartjs`,
-`-echarts`, `-mermaid`) need one more, `"@aparte/core/drawing"`, to `dist/drawing.js`.
+The packages take from core only the part they use: the providers and the runners its logic, the cards its icons, the
+charts and the diagrams its colours, aparté's look what a kit is made of. A bundler, Node and a CDN's `/+esm`
+find these parts by themselves; a page that names its modules in an import map lists them all, and the browser fetches only
+those it needs. A line that is missing stops the whole script of the page.
 
 ### Copy the whole `dist/` folder
 
