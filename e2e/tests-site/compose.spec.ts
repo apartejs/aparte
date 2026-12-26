@@ -59,6 +59,19 @@ test('an agent, in one press: its log, its commands beside, and the code of it',
     await expect(chat(page).locator('html')).toHaveAttribute('data-aparte-skin', 'terminal');
 });
 
+for (const start of ['', '?composer=stacked&terminal=true&messages=log', '?kit=bootstrap']) {
+    test(`the welcome stands over the message box, as the code has it ${start}`, async ({ page }) => {
+        await page.goto(`/compose/${start}`);
+        await page.getByRole('button', { name: 'Empty', exact: true }).click();
+        const title = chat(page).getByRole('heading', { name: 'What can I help with?' });
+        await expect(title).toBeVisible({ timeout: 20_000 });
+        await expect.poll(async () => {
+            const [words, box] = [await title.boundingBox(), await chat(page).locator('aparte-composer').boundingBox()];
+            return words!.y + words!.height <= box!.y;
+        }).toBe(true);
+    });
+}
+
 test('in a dark page the chat starts dark, and an address that says light is light', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('starlight-theme', 'dark'));
     await page.goto('/compose/');
