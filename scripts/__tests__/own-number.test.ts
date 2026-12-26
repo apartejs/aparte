@@ -171,6 +171,23 @@ describe('publish.mjs', () => {
         expect(after.run('publish.mjs')).toMatchObject({ code: 0 });
         expect(after.calls()).toEqual(['pnpm changeset publish --tag beta']);
     });
+
+    it('reads again what it has just sent, while npm answers from its cache, and sends nothing twice', () => {
+        const sent = () => {
+            const t = tree(at(stable, '0.1.0'), null, npm(`${M}.3.0`, { versions: ['0.0.0', '0.1.0'], tags: { latest: '0.0.0', staged: '0.1.0' } }));
+            git(t.root, 'tag', `${NATIVE}@0.1.0`);
+            return t;
+        };
+        const t = sent();
+        const { code, out } = t.run('publish.mjs', [], { STALE_READS: '2' });
+        expect(out).toContain('reading again in 60 s');
+        expect(code).toBe(0);
+        expect(t.calls()).toEqual(['pnpm changeset publish --tag beta']);
+
+        const never = sent();
+        expect(never.run('publish.mjs', [], { STALE_READS: '99' })).toMatchObject({ code: 1, out: expect.stringContaining(`${NATIVE}@0.1.0 is not on npm`) });
+        expect(never.calls()).toEqual([]);
+    });
 });
 
 describe('align-dist-tags.mjs', () => {
