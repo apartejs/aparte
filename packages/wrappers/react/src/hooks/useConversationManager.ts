@@ -74,12 +74,11 @@ export function useConversationManager(): UseConversationManager {
             setConversations([...convs]);
             setActiveId(m.activeId);
         });
-        await m.init();
-        // Overtaken by a newer init while its store loaded: that one is the manager now, and this
-        // one registered last on the config, so the chat persisted into the store just left.
-        if (managerRef.current !== m) return;
-        setActiveId(m.activeId);
+        // Before the list is read, which may take a while: a message sent meanwhile has its conversation.
         config.setConversationManager(m);
+        await m.init();
+        // Overtaken by a newer init while its store loaded: that one is the manager now.
+        if (managerRef.current === m) setActiveId(m.activeId);
     }, []);
 
     const assert = (): AparteConversationManager => {

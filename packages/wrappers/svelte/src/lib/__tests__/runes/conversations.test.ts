@@ -73,6 +73,19 @@ describe('AparteConversations.init, overtaken by a newer one', () => {
         expect(conversations.activeId).not.toBeNull();
         expect(conversations.activeId).toBe(newer!.activeId);
     });
+
+    // The list may take a while: a first message sent meanwhile was in no conversation, and kept nowhere.
+    it('gives the chat its manager before the list is read', async () => {
+        const conversations = new AparteConversations();
+        const config = new AparteConfig();
+        const slow = slowAdapter();
+        const reading = conversations.init(slow.adapter, config);
+        expect(conversations.manager).not.toBeNull();
+        expect(config.getConversationManager()).toBe(conversations.manager);
+        slow.release();
+        await reading;
+        conversations.dispose();
+    });
 });
 
 /** Two saved conversations: `a` started first and changed last, `b` started last and changed first. */

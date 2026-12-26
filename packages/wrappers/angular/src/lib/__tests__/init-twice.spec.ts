@@ -54,6 +54,19 @@ describe('ConversationManagerService.init, overtaken by a newer one', () => {
         expect(service.activeId()).toBe(newer!.activeId);
         service.ngOnDestroy();
     });
+
+    // The list may take a while: a first message sent meanwhile was in no conversation, and kept nowhere.
+    it('gives the chat its manager before the list is read', async () => {
+        const service = new ConversationManagerService();
+        const config = new AparteConfig();
+        const slow = slowAdapter();
+        const reading = service.init(slow.adapter, config);
+        expect(service.manager).not.toBeNull();
+        expect(config.getConversationManager()).toBe(service.manager);
+        slow.release();
+        await reading;
+        service.ngOnDestroy();
+    });
 });
 
 /** Two saved conversations: `a` started first and changed last, `b` started last and changed first. */

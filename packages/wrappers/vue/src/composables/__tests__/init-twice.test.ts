@@ -68,6 +68,21 @@ describe('useConversationManager().init, overtaken by a newer one', () => {
         expect(cm.activeId.value).toBe(newer!.activeId);
         wrapper.unmount();
     });
+
+    // The list may take a while: a first message sent meanwhile was in no conversation, and kept nowhere.
+    it('gives the chat its manager before the list is read', async () => {
+        const Probe = defineComponent({ setup(_, { expose }) { const cm = useConversationManager(); expose({ cm }); return () => null; } });
+        const wrapper = mount(Probe);
+        const cm = (wrapper.vm as unknown as { cm: ReturnType<typeof useConversationManager> }).cm;
+        const config = new AparteConfig();
+        const slow = slowAdapter();
+        const reading = cm.init(slow.adapter, config);
+        expect(cm.manager).not.toBeNull();
+        expect(config.getConversationManager()).toBe(cm.manager);
+        slow.release();
+        await reading;
+        wrapper.unmount();
+    });
 });
 
 /** Two saved conversations: `a` started first and changed last, `b` started last and changed first. */

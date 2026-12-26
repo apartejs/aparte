@@ -60,12 +60,11 @@ export function useConversationManager() {
             conversations.value = [...convs];
             activeId.value = m.activeId;
         });
-        await m.init();
-        // Overtaken by a newer init while its store loaded: that one is the manager now, and this
-        // one registered last on the config, so the chat persisted into the store just left.
-        if (manager !== m) return;
-        activeId.value = m.activeId;
+        // Before the list is read, which may take a while: a message sent meanwhile has its conversation.
         config.setConversationManager(m);
+        await m.init();
+        // Overtaken by a newer init while its store loaded: that one is the manager now.
+        if (manager === m) activeId.value = m.activeId;
     };
 
     return {

@@ -51,12 +51,11 @@ export class AparteConversations {
             this.conversations = [...all];
             this.activeId = manager.activeId;
         });
-        await manager.init();
-        // Overtaken by a newer init while its store loaded: that one is the manager now, and this
-        // one registered last on the config, so the chat persisted into the store just left.
-        if (this.#manager !== manager) return;
-        this.activeId = manager.activeId;
+        // Before the list is read, which may take a while: a message sent meanwhile has its conversation.
         config.setConversationManager(manager);
+        await manager.init();
+        // Overtaken by a newer init while its store loaded: that one is the manager now.
+        if (this.#manager === manager) this.activeId = manager.activeId;
     };
 
     /** Stop following the manager. */

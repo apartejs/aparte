@@ -66,6 +66,19 @@ describe('the manager is registered once the store has answered', () => {
         expect(read(p.container)).toEqual(['q0', 'r0']);
     });
 
+    it('a first message sent before it comes has its conversation, kept with its answer', async () => {
+        const p = await opened(null);
+        const reply = await send(p, p.container, 'q0');
+        expect(p.config.getConversationManager()?.activeId).toBeTruthy();
+        reply.say('r0');
+        reply.end();
+        await wait();
+        await p.answer();
+        expect(read(p.container)).toEqual(['q0', 'r0']);
+        const made = [...p.disk.keys()].find((id) => id !== 'c1' && id !== 'c2')!;
+        expect(p.kept(made)).toEqual(['q0', 'r0']);
+    });
+
     it('"New chat" clicked before it comes: a new chat it is, the conversation of the address does not open over it', async () => {
         const p = await opened('c1');
         await pick(null);
