@@ -5,7 +5,7 @@ user a structured question (title + optional description), as single (radio) or 
 The handler is a thin adapter over the core **elicitation** primitive — it maps the tool input to an
 elicitation schema and awaits `requestUserInput`, presented by `<aparte-elicitation>`.
 
-<img src="https://apartejs.dev/shots/ask-user.png" alt="A question with three choices, asked at the composer, in an aparté chat" width="420">
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://apartejs.dev/shots/2/ask-user-dark.png"><img src="https://apartejs.dev/shots/2/ask-user.png" alt="A question with three choices, asked at the composer, in an aparté chat" width="420"></picture>
 
 ```bash
 npm install @aparte/plugin-ask-user @aparte/core

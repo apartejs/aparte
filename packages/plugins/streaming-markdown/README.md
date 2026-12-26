@@ -6,7 +6,7 @@ Damian Tarnawski's [`streaming-markdown`](https://github.com/thetarnav/streaming
 release since May 2025. It formats a reply on its own, while it streams and once it is done: it parses only
 the new text and **appends** DOM nodes per chunk, with no per-token re-parse or `innerHTML` rebuild.
 
-<img src="https://apartejs.dev/shots/streaming-markdown.png" alt="A reply written in Markdown, drawn in an aparté chat: a heading, a table, a numbered list and a quote" width="420">
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://apartejs.dev/shots/2/streaming-markdown-dark.png"><img src="https://apartejs.dev/shots/2/streaming-markdown.png" alt="A reply written in Markdown, drawn in an aparté chat: a heading, a table, a numbered list and a quote" width="420"></picture>
 
 ```bash
 npm install @aparte/plugin-streaming-markdown @aparte/core

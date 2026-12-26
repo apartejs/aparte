@@ -13,7 +13,8 @@ const NOOP = (): void => { /* the panel's onChange, unused here */ };
 const approval = () => buildApprovalPanel('Run it?', [{ value: 'yes', label: 'Allow' }], NOOP);
 const question = () => buildElicitationPanel('Which?', { type: 'enum', options: [{ value: 'yes', label: 'Yes' }] }, NOOP);
 
-beforeEach(() => { vi.useFakeTimers(); });
+// The half second starts at a frame, and Vitest leaves frames alone unless they are named.
+beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'performance'] }); });
 afterEach(() => { vi.useRealTimers(); document.body.innerHTML = ''; });
 
 describe.each([['an approval', approval, '.aparte-approval-option'], ['a question', question, '.aparte-elic-option--command']])('%s', (_, build, first) => {
@@ -31,15 +32,32 @@ describe.each([['an approval', approval, '.aparte-approval-option'], ['a questio
         const { panel } = mount();
         const held = () => Array.from(panel.el.children, (part) => (part as HTMLElement).style.pointerEvents);
         expect(new Set(held())).toEqual(new Set(['none']));
+        vi.advanceTimersToNextFrame();
         vi.advanceTimersByTime(499);
         expect(new Set(held())).toEqual(new Set(['none']));
         vi.advanceTimersByTime(1);
         expect(new Set(held())).toEqual(new Set(['']));
     });
 
+    it('counts from when it is drawn, not from when it was made: a slow page shows it later', () => {
+        const draw: FrameRequestCallback[] = [];
+        const slow = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((then) => draw.push(then));
+        const { panel } = mount();
+        const part = panel.el.firstElementChild as HTMLElement;
+        vi.advanceTimersByTime(2000);
+        expect(part.style.pointerEvents, 'nobody has seen it yet').toBe('none');
+        for (const then of draw) then(performance.now());
+        vi.advanceTimersByTime(499);
+        expect(part.style.pointerEvents).toBe('none');
+        vi.advanceTimersByTime(1);
+        expect(part.style.pointerEvents).toBe('');
+        slow.mockRestore();
+    });
+
     it('keeps the focus where opening it put it, under an early press', () => {
         const { press } = mount();
         expect(press('mousedown', 2), 'the browser moves the focus unless the press is prevented').toBe(false);
+        vi.advanceTimersToNextFrame();
         vi.advanceTimersByTime(500);
         expect(press('mousedown', 1)).toBe(true);
     });

@@ -23,6 +23,119 @@ const FROM_SHEETS: DemoEntry[] = (kit as { id: string; name: string; example: st
 export const KIT_DEMOS: DemoEntry[] = [
     ...FROM_SHEETS,
 
+    // ── Whole screens, at the top of /kit/ ────────────────────────────────────
+    {
+        id: 'kit-screen-settings',
+        title: 'Settings: fields, choices, switches',
+        html: `<form class="aparte-card" style="max-width: 34rem; margin-inline: auto" onsubmit="return false">
+  <div class="aparte-card__header">Assistant settings</div>
+  <div class="aparte-card__body" style="display: grid; gap: var(--aparte-space-5)">
+    <div>
+      <label class="aparte-field-label" for="name">Name</label>
+      <input id="name" class="aparte-field" value="Harbour desk" />
+      <p class="aparte-field-hint">What people see above its replies.</p>
+    </div>
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: var(--aparte-space-4)">
+      <span>Length of a reply</span>
+      <div class="aparte-segmented" role="radiogroup" aria-label="Length of a reply">
+        <label class="aparte-segmented__item"><input type="radio" name="length" value="short" /><span>Short</span></label>
+        <label class="aparte-segmented__item"><input type="radio" name="length" value="medium" checked /><span>Medium</span></label>
+        <label class="aparte-segmented__item"><input type="radio" name="length" value="long" /><span>Long</span></label>
+      </div>
+    </div>
+    <fieldset class="aparte-fieldset">
+      <legend class="aparte-field-label">Before it runs a tool</legend>
+      <label class="aparte-field-choice aparte-field-choice--boxed aparte-field-choice--selected">
+        <input type="radio" name="ask" class="aparte-radio" checked />
+        <span class="aparte-field-choice__body">Ask me<span class="aparte-field-hint">Nothing runs until somebody says yes.</span></span>
+      </label>
+      <label class="aparte-field-choice aparte-field-choice--boxed">
+        <input type="radio" name="ask" class="aparte-radio" />
+        <span class="aparte-field-choice__body">Ask for writes only<span class="aparte-field-hint">It reads files and searches by itself.</span></span>
+      </label>
+    </fieldset>
+    <label style="display: flex; justify-content: space-between; align-items: center">
+      Keep conversations for 30 days
+      <input type="checkbox" role="switch" class="aparte-switch" checked />
+    </label>
+  </div>
+  <div class="aparte-card__footer" style="display: flex; justify-content: flex-end; gap: var(--aparte-space-2)">
+    <button class="aparte-btn aparte-btn--ghost" type="button">Cancel</button>
+    <button class="aparte-btn aparte-btn--primary aparte-btn--solid" type="submit">Save</button>
+  </div>
+</form>`,
+    },
+    {
+        id: 'kit-screen-team',
+        title: 'A team: avatars, badges, a quota',
+        html: `<div class="aparte-card" style="max-width: 34rem; margin-inline: auto">
+  <div class="aparte-card__header" style="display: flex; justify-content: space-between; align-items: center">
+    Who answers when it cannot
+    <span class="aparte-badge aparte-badge--success">3 online</span>
+  </div>
+  <div class="aparte-card__body" style="display: grid; gap: var(--aparte-space-4)">
+    <div style="display: flex; align-items: center; gap: var(--aparte-space-3)">
+      <span class="aparte-avatar">AN</span>
+      <span style="flex: 1">Anna Novak<br /><span class="aparte-field-hint">Orders and returns</span></span>
+      <span class="aparte-badge aparte-badge--success">Online</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: var(--aparte-space-3)">
+      <span class="aparte-avatar">KB</span>
+      <span style="flex: 1">Karim Belaid<br /><span class="aparte-field-hint">Repairs</span></span>
+      <span class="aparte-badge aparte-badge--warning">In a conversation</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: var(--aparte-space-3)">
+      <span class="aparte-avatar">LM</span>
+      <span style="flex: 1">Lou Martin<br /><span class="aparte-field-hint">Invoices</span></span>
+      <span class="aparte-badge">Back at 14:00</span>
+    </div>
+    <hr class="aparte-divider" />
+    <div>
+      <p style="display: flex; justify-content: space-between; margin: 0 0 var(--aparte-space-2)"><span>Replies this month</span><output class="aparte-output">1,240 of 2,000</output></p>
+      <div class="aparte-progress" role="progressbar" aria-label="Replies this month" aria-valuenow="62" aria-valuemin="0" aria-valuemax="100" style="--aparte-progress-value: 62"><div class="aparte-progress__bar"></div></div>
+    </div>
+    <div class="aparte-alert aparte-alert--info" role="status">
+      <span class="aparte-alert__icon"><aparte-icon name="info"></aparte-icon></span>
+      <div class="aparte-alert__body"><p class="aparte-alert__message">At 2,000, the next questions go straight to the team.</p></div>
+    </div>
+  </div>
+</div>`,
+    },
+    {
+        id: 'kit-screen-document',
+        title: 'A document: tabs, tags, a menu',
+        html: `<div style="display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: var(--aparte-space-4)">
+  <div class="aparte-card" style="flex: 1 1 20rem; max-width: 26rem">
+    <div class="aparte-card__header">Return policy</div>
+    <div class="aparte-card__body">
+      <div class="aparte-tabs aparte-tabs--underline" role="tablist" aria-label="The document">
+        <button class="aparte-tabs__tab" role="tab" type="button" id="doc-text" aria-controls="doc-text-panel" aria-selected="true" tabindex="0">Text</button>
+        <button class="aparte-tabs__tab" role="tab" type="button" id="doc-uses" aria-controls="doc-uses-panel" aria-selected="false" tabindex="-1">Used in 12 replies</button>
+      </div>
+      <div class="aparte-tabs__panel" role="tabpanel" id="doc-text-panel" aria-labelledby="doc-text">
+        <p>Thirty days to send an order back, in its original packaging. The refund leaves the day it arrives.</p>
+        <p style="display: flex; flex-wrap: wrap; gap: var(--aparte-space-2); margin: 0">
+          <span class="aparte-tag"><span class="aparte-tag__label">returns</span></span>
+          <span class="aparte-tag"><span class="aparte-tag__label">refunds</span></span>
+          <span class="aparte-tag"><span class="aparte-tag__label">orders</span></span>
+        </p>
+      </div>
+      <div class="aparte-tabs__panel" role="tabpanel" id="doc-uses-panel" aria-labelledby="doc-uses" hidden>Where the assistant quoted it.</div>
+    </div>
+    <div class="aparte-card__footer">Edited yesterday by Anna. <kbd class="aparte-kbd">Ctrl</kbd> <kbd class="aparte-kbd">S</kbd> saves it.</div>
+  </div>
+  <div class="aparte-menu" role="menu" aria-label="The document" style="min-width: 13rem">
+    <button class="aparte-menu__item" role="menuitem" type="button">Open in a pane</button>
+    <button class="aparte-menu__item" role="menuitem" type="button">Copy a link</button>
+    <button class="aparte-menu__item" role="menuitem" type="button">Download</button>
+    <div class="aparte-menu__separator" role="separator"></div>
+    <span class="aparte-menu__label">The assistant may</span>
+    <button class="aparte-menu__item" role="menuitemradio" aria-checked="true" type="button">Quote it</button>
+    <button class="aparte-menu__item" role="menuitemradio" aria-checked="false" type="button">Read it only</button>
+  </div>
+</div>`,
+    },
+
     // ── Button ────────────────────────────────────────────────────────────────
     {
         id: 'kit-button-styles',

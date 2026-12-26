@@ -4,7 +4,7 @@ Charts for [aparté](https://github.com/apartejs/aparte) via [Chart.js](https://
 A Chart.js config that a model writes in a ```` ```chartjs ```` fence, or that a tool returns, is
 drawn as a chart — as it streams, whichever Markdown provider is installed, or none.
 
-<img src="https://apartejs.dev/shots/chartjs.png" alt="A Chart.js line chart drawn from a fence, in an aparté chat" width="420">
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://apartejs.dev/shots/2/chartjs-dark.png"><img src="https://apartejs.dev/shots/2/chartjs.png" alt="A Chart.js line chart drawn from a fence, in an aparté chat" width="420"></picture>
 
 ```bash
 npm install @aparte/plugin-chartjs @aparte/core chart.js

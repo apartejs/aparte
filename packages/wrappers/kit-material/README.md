@@ -6,6 +6,8 @@ dialogs, fields, lists and tabs are Material's, in the theme and the light of yo
 For an app that **already has** Angular Material, 21 or 22. Without it, aparté's own look,
 [`@aparte/kit`](https://www.npmjs.com/package/@aparte/kit), is one stylesheet of a few kilobytes.
 
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://apartejs.dev/shots/2/kit-material-dark.png"><img src="https://apartejs.dev/shots/2/kit-material.png" alt="An aparté chat drawn with Angular Material, asking before it books a table" width="320"></picture>
+
 ```bash
 npm install @aparte/core @aparte/angular @aparte/kit-material
 ```
