@@ -79,6 +79,10 @@
   content: '\2713';
   margin-inline-start: auto;
 }
+/* The row of the "/" list the keyboard is on: the focus stays in the message, so `:focus` never comes. */
+.aparte-menu-box [aria-selected='true'] {
+  background: color-mix(in oklab, var(--color-base-content) 10%, transparent);
+}
 [data-aparte-role] .btn {
   --aparte-icon-size: 1rem;
 }
