@@ -2556,7 +2556,9 @@ export class AparteClient {
         // hands its model a call nothing answers, which providers reject.
         const refuseTheRest = (after: number): void => {
             for (const rest of pending.slice(after + 1)) {
-                outcomes[rest.toolCallId] = { kind: 'decision', approved: false, reason: NOT_RUN_AFTER_A_REFUSAL, by: 'earlier-refusal' };
+                // One that ran before the conversation was opened again is answered with what it gave.
+                outcomes[rest.toolCallId] = (rest as StreamDeferredCall & { outcome?: StreamDeferredOutcome }).outcome
+                    ?? { kind: 'decision', approved: false, reason: NOT_RUN_AFTER_A_REFUSAL, by: 'earlier-refusal' };
             }
         };
         for (const [index, p] of pending.entries()) {

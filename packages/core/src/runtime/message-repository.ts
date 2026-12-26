@@ -149,6 +149,9 @@ export class AparteMessageRepository {
 
         if (existing) {
             existing.current = message;
+            // Under itself, or under what answers it, it would be its own ancestor, and nobody could
+            // walk the tree any more: it keeps its place.
+            for (let at = parent; at; at = at.prev) if (at === existing) return;
             this._relink(parent, existing);
             return;
         }

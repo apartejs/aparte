@@ -162,6 +162,21 @@ describe('a conversation on its way from the store', () => {
         expect(disk.kept('a')).toEqual(['qa']);
     });
 
+    it('asked for twice, a message sent in between: it is answered all the same, once', async () => {
+        const disk = new Disk(conversation('a', asked('qa')));
+        const p = await open(disk);
+        const come = await late(p, 'loadFull');
+        void p.chat.open('a');
+        await settle(1);
+        p.chat.fire('aparte-send', { content: 'from a button' });
+        void p.chat.open('a');
+        come();
+        await until(() => expect(p.chat.replies).toHaveLength(1));
+        await settle(10);
+        expect(p.chat.replies).toHaveLength(1);
+        expect(p.chat.shown().filter((w) => w === 'from a button')).toHaveLength(1);
+    });
+
     it('a message sent by the app while it is read is answered there, after what it holds', async () => {
         const disk = new Disk(conversation('a', asked('qa'), answered('ra')));
         const p = await open(disk);

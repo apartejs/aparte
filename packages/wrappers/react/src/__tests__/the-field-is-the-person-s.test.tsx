@@ -46,19 +46,12 @@ it('the page has just opened on a conversation, and the list is still being read
     expect(composerOf(container).value).toBe('three paragraphs');
 });
 
-it('the open conversation is deleted, and the store takes its time', async () => {
+it('an app that keeps its conversations itself: what is typed in one does not follow into the next', async () => {
     const w = slowBench();
-    w.put('c1', 'one', 'ONE');
-    await w.open();
-    undo.push(() => w.client.stop());
-    const { container } = render(<AparteChat config={w.config} conversationId="c1" />);
+    const { container, rerender } = render(<AparteChat config={w.config} conversationId="a" />);
     await wait();
-    const answer = w.hold('delete'), gone = w.manager.delete('c1');
+    composerOf(container).setValue('for A only');
+    rerender(<AparteChat config={w.config} conversationId="b" />);
     await wait();
-    composerOf(container).setValue('three paragraphs');
-    answer();
-    await gone;
-    await wait();
-    expect(read(container)).toEqual([]);
-    expect(composerOf(container).value).toBe('three paragraphs');
+    expect(composerOf(container).value).toBe('');
 });

@@ -992,6 +992,8 @@ export class AparteConversationController {
         }
 
         this._activeId = id;
+        // Asked for again while it is read: what was sent to it meanwhile waits on.
+        const waiting = this._reading?.id === id ? this._reading.waiting : [];
         this._reading = null;
         // The controller is the sole writer of `manager._activeId`. Other
         // components must dispatch `aparte-conversation-select` rather than
@@ -1008,7 +1010,7 @@ export class AparteConversationController {
         // again after the await, which is the whole race guard.
         let record = conv;
         const fetching = !manager.isLoaded(id);
-        const reading: Reading = { id, waiting: [] };
+        const reading: Reading = { id, waiting };
         const sendWaiting = (): void => {
             for (const { target, detail } of reading.waiting) target.dispatchEvent(new CustomEvent('aparte-send', { bubbles: true, composed: true, detail }));
         };
@@ -1026,6 +1028,7 @@ export class AparteConversationController {
             // binding now, loading flag included. Nothing of this reply may land. Nor once the
             // controller was let go of: the element may show another conversation by then.
             if (this._reading !== reading) {
+                if (this._reading?.waiting === waiting) return;
                 for (const { detail } of reading.waiting) void manager.addMessage(id, this._messageOf(detail)).catch(() => { /* best effort */ });
                 return;
             }
@@ -1287,6 +1290,9 @@ export class AparteConversationController {
                 const added = manager.addMessage(convId, userMsg);
                 void manager.updateMessages(convId, left.messages, left.tree);
                 await added.catch(() => { /* best effort */ });
+                // What a chat that was only moved saves next goes on this, its cut mark taken off included.
+                const now = manager.conversations.find((c) => c.id === convId);
+                if (now && this._ensureInFlight === creating) this._base = { messages: now.messages, tree: now.tree };
             }
             // Another conversation, or a new chat, was asked for while the store created this one: the
             // chat shows that, and this one is in the list with all that was said in it.

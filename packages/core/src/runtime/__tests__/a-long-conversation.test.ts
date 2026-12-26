@@ -39,6 +39,15 @@ describe('a very long conversation', () => {
         expect(repo.getAllMessages().map((m) => m.id)).toEqual(['other']);
     });
 
+    it('a message given again under its own answer keeps its place, instead of a tree with no end', () => {
+        const repo = new AparteMessageRepository();
+        for (const [id, parent] of [['q', null], ['r', 'q'], ['q2', 'r']] as const) repo.addOrUpdateMessage(parent, { ...message(0), id });
+        repo.addOrUpdateMessage('q2', { ...message(0), id: 'r', content: 'again' });
+        repo.addOrUpdateMessage('r', { ...message(0), id: 'r', content: 'and again' });
+        expect(repo.export().messages.map((m) => [m.message.id, m.parentId])).toEqual([['q', null], ['r', 'q'], ['q2', 'r']]);
+        expect(repo.getMessageById('r')!.content).toBe('and again');
+    });
+
     it('is written in the order the versions were made, a parent before its children', () => {
         const repo = new AparteMessageRepository();
         repo.addOrUpdateMessage(null, { ...message(0), id: 'q' });

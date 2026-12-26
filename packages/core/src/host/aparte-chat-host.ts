@@ -272,8 +272,8 @@ export class AparteChatHost {
     /** Every report goes through here, so {@link takeEcho} knows what the parent may hand back. */
     private _report(next: AparteMessage[]): void {
         this._pendingEchoes.push(next);
-        this._appendedSince = false;
-        this._reported = next.map((m) => m.id);
+        this._askedAt = null;
+        this._known = next.map((m) => m.id);
         if (this._pendingEchoes.length > 64) this._pendingEchoes.shift();
         this.binding.onMessagesChange?.(next);
     }
@@ -298,17 +298,16 @@ export class AparteChatHost {
         const i = this._pendingEchoes.indexOf(list);
         if (i >= 0) {
             this._pendingEchoes.splice(0, i + 1);
-            this._given = list.map((m) => m?.id);
             return true;
         }
         if (this._followingId) return true;
-        const given = this._given;
-        this._given = list.map((m) => m?.id);
-        if (this._withWhatCameSince(list, given)) {
+        const known = this._known;
+        this._known = list.map((m) => m?.id);
+        if (this._withWhatCameSince(list, known)) {
             // Taken, with what it does not know of. Not here: a wrapper may ask while it computes its list.
             queueMicrotask(() => {
                 if (!this._bound) return;
-                const next = this._withWhatCameSince(list, given) ?? list;
+                const next = this._withWhatCameSince(list, known) ?? list;
                 if (next !== this.binding.getMessages()) this.binding.setMessages(next);
             });
             return true;
@@ -317,16 +316,12 @@ export class AparteChatHost {
         return false;
     }
 
-    /** The ids of the list the parent gave last, its echoes included. */
-    private _given: (string | undefined)[] = [];
-    /** The ids of the list reported last. */
-    private _reported: string[] = [];
-    /** A message was appended, and no list reported since: the parent does not hold it ({@link appendMessage}). */
-    private _appendedSince = false;
+    /** The ids of the list the parent knows: the one it gave, or was told of, last. */
+    private _known: (string | undefined)[] = [];
+    /** When the person's question was put on screen; `null` once a list that holds it was reported. */
+    private _askedAt: number | null = null;
     /** The message this host wrote into last, by a turn or by the app's own stream through the chat. */
     private _wroteInto: string | null = null;
-    /** The messages of the conversations this chat left. */
-    private readonly _leftIds = new Set<string>();
 
     /**
      * `list`, which is not one of this host's reports, with what the chat did since the parent made it;
@@ -335,22 +330,20 @@ export class AparteChatHost {
      * A parent that makes its list again at each render (`rows.map(…)`), or keeps copies (a store, a
      * server), never hands a report back as the same object. Taken as its word, such a list took the
      * question just sent off the screen, and gave the reply being written back as it was a moment ago.
-     * What it edits and what it takes out is still its own; three things are not:
+     * What it edits and what it takes out is still its own; two things are not:
      * - the reply being written here, or ended here since;
-     * - the messages that came since, when it holds the very ones it gave, or was told of, before;
-     * - the list of a conversation this chat has left.
+     * - the question just sent, which it was not told of yet, when it holds the very messages it knew
+     *   before. Only until the first report, and a second when no reply starts: past that, the same
+     *   list given again is a clear, or an undo.
      */
-    private _withWhatCameSince(list: AparteMessage[], given: readonly (string | undefined)[]): AparteMessage[] | null {
+    private _withWhatCameSince(list: AparteMessage[], known: readonly (string | undefined)[]): AparteMessage[] | null {
         const mine = this.binding.getMessages();
         const ids = list.map((m) => m?.id);
         const own = new Map(mine.map((m) => [m.id, m]));
-        if (ids.length > 0 && ids.every((id) => id !== undefined && this._leftIds.has(id) && !own.has(id))) return mine;
         let next = list;
-        const working = this._streamingId !== null || this._appendedSince || this.getConversationId() !== null;
-        const same = (as: readonly (string | undefined)[]): boolean => as.length === ids.length && as.every((id, i) => id === ids[i]);
-        if (working && mine.length > 0 && (same(given) || same(this._reported))) {
-            if (!ids.every((id, i) => id === mine[i]?.id)) return mine;
-            if (mine.length > list.length) next = [...list, ...mine.slice(list.length)];
+        const asked = this._askedAt !== null && (this._streamingId !== null || Date.now() - this._askedAt < 1000);
+        if (asked && mine.length > ids.length && ids.length === known.length && ids.every((id, i) => id === known[i] && id === mine[i]!.id)) {
+            next = [...list, ...mine.slice(ids.length)];
         }
         const kept = next.map((m) => {
             const here = own.get(m?.id);
@@ -490,6 +483,7 @@ export class AparteChatHost {
      */
     setConversationId(id: string | null): Promise<void> {
         this._conversationId = id;
+        if (id !== this._typedFor) this._typedFor = null;
         this._expect(id);
         return this._controller?.setConversationId(id) ?? Promise.resolve();
     }
@@ -527,13 +521,15 @@ export class AparteChatHost {
     }
 
     /**
-     * The conversation asked for while nothing was on screen, until it is: what is typed meanwhile is
-     * for it, and stays. And the manager it was asked of, since one may be registered later.
+     * The conversation asked for while nothing was on screen, until it is; and the manager it was asked
+     * of, since one may be registered later.
      */
     private _expected: string | null = null;
     private _askedOf: AparteConversationManager | undefined;
     /** The conversation whose messages are on screen, as the controller gave them. */
     private _drawn: string | null = null;
+    /** The conversation the page opened on, until another is asked for: what is typed while it comes is for it. */
+    private _typedFor: string | null = null;
 
     private _expect(id: string | null): void {
         this._expected = id !== null && this.getConversationId() === null && this.binding.getMessages().length === 0 ? id : null;
@@ -557,13 +553,7 @@ export class AparteChatHost {
      */
     private _fieldStays(): boolean {
         const id = this._controller?.activeId ?? null;
-        return id === null ? this._drawn === null && this._expected !== null : id === this._drawn || id === this._expected;
-    }
-
-    /** The messages on screen are those of a conversation being left. */
-    private _leaveMessages(): void {
-        for (const { id } of this.binding.getMessages()) this._leftIds.add(id);
-        for (const id of this._given) if (id !== undefined) this._leftIds.add(id);
+        return id === null ? this._typedFor !== null && this._drawn === null : id === this._drawn || id === this._typedFor;
     }
 
     /** Within the render that changed the conversation. */
@@ -594,8 +584,6 @@ export class AparteChatHost {
             // stamping seam at all, tree or no tree.
             setMessages: (msgs) => {
                 const stays = this._fieldStays();
-                if (!stays) this._leaveMessages();
-                for (const { id } of msgs) this._leftIds.delete(id);
                 this._drawn = this._controller?.activeId ?? null;
                 this._expected = null;
                 this._beginConversationSwap(stays);
@@ -612,17 +600,15 @@ export class AparteChatHost {
                 // one now.
                 this._vp()?.setMessages?.(adopted);
             },
-            appendMessage: (msg) => this.appendMessage(msg),
+            appendMessage: (msg) => {
+                this.appendMessage(msg);
+                this._askedAt = Date.now();
+            },
             getMessages: () => this.binding.getMessages(),
             clearMessages: (options) => {
-                const same = this._fieldStays();
-                if (!same) {
-                    this._leaveMessages();
-                    this._drawn = null;
-                }
-                // Its files go with the messages when the conversation itself is gone (deleted, archived):
-                // nobody left it for another, and what is typed stays.
-                this._beginConversationSwap(same || options?.revokeAttachments !== false);
+                const stays = this._fieldStays();
+                if (!stays) this._drawn = null;
+                this._beginConversationSwap(stays);
                 this.binding.setMessages([]);
                 this._vp()?.clearAll?.(options);
             },
@@ -658,10 +644,13 @@ export class AparteChatHost {
         // "New chat", or another conversation, picked in a list: the one asked for before is not waited for.
         const onSelect = (e: Event): void => {
             const target = (e as CustomEvent<{ targetId?: string } | undefined>).detail?.targetId;
-            if (!target || target === this.binding.hostId) this._expected = null;
+            if (target && target !== this.binding.hostId) return;
+            this._expected = null;
+            if ((e as CustomEvent<{ id?: string | null } | undefined>).detail?.id !== this._typedFor) this._typedFor = null;
         };
         window.addEventListener('aparte-conversation-select', onSelect);
         this._teardown.push(() => window.removeEventListener('aparte-conversation-select', onSelect));
+        this._typedFor = this._conversationId;
         this._expect(this._conversationId);
         void this._controller.setConversationId(this._conversationId);
     }
@@ -726,7 +715,6 @@ export class AparteChatHost {
         // under that phantom — the path came out reversed.
         this._vp()?.addMessage?.(stored);
         this.binding.setMessages([...this.binding.getMessages(), stored]);
-        this._appendedSince = true;
         this.binding.onMessageAppended?.(stored);
         this._announceWrite(stored, 'append');
     }

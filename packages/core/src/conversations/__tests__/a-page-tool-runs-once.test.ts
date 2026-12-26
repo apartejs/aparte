@@ -16,8 +16,8 @@ const pages: Page[] = [];
 afterEach(() => { for (const p of pages.splice(0)) p.close(); document.body.innerHTML = ''; vi.restoreAllMocks(); });
 
 const call = (id: string, name: string) => ({ toolCallId: id, name, input: { to: id } });
-/** A server that pauses on `mail`, which the page runs, and on `pay`, which the person decides; then ends. */
-function server() {
+/** `first`: a call to decide comes before the others. A server that pauses on `mail`, which the page runs, and on `pay`, which the person decides; then ends. */
+function server(first = false) {
     const deferrals: unknown[] = [];
     const streamRunner = async (opts: AparteStreamRunOptions) => {
         const emit = opts.emitter as (e: object) => void;
@@ -30,10 +30,11 @@ function server() {
             emit({ type: 'text-flush' });
             emit({ type: 'run-done' });
         } else {
+            if (first) { emit({ type: 'tool-start', ...call('c0', 'book') }); emit({ type: 'tool-awaiting-approval', ...call('c0', 'book') }); }
             emit({ type: 'tool-start', ...call('c1', 'mail') });
             emit({ type: 'tool-start', ...call('c2', 'pay') });
             emit({ type: 'tool-awaiting-approval', ...call('c2', 'pay') });
-            emit({ type: 'run-suspended', ticket: 'T', pending: [{ ...call('c1', 'mail'), reason: 'external' }, { ...call('c2', 'pay'), reason: 'approval' }] });
+            emit({ type: 'run-suspended', ticket: 'T', pending: [...(first ? [{ ...call('c0', 'book'), reason: 'approval' }] : []), { ...call('c1', 'mail'), reason: 'external' }, { ...call('c2', 'pay'), reason: 'approval' }] });
         }
         return undefined;
     };
@@ -84,6 +85,25 @@ describe('a tool of the page, while the person is asked about another call of th
         await vi.waitFor(() => expect(row(disk)).toMatchObject({ status: 'resolved', result: 'sent to Marie' }));
         expect(row(disk).deferred).toBeUndefined();
         expect(read(disk)).toContain('sent to Marie');
+    });
+
+    it('refused, the other call leaves what the tool gave as it is', async () => {
+        const disk = new Disk(conversation('X')), ran: string[] = [], runs = server(true);
+        const first = await open(disk, ran, runs, sent);
+        await first.chat.open('X');
+        first.chat.type('go');
+        await vi.waitFor(() => expect(panel(first)).not.toBeNull());
+        panel(first)!.querySelector<HTMLElement>('.aparte-approval-option--affirm')!.click();
+        await vi.waitFor(() => expect(JSON.stringify(row(disk))).toContain('sent to Marie'));
+        pages.splice(0).forEach((p) => p.close());
+        // Opened again, the first question is asked again: this time it is no.
+        const next = await open(disk, ran, runs, sent);
+        await next.chat.open('X');
+        await vi.waitFor(() => expect(panel(next)).not.toBeNull());
+        panel(next)!.querySelector<HTMLElement>('.aparte-approval-option--deny')!.click();
+        await vi.waitFor(() => expect(runs.deferrals).toHaveLength(1));
+        expect(runs.deferrals[0]).toMatchObject({ outcomes: { c0: { approved: false }, c1: { kind: 'result', content: 'sent to Marie' }, c2: { approved: false, by: 'earlier-refusal' } } });
+        expect(ran).toEqual(['c1']);
     });
 
     it('that does not listen to the Stop holds nobody: the chat is free at once, and the model reads that it may have run', async () => {
