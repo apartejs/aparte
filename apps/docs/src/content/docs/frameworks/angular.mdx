@@ -32,6 +32,15 @@ npm install @aparte/provider-scenario   # a scripted model, to stream with no ke
 `@aparte/core`, `@angular/core`, `@angular/common`, `@angular/platform-browser` and `rxjs` are peer dependencies: Angular
 <code>{WRAPPER_PEERS.angular}</code> and RxJS <code>{WRAPPER_PEERS.rxjs}</code>.
 
+`ng build` stops at 1 MB before compression, and a small app with a chat is about that size. Raise the first
+of the `budgets` in `angular.json`:
+
+```json
+{ "type": "initial", "maximumWarning": "1.5MB", "maximumError": "2MB" }
+```
+
+Or keep the chat out of the first load, with [`@defer`](/reference/performance/#load-the-chat-when-it-is-needed).
+
 ## Render the chat
 
 {/* doc-check: skip excerpt — `App` is your root component */}

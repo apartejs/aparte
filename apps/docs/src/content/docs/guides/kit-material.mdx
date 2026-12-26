@@ -30,6 +30,13 @@ Name its stylesheet and the chat's in `angular.json`, after yours, which holds M
 "styles": ["src/styles.scss", "@aparte/core/styles.css", "@aparte/kit-material/styles.css"]
 ```
 
+A new app with Material and a chat is about 1.4 MB before compression, and `ng build` stops at 1 MB. Raise the first
+of the `budgets` in the same file:
+
+```json
+{ "type": "initial", "maximumWarning": "1.5MB", "maximumError": "2MB" }
+```
+
 ## Set it
 
 ```ts
