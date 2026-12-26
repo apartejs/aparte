@@ -198,6 +198,11 @@ describe('buildApprovalPanel — the arguments under the question', () => {
         expect(panel.el.querySelectorAll('img,script').length).toBe(0);
     });
 
+    it('writes out a character that draws nothing or turns the text around, whoever asks', () => {
+        const panel = buildApprovalPanel('Open it?', OPTIONS, NOOP, 'invoice_\u202Efdp.exe\n--force');
+        expect(panel.el.querySelector('.aparte-approval-args')!.textContent).toBe('invoice_\\u202Efdp.exe\n--force');
+    });
+
     it('is named, and the name follows a language switch', () => {
         const panel = buildApprovalPanel('Run delete_file?', OPTIONS, NOOP, JSON_ARGS);
         const label = panel.el.querySelector<HTMLElement>('.aparte-approval-args-label')!;

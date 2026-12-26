@@ -13,9 +13,14 @@
  *    refusal was meant. Once it acted the key is cancelled and goes no further: the launcher
  *    closes on an Escape nobody handled, and an app's own dialog on any it hears.
  *
+ * And **Enter held down** presses nothing: on a button each repeat of it is a click, and one question
+ * leaves its place to the next under the same finger.
+ *
  * Inert in a text field (the "Other" field, the instruction), on a repeated key, with a
  * modifier, and during IME composition — a digit or Escape there means something else.
  */
+
+import { answersEscape } from '../utils/escape-key.js';
 
 /** The options a number can press. */
 const OPTION = '.aparte-elic-option--command, .aparte-approval-option';
@@ -36,6 +41,13 @@ export function numberOptions(panel: HTMLElement): void {
  * is removed on close, so a caller may ignore it).
  */
 export function bindOptionKeys(panel: HTMLElement): () => void {
+    const escape = (): boolean => {
+        const skip = panel.querySelector<HTMLElement>('.aparte-elic-skip');
+        const denies = panel.querySelectorAll<HTMLElement>('.aparte-approval-option--deny');
+        const answer = skip ?? (denies.length === 1 ? denies[0]! : null);
+        answer?.click();
+        return !!answer;
+    };
     const onKeyDown = (e: KeyboardEvent): void => {
         if (e.defaultPrevented || e.repeat || e.isComposing || e.keyCode === 229) return;
         if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
@@ -55,15 +67,22 @@ export function bindOptionKeys(panel: HTMLElement): () => void {
         }
 
         if (e.key === 'Escape') {
-            const skip = panel.querySelector<HTMLElement>('.aparte-elic-skip');
-            const denies = panel.querySelectorAll<HTMLElement>('.aparte-approval-option--deny');
-            const answer = skip ?? (denies.length === 1 ? denies[0]! : null);
-            if (!answer) return;
+            if (!escape()) return;
             e.preventDefault();
             e.stopPropagation();
-            answer.click();
         }
     };
+    answersEscape(panel, (e) => {
+        const from = e.composedPath()[0];
+        if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || panel.hasAttribute('data-collapsed')) return false;
+        return from instanceof Element && !from.closest(TEXT_FIELD) && escape();
+    }, { holds: true });
+    const onHeld = (e: KeyboardEvent): void => {
+        if (!e.repeat || e.key !== 'Enter' || (e.target instanceof Element && e.target.closest(TEXT_FIELD))) return;
+        e.preventDefault();
+        e.stopPropagation();
+    };
+    panel.addEventListener('keydown', onHeld, true);
     panel.addEventListener('keydown', onKeyDown);
-    return () => panel.removeEventListener('keydown', onKeyDown);
+    return () => { panel.removeEventListener('keydown', onHeld, true); panel.removeEventListener('keydown', onKeyDown); };
 }

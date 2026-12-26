@@ -1,3 +1,4 @@
+import { answersEscape } from '../../utils/escape-key.js';
 import './aparte-option.js';
 import { presenceOn } from '../../utils/presence.js';
 import './aparte-optgroup.js';
@@ -159,6 +160,7 @@ export class AparteSelect extends HTMLElement {
     }
 
     connectedCallback(): void {
+        answersEscape(this, () => this._escape());
         this._value = this.getAttribute('value') || '';
         // `open` at mount goes through `_openDropdown()` like every other open, once
         // the structure it needs exists. Rendering "already open" instead produced a
@@ -547,6 +549,13 @@ export class AparteSelect extends HTMLElement {
         }
     }
 
+    private _escape(): boolean {
+        if (!this._isOpen) return false;
+        this._closeDropdown();
+        this._trigger?.focus();
+        return true;
+    }
+
     private _handleKeydown(e: KeyboardEvent): void {
         if (!this._isOpen) return;
         if (e === this._openedBy) {
@@ -571,8 +580,7 @@ export class AparteSelect extends HTMLElement {
             case 'Escape':
                 e.preventDefault();
                 e.stopPropagation();
-                this._closeDropdown();
-                this._trigger?.focus();
+                this._escape();
                 break;
             case 'ArrowDown':
                 e.preventDefault();

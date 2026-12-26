@@ -15,6 +15,7 @@
  * The card is a popover in the top layer, so no bubble, shell or modal around the chat
  * clips it; where the Popover API is missing it is fixed beside the transcript.
  */
+import { answersEscape } from '../utils/escape-key.js';
 import { contextConfig } from '../config/index.js';
 import { isSafeUrl } from '../config/sanitize.js';
 import { dispatchChatEvent } from '../interop/chat-events.js';
@@ -429,6 +430,13 @@ function openCard(chip: HTMLElement): void {
     card = { root, chip, at, el, body, status, sources, index: 0, config, watch };
     drawCard();
     placeCard();
+    const escape = (): boolean => {
+        if (card?.el !== el) return false;
+        closeCard(true);
+        return true;
+    };
+    answersEscape(el, escape);
+    answersEscape(chip, escape);
     document.addEventListener('keydown', onKey, true);
     document.addEventListener('pointerdown', onPointer, true);
     window.addEventListener('scroll', onScroll, true);

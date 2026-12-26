@@ -22,6 +22,7 @@ import { AparteError, AparteErrorCode } from '../types/errors.js';
 import { filesToAttachments } from '../utils/files-to-attachments.js';
 import { uuid } from '../utils/uuid.js';
 import { eventOrigin, rootOf } from '../utils/event-target.js';
+import { showHidden } from '../utils/hidden-text.js';
 import { describeToolInput } from '../utils/tool-input.js';
 import { toolNameOf, toolTargetOf } from '../utils/tool-line.js';
 import { requestUserInput } from '../elicitation/index.js';
@@ -805,7 +806,7 @@ export class AparteClient {
         turn: AparteTurnContext,
     ): Promise<{ approved: boolean; payload?: unknown; instruction?: string; by?: StreamRefusalOrigin }> {
         // Who asks, when it is a sub-agent with a name: an id is not a word for a person.
-        const agentName = event.agent?.name?.trim();
+        const agentName = showHidden(event.agent?.name?.trim() ?? '');
         const preview = this._approvalPreviewOf(event, target);
         const answer = await requestUserInput({
             kind: 'approval',

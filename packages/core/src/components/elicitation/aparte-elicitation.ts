@@ -26,6 +26,7 @@ import type { AparteConfig } from '../../config/aparte-config.js';
 import type { AparteComposer, AparteComposerPanelMode } from '../composer/aparte-composer.js';
 import { buildElicitationPanel, type BuiltElicitationPanel } from '../../elicitation/panel.js';
 import { buildApprovalPanel } from '../../elicitation/approval-panel.js';
+import { holdPointer } from '../../elicitation/hold-pointer.js';
 import { bindOptionKeys, numberOptions } from '../../elicitation/option-keys.js';
 import { chatIdOf } from '../../interop/chat-events.js';
 import type { AparteElicitationRequest, AparteElicitationResult, AparteElicitationPresenter } from '../../elicitation/types.js';
@@ -113,6 +114,8 @@ function addRetract(panelEl: HTMLElement, corner: HTMLElement, cfg: AparteConfig
     });
     reveal.addEventListener('click', () => {
         panelEl.removeAttribute('data-collapsed');
+        // It appears again, under the pointer that asked for it.
+        holdPointer(panelEl);
         onToggle();
         reopen();
     });
@@ -353,7 +356,8 @@ export class AparteElicitation extends HTMLElement implements AparteConfigAware 
              * presses must not be Enter on "Approve". From a button (this chat's or the app's
              * own beside it) or from nobody (`<body>`: a click in Safari, a screen reader's
              * activation, a script), it goes to the first control, without the page jumping
-             * when it came from nobody.
+             * when it came from nobody. An approval that comes to nobody takes it on the panel
+             * instead: the reader may be scrolling with the space bar, which would press "Approve".
              */
             const messageText = (): string => { const m = request.message as unknown; return typeof m === 'function' ? String((m as () => unknown)()) : String(m ?? ''); };
             const CHAT = 'aparte-chat, [data-aparte-chat], [data-aparte-host]';
@@ -381,7 +385,7 @@ export class AparteElicitation extends HTMLElement implements AparteConfigAware 
             const focusPanel = (panel: { el: HTMLElement; focus(): void }, message: string): void => {
                 if (busyElsewhere) { status(message); return; }
                 const x = window.scrollX, y = window.scrollY;
-                if (typing && inChat) {
+                if ((typing && inChat) || (fromNobody && request.kind === 'approval')) {
                     if (!panel.el.hasAttribute('tabindex')) panel.el.setAttribute('tabindex', '-1');
                     if (!panel.el.hasAttribute('role')) panel.el.setAttribute('role', 'group');
                     if (message && !panel.el.hasAttribute('aria-label')) panel.el.setAttribute('aria-label', message);

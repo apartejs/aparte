@@ -61,6 +61,15 @@ describe('options of an approval', () => {
         expect(e.defaultPrevented).toBe(false);
     });
 
+    it('Enter still held from what was there before presses nothing', () => {
+        const { panel, settled, buttons } = approval();
+        // On a button the browser turns each repeat of the key into a click, unless it is prevented.
+        expect(key(buttons[0]!, { key: 'Enter', repeat: true }).defaultPrevented).toBe(true);
+        expect(key(panel.el.querySelector('textarea')!, { key: 'Enter', repeat: true }).defaultPrevented, 'in a field it writes lines').toBe(false);
+        expect(key(buttons[0]!, { key: 'Enter' }).defaultPrevented).toBe(false);
+        expect(settled).not.toHaveBeenCalled();
+    });
+
     it('ignores a repeat, a modifier and a composition', () => {
         const { buttons, settled } = approval();
         key(buttons[0]!, { key: '1', repeat: true });
