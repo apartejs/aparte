@@ -57,6 +57,34 @@ test('the open conversation stays the open one under the pointer', async ({ page
     expect(await ground()).toBe(rest);
 });
 
+// A list clips what stands beside its rows, and only our sidebar leaves room there: both parentheses were cut anywhere else.
+for (const [where, open, close] of [
+    ['a column of the app', '<div style="width:260px">', '</div>'],
+    ['a sidebar of the app that scrolls', '<nav class="aparte-sidebar" style="width:260px"><div style="overflow:hidden auto">', '</div></nav>'],
+    ['our sidebar', '<div style="height:500px"><div class="aparte-app-shell"><aparte-sidebar><div class="aparte-sidebar__body">', '</div></aparte-sidebar><div class="aparte-app-shell__main"></div></div></div>'],
+] as const) {
+    test(`the parentheses of the open conversation are whole in ${where}`, async ({ page }) => {
+        await draw(page, `${open}<aparte-conversation-list></aparte-conversation-list>${close}`);
+        const cut = await page.evaluate(async () => {
+            const list = document.querySelector('aparte-conversation-list') as unknown as { conversations: object[] } & Element;
+            list.conversations = [{ id: 'a', title: 'Orders', messages: [], createdAt: 1, updatedAt: 1 }];
+            list.setAttribute('active-id', 'a');
+            await new Promise((done) => setTimeout(done, 60));
+            const row = document.querySelector('.aparte-conv-item--active')!, at = row.getBoundingClientRect();
+            const left = at.left + parseFloat(getComputedStyle(row, '::before').insetInlineStart);
+            const right = at.right - parseFloat(getComputedStyle(row, '::after').insetInlineEnd);
+            const past: string[] = [];
+            for (let box = row.parentElement; box && box !== document.body; box = box.parentElement) {
+                if (getComputedStyle(box).overflowX === 'visible') continue;
+                const edge = box.getBoundingClientRect();
+                if (left < edge.left || right > edge.right) past.push(`${box.className || box.localName}: ${edge.left - left}px and ${right - edge.right}px`);
+            }
+            return past;
+        });
+        expect(cut).toEqual([]);
+    });
+}
+
 for (const [name, chat] of [['the element', '<aparte-chat></aparte-chat>'], ['a wrapper\'s root', '<div class="aparte-chat-container" data-aparte-chat>a chat</div>']] as const) {
     test(`${name} under a bar takes the rest, and the bar keeps its height`, async ({ page }) => {
         await draw(page, `<div style="height:600px;display:flex;flex-direction:column"><header id="bar" style="height:60px">A bar</header>${chat}</div>`);

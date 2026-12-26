@@ -193,7 +193,9 @@ aparte-chat:not([overlay-composer], [data-empty]) > aparte-composer:not(:where([
   margin-block-start: 0;
 }
 
-/* ── The same, around the open conversation, hung in the margin of the list ───── */
+/* ── The same, around the open conversation ───────────────────────────────────────
+   Inside the row: a list clips what stands beside it. In our sidebar, whose body leaves room at its
+   edges, they hang in that margin. */
 .aparte-conv-item.aparte-conv-item--active:not(:where([data-aparte-skin], [data-aparte-skin] *))::before,
 .aparte-conv-item.aparte-conv-item--active:not(:where([data-aparte-skin], [data-aparte-skin] *))::after {
   content: '';
@@ -207,17 +209,25 @@ aparte-chat:not([overlay-composer], [data-empty]) > aparte-composer:not(:where([
 }
 
 .aparte-conv-item.aparte-conv-item--active:not(:where([data-aparte-skin], [data-aparte-skin] *))::before {
-  inset-inline-start: calc(var(--aparte-space-unit) * -1);
+  inset-inline-start: 0;
   border-inline-start: var(--aparte-paren-width) solid var(--aparte-paren, var(--aparte-primary-ink)) var(--aparte-conv-item-bg-active);
   border-start-start-radius: 7px 50%;
   border-end-start-radius: 7px 50%;
 }
 
 .aparte-conv-item.aparte-conv-item--active:not(:where([data-aparte-skin], [data-aparte-skin] *))::after {
-  inset-inline-end: calc(var(--aparte-space-unit) * -1);
+  inset-inline-end: 0;
   border-inline-end: var(--aparte-paren-width) solid var(--aparte-paren, var(--aparte-primary-ink)) var(--aparte-conv-item-bg-active);
   border-start-end-radius: 7px 50%;
   border-end-end-radius: 7px 50%;
+}
+
+.aparte-sidebar__body .aparte-conv-item.aparte-conv-item--active:not(:where([data-aparte-skin], [data-aparte-skin] *))::before {
+  inset-inline-start: calc(var(--aparte-space-unit) * -1);
+}
+
+.aparte-sidebar__body .aparte-conv-item.aparte-conv-item--active:not(:where([data-aparte-skin], [data-aparte-skin] *))::after {
+  inset-inline-end: calc(var(--aparte-space-unit) * -1);
 }
 
 .aparte-conv-item--active:has(.aparte-conv-item__input):not(:where([data-aparte-skin], [data-aparte-skin] *))::before,

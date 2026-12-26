@@ -35,6 +35,9 @@ It is one stylesheet, with core's in it: load it in place of the other, not besi
 variable changes its name. `setupAparteKit()` goes where you set the chat up, once. Without it the chat wears the
 browser's own controls, and the console says so.
 
+Search your project for the file's path too: `angular.json`, a page of plain HTML or a `?raw` import may name
+`@aparte/core/dist/index.css`, which is now `@aparte/kit/dist/index.css`.
+
 ### Choose your look
 
 2.0 looks different out of the box. Open your app and see. To have the look of 1.x back, load it and name it:
@@ -85,7 +88,7 @@ Nothing to write here. The last column is for an app that relied on the old way.
 | --- | --- |
 | Two chats of a page answer at the same time | [`client.abort()` before you send](#two-chats-on-a-page-answer-at-the-same-time) |
 | A reply goes on when another conversation is opened | [`backgroundReplies: false`](#a-reply-goes-on-when-another-conversation-is-opened) |
-| An edited message keeps its first wording, as a version | [`mode: 'replace'`](#editing-a-message-keeps-the-old-one) |
+| An edited message keeps its first wording, as a version, and the new one has an id of its own | [`mode: 'replace'`](#editing-a-message-keeps-the-old-one) |
 | An approval is asked again after a reload | [what a store needs](#an-approval-waits-for-the-person-and-survives-a-reload) |
 | A tool that fails is read by the model, which goes on | [`onToolError`](#a-tool-that-fails-no-longer-ends-the-reply) |
 | A reply may take 25 steps, and ends on the model's word | [`maxTurns: 10`](#a-reply-may-take-25-steps-and-ends-on-the-models-word) |
@@ -105,7 +108,8 @@ Upgrade this app from aparté 1.x to 2.0.
 1. Read https://apartejs.dev/guides/upgrading/index.md, the part "Upgrading to 2.0", before you touch anything.
 2. Move every @aparte/* package to version 2 together, and add @aparte/kit.
 3. Load @aparte/kit/styles.css in place of @aparte/core/styles.css, and call setupAparteKit(), from @aparte/kit, where
-   the chat is set up. Skip this step if the app gives the chat a kit of its own (setKit).
+   the chat is set up. Look for the file's path too, @aparte/core/dist/index.css, in angular.json for one. Skip this
+   step if the app gives the chat a kit of its own (setKit).
 4. Go through the table "Does this concern you?". For each row, search the project for what it names, and make the change
    only where you find it. Tell me which rows did not concern this app.
 5. Do not change the look: if the app had no look of its own, ask me whether to keep the one of 1.x (skin "classic").
@@ -213,10 +217,10 @@ and `--aparte-content-font-size`.) Check these:
   colour. Set on `:root` it now reaches the chat, as `--aparte-conv-item-bg-active` and
   `--aparte-sidebar-bg` do; in 1.x these three worked on the chat alone.
 - **Your own typeface** does not reach our titles nor what the person says, which are set in a serif. To
-  write them in yours:
+  write them in yours, the title of a header and of a dialog included, say so where you set your font:
 
   ```css
-  aparte-chat { --aparte-title-family: var(--aparte-font-family); }
+  :root { --aparte-title-family: var(--aparte-font-family); }
   ```
 
 - **Your page's typeface** no longer reaches the message box, the sidebar, the header nor the launcher:
@@ -233,7 +237,7 @@ A skin of yours, named with `data-aparte-skin`, has neither: the parentheses and
 A person who has a name (`author`) keeps both. Four variables put it back at the start:
 
 ```css
-aparte-chat {
+[data-aparte-chat] {
   --aparte-message-user-align: flex-start;
   --aparte-message-user-direction: row;
   --aparte-message-user-header: flex;
@@ -244,7 +248,8 @@ aparte-chat {
 If you had moved it to the right yourself, with a `margin-inline-start: auto` of your own, remove that rule.
 
 **The message box has another layout.** With a `toolbar`, the text now stands over a row that holds
-Attach, your toolbar and Send, where the toolbar was a second row under both. `composerLayout="inline"`
+Attach, your toolbar and Send, where the toolbar was a second row under both. The Tab key follows: the text
+comes first, then Attach. `composerLayout="inline"`
 puts it on the text's line, and `composerLayout="under"` puts it under the box. In Angular, write `composerLayout="stacked"` to have the text over the row. A
 composer you wrote yourself keeps its order: to move the text over its row, put `<aparte-composer-input>`
 before `.aparte-composer-row`, and the toolbar inside it.
@@ -389,7 +394,7 @@ stylesheet or a test that goes further needs what is inside:
 ### An approval says Allow and Deny
 
 The question asked "Allow run_command?", and its buttons said Approve and Reject. They say the question's
-word now, in the ten languages of `@aparte/locales`; in French, Autoriser and Refuser. An app that wrote its
+word now, in English and in the nine languages of `@aparte/locales`; in French, Autoriser and Refuser. An app that wrote its
 own words with `extendLocale` or `setLocale` keeps them, and no key changes its name.
 
 Change a test that looks for the old ones, and ask for the exact name: "Allow in this conversation" is a
@@ -427,6 +432,8 @@ character ("…"), and so is an apostrophe ("’"). A test that looks for a text
 | `triggersRetry` | Try again | Retry |
 | `regenerateWith` | Regenerate with… | Retry with… |
 
+The nine languages of `@aparte/locales` moved the same way: in French, the approval mode is named "Mode d’autorisation".
+
 ### Reach the other buttons of a chat through their place
 
 Every button of the chat is drawn by its kit now: Attach, a separate Stop, your own composer buttons,
@@ -437,7 +444,7 @@ The class names the box around it, so a stylesheet or a test that goes further c
 | In 1.x | In 2.0 |
 | --- | --- |
 | `.aparte-suggestion { background: … }` | `.aparte-suggestion > * { background: … }`, and so for `.aparte-scroll-btn`, `.aparte-action-button`, `.aparte-cc-button`, `.aparte-checkpoint__action`, `.aparte-branch-prev` and `.aparte-branch-next` |
-| `page.locator('.aparte-branch-prev').click()` | `page.getByRole('button', { name: 'Previous response' }).click()` |
+| `page.locator('.aparte-branch-prev').click()` | `page.getByRole('button', { name: 'Previous reply' }).click()` |
 | `page.locator('.aparte-composer-queue__remove')` | `page.getByRole('button', { name: 'Remove' })`, in the toolbar named after the message |
 | `<aparte-composer-action icon="star">` with no `star` in the icon set wrote "star" | it writes its `label` |
 
@@ -549,6 +556,21 @@ await sessionOf(chat)?.edit(messageId, 'The new wording', { mode: 'replace' });
 
 An export of the whole tree (`exportTree()`) has both versions; `getMessages()` has the one shown.
 
+**The new wording is a message of its own, with a new `id`.** In 1.x the message kept the one it had. If your
+server keeps something under that id, a file sent with the message for one, it no longer finds it. To have every edit
+made in the chat replace the message, and keep its id, in any framework:
+
+```ts
+import { sessionOf } from '@aparte/core';
+
+document.addEventListener('aparte-edit', (event) => {
+  const session = sessionOf(event.target as HTMLElement);
+  if (!session) return;
+  event.stopPropagation();   // the client of the page hears it on the window: it is answered here
+  void session.edit(event.detail.messageId, event.detail.content, { mode: 'replace' });
+});
+```
+
 ### An approval waits for the person, and survives a reload
 
 - A page closed on an approval asks it again when the conversation is opened, and a yes runs the tool once.
@@ -641,7 +663,8 @@ find them by themselves; a page that names its modules in an import map adds the
 
 `@aparte/core` publishes one file per module, so that a bundler keeps only what an app uses.
 `dist/index.js` imports the others by relative paths: a page that copies files out of the package
-copies all of `dist/`, not the four files 1.x had. `dist/index.css` has not moved.
+copies all of `dist/`, not the four files 1.x had. The stylesheet to copy is `@aparte/kit`'s `dist/index.css`: core's is
+still there, without the look of the buttons and of the menus.
 
 ### Your build does not change
 
