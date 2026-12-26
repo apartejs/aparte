@@ -542,6 +542,7 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     environment: 'jsdom',
+    setupFiles: ['./vitest.setup.ts'],
     alias: [
       { find: /^@aparte\/core(\/all)?$/, replacement: '@aparte/core/browser' },
       { find: /^@aparte\/kit$/, replacement: '@aparte/kit/browser' },   // if you use it
@@ -549,6 +550,17 @@ export default defineConfig({
   },
 });
 ```
+
+```ts
+// vitest.setup.ts — jsdom measures nothing, and a chat watches its own size
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+```
+
+Without the second file, a test that draws a chat ends on `ResizeObserver is not defined`.
 
 A test runner on Node takes the `node` condition, so no element upgrades: under jsdom,
 `document.createElement('aparte-chat')` is a plain `HTMLElement`. `@aparte/core/browser` is the
