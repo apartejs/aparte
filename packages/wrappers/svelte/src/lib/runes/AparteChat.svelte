@@ -123,6 +123,8 @@
       if (takeEcho(next, ids) || moved) { lastProp = next; return; }
       if (next === lastProp && sameIds(ids, internalMessages.map((m) => m.id))) return;
       lastProp = next;
+      // Made again by the parent, or late: the host adds what came since.
+      if (host?.takeEcho(items)) return;
       internalMessages = items;
       if (items.length === 0) host?.clearRenderCache();
     });

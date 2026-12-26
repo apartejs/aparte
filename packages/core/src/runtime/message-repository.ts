@@ -44,9 +44,9 @@ export type ExportedMessageRepository = {
 
 /** Walk `next` chain to find the deepest active node */
 function findHead(node: RepoNode | RepoRoot): RepoNode | null {
-    if (node.next) return findHead(node.next);
-    if ('current' in node) return node as RepoNode;
-    return null;
+    let deepest = node;
+    while (deepest.next) deepest = deepest.next;
+    return 'current' in deepest ? deepest : null;
 }
 
 // ─── Repository ──────────────────────────────────────────────────────────────
@@ -309,19 +309,23 @@ export class AparteMessageRepository {
      *
      * Walked from the root through each node's `children`, so a parent is always
      * written before its children, even after `addOrUpdateMessage` re-parented an
-     * existing node under a newer one; `import()` relies on that order.
+     * existing node under a newer one; `import()` relies on that order. With a list of
+     * what is left to write, not by calling itself: a tree is as deep as its conversation
+     * is long, and past a few thousand messages the engine refused, so nothing was saved.
      */
     export(): ExportedMessageRepository {
         const messages: Array<{ message: AparteMessage; parentId: string | null }> = [];
-        const walk = (children: string[], parentId: string | null): void => {
-            for (const id of children) {
-                const node = this._nodes.get(id);
-                if (!node) continue;
-                messages.push({ message: node.current, parentId });
-                walk(node.children, id);
-            }
+        const left: Array<{ id: string; parentId: string | null }> = [];
+        const add = (children: string[], parentId: string | null): void => {
+            for (let i = children.length - 1; i >= 0; i--) left.push({ id: children[i]!, parentId });
         };
-        walk(this._root.children, null);
+        add(this._root.children, null);
+        for (let next = left.pop(); next; next = left.pop()) {
+            const node = this._nodes.get(next.id);
+            if (!node) continue;
+            messages.push({ message: node.current, parentId: next.parentId });
+            add(node.children, next.id);
+        }
         return { headId: this.headId, messages };
     }
 
@@ -364,22 +368,28 @@ export class AparteMessageRepository {
     }
 
     private _updateLevels(node: RepoNode, newLevel: number): void {
-        node.level = newLevel;
-        for (const childId of node.children) {
-            const childNode = this._nodes.get(childId);
-            if (childNode) this._updateLevels(childNode, newLevel + 1);
+        const left: Array<[RepoNode, number]> = [[node, newLevel]];
+        for (let next = left.pop(); next; next = left.pop()) {
+            const [at, level] = next;
+            at.level = level;
+            for (const childId of at.children) {
+                const childNode = this._nodes.get(childId);
+                if (childNode) left.push([childNode, level + 1]);
+            }
         }
     }
 
     private _deleteDescendants(node: RepoNode): void {
-        for (const childId of node.children) {
-            const child = this._nodes.get(childId);
-            if (child) {
-                this._deleteDescendants(child);
+        const left = [node];
+        for (let at = left.pop(); at; at = left.pop()) {
+            for (const childId of at.children) {
+                const child = this._nodes.get(childId);
+                if (!child) continue;
+                left.push(child);
                 this._nodes.delete(childId);
             }
+            at.children = [];
+            at.next = null;
         }
-        node.children = [];
-        node.next = null;
     }
 }

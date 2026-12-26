@@ -1,4 +1,4 @@
-import { Injectable, OnDestroy, computed, signal } from '@angular/core';
+import { Injectable, OnDestroy, computed, signal, untracked } from '@angular/core';
 import { aparteGlobalConfig, AparteConversationManager, type AparteConfig, type AparteConversation, type AparteStorageAdapter, type ConversationManagerOptions } from '@aparte/core';
 import type { AparteMessage } from '@aparte/core';
 
@@ -63,16 +63,13 @@ export class ConversationManagerService implements OnDestroy {
      * Call once in your root component or app initialiser.
      */
     async init(adapter: AparteStorageAdapter, config: AparteConfig = aparteGlobalConfig, options?: ConversationManagerOptions): Promise<void> {
-        this._manager = new AparteConversationManager(adapter, options);
+        const manager = this._manager = new AparteConversationManager(adapter, options);
         // Called again, it replaces the manager: the one before is followed no more.
         this._unsubscribe?.();
-        this._unsubscribe = this._manager.subscribe(convs => {
+        this._unsubscribe = manager.subscribe(convs => {
             this.conversations.set([...convs]);
-            this.activeId.set(this._manager!.activeId);
+            this.activeId.set(manager.activeId);
         });
-        await this._manager.init();
-        // Sync activeId after load (manager may have no active conv yet)
-        this.activeId.set(this._manager.activeId);
         // Registered on the config the chat will resolve, so
         // AparteConversationController finds it without explicit DI plumbing.
         //
@@ -81,7 +78,17 @@ export class ConversationManagerService implements OnDestroy {
         // governing its host element, so a manager on the global is invisible to a
         // chat with its own — persistence silently does nothing while the
         // optimistic UI keeps working.
-        config.setConversationManager(this._manager);
+        //
+        // Before its list is read, which may take a while: a message sent meanwhile has its conversation.
+        // Not in place of a manager that has read its own: what the chat shows is still there.
+        const first = !config.getConversationManager()?.initialized;
+        // Untracked: an effect that calls this would follow all that the chat reads when it hears of it.
+        if (first) untracked(() => config.setConversationManager(manager));
+        await manager.init();
+        // Overtaken by a newer init while its store loaded: that one is the manager now.
+        if (this._manager !== manager) return;
+        this.activeId.set(manager.activeId);
+        if (!first) config.setConversationManager(manager);
     }
 
     ngOnDestroy(): void {

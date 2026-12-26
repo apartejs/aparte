@@ -2442,6 +2442,8 @@ export class AparteConfig {
      */
     setConversationManager(manager: AparteConversationManager): void {
         this._conversationManager = manager;
+        // A chat waiting for its conversation opens it now.
+        this._notify();
     }
 
     /** Returns the registered AparteConversationManager, or undefined if none. */
