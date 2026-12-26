@@ -7,7 +7,8 @@
  * title and description Starlight already requires in every page's frontmatter, so a new
  * page gets a correct card with no extra step and none to forget.
  *
- * Colours are the validated identity (`src/styles/palette.css`): brass on a dark stage.
+ * The look is the site's in light (`src/styles/palette.css`): its ground, its title face, one pair
+ * of parentheses.
  * Written as literals because this runs in Node at build time — no DOM, no custom
  * properties to resolve.
  */
@@ -55,23 +56,24 @@ const pages = Object.fromEntries([
     ...docs.map(({ id, data }) => [ogSlug(id), { title: data.title, description: data.description }]),
 ]);
 
+/** A long title over a long line reaches the bottom of the picture: both go a size down. */
+const long = ({ title, description = '' }: { title: string; description?: string }): boolean => title.length * 2 + description.length > 330;
+
 // `OGImageRoute` is async in 0.13, and it derives the route param from this file's name.
 export const { getStaticPaths, GET } = await OGImageRoute({
     pages,
     getImageOptions: (_path, page: { title: string; description?: string }) => ({
         title: page.title,
         description: page.description ?? '',
-        logo: { path: './public/apple-touch-icon.png', size: [72] },
-        bgGradient: [
-            [23, 20, 28],   // --brand-ground
-            [33, 27, 40],   // --brand-surface
-        ],
-        // A single brass edge rather than a frame: the identity is a spotlight, not a box.
-        border: { color: [217, 162, 75], width: 12, side: 'inline-start' },
-        padding: 72,
+        // The name, then the ground with its two parentheses: both drawn by scripts/shoot-share.mjs.
+        logo: { path: './src/assets/share-name.png' },
+        bgImage: { path: './src/assets/share-ground.png', fit: 'fill' },
+        padding: 98,
+        // The faces of the site, from the files the site serves. Unset, the package fetches one of its own.
+        fonts: ['./src/fonts/newsreader-500.woff2', './node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2'],
         font: {
-            title: { size: 62, color: [242, 238, 231] },                    // --brand-text
-            description: { size: 30, lineHeight: 1.4, color: [168, 155, 182] }, // --brand-dim
+            title: { size: long(page) ? 50 : 58, lineHeight: 1.08, families: ['Newsreader 16pt', 'Geist'], weight: 'Medium', color: [31, 26, 43] }, // --brand-text
+            description: { size: long(page) ? 23 : 26, lineHeight: 1.4, families: ['Geist'], color: [94, 86, 111] }, // --brand-dim
         },
     }),
 });
