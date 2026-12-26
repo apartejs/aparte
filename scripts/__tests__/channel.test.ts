@@ -156,6 +156,51 @@ describe('align-dist-tags.mjs', () => {
     });
 });
 
+describe('move-latest.mjs', () => {
+    const bad = `${M + 1}.0.0`;
+    const back = both({ versions: [stable, bad], tags: { beta: bad, latest: bad, previous: stable } });
+
+    it('takes `latest` and `beta` back, and touches no other tag', () => {
+        const t = tree(bad, null, back);
+        expect(t.run('move-latest.mjs', ['--to', stable])).toMatchObject({ code: 0 });
+        expect(t.calls()).toEqual(['core', 'react'].flatMap((name) => ['latest', 'beta'].map((tag) => `npm dist-tag add @aparte/${name}@${stable} ${tag}`)));
+    });
+
+    it('says what it would move with --dry, and moves nothing', () => {
+        const t = tree(bad, null, back);
+        expect(t.run('move-latest.mjs', ['--to', stable, '--dry']).out).toContain(`latest: ${bad} -> ${stable}  @aparte/core`);
+        expect(t.calls()).toEqual([]);
+    });
+
+    it('names a package that has no such version, and leaves it', () => {
+        const t = tree(bad, null, { ...back, '@aparte/react': { versions: [bad], tags: { latest: bad } } });
+        const { code, out } = t.run('move-latest.mjs', ['--to', stable]);
+        expect(out).toContain(`@aparte/react stays on ${bad}: it has no ${stable}`);
+        expect(code).toBe(0);
+        expect(t.calls().every((call) => call.includes('@aparte/core@'))).toBe(true);
+    });
+
+    it.each([
+        ['a prerelease', `${bad}-next.1`, 'is a prerelease'],
+        ['what is no version', 'latest', 'is not a version'],
+        ['a version nobody released', `${M}.99.0`, 'no package was released as'],
+    ])('refuses %s', (_name, to, why) => {
+        const t = tree(bad, null, back);
+        const { code, out } = t.run('move-latest.mjs', ['--to', to]);
+        expect(out).toContain(why);
+        expect(code).toBe(1);
+        expect(t.calls()).toEqual([]);
+    });
+
+    it('moves nothing when npm answers for half of the packages', () => {
+        const t = tree(bad, null, { '@aparte/core': back['@aparte/core']! });
+        const { code, out } = t.run('move-latest.mjs', ['--to', stable]);
+        expect(out).toContain('npm did not answer for @aparte/react');
+        expect(code).toBe(1);
+        expect(t.calls()).toEqual([]);
+    });
+});
+
 describe('release-pending.mjs', () => {
     it('releases a stable version from main', () => {
         const { code, out } = tree(stable, null, old).run('release-pending.mjs');

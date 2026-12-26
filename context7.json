@@ -23,9 +23,10 @@
     "AGENTS.md"
   ],
   "rules": [
-    "Install @aparte/core and import '@aparte/core' once (side-effect import registers every <aparte-*> element); load '@aparte/core/styles.css' for the default look.",
+    "Install @aparte/core and @aparte/kit. import '@aparte/core' once defines the elements of the chat (<aparte-chat> and what is in it); the tags around it (conversation list, launcher, sidebar, split, suggestions) need import '@aparte/core/all'. For aparté's look, import '@aparte/kit/styles.css' and call setupAparteKit() from '@aparte/kit'.",
+    "To draw the chat with the components an app already has (shadcn/ui, Angular Material, MUI, Ant Design, Mantine, Vuetify, Tailwind, Bootstrap, daisyUI), start from a kit: https://apartejs.dev/guides/kits/.",
     "React, Vue, Svelte and Angular each have a wrapper package (@aparte/react, @aparte/vue, @aparte/svelte, @aparte/angular); use the wrapper's component instead of the raw elements in those frameworks.",
-    "Every package is 0.x: pin an exact version, a minor may rename an API and the changeset says so; there are no deprecated aliases.",
+    "Every package is 2.x and released together: install them all at one version. What https://apartejs.dev/reference/stability/ lists keeps its name until 3.0. Code written for 1.x moves with https://apartejs.dev/guides/upgrading/.",
     "Markdown, syntax highlighting, model selection, approval, artifacts and compaction are opt-in plugins (@aparte/plugin-*); core renders plain text until a plugin is set up.",
     "An LLM is reached through a provider (@aparte/provider-openai-compat, @aparte/provider-ai-sdk, @aparte/provider-transformers) and a transport: AparteDirectTransport for browser-direct calls, AparteBackendTransport when the key must stay on your server.",
     "Every CSS class and custom property is prefixed aparte-; theme by overriding the --aparte-* variables, never by editing the shipped stylesheet.",

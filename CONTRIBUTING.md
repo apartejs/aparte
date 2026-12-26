@@ -1,7 +1,7 @@
 # Contributing to aparte
 
-Thanks for your interest! aparte is at 1.x and follows semantic versioning: the declared surface
-is frozen until 2.0 (see [Stability](https://apartejs.dev/reference/stability/)), and a frozen
+Thanks for your interest! aparte is at 2.x and follows semantic versioning: the declared surface
+is frozen until 3.0 (see [Stability](https://apartejs.dev/reference/stability/)), and a frozen
 name leaves only after a notice in a minor, in the next major. This guide covers how work lands.
 
 ## Principles
@@ -407,6 +407,9 @@ reads them there:
 - **A new package needs a regular version on npm before its first pre-release.** npm gives
   `latest` to the first version it sees, whatever the tag. Publish an empty `0.0.0` once;
   `publish.mjs` refuses otherwise.
+- **A release that breaks people is not unpublished.** `node scripts/move-latest.mjs --to <version> --dry`
+  says which tags would go back to the last version that works; without `--dry` it moves them. Then
+  fix, and release again.
 - **A stable version never leaves from `next`.** The pull request that carries it targets `main`.
 - **After each release from `main`, bring it into `next`**, never before the release: on `next`,
   `node scripts/merge-main.mjs`. It settles the version numbers, the changelogs and the
