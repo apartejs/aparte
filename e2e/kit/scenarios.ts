@@ -1685,7 +1685,7 @@ export const scenarios: readonly Scenario[] = [
     },
     {
         title: 'typing 40 ms after a pick that opens a field',
-        async play({ page, engine, ok, box, item, seen, rest }) {
+        async play({ page, engine, ok, box, item, seen, rest, until }) {
             await page.evaluate((menu) => {
                 const c = window.conformance;
                 c.mount('m', 'menu', { ...menu, onAct() { c.mount('f', 'field', { label: 'Title', value: 'Plan' }); c.handle('f').focus('input', true); } });
@@ -1695,8 +1695,10 @@ export const scenarios: readonly Scenario[] = [
             await rest(150);
             await item('Rename').click();
             // The point of the scenario: a fixed delay, shorter than any exit a kit would time itself.
-            // Playwright's WebKit draws on the processor: a field alone takes it 60 to 100 ms.
-            await rest(engine === 'webkit' ? 150 : 40);
+            // Playwright's WebKit draws on the processor, and a field alone takes it more than that on a busy machine: there,
+            // from the moment the field has the focus. What the menu does as it leaves is still to come.
+            if (engine === 'webkit') await until(() => document.activeElement?.matches('input, textarea'));
+            else await rest(40);
             await page.keyboard.type('Fresh', { delay: 15 });
             await rest(400);
             const value = await box('f').getByRole('textbox').inputValue();

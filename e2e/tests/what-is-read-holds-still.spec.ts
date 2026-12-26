@@ -84,12 +84,16 @@ for (const { name, inside } of [{ name: 'a message higher up', inside: false }, 
         await waitForStill(page, { frames: 10 });
         // Up to the long reply: well into it, or where it begins.
         const longReply = page.locator('[message-id="m71"]');
+        // In strides: a slow machine takes more than a second for each, and it is thousands of pixels away.
         await expect(async () => {
-            await page.mouse.wheel(0, -100);
-            await waitForStill(page, { frames: 10 });
             const [reply, view] = await Promise.all([longReply.boundingBox(), page.locator('aparte-chat-viewport').boundingBox()]);
             const above = view!.y - reply!.y;
-            expect(inside ? above > 300 && above < 600 : above < 0 && above > -200, `${above} px of the reply above the view`).toBe(true);
+            const left = above - (inside ? 450 : -100);
+            if (Math.abs(left) >= 100) {
+                await page.mouse.wheel(0, -Math.max(-600, Math.min(600, left)));
+                await waitForStill(page, { frames: 10 });
+            }
+            expect(Math.abs(left), `${above} px of the reply above the view`).toBeLessThan(100);
         }).toPass({ intervals: [0] });
         const { max } = await waitForStill(page, { frames: 10 });
         await watchReading(page, 'aparte-chat-bubble p');
